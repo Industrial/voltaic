@@ -1,0 +1,16 @@
+countdown : u64 -> u64
+countdown n =
+  | n == 0 = 0
+  | _      = countdown $ n - 1
+
+spins : u64 -> u64
+spins n =
+  mut i = 0
+  loop
+    | i == n =
+      break
+    i += 1
+  i
+
+caller : u64 -> u64
+caller n = countdown n

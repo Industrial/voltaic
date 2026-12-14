@@ -4,8 +4,8 @@ SHAPE_HELP : &str
 COPY_HELP : &str
 PUBLISH_HELP : &str
 FIELD_HELP : &str
-open : &mut Program -> (Vec<Opening>, Vec<Unresolved>) ! mut at + mut copy + mut depth + mut f + mut index + mut n @ program shared
-close : &mut Program -> &[Opening] -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> ! none + mut at + mut copy @ program shared, openings shared, store shared, outcome shared, known shared
+open : &mut Program -> (Vec<Opening>, Vec<Unresolved>) ! mut at + mut copy + mut depth + mut f + mut index + mut n + diverge @ program shared
+close : &mut Program -> &[Opening] -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> ! none + mut at + mut copy + diverge @ program shared, openings shared, store shared, outcome shared, known shared
 record_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 rename_site : &mut Expr -> &Renames -> () ! mut id @ e shared, renames shared
 note : &Expr -> &Plan -> () @ e shared, plan shared
@@ -16,11 +16,11 @@ binders_of : &FnDecl -> usize -> Vec<String> @ f shared, index shared
 moves : &FnDecl -> usize -> &[Field] -> bool @ f owned, index owned, fields shared
 rewrite_with : &mut FnDecl -> usize -> Vec<Field> -> () @ f owned, index owned, fields owned
 copyable : &str -> bool @ ty shared
-parse_record : &str -> Result<(String, Vec<Field>), String> ! fail String + mut at + mut copy + mut depth + mut f + mut index + mut n @ text shared
+parse_record : &str -> Result<(String, Vec<Field>), String> ! fail String + mut at + mut copy + mut depth + mut f + mut index + mut n + diverge @ text shared
 split_top : &str -> Vec<String> ! mut depth @ text shared
 reference_prefix : &str -> bool @ prefix shared
-fresh_generic : &[String] -> String ! mut n @ taken shared
-trait_for : &[Field] -> &[(String, String)] -> String ! mut n @ fields shared, taken shared
+fresh_generic : &[String] -> String ! mut n + diverge @ taken shared
+trait_for : &[Field] -> &[(String, String)] -> String ! mut n + diverge @ fields shared, taken shared
 span_of : &Program -> &str -> Option<Span> ! none @ program shared, name shared
 owner_at : &Store -> &Outcome -> &Declarations -> &Opening -> Span -> Option<String> ! none @ store shared, outcome shared, known owned, opening shared, at shared
 names : &Item -> &str -> bool @ __vlt_a0 shared, function shared

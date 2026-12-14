@@ -7,7 +7,10 @@
 //!
 //! The report names the file, the line, the definition and its row. It does not
 //! name the call that introduced the effect, because the row walker carries no
-//! provenance. The blind spots are doc 93 §10.9's, restated in §10.12.
+//! provenance. The blind spots are doc 93 §10.9's, restated in §10.12. The one
+//! exception is `diverge` (#153): `--deny diverge` is the totality bound, and
+//! under it each refusal names the recursive call that is not structural, or the
+//! loop, from `voltaic_lattice::witnesses` (doc 106 §4).
 //!
 //! The impure fixture holds the positive control: `greeting` performs no IO of
 //! its own and has `io` only through `hostname`. A gate that read a body's own
@@ -95,5 +98,51 @@ fn a_directory_is_walked_for_every_vlt_below_it() {
   assert!(
     !stderr.contains("/pure.vlt:"),
     "a pure file below it is not named:\n{stderr}"
+  );
+}
+
+/// #153: `--deny diverge` is the totality bound. Structural recursion and a
+/// cursor over a collection pass it.
+#[test]
+fn structural_recursion_passes_the_totality_bound() {
+  let run = deny("diverge", &[fixtures().join("total.vlt")]);
+  assert!(
+    run.status.success(),
+    "a structurally recursive function is total:\n{}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+  assert!(String::from_utf8_lossy(&run.stdout).contains("no definition carries diverge"));
+}
+
+/// #153: a recursive call that is not structural is refused under the bound,
+/// and the refusal names that call and its line. A `loop` is named too, and a
+/// caller of a diverging definition is refused with it.
+#[test]
+fn recursion_that_is_not_structural_is_refused_naming_the_call() {
+  let partial = fixtures().join("partial.vlt");
+  let run = deny("diverge", std::slice::from_ref(&partial));
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert!(!run.status.success(), "partial.vlt diverges:\n{stderr}");
+  let shown = partial.display().to_string();
+  assert!(
+    stderr.contains(&format!(
+      "{shown}:1:1: `countdown` has diverge, which `--deny` refuses"
+    )),
+    "{stderr}"
+  );
+  assert!(
+    stderr.contains(
+      "  4:14: the recursive call `countdown $ n - 1` passes no argument that is a part of the parameter in its place, so it is not structural recursion"
+    ),
+    "the refusal names the call that is not structural:\n{stderr}"
+  );
+  assert!(
+    stderr.contains("  9:3: `loop` starts a loop"),
+    "a loop is named:\n{stderr}"
+  );
+  assert!(stderr.contains("`caller` has diverge"), "{stderr}");
+  assert!(
+    stderr.contains("3 definition(s) carry an effect `--deny diverge` refuses"),
+    "{stderr}"
   );
 }

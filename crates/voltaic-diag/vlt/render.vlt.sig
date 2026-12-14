@@ -1,11 +1,11 @@
 # voltaic 2 signature sidecar — generated, do not edit
-render : &[Diagnostic] -> bool -> String ! mut n @ diagnostics shared, plain shared
+render : &[Diagnostic] -> bool -> String ! mut n + diverge @ diagnostics shared, plain shared
 anchor_span : &str -> Span -> Span @ source shared, span owned
 clamped_width : &str -> Span -> usize -> usize @ source shared, span shared, column shared
 caret_width : &str -> Span -> usize @ source shared, span shared
 line_col : &str -> usize -> (usize, usize) @ source shared, offset shared
-snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)> ! none + mut n @ source shared, line owned, col owned
-plain_one : &Diagnostic -> String ! mut n @ d shared
+snippet_line : &str -> usize -> usize -> Option<(usize, &str, usize)> ! none + mut n + diverge @ source shared, line owned, col owned
+plain_one : &Diagnostic -> String ! mut n + diverge @ d shared
 explained : &Diagnostic -> Option<String> ! none @ d shared
 graphical_one : &Diagnostic -> String @ d shared
 new : &Diagnostic -> Reportable ! none @ d owned

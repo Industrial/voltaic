@@ -6,8 +6,8 @@ at : Store -> usize -> Option<&Constraint> ! none @ it shared, index shared
 site : Store -> Span -> Ty -> () ! none @ it shared, span owned, constructor owned
 local : Store -> Span -> Ty -> () ! none @ it shared, span owned, held owned
 unascribed : Store -> &Binding -> &Ty -> () ! none @ it shared, binding shared, held shared
-chain : Store -> usize -> Vec<Provenance> ! none + mut cursor @ it shared, index shared
-chain_indices : Store -> usize -> Vec<usize> ! none + mut cursor @ it shared, index shared
+chain : Store -> usize -> Vec<Provenance> ! none + mut cursor + diverge @ it shared, index shared
+chain_indices : Store -> usize -> Vec<usize> ! none + mut cursor + diverge @ it shared, index shared
 fresh : Store -> Variable ! mut it @ it unique
 fresh_hole : Store -> Ty ! mut it @ it unique
 len : Store -> usize @ it shared

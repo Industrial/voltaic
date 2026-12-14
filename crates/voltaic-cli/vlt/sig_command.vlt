@@ -305,6 +305,7 @@ deny_one input denied =
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
   found         = walk $ &program
+  unfounded     = voltaic_lattice::witnesses $ &program
   mut offending = 0
   mut it = found.definitions.iter ()
   loop
@@ -317,7 +318,24 @@ deny_one input denied =
     at = voltaic_diag::line_col (&source) definition.span.0
     eprintln! \-> "{shown}:{at.0}:{at.1}: `{definition.name}` has {(.join " + " (.as_slice named))}, which `--deny` refuses"
     eprintln! \-> "  row  {definition.name} ! {definition.row}"
+    | named.contains (&"diverge".to_string ()) = why_diverges (&source) (unfounded.as_slice ()) $ &definition.name
   Ok offending
+
+why_diverges : &str -> &[voltaic_lattice::Witness] -> &str -> ()
+why_diverges source unfounded name =
+  mut told = 0
+  mut it = unfounded.iter ()
+  loop
+    Some witness = it.next () else break
+    | witness.function != name =
+      continue
+    at     = voltaic_diag::line_col source witness.span.0
+    spoken = ((source.get (witness.span.0..witness.span.1)).unwrap_or "").lines ().next ().unwrap_or ""
+    reason = witness.explained (spoken.trim ())
+    eprintln! \-> "  {at.0}:{at.1}: {reason}"
+    told += 1
+  | told == 0 = eprintln! \-> "  it calls a definition whose row has diverge"
+  ()
 
 semver : &PathBuf -> &PathBuf -> Result () String
 semver input older =

@@ -25,6 +25,7 @@ raise_rows definitions program outcome unions =
   mut changed = true
   imported    = crate::infer_row::io_imports program
   parameters  = effect_parameters definitions program outcome
+  unfounded   = crate::termination::witnesses program
   loop
     | !(changed && rounds < bound) =
       break
@@ -44,7 +45,10 @@ raise_rows definitions program outcome unions =
         reached =
           | f.sig.ret.is_none () = plain.join (&crate::infer_row::tried_row (f.clauses.as_slice ()) (local.as_slice ()))
           | _                    = plain
-        | join_into definitions (&f.name.text) $ &reached =
+        total =
+          | crate::termination::recurses (unfounded.as_slice ()) (&f.name.text) = reached.join (&crate::row::Row::single crate::effect::Effect::Diverges)
+          | _                                                                   = reached
+        | join_into definitions (&f.name.text) $ &total =
           changed := true
   ()
 

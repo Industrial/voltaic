@@ -8,32 +8,32 @@ emit_extern_block : &mut Sink<'_> -> &ExternBlock -> usize -> () @ out shared, e
 generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shared
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
-is_shareable : &Expr -> bool @ __vlt_a0 shared
-emit : ?234 -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it shared, __vlt_a1 shared, __vlt_a2 shared
-emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut index + mut name + mut written @ out shared, item shared, indent shared
-emit : Item -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : DataDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : TypeAlias -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ClassDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ClassMember -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : InstanceDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ErrorsDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ImportDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ModuleDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ConstDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : InlineRust -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit : ExternBlock -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written @ it owned, out owned, indent owned
-emit_items : &mut Sink<'_> -> &[Item] -> usize -> () ! mut index + mut name + mut written @ out shared, items shared, indent shared
-emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> () ! mut index + mut name + mut written @ out shared, m shared, indent shared
+is_shareable : &Expr -> bool ! diverge @ __vlt_a0 shared
+emit : ?234 -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it shared, __vlt_a1 shared, __vlt_a2 shared
+emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut index + mut name + mut written + diverge @ out shared, item shared, indent shared
+emit : Item -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : DataDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : TypeAlias -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ClassDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ClassMember -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : InstanceDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ErrorsDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ImportDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ModuleDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ConstDecl -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : InlineRust -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit : ExternBlock -> &mut Sink<'_> -> usize -> () ! mut index + mut name + mut written + diverge @ it owned, out owned, indent owned
+emit_items : &mut Sink<'_> -> &[Item] -> usize -> () ! mut index + mut name + mut written + diverge @ out shared, items shared, indent shared
+emit_module : &mut Sink<'_> -> &ModuleDecl -> usize -> () ! mut index + mut name + mut written + diverge @ out shared, m shared, indent shared
 shared_const : &FnDecl -> Option<ConstDecl> ! none @ decl shared
-arrow_at : &str -> Option<usize> ! none + mut depth + mut index @ text shared
-voltaic_arrow : &str -> bool ! mut depth + mut index @ text shared
-curried_arrow : &str -> bool ! none + mut depth + mut index @ text shared
-param_type : &str -> String ! mut depth + mut index @ text shared
+arrow_at : &str -> Option<usize> ! none + mut depth + mut index + diverge @ text shared
+voltaic_arrow : &str -> bool ! mut depth + mut index + diverge @ text shared
+curried_arrow : &str -> bool ! none + mut depth + mut index + diverge @ text shared
+param_type : &str -> String ! mut depth + mut index + diverge @ text shared
 signature : &Signature -> usize -> String @ sig shared, indent shared
 test_slug : &str -> String @ description shared
-emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> () ! mut index + mut name @ out shared, tests shared, indent shared
+emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> () ! mut index + mut name + diverge @ out shared, tests shared, indent shared
 emit_type_alias : &mut Sink<'_> -> &TypeAlias -> usize -> () @ out shared, a shared, indent shared
 Item.emit method
 FnDecl.emit method

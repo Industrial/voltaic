@@ -30,6 +30,7 @@ module solver
 module sidecar
 module store
 module substitution
+module termination
 module ty
 module unify
 module variable
@@ -52,7 +53,7 @@ pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusa
 pub import generate::{Inferred, Report, walk}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
-pub import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, tried_row}
+pub import infer_row::{IO_PATHS, block_row, block_row_with, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, tried_row}
 pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
 pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
@@ -66,6 +67,7 @@ pub import sidecar::{Change, Judgement, Published, Refines, Sidecar, Unwritten, 
 pub import solver::{DEFAULT_SOLVER, GRACE_MS, LOGIC, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, encode, query}
 pub import store::Store
 pub import substitution::Substitution
+pub import termination::{Cause, Witness, recurses, unbounded, witnesses}
 pub import ty::{ARROW, TUPLE, Ty, congruent}
 pub import unify::{Mismatch, unify, unify_all}
 pub import variable::Variable

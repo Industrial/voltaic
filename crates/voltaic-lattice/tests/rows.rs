@@ -449,10 +449,15 @@ fn the_io_path_table_is_closed_and_keyed_on_path_text() {
 #[test]
 fn effects_inside_loops_cases_and_comprehensions_reach_the_row() {
   let rows = rows_of_fixture("inside_bodies");
+  for name in ["in_while", "in_loop"] {
+    assert_eq!(
+      row_in(&rows, name),
+      "io + diverge",
+      "`{name}` performs io inside a `loop`, which diverges (#153)"
+    );
+  }
   for name in [
     "in_for",
-    "in_while",
-    "in_loop",
     "in_condition",
     "in_case",
     "in_comprehension",
@@ -464,12 +469,92 @@ fn effects_inside_loops_cases_and_comprehensions_reach_the_row() {
 }
 
 /// A `break` or `continue` is caught by its loop, so it does not reach the
-/// row of the definition that holds the loop.
+/// row of the definition that holds the loop. A cursor over a collection is a
+/// `for`, which ends; a bare `loop` counts as `diverge` whatever its `break`s
+/// (#153, ruling 2).
 #[test]
 fn a_loop_catches_its_own_break() {
   let rows = rows_of_fixture("inside_bodies");
   assert_eq!(row_in(&rows, "breaks_out"), "pure");
-  assert_eq!(row_in(&rows, "in_loop"), "io");
+  assert_eq!(row_in(&rows, "in_loop"), "io + diverge");
+}
+
+/// #153: structural recursion on one argument adds nothing to the row.
+///
+/// `total` recurses only on `left` and `right`, which the pattern row bound
+/// inside `tree`, so it is total. Before #153 every row here lacked `diverge`.
+#[test]
+fn structural_recursion_keeps_a_row_free_of_diverge() {
+  let rows = rows_of_fixture("termination");
+  assert_eq!(row_in(&rows, "total"), "pure");
+  assert_eq!(row_in(&rows, "sums"), "io");
+}
+
+/// #153: a recursive call that passes no part of its parameter, one that
+/// shrinks a different argument from its sibling call, and recursion through
+/// two functions all diverge, and so does every caller of one.
+#[test]
+fn recursion_that_is_not_structural_diverges() {
+  let rows = rows_of_fixture("termination");
+  for name in ["countdown", "mixed", "ping", "pong", "caller"] {
+    assert_eq!(row_in(&rows, name), "diverge", "`{name}`");
+  }
+}
+
+/// #153, ruling 2: every `loop` diverges, and so does a cursor over a source
+/// that never ends, such as `cycle`.
+#[test]
+fn a_loop_and_an_endless_cursor_diverge() {
+  let rows = rows_of_fixture("termination");
+  assert_eq!(row_in(&rows, "spins"), "mut i + diverge");
+  assert_eq!(row_in(&rows, "forever"), "io + diverge");
+}
+
+/// #153: the witnesses name each call that is not structural, and say why.
+#[test]
+fn the_witnesses_name_each_call_that_is_not_structural() {
+  let path =
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/termination.vlt");
+  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  let found = voltaic_lattice::witnesses(&program);
+  let named = |function: &str| -> Vec<(String, voltaic_lattice::Cause)> {
+    found
+      .iter()
+      .filter(|w| w.function == function)
+      .map(|w| (source[w.span.0..w.span.1].to_string(), w.cause.clone()))
+      .collect()
+  };
+  assert!(
+    named("total").is_empty(),
+    "structural: {:?}",
+    named("total")
+  );
+  assert_eq!(
+    named("countdown"),
+    [(
+      "countdown $ n - 1".to_string(),
+      voltaic_lattice::Cause::Unstructured
+    )]
+  );
+  assert_eq!(
+    named("mixed"),
+    [(
+      "mixed tree (n - 1)".to_string(),
+      voltaic_lattice::Cause::Unshrunk(0)
+    )]
+  );
+  assert_eq!(
+    named("ping"),
+    [(
+      "pong $ n - 1".to_string(),
+      voltaic_lattice::Cause::Mutual("pong".to_string())
+    )]
+  );
+  assert!(
+    named("caller").is_empty(),
+    "a caller diverges through its callee's row"
+  );
 }
 
 /// A lambda's body runs when the lambda is called, not where it is written,

@@ -7,13 +7,13 @@ at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle 
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Verdict -> Class -> Vec<&Finding> @ it shared, wanted shared
 classify : &str -> Verdict ! mut worst @ source shared
-classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst @ source shared
+classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst + diverge @ source shared
 composed : &str -> Vec<Finding> @ source shared
 refused : &str -> Vec<Finding> @ source shared
 manual_finding : (usize, String) -> Finding @ refusal shared
 is_composition : &TokenKind -> bool @ __vlt_a0 shared
 opens_an_operand : &TokenKind -> bool @ __vlt_a0 shared
-code_only : &str -> String ! mut bytes + mut i @ source shared
+code_only : &str -> String ! mut bytes + mut i + diverge @ source shared
 is_literal : &TokenKind -> bool @ __vlt_a0 shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared

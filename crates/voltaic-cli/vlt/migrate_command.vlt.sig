@@ -1,14 +1,14 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut last + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut last + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written + diverge @ args shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<bool, String> ! fail String + io @ path shared, source shared, verdict shared, strict shared, original shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
 interpolation_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut written @ files shared, dry_run shared
-unheader_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut written @ files shared, dry_run shared
-unheader_one : &PathBuf -> bool -> Result<bool, String> ! fail String + io + mut at + mut from + mut last @ path shared, dry_run shared
-spliced : &str -> &[voltaic_driver::Spread] -> String ! mut at + mut from + mut last @ source shared, spreads shared
-block_end : &str -> usize -> usize -> usize -> usize ! mut at + mut last @ source shared, start shared, end shared, column shared
+unheader_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut written + diverge @ files shared, dry_run shared
+unheader_one : &PathBuf -> bool -> Result<bool, String> ! fail String + io + mut at + mut from + mut last + diverge @ path shared, dry_run shared
+spliced : &str -> &[voltaic_driver::Spread] -> String ! mut at + mut from + mut last + diverge @ source shared, spreads shared
+block_end : &str -> usize -> usize -> usize -> usize ! mut at + mut last + diverge @ source shared, start shared, end shared, column shared
 comment_lines : &str -> usize @ text shared
 members_text : &voltaic_driver::Spread -> &str -> usize -> String @ spread shared, source shared, column shared
 compared : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
@@ -34,8 +34,8 @@ built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String> !
 recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + none + io @ path shared, migrated shared, strict shared, original shared
 recorded_beside : &Path -> Option<PathBuf> ! none @ path shared
 replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared, text shared
-sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io @ inputs shared
-walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io @ dir shared, found shared
+sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io + diverge @ inputs shared
+walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io + diverge @ dir shared, found shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
 parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review @ args shared

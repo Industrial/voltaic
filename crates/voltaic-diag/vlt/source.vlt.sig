@@ -8,8 +8,8 @@ synthetic_lines : SourceMap -> Vec<usize> @ it shared
 new : impl Into<String> -> Vec<Option<Origin>> -> SourceMap @ source_path shared, origins owned
 render_map : &SourceMap -> String @ map shared
 escape_path : &str -> String @ path shared
-unescape_path : &str -> Option<String> ! none @ written shared
-parse_map : &str -> Result<SourceMap, String> ! fail String + none @ text shared
+unescape_path : &str -> Option<String> ! none + diverge @ written shared
+parse_map : &str -> Result<SourceMap, String> ! fail String + none + diverge @ text shared
 sample_origin : Origin
 sample_map : SourceMap
 sample : SourceMap

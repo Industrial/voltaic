@@ -4,12 +4,12 @@ pos : Cursor -> usize @ it shared
 is_eof : Cursor -> bool @ it shared
 peek : Cursor -> Option<char> ! none @ it shared
 peek_at : Cursor -> usize -> Option<char> ! none @ it shared, n owned
-starts_with : Cursor -> &str -> bool @ it shared, s owned
+starts_with : Cursor -> &str -> bool ! diverge @ it shared, s owned
 rest : Cursor -> &str @ it shared
 bump : Cursor -> Option<char> ! none + mut it @ it unique
-eat : Cursor -> &str -> bool ! none + mut it @ it unique, s shared
-eat_while : Cursor -> (char -> bool ! e) -> Span ! none + mut it + e @ it unique, pred shared
-eat_spaces : Cursor -> usize ! none + mut n + mut it @ it unique
+eat : Cursor -> &str -> bool ! none + mut it + diverge @ it unique, s shared
+eat_while : Cursor -> (char -> bool ! e) -> Span ! none + mut it + diverge + e @ it unique, pred shared
+eat_spaces : Cursor -> usize ! none + mut n + mut it + diverge @ it unique
 slice : Cursor -> Span -> &str @ it shared, span shared
 reset_to : Cursor -> usize -> () ! mut it @ it unique, at shared
 mark : Cursor -> usize @ it shared

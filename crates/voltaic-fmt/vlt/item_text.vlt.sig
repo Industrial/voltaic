@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis @ item owned, indent owned, source owned
-item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis @ item shared, lead shared, indent owned, source owned
+item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ item owned, indent owned, source owned
+item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ item shared, lead shared, indent owned, source owned
 class_text : &ClassDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ decl shared, indent shared, source shared
 clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
@@ -52,16 +52,16 @@ item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! non
 member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ member shared, lead owned, text shared
 spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous @ pieces shared
 flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(String, Option<String>, Option<String>)> -> &Option<String> -> usize -> () ! mut previous @ owned shared, group shared, open shared, indent shared
-items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis @ items shared, indent shared, source shared
+items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ items shared, indent shared, source shared
 field_names : &DataDecl -> Vec<String> @ decl shared
 ident_char : char -> bool @ c shared
-bare_use : &str -> &str -> bool ! mut at + mut quoted @ text shared, word shared
-receiver_name : &str -> &str -> Option<String> ! none + mut at + mut end @ text shared, owner shared
-renamed_to_self : &str -> &str -> String ! mut at + mut quoted @ text shared, name shared
-unqualify : &str -> &str -> &[String] -> String ! mut at + mut commented + mut end + mut out + mut quoted + mut rest + mut signed + mut text @ written shared, owner shared, fields shared
+bare_use : &str -> &str -> bool ! mut at + mut quoted + diverge @ text shared, word shared
+receiver_name : &str -> &str -> Option<String> ! none + mut at + mut end + diverge @ text shared, owner shared
+renamed_to_self : &str -> &str -> String ! mut at + mut quoted + diverge @ text shared, name shared
+unqualify : &str -> &str -> &[String] -> String ! mut at + mut commented + mut end + mut out + mut quoted + mut rest + mut signed + mut text + diverge @ written shared, owner shared, fields shared
 spells : &[char] -> usize -> &str -> bool @ chars shared, at shared, word shared
 signature_row : &[char] -> usize -> bool @ chars shared, at shared
-itify : &str -> String ! mut at + mut commented + mut quoted + mut signed @ text shared
+itify : &str -> String ! mut at + mut commented + mut quoted + mut signed + diverge @ text shared
 members_text : &[ClassMember] -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ members shared, indent shared, source shared
 member_leading : &ClassMember -> &[Trivia] @ member shared
 member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut next + mut previous + mut vis @ member shared, lead shared, indent shared, source shared

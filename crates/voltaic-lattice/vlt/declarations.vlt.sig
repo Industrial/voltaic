@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 of_class : &ClassDecl -> Vec<Requirement> @ c shared
 alias : Declarations -> &str -> Option<&Ty> ! none @ it shared, name shared
-expand : Declarations -> &Ty -> Ty @ it shared, t shared
+expand : Declarations -> &Ty -> Ty ! diverge @ it shared, t shared
 is_higher_kinded : Declarations -> &str -> bool @ it shared, class_name shared
 constructors_of : Declarations -> &voltaic_ast::Signature -> Vec<String> @ it shared, sig owned
 knows : Declarations -> &str -> bool @ it shared, name shared
@@ -16,7 +16,7 @@ missing : Declarations -> &str -> &str -> Vec<String> ! none @ it shared, owner 
 len : Declarations -> usize @ it shared
 is_empty : Declarations -> bool @ it shared
 empty : Declarations
-expand_within : &Ty -> &Declarations -> Vec<String> -> Ty @ t shared, known owned, seen shared
+expand_within : &Ty -> &Declarations -> Vec<String> -> Ty ! diverge @ t shared, known owned, seen shared
 collect : &Program -> Declarations @ program shared
 Member.owner field
 Member.name field

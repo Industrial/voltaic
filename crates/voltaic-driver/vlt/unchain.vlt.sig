@@ -1,15 +1,15 @@
 # voltaic 2 signature sidecar — generated, do not edit
-unchain_fn : &mut FnDecl -> () ! mut block + mut current @ f shared
-unchain_block : &mut Block -> bool -> () ! mut block + mut current @ block unique, returns_vec shared
-replacement : &Stmt -> bool -> Option<Vec<Stmt>> ! none + mut current @ stmt shared, at_tail shared
+unchain_fn : &mut FnDecl -> () ! mut block + mut current + diverge @ f shared
+unchain_block : &mut Block -> bool -> () ! mut block + mut current + diverge @ block unique, returns_vec shared
+replacement : &Stmt -> bool -> Option<Vec<Stmt>> ! none + mut current + diverge @ stmt shared, at_tail shared
 wants_vec : &Binding -> bool @ binding shared
-chain_of : &Expr -> Option<Chain> ! none + mut current @ expr shared
+chain_of : &Expr -> Option<Chain> ! none + mut current + diverge @ expr shared
 leaves : &Expr -> bool @ body shared
 bare : &Expr -> &Expr @ expr shared
 real : &[Expr] -> &[Expr] @ args shared
 method_call : &Expr -> Option<(&str, &Expr, &[Expr])> ! none @ expr shared
-looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> @ chain shared, at owned, binding shared
-stage_block : &[Stage] -> usize -> Expr -> Span -> Block @ stages shared, index shared, current shared, at owned
+looped : Chain -> Span -> Option<&Binding> -> Vec<Stmt> ! diverge @ chain shared, at owned, binding shared
+stage_block : &[Stage] -> usize -> Expr -> Span -> Block ! diverge @ stages shared, index shared, current shared, at owned
 bound : &Ident -> Expr -> Span -> Expr @ binder shared, value owned, at owned
 block : Vec<Stmt> -> Span -> Block @ stmts owned, at owned
 stmt : Expr -> Span -> Stmt @ expr owned, at owned

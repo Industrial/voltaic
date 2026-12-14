@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside @ program shared, from shared
+resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared
 ambiguity : String -> Span -> Vec<(String, String)> -> Unresolved @ name shared, span owned, hits shared
 import_of : &str -> Option<Item> ! none @ path shared
 bare_use : &[Token] -> usize -> Option<String> ! none @ tokens shared, at shared
@@ -14,6 +14,6 @@ after_visibility : &str -> &str @ line shared
 declared_head : &str -> Vec<String> @ rest shared
 ident_prefix : &str -> String @ word shared
 crate_names : &Path -> Vec<(String, String, String)> ! io @ from shared
-dependency_names : &Path -> &Path -> Vec<(String, String, String)> ! io + mut climbed + mut here + mut listed @ from shared, root shared
-declared_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut listed @ from shared
-manifest_above : &Path -> Option<PathBuf> ! none + io + mut climbed + mut here @ from shared
+dependency_names : &Path -> &Path -> Vec<(String, String, String)> ! io + mut climbed + mut here + mut listed + diverge @ from shared, root shared
+declared_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut listed + diverge @ from shared
+manifest_above : &Path -> Option<PathBuf> ! none + io + mut climbed + mut here + diverge @ from shared

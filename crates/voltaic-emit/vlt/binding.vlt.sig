@@ -2,23 +2,23 @@
 annotated_binding : &Binding -> (Option<String>, &Expr) @ b shared
 selects_a_container : &Expr -> bool @ __vlt_a0 shared
 collects_a_sequence : &Expr -> bool @ __vlt_a0 shared
-bind_block : &Ident -> &[Stmt] -> usize -> String @ method shared, stmts shared, indent owned
+bind_block : &Ident -> &[Stmt] -> usize -> String ! diverge @ method shared, stmts shared, indent owned
 do_block : DoForm -> String @ form shared
 statement_do : &[Stmt] -> Option<(&[Stmt], &Stmt, &Block)> ! none @ stmts shared
-emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> () ! mut at + mut row @ out shared, prefix shared, stmt shared, body shared, indent shared
-do_binds : &Expr -> bool @ e shared
-breaks_with_value : &Block -> Option<&str> -> bool -> bool @ body shared, own shared, nested shared
-break_valued : &Expr -> Option<&str> -> bool -> bool @ e shared, own owned, nested owned
-sequenced : &Block -> Block ! mut at + mut row @ body shared
+emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> () ! mut at + mut row + diverge @ out shared, prefix shared, stmt shared, body shared, indent shared
+do_binds : &Expr -> bool ! diverge @ e shared
+breaks_with_value : &Block -> Option<&str> -> bool -> bool ! diverge @ body shared, own shared, nested shared
+break_valued : &Expr -> Option<&str> -> bool -> bool ! diverge @ e shared, own owned, nested owned
+sequenced : &Block -> Block ! mut at + mut row + diverge @ body shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
 drop : BindScope -> () @ it shared
 enter : BindingTable -> BindingScope @ table shared
-kind_of : &str -> Option<BindingKind> ! none @ name shared
+kind_of : &str -> Option<BindingKind> ! none + diverge @ name shared
 drop : BindingScope -> () @ it shared
 gather : BindingTable -> &[Item] -> &[String] -> &mut Vec<String> -> () @ it shared, items shared, prefix shared, ambiguous shared
 insert : BindingTable -> String -> BindingKind -> &mut Vec<String> -> () @ it shared, key shared, kind shared, ambiguous shared
-kind_of : BindingTable -> &str -> Option<BindingKind> ! none @ it shared, name shared
+kind_of : BindingTable -> &str -> Option<BindingKind> ! none + diverge @ it shared, name shared
 from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared
 is_upper_case : &str -> bool @ name shared
@@ -26,10 +26,10 @@ binding_text : &str -> String @ name owned
 member_word : &str -> String @ name owned
 path_word : &str -> String @ name owned
 emit_bind : &Option<Pattern> -> &Expr -> usize -> String @ pattern shared, value shared, indent shared
-emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> () ! mut done + mut visiting @ out shared, wheres shared, indent shared
+emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> () ! mut done + mut visiting + diverge @ out shared, wheres shared, indent shared
 one_tail_expression : &Clause -> bool -> Option<&Stmt> ! none @ clause shared, tail shared
-where_order : &[Stmt] -> Vec<usize> ! mut done + mut visiting @ entries shared
-visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> () ! mut done + mut visiting @ at shared, graph shared, done unique, visiting unique, sorted shared
+where_order : &[Stmt] -> Vec<usize> ! mut done + mut visiting + diverge @ entries shared
+visit : usize -> &[Vec<usize>] -> &mut [bool] -> &mut [bool] -> &mut Vec<usize> -> () ! mut done + mut visiting + diverge @ at shared, graph shared, done unique, visiting unique, sorted shared
 BindScope.previous field
 BindScope.enter method
 BindScope.mode method

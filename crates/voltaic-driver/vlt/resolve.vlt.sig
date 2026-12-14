@@ -1,19 +1,19 @@
 # voltaic 2 signature sidecar — generated, do not edit
 crate_of : &str -> Option<String> ! none @ path owned
-workspace_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here @ from shared
-sidecars_of : &Path -> &str -> Vec<PathBuf> ! io @ root shared, named shared
-gather : &Path -> &mut Vec<PathBuf> -> () ! io @ dir shared, into shared
-upstream : &Program -> &Path -> Declarations ! io + mut climbed + mut found + mut here + mut paths @ program shared, from shared
+workspace_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
+sidecars_of : &Path -> &str -> Vec<PathBuf> ! io + diverge @ root shared, named shared
+gather : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
+upstream : &Program -> &Path -> Declarations ! io + mut climbed + mut found + mut here + mut paths + diverge @ program shared, from shared
 shapes_by_name : &voltaic_lattice::Sidecar -> Vec<(String, u8)> ! mut found @ published shared
 returned_shape : &str -> Option<u8> ! none @ judgement shared
 shape_named : &[(String, u8)] -> &str -> Option<u8> ! none @ shapes shared, name shared
-qualified_in : &Path -> Vec<(String, u8)> ! io + mut climbed + mut here @ from shared
+qualified_in : &Path -> Vec<(String, u8)> ! io + mut climbed + mut here + diverge @ from shared
 qualify : &mut Vec<(String, u8)> -> &Path -> &str -> () ! io @ found shared, path shared, head shared
 fallible_shape : &str -> Option<u8> ! none @ judgement shared
-upstream_requirements : &Program -> &Path -> Vec<Requirement> ! io + mut climbed + mut here @ program shared, from shared
+upstream_requirements : &Program -> &Path -> Vec<Requirement> ! io + mut climbed + mut here + diverge @ program shared, from shared
 head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead> ! none @ class_name shared, name shared, written shared
-requirement_sidecars : &Program -> &Path -> Vec<PathBuf> ! io + mut climbed + mut here @ program shared, from shared
+requirement_sidecars : &Program -> &Path -> Vec<PathBuf> ! io + mut climbed + mut here + diverge @ program shared, from shared
 own_sidecar : &Path -> PathBuf @ from shared
-vlt_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here @ from shared
+vlt_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 import_crate : &str -> Option<String> ! none @ path shared
 FOREIGN : &[&str]

@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-simplify_command : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut current + mut deleted + mut end + mut exported + mut from + mut rest + mut written @ files shared, dry_run shared
-simplified : &Path -> &str -> Result<Simplified, String> ! fail String + mut current + mut deleted + mut end + mut exported + mut from + mut rest + mut written @ path shared, source shared
+simplify_command : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut current + mut deleted + mut end + mut exported + mut from + mut rest + mut written + diverge @ files shared, dry_run shared
+simplified : &Path -> &str -> Result<Simplified, String> ! fail String + mut current + mut deleted + mut end + mut exported + mut from + mut rest + mut written + diverge @ path shared, source shared
 keeps_the_rust : &Path -> &str -> &str -> bool @ path shared, before shared, candidate shared
 signature_at : &str -> usize -> Option<usize> ! none @ text shared, from shared
 is_signature : &[&str] -> usize -> bool ! mut end + mut exported + mut rest @ lines shared, index shared

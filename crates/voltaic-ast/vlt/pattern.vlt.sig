@@ -1,11 +1,11 @@
 # voltaic 2 signature sidecar — generated, do not edit
-span : Pattern -> Span @ it shared
+span : Pattern -> Span ! diverge @ it shared
 is_irrefutable : Pattern -> bool @ it shared
-rust_text : Pattern -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start @ it shared
+rust_text : Pattern -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ it shared
 binders : Pattern -> Vec<String> @ it shared
 collect_binders : Pattern -> &mut Vec<String> -> () @ it shared, into shared
-rust_text : RecordPatternField -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start @ it shared
-binary_lowering : &[BitField] -> Option<&Pattern> -> Result<BinaryLowering, (String, Span)> ! fail (String, Span) + mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start @ fields shared, tail shared
+rust_text : RecordPatternField -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ it shared
+binary_lowering : &[BitField] -> Option<&Pattern> -> Result<BinaryLowering, (String, Span)> ! fail (String, Span) + mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ fields shared, tail shared
 bit_runs : &[BitField] -> Result<Vec<(usize, usize)>, (String, Span)> ! fail (String, Span) + mut at + mut start @ fields shared
 run_index : &[(usize, usize)] -> usize -> usize @ runs shared, at shared
 unsigned_type : usize -> &str @ bits shared
