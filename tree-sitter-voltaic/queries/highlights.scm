@@ -76,6 +76,11 @@
 (argument_label name: (identifier) @property)
 (test_declaration description: (string) @string.special)
 
+; #154: `par` is an identifier to the grammar, because the compiler reads it
+; as a keyword only directly before a list comprehension. A grammar literal
+; would make every other `par` an `ERROR`, so the word is coloured by position.
+(_ (identifier) @keyword . (comprehension) (#eq? @keyword "par"))
+
 (identifier) @variable
 
 ; --------------------------------------------------------------- operators

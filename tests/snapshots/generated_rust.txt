@@ -5506,6 +5506,49 @@ fn main() {
     println!("{}", inside((2, 0)));
     println!("{}", inside((5, 0)));
 }
+=== crates/voltaic-cli/tests/run/par_panic.vlt
+// #154: a worker's panic reaches the caller with its own payload. The hook
+// prints each panic it sees, so the message appears once: re-raising with
+// `resume_unwind` does not panic a second time, where `.join ().unwrap ()`
+// would print a second message about an `Err` value.
+fn checked(n: u32) -> u32 {
+    if n == 5 { panic!("five is refused") } else { n }
+}
+
+fn all_checked() -> Vec<u32> {
+    {
+        let __vlt_items: Vec<_> = (1..9).into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part.into_iter().map(|n| checked(n)).collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    }
+}
+
+fn main() {
+    std::panic::set_hook(Box::new(|info| println!("panicked: {}", info.payload_as_str().unwrap_or("?"))));
+    let outcome = std::panic::catch_unwind(|| all_checked());
+    println!("caught: {}", outcome.is_err());
+}
 === crates/voltaic-cli/tests/run/parameter_reader_writer.vlt
 // Doc 103 §6.3, run. `parameter, ref` passes the state as `&r`, which is a
 // reader; `parameter, mut` over a `Vec` is a writer whose `tell` the author
@@ -8023,6 +8066,16 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0127
 === crates/voltaic-cli/tests/ui/over_value.vlt
 !! rejected VLT0127
+=== crates/voltaic-cli/tests/ui/par_diverge.vlt
+!! rejected VLT0154
+=== crates/voltaic-cli/tests/ui/par_io.vlt
+!! rejected VLT0154
+=== crates/voltaic-cli/tests/ui/par_list.vlt
+!! rejected VLT0154
+=== crates/voltaic-cli/tests/ui/par_mut.vlt
+!! rejected VLT0154
+=== crates/voltaic-cli/tests/ui/par_parameter.vlt
+!! rejected VLT0154
 === crates/voltaic-cli/tests/ui/parameter_access.vlt
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/parameter_do_position.vlt

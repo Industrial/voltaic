@@ -1,0 +1,152 @@
+// `par` before a list comprehension runs its body on several threads and
+// keeps the order the sequential comprehension would give (#154). It lowers
+// to `std::thread::scope` over one chunk per available core, so the
+// generated Rust names nothing outside `std` and needs no runtime.
+//
+// The body's row may hold only `panic`, and `square` and `label` are pure, so
+// both are admitted. A body that performs io, writes through `mut`,
+// suspends, fails or may diverge is refused with `VLT0154`.
+
+fn square(n: u64) -> u64 {
+    n * n
+}
+
+fn label(n: u64) -> String {
+    format!("#{n}")
+}
+
+fn main() {
+    // One generator. The result is a `Vec`, in the order of `1..21`.
+    let squares: Vec<_> = {
+        let __vlt_items: Vec<_> = (1..21).into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part.into_iter().map(|n| square(n)).collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{squares:?}");
+
+    // The same comprehension without `par` gives the same list.
+    let sequential: Vec<_> = (1..21).into_iter().map(|n| square(n)).collect();
+    println!("{}", squares == sequential);
+
+    // A guard runs on the worker, beside the element.
+    let odd: Vec<_> = {
+        let __vlt_items: Vec<_> = (1..21).into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part
+                        .into_iter()
+                        .filter_map(|n| if n % 2 == 1 { Some(n * 3) } else { None })
+                        .collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{odd:?}");
+
+    // A second generator nests inside each worker's chunk of the first.
+    let pairs: Vec<_> = {
+        let __vlt_items: Vec<_> = (1..4).into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part
+                        .into_iter()
+                        .flat_map(move |x| {
+                            (1..4)
+                                .into_iter()
+                                .filter_map(move |y| if x != y { Some(x * y) } else { None })
+                        })
+                        .collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{pairs:?}");
+
+    // A `Vec` source is moved in, as the sequential form moves it.
+    let starts = {
+        let __vlt_t: Vec<u64> = Vec::from([27, 97, 871]);
+        __vlt_t
+    };
+    let labels: Vec<_> = {
+        let __vlt_items: Vec<_> = starts.into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part.into_iter().map(|s| label(s)).collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{labels:?}");
+}

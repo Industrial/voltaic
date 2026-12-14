@@ -129,6 +129,14 @@ a feature of the compiler rather than of the language.
 > the executor stays the program's choice, which is `tokio` or `smol` or
 > `futures::executor` as it is in Rust. Doc 87 §22.3's table and doc 93 §6 are
 > the full statement.
+>
+> **Not an executor: `par`, ruled 2026-12-12 (Industrial/voltaic#154, owner's ruling).**
+> `par [f x | x in xs]` lowers to `std::thread::scope`, which is `std`, blocks until every
+> worker has joined, and needs no runtime crate and no `async`, so it falls under neither
+> this row nor *Concurrent-await construct* above. **The limit is part of the ruling:** OS
+> threads only, and no `async` in the body; a body whose row holds `async` is `VLT0154`, as
+> is one with `io`, `mut`, `fail`, `none` or `diverge`. An executor, a thread pool and any
+> joining form over futures stay declined (`docs/108 - 110 - Safe Data Parallelism.md`).
 
 ## Declined because it duplicates something Voltaic already has
 

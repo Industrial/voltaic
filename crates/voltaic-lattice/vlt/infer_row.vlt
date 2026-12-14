@@ -164,7 +164,7 @@ expr_row_with e known =
     | (*base).as_ref () is Some held =
       found := found.join (&expr_row_with held known)
     found
-  | e is Expr::Comprehension { element, qualifiers, .. }                                            =
+  | e is Expr::Comprehension { element, qualifiers, parallel, .. }                                  =
     mut found = expr_row_with element known
     mut it = qualifiers.iter ()
     loop
@@ -173,6 +173,8 @@ expr_row_with e known =
         | qualifier is Qualifier::Draw { source, .. } = expr_row_with source known
         | qualifier is Qualifier::Guard held          = expr_row_with held known
       found := found.join (&reached)
+    | *parallel =
+      return found.join (&Row::single Effect::Panics)
     found
   | e is Expr::Case { scrutinee, arms, .. }                                                         =
     mut found = consumed (expr_row_with scrutinee known) known
@@ -214,6 +216,21 @@ pub call_row : &str -> &[Expr] -> &[(String, Row)] -> Row
 call_row name args known =
   passed : Vec Row = (args.iter ().map (\a -> argument_row a known)).collect ()
   (called name known).instantiated name (passed.as_slice ())
+
+pub parallel_body_row : &Expr -> &[Qualifier] -> &[(String, Row)] -> Row
+parallel_body_row element qualifiers known =
+  mut found      = expr_row_with element known
+  mut first_seen = false
+  mut it = qualifiers.iter ()
+  loop
+    Some qualifier = it.next () else break
+    | qualifier is Qualifier::Draw { .. } && !first_seen =
+      first_seen := true
+    | qualifier is Qualifier::Draw { source, .. }        =
+      found := found.join (&expr_row_with source known)
+    | qualifier is Qualifier::Guard held                 =
+      found := found.join (&expr_row_with held known)
+  found
 
 argument_row argument known =
   | argument is Expr::Lambda { body, .. } = expr_row_with body known

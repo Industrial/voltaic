@@ -53,13 +53,14 @@ pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusa
 pub import generate::{Inferred, Report, walk}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
-pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, tried_row}
+pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
 pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
 pub import mode::Mode
 pub import predicate::{Comparison, LEN, Predicate, Term}
 pub import provenance::Provenance
+pub import raise::{parameters_of, row_scope}
 pub import reason::Reason
 pub import row::Row
 pub import scheme::{Scheme, generalise, instantiate, instantiate_with}

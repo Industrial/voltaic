@@ -1,6 +1,6 @@
 @!voltaic::propagate
 
-import voltaic_ast::{Container, Ident}
+import voltaic_ast::{Container, Ident, Qualifier}
 import voltaic_lexer::{Span, TokenKind}
 
 import crate::ParseError
@@ -60,6 +60,7 @@ braced p =
     element = Box::new element,
     qualifiers = quals,
     container,
+    parallel = false,
     span = (start, p.prev_span ().1),
   })
 
@@ -86,6 +87,7 @@ bracketed p =
       element = Box::new first,
       qualifiers = quals,
       container = Container::Seq,
+      parallel = false,
       span = (start, p.prev_span ().1),
     })
 
@@ -345,6 +347,40 @@ opens_an_over p =
   opens   = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LParen)
   selects = (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Dot)
   opens && selects
+
+pub(crate) opens_a_par : &Parser -> bool
+opens_a_par p =
+  word_is_par =
+    | &p.peek ().kind is TokenKind::Ident text = text == "par"
+    | _                                        = false
+  word_is_par && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::LBracket)
+
+pub(crate) parallel : &mut Parser -> usize -> Result Expr ParseError
+parallel p start =
+  p.advance ()
+  at    = p.peek_span ()
+  found = bracketed p
+  Expr::Comprehension {
+    element,
+    qualifiers,
+    container,
+    ..
+  } = found else return Err $ ParseError::with_help Code::ParallelShape "`par` applies only to a list comprehension" PAR_HELP at
+  | !qualifiers.iter ().any draws =
+    return Err $ ParseError::with_help Code::ParallelShape "`par` needs a comprehension with a generator" PAR_HELP at
+  Ok (Expr::Comprehension {
+    element,
+    qualifiers,
+    container,
+    parallel = true,
+    span = (start, p.prev_span ().1),
+  })
+
+draws : &Qualifier -> bool
+draws (Qualifier::Draw { .. }) = true
+draws _ = false
+
+const PAR_HELP : &str = "`par` is read only directly before a list comprehension, as in `par [f x | x in xs]`: it runs the body on several threads and keeps the order of the sequential comprehension (#154). A function named `par` is still a function: apply it to a list with `$`, as in `par $ [1, 2]`"
 
 pub(crate) optional_chaining : Span -> ParseError
 optional_chaining span = ParseError::with_help Code::OptionalChaining "`?.` is retired" "write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field" span

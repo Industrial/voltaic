@@ -648,6 +648,11 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // pure x` is still an equation, and a member called `unit` is still legal
     // and mis-coloured, `from`'s cost again.
     "unit",
+    // #154's `par`, the eleventh: read only directly before `[` that opens a
+    // list comprehension, which is two tokens, as `over` is three. A binding
+    // or function named `par` elsewhere is legal and mis-coloured, `from`'s
+    // cost again.
+    "par",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would

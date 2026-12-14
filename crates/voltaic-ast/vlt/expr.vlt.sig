@@ -51,6 +51,7 @@ Expr.base field
 Expr.element field
 Expr.qualifiers field
 Expr.container field
+Expr.parallel field
 Expr.condition field
 Expr.then_block field
 Expr.r#otherwise field

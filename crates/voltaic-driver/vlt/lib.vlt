@@ -21,6 +21,7 @@ module lint
 module lowering
 module names
 module open_record
+module parallel
 module members
 module migrate
 module parameter

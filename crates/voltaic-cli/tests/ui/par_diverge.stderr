@@ -1,0 +1,7 @@
+error[VLT0154]: the body of this `par` has `diverge` in its row, and a `par` body may only `panic`
+  --> par_diverge.vlt:10:12
+   |
+10 |   halved = par [halve n | n in 1..5]
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: `par` runs its body on several threads at once, so the body's row may hold only `panic`, which is re-raised in the caller with the worker's own payload. A body that performs `io`, writes through `mut`, suspends with `async`, fails with `fail` or `none`, or may `diverge` (a `loop`, or recursion that is not structural) is refused. Move the effect out of the comprehension, or write the sequential `[…]` (#154).
+

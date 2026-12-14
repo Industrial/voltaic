@@ -7,6 +7,7 @@ expr_row : &Expr -> Row ! mut found + diverge @ e owned
 expr_row_with : &Expr -> &[(String, Row)] -> Row ! mut found + diverge @ e shared, known owned
 awaited : Row -> Row @ reached owned
 call_row : &str -> &[Expr] -> &[(String, Row)] -> Row @ name owned, args shared, known shared
+parallel_body_row : &Expr -> &[Qualifier] -> &[(String, Row)] -> Row ! mut first_seen + mut found + diverge @ element shared, qualifiers shared, known shared
 argument_row : &Expr -> &[(String, Row)] -> Row ! mut found + diverge @ argument shared, known owned
 condition_row_with : &Condition -> &[(String, Row)] -> Row ! mut found + diverge @ condition shared, known shared
 all_rows_with : &[Expr] -> &[(String, Row)] -> Row ! mut found + diverge @ items shared, known shared

@@ -58,7 +58,7 @@ syn keyword vltSelf         Self
 " and `editors.rs` excuses it from the grammar cross-check — the tree-sitter
 " grammar declares it through `reserved` rather than as a literal in a rule.
 syn keyword vltKeyword      import module data newtype type class instance
-syn keyword vltKeyword      errors test const static deriving from as where given pattern infix infixl infixr over unit
+syn keyword vltKeyword      errors test const static deriving from as where given pattern infix infixl infixr over par unit
 syn keyword vltKeyword      else in loop
 syn keyword vltKeyword      break continue return is with
 syn keyword vltKeyword      do async mut ref move or fn
