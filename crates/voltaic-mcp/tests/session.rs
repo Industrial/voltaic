@@ -85,9 +85,16 @@ async fn the_server_advertises_its_five_tools() {
       tool.name
     );
     if tool.name == "voltaic_reference" {
-      assert_eq!(
-        schema["type"], "object",
-        "voltaic_reference takes no arguments, and says so with an empty object: {schema:#}"
+      // #481: one optional `section`; with none it answers the index.
+      assert!(
+        schema["properties"].get("section").is_some(),
+        "voltaic_reference should take a `section`: {schema:#}"
+      );
+      assert!(
+        schema["required"]
+          .as_array()
+          .is_none_or(|r| !r.iter().any(|n| n == "section")),
+        "and `section` should be optional: {schema:#}"
       );
       continue;
     }
@@ -185,20 +192,34 @@ async fn each_remaining_tool_is_callable() {
     "it should name the .vlt it is about: {structured:#}"
   );
 
-  // `voltaic_reference` takes no arguments; the answer is `reference.rs`'s.
-  let result = client
-    .call_tool(call("voltaic_reference", serde_json::json!({})))
-    .await
-    .expect("voltaic_reference should answer");
-  let structured = result
-    .structured_content
-    .as_ref()
-    .expect("structured content");
-  assert_eq!(
-    structured["reference"],
-    voltaic_mcp::REFERENCE,
-    "it should return the embedded reference whole"
-  );
+  // `voltaic_reference` with no arguments answers the index, and with a
+  // `section` that section; the texts are `reference.rs`'s.
+  for (arguments, section) in [
+    (serde_json::json!({}), "index"),
+    (
+      serde_json::json!({ "section": "diagnostic-codes" }),
+      "diagnostic-codes",
+    ),
+  ] {
+    let result = client
+      .call_tool(call("voltaic_reference", arguments))
+      .await
+      .expect("voltaic_reference should answer");
+    let structured = result
+      .structured_content
+      .as_ref()
+      .expect("structured content");
+    let embedded = voltaic_mcp::SECTIONS
+      .iter()
+      .find(|s| s.0 == section)
+      .expect("the section is embedded")
+      .1;
+    assert_eq!(structured["section"], section, "{structured:#}");
+    assert_eq!(
+      structured["reference"], embedded,
+      "it should return the embedded section `{section}`"
+    );
+  }
 
   client.cancel().await.ok();
 }
