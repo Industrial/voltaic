@@ -1,0 +1,80 @@
+# Voltaic reference: 1.7 Beyond the grammar
+
+Section `beyond-the-grammar` of the Voltaic language reference, `docs/GRAMMAR.md` §1.7 Beyond the grammar. `voltaic_reference` with no `section` lists every section. Generated from `docs/GRAMMAR.md` §1, `examples/` and the diagnostic code table by `crates/voltaic-mcp/tests/reference.rs`; do not edit it by hand. Regenerate with `VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference`.
+
+A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED` means it is reached through a different spelling, given in the note.
+
+## Constructs that work
+
+| Construct | Grade | Evidence and note |
+|---|---|---|
+| `std` and crate paths | `PASSTHROUGH` | `examples/fallible.vlt` — any path works, which is what makes the macro gap survivable |
+| Error types and conversions | `SUGARED` | `examples/errors.vlt`, `examples/error_data.vlt` — a `data` whose variants carry a trailing string literal is an error type (row 99 wave 5, doc 86 §4.4); the `errors` keyword, the one declaration that emits more than one Rust item, still parses in 2.0.0 and it stays a keyword: wave 4 (#289) settled on 39 keywords, not eleven, and #320 took it to 38 (`docs/DECLINED.md`) |
+| Tests | `SUGARED` | `examples/testing.vlt` — `test "name"`, gathered into one `#[cfg(test)]` module per file |
+| Refined parameters | `SUGARED` | `tests/refine/refined_caller.vlt` — **added 2026-12-07** (#36), row 97 having shipped the surface with no row here. **Rust has no refinement types**: `head (xs where xs.len > 0) = xs[0]` emits `fn head(xs: &[i64]) -> i64` with the predicate gone: `crates/voltaic-cli/tests/refine.rs` builds each program with and without its refinements and asserts the two `.vrs` are byte-identical. The predicate is a proof obligation on every caller, discharged by Z3 over QF_LIA plus `.len` (doc 95); a caller's own refinement is a hypothesis, so the obligation moves to its callers. A predicate outside the fragment is `VLT0801`, a solver `unknown` (or no solver) `VLT0802`, and a call that does not establish the predicate, or a refined function used other than as a direct call, `VLT0803` (the `refinement_*` cases under `crates/voltaic-cli/tests/ui/`). Staged in `tests/refine/` rather than `examples/`, because building it needs Z3 |
+| Refined types at the boundary | `SUGARED` | `tests/refine/checked_port.vlt` — **added 2026-12-12** (#52). A `data` with one unnamed field states its predicate after `where`, about the field as `it.0`, and names the function that checks a value at run time: `@voltaic::refine check = Port::parse` above `data Port u16 where it.0 >= 1 && it.0 <= 49151`. The attribute and the `where` emit nothing (`struct Port(u16);`); the check is the author's own function, which must return `Option Port` or `Result Port _`. Every construction `Port e` is proved like a call to a refined function, and the predicate holds of `p` on the `Some` / `Ok` branch of a call to the check, as `\| Port::parse s is Some p =` or `(Some p) = Port::parse s else …`. A refined type with no check, a check with no predicate, a check returning anything else or a type with more than one field is `VLT0804`; a construction not proved is `VLT0803`. The sidecar publishes `Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse`. The one exception to erasure (doc 95 §10.13, `docs/DECLINED.md`) |
+
+## Examples
+
+One program per construct, as cited by the rows above first.
+
+### `examples/errors.vlt`
+
+```voltaic
+@!voltaic::propagate
+
+errors ConfigError
+  Missing String                         "missing key: {0}"
+  Invalid String u32                     "invalid value {0} at line {1}"
+  Closed                                 "closed"
+  from std::num::ParseIntError as Parse  "not a number: {0}"
+
+retries : &str -> Result u32 ConfigError
+retries raw = Ok n
+  where
+    n = raw.parse ()
+
+describe : &ConfigError -> String
+describe e = e.to_string ()
+
+main : ()
+main =
+  println! \-> "{(describe (&Missing (String::from "retries")))}"
+  println! \-> "{(describe (&ConfigError::Invalid (String::from "x") 7))}"
+  println! \-> "{(describe (&ConfigError::Closed))}"
+  println! \-> "{(.is_ok (retries "12"))}"
+  println! \-> "{(.is_err (retries "nope"))}"
+  ()
+```
+
+### `examples/testing.vlt`
+
+```voltaic
+add : i32 -> i32 -> i32
+add a b = a + b
+
+halve : i32 -> Option i32
+halve n
+  | n % 2 == 0 = Some $ n / 2
+  | _          = None
+
+main : ()
+main =
+  println! \-> "{(add 1 2)}"
+  println! \-> "{(.is_some (halve 4))}"
+  ()
+
+test "adds two numbers"
+  assert! \-> add 1 2 == 3
+
+test "rejects an odd input"
+  assert! \-> (halve 3).is_none ()
+
+test "halves, evenly"
+  assert! \-> halve 4 == Some 2
+
+test "halves evenly"
+  assert! \-> halve 8 == Some 4
+```
+
+Also cited above, and shown in the section that cites it first: `examples/fallible.vlt` (section `expressions`).

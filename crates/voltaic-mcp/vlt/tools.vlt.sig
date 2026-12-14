@@ -2,9 +2,9 @@
 build : &BuildRequest -> Result<BuildResponse, String> ! fail String + io + panic @ request shared
 check : &CheckRequest -> Result<CheckResponse, String> ! fail String + io @ request shared
 format : &FormatRequest -> Result<FormatResponse, String> ! fail String + io @ request shared
-reference : Result<ReferenceResponse, String> ! fail String
+reference : &ReferenceRequest -> Result<ReferenceResponse, String> ! fail String @ request shared
 source_map : &SourceMapRequest -> Result<SourceMapResponse, String> ! fail String + io @ request shared
-REFERENCE : &str
+SECTIONS : &[(&str, &str)]
 BuildRequest.path field
 BuildResponse.ok field
 BuildResponse.output field
@@ -18,6 +18,8 @@ FormatResponse.ok field
 FormatResponse.formatted field
 FormatResponse.changed field
 FormatResponse.diagnostics field
+ReferenceRequest.section field
+ReferenceResponse.section field
 ReferenceResponse.reference field
 SourceMapRequest.path field
 SourceMapRequest.line field

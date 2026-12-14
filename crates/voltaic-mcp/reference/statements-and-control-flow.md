@@ -1,0 +1,190 @@
+# Voltaic reference: 1.6 Statements and control flow
+
+Section `statements-and-control-flow` of the Voltaic language reference, `docs/GRAMMAR.md` §1.6 Statements and control flow. `voltaic_reference` with no `section` lists every section. Generated from `docs/GRAMMAR.md` §1, `examples/` and the diagnostic code table by `crates/voltaic-mcp/tests/reference.rs`; do not edit it by hand. Regenerate with `VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference`.
+
+A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED` means it is reached through a different spelling, given in the note.
+
+## Constructs that work
+
+| Construct | Grade | Evidence and note |
+|---|---|---|
+| `let` bindings, `let mut` | `SUGARED` | `examples/expressions.vlt` — `x = e` and `mut x = e` |
+| Assignment | `SUGARED` | `examples/control.vlt` — `x := e`, because `=` is a binding (plan 54). Covers a name, a field, an index, a deref target and Rust's destructuring assignment, the target being a general expression |
+| Compound assignment | `SUGARED` | `examples/control.vlt` — all ten of `+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `&=`, `\|=`, `<<=`, `>>=`. Shipped in plan 20 and graded here for the first time; the five bitwise forms by issue #20, whose `b ^= 1` was `VLT0102`. `\|=` cannot be read as a guard bar, because a guard's `\|` is followed by its condition and never by `=` |
+| Shadowing | `PASSTHROUGH` | `examples/control.vlt` — an inner `n = 1` inside a nested block over an outer `n`, which is the contrast that makes `:=` necessary. Cited `examples/expressions.vlt` until plan 54; that file holds exactly one binding, and nothing in the corpus shadowed anything |
+| `if` / `else` | `SUGARED` | `examples/ladder.vlt`, `examples/control.vlt` — a **ladder**: `\| c = …` rows, each `else if` a further row, and `\| _ = …` the `else` (doc 87 §5.7). It is an expression wherever a value is, and a statement too, where a blank line ends a ladder with no `\| _` row. Row 99 wave 2 deleted `if` (#32, doc 97 §10.53), regraded 2026-12-07: `if c` is `VLT0118`, whose help spells the ladder. The rows fold into the same node `if` built, so the Rust is an `if`/`else if`/`else` chain. A conditional in argument position is written indented inside the brackets (plan 65); inside a `#{…}` interpolation it cannot be written at all, and `bracketed` calls one instead |
+| `if let` | `SUGARED` | `examples/draw_condition.vlt` — a ladder row whose condition is a pattern test, `\| e is P = …`. Plan 60 spelled it `if e is P`, moving the test onto `is` with the scrutinee first, and row 99 wave 2 moved `is` into a row when it deleted `if` (#32, regraded 2026-12-07). A single row on a scrutinee is `if let`; two or more on one scrutinee are a `match` (the row below) |
+| `let` chains | `SUGARED` | `examples/draw_condition.vlt` — the draw arrow in a condition (doc 30) |
+| `while`, `while let` | `SUGARED` | `examples/control.vlt` (`countdown`) and `examples/draw_condition.vlt` (`total`). Written as a `loop` whose first statement leaves, either `if !(c)` then `break` or `p = e else break`, which the emitter folds back into `while c` and `while let p = e`. Row 99 wave 2 deleted the keyword (#191), and the old spelling is `VLT0118` |
+| `loop` | `SUGARED` | `examples/control.vlt` |
+| `for` | `SUGARED` | `examples/control.vlt` (`count_up`, `nested`) — a `mut` cursor, then a `loop` whose first statement is `Some x = it.next () else break`, which the parser folds into `for x in xs`, dropping a trailing `.into_iter ()`. `for x in xs` spelled it until row 99 wave 2 deleted the keyword (#32); it is `VLT0118`, and `in` is contextual |
+| `break`, `continue`, with value | `PASSTHROUGH` | `examples/control.vlt` |
+| Labelled loops and blocks | `SUGARED` | `examples/control.vlt` — `'outer loop`, `'label` on a bare block, `break 'label v`. The label is the one capability `do` carried that nothing else provides (plan 55 §1.7), so it outlived the keyword |
+| `match` | `SUGARED` | `examples/case.vlt` — two or more pattern rows on one scrutinee, `\| e is P = …` then `\| _ = …`, with guards (`\| e is P && g =`). `case … of` spelled it until row 99 wave 2 deleted the keywords (#32); the parser folds the rows into the same node, so rustc still checks exhaustiveness. `case … of` is `VLT0118` |
+| Guards | `SUGARED` | `examples/guards.vlt`, `examples/case.vlt` — a clause's ladder, `tier spend \| spend > 10_000 = …`, and `&& g` after a row's pattern test, `\| age is n && n > 65 =`, which is a `match` arm's `if` guard. The `\|` that opens each row is what keeps Rust's or-pattern punctuation unspellable (the row *`\|` or-patterns*) |
+| `let … else` | `SUGARED` | `examples/else_tail.vlt` — **added 2026-11-14**, row 104 leaf 1; no row existed, though doc 87 §5.6's `else` tail shipped with row 99 wave 2. `Some n = held else` followed by an indented diverging body is `let Some(n) = held else { … };`. The pattern must be **refutable** for the `else` to be reachable at all, which is why §5.6's own example was corrected from a plain binder: `x = held else` compiles with an unreachable tail, and that is a worse document than no example |
+| `return` | `PASSTHROUGH` | `examples/control.vlt` — `first_divisor`, returning out of a cursor loop (Rust's `for`). Regraded at plan 55 leaf 8: `return` is an **early exit** and nothing else. It used to be the only way a branch could produce a value, which plan 55 §1.2 measured at fourteen non-tail uses against two conditional expressions in the same corpus; every body position is an expression now, so `examples/draw_condition.vlt`'s `describe` dropped its three |
+
+## Examples
+
+One program per construct, as cited by the rows above first.
+
+### `examples/ladder.vlt`
+
+```voltaic
+tier : u64 -> &'static str
+tier spend
+  | spend > 10_000 = "gold"
+  | spend > 1_000  = "silver"
+  | _              = "basic"
+
+settled : u64 -> u64
+settled n =
+  adjusted =
+    | n > 5 = n - 5
+    | _     = n
+  adjusted * 2
+
+named : Option u64 -> &'static str
+named held =
+  shown =
+    | held is Some _n = "some"
+    | _               = "none"
+  shown
+
+graded : u64 -> u64 -> &'static str
+graded spend floor =
+  inner =
+    | floor > 100 = "high"
+    | _           = "low"
+  outer =
+    | spend > 1_000 = inner
+    | _             = "small"
+  outer
+
+doubled : u64 -> u64
+doubled n = n * 2
+
+reported : u64 -> u64
+reported n =
+  chosen =
+    | n > 100 = 100
+    | _       = n
+  doubled chosen
+
+main : ()
+main =
+  println! \-> "{(tier 20_000)} {(tier 5_000)} {(tier 10)}"
+  println! \-> "{(settled 9)} {(settled 2)}"
+  println! \-> "{(named (Some 1))} {(named None)}"
+  println! \-> "{(graded 2_000 500)} {(graded 2_000 1)} {(graded 1 1)}"
+  println! \-> "{(reported 7)} {(reported 900)}"
+  ()
+```
+
+### `examples/draw_condition.vlt`
+
+```voltaic
+first_or : Option i32 -> i32 -> i32
+first_or o fallback =
+  | o is Some v =
+    return v
+  fallback
+
+describe : Option i32 -> &'static str
+describe o =
+  | o is Some v && v > 2 = "big"
+  | o is Some _          = "small"
+  | _                    = "nothing"
+
+total : Vec i32 -> i32
+total xs =
+  mut stack = xs
+  mut sum   = 0
+  loop
+    Some v = stack.pop () else break
+    sum += v
+  sum
+
+halve : Option i32 -> i32
+halve o =
+  Some v = o else return 0
+  v / 2
+
+unwrap_nested : Option (Option i32) -> i32
+unwrap_nested o =
+  | o is y && y is Some (Some v) = v
+  | o is y && y is Some _        = -1
+  | _                            = -2
+
+label : Option i32 -> &'static str
+label (Some _) = "present"
+label _        = "absent"
+
+doubled : Option i32 -> i32
+doubled (Some n) = n * 2
+doubled _        = 0
+
+main : ()
+main =
+  println! \-> "{(first_or (Some 7) 0)}"
+  println! \-> "{(first_or None 5)}"
+  println! \-> "{(describe (Some 9))}"
+  println! \-> "{(describe (Some 1))}"
+  println! \-> "{(describe None)}"
+  println! \-> "{(total (.to_vec ([1, 2, 3])))}"
+  println! \-> "{(halve (Some 10))}"
+  println! \-> "{(halve None)}"
+  println! \-> "{(unwrap_nested (Some (Some 4)))}"
+  println! \-> "{(unwrap_nested (Some None))}"
+  println! \-> "{(unwrap_nested None)}"
+  println! \-> "{(label (Some 1))}"
+  println! \-> "{(label None)}"
+  println! \-> "{(doubled (Some 6))}"
+  println! \-> "{(doubled None)}"
+  ()
+```
+
+### `examples/else_tail.vlt`
+
+```voltaic
+summed : Vec u64 -> u64
+summed xs =
+  mut rest  = xs
+  mut total = 0
+  loop
+    Some v = (&mut rest).pop () else break
+    total += v
+  total
+
+head_if_even : &[u64] -> Option u64
+head_if_even xs =
+  Some head = xs.first () else return None
+  | *head % 2 == 0 =
+    return Some $ *head
+  None
+
+labelled : Option u64 -> &'static str
+labelled held =
+  Some n = held else
+    println! \-> "nothing to label"
+    return "none"
+  | n > 10 =
+    return "big"
+  "small"
+
+parsed : &str -> u64
+parsed text =
+  Ok n = (text.parse () : Result u64 _) else return 0
+  n
+
+main : ()
+main =
+  println! \-> "{(summed ([1, 2, 3] : Vec u64))}"
+  println! \-> "{(.unwrap_or 0 (head_if_even (&[1, 4, 5])))} {(.unwrap_or 0 (head_if_even (&[])))}"
+  println! \-> "{(labelled (Some 20))} {(labelled (Some 2))} {(labelled None)}"
+  println! \-> "{(parsed "41")} {(parsed "nope")}"
+  ()
+```
+
+Also cited above, and shown in the section that cites it first: `examples/expressions.vlt` (section `lexical-structure`), `examples/control.vlt` (section `expressions`), `examples/case.vlt` (section `patterns`), `examples/guards.vlt` (section `patterns`).

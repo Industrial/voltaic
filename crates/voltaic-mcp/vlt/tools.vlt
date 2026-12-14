@@ -124,15 +124,27 @@ pub data FormatResponse
   pub changed     bool
   pub diagnostics (Vec Diagnostic)
 
-pub const REFERENCE : &str = include_str! \-> "../reference.md"
+pub const SECTIONS : &[(&str, &str)] = &[("index", include_str! \-> "../reference/index.md"), ("lexical-structure", include_str! \-> "../reference/lexical-structure.md"), ("items", include_str! \-> "../reference/items.md"), ("types", include_str! \-> "../reference/types.md"), ("expressions", include_str! \-> "../reference/expressions.md"), ("patterns", include_str! \-> "../reference/patterns.md"), ("statements-and-control-flow", include_str! \-> "../reference/statements-and-control-flow.md"), ("beyond-the-grammar", include_str! \-> "../reference/beyond-the-grammar.md"), ("diagnostic-codes", include_str! \-> "../reference/diagnostic-codes.md")]
 
-pub reference : Result ReferenceResponse String
-reference = Ok (ReferenceResponse {
-  reference = REFERENCE.to_string (),
-})
+pub reference : &ReferenceRequest -> Result ReferenceResponse String
+reference request =
+  name = request.section.as_deref ().unwrap_or "index"
+  | SECTIONS.iter ().find (\entry -> entry.0 == name) is Some entry = Ok (ReferenceResponse {
+    section = name.to_string (),
+    reference = entry.1.to_string (),
+  })
+  | _                                                               =
+    names = (((SECTIONS.iter ().map (\entry -> entry.0.to_string ())).collect () : Vec String)).join ", "
+    Err $ format! \-> "no reference section `{name}`; the sections are {names}"
+
+@derive Debug Clone serde::Deserialize schemars::JsonSchema
+pub data ReferenceRequest
+  @serde default
+  pub section (Option String)
 
 @derive Debug Clone serde::Serialize schemars::JsonSchema
 pub data ReferenceResponse
+  pub section   String
   pub reference String
 
 pub source_map : &SourceMapRequest -> Result SourceMapResponse String

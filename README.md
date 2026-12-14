@@ -308,7 +308,7 @@ The workspace splits along pipeline stages.
 | `voltaic-driver` | the incremental driver, cache and lints |
 | `voltaic-cli` | the `voltaic` binary, plus the end-to-end and golden harnesses |
 | `voltaic-lsp` | language server |
-| `voltaic-mcp` | MCP server (`voltaic_build`, `voltaic_check`, `voltaic_fmt`, `voltaic_source_map`) |
+| `voltaic-mcp` | MCP server (`voltaic_build`, `voltaic_check`, `voltaic_fmt`, `voltaic_source_map`, and `voltaic_reference`, the language reference by section) |
 | `voltaic-bench`, `voltaic-fuzz`, `voltaic-seed` | throughput, fuzzing, and the wasm seed |
 
 Within a crate, **one cohesive group per file**, `src/` is a shallow module tree, and no

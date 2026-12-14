@@ -1,8 +1,8 @@
 //! The language reference `voltaic_reference` returns, generated and checked.
 //!
-//! Industrial/voltaic#38: an assistant that has never seen Voltaic learns it in
-//! one MCP call. The reference is **generated**, never written by hand, from
-//! three sources that are already gated elsewhere:
+//! Industrial/voltaic#38: an assistant that has never seen Voltaic learns it
+//! over MCP. The reference is **generated**, never written by hand, from three
+//! sources that are already gated elsewhere:
 //!
 //! - `docs/GRAMMAR.md` §1, whose evidence `grammar_inventory.rs` resolves: the
 //!   rows graded `PASSTHROUGH` or `SUGARED` in full, every other row by name;
@@ -11,9 +11,16 @@
 //!   and they are most of the bytes) and its `---` doc comments kept;
 //! - `voltaic_diag::Code::all`, the diagnostic codes.
 //!
-//! It is committed as `crates/voltaic-mcp/reference.md` and embedded with
-//! `include_str!`, because an installed binary has no repository to read. A
-//! stale copy fails here; regenerate it like a golden:
+//! #481: it is served **in sections**, because one file had reached its 25k-token
+//! cap and every new GRAMMAR row pushed it over. Each `### 1.N` heading of
+//! GRAMMAR.md §1 is one section, holding that heading's rows and the examples
+//! they cite first; the diagnostic codes are one more; and an index names them
+//! all. The budget applies to each section, which is what one tool call returns.
+//!
+//! The sections are committed under `crates/voltaic-mcp/reference/`, one
+//! `<name>.md` each, and embedded with `include_str!` through `SECTIONS` in
+//! `vlt/tools.vlt`, because an installed binary has no repository to read. A
+//! stale copy fails here; regenerate them like goldens:
 //!
 //! ```text
 //! VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference
@@ -21,7 +28,8 @@
 
 use std::path::{Path, PathBuf};
 
-/// The size budget, in tokens, decided on #38: at most 25k.
+/// The size budget, in tokens, decided on #38: at most 25k **per response**,
+/// which since #481 is per section.
 const TOKEN_BUDGET: usize = 25_000;
 
 /// A token is counted as four bytes, the usual estimate for English and code.
@@ -34,8 +42,44 @@ fn workspace_root() -> PathBuf {
     .expect("the workspace root should exist")
 }
 
-fn reference_path() -> PathBuf {
-  Path::new(env!("CARGO_MANIFEST_DIR")).join("reference.md")
+fn reference_dir() -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR")).join("reference")
+}
+
+/// The committed sections, by name, sorted.
+fn committed() -> Vec<(String, String)> {
+  let mut found = Vec::new();
+  for entry in std::fs::read_dir(reference_dir()).into_iter().flatten() {
+    let path = entry.expect("the reference directory should list").path();
+    if path.extension().is_some_and(|e| e == "md") {
+      let name = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .expect("a section file has a UTF-8 name")
+        .to_string();
+      let text = std::fs::read_to_string(&path).expect("a section should read");
+      found.push((name, text));
+    }
+  }
+  found.sort();
+  found
+}
+
+/// `1.6 Statements and control flow` → `statements-and-control-flow`.
+fn slug(heading: &str) -> String {
+  let title = heading
+    .split_once(' ')
+    .map_or(heading, |(_, rest)| rest)
+    .to_ascii_lowercase();
+  let mut out = String::new();
+  for c in title.chars() {
+    if c.is_ascii_alphanumeric() {
+      out.push(c);
+    } else if !out.is_empty() && !out.ends_with('-') {
+      out.push('-');
+    }
+  }
+  out.trim_end_matches('-').to_string()
 }
 
 /// One `| a | b | c |` table row, split into its trimmed cells.
@@ -120,13 +164,30 @@ fn words(name: &str) -> String {
   out
 }
 
-fn render(root: &Path) -> String {
-  let grammar =
-    std::fs::read_to_string(root.join("docs/GRAMMAR.md")).expect("docs/GRAMMAR.md should read");
+/// One `### 1.N` heading of `docs/GRAMMAR.md` §1, gathered.
+#[derive(Default)]
+struct Section {
+  heading: String,
+  name: String,
+  working: String,
+  constructs: Vec<String>,
+  absent: Vec<String>,
+  examples: Vec<String>,
+  elsewhere: Vec<String>,
+}
 
-  let mut working = String::new();
-  let mut absent = Vec::new();
-  let mut examples: Vec<String> = Vec::new();
+const GENERATED: &str = "Generated from `docs/GRAMMAR.md` §1, `examples/` and the diagnostic \
+                         code table by `crates/voltaic-mcp/tests/reference.rs`; do not edit it \
+                         by hand. Regenerate with `VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp \
+                         --test reference`.";
+
+const GRADES: &str = "A grade of `PASSTHROUGH` means the Rust construct is written unchanged; \
+                      `SUGARED` means it is reached through a different spelling, given in the \
+                      note.";
+
+fn sections(grammar: &str) -> Vec<Section> {
+  let mut sections: Vec<Section> = Vec::new();
+  let mut owners: Vec<(String, String)> = Vec::new();
   let mut in_rust_section = false;
   for line in grammar.lines() {
     if line.starts_with("## ") {
@@ -137,51 +198,70 @@ fn render(root: &Path) -> String {
       continue;
     }
     if let Some(heading) = line.strip_prefix("### ") {
-      working.push_str(&format!(
-        "\n### {heading}\n\n| Construct | Grade | Evidence and note |\n|---|---|---|\n"
-      ));
+      sections.push(Section {
+        heading: heading.to_string(),
+        name: slug(heading),
+        ..Section::default()
+      });
       continue;
     }
     if !line.starts_with("| ") {
       continue;
     }
+    let Some(section) = sections.last_mut() else {
+      continue;
+    };
     let row = cells(line);
     if row.len() < 3 || row[0] == "Area" || row[0].starts_with("---") {
       continue;
     }
     let grade = row[1].trim_matches('`');
-    if grade == "PASSTHROUGH" || grade == "SUGARED" {
-      working.push_str(line);
-      working.push('\n');
-      if let Some(example) = first_example(&row[2])
-        && !examples.contains(&example)
-      {
-        examples.push(example);
+    if grade != "PASSTHROUGH" && grade != "SUGARED" {
+      section.absent.push(format!("- {} (`{grade}`)", row[0]));
+      continue;
+    }
+    section.working.push_str(line);
+    section.working.push('\n');
+    section.constructs.push(row[0].clone());
+    let Some(example) = first_example(&row[2]) else {
+      continue;
+    };
+    match owners.iter().find(|(cited, _)| *cited == example) {
+      None => {
+        owners.push((example.clone(), section.name.clone()));
+        section.examples.push(example);
       }
-    } else {
-      absent.push(format!("- {} (`{grade}`)", row[0]));
+      Some((_, owner)) if *owner != section.name => {
+        let note = format!("`{example}` (section `{owner}`)");
+        if !section.elsewhere.contains(&note) {
+          section.elsewhere.push(note);
+        }
+      }
+      Some(_) => {}
     }
   }
+  sections
+}
 
-  let mut out = String::new();
-  out.push_str("# Voltaic language reference\n\n");
-  out.push_str(
-    "Generated by `crates/voltaic-mcp/tests/reference.rs` from `docs/GRAMMAR.md` §1, \
-     `examples/` and the diagnostic code table; do not edit it by hand. Regenerate with \
-     `VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference`.\n\n",
+fn render_section(root: &Path, section: &Section) -> String {
+  let mut out = format!(
+    "# Voltaic reference: {}\n\nSection `{}` of the Voltaic language reference, `docs/GRAMMAR.md` \
+     §{}. `voltaic_reference` with no `section` lists every section. {GENERATED}\n\n{GRADES}\n",
+    section.heading, section.name, section.heading
   );
   out.push_str(
-    "Voltaic is written in `.vlt` files and transpiles to ordinary Rust (`.vrs`). Layout is \
-     significant. rustc checks every type and borrow; Voltaic reports rustc's errors against \
-     the `.vlt`. A grade of `PASSTHROUGH` means the Rust construct is written unchanged; \
-     `SUGARED` means it is reached through a different spelling, given in the note.\n",
+    "\n## Constructs that work\n\n| Construct | Grade | Evidence and note |\n|---|---|---|\n",
   );
-  out.push_str("\n## 1. Constructs that work\n");
-  out.push_str(&working);
-  out.push_str("\n## 2. Constructs a program cannot write\n\n");
-  out.push_str(&absent.join("\n"));
-  out.push_str("\n\n## 3. Examples\n\nOne program per construct, as cited by §1 first.\n");
-  for example in &examples {
+  out.push_str(&section.working);
+  if !section.absent.is_empty() {
+    out.push_str("\n## Constructs a program cannot write\n\n");
+    out.push_str(&section.absent.join("\n"));
+    out.push('\n');
+  }
+  if !section.examples.is_empty() || !section.elsewhere.is_empty() {
+    out.push_str("\n## Examples\n\nOne program per construct, as cited by the rows above first.\n");
+  }
+  for example in &section.examples {
     let source = std::fs::read_to_string(root.join(example))
       .unwrap_or_else(|e| panic!("{example} is cited by docs/GRAMMAR.md and should read: {e}"));
     out.push_str(&format!(
@@ -189,7 +269,21 @@ fn render(root: &Path) -> String {
       stripped(&source)
     ));
   }
-  out.push_str("\n## 4. Diagnostic codes\n\n| Code | Meaning |\n|---|---|\n");
+  if !section.elsewhere.is_empty() {
+    out.push_str(&format!(
+      "\nAlso cited above, and shown in the section that cites it first: {}.\n",
+      section.elsewhere.join(", ")
+    ));
+  }
+  out
+}
+
+fn render_codes() -> String {
+  let mut out = format!(
+    "# Voltaic reference: diagnostic codes\n\nSection `diagnostic-codes` of the Voltaic language \
+     reference: every code Voltaic reports, and what it means. {GENERATED}\n\n| Code | Meaning \
+     |\n|---|---|\n"
+  );
   for code in voltaic_diag::Code::all() {
     out.push_str(&format!(
       "| `{}` | {} |\n",
@@ -200,54 +294,161 @@ fn render(root: &Path) -> String {
   out
 }
 
-/// The committed reference is what the sources generate today.
+/// Every section, the index first and then in the order the index lists them.
+fn render(root: &Path) -> Vec<(String, String)> {
+  let grammar =
+    std::fs::read_to_string(root.join("docs/GRAMMAR.md")).expect("docs/GRAMMAR.md should read");
+
+  let mut parts = Vec::new();
+  let mut rows = String::new();
+  for section in sections(&grammar) {
+    let text = render_section(root, &section);
+    rows.push_str(&format!(
+      "| `{}` | §{}: {} | ~{} |\n",
+      section.name,
+      section.heading,
+      section.constructs.join("; "),
+      text.len() / BYTES_PER_TOKEN
+    ));
+    parts.push((section.name, text));
+  }
+  let codes = render_codes();
+  rows.push_str(&format!(
+    "| `diagnostic-codes` | Every diagnostic code Voltaic reports, and what it means | ~{} |\n",
+    codes.len() / BYTES_PER_TOKEN
+  ));
+  parts.push(("diagnostic-codes".to_string(), codes));
+
+  let index = format!(
+    "# Voltaic language reference\n\n{GENERATED}\n\nVoltaic is written in `.vlt` files and \
+     transpiles to ordinary Rust (`.vrs`). Layout is significant. rustc checks every type and \
+     borrow; Voltaic reports rustc's errors against the `.vlt`. {GRADES}\n\nThe reference is \
+     served in sections, so that each answer fits one response. Call `voltaic_reference` with \
+     `section` set to a name below for its working constructs, the constructs a program cannot \
+     write, and one example program per construct. With no `section` it returns this \
+     index.\n\n| Section | Covers | Tokens |\n|---|---|---|\n{rows}"
+  );
+  parts.insert(0, ("index".to_string(), index));
+  parts
+}
+
+fn request(section: Option<&str>) -> voltaic_mcp::ReferenceRequest {
+  voltaic_mcp::ReferenceRequest {
+    section: section.map(str::to_string),
+  }
+}
+
+/// The committed sections are what the sources generate today, and no others.
 #[test]
 fn the_reference_is_current() {
-  let rendered = render(&workspace_root());
-  let path = reference_path();
+  let mut rendered = render(&workspace_root());
+  rendered.sort();
+  let dir = reference_dir();
 
   if std::env::var("VOLTAIC_UPDATE").is_ok() {
-    std::fs::write(&path, &rendered).expect("should write reference.md");
+    for (name, _) in committed() {
+      std::fs::remove_file(dir.join(format!("{name}.md"))).expect("should remove a stale section");
+    }
+    std::fs::create_dir_all(&dir).expect("should create the reference directory");
+    for (name, text) in &rendered {
+      std::fs::write(dir.join(format!("{name}.md")), text).expect("should write a section");
+    }
     panic!(
-      "updated crates/voltaic-mcp/reference.md. The rewrite is deliberate and this failure is \
-       too: review the diff, then rebuild so the embedded copy follows."
+      "updated crates/voltaic-mcp/reference/. The rewrite is deliberate and this failure is \
+       too: review the diff, keep `SECTIONS` in vlt/tools.vlt naming every file, then rebuild so \
+       the embedded copies follow."
     );
   }
 
-  let found = std::fs::read_to_string(&path).unwrap_or_default();
+  let found = committed();
+  let names = |parts: &[(String, String)]| parts.iter().map(|p| p.0.clone()).collect::<Vec<_>>();
   assert_eq!(
-    rendered, found,
-    "crates/voltaic-mcp/reference.md is stale: docs/GRAMMAR.md, examples/ or the code table \
-     changed. VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference"
+    names(&rendered),
+    names(&found),
+    "crates/voltaic-mcp/reference/ holds other sections than docs/GRAMMAR.md's headings give. \
+     VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference"
   );
+  for ((name, want), (_, have)) in rendered.iter().zip(&found) {
+    assert_eq!(
+      want, have,
+      "crates/voltaic-mcp/reference/{name}.md is stale: docs/GRAMMAR.md, examples/ or the code \
+       table changed. VOLTAIC_UPDATE=1 cargo test -p voltaic-mcp --test reference"
+    );
+  }
 }
 
-/// The tool serves the committed file, not some older copy.
+/// The tool serves every committed section by its name, and nothing it does not commit.
 #[test]
-fn the_tool_returns_the_committed_reference() {
-  let found = std::fs::read_to_string(reference_path()).expect("reference.md should read");
-  let response = voltaic_mcp::reference().expect("the reference needs no environment");
-  assert_eq!(response.reference, found);
-  assert_eq!(voltaic_mcp::REFERENCE, found);
+fn the_tool_serves_every_committed_section() {
+  let found = committed();
+  let mut served: Vec<&str> = voltaic_mcp::SECTIONS.iter().map(|s| s.0).collect();
+  served.sort_unstable();
+  let names: Vec<&str> = found.iter().map(|s| s.0.as_str()).collect();
+  assert_eq!(
+    served, names,
+    "`SECTIONS` in crates/voltaic-mcp/vlt/tools.vlt should name every file in reference/"
+  );
+  for (name, text) in &found {
+    let response = voltaic_mcp::reference(&request(Some(name)))
+      .unwrap_or_else(|e| panic!("section `{name}` should be served: {e}"));
+    assert_eq!(&response.section, name);
+    assert_eq!(
+      &response.reference, text,
+      "section `{name}` is not the committed file"
+    );
+  }
 }
 
-/// One call has to fit an assistant's context: at most 25k tokens.
+/// With no section the tool answers the index, which names every other section.
 #[test]
-fn the_reference_fits_its_budget() {
-  let size = voltaic_mcp::REFERENCE.len();
-  assert!(
-    size <= TOKEN_BUDGET * BYTES_PER_TOKEN,
-    "the reference is {size} bytes, about {} tokens, over the {TOKEN_BUDGET}-token budget",
-    size / BYTES_PER_TOKEN
-  );
+fn no_section_is_the_index_and_it_names_every_section() {
+  let response = voltaic_mcp::reference(&request(None)).expect("the index needs no environment");
+  assert_eq!(response.section, "index");
+  for (name, _) in voltaic_mcp::SECTIONS.iter().filter(|s| s.0 != "index") {
+    assert!(
+      response.reference.contains(&format!("| `{name}` |")),
+      "the index should list section `{name}`"
+    );
+  }
+}
+
+/// An unknown section is refused, and the refusal names the ones that exist.
+#[test]
+fn an_unknown_section_is_refused_with_the_names() {
+  let refused = voltaic_mcp::reference(&request(Some("no-such-section")))
+    .expect_err("an unknown section should be refused");
+  assert!(refused.contains("no-such-section"), "{refused}");
+  for (name, _) in voltaic_mcp::SECTIONS {
+    assert!(
+      refused.contains(name),
+      "the refusal should name `{name}`: {refused}"
+    );
+  }
+}
+
+/// One call has to fit an assistant's context: every section, at most 25k tokens.
+#[test]
+fn every_section_fits_its_budget() {
+  for (name, text) in voltaic_mcp::SECTIONS {
+    let size = text.len();
+    assert!(
+      size <= TOKEN_BUDGET * BYTES_PER_TOKEN,
+      "section `{name}` is {size} bytes, about {} tokens, over the {TOKEN_BUDGET}-token budget. \
+       Split its heading in docs/GRAMMAR.md",
+      size / BYTES_PER_TOKEN
+    );
+  }
 }
 
 /// Every diagnostic code appears, so an assistant can look any one up.
 #[test]
 fn every_diagnostic_code_is_listed() {
+  let codes = voltaic_mcp::reference(&request(Some("diagnostic-codes")))
+    .expect("the codes are a section")
+    .reference;
   for code in voltaic_diag::Code::all() {
     assert!(
-      voltaic_mcp::REFERENCE.contains(&format!("| `{}` |", code.text())),
+      codes.contains(&format!("| `{}` |", code.text())),
       "{} is missing from the reference",
       code.text()
     );
