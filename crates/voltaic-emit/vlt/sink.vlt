@@ -467,19 +467,22 @@ emit_trivia out trivia indent =
     | t.kind is TriviaKind::BlankLines = out.unmark ()
     | _                                = out.mark t.span
 
-    | t.kind is TriviaKind::LineComment     = line out indent "//" $ &t.text
-    | t.kind is TriviaKind::DocComment      = line out indent "///" $ &t.text
-    | t.kind is TriviaKind::InnerDocComment = line out indent "//!" $ &t.text
-    | t.kind is TriviaKind::FencedComment   =
+    | t.kind is TriviaKind::LineComment                             = line out indent "//" $ &t.text
+    | t.kind is TriviaKind::DocComment                              = line out indent "///" $ &t.text
+    | t.kind is TriviaKind::InnerDocComment                         = line out indent "//!" $ &t.text
+    | t.kind is TriviaKind::FencedComment                           =
       pad out indent
       _dropped = writeln! \-> out \-> "/* {t.text} */"
-    | t.kind is TriviaKind::Attribute       =
+    | t.kind is TriviaKind::Attribute && t.text.trim () == "linear" =
+      pad out indent
+      _dropped = writeln! \-> out \-> "\#[must_use]"
+    | t.kind is TriviaKind::Attribute                               =
       pad out indent
       _dropped = writeln! \-> out \-> "\#[{t.text}]"
-    | t.kind is TriviaKind::InnerAttribute  =
+    | t.kind is TriviaKind::InnerAttribute                          =
       pad out indent
       _dropped = writeln! \-> out \-> "\#![{t.text}]"
-    | t.kind is TriviaKind::BlankLines      =
+    | t.kind is TriviaKind::BlankLines                              =
       | !out.is_empty () && !out.ends_with "{{\n" && !out.ends_with "\n\n" = out.push '\n'
   | saved is Some span = out.mark span
   | saved is None      = out.unmark ()

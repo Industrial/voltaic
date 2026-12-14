@@ -1,0 +1,11 @@
+error[VLT0602]: `tx`, a linear `Transaction`, is captured by a closure, which cannot promise to consume it
+  --> linear_closure.vlt:17:11
+   |
+17 |   later = \n -> n + tx.commit ()
+   |           ^^^^^^^^^^^^^^^^^^^^^^
+  --> linear_closure.vlt:14:3
+   |
+14 |   tx = Transaction {
+   |   ^^ `tx` is bound here
+  = help: a generic parameter, a closure or a collection cannot promise to consume what it receives, so a `@linear` value is never handed to one. Pass it to a function whose parameter is the type itself (#144).
+
