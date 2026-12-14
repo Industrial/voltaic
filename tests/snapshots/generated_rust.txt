@@ -7472,6 +7472,102 @@ pub fn bump(c: &mut Counter) {
 pub fn kept() -> u64 {
     1
 }
+=== crates/voltaic-cli/tests/semver/union_member.vlt
+#[derive(Debug)]
+enum ParseError {
+    Blank,
+}
+
+#[allow(unused_imports)]
+use ParseError::*;
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ParseError::Blank => write!(f, "the input is blank"),
+        }
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+#[derive(Debug)]
+enum RangeError {
+    TooLarge(u16),
+}
+
+#[allow(unused_imports)]
+use RangeError::*;
+
+impl std::fmt::Display for RangeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RangeError::TooLarge(_0) => write!(f, "{} is out of range", _0),
+        }
+    }
+}
+
+impl std::error::Error for RangeError {}
+
+fn nonblank(text: &str) -> Result<String, ParseError> {
+    if text.is_empty() {
+        Err(Blank)
+    } else {
+        Ok(text.trim().to_string())
+    }
+}
+
+fn number(text: &str) -> Result<u16, std::num::ParseIntError> {
+    text.parse()
+}
+
+fn bounded(n: u16) -> Result<u16, RangeError> {
+    if n > 1000 { Err(TooLarge(n)) } else { Ok(n) }
+}
+
+#[derive(Debug)]
+pub enum LoadError {
+    Parse(ParseError),
+    Range(RangeError),
+    ParseInt(std::num::ParseIntError),
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoadError::Parse(_0) => write!(f, "{}", _0),
+            LoadError::Range(_0) => write!(f, "{}", _0),
+            LoadError::ParseInt(_0) => write!(f, "{}", _0),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+impl From<ParseError> for LoadError {
+    fn from(e: ParseError) -> Self {
+        LoadError::Parse(e)
+    }
+}
+
+impl From<RangeError> for LoadError {
+    fn from(e: RangeError) -> Self {
+        LoadError::Range(e)
+    }
+}
+
+impl From<std::num::ParseIntError> for LoadError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        LoadError::ParseInt(e)
+    }
+}
+
+pub fn load(text: &str) -> Result<u16, LoadError> {
+    let present = nonblank(text)?;
+    let n = number(&present)?;
+    let m = bounded(n)?;
+    Ok(m * 2)
+}
 === crates/voltaic-cli/tests/semver/widened.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {
@@ -12224,6 +12320,8 @@ fn checked(f: impl Fn(u64) -> u64, xs: Vec<u64>) -> Vec<u64> {
     println!("checking");
     map_all(f, xs)
 }
+=== crates/voltaic-lattice/tests/rows/error_unions.vlt
+!! rejected VLT0128
 === crates/voltaic-lattice/tests/rows/inside_bodies.vlt
 fn in_for(paths: Vec<String>) {
     for path in paths.iter() {

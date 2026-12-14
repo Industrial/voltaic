@@ -198,6 +198,7 @@ pub data ErrorsDecl
   pub name       Ident
   pub variants   (Vec ErrorVariant)
   pub visibility Visibility
+  pub inferred   bool
   pub span       Span
   pub leading    (Vec Trivia)
 

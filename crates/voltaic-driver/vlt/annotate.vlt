@@ -49,8 +49,10 @@ analyse_with program from refining =
     Some t = it.next () else break
     found.known.types.push (t.clone ())
   found.known.fallible.extend (published.fallible.clone ())
-  outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
-  reached    = crate::open_record::close program (records.0.as_slice ()) (&found.store) (&outcome) (&found.known)
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  reached = crate::open_record::close program (records.0.as_slice ()) (&found.store) (&outcome) (&found.known)
+  crate::unite::fallible_unions (found.unions.as_slice ()) (&mut found.known)
+  crate::unite::unite program (found.unions.as_slice ())
   methods    = method_spans (&found.store) (&outcome) $ &found.known
   mut filled = Vec::new ()
   mut it = found.definitions.iter ()

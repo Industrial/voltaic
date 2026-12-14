@@ -130,6 +130,7 @@ as_errors d =
     name = d.name.clone (),
     variants,
     visibility = d.visibility.clone (),
+    inferred = false,
     span = d.span,
     leading = d.leading.clone (),
   }
@@ -265,10 +266,11 @@ emit_errors out d derives indent =
   out.unmark ()
   pad out indent
   out.push_str "}}\n\n"
-  pad out indent
-  out.push_str "#[allow(unused_imports)]\n"
-  pad out indent
-  out.push_str (&format! \-> "use {name}::*;\n\n")
+  | !d.inferred =
+    pad out indent
+    out.push_str "#[allow(unused_imports)]\n"
+    pad out indent
+    out.push_str (&format! \-> "use {name}::*;\n\n")
   pad out indent
   out.push_str (&format! \-> "impl std::fmt::Display for {name} {{\n")
   pad out (indent + RUST_INDENT)

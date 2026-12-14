@@ -547,6 +547,85 @@ fn sig_prints_the_variable_on_the_parameter_and_the_row() {
   assert!(loud.starts_with("Vec<u64> -> Vec<u64> ! io"), "{loud}");
 }
 
+/// #140: a definition with no written return type fails with everything its
+/// `?` sites can raise, and those members are its inferred error union.
+#[test]
+fn a_question_mark_in_an_unwritten_definition_reaches_its_row() {
+  let rows = rows_of_fixture("error_unions");
+  assert_eq!(
+    row_in(&rows, "load"),
+    "fail ParseError + fail RangeError + fail std::num::ParseIntError",
+  );
+  assert_eq!(row_in(&rows, "checked"), "fail RangeError");
+  assert_eq!(
+    row_in(&rows, "written"),
+    "fail ParseError",
+    "a written return type still decides its own row: `?` converts into it"
+  );
+}
+
+/// Ruling 3 on #140: a caller's union holds a callee's union as one member.
+#[test]
+fn a_callee_union_is_one_member_of_its_callers_union() {
+  let rows = rows_of_fixture("error_unions");
+  assert_eq!(
+    row_in(&rows, "total"),
+    "fail LoadError + fail RangeError",
+    "`load`'s members are not flattened into `total`'s"
+  );
+}
+
+/// Ruling 2 on #140: one enum per function, `<FnName>Error`, a variant per
+/// member named after its type; a single member is the error itself.
+#[test]
+fn an_unwritten_error_becomes_the_union_or_the_single_member() {
+  let judgements = judgements_of_fixture("error_unions");
+  let load = row_in(&judgements, "load");
+  assert!(
+    load.starts_with("&str -> Result<u16, LoadError> ! "),
+    "{load}"
+  );
+  let checked = row_in(&judgements, "checked");
+  assert!(
+    checked.starts_with("u16 -> Result<u16, RangeError> ! "),
+    "{checked}"
+  );
+  let total = row_in(&judgements, "total");
+  assert!(
+    total.starts_with("&str -> u16 -> Result<u16, TotalError> ! "),
+    "{total}"
+  );
+
+  let source = std::fs::read_to_string(
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/error_unions.vlt"),
+  )
+  .expect("the fixture should be readable");
+  let report = walk(&parse_source(&source).expect("the fixture should parse"));
+  let union = report
+    .unions
+    .iter()
+    .find(|u| u.function == "load")
+    .expect("`load` should have a union");
+  let variants: Vec<_> = union.members.iter().map(|m| m.0.as_str()).collect();
+  assert_eq!(variants, ["Parse", "Range", "ParseInt"]);
+  assert!(
+    report
+      .unions
+      .iter()
+      .find(|u| u.function == "checked")
+      .is_some_and(|u| !u.is_generated()),
+    "one member generates no enum"
+  );
+  assert!(
+    report.unions.iter().all(|u| u.function != "written"),
+    "a written error type is respected"
+  );
+  assert!(
+    report.unions.iter().all(|u| u.function != "relay"),
+    "ruling 4: a row holding an effect variable gets no union"
+  );
+}
+
 /// A sidecar line with a variable on a parameter still splits into its type
 /// and its row at the top level, not inside the parameter's parentheses.
 #[test]

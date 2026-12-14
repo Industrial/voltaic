@@ -104,6 +104,7 @@ ErrorVariant.span field
 ErrorsDecl.name field
 ErrorsDecl.variants field
 ErrorsDecl.visibility field
+ErrorsDecl.inferred field
 ErrorsDecl.span field
 ErrorsDecl.leading field
 ExternBlock.abi field

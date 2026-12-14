@@ -5,13 +5,14 @@ import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand,
 import crate::annotation
 import crate::constraint::Obligation
 import crate::driver::{arrow_of, borrowed_numeric}
-import crate::raise::{raise_receivers, raise_rows}
+import crate::prelude::prelude_constructors
+import crate::raise::raise_receivers
 import crate::reason::Reason
 import crate::scheme::{Scheme, generic_functions, generic_schemes, quantified, reads_records}
 import crate::store::{Store, binds}
 import crate::ty::Ty
 import crate::variable::Variable
-import crate::variant::{Variant, declares_constructor, record_of, variant_of, variants_of}
+import crate::variant::{Variant, record_of, variant_of, variants_of}
 
 @derive Debug Clone
 pub data Inferred
@@ -50,6 +51,7 @@ pub data Report
   pub definitions (Vec Inferred)
   pub known       crate::declarations::Declarations
   pub constants   (Vec (String, Ty))
+  pub unions      (Vec crate::error_union::ErrorUnion)
 
   pub find : &str -> Option (&Inferred)
   find name = ~definitions.iter ().find (\d -> d.name == name)
@@ -76,19 +78,29 @@ walk program =
       break
     globals := grown
     built := infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
-  store           = built.0
-  mut definitions = built.1
-  raise_receivers (definitions.as_mut_slice ()) program
-  solved = crate::driver::solve_with (&store) (&known)
-  crate::broadcast::raise_panics (definitions.as_mut_slice ()) (&store) (&solved)
-  raise_rows (definitions.as_mut_slice ()) program (&solved)
-  constants = published_constants program
-  Report {
-    store,
-    definitions,
-    known,
-    constants,
-  }
+  mut united = 0
+  loop
+    mut store       = built.0.clone ()
+    mut definitions = built.1.clone ()
+    raise_receivers (definitions.as_mut_slice ()) program
+    solved = crate::driver::solve_with (&store) (&known)
+    crate::broadcast::raise_panics (definitions.as_mut_slice ()) (&store) (&solved)
+    unions = crate::error_union::unite (definitions.as_mut_slice ()) program (&solved)
+    crate::error_union::bind_unions (&mut store) (definitions.as_slice ()) (unions.as_slice ()) (&solved)
+    united += 1
+    grown =
+      | unions.is_empty () || united > GLOBAL_ROUNDS = globals.clone ()
+      | _                                            = grown_globals (definitions.as_slice ()) (&crate::driver::solve_with (&store) (&known)) (globals.as_slice ()) $ skipped.as_slice ()
+    | grown.len () == globals.len () =
+      return Report {
+        store,
+        definitions,
+        known,
+        constants = published_constants program,
+        unions,
+      }
+    globals := grown
+    built := infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
 
 published_constants : &Program -> Vec (String, Ty)
 published_constants program =
@@ -116,7 +128,7 @@ infer_all program globals schematic generic known =
   scope.borrows := records
   scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
-  | scope.deep = scope.generic.extend ((prelude_constructors program $ &mut store).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
+  scope.generic.extend ((prelude_constructors program scope.deep (&mut store)).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
   mut definitions = Vec::new ()
   mut it = program.items.iter ()
   loop
@@ -137,20 +149,6 @@ infer_all program globals schematic generic known =
         | member is ClassMember::Method f = definitions.push (one f None (&mut store) (&scope) $ &[])
     | _                            = ()
   (store, definitions)
-
-prelude_constructors : &Program -> &mut Store -> Vec (String, Scheme)
-prelude_constructors program store =
-  value     = store.fresh_hole ()
-  error     = store.fresh_hole ()
-  option    = Ty::applied "Option" (vec! \-> value.clone ())
-  result    = Ty::applied "Result" (vec! \-> value.clone () \-> error.clone ())
-  typed     = [("Some", Ty::arrow (value.clone ()) (option.clone ())), ("None", option), ("Ok", Ty::arrow value (result.clone ())), ("Err", Ty::arrow error result)]
-  mut found = Vec::new ()
-  mut it = typed.into_iter ()
-  loop
-    Some pair = it.next () else break
-    | !declares_constructor program pair.0 = found.push (pair.0.to_string (), crate::scheme::generalise (&pair.1) (&[]))
-  found
 
 templates : &Program -> &crate::declarations::Declarations -> Vec (String, Signature, Vec String)
 templates program known =
@@ -459,6 +457,7 @@ expr_type e store env =
     }) (*span) Reason::CallCallee
     result
   | e is Expr::Block { body, .. }                                                     = block_type body store env
+  | e is Expr::Try { inner, span }                                                    = tried_type inner (*span) store env
   | e is Expr::Do { body, span, .. }                                                  = do_type body (*span) store env
   | e is Expr::Binding b && (holds_do $ &b.value)                                     =
     seen = expr_type (&b.value) store env
@@ -479,6 +478,27 @@ expr_type e store env =
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
   | _                                                                                 = store.fresh_hole ()
+
+tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty
+tried_type inner span store env =
+  seen   = expr_type inner store env
+  result = store.fresh_hole ()
+  value  = store.fresh_hole ()
+  error  = store.fresh_hole ()
+  some   = store.fresh_hole ()
+  store.require (Obligation::Payload {
+    recv = seen.clone (),
+    shape = Ty::applied "Result" (vec! \-> value.clone () \-> error),
+    field = value,
+    result = result.clone (),
+  }) span Reason::PayloadOf
+  store.require (Obligation::Payload {
+    recv = seen,
+    shape = Ty::applied "Option" (vec! \-> some.clone ()),
+    field = some,
+    result = result.clone (),
+  }) span Reason::PayloadOf
+  result
 
 record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option (&Expr) -> Span -> &mut Store -> &Scope -> Option Ty
 record_type head fields base span store env =
@@ -784,9 +804,7 @@ deeper e store env =
     | (*base).as_ref () is Some held =
       _ = expr_type held store env
     store.fresh_hole ()
-  | e is Expr::Try { inner, .. }                                                                                                                                   =
-    _ = expr_type inner store env
-    store.fresh_hole ()
+  | e is Expr::Try { inner, span }                                                                                                                                 = tried_type inner (*span) store env
   | e is Expr::Unary { op, operand, .. }                                                                                                                           =
     inner = expr_type operand store env
     | env.borrows && *op == voltaic_ast::UnaryOp::Ref    = Ty::applied "&" (vec! \-> inner)

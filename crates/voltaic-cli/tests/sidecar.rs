@@ -283,6 +283,32 @@ fn every_change_kind_has_a_fixture_and_its_verdict() {
   assert_eq!(seen.len(), 4);
 }
 
+/// #140: a function with no written error type publishes its inferred union's
+/// members in its `fail` row, so a new failure source grows the row and is a
+/// breaking change even though the type, `Result<u16, LoadError>`, reads the
+/// same. `union_member.before` is the version whose `load` fails two ways.
+#[test]
+fn a_new_member_of_an_inferred_error_union_is_breaking() {
+  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
+  let recorded = std::fs::read_to_string(dir.join("union_member.before"))
+    .expect("union_member.before should exist");
+  let (ok, said) = semver("union_member", &dir.join("union_member.vlt"), &recorded);
+  let actual = format!(
+    "{}\n{said}",
+    if ok { "exit: success" } else { "exit: failure" }
+  );
+  let expected_path = dir.join("union_member.semver");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected_path, &actual).expect("should write the expectation");
+    panic!("union_member.semver was rewritten; review it and run again");
+  }
+  let expected = std::fs::read_to_string(&expected_path)
+    .expect("union_member.semver is missing; run with VOLTAIC_UPDATE=1 to record it");
+  assert_eq!(actual, expected);
+  assert!(!ok, "a new failure source is breaking: {said}");
+  assert!(said.contains("narrowed load"), "{said}");
+}
+
 /// `--semver` takes one source. Two would silently compare only one of them.
 #[test]
 fn semver_refuses_more_than_one_source() {

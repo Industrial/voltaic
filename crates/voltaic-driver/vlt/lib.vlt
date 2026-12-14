@@ -35,6 +35,7 @@ module specialise
 module unchain
 module unheader
 module unit_row
+module unite
 module verifiable
 module visit
 

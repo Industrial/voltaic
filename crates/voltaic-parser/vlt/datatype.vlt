@@ -324,6 +324,7 @@ errors_decl p leading start visibility =
     name,
     variants,
     visibility,
+    inferred = false,
     span = (start, p.prev_span ().1),
     leading,
   })

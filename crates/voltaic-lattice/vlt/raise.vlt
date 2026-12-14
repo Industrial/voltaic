@@ -18,8 +18,8 @@ raise_receivers definitions program =
         changed := true
   ()
 
-pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> ()
-raise_rows definitions program outcome =
+pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate::driver::Outcome -> &[crate::error_union::ErrorUnion] -> ()
+raise_rows definitions program outcome unions =
   bound       = definitions.len () + 1
   mut rounds  = 0
   mut changed = true
@@ -30,7 +30,7 @@ raise_rows definitions program outcome =
       break
     changed := false
     rounds += 1
-    mut known = row_table definitions
+    mut known = row_table definitions unions
     known.extend (imported.iter ().cloned ())
     mut it = program.items.iter ()
     loop
@@ -40,7 +40,10 @@ raise_rows definitions program outcome =
         Some f = it1.next () else break
         mut local = parameters_of (parameters.as_slice ()) $ &f.name.text
         local.extend (known.iter ().cloned ())
-        reached = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (local.as_slice ())
+        plain = crate::infer_row::clause_row_with (f.clauses.as_slice ()) (local.as_slice ())
+        reached =
+          | f.sig.ret.is_none () = plain.join (&crate::infer_row::tried_row (f.clauses.as_slice ()) (local.as_slice ()))
+          | _                    = plain
         | join_into definitions (&f.name.text) $ &reached =
           changed := true
   ()
@@ -85,13 +88,16 @@ parameters_of parameters name =
       return entry.1.clone ()
   Vec::new ()
 
-row_table : &[Inferred] -> Vec (String, crate::row::Row)
-row_table definitions =
+row_table : &[Inferred] -> &[crate::error_union::ErrorUnion] -> Vec (String, crate::row::Row)
+row_table definitions unions =
   mut found = Vec::new ()
   mut it = definitions.iter ()
   loop
     Some definition = it.next () else break
-    found.push (definition.name.clone (), definition.row.clone ())
+    shown =
+      | unions.iter ().find (\u -> u.function == definition.name && definition.owner.is_none ()) is Some held = held.presented $ &definition.row
+      | _                                                                                                     = definition.row.clone ()
+    found.push (definition.name.clone (), shown)
   found
 
 join_into : &mut [Inferred] -> &str -> &crate::row::Row -> bool
