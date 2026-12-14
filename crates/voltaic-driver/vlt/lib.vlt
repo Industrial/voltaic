@@ -5,6 +5,7 @@ module classify
 module colourless
 module compile_dir
 module compile_tree
+module const_eval
 module annotate
 module arrow
 module discharge

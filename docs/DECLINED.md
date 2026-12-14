@@ -139,6 +139,18 @@ a feature of the compiler rather than of the language.
 > is one with `io`, `mut`, `fail`, `none` or `diverge`. An executor, a thread pool and any
 > joining form over futures stay declined (`docs/108 - 110 - Safe Data Parallelism.md`).
 
+> **The `comptime` row stands, and lowering to a `const` falls outside it** (owner's
+> ruling on #150, 2026-12-12). The row declines an interpreter *in Voltaic*, and
+> Voltaic still has none: a comprehension or fold in a `const`'s value is written
+> as index loops in a block, and **rustc's** const evaluator runs them. There is no
+> `comptime` word, because `const NAME : T = e` already is the construct. What the
+> evaluator cannot run is `VLT0145` before rustc starts: `io`, `async` or `fail`
+> in a callee's row, `mut` on anything but the const's own locals, a heap type, a
+> trait method or a closure. The limits are v1's: comprehensions over integer
+> ranges and arrays filling an array of a primitive type, folds whose step is a
+> lambda written in place, `case` and ladders, and calls to `const fn`
+> (`examples/const_eval.vlt`).
+
 ## Declined because it duplicates something Voltaic already has
 
 | Construct | From | Reason |

@@ -85,3 +85,4 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0707` | unawaited copy |
 | `VLT0708` | copy name collision |
 | `VLT0154` | parallel shape |
+| `VLT0145` | const ineligible |

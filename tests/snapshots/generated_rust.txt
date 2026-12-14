@@ -7996,6 +7996,26 @@ impl Percent {
 !! rejected VLT0706
 === crates/voltaic-cli/tests/ui/colourless_unawaited.vlt
 !! rejected VLT0707
+=== crates/voltaic-cli/tests/ui/const_eval_closure.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_fail.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_guard.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_heap.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_io.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_lambda.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_length.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_not_const.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_par.vlt
+!! rejected VLT0145
+=== crates/voltaic-cli/tests/ui/const_eval_trait_method.vlt
+!! rejected VLT0145
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt

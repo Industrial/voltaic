@@ -1,0 +1,151 @@
+// #150: compile-time evaluation through rustc's const evaluator. There is no
+// `comptime` word: a `const` is already evaluated while rustc compiles, so the
+// whole feature is that a comprehension or a fold in a const's value is written
+// as index loops in a block, which is what a const may run. Voltaic evaluates
+// nothing itself; it checks the value stays inside what a `const fn` allows and
+// refuses the rest with VLT0145 before rustc runs.
+
+// One step of the reflected CRC-32 polynomial. A ladder is an `if`, which a
+// `const fn` may run.
+const fn step(c: u32) -> u32 {
+    if c & 1 == 1 {
+        0xEDB88320 ^ c >> 1
+    } else {
+        c >> 1
+    }
+}
+
+// The table every CRC-32 implementation carries, computed by rustc: a
+// comprehension over a range, each element a fold of eight steps.
+const CRC_TABLE: [u32; 256] = {
+    let mut __vlt_out2: [u32; 256] = [0; 256];
+    let mut __vlt_at2 = 0;
+    let mut __vlt_i3 = 0;
+    let __vlt_end3 = 256;
+    while __vlt_i3 < __vlt_end3 {
+        let i = __vlt_i3;
+        __vlt_out2[__vlt_at2] = {
+            let mut __vlt_acc0 = i as u32;
+            let mut __vlt_i1 = 0;
+            let __vlt_end1 = 8;
+            while __vlt_i1 < __vlt_end1 {
+                let c = __vlt_acc0;
+                __vlt_acc0 = step(c);
+                __vlt_i1 += 1;
+            }
+            __vlt_acc0
+        };
+        __vlt_at2 += 1;
+        __vlt_i3 += 1;
+    }
+    __vlt_out2
+};
+
+const MESSAGE: &[u8; 9] = b"123456789";
+
+// A fold over an array, reading the table above: the check value of CRC-32.
+const CHECK: u32 = {
+    let mut __vlt_acc4 = 0xFFFFFFFF;
+    let __vlt_src5 = MESSAGE;
+    let mut __vlt_i5 = 0;
+    while __vlt_i5 < __vlt_src5.len() {
+        let b = __vlt_src5[__vlt_i5];
+        let c = __vlt_acc4;
+        __vlt_acc4 = CRC_TABLE[((c ^ b as u32) & 0xFF) as usize] ^ c >> 8;
+        __vlt_i5 += 1;
+    }
+    __vlt_acc4
+} ^ 0xFFFFFFFF;
+
+const PRIMES: [u32; 5] = [2, 3, 5, 7, 11];
+
+// A comprehension over an array.
+const SQUARES: [u32; 5] = {
+    let mut __vlt_out6: [u32; 5] = [0; 5];
+    let mut __vlt_at6 = 0;
+    let __vlt_src7 = PRIMES;
+    let mut __vlt_i7 = 0;
+    while __vlt_i7 < __vlt_src7.len() {
+        let p = __vlt_src7[__vlt_i7];
+        __vlt_out6[__vlt_at6] = p * p;
+        __vlt_at6 += 1;
+        __vlt_i7 += 1;
+    }
+    if __vlt_at6 != __vlt_out6.len() {
+        panic!("a comprehension in a const fills its whole array");
+    }
+    __vlt_out6
+};
+
+// Two generators fill the array row by row.
+const GRID: [u32; 6] = {
+    let mut __vlt_out8: [u32; 6] = [0; 6];
+    let mut __vlt_at8 = 0;
+    let mut __vlt_i10 = 0;
+    let __vlt_end10 = 2;
+    while __vlt_i10 < __vlt_end10 {
+        let r = __vlt_i10;
+        let mut __vlt_i9 = 0;
+        let __vlt_end9 = 3;
+        while __vlt_i9 < __vlt_end9 {
+            let c = __vlt_i9;
+            __vlt_out8[__vlt_at8] = r * 10 + c;
+            __vlt_at8 += 1;
+            __vlt_i9 += 1;
+        }
+        __vlt_i10 += 1;
+    }
+    __vlt_out8
+};
+
+// An inclusive range, folded.
+const TRIANGLE: u32 = {
+    let mut __vlt_acc11 = 0;
+    let mut __vlt_i12 = 1;
+    let __vlt_end12 = 10;
+    while __vlt_i12 <= __vlt_end12 {
+        let n = __vlt_i12;
+        let total = __vlt_acc11;
+        __vlt_acc11 = total + n;
+        if __vlt_i12 == __vlt_end12 {
+            break;
+        }
+        __vlt_i12 += 1;
+    }
+    __vlt_acc11
+};
+
+// A `case` in a `const fn`, called from a comprehension.
+const fn parity(n: u32) -> u8 {
+    match n % 2 {
+        0 => 0,
+        _ => 1,
+    }
+}
+
+const PARITIES: [u8; 5] = {
+    let mut __vlt_out13: [u8; 5] = [0; 5];
+    let mut __vlt_at13 = 0;
+    let __vlt_src14 = PRIMES;
+    let mut __vlt_i14 = 0;
+    while __vlt_i14 < __vlt_src14.len() {
+        let p = __vlt_src14[__vlt_i14];
+        __vlt_out13[__vlt_at13] = parity(p);
+        __vlt_at13 += 1;
+        __vlt_i14 += 1;
+    }
+    if __vlt_at13 != __vlt_out13.len() {
+        panic!("a comprehension in a const fills its whole array");
+    }
+    __vlt_out13
+};
+
+fn main() {
+    println!("{:08x}", CRC_TABLE[1]);
+    println!("{:08x}", CRC_TABLE[255]);
+    println!("{CHECK:08x}");
+    println!("{SQUARES:?}");
+    println!("{GRID:?}");
+    println!("{TRIANGLE}");
+    println!("{PARITIES:?}");
+}
