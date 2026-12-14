@@ -82,6 +82,32 @@ The direction is deliberately conservative: the emitter reads a field's type as
 and the braced `data P { x u64 }` form are refused as `VLT0118`, and
 `voltaic migrate` respells them. Voltaic adds no derive macros of its own.
 
+## Deriving via a wrapper
+
+```voltaic
+{{#include ../../../examples/deriving_via.vlt}}
+```
+
+`@derive PartialOrd Ord via Reverse` above a one-field `data` writes each named
+class as an impl that builds the wrapper around a **reference** to the field and
+asks it: `Reverse(&self.0).cmp(&Reverse(&other.0))`. Nothing is moved or copied,
+and the optimised code is what the reversed comparison written by hand compiles
+to (`benchmarks/pairs/deriving_via.vlt`). `via` is a word only inside `@derive`.
+
+Three rules decide what qualifies, and breaking one is `VLT0151`, which names it:
+
+- the `data` has exactly one field and no type parameters;
+- each class's methods take only `&self` or `&Self` and none returns `Self`, which
+  allows `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Debug` and `Display`, and
+  refuses `Clone`, `Default` and the arithmetic classes;
+- the wrapper can be built from a reference: `std::cmp::Reverse` (import it), or a
+  `data` in the same file whose one field's type is its own type parameter.
+
+A delegated class is taken out of the computed set. Delegating any of `PartialEq`,
+`Eq`, `PartialOrd`, `Ord` and `Hash` takes all five out, so a derived comparison
+never disagrees with a delegated one: write every one of them you want after the
+`@derive`, and rustc reports one you forgot (`Ord` needs `PartialOrd`).
+
 ## Visibility
 
 ```voltaic

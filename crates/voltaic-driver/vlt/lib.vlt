@@ -37,6 +37,7 @@ module unheader
 module unit_row
 module unite
 module verifiable
+module via
 module visit
 
 pub import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}

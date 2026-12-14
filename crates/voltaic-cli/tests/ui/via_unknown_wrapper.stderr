@@ -1,0 +1,7 @@
+error[VLT0151]: `Elsewhere` has no known reference form: it is not declared in this file, so whether `Elsewhere(&self.0)` can be built cannot be seen
+  --> via_unknown_wrapper.vlt:3:1
+  |
+3 | @derive PartialEq via Elsewhere
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: the wrapper is built as `W(&self.0)`, so it must be a one-field `data` whose field's type is its own type parameter, as `data Folded a` holding an `a` is, or `std::cmp::Reverse` (#151).
+

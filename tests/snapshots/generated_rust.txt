@@ -90,6 +90,38 @@ fn doubled(xs: Vec<i32>) -> Vec<i32> {
         __vlt_t
     }
 }
+=== benchmarks/pairs/deriving_via.vlt
+// #151: a via-derive is a delegating impl. `Ord` through `Reverse` builds the
+// wrapper around a reference to the field, and the `.rs` half writes the
+// reversed comparison by hand; `beats_ten` compiles to the same optimised IR.
+use std::cmp::Reverse;
+
+#[derive(Debug, Clone, Copy)]
+struct Score(u32);
+
+impl PartialEq for Score {
+    fn eq(&self, other: &Self) -> bool {
+        Reverse(&self.0).eq(&Reverse(&other.0))
+    }
+}
+
+impl Eq for Score {}
+
+impl PartialOrd for Score {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(std::cmp::Ord::cmp(self, other))
+    }
+}
+
+impl Ord for Score {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        Reverse(&self.0).cmp(&Reverse(&other.0))
+    }
+}
+
+fn beats_ten(a: Score) -> bool {
+    a < Score(10)
+}
 === benchmarks/pairs/guard.vlt
 // `P = e else <diverging>` is Rust's let-else, which is what doc 03
 // §7.1 chose it for: the else branch must diverge, and rustc enforces that.
@@ -8011,6 +8043,14 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0004
 === crates/voltaic-cli/tests/ui/unterminated_string.vlt
 !! rejected VLT0003
+=== crates/voltaic-cli/tests/ui/via_field_count.vlt
+!! rejected VLT0151
+=== crates/voltaic-cli/tests/ui/via_no_reference.vlt
+!! rejected VLT0151
+=== crates/voltaic-cli/tests/ui/via_returns_self.vlt
+!! rejected VLT0151
+=== crates/voltaic-cli/tests/ui/via_unknown_wrapper.vlt
+!! rejected VLT0151
 === crates/voltaic-cli/tests/ui/where_cycle.vlt
 !! rejected VLT0119
 === crates/voltaic-cli/tests/ui/where_entry_is_not_a_definition.vlt

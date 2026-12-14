@@ -58,7 +58,7 @@ derives_any decl names =
   mut it = (&decl.leading).into_iter ()
   loop
     Some t = it.next () else break
-    | t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> names.contains (&(n.trim_end_matches ')').trim ())) =
+    | (voltaic_ast::via_derive t).is_none () && t.text.as_str ().trim ().strip_prefix "derive(" is Some list && (list.split ',').any (\n -> names.contains (&(n.trim_end_matches ')').trim ())) =
       found := true
   found
 

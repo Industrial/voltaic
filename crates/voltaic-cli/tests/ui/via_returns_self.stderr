@@ -1,0 +1,7 @@
+error[VLT0151]: `Default` cannot be derived through a wrapper: `Default::default` returns `Self`, and the wrapper's would return the wrapper, not `Score`
+  --> via_returns_self.vlt:5:1
+  |
+5 | @derive Default via Reverse
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: a delegating impl calls the wrapper's method and hands back what it returns, so a class qualifies only when its methods take `&self` or `&Self` and none returns `Self`: `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Debug` and `Display` (#151).
+

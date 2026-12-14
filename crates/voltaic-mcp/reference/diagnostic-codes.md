@@ -78,3 +78,4 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0143` | record shape |
 | `VLT0311` | missing field |
 | `VLT0602` | linear value |
+| `VLT0151` | via shape |
