@@ -19,16 +19,14 @@ analyse source =
   Ok parsed = voltaic_parser::parse_source source else return (Vec::new (), Vec::new ())
   mut program = parsed
   voltaic_driver::settle_members $ &mut program
-  found      = voltaic_lattice::walk $ &program
-  outcome    = voltaic_lattice::solve_with (&found.store) (&found.known)
+  query      = voltaic_lattice::Query::of $ &program
   mut locals = Vec::new ()
-  mut it0 = found.store.locals ().iter ()
+  mut it0 = query.lets ().into_iter ()
   loop
     Some local = it0.next () else break
-    typed = outcome.resolved $ &local.1
-    | typed.holes ().is_empty () = locals.push (local.0, typed.to_string ())
+    | local.1.holes ().is_empty () = locals.push (local.0, local.1.to_string ())
   mut listed = Vec::new ()
-  mut it = found.definitions.iter ()
+  mut it = query.report.definitions.iter ()
   loop
     Some definition = it.next () else break
     | definition.written.is_some () =
@@ -36,8 +34,8 @@ analyse source =
 
     | declaration (&program) definition.span is Some named = listed.push (Unsigned {
       name = definition.name.clone (),
-      judgement = voltaic_lattice::judgement_of definition (&outcome),
-      signature = voltaic_lattice::signature_of definition (&outcome),
+      judgement = voltaic_lattice::judgement_of definition (&query.outcome),
+      signature = voltaic_lattice::signature_of definition (&query.outcome),
       item = definition.span,
       named,
     })

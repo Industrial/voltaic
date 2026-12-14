@@ -32,8 +32,6 @@ do_type : &Block -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + 
 deep_block : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ block shared, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ b shared, store shared, env shared
-bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () ! diverge @ pattern shared, seen owned, store owned, env owned
-is_rest : &Pattern -> bool @ __vlt_a0 shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut last + diverge @ condition shared, store shared, env shared
 widened : &Expr -> bool @ __vlt_a0 shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e shared, store owned, env owned
@@ -44,7 +42,6 @@ str_ref : Ty
 binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
 is_comparison : BinaryOp -> bool @ __vlt_a0 shared
 is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
-lookup : &str -> Span -> &mut Store -> &Scope -> Ty @ name shared, span shared, store shared, env shared
 GLOBAL_ROUNDS : u32
 Inferred.name field
 Inferred.ty field
@@ -65,9 +62,3 @@ Report.known field
 Report.constants field
 Report.unions field
 Report.find method
-Scope.values field
-Scope.schemes field
-Scope.generic field
-Scope.variants field
-Scope.deep field
-Scope.borrows field

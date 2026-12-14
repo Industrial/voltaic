@@ -7,7 +7,7 @@ pub data Store
   constraints      (Vec Constraint)
   next             u32
   sites            (Vec crate::instantiation::Instantiation)
-  locals           (Vec (Span, Ty))
+  locals           (Vec crate::query::Local)
   broadcasts       (Vec crate::broadcast::Broadcast)
   pub(crate) units (Vec voltaic_ast::Dimension)
   uses             (Vec crate::instantiation::Use)
@@ -30,12 +30,21 @@ pub data Store
   pub site : &mut Self -> Span -> Ty -> ()
   site span constructor = sites.push (crate::instantiation::Instantiation::at span constructor)
 
-  pub local : &mut Self -> Span -> Ty -> ()
-  local span held = locals.push (span, held)
+  pub bind : &mut Self -> &str -> Span -> Ty -> crate::query::Site -> Span -> ()
+  bind name span held site visible = locals.push (crate::query::Local {
+    name = name.to_string (),
+    span,
+    ty = held,
+    site,
+    written = false,
+    visible,
+  })
 
-  pub unascribed : &mut Self -> &Binding -> &Ty -> ()
-  unascribed binding held =
-    | binding.ty.is_none () && &binding.pattern is Pattern::Binding name && binds (&name.text) = it.local name.span (held.clone ())
+  pub let_bound : &mut Self -> &Binding -> ()
+  let_bound binding =
+    | &binding.pattern is Pattern::Binding name && binds (&name.text) && locals.iter_mut ().rev ().find (\l -> l.span == name.span) is Some found =
+      found.site := crate::query::Site::Let
+      found.written := binding.ty.is_some ()
     ()
 
   pub chain : &Self -> usize -> Vec Provenance
@@ -84,7 +93,7 @@ pub data Store
   pub sites : &[crate::instantiation::Instantiation]
   sites = it.sites.as_slice ()
 
-  pub locals : &[(Span, Ty)]
+  pub locals : &[crate::query::Local]
   locals = it.locals.as_slice ()
 
   pub broadcast : &mut Self -> crate::broadcast::Broadcast -> ()
@@ -205,10 +214,13 @@ test "a root constraint's chain is one long"
   }) (0, 3) Reason::LiteralKind
   assert_eq! \-> (s.chain root).len () \-> 1
 
-test "an unascribed binding is recorded with the type it was given"
+test "a bound name is recorded with the type it was given and where it is visible"
   mut s = Store::new ()
-  s.local (4, 9) (Ty::named "u64")
-  assert_eq! \-> s.locals () \-> &[((4, 9), Ty::named "u64")]
+  s.bind "n" (4, 5) (Ty::named "u64") crate::query::Site::Matched (4, 20)
+  assert_eq! \-> s.locals ().len () \-> 1
+  assert_eq! \-> s.locals ()[0].ty \-> Ty::named "u64"
+  assert_eq! \-> s.locals ()[0].visible \-> (4, 20)
+  assert! \-> !s.locals ()[0].written
 
 test "a fresh hole uses the next variable"
   mut s = Store::new ()
