@@ -327,6 +327,13 @@ see the first bullet under *Conventions that are load-bearing* and
   (doc 01 §25.1 — when no mode assignment satisfies every use, the answer is a diagnostic, never
   a clone); **no standard library** beyond doc 86 §7.4's three `io` primitives; **no implied
   dependency** — a generated file names nothing outside `core`, `alloc` and `std`.
+
+  **One narrow exception, by the owner's ruling of 2026-12-12 (#144):** Voltaic checks that a
+  value of a `@linear` type is *consumed* on every path, because that is a check rustc
+  **cannot** make — Rust is affine, so it lets any value drop. The check answers *consumed or
+  not* and nothing else: no lifetimes, no aliasing, no borrows, all of which stay rustc's.
+  `crates/voltaic-driver/vlt/linear.vlt` is the whole of it, and doc 90–92 §11 records the
+  ruling and its limits. It is not a borrow checker, and it is not a licence to grow one.
 - **No plan implements a library function.** Voltaic has crates.io. Emerald spent 112 of its
   203 plans building a standard library; that is the cost this rule avoids.
 - **No single `.rs` file over 1,500 lines**, enforced by

@@ -86,6 +86,11 @@ already decides.
 | Doc 02 §1.1 — no standard library | kept, with one bounded exception: doc 86 §7.4's three `io` primitives. |
 | "Every check rustc can make, rustc makes" | **kept as a corollary**, reworded in doc 86 §2 to say what it always meant: Lattice does not re-implement borrow checking, exhaustiveness checking or monomorphisation. |
 
+*Amended 2026-12-12.* The last row's corollary forbids re-implementing a check rustc
+already makes; it never forbade one rustc **cannot** make. §11 records the owner's ruling
+that admits exactly one such check — whether a `@linear` value is consumed on every path
+(#144) — and the limits that keep it from growing into a borrow checker.
+
 ### 1.4 Inference is not checking, and the difference is testable
 
 This distinction has to be more than rhetoric, because the whole reversal rests on it.
@@ -372,3 +377,55 @@ number it measures. Conflating the two produced the wrong claim.
 Two things, both above: **§2.1's count** (seven against twelve, §10.1) and **§6's claim
 about `STATUS.md`** (§10.3). Neither changed the design. Both were caught by a gate
 rather than by review, which is the only reason to prefer a gate to a table.
+
+---
+
+## 11. Addendum, 2026-12-12: the consumption check (#144)
+
+**The owner's ruling.** On 2026-12-12 the owner accepted the triage of #144 (linear types)
+as written. Its first point was this charter: *"Every check rustc can make, rustc makes"*
+does not forbid a check rustc **cannot** make, and whether a value is consumed is one. Rust
+is affine — it lets any value drop at the end of its scope — so a value that must reach a
+consuming function on every path is a property no amount of rustc output can establish.
+Without that ruling, linear types belonged in `DECLINED.md`.
+
+**What the check is.** A value of a type declared `@linear data …` must be consumed on every
+path before the path leaves the value's scope. *Consumed* means moved by value: passed to a
+function whose parameter takes it by value, returned, or destructured by a pattern. Every
+exit counts — the end of a function or block, `return`, `break`, `continue`, and `?` — and
+a `?` reached while the value is held is a diagnostic naming the `?`. The answer is
+`VLT0602`. The emitted Rust is the unmarked program's plus `#[must_use]` on the type, so
+rustc still checks everything it checked before.
+
+**What it is not, and must not become.** The check answers *consumed or not*, and nothing
+else:
+
+| | |
+|---|---|
+| Lifetimes | rustc's, unchanged. The check never asks how long a borrow lives. |
+| Aliasing and borrows | rustc's, unchanged. A `&` or `&mut` of a linear value is not tracked at all; it neither consumes nor holds. |
+| Use after a move | rustc's `E0382`, unchanged. The check assumes the program moves a value once. |
+| Exhaustiveness | rustc's, unchanged. |
+
+It lives in one file, `crates/voltaic-driver/vlt/linear.vlt`, runs after Lattice, and reads
+the program and the declared signatures in it; it computes no types of its own.
+
+**Limits of v1, each chosen as the conservative side of a ruling:**
+
+- A linear value passed to a **generic parameter, a closure or a collection** is refused,
+  naming the parameter, because generic code cannot promise to consume what it receives.
+  That includes `drop` and `forget`, whose parameters are generic.
+- Storing a linear value in a **field of a type that is not linear** — a record, a
+  constructor's payload, a tuple — is refused. `Ok`, `Err` and `Some` are the exception:
+  a function may return `Result Transaction E`, and the caller's `?` or pattern unwraps it.
+- The check tracks a value from where its type is written down in this file: a parameter
+  or binding typed with it, a constructor of it, or a call to a function or member declared
+  here to return it. A value whose type only Lattice could tell is not tracked, which errs
+  toward accepting a program rather than refusing a correct one. The same holds across
+  files: the check knows the `@linear` types declared in the file it is checking, so a
+  linear type used from another file is checked there and nowhere else.
+- The type's own members are where the obligation ends: inside a member of a linear type,
+  the receiver is not tracked, so `commit` may destructure `it`.
+- **Panics are a documented gap.** An unwinding panic drops the value whatever Voltaic
+  checks. A crate that wants the stronger guarantee rules panics out with
+  `voltaic sig --deny panic` (#131); no new row bound was added.

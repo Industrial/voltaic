@@ -123,6 +123,38 @@ owns is copied once per record instead. Calling it with a record that lacks a
 field, or has it at another type, is `VLT0311`, which names the field and the
 record.
 
+## Linear types
+
+```voltaic
+{{#include ../../../examples/linear.vlt}}
+```
+
+`@linear` above a `data` makes every value of the type one that must be
+*consumed* on every path: passed by value to a function that takes it,
+returned, or destructured by a pattern. Rust lets any value drop, so this is a
+check rustc cannot make, and Voltaic makes it: a value still held at the end of
+its scope, at a `return`, a `break`, a `continue` or a `?` is `VLT0602`, naming
+that exit. A branch that consumes the value while its sibling does not is the
+same error, reported on the sibling. The emitted Rust is the unmarked program's
+plus `#[must_use]` on the type, and nothing else.
+
+Borrowing does not consume: `peek (&tx)` leaves `tx` held. Inside the type's
+own members the receiver is where the obligation ends, so `commit` destructures
+`it`. In this first version a linear value is never handed to anything that
+cannot promise to consume it — a generic parameter (including `drop`), a
+closure, a collection — and is never stored in a field of a type that is not
+itself `@linear`, a tuple included. `Ok`, `Err` and `Some` are the exception, so
+a fallible constructor can return `Result Transaction E`.
+
+**The guarantee stops at a panic.** An unwinding panic drops the value whatever
+Voltaic has checked, because that is what Rust does on unwind. A crate that
+needs the stronger guarantee rules panics out of the code that holds linear
+values with `voltaic sig --deny panic`. The check also follows a value only
+from where its type is written in the file — a typed parameter or binding, a
+constructor, or a call to a function declared here to return it — so a value
+whose type only inference knows is not tracked, and a `@linear` type is
+checked in the file that declares it.
+
 ## Constants, aliases, unit and tuple structs
 
 ```voltaic

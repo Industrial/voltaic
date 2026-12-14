@@ -7701,6 +7701,26 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/kind_shape.vlt
 !! rejected VLT0129
+=== crates/voltaic-cli/tests/ui/linear_branch.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_closure.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_collection.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_discarded.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_dropped.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_field.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_generic.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_misplaced.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_question.vlt
+!! rejected VLT0602
+=== crates/voltaic-cli/tests/ui/linear_return.vlt
+!! rejected VLT0602
 === crates/voltaic-cli/tests/ui/local_test.vlt
 !! rejected VLT0112
 === crates/voltaic-cli/tests/ui/lowering_missing.vlt

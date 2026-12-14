@@ -1,0 +1,9 @@
+-- #144: `@linear` marks a `data` declaration and nothing else.
+@linear
+helper : u32 -> u32
+helper n = n + 1
+
+main : ()
+main =
+  println! \-> "{(helper 1)}"
+  ()

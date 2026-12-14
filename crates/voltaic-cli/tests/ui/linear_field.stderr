@@ -1,0 +1,11 @@
+error[VLT0602]: `tx`, a linear `Transaction`, is put into a field of `Batch`, which is not linear
+  --> linear_field.vlt:17:13
+   |
+17 |     first = tx,
+   |             ^^
+  --> linear_field.vlt:13:3
+   |
+13 |   tx = Transaction {
+   |   ^^ `tx` is bound here
+  = help: only a `@linear` type may hold a linear value, so the obligation cannot leak into a value that is free to drop it. Mark the container `@linear` too, or consume the value before building it (#144).
+

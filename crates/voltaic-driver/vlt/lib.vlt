@@ -15,6 +15,7 @@ module broadcast
 module judge
 module ladder
 module legacy
+module linear
 module lint
 module lowering
 module names

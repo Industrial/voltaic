@@ -1,0 +1,6 @@
+checked 1
+commit 1
+rollback 2
+Ok(1)
+Err("over the limit")
+Err("no account 0")
