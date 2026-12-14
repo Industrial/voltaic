@@ -30,7 +30,9 @@ shared_const : &FnDecl -> Option<ConstDecl> ! none @ decl shared
 arrow_at : &str -> Option<usize> ! none + mut depth + mut index + diverge @ text shared
 voltaic_arrow : &str -> bool ! mut depth + mut index + diverge @ text shared
 curried_arrow : &str -> bool ! none + mut depth + mut index + diverge @ text shared
-param_type : &str -> String ! mut depth + mut index + diverge @ text shared
+param_type : &str -> String ! mut depth + mut index + diverge @ text owned
+async_param_type : &str -> String ! mut depth + mut index + diverge @ text owned
+arrow_param : &str -> &str -> String ! mut depth + mut index + diverge @ text shared, family shared
 signature : &Signature -> usize -> String @ sig shared, indent shared
 test_slug : &str -> String @ description shared
 emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> () ! mut index + mut name + diverge @ out shared, tests shared, indent shared
