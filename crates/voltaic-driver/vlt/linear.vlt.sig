@@ -14,6 +14,7 @@ walk_statement : &mut Check -> &Expr -> () ! none + mut at + mut c + mut total @
 walk_expr : &mut Check -> &Expr -> Hand -> () ! none + mut at + mut c + mut total @ c unique, e shared, how shared
 walk_call : &mut Check -> &Expr -> &[Expr] -> () ! none + mut at + mut c + mut total @ c shared, callee shared, args shared
 walk_method : &mut Check -> &Expr -> &str -> &[Expr] -> () ! none + mut at + mut c + mut total @ c shared, recv shared, name shared, args shared
+method_taker : bool -> Option<&Callee> -> usize -> &str -> Taker @ collects shared, member owned, at owned, name owned
 give : &mut Check -> &Expr -> Taker -> &str -> () ! none + mut at + mut c + mut total @ c shared, arg shared, taker shared, target shared
 taker_of : Option<&Callee> -> usize -> &str -> Taker @ found shared, at shared, target shared
 written_taker : &str -> Option<&str> -> &[String] -> Taker @ param shared, ty shared, generics shared

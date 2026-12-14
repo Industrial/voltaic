@@ -92,8 +92,7 @@ gather c items =
       loop
         Some member = each.next () else break
         | member is ClassMember::Method f = c.callees.push $ callee_of f $ Some $ block.target.head.text.clone ()
-    | item is Item::Module m         =
-      | &m.items is Some inner = gather c $ inner.as_slice ()
+    | item is Item::Module m         = gather c $ m.items.as_deref ().unwrap_or_default ()
   ()
 
 misplaced : Span -> Unresolved
@@ -317,13 +316,12 @@ walk_call c callee args =
     what = format! \-> "is put into a field of `{last}`, which is not linear"
     put_all c args (&what) STORE_HELP
     return ()
-  found  = find_callee c $ &target
-  mut at = 0
-  mut it = args.iter ()
+  found = find_callee c $ &target
+  takers : Vec Taker = ((0..args.len ()).map (\at -> taker_of (found.as_ref ()) at $ &target)).collect ()
+  mut it = args.iter ().zip takers
   loop
-    Some arg = it.next () else break
-    give c arg (taker_of (found.as_ref ()) at $ &target) $ &target
-    at += 1
+    Some pair = it.next () else break
+    give c pair.0 pair.1 $ &target
   ()
 
 walk_method : &mut Check -> &Expr -> &str -> &[Expr] -> ()
@@ -333,17 +331,18 @@ walk_method c recv name args =
   | &owner is Some h =
     | member.as_ref ().is_some_and (\m -> m.receiver.as_ref ().is_some_and (\r -> !r.trim ().starts_with '&')) = consume c h.id
   | _                = walk_expr c recv Hand::Given
-  collects = member.is_none () && (name == "push" || name == "push_back" || name == "push_front" || name == "insert")
-  mut at   = 0
-  mut it = args.iter ()
+  collects           = member.is_none () && (name == "push" || name == "push_back" || name == "push_front" || name == "insert")
+  takers : Vec Taker = ((0..args.len ()).map (\at -> method_taker collects (member.as_ref ()) at name)).collect ()
+  mut it = args.iter ().zip takers
   loop
-    Some arg = it.next () else break
-    taker =
-      | collects = Taker::Collects
-      | _        = taker_of (member.as_ref ()) at name
-    give c arg taker name
-    at += 1
+    Some pair = it.next () else break
+    give c pair.0 pair.1 name
   ()
+
+method_taker : bool -> Option (&Callee) -> usize -> &str -> Taker
+method_taker collects member at name =
+  | collects = Taker::Collects
+  | _        = taker_of member at name
 
 give : &mut Check -> &Expr -> Taker -> &str -> ()
 give c arg taker target =
@@ -668,8 +667,8 @@ yield_of_call : &Check -> &Expr -> &[Expr] -> Option (String, bool)
 yield_of_call c callee args =
   | callee is Expr::Field { name, .. } =
     return (find_member c (&name.text) None).and_then (\m -> returned c $ &m)
-  Some target = path_text callee else return None
-  last = last_segment $ &target
+  target = (path_text callee)?
+  last   = last_segment $ &target
   | last == "Ok" || last == "Some" =
     return (args.first ().and_then (\a -> yield_of c a)).map (\k -> (k.0, true))
   | owner_of c last is Some ty     =
@@ -687,7 +686,7 @@ linear_type c text owner =
   | trimmed.starts_with '&' =
     return None
   words : Vec (&str) = ((trimmed.split (\ch -> !(char::is_alphanumeric ch || ch == '_'))).filter (\w -> !w.is_empty ())).collect ()
-  Some first = words.first () else return None
+  first = words.first ()?
   head = resolved first owner
   | c.types.contains (&head)                                       =
     return Some (head, false)
