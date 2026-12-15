@@ -2,9 +2,37 @@ import std::fmt::{Display, Formatter, Result}
 
 pub const LEN : &str = "len "
 
-@derive Debug Clone Default PartialEq Eq
+@derive Debug Clone PartialEq Eq PartialOrd Ord
+pub data Application
+  pub function String
+  pub args     (Vec Term)
+
+  collect_functions : &Self -> &mut Vec (String, usize) -> ()
+  collect_functions out =
+    entry = (function.clone (), args.len ())
+    | !out.contains (&entry) = out.push entry
+    mut each = args.iter ()
+    loop
+      Some arg = each.next () else break
+      arg.collect_functions out
+    ()
+
+instance Display Application
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    mut parts = vec! \-> it.function.clone ()
+    mut each = it.args.iter ()
+    loop
+      Some arg = each.next () else break
+      shown = arg.to_string ()
+      | shown.contains ' ' = parts.push (format! \-> "({shown})")
+      | _                  = parts.push shown
+    write! \-> f \-> "{(.join " " (.as_slice parts))}"
+
+@derive Debug Clone Default PartialEq Eq PartialOrd Ord
 pub data Term
   pub weights  (BTreeMap String i64)
+  pub applied  (BTreeMap Application i64)
   pub constant i64
 
   pub plus : &Self -> &Term -> Self
@@ -18,8 +46,18 @@ pub data Term
       | total == 0 = weights.remove pair.0
       | _          = weights.insert (pair.0.clone ()) total
       ()
+    mut applied = it.applied.clone ()
+    mut each = other.applied.iter ()
+    loop
+      Some pair = each.next () else break
+      running = (applied.get pair.0).copied ().unwrap_or 0
+      total   = running + *pair.1
+      | total == 0 = applied.remove pair.0
+      | _          = applied.insert (pair.0.clone ()) total
+      ()
     Term {
       weights,
+      applied,
       constant = it.constant + other.constant,
     }
 
@@ -33,8 +71,15 @@ pub data Term
       Some pair = each.next () else break
       weights.insert (pair.0.clone ()) (*pair.1 * factor)
       ()
+    mut applied = BTreeMap::new ()
+    mut each = it.applied.iter ()
+    loop
+      Some pair = each.next () else break
+      applied.insert (pair.0.clone ()) (*pair.1 * factor)
+      ()
     Term {
       weights,
+      applied,
       constant = it.constant * factor,
     }
 
@@ -42,14 +87,54 @@ pub data Term
   minus other = it.plus (&other.scaled (-1))
 
   pub is_constant : bool
-  is_constant = weights.is_empty ()
+  is_constant = weights.is_empty () && applied.is_empty ()
 
   pub mentions : Vec (&String)
-  mentions = weights.keys ().collect ()
+  mentions =
+    mut found : Vec (&String) = weights.keys ().collect ()
+    mut each = applied.keys ()
+    loop
+      Some call = each.next () else break
+      mut args = call.args.iter ()
+      loop
+        Some arg = args.next () else break
+        found.extend (arg.mentions ())
+    found
+
+  pub functions : Vec (String, usize)
+  functions =
+    mut found = Vec::new ()
+    it.collect_functions (&mut found)
+    found
+
+  collect_functions : &Self -> &mut Vec (String, usize) -> ()
+  collect_functions out =
+    mut each = applied.keys ()
+    loop
+      Some call = each.next () else break
+      call.collect_functions out
+    ()
+
+  pub substituted : &Self -> &BTreeMap String Term -> Term
+  substituted map =
+    mut out = Term::literal constant
+    mut each = weights.iter ()
+    loop
+      Some pair = each.next () else break
+      replacement = (map.get pair.0).cloned ().unwrap_or_else (\-> Term::variable pair.0)
+      out := out.plus (&replacement.scaled (*pair.1))
+    mut each = applied.iter ()
+    loop
+      Some pair = each.next () else break
+      args = (pair.0.args.iter ().map (\a -> a.substituted map)).collect () : Vec Term
+      call = Term::application (&pair.0.function) args
+      out := out.plus (&call.scaled (*pair.1))
+    out
 
 pub Term::literal : i64 -> Self
 Term::literal constant = Term {
   weights = BTreeMap::new (),
+  applied = BTreeMap::new (),
   constant,
 }
 
@@ -59,11 +144,25 @@ Term::variable name =
   weights.insert (name.to_string ()) 1
   Term {
     weights,
+    applied = BTreeMap::new (),
     constant = 0,
   }
 
 pub Term::length_of : &str -> Self
 Term::length_of name = Term::variable $ &format! \-> "{LEN}{name}"
+
+pub Term::application : &str -> Vec Term -> Self
+Term::application function args =
+  mut applied = BTreeMap::new ()
+  applied.insert (Application {
+    function = function.to_string (),
+    args,
+  }) 1
+  Term {
+    weights = BTreeMap::new (),
+    applied,
+    constant = 0,
+  }
 
 instance Display Term
   fmt : &Self -> &mut Formatter<'_> -> Result
@@ -76,6 +175,11 @@ instance Display Term
       Some pair = each.next () else break
       | *pair.1 == 1 = parts.push (pair.0.clone ())
       | _            = parts.push (format! \-> "{pair.1}*{pair.0}")
+    mut each = it.applied.iter ()
+    loop
+      Some pair = each.next () else break
+      | *pair.1 == 1 = parts.push (pair.0.to_string ())
+      | _            = parts.push (format! \-> "{pair.1}*({pair.0})")
     | it.constant != 0 = parts.push (format! \-> "{it.constant}")
     write! \-> f \-> "{(.join " + " (.as_slice parts))}"
 
@@ -126,6 +230,32 @@ pub data Predicate
     mut found = Vec::new ()
     it.collect_mentions (&mut found)
     found
+
+  pub functions : Vec (String, usize)
+  functions =
+    mut found = Vec::new ()
+    it.collect_functions (&mut found)
+    found
+
+  collect_functions : &Self -> &mut Vec (String, usize) -> ()
+  collect_functions out =
+    | it is Predicate::Compare { left, right, .. }       =
+      mut each = left.functions ().into_iter ().chain (right.functions ())
+      loop
+        Some entry = each.next () else break
+        | !out.contains (&entry) = out.push entry
+    | it is Predicate::All every or Predicate::Any every =
+      mut each = every.iter ()
+      loop
+        Some p = each.next () else break
+        p.collect_functions out
+    ()
+
+  pub substituted : &Self -> &BTreeMap String Term -> Self
+  substituted map =
+    | it is Predicate::Compare { left, op, right } = Predicate::compare (left.substituted map) (*op) (right.substituted map)
+    | it is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> p.substituted map)).collect ()
+    | it is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> p.substituted map)).collect ()
 
   collect_mentions : &Self -> &mut Vec String -> ()
   collect_mentions out =

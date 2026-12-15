@@ -1,0 +1,7 @@
+error[VLT0801]: the refinement on `take` is outside the decidable fragment at `limit`: a function named in a predicate must be a top-level function of this file whose effect row is empty, so that the solver may treat it as an uninterpreted symbol
+  --> refinement_impure_function.vlt:10:15
+   |
+10 | take (n where n <= limit 3) = n
+   |               ^^^^^^^^^^^^
+  = help: a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `!`, `&&` and `||`, and functions of this file with an empty effect row applied to all their arguments, which the solver never unfolds. Nothing else is admitted, so that every check terminates, and anything further is refused before a solver runs (doc 86 §7.3, doc 95 §10.15).
+

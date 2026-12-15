@@ -190,7 +190,8 @@ admitting a construct at all, not a quality to aim for.
 |---|---|---|
 | Dependent types | Idris, F* | the fragment is QF_ALIA and clause 5 makes the bound a condition of admission |
 | Quantified refinements (`forall i. …`) | Liquid Haskell | outside the fragment. **Venue: a later generation, if and only if a bounded instantiation strategy is measured** |
-| User function calls in a predicate | Liquid Haskell | needs inlining with a termination proof, or an uninterpreted-function encoding; both leave the fragment |
+| User function calls in a predicate | Liquid Haskell | **amended 2026-12-12 (Industrial/voltaic#134)**: a function is admitted as an *uninterpreted* symbol, below. Inlining a call, which needs a termination proof, stays declined, and so does naming a function whose effect row is not empty |
+| Nonlinear arithmetic in a predicate (`i * j < n`) | Liquid Haskell, SMT-LIB's `QF_NIA` | nonlinear integer arithmetic is undecidable, and nothing in `tests/refine/` needs it. Multiplication by a literal is already linear and admitted. **Venue: a measured decidable sub-case** (ruled 2026-12-12, #134) |
 | Const-generic arithmetic | Rust, Zig | rustc owns it, and a Voltaic surface would be a second solver over the same facts |
 
 > **The fragment is not checked, it is *represented*.** `crates/voltaic-lattice`'s
@@ -198,6 +199,18 @@ admitting a construct at all, not a quality to aim for.
 > *product* has nowhere to go — the undecidable case cannot be built rather than being
 > built and rejected. Doc 95 §10.1 is the account; it is the strongest form this
 > boundary could take.
+
+> **The fragment widened by uninterpreted functions, ruled 2026-12-12 (Industrial/voltaic#134).**
+> A predicate may name a function of the same file, applied to all its arguments, as in
+> `fill xs (n where n <= capacity xs)`. The solver sees it as an uninterpreted symbol: it
+> knows that the same function of equal arguments is equal, and never reads the body. The
+> function must be a top-level function whose effect row is empty, or the predicate is
+> `VLT0801`, because a function with an effect need not answer the same twice. The logic is
+> `QF_UFLIA`, the Nelson–Oppen combination of two decidable, stably infinite theories, so it
+> is still decidable and no quantifier reaches the solver; a timeout is still `VLT0802`. This
+> amends the row above rather than reversing it. A refined `data`'s own predicate may not
+> name a function. Doc 95 §10.15 is the account; measures and bit-vectors are #134's later
+> slices.
 
 > **One exception to erasure, ruled 2026-12-12 (Industrial/voltaic#52).** Plan 97 leaf 5
 > erases every refinement: the generated Rust carries no check derived from a predicate.

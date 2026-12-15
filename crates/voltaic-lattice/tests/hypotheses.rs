@@ -115,16 +115,21 @@ fn a_name_passed_to_a_call_is_no_longer_known() {
 
 /// #248: a parameter typed as a shared reference cannot be changed by a callee,
 /// so `f xs` leaves `i < len xs` standing; `g i` passes a `usize`, which is
-/// `Copy`, and leaves it standing too.
+/// `Copy`, and leaves it standing too. Since #134 the calls in the condition
+/// are hypotheses as well, as uninterpreted applications; the refinement stage
+/// keeps them only where the function's row is empty.
 #[test]
 fn a_shared_reference_or_copy_parameter_passed_to_a_call_is_still_known() {
-  assert_eq!(at("passed_shared", "probe"), ["i < len xs"]);
+  assert_eq!(
+    at("passed_shared", "probe"),
+    ["i < len xs", "f xs == 1", "g i == 1"]
+  );
 }
 
 /// The same for an `i64` parameter, which is `Copy`: `f i` cannot change `i`.
 #[test]
 fn a_copy_parameter_passed_to_a_call_is_still_known() {
-  assert_eq!(at("passed_copy", "probe"), ["i < n"]);
+  assert_eq!(at("passed_copy", "probe"), ["i < n", "f i == 1"]);
 }
 
 /// The type is the parameter's, so a name the body rebinds anywhere is no

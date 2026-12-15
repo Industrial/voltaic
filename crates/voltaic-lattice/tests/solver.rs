@@ -112,6 +112,57 @@ fn the_encoding_declares_each_name_once_and_negates_the_goal() {
   assert!(script.trim_end().ends_with("(check-sat)"), "{script}");
 }
 
+fn f_of(name: &str) -> Term {
+  Term::application("f", vec![Term::variable(name)])
+}
+
+/// #134: a function named in a predicate is an uninterpreted symbol, so the
+/// solver knows congruence and nothing else. `x == y` and `f x > 0` give
+/// `f y > 0`.
+#[test]
+fn an_application_is_congruent_and_never_unfolded() {
+  let held = vec![
+    Predicate::compare(Term::variable("x"), Comparison::Same, Term::variable("y")),
+    Predicate::compare(f_of("x"), Comparison::Above, Term::literal(0)),
+  ];
+  let goal = Predicate::compare(f_of("y"), Comparison::Above, Term::literal(0));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Proved);
+}
+
+/// Without `x == y` nothing relates `f x` to `f y`: the symbol is never
+/// unfolded, whatever `f`'s body says.
+#[test]
+fn an_application_at_another_argument_is_unknown() {
+  let held = vec![Predicate::compare(
+    f_of("x"),
+    Comparison::Above,
+    Term::literal(0),
+  )];
+  let goal = Predicate::compare(f_of("y"), Comparison::Above, Term::literal(0));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Refuted);
+}
+
+#[test]
+fn the_encoding_declares_each_function_once() {
+  let goal = Predicate::compare(
+    f_of("x").plus(&f_of("y").scaled(2)),
+    Comparison::AtLeast,
+    Term::application("g", Vec::new()),
+  );
+  let script = encode(&[], &goal);
+  assert!(script.starts_with("(set-logic QF_UFLIA)"), "{script}");
+  assert_eq!(
+    script.matches("(declare-fun |fn f| (Int) Int)").count(),
+    1,
+    "{script}"
+  );
+  assert!(script.contains("(declare-fun |fn g| () Int)"), "{script}");
+  assert!(
+    script.contains("(assert (not (>= (+ (|fn f| |x|) (* 2 (|fn f| |y|))) |fn g|)))"),
+    "{script}"
+  );
+}
+
 /// Plan 97 §5 criterion 3: a deliberately slow predicate **inside the
 /// fragment** is not a pass. A market-split instance (four equal-sum rows over
 /// thirty 0/1 unknowns, Cornuéjols and Dawande 1998) is linear integer

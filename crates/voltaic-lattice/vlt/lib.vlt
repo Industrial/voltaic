@@ -52,7 +52,7 @@ pub import effect_variable::EffectVariable
 pub import error_union::{ErrorUnion, error_unions, open_error, union_name, variant_name}
 pub import explain::{Step, explain, rendered, steps, summarise}
 pub import fragment::read as read_predicate
-pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
+pub import fragment::{RULE_ARITY, RULE_CALL, RULE_DIVISION, RULE_IMPURE, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
 pub import generate::{Inferred, Report, walk, walk_with}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
@@ -61,7 +61,7 @@ pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
 pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
 pub import mode::Mode
-pub import predicate::{Comparison, LEN, Predicate, Term}
+pub import predicate::{Application, Comparison, LEN, Predicate, Term}
 pub import provenance::Provenance
 pub import query::{Local, Named, Query, Site, Typing}
 pub import raise::{parameters_of, row_scope}

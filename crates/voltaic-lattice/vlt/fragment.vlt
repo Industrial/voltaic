@@ -8,13 +8,15 @@ pub data Refusal
 
 pub const RULE_PRODUCT : &str = "two variables may not be multiplied: the fragment is linear"
 pub const RULE_DIVISION : &str = "division is outside the fragment"
-pub const RULE_CALL : &str = "a predicate may not call a function"
+pub const RULE_CALL : &str = "a predicate may name a function only by its plain name, applied to its arguments"
+pub const RULE_IMPURE : &str = "a function named in a predicate must be a top-level function of this file whose effect row is empty, so that the solver may treat it as an uninterpreted symbol"
+pub const RULE_ARITY : &str = "a function named in a predicate must be applied to every one of its parameters"
 pub const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
 
 pub read : &Expr -> Result Predicate Refusal
 read e =
-  | e is Expr::Paren { inner, .. }               = ~read inner
-  | e is Expr::Binary { op, lhs, rhs, span, .. } =
+  | e is Expr::Paren { inner, .. }                              = ~read inner
+  | e is Expr::Binary { op, lhs, rhs, span, .. }                =
     | comparison_of (*op) is Some relation =
       left  = term_of lhs
       right = term_of rhs
@@ -30,11 +32,17 @@ read e =
       rule = RULE_SHAPE,
       span = *span,
     })
-  | e is Expr::Bool { value, .. }                =
+  | e is Expr::Bool { value, .. }                               =
     | *value =
       return Ok $ Predicate::always ()
     Ok $ Predicate::never ()
-  | _                                            = Err (Refusal {
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not =
+    inner = read operand
+    Ok $ inner.negated ()
+  | e is Expr::Call { .. }                                      =
+    held = term_of e
+    Ok $ Predicate::compare held Comparison::Same (Term::literal 1)
+  | _                                                           = Err (Refusal {
     subterm = shown e,
     rule = RULE_SHAPE,
     span = e.span (),
@@ -104,6 +112,15 @@ term_of e =
   | e is Expr::Dot { recv, name, args, .. } && name.text == "get" && no_arguments args =
     root = path_of recv
     Ok $ Term::variable $ &format! \-> "{root}.0"
+  | e is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::Ident name       =
+    mut terms = Vec::new ()
+    | !no_arguments args =
+      mut each = args.iter ()
+      loop
+        Some arg = each.next () else break
+        one = term_of arg
+        terms.push one
+    Ok $ Term::application (&name.text) terms
   | e is Expr::Call { span, .. }                                                       = Err (Refusal {
     subterm = shown e,
     rule = RULE_CALL,

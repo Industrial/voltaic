@@ -17,8 +17,10 @@ verdict_of : &str -> Verdict @ answer shared
 encode : &[Predicate] -> &Predicate -> String ! diverge @ held shared, goal shared
 query : &[Predicate] -> &Predicate -> String ! diverge @ held shared, goal shared
 symbol : &str -> String @ name shared
+function_symbol : &str -> String @ name shared
+application : &Application -> String ! diverge @ call shared
 literal : i64 -> String @ n shared
-term : &Term -> String @ t shared
+term : &Term -> String ! diverge @ t shared
 relation : Comparison -> &str @ op shared
 joined : &str -> &[Predicate] -> &str -> String ! diverge @ connective shared, every shared, empty shared
 formula : &Predicate -> String ! diverge @ p shared
