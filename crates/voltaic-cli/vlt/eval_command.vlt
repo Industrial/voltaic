@@ -1,0 +1,88 @@
+@!voltaic::propagate
+
+import std::io::Read as _
+
+import crate::run::usage
+import crate::session::{Answer, Options}
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data EvalArgs
+  pub(crate) expression String
+  pub(crate) options    Options
+
+pub(crate) parse_eval_args : &[String] -> Result EvalArgs String
+parse_eval_args args =
+  mut expression : Option String = None
+  mut options = Options::new ()
+  mut i = 0
+  loop
+    | !(i < args.len ()) =
+      break
+    taken = (options.take args i)?
+    | taken > 0 =
+      i += taken
+      continue
+    flag = args[i].as_str ()
+    | flag.starts_with '-' && flag != "-" =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
+    | expression.is_some ()               =
+      return Err $ "error: eval takes one expression; quote it".to_string ()
+    expression := Some $ flag.to_string ()
+    i += 1
+  Some written = expression else
+    help = usage ()
+    return Err $ format! \-> "error: eval needs an expression\n\n{help}"
+  Ok (EvalArgs {
+    expression = written,
+    options,
+  })
+
+test "takes one expression"
+  args   = ["1 + 2".to_string ()]
+  parsed = .expect "should parse" $ parse_eval_args $ &args
+  assert_eq! \-> parsed.expression \-> "1 + 2"
+  assert! \-> parsed.options.loads.is_empty ()
+  assert_eq! \-> parsed.options.session \-> None
+
+test "loads definitions and keeps a session"
+  args   = ["--load".to_string (), "defs.vlt".to_string (), "--session".to_string (), "s".to_string (), "double 2".to_string ()]
+  parsed = .expect "should parse" $ parse_eval_args $ &args
+  assert_eq! \-> parsed.options.loads.len () \-> 1
+  assert! \-> parsed.options.session.is_some ()
+  assert_eq! \-> parsed.expression \-> "double 2"
+
+test "a lone dash is the expression read from stdin"
+  args   = ["-".to_string ()]
+  parsed = .expect "should parse" $ parse_eval_args $ &args
+  assert_eq! \-> parsed.expression \-> "-"
+
+test "refuses a second expression"
+  args = ["1".to_string (), "2".to_string ()]
+  err  = .expect_err "should fail" $ parse_eval_args $ &args
+  assert! \-> err.contains "one expression" \-> "{err}"
+
+test "refuses no expression"
+  empty : Vec String = Vec::new ()
+  err = .expect_err "should fail" $ parse_eval_args $ &empty
+  assert! \-> err.contains "needs an expression" \-> "{err}"
+
+pub(crate) eval_command : &[String] -> Result () String
+eval_command args =
+  parsed = parse_eval_args args
+  expression =
+    | parsed.expression == "-" =
+      mut text = String::new ()
+      (((std::io::stdin ()).read_to_string $ &mut text).map_err (\e -> format! \-> "error: cannot read the expression from stdin: {e}"))?
+      text
+    | _                        = parsed.expression.clone ()
+  session = parsed.options.open ()?
+  answer  = (session.evaluate $ &expression)?
+  print_answer "-" $ &answer
+  Ok ()
+
+pub(crate) print_answer : &str -> &Answer -> ()
+print_answer name answer =
+  println! \-> "{(answer.judgement name)}"
+  | &answer.debug is Some shown = println! \-> "{shown}"
+  ()

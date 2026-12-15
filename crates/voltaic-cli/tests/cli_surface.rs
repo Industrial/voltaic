@@ -66,15 +66,25 @@
 //! is a crate whose sources are `.vlt`, with the build script that compiles
 //! them. `voltaic new` writes exactly that, into an empty directory only, and
 //! Cargo still owns everything after it. `init` stays declined.
+//!
+//! # `eval` is the thirteenth
+//!
+//! Its authority is **doc 86 §8.10** (Industrial/voltaic#40). Every adopted
+//! functional language has an interactive loop and Voltaic had none. `eval` is
+//! not an interpreter, which `docs/DECLINED.md` declines: the expression is
+//! compiled through rustc and run, so its answer is what the compiled program
+//! printed. It answers one expression, for a script or an editor.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
-/// `cargo-check`, §8.7's `lean`, §8.8's `migrate` and §8.9's `new`.
+/// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new` and §8.10's
+/// `eval`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
   "check",
+  "eval",
   "fmt",
   "gen",
   "lean",

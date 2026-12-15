@@ -1,0 +1,2 @@
+- : (Vec<i32>, Option<f64>, String)
+([1], Some(2.5), "three")

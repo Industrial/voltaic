@@ -1,0 +1,1 @@
+(vec! \-> 1, Some 2.5, "three".to_string ())

@@ -123,3 +123,13 @@ Every query of a build goes to one Z3 process, each between `(push)` and `(pop)`
 Plan 09's watcher rebuilds on a filesystem event, so its latency is `notify`'s delivery plus a transpile plus a write. The transpile is the column above — tens of microseconds — and the other two are the filesystem's, which is not Voltaic's claim to make.
 
 Measuring the whole thing would produce a number dominated by `notify`'s debounce and the page cache, reported as though it described the compiler. That is the failure mode plan 44 §1.4's *losses reported* discipline exists to prevent, so this section reports the loss instead: **the row did not measure what its register cell asked for**, because the measurement would have been misleading. The successor is whoever wants an end-to-end figure and is willing to name the filesystem in it.
+
+## Eval and REPL latency
+
+Industrial/voltaic#40: `voltaic eval` compiles every expression through stable rustc at `-C opt-level=0` with incremental on, in a session directory that lasts as long as the session (doc 86 §8.10). The figure is wall time for one `voltaic eval`, start to exit, measured 2026-12-14 on a 32-core machine under a load average of 26 to 37 (other builds were running). rustc 1.97.1, a debug build of `voltaic`. *Cold* is the first input in a fresh session directory; *warm* is a later input in the same directory (`--session`).
+
+| Mode | Cold, median | Warm, median | Samples |
+|---|---:|---:|---|
+| Outside a project (bare rustc) | 554 ms | 535 ms | 5 cold, 10 warm |
+
+**Warm is barely faster than cold, and that is the finding.** The session crate is a few dozen lines, so rustc's incremental cache has little to reuse: the time goes to linking against `std` and starting the process, not to compiling the input. `-C strip=debuginfo` was the one flag that moved it, from about 3 s to 1.6 s for a link under the same load, because the linker no longer copies `std`'s debug info. No nightly flag and no Cranelift backend was tried; the ruling excludes both.
