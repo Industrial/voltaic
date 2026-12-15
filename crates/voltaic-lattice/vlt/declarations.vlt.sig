@@ -17,7 +17,9 @@ len : Declarations -> usize @ it shared
 is_empty : Declarations -> bool @ it shared
 empty : Declarations
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty ! diverge @ t shared, known owned, seen shared
+collect_with : &Program -> &Declarations -> Declarations ! none @ program shared, imported shared
 collect : &Program -> Declarations @ program shared
+imported_probe : Declarations
 Member.owner field
 Member.name field
 Member.ty field
@@ -36,6 +38,7 @@ Declarations.aliases field
 Declarations.kinded field
 Declarations.fallible field
 Declarations.refinements field
+Declarations.external field
 Declarations.alias method
 Declarations.expand method
 Declarations.is_higher_kinded method

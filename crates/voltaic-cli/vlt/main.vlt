@@ -18,6 +18,7 @@ module repl_command
 module run
 module session
 module sig_command
+module sig_import
 module simplify_command
 module watch_command
 

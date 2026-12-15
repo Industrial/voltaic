@@ -58,6 +58,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0044` | return in callback tail |
 | `VLT0301` | reserved identifier |
 | `VLT0901` | stale sidecar |
+| `VLT0902` | rustdoc format |
 | `VLT0601` | mode conflict |
 | `VLT0801` | refinement outside fragment |
 | `VLT0802` | refinement unanswered |

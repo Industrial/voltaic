@@ -124,6 +124,8 @@ parse_sig_args args =
 
 pub(crate) sig_command : &[String] -> Result () String
 sig_command args =
+  | args.first ().is_some_and (\a -> a == "--import") =
+    return ~crate::sig_import::sig_import (&args[1..args.len ()])
   parsed = parse_sig_args args
   | parsed.against is Some older =
     | parsed.inputs.len () != 1 =
@@ -391,7 +393,7 @@ report input why =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found   = walk $ &program
+  found   = voltaic_lattice::walk_with (&program) (&voltaic_driver::dependency_signatures (&program) input)
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
 
   mut it = found.definitions.iter ()
@@ -456,7 +458,7 @@ listed_one input =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found       = walk $ &program
+  found       = voltaic_lattice::walk_with (&program) (&voltaic_driver::dependency_signatures (&program) input)
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
   definitions = (found.definitions.iter ().map (\d -> judgement d $ &outcome)).collect () : Vec Value
   conflicting = outcome.contradictions (&found.store)

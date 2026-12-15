@@ -61,8 +61,11 @@ pub data Report
 pub const GLOBAL_ROUNDS : u32 = 4
 
 pub walk : &Program -> Report
-walk program =
-  known = crate::declarations::collect program
+walk program = walk_with program $ &crate::declarations::Declarations::empty ()
+
+pub walk_with : &Program -> &crate::declarations::Declarations -> Report
+walk_with program imported =
+  known = crate::declarations::collect_with program imported
   schematic = templates program $ &known
   mut skipped : Vec String = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
   generic = generic_functions program (skipped.as_slice ())
@@ -122,6 +125,7 @@ infer_all program globals schematic generic known =
   scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
   scope.generic.extend ((prelude_constructors program scope.deep (&mut store)).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
+  scope.generic.extend (crate::scheme::external_schemes (known.external.as_slice ()) (&mut store))
   mut definitions = Vec::new ()
   mut it = program.items.iter ()
   loop

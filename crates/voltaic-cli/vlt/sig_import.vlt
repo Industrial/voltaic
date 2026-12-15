@@ -1,0 +1,390 @@
+@!voltaic::propagate
+
+import std::process::Command
+
+import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Type, Visibility}
+import serde_json::Value
+
+pub(crate) const PRELUDE : &[&str] = &["core::option::Option", "core::result::Result", "alloc::string::String", "alloc::vec::Vec", "alloc::boxed::Box", "std::option::Option", "std::result::Result", "std::string::String", "std::vec::Vec", "std::boxed::Box"]
+pub(crate) const LETTERS : &str = "abcdefghijklmnopqrstuvwxyz"
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Converted
+  pub(crate) name    String
+  pub(crate) version String
+  pub(crate) text    String
+
+pub(crate) sig_import : &[String] -> Result () String
+sig_import args =
+  mut files : Vec PathBuf = Vec::new ()
+  mut out : Option PathBuf = None
+  mut plain = false
+  mut index = 0
+  loop
+    | !(index < args.len ()) =
+      break
+    arg = &args[index]
+    | arg == "--out"      =
+      | index + 1 >= args.len () =
+        return Err $ "error: `--out` needs the directory to write the signature files to".to_string ()
+      out := Some $ PathBuf::from $ &args[index + 1]
+      index += 2
+    | arg == "--plain"    =
+      plain := true
+      index += 1
+    | arg.starts_with '-' =
+      return Err $ format! \-> "error: unknown flag `{arg}` for `sig --import`"
+    | _                   =
+      files.push (PathBuf::from arg)
+      index += 1
+  here = (std::env::current_dir ()).map_err (\e -> format! \-> "error: cannot read the current directory: {e}")
+  root = voltaic_driver::lock_root $ &here
+  target =
+    | &out is Some chosen = chosen.clone ()
+    | &root is Some at    = voltaic_driver::sigs_dir at
+    | _                   =
+      return Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string ()
+  ((std::fs::create_dir_all $ &target).map_err (\e -> format! \-> "error: cannot create {(.display target)}: {e}"))?
+  | !files.is_empty () =
+    return ~convert_files (files.as_slice ()) (&target) plain
+  Some at = root else return Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string ()
+  ~import_locked (&at) (&target) plain
+
+convert_files : &[PathBuf] -> &Path -> bool -> Result () String
+convert_files files target plain =
+  mut refused = 0
+  mut it = files.iter ()
+  loop
+    Some json = it.next () else break
+    | convert_one json target plain is Ok written  = println! \-> "{written}"
+    | convert_one json target plain is Err message =
+      eprintln! \-> "{message}"
+      refused += 1
+  | refused == 0 = Ok ()
+  | _            = Err $ format! \-> "error: {refused} rustdoc JSON file(s) were refused"
+
+import_locked : &Path -> &Path -> bool -> Result () String
+import_locked root target plain =
+  lock = (std::fs::read_to_string $ root.join "Cargo.lock").map_err (\e -> format! \-> "error: cannot read Cargo.lock: {e}")
+  packages = voltaic_driver::locked_packages $ &lock
+  mut cached = 0
+  mut missing : Vec voltaic_driver::Locked = Vec::new ()
+  mut it = packages.into_iter ()
+  loop
+    Some package = it.next () else break
+    | !package.direct =
+      continue
+
+    | (target.join (voltaic_driver::sig_file (&package.name) (&package.version))).is_file () =
+      cached += 1
+      continue
+    missing.push package
+  | missing.is_empty () =
+    println! \-> "{cached} cached, 0 imported"
+    return Ok ()
+  Ok toolchain = std::env::var "VOLTAIC_RUSTDOC_TOOLCHAIN" else return Err $ format! \-> "error: {(.len missing)} dependency signature file(s) are missing, and importing them needs the nightly the devenv shell pins, named by VOLTAIC_RUSTDOC_TOOLCHAIN. The import is optional: without it a call into a dependency stays unresolved."
+  bin          = (PathBuf::from toolchain).join "bin"
+  docs         = ((root.join "target").join "voltaic").join "rustdoc"
+  mut imported = 0
+  mut failed   = 0
+  mut it = missing.iter ()
+  loop
+    Some package = it.next () else break
+    spec        = format! \-> "{package.name}@{package.version}"
+    mut command = Command::new $ bin.join "cargo"
+    command.args (["rustdoc", "--lib", "--quiet", "-p"])
+    command.arg (&spec)
+    command.arg "--target-dir"
+    command.arg (&docs)
+    command.args (["--", "-Z", "unstable-options", "--output-format", "json"])
+    command.env "RUSTC" (bin.join "rustc")
+    command.env "RUSTDOC" (bin.join "rustdoc")
+    command.env_remove "RUSTC_WRAPPER"
+    command.env "RUST_BACKTRACE" "0"
+    command.current_dir root
+    ran = command.status ()
+    | !ran.as_ref ().is_ok_and (\s -> s.success ()) =
+      eprintln! \-> "warning: rustdoc failed for {spec}, so a call into it stays unresolved"
+      failed += 1
+      continue
+    stem = package.name.replace "-" "_"
+    json = (docs.join "doc").join (format! \-> "{stem}.json")
+    | convert_one (&json) target plain is Ok _        = imported += 1
+    | convert_one (&json) target plain is Err message =
+      eprintln! \-> "{message}"
+      failed += 1
+  println! \-> "{cached} cached, {imported} imported, {failed} failed"
+  Ok ()
+
+pub(crate) convert_one : &Path -> &Path -> bool -> Result String String
+convert_one json target plain =
+  shown = json.display ().to_string ()
+  text  = (std::fs::read_to_string json).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  value = (serde_json::from_str $ &text : Result Value serde_json::Error).map_err (\e -> format! \-> "error: {shown} is not JSON: {e}")
+  found = ((value.get "format_version").and_then (\v -> v.as_u64 ())).unwrap_or 0
+  | found != u64::from voltaic_driver::RUSTDOC_FORMAT =
+    return Err $ refusal (&shown) found plain
+  krate     = (serde_json::from_value value : Result Crate serde_json::Error).map_err (\e -> format! \-> "error: {shown} says rustdoc format {found} but does not read as it: {e}")
+  converted = convert $ &krate
+  path      = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
+  ((std::fs::write (&path) (&converted.text)).map_err (\e -> format! \-> "error: cannot write {(.display path)}: {e}"))?
+  Ok $ path.display ().to_string ()
+
+refusal : &str -> u64 -> bool -> String
+refusal shown found plain =
+  wanted = voltaic_driver::RUSTDOC_FORMAT
+  diagnostic = voltaic_diag::Diagnostic {
+    code = voltaic_diag::DiagnosticCode::from voltaic_diag::Code::RustdocFormat,
+    severity = voltaic_diag::Severity::Error,
+    message = format! \-> "{shown} is rustdoc JSON format {found}, and this voltaic reads format {wanted} only",
+    span = (0, 0),
+    related = Vec::new (),
+    notes = Vec::new (),
+    help = Some $ "regenerate it with the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN). The import is optional: without it a call into this crate stays unresolved".to_string (),
+    path = shown.to_string (),
+    source = String::new (),
+  }
+  voltaic_diag::render (&[diagnostic]) plain
+
+pub(crate) convert : &Crate -> Converted
+convert krate =
+  name = ((krate.index.get (&krate.root)).and_then (\i -> i.name.clone ())).unwrap_or_default ()
+  version = krate.crate_version.clone ().unwrap_or_else (\-> "0.0.0".to_string ())
+  mut reached : Vec (Id, String) = Vec::new ()
+  visit krate krate.root "" "" 0 $ &mut reached
+  mut rows : Vec String = Vec::new ()
+  mut it = reached.iter ()
+  loop
+    Some pair = it.next () else break
+    Some item = krate.index.get (&pair.0) else continue
+    rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) $ &name)
+  rows.sort ()
+  rows.dedup ()
+  mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()
+  text.push_str (&format! \-> "# imported from rustdoc JSON: {name} {version}, format {voltaic_driver::RUSTDOC_FORMAT}\n")
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    text.push_str row
+    text.push '\n'
+  Converted {
+    name,
+    version,
+    text,
+  }
+
+visit : &Crate -> Id -> &str -> &str -> u32 -> &mut Vec (Id, String) -> ()
+visit krate id prefix named depth reached =
+  | depth > 16 =
+    return ()
+  Some item = krate.index.get (&id) else return ()
+  | id == krate.root && &item.inner is ItemEnum::Module m =
+    mut it = m.items.iter ()
+    loop
+      Some child = it.next () else break
+      visit krate (*child) "" "" (depth + 1) reached
+    return ()
+
+  | item.visibility != Visibility::Public =
+    return ()
+  own =
+    | named.is_empty () = item.name.clone ().unwrap_or_default ()
+    | _                 = named.to_string ()
+  path = joined prefix $ &own
+  | &item.inner is ItemEnum::Module m =
+    mut it = m.items.iter ()
+    loop
+      Some child = it.next () else break
+      visit krate (*child) (&path) "" (depth + 1) reached
+    return ()
+
+  | &item.inner is ItemEnum::Use u =
+    Some target = u.id else return ()
+    | !u.is_glob =
+      visit krate target prefix (&u.name) (depth + 1) reached
+      return ()
+    Some found = krate.index.get (&target) else return ()
+    | &found.inner is ItemEnum::Module m =
+      mut it = m.items.iter ()
+      loop
+        Some child = it.next () else break
+        visit krate (*child) prefix "" (depth + 1) reached
+    return ()
+  previous = reached.iter ().position (\r -> r.0 == id)
+  | previous is Some at && reached[at].1.len () <= path.len () =
+    return ()
+
+  | previous is Some at =
+    _gone = reached.remove at
+  reached.push (id, path)
+  ()
+
+joined : &str -> &str -> String
+joined prefix name =
+  | prefix.is_empty () = name.to_string ()
+  | _                  = format! \-> "{prefix}::{name}"
+
+rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> Vec String
+rows_of krate item path reached crate_name =
+  mut rows = Vec::new ()
+  | &item.inner is ItemEnum::Function f =
+    | function_text krate f (&[]) None reached crate_name is Some typed = rows.push (format! \-> "{path} : {typed}")
+  | &item.inner is ItemEnum::Struct s   =
+    | &s.kind is StructKind::Plain { fields, .. } && is_generic_free (&s.generics) =
+      mut it = fields.iter ()
+      loop
+        Some field_id = it.next () else break
+        Some field = krate.index.get field_id else continue
+        | field.visibility != Visibility::Public =
+          continue
+        ItemEnum::StructField ty = &field.inner else continue
+        field_name = field.name.clone ().unwrap_or_default ()
+        | map_type krate ty (&[]) None reached crate_name is Some typed =
+          rows.push (format! \-> "{path}.{field_name} : {typed}")
+          rows.push (format! \-> "{path}.{field_name} field")
+    rows.extend (impl_rows krate (s.impls.as_slice ()) path reached crate_name)
+  | &item.inner is ItemEnum::Enum e     = rows.extend (impl_rows krate (e.impls.as_slice ()) path reached crate_name)
+  | _                                   = ()
+  rows
+
+impl_rows : &Crate -> &[Id] -> &str -> &[(Id, String)] -> &str -> Vec String
+impl_rows krate impls path reached crate_name =
+  mut rows = Vec::new ()
+  mut it = impls.iter ()
+  loop
+    Some impl_id = it.next () else break
+    Some item = krate.index.get impl_id else continue
+    ItemEnum::Impl block = &item.inner else continue
+    | block.trait_.is_some () || block.is_synthetic || block.blanket_impl.is_some () =
+      continue
+    Some outer = variables_of $ &block.generics else continue
+    Some self_text = map_type krate (&block.for_) (outer.as_slice ()) None reached crate_name else continue
+    mut it1 = block.items.iter ()
+    loop
+      Some member_id = it1.next () else break
+      Some member = krate.index.get member_id else continue
+      ItemEnum::Function f = &member.inner else continue
+      | member.visibility != Visibility::Public =
+        continue
+      member_name = member.name.clone ().unwrap_or_default ()
+      | f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
+        rows.push (format! \-> "{path}.{member_name} method")
+        continue
+
+      | function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+  rows
+
+is_generic_free : &Generics -> bool
+is_generic_free generics = generics.params.iter ().all (\p -> is_lifetime $ &p.kind)
+
+is_lifetime : &GenericParamDefKind -> bool
+is_lifetime (GenericParamDefKind::Lifetime { .. }) = true
+is_lifetime _ = false
+
+variables_of : &Generics -> Option (Vec String)
+variables_of generics =
+  mut found = Vec::new ()
+  mut it = generics.params.iter ()
+  loop
+    Some param = it.next () else break
+    | &param.kind is GenericParamDefKind::Const { .. } =
+      return None
+
+    | &param.kind is GenericParamDefKind::Type { .. } = found.push (param.name.clone ())
+  Some found
+
+function_text : &Crate -> &Function -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
+function_text krate f outer self_text reached crate_name =
+  | f.header.is_async || f.sig.is_c_variadic =
+    return None
+  own           = (variables_of $ &f.generics)?
+  mut variables = outer.to_vec ()
+  variables.extend own
+  | variables.len () > LETTERS.len () =
+    return None
+  mut parts : Vec String = Vec::new ()
+  mut it = f.sig.inputs.iter ()
+  loop
+    Some input = it.next () else break
+    parts.push (map_type krate (&input.1) (variables.as_slice ()) self_text reached crate_name)?
+  | parts.is_empty () = parts.push ("()".to_string ())
+  returned =
+    | &f.sig.output is Some ty = (map_type krate ty (variables.as_slice ()) self_text reached crate_name)?
+    | _                        = "()".to_string ()
+  parts.push returned
+  Some $ parts.join " -> "
+
+map_type : &Crate -> &Type -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
+map_type krate t variables self_text reached crate_name =
+  | t is Type::Primitive p && p == "never"           = None
+  | t is Type::Primitive p                           = Some $ p.clone ()
+  | t is Type::Generic n && n == "Self"              = self_text.map (\s -> s.to_string ())
+  | t is Type::Generic n                             =
+    at = (variables.iter ().position (\v -> v == n))?
+    Some $ LETTERS[at..at + 1].to_string ()
+  | t is Type::Tuple items                           =
+    | items.is_empty () =
+      return Some $ "()".to_string ()
+
+    | items.len () == 1 =
+      return None
+    mut shown : Vec String = Vec::new ()
+    mut it = items.iter ()
+    loop
+      Some one = it.next () else break
+      shown.push (map_type krate one variables self_text reached crate_name)?
+    Some $ format! \-> "({(.join ", " shown)})"
+  | t is Type::Slice inner                           =
+    held = (map_type krate inner variables self_text reached crate_name)?
+    Some $ format! \-> "[{held}]"
+  | t is Type::Array { type_, len }                  =
+    held = (map_type krate type_ variables self_text reached crate_name)?
+    Some $ format! \-> "[{held}; {len}]"
+  | t is Type::BorrowedRef { is_mutable, type_, .. } =
+    held = (map_type krate type_ variables self_text reached crate_name)?
+    | *is_mutable = Some $ format! \-> "&mut {held}"
+    | _           = Some $ format! \-> "&{held}"
+  | t is Type::ResolvedPath p                        = path_text krate p variables self_text reached crate_name
+  | _                                                = None
+
+path_text : &Crate -> &rustdoc_types::Path -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
+path_text krate p variables self_text reached crate_name =
+  head = (type_head krate p reached crate_name)?
+  Some written = &p.args else return Some head
+  GenericArgs::AngleBracketed {
+    args,
+    constraints,
+  } = written.as_ref () else return None
+  | !constraints.is_empty () =
+    return None
+  mut shown : Vec String = Vec::new ()
+  mut it = args.iter ()
+  loop
+    Some arg = it.next () else break
+    | arg is GenericArg::Lifetime _ =
+      continue
+
+    | arg is GenericArg::Type inner =
+      shown.push (map_type krate inner variables self_text reached crate_name)?
+      continue
+    return None
+  | shown.is_empty () = Some head
+  | _                 = Some $ format! \-> "{head}<{(.join ", " shown)}>"
+
+type_head : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> Option String
+type_head krate p reached crate_name =
+  | reached.iter ().find (\r -> r.0 == p.id) is Some found && is_type_item krate p.id =
+    return Some $ format! \-> "{crate_name}::{found.1}"
+  summary = (krate.paths.get (&p.id))?
+  | summary.crate_id == 0 =
+    return None
+  whole = summary.path.join "::"
+  | PRELUDE.contains (&whole.as_str ()) = summary.path.last ().cloned ()
+  | _                                   = None
+
+is_type_item : &Crate -> Id -> bool
+is_type_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_type_kind $ &i.inner)
+
+is_type_kind : &ItemEnum -> bool
+is_type_kind (ItemEnum::Struct _ or ItemEnum::Enum _ or ItemEnum::Union _ or ItemEnum::TypeAlias _) = true
+is_type_kind _ = false

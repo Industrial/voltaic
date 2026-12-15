@@ -1,0 +1,5 @@
+read : &str -> Option<u64> @ s owned
+made : f64 -> Point @ x owned
+across : f64 -> f64 @ p shared
+round : u8 -> probe::Shape @ n owned
+both : &str -> bool -> (Option<u64>, bool) @ a owned, b shared

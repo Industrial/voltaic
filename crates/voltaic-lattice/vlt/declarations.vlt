@@ -61,6 +61,7 @@ pub data Declarations
   pub kinded       (Vec String)
   pub fallible     (Vec (String, u8))
   pub refinements  (Vec crate::contract::Checked)
+  pub external     (Vec (String, Ty, Vec String))
 
   pub alias : &str -> Option (&Ty)
   alias name =
@@ -134,6 +135,7 @@ Declarations::empty = Declarations {
   kinded = Vec::new (),
   fallible = Vec::new (),
   refinements = Vec::new (),
+  external = Vec::new (),
 }
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
@@ -145,6 +147,16 @@ expand_within t known seen =
       return expand_within defined known deeper
     Ty::applied name ((args.iter ().map (\a -> expand_within a known $ seen.clone ())).collect ())
   | _                               = t.clone ()
+
+pub collect_with : &Program -> &Declarations -> Declarations
+collect_with program imported =
+  mut found = collect program
+  found.external.extend (imported.external.iter ().cloned ())
+  mut it = imported.members.iter ()
+  loop
+    Some m = it.next () else break
+    | !found.knows (&m.owner) && (found.member (&m.owner) (&m.name)).is_none () = found.members.push (m.clone ())
+  found
 
 pub collect : &Program -> Declarations
 collect program =
@@ -324,3 +336,46 @@ test "an unknown type is not known"
 test "satisfaction is false for a class nobody declared"
   found = Declarations::empty ()
   assert! \-> !found.satisfies "Square" "Shape"
+
+@cfg test
+imported_probe : Declarations
+imported_probe =
+  mut found = Declarations::empty ()
+  found.external.push ("probe::parse".to_string (), crate::annotation::from_text "&str -> Option<u64>", Vec::new ())
+  found.external.push ("probe::wrap".to_string (), crate::annotation::from_text "a -> Vec<a>", vec! \-> "a".to_string ())
+  found.members.push (Member {
+    owner = "Point".to_string (),
+    name = "x".to_string (),
+    ty = Ty::named "f64",
+    kind = MemberKind::Field,
+  })
+  found
+
+test "a call into a dependency takes the type its imported signature declares"
+  program = (voltaic_parser::parse_source "read s = probe::parse s\n").expect "should parse"
+  found   = crate::generate::walk_with (&program) (&imported_probe ())
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  read    = (found.find "read").expect "read"
+  assert_eq! \-> (read.judged (&outcome)).to_string () \-> "&str -> Option<u64>"
+
+test "without the import the same call stays a fresh hole"
+  program = (voltaic_parser::parse_source "read s = probe::parse s\n").expect "should parse"
+  found   = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  read    = (found.find "read").expect "read"
+  assert! \-> (read.judged (&outcome)).to_string ().contains "?"
+
+test "an imported generic signature is instantiated afresh at every use"
+  program = (voltaic_parser::parse_source "flag b = probe::wrap (b && true)\n\ntext s = probe::wrap (probe::parse s)\n").expect "should parse"
+  found   = crate::generate::walk_with (&program) (&imported_probe ())
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  assert_eq! \-> (((found.find "flag").expect "flag").judged (&outcome)).to_string () \-> "bool -> Vec<bool>"
+  assert_eq! \-> (((found.find "text").expect "text").judged (&outcome)).to_string () \-> "&str -> Vec<Option<u64>>"
+
+test "an imported field is known on its owner, and a local declaration of the owner wins"
+  program = (voltaic_parser::parse_source "data Point = Point {{ x : u8 }}\n").expect "should parse"
+  local   = collect_with (&program) $ &imported_probe ()
+  assert_eq! \-> local.member "Point" "x" \-> Some $ &Ty::named "u8"
+  empty   = (voltaic_parser::parse_source "f : u8\nf = 1\n").expect "should parse"
+  foreign = collect_with (&empty) $ &imported_probe ()
+  assert_eq! \-> foreign.member "Point" "x" \-> Some $ &Ty::named "f64"

@@ -75,6 +75,15 @@
   env = {
     RUST_BACKTRACE = "1";
     RUSTC_WRAPPER = "sccache";
+    # Industrial/voltaic#45 (`docs/112 - 114 - Dependency Signatures.md` §4).
+    # `voltaic sig --import` runs rustdoc's unstable JSON output, which needs a
+    # nightly, and reads it with `rustdoc-types` pinned to that nightly's
+    # `format_version` (61). A second toolchain, used by the import step alone
+    # and never put on PATH: the build stays on the stable channel above. The
+    # date must be one the locked rust-overlay knows, and moves together with
+    # `rustdoc-types` in crates/voltaic-cli/Cargo.toml and RUSTDOC_FORMAT in
+    # crates/voltaic-driver/vlt/dependency.vlt.
+    VOLTAIC_RUSTDOC_TOOLCHAIN = "${(pkgs.extend inputs.rust-overlay.overlays.default).rust-bin.nightly."2026-08-08".minimal}";
   };
 
   # Project-only packages (beads removed upstream in favor of Maestro).

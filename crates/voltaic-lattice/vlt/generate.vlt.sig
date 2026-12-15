@@ -4,7 +4,8 @@ judged : Inferred -> &crate::driver::Outcome -> Ty @ it owned, outcome shared
 self_free : &Ty -> &Inferred -> Ty @ t shared, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : Report -> &str -> Option<&Inferred> ! none + diverge @ it shared, name shared
-walk : &Program -> Report ! mut built + mut field + mut globals + mut last + mut rounds + mut scope + mut united + diverge @ program owned
+walk : &Program -> Report ! mut built + mut field + mut globals + mut last + mut rounds + mut scope + mut united + diverge @ program shared
+walk_with : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut field + mut globals + mut last + mut rounds + mut scope + mut united + diverge @ program owned, imported shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut field + mut last + mut scope + diverge @ program shared, globals shared, schematic shared, generic shared, known shared
 templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> ! none @ program shared, known shared

@@ -38,7 +38,7 @@ analyse_with program from refining =
   injected = crate::publish::inject program from
   unmet    = settle program from
   crate::fold::fold_dollars program
-  mut found = voltaic_lattice::walk program
+  mut found = voltaic_lattice::walk_with program (&crate::dependency::dependency_signatures program from)
   published = crate::resolve::upstream program from
   mut it = published.members.iter ()
   loop
