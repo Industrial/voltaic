@@ -9,8 +9,9 @@ function_ir source name scratch =
 
 pub module_ir : &str -> &str -> &Path -> Option String
 module_ir source name scratch =
-  text = compiled source name scratch "llvm-ir" "ll"
-  Some $ alpha_renamed $ &bodies_of (&text)
+  text   = compiled source name scratch "llvm-ir" "ll"
+  locals = alpha_renamed $ &bodies_of (&text)
+  Some $ renamed_after (&locals) "@alloc_"
 
 pub function_asm : &str -> &str -> &Path -> Option String
 function_asm source name scratch =
@@ -59,17 +60,20 @@ strip_asm_comment line =
   | line.find '#' is None    = line
 
 pub(crate) labels_renamed : &str -> String
-labels_renamed listing =
+labels_renamed listing = renamed_after listing ".L"
+
+pub(crate) renamed_after : &str -> &str -> String
+renamed_after listing prefix =
   mut names : Vec String = Vec::new ()
   mut out = String::with_capacity $ listing.len ()
   mut rest = listing
   loop
     at =
-      | rest.find ".L" is Some a = a
-      | rest.find ".L" is None   =
+      | rest.find prefix is Some a = a
+      | rest.find prefix is None   =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
-    rest := (rest.get (at + 2..rest.len ())).unwrap_or ""
+    rest := (rest.get (at + prefix.len ()..rest.len ())).unwrap_or ""
     found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_'))).map (\p -> p.0)
     end   = found.unwrap_or (rest.len ())
     name  = (rest.get (0..end)).unwrap_or ""
@@ -78,7 +82,7 @@ labels_renamed listing =
       | names.iter ().position (== name) is None   =
         names.push (name.to_string ())
         names.len () - 1
-    out.push_str (&format! \-> ".L{index}")
+    out.push_str (&format! \-> "{prefix}{index}")
     rest := (rest.get (end..rest.len ())).unwrap_or ""
   out.push_str rest
   out

@@ -34,10 +34,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | Crate | `src` | `tests` |
 |---|---:|---:|
 | `voltaic-ast` | 2341 | 0 |
-| `voltaic-bench` | 599 | 466 |
-| `voltaic-cli` | 7842 | 21829 |
+| `voltaic-bench` | 604 | 487 |
+| `voltaic-cli` | 7842 | 21859 |
 | `voltaic-diag` | 1200 | 125 |
-| `voltaic-driver` | 21771 | 2200 |
+| `voltaic-driver` | 21876 | 2235 |
 | `voltaic-emit` | 5574 | 4813 |
 | `voltaic-fmt` | 3660 | 2800 |
 | `voltaic-fuzz` | 73 | 409 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 495 | 1276 |
 | `voltaic-parser` | 10481 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **74780** | **43831** |
+| **total** | **74890** | **43917** |
 
 ---
 
@@ -71,13 +71,13 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt`, `*.vlt.md` | 85 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 84 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 192 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 193 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 109 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 110 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 4 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
-| `benchmarks/pairs/*.vlt` | 21 | generated and hand-written Rust, as identical IR |
+| `benchmarks/pairs/*.vlt` | 22 | generated and hand-written Rust, as identical IR |
 
 **85 examples and 84 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "85 examples, all green" would be rounding up by exactly one file.
 

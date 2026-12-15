@@ -42,12 +42,21 @@ const NEGATIVE: &str = "unequal";
 
 /// Pairs that measure a lowering's cost rather than gate that it is free.
 ///
-/// `fused_do` is #51's wave 1: a `closure` instance over a boxed-future
-/// `Task` against the same `do` written as one `async` block. Its `.rs` half
-/// is what a fused lowering would have to emit, and
-/// `the_closure_chain_is_not_one_state_machine` asserts the generated half is
-/// not that yet. Doc 103 §6.8 has the numbers.
-const MEASURED: &[&str] = &["fused_do"];
+/// `closure_chain` is #51's wave 1: a `closure` instance over a boxed-future
+/// `Task` against the same `do` written as one `async` block, and
+/// `the_closure_chain_is_not_one_state_machine` asserts the two differ. It is
+/// also the negative case for the whole-module comparison below, as `unequal`
+/// is for the per-function one. Doc 103 §6.8 has the numbers.
+const MEASURED: &[&str] = &["closure_chain"];
+
+/// Pairs compared over the whole optimised module as well as the target
+/// function.
+///
+/// `fused_do` is #51's wave 2, the `lift` form of `closure_chain`'s `do`.
+/// What a closure chain costs is made inside `poll` functions reached through
+/// a vtable, which the target never inlines, so a per-function comparison
+/// alone would not see it come back.
+const WHOLE_MODULE: &[&str] = &["fused_do"];
 
 /// Transpile a pair's `.vlt` to Rust.
 ///
@@ -214,6 +223,18 @@ fn the_lowerings_are_free() {
        compile to different IR.\n\n--- generated\n{generated_ir}\n--- hand-written\n{hand_ir}",
       pair.stem
     );
+    if WHOLE_MODULE.contains(&pair.stem.as_str()) {
+      let generated_module = module_ir(&as_library(&generated(&pair)), &pair.function, &scratch())
+        .expect("the generated side should compile");
+      let hand_module = module_ir(&hand_written(&pair), &pair.function, &scratch())
+        .expect("the hand side should compile");
+      assert_eq!(
+        generated_module, hand_module,
+        "`{}` is not zero-cost over the whole module, though its target function \
+         is.\n\n--- generated\n{generated_module}\n--- hand-written\n{hand_module}",
+        pair.stem
+      );
+    }
     checked += 1;
   }
   assert!(
