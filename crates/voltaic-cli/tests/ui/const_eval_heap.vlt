@@ -1,0 +1,7 @@
+-- #150: a `String` lives on the heap, and a const cannot allocate one.
+const EMPTY : usize = (String::new ()).len ()
+
+main : ()
+main =
+  println! \-> "{EMPTY}"
+  ()

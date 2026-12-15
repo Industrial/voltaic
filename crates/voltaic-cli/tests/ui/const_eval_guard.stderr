@@ -1,0 +1,7 @@
+error[VLT0145]: a guard leaves the array's length unknown until the comprehension runs, so a const comprehension takes none; filter in a fold instead
+  --> const_eval_guard.vlt:3:24
+  |
+3 | const ODD : [u32; 5] = [n | n in 0..10, n % 2 == 1]
+  |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150).
+

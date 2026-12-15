@@ -1,0 +1,7 @@
+error[VLT0145]: a fold in a const takes its step as a lambda of two parameters, written in place, as in `xs.fold 0 (\a x -> a + x)`
+  --> const_eval_closure.vlt:7:19
+  |
+7 | const SUM : u32 = (0..4).fold 0 add
+  |                   ^^^^^^^^^^^^^^^^^
+  = help: a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150).
+

@@ -1,0 +1,507 @@
+import std::cell::{Cell, RefCell}
+
+import voltaic_ast::{BinaryOp, Binding, Block, ClassMember, Condition, ConstDecl, Container, Expr, Ident, Item, Pattern, Program, Qualifier, Span, Stmt, TypeExpr, UnaryOp}
+import voltaic_diag::Code
+import voltaic_lattice::{Effect, Inferred, Row}
+
+import crate::annotate::Unresolved
+import crate::visit::Pass
+
+const HELP : &str = "a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150)."
+const HEAP_TYPES : &[&str] = &["Vec", "String", "Box", "Rc", "Arc", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "VecDeque", "BinaryHeap", "LinkedList", "Cow"]
+const TRAIT_METHODS : &[&str] = &["clone", "default", "from", "into", "try_from", "try_into", "to_string", "to_owned", "as_ref", "as_mut", "borrow", "borrow_mut", "deref", "deref_mut", "eq", "ne", "cmp", "partial_cmp", "lt", "le", "gt", "ge", "max", "min", "clamp", "add", "sub", "mul", "div", "rem", "neg", "not", "hash", "fmt", "iter", "iter_mut", "into_iter", "next", "map", "filter", "filter_map", "flat_map", "collect", "sum", "product", "zip", "enumerate", "rev", "take", "skip", "chain", "count", "any", "all", "find", "position", "for_each", "push", "insert", "extend"]
+const UNFILLED : &str = "\"a comprehension in a const fills its whole array\""
+const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
+const CONST_MACROS : &[&str] = &["panic", "assert", "unreachable", "todo", "unimplemented", "matches", "concat", "stringify", "include_bytes", "include_str", "env", "option_env", "line", "column", "file", "module_path", "cfg"]
+
+@derive Debug PartialEq Eq
+pub data Plan
+  pub rows    (Vec (String, Row))
+  pub plain   (Vec String)
+  pub members (Vec String)
+  pub traits  (Vec String)
+  pub locals  (RefCell (Vec String))
+  pub next    (Cell usize)
+  pub refused (RefCell (Vec Unresolved))
+
+pub(crate) lower : &mut Program -> &[Inferred] -> Vec Unresolved
+lower program definitions =
+  mut plain   = Vec::new ()
+  mut members = Vec::new ()
+  mut traits  = Vec::new ()
+  gather (program.items.as_slice ()) (&mut plain) (&mut members) $ &mut traits
+  plan = Plan {
+    rows = (definitions.iter ().map (\d -> (d.name.clone (), d.row.clone ()))).collect (),
+    plain,
+    members,
+    traits,
+    locals = RefCell::new $ Vec::new (),
+    next = Cell::new 0,
+    refused = RefCell::new $ Vec::new (),
+  }
+  lower_items (&plan) $ program.items.as_mut_slice ()
+  mut open = plan.refused.into_inner ()
+  open.sort_by_key (\u -> u.span)
+  open.dedup_by (\a b -> a.span == b.span)
+  open
+
+gather : &[Item] -> &mut Vec String -> &mut Vec String -> &mut Vec String -> ()
+gather items plain members traits =
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && !f.sig.is_const                    = plain.push (f.name.text.clone ())
+    | item is Item::Class block                                = traits.extend (member_names (block.members.as_slice ()) false)
+    | item is Item::Instance block && block.r#class.is_some () = traits.extend (member_names (block.members.as_slice ()) false)
+    | item is Item::Instance block                             = members.extend (member_names (block.members.as_slice ()) true)
+    | item is Item::Module m                                   = gather (m.items.as_deref ().unwrap_or_default ()) plain members traits
+    | _                                                        = ()
+  ()
+
+member_names : &[ClassMember] -> bool -> Vec String
+member_names members only_plain =
+  mut found = Vec::new ()
+  mut it = members.iter ()
+  loop
+    Some member = it.next () else break
+    | member is ClassMember::Method f && !(only_plain && f.sig.is_const) = found.push (f.name.text.clone ())
+  found
+
+lower_items : &Plan -> &mut [Item] -> ()
+lower_items plan items =
+  mut it = items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Const c  = lower_const plan c
+    | item is Item::Module m =
+      | &mut m.items is Some inner = lower_items plan $ inner.as_mut_slice ()
+      | _                          = ()
+    | _                      = ()
+  ()
+
+lower_const : &Plan -> &mut ConstDecl -> ()
+lower_const plan c =
+  crate::visit::rewrite_expr (&mut c.value) (Pass::ConstLower plan)
+  lower_top plan c
+  names = RefCell::new $ Vec::new ()
+  crate::visit::rewrite_expr (&mut c.value) (Pass::Binders $ &names)
+  plan.locals.replace ((names.into_inner ().into_iter ().map (\n -> n.0)).collect ())
+  crate::visit::rewrite_expr (&mut c.value) (Pass::ConstCheck plan)
+  ()
+
+lower_top : &Plan -> &mut ConstDecl -> ()
+lower_top plan c =
+  Expr::Comprehension {
+    element,
+    qualifiers,
+    container,
+    parallel,
+    span,
+  } = &c.value else return ()
+  at = *span
+  | *parallel || *container != Container::Seq || qualifiers.iter ().any is_guard =
+    return ()
+  Some shape = array_type $ &c.ty.text else return ()
+  Some zero = zero_of (&shape.0) at else return ()
+  count = literal_count $ qualifiers.as_slice ()
+  holds = literal $ &shape.1
+  | count.is_some () && holds.is_some () && count != holds =
+    refuse plan at $ format! \-> "this comprehension yields {(count.unwrap_or_default ())} elements, and `{c.ty.text}` holds {(holds.unwrap_or_default ())}"
+    return ()
+  n   = fresh plan
+  out = format! \-> "__vlt_out{n}"
+  pos = format! \-> "__vlt_at{n}"
+  stored = vec! \-> assign (Expr::Index {
+    recv = Box::new $ var (&out) at,
+    index = Box::new $ var (&pos) at,
+    span = at,
+  }) None ((unparen element).clone ()) at \-> assign (var (&pos) at) (Some BinaryOp::Add) (num "1" at) at
+  mut body = stored
+  mut it = qualifiers.iter ().rev ()
+  loop
+    Some q = it.next () else break
+    | q is Qualifier::Draw { name, source } =
+      body := draw_loop plan name source body at
+  filled = Expr::ArrayRepeat {
+    value = Box::new zero,
+    count = Box::new $ Expr::RawLit {
+      text = shape.1.clone (),
+      span = at,
+    },
+    span = at,
+  }
+  mut stmts = vec! \-> binding (&out) (Some $ c.ty.clone ()) filled true at \-> binding (&pos) None (num "0" at) true at
+  stmts.extend body
+  | count.is_none () || holds.is_none () = stmts.push (unfilled (&pos) (&out) at)
+  stmts.push (var (&out) at)
+  c.value := block stmts at
+  ()
+
+pub(crate) lower_site : &mut Expr -> &Plan -> ()
+lower_site e plan =
+  Expr::Dot {
+    recv,
+    name,
+    args,
+    span,
+  } = e else return ()
+  | name.text != "fold" || args.len () != 2 =
+    return ()
+  Expr::Lambda {
+    params,
+    body,
+    ..
+  } = unparen $ &args[1] else return ()
+  | params.len () != 2 =
+    return ()
+  at       = *span
+  n        = fresh plan
+  acc      = format! \-> "__vlt_acc{n}"
+  mut step = Vec::new ()
+  | params[0].name.text != "_" = step.push (binding (&params[0].name.text) None (var (&acc) at) false at)
+  step.push (assign (var (&acc) at) None ((unparen body).clone ()) at)
+  mut stmts = vec! \-> binding (&acc) None ((unparen $ &args[0]).clone ()) true at
+  stmts.extend (draw_loop plan (&params[1].name) (recv.as_ref ()) step at)
+  stmts.push (var (&acc) at)
+  *e := block stmts at
+  ()
+
+draw_loop : &Plan -> &Ident -> &Expr -> Vec Expr -> Span -> Vec Expr
+draw_loop plan binder source inner at =
+  n         = fresh plan
+  index     = format! \-> "__vlt_i{n}"
+  mut stmts = Vec::new ()
+  mut body  = Vec::new ()
+  | unparen source is Expr::Binary { op, lhs, rhs, .. } && op.is_range () =
+    end = format! \-> "__vlt_end{n}"
+    stmts.push (binding (&index) None (lhs.as_ref ().clone ()) true at)
+    stmts.push (binding (&end) None (rhs.as_ref ().clone ()) false at)
+    compare =
+      | *op == BinaryOp::RangeInclusive = BinaryOp::Le
+      | _                               = BinaryOp::Lt
+    body.push (leave_unless (binop compare (var (&index) at) (var (&end) at) at) at)
+    | binder.text != "_" = body.push (binding (&binder.text) None (var (&index) at) false at)
+    body.extend inner
+    | *op == BinaryOp::RangeInclusive = body.push (leave_when (binop BinaryOp::Eq (var (&index) at) (var (&end) at) at) at)
+  | _                                                                     =
+    held = format! \-> "__vlt_src{n}"
+    stmts.push (binding (&held) None (source.clone ()) false at)
+    stmts.push (binding (&index) None (num "0" at) true at)
+    body.push (leave_unless (binop BinaryOp::Lt (var (&index) at) (len_of (var (&held) at) at) at) at)
+    | binder.text != "_" = body.push (binding (&binder.text) None (Expr::Index {
+      recv = Box::new $ var (&held) at,
+      index = Box::new $ var (&index) at,
+      span = at,
+    }) false at)
+    body.extend inner
+  body.push (assign (var (&index) at) (Some BinaryOp::Add) (num "1" at) at)
+  stmts.push (Expr::Loop {
+    body = Block {
+      stmts = statements body at,
+      span = at,
+    },
+    label = None,
+    span = at,
+  })
+  stmts
+
+pub(crate) check_site : &mut Expr -> &Plan -> ()
+check_site e plan =
+  at = e.span ()
+  | e is Expr::Lambda { .. } or Expr::MethodRef { .. } or Expr::Section { .. }                  = refuse plan at $ "a closure cannot be called in a const; a fold's step is the one lambda a const takes, written in place".to_string ()
+  | e is Expr::Await { .. } or Expr::AsyncBlock { .. }                                          = refuse plan at $ "this carries `async`, which a const cannot".to_string ()
+  | e is Expr::Try { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Do { .. } = refuse plan at $ "this carries `fail`, which a const cannot".to_string ()
+  | e is Expr::StrInterp { .. }                                                                 = refuse plan at $ "an interpolated string builds a `String` on the heap, which a const cannot".to_string ()
+  | e is Expr::For { .. }                                                                       = refuse plan at $ "a loop over an iterator calls a trait method, which a const cannot; write a comprehension or a fold over a range or an array".to_string ()
+  | e is Expr::Comprehension { qualifiers, container, parallel, .. }                            = refuse plan at $ comprehension_reason (*parallel) container $ qualifiers.as_slice ()
+  | e is Expr::MacroCall { name, .. }                                                           = check_macro plan name at
+  | e is Expr::MacroVerbatim { name, .. }                                                       = check_macro plan name at
+  | e is Expr::Dot { recv, .. } && generated (recv.as_ref ())                                   = ()
+  | e is Expr::Dot { name, .. } && name.text == "fold"                                          = refuse plan at $ "a fold in a const takes its step as a lambda of two parameters, written in place, as in `xs.fold 0 (\\a x -> a + x)`".to_string ()
+  | e is Expr::Dot { name, .. }                                                                 = check_method plan (&name.text) at
+  | e is Expr::Call { callee, .. }                                                              = check_callee plan (callee.as_ref ()) at
+  | e is Expr::Path { text, .. }                                                                = check_path plan text at
+  | e is Expr::Ascribe { ty, .. } or Expr::Cast { ty, .. }                                      = check_type plan ty
+  | e is Expr::Assign { target, .. }                                                            = check_target plan (target.as_ref ()) at
+  | _                                                                                           = ()
+  ()
+
+check_macro : &Plan -> &str -> Span -> ()
+check_macro plan name at =
+  | IO_MACROS.contains (&name)     = refuse plan at $ format! \-> "`{name}!` carries `io`, which a const cannot"
+  | !CONST_MACROS.contains (&name) = refuse plan at $ format! \-> "`{name}!` cannot run in a const"
+  ()
+
+check_method : &Plan -> &str -> Span -> ()
+check_method plan name at =
+  | TRAIT_METHODS.contains (&name) || plan.traits.iter ().any (\t -> t == name) = refuse plan at $ format! \-> "`.{name}` is a trait method, which a const cannot call"
+  | blocked plan name is Some label                                             = refuse plan at $ format! \-> "`.{name}` carries `{label}` in its row, which a const cannot"
+  | plan.members.iter ().any (\m -> m == name)                                  = refuse plan at $ format! \-> "`.{name}` is not a `const fn`, so a const cannot call it; write its signature with `const`, as in `{name} : const …`"
+  ()
+
+check_callee : &Plan -> &Expr -> Span -> ()
+check_callee plan callee at =
+  | callee is Expr::Ident name                                                       =
+    text = name.text.as_str ()
+    | blocked plan text is Some label          = refuse plan at $ format! \-> "`{text}` carries `{label}` in its row, which a const cannot"
+    | plan.plain.iter ().any (\p -> p == text) = refuse plan at $ format! \-> "`{text}` is not a `const fn`, so a const cannot call it; write its signature with `const`, as in `{text} : const …`"
+  | callee is Expr::Path { text, .. } && TRAIT_METHODS.contains (&last_segment text) = refuse plan at $ format! \-> "`{text}` is a trait method, which a const cannot call"
+  | _                                                                                = ()
+  ()
+
+check_path : &Plan -> &str -> Span -> ()
+check_path plan text at =
+  | voltaic_lattice::io_path text = refuse plan at $ format! \-> "`{text}` carries `io`, which a const cannot"
+  | heap_in text is Some word     = refuse plan at $ format! \-> "`{word}` lives on the heap, and a const cannot allocate"
+  ()
+
+check_type : &Plan -> &TypeExpr -> ()
+check_type plan ty =
+  | heap_in (&ty.text) is Some word = refuse plan ty.span $ format! \-> "`{word}` lives on the heap, and a const cannot allocate"
+  ()
+
+check_target : &Plan -> &Expr -> Span -> ()
+check_target plan target at =
+  root  = root_name target
+  local = root.as_ref ().is_some_and (\r -> plan.locals.borrow ().contains r)
+  | !local = refuse plan at $ "this assigns to something that is not the const's own local, and a const may mutate only its own locals".to_string ()
+  ()
+
+comprehension_reason : bool -> &Container -> &[Qualifier] -> String
+comprehension_reason parallel container qualifiers =
+  | parallel                        = "`par` runs a comprehension on threads, which a const cannot; drop `par`, since rustc evaluates a const once while it compiles".to_string ()
+  | *container != Container::Seq    = "a comprehension in braces collects into a set or a map on the heap; a const builds an array, written in brackets".to_string ()
+  | qualifiers.iter ().any is_guard = "a guard leaves the array's length unknown until the comprehension runs, so a const comprehension takes none; filter in a fold instead".to_string ()
+  | _                               = "a comprehension in a const is the const's whole value, and its type is an array `[T; N]` of a primitive `T`, which says the array it fills".to_string ()
+
+blocked : &Plan -> &str -> Option String
+blocked plan name =
+  held  = (plan.rows.iter ().find (\r -> r.0 == name))?
+  found = (held.1.effects ().into_iter ().find (\e -> refused_effect e))?
+  Some $ found.label ().to_string ()
+
+refuse : &Plan -> Span -> String -> ()
+refuse plan span shown =
+  plan.refused.borrow_mut ().push (Unresolved {
+    name = HELP.to_string (),
+    shown,
+    span,
+    code = Code::ConstIneligible,
+    related = Vec::new (),
+  })
+  ()
+
+is_guard : &Qualifier -> bool
+is_guard (Qualifier::Guard _) = true
+is_guard _ = false
+
+is_word : char -> bool
+is_word ch = ch.is_alphanumeric () || ch == '_'
+
+heap_in : &str -> Option String
+heap_in text =
+  found = (text.split (\ch -> !is_word ch)).find (\w -> HEAP_TYPES.contains w)
+  found.map (\w -> w.to_string ())
+
+last_segment : &str -> &str
+last_segment text =
+  mut parts = text.rsplit "::"
+  parts.next ().unwrap_or text
+
+root_name : &Expr -> Option String
+root_name (Expr::Ident name) = Some $ name.text.clone ()
+root_name (Expr::Index { recv, .. } or Expr::Field { recv, .. }) = root_name $ recv.as_ref ()
+root_name (Expr::Paren { inner, .. }) = root_name $ inner.as_ref ()
+root_name (Expr::Unary { op = UnaryOp::Deref, operand, .. }) = root_name $ operand.as_ref ()
+root_name _ = None
+
+array_type : &str -> Option (String, String)
+array_type text =
+  opened = (text.trim ().strip_prefix "[")?
+  inner  = (opened.strip_suffix "]")?
+  split  = (inner.rsplit_once ";")?
+  Some (split.0.trim ().to_string (), split.1.trim ().to_string ())
+
+zero_of : &str -> Span -> Option Expr
+zero_of element at =
+  | element == "bool"                                       = Some $ Expr::Bool {
+    value = false,
+    span = at,
+  }
+  | element == "char"                                       = Some $ Expr::RawLit {
+    text = "'\\0'".to_string (),
+    span = at,
+  }
+  | element == "f32" || element == "f64"                    = Some $ num "0.0" at
+  | voltaic_ast::primitive_type element && element != "str" = Some $ num "0" at
+  | _                                                       = None
+
+literal : &str -> Option u128
+literal text =
+  plain = text.replace "_" ""
+  plain.parse ().ok ()
+
+literal_count : &[Qualifier] -> Option u128
+literal_count qualifiers =
+  mut total : u128 = 1
+  mut it = qualifiers.iter ()
+  loop
+    Some q = it.next () else break
+    Qualifier::Draw {
+      source,
+      ..
+    } = q else continue
+    each = draws $ unparen source
+    total := (total.checked_mul each?)?
+  Some total
+
+draws : &Expr -> Option u128
+draws source =
+  | source is Expr::List { items, .. }                            = Some (items.len () as u128)
+  | source is Expr::Binary { op, lhs, rhs, .. } && op.is_range () =
+    lo = number $ unparen lhs
+    hi = number $ unparen rhs
+    top =
+      | *op == BinaryOp::RangeInclusive = hi? .saturating_add 1
+      | _                               = hi?
+    Some $ top.saturating_sub lo?
+  | _                                                             = None
+
+number : &Expr -> Option u128
+number (Expr::Num { text, .. }) = literal text
+number _ = None
+
+unparen : &Expr -> &Expr
+unparen e =
+  | e is Expr::Paren { inner, .. } = unparen $ inner.as_ref ()
+  | _                              = e
+
+fresh : &Plan -> usize
+fresh plan =
+  n = plan.next.get ()
+  plan.next.set (n + 1)
+  n
+
+name : &str -> Span -> Ident
+name text at = Ident {
+  text = text.to_string (),
+  span = at,
+}
+
+var : &str -> Span -> Expr
+var text at = Expr::Ident $ name text at
+
+num : &str -> Span -> Expr
+num text at = Expr::Num {
+  text = text.to_string (),
+  span = at,
+}
+
+binop : BinaryOp -> Expr -> Expr -> Span -> Expr
+binop op lhs rhs at = Expr::Binary {
+  op,
+  lhs = Box::new lhs,
+  rhs = Box::new rhs,
+  span = at,
+}
+
+len_of : Expr -> Span -> Expr
+len_of recv at = Expr::Dot {
+  recv = Box::new recv,
+  name = name "len" at,
+  args = Vec::new (),
+  span = at,
+}
+
+assign : Expr -> Option BinaryOp -> Expr -> Span -> Expr
+assign target op value at = Expr::Assign {
+  target = Box::new target,
+  op,
+  value = Box::new value,
+  span = at,
+}
+
+binding : &str -> Option TypeExpr -> Expr -> bool -> Span -> Expr
+binding text ty value is_mut at = Expr::Binding $ Box::new (Binding {
+  pattern = Pattern::Binding $ name text at,
+  ty,
+  value,
+  is_mut,
+  r#otherwise = None,
+  span = at,
+})
+
+unfilled : &str -> &str -> Span -> Expr
+unfilled pos out at =
+  short = binop BinaryOp::Ne (var pos at) (len_of (var out at) at) at
+  stop = Expr::MacroCall {
+    name = "panic".to_string (),
+    args = vec! \-> Expr::StrLit {
+      value = UNFILLED.to_string (),
+      span = at,
+    },
+    span = at,
+  }
+  Expr::If {
+    condition = Condition::plain short,
+    then_block = Block {
+      stmts = statements (vec! \-> stop) at,
+      span = at,
+    },
+    r#otherwise = None,
+    span = at,
+  }
+
+leave_unless : Expr -> Span -> Expr
+leave_unless condition at =
+  negated = Expr::Unary {
+    op = UnaryOp::Not,
+    operand = Box::new $ Expr::Paren {
+      inner = Box::new condition,
+      span = at,
+    },
+    span = at,
+  }
+  leave_when negated at
+
+leave_when : Expr -> Span -> Expr
+leave_when condition at = Expr::If {
+  condition = Condition::plain condition,
+  then_block = Block {
+    stmts = statements (vec! \-> Expr::Break {
+      label = None,
+      value = None,
+      span = at,
+    }) at,
+    span = at,
+  },
+  r#otherwise = None,
+  span = at,
+}
+
+statements : Vec Expr -> Span -> Vec Stmt
+statements exprs at = (exprs.into_iter ().map (\e -> Stmt {
+  expr = e,
+  span = at,
+  leading = Vec::new (),
+  trailing = None,
+})).collect ()
+
+block : Vec Expr -> Span -> Expr
+block exprs at = Expr::Block {
+  label = None,
+  body = Block {
+    stmts = statements exprs at,
+    span = at,
+  },
+  span = at,
+}
+
+refused_effect : &Effect -> bool
+refused_effect (Effect::Performs or Effect::Suspends or Effect::Absent) = true
+refused_effect (Effect::Fails _) = true
+refused_effect _ = false
+
+generated : &Expr -> bool
+generated (Expr::Ident name) = name.text.starts_with "__vlt_"
+generated _ = false

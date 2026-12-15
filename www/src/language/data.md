@@ -187,6 +187,23 @@ checked in the file that declares it.
 {{#include ../../../examples/constants.vlt}}
 ```
 
+## Computed constants
+
+A `const` is evaluated by rustc while it compiles, so a lookup table needs no
+build script. A comprehension or a fold in a const's value is written as index
+loops in a block, which a const may run; Voltaic evaluates nothing itself.
+
+```voltaic
+{{#include ../../../examples/const_eval.vlt}}
+```
+
+A comprehension fills an array `[T; N]` of a primitive `T`, from integer ranges
+and arrays, with no guard. A fold's step is a lambda written in place. The value
+may call `const` functions and use `case` and ladders. Anything a `const fn`
+cannot run is `VLT0145` before rustc starts: `io`, `async` or `fail` in a
+callee's row, `?`, `mut` on anything but the const's own locals, a heap type, a
+trait method, a closure, or a call to a function not marked `const`.
+
 ---
 
 The full statement, with every decision and its reasoning, is `docs/03 - Voltaic Surface Design.md`
