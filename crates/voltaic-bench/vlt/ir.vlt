@@ -7,6 +7,11 @@ function_ir source name scratch =
   text = compiled source name scratch "llvm-ir" "ll"
   Some $ alpha_renamed $ &~body_of (&text) name
 
+pub module_ir : &str -> &str -> &Path -> Option String
+module_ir source name scratch =
+  text = compiled source name scratch "llvm-ir" "ll"
+  Some $ alpha_renamed $ &bodies_of (&text)
+
 pub function_asm : &str -> &str -> &Path -> Option String
 function_asm source name scratch =
   text = compiled source name scratch "asm" "s"
@@ -127,6 +132,27 @@ body_of text name =
         continue
       out.push_str (strip_debug trimmed)
       out.push '\n'
+  out
+
+pub(crate) bodies_of : &str -> String
+bodies_of text =
+  mut out    = String::new ()
+  mut inside = false
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    | line.starts_with "define" =
+      inside := true
+
+    | !inside =
+      continue
+    trimmed = line.trim ()
+    | trimmed.starts_with '!' =
+      continue
+    out.push_str (strip_debug trimmed)
+    out.push '\n'
+    | line == "}}" =
+      inside := false
   out
 
 pub(crate) mark_target : &str -> &str -> String
