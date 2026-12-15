@@ -1,0 +1,8 @@
+-- A function's contract is published (#155): one line per conjunct of a
+-- refined parameter, `requires`, and of the result, `ensures`, in the linear
+-- form the solver holds. `--semver` compares them by direction.
+pub withdraw : u64 -> u64 -> u64 where result <= balance
+withdraw balance (amount where amount <= balance) = balance - amount
+
+pub get : &[i64] -> usize -> i64
+get xs (i where i < xs.len && i >= 0) = xs[i]

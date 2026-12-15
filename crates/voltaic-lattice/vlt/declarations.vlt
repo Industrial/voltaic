@@ -62,6 +62,7 @@ pub data Declarations
   pub fallible     (Vec (String, u8))
   pub refinements  (Vec crate::contract::Checked)
   pub external     (Vec (String, Ty, Vec String))
+  pub contracts    (Vec crate::promise::Stated)
 
   pub alias : &str -> Option (&Ty)
   alias name =
@@ -136,6 +137,7 @@ Declarations::empty = Declarations {
   fallible = Vec::new (),
   refinements = Vec::new (),
   external = Vec::new (),
+  contracts = Vec::new (),
 }
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
@@ -229,6 +231,7 @@ collect program =
       ()
     | _                            = ()
   found.refinements.extend ((crate::contract::checked_types program).into_iter ().filter_map (\r -> r.ok ()))
+  found.contracts.extend (crate::promise::stated_contracts program)
   found
 
 test "a data declaration's fields are fields, and an instance's methods are methods"

@@ -285,6 +285,7 @@ signature_from spine bound span =
     bounds = Vec::new (),
     r#given = None,
     predicates = None,
+    ensures = None,
     span,
   })
 
@@ -387,6 +388,7 @@ signature_unsigned bound span =
     bounds = Vec::new (),
     r#given = None,
     predicates = None,
+    ensures = None,
     span,
   }
 
@@ -474,6 +476,7 @@ signature_only spine span =
     bounds = Vec::new (),
     r#given = None,
     predicates = None,
+    ensures = None,
     span,
   }
 

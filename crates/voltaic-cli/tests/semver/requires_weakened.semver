@@ -1,0 +1,5 @@
+exit: success
+weakened get requires
+  was i < len xs and i > 0
+  now i < len xs
+1 change(s), none breaking

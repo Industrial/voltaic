@@ -309,6 +309,47 @@ fn a_new_member_of_an_inferred_error_union_is_breaking() {
   assert!(said.contains("narrowed load"), "{said}");
 }
 
+/// #155: a contract is part of the API, in the direction callers rely on it.
+/// Strengthening a precondition asks more of a caller and weakening a
+/// postcondition promises less, so both break; the opposite changes do not.
+/// Each `<kind>.before` is the sidecar of the version the kind changes from.
+#[test]
+fn a_contract_breaks_when_it_asks_more_or_promises_less() {
+  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  for (kind, breaking) in [
+    ("requires_strengthened", true),
+    ("requires_weakened", false),
+    ("ensures_weakened", true),
+    ("ensures_strengthened", false),
+  ] {
+    let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
+      .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
+    let (ok, said) = semver(kind, &dir.join(format!("{kind}.vlt")), &recorded);
+    let verdict = if ok { "exit: success" } else { "exit: failure" };
+    let actual = format!("{verdict}\n{said}");
+    let expected_path = dir.join(format!("{kind}.semver"));
+    if updating {
+      std::fs::write(&expected_path, &actual).expect("should write the expectation");
+      continue;
+    }
+    let expected = std::fs::read_to_string(&expected_path).unwrap_or_else(|e| {
+      panic!("{kind}.semver is missing ({e}); run with VOLTAIC_UPDATE=1 to record it")
+    });
+    assert_eq!(
+      actual, expected,
+      "{kind}: `--semver` reported something else"
+    );
+    assert_eq!(!ok, breaking, "{kind}: {said}");
+    let word = kind.split('_').nth(1).expect("a kind names its direction");
+    assert!(said.starts_with(word), "{kind}: {said}");
+  }
+  assert!(
+    !updating,
+    "expectations were rewritten; review them and run again"
+  );
+}
+
 /// `--semver` takes one source. Two would silently compare only one of them.
 #[test]
 fn semver_refuses_more_than_one_source() {

@@ -1,0 +1,23 @@
+================================================================
+a postcondition: the signature's where, naming the result (#155)
+================================================================
+
+withdraw : u64 -> u64 -> u64 where result <= balance
+withdraw balance amount = balance
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)))

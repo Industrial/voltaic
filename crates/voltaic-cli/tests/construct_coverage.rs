@@ -1232,6 +1232,12 @@ const WITNESSES: &[Covers] = &[
       has_measure_attribute,
     ),
   },
+  // --- postconditions and `@checked` (#155) ---
+  Covers {
+    row: "Postconditions",
+    spelling: "`withdraw : u64 -> u64 -> u64 where result <= balance`",
+    witness: Witness::Toks(&["where", "result", "<="]),
+  },
 ];
 
 fn witness_for(row: &str) -> Option<&'static Covers> {

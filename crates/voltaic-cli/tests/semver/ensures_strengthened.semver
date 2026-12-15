@@ -1,0 +1,5 @@
+exit: success
+strengthened clamp ensures
+  was result <= n
+  now result <= n and result <= limit
+1 change(s), none breaking

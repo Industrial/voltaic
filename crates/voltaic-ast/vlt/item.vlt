@@ -156,6 +156,7 @@ pub data SignatureHead
   pub bounds     (Vec Constraint)
   pub r#given    (Option String)
   pub predicates (Option String)
+  pub ensures    (Option Refinement)
   pub is_const   bool
   pub is_async   bool
   pub is_unsafe  bool
@@ -396,6 +397,7 @@ pub data Signature
   pub bounds     (Vec (String, String))
   pub r#given    (Option String)
   pub predicates (Option String)
+  pub ensures    (Option (Box Refinement))
   pub is_const   bool
   pub is_async   bool
   pub is_unsafe  bool

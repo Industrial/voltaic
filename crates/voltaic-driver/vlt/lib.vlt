@@ -10,6 +10,7 @@ module annotate
 module dependency
 module applied
 module arrow
+module assertion
 module discharge
 module effect
 module fold

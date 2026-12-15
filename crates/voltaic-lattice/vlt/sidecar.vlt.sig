@@ -23,10 +23,16 @@ signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<S
 of_report : &Report -> &crate::driver::Outcome -> Sidecar ! mut index + mut rest + diverge @ found shared, outcome owned
 head_text : &voltaic_ast::SignatureHead -> Option<String> ! none @ head shared
 render_sidecar : &Sidecar -> String @ sidecar shared
+clause_word : bool -> &str @ ensures shared
 read_sidecar : &str -> Sidecar @ text shared
+contract_line : &str -> Option<crate::promise::Stated> ! none @ line shared
 refines_line : &str -> Option<Refines> ! none @ line shared
 required_line : &str -> Option<Required> ! none @ line shared
 compare : &Sidecar -> &Sidecar -> Vec<Change> ! none + diverge @ before shared, after shared
+contract_changes : &Sidecar -> &Sidecar -> Vec<Change> ! none + diverge @ before shared, after shared
+contract_change : &Sidecar -> &Sidecar -> &str -> bool -> Option<Change> ! none @ before shared, after shared, name shared, ensures shared
+clauses_of : &Sidecar -> &str -> bool -> Vec<String> @ sidecar shared, name shared, ensures shared
+shown_clauses : &[String] -> String @ every shared
 unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest + diverge @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
 HEADER : &str
@@ -45,6 +51,7 @@ Sidecar.published field
 Sidecar.members field
 Sidecar.requirements field
 Sidecar.refinements field
+Sidecar.contracts field
 Sidecar.find method
 Sidecar.member method
 Sidecar.declares method
@@ -55,6 +62,9 @@ Change.0 field
 Change.name field
 Change.before field
 Change.after field
+Change.clause field
+Change.verb field
+Change.breaking field
 Change.is_breaking method
 Change.name method
 Change.fmt method

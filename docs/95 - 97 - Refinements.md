@@ -3,7 +3,7 @@
 Plan ID: `refine`
 Depends on: 94
 Milestone: 15 — *the solver*
-Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10); the cold threshold met 2026-12-12 (#247, §10.12)
+Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10); the cold threshold met 2026-12-12 (#247, §10.12); postconditions and `@checked` 2026-12-15 (#155, §10.14)
 
 ---
 
@@ -679,6 +679,109 @@ hypotheses and the schema, over `tests/contract/`), `tests/refine/checked_port.v
 and rejects `0` and `50000` at decode), `crates/voltaic-cli/tests/ui/refinement_construction.vlt`
 (`VLT0803`), `refinement_check_shape.vlt` and `refinement_unchecked_type.vlt` (`VLT0804`),
 `crates/voltaic-cli/tests/sidecar/refined.vlt` and `sig_json/refined.vlt`.
+
+### 10.14 Design by contract: postconditions, and `@checked` (#155)
+
+The owner's rulings on Industrial/voltaic#155 (2026-12-09 on the spelling, 2026-12-12
+accepting all six triage recommendations) are this section's design:
+
+1. **`requires` is not a word.** A precondition *is* the refined parameter of §10.6,
+   `get xs (i where i < xs.len) = xs[i]`. The ticket adds only the postcondition and the
+   policy for a clause the solver cannot prove. The implied-subject spelling of a
+   parameter's predicate, `xs where len > 0` (#321 row 11c), is #134's surface and is
+   not built here; a precondition is written as §10.6 already reads it.
+2. **A postcondition is a refinement on the result type,** naming the result with a
+   contextual `result` that is a word only directly after that `where`:
+
+   ```
+   withdraw : u64 -> u64 -> u64 where result <= balance
+   withdraw balance amount =
+     | amount <= balance = balance - amount
+     | _                 = balance
+   ```
+
+   The signature line's `where` already carried Rust's own predicates verbatim (plan 84);
+   a `where` followed by `result` and anything but `:` is a postcondition instead
+   (`ensures_clause`, `crates/voltaic-parser/vlt/where_clause.vlt`). It is stored as
+   `Signature::ensures`, a `Refinement` like a parameter's, and read into the same
+   fragment by the same `read`.
+3. **No pre-state.** A postcondition may mention `result` and the function's parameters,
+   and apply the pure functions §10.15 admits to them, and nothing else (`VLT0801`). Naming a parameter whose written type is `&mut` is
+   refused (`VLT0801`), because with no `old` it would have two meanings. So the values a
+   postcondition can see never change, and it never needs an `old`.
+4. **An unproved clause is an error unless the function is `@checked`.** With `@checked`
+   above it, a clause the solver cannot prove becomes an `assert!`: a precondition at
+   entry, a postcondition at each result it was not proved for. The function's row gains
+   `panic`. This is the second exception to leaf 5's erasure, ruled with #52's (§10.13,
+   `docs/DECLINED.md`).
+5. **`voltaic sig --semver`:** strengthening a precondition or weakening a postcondition
+   is breaking; the opposite changes are not.
+6. #52 is not a dependency: `@checked` emits an assertion of its own.
+
+**Proving a postcondition.** `voltaic_driver::assertion` finds every result of each
+clause: the tail of the body, followed through `if`/`else`, `case` arms, ladder rows and
+unlabelled blocks, and every `return` value (found with the visitor, skipping lambdas,
+`async` blocks and nested items, whose `return` is their own). A tail that diverges
+(`panic!`, `unreachable!`, `todo!`, `unimplemented!`) has no result. For each result
+the goal is the postcondition with `result` replaced by the result's term (the same
+`argument` a call site uses: a path by name, a list literal's length, an integer
+expression in the fragment, and otherwise an unknown), and each parameter by the
+clause's own name for it. The hypotheses are §10.4's at the result, so the clause's own
+refinements, the rows and branches above it and the early exits before it all count, and
+one more fact: a parameter whose written type is an unsigned integer is at least `0`.
+
+A parameter named in the postcondition must be one §10.11 keeps across the clause (its
+written type cannot change and nothing rebinds it); otherwise its value at the result is
+not its value on entry, and that result is reported as unproved. A clause that binds the
+position with a pattern rather than a name gives it an unknown, which is the safe side.
+
+| Verdict at a result | Without `@checked` | With `@checked` |
+|---|---|---|
+| `Proved` | nothing | nothing |
+| `Refuted` | `VLT0803` at the result | `assert!` at that result |
+| `Unanswered`, `Missing` | `VLT0802` at the result | `assert!` at that result |
+
+A call that does not establish a `@checked` function's precondition is not `VLT0803`
+either: the function asserts its refinements at entry instead, once, for every caller.
+With `--no-refine` nothing is proved, so a `@checked` function asserts everything: every
+precondition at entry and the postcondition at every result.
+
+**The lowering.** An asserted result `e` becomes
+`{ let __vlt_result = e; assert!(<postcondition>); __vlt_result }` in place, so a
+`return e` keeps returning from the function and a tail stays a tail. The postcondition
+is the written expression with `result` renamed and a field `.len` read as the method
+`.len ()`, so rustc types it like any other expression. An entry check is an `assert!`
+before the clause's body; a guarded clause's rows become a ladder after it.
+`tests/refine/checked_contract.vlt` shows both, and that a result the solver did prove
+gets nothing.
+
+**The sidecar** gains one line kind per conjunct, after the refinement lines:
+
+```
+withdraw requires amount <= balance
+withdraw ensures result <= balance
+```
+
+Its first word has no `.` and the line no ` : `, so an older reader skips it. A
+conjunction is split, so that `--semver` compares sets of conjuncts: a precondition
+whose new conjuncts are a subset of the old is weakened (not breaking), a postcondition
+whose old conjuncts are a subset of the new is strengthened (not breaking), and every
+other change to either is breaking. The comparison is syntactic on the linear form, so
+it can call a change breaking that the solver would show is not; it never calls a
+breaking change safe.
+
+**Not done here.** A postcondition is not yet a hypothesis at its callers: after
+`x = withdraw b a`, the caller does not know `x <= b`. That needs the call's arguments
+substituted into the postcondition at the binding, which is §10.11's open step for names
+with no written type; it is the obvious next leaf. A method in an `instance` cannot
+carry a postcondition, as it cannot carry a refinement (`VLT0801`).
+
+Tests: `tests/refine/withdraw.vlt` (proved, erased: `refine.rs`'s identity holds with the
+`where result …` cut away), `tests/refine/checked_contract.vlt` (asserted at one exit and
+at one entry, and run), `crates/voltaic-cli/tests/ui/contract_unproved.vlt` (`VLT0803`),
+`contract_mutable.vlt` (`VLT0801`), `contract_checked_nothing.vlt` (`VLT0804`, a
+`@checked` with no contract), `crates/voltaic-cli/tests/sidecar/contracts.vlt`, and
+`crates/voltaic-cli/tests/semver/{requires,ensures}_{strengthened,weakened}.vlt`.
 
 ### 10.15 Uninterpreted functions: the first theory beyond QF_LIA (#134)
 

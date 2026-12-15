@@ -1,8 +1,9 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Bits, Checked, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, hypotheses_checked, is_constructor, measures, query, query_bits, read_predicate, term_of}
+import voltaic_lattice::{Bits, Checked, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, hypotheses_checked, is_checked, is_constructor, measures, promise_of, query, query_bits, read_predicate, term_of}
 
+import crate::assertion::Assertions
 import crate::visit::rewrite_item
 
 @derive Debug Clone PartialEq Eq
@@ -46,6 +47,16 @@ refine program solver definitions = (refine_with program solver (cache_dir ()) $
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
 refine_in program solver cache = refine_with program solver cache None
 
+pub refine_planned : &Program -> &Solver -> &[Inferred] -> (Vec Unresolved, Assertions)
+refine_planned program solver definitions =
+  found = planned_with program solver (cache_dir ()) $ Some definitions
+  (found.0, found.2)
+
+refine_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries)
+refine_with program solver cache definitions =
+  found = planned_with program solver cache definitions
+  (found.0, found.1)
+
 pure_functions : &Program -> &[Inferred] -> Vec (String, usize)
 pure_functions program definitions =
   mut found = Vec::new ()
@@ -76,17 +87,24 @@ names_a_function program =
     | _                                                                                                                                        = ()
   false
 
-admits : &[(String, usize)] -> &Predicate -> bool
+pub(crate) admits : &[(String, usize)] -> &Predicate -> bool
 admits pure predicate = predicate.functions ().iter ().all (\entry -> pure.contains entry)
 
-refine_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries)
-refine_with program solver cache definitions =
+planned_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries, Assertions)
+planned_with program solver cache definitions =
   mut pure =
     | definitions is Some known = pure_functions program known
     | names_a_function program  = pure_functions program $ &(voltaic_lattice::walk program).definitions
     | _                         = Vec::new ()
   mut queries = Queries::default ()
-  mut open = Vec::new ()
+  mut plan    = Assertions::default ()
+  mut open    = Vec::new ()
+  guarded     = guarded_functions program $ &mut open
+  promised    = crate::assertion::promised program
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && promise_of f is Some (Err problem) = open.push $ refused $ &problem
   mut sizes : Vec Measure = Vec::new ()
   mut it = (measures program).into_iter ()
   loop
@@ -123,15 +141,26 @@ refine_with program solver cache definitions =
             loop
               Some refinement = it3.next () else break
               open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
+          | &f.sig.ensures is Some stated = open.push (outside (&f.name.text) (&stated.name.text) RULE_METHOD stated.span)
       ()
     | _                            = ()
-  | table.is_empty () =
-    return (open, queries)
+  | table.is_empty () && promised.is_empty () =
+    return (open, queries, plan)
   mut shared = SESSION.lock ().unwrap_or_else std::sync::PoisonError::into_inner
   | !shared.as_ref ().is_some_and (\s -> s.serves solver) =
     _ = shared.replace $ Session::open solver
-  Some session = shared.as_mut () else return (open, queries)
+  Some session = shared.as_mut () else return (open, queries, plan)
   mut fresh = 0
+  mut it = promised.iter ()
+  loop
+    Some f = it.next () else break
+    failed       = crate::assertion::prove_exits f (checks.as_slice ()) (pure.as_slice ()) session (&mut fresh) (cache.as_deref ()) (&mut queries)
+    checked_here = guarded.contains (&f.name.text)
+    mut it1 = failed.into_iter ()
+    loop
+      Some problem = it1.next () else break
+      | checked_here && problem.code != Code::RefinementOutsideFragment = plan.exits.push (f.name.text.clone (), problem.span)
+      | _                                                               = open.push problem
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -156,8 +185,32 @@ refine_with program solver cache definitions =
         pure = pure.clone (),
         sizes = sizes.clone (),
       }
-      | checked one refined (&known) session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
-  (open, queries)
+      | checked one refined (&known) session fresh (cache.as_deref ()) (&mut queries) is Some problem =
+        | !guarded.contains (&one.name)      = open.push problem
+        | !plan.entries.contains (&one.name) = plan.entries.push (one.name.clone ())
+  (open, queries, plan)
+
+guarded_functions : &Program -> &mut Vec Unresolved -> Vec String
+guarded_functions program open =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    Item::Fn f = item else continue
+    | !is_checked f =
+      continue
+
+    | checks_at_run_time f =
+      found.push (f.name.text.clone ())
+      continue
+    open.push (Unresolved {
+      name = f.name.text.clone (),
+      shown = format! \-> "`@checked` lets a contract the solver cannot prove be checked at run time instead, and `{f.name.text}` states none: refine a parameter, `(n where n > 0)`, or its result, `: u64 where result <= n`, or remove the attribute",
+      span = f.name.span,
+      code = Code::RefinementCheckShape,
+      related = Vec::new (),
+    })
+  found
 
 owner_at : &Item -> usize -> Option (&FnDecl)
 owner_at (Item::Fn f) _ = Some f
@@ -174,7 +227,7 @@ member_at members at =
     | _                                                                  = ()
   None
 
-remembered_verdict : &mut Session -> &str -> Option (&Path) -> &mut Queries -> Verdict
+pub(crate) remembered_verdict : &mut Session -> &str -> Option (&Path) -> &mut Queries -> Verdict
 remembered_verdict session body cache queries =
   script = format! \-> "{(session.opening ())}{body}"
   key    = (blake3::hash $ script.as_bytes ()).to_string ()
@@ -329,7 +382,7 @@ outside function subterm rule span = Unresolved {
   related = Vec::new (),
 }
 
-placeholder : usize -> String
+pub(crate) placeholder : usize -> String
 placeholder index = format! \-> "__vlt_p{index}"
 
 root_of : &str -> &str
@@ -337,7 +390,7 @@ root_of mention =
   bare = (mention.strip_prefix LEN).unwrap_or mention
   (bare.split '.').next ().unwrap_or bare
 
-reroot : &str -> &str -> String
+pub(crate) reroot : &str -> &str -> String
 reroot mention to =
   is_length = mention.starts_with LEN
   bare      = (mention.strip_prefix LEN).unwrap_or mention
@@ -365,7 +418,7 @@ placed clause predicate =
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
   Some $ substituted predicate $ &map
 
-unnamed : &[(String, usize)] -> &Predicate -> Option (String, &'static str)
+pub(crate) unnamed : &[(String, usize)] -> &Predicate -> Option (String, &'static str)
 unnamed pure predicate =
   mut it = predicate.functions ().into_iter ()
   loop
@@ -378,7 +431,7 @@ unnamed pure predicate =
     return Some (entry.0, RULE_IMPURE)
   None
 
-substituted : &Predicate -> &BTreeMap String Term -> Predicate
+pub(crate) substituted : &Predicate -> &BTreeMap String Term -> Predicate
 substituted predicate map = predicate.substituted map
 
 path_of : &Expr -> Option String
@@ -404,7 +457,7 @@ unreferenced e =
   | e is Expr::Paren { inner, .. }                              = unreferenced inner
   | _                                                           = e
 
-argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term
+pub(crate) argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term
 argument mention arg index fresh pure =
   | path_of arg is Some path =
     return Term::variable $ &reroot mention (&path)

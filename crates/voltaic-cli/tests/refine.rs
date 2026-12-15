@@ -24,6 +24,17 @@
 //! §10.13 records the exception; every program without such a declaration is
 //! held to the full search.
 //!
+//! # Postconditions, and `@checked` (#155)
+//!
+//! A postcondition is a refinement on the result type, `: u64 where result <=
+//! balance`, and is erased like a refined parameter when it is proved: the
+//! twin cuts its `where` away too, and the identity must still hold.
+//!
+//! `@checked` is the ruled exception (doc 95 §10.14): a clause the solver
+//! cannot prove becomes an `assert!` at entry or exit. A program that uses it
+//! is held to the opposite of the search, its Rust must contain `assert!`,
+//! and the identity is not asked of it.
+//!
 //! The stage needs Z3 (`VOLTAIC_SOLVER`, or `z3` on `PATH`); without it every
 //! program here is `VLT0802` and the suite fails, which is the point.
 
@@ -52,6 +63,15 @@ fn checks_at_the_boundary(source: &str) -> bool {
   )
 }
 
+/// Whether a function in the program is `@checked`, so that what the solver
+/// cannot prove is asserted at run time (#155).
+fn checks_at_run_time(source: &str) -> bool {
+  let program = voltaic_parser::parse_source(source).expect("a corpus program should parse");
+  program.items.iter().any(|item| {
+    matches!(item, voltaic_ast::Item::Fn(f) if f.leading.iter().any(|t| t.is_checked_contract()))
+  })
+}
+
 /// The source with every refinement cut back to its parameter's name, from the
 /// spans the parser recorded, and every refined type's `where` and
 /// `@voltaic::refine` line cut away.
@@ -61,6 +81,9 @@ fn unrefined(source: &str) -> String {
   for item in &program.items {
     match item {
       voltaic_ast::Item::Fn(f) => {
+        if let Some(ensures) = &f.sig.ensures {
+          cuts.push((ensures.span.0, ensures.span.1, String::new()));
+        }
         for clause in &f.clauses {
           for refinement in &clause.refinements {
             cuts.push((
@@ -133,6 +156,15 @@ fn every_refined_program_is_accepted_and_prints_its_expectation() {
 fn a_refinement_is_erased_from_the_generated_rust() {
   for source in corpus() {
     let text = std::fs::read_to_string(&source).expect("should read the program");
+    if checks_at_run_time(&text) {
+      let refined = support::transpile_path(&source);
+      assert!(
+        refined.rust.contains("assert!("),
+        "{}: a `@checked` program whose clauses are all proved belongs with the others",
+        source.display()
+      );
+      continue;
+    }
     let stem = source.file_stem().expect("a stem").to_str().expect("UTF-8");
     let plain_dir = std::env::temp_dir().join(format!("voltaic-unrefined-{}", std::process::id()));
     std::fs::create_dir_all(&plain_dir).expect("should create a scratch directory");

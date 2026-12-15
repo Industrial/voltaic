@@ -244,6 +244,17 @@ admitting a construct at all, not a quality to aim for.
 > remain declined; #156's generated `new` for a ranged `data` is ruled under this same
 > exception. The fragment is unchanged. Doc 95 §10.13 is the account.
 
+> **A second exception, ruled together with the first on 2026-12-12 (Industrial/voltaic#155).**
+> A contract clause the solver cannot prove is an error by default. A function marked
+> `@checked` asks for the opposite: each precondition the solver cannot prove at some
+> call becomes an `assert!` at the function's entry, each result its postcondition
+> (`: u64 where result <= balance`) cannot be proved for gets an `assert!` at that exit,
+> and the function's row gains `panic`. A clause that is proved still emits nothing, and a
+> program with no `@checked` keeps leaf 5's identity, which `refine.rs` asserts. The
+> generated check is the author's own predicate, written once and asked for by name; the
+> compiler never decides on its own that a predicate should reach run time. Pre-state
+> (`old x`) in a postcondition remains declined. Doc 95 §10.14 is the account.
+
 ## Declined because it would need a higher-rank or higher-kinded system
 
 | Construct | From | Reason |
