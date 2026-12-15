@@ -34,7 +34,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | Crate | `src` | `tests` |
 |---|---:|---:|
 | `voltaic-ast` | 2341 | 0 |
-| `voltaic-bench` | 570 | 399 |
+| `voltaic-bench` | 599 | 466 |
 | `voltaic-cli` | 7595 | 21548 |
 | `voltaic-diag` | 1200 | 125 |
 | `voltaic-driver` | 20232 | 2200 |
@@ -48,7 +48,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-mcp` | 495 | 1276 |
 | `voltaic-parser` | 10481 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **71706** | **42806** |
+| **total** | **71735** | **42873** |
 
 ---
 
@@ -77,7 +77,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 4 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
-| `benchmarks/pairs/*.vlt` | 20 | generated and hand-written Rust, as identical IR |
+| `benchmarks/pairs/*.vlt` | 21 | generated and hand-written Rust, as identical IR |
 
 **85 examples and 84 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "85 examples, all green" would be rounding up by exactly one file.
 

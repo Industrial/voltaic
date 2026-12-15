@@ -201,6 +201,71 @@ impl Ord for Score {
 fn beats_ten(a: Score) -> bool {
     a < Score(10)
 }
+=== benchmarks/pairs/fused_do.vlt
+// #51 wave 1, the measurement: a `closure` instance over a stand-in effect type
+// built from a future, against the same `do` written by hand as one `async`
+// block. `Task` is a boxed future, the shape of an effect that can be built
+// from one; it is defined here, in Rust, so the pair names no library. The
+// closure form writes `x.flat_map(move |a| y.flat_map(move |b| pure (a, b)))`,
+// which builds one boxed future per bind and one for `pure`. The `.rs` half is
+// `Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`,
+// one state machine. The two are **not** the same program at `-O`, and
+// `zero_cost.rs` asserts that they are not: doc 103 §6.8 has the numbers.
+
+use core::future::Future;
+
+use core::pin::Pin;
+
+use core::task::{Context, Poll, Waker};
+
+struct Task<A> {
+    run: Pin<Box<dyn Future<Output = A>>>,
+}
+
+impl<A: 'static> Task<A> {
+    fn from_future(fut: impl Future<Output = A> + 'static) -> Task<A> {
+        Task { run: Box::pin(fut) }
+    }
+
+    fn flat_map<B: 'static>(self, f: impl FnOnce(A) -> Task<B> + 'static) -> Task<B> {
+        Task::from_future(async move { f(self.await).await })
+    }
+}
+
+impl<A> Future for Task<A> {
+    type Output = A;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<A> {
+        self.get_mut().run.as_mut().poll(cx)
+    }
+}
+
+fn pair_sum(x: u32, y: u32) -> u32 {
+    let got = block_on(paired(ready_task(x), ready_task(y)));
+    got.0 + got.1
+}
+
+fn paired(x: Task<u32>, y: Task<u32>) -> Task<(u32, u32)> {
+    x.flat_map(move |a| y.flat_map(move |b| Task::from_future(core::future::ready((a, b)))))
+}
+
+fn ready_task(n: u32) -> Task<u32> {
+    Task::from_future(core::future::ready(n))
+}
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
 === benchmarks/pairs/guard.vlt
 // `P = e else <diverging>` is Rust's let-else, which is what doc 03
 // §7.1 chose it for: the else branch must diverge, and rustc enforces that.
