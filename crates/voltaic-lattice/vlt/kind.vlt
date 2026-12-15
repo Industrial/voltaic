@@ -5,10 +5,13 @@ import voltaic_ast::Span
 @derive Debug Clone Copy PartialEq Eq
 pub data KindFault
   = Arity
+  | ArityTwo
   | Bare
+  | Beyond
   | FieldEscape
   | ReceiverMember
   | ManyParameters
+  | Undecided
 
 @derive Debug Clone PartialEq Eq
 pub data KindError
@@ -27,10 +30,13 @@ instance Display KindError
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it.fault is KindFault::Arity          = write! \-> f \-> "`{it.name}` is a type constructor of one argument, and is applied here to more than one"
+    | it.fault is KindFault::ArityTwo       = write! \-> f \-> "`{it.name}` is a type constructor of two arguments, and is applied here to another number"
     | it.fault is KindFault::Bare           = write! \-> f \-> "`{it.name}` is a type constructor, not a type, and needs its argument"
+    | it.fault is KindFault::Beyond         = write! \-> f \-> "`{it.name}` is applied to more than two arguments, and a constructor variable takes one argument or two"
     | it.fault is KindFault::FieldEscape    = write! \-> f \-> "a field cannot hold the type constructor `{it.name}`"
     | it.fault is KindFault::ReceiverMember = write! \-> f \-> "`{it.name}` takes a receiver, so its class cannot apply its parameter"
     | it.fault is KindFault::ManyParameters = write! \-> f \-> "`{it.name}` applies a parameter but has more than one, and a higher-kinded class has exactly one"
+    | it.fault is KindFault::Undecided      = write! \-> f \-> "the kind of `{it.name}` is not settled: it is applied to one argument in one place and to two in another, and a use that settles it writes the same number everywhere"
 
 pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
@@ -38,6 +44,16 @@ is_higher_kinded declared =
     return false
   parameter = TypeApp::rust_name $ &declared.params[0].text
   applies declared (&parameter) && !(methods_of declared).iter ().any (\f -> takes_receiver f)
+
+pub class_arity : &ClassDecl -> Option usize
+class_arity declared =
+  | declared.params.len () != 1 =
+    return None
+  parameter = TypeApp::rust_name $ &declared.params[0].text
+  arities   = applied_arities declared $ &parameter
+  | arities.len () == 1 =
+    return Some arities[0]
+  None
 
 pub constructor_variables : &Signature -> &[String] -> Vec String
 constructor_variables sig kinded =
@@ -57,7 +73,7 @@ check program =
     Some item = it.next () else break
     | item is Item::Class declared =
       found.extend (check_class declared)
-      | is_higher_kinded declared = kinded.push (declared.name.text.clone ())
+      | is_higher_kinded declared && class_arity declared is Some arity = kinded.push (declared.name.text.clone (), arity)
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
@@ -81,20 +97,58 @@ check_class declared =
     | takes_receiver f = found.push (KindError::new KindFault::ReceiverMember (&f.name.text) f.name.span)
   | !found.is_empty () =
     return found
+  parameter = &parameters[0]
+  arities   = applied_arities declared parameter
+  | arities.len () > 1 =
+    return vec! \-> KindError::new KindFault::Undecided parameter declared.name.span
+
+  | arities[0] > 2 =
+    return vec! \-> KindError::new KindFault::Beyond parameter declared.name.span
   mut it = (methods_of declared).into_iter ()
   loop
     Some f = it.next () else break
-    found.extend (check_uses ((written_types $ &f.sig).as_slice ()) $ &parameters[0])
+    found.extend (check_uses ((written_types $ &f.sig).as_slice ()) parameter arities[0])
   found
 
-check_signature : &Signature -> &[String] -> Vec KindError
+check_signature : &Signature -> &[(String, usize)] -> Vec KindError
 check_signature sig kinded =
-  written   = written_types sig
-  mut found = Vec::new ()
-  mut it = (constructor_variables sig kinded).into_iter ()
+  written            = written_types sig
+  names : Vec String = (kinded.iter ().map (\k -> k.0.clone ())).collect ()
+  mut found          = Vec::new ()
+  mut it = (constructor_variables sig $ names.as_slice ()).into_iter ()
   loop
     Some name = it.next () else break
-    found.extend (check_uses (written.as_slice ()) $ &name)
+    arities = bound_arities sig (&name) kinded
+    | arities.len () > 1 =
+      at = (written.iter ().find (\t -> is_applied (&t.text) $ &name)).map_or sig.span (\t -> t.span)
+      found.push (KindError::new KindFault::Undecided (&name) at)
+      continue
+
+    | arities.first () is Some arity = found.extend (check_uses (written.as_slice ()) (&name) $ *arity)
+  found
+
+bound_arities : &Signature -> &str -> &[(String, usize)] -> Vec usize
+bound_arities sig name kinded =
+  mut found = Vec::new ()
+  mut it = sig.bounds.iter ()
+  loop
+    Some bound = it.next () else break
+    | bound.0 == name && kinded.iter ().find (\k -> k.0 == bound.1) is Some held && !found.contains (&held.1) = found.push held.1
+  found
+
+applied_arities : &ClassDecl -> &str -> Vec usize
+applied_arities declared parameter =
+  mut found = Vec::new ()
+  mut it = (methods_of declared).into_iter ()
+  loop
+    Some f = it.next () else break
+    mut it1 = (written_types $ &f.sig).into_iter ()
+    loop
+      Some t = it1.next () else break
+      mut it2 = (uses (&t.text) parameter).into_iter ()
+      loop
+        Some one = it2.next () else break
+        | one is Some n && !found.contains (&n) = found.push n
   found
 
 check_fields : &DataDecl -> Vec KindError
@@ -126,8 +180,11 @@ check_fields held =
       | is_applied (&t.text) generic = found.push (KindError::new KindFault::FieldEscape generic t.span)
   found
 
-check_uses : &[&TypeExpr] -> &str -> Vec KindError
-check_uses written name =
+check_uses : &[&TypeExpr] -> &str -> usize -> Vec KindError
+check_uses written name arity =
+  fault =
+    | arity == 1 = KindFault::Arity
+    | _          = KindFault::ArityTwo
   mut found = Vec::new ()
   mut it = written.iter ()
   loop
@@ -135,8 +192,8 @@ check_uses written name =
     mut it1 = (uses (&t.text) name).into_iter ()
     loop
       Some one = it1.next () else break
-      | one.is_none () = found.push (KindError::new KindFault::Bare name t.span)
-      | one != Some 1  = found.push (KindError::new KindFault::Arity name t.span)
+      | one.is_none ()    = found.push (KindError::new KindFault::Bare name t.span)
+      | one != Some arity = found.push (KindError::new fault name t.span)
   found
 
 applies : &ClassDecl -> &str -> bool

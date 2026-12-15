@@ -62,7 +62,7 @@ pub import infer_mode::{Demand, demands_of, mode_of}
 pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
-pub import kind::{KindError, KindFault, constructor_variables, is_higher_kinded}
+pub import kind::{KindError, KindFault, class_arity, constructor_variables, is_higher_kinded}
 pub import mode::Mode
 pub import predicate::{Application, Bits, Comparison, LEN, Predicate, Term}
 pub import promise::{Promise, RESULT, Stated, checks_at_run_time, is_checked, mention_root, parameter_at, promise_of, stated_contracts}

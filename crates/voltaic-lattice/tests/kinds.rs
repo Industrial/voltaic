@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 
 use voltaic_ast::{ClassDecl, FnDecl, Item, Program};
 use voltaic_lattice::{
-  KindFault, Substitution, Ty, Variable, check_kinds, collect, from_text, is_higher_kinded, read,
-  read_under, unify,
+  KindFault, Substitution, Ty, Variable, check_kinds, class_arity, collect, from_text,
+  is_higher_kinded, read, read_under, unify,
 };
 use voltaic_parser::parse_source;
 
@@ -214,6 +214,67 @@ fn an_application_inside_an_impl_fn_once_is_found() {
   let read_back = read_under(written, &under);
   assert!(read_back.holes().contains(&m), "{read_back}");
   assert!(!mentions_constructor_named(&read_back, "M"), "{read_back}");
+}
+
+/// Doc 115 §2: a class whose members apply its parameter to two arguments
+/// has kind `* -> * -> *`, read from use, and a template bounded by it is a
+/// template whose variable has that kind. Unifying `p<a, c>` with
+/// `Result<u8, char>` binds `p` to `Result` with no remaining argument.
+#[test]
+fn a_class_applying_its_parameter_to_two_arguments_is_admitted() {
+  let (_, program) = fixture("arity_two_accepted");
+  let bifunctor = class(&program, "Bifunctor");
+  assert!(is_higher_kinded(bifunctor));
+  assert_eq!(class_arity(bifunctor), Some(2));
+  assert!(
+    check_kinds(&program).is_empty(),
+    "{:?}",
+    check_kinds(&program)
+  );
+  let known = collect(&program);
+  assert_eq!(
+    known.constructors_of(&function(&program, "swapped").sig),
+    vec!["P".to_string()]
+  );
+
+  let p = Variable::new(0);
+  let applied = Ty::apply(p, vec![Ty::named("u8"), Ty::named("char")]);
+  let concrete = Ty::applied("Result", vec![Ty::named("u8"), Ty::named("char")]);
+  let mut subst = Substitution::new();
+  assert!(unify(&applied, &concrete, &mut subst).is_ok());
+  assert_eq!(subst.get(&p), Some(&Ty::applied("Result", vec![])));
+  assert_eq!(subst.resolve(&applied), concrete);
+}
+
+#[test]
+fn a_parameter_applied_to_one_argument_and_to_two_is_undecided() {
+  let (source, program) = fixture("undecided_rejected");
+  assert_eq!(class_arity(class(&program, "Shape")), None);
+  let errors = check_kinds(&program);
+  assert_eq!(errors.len(), 1, "{errors:?}");
+  assert_eq!(errors[0].fault, KindFault::Undecided);
+  assert_eq!(errors[0].name, "P");
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "Shape");
+  assert!(errors[0].to_string().contains("not settled"));
+}
+
+#[test]
+fn a_parameter_applied_to_three_arguments_is_declined() {
+  let (source, program) = fixture("beyond_rejected");
+  let errors = check_kinds(&program);
+  assert_eq!(errors.len(), 1, "{errors:?}");
+  assert_eq!(errors[0].fault, KindFault::Beyond);
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "Trifunctor");
+}
+
+#[test]
+fn a_two_argument_variable_applied_to_one_is_an_arity_error() {
+  let (source, program) = fixture("arity_two_misapplied");
+  let errors = check_kinds(&program);
+  assert_eq!(errors.len(), 1, "{errors:?}");
+  assert_eq!(errors[0].fault, KindFault::ArityTwo);
+  assert_eq!(errors[0].name, "P");
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "p a");
 }
 
 fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
