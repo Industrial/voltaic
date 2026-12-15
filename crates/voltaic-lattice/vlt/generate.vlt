@@ -386,7 +386,7 @@ plain_statement e store env =
 
 expr_type e store env =
   | e is _ && widened e && (env.deep || crate::broadcast::holds e)                    = deeper e store env
-  | e is Expr::Num { .. }                                                             = store.fresh_hole ()
+  | e is Expr::Num { span, .. }                                                       = store.literal_hole $ *span
   | e is Expr::Quantity { unit, .. }                                                  = crate::measure::quantity_type unit store
   | e is Expr::Bool { .. }                                                            = Ty::named "bool"
   | e is Expr::Char { .. }                                                            = Ty::named "char"
@@ -463,7 +463,7 @@ expr_type e store env =
     seen = expr_type value store env
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
-  | _                                                                                 = store.fresh_hole ()
+  | _                                                                                 = crate::ranged::negated e store
 
 tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty
 tried_type inner span store env =
@@ -741,7 +741,7 @@ deeper e store env =
     inner = expr_type operand store env
     | env.borrows && *op == voltaic_ast::UnaryOp::Ref    = Ty::applied "&" (vec! \-> inner)
     | env.borrows && *op == voltaic_ast::UnaryOp::RefMut = Ty::applied "&mut" (vec! \-> inner)
-    | _                                                  = store.fresh_hole ()
+    | _                                                  = crate::ranged::negated e store
   | e is Expr::Index { recv, index, .. }                                                                                                                           =
     _ = expr_type recv store env
     _ = expr_type index store env

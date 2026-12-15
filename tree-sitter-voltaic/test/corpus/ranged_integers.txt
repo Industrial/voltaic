@@ -1,0 +1,28 @@
+================================================================================
+Ranged integers
+================================================================================
+
+data Percent = 0..=100
+pub data Port = 1..=65_535 u16
+data Offset = -12..=14
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (int_range
+      (number)
+      (number)))
+  (data_declaration
+    (visibility)
+    (type_identifier)
+    (int_range
+      (number)
+      (number)
+      (identifier)))
+  (data_declaration
+    (type_identifier)
+    (int_range
+      (number)
+      (number))))

@@ -23,6 +23,7 @@ module prelude
 module predicate
 module provenance
 module query
+module ranged
 module raise
 module reason
 module row
@@ -64,6 +65,7 @@ pub import predicate::{Comparison, LEN, Predicate, Term}
 pub import provenance::Provenance
 pub import query::{Local, Named, Query, Site, Typing}
 pub import raise::{parameters_of, row_scope}
+pub import ranged::{Ranged, RangedLiteral, ranged_literals, ranged_type, ranged_types}
 pub import reason::Reason
 pub import row::Row
 pub import scheme::{Scheme, generalise, instantiate, instantiate_with}

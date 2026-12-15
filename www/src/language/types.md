@@ -131,6 +131,21 @@ Rust:
 `voltaic fmt` keeps whichever spelling you wrote. The design, including how a
 unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
 
+## Ranged integers
+
+```voltaic
+{{#include ../../../examples/ranged.vlt}}
+```
+
+`data Percent = 0..=100` is a newtype over the smallest integer that holds the
+range, here `u8`; a type after the range, as in `data Port = 1..=65535 u16`,
+picks it instead. A literal is checked against the range where you write it, so
+`p : Percent = 150` is an error on your line. Any other value goes through
+`Percent::new`, which returns `None` outside the range, and `get` reads the
+value back. There are no operators on the type: do arithmetic on `get` and pass
+the result back through `new`. The design is
+`docs/111 - 113 - Ranged Integers.md`.
+
 ## What inference does, and what it does not
 
 Voltaic infers types, parameter modes and effect rows, and that is what lets a

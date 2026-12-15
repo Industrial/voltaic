@@ -11,6 +11,7 @@ pub data Store
   broadcasts       (Vec crate::broadcast::Broadcast)
   pub(crate) units (Vec voltaic_ast::Dimension)
   uses             (Vec crate::instantiation::Use)
+  literals         (Vec (Span, Ty))
 
   pub push : &mut Self -> Obligation -> Provenance -> usize
   push obligation provenance =
@@ -102,6 +103,15 @@ pub data Store
   pub broadcasts : &[crate::broadcast::Broadcast]
   broadcasts = it.broadcasts.as_slice ()
 
+  pub literal_hole : &mut Self -> Span -> Ty
+  literal_hole span =
+    hole = it.fresh_hole ()
+    literals.push (span, hole.clone ())
+    hole
+
+  pub literals : &[(Span, Ty)]
+  literals = it.literals.as_slice ()
+
   pub used : &mut Self -> &str -> Span -> Vec (String, Ty) -> ()
   used function span variables = uses.push (crate::instantiation::Use {
     function = function.to_string (),
@@ -121,6 +131,7 @@ Store::new = Store {
   broadcasts = Vec::new (),
   units = Vec::new (),
   uses = Vec::new (),
+  literals = Vec::new (),
 }
 
 pub(crate) Store::measuring : &[voltaic_ast::Dimension] -> Self

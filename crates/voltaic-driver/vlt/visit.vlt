@@ -21,6 +21,7 @@ pub data Pass
   | Rename &'a crate::open_record::Renames
   | Colour &'a crate::colourless::Plan
   | Parallel &'a crate::parallel::Plan
+  | Ranged &'a crate::ranged::Plan
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -278,6 +279,7 @@ apply_pass e pass =
   | pass is Pass::Rename renames      = crate::open_record::rename_site e renames
   | pass is Pass::Colour plan         = crate::colourless::colour_site e plan
   | pass is Pass::Parallel plan       = crate::parallel::check_site e plan
+  | pass is Pass::Ranged plan         = crate::ranged::lower_site e plan
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

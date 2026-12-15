@@ -12,6 +12,7 @@ pub data Checked
   pub check       String
   pub predicate   Predicate
   pub span        Span
+  pub ranged      bool
 
   pub granted : &Self -> &str -> Predicate
   granted binder = renamed (&predicate) SUBJECT $ &format! \-> "{binder}.0"
@@ -42,6 +43,8 @@ checked_types program =
 checked_type : &DataDecl -> &Program -> Option (Result Checked Problem)
 checked_type d program =
   name = &d.name.text
+  | d.range.is_some () =
+    return (ranged_check d).map Ok
   hook = d.leading.iter ().find (\t -> t.is_refine_hook ())
   | d.refinement.is_none () && hook.is_none () =
     return None
@@ -66,6 +69,22 @@ checked_type d program =
     check = check.to_string (),
     predicate,
     span = d.span,
+    ranged = false,
+  })
+
+ranged_check : &DataDecl -> Option Checked
+ranged_check d =
+  one        = (crate::ranged::ranged_type d)?
+  mut bounds = Vec::new ()
+  bounds.extend ((i64::try_from one.low).ok ().map (\n -> Predicate::compare (Term::variable SUBJECT) Comparison::AtLeast (Term::literal n)))
+  bounds.extend ((i64::try_from one.high).ok ().map (\n -> Predicate::compare (Term::variable SUBJECT) Comparison::AtMost (Term::literal n)))
+  Some (Checked {
+    type_name = one.name.clone (),
+    constructor = one.name.clone (),
+    check = format! \-> "{one.name}::new",
+    predicate = Predicate::All bounds,
+    span = d.span,
+    ranged = true,
   })
 
 single_field : &DataDecl -> bool

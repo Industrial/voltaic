@@ -684,6 +684,13 @@ const WITNESSES: &[Covers] = &[
     spelling: "`9.81 m/s²`, a quantity in a declared unit (#141)",
     witness: Witness::Toks(&["«float»", "«id»", "/", "«id»", "²"]),
   },
+  // #156's ranged integer: `=` then an integer literal right after a type name
+  // is what no constructor list produces.
+  Covers {
+    row: "Ranged integers",
+    spelling: "`data Percent = 0..=100` (#156)",
+    witness: Witness::Toks(&["data", "«id»", "=", "«int»", "..=", "«int»"]),
+  },
   // --- plan 87's pattern synonyms ---
   Covers {
     row: "Pattern synonyms",

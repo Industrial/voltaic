@@ -42,13 +42,14 @@ fn corpus() -> Vec<PathBuf> {
   found
 }
 
-/// Whether the program declares a refined type with a checking constructor.
+/// Whether the program declares a refined type with a checking constructor,
+/// or a ranged integer, whose generated `new` is its checking constructor
+/// (#156).
 fn checks_at_the_boundary(source: &str) -> bool {
   let program = voltaic_parser::parse_source(source).expect("a corpus program should parse");
-  program
-    .items
-    .iter()
-    .any(|item| matches!(item, voltaic_ast::Item::Data(d) if d.refinement.is_some()))
+  program.items.iter().any(
+    |item| matches!(item, voltaic_ast::Item::Data(d) if d.refinement.is_some() || d.range.is_some()),
+  )
 }
 
 /// The source with every refinement cut back to its parameter's name, from the

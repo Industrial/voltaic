@@ -1,0 +1,4 @@
+-- VLT0156: a range whose lower bound is above its upper bound (#156) holds no
+-- value, so no `new` could ever return one.
+
+data Backwards = 10..=1

@@ -34,7 +34,7 @@ statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mu
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ b shared, store shared, env shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut last + diverge @ condition shared, store shared, env shared
 widened : &Expr -> bool @ __vlt_a0 shared
-deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e shared, store owned, env owned
+deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> () ! mut field + mut last + diverge @ function shared, field owned, store owned, env owned
 is_method_ref : &Expr -> bool @ __vlt_a0 shared
 each : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ items shared, store shared, env shared

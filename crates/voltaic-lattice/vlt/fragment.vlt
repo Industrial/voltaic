@@ -101,6 +101,9 @@ term_of e =
   | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
     root = path_of recv
     Ok $ Term::length_of $ &root
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "get" && no_arguments args =
+    root = path_of recv
+    Ok $ Term::variable $ &format! \-> "{root}.0"
   | e is Expr::Call { span, .. }                                                       = Err (Refusal {
     subterm = shown e,
     rule = RULE_CALL,

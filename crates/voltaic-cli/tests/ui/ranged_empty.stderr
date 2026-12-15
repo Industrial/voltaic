@@ -1,0 +1,7 @@
+error[VLT0156]: `10..=1` holds no value, because its lower bound is above its upper bound
+  --> ranged_empty.vlt:4:16
+  |
+4 | data Backwards = 10..=1
+  |                ^^^^^^^^
+  = help: a ranged integer is `data Name = low..=high`, with an optional integer type after it, as in `data Port = 1..=65535 u16`
+

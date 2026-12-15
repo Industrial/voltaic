@@ -225,6 +225,9 @@ headless_text constructor indent source =
 
 pub(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
+  | &decl.range is Some found =
+    width = found.repr.as_ref ().map_or (String::new ()) (\r -> format! \-> " {r.text}")
+    return format! \-> "{(visibility_text (&decl.visibility))}data {decl.name.text} = {found.low}..={found.high}{width}"
   body = data_body decl indent source
   Some refined = &decl.refinement else return body
   predicate = expr_text (&refined.predicate) 0 indent source

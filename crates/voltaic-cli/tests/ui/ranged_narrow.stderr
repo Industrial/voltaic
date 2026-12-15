@@ -1,0 +1,7 @@
+error[VLT0156]: `0..=300` does not fit in `u8`, whose values are `0..=255`
+  --> ranged_narrow.vlt:3:21
+  |
+3 | data Wide = 0..=300 u8
+  |                     ^^
+  = help: a ranged integer is `data Name = low..=high`, with an optional integer type after it, as in `data Port = 1..=65535 u16`
+

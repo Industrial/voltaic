@@ -291,6 +291,39 @@ fn total(n: u32) -> u32 {
         title: 0,
     })
 }
+=== benchmarks/pairs/ranged.vlt
+// Ranged integers (#156). `Percent` is a `#[repr(transparent)]` newtype over
+// `u8`, a literal becomes one in a `const` block, and `get` reads the field,
+// so this compiles to the same IR as the same arithmetic on two `u8`s.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
+struct Percent(u8);
+
+#[allow(dead_code)]
+impl Percent {
+    const fn new(value: u8) -> Option<Percent> {
+        match value {
+            0..=100 => Some(Percent(value)),
+            _ => None,
+        }
+    }
+
+    const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Percent> for u8 {
+    fn from(value: Percent) -> u8 {
+        value.0
+    }
+}
+
+fn mix(p: Percent) -> u32 {
+    let half: Percent = const { Percent::new(50).unwrap() };
+    u32::from(p.get()) + u32::from(half.get())
+}
 === benchmarks/pairs/section.vlt
 // A section inside a pipeline. The generated closure is the **method** form
 // doc 18 §4 requires — `|__vlt_1| __vlt_1.gt(&1)` — because an adaptor hands
@@ -8094,6 +8127,12 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0705
 === crates/voltaic-cli/tests/ui/radix_without_digits.vlt
 !! rejected VLT0010
+=== crates/voltaic-cli/tests/ui/ranged_empty.vlt
+!! rejected VLT0156
+=== crates/voltaic-cli/tests/ui/ranged_literal_outside.vlt
+!! rejected VLT0805
+=== crates/voltaic-cli/tests/ui/ranged_narrow.vlt
+!! rejected VLT0156
 === crates/voltaic-cli/tests/ui/receiver_applied_type.vlt
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/receiverless_toplevel.vlt
@@ -14895,6 +14934,58 @@ fn head(xs: &[i64]) -> i64 {
 fn main() {
     let ys = [4, 5, 6];
     println!("{}", head(&ys));
+}
+=== tests/refine/ranged_percent.vlt
+// Industrial/voltaic#156: a ranged integer's bounds are a hypothesis. A
+// `Percent` parameter is known to be within `0..=100`, so `boost` calls the
+// refined `scaled` with `p.get ()` and nothing else to prove it. On the `Some`
+// branch of `Percent::new` the same holds of the binder, so `parsed` needs no
+// second check either. `Percent` is declared once, as a range; `new` is the
+// one place a value is checked at run time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
+struct Percent(u8);
+
+#[allow(dead_code)]
+impl Percent {
+    const fn new(value: u8) -> Option<Percent> {
+        match value {
+            0..=100 => Some(Percent(value)),
+            _ => None,
+        }
+    }
+
+    const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Percent> for u8 {
+    fn from(value: Percent) -> u8 {
+        value.0
+    }
+}
+
+fn scaled(n: u8) -> u32 {
+    u32::from(n) * 3
+}
+
+fn boost(p: Percent) -> u32 {
+    scaled(p.get())
+}
+
+fn parsed(raw: u8) -> u32 {
+    match Percent::new(raw) {
+        Some(p) => scaled(p.get()),
+        _ => 0,
+    }
+}
+
+fn main() {
+    let full: Percent = const { Percent::new(100).unwrap() };
+    println!("boost: {}", boost(full));
+    println!("40: {}", parsed(40));
+    println!("200: {}", parsed(200));
 }
 === tests/refine/refined_caller.vlt
 // A caller's own refinement is a hypothesis inside it, so the obligation moves

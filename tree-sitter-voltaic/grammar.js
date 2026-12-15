@@ -302,6 +302,9 @@ module.exports = grammar({
 					seq($._indent, $._alternatives, $._dedent),
 					alias($._field_block, $.record_fields),
 					seq("=", alias($.block_constructor, $.constructor)),
+					// #156: a ranged integer, `data Percent = 0..=100`, with an
+					// optional representation after it, `data Port = 1..=65535 u16`.
+					seq("=", $.int_range, $._newline),
 					// Doc 87 §4.1: the headless forms. `data Point { x f64, y f64 }`
 					// and `data Tag String` — a single constructor named after the
 					// type, so `= Point` would be a word carrying no information.
@@ -313,6 +316,16 @@ module.exports = grammar({
 						),
 					),
 				),
+			),
+
+		int_range: ($) =>
+			seq(
+				optional("-"),
+				field("low", $.number),
+				"..=",
+				optional("-"),
+				field("high", $.number),
+				optional(field("repr", $.identifier)),
 			),
 
 		_constructors: ($) => sep1($.constructor, "|"),

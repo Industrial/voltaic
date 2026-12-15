@@ -1,5 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 span : Item -> Span @ it shared
+bounds : IntRange -> Option<(i128, i128)> ! none @ it shared
+width : IntRange -> Option<String> ! none @ it shared
+integer_value : &str -> Option<i128> ! none @ text shared
+width_limits : &str -> Option<(i128, i128)> ! none @ name shared
 plain : ClauseBody -> Option<&Block> ! none @ it shared
 is_states : DataDecl -> bool @ it shared
 phantoms : DataDecl -> Vec<String> @ it shared
@@ -17,6 +21,7 @@ is_lifetime : &str -> bool @ text shared
 is_var : &str -> bool @ text shared
 rust_name : &str -> String @ text shared
 rust_text : Visibility -> String @ it shared
+INTEGER_WIDTHS : &[(&str, i128, i128)]
 Program.items field
 Program.span field
 Program.trailing field
@@ -49,6 +54,12 @@ Clause.span field
 Clause.trailing field
 Clause.leading field
 Clause.refinements field
+IntRange.low field
+IntRange.high field
+IntRange.repr field
+IntRange.span field
+IntRange.bounds method
+IntRange.width method
 Refinement.param field
 Refinement.name field
 Refinement.predicate field
@@ -94,6 +105,7 @@ DataDecl.leading field
 DataDecl.refinement field
 DataDecl.params field
 DataDecl.bounds field
+DataDecl.range field
 DataDecl.is_states method
 DataDecl.phantoms method
 ErrorVariant.name field
