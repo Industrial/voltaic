@@ -8,7 +8,8 @@ run_compiler : Session -> &Path -> Result<(PathBuf, Output), String> ! fail Stri
 evaluate : Session -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, expression shared
 define : Session -> &str -> Result<Vec<String>, String> ! fail String + io + mut ident @ it shared, definition owned
 bind : Session -> &str -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, name shared, value shared
-open : Option<PathBuf> -> Result<Session, String> ! fail String + io @ kept shared
+open : Option<PathBuf> -> Option<Project> -> Result<Session, String> ! fail String + io @ kept shared, project owned
+cargo_build : &Path -> &Project -> Result<(PathBuf, Output), String> ! fail String + io @ dir shared, project shared
 drop : Session -> () ! io @ it shared
 indented : &str -> &str -> &mut String -> () @ text shared, prefix shared, out shared
 main_row : &Program -> String @ program shared
@@ -35,6 +36,7 @@ Session.definitions field
 Session.values field
 Session.dir field
 Session.owned field
+Session.project field
 Session.source method
 Session.compile method
 Session.run_compiler method
@@ -45,6 +47,8 @@ Session.open method
 Session.drop method
 Options.loads field
 Options.session field
+Options.project field
+Options.standalone field
 Options.take method
 Options.open method
 Options.new method

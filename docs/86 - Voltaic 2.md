@@ -776,8 +776,8 @@ handler, capability and Layer template follows once `do` over `Effect` lands
 ### 8.10 An expression is answered by compiling it
 
 ```
-voltaic eval [--load <defs.vlt>]… [--session <dir>] <expr | ->
-voltaic repl [--load <defs.vlt>]… [--session <dir>]
+voltaic eval [--load <defs.vlt>]… [--session <dir>] [--project <dir> | --no-project] <expr | ->
+voltaic repl [--load <defs.vlt>]… [--session <dir>] [--project <dir> | --no-project]
 ```
 
 `eval` prints one expression's judgement and value; `repl` reads inputs from
@@ -806,6 +806,15 @@ expression's judgement is rustc's (`std::any::type_name`, paths shortened),
 because Lattice leaves most expression types open; the row (`! io`) is
 Lattice's. `Debug` is detected by rustc through a `__vlt_` helper trait with a
 fallback, the "autoref" dispatch.
+
+**Inside a Cargo project.** The nearest `Cargo.toml` above the working
+directory (or `--project`) makes the session a cargo package that depends on
+the project by path and copies its normal dependencies, so the session sees the
+project's `pub` items and its dependencies. A private item is not reachable, and
+neither is anything in a package with no library target: the session is a
+second crate, and this is Rust's privacy, not a limit worth working around. A
+virtual workspace manifest names no package, so the session starts outside it
+and says so. `--no-project` opts out.
 
 **Latency.** Stable rustc only, `-C opt-level=0`, incremental, with a session
 directory that persists for the session (`--session` keeps it across `eval`
