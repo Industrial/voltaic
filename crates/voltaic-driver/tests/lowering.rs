@@ -100,6 +100,41 @@ fn a_second_instance_for_one_constructor_is_refused() {
   );
 }
 
+/// Doc 103 §6.8: `statement` takes `lift = <path>`, read with the awaited
+/// `bind`, and the path is kept exactly as written.
+#[test]
+fn a_lift_instance_is_read_with_its_path() {
+  let (found, refused) = read("lift");
+  assert!(refused.is_empty(), "{refused:#?}");
+  assert_eq!(found.len(), 1);
+  assert_eq!(found[0].lowering, Lowering::Awaited);
+  assert_eq!(found[0].lift.as_deref(), Some("Task::from_future"));
+}
+
+#[test]
+fn a_lift_instance_whose_bind_is_not_awaited_is_refused() {
+  refused(
+    "lift_question",
+    "`lift` wraps the `do` in an `async move` block",
+  );
+}
+
+#[test]
+fn a_lift_with_no_path_is_refused() {
+  refused(
+    "lift_no_path",
+    "is not a modifier of `statement` lowering: `statement` takes `lift = <path>`",
+  );
+}
+
+#[test]
+fn a_lift_on_a_future_instance_is_refused() {
+  refused(
+    "lift_trait",
+    "`Future` is a trait, and its `do` is already an `async` block",
+  );
+}
+
 /// `pure` is optional: an instance without one is read, and a template that
 /// needs it at this constructor is leaf-specialise's to refuse.
 #[test]

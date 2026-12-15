@@ -266,6 +266,36 @@ fn a_closure_instance_writes_the_named_bind_chain() {
   );
 }
 
+/// Doc 103 §6.8: a `lift` instance's `do` is one `async move` block passed to
+/// the author's path, never a chain of closures and never an `async fn`.
+///
+/// Running `lift_instance` proves what it prints, which a `closure` instance
+/// over the same `Task` would print too; this holds the Rust to the shape the
+/// `fused_do` bench pair proves identical to the hand-written block. A final
+/// `pure x` row is the block's value, and any other final row is awaited.
+#[test]
+fn a_lift_instance_writes_one_async_block_per_do() {
+  let case = support::transpile_path(&corpus().join("lift_instance.vlt"));
+  let rust = case.rust.replace(char::is_whitespace, "");
+  for shape in [
+    "fnpaired(x:Task<u32>,y:Task<u32>)->Task<(u32,u32)>{Task::from_future(asyncmove{leta=x.await;letb=y.await;(a,b)})}",
+    "letone=Task::from_future(core::future::ready(1)).await;",
+    "let__vlt_last=doubled(a+b+one).await;__vlt_last})",
+    "run(Task::from_future(asyncmove{leta=ready_task(n).await;a*2}))",
+  ] {
+    assert!(
+      rust.contains(shape),
+      "lift_instance should write `{shape}`, got:\n{}",
+      case.rust
+    );
+  }
+  assert!(
+    !case.rust.contains("async fn") && !case.rust.contains("move |"),
+    "a `lift` instance makes no function `async` and writes no closure:\n{}",
+    case.rust
+  );
+}
+
 /// Doc 103 §3.4: a comment above an erased class, instance or template moves
 /// to the next kept item rather than being dropped with it.
 ///

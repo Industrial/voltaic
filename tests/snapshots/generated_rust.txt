@@ -77,6 +77,72 @@ fn broadcast_scaled(prices: &[f64], rate: f64) -> f64 {
     })
     .sum()
 }
+=== benchmarks/pairs/closure_chain.vlt
+// #51 wave 1, kept as the baseline: a `closure` instance over a stand-in effect
+// type built from a future, against the same `do` written by hand as one `async`
+// block. `Task` is a boxed future, the shape of an effect that can be built from
+// one; it is defined here, in Rust, so the pair names no library. The closure
+// form writes `x.flat_map(move |a| y.flat_map(move |b| pure (a, b)))`, which
+// builds one boxed future per bind and one for `pure`. The `.rs` half is
+// `Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`,
+// one state machine, and is `fused_do.rs` verbatim. The two are **not** the same
+// program at `-O`, and `zero_cost.rs` asserts that they are not: doc 103 §6.8 has
+// the numbers. `fused_do.vlt` is the same `do` under `lift`, which is.
+
+use core::future::Future;
+
+use core::pin::Pin;
+
+use core::task::{Context, Poll, Waker};
+
+struct Task<A> {
+    run: Pin<Box<dyn Future<Output = A>>>,
+}
+
+impl<A: 'static> Task<A> {
+    fn from_future(fut: impl Future<Output = A> + 'static) -> Task<A> {
+        Task { run: Box::pin(fut) }
+    }
+
+    fn flat_map<B: 'static>(self, f: impl FnOnce(A) -> Task<B> + 'static) -> Task<B> {
+        Task::from_future(async move { f(self.await).await })
+    }
+}
+
+impl<A> Future for Task<A> {
+    type Output = A;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<A> {
+        self.get_mut().run.as_mut().poll(cx)
+    }
+}
+
+fn pair_sum(x: u32, y: u32) -> u32 {
+    let got = block_on(paired(ready_task(x), ready_task(y)));
+    got.0 + got.1
+}
+
+fn paired(x: Task<u32>, y: Task<u32>) -> Task<(u32, u32)> {
+    x.flat_map(move |a| y.flat_map(move |b| Task::from_future(core::future::ready((a, b)))))
+}
+
+fn ready_task(n: u32) -> Task<u32> {
+    Task::from_future(core::future::ready(n))
+}
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
 === benchmarks/pairs/colourless_async.vlt
 // #152's async half: the same `retry`, reached with an async callback, is
 // the copy `async fn retry_async` taking `impl AsyncFn`. `retry_fetch` drives
@@ -202,15 +268,13 @@ fn beats_ten(a: Score) -> bool {
     a < Score(10)
 }
 === benchmarks/pairs/fused_do.vlt
-// #51 wave 1, the measurement: a `closure` instance over a stand-in effect type
-// built from a future, against the same `do` written by hand as one `async`
-// block. `Task` is a boxed future, the shape of an effect that can be built
-// from one; it is defined here, in Rust, so the pair names no library. The
-// closure form writes `x.flat_map(move |a| y.flat_map(move |b| pure (a, b)))`,
-// which builds one boxed future per bind and one for `pure`. The `.rs` half is
-// `Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`,
-// one state machine. The two are **not** the same program at `-O`, and
-// `zero_cost.rs` asserts that they are not: doc 103 §6.8 has the numbers.
+// #51 wave 2: the same `do` as `closure_chain.vlt`, at an instance that says
+// `statement, lift = Task::from_future`. Its `bind` is `f m.await`, so the rows
+// are `let p = e.await;` inside one `async move` block, the final `pure (a, b)`
+// is the block's value `(a, b)`, and the block is passed to the path the author
+// wrote. That is the `.rs` half's text, and `zero_cost.rs` asserts the whole
+// optimised module identical, since the cost a closure chain adds lives in
+// `poll` functions the compared function never inlines (doc 103 §6.8).
 
 use core::future::Future;
 
@@ -225,10 +289,6 @@ struct Task<A> {
 impl<A: 'static> Task<A> {
     fn from_future(fut: impl Future<Output = A> + 'static) -> Task<A> {
         Task { run: Box::pin(fut) }
-    }
-
-    fn flat_map<B: 'static>(self, f: impl FnOnce(A) -> Task<B> + 'static) -> Task<B> {
-        Task::from_future(async move { f(self.await).await })
     }
 }
 
@@ -246,7 +306,11 @@ fn pair_sum(x: u32, y: u32) -> u32 {
 }
 
 fn paired(x: Task<u32>, y: Task<u32>) -> Task<(u32, u32)> {
-    x.flat_map(move |a| y.flat_map(move |b| Task::from_future(core::future::ready((a, b)))))
+    Task::from_future(async move {
+        let a = x.await;
+        let b = y.await;
+        (a, b)
+    })
 }
 
 fn ready_task(n: u32) -> Task<u32> {
@@ -4775,6 +4839,94 @@ fn main() {
     println!("{}", total(vec![(1, 2), (3, 4)]));
     println!("{:?}", typed(vec![(5, 2), (9, 4)]));
 }
+=== crates/voltaic-cli/tests/run/lift_instance.vlt
+// Doc 103 §6.8, run. `lift = Task::from_future` on a `statement` instance whose
+// `bind` is `f m.await` makes every `do` at `Task` one `async move` block with
+// `let p = e.await;` rows, passed to the path the author wrote. A final
+// `pure x` row is the block's value `x`; any other final row is awaited. The
+// `do` that is a function's body is lifted too, rather than making the
+// function `async`. `Task` is a boxed future defined here, so no library is
+// named, and Voltaic ships no executor, so this file brings the nine-line one.
+use core::future::Future;
+
+use core::pin::Pin;
+
+use core::task::{Context, Poll, Waker};
+
+struct Task<A> {
+    run: Pin<Box<dyn Future<Output = A>>>,
+}
+
+impl<A: 'static> Task<A> {
+    fn from_future(fut: impl Future<Output = A> + 'static) -> Task<A> {
+        Task { run: Box::pin(fut) }
+    }
+}
+
+impl<A> Future for Task<A> {
+    type Output = A;
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<A> {
+        self.get_mut().run.as_mut().poll(cx)
+    }
+}
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+fn ready_task(n: u32) -> Task<u32> {
+    Task::from_future(core::future::ready(n))
+}
+
+fn doubled(n: u32) -> Task<u32> {
+    Task::from_future(core::future::ready(n * 2))
+}
+
+fn paired(x: Task<u32>, y: Task<u32>) -> Task<(u32, u32)> {
+    Task::from_future(async move {
+        let a = x.await;
+        let b = y.await;
+        (a, b)
+    })
+}
+
+fn chained(n: u32) -> Task<u32> {
+    Task::from_future(async move {
+        let a = ready_task(n).await;
+        let one = Task::from_future(core::future::ready(1)).await;
+        let b = doubled(a).await;
+        let __vlt_last = doubled(a + b + one).await;
+        __vlt_last
+    })
+}
+
+fn run(task: Task<u32>) -> u32 {
+    block_on(task)
+}
+
+fn deferred(n: u32) -> u32 {
+    run(Task::from_future(async move {
+        let a = ready_task(n).await;
+        a * 2
+    }))
+}
+
+fn main() {
+    println!("{:?}", block_on(paired(ready_task(7), ready_task(8))));
+    println!("{}", block_on(chained(5)));
+    println!("{}", deferred(21));
+}
 === crates/voltaic-cli/tests/run/literals.vlt
 // Numeric literals are carried verbatim, separators and suffixes included, so
 // Voltaic never has to agree with rustc about numeric limits (plan 02).
@@ -8501,6 +8653,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/kind_shape.vlt
 !! rejected VLT0129
+=== crates/voltaic-cli/tests/ui/lift_template.vlt
+!! rejected VLT0131
 === crates/voltaic-cli/tests/ui/linear_branch.vlt
 !! rejected VLT0602
 === crates/voltaic-cli/tests/ui/linear_closure.vlt
@@ -9004,6 +9158,14 @@ fn doubled(n: u32) -> u32 {
 fn main() {
     println!("{}", doubled(21));
 }
+=== crates/voltaic-driver/tests/lowering/lift.vlt
+
+=== crates/voltaic-driver/tests/lowering/lift_no_path.vlt
+!! rejected VLT0131
+=== crates/voltaic-driver/tests/lowering/lift_question.vlt
+!! rejected VLT0131
+=== crates/voltaic-driver/tests/lowering/lift_trait.vlt
+!! rejected VLT0131
 === crates/voltaic-driver/tests/lowering/no_bind.vlt
 !! rejected VLT0131
 === crates/voltaic-driver/tests/lowering/no_pure.vlt

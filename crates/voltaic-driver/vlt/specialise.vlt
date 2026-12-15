@@ -43,6 +43,7 @@ pub data Rewrites
   named     (RefCell (Vec (Span, String)))
   called    (RefCell (Vec Span))
   tails     (RefCell (Vec (Span, String)))
+  lifted    (RefCell (Vec (Span, Expr)))
 
   finish : Self -> (Vec Unresolved, Vec Pair)
   finish =
@@ -123,6 +124,10 @@ pub data Rewrites
         | (it.oracle (Some $ owner.as_str ()) constructor).is_some_and (\o -> o.has "static") =
           it.refuse Code::LoweringShape (format! \-> "`{id.text}` is a template, and a template is not copied at `{constructor}`: its `static` instance needs `Send + 'static` bounds on the copy's generics that nothing writes. Call it with a concrete `{constructor}` written out, or write the `do` here") id.span (&id.text)
           return None
+
+        | (it.oracle (Some $ owner.as_str ()) constructor).is_some_and (\o -> o.lift.is_some ()) =
+          it.refuse Code::LoweringShape (format! \-> "`{id.text}` is a template, and a template is not copied at `{constructor}`: its `lift` instance passes an `async` block to a function whose bounds on the copy's generics nothing writes. Call it with a concrete `{constructor}` written out, or write the `do` here") id.span (&id.text)
+          return None
       pairs.borrow_mut ().push (Pair {
         template = id.text.clone (),
         constructors = constructors.clone (),
@@ -151,7 +156,7 @@ pub data Rewrites
       Some oracle = it.oracle (Some $ &owner) (&constructor) else
         | !it.declares (Some $ &owner) (&constructor) = it.refuse Code::InstanceUnresolved (format! \-> "`{constructor}` has no instance of `{owner}`, so `{id.text}` has nothing to lower to") id.span (&id.text)
         return None
-      | id.text.as_str () is "pure" = ~it.pure_call oracle id args
+      | id.text.as_str () is "pure" = ~it.pure_call oracle id args span
       | id.text.as_str () is "bind" = ~it.bind_call oracle id args span
       | _                           =
         it.refuse Code::LoweringShape (format! \-> "`{id.text}` is a member of `{owner}`, and milestone 1 lowers only `bind` and `pure`") id.span (&id.text)
@@ -239,8 +244,8 @@ pub data Rewrites
       ~it.lowered body (*span)
     | _                                                 = None
 
-  pure_call : &Oracle -> &Ident -> &[Expr] -> Option Expr
-  pure_call oracle id args =
+  pure_call : &Oracle -> &Ident -> &[Expr] -> Span -> Option Expr
+  pure_call oracle id args span =
     Some pure = &oracle.pure else
       user = (inside.as_ref ().map (\i -> i.0.as_str ())).unwrap_or "this call"
       it.refuse Code::LoweringShape (format! \-> "`{oracle.constructor}`'s instance of `{oracle.r#class}` writes no `pure`, and `{user}` needs one here") id.span (&id.text)
@@ -248,6 +253,7 @@ pub data Rewrites
     [value] = args else
       it.refuse Code::LoweringShape ("`pure` is inlined by substitution, so it is called with exactly one argument".to_string ()) id.span (&id.text)
       return None
+    | oracle.lift.is_some () = lifted.borrow_mut ().push (span, value.clone ())
     Some $ inlined pure value
 
   bind_call : &Oracle -> &Ident -> &[Expr] -> Span -> Option Expr
@@ -282,7 +288,7 @@ pub data Rewrites
         span,
       })
     | &oracle.lowering is Lowering::Awaited                                 =
-      it.refuse Code::LoweringShape ("an explicit `bind` at a `Future` instance is not lowered: write a `do`, which becomes an `async` function or block".to_string ()) id.span (&id.text)
+      it.refuse Code::LoweringShape (format! \-> "an explicit `bind` at `{oracle.constructor}`'s instance is not lowered: write a `do`, which becomes an `async` function or block") id.span (&id.text)
       None
     | &oracle.lowering is Lowering::Parameter _ or Lowering::Stacked { .. } =
       it.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
@@ -306,6 +312,9 @@ pub data Rewrites
       | !it.declares (~it.context_at (&constructor)) (&constructor) = it.refuse Code::InstanceUnresolved (String::new ()) keyword "do"
       return None
     open.borrow_mut ().extend (crate::unit_row::unit_rows body)
+    | &oracle.lift is Some path =
+      return Some $ crate::awaited::lifted path body (it.lifted.borrow ().as_slice ()) span
+
     | &oracle.lowering is Lowering::Statement                               = Some (Expr::TryBlock {
       body = voltaic_emit::sequenced body,
       span,
@@ -344,7 +353,7 @@ pub data Rewrites
     Some (Some constructor) = it.site span else return false
     | head != Some (constructor.as_str ()) =
       return false
-    (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited)
+    (it.oracle (it.context_at (&constructor)) (&constructor)).is_some_and (\o -> o.lowering == Lowering::Awaited && o.lift.is_none ())
 
   statement_at : Span -> Option (&str) -> bool
   statement_at span head =
@@ -378,6 +387,7 @@ Rewrites::new templates members oracles declared sites inside = Rewrites {
   named = RefCell::new $ Vec::new (),
   called = RefCell::new $ Vec::new (),
   tails = RefCell::new $ Vec::new (),
+  lifted = RefCell::new $ Vec::new (),
 }
 
 pub specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec Unresolved
@@ -755,9 +765,10 @@ copied template chosen =
 spelled : &str -> &str -> &Oracle -> String
 spelled text variable oracle = spelled_at text variable (&oracle.constructor) $ oracle.rest.as_slice ()
 
+spelled_at : &str -> &str -> &str -> &[String] -> String
 spelled_at text variable constructor rest =
-  | crate::lowering::trait_bound constructor is Some bound = applied_trait text variable $ &format! \-> "impl {constructor}<{bound} = "
-  | crate::lowering::trait_bound constructor is None       = applied text variable constructor rest
+  | crate::lowering::trait_bound constructor is Some bound = crate::applied::applied_trait text variable (&format! \-> "impl {constructor}<{bound} = ")
+  | crate::lowering::trait_bound constructor is None       = crate::applied::applied text variable constructor rest
 
 pub(crate) at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option (&Lowering) -> ()
 at_instance f variable target lowering =
@@ -787,52 +798,8 @@ at_instance f variable target lowering =
 spelled_for : &str -> &str -> &str -> &[String] -> bool -> String
 spelled_for text variable constructor rest element =
   | element =
-    return unwrapped text variable
+    return crate::applied::unwrapped text variable
   spelled_at text variable constructor rest
-
-unwrapped : &str -> &str -> String
-unwrapped text variable =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
-  loop
-    | !(i < n) =
-      break
-
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
-      out.push_str (&unwrapped (&inner) variable)
-      i := end + 1
-    | _                                                                                                                                                      =
-      out.push chars[i]
-      i += 1
-  out
-
-pub(crate) applied_trait : &str -> &str -> &str -> String
-applied_trait text variable opening =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
-  loop
-    | !(i < n) =
-      break
-
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
-      out.push_str opening
-      out.push_str (&applied_trait (&inner) variable opening)
-      out.push '>'
-      i := end + 1
-    | _                                                                                                                                                      =
-      out.push chars[i]
-      i += 1
-  out
 
 place : &mut Program -> Vec (String, FnDecl) -> ()
 place program copies =
@@ -883,68 +850,6 @@ snake text =
     | _                  = out.push ch
   out
 
-pub(crate) applied : &str -> &str -> &str -> &[String] -> String
-applied text variable head rest =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
-  loop
-    | !(i < n) =
-      break
-
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
-      out.push_str head
-      out.push '<'
-      out.push_str (&applied (&inner) variable head rest)
-      mut it = rest.into_iter ()
-      loop
-        Some r = it.next () else break
-        out.push_str ", "
-        out.push_str r
-      out.push '>'
-      i := end + 1
-    | _                                                                                                                                                      =
-      out.push chars[i]
-      i += 1
-  out
-
-names_at : &[char] -> usize -> &[char] -> bool
-names_at chars at wanted =
-  width = wanted.len ()
-  | at + width > chars.len () || &chars[at..at + width] != wanted =
-    return false
-
-  | at == 0 =
-    return true
-  before = chars[at - 1]
-  !(before.is_alphanumeric () || before == '_' || before == ':' || before == '\'')
-
-closing : &[char] -> usize -> Option usize
-closing chars open =
-  mut depth = 0
-  mut at    = open
-  n         = chars.len ()
-  loop
-    | !(at < n) =
-      break
-    c = chars[at]
-    | c == '-' && at + 1 < n && chars[at + 1] == '>' =
-      at += 2
-      continue
-
-    | c == '<' || c == '(' || c == '[' =
-      depth += 1
-    | c == '>' || c == ')' || c == ']' =
-      depth -= 1
-      | depth == 0 =
-        return Some at
-    at += 1
-  None
-
 inlined : &Pure -> &Expr -> Expr
 inlined pure value =
   mut body = pure.body.clone ()
@@ -973,18 +878,6 @@ substitute_site e argument =
         field.value := Some $ argument.value.clone ()
   | _                                                = ()
   ()
-
-test "a constructor applied to the class parameter is replaced, nested generics and arrows included"
-  rest = vec! \-> "E".to_string ()
-  assert_eq! \-> applied "M<(A, B)>" "M" "Result" $ &rest \-> "Result<(A, B), E>"
-  assert_eq! \-> applied "impl FnOnce(A) -> M<B>" "M" "Option" $ &[] \-> "impl FnOnce(A) -> Option<B>"
-  assert_eq! \-> applied "M<impl Fn(A) -> B>" "M" "Option" $ &[] \-> "Option<impl Fn(A) -> B>"
-  assert_eq! \-> applied "M<M<A>>" "M" "Result" $ &rest \-> "Result<Result<A, E>, E>"
-
-test "a name that only contains the class parameter is left alone"
-  assert_eq! \-> applied "MyM<A>" "M" "Option" $ &[] \-> "MyM<A>"
-  assert_eq! \-> applied "x::M<A>" "M" "Option" $ &[] \-> "x::M<A>"
-  assert_eq! \-> applied "Vec<A>" "M" "Option" $ &[] \-> "Vec<A>"
 
 test "a copy is named for its template and its constructor in snake case"
   assert_eq! \-> copy_name "both" $ &["Option".to_string ()] \-> "__vlt_both_option"

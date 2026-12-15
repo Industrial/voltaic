@@ -8,6 +8,7 @@ module compile_tree
 module const_eval
 module annotate
 module dependency
+module applied
 module arrow
 module discharge
 module fold

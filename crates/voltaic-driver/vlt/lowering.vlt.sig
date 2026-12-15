@@ -7,7 +7,7 @@ lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table
 trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
-oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut total + diverge @ program shared
+oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut found + mut total + diverge @ program shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
 erase : &mut Program -> () ! none + mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared
@@ -18,10 +18,11 @@ relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
 relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut total + diverge @ block shared, owner shared
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut found + mut total + diverge @ block shared, owner shared
 stacked_refusal : &str -> &str -> String -> String @ form shared, read_as shared, message owned
 access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) + none @ form owned, modifiers owned, at owned
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) @ form shared, words shared, at owned
+lift_of : &[&str] -> Span -> Result<Option<String>, (String, Span)> ! fail (String, Span) + mut found @ words shared, at owned
 stacked : Access -> &str -> Lowering ! none @ access owned, base shared
 is_name : &str -> bool @ word shared
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
@@ -56,6 +57,7 @@ Oracle.rest field
 Oracle.lowering field
 Oracle.pure field
 Oracle.modifiers field
+Oracle.lift field
 Oracle.span field
 Oracle.has method
 Oracle.lookup method

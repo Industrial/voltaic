@@ -1,5 +1,7 @@
 @!voltaic::propagate
 
+import voltaic_ast::Span
+
 pub const LAST : &str = "__vlt_last"
 
 pub(crate) await_tail : &mut FnDecl -> Option (&str) -> &Rewrites -> ()
@@ -64,6 +66,30 @@ awaited_rows body =
     trailing = last.trailing,
   })
   rows
+
+pub(crate) lifted : &str -> &Block -> &[(Span, Expr)] -> Span -> Expr
+lifted path body pures span =
+  tail = body.stmts.last ().and_then (\last -> pures.iter ().find (\p -> p.0 == last.span))
+  rows =
+    | tail is Some found =
+      mut rows = voltaic_emit::sequenced body
+      | rows.stmts.last_mut () is Some last =
+        last.expr := found.1.clone ()
+      rows
+    | tail is None       = awaited_rows body
+  Expr::Call {
+    callee = Box::new $ Expr::Path {
+      text = path.to_string (),
+      span = (span.0, span.0 + 2),
+    },
+    args = vec! \-> Expr::AsyncBlock {
+      body = rows,
+      is_move = true,
+      span,
+    },
+    is_dollar = false,
+    span,
+  }
 
 pub(crate) output_of : &str -> Option String
 output_of text =

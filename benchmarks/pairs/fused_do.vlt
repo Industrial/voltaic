@@ -1,12 +1,10 @@
--- #51 wave 1, the measurement: a `closure` instance over a stand-in effect type
--- built from a future, against the same `do` written by hand as one `async`
--- block. `Task` is a boxed future, the shape of an effect that can be built
--- from one; it is defined here, in Rust, so the pair names no library. The
--- closure form writes `x.flat_map(move |a| y.flat_map(move |b| pure (a, b)))`,
--- which builds one boxed future per bind and one for `pure`. The `.rs` half is
--- `Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`,
--- one state machine. The two are **not** the same program at `-O`, and
--- `zero_cost.rs` asserts that they are not: doc 103 §6.8 has the numbers.
+-- #51 wave 2: the same `do` as `closure_chain.vlt`, at an instance that says
+-- `statement, lift = Task::from_future`. Its `bind` is `f m.await`, so the rows
+-- are `let p = e.await;` inside one `async move` block, the final `pure (a, b)`
+-- is the block's value `(a, b)`, and the block is passed to the path the author
+-- wrote. That is the `.rs` half's text, and `zero_cost.rs` asserts the whole
+-- optimised module identical, since the cost a closure chain adds lives in
+-- `poll` functions the compared function never inlines (doc 103 §6.8).
 
 import core::future::Future
 import core::pin::Pin
@@ -25,10 +23,6 @@ rust """
       fn from_future(fut: impl Future<Output = A> + 'static) -> Task<A> {{
           Task {{ run: Box::pin(fut) }}
       }}
-
-      fn flat_map<B: 'static>(self, f: impl FnOnce(A) -> Task<B> + 'static) -> Task<B> {{
-          Task::from_future(async move {{ f(self.await).await }})
-      }}
   }}
 
   impl<A> Future for Task<A> {{
@@ -40,11 +34,11 @@ rust """
   }}
 """
 
-@voltaic::lowering closure
+@voltaic::lowering statement lift = Task::from_future
 instance Monad Task
   pure a = Task::from_future $ core::future::ready a
 
-  bind m f = m.flat_map f
+  bind m f = f m.await
 
 pair_sum : u32 -> u32 -> u32
 pair_sum x y =

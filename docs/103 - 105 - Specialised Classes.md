@@ -676,11 +676,11 @@ something; and the fixtures name no library.
 
 #### 6.8.1 Wave 1: the measurement
 
-`benchmarks/pairs/fused_do.vlt` is a `closure` instance over `Task`, a stand-in effect type
+`benchmarks/pairs/closure_chain.vlt` is a `closure` instance over `Task`, a stand-in effect type
 that is a boxed future (`Pin<Box<dyn Future<Output = A>>>`, the shape of an effect built from
 one), defined in the fixture's own `rust """` block. Its `do` of two binds and a `pure` lowers
 to `x.flat_map(move |a| y.flat_map(move |b| Task::from_future(ready((a, b)))))`.
-`benchmarks/pairs/fused_do.rs` is the same function written by hand as one `async` block:
+`benchmarks/pairs/closure_chain.rs` is the same function written by hand as one `async` block:
 `Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`. The function
 compared, `pair_sum`, builds both `Task`s, runs the block with the nine-line executor and adds
 the pair.
@@ -715,11 +715,64 @@ Two findings about how to measure it:
   §1.2's reason. It was taken by a throwaway harness that includes both halves and counts
   allocations through a global allocator; the gate is the IR.
 
-`fused_do` is listed in `zero_cost.rs`'s `MEASURED` and skipped by `the_lowerings_are_free`
-until the modifier exists. Wave 2 rewrites its `.vlt` to the `lift` form, takes it off that
-list and asserts the whole module identical.
+Wave 1 named this pair `fused_do`. Wave 2 renamed it `closure_chain`, which stays in
+`zero_cost.rs`'s `MEASURED` as the baseline and as the negative case for the whole-module
+comparison, and gave the name `fused_do` to the `lift` form below.
 
-#### 6.8.2 Recorded, not answered here: typed errors, interruption and `R`
+#### 6.8.2 Wave 2: `statement lift = <path>`
+
+```
+@voltaic::lowering statement lift = Task::from_future
+instance Monad Task
+  pure a = Task::from_future $ core::future::ready a
+  bind m f = f m.await
+```
+
+The ruling's spelling has a comma after `statement`; `voltaic fmt` writes the attribute
+without it, as it does `parameter mut`, and both are read the same.
+
+- **Read** (`crates/voltaic-driver/vlt/lowering.vlt`): `lift = <path>` is the one modifier
+  `statement` takes, once, with a path of names and `::`. Its `bind` must be the awaited
+  shape, `f m.await`, which is §6.7's `Lowering::Awaited`; the oracle carries the path
+  beside it. A `lift` whose `bind` is `f m?`, a `lift` with no path, and a `lift` on a
+  trait instance such as `Future` (whose `do` is already an `async` block) are `VLT0131`.
+  `Oracle::lift` is a field of its own rather than another word in `modifiers`, so #54's
+  `resumable` can be a further modifier of the same attribute without a new form.
+- **Lowered** (`crates/voltaic-driver/vlt/awaited.vlt`, `lifted`): every `do` at the type,
+  a function's body included, becomes `<path>(async move { … })`, with the same
+  `let p = e.await;` rows §6.7 writes. A function whose body it is keeps its declared
+  return type and is not made `async`, because its value is the lifted block, not the
+  block's output.
+- **The final row.** A final `pure x` is the block's value, `x`, and is not built and
+  awaited. This is the one place the instance's `pure` is not inlined: `lift (async { x })`
+  is the instance's `pure x` by the author's own definitions, and inlining it would box a
+  `ready` future only to await it, which is exactly the allocation the modifier exists to
+  remove. Any other final row is awaited into `__vlt_last` and returned, as in §6.7. A
+  `pure` in any other row is inlined as written.
+- **No template is copied at a `lift` instance**, for §6.5's reason: the copy keeps its
+  element types generic, and the bounds the author's `lift` places on what the block holds
+  (`'static` for `Task::from_future`, `Send + 'static` for an effect library's) are
+  written nowhere. A template call there is `VLT0131`
+  (`crates/voltaic-cli/tests/ui/lift_template.vlt`); a `do` at a concrete type needs no
+  copy. An explicit `bind` call is `VLT0131` as at `Future`.
+- **The compiler names no library.** The path is the author's text, emitted as written.
+
+Verified by `benchmarks/pairs/fused_do`, whose generated Rust is the hand-written
+`Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })` and whose
+optimised IR is identical to it over the **whole module** (`WHOLE_MODULE` in
+`zero_cost.rs`), with the panic-location constants `@alloc_…` renamed in order, since they
+encode source positions that differ between the two files. Also
+`crates/voltaic-cli/tests/run/lift_instance.vlt`, which runs a body `do`, a `do` passed to a
+function, a final non-`pure` row and a `pure` in a middle row, and
+`crates/voltaic-driver/tests/lowering/lift*.vlt` for the refusals. `do .method` and the
+`statement`, `closure` and `parameter` forms emit what they did before: every golden,
+snapshot and specialisation fixture is unchanged.
+
+To fit the change under the 1,500-line cap, the type-text rewriting `specialise.vlt`'s
+copies use (`applied`, `applied_trait`, `unwrapped` and their helpers) moved, unchanged, to
+`crates/voltaic-driver/vlt/applied.vlt`.
+
+#### 6.8.3 Recorded, not answered here: typed errors, interruption and `R`
 
 The ticket's second research question, whether awaiting an effect inside the block keeps
 typed errors, interruption points and the requirement parameter, is a question about the
