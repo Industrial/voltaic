@@ -12,7 +12,9 @@ module new_command
 module it_command
 module receivers_command
 module members_command
+module project
 module propagate_command
+module repl_command
 module run
 module session
 module sig_command

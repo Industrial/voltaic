@@ -3072,6 +3072,10 @@ fn kept(a: &str) -> Result<i32, String> {
     let r = parse_num(a);
     r
 }
+=== crates/voltaic-cli/tests/repl/loaded.vlt
+fn triple(n: i32) -> i32 {
+    n * 3
+}
 === crates/voltaic-cli/tests/require_signatures/holes.vlt
 !! rejected VLT0128
 === crates/voltaic-cli/tests/require_signatures/receiverless.vlt

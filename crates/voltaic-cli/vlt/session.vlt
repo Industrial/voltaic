@@ -5,6 +5,9 @@ import std::process::{Command, Output}
 import voltaic_ast::{Block, ClauseBody, Expr, FnDecl, Item, Pattern, Program}
 import voltaic_driver::{RustcMessage, diagnose, remap, rustc_path}
 
+import crate::cargo_check_command::cargo_path
+import crate::project::Project
+
 pub(crate) const VALUE : &str = "voltaic_value"
 pub(crate) const HIDDEN : &str = "__vlt_value"
 pub(crate) const REPORT : &str = "__vlt_report(__vlt_type_name(&__vlt_value), (&&__VltShow(&__vlt_value)).__vlt_debug())"
@@ -63,6 +66,7 @@ pub(crate) data Session
   pub(crate) values      (Vec String)
   pub(crate) dir         PathBuf
   pub(crate) owned       bool
+  pub(crate) project     (Option Project)
 
   pub(crate) source : &str -> String
   source expression =
@@ -125,6 +129,8 @@ pub(crate) data Session
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
+    | &project is Some found =
+      return cargo_build (&dir) found
     rustc       = (rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string ())
     binary      = dir.join "session"
     incremental = format! \-> "incremental={(.display (dir.join "incremental"))}"
@@ -149,8 +155,41 @@ pub(crate) data Session
     text = (std::fs::read_to_string $ &report).map_err (\e -> format! \-> "error: the input finished without reporting its value: {e}")
     (Answer::read (&text) built.1).ok_or_else (\-> "error: the input's report is malformed".to_string ())
 
-pub(crate) Session::open : Option PathBuf -> Result Self String
-Session::open kept =
+  pub(crate) define : &mut Self -> &str -> Result (Vec String) String
+  define definition =
+    definitions.push (definition.to_string ())
+    | it.compile "()" is Err message =
+      _dropped = definitions.pop ()
+      return Err message
+    Ok $ judgements (&it.source "()") $ definition
+
+  pub(crate) bind : &mut Self -> &str -> &str -> Result Answer String
+  bind name value =
+    values.push (value.to_string ())
+    | it.evaluate name is Ok answer   = Ok answer
+    | it.evaluate name is Err message =
+      _dropped = values.pop ()
+      Err message
+
+cargo_build : &Path -> &Project -> Result (PathBuf, Output) String
+cargo_build dir project =
+  manifest = dir.join "Cargo.toml"
+  wanted   = project.manifest ()
+  | (std::fs::read_to_string $ &manifest).ok () != Some (wanted.clone ()) = ((std::fs::write (&manifest) (&wanted)).map_err (\e -> format! \-> "error: cannot write the session's manifest: {e}"))?
+  copied = dir.join "Cargo.lock"
+  | &project.lock is Some lock && !copied.exists () =
+    _copied = (std::fs::copy lock (&copied)).ok ()
+  cargo       = (cargo_path ()).ok_or_else (\-> "error: no cargo found. A session inside a Cargo project is built by cargo, so it needs the Rust toolchain on PATH.".to_string ())
+  mut command = Command::new $ &cargo
+  command.args (["build", "--quiet", "--message-format", "short", "--manifest-path"])
+  command.arg (&manifest)
+  command.env "CARGO_TARGET_DIR" (dir.join "target")
+  command.current_dir dir
+  out = command.output ().map_err (\e -> format! \-> "error: cannot run cargo: {e}")
+  Ok ((dir.join "target").join "debug/session", out)
+
+pub(crate) Session::open : Option PathBuf -> Option Project -> Result Self String
+Session::open kept project =
   dir =
     | &kept is Some chosen = chosen.clone ()
     | _                    =
@@ -164,6 +203,7 @@ Session::open kept =
     values = Vec::new (),
     dir,
     owned = kept.is_none (),
+    project,
   })
 
 instance Drop Session
@@ -223,7 +263,7 @@ hide_binder pattern =
   ()
 
 test "the value's binder takes the generated name"
-  mut session = .expect "should open" $ Session::open None
+  mut session = .expect "should open" $ Session::open None None
   session.values.push ("x = 1".to_string ())
   text        = session.source "x + 1"
   mut program = .expect "the session parses" $ voltaic_parser::parse_source $ &text
@@ -232,25 +272,68 @@ test "the value's binder takes the generated name"
   assert! \-> emitted.0.contains "let __vlt_value = x + 1;" \-> "{emitted.0}"
   assert! \-> !emitted.0.contains VALUE \-> "{emitted.0}"
 
+judgements : &str -> &str -> Vec String
+judgements text written =
+  Ok parsed = voltaic_parser::parse_source text else return Vec::new ()
+  Ok defined = voltaic_parser::parse_source written else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  found   = voltaic_lattice::walk $ &program
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  names   = defined_names $ &defined
+  mut out = Vec::new ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
+    | !names.contains (&definition.name) =
+      continue
+    resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
+    shown_row =
+      | definition.row.is_empty () = String::new ()
+      | _                          = format! \-> " ! {definition.row}"
+    shown_modes =
+      | definition.modes.is_empty () = String::new ()
+      | _                            =
+        every = (definition.modes.iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
+        format! \-> " @ {(.join ", " (.as_slice every))}"
+    out.push (format! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}")
+  out
+
+defined_names : &Program -> Vec String
+defined_names program =
+  mut names = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn decl = names.push (decl.name.text.clone ())
+  names
+
 @derive Debug Clone PartialEq Eq
 pub(crate) data Options
-  pub(crate) loads   (Vec PathBuf)
-  pub(crate) session (Option PathBuf)
+  pub(crate) loads      (Vec PathBuf)
+  pub(crate) session    (Option PathBuf)
+  pub(crate) project    (Option PathBuf)
+  pub(crate) standalone bool
 
   pub(crate) take : &mut Self -> &[String] -> usize -> Result usize String
   take args i =
     flag = args[i].as_str ()
-    | flag != "--load" && flag != "--session" =
+    | flag == "--no-project"                                         =
+      standalone := true
+      return Ok 1
+    | flag != "--load" && flag != "--session" && flag != "--project" =
       return Ok 0
     Some value = args.get (i + 1) else return Err $ format! \-> "error: `{flag}` needs a path"
     path = PathBuf::from value
-    | flag == "--load" = loads.push path
-    | _                = session := Some path
+    | flag == "--load"    = loads.push path
+    | flag == "--session" = session := Some path
+    | _                   = project := Some path
     Ok 2
 
   pub(crate) open : &Self -> Result Session String
   open =
-    mut opened = (Session::open $ session.clone ())?
+    chosen     = (crate::project::choose (it.project.clone ()) standalone)?
+    mut opened = (Session::open (session.clone ()) chosen)?
     mut each = loads.iter ()
     loop
       Some load = each.next () else break
@@ -263,17 +346,21 @@ pub(crate) Options::new : Self
 Options::new = Options {
   loads = Vec::new (),
   session = None,
+  project = None,
+  standalone = false,
 }
 
 test "takes the session flags and leaves the rest"
-  args        = ["--load".to_string (), "a.vlt".to_string (), "1".to_string ()]
+  args        = ["--load".to_string (), "a.vlt".to_string (), "--no-project".to_string (), "1".to_string ()]
   mut options = Options::new ()
   assert_eq! \-> options.take (&args) 0 \-> Ok 2
-  assert_eq! \-> options.take (&args) 2 \-> Ok 0
+  assert_eq! \-> options.take (&args) 2 \-> Ok 1
+  assert_eq! \-> options.take (&args) 3 \-> Ok 0
   assert_eq! \-> options.loads \-> vec! \-> PathBuf::from "a.vlt"
+  assert! \-> options.standalone
 
 test "a path flag needs its path"
-  args        = ["--session".to_string ()]
+  args        = ["--project".to_string ()]
   mut options = Options::new ()
   taken       = options.take (&args) 0
   assert! \-> taken.is_err ()

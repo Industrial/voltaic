@@ -47,11 +47,14 @@ did not.
 ```bash
 voltaic eval "1 + 2 * 3"                   # - : i32, then 7
 voltaic eval --load shapes.vlt "area 2 3"  # with shapes.vlt's definitions in scope
+voltaic repl                               # one input per line; :quit leaves
 ```
 
-This is not an interpreter. The expression is compiled like any other Voltaic and
+Neither is an interpreter. Each input is compiled like any other Voltaic and
 then by rustc, and the program is run, so what you see is what compiled code
 printed: the type rustc chose, the effects Lattice inferred, and the value.
+Inside a Cargo project the session depends on the project, so its `pub`
+functions and its dependencies are in reach.
 
 ## The `.vrs` is meant to be read
 

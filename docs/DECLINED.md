@@ -120,7 +120,7 @@ a feature of the compiler rather than of the language.
 | Symbol literals and `%i[...]` | Ruby | Rust has no symbol type (doc 03 §10.4) |
 | Two-binder `and` patterns | C# | no Rust pattern form binds from both sides (doc 03 §6.2) |
 | Transpile-time evaluation (`comptime`) | Zig, Emerald | requires an interpreter in the compiler (doc 03 §13.3) |
-| An interpreter | GHCi, OCaml's toplevel | a second implementation of the language's meaning. `voltaic eval` compiles the expression through rustc instead, so an answer is what compiled code printed (doc 86 §8.10, Industrial/voltaic#40) |
+| An interpreter | GHCi, OCaml's toplevel | a second implementation of the language's meaning. `voltaic eval` and `voltaic repl` compile every input through rustc instead, so an answer is what compiled code printed (doc 86 §8.10, Industrial/voltaic#40) |
 | An executor | — | generation 2 would need a runtime; doc 86 §7.4 and doc 87 §22.3 |
 | A standard library beyond `say` / `ask` / `die` | — | doc 86 §7.4 closes the set at three, for the reason `AGENTS.md` records as Emerald's 112 plans |
 

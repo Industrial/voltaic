@@ -1,0 +1,12 @@
+error[E0277]: cannot add `&str` to `i32`: no implementation for `i32 + &str`
+  --> <session>:5:14
+  |
+5 | broken y = y + "s"
+  |              ^
+
+error[E0425]: cannot find value `x` in this scope: not found in this scope
+  --> <session>:3:3
+  |
+3 |   voltaic_value = x
+  |   ^^^^^^^^^^^^^^^^^
+

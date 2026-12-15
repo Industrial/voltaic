@@ -776,33 +776,45 @@ handler, capability and Layer template follows once `do` over `Effect` lands
 ### 8.10 An expression is answered by compiling it
 
 ```
-voltaic eval [--load <defs.vlt>]… [--session <dir>] <expr | ->
+voltaic eval [--load <defs.vlt>]… [--session <dir>] [--project <dir> | --no-project] <expr | ->
+voltaic repl [--load <defs.vlt>]… [--session <dir>] [--project <dir> | --no-project]
 ```
 
-`eval` prints one expression's judgement and value (Industrial/voltaic#40). It
-is not an interpreter, which `docs/DECLINED.md` declines: the expression is
-compiled by the normal pipeline and then by rustc, and the binary is run. The
-answer is what the compiled program printed. `-` reads the expression from
-stdin.
+`eval` prints one expression's judgement and value; `repl` reads inputs from
+stdin and keeps earlier definitions in scope (Industrial/voltaic#40). Neither is
+an interpreter, which `docs/DECLINED.md` declines: every input is compiled by
+the normal pipeline and then by rustc, and the binary is run. An answer is what
+the compiled program printed.
 
 **One growing session.** A session is one `.vlt` file. Definitions (an equation,
-a signature, `data`, `class`, `import`, an inline-Rust item), here the files
-given to `--load`, are written at module scope. Prompt values, `x = …`, are
-local bindings in the session's `main`. The newest expression is bound last, and
-the binary reports only that binding, so a `--load`ed file must not define
-`main` itself. A compile error is reported against the session's source, where
-the expression appears as `voltaic_value = …` (renamed `__vlt_value` before
-emission). Earlier prompt values are **recomputed** on every input, not kept: a
+a signature, `data`, `class`, `import`, an inline-Rust item) are appended at
+module scope. A prompt value, `x = …`, is a local binding in the session's
+`main`. The newest expression is bound last, and the binary reports only that
+binding, so a `--load`ed file must not define `main` itself. A compile error is
+reported against the session's source, where the newest expression appears as
+`voltaic_value = …` (renamed `__vlt_value` before emission). Earlier prompt
+values are **recomputed** on every input, not kept: a
 value is a definition, and an effect in one (a `println!`) happens again each
 time. Dynamic libraries per input were rejected: Rust has no stable ABI and no
 unloading, and a value that cannot be serialised cannot cross a process anyway.
 
 **What it prints.** The judgement in `sig`'s form, then `{:?}` when the type
 implements `Debug`, otherwise the judgement alone. An expression has no name, so
-it is printed as `-`. The type in the judgement is rustc's
-(`std::any::type_name`, paths shortened), because Lattice leaves most
-expression types open; the row (`! io`) is Lattice's. `Debug` is detected by
-rustc through a `__vlt_` helper trait with a fallback, the "autoref" dispatch.
+it is printed as `-`; a prompt value is printed under its own name, and a
+definition prints `sig`'s line for each function it defines. The type in an
+expression's judgement is rustc's (`std::any::type_name`, paths shortened),
+because Lattice leaves most expression types open; the row (`! io`) is
+Lattice's. `Debug` is detected by rustc through a `__vlt_` helper trait with a
+fallback, the "autoref" dispatch.
+
+**Inside a Cargo project.** The nearest `Cargo.toml` above the working
+directory (or `--project`) makes the session a cargo package that depends on
+the project by path and copies its normal dependencies, so the session sees the
+project's `pub` items and its dependencies. A private item is not reachable, and
+neither is anything in a package with no library target: the session is a
+second crate, and this is Rust's privacy, not a limit worth working around. A
+virtual workspace manifest names no package, so the session starts outside it
+and says so. `--no-project` opts out.
 
 **Latency.** Stable rustc only, `-C opt-level=0`, incremental, with a session
 directory that persists for the session (`--session` keeps it across `eval`
