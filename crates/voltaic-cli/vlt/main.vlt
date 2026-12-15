@@ -2,6 +2,7 @@ import std::process::ExitCode
 
 module build_command
 module cargo_check_command
+module eval_command
 module fmt_command
 module gen_command
 module imports_command
@@ -13,6 +14,7 @@ module receivers_command
 module members_command
 module propagate_command
 module run
+module session
 module sig_command
 module simplify_command
 module watch_command

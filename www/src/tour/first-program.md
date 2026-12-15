@@ -42,6 +42,17 @@ and then **remaps every diagnostic back onto your `.vlt`**, so a borrow error
 arrives pointing at the source you wrote rather than at generated code you
 did not.
 
+## Try an expression
+
+```bash
+voltaic eval "1 + 2 * 3"                   # - : i32, then 7
+voltaic eval --load shapes.vlt "area 2 3"  # with shapes.vlt's definitions in scope
+```
+
+This is not an interpreter. The expression is compiled like any other Voltaic and
+then by rustc, and the program is run, so what you see is what compiled code
+printed: the type rustc chose, the effects Lattice inferred, and the value.
+
 ## The `.vrs` is meant to be read
 
 `voltaic build` writes `hello.vrs`, and that file is an artifact you are

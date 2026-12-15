@@ -11,13 +11,15 @@ keywords = ["compiler", "transpiler", "language", "voltaic"]
 categories = ["development-tools", "compilers", "command-line-utilities"]
 
 # Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
-# `template/**` is what `voltaic new` embeds with `include_str!` (#37).
+# `template/**` is what `voltaic new` embeds with `include_str!` (#37), and
+# `scaffold/**` is the Rust every `voltaic eval` session is compiled with (#40).
 # `README.md` is listed because this is the crate a user reaches for with
 # `cargo install`, so it is the one whose crates.io page needs to say something.
 include = [
   "src/**/*.rs",
   "vlt/**/*.vlt",
   "template/**",
+  "scaffold/**",
   "README.md",
   "Cargo.toml",
 ]
@@ -51,6 +53,9 @@ voltaic-lattice.workspace = true
 voltaic-lean.workspace = true
 voltaic-lexer.workspace = true
 voltaic-parser.workspace = true
+# Industrial/voltaic#40: `voltaic eval` renames the value's binder in the parsed
+# session, so the generated name carries the `__vlt_` prefix.
+voltaic-ast.workspace = true
 
 [dev-dependencies]
 # Plan 51 leaf 2: `construct_coverage` matches the corpus on the **token

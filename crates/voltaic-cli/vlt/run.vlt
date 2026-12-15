@@ -2,6 +2,7 @@ import std::fmt::Write as _
 
 import crate::build_command::build_command
 import crate::cargo_check_command::cargo_check_command
+import crate::eval_command::eval_command
 import crate::fmt_command::{check_command, fmt_command}
 import crate::gen_command::gen_command
 import crate::lean_command::lean_command
@@ -38,6 +39,7 @@ run args =
   | command.name is "build"       = ~build_command rest
   | command.name is "cargo-check" = ~cargo_check_command rest
   | command.name is "check"       = ~check_command rest
+  | command.name is "eval"        = ~eval_command rest
   | command.name is "fmt"         = ~fmt_command rest
   | command.name is "gen"         = ~gen_command rest
   | command.name is "lean"        = ~lean_command rest
@@ -138,6 +140,10 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   summary = "cargo check <args>, reporting its errors against the .vlt; --plain is not forwarded",
   state = State::Ready,
 }, Command {
+  name = "eval",
+  summary = "compile and run one expression, printing its judgement and value; --load, --session",
+  state = State::Ready,
+}, Command {
   name = "fmt",
   summary = "format .vlt files in place, or --check them",
   state = State::Ready,
@@ -181,8 +187,8 @@ test "every command has a summary"
     Some command = it.next () else break
     assert! \-> !command.summary.is_empty () \-> "{command.name} has no summary"
 
-test "the surface has twelve entries"
-  assert_eq! \-> COMMANDS.len () \-> 12 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean`, §8.8 adds `migrate` (Industrial/voltaic#35) and §8.9 adds `new` (Industrial/voltaic#37); adding a thirteenth is a decision, not a patch"
+test "the surface has thirteen entries"
+  assert_eq! \-> COMMANDS.len () \-> 13 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean`, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37) and §8.10 adds `eval` (Industrial/voltaic#40); adding a fourteenth is a decision, not a patch"
 
 pub(crate) lookup : &str -> Option (&'static Command)
 lookup arg = ~COMMANDS.iter ().find (\c -> c.matches arg)
@@ -199,7 +205,7 @@ test "an unknown argument selects nothing"
   assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
-  mut it = ["build", "cargo-check", "check", "fmt", "gen", "lean", "migrate", "new", "sig", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  mut it = ["build", "cargo-check", "check", "eval", "fmt", "gen", "lean", "migrate", "new", "sig", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
   loop
     Some arg = it.next () else break
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()

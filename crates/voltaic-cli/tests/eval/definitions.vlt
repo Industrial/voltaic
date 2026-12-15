@@ -1,0 +1,5 @@
+double : i32 -> i32
+double x = x * 2
+
+greeting : &str -> String
+greeting name = format! \-> "hello, {name}"
