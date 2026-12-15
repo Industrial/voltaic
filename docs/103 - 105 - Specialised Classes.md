@@ -665,6 +665,68 @@ Fixtures: `crates/voltaic-cli/tests/cross_file_template.rs` with
 `tests/cross_file_template/`, `tests/ui/template_escape.vlt` with
 `tests/ui/escaped/home.vlt`, and `crates/voltaic-cli/tests/cross_crate_template.rs` with
 `tests/cross_crate_template/` (a two-crate scratch workspace).
+
+### 6.8 A fused `do` over an effect built from a future (#51)
+
+Decided by the owner on 2026-12-12 (#51, the triage update's three recommendations): the
+spelling is a `lift = <path>` modifier on `statement`, written
+`@voltaic::lowering statement, lift = <path>`, which reuses §6.7's `async move` path rather
+than adding a fourth form; it is built only if a measurement shows the closure form costs
+something; and the fixtures name no library.
+
+#### 6.8.1 Wave 1: the measurement
+
+`benchmarks/pairs/fused_do.vlt` is a `closure` instance over `Task`, a stand-in effect type
+that is a boxed future (`Pin<Box<dyn Future<Output = A>>>`, the shape of an effect built from
+one), defined in the fixture's own `rust """` block. Its `do` of two binds and a `pure` lowers
+to `x.flat_map(move |a| y.flat_map(move |b| Task::from_future(ready((a, b)))))`.
+`benchmarks/pairs/fused_do.rs` is the same function written by hand as one `async` block:
+`Task::from_future(async move { let a = x.await; let b = y.await; (a, b) })`. The function
+compared, `pair_sum`, builds both `Task`s, runs the block with the nine-line executor and adds
+the pair.
+
+Measured 2026-12-15, rustc 1.97.1, `-O -Ccodegen-units=1`, AMD Ryzen 9 7950X:
+
+| | closure chain (generated) | one `async` block (hand-written) |
+|---|---:|---:|
+| functions defined in the optimised module | 13 | 10 |
+| call sites of the allocator in the module | 8 | 6 |
+| lines of optimised IR in the module | 1,405 | 927 |
+| heap allocations per evaluation, counted | 6 | 4 |
+| time per evaluation, 20,000,000 evaluations, three rounds | 44.2–44.5 ns | 24.7–24.9 ns |
+
+The IR is **not identical**, so the ticket's fourth criterion (close with the numbers and no
+code) does not apply, and the modifier is built in a second change. The difference is one
+boxed future per bind beyond the first: every `flat_map` boxes a new future around its
+continuation, and `pure` boxes `ready`. The single `async` block is one state machine with
+one box, which rustc builds itself.
+
+Two findings about how to measure it:
+
+- **The per-function comparison sees that there is a cost and not where it is.**
+  `pair_sum`'s own body differs only in the size of the first state machine (72 bytes against
+  56) and calls the allocator four times either way. The extra boxes are made inside the
+  futures' `poll` functions, which are reached through a vtable and never inlined into the
+  target. So the measured pair is compared over the whole module, by
+  `voltaic_bench::module_ir`, and `the_closure_chain_is_not_one_state_machine` in
+  `crates/voltaic-bench/tests/zero_cost.rs` asserts the direction (more functions, more
+  allocation sites), not the counts, which a rustc upgrade may move.
+- **The timing is reported, not asserted**, as `benchmarks/REPORT.md`'s are, for doc 38-44
+  §1.2's reason. It was taken by a throwaway harness that includes both halves and counts
+  allocations through a global allocator; the gate is the IR.
+
+`fused_do` is listed in `zero_cost.rs`'s `MEASURED` and skipped by `the_lowerings_are_free`
+until the modifier exists. Wave 2 rewrites its `.vlt` to the `lift` form, takes it off that
+list and asserts the whole module identical.
+
+#### 6.8.2 Recorded, not answered here: typed errors, interruption and `R`
+
+The ticket's second research question, whether awaiting an effect inside the block keeps
+typed errors, interruption points and the requirement parameter, is a question about the
+effect library's contract for building an effect from a future (id_effect's `from_async`),
+not about Voltaic. Voltaic writes `<lift>(async move { … })` and the author's `lift` decides
+what the error, interruption and environment of the result are. It is recorded as an
+id_effect-side question, and the fixtures here stay free of any library.
 ---
 
 ## 7. Leaves

@@ -27,7 +27,7 @@
 //! passes an equality assertion for the worst possible reason.
 
 use std::path::{Path, PathBuf};
-use voltaic_bench::{Pair, function_asm, function_ir, pairs, rustc_path};
+use voltaic_bench::{Pair, function_asm, function_ir, module_ir, pairs, rustc_path};
 
 fn root() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -39,6 +39,15 @@ fn scratch() -> PathBuf {
 
 /// The pair whose two sides are deliberately not equivalent.
 const NEGATIVE: &str = "unequal";
+
+/// Pairs that measure a lowering's cost rather than gate that it is free.
+///
+/// `fused_do` is #51's wave 1: a `closure` instance over a boxed-future
+/// `Task` against the same `do` written as one `async` block. Its `.rs` half
+/// is what a fused lowering would have to emit, and
+/// `the_closure_chain_is_not_one_state_machine` asserts the generated half is
+/// not that yet. Doc 103 §6.8 has the numbers.
+const MEASURED: &[&str] = &["fused_do"];
 
 /// Transpile a pair's `.vlt` to Rust.
 ///
@@ -179,7 +188,7 @@ fn the_lowerings_are_free() {
 
   let mut checked = 0;
   for pair in pairs(&root()) {
-    if pair.stem == NEGATIVE {
+    if pair.stem == NEGATIVE || MEASURED.contains(&pair.stem.as_str()) {
       continue;
     }
     let generated_ir = function_ir(&as_library(&generated(&pair)), &pair.function, &scratch())
@@ -241,6 +250,64 @@ fn the_comparison_can_fail() {
     "`{NEGATIVE}`'s two sides are deliberately not equivalent, so their IR \
      must differ — if it does not, the comparison is not comparing anything"
   );
+}
+
+/// #51 wave 1: a `do` at a `closure` instance over an effect built from a
+/// future is **not** the hand-written `async` block, at `-O`.
+///
+/// The comparison is over the whole module, not the target function. Each
+/// bind's continuation runs inside a boxed future's `poll`, reached through a
+/// vtable, so the allocations a closure chain adds sit in functions the
+/// target never inlines. `pair_sum`'s own body differs only in the size of
+/// the first state machine (72 bytes against 56) and calls the allocator the
+/// same four times either way; a per-function comparison sees that a cost
+/// exists, and not where it is.
+///
+/// What is asserted is the direction, not the numbers: the closure chain
+/// defines more functions and calls the allocator from more places. The
+/// counts are recorded in doc 103 §6.8, and a change to rustc may move them.
+#[test]
+fn the_closure_chain_is_not_one_state_machine() {
+  assert!(rustc_path().is_some(), "no verified rustc");
+  for stem in MEASURED {
+    let pair = pairs(&root())
+      .into_iter()
+      .find(|pair| pair.stem == *stem)
+      .unwrap_or_else(|| panic!("the measured pair {stem} should exist"));
+
+    let generated_ir = module_ir(&as_library(&generated(&pair)), &pair.function, &scratch())
+      .unwrap_or_else(|| {
+        panic!(
+          "the Rust generated from {} did not compile under -O",
+          pair.vlt.display()
+        )
+      });
+    let hand_ir = module_ir(&hand_written(&pair), &pair.function, &scratch())
+      .unwrap_or_else(|| panic!("{} did not compile under -O", pair.rust.display()));
+
+    let defines = |ir: &str| ir.lines().filter(|l| l.starts_with("define ")).count();
+    let allocations = |ir: &str| ir.matches("___rust_alloc(").count();
+
+    assert!(
+      defines(&hand_ir) > 1 && allocations(&hand_ir) > 0,
+      "`{stem}`'s hand-written module should define its state machine and \
+       allocate its boxes; found {} functions and {} allocation sites:\n{hand_ir}",
+      defines(&hand_ir),
+      allocations(&hand_ir)
+    );
+    assert!(
+      defines(&generated_ir) > defines(&hand_ir)
+        && allocations(&generated_ir) > allocations(&hand_ir),
+      "`{stem}`'s closure chain should cost more than one `async` block: \
+       generated {} functions and {} allocation sites, hand-written {} and {}. \
+       If they are now equal, #51's measurement has flipped and doc 103 §6.8 \
+       is out of date",
+      defines(&generated_ir),
+      allocations(&generated_ir),
+      defines(&hand_ir),
+      allocations(&hand_ir)
+    );
+  }
 }
 
 /// A pair's **flat twin**: the same function written as a Rust author would
