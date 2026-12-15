@@ -17,7 +17,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use voltaic_lattice::{
-  Comparison, GRACE_MS, LOGIC, Predicate, Session, Solver, Term, Verdict, encode, query,
+  Bits, Comparison, GRACE_MS, LOGIC, Predicate, Session, Solver, Term, Verdict, bits_fit, encode,
+  encode_bits, query, query_bits,
 };
 
 fn below(left: Term, right: Term) -> Predicate {
@@ -161,6 +162,68 @@ fn the_encoding_declares_each_function_once() {
     script.contains("(assert (not (>= (+ (|fn f| |x|) (* 2 (|fn f| |y|))) |fn g|)))"),
     "{script}"
   );
+}
+
+fn word(name: &str) -> Bits {
+  Bits::Word(name.to_string())
+}
+
+fn wrapping_add_one(name: &str) -> Bits {
+  Bits::Operation {
+    op: "wrapping_add".to_string(),
+    left: Box::new(word(name)),
+    right: Box::new(Bits::Constant(1)),
+  }
+}
+
+fn bits(left: Bits, op: Comparison, right: Bits) -> Predicate {
+  Predicate::Bitwise { left, op, right }
+}
+
+/// #134's third slice: over eight bits `x + 1 > x` holds exactly when
+/// `x < 255`, which linear integer arithmetic cannot say.
+#[test]
+fn a_bit_vector_query_knows_where_a_byte_wraps() {
+  let goal = bits(wrapping_add_one("x"), Comparison::Above, word("x"));
+  let below = bits(word("x"), Comparison::Below, Bits::Constant(255));
+  let session = || Session::open_bits(&Solver::discover());
+  assert_eq!(
+    session().ask(&query_bits(&[below], &goal, 8, false)),
+    Verdict::Proved
+  );
+  assert_eq!(
+    session().ask(&query_bits(&[], &goal, 8, false)),
+    Verdict::Refuted
+  );
+}
+
+#[test]
+fn a_bit_vector_query_is_its_own_logic_at_the_operands_width() {
+  let goal = bits(wrapping_add_one("x"), Comparison::Above, word("x"));
+  let script = encode_bits(&[], &goal, 16, true);
+  assert!(script.starts_with("(set-logic QF_BV)"), "{script}");
+  assert!(
+    script.contains("(declare-const |x| (_ BitVec 16))"),
+    "{script}"
+  );
+  assert!(
+    script.contains("(assert (not (bvsgt (bvadd |x| (_ bv1 16)) |x|)))"),
+    "{script}"
+  );
+  assert!(bits_fit(&goal, 8, false));
+  assert!(!bits_fit(
+    &bits(word("x"), Comparison::Below, Bits::Constant(256)),
+    8,
+    false
+  ));
+}
+
+/// An integer query never asserts a bit-vector fact: it is not in its logic.
+#[test]
+fn an_integer_query_leaves_a_bit_vector_hypothesis_out() {
+  let held = vec![bits(word("x"), Comparison::Below, Bits::Constant(3))];
+  let goal = Predicate::compare(Term::variable("x"), Comparison::Below, Term::literal(3));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Refuted);
 }
 
 /// Plan 97 §5 criterion 3: a deliberately slow predicate **inside the

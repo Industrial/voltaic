@@ -121,6 +121,45 @@ fn a_call_to_a_predicate_function_is_a_comparison_with_one() {
   assert_eq!(read.to_string(), "sorted xs == 1 and empty xs != 1");
 }
 
+/// #134's third slice: a comparison with a bit operation or a `wrapping_`
+/// method is read as a bit-vector comparison, and so is every other comparison
+/// of the same predicate, because one query is solved in one logic.
+#[test]
+fn a_bit_operation_makes_the_predicate_a_bit_vector_one() {
+  let read =
+    predicate("(x & 0xF0) == 0 && x.wrapping_add 1 > x && x < 255").expect("should be admitted");
+  assert!(read.is_bitwise());
+  assert!(!read.is_arithmetic(), "{read}");
+  assert_eq!(
+    read.to_string(),
+    "(x & 240) == 0 and (x.wrapping_add 1) > x and x < 255"
+  );
+}
+
+#[test]
+fn integer_arithmetic_beside_a_bit_operation_is_refused() {
+  for text in [
+    "(x & 1) == 0 && x + 1 < 10",
+    "(x & 1) == xs.len",
+    "(x | f x) == 0",
+  ] {
+    let refusal = predicate(text).expect_err("a mixed predicate is outside the fragment");
+    assert_eq!(refusal.rule, voltaic_lattice::RULE_MIXED, "{text}");
+  }
+}
+
+#[test]
+fn a_bit_vector_literal_may_be_written_in_any_radix() {
+  for (text, value) in [
+    ("0xF0", 240),
+    ("0b1010", 10),
+    ("0o17", 15),
+    ("1_000u16", 1000),
+  ] {
+    assert_eq!(voltaic_lattice::literal_of(text), Some(value), "{text}");
+  }
+}
+
 #[test]
 fn a_call_through_a_path_is_refused() {
   let refusal = term("Foo::f i").expect_err("only a plain name is applied");

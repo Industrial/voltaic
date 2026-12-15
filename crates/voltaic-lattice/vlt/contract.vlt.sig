@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-granted : Checked -> &str -> Predicate ! diverge @ it shared, binder shared
-demanded : Checked -> &str -> Predicate ! diverge @ it shared, name owned
+granted : Checked -> &str -> Predicate @ it shared, binder shared
+demanded : Checked -> &str -> Predicate @ it shared, name owned
 instances : Measure -> &[Predicate] -> Vec<Predicate> @ it shared, among shared
 measures : &Program -> Vec<(String, Result<Measure, Problem>)> ! fail Problem @ program owned
 measure_of : &FnDecl -> &Program -> Result<Measure, Problem> ! fail Problem @ f shared, program shared
@@ -20,8 +20,7 @@ checker : &Program -> &str -> Option<&FnDecl> ! none @ program shared, check sha
 inherent : &InstanceDecl -> &str -> Option<&FnDecl> ! none @ block shared, check shared
 qualified : &FnDecl -> String @ f shared
 returns_checked : &Signature -> &str -> bool @ sig shared, name shared
-renamed : &Predicate -> &str -> &str -> Predicate ! diverge @ predicate shared, from owned, to owned
-renamed_term : &Term -> &str -> &str -> Term @ term shared, from shared, to shared
+renamed : &Predicate -> &str -> &str -> Predicate @ predicate shared, from shared, to shared
 schema_of : &Predicate -> &str -> Schema ! diverge @ predicate shared, subject shared
 collect_schema : &Predicate -> &str -> &mut Schema -> () ! diverge @ predicate shared, subject shared, out shared
 bound : &Predicate -> &str -> Option<(String, i64)> ! none @ predicate shared, subject shared

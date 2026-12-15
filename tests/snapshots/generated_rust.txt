@@ -8761,6 +8761,10 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/refinement_as_value.vlt
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/ui/refinement_bits_mixed.vlt
+!! rejected VLT0801
+=== crates/voltaic-cli/tests/ui/refinement_bits_unproved.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_check_shape.vlt
 !! rejected VLT0804
 === crates/voltaic-cli/tests/ui/refinement_construction.vlt
@@ -15592,6 +15596,34 @@ pub fn measured(s: String) -> Eff<usize> {
 // An `HCons` environment in a signature.
 fn provide(program: Effect<u32, E, HCons<Tagged<DbKey, Db>, HNil>>, db: Db) -> Effect<u32, E, HNil> {
     program.provide(db)
+}
+=== tests/refine/bitwise.vlt
+// #134: a predicate with a bit operation or a `wrapping_` method is solved over
+// bit-vectors at its parameters' width. `pack` needs both nibbles to fit in four
+// bits, which the guard in `packed` states. `bump` needs `x + 1` not to wrap,
+// and over eight bits `x < 255` says exactly that.
+fn pack(high: u8, low: u8) -> u8 {
+    high << 4 | low
+}
+
+fn packed(high: u8, low: u8) -> u8 {
+    if high & 0xF0 == 0 && low & 0xF0 == 0 {
+        pack(high, low)
+    } else {
+        0
+    }
+}
+
+fn bump(x: u8) -> u8 {
+    x + 1
+}
+
+fn next(x: u8) -> u8 {
+    if x < 255 { bump(x) } else { x }
+}
+
+fn main() {
+    println!("{} {} {}", packed(3, 10), next(41), next(255));
 }
 === tests/refine/case_literal.vlt
 // A skipped literal arm says the scrutinee is not that literal.

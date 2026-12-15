@@ -9,6 +9,7 @@ pub const DEFAULT_SOLVER : &str = "z3"
 pub const TIMEOUT_MS : u64 = 2000
 pub const GRACE_MS : u64 = 1000
 pub const LOGIC : &str = "(set-logic QF_UFLIA)\n"
+pub const LOGIC_BITS : &str = "(set-logic QF_BV)\n"
 
 @derive Debug Clone PartialEq Eq
 pub data Verdict
@@ -40,11 +41,15 @@ Solver::discover =
   }
 
 pub data Session
-  solver  Solver
-  running (Option Running)
+  pub solver Solver
+  running    (Option Running)
+  logic      &'static str
 
   pub serves : &Self -> &Solver -> bool
   serves solver = it.solver == *solver
+
+  pub opening : &Self -> &'static str
+  opening = logic
 
   pub prove : &mut Self -> &[Predicate] -> &Predicate -> Verdict
   prove held goal = it.ask $ &query held goal
@@ -57,7 +62,7 @@ pub data Session
     | it.running.is_none () =
       | start (&solver) is Ok fresh   =
         it.running := Some fresh
-        opening := LOGIC
+        opening := logic
       | start (&solver) is Err reason =
         return Verdict::Missing reason
     wait = Duration::from_millis $ timeout_ms + GRACE_MS
@@ -81,6 +86,14 @@ pub Session::open : &Solver -> Self
 Session::open solver = Session {
   solver = solver.clone (),
   running = None,
+  logic = LOGIC,
+}
+
+pub Session::open_bits : &Solver -> Self
+Session::open_bits solver = Session {
+  solver = solver.clone (),
+  running = None,
+  logic = LOGIC_BITS,
 }
 
 instance Drop Session
@@ -151,8 +164,9 @@ encode held goal = format! \-> "{LOGIC}{(query held goal)}"
 
 pub query : &[Predicate] -> &Predicate -> String
 query held goal =
+  kept = (held.iter ().filter (\p -> !p.is_bitwise ())).collect () : Vec (&Predicate)
   mut names : Vec String = Vec::new ()
-  mut it = held.iter ()
+  mut it = kept.iter ()
   loop
     Some p = it.next () else break
     mut it1 = p.mentions ().into_iter ()
@@ -164,7 +178,7 @@ query held goal =
     Some name = it.next () else break
     | !names.contains (&name) = names.push name
   mut functions : Vec (String, usize) = Vec::new ()
-  mut it = held.iter ().chain (std::iter::once goal)
+  mut it = kept.iter ().copied ().chain (std::iter::once goal)
   loop
     Some p = it.next () else break
     mut it1 = p.functions ().into_iter ()
@@ -182,7 +196,7 @@ query held goal =
     Some name = it.next () else break
     out.push_str (&format! \-> "(declare-const {(symbol name)} Int)\n")
     | name.starts_with LEN = out.push_str (&format! \-> "(assert (>= {(symbol name)} 0))\n")
-  mut it = held.iter ()
+  mut it = kept.iter ()
   loop
     Some p = it.next () else break
     out.push_str (&format! \-> "(assert {(formula p)})\n")
@@ -251,5 +265,128 @@ formula p =
     | *op == Comparison::Different =
       return format! \-> "(not {shown})"
     shown
+  | p is Predicate::Bitwise { .. }              = "false".to_string ()
   | p is Predicate::All every                   = joined "and" (every.as_slice ()) "true"
   | p is Predicate::Any every                   = joined "or" (every.as_slice ()) "false"
+
+pub encode_bits : &[Predicate] -> &Predicate -> u32 -> bool -> String
+encode_bits held goal width signed = format! \-> "{LOGIC_BITS}{(query_bits held goal width signed)}"
+
+pub query_bits : &[Predicate] -> &Predicate -> u32 -> bool -> String
+query_bits held goal width signed =
+  kept      = (held.iter ().filter (\p -> p.is_bitwise () && !p.is_arithmetic ())).collect () : Vec (&Predicate)
+  mut names = Vec::new ()
+  mut it = kept.iter ().copied ().chain (std::iter::once goal)
+  loop
+    Some p = it.next () else break
+    mut it1 = p.mentions ().into_iter ()
+    loop
+      Some name = it1.next () else break
+      | !names.contains (&name) = names.push name
+  mut out = String::new ()
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    out.push_str (&format! \-> "(declare-const {(symbol name)} (_ BitVec {width}))\n")
+  mut it = kept.iter ()
+  loop
+    Some p = it.next () else break
+    out.push_str (&format! \-> "(assert {(bits_formula p width signed)})\n")
+  out.push_str (&format! \-> "(assert (not {(bits_formula goal width signed)}))\n(check-sat)\n")
+  out
+
+pub bits_fit : &Predicate -> u32 -> bool -> bool
+bits_fit p width signed =
+  mut found = Vec::new ()
+  constants p $ &mut found
+  shift = width.saturating_sub 1
+  half  = i128::checked_shl 1 shift
+  whole = i128::checked_shl 1 width
+  low =
+    | signed && width < 128 && half is Some h = 0 - h
+    | signed                                  = i128::MIN
+    | _                                       = 0
+  high =
+    | signed && width < 128 && half is Some h   = h - 1
+    | !signed && width < 127 && whole is Some w = w - 1
+    | _                                         = i128::MAX
+  found.iter ().all (\v -> low <= *v && *v <= high)
+
+constants : &Predicate -> &mut Vec i128 -> ()
+constants p out =
+  | p is Predicate::Bitwise { left, right, .. }       =
+    bits_constants left out
+    bits_constants right out
+  | p is Predicate::All every or Predicate::Any every =
+    mut it = every.iter ()
+    loop
+      Some q = it.next () else break
+      constants q out
+  | _                                                 = ()
+  ()
+
+bits_constants : &Bits -> &mut Vec i128 -> ()
+bits_constants b out =
+  | b is Bits::Constant value                = out.push (*value)
+  | b is Bits::Operation { left, right, .. } =
+    bits_constants left out
+    bits_constants right out
+  | _                                        = ()
+  ()
+
+bits_formula : &Predicate -> u32 -> bool -> String
+bits_formula p width signed =
+  | p is Predicate::Bitwise { left, op, right } =
+    shown = format! \-> "({(bits_relation (*op) signed)} {(bits_term left width signed)} {(bits_term right width signed)})"
+    | *op == Comparison::Different =
+      return format! \-> "(not {shown})"
+    shown
+  | p is Predicate::All every                   = bits_joined "and" (every.as_slice ()) "true" width signed
+  | p is Predicate::Any every                   = bits_joined "or" (every.as_slice ()) "false" width signed
+  | _                                           = "false".to_string ()
+
+bits_joined : &str -> &[Predicate] -> &str -> u32 -> bool -> String
+bits_joined connective every empty width signed =
+  | every.is_empty () =
+    return empty.to_string ()
+  parts = (every.iter ().map (\p -> bits_formula p width signed)).collect () : Vec String
+  format! \-> "({connective} {(.join " " (.as_slice parts))})"
+
+bits_relation : Comparison -> bool -> &'static str
+bits_relation op signed =
+  | op is Comparison::Same or Comparison::Different = "="
+  | op is Comparison::Below && signed               = "bvslt"
+  | op is Comparison::Below                         = "bvult"
+  | op is Comparison::AtMost && signed              = "bvsle"
+  | op is Comparison::AtMost                        = "bvule"
+  | op is Comparison::AtLeast && signed             = "bvsge"
+  | op is Comparison::AtLeast                       = "bvuge"
+  | signed                                          = "bvsgt"
+  | _                                               = "bvugt"
+
+bits_term : &Bits -> u32 -> bool -> String
+bits_term b width signed =
+  | b is Bits::Word name                     = symbol name
+  | b is Bits::Constant value                = format! \-> "(_ bv{(masked (*value) width)} {width})"
+  | b is Bits::Operation { op, left, right } = format! \-> "({(bits_operator op signed)} {(bits_term left width signed)} {(bits_term right width signed)})"
+
+bits_operator : &str -> bool -> &'static str
+bits_operator op signed =
+  | op == "&"            = "bvand"
+  | op == "|"            = "bvor"
+  | op == "^"            = "bvxor"
+  | op == "<<"           = "bvshl"
+  | op == ">>" && signed = "bvashr"
+  | op == ">>"           = "bvlshr"
+  | op == "wrapping_add" = "bvadd"
+  | op == "wrapping_sub" = "bvsub"
+  | _                    = "bvmul"
+
+masked : i128 -> u32 -> u128
+masked value width =
+  raw = value.cast_unsigned ()
+  | width >= 128 =
+    return raw
+  top  = 1u128 << width
+  mask = top - 1
+  raw & mask

@@ -844,3 +844,74 @@ others answered in under 62 ms. Under that load, one Z3 start or one scheduling 
 outweighs every query. It is a reason to repeat the measurement on a quiet machine before
 the bit-vector slice adds a second logic. It is not a cost of the instances: each instance
 is one ground equation, and the median run is within a few milliseconds of §10.15's.
+
+### 10.17 Bit-vectors: a second logic, one per query (#134)
+
+The third slice of #134, on ruling 4. Over the integers `x + 1 > x` always holds. Over a
+`u8` it fails at 255, and Rust's `wrapping_add` and bit operations are defined on the
+machine word. A predicate that says something about the word is now solved over the word:
+
+```
+bump : u8 -> u8
+bump (x where x.wrapping_add 1 > x) = x + 1
+
+next : u8 -> u8
+next x =
+  | x < 255 = bump x
+  | _       = x
+```
+
+**What reads as a bit-vector predicate.** `fragment::read` reads a comparison as a
+`Predicate::Bitwise` when either side contains `&`, `|`, `^`, `<<`, `>>` or a
+`wrapping_add`, `wrapping_sub` or `wrapping_mul` call. `Bits` is the term: a name, a literal
+(written in any radix), or one of those operations. When a predicate holds such a
+comparison, every comparison in it is read over bit-vectors (`x < 255` beside `(x & 1) == 0`
+is `bvult`). Anything that cannot be read that way is `VLT0801` (`RULE_MIXED`), as
+`crates/voltaic-cli/tests/ui/refinement_bits_mixed.vlt` shows: integer `+`, `.len`, or a
+function. Integer `+` is not the same operation as `wrapping_add`, and the solver is slow
+and incomplete on a mix through `bv2nat`. That is why the ruling makes a mix a diagnostic
+in v1.
+
+**The width is the parameters'.** The refinement stage reads the width and signedness from
+the written types of the parameters the predicate mentions: `u8` is 8 bits unsigned, `i32`
+is 32 bits signed, and `usize`/`isize` are taken as 64 bits. They must agree, and every
+literal must fit, or the predicate is `VLT0801` (`RULE_WIDTH`). A field path has no width the
+stage can read, so a bit-vector predicate over one is refused for the same reason. A refined
+`data`'s own predicate may not use a bit operation yet.
+
+**One logic per query.** A bit-vector goal is encoded by `solver::query_bits` and sent to a
+second Z3 process, opened with `(set-logic QF_BV)` and kept for the build like the first. The
+cache key includes the logic line, so the two never share a verdict. The query keeps only
+the hypotheses whose names all appear in the goal: they are the goal's own arguments, so Rust
+has already made them the same type. Bit-vector hypotheses are kept as they are. An integer
+hypothesis is kept only when it is a plain comparison of names and literals that fit, such
+as the guard `x < 255`. An integer query, in turn, never sees a bit-vector hypothesis. Each
+logic sees only facts it can state exactly, and dropping a fact is always the safe side.
+
+**Termination.** QF_BV is decidable: a fixed-width formula is a finite propositional one,
+which Z3 bit-blasts. Wide multiplication can still be expensive, so the timeout stays the
+guard. A query that does not answer is `VLT0802`, never a pass.
+
+**What it does not do.** Shifts follow the solver's semantics (`bvshl` and `bvlshr`
+saturate to zero). Rust panics in a debug build on a shift at or past the width, and a
+predicate is never executed. Signed shift right is `bvashr`. Integer `+`, `-` and `*` are
+not read as their wrapping forms, even in a bit-vector predicate. They are refused, because
+on overflow they panic rather than wrap.
+
+**Admission evidence (ruling 6).** The compiler's `.vlt` has no refined parameter, and before
+this slice nothing in `tests/refine/` could state a bit-level property: the only route was
+refused. `tests/refine/bitwise.vlt` is the first program that does. It covers two nibbles
+packed into a byte, and an increment proved not to wrap. Its refuted twin is
+`crates/voltaic-cli/tests/ui/refinement_bits_unproved.vlt`.
+
+Solve time, measured 2026-12-15 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1,
+over the eleven programs of `tests/refine/`, five runs with a load average near 20. There
+were twenty-one queries, three of them bit-vector queries that start the second process:
+
+| | bit-vectors (this change) | doc 88 §4.2 threshold |
+|---|---:|---|
+| cold solve, empty cache | 29.5–55.5 ms | |
+| cold solve / transpile (8.8–12.0 ms) | **3–6×** | 10× is a design failure |
+
+The second Z3 start is most of the increase over §10.16, and a build with no bit-level
+predicate never pays it.

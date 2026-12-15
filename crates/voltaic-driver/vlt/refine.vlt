@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Checked, Inferred, LEN, LOGIC, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, checked_types, hypotheses_checked, is_constructor, measures, query, read_predicate, term_of}
+import voltaic_lattice::{Bits, Checked, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, hypotheses_checked, is_constructor, measures, query, query_bits, read_predicate, term_of}
 
 import crate::visit::rewrite_item
 
@@ -18,6 +18,7 @@ pub data Refined
   pub arity   usize
   pub goals   (Vec Predicate)
   pub written (Vec String)
+  pub widths  (Vec (Option (u32, bool)))
 
 pub const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
 pub const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
@@ -173,10 +174,9 @@ member_at members at =
     | _                                                                  = ()
   None
 
-remembered_verdict : &mut Session -> &[Predicate] -> &Predicate -> Option (&Path) -> &mut Queries -> Verdict
-remembered_verdict session held goal cache queries =
-  body   = query held goal
-  script = format! \-> "{LOGIC}{body}"
+remembered_verdict : &mut Session -> &str -> Option (&Path) -> &mut Queries -> Verdict
+remembered_verdict session body cache queries =
+  script = format! \-> "{(session.opening ())}{body}"
   key    = (blake3::hash $ script.as_bytes ()).to_string ()
   | cache is Some dir && (std::fs::read_to_string $ dir.join (&key)).ok () is Some text =
     | text == PROVED =
@@ -187,7 +187,7 @@ remembered_verdict session held goal cache queries =
       queries.remembered += 1
       return Verdict::Refuted
   queries.asked += 1
-  verdict = session.ask (&body)
+  verdict = session.ask body
   | cache is Some dir =
     word =
       | &verdict is Verdict::Proved  = Some PROVED
@@ -225,6 +225,7 @@ declared : &FnDecl -> &[(String, usize)] -> &mut Vec Unresolved -> Option Refine
 declared f pure open =
   mut goals   = Vec::new ()
   mut written = Vec::new ()
+  mut widths  = Vec::new ()
   mut arity   = 0
   mut it = f.clauses.iter ()
   loop
@@ -239,8 +240,13 @@ declared f pure open =
           open.push (outside (&f.name.text) (&refusal.0) refusal.1 $ refinement.predicate.span ())
           continue
 
+        | placed clause (&predicate) is Some goal && width_of f (&goal) is Err rule =
+          open.push (outside (&f.name.text) (&predicate.to_string ()) rule $ refinement.predicate.span ())
+          continue
+
         | placed clause (&predicate) is Some goal =
           written.push (predicate.to_string ())
+          widths.push ((width_of f $ &goal).unwrap_or_default ())
           goals.push goal
         | _                                       = open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
   | goals.is_empty () =
@@ -250,7 +256,47 @@ declared f pure open =
     arity,
     goals,
     written,
+    widths,
   })
+
+pub const RULE_WIDTH : &str = "a predicate with a bit operation compares parameters of one integer type, so that its width is known, and literals that fit it"
+
+width_of : &FnDecl -> &Predicate -> Result (Option (u32, bool)) (&'static str)
+width_of f goal =
+  | !goal.is_bitwise () =
+    return Ok None
+  mut found : Option (u32, bool) = None
+  mut it = goal.mentions ().into_iter ()
+  loop
+    Some mention = it.next () else break
+    index = (mention.strip_prefix "__vlt_p").and_then (\rest -> (rest.parse () : Result usize std::num::ParseIntError).ok ())
+    Some at = index else return Err RULE_WIDTH
+    Some param = f.sig.params.get at else return Err RULE_WIDTH
+    Some written = &param.ty else return Err RULE_WIDTH
+    Some width = integer_width $ &written.text else return Err RULE_WIDTH
+    | found.is_some_and (\w -> w != width) =
+      return Err RULE_WIDTH
+    found := Some width
+  Some width = found else return Err RULE_WIDTH
+  | !bits_fit goal width.0 width.1 =
+    return Err RULE_WIDTH
+  Ok found
+
+integer_width : &str -> Option (u32, bool)
+integer_width text =
+  | text.trim () is "u8"    = Some (8, false)
+  | text.trim () is "u16"   = Some (16, false)
+  | text.trim () is "u32"   = Some (32, false)
+  | text.trim () is "u64"   = Some (64, false)
+  | text.trim () is "u128"  = Some (128, false)
+  | text.trim () is "usize" = Some (64, false)
+  | text.trim () is "i8"    = Some (8, true)
+  | text.trim () is "i16"   = Some (16, true)
+  | text.trim () is "i32"   = Some (32, true)
+  | text.trim () is "i64"   = Some (64, true)
+  | text.trim () is "i128"  = Some (128, true)
+  | text.trim () is "isize" = Some (64, true)
+  | _                       = None
 
 constructed : &Checked -> Refined
 constructed vouched = Refined {
@@ -258,6 +304,7 @@ constructed vouched = Refined {
   arity = 1,
   goals = vec! \-> vouched.demanded $ &placeholder 0,
   written = vec! \-> vouched.predicate.to_string (),
+  widths = vec! \-> None,
 }
 
 refused : &Problem -> Unresolved
@@ -405,10 +452,13 @@ checked one refined known session fresh cache queries =
       map.insert (mention.clone ()) (argument (&mention) arg at fresh pure)
     wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
-    all     = known.instantiated $ &wanted
-    held    = all.as_slice ()
-    | remembered_verdict session held (&wanted) cache queries is Verdict::Proved                                       = ()
-    | remembered_verdict session held (&wanted) cache queries is Verdict::Refuted                                      =
+    verdict =
+      | refined.widths.get pair.0 is Some (Some width) = bits_verdict (&known.held) (&wanted) (*width) (&session.solver) cache queries
+      | _                                              =
+        all = known.instantiated $ &wanted
+        remembered_verdict session (&query (all.as_slice ()) (&wanted)) cache queries
+    | verdict is Verdict::Proved                                       = ()
+    | verdict is Verdict::Refuted                                      =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: what is known here does not rule out `{(wanted.negated ())}`",
@@ -416,7 +466,7 @@ checked one refined known session fresh cache queries =
         code = Code::RefinementUnproved,
         related = Vec::new (),
       })
-    | remembered_verdict session held (&wanted) cache queries is Verdict::Unanswered reason or Verdict::Missing reason =
+    | verdict is Verdict::Unanswered reason or Verdict::Missing reason =
       return Some (Unresolved {
         name = refined.name.clone (),
         shown = format! \-> "the refinement `{written}` of `{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: {reason}",
@@ -425,6 +475,42 @@ checked one refined known session fresh cache queries =
         related = Vec::new (),
       })
   None
+
+static BITS : Mutex (Option Session) = Mutex::new None
+
+bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
+bits_verdict held wanted width solver cache queries =
+  words    = wanted.mentions ()
+  mut kept = Vec::new ()
+  mut it = held.iter ()
+  loop
+    Some p = it.next () else break
+    | p.mentions ().iter ().any (\m -> !words.contains m) =
+      continue
+
+    | as_bits p is Some q && bits_fit (&q) width.0 width.1 = kept.push q
+  body       = query_bits (kept.as_slice ()) wanted width.0 width.1
+  mut shared = BITS.lock ().unwrap_or_else std::sync::PoisonError::into_inner
+  | !shared.as_ref ().is_some_and (\s -> s.serves solver) =
+    _ = shared.replace $ Session::open_bits solver
+  Some session = shared.as_mut () else return Verdict::Missing $ "the bit-vector session could not be opened".to_string ()
+  remembered_verdict session (&body) cache queries
+
+as_bits : &Predicate -> Option Predicate
+as_bits p =
+  | p.is_bitwise () && !p.is_arithmetic () =
+    return Some $ p.clone ()
+
+  | p is Predicate::Compare { left, op, right } && atom left && atom right =
+    return Some (Predicate::Bitwise {
+      left = Bits::of_term left,
+      op = *op,
+      right = Bits::of_term right,
+    })
+  None
+
+atom : &Term -> bool
+atom term = term.applied.is_empty () && (term.weights.is_empty () || term.constant == 0 && term.weights.len () == 1 && term.weights.values ().all (\w -> *w == 1))
 
 unchecked : &Use -> &Refined -> Unresolved
 unchecked one refined = Unresolved {

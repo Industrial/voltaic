@@ -188,7 +188,7 @@ admitting a construct at all, not a quality to aim for.
 
 | Construct | From | Reason |
 |---|---|---|
-| Dependent types | Idris, F* | the fragment is QF_ALIA and clause 5 makes the bound a condition of admission |
+| Dependent types | Idris, F* | the fragment is QF_ALIA (since #134, QF_UFLIA with measures, or QF_BV for a bit-level predicate) and clause 5 makes the bound a condition of admission |
 | Quantified refinements (`forall i. …`) | Liquid Haskell | outside the fragment. **Venue: a later generation, if and only if a bounded instantiation strategy is measured** |
 | User function calls in a predicate | Liquid Haskell | **amended 2026-12-12 (Industrial/voltaic#134)**: a function is admitted as an *uninterpreted* symbol, and a structurally recursive `@voltaic::measure` with its constructor equations, below. Inlining an arbitrary call, which needs a termination proof, stays declined, and so does naming a function whose effect row is not empty |
 | Nonlinear arithmetic in a predicate (`i * j < n`) | Liquid Haskell, SMT-LIB's `QF_NIA` | nonlinear integer arithmetic is undecidable, and nothing in `tests/refine/` needs it. Multiplication by a literal is already linear and admitted. **Venue: a measured decidable sub-case** (ruled 2026-12-12, #134) |
@@ -221,6 +221,16 @@ admitting a construct at all, not a quality to aim for.
 > equation at each constructor term of the query, Liquid Haskell's encoding, so no
 > quantifier reaches the solver and nothing is unfolded beyond the terms already present.
 > Inlining an arbitrary function stays declined. Doc 95 §10.16 is the account.
+
+> **Bit-vectors, ruled 2026-12-12 (Industrial/voltaic#134), as a separate logic for each
+> query.** A predicate that uses `&`, `|`, `^`, `<<`, `>>` or `wrapping_add`,
+> `wrapping_sub` or `wrapping_mul` is solved in `QF_BV` at the width of its parameters' one
+> integer type, so `u8` wrap-around is exact. A predicate that also uses integer arithmetic,
+> `.len` or a function is `VLT0801` in v1. That mix goes through `bv2nat`, where the solver
+> becomes slow and incomplete. An integer hypothesis reaches a bit-vector query only when it
+> is a plain comparison of the query's own names and literals that fit the width. `QF_BV` is
+> decidable by bit-blasting, so no new undecidable case is admitted and a timeout is still
+> `VLT0802`. Doc 95 §10.17 is the account.
 
 > **One exception to erasure, ruled 2026-12-12 (Industrial/voltaic#52).** Plan 97 leaf 5
 > erases every refinement: the generated Rust carries no check derived from a predicate.

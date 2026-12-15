@@ -1,0 +1,7 @@
+error[VLT0803]: this call does not establish `(x.wrapping_add 1) > x`, which `bump` requires: what is known here does not rule out `(255.wrapping_add 1) <= 255`
+  --> refinement_bits_unproved.vlt:8:19
+  |
+8 |   println! \-> "{(bump 255)}"
+  |                   ^^^^
+  = help: guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3).
+
