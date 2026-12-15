@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared
+resolve_names_in : &mut Program -> &Path -> &str -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared, source shared
 ambiguity : String -> Span -> Vec<(String, String)> -> Unresolved @ name shared, span owned, hits shared
 import_of : &str -> Option<Item> ! none @ path shared
 bare_use : &[Token] -> usize -> Option<String> ! none @ tokens shared, at shared

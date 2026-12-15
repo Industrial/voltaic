@@ -1,0 +1,16 @@
+data Point
+  x    i64
+  y   i64
+
+
+manhattan : Point -> Point -> i64
+manhattan a b =
+  (a.x - b.x).abs () + (a.y - b.y).abs ()
+
+
+
+clamp : i64 -> i64 -> i64 -> i64
+clamp low high value =
+  | value < low = low
+  | value > high = high
+  | _ = value

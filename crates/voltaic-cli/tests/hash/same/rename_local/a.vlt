@@ -1,0 +1,17 @@
+total : Vec u64 -> u64
+total items =
+  mut sum    = 0
+  mut cursor = items.iter ()
+  loop
+    Some item = cursor.next () else break
+    sum += *item
+  sum
+
+evens : Vec u64 -> Vec u64
+evens values = (values.into_iter ().filter (\n -> n % 2 == 0)).collect ()
+
+describe : Option u64 -> String
+describe found =
+  | found is Some count && count > 1 = format! \-> "{count} of them"
+  | found is Some _                  = "one".to_string ()
+  | _                                = "none".to_string ()

@@ -36,7 +36,8 @@ const ROOTS: [&str; 5] = [
   "examples",
 ];
 
-const EXCLUDED_DIRS: [&str; 6] = [
+const EXCLUDED_DIRS: [&str; 7] = [
+  "crates/voltaic-cli/tests/hash/",
   "crates/voltaic-cli/tests/ui/",
   "tests/unreachable/",
   "tests/probes/",

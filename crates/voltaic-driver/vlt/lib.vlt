@@ -21,6 +21,8 @@ module legacy
 module linear
 module lint
 module literate
+module alpha
+module hash
 module lowering
 module names
 module open_record
@@ -55,6 +57,7 @@ pub import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_w
 pub import dependency::{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, type_variables_of}
 pub import discharge::{Edits, propagation_edits}
 pub import fold::fold_dollars
+pub import hash::{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
 pub import judge::{judge, judgements}
 pub import legacy::legacy_interpolation
 pub import lint::lint

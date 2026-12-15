@@ -1470,6 +1470,7 @@ dependencies = [
  "voltaic-ast",
  "voltaic-diag",
  "voltaic-emit",
+ "voltaic-fmt",
  "voltaic-lattice",
  "voltaic-lexer",
  "voltaic-parser",

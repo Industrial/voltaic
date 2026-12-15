@@ -38,6 +38,9 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-fmt/tests/fmt/` (7) — the formatter's **own** fixture pairs:
 #   an input beside its `.canonical.vlt` expectation. Formatting the inputs
 #   would delete the test.
+# - `crates/voltaic-cli/tests/hash/` — the content-hash corpus (Industrial/voltaic#55).
+#   Its `b.vlt` files are the unformatted, commented and respelled twins that
+#   must hash like their `a.vlt`; formatting them would delete the test.
 # - `crates/voltaic-mcp/tests/fixtures/` (2) — includes `unformatted.vlt`, whose
 #   whole purpose is to be unformatted so the MCP format tool has something to
 #   change.
@@ -74,7 +77,7 @@ cd "$(dirname "$0")"
 #   layouts `voltaic fmt` must fold back; `docs/canonical/check.sh` formats a
 #   copy of it and compares the result to `canonical.vlt`, which is in the
 #   corpus above.
-EXCLUDE='^(crates/voltaic-cli/tests/ui|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt$'
+EXCLUDE='^(crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/syntax\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt$'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

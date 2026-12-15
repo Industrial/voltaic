@@ -824,6 +824,28 @@ calls). No nightly and no Cranelift. `benchmarks/REPORT.md` has the figures.
 `crates/voltaic-cli/scaffold/eval.rs` are REPL scaffolding: they exist only
 inside the session directory.
 
+### 8.11 A definition has a content hash
+
+```
+voltaic hash [--emit | --check | --json | --normalised] <file-or-dir>...
+```
+
+`hash` prints one line per top-level definition, its name and `vh1:` with 64
+hexadecimal characters of BLAKE3 (Industrial/voltaic#55). The hash is taken over
+the normalised `.vlt` tree: spans, comments and layout are gone, local binders
+including the implicit `it` are positions, `$` is plain application and an
+imported name is the path it names. It covers, Merkle-style, the hashes of the
+same-crate definitions the definition names. So renaming a local, a `voltaic fmt`
+run or `voltaic migrate --imports` leaves it alone, and changing a literal moves it
+and every definition that reaches it. A name from outside the crate enters by its
+path text; nothing about the compiler enters at all.
+
+`--emit` writes the lines to a `<file>.vlt.hash` sidecar beside each file and
+`--check` fails naming each sidecar that is stale or missing. A hash is stable for
+its tag and only for it: a change to the normalisation bumps `vh1` to `vh2`. Doc
+114 is the full statement of the rules, and `crates/voltaic-cli/tests/hash/` the
+fixture pairs that hold them.
+
 ---
 
 ## 9. Surface inventory
@@ -885,6 +907,7 @@ extensions and nothing else would leave the fossil in the one place users read i
 | generated Rust | `.xrs` | **`.vrs`** |
 | source map | `.xrs.map` | **`.vrs.map`** |
 | signature sidecar | — | **`.vlt.sig`** |
+| content-hash sidecar | — | **`.vlt.hash`** |
 | per-crate source directory | `crates/<c>/sdx/` | `crates/<c>/vlt/` |
 
 `sdx` and `xrs` are fossils of the same rename as `__rdx_`: `.xrs` is `.rs` with a

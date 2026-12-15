@@ -32,6 +32,7 @@
 - [Grammar](reference/grammar.md)
 - [Diagnostic codes](reference/codes.md)
 - [Declined and unreachable](reference/declined.md)
+- [Content hashes](reference/hash.md)
 
 ---
 

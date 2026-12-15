@@ -1,0 +1,8 @@
+advance : u64 -> u64
+advance n = n + 1
+
+walk : u64 -> u64
+walk n = advance (advance n)
+
+other : u64 -> u64
+other n = n * 3

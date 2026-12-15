@@ -1,0 +1,4 @@
+data Square
+  side u32
+
+area (shape Square) = shape.side * shape.side

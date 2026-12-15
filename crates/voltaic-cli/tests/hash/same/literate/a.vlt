@@ -1,0 +1,5 @@
+greeting : String
+greeting = "hello".to_string ()
+
+loud : String
+loud = greeting.to_uppercase ()

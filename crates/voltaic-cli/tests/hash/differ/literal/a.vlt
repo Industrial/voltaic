@@ -1,0 +1,11 @@
+answer : u64
+answer = 41
+
+doubled : u64
+doubled = answer * 2
+
+reported : String
+reported = format! \-> "{doubled}"
+
+unrelated : u64
+unrelated = 7

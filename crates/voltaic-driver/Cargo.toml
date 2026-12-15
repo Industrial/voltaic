@@ -26,6 +26,9 @@ blake3 = "1"
 voltaic-ast.workspace = true
 voltaic-diag.workspace = true
 voltaic-emit.workspace = true
+# Issue #55: a definition's content hash is taken over the tree `voltaic fmt` would
+# print, so a fmt run cannot change it.
+voltaic-fmt.workspace = true
 # Plan 99 wave 1: the pipeline's SOLVE stage (doc 88 §1).
 voltaic-lattice.workspace = true
 # Plan 38: `VLT1001` is a lexical lint — a `.` then the name — so the driver
