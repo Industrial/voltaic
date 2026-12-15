@@ -15,4 +15,4 @@ The reference is served in sections, so that each answer fits one response. Call
 | `patterns` | §1.5 Patterns: Literal and wildcard patterns; Identifier and binding patterns; `@` bindings; Pattern synonyms; A bare constructor as a clause's whole pattern; Parameter names of a multi-equation function; Struct and record patterns; Tuple patterns; Slice patterns, with `..`; Binary patterns; Range patterns; `ref` and `ref mut`; `\|` or-patterns | ~2491 |
 | `statements-and-control-flow` | §1.6 Statements and control flow: `let` bindings, `let mut`; Assignment; Compound assignment; Shadowing; `if` / `else`; `if let`; `let` chains; `while`, `while let`; `loop`; `for`; `break`, `continue`, with value; Labelled loops and blocks; `match`; Guards; `let … else`; `return` | ~2349 |
 | `beyond-the-grammar` | §1.7 Beyond the grammar: `std` and crate paths; Error types and conversions; Tests; Refined parameters; Refined types at the boundary | ~1210 |
-| `diagnostic-codes` | Every diagnostic code Voltaic reports, and what it means | ~786 |
+| `diagnostic-codes` | Every diagnostic code Voltaic reports, and what it means | ~794 |
