@@ -8242,12 +8242,16 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0804
 === crates/voltaic-cli/tests/ui/refinement_construction.vlt
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/ui/refinement_impure_function.vlt
+!! rejected VLT0801
 === crates/voltaic-cli/tests/ui/refinement_outside_fragment.vlt
 !! rejected VLT0801
 === crates/voltaic-cli/tests/ui/refinement_unanswered.vlt
 !! rejected VLT0802
 === crates/voltaic-cli/tests/ui/refinement_unchecked_type.vlt
 !! rejected VLT0804
+=== crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_unproved.vlt
 !! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refused_instance.vlt
@@ -12220,7 +12224,11 @@ fn scan(i: i64, j: i64, n: i64) -> i64 {
 }
 === crates/voltaic-lattice/tests/hypotheses/partial_conjunction.vlt
 fn scan(i: i64, n: i64, k: i64) -> i64 {
-    if i < n && f(k) { probe(i) } else { other(i) }
+    if i < n && k.is_odd() {
+        probe(i)
+    } else {
+        other(i)
+    }
 }
 === crates/voltaic-lattice/tests/hypotheses/passed_copy.vlt
 fn scan(i: i64, n: i64) -> i64 {
@@ -15128,6 +15136,27 @@ fn total(xs: &[i64]) -> i64 {
 fn main() {
     let ys = [4, 5, 6];
     println!("{} {}", second(&ys), total(&ys));
+}
+=== tests/refine/uninterpreted.vlt
+// #134: a function named in a predicate is an uninterpreted symbol. The guard
+// `n <= capacity xs` is the hypothesis `fill` needs, so the subtraction in
+// `fill` cannot underflow; the solver never reads `capacity`'s body, only that
+// the same function of the same argument is the same number.
+fn capacity(xs: &[i64]) -> usize {
+    xs.len() + 4
+}
+
+fn fill(xs: &[i64], n: usize) -> usize {
+    capacity(xs) - n
+}
+
+fn grow(xs: &[i64], n: usize) -> usize {
+    if n <= capacity(xs) { fill(xs, n) } else { 0 }
+}
+
+fn main() {
+    let ys = [1, 2];
+    println!("{} {}", grow(&ys, 3), grow(&ys, 9));
 }
 === tests/unreachable/macro_def.vlt
 !! rejected VLT0101

@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Checked, LEN, LOGIC, Problem, Session, Verdict, checked_types, hypotheses_checked, query, read_predicate, term_of}
+import voltaic_lattice::{Checked, Inferred, LEN, LOGIC, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, checked_types, hypotheses_checked, query, read_predicate, term_of}
 
 import crate::visit::rewrite_item
 
@@ -39,11 +39,43 @@ cache_dir =
     return Some $ (PathBuf::from dir).join "voltaic/refine"
   (std::env::var_os "HOME").map (\home -> (PathBuf::from home).join ".cache/voltaic/refine")
 
-pub refine : &Program -> &Solver -> Vec Unresolved
-refine program solver = (refine_in program solver $ cache_dir ()).0
+pub refine : &Program -> &Solver -> &[Inferred] -> Vec Unresolved
+refine program solver definitions = (refine_with program solver (cache_dir ()) $ Some definitions).0
 
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
-refine_in program solver cache =
+refine_in program solver cache = refine_with program solver cache None
+
+pure_functions : &Program -> &[Inferred] -> Vec (String, usize)
+pure_functions program definitions =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && f.owner.is_none () && definitions.iter ().any (\d -> d.name == f.name.text && d.owner.is_none () && d.row.is_empty ()) =
+      arity = f.clauses.first ().map_or 0 (\c -> c.patterns.len ())
+      found.push (f.name.text.clone (), arity)
+    | _                                                                                                                                            = ()
+  found
+
+names_a_function : &Program -> bool
+names_a_function program =
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && f.clauses.iter ().any (\c -> c.refinements.iter ().any (\r -> (read_predicate $ &r.predicate).is_ok_and (\p -> !p.functions ().is_empty ()))) =
+      return true
+    | _                                                                                                                                                                   = ()
+  false
+
+admits : &[(String, usize)] -> &Predicate -> bool
+admits pure predicate = predicate.functions ().iter ().all (\entry -> pure.contains entry)
+
+refine_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries)
+refine_with program solver cache definitions =
+  pure =
+    | definitions is Some known = pure_functions program known
+    | names_a_function program  = pure_functions program $ &(voltaic_lattice::walk program).definitions
+    | _                         = Vec::new ()
   mut queries = Queries::default ()
   mut open = Vec::new ()
   mut table : BTreeMap String Refined = BTreeMap::new ()
@@ -59,7 +91,7 @@ refine_in program solver cache =
   loop
     Some item = it.next () else break
     | item is Item::Fn f           =
-      | declared f (&mut open) is Some refined = table.insert (f.name.text.clone ()) refined
+      | declared f (pure.as_slice ()) (&mut open) is Some refined = table.insert (f.name.text.clone ()) refined
       ()
     | item is Item::Instance block =
       mut it1 = block.members.iter ()
@@ -97,10 +129,15 @@ refine_in program solver cache =
       | one.args.is_none () && called.contains (&one.span) =
         continue
       fresh += 1
-      held =
+      mut held =
         | ~owner_at item one.at is Some f = hypotheses_checked f one.at (checks.as_slice ())
         | _                               = Vec::new ()
-      | checked one refined (held.as_slice ()) session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
+      held.retain (\p -> admits (pure.as_slice ()) p)
+      known = Known {
+        held,
+        pure = pure.clone (),
+      }
+      | checked one refined (&known) session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
   (open, queries)
 
 owner_at : &Item -> usize -> Option (&FnDecl)
@@ -166,8 +203,8 @@ record e found =
   | _                                          = ()
   ()
 
-declared : &FnDecl -> &mut Vec Unresolved -> Option Refined
-declared f open =
+declared : &FnDecl -> &[(String, usize)] -> &mut Vec Unresolved -> Option Refined
+declared f pure open =
   mut goals   = Vec::new ()
   mut written = Vec::new ()
   mut arity   = 0
@@ -180,6 +217,10 @@ declared f open =
       Some refinement = it1.next () else break
       | (read_predicate $ &refinement.predicate) is Err refusal  = open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
       | (read_predicate $ &refinement.predicate) is Ok predicate =
+        | unnamed pure (&predicate) is Some refusal =
+          open.push (outside (&f.name.text) (&refusal.0) refusal.1 $ refinement.predicate.span ())
+          continue
+
         | placed clause (&predicate) is Some goal =
           written.push (predicate.to_string ())
           goals.push goal
@@ -257,21 +298,21 @@ placed clause predicate =
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&placeholder index))
   Some $ substituted predicate $ &map
 
-substituted : &Predicate -> &BTreeMap String Term -> Predicate
-substituted predicate map =
-  | predicate is Predicate::Compare { left, op, right } = Predicate::compare (rewritten left map) (*op) (rewritten right map)
-  | predicate is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> substituted p map)).collect ()
-  | predicate is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> substituted p map)).collect ()
-
-rewritten : &Term -> &BTreeMap String Term -> Term
-rewritten term map =
-  mut out = Term::literal term.constant
-  mut it = term.weights.iter ()
+unnamed : &[(String, usize)] -> &Predicate -> Option (String, &'static str)
+unnamed pure predicate =
+  mut it = predicate.functions ().into_iter ()
   loop
-    Some pair = it.next () else break
-    replacement = (map.get pair.0).cloned ().unwrap_or_else (\-> Term::variable pair.0)
-    out := out.plus (&replacement.scaled (*pair.1))
-  out
+    Some entry = it.next () else break
+    | pure.contains (&entry) =
+      continue
+
+    | pure.iter ().any (\known -> known.0 == entry.0) =
+      return Some (entry.0, RULE_ARITY)
+    return Some (entry.0, RULE_IMPURE)
+  None
+
+substituted : &Predicate -> &BTreeMap String Term -> Predicate
+substituted predicate map = predicate.substituted map
 
 path_of : &Expr -> Option String
 path_of e =
@@ -290,20 +331,26 @@ length_of e =
   | e is Expr::List { items, .. }                               = ~(i64::try_from $ items.len ()).ok ()
   | _                                                           = None
 
-argument : &str -> &Expr -> usize -> usize -> Term
-argument mention arg index fresh =
+argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term
+argument mention arg index fresh pure =
   | path_of arg is Some path =
     return Term::variable $ &reroot mention (&path)
   is_length = mention.starts_with LEN
   | is_length && length_of arg is Some n =
     return Term::literal n
 
-  | !is_length && mention == placeholder index && term_of arg is Ok term =
+  | !is_length && mention == placeholder index && term_of arg is Ok term && term.functions ().iter ().all (\entry -> pure.contains entry) =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c{fresh}_{index}")
 
-checked : &Use -> &Refined -> &[Predicate] -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
-checked one refined held session fresh cache queries =
+data Known
+  held (Vec Predicate)
+  pure (Vec (String, usize))
+
+checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
+checked one refined known session fresh cache queries =
+  held = known.held.as_slice ()
+  pure = known.pure.as_slice ()
   Some args = &one.args else return Some $ unchecked one refined
   | args.len () < refined.arity =
     return Some $ unchecked one refined
@@ -318,7 +365,7 @@ checked one refined held session fresh cache queries =
       index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result usize std::num::ParseIntError
       Ok at = index else continue
       Some arg = args.get at else continue
-      map.insert (mention.clone ()) (argument (&mention) arg at fresh)
+      map.insert (mention.clone ()) (argument (&mention) arg at fresh pure)
     wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
     | remembered_verdict session held (&wanted) cache queries is Verdict::Proved                                       = ()

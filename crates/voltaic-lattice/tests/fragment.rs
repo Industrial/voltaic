@@ -98,12 +98,32 @@ fn division_is_refused() {
   assert_eq!(modulo.rule, voltaic_lattice::RULE_DIVISION);
 }
 
+/// #134: a function named by its plain name is an uninterpreted application.
+/// The fragment reads it; whether the function may be named (an empty row,
+/// every parameter applied) is the refinement stage's check, because only it
+/// knows the program.
 #[test]
-fn a_function_call_in_a_predicate_is_refused() {
-  // Doc 87 §22.1 declines user function calls in a predicate: inlining them
-  // would need a termination proof, and an uninterpreted encoding leaves the
-  // fragment. Either way the answer is a diagnostic.
-  let refusal = term("f i").expect_err("a call is outside the fragment");
+fn a_named_function_is_an_uninterpreted_application() {
+  let read = term("f i").expect("an application is in the fragment");
+  assert_eq!(read.to_string(), "f i");
+  assert_eq!(read.functions(), vec![("f".to_string(), 1)]);
+  assert_eq!(read.mentions(), vec![&"i".to_string()]);
+  assert!(!read.is_constant());
+
+  let nested = term("g (i + 1) xs.len + 2 * f i").expect("so is a nested one");
+  assert_eq!(nested.to_string(), "2*(f i) + g (i + 1) (len xs)");
+  assert_eq!(nested.functions().len(), 2);
+}
+
+#[test]
+fn a_call_to_a_predicate_function_is_a_comparison_with_one() {
+  let read = predicate("sorted xs && !(empty xs)").expect("should be admitted");
+  assert_eq!(read.to_string(), "sorted xs == 1 and empty xs != 1");
+}
+
+#[test]
+fn a_call_through_a_path_is_refused() {
+  let refusal = term("Foo::f i").expect_err("only a plain name is applied");
   assert_eq!(refusal.rule, voltaic_lattice::RULE_CALL);
 }
 
@@ -115,7 +135,7 @@ fn a_non_integer_literal_is_refused() {
 
 #[test]
 fn a_refusal_always_carries_a_span_and_a_rule() {
-  for text in ["i * j", "i / 2", "f i", "1.5"] {
+  for text in ["i * j", "i / 2", "Foo::f i", "1.5"] {
     let refusal = term(text).expect_err("should be refused");
     assert!(
       refusal.span.1 >= refusal.span.0,

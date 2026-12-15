@@ -8,7 +8,7 @@ pub const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
 pub const DEFAULT_SOLVER : &str = "z3"
 pub const TIMEOUT_MS : u64 = 2000
 pub const GRACE_MS : u64 = 1000
-pub const LOGIC : &str = "(set-logic QF_LIA)\n"
+pub const LOGIC : &str = "(set-logic QF_UFLIA)\n"
 
 @derive Debug Clone PartialEq Eq
 pub data Verdict
@@ -163,7 +163,20 @@ query held goal =
   loop
     Some name = it.next () else break
     | !names.contains (&name) = names.push name
+  mut functions : Vec (String, usize) = Vec::new ()
+  mut it = held.iter ().chain (std::iter::once goal)
+  loop
+    Some p = it.next () else break
+    mut it1 = p.functions ().into_iter ()
+    loop
+      Some entry = it1.next () else break
+      | !functions.contains (&entry) = functions.push entry
   mut out = String::new ()
+  mut it = functions.iter ()
+  loop
+    Some entry = it.next () else break
+    sorts = ((std::iter::repeat_n "Int" entry.1).collect () : Vec (&str)).join " "
+    out.push_str (&format! \-> "(declare-fun {(function_symbol (&entry.0))} ({sorts}) Int)\n")
   mut it = names.iter ()
   loop
     Some name = it.next () else break
@@ -179,6 +192,16 @@ query held goal =
 symbol : &str -> String
 symbol name = format! \-> "|{name}|"
 
+function_symbol : &str -> String
+function_symbol name = format! \-> "|fn {name}|"
+
+application : &Application -> String
+application call =
+  | call.args.is_empty () =
+    return function_symbol $ &call.function
+  args = (call.args.iter ().map term).collect () : Vec String
+  format! \-> "({(function_symbol (&call.function))} {(.join " " (.as_slice args))})"
+
 literal : i64 -> String
 literal n =
   | n < 0 =
@@ -193,6 +216,11 @@ term t =
     Some pair = it.next () else break
     | *pair.1 == 1 = parts.push (symbol pair.0)
     | _            = parts.push (format! \-> "(* {(literal (*pair.1))} {(symbol pair.0)})")
+  mut it = t.applied.iter ()
+  loop
+    Some pair = it.next () else break
+    | *pair.1 == 1 = parts.push (application pair.0)
+    | _            = parts.push (format! \-> "(* {(literal (*pair.1))} {(application pair.0)})")
   | t.constant != 0 || parts.is_empty () = parts.push (literal t.constant)
 
   | parts.len () == 1 =

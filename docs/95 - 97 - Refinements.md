@@ -679,3 +679,82 @@ hypotheses and the schema, over `tests/contract/`), `tests/refine/checked_port.v
 and rejects `0` and `50000` at decode), `crates/voltaic-cli/tests/ui/refinement_construction.vlt`
 (`VLT0803`), `refinement_check_shape.vlt` and `refinement_unchecked_type.vlt` (`VLT0804`),
 `crates/voltaic-cli/tests/sidecar/refined.vlt` and `sig_json/refined.vlt`.
+
+### 10.15 Uninterpreted functions: the first theory beyond QF_LIA (#134)
+
+The owner's ruling of 2026-12-12 on Industrial/voltaic#134 accepted its triage's seven
+recommendations: admit uninterpreted functions, then measures, then bit-vectors, one PR
+each, each with its own `docs/DECLINED.md` amendment and its own admission evidence;
+nonlinear arithmetic stays declined with the venue *a measured decidable sub-case*. This
+section is the first of the three.
+
+**What is admitted.** A predicate may name a function by its plain name, applied to all of
+its arguments, each argument a term of the fragment:
+
+```
+capacity : &[i64] -> usize
+capacity xs = xs.len () + 4
+
+fill : &[i64] -> usize -> usize
+fill xs (n where n <= capacity xs) = capacity xs - n
+```
+
+`fragment::term_of` reads `capacity xs` as an `Application` inside the `Term`, beside its
+linear weights, and `fragment::read` reads a call standing alone as a condition (`sorted xs`)
+as the application compared with `1`, and `!p` as `p`'s negation. A call through a path
+(`Foo::f x`), a method other than `.len` and a function passed as a value stay `VLT0801`.
+
+**The function must have an empty row.** The refinement stage, which has the program, keeps
+an application only if the function is a top-level function of the same file whose effect
+row, as Lattice solved it, is empty, and only if it is applied to as many arguments as its
+equations take parameters. Anything else in a parameter's predicate is `VLT0801`
+(`RULE_IMPURE`, `RULE_ARITY`), and a hypothesis that names such a function is dropped
+rather than assumed. The reason is that an uninterpreted symbol is a mathematical function:
+the solver assumes the same arguments give the same answer, which a function that reads
+input or a clock does not promise. A refined `data`'s own predicate may not name a function
+in this slice.
+
+**How the solver sees it.** Each function is declared once per query,
+`(declare-fun |fn capacity| (Int) Int)`, and an application is that symbol applied to its
+arguments' terms. Arguments are integers like every other name: a slice is an integer
+standing for the slice, which is sound because the encoding never states anything about
+that integer except through `len` and the functions applied to it, and any real
+counterexample maps into the integers. The solver is told nothing about the body. It knows
+congruence and nothing else: `x == y` and `capacity x > 0` give `capacity y > 0`, and
+`capacity ys` with `ys` of length two is still unknown, which
+`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt` pins as `VLT0803`.
+
+**Termination.** The logic is now `(set-logic QF_UFLIA)`, sent once per Z3 process as
+before. QF_UF is decided by congruence closure, QF_LIA by the solver's integer procedure,
+and both are decidable, quantifier-free and stably infinite, so their Nelson–Oppen
+combination is decidable (Nelson and Oppen 1979; Tinelli and Harandi 1996 for the
+stably-infinite condition). No quantifier and no recursive definition reaches the solver,
+because a function is never unfolded. The timeout is unchanged and still `VLT0802`, never a
+pass. Every cached verdict from before is re-asked once, because the logic line is part of
+the hashed script.
+
+**Admission evidence (ruling 6).** Counted on `origin/main` before this change: the
+compiler's own `.vlt` has no refined parameter at all, and the twelve refinements in
+`tests/refine/` name no function, because a call was refused. The theory is therefore
+admitted on the ruling and the ticket's motivating properties rather than on corpus demand,
+and the count is recorded so the next slice can be measured against it.
+
+Solve time, measured 2026-12-15 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1,
+over the nine programs `tests/refine/` now holds (fifteen queries, one of them naming
+`capacity`), three runs:
+
+| | QF_UFLIA (this change) | doc 88 §4.2 threshold |
+|---|---:|---|
+| cold solve, empty cache | 11.3–17.5 ms | |
+| cold solve / transpile (6.5 ms) | **2–3×** | 10× is a design failure |
+
+The worst case for any single query is unchanged by construction: Z3's `-t` limit plus
+the caller's grace, after which the query is `VLT0802`. The machine was shared with four
+other builds while this was taken, so the spread is load, not the logic.
+
+Tests: `crates/voltaic-lattice/tests/fragment.rs` (the reading and the refusal of a path
+call), `tests/solver.rs` (congruence proved, a different argument refuted, the declaration),
+`tests/hypotheses.rs` (a call in a condition is now a hypothesis),
+`tests/refine/uninterpreted.vlt` (proved, erased, runs), and
+`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt` (`VLT0803`) and
+`refinement_impure_function.vlt` (`VLT0801`).
