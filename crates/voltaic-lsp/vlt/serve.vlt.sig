@@ -1,7 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-serve : &Connection -> Result<(), String> ! fail String + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared
+serve : &Connection -> Result<(), String> ! fail String + none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared
+serve_with : &Connection -> &serde_json::Value -> Result<(), String> ! fail String + none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared, params shared
 absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification shared, documents shared
-answer : &Request -> &Documents -> Response ! none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ request shared, documents shared
+saved : &Notification -> &mut Documents -> &mut Evaluations -> () ! none @ notification shared, documents shared, evaluations shared
+commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option<serde_json::Value> ! none @ params shared, documents shared, evaluations shared
+answer : &Request -> &Documents -> &Evaluations -> Response ! none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ request shared, documents shared, evaluations shared
 cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<Request> @ request shared, method shared
 declared : &Item -> Option<(&'static str, String)> ! none @ item shared
 definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none + mut hi + mut index + mut lo + mut offset + mut units + mut within + diverge @ source owned, uri shared, at shared

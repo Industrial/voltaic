@@ -17,6 +17,10 @@ publish = false
 # names both: `lsp-server` is the transport and main loop, `lsp-types` the
 # protocol's types.
 lsp-server = "0.10"
+# #157: the evaluation worker sends `workspace/inlayHint/refresh` on the
+# connection's own sender, which is lsp-server's crossbeam channel. Naming its
+# type needs the crate; the version is the one lsp-server already pulls in.
+crossbeam-channel = "0.5"
 lsp-types = "0.97"
 # The protocol is JSON-RPC, so a server needs both halves of serde.
 serde = { version = "1", features = ["derive"] }

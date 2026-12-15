@@ -1534,6 +1534,7 @@ dependencies = [
 name = "voltaic-lsp"
 version = "2.0.0"
 dependencies = [
+ "crossbeam-channel",
  "lsp-server",
  "lsp-types",
  "serde",

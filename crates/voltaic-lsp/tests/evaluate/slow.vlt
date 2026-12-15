@@ -1,0 +1,2 @@
+slow : i32
+slow = 1

@@ -182,10 +182,17 @@ fn fixture(name: &str) -> String {
 /// used to assert `code_action_provider.is_none()`; it now also asserts the
 /// exact key set the server sends, which is the count the heading promised.
 ///
+/// # Nine became eleven
+///
+/// Industrial/voltaic#157 added `codeLens` and `executeCommand`: the
+/// "Evaluate" lens on a binding that is not evaluated on save, and the
+/// `voltaic.evaluate` command it runs. Sync now asks for `didSave` too, which
+/// is when evaluation happens. `tests/evaluate.rs` drives all three.
+///
 /// What stays declined is below, and the reason is unchanged: `completion`,
 /// `references` and `rename` each need the scope tree.
 #[test]
-fn capabilities_are_exactly_the_nine_implemented() {
+fn capabilities_are_exactly_the_eleven_implemented() {
   let advertised = voltaic_lsp::capabilities();
   assert!(advertised.text_document_sync.is_some(), "sync");
   assert!(advertised.document_symbol_provider.is_some(), "symbols");
@@ -199,6 +206,11 @@ fn capabilities_are_exactly_the_nine_implemented() {
   assert!(advertised.folding_range_provider.is_some(), "folding");
   assert!(advertised.inlay_hint_provider.is_some(), "inlay hints");
   assert!(advertised.code_action_provider.is_some(), "code actions");
+  assert!(advertised.code_lens_provider.is_some(), "code lenses");
+  assert!(
+    advertised.execute_command_provider.is_some(),
+    "the evaluate command"
+  );
 
   // Still declined, each because it would need the scope tree that AGENTS.md
   // forbids Voltaic from building.
@@ -218,16 +230,18 @@ fn capabilities_are_exactly_the_nine_implemented() {
     keys,
     [
       "codeActionProvider",
+      "codeLensProvider",
       "definitionProvider",
       "documentFormattingProvider",
       "documentSymbolProvider",
+      "executeCommandProvider",
       "foldingRangeProvider",
       "hoverProvider",
       "inlayHintProvider",
       "semanticTokensProvider",
       "textDocumentSync",
     ],
-    "exactly the nine implemented, and nothing else"
+    "exactly the eleven implemented, and nothing else"
   );
 }
 

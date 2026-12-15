@@ -13509,6 +13509,88 @@ pub fn unit() -> Marker {
 !! rejected VLT0106
 === crates/voltaic-lexer/tests/macro_body/unclosed.vlt
 !! rejected VLT0012
+=== crates/voltaic-lsp/tests/evaluate/bindings.vlt
+use rand::random;
+
+const LIMIT: i32 = 10;
+
+fn total() -> i32 {
+    (1..=LIMIT).sum()
+}
+
+fn first() -> Option<i32> {
+    [3, 2, 1].first().copied()
+}
+
+fn parsed() -> Result<i32, std::num::ParseIntError> {
+    "42".parse()
+}
+
+fn long() -> String {
+    "x".repeat(200)
+}
+
+fn greeting() -> i32 {
+    println!("hi");
+    42
+}
+
+fn rolled() -> u8 {
+    random()
+}
+
+fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn main() {
+    println!("{}", total());
+}
+=== crates/voltaic-lsp/tests/evaluate/bindings_edited.vlt
+use rand::random;
+
+const LIMIT: i32 = 10;
+
+fn total() -> i32 {
+    (1..=LIMIT).sum()
+}
+
+fn first() -> Option<i32> {
+    [3, 2, 1, 0].first().copied()
+}
+
+fn parsed() -> Result<i32, std::num::ParseIntError> {
+    "42".parse()
+}
+
+fn long() -> String {
+    "x".repeat(200)
+}
+
+fn greeting() -> i32 {
+    println!("hi");
+    42
+}
+
+fn rolled() -> u8 {
+    random()
+}
+
+fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn main() {
+    println!("{}", total());
+}
+=== crates/voltaic-lsp/tests/evaluate/quick.vlt
+fn total() -> i32 {
+    (1..=10).sum()
+}
+=== crates/voltaic-lsp/tests/evaluate/slow.vlt
+fn slow() -> i32 {
+    1
+}
 === crates/voltaic-lsp/tests/inferred/locals.vlt
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 struct Point {

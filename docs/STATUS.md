@@ -44,11 +44,11 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lattice` | 13880 | 4267 |
 | `voltaic-lean` | 1969 | 148 |
 | `voltaic-lexer` | 2716 | 1442 |
-| `voltaic-lsp` | 994 | 1257 |
+| `voltaic-lsp` | 2038 | 1858 |
 | `voltaic-mcp` | 495 | 1276 |
 | `voltaic-parser` | 10481 | 1055 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **73736** | **43230** |
+| **total** | **74780** | **43831** |
 
 ---
 
@@ -102,7 +102,7 @@ Docs 01–85 are generation 1's record and are not edited (doc 04 rule 3, row 10
 
 | Document | Corrected | What the tree says instead |
 |---|---|---|
-| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 8 providers beside text sync: `code_action`, `definition`, `document_formatting`, `document_symbol`, `folding_range`, `hover`, `inlay_hint`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
+| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 10 providers beside text sync: `code_action`, `code_lens`, `definition`, `document_formatting`, `document_symbol`, `execute_command`, `folding_range`, `hover`, `inlay_hint`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
 
 ---
 

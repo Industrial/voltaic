@@ -1,0 +1,137 @@
+# 113 — Plan 115: Inline evaluation
+
+Industrial/voltaic#157: *the language server shows the value of a closed, pure expression
+beside its line, computed through the REPL from #40*. Lean's `#eval`, Quokka.js and Light
+Table are where the idea comes from. This document is the first slice: top-level bindings.
+
+## 1. The owner's rulings (2026-12-12)
+
+The 2026-12-12 triage was accepted as written.
+
+| | Ruling | Where |
+|---|---|---|
+| 1 | Evaluate automatically only parameterless top-level bindings, and only on save. Any other closed expression gets an "Evaluate" code lens. | §2; §7 for what is not yet done |
+| 2 | Auto-run only when the solved row is a subset of `{fail, none}`. Never `io`, `async`, `mut`, `panic`, `diverge`, a row with a hole, or a `rust` / `unsafe` block. | §3 |
+| 3 | The server calls `voltaic eval` as a child process and never evaluates in-process. | §4 |
+| 4 | An inlay hint at the end of the line, `⇒ <Debug>`, cut to 80 characters, the whole value in hover; a type without `Debug` shows only its type. | §5 |
+| 5 | Cache key: the content hash of the binding's transitive definitions plus `Cargo.lock`. In memory only; a save invalidates what changed. Use #55's definition hashes if they have landed, else hash the source text. | §6: #55's hashes |
+| 6 | Two seconds of wall clock per batch, configurable; at the limit the child is killed and the hint reads `⇒ timed out`. One batch at a time; a new save cancels it. | §4 |
+| 7 | On by default, off in a workspace the editor marks untrusted. | §4 |
+
+## 2. What is evaluated
+
+A candidate is a top-level `const`, or a top-level function with no parameters in any
+equation, that is not `main`, is not a member, and whose judged type is not an arrow (a
+point-free `double = (* 2)` has no value to show). Module-scope bindings without `const`
+are rejected by the parser, so `total : i32` / `total = …` is the ordinary spelling.
+
+On `textDocument/didSave` every candidate that passes §3 and has no cached outcome goes into
+one batch. Every candidate that fails §3 gets a code lens, *Evaluate*, whose command,
+`voltaic.evaluate`, runs that one binding as a batch of its own. Clicking is the explicit
+action ruling 2 asks for, so the lens does not consult the gate.
+
+## 3. The purity gate
+
+A binding runs on save only when all of these hold:
+
+- **Its row is a subset of `{fail, none}`**: every effect is `fail` or `none` and there is no
+  effect variable. That is `Effect::is_fallible` over Lattice's solved row. A `const` is pure
+  by construction, because rustc evaluates its initialiser in a const context.
+- **No `rust` or `unsafe`** in the binding or anything it reaches (§6's closure), and none in
+  the file's unnamed items (instances, `extern` blocks, module-level `rust`), because a call
+  into those cannot be followed by name.
+- **No hole.** Lattice gives a call into a dependency an empty row, not an unknown one: `rand::random ()`
+  judges as `u8` with nothing after it. So a hole is detected in the binding's closure, from
+  its tokens: a name imported from anything but `std`, `core` or `alloc`, or a lowercase path
+  head (`foo::bar`) that is not `std`, `core`, `alloc` or a primitive type. `crate::` and
+  `super::` count, because another file's rows are not in this one's solve. Calls into `std`
+  are judged by Lattice, which knows its `io` paths.
+
+- **The file stands alone.** A file that imports from `crate`, `super` or `self` is one module
+  of a crate, and `voltaic eval --load` compiles it as a crate of its own, where those paths
+  do not resolve. Every binding in it gets a lens instead, so a module of a larger crate shows
+  no `⇒ failed` on each save.
+
+The token check is conservative: a local that shadows a top-level name adds that name's body
+to the closure, and so can only turn a binding *off*.
+
+## 4. Mechanism and limits
+
+The server never evaluates. A worker thread, started with the server and joined when it
+exits, takes one batch at a time and runs, per binding:
+
+```
+voltaic eval --session <root>/session --load <root>/document.vlt <name>
+```
+
+`document.vlt` is the saved text with the document's `main` cut out, since the session
+supplies its own. The working directory is the document's, so `voltaic eval`'s Cargo-project
+mode (#40, ruling 3) finds the project the file belongs to. `--session` keeps one session
+directory for the server's lifetime, which keeps rustc's incremental cache warm. Output goes
+to files, not pipes, so a large `Debug` cannot block the child.
+
+The batch has one deadline. The worker polls the child every 10 ms; past the deadline it
+kills it and marks that binding and every one after it `⇒ timed out`. A new save, or a lens
+click, bumps a round counter; the worker sees it, kills the child and drops the batch. When a
+batch finishes, its outcomes go into the cache and the server sends
+`workspace/inlayHint/refresh` if the client said it supports it.
+
+`initializationOptions.inlineEvaluation` configures it:
+
+| Key | Default | |
+|---|---|---|
+| `enabled` | `true` | |
+| `trusted` | `true` | The editor's workspace trust. `false` turns evaluation, lenses included, off. |
+| `timeoutMs` | `2000` | Per batch. |
+| `command` | `voltaic` beside the server's binary, else `voltaic` on `PATH` | Words to run before `eval …`. |
+
+The VS Code extension passes `trusted: vscode.workspace.isTrusted` and restarts the server
+when trust is granted, and declares limited support for untrusted workspaces.
+
+Two seconds is less than a cold first compile: `voltaic eval` measured about 0.55 s per
+expression warm (`benchmarks/REPORT.md`), and the first evaluation in a session also builds
+the incremental cache. A timed-out binding is therefore not cached as timed out: the next save
+tries it again.
+
+## 5. Display
+
+| Outcome | Hint | Tooltip and hover |
+|---|---|---|
+| A value | `⇒ <Debug>`, newlines flattened, cut to 80 characters with `…` | `⇒ <Debug> : <type>` |
+| No `Debug` | `⇒ : <type>` | the type, and that it has no `Debug` |
+| The child failed | `⇒ failed` | its stderr |
+| Past the limit | `⇒ timed out` | that it did not finish |
+
+The hint sits at the end of the binding's equation line (`total = …`), or the first line of a
+`const`. Hover over the binding appends the full outcome to the declaration it already shows.
+The type is `voltaic eval`'s, which is rustc's.
+
+## 6. The cache
+
+The key hashes the binding's name, its **#55 definition hash** (`voltaic_driver::hash_source`,
+doc 112 *Content Hashes*), the text of the file's unnamed items (imports, instances, `rust`
+blocks), and the nearest `Cargo.lock` above the document. #55's hash is Merkle-style over the
+same-file definitions the binding names, so it already covers the transitive definitions
+ruling 5 asks for, and a comment or a layout change moves nothing. #55 landed while this
+slice was in review; when a file does not normalise, the key falls back to the source text of
+every top-level definition the binding reaches by name. The cache is a map in memory. A save removes the keys the
+document no longer produces, so editing one binding reruns it and whatever reaches it, and
+nothing else.
+
+## 7. Not in this slice
+
+- **A lens on a closed expression inside a body.** Ruling 1's "any other closed expression"
+  is met here only for top-level bindings. A `let` or an expression inside a function whose
+  free names are all top-level would need its right-hand side's span and a closedness test
+  over `Query`'s locals; it stays open on #157.
+
+## 8. Tests
+
+`crates/voltaic-lsp/tests/evaluate.rs` drives the server over the protocol, with
+`tests/evaluate/voltaic.sh` standing in for `voltaic eval`: it answers by name in `eval`'s
+output format and logs every name it is asked for. That proves what runs, what does not, and
+when: pure bindings on save (AC 1), `io` and a dependency call never on save but on a lens
+(AC 2), a timeout that kills the child while other requests are answered (AC 3), a save that
+cancels a running batch, a cache that reruns only the edited binding, hover, and an untrusted
+workspace. A last test runs the real `voltaic` when the workspace has built it beside the test
+binary, and reports that it skipped otherwise.
