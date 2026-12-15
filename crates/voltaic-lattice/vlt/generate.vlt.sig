@@ -47,6 +47,7 @@ GLOBAL_ROUNDS : u32
 Inferred.name field
 Inferred.ty field
 Inferred.row field
+Inferred.needs field
 Inferred.modes field
 Inferred.written field
 Inferred.written_modes field

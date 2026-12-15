@@ -158,6 +158,29 @@ rustc's. There is no borrow checker and no exhaustiveness checker here, and
 there will not be one. A program inference accepts and rustc rejects is a **bug
 in Voltaic**, filed as one — not a mistake on your part.
 
+## User-declared effects
+
+An effect is a `class` whose members take `&Self` or `&mut Self`. Those
+members are its operations, and code calls them by their bare names, with no
+receiver. A handler is any value of a type with an instance of the class, and
+`with h`, then the code indented below it, runs that code under the handler.
+
+```voltaic
+{{#include ../../../examples/effects.vlt}}
+```
+
+`voltaic sig` prints what each function needs beside its row, as in
+`greet : String -> () ! io needs Log`; a need is never a member of the row. The
+Rust passes each one as a generic parameter, `&impl Log`, or `&mut impl Tally`
+when an operation takes `&mut Self`, so an operation is a direct call and the
+result compiles to the same code as passing the handler by hand. A local
+handler is lent in place, so it is still yours after the scope. A call that
+nothing handles where no handler can be passed in, such as in `main`, is
+`VLT0709`, and so is a function that needs an effect used as a value; a handler
+whose type has no effect instance is `VLT0710`. These handlers answer at once;
+handlers that suspend wait for resumable `do`. `docs/114 - 116 - User-Declared
+Effects.md` has the details.
+
 ## Async
 
 ```voltaic

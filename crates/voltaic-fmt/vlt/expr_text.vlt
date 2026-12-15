@@ -106,6 +106,7 @@ expr_text expr required indent source =
   | expr is Expr::SelfField { name, .. }                                                                                                     = format! \-> "self.{name.text}"
   | expr is Expr::SelfType { name, .. }                                                                                                      = format! \-> "Self::{name.text}"
   | expr is Expr::Ident ident                                                                                                                = ident.text.clone ()
+  | expr is Expr::Block { body, .. } && body.handler ().is_some ()                                                                           = crate::stmt_text::handler_text body indent source
   | expr is Expr::Block { label, body, .. }                                                                                                  =
     | label is Some name = format! \-> "'{name}\n{(block_text body (indent + 1) source)}"
     | label is None      = block_text body (indent + 1) source

@@ -20,6 +20,7 @@ pub data Pass
   | Record &'a crate::open_record::Plan
   | Rename &'a crate::open_record::Renames
   | Colour &'a crate::colourless::Plan
+  | Effect &'a crate::effect::Plan
   | Parallel &'a crate::parallel::Plan
   | Ranged &'a crate::ranged::Plan
   | ConstLower &'a crate::const_eval::Plan
@@ -280,6 +281,7 @@ apply_pass e pass =
   | pass is Pass::Record plan         = crate::open_record::record_site e plan
   | pass is Pass::Rename renames      = crate::open_record::rename_site e renames
   | pass is Pass::Colour plan         = crate::colourless::colour_site e plan
+  | pass is Pass::Effect plan         = crate::effect::effect_site e plan
   | pass is Pass::Parallel plan       = crate::parallel::check_site e plan
   | pass is Pass::Ranged plan         = crate::ranged::lower_site e plan
   | pass is Pass::ConstLower plan     = crate::const_eval::lower_site e plan

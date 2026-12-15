@@ -250,7 +250,24 @@ admitting a construct at all, not a quality to aim for.
 |---|---|---|
 | Higher-rank polymorphism (a quantifier inside an argument type) | Haskell | rank-1 HM is what makes doc 86 §3's inference complete; rank-N breaks it, and clause 1's printability with it. Voltaic has no `forall` to spell it, and its one reachable shape — a class-polymorphic template named outside call position — is `VLT0130` (doc 103 §2) |
 | Kinds beyond `* -> *` | Haskell | doc 103 §2 admits exactly one kind of constructor variable and `VLT0129` refuses the rest; arity one is what keeps specialisation first-order and complete |
-| Effect handlers (resumable) | Koka, Eff | the row is for *tracking*, not delimited control; resumption needs a runtime representation, which clause 2 forbids |
+| Effect handlers (resumable), multi-shot | Koka, Eff | resuming a continuation twice copies the suspended frame, which is an implicit clone (doc 01 §25.1), and a frame holding a `&mut` borrow or a handle has no copy at all |
+
+> **Partly lifted 2026-12-12 by the owner's ruling on #135, for the admitted fragment.**
+> `docs/114 - 116 - User-Declared Effects.md` is the design. Until this date the row read
+> *Effect handlers (resumable)*, Koka and Eff, *"the row is for tracking, not delimited
+> control; resumption needs a runtime representation, which clause 2 forbids"*. Its three
+> kinds of handler are now three answers:
+>
+> - **Tail-resumptive: lifted, and shipped by #135.** A handler that answers at once and lets
+>   the computation continue needs no runtime representation at all, so the old reason never
+>   applied to it: the continuation is the rest of the caller's own function. An effect is a
+>   `class`, a handler is an `instance`, `with h` scopes it, and the capability is a generic
+>   parameter, `&impl Log`. It is not a member of the effect row, whose alphabet stays closed
+>   at seven (doc 86 §5.1).
+> - **One-shot: lifted in principle, built only after #54.** A handler that suspends and
+>   resumes exactly once stores its frame as an ordinary state `enum`, which is #54's to
+>   build. #549 carries it, with the double-`resume` and borrow-across-suspension diagnostics.
+> - **Multi-shot: still declined**, for the reason in the row above.
 
 > **Lifted 2026-11-30 by plan 105: two rows, for the admitted fragment.**
 > `docs/103 - 105 - Specialised Classes.md` is the design. Until this date the table
@@ -377,6 +394,7 @@ until plan 86 lifted the second, which is what a venue is for:
 | General monadic comprehension | plan 86, `do .method` | the block modifier, which plan 60 had already made a type-free discrimination |
 | General monadic comprehension over user types | plan 105, plain `do` (doc 103) | the author's own instance, resolved per `do` and specialised before emission — 2026-11-30 |
 | Higher-kinded abstraction (`Monad m`) | plan 105, specialised classes (doc 103) | `* -> *` only, one monomorphic copy per constructor, so rank-1 holds — 2026-11-30 |
+| Effect handlers, tail-resumptive | #135, user-declared effects (doc 114) | a capability threaded as a generic parameter, never `&dyn`; one-shot follows #54 as #549, and multi-shot stays declined — 2026-12-12 |
 
 > **The first row and the second are the same construct, lifted twice, and that is
 > recorded rather than merged.** Plan 86 lifted the **method-named** form, `do .method`,

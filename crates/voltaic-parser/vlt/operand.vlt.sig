@@ -37,7 +37,7 @@ placeholder_ahead : &Parser -> bool @ p shared
 closes_trailing : &mut Parser -> bool @ p shared
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared
 ungrouped : &str -> String ! mut depth + mut i + mut top_level_arrow + mut top_level_comma + diverge @ text shared
-unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError @ name shared, block shared
+unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError + panic + diverge @ name owned, block shared
 MethodContext.vars field
 MethodContext.reserved method
 MethodContext.for_class method

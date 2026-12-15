@@ -1,5 +1,7 @@
 import crate::{Expr, Item, Pattern, TypeExpr}
 
+pub const HANDLER : &str = "__vlt_with"
+
 @derive Debug Clone PartialEq Eq
 pub data Block
   pub stmts (Vec Stmt)
@@ -9,6 +11,13 @@ pub data Block
   sole_expression =
     | stmts.as_slice () is [stmt] && !stmt.expr.is_statement_form () && stmt.leading.is_empty () && stmt.trailing.is_none () = Some $ &stmt.expr
     | _                                                                                                                           = None
+
+  pub handler : Option (&Binding)
+  handler =
+    first = stmts.first ()?
+    Expr::Binding bound = &first.expr else return None
+    | &bound.pattern is Pattern::Binding name && name.text.starts_with HANDLER = Some $ bound.as_ref ()
+    | _                                                                        = None
 
 @derive Debug Clone PartialEq Eq
 pub data Stmt

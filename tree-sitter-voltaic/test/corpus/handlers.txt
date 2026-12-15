@@ -1,0 +1,63 @@
+================================================================
+a handler scope, #135
+================================================================
+
+main : ()
+main =
+  with Console
+    greet name
+  f 1
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type))
+  (equation
+    name: (identifier)
+    body: (handler_statement
+      handler: (type_identifier)
+      body: (statement_block
+        (expression_statement
+          (identifier)
+          (identifier))))
+    body: (expression_statement
+      (identifier)
+      (number))
+    body: (expression_statement
+      (parenthesized))))
+
+================================================================
+a handler named by a local, and the callback bind beside it
+================================================================
+
+main : ()
+main =
+  with v = o.map
+  with counter
+    tally v
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type))
+  (equation
+    name: (identifier)
+    body: (draw_statement
+      name: (identifier)
+      value: (identifier)
+      value: (operator)
+      value: (identifier))
+    body: (handler_statement
+      handler: (identifier)
+      body: (statement_block
+        (expression_statement
+          (identifier)
+          (identifier))))
+    body: (expression_statement
+      (parenthesized))))

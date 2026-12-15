@@ -237,6 +237,44 @@ condition_operand p =
     source,
   })
 
+opens_a_handler : &Parser -> bool
+opens_a_handler p = p.check (&TokenKind::Kw Keyword::With) && !(p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Eq)
+
+handler_scope : &mut Parser -> usize -> Result Expr ParseError
+handler_scope p start =
+  marker = p.peek_span ()
+  p.advance ()
+  value = parse_expr p 0
+  bound = (start, p.prev_span ().1)
+  body  = p.statement_block "expected an indented `with` body: the code its handler handles"
+  end   = p.prev_span ().1
+  binder = Stmt {
+    expr = Expr::Binding $ Box::new (Binding {
+      pattern = Pattern::Binding $ Ident {
+        text = voltaic_ast::HANDLER.to_string (),
+        span = marker,
+      },
+      ty = None,
+      value,
+      is_mut = false,
+      r#otherwise = None,
+      span = bound,
+    }),
+    span = bound,
+    leading = Vec::new (),
+    trailing = None,
+  }
+  mut stmts = vec! \-> binder
+  stmts.extend body.stmts
+  Ok $ Expr::Block {
+    label = None,
+    body = Block {
+      stmts,
+      span = (start, end),
+    },
+    span = (start, end),
+  }
+
 pub(crate) control_flow : &mut Parser -> Result (Option Expr) ParseError
 control_flow p =
   start = p.peek_span ().0
@@ -246,6 +284,9 @@ control_flow p =
       p.advance ()
       Some owned
     | _                                        = None
+  | label.is_none () && opens_a_handler p =
+    return (handler_scope p start).map Some
+
   | names_the_retired_guard p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
 

@@ -148,8 +148,8 @@ guard_arm body indent source =
 pub(crate) bare_block : &Block -> Option (&Block)
 bare_block block =
   | block.stmts.as_slice () is [only] =
-    | &only.expr is Expr::Block { label = None, body, .. } = Some body
-    | _                                                    = None
+    | &only.expr is Expr::Block { label = None, body, .. } && body.handler ().is_none () = Some body
+    | _                                                                                  = None
   | _                                 = None
 
 pub(crate) inline_body : &Block -> usize -> &str -> String
