@@ -1,0 +1,5 @@
+LIMIT ⇒ 10
+total ⇒ 55
+first ⇒ Some(3)
+parsed ⇒ Ok(42)
+long ⇒ "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…

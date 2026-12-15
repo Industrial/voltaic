@@ -27,6 +27,17 @@ function serverOptions() {
 	return { run, debug: run };
 }
 
+function initializationOptions() {
+	const config = vscode.workspace.getConfiguration("voltaic");
+	return {
+		inlineEvaluation: {
+			enabled: config.get("evaluation.enable"),
+			trusted: vscode.workspace.isTrusted,
+			timeoutMs: config.get("evaluation.timeoutMs"),
+		},
+	};
+}
+
 function activate(context) {
 	if (!vscode.workspace.getConfiguration("voltaic").get("server.enable")) {
 		return;
@@ -38,6 +49,10 @@ function activate(context) {
 		serverOptions(),
 		{
 			documentSelector: [{ scheme: "file", language: "voltaic" }],
+			// #157: inline evaluation compiles and runs the workspace's code, so the
+			// server is told whether the workspace is trusted and evaluates nothing
+			// when it is not.
+			initializationOptions: initializationOptions(),
 			synchronize: {
 				// `voltaic check` reads Cargo.toml to find the project, so a change to
 				// it can change what the server reports.
@@ -56,6 +71,16 @@ function activate(context) {
 				"`voltaic.server.path`.",
 		);
 	});
+
+	// Trust is read once, at start, so granting it restarts the server.
+	context.subscriptions.push(
+		vscode.workspace.onDidGrantWorkspaceTrust(() => {
+			if (client) {
+				client.clientOptions.initializationOptions = initializationOptions();
+				client.restart();
+			}
+		}),
+	);
 
 	context.subscriptions.push({
 		dispose() {

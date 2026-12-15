@@ -1,0 +1,306 @@
+import std::hash::{DefaultHasher, Hash, Hasher}
+
+import voltaic_ast::{FnDecl, Item, Program, Span}
+import voltaic_lattice::Query
+import voltaic_lexer::{Keyword, Token, TokenKind}
+
+pub(crate) const LIMIT : usize = 80
+pub(crate) const PRIMITIVES : &[&str] = &["std", "core", "alloc", "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64", "bool", "char", "str"]
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Candidate
+  pub(crate) name String
+  pub(crate) item Span
+  pub(crate) at   usize
+  pub(crate) key  u64
+  pub(crate) auto bool
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Outcome
+  = Shown String String
+  | Typed String
+  | Failed String
+  | TimedOut
+
+  pub(crate) label : String
+  label =
+    | it is Outcome::Shown _ value = format! \-> "⇒ {(cut value)}"
+    | it is Outcome::Typed ty      = format! \-> "⇒ : {ty}"
+    | it is Outcome::Failed _      = "⇒ failed".to_string ()
+    | it is Outcome::TimedOut      = "⇒ timed out".to_string ()
+
+  pub(crate) full : String
+  full =
+    | it is Outcome::Shown ty value = format! \-> "⇒ {value} : {ty}"
+    | it is Outcome::Typed ty       = format! \-> "⇒ : {ty}, which has no `Debug`, so only its type is shown"
+    | it is Outcome::Failed message = format! \-> "⇒ failed:\n{message}"
+    | it is Outcome::TimedOut       = "⇒ timed out: the evaluation did not finish within its time limit".to_string ()
+
+pub(crate) cut : &str -> String
+cut text =
+  flat = text.replace '\n' " "
+  | flat.chars ().count () <= LIMIT =
+    return flat
+  kept : String = (flat.chars ().take (LIMIT - 1)).collect ()
+  format! \-> "{kept}…"
+
+test "a short value is shown whole"
+  assert_eq! \-> (Outcome::Shown ("i32".to_string ()) ("55".to_string ())).label () \-> "⇒ 55"
+
+test "a long value is cut to eighty characters"
+  long  = "x".repeat 200
+  label = (Outcome::Shown ("String".to_string ()) long).label ()
+  @voltaic::allow unwrap
+  shown = .expect "the label carries the arrow" $ label.strip_prefix "⇒ "
+  assert_eq! \-> shown.chars ().count () \-> LIMIT
+  assert! \-> shown.ends_with '…'
+
+test "a type with no Debug shows only its type"
+  assert_eq! \-> (Outcome::Typed $ "Opaque".to_string ()).label () \-> "⇒ : Opaque"
+
+pub(crate) read_output : &str -> Outcome
+read_output text =
+  lines : Vec (&str) = text.lines ().collect ()
+  Some at = lines.iter ().rposition (\line -> line.starts_with "- : ") else return Outcome::Failed $ text.trim ().to_string ()
+  head = (lines[at].get (4..lines[at].len ())).unwrap_or ""
+  ty   = (head.split " ! ").next ().unwrap_or head
+  rest = (lines.get (at + 1..lines.len ())).unwrap_or (&[])
+  | rest.is_empty () =
+    return Outcome::Typed $ ty.to_string ()
+  Outcome::Shown (ty.to_string ()) (rest.join "\n")
+
+test "an answer with a value"
+  assert_eq! \-> read_output "- : Option<i32> ! none\nSome(1)\n" \-> Outcome::Shown ("Option<i32>".to_string ()) ("Some(1)".to_string ())
+
+test "an answer with no Debug"
+  assert_eq! \-> read_output "- : Opaque\n" \-> Outcome::Typed $ "Opaque".to_string ()
+
+test "output before the answer is not the answer"
+  assert_eq! \-> read_output "- : noise\n- : i32\n7\n" \-> Outcome::Shown ("i32".to_string ()) ("7".to_string ())
+
+test "no judgement is a failure"
+  assert_eq! \-> read_output "error: nothing\n" \-> Outcome::Failed $ "error: nothing".to_string ()
+
+pub(crate) candidates : &str -> &str -> Vec Candidate
+candidates source lock =
+  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+  Ok toks = voltaic_lexer::lex source else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  query     = Query::of $ &program
+  defined   = named $ &program
+  ambient   = surrounding (&program) (&toks) source
+  imports   = imported $ &program
+  sealed    = program.items.iter ().any imports_its_crate
+  hashes    = (voltaic_driver::hash_source (Path::new "document.vlt") source).unwrap_or_default ()
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    Some binding = bound item $ &query else continue
+    reached    = closure (&defined) (&toks) binding.1
+    mut hasher = DefaultHasher::new ()
+    binding.0.hash (&mut hasher)
+    ambient.0.hash (&mut hasher)
+    lock.hash (&mut hasher)
+    merkle = hashes.iter ().find (\h -> h.name == binding.0)
+    | merkle is Some h = h.hash.hash (&mut hasher)
+    mut escaped = ambient.1
+    mut foreign = false
+    mut each = reached.iter ()
+    loop
+      Some span = each.next () else break
+      | merkle.is_none ()                      = ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
+      | escapes (&toks) $ *span                =
+        escaped := true
+      | reaches_out (&toks) (*span) $ &imports =
+        foreign := true
+    found.push (Candidate {
+      name = binding.0.clone (),
+      item = binding.1,
+      at = equation_end source (&binding.0) binding.1,
+      key = hasher.finish (),
+      auto = binding.2 && !escaped && !foreign && !sealed,
+    })
+  found
+
+bound : &Item -> &Query -> Option (String, Span, bool)
+bound item query =
+  | item is Item::Const decl && decl.owner.is_none ()                                                                                                                                  = Some (decl.name.text.clone (), decl.span, true)
+  | item is Item::Fn decl && decl.owner.is_none () && !decl.member && decl.name.text != "main" && !decl.clauses.is_empty () && decl.clauses.iter ().all (\c -> c.patterns.is_empty ()) = judged decl query
+  | _                                                                                                                                                                                  = None
+
+judged : &FnDecl -> &Query -> Option (String, Span, bool)
+judged decl query =
+  inferred = (query.report.definitions.iter ().find (\d -> d.span == decl.span && d.owner.is_none ()))?
+  | (inferred.judged (&query.outcome)).is_arrow () =
+    return None
+  effects = inferred.row.effects ()
+  pure    = inferred.row.variables ().is_empty () && effects.iter ().all (\e -> e.is_fallible ())
+  Some (decl.name.text.clone (), decl.span, pure)
+
+named_of : &Item -> Option String
+named_of item =
+  | item is Item::Fn decl && decl.owner.is_none () && !decl.member = Some $ decl.name.text.clone ()
+  | item is Item::Const decl                                       = Some $ decl.name.text.clone ()
+  | item is Item::Data decl                                        = Some $ decl.name.text.clone ()
+  | item is Item::Type decl                                        = Some $ decl.name.text.clone ()
+  | item is Item::Class decl                                       = Some $ decl.name.text.clone ()
+  | item is Item::Errors decl                                      = Some $ decl.name.text.clone ()
+  | item is Item::Module decl                                      = Some $ decl.name.text.clone ()
+  | item is Item::PatternSynonym decl                              = Some $ decl.name.text.clone ()
+  | item is Item::UnitDecl decl                                    = Some $ decl.name.text.clone ()
+  | _                                                              = None
+
+named : &Program -> Vec (String, Span)
+named program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | named_of item is Some name = found.push (name, item.span ())
+  found
+
+surrounding : &Program -> &[Token] -> &str -> (String, bool)
+surrounding program toks source =
+  mut text    = String::new ()
+  mut escaped = false
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | (named_of item).is_some ()                        =
+      continue
+    | item is Item::Test _                              =
+      continue
+    | item is Item::Fn decl && decl.name.text == "main" =
+      continue
+    | item is Item::InlineRust _ or Item::Extern _      =
+      escaped := true
+    span = item.span ()
+    text.push_str ((source.get (span.0..span.1)).unwrap_or "")
+    text.push '\n'
+    | escapes toks span =
+      escaped := true
+  (text, escaped)
+
+imported : &Program -> Vec String
+imported program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Import decl =
+      words : Vec String = (((decl.path.split not_word).filter (\w -> !w.is_empty ())).map str::to_string).collect ()
+      root = words.first ().cloned ().unwrap_or_default ()
+      | root == "std" || root == "core" || root == "alloc" =
+        continue
+      found.extend words
+      | &decl.alias is Some alias = found.push (alias.text.clone ())
+  found
+
+imports_its_crate : &Item -> bool
+imports_its_crate (Item::Import decl) = (decl.path.split not_word).next ().is_some_and (\root -> root == "crate" || root == "super" || root == "self")
+imports_its_crate _ = false
+
+not_word : char -> bool
+not_word c = !(c.is_alphanumeric () || c == '_')
+
+inside : Span -> &Token -> bool
+inside span tok = span.0 <= tok.span.0 && tok.span.1 <= span.1
+
+word_of : &Token -> Option String
+word_of tok =
+  | &tok.kind is TokenKind::Ident text = Some $ text.clone ()
+  | _                                  = None
+
+mentioned : &[Token] -> Span -> Vec String
+mentioned toks span = ((toks.iter ().filter (\t -> inside span t)).filter_map word_of).collect ()
+
+escapes : &[Token] -> Span -> bool
+escapes toks span = (toks.iter ().filter (\t -> inside span t)).any escaping
+
+escaping : &Token -> bool
+escaping tok =
+  | &tok.kind is TokenKind::RustBlock _ = true
+  | &tok.kind is TokenKind::Kw keyword  = *keyword == Keyword::Rust || *keyword == Keyword::Unsafe
+  | _                                   = false
+
+reaches_out : &[Token] -> Span -> &[String] -> bool
+reaches_out toks span foreign =
+  within : Vec (&Token) = (toks.iter ().filter (\t -> inside span t)).collect ()
+  mut i = 0
+  loop
+    | i >= within.len () =
+      break
+    tok = within[i]
+    i += 1
+    Some word = word_of tok else continue
+    | foreign.contains (&word) =
+      return true
+    qualifies = (within.get i).is_some_and (\next -> next.kind == TokenKind::ColonColon)
+    qualified = i >= 2 && within[i - 2].kind == TokenKind::ColonColon
+    lower     = word.chars ().next ().is_some_and char::is_lowercase
+    | qualifies && !qualified && lower && !PRIMITIVES.contains (&word.as_str ()) =
+      return true
+  false
+
+closure : &[(String, Span)] -> &[Token] -> Span -> Vec Span
+closure defined toks start =
+  mut reached = vec! \-> start
+  mut pending = vec! \-> start
+  loop
+    Some span = pending.pop () else break
+    mut words = (mentioned toks span).into_iter ()
+    loop
+      Some word = words.next () else break
+      mut each = defined.iter ()
+      loop
+        Some def = each.next () else break
+        | def.0 == word && !reached.contains (&def.1) =
+          reached.push def.1
+          pending.push def.1
+  reached.sort ()
+  reached
+
+equation_end : &str -> &str -> Span -> usize
+equation_end source name span =
+  text = (source.get (span.0..span.1)).unwrap_or ""
+  mut offset = span.0
+  lines : Vec (&str) = (text.split_inclusive '\n').collect ()
+  mut i = 0
+  loop
+    | i >= lines.len () =
+      break
+    line = lines[i]
+    i += 1
+    rest = line.trim_start ()
+    | (rest.strip_prefix name).is_some_and (\after -> after.trim_start ().starts_with '=') =
+      return offset + line.trim_end ().len ()
+    offset += line.len ()
+  first = text.lines ().next ().unwrap_or ""
+  span.0 + first.trim_end ().len ()
+
+pub(crate) without_main : &str -> String
+without_main source =
+  Ok program = voltaic_parser::parse_source source else return source.to_string ()
+  mut spans : Vec Span = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn decl && decl.name.text == "main" && decl.owner.is_none () = spans.push decl.span
+  mut kept = source.to_string ()
+  spans.sort ()
+  mut each = spans.into_iter ().rev ()
+  loop
+    Some span = each.next () else break
+    | span.1 <= kept.len () && span.0 <= span.1 = kept.replace_range (span.0..span.1) ""
+  kept
+
+pub(crate) lock_of : &Path -> String
+lock_of document =
+  mut it = document.ancestors ().skip 1
+  loop
+    Some dir = it.next () else break
+    | (std::fs::read_to_string $ dir.join "Cargo.lock") is Ok text =
+      return text
+  String::new ()

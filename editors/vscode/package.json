@@ -17,6 +17,15 @@
 	"activationEvents": [
 		"onLanguage:voltaic"
 	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "Inline evaluation compiles and runs the workspace's code, so it is off until the workspace is trusted.",
+			"restrictedConfigurations": [
+				"voltaic.evaluation.enable"
+			]
+		}
+	},
 	"contributes": {
 		"languages": [
 			{
@@ -54,6 +63,16 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Start voltaic-lsp for .vlt files. Turn this off to keep TextMate highlighting only."
+				},
+				"voltaic.evaluation.enable": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show the value of each pure top-level binding at the end of its line after a save, computed by `voltaic eval`. Never runs in an untrusted workspace."
+				},
+				"voltaic.evaluation.timeoutMs": {
+					"type": "number",
+					"default": 2000,
+					"description": "Wall-clock limit, in milliseconds, for one batch of evaluations."
 				}
 			}
 		},

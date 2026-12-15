@@ -1,20 +1,27 @@
 @!voltaic::propagate
 
+import std::str::FromStr
+
 import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
 import lsp_types::notification::Notification as NotificationTrait
-import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, PublishDiagnostics}
+import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, DidSaveTextDocument, PublishDiagnostics}
 import lsp_types::request::Request as RequestTrait
-import lsp_types::request::{CodeActionRequest, DocumentSymbolRequest, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, SemanticTokensFullRequest}
-import lsp_types::{CodeActionParams, Diagnostic, DiagnosticSeverity, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
+import lsp_types::request::{CodeActionRequest, CodeLensRequest, DocumentSymbolRequest, ExecuteCommand, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, SemanticTokensFullRequest}
+import lsp_types::{CodeActionParams, CodeLensParams, Diagnostic, DiagnosticSeverity, DidSaveTextDocumentParams, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
 import serde::Serialize
 import serde::de::DeserializeOwned
 
+import crate::evaluations::{COMMAND, Evaluations, Settings}
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range
 
 pub serve : &Connection -> Result () String
-serve connection =
-  mut documents = Documents::new ()
+serve connection = serve_with connection $ &serde_json::Value::Null
+
+pub serve_with : &Connection -> &serde_json::Value -> Result () String
+serve_with connection params =
+  mut documents   = Documents::new ()
+  mut evaluations = Evaluations::start (connection.sender.clone ()) (Settings::read params)
   mut it = (&connection.receiver).into_iter ()
   loop
     Some message = it.next () else break
@@ -22,9 +29,10 @@ serve connection =
       stopping = (connection.handle_shutdown (&request)).map_err (\e -> e.to_string ())
       | stopping =
         return Ok ()
-      response = answer (&request) $ &documents
+      response = answer (&request) (&documents) $ &evaluations
       (connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ())
     | message is Message::Notification notification =
+      saved (&notification) (&mut documents) $ &mut evaluations
       | absorb (&notification) (&mut documents) is Some uri = publish connection (&uri) $ &documents
       | absorb (&notification) (&mut documents) is None     = ()
     | message is Message::Response _                = ()
@@ -53,8 +61,30 @@ absorb notification documents =
 
   None
 
-pub(crate) answer : &Request -> &Documents -> Response
-answer request documents =
+pub(crate) saved : &Notification -> &mut Documents -> &mut Evaluations -> ()
+saved notification documents evaluations =
+  | notification.method != DidSaveTextDocument::METHOD =
+    return ()
+  got : Result DidSaveTextDocumentParams serde_json::Error = serde_json::from_value $ notification.params.clone ()
+  Ok params = got else return ()
+  uri = params.text_document.uri.clone ()
+  | &params.text is Some text = documents.set (uri.clone ()) (text.clone ())
+  source = (documents.text (&uri)).unwrap_or_default ().to_string ()
+  evaluations.saved (&uri) (&source)
+  ()
+
+pub(crate) commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option serde_json::Value
+commanded params documents evaluations =
+  | params.command != COMMAND =
+    return None
+  written = (params.arguments.first ().and_then serde_json::Value::as_str)?
+  Ok uri = Uri::from_str written else return None
+  name = ((params.arguments.get 1).and_then serde_json::Value::as_str)?
+  evaluations.commanded (&uri) ((documents.text (&uri)).unwrap_or_default ()) name
+  None
+
+pub(crate) answer : &Request -> &Documents -> &Evaluations -> Response
+answer request documents evaluations =
   id     = request.id.clone ()
   method = request.method.as_str ()
 
@@ -73,8 +103,10 @@ answer request documents =
   | method == HoverRequest::METHOD =
     got : Result HoverParams (ExtractError Request) = cast request HoverRequest::METHOD
     return reply id got (\params ->
-      text = (documents.text (&params.text_document_position_params.text_document.uri)).unwrap_or_default ()
-      hover text params.text_document_position_params.position)
+      uri  = &params.text_document_position_params.text_document.uri
+      text = (documents.text uri).unwrap_or_default ()
+      at   = params.text_document_position_params.position
+      evaluations.annotated (hover text at) text uri at)
 
   | method == GotoDefinition::METHOD =
     got : Result GotoDefinitionParams (ExtractError Request) = cast request GotoDefinition::METHOD
@@ -92,8 +124,20 @@ answer request documents =
   | method == InlayHintRequest::METHOD =
     got : Result InlayHintParams (ExtractError Request) = cast request InlayHintRequest::METHOD
     return reply id got (\params ->
+      text      = (documents.text (&params.text_document.uri)).unwrap_or_default ()
+      mut found = crate::inferred::hints text params.range
+      found.extend (evaluations.hints text (&params.text_document.uri) params.range)
+      found)
+
+  | method == CodeLensRequest::METHOD =
+    got : Result CodeLensParams (ExtractError Request) = cast request CodeLensRequest::METHOD
+    return reply id got (\params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
-      crate::inferred::hints text params.range)
+      evaluations.lenses text (&params.text_document.uri))
+
+  | method == ExecuteCommand::METHOD =
+    got : Result ExecuteCommandParams (ExtractError Request) = cast request ExecuteCommand::METHOD
+    return reply id got $ \params -> commanded (&params) documents evaluations
 
   | method == CodeActionRequest::METHOD =
     got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest::METHOD
