@@ -267,6 +267,69 @@ impl Ord for Score {
 fn beats_ten(a: Score) -> bool {
     a < Score(10)
 }
+=== benchmarks/pairs/effect_handler.vlt
+// #135: a user-declared effect `Scale` and a handler `Double`. `scaled` calls
+// the operation by its bare name, Lattice infers that it needs `Scale`, and the
+// driver threads the capability to it as `&impl Scale`. The `.rs` half is the
+// same program with the capability passed by hand.
+
+trait Scale {
+    fn factor(&self) -> u32;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Double;
+
+impl Scale for Double {
+    fn factor(&self) -> u32 {
+        2
+    }
+}
+
+fn scaled(n: u32, __vlt_scale: &impl Scale) -> u32 {
+    n * __vlt_scale.factor()
+}
+
+pub fn doubled(n: u32) -> u32 {
+    {
+        let __vlt_with_0 = Double;
+        scaled(n, &__vlt_with_0)
+    }
+}
+=== benchmarks/pairs/effect_state.vlt
+// #135: a handler with state. `Tally`'s operation takes `&mut Self`, so the
+// capability is threaded as `&mut impl Tally`, and `with counter` lends the
+// local in place rather than moving it, so `counted` reads its total after the
+// scope. The `.rs` half passes `&mut counter` by hand.
+
+trait Tally {
+    fn bump(&mut self, __vlt_a1: u32);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    total: u32,
+}
+
+impl Tally for Counter {
+    fn bump(&mut self, n: u32) {
+        self.total += n;
+    }
+}
+
+fn visit(n: u32, __vlt_tally: &mut impl Tally) {
+    __vlt_tally.bump(n);
+    __vlt_tally.bump(1);
+}
+
+pub fn counted(n: u32) -> u32 {
+    let mut counter = Counter { total: 0 };
+    {
+        visit(n, &mut counter);
+        ()
+    };
+    counter.total
+}
 === benchmarks/pairs/fused_do.vlt
 // #51 wave 2: the same `do` as `closure_chain.vlt`, at an instance that says
 // `statement, lift = Task::from_future`. Its `bind` is `f m.await`, so the rows
@@ -8626,6 +8689,14 @@ impl Percent {
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/double_operator.vlt
 !! rejected VLT0102
+=== crates/voltaic-cli/tests/ui/effect_handler_shape.vlt
+!! rejected VLT0710
+=== crates/voltaic-cli/tests/ui/effect_in_member.vlt
+!! rejected VLT0709
+=== crates/voltaic-cli/tests/ui/effect_unhandled.vlt
+!! rejected VLT0709
+=== crates/voltaic-cli/tests/ui/effect_value.vlt
+!! rejected VLT0709
 === crates/voltaic-cli/tests/ui/ellipsis_rest_pattern.vlt
 !! rejected VLT0108
 === crates/voltaic-cli/tests/ui/empty_body.vlt
@@ -12484,6 +12555,8 @@ pub union Wide {
 !! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/unsigned_exports.vlt
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/capabilities/effects.vlt
+!! rejected VLT0118
 === crates/voltaic-lattice/tests/contract/checked.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Port(u16);

@@ -17,6 +17,7 @@ aligned_rows : &[(String, Option<String>)] -> String @ rows shared
 compound_op : &BinaryOp -> bool @ __vlt_a0 shared
 pure_place : &Expr -> bool @ expr shared
 compound_text : &Expr -> &Expr -> usize -> &str -> Option<String> ! none @ target shared, value shared, indent shared, source shared
+handler_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ body owned, indent shared, source owned
 code_text : &Expr -> usize -> &str -> String ! none + mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
 ladder_text : &Expr -> usize -> &str -> String ! diverge @ expr shared, indent shared, source shared

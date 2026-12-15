@@ -11,6 +11,7 @@ module dependency
 module applied
 module arrow
 module discharge
+module effect
 module fold
 module awaited
 module attach

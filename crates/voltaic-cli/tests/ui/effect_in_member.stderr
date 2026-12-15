@@ -1,0 +1,7 @@
+error[VLT0709]: `log` needs `Log`, and nothing here handles it
+  --> effect_in_member.vlt:15:17
+   |
+15 | greet (a Ada) = log $ "ada".to_string ()
+   |                 ^^^
+  = help: a capability is threaded through top-level functions only, and this code is not in one: a member, a test and a constant take no capability. Run it under a handler, `with h` and the code indented below it, where `h` is a value of a type with a `Log` instance (#135).
+

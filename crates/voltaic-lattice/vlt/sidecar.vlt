@@ -98,6 +98,7 @@ instance Display Change
 pub data Judgement
   pub ty    String
   pub row   (Vec String)
+  pub needs (Vec String)
   pub modes (Vec (String, String))
 
 pub Judgement::read : &str -> Self
@@ -110,6 +111,10 @@ Judgement::read text =
     loop
       Some part = it.next () else break
       | part.trim ().rsplit_once ' ' is Some pair = modes.push (read_binder $ pair.0.trim (), pair.1.trim ().to_string ())
+  mut needs : Vec String = Vec::new ()
+  | top_level_split head " needs " is Some halves =
+    head := head[0..halves.0.len ()].trim_end ()
+    needs := ((halves.1.split ", ").map (\n -> n.trim ().to_string ())).collect ()
   mut ty = head.trim ().to_string ()
   mut row : Vec String = Vec::new ()
   | top_level_split head " ! " is Some halves =
@@ -119,6 +124,7 @@ Judgement::read text =
   Judgement {
     ty,
     row,
+    needs,
     modes,
   }
 
@@ -157,6 +163,9 @@ narrows before after =
   | now.row.iter ().any (\e -> !was.row.contains e) =
     return true
 
+  | now.needs.iter ().any (\e -> !was.needs.contains e) =
+    return true
+
   | was.modes.len () != now.modes.len () =
     return true
   mut it = now.modes.iter ()
@@ -173,6 +182,8 @@ pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Stri
 judgement_of definition outcome =
   mut shown = annotated (&definition.judged outcome) (&definition.row) $ &definition.name
   | !definition.row.is_empty () = shown.push_str (&format! \-> " ! {definition.row}")
+
+  | !definition.needs.is_empty () = shown.push_str (&format! \-> " needs {(.join ", " (.as_slice definition.needs))}")
 
   | !definition.modes.is_empty () =
     every = (definition.modes.iter ().map (\m -> format! \-> "{(shown_binder (&m.0))} {m.1}")).collect () : Vec String

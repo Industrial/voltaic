@@ -1,0 +1,7 @@
+error[VLT0709]: `greet` needs `Log`, and nothing here handles it
+  --> effect_unhandled.vlt:15:3
+   |
+15 |   greet $ "ada".to_string ()
+   |   ^^^^^
+  = help: `main` takes no parameters, so no capability can be passed to it. Run this code under a handler: `with h`, then the code indented below it, where `h` is a value of a type with a `Log` instance (#135).
+

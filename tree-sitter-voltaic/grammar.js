@@ -1049,6 +1049,7 @@ module.exports = grammar({
 				$.continue_statement,
 				$.return_statement,
 				$.draw_statement,
+				$.handler_statement,
 				$.await_statement,
 				$.expression_statement,
 				$.attribute,
@@ -1197,6 +1198,16 @@ module.exports = grammar({
 				"=",
 				field("value", $._expression),
 				$._newline,
+			),
+
+		// #135: `with h` and the code it handles indented below it. The handler
+		// is any expression; a `with` whose next tokens are a name and `=` is the
+		// callback bind above.
+		handler_statement: ($) =>
+			seq(
+				"with",
+				field("handler", $._expression),
+				field("body", $.statement_block),
 			),
 
 		// `<-` is `await` and nothing else — doc 30.

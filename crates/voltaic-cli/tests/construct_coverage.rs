@@ -1205,6 +1205,12 @@ const WITNESSES: &[Covers] = &[
     spelling: "`test \"adds two numbers\"`",
     witness: Witness::Toks(&["test", "«str»"]),
   },
+  // --- user-declared effects (#135) ---
+  Covers {
+    row: "User-declared effects",
+    spelling: "`with Console`, then the code it handles indented below it",
+    witness: Witness::Toks(&["with", "«id»", "«nl»"]),
+  },
   // --- plan 97's refinements, graded by row 104 (#36) ---
   Covers {
     row: "Refined parameters",

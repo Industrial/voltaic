@@ -49,8 +49,9 @@ analyse_with program from refining =
     Some t = it.next () else break
     found.known.types.push (t.clone ())
   found.known.fallible.extend (published.fallible.clone ())
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
-  reached = crate::open_record::close program (records.0.as_slice ()) (&found.store) (&outcome) (&found.known)
+  outcome      = voltaic_lattice::solve_with (&found.store) (&found.known)
+  capabilities = voltaic_lattice::capabilities program (&found.store) (&outcome)
+  reached      = crate::open_record::close program (records.0.as_slice ()) (&found.store) (&outcome) (&found.known)
   crate::unite::fallible_unions (found.unions.as_slice ()) (&mut found.known)
   crate::unite::unite program (found.unions.as_slice ())
   methods    = method_spans (&found.store) (&outcome) $ &found.known
@@ -88,6 +89,7 @@ analyse_with program from refining =
   open.extend (crate::via::check program)
   open.extend (crate::const_eval::lower program (found.definitions.as_slice ()))
   | filled.is_empty () =
+    open.extend (crate::effect::thread program (&capabilities))
     return Analysis {
       open,
       methods,
@@ -121,6 +123,7 @@ analyse_with program from refining =
           related = Vec::new (),
         })
   crate::borrow::apply program sites
+  open.extend (crate::effect::thread program (&capabilities))
   Analysis {
     open,
     methods,
@@ -411,9 +414,9 @@ refusals path source open =
 
 refusal_message : &Unresolved -> String
 refusal_message one =
-  | one.code is Code::InstanceUnresolved && one.shown.is_empty ()                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        = "cannot resolve which instance this `do` binds through".to_string ()
-  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::EffectNotAdmitted or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::RefinementCheckShape or Code::MissingMember or Code::AmbiguousName or Code::TemplateEscape or Code::BroadcastShape or Code::RecordShape or Code::MissingField or Code::LinearValue or Code::ViaShape or Code::AsyncRecursion or Code::UnawaitedCopy or Code::CopyNameCollision or Code::ParallelShape or Code::RangeLiteral or Code::ConstIneligible = one.shown.clone ()
-  | _                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = format! \-> "cannot infer a signature for `{one.name}`"
+  | one.code is Code::InstanceUnresolved && one.shown.is_empty ()                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       = "cannot resolve which instance this `do` binds through".to_string ()
+  | one.code is Code::RetiredSpelling or Code::InstanceUnresolved or Code::KindShape or Code::LoweringShape or Code::SpecialisationDiverges or Code::ParameterPosition or Code::ArrowPosition or Code::ContinuationCapture or Code::ModeConflict or Code::NothingToDischarge or Code::TwoLayers or Code::HandlerWithoutError or Code::ValueUnknown or Code::EffectNotAdmitted or Code::RefinementOutsideFragment or Code::RefinementUnanswered or Code::RefinementUnproved or Code::RefinementCheckShape or Code::MissingMember or Code::AmbiguousName or Code::TemplateEscape or Code::BroadcastShape or Code::RecordShape or Code::MissingField or Code::LinearValue or Code::ViaShape or Code::AsyncRecursion or Code::UnawaitedCopy or Code::CopyNameCollision or Code::UnhandledEffect or Code::HandlerShape or Code::ParallelShape or Code::RangeLiteral or Code::ConstIneligible = one.shown.clone ()
+  | _                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   = format! \-> "cannot infer a signature for `{one.name}`"
 
 refusal_help : &Unresolved -> String
 refusal_help one =
@@ -429,6 +432,7 @@ refusal_help one =
   | one.code is Code::BroadcastShape                                                                                                           = one.name.clone ()
   | one.code is Code::RecordShape or Code::MissingField or Code::LinearValue or Code::ViaShape or Code::ParallelShape or Code::ConstIneligible = one.name.clone ()
   | one.code is Code::AsyncRecursion or Code::UnawaitedCopy or Code::CopyNameCollision                                                         = one.name.clone ()
+  | one.code is Code::UnhandledEffect or Code::HandlerShape                                                                                    = one.name.clone ()
   | one.code is Code::RangeLiteral                                                                                                             = one.name.clone ()
   | one.code is Code::AmbiguousName                                                                                                            = "write the path of the one meant, as in `crate::module::Name` or `dependency::Name`, or `import` it: an explicit import wins, and a name bound in this file wins over both.".to_string ()
   | one.code is Code::MissingMember                                                                                                            = format! \-> "an equation whose receiver pattern names a type attaches to `{one.name}`, because `{one.name}` requires its name, and a type implements a class only with every member the class requires and gives no default. Write the missing ones the same way, as in `name (s Type) = …` (doc 96 §5.5)."

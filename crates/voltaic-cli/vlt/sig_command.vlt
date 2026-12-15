@@ -399,16 +399,7 @@ report input why =
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
-    resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
-    shown_row =
-      | definition.row.is_empty () = String::new ()
-      | _                          = format! \-> " ! {definition.row}"
-    shown_modes =
-      | definition.modes.is_empty () = String::new ()
-      | _                            =
-        every = (definition.modes.iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
-        format! \-> " @ {(.join ", " (.as_slice every))}"
-    println! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}"
+    println! \-> "{definition.name} : {(voltaic_lattice::judgement_of definition (&outcome))}"
 
   | why is Some name =
     | found.find name is Some definition =
@@ -484,6 +475,8 @@ judgement definition outcome =
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
   entry.insert ("row".to_string ()) (Value::Array row)
   entry.insert ("modes".to_string ()) (Value::Array modes)
+  | !definition.needs.is_empty () =
+    _ = entry.insert ("needs".to_string ()) (Value::Array $ (definition.needs.iter ().map (\n -> Value::String $ n.clone ())).collect ())
   Value::Object entry
 
 refinement : &voltaic_lattice::Checked -> Value

@@ -8,7 +8,7 @@ new : Sidecar
 is_breaking : Change -> bool @ it shared
 name : Change -> &str @ it shared
 fmt : Change -> &mut Formatter<'_> -> Result @ it shared, f shared
-read : &str -> Judgement ! mut depth + mut head + mut previous + mut row + mut ty @ text shared
+read : &str -> Judgement ! mut depth + mut head + mut needs + mut previous + mut row + mut ty @ text shared
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared
 mode_rank : &str -> u8 @ __vlt_a0 shared
 narrows : &str -> &str -> bool ! diverge @ before shared, after shared
@@ -60,6 +60,7 @@ Change.name method
 Change.fmt method
 Judgement.ty field
 Judgement.row field
+Judgement.needs field
 Judgement.modes field
 Judgement.read method
 Unwritten.name field

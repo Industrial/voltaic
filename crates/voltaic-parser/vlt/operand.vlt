@@ -717,6 +717,8 @@ test "an unparenthesised type is untouched"
 pub(crate) unit_tail : &Ident -> &Block -> Result () ParseError
 unit_tail name block =
   Some last = block.stmts.last () else return Ok ()
+  | &last.expr is Expr::Block { body, .. } && body.handler ().is_some () =
+    return unit_tail name body
   spells_unit =
     | last.expr is Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } = true
     | last.expr is Expr::Case { .. } && block.stmts.len () == 1                                            = true

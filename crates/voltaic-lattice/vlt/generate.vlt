@@ -21,6 +21,7 @@ pub data Inferred
   pub name          String
   pub ty            Ty
   pub row           crate::row::Row
+  pub needs         (Vec String)
   pub modes         (Vec (String, crate::mode::Mode))
   pub written       (Option Ty)
   pub written_modes (Vec (String, crate::mode::Mode))
@@ -97,6 +98,7 @@ walk_with program imported =
       | unions.is_empty () || united > GLOBAL_ROUNDS = globals.clone ()
       | _                                            = grown_globals (definitions.as_slice ()) (&crate::driver::solve_with (&store) (&known)) (globals.as_slice ()) $ skipped.as_slice ()
     | grown.len () == globals.len () =
+      crate::capability::attach_needs (definitions.as_mut_slice ()) program (&store) (&known)
       return Report {
         store,
         definitions,
@@ -270,6 +272,7 @@ one f owner store scope under =
     name = f.name.text.clone (),
     ty = whole,
     row = crate::raise::row_of (&f.name.text) (&f.sig) (f.clauses.as_slice ()),
+    needs = Vec::new (),
     modes = modes_of (&f.sig) $ f.clauses.as_slice (),
     written,
     written_modes = written_modes_of $ &f.sig,

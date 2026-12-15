@@ -227,9 +227,17 @@ compound_text target value indent source =
     | expr_text lhs 0 indent source != place || operand.contains '\n' = None
     | _                                                               = Some $ format! \-> "{place} {op.voltaic_text ()}= {operand}"
 
+pub(crate) handler_text : &Block -> usize -> &str -> String
+handler_text body indent source =
+  Some bound = body.handler () else return block_text body (indent + 1) source
+  Some split = body.stmts.split_first () else return block_text body (indent + 1) source
+  rest = stmts_text split.1 (indent + 1) source
+  format! \-> "with {(expr_text (&bound.value) 0 indent source)}\n{rest}"
+
 pub(crate) code_text : &Expr -> usize -> &str -> String
 code_text expr indent source =
   inner = indent + 1
+  | expr is Expr::Block { body, .. } && body.handler ().is_some ()                                                 = handler_text body indent source
   | expr is Expr::Binding binding                                                                                  = binding_text binding indent source
   | expr is Expr::Item { item, .. }                                                                                = item_text item indent source
   | expr is Expr::Return { value = None, .. }                                                                      = String::from "return"

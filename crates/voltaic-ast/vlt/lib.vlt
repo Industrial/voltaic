@@ -7,7 +7,7 @@ module section
 module unit
 module where_deps
 
-pub import block::{Binding, Block, Condition, ConditionOperand, Stmt}
+pub import block::{Binding, Block, Condition, ConditionOperand, HANDLER, Stmt}
 pub import expr::{BinaryOp, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
 pub import item::{ArgLabel, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, INTEGER_WIDTHS, ImportDecl, InlineRust, InstanceDecl, IntRange, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Refinement, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, integer_value, leading, primitive_type, via_derive, width_limits}
 pub import pattern::{BinaryLowering, BitField, Pattern, RecordPatternField, binary_lowering}

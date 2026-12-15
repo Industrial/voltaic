@@ -3231,6 +3231,10 @@
         },
         {
           "type": "SYMBOL",
+          "name": "handler_statement"
+        },
+        {
+          "type": "SYMBOL",
           "name": "await_statement"
         },
         {
@@ -3713,6 +3717,31 @@
         {
           "type": "SYMBOL",
           "name": "_newline"
+        }
+      ]
+    },
+    "handler_statement": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "with"
+        },
+        {
+          "type": "FIELD",
+          "name": "handler",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_expression"
+          }
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "statement_block"
+          }
         }
       ]
     },

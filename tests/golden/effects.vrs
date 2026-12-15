@@ -1,0 +1,98 @@
+// #135: user-declared effects with tail-resumptive handlers.
+//
+// An effect is a `class` whose members take `&Self` or `&mut Self`: those
+// members are its operations, and code calls them by their bare names, with no
+// receiver. A handler is any value of a type with an instance of the class, and
+// `with h` runs the code indented below it under that handler.
+//
+// Lattice infers which effects each function needs (`voltaic sig` prints
+// `needs Log, Tally` beside the row), and the driver threads each one as a
+// generic parameter, `&impl Log` or, when an operation takes `&mut Self`,
+// `&mut impl Tally`. Nothing is boxed and nothing is dispatched dynamically:
+// `benchmarks/pairs/effect_handler` and `effect_state` compile to the same
+// optimised IR as passing the capability by hand.
+
+trait Log {
+    fn log(&self, __vlt_a1: String);
+}
+
+trait Tally {
+    fn bump(&mut self, __vlt_a1: u32);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Console;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Prefixed {
+    prefix: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    total: u32,
+}
+
+impl Log for Console {
+    fn log(&self, message: String) {
+        println!("{message}");
+    }
+}
+
+impl Log for Prefixed {
+    fn log(&self, message: String) {
+        println!("{}{message}", self.prefix);
+    }
+}
+
+impl Tally for Counter {
+    fn bump(&mut self, n: u32) {
+        self.total += n;
+    }
+}
+
+// Needs `Log` only.
+fn greet(name: String, __vlt_log: &impl Log) {
+    __vlt_log.log(format!("hello {name}"));
+}
+
+// Needs `Log` through `greet`, and `Tally` directly.
+fn visit(name: String, __vlt_log: &impl Log, __vlt_tally: &mut impl Tally) {
+    greet(name.clone(), __vlt_log);
+    __vlt_tally.bump(1);
+    __vlt_log.log(format!("bye {name}"));
+}
+
+// The needs reach through a loop as well.
+fn visits(names: &[String], __vlt_log: &impl Log, __vlt_tally: &mut impl Tally) {
+    for name in names.iter() {
+        visit(name.clone(), __vlt_log, &mut *__vlt_tally);
+    }
+}
+
+// A function that handles `Log` itself needs nothing: an inner handler wins
+// over any outer one.
+fn shout(name: String) {
+    {
+        let __vlt_with_0 = Prefixed {
+            prefix: "!! ".to_string(),
+        };
+        greet(name, &__vlt_with_0);
+        ()
+    };
+}
+
+fn main() {
+    let mut counter = Counter { total: 0 };
+    let names = ["ada".to_string(), "alan".to_string()];
+    // A constructor is the handler's value; a local is lent in place, so
+    // `counter` is still ours after the scope.
+    {
+        let __vlt_with_1 = Console;
+        {
+            visits(&names, &__vlt_with_1, &mut counter);
+            shout("grace".to_string())
+        }
+    };
+    println!("{} visits", counter.total);
+}

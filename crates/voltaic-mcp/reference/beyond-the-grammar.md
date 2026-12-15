@@ -11,6 +11,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | `std` and crate paths | `PASSTHROUGH` | `examples/fallible.vlt` — any path works, which is what makes the macro gap survivable |
 | Error types and conversions | `SUGARED` | `examples/errors.vlt`, `examples/error_data.vlt` — a `data` whose variants carry a trailing string literal is an error type (row 99 wave 5, doc 86 §4.4); the `errors` keyword, the one declaration that emits more than one Rust item, still parses in 2.0.0 and it stays a keyword: wave 4 (#289) settled on 39 keywords, not eleven, and #320 took it to 38 (`docs/DECLINED.md`) |
 | Tests | `SUGARED` | `examples/testing.vlt` — `test "name"`, gathered into one `#[cfg(test)]` module per file |
+| User-declared effects | `SUGARED` | `examples/effects.vlt` — **added 2026-12-15** (#135, doc 114). **Rust has no effect handlers**, and a tail-resumptive one needs none: an effect is a parameterless `class` whose receiver members are its operations, called by their bare names (`log message`); a handler is any value of a type with an instance of it, and `with h` runs the code indented below it under that handler. No keyword is added, and a `with` followed by a name and `=` is still the callback bind. Lattice infers the effects each top-level function needs, a capability set beside the row and never a member of it (`voltaic sig` prints `! io needs Log`), and the driver threads each one as a generic parameter, `&impl Log`, or `&mut impl Tally` when an operation takes `&mut Self`. A constructor or record handler is bound once, a local is lent in place, and the innermost handler wins. Each lowering compiles to the same optimised IR as the capability passed by hand (`benchmarks/pairs/effect_handler.vlt`, `benchmarks/pairs/effect_state.vlt`). A call with nothing to handle it in `main`, a member, a test or a constant, or a needing function used as a value, is `VLT0709` (`crates/voltaic-cli/tests/ui/effect_unhandled.vlt`); a handler whose type has no effect instance is `VLT0710` (`crates/voltaic-cli/tests/ui/effect_handler_shape.vlt`). One-shot handlers wait for #54 (#549); multi-shot stays declined (`docs/DECLINED.md`) |
 | Refined parameters | `SUGARED` | `tests/refine/refined_caller.vlt` — **added 2026-12-07** (#36), row 97 having shipped the surface with no row here. **Rust has no refinement types**: `head (xs where xs.len > 0) = xs[0]` emits `fn head(xs: &[i64]) -> i64` with the predicate gone: `crates/voltaic-cli/tests/refine.rs` builds each program with and without its refinements and asserts the two `.vrs` are byte-identical. The predicate is a proof obligation on every caller, discharged by Z3 over QF_LIA plus `.len` (doc 95), widened by #134 to uninterpreted functions (§10.15), measures (§10.16) and, for a predicate with a bit operation or a `wrapping_` method, QF_BV at the parameters' width (`tests/refine/bitwise.vlt`, §10.17); a caller's own refinement is a hypothesis, so the obligation moves to its callers. A predicate outside the fragment is `VLT0801`, a solver `unknown` (or no solver) `VLT0802`, and a call that does not establish the predicate, or a refined function used other than as a direct call, `VLT0803` (the `refinement_*` cases under `crates/voltaic-cli/tests/ui/`). Staged in `tests/refine/` rather than `examples/`, because building it needs Z3 |
 | Refined types at the boundary | `SUGARED` | `tests/refine/checked_port.vlt` — **added 2026-12-12** (#52). A `data` with one unnamed field states its predicate after `where`, about the field as `it.0`, and names the function that checks a value at run time: `@voltaic::refine check = Port::parse` above `data Port u16 where it.0 >= 1 && it.0 <= 49151`. The attribute and the `where` emit nothing (`struct Port(u16);`); the check is the author's own function, which must return `Option Port` or `Result Port _`. Every construction `Port e` is proved like a call to a refined function, and the predicate holds of `p` on the `Some` / `Ok` branch of a call to the check, as `\| Port::parse s is Some p =` or `(Some p) = Port::parse s else …`. A refined type with no check, a check with no predicate, a check returning anything else or a type with more than one field is `VLT0804`; a construction not proved is `VLT0803`. The sidecar publishes `Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse`. The one exception to erasure (doc 95 §10.13, `docs/DECLINED.md`) |
 | Refinement measures | `SUGARED` | `tests/refine/measured.vlt` — **added 2026-12-15** (#134). `@voltaic::measure` above a function of one `data` parameter, with one equation per constructor, recursion only on a field the equation binds, and an integer or `bool` result, lets a refinement name it: `top (s where depth s > 0)`. The attribute emits `#[allow(dead_code)]`, because a measure is often named only in erased predicates; the function is otherwise ordinary Rust. The solver sees the measure as an uninterpreted function plus its equation at each constructor term of the query, so a value built as `Push 1 (Box::new Empty)` or matched as `Push _ rest` is understood and no quantifier is sent. A measure failing the check is `VLT0801` (`crates/voltaic-cli/tests/ui/refinement_measure_not_structural.vlt`). Doc 95 §10.16 |
@@ -76,6 +77,71 @@ test "halves, evenly"
 
 test "halves evenly"
   assert! \-> halve 8 == Some 4
+```
+
+### `examples/effects.vlt`
+
+```voltaic
+class Log
+  log : &Self -> String -> ()
+
+class Tally
+  bump : &mut Self -> u32 -> ()
+
+data Console = Console
+
+data Prefixed
+  prefix String
+
+data Counter
+  total u32
+
+log (c Console) message = println! \-> "{message}"
+
+log (p Prefixed) message = println! \-> "{p.prefix}{message}"
+
+bump (c Counter) n =
+  c.total += n
+  ()
+
+greet : String -> ()
+greet name = log $ format! \-> "hello {name}"
+
+visit : String -> ()
+visit name =
+  greet $ name.clone ()
+  bump 1
+  log $ format! \-> "bye {name}"
+  ()
+
+visits : &[String] -> ()
+visits names =
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    visit $ name.clone ()
+  ()
+
+shout : String -> ()
+shout name =
+  with Prefixed {
+    prefix = "!! ".to_string (),
+  }
+    greet name
+    ()
+
+main : ()
+main =
+  mut counter = Counter {
+    total = 0,
+  }
+  names = ["ada".to_string (), "alan".to_string ()]
+  with Console
+    with counter
+      visits $ &names
+      shout $ "grace".to_string ()
+  println! \-> "{counter.total} visits"
+  ()
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/fallible.vlt` (section `expressions`).
