@@ -25,6 +25,7 @@ pub data Pass
   | Ranged &'a crate::ranged::Plan
   | ConstLower &'a crate::const_eval::Plan
   | ConstCheck &'a crate::const_eval::Plan
+  | Exits &'a crate::assertion::Exits
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -286,6 +287,7 @@ apply_pass e pass =
   | pass is Pass::Ranged plan         = crate::ranged::lower_site e plan
   | pass is Pass::ConstLower plan     = crate::const_eval::lower_site e plan
   | pass is Pass::ConstCheck plan     = crate::const_eval::check_site e plan
+  | pass is Pass::Exits watch         = crate::assertion::exit_site e watch
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

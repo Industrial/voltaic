@@ -14,7 +14,7 @@ import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_
 import crate::support::{MAX_NESTING, nesting_depth, reserved_prefix_uses, retired_self_uses}
 import crate::token::{inline_rust, unbrace}
 import crate::type_class::{class_decl, constraints, given_clause, instance_decl, self_receiver}
-import crate::where_clause::where_predicates
+import crate::where_clause::{ensures_clause, where_predicates}
 
 pub parse : &[Token] -> usize -> Result Program (Vec ParseError)
 parse toks src_len =
@@ -316,6 +316,7 @@ pub(crate) data Parser
     is_unsafe  = it.eat_keyword Keyword::Unsafe
     abi        = it.signature_abi ()
     spine      = parse_spine it
+    ensures    = (ensures_clause it)?
     predicates = where_predicates it
     (it.newline_with_trailing "expected a line break after the signature")?
     Ok (SignatureHead {
@@ -323,6 +324,7 @@ pub(crate) data Parser
       bounds,
       r#given = binder,
       predicates,
+      ensures,
       is_const,
       is_async,
       is_unsafe,
@@ -387,6 +389,7 @@ pub(crate) data Parser
     lend_names (&mut settled) (&clauses) (&ranges) it
     settled.r#given := head.r#given.clone ()
     settled.predicates := head.predicates.clone ()
+    settled.ensures := head.ensures.clone ().map Box::new
     generalise (&mut settled) bounds reserved
     settled.is_const := head.is_const
     settled.is_async := head.is_async

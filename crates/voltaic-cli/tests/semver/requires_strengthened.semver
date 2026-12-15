@@ -1,0 +1,5 @@
+exit: failure
+strengthened get requires
+  was i < len xs
+  now i < len xs and i > 0
+error: 1 breaking change(s) of 1

@@ -8350,6 +8350,18 @@ pub fn kept() -> u64 {
 pub fn fresh() -> u64 {
     2
 }
+=== crates/voltaic-cli/tests/semver/ensures_strengthened.vlt
+// #155: a postcondition that grows a conjunct promises more to every caller,
+// so it is not breaking. `ensures_strengthened.before` promised only `result <= n`.
+pub fn clamp(n: u64, limit: u64) -> u64 {
+    if n <= limit { n } else { limit }
+}
+=== crates/voltaic-cli/tests/semver/ensures_weakened.vlt
+// #155: a postcondition that loses a conjunct promises less to every caller,
+// so it is breaking. `ensures_weakened.before` promised `result <= limit` too.
+pub fn clamp(n: u64, limit: u64) -> u64 {
+    if n <= limit { n } else { limit }
+}
 === crates/voltaic-cli/tests/semver/narrowed.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {
@@ -8362,6 +8374,18 @@ pub fn bump(c: &mut Counter) {
 === crates/voltaic-cli/tests/semver/removed.vlt
 pub fn kept() -> u64 {
     1
+}
+=== crates/voltaic-cli/tests/semver/requires_strengthened.vlt
+// #155: a precondition that grows a conjunct asks more of every caller, so
+// it is breaking. `requires_strengthened.before` is the version without `i > 0`.
+pub fn get(xs: &[i64], i: usize) -> i64 {
+    xs[i]
+}
+=== crates/voltaic-cli/tests/semver/requires_weakened.vlt
+// #155: a precondition that loses a conjunct asks less of every caller, so
+// it is not breaking. `requires_weakened.before` is the version with `i > 0`.
+pub fn get(xs: &[i64], i: usize) -> i64 {
+    xs[i]
 }
 === crates/voltaic-cli/tests/semver/union_member.vlt
 #[derive(Debug)]
@@ -8479,6 +8503,17 @@ const HIDDEN: u32 = 1;
 
 pub fn ceiling(n: u32) -> u32 {
     n + CEILING + HIDDEN
+}
+=== crates/voltaic-cli/tests/sidecar/contracts.vlt
+// A function's contract is published (#155): one line per conjunct of a
+// refined parameter, `requires`, and of the result, `ensures`, in the linear
+// form the solver holds. `--semver` compares them by direction.
+pub fn withdraw(balance: u64, amount: u64) -> u64 {
+    balance - amount
+}
+
+pub fn get(xs: &[i64], i: usize) -> i64 {
+    xs[i]
 }
 === crates/voltaic-cli/tests/sidecar/effects.vlt
 fn announce() {
@@ -8673,6 +8708,12 @@ impl Percent {
 !! rejected VLT0145
 === crates/voltaic-cli/tests/ui/continuation_capture.vlt
 !! rejected VLT0134
+=== crates/voltaic-cli/tests/ui/contract_checked_nothing.vlt
+!! rejected VLT0804
+=== crates/voltaic-cli/tests/ui/contract_mutable.vlt
+!! rejected VLT0801
+=== crates/voltaic-cli/tests/ui/contract_unproved.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/ui/copy_name_collision.vlt
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/deriving_template_retired.vlt
@@ -15714,6 +15755,42 @@ fn per_head(total: i64, n: i64) -> i64 {
 fn main() {
     println!("{} {}", per_head(12, 0), per_head(12, 4));
 }
+=== tests/refine/checked_contract.vlt
+// Industrial/voltaic#155: `@checked` turns a clause the solver cannot prove into
+// an `assert!`, and the function's row gains `panic`. What is proved still
+// emits nothing.
+//
+// `share`'s first row is proved, so only the second result is checked, at
+// exit: division is outside the solver's fragment, so it cannot know that
+// `total / parts` is at most `total`. `nth`'s precondition is proved at the
+// first call and not at the second, where `i` comes from outside, so `nth`
+// checks it once, at entry, instead of the second call being an error.
+fn share(total: u64, parts: u64) -> u64 {
+    if parts == 0 {
+        0
+    } else {
+        {
+            let __vlt_result = total / parts;
+            assert!(__vlt_result <= total);
+            __vlt_result
+        }
+    }
+}
+
+fn nth(xs: &[i64], i: usize) -> i64 {
+    assert!(i < xs.len());
+    xs[i]
+}
+
+fn pick(xs: &[i64], i: usize) -> i64 {
+    nth(xs, i)
+}
+
+fn main() {
+    let ys = [10, 20, 30];
+    println!("{} {}", share(9, 0), share(9, 2));
+    println!("{} {}", nth(&ys, 0), pick(&ys, 2));
+}
 === tests/refine/checked_port.vlt
 // Industrial/voltaic#52: a refined type carries the runtime check its author
 // names. The predicate is written once, on `Port`. `Port::parse` is the one
@@ -15963,6 +16040,23 @@ fn grow(xs: &[i64], n: usize) -> usize {
 fn main() {
     let ys = [1, 2];
     println!("{} {}", grow(&ys, 3), grow(&ys, 9));
+}
+=== tests/refine/withdraw.vlt
+// Industrial/voltaic#155: a postcondition is a refinement on the result type,
+// naming the result `result`. The solver proves it at every result of the
+// function, from what is known there: in the first row `amount <= balance`, and
+// that `amount`, a `u64` the function never changes, is not negative. Proved,
+// it is erased like any refinement, so the generated Rust holds no check.
+fn withdraw(balance: u64, amount: u64) -> u64 {
+    if amount <= balance {
+        balance - amount
+    } else {
+        balance
+    }
+}
+
+fn main() {
+    println!("{} {}", withdraw(100, 30), withdraw(10, 30));
 }
 === tests/unreachable/macro_def.vlt
 !! rejected VLT0101

@@ -48,7 +48,10 @@ raise_rows definitions program outcome unions =
         total =
           | crate::termination::recurses (unfounded.as_slice ()) (&f.name.text) = reached.join (&crate::row::Row::single crate::effect::Effect::Diverges)
           | _                                                                   = reached
-        | join_into definitions (&f.name.text) $ &total =
+        asserted =
+          | crate::promise::checks_at_run_time f = total.join (&crate::row::Row::single crate::effect::Effect::Panics)
+          | _                                    = total
+        | join_into definitions (&f.name.text) $ &asserted =
           changed := true
   ()
 

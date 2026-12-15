@@ -35,6 +35,7 @@ pub data Sidecar
   pub members      (Vec Member)
   pub requirements (Vec Required)
   pub refinements  (Vec Refines)
+  pub contracts    (Vec crate::promise::Stated)
 
   pub find : &str -> Option (&Published)
   find name = ~published.iter ().find (\row -> row.name == name)
@@ -57,6 +58,7 @@ Sidecar::new = Sidecar {
   members = Vec::new (),
   requirements = Vec::new (),
   refinements = Vec::new (),
+  contracts = Vec::new (),
 }
 
 @derive Debug Clone PartialEq Eq
@@ -71,13 +73,21 @@ pub data Change
     name   String
     before String
     after  String
+  | Contract
+    name     String
+    clause   String
+    verb     String
+    before   String
+    after    String
+    breaking bool
 
   pub is_breaking : bool
   is_breaking =
-    | it is Change::Added _         = false
-    | it is Change::Removed _       = true
-    | it is Change::Widened { .. }  = false
-    | it is Change::Narrowed { .. } = true
+    | it is Change::Added _                   = false
+    | it is Change::Removed _                 = true
+    | it is Change::Widened { .. }            = false
+    | it is Change::Narrowed { .. }           = true
+    | it is Change::Contract { breaking, .. } = *breaking
 
   pub name : &Self -> &str
   name =
@@ -85,14 +95,16 @@ pub data Change
     | it is Change::Removed n             = n
     | it is Change::Widened { name, .. }  = name
     | it is Change::Narrowed { name, .. } = name
+    | it is Change::Contract { name, .. } = name
 
 instance Display Change
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it is Change::Added n                              = write! \-> f \-> "added    {n}"
-    | it is Change::Removed n                            = write! \-> f \-> "removed  {n}"
-    | it is Change::Widened { name, before, after, .. }  = write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
-    | it is Change::Narrowed { name, before, after, .. } = write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
+    | it is Change::Added n                                            = write! \-> f \-> "added    {n}"
+    | it is Change::Removed n                                          = write! \-> f \-> "removed  {n}"
+    | it is Change::Widened { name, before, after, .. }                = write! \-> f \-> "widened  {name}\n  was {before}\n  now {after}"
+    | it is Change::Narrowed { name, before, after, .. }               = write! \-> f \-> "narrowed {name}\n  was {before}\n  now {after}"
+    | it is Change::Contract { name, clause, verb, before, after, .. } = write! \-> f \-> "{verb} {name} {clause}\n  was {before}\n  now {after}"
 
 @derive Debug Clone PartialEq Eq
 pub data Judgement
@@ -301,6 +313,7 @@ of_report found outcome =
     members,
     requirements,
     refinements,
+    contracts = found.known.contracts.clone (),
   }
 
 pub head_text : &voltaic_ast::SignatureHead -> Option String
@@ -339,7 +352,16 @@ render_sidecar sidecar =
   loop
     Some r = it.next () else break
     out.push_str (&format! \-> "{r.type_name} refines {r.predicate} by {r.check}\n")
+  mut it = sidecar.contracts.iter ()
+  loop
+    Some c = it.next () else break
+    out.push_str (&format! \-> "{c.function} {(clause_word c.ensures)} {c.predicate}\n")
   out
+
+clause_word : bool -> &'static str
+clause_word ensures =
+  | ensures = "ensures"
+  | _       = "requires"
 
 pub read_sidecar : &str -> Sidecar
 read_sidecar text =
@@ -347,11 +369,16 @@ read_sidecar text =
   mut members      = Vec::new ()
   mut requirements = Vec::new ()
   mut refinements  = Vec::new ()
+  mut contracts    = Vec::new ()
   mut it = text.lines ()
   loop
     Some line = it.next () else break
     trimmed = line.trim ()
     | trimmed.is_empty () || trimmed.starts_with '#' || trimmed.starts_with '|' =
+      continue
+
+    | contract_line trimmed is Some found =
+      contracts.push found
       continue
 
     | refines_line trimmed is Some found =
@@ -381,7 +408,26 @@ read_sidecar text =
     members,
     requirements,
     refinements,
+    contracts,
   }
+
+contract_line : &str -> Option crate::promise::Stated
+contract_line line =
+  halves = line.split_once ' '
+  | halves.0.contains '.' || halves.1.contains " : " =
+    return None
+  | halves.1.strip_prefix "requires " is Some rest   =
+    return Some (crate::promise::Stated {
+      function = halves.0.to_string (),
+      ensures = false,
+      predicate = rest.trim ().to_string (),
+    })
+  rest = halves.1.strip_prefix "ensures "
+  Some (crate::promise::Stated {
+    function = halves.0.to_string (),
+    ensures = true,
+    predicate = rest.trim ().to_string (),
+  })
 
 refines_line : &str -> Option Refines
 refines_line line =
@@ -437,7 +483,55 @@ compare before after =
   loop
     Some row = it.next () else break
     | (before.find (&row.name)).is_none () = found.push (Change::Added $ row.name.clone ())
+  found.extend (contract_changes before after)
   found
+
+contract_changes : &Sidecar -> &Sidecar -> Vec Change
+contract_changes before after =
+  mut names : Vec String = Vec::new ()
+  mut it = before.contracts.iter ().chain (after.contracts.iter ())
+  loop
+    Some c = it.next () else break
+    | !names.contains (&c.function) && (before.find (&c.function)).is_some () && (after.find (&c.function)).is_some () = names.push (c.function.clone ())
+  mut found = Vec::new ()
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    found.extend (contract_change before after name false)
+    found.extend (contract_change before after name true)
+  found
+
+contract_change : &Sidecar -> &Sidecar -> &str -> bool -> Option Change
+contract_change before after name ensures =
+  was = clauses_of before name ensures
+  now = clauses_of after name ensures
+  | was == now =
+    return None
+  looser   = now.iter ().all (\c -> was.contains c)
+  stronger = was.iter ().all (\c -> now.contains c)
+  verb =
+    | looser && !stronger = "weakened"
+    | stronger && !looser = "strengthened"
+    | _                   = "changed"
+  breaking =
+    | ensures = !stronger
+    | _       = !looser
+  Some (Change::Contract {
+    name = name.to_string (),
+    clause = (clause_word ensures).to_string (),
+    verb = verb.to_string (),
+    before = shown_clauses $ &was,
+    after = shown_clauses $ &now,
+    breaking,
+  })
+
+clauses_of : &Sidecar -> &str -> bool -> Vec String
+clauses_of sidecar name ensures = ((sidecar.contracts.iter ().filter (\c -> c.function == name && c.ensures == ensures)).map (\c -> c.predicate.clone ())).collect ()
+
+shown_clauses : &[String] -> String
+shown_clauses every =
+  | every.is_empty () = "nothing".to_string ()
+  | _                 = every.join " and "
 
 @derive Debug Clone PartialEq Eq
 pub data Unwritten

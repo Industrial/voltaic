@@ -19,6 +19,9 @@ pub data Trivia
     value = (named.trim_start ().strip_prefix '=')?
     Some $ value.trim ()
 
+  pub is_checked_contract : bool
+  is_checked_contract = kind == TriviaKind::Attribute && text.trim () == "checked"
+
   pub is_refine_hook : bool
   is_refine_hook = kind == TriviaKind::Attribute && (text.trim () == "voltaic::refine" || text.trim ().starts_with "voltaic::refine(")
 

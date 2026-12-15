@@ -81,6 +81,7 @@ SignatureHead.types field
 SignatureHead.bounds field
 SignatureHead.r#given field
 SignatureHead.predicates field
+SignatureHead.ensures field
 SignatureHead.is_const field
 SignatureHead.is_async field
 SignatureHead.is_unsafe field
@@ -190,6 +191,7 @@ Signature.generics field
 Signature.bounds field
 Signature.r#given field
 Signature.predicates field
+Signature.ensures field
 Signature.is_const field
 Signature.is_async field
 Signature.is_unsafe field

@@ -4,6 +4,7 @@ import voltaic_ast::where_cycle
 
 import crate::ParseError
 import crate::block::stmt
+import crate::expr::parse_expr
 import crate::signature::can_end_a_type
 import crate::token::token_text
 
@@ -83,6 +84,29 @@ where_body params p =
   (p.expect (&TokenKind::Dedent) "expected the `where` clause to end")?
   (where_group (&locals) params)?
   Ok locals
+
+pub(crate) ensures_clause : &mut Parser -> Result (Option Refinement) ParseError
+ensures_clause p =
+  | !(p.check (&TokenKind::Kw Keyword::Where) && opens_an_ensures p) =
+    return Ok None
+  start = p.peek_span ().0
+  p.advance ()
+  name      = p.peeked_name "expected `result` after `where`"
+  predicate = parse_expr p 0
+  Ok $ Some (Refinement {
+    param = 0,
+    name,
+    predicate,
+    span = (start, p.prev_span ().1),
+  })
+
+opens_an_ensures : &Parser -> bool
+opens_an_ensures p =
+  Some named = p.peek_at 1 else return false
+  TokenKind::Ident text = &named.kind else return false
+  text == RESULT && !(p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Colon)
+
+pub const RESULT : &str = "result"
 
 pub(crate) where_predicates : &mut Parser -> Result (Option String) ParseError
 where_predicates p =

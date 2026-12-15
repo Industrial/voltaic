@@ -3,5 +3,5 @@ error[VLT0804]: `Port` states a refinement but names no checking constructor: wr
   |
 3 | data Port u16 where it.0 >= 1
   |      ^^^^
-  = help: a refined type is a `data` with one unnamed field, its predicate written after `where` about that field as `it.0`, and `@voltaic::refine check = Type::function` above it, naming a function in the same file that returns `Option Type` or `Result Type _`. That function is the one place a value is checked at run time; everywhere else the predicate is proved (doc 95 §10.13).
+  = help: a refined type is a `data` with one unnamed field, its predicate written after `where` about that field as `it.0`, and `@voltaic::refine check = Type::function` above it, naming a function in the same file that returns `Option Type` or `Result Type _`. That function is the one place a value is checked at run time; everywhere else the predicate is proved (doc 95 §10.13). `@checked` on a function asserts at run time the contract the solver cannot prove, so it needs a contract to assert (doc 95 §10.14).
 

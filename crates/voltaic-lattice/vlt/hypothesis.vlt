@@ -31,6 +31,9 @@ hypotheses_checked declaration at checks =
       return held
   Vec::new ()
 
+pub steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec String
+steady_names declaration clause checks = steady_in declaration clause checks
+
 ranged_of : &'a [Checked] -> &str -> Option (&'a Checked)
 ranged_of checks written = checks.iter ().find (\c -> c.ranged && c.type_name == written.trim ())
 

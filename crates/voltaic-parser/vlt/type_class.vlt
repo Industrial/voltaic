@@ -160,6 +160,7 @@ sign_member head target decl =
   decl.sig.ret := Some $ split.0.clone ()
   decl.sig.r#given := head.r#given.clone ()
   decl.sig.predicates := head.predicates.clone ()
+  decl.sig.ensures := head.ensures.clone ().map Box::new
   generalise (&mut decl.sig) (&head.bounds) (&ctx.reserved ())
   decl.sig.is_const := head.is_const
   decl.sig.is_async := head.is_async
