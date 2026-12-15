@@ -8,6 +8,11 @@ trait_constructor : &str -> String @ name shared
 trait_bound : &str -> Option<&str> ! none @ constructor shared
 kind_refusals : &Program -> Vec<Unresolved> @ program shared
 oracles : &Program -> (Vec<Oracle>, Vec<Unresolved>) ! mut found + mut total + diverge @ program shared
+copied_classes : &Program -> Vec<String> @ program shared
+copied_instance : &Program -> &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) @ program shared, block shared, owner shared
+copied_members : &Program -> Vec<(String, String, FnDecl)> @ program shared
+instance_key : &str -> &str -> String @ owner shared, constructor shared
+class_members : &Program -> &str -> Vec<String> @ program shared, owner shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
 erase : &mut Program -> () ! none + mut program @ program shared
 erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared

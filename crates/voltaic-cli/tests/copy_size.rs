@@ -91,8 +91,81 @@ fn is_template(signature: &str) -> bool {
   })
 }
 
-/// Every template a `.vlt` declares, in source order.
+/// The classes whose members apply their parameter to two arguments, as
+/// `p a c`: doc 115 §3's `* -> * -> *` classes, whose instances are copied.
+fn two_argument_classes(text: &str) -> Vec<String> {
+  let lines: Vec<&str> = text.lines().collect();
+  let mut out = Vec::new();
+  for (i, line) in lines.iter().enumerate() {
+    let Some(header) = line.strip_prefix("class ") else {
+      continue;
+    };
+    let words: Vec<&str> = header.split_whitespace().collect();
+    let [class, var] = words.as_slice() else {
+      continue;
+    };
+    let applied_twice = lines[i + 1..]
+      .iter()
+      .take_while(|l| l.is_empty() || l.starts_with(char::is_whitespace))
+      .filter_map(|l| l.split_once(" : ").map(|(_, ty)| ty))
+      .any(|ty| {
+        let tokens: Vec<&str> = ty.split_whitespace().collect();
+        tokens.windows(3).any(|w| {
+          w[0].trim_start_matches('(') == *var
+            && !w[0].ends_with(')')
+            && w[1] != "->"
+            && !w[1].ends_with(')')
+            && w[2] != "->"
+        })
+      });
+    if applied_twice {
+      out.push((*class).to_string());
+    }
+  }
+  out
+}
+
+/// Doc 115 §3: each member of an instance of a two-argument class is copied
+/// once per constructor it is called at, as `__vlt_<member>_<constructor>`,
+/// so it counts as a template here, with its clauses across every instance.
+fn copied_members(text: &str) -> Vec<Template> {
+  let classes = two_argument_classes(text);
+  let mut out: Vec<Template> = Vec::new();
+  let mut inside = false;
+  for line in text.lines() {
+    if !line.starts_with(char::is_whitespace) && !line.is_empty() {
+      inside = line
+        .strip_prefix("instance ")
+        .and_then(|rest| rest.split_whitespace().next())
+        .is_some_and(|class| classes.iter().any(|c| c == class));
+      continue;
+    }
+    let member = line.trim();
+    if !inside || member.is_empty() || member.starts_with("--") || !member.contains(" = ") {
+      continue;
+    }
+    let name = member.split_whitespace().next().expect("a member name");
+    match out.iter_mut().find(|t| t.name == name) {
+      Some(held) => held.vlt_lines += 1,
+      None => out.push(Template {
+        name: name.to_string(),
+        vlt_lines: 1,
+      }),
+    }
+  }
+  out
+}
+
+/// Every template a `.vlt` declares, in source order, then the members of
+/// any two-argument class's instances (doc 115 §3).
 fn templates(text: &str) -> Vec<Template> {
+  let mut out = declared_templates(text);
+  out.extend(copied_members(text));
+  out
+}
+
+/// Every template a `.vlt` declares, in source order.
+fn declared_templates(text: &str) -> Vec<Template> {
   let lines: Vec<&str> = text.lines().collect();
   let mut out = Vec::new();
   for (i, line) in lines.iter().enumerate() {

@@ -1,0 +1,56 @@
+// Doc 115 §3: `p` is applied to two arguments, so `Bifunctor` is a class
+// over `* -> * -> *` constructors. Its instances are copied rather than read:
+// `bimap` is copied once per constructor it is called at, after the instance
+// it came from, and the template `swapped` is copied as any template is.
+// `Keyed k`'s remaining argument stays a generic of each copy.
+enum Keyed<A, B, K> {
+    Found(A),
+    Missing(B),
+    Pending(K),
+}
+#[allow(unused_imports)]
+use Keyed::*;
+
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn __vlt_bimap_keyed<A, B, C, D, K>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Keyed<A, C, K>) -> Keyed<B, D, K> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Found(a)) => Found(f(a)),
+        (_f, g, Missing(c)) => Missing(g(c)),
+        (_f, _g, Pending(k)) => Pending(k),
+    }
+}
+
+fn __vlt_swapped_result(x: Result<u8, char>) -> Result<char, u8> {
+    __vlt_bimap_result(|n| char::from(n), |c| c as u8, x)
+}
+
+fn __vlt_swapped_keyed<K>(x: Keyed<u8, char, K>) -> Keyed<char, u8, K> {
+    __vlt_bimap_keyed(|n| char::from(n), |c| c as u8, x)
+}
+
+fn checked(r: Result<u8, char>) -> Result<char, u8> {
+    __vlt_swapped_result(r)
+}
+
+fn keyed(k: Keyed<u8, char, u32>) -> Keyed<char, u8, u32> {
+    __vlt_swapped_keyed(k)
+}
+
+fn lengths(r: Result<String, String>) -> Result<usize, usize> {
+    __vlt_bimap_result(|s| s.len(), |s| s.len(), r)
+}
+
+fn main() {
+    println!(
+        "{:?} {:?}",
+        checked(Ok(65)),
+        lengths(Err(String::from("ab")))
+    );
+    let _found = keyed(Pending(7));
+}

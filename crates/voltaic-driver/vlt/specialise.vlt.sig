@@ -3,7 +3,8 @@ finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none @ it shared
 classes_inside : Rewrites -> Vec<&str> @ it shared
 context_at : Rewrites -> &str -> Option<&str> ! none @ it shared, constructor shared
 shown_inside : Rewrites -> String @ it shared
-called : Rewrites -> &Expr -> &[Expr] -> bool -> Span -> Option<Expr> ! none @ it shared, callee shared, args shared, is_dollar owned, span owned
+called : Rewrites -> &Expr -> &[Expr] -> bool -> Span -> Option<Expr> ! none @ it shared, callee shared, args owned, is_dollar owned, span owned
+copy_called : Rewrites -> &Ident -> Vec<String> -> &[Expr] -> bool -> Span -> Option<Expr> ! none @ it shared, id shared, constructors owned, args shared, is_dollar owned, span owned
 shadow : Rewrites -> Vec<(String, Span)> -> () @ it shared, names shared
 borrow_from : Rewrites -> Vec<(String, String)> -> () @ it shared, names shared
 role : Rewrites -> &str -> Span -> Option<Role> ! none @ it shared, name shared, at shared
@@ -12,6 +13,7 @@ site_all : Rewrites -> Span -> Option<Vec<Option<String>>> ! none @ it shared, s
 oracle : Rewrites -> Option<&str> -> &str -> Option<&Oracle> ! none @ it shared, wanted shared, constructor shared
 candidates : Rewrites -> Option<&str> -> &str -> Vec<&Oracle> @ it shared, wanted shared, constructor shared
 declares : Rewrites -> Option<&str> -> &str -> bool @ it shared, wanted shared, constructor shared
+declares_bind : Rewrites -> Option<&str> -> &str -> bool @ it shared, wanted shared, constructor shared
 owners : Rewrites -> &str -> &str -> Vec<String> @ it shared, name shared, constructor shared
 refuse : Rewrites -> Code -> String -> Span -> &str -> () @ it shared, code owned, shown owned, span owned, name shared
 replacement : Rewrites -> &Expr -> Option<Expr> ! none @ it shared, e shared
@@ -29,6 +31,8 @@ oracles_for : &Template -> &[String] -> &[Oracle] -> Option<Vec<&Oracle>> ! none
 instance_clash : &Template -> &[&Oracle] -> Option<String> ! none @ template shared, chosen shared
 collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> ! none + mut at + diverge @ spelled shared, program shared
 names_a_function : &Program -> &str -> bool @ program shared, name shared
+placed_after : &Template -> String @ template shared
+sites_for : &Program -> &Template -> &FnDecl -> &Declarations -> &[(Span, Vec<Option<String>>)] -> Vec<(Span, Vec<Option<String>>)> ! none + mut f @ pristine owned, template owned, copy owned, published owned, everywhere shared
 rooted : Pair -> usize -> Pair @ pair shared, root owned
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
 ordinary : &mut Program -> &[String] -> &Rewrites -> () ! none + mut ? + diverge @ program shared, kinded shared, plan shared
@@ -65,6 +69,7 @@ Role.0 field
 Template.name field
 Template.bounds field
 Template.decl field
+Template.at field
 Rewrites.templates field
 Rewrites.members field
 Rewrites.oracles field
@@ -83,6 +88,7 @@ Rewrites.finish method
 Rewrites.context_at method
 Rewrites.shown_inside method
 Rewrites.called method
+Rewrites.copy_called method
 Rewrites.shadow method
 Rewrites.borrow_from method
 Rewrites.role method
@@ -91,6 +97,7 @@ Rewrites.site_all method
 Rewrites.oracle method
 Rewrites.candidates method
 Rewrites.declares method
+Rewrites.declares_bind method
 Rewrites.owners method
 Rewrites.refuse method
 Rewrites.replacement method

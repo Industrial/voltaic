@@ -82,6 +82,22 @@ fn a_member_other_than_bind_or_pure_is_refused() {
   refused("stray_member", "`fmap` is not `bind` or `pure`");
 }
 
+/// Doc 115 §3: an instance of a `* -> * -> *` class is copied, so it needs
+/// no lowering attribute and no `bind`, and may define only the class's
+/// members.
+#[test]
+fn a_two_argument_instance_is_copied_and_defines_only_class_members() {
+  let (found, problems) = read("copied_instance");
+  assert!(problems.is_empty(), "{problems:#?}");
+  assert_eq!(found.len(), 1, "{found:#?}");
+  assert_eq!(found[0].lowering, Lowering::Copied);
+  assert_eq!(found[0].constructor, "Result");
+  refused(
+    "copied_stray_member",
+    "`second` is not a member of `Bifunctor`",
+  );
+}
+
 #[test]
 fn an_instance_with_no_bind_is_refused() {
   refused("no_bind", "has no `bind`");

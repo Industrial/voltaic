@@ -11,6 +11,7 @@ pub data Lowering
   | Stacked
     access Access
     base   String
+  | Copied
 
   pub access : Option Access
   access =
@@ -78,17 +79,82 @@ kind_refusals program = ((voltaic_lattice::check_kinds program).iter ().map (\e 
 pub oracles : &Program -> (Vec Oracle, Vec Unresolved)
 oracles program =
   kinded = kinded_classes program
+  copied = copied_classes program
   mut found : Vec Oracle = Vec::new ()
   mut refused = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
     | item is Item::Instance block && kinded_class block (kinded.as_slice ()) is Some owner =
-      | read block (&owner) is Ok one      =
+      answer =
+        | copied.contains (&owner) = copied_instance program block $ &owner
+        | _                        = read block $ &owner
+      | answer is Ok one      =
         | found.iter ().any (\o -> o.r#class == one.r#class && o.constructor == one.constructor) = refused.push (shape_refusal (format! \-> "`{one.constructor}` already has an instance of `{owner}`, and a second would be a second answer to how its bind is written") block.target.span)
         | _                                                                                      = found.push one
-      | read block (&owner) is Err problem = refused.push (shape_refusal problem.0 problem.1)
+      | answer is Err problem = refused.push (shape_refusal problem.0 problem.1)
   (found, refused)
+
+pub(crate) copied_classes : &Program -> Vec String
+copied_classes program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Class declared && voltaic_lattice::is_higher_kinded declared && voltaic_lattice::class_arity declared == Some 2 = found.push (declared.name.text.clone ())
+  found
+
+copied_instance : &Program -> &InstanceDecl -> &str -> Result Oracle (String, Span)
+copied_instance program block owner =
+  names = class_members program owner
+  mut it = block.members.iter ()
+  loop
+    Some m = it.next () else break
+    | m is ClassMember::Method f && !names.contains (&f.name.text)                     =
+      return Err (format! \-> "`{f.name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", f.name.span)
+    | m is ClassMember::AssocType { name, .. } or ClassMember::AssocConst { name, .. } =
+      return Err (format! \-> "`{name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", name.span)
+    | _                                                                                = ()
+  Ok (Oracle {
+    r#class = owner.to_string (),
+    constructor = block.target.head.text.clone (),
+    rest = (block.target.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect (),
+    lowering = Lowering::Copied,
+    pure = None,
+    modifiers = Vec::new (),
+    lift = None,
+    span = block.span,
+  })
+
+pub(crate) copied_members : &Program -> Vec (String, String, FnDecl)
+copied_members program =
+  copied    = copied_classes program
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Instance block && kinded_class block (copied.as_slice ()) is Some owner =
+      mut it1 = block.members.iter ()
+      loop
+        Some member = it1.next () else break
+        | member is ClassMember::Method f = found.push (owner.clone (), block.target.head.text.clone (), f.clone ())
+  found
+
+pub(crate) instance_key : &str -> &str -> String
+instance_key owner constructor = format! \-> "instance {owner} {constructor}"
+
+class_members : &Program -> &str -> Vec String
+class_members program owner =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Class declared && declared.name.text == owner =
+      mut it1 = declared.members.iter ()
+      loop
+        Some member = it1.next () else break
+        | member is ClassMember::Method f = found.push (f.name.text.clone ())
+  found
 
 pub(crate) declared_instances : &Program -> Vec (String, String)
 declared_instances program =

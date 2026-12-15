@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-40 templates, 182 lines of Voltaic, produce 44 copies: 207 lines and 6437 bytes of Rust (1.1×)
+43 templates, 191 lines of Voltaic, produce 49 copies: 230 lines and 7390 bytes of Rust (1.2×)
 
 ## Per template
 
@@ -58,6 +58,9 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/run/future_instance.vlt` | `both` | 5 | 0 | 0 | 0 | — |
 | `tests/run/iterator_instance.vlt` | `flatten` | 4 | 1 | 3 | 143 | 0.8× |
 | `tests/run/parameter_reader_writer.vlt` | `unit` | 2 | 1 | 3 | 69 | 1.5× |
+| `tests/run/specialised_bifunctor.vlt` | `widened` | 2 | 2 | 6 | 283 | 3.0× |
+| `tests/run/specialised_bifunctor.vlt` | `twice` | 2 | 1 | 3 | 102 | 1.5× |
+| `tests/run/specialised_bifunctor.vlt` | `bimap` | 5 | 2 | 14 | 568 | 2.8× |
 | `tests/run/specialised_closure.vlt` | `both` | 5 | 1 | 3 | 140 | 0.6× |
 | `tests/run/specialised_comprehension_draw.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_named_function.vlt` | `left_bound` | 4 | 1 | 3 | 118 | 0.8× |
@@ -104,6 +107,11 @@ In the order the tables above list the templates.
 | `tests/run/erased_comments.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/iterator_instance.vlt` | `flatten` | `__vlt_flatten_iterator` | 3 | 143 |
 | `tests/run/parameter_reader_writer.vlt` | `unit` | `__vlt_unit_writer` | 3 | 69 |
+| `tests/run/specialised_bifunctor.vlt` | `widened` | `__vlt_widened_result` | 3 | 137 |
+| `tests/run/specialised_bifunctor.vlt` | `widened` | `__vlt_widened_tagged` | 3 | 146 |
+| `tests/run/specialised_bifunctor.vlt` | `twice` | `__vlt_twice_tagged` | 3 | 102 |
+| `tests/run/specialised_bifunctor.vlt` | `bimap` | `__vlt_bimap_result` | 7 | 280 |
+| `tests/run/specialised_bifunctor.vlt` | `bimap` | `__vlt_bimap_tagged` | 7 | 288 |
 | `tests/run/specialised_closure.vlt` | `both` | `__vlt_both_option` | 3 | 140 |
 | `tests/run/specialised_comprehension_draw.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_named_function.vlt` | `left_bound` | `__vlt_left_bound_option` | 3 | 118 |

@@ -260,7 +260,7 @@ admitting a construct at all, not a quality to aim for.
 | Construct | From | Reason |
 |---|---|---|
 | Higher-rank polymorphism (a quantifier inside an argument type) | Haskell | rank-1 HM is what makes doc 86 §3's inference complete; rank-N breaks it, and clause 1's printability with it. Voltaic has no `forall` to spell it, and its one reachable shape — a class-polymorphic template named outside call position — is `VLT0130` (doc 103 §2) |
-| Kinds beyond `* -> *` | Haskell | doc 103 §2 admits exactly one kind of constructor variable and `VLT0129` refuses the rest; arity one is what keeps specialisation first-order and complete |
+| Kinds beyond `* -> *`, `* -> * -> *` and `(* -> *) -> *` | Haskell | doc 103 §2 admits `* -> *` and doc 115 admits two more, the two-argument constructor variable (`Bifunctor`) and higher-kinded data; all three are removed by specialisation before emission. `VLT0129` refuses the rest — a variable applied to three arguments, a constructor taking a constructor, a kind nothing settles — because each would need a copy Voltaic cannot name or a unification that is no longer first-order |
 | Effect handlers (resumable), multi-shot | Koka, Eff | resuming a continuation twice copies the suspended frame, which is an implicit clone (doc 01 §25.1), and a frame holding a `&mut` borrow or a handle has no copy at all |
 
 > **Partly lifted 2026-12-12 by the owner's ruling on #135, for the admitted fragment.**
@@ -279,6 +279,19 @@ admitting a construct at all, not a quality to aim for.
 >   resumes exactly once stores its frame as an ordinary state `enum`, which is #54's to
 >   build. #549 carries it, with the double-`resume` and borrow-across-suspension diagnostics.
 > - **Multi-shot: still declined**, for the reason in the row above.
+
+> **Amended 2026-12-12 by plan 117 (Industrial/voltaic#136), on the owner's ruling.** The
+> row above read *"Kinds beyond `* -> *` — doc 103 §2 admits exactly one kind of
+> constructor variable and `VLT0129` refuses the rest; arity one is what keeps
+> specialisation first-order and complete"*. Arity one was not what kept it first-order:
+> `unify_applied` binds a variable applied to two arguments to a constructor and its
+> remaining arguments exactly as it does one applied to one, and the copy is still made at
+> a ground constructor, so rustc still sees no variable of higher kind and rank 1 holds.
+> `docs/115 - 117 - Kinds Beyond One Argument.md` is the design. `* -> * -> *` shipped
+> with it (`class Bifunctor p`, each instance's members copied per constructor);
+> `(* -> *) -> *` is ruled admitted and ships in that plan's second slice, and until it
+> does a constructor variable in a `data` field is still `VLT0129`. No kind is annotated:
+> each is read from use. Higher rank is untouched, and stays the first row above.
 
 > **Lifted 2026-11-30 by plan 105: two rows, for the admitted fragment.**
 > `docs/103 - 105 - Specialised Classes.md` is the design. Until this date the table
@@ -406,6 +419,7 @@ until plan 86 lifted the second, which is what a venue is for:
 | General monadic comprehension over user types | plan 105, plain `do` (doc 103) | the author's own instance, resolved per `do` and specialised before emission — 2026-11-30 |
 | Higher-kinded abstraction (`Monad m`) | plan 105, specialised classes (doc 103) | `* -> *` only, one monomorphic copy per constructor, so rank-1 holds — 2026-11-30 |
 | Effect handlers, tail-resumptive | #135, user-declared effects (doc 114) | a capability threaded as a generic parameter, never `&dyn`; one-shot follows #54 as #549, and multi-shot stays declined — 2026-12-12 |
+| Kinds `* -> * -> *` and `(* -> *) -> *` | plan 117 (doc 115) | `Bifunctor` and higher-kinded data, inferred from use and specialised like `Monad m`; `* -> * -> *` shipped 2026-12-15, higher-kinded data in the plan's second slice — ruled 2026-12-12 |
 
 > **The first row and the second are the same construct, lifted twice, and that is
 > recorded rather than merged.** Plan 86 lifted the **method-named** form, `do .method`,

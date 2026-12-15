@@ -45,6 +45,7 @@ const FIXTURES: &[&str] = &[
   "iterator_form",
   "future_form",
   "effect_form",
+  "bifunctor",
 ];
 
 /// Plan 105 leaf-sites: the positions Lattice did not walk before, where a
@@ -118,6 +119,8 @@ fn no_class_trait_gat_or_dyn_reaches_the_rust() {
     let text = code(name);
     for absent in [
       "Monad",
+      "Bifunctor",
+      "P<",
       "trait ",
       "type ",
       "dyn ",
@@ -144,6 +147,33 @@ fn rustc_accepts_every_specialised_program() {
       outcome.diagnostics
     );
   }
+}
+
+/// Doc 115 §3: an instance of a `* -> * -> *` class is copied, not read.
+/// Each member is copied once per constructor it is called at, after its
+/// instance, and a template over the class calls the member's copy.
+#[test]
+fn a_two_argument_class_copies_each_instance_member_per_constructor() {
+  let text = code("bifunctor");
+  for wanted in [
+    "fn __vlt_bimap_result<A, B, C, D>(",
+    "fn __vlt_bimap_keyed<A, B, C, D, K>(",
+    "fn __vlt_swapped_result(x: Result<u8, char>) -> Result<char, u8>",
+    "fn __vlt_swapped_keyed<K>(x: Keyed<u8, char, K>) -> Keyed<char, u8, K>",
+  ] {
+    assert_eq!(text.matches(wanted).count(), 1, "{wanted}:\n{text}");
+  }
+  let swapped = &text[text
+    .find("fn __vlt_swapped_keyed")
+    .expect("the copy is emitted")..];
+  assert!(
+    swapped.contains("__vlt_bimap_keyed("),
+    "the copy calls the member's copy at its constructor:\n{text}"
+  );
+  assert!(
+    !text.contains("fn bimap") && !text.contains("fn swapped"),
+    "the member and the template are erased:\n{text}"
+  );
 }
 
 #[test]

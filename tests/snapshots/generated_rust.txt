@@ -527,6 +527,29 @@ fn total(xs: Vec<i32>) -> i32 {
         __vlt_t
     }
 }
+=== benchmarks/pairs/specialised_bifunctor.vlt
+// Doc 115 §3: a class over two-argument constructors, `class Bifunctor p`,
+// with `p` applied as `p a c`. Its instance for `Result` is not a lowering
+// oracle but a body: the specialiser copies `bimap` once per constructor it is
+// called at, as `__vlt_bimap_result`, and erases the class and the instance.
+//
+// The `.rs` half hand-writes that copy under its own name and calls it, and
+// the IR gate asserts the class and instance add nothing over it. What a Rust
+// author writes with no helper at all, `r.map(f).map_err(g)`, is the flat twin
+// (`benchmarks/flat/specialised_bifunctor.rs`): against it the IR differs only
+// by the inliner's alias-scope metadata and block labels, and the machine code
+// is identical, which `zero_cost.rs` gates.
+
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn widened(r: Result<u32, String>) -> Result<u64, usize> {
+    __vlt_bimap_result(|a| u64::from(a) + 1, |e| e.len(), r)
+}
 === benchmarks/pairs/specialised_closure.vlt
 // Doc 103 §6.1's third bench pair: a `closure` instance over a user type.
 // The copy `__vlt_both_parser` writes its `do` as the `.and_then(move |a| …)`
@@ -7180,6 +7203,70 @@ fn main() {
         ws[0]
     );
 }
+=== crates/voltaic-cli/tests/run/specialised_bifunctor.vlt
+// Doc 115 §3, run. `class Bifunctor p` applies its parameter to two
+// arguments, so `p` has kind `* -> * -> *`. Each instance's `bimap` is copied
+// once per constructor it is called at, `__vlt_bimap_result` and
+// `__vlt_bimap_tagged`, and the template `widened` is copied the same way,
+// through `twice`, which calls it. `Tagged`'s remaining argument `t` stays a
+// generic of its copies.
+#[derive(Debug)]
+enum Tagged<A, B, T> {
+    Value(A),
+    Failed(B),
+    Note(T),
+}
+#[allow(unused_imports)]
+use Tagged::*;
+
+// erased instance: its `bimap` is copied, and this comment moves onto the copy.
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        // each side is mapped by its own function
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn __vlt_bimap_tagged<A, B, C, D, T>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Tagged<A, C, T>) -> Tagged<B, D, T> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Value(a)) => Value(f(a)),
+        (_f, g, Failed(c)) => Failed(g(c)),
+        (_f, _g, Note(t)) => Note(t),
+    }
+}
+
+fn __vlt_widened_result(x: Result<u8, u8>) -> Result<u16, u16> {
+    __vlt_bimap_result(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn __vlt_widened_tagged<T>(x: Tagged<u8, u8, T>) -> Tagged<u16, u16, T> {
+    __vlt_bimap_tagged(|a| u16::from(a) + 1, |e| u16::from(e) * 2, x)
+}
+
+fn __vlt_twice_tagged<T>(x: Tagged<u8, u8, T>) -> Tagged<u16, u16, T> {
+    __vlt_widened_tagged(x)
+}
+
+fn direct(r: Result<u8, String>) -> Result<u16, usize> {
+    __vlt_bimap_result(|a| u16::from(a), |e| e.len(), r)
+}
+
+fn tagged(x: Tagged<u8, u8, u32>) -> Tagged<u16, u16, u32> {
+    __vlt_twice_tagged(x)
+}
+
+fn main() {
+    println!("{:?} {:?}", direct(Ok(1)), direct(Err(String::from("abc"))));
+    let failed: Result<u8, u8> = Err(4);
+    println!("{:?}", __vlt_widened_result(failed));
+    println!(
+        "{:?} {:?} {:?}",
+        tagged(Value(1)),
+        tagged(Failed(2)),
+        tagged(Note(3))
+    );
+}
 === crates/voltaic-cli/tests/run/specialised_closure.vlt
 // Doc 103 §4.2, run. A `closure` instance names the method its `bind` calls,
 // and every `do` it resolves becomes that method's nested closures: the copy
@@ -8763,7 +8850,11 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0002
 === crates/voltaic-cli/tests/ui/inline_rust_needs_a_block.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/kind_beyond.vlt
+!! rejected VLT0129
 === crates/voltaic-cli/tests/ui/kind_shape.vlt
+!! rejected VLT0129
+=== crates/voltaic-cli/tests/ui/kind_undecided.vlt
 !! rejected VLT0129
 === crates/voltaic-cli/tests/ui/lift_template.vlt
 !! rejected VLT0131
@@ -8856,6 +8947,8 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/pattern_test_on_equals.vlt
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/polymorphic_recursion.vlt
+!! rejected VLT0132
+=== crates/voltaic-cli/tests/ui/polymorphic_recursion_two.vlt
 !! rejected VLT0132
 === crates/voltaic-cli/tests/ui/propagate_not_admitted.vlt
 !! rejected VLT0705
@@ -9278,6 +9371,10 @@ fn doubled(n: u32) -> u32 {
 fn main() {
     println!("{}", doubled(21));
 }
+=== crates/voltaic-driver/tests/lowering/copied_instance.vlt
+
+=== crates/voltaic-driver/tests/lowering/copied_stray_member.vlt
+!! rejected VLT0131
 === crates/voltaic-driver/tests/lowering/lift.vlt
 
 === crates/voltaic-driver/tests/lowering/lift_no_path.vlt
@@ -9373,6 +9470,63 @@ fn main() {
         __vlt_gate_option(closed(), Some(1)),
         present(closed(), Some(1))
     );
+}
+=== crates/voltaic-driver/tests/specialise/bifunctor.vlt
+// Doc 115 §3: `p` is applied to two arguments, so `Bifunctor` is a class
+// over `* -> * -> *` constructors. Its instances are copied rather than read:
+// `bimap` is copied once per constructor it is called at, after the instance
+// it came from, and the template `swapped` is copied as any template is.
+// `Keyed k`'s remaining argument stays a generic of each copy.
+enum Keyed<A, B, K> {
+    Found(A),
+    Missing(B),
+    Pending(K),
+}
+#[allow(unused_imports)]
+use Keyed::*;
+
+fn __vlt_bimap_result<A, B, C, D>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Result<A, C>) -> Result<B, D> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Ok(a)) => Ok(f(a)),
+        (_f, g, Err(e)) => Err(g(e)),
+    }
+}
+
+fn __vlt_bimap_keyed<A, B, C, D, K>(f: impl Fn(A) -> B, _g: impl Fn(C) -> D, __vlt_a2: Keyed<A, C, K>) -> Keyed<B, D, K> {
+    match (f, _g, __vlt_a2) {
+        (f, _g, Found(a)) => Found(f(a)),
+        (_f, g, Missing(c)) => Missing(g(c)),
+        (_f, _g, Pending(k)) => Pending(k),
+    }
+}
+
+fn __vlt_swapped_result(x: Result<u8, char>) -> Result<char, u8> {
+    __vlt_bimap_result(|n| char::from(n), |c| c as u8, x)
+}
+
+fn __vlt_swapped_keyed<K>(x: Keyed<u8, char, K>) -> Keyed<char, u8, K> {
+    __vlt_bimap_keyed(|n| char::from(n), |c| c as u8, x)
+}
+
+fn checked(r: Result<u8, char>) -> Result<char, u8> {
+    __vlt_swapped_result(r)
+}
+
+fn keyed(k: Keyed<u8, char, u32>) -> Keyed<char, u8, u32> {
+    __vlt_swapped_keyed(k)
+}
+
+fn lengths(r: Result<String, String>) -> Result<usize, usize> {
+    __vlt_bimap_result(|s| s.len(), |s| s.len(), r)
+}
+
+fn main() {
+    println!(
+        "{:?} {:?}",
+        checked(Ok(65)),
+        lengths(Err(String::from("ab")))
+    );
+    let _found = keyed(Pending(7));
 }
 === crates/voltaic-driver/tests/specialise/binding_value.vlt
 // Plan 105 leaf-sites: a template called in a plain binding value, and again
@@ -12936,9 +13090,15 @@ fn count(i: usize, n: usize) -> usize {
     }
     j
 }
+=== crates/voltaic-lattice/tests/kinds/arity_two_accepted.vlt
+
+=== crates/voltaic-lattice/tests/kinds/arity_two_misapplied.vlt
+!! rejected VLT0129
 === crates/voltaic-lattice/tests/kinds/arity_two_rejected.vlt
 !! rejected VLT0129
 === crates/voltaic-lattice/tests/kinds/bare_rejected.vlt
+!! rejected VLT0129
+=== crates/voltaic-lattice/tests/kinds/beyond_rejected.vlt
 !! rejected VLT0129
 === crates/voltaic-lattice/tests/kinds/call_site_constructor.vlt
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
@@ -13100,6 +13260,8 @@ fn present(x: Option<u8>, y: Option<char>) -> bool {
     let pair = __vlt_both_option(x, y);
     pair.is_some()
 }
+=== crates/voltaic-lattice/tests/kinds/undecided_rejected.vlt
+!! rejected VLT0129
 === crates/voltaic-lattice/tests/locals/given.vlt
 fn widen<U: From<T>, T>(x: T) -> U {
     x.into()
