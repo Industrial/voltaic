@@ -1,7 +1,7 @@
-error[VLT0801]: the refinement on `even_small` is outside the decidable fragment at `277..282`: a predicate with a bit operation or a `wrapping_` method is solved over bit-vectors at its operands' width, and may not also use integer arithmetic, `.len` or a function
-  --> refinement_bits_mixed.vlt:5:37
+error[VLT0801]: the refinement on `even_small` is outside the decidable fragment at `275..280`: a predicate with a bit operation or a `wrapping_` method is solved over bit-vectors at its operands' width, and may not also use integer arithmetic, `.len` or a function
+  --> refinement_bits_mixed.vlt:5:35
   |
-5 | even_small (x where (x & 1) == 0 && x + 1 < 10) = x
-  |                                     ^^^^^
+5 | even_small (x where x & 1 == 0 && x + 1 < 10) = x
+  |                                   ^^^^^
   = help: a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `!`, `&&` and `||`, and functions of this file with an empty effect row applied to all their arguments, which the solver never unfolds. A `@voltaic::measure` also has one equation per constructor of its `data`, recursion only on a field it binds, and an integer or `bool` result. A predicate with `&`, `|`, `^`, `<<`, `>>` or a `wrapping_` method is solved over bit-vectors at its parameters' one integer width, and may not mix in integer arithmetic. Nothing else is admitted, so that every check terminates, and anything further is refused before a solver runs (doc 86 §7.3, doc 95 §10.15 to §10.17).
 
