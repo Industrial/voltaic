@@ -123,6 +123,17 @@ generic_schemes generic store =
       found.push (held.0.clone (), crate::scheme::generalise (&body) (&[]), variables)
   found
 
+pub(crate) external_schemes : &[(String, Ty, Vec String)] -> &mut Store -> Vec Generic
+external_schemes imported store =
+  mut found = Vec::new ()
+  mut it = imported.iter ()
+  loop
+    Some held = it.next () else break
+    variables : Vec (String, Ty) = (held.2.iter ().map (\name -> (name.clone (), store.fresh_hole ()))).collect ()
+    body = quantified (&held.1) (variables.as_slice ()) store
+    found.push (held.0.clone (), crate::scheme::generalise (&body) (&[]), variables)
+  found
+
 pub(crate) quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
 quantified t variables store =
   | t is Ty::Con { name, args, .. }   =

@@ -44,7 +44,7 @@ pub import broadcast::{Broadcast, BroadcastShape}
 pub import conflict::{ModeConflict, mode_conflicts}
 pub import constraint::{Constraint, Obligation}
 pub import contract::{Checked, Problem, SUBJECT, Schema, checked_types, schema_of}
-pub import declarations::{Declarations, Member, MemberKind, Requirement, collect}
+pub import declarations::{Declarations, Member, MemberKind, Requirement, collect, collect_with}
 pub import discharge::{Discharge, Lowering}
 pub import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
 pub import effect::{ALPHABET, Effect}
@@ -53,7 +53,7 @@ pub import error_union::{ErrorUnion, error_unions, open_error, union_name, varia
 pub import explain::{Step, explain, rendered, steps, summarise}
 pub import fragment::read as read_predicate
 pub import fragment::{RULE_CALL, RULE_DIVISION, RULE_PRODUCT, RULE_SHAPE, Refusal, term_of}
-pub import generate::{Inferred, Report, walk}
+pub import generate::{Inferred, Report, walk, walk_with}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked}
 pub import infer_mode::{Demand, demands_of, mode_of}
 pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}

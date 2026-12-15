@@ -7691,6 +7691,8 @@ impl<T: core::ops::Mul<Output = T>> core::ops::Mul<Kg<T>> for MPerS2<T> {
         MKgPerS2(self.0 * rhs.0)
     }
 }
+=== crates/voltaic-cli/tests/rustdoc/use.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/semver/added.vlt
 pub fn kept() -> u64 {
     1

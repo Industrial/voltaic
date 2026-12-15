@@ -42,6 +42,11 @@ notify = "8"
 # object per line. Parsing JSON is a library function (AGENTS.md), and this was
 # already a dev-dependency for the editor-manifest tests, which keep using it.
 serde_json = "1.0.154"
+# Industrial/voltaic#45: `voltaic sig --import` reads rustdoc's JSON. Pinned
+# exactly, because the crate's version tracks rustdoc's `format_version` and
+# `voltaic_driver::RUSTDOC_FORMAT` names the one format this reads (61, the
+# nightly devenv.nix pins). `sig_import.rs` asserts the two agree.
+rustdoc-types = "=0.61.0"
 voltaic-diag.workspace = true
 voltaic-driver.workspace = true
 voltaic-emit.workspace = true

@@ -1,0 +1,18 @@
+# voltaic 2 signature sidecar — generated, do not edit
+# imported from rustdoc JSON: probe 0.1.0, format 61
+Circle.r : f64
+Circle.r field
+Circle::unit : () -> probe::Circle
+Point.norm method
+Point.x : f64
+Point.x field
+Point.y : f64
+Point.y field
+Point::new : f64 -> f64 -> probe::Point
+Point::origin : () -> probe::Point
+Shape::sides : u8 -> probe::Shape
+Wrapper::wrap : a -> probe::Wrapper<a>
+names : Vec<probe::Point> -> Vec<String>
+pair : a -> b -> (a, b)
+parse : &str -> Option<u64>
+total : &[u8] -> [u8; 4] -> usize

@@ -1,0 +1,5 @@
+read : ?0 -> ?3 @ s owned
+made : ?4 -> ?8 @ x owned
+across : ?9 -> ?14 @ p shared
+round : ?15 -> ?18 @ n owned
+both : ?19 -> bool -> ?25 @ a owned, b shared

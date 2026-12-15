@@ -1,0 +1,5 @@
+error[VLT0902]: old_format.json is rustdoc JSON format 60, and this voltaic reads format 61 only
+  --> old_format.json:1:1
+  = help: regenerate it with the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN). The import is optional: without it a call into this crate stays unresolved
+
+error: 1 rustdoc JSON file(s) were refused

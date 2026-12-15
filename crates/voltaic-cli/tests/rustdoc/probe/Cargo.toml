@@ -1,0 +1,9 @@
+# The crate `sig_import.rs` reads the rustdoc JSON of. Never built by the
+# workspace: `regenerate.sh` documents it with the pinned nightly.
+[package]
+name = "probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]

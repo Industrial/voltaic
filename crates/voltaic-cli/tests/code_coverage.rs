@@ -34,7 +34,9 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // makes it useful.
   // A third since plan 100's `VLT0901`: a stale sidecar is a `voltaic fmt
   // --check` finding, not a build failure, so its case lives with `fmt_check.rs`.
-  for name in ["tests/ui", "tests/lint", "tests/fmt_check"] {
+  // A fourth since #45's `VLT0902`: a refused rustdoc format is a finding of
+  // `sig --import`, whose case lives with `sig_import.rs`.
+  for name in ["tests/ui", "tests/lint", "tests/fmt_check", "tests/rustdoc"] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {
       let path = entry.expect("should read an entry").path();

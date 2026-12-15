@@ -1,0 +1,24 @@
+// Every definition here is unsigned, and its only typed anchor is a call into
+// the `probe` dependency (#45). With probe-0.1.0-61.vlt.sig in the cache each
+// one is inferred from the imported signature; without it each stays a hole.
+use probe::Point;
+
+fn read(s: &str) -> Option<u64> {
+    probe::parse(s)
+}
+
+fn made(x: f64) -> Point {
+    Point::new(x, 2.0)
+}
+
+fn across(p: f64) -> f64 {
+    Point::new(p, 0.0).x
+}
+
+fn round(n: u8) -> probe::Shape {
+    probe::Shape::sides(n)
+}
+
+fn both(a: &str, b: bool) -> (Option<u64>, bool) {
+    probe::pair(probe::parse(a), b && true)
+}
