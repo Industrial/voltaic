@@ -50,8 +50,8 @@ read e =
 
 pub term_of : &Expr -> Result Term Refusal
 term_of e =
-  | e is Expr::Paren { inner, .. }                                                     = ~term_of inner
-  | e is Expr::Num { text, span, .. }                                                  =
+  | e is Expr::Paren { inner, .. }                                                                                                = ~term_of inner
+  | e is Expr::Num { text, span, .. }                                                                                             =
     parsed = ~text.parse () : Result i64 std::num::ParseIntError
     | parsed is Ok value =
       return Ok $ Term::literal value
@@ -60,13 +60,13 @@ term_of e =
       rule = RULE_SHAPE,
       span = *span,
     })
-  | e is Expr::Ident name                                                              = Ok $ Term::variable $ &name.text
-  | e is Expr::Field { recv, name, .. }                                                =
+  | e is Expr::Ident name                                                                                                         = Ok $ Term::variable $ &name.text
+  | e is Expr::Field { recv, name, .. }                                                                                           =
     root = path_of recv
     | name.text == "len" =
       return Ok $ Term::length_of $ &root
     Ok $ Term::variable $ &format! \-> "{root}.{name.text}"
-  | e is Expr::Unary { op, operand, .. }                                               =
+  | e is Expr::Unary { op, operand, .. }                                                                                          =
     | *op == UnaryOp::Neg =
       return Ok $ (term_of operand).scaled (-1)
     Err (Refusal {
@@ -74,7 +74,7 @@ term_of e =
       rule = RULE_SHAPE,
       span = e.span (),
     })
-  | e is Expr::Binary { op, lhs, rhs, span, .. }                                       =
+  | e is Expr::Binary { op, lhs, rhs, span, .. }                                                                                  =
     left  = term_of lhs
     right = term_of rhs
     | *op == BinaryOp::Add =
@@ -106,13 +106,13 @@ term_of e =
       rule = RULE_SHAPE,
       span = *span,
     })
-  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args =
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "len" && no_arguments args                                            =
     root = path_of recv
     Ok $ Term::length_of $ &root
-  | e is Expr::Dot { recv, name, args, .. } && name.text == "get" && no_arguments args =
+  | e is Expr::Dot { recv, name, args, .. } && name.text == "get" && no_arguments args                                            =
     root = path_of recv
     Ok $ Term::variable $ &format! \-> "{root}.0"
-  | e is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::Ident name       =
+  | e is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::Ident name                                                  =
     mut terms = Vec::new ()
     | !no_arguments args =
       mut each = args.iter ()
@@ -121,17 +121,18 @@ term_of e =
         one = term_of arg
         terms.push one
     Ok $ Term::application (&name.text) terms
-  | e is Expr::Call { span, .. }                                                       = Err (Refusal {
+  | e is Expr::Call { callee, args, .. } && callee.as_ref () is Expr::Path { text, .. } && text == "Box::new" && args.len () == 1 = ~term_of (&args[0])
+  | e is Expr::Call { span, .. }                                                                                                  = Err (Refusal {
     subterm = shown e,
     rule = RULE_CALL,
     span = *span,
   })
-  | e is Expr::MethodRef { name, span, .. }                                            = Err (Refusal {
+  | e is Expr::MethodRef { name, span, .. }                                                                                       = Err (Refusal {
     subterm = name.text.clone (),
     rule = RULE_CALL,
     span = *span,
   })
-  | _                                                                                  = Err (Refusal {
+  | _                                                                                                                             = Err (Refusal {
     subterm = shown e,
     rule = RULE_SHAPE,
     span = e.span (),

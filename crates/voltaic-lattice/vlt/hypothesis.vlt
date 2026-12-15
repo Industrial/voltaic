@@ -122,11 +122,47 @@ after_check e held checks =
 
 vouched : &Pattern -> &Expr -> &[Checked] -> Option Predicate
 vouched pattern source checks =
+  | constructed pattern source is Some p =
+    return Some p
+
   | pattern is Pattern::Apply { path, args, .. } && (path == "Some" || path == "Ok") && args.as_slice () is [Pattern::Binding name] =
     callee = called source
     found  = checks.iter ().find (\c -> c.check == callee)
     return Some $ found.granted $ &name.text
   None
+
+constructed : &Pattern -> &Expr -> Option Predicate
+constructed pattern source =
+  | term_of source is Ok subject && sole_name (&subject) is Some root =
+    | pattern is Pattern::Binding name && is_constructor (&name.text) =
+      return Some $ Predicate::compare subject Comparison::Same (Term::variable $ &name.text)
+
+    | pattern is Pattern::Apply { path, args, .. } && is_constructor path =
+      mut terms = Vec::new ()
+      mut it = args.iter ().enumerate ()
+      loop
+        Some pair = it.next () else break
+        terms.push (field_term pair.1 (&root) pair.0)
+      return Some $ Predicate::compare subject Comparison::Same (Term::application path terms)
+  None
+
+field_term : &Pattern -> &str -> usize -> Term
+field_term pattern root index =
+  | pattern is Pattern::Binding name                                      = Term::variable $ &name.text
+  | pattern is Pattern::Literal { text, .. } && number text is Some value = Term::literal value
+  | _                                                                     = Term::variable $ &format! \-> "{root}.{index}"
+
+sole_name : &Term -> Option String
+sole_name term =
+  | term.constant != 0 || !term.applied.is_empty () || term.weights.len () != 1 =
+    return None
+  pair = term.weights.iter ().next ()?
+  | *pair.1 != 1 =
+    return None
+  Some $ pair.0.clone ()
+
+pub is_constructor : &str -> bool
+is_constructor name = name.chars ().next ().is_some_and (\c -> c.is_uppercase ()) && !name.contains ':' && !["Some", "None", "Ok", "Err"].contains (&name)
 
 called : &Expr -> Option String
 called e =
@@ -137,8 +173,17 @@ called e =
 
 after_binding : &Expr -> &mut Vec Predicate -> ()
 after_binding e held =
-  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n    = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && built (&b.value) is Some value = held.push (Predicate::compare (Term::variable $ &name.text) Comparison::Same value)
+  | _                                                                                                                         = ()
   ()
+
+built : &Expr -> Option Term
+built value =
+  Ok term = term_of value else return None
+  | term.applied.keys ().any (\call -> is_constructor $ &call.function) || (sole_name $ &term).is_some_and (\name -> is_constructor $ &name) =
+    return Some term
+  None
 
 listed : &Expr -> Option i64
 listed (Expr::List { items, .. }) = ~(i64::try_from $ items.len ()).ok ()
@@ -188,7 +233,15 @@ skip_arm arm subject held steady =
     return ()
 
   | subject is Some t && matched (&arm.pattern) t is Some p = spread (p.negated ()) held
+  | subject is Some t && nullary (&arm.pattern) t is Some p = spread (p.negated ()) held
+  | _                                                       = ()
   ()
+
+nullary : &Pattern -> &Term -> Option Predicate
+nullary pattern subject =
+  | pattern is Pattern::Binding name && is_constructor (&name.text) && (sole_name subject).is_some () =
+    return Some $ Predicate::compare (subject.clone ()) Comparison::Same (Term::variable $ &name.text)
+  None
 
 range_of : &str -> &Expr -> Option Predicate
 range_of binder source =

@@ -22,7 +22,9 @@ unnamed : &[(String, usize)] -> &Predicate -> Option<(String, &'static str)> ! n
 substituted : &Predicate -> &BTreeMap<String, Term> -> Predicate @ predicate shared, map owned
 path_of : &Expr -> Option<String> ! none @ e shared
 length_of : &Expr -> Option<i64> ! none @ e shared
+unreferenced : &Expr -> &Expr @ e owned
 argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term @ mention shared, arg shared, index shared, fresh shared, pure shared
+instantiated : Known -> &Predicate -> Vec<Predicate> @ it shared, wanted shared
 checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut queries @ one owned, refined owned, known shared, session shared, fresh shared, cache shared, queries shared
 unchecked : &Use -> &Refined -> Unresolved @ one shared, refined shared
 RULE_PARAMETER : &str
@@ -40,3 +42,5 @@ Queries.asked field
 Queries.remembered field
 Known.held field
 Known.pure field
+Known.sizes field
+Known.instantiated method

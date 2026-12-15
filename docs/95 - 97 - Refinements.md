@@ -758,3 +758,89 @@ call), `tests/solver.rs` (congruence proved, a different argument refuted, the d
 `tests/refine/uninterpreted.vlt` (proved, erased, runs), and
 `crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt` (`VLT0803`) and
 `refinement_impure_function.vlt` (`VLT0801`).
+
+### 10.16 Measures: structural recursion without a quantifier (#134)
+
+The second slice of #134, on rulings 2 and 3. A **measure** is a function the author marks
+`@voltaic::measure`:
+
+```
+data Stack
+  = Empty
+  | Push i64 (Box Stack)
+
+@voltaic::measure
+depth : &Stack -> i64
+depth Empty = 0
+depth (Push _ rest) = 1 + depth rest
+
+below : &Stack -> i64
+below (s where depth s > 1) =
+  | s is Push _ rest = top rest
+  | _                = 0
+```
+
+**The admission check is syntactic** (`voltaic_lattice::measures`). The function takes one
+parameter whose written type is a `data` of the same file, and returns an integer type or
+`bool`. It has exactly one equation per constructor. Each equation is a single expression
+with no guard and no `where`, and its pattern names each field or writes `_`. The body is a
+term of the fragment over the fields the pattern binds, in which the measure may be applied
+only to one of those fields, a direct sub-term. A `bool` measure's equations are `true` or
+`false`. The refinement stage then requires the measure's effect row to be empty, as for any
+function in a predicate (§10.15). Anything else is `VLT0801` naming the rule, as
+`crates/voltaic-cli/tests/ui/refinement_measure_not_structural.vlt` shows. The mark is
+required rather than inferred from shape (ruling 3). Otherwise editing a function could
+silently change what a predicate means, and the surface gains no keyword.
+
+**The encoding is Liquid Haskell's, and no quantifier reaches the solver.** `depth` is an
+uninterpreted function, as in §10.15. Constructors become terms as well: `term_of` reads
+`Push 1 (Box::new Empty)` as the application `Push 1 Empty`, with `Box::new` transparent
+because Rust needs the box and the measure does not care. A nullary constructor is a name.
+Constructor terms enter a query in four places:
+
+| Where | What is known |
+|---|---|
+| a binding `s = Push 1 (Box::new Empty)` | `s == Push 1 Empty` |
+| a match `\| s is Push _ rest =`, a `case` arm, a refutable binding | `s == Push s.0 rest`, with each `_` field a fresh name under `s` |
+| a skipped arm `Empty -> …` | `s != Empty` |
+| an argument `top (&(Push 1 (Box::new Empty)))` | the argument's term |
+
+Before each query, the stage instantiates the measure's equation at every constructor term
+the query contains (`Measure::instances`), plus every nullary equation once the query names
+the measure. The query for `top rest` inside `below` therefore holds `depth s > 1`,
+`s == Push s.0 rest` and `depth (Push s.0 rest) == depth rest + 1`. By congruence that gives
+`depth rest > 0`, with no unfolding beyond the terms already present.
+
+**Termination.** Each instance is one ground equation per constructor subterm of a finite
+query, and an instance introduces no new constructor term, because its right-hand side
+applies the measure only to fields. Instantiation therefore ends after one pass. The query
+stays quantifier-free QF_UFLIA, decidable as §10.15 argues. Structural recursion is what
+makes the equations true of the Rust function. A recursion on anything but a field could
+describe a function that does not terminate, and the check refuses it.
+
+**What it does not do.** A measure is not known to be non-negative: `depth` is never
+negative, but proving that needs induction, which is a quantifier. A constructor of `Option`
+or `Result` (`Some`, `None`, `Ok`, `Err`) is not given this treatment, because a measure must
+be over a `data` of the same file, and those already carry the checking-constructor
+hypotheses of §10.13. Distinct constructors are not known to differ, so `s == Empty` and
+`s == Push x r` together are not a contradiction. Nothing has needed that yet.
+
+**Admission evidence (ruling 6).** As for §10.15: the compiler's `.vlt` has no refined
+parameter, and before this slice nothing in `tests/refine/` could name a measure. The new
+program `tests/refine/measured.vlt` is the corpus's first.
+
+Solve time, measured 2026-12-15 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1,
+over the ten programs of `tests/refine/` (eighteen queries, three of them with measure
+instances), seven runs on a machine whose load average stood between 25 and 32:
+
+| | measures (this change) | doc 88 §4.2 threshold |
+|---|---:|---|
+| cold solve, empty cache, six of seven runs | 17.7–61.6 ms | |
+| cold solve / transpile (7.8–8.1 ms), six of seven runs | **2–8×** | 10× is a design failure |
+| the seventh run | 331.7 ms, 41× | |
+
+The seventh run is recorded rather than dropped. It is the same eighteen queries that the
+others answered in under 62 ms. Under that load, one Z3 start or one scheduling stall
+outweighs every query. It is a reason to repeat the measurement on a quiet machine before
+the bit-vector slice adds a second logic. It is not a cost of the instances: each instance
+is one ground equation, and the median run is within a few milliseconds of §10.15's.
