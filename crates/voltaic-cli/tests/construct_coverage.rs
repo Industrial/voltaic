@@ -75,9 +75,9 @@ use crate::shape::{
   has_a_parameterised_class, has_a_receiver_type, has_an_associated_function, has_associated_const,
   has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_extern_marker,
   has_fenced_comment, has_ident, has_inner_attribute, has_interpolation, has_line_comment,
-  has_lowering_attribute, has_outer_attribute, has_raw_ident, has_receiver_pattern, has_shadowing,
-  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
-  has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
+  has_lowering_attribute, has_measure_attribute, has_outer_attribute, has_raw_ident,
+  has_receiver_pattern, has_shadowing, has_signature_line, has_static_item, has_tight_path,
+  has_triple_quoted, has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -1216,6 +1216,15 @@ const WITNESSES: &[Covers] = &[
     row: "Refined types at the boundary",
     spelling: "`data Port u16 where it.0 >= 1`",
     witness: Witness::Toks(&["data", "«id»", "«id»", "where"]),
+  },
+  // --- refinement measures (#134) ---
+  Covers {
+    row: "Refinement measures",
+    spelling: "`@voltaic::measure` above `depth`",
+    witness: Witness::Shape(
+      "an attribute spelled `voltaic::measure`",
+      has_measure_attribute,
+    ),
   },
 ];
 
