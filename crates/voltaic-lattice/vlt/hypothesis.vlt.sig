@@ -13,8 +13,13 @@ within : &Condition -> usize -> bool @ condition shared, at shared
 in_block : &Block -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> bool ! mut top + mut whole + diverge @ block shared, at owned, held owned, steady owned, checks owned
 after_check : &Expr -> &mut Vec<Predicate> -> &[Checked] -> () @ e shared, held shared, checks shared
 vouched : &Pattern -> &Expr -> &[Checked] -> Option<Predicate> ! none @ pattern shared, source shared, checks shared
+constructed : &Pattern -> &Expr -> Option<Predicate> ! none @ pattern shared, source shared
+field_term : &Pattern -> &str -> usize -> Term @ pattern shared, root shared, index shared
+sole_name : &Term -> Option<String> ! none @ term shared
+is_constructor : &str -> bool @ name shared
 called : &Expr -> Option<String> ! none @ e shared
 after_binding : &Expr -> &mut Vec<Predicate> -> () @ e shared, held shared
+built : &Expr -> Option<Term> ! none @ value shared
 listed : &Expr -> Option<i64> ! none @ __vlt_a0 shared
 after_exit : &Expr -> &mut Vec<Predicate> -> &[String] -> () ! mut whole + diverge @ e shared, held shared, steady shared
 leaves : &Block -> bool @ block shared
@@ -22,6 +27,7 @@ exits : &Expr -> bool @ __vlt_a0 shared
 number : &str -> Option<i64> ! none @ text shared
 matched : &Pattern -> &Term -> Option<Predicate> ! none + mut top @ pattern shared, subject shared
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> &[String] -> () ! mut top + mut whole + diverge @ arm shared, subject shared, held shared, steady shared
+nullary : &Pattern -> &Term -> Option<Predicate> ! none @ pattern shared, subject shared
 range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder shared, source shared
 counted : &str -> &Expr -> &Block -> &[String] -> Vec<String> ! none + mut top + diverge @ binder shared, source shared, body shared, steady shared
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> &[String] -> () ! mut top + diverge @ binder shared, source shared, body shared, held shared, steady shared

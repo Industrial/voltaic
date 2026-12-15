@@ -190,7 +190,7 @@ admitting a construct at all, not a quality to aim for.
 |---|---|---|
 | Dependent types | Idris, F* | the fragment is QF_ALIA and clause 5 makes the bound a condition of admission |
 | Quantified refinements (`forall i. …`) | Liquid Haskell | outside the fragment. **Venue: a later generation, if and only if a bounded instantiation strategy is measured** |
-| User function calls in a predicate | Liquid Haskell | **amended 2026-12-12 (Industrial/voltaic#134)**: a function is admitted as an *uninterpreted* symbol, below. Inlining a call, which needs a termination proof, stays declined, and so does naming a function whose effect row is not empty |
+| User function calls in a predicate | Liquid Haskell | **amended 2026-12-12 (Industrial/voltaic#134)**: a function is admitted as an *uninterpreted* symbol, and a structurally recursive `@voltaic::measure` with its constructor equations, below. Inlining an arbitrary call, which needs a termination proof, stays declined, and so does naming a function whose effect row is not empty |
 | Nonlinear arithmetic in a predicate (`i * j < n`) | Liquid Haskell, SMT-LIB's `QF_NIA` | nonlinear integer arithmetic is undecidable, and nothing in `tests/refine/` needs it. Multiplication by a literal is already linear and admitted. **Venue: a measured decidable sub-case** (ruled 2026-12-12, #134) |
 | Const-generic arithmetic | Rust, Zig | rustc owns it, and a Voltaic surface would be a second solver over the same facts |
 
@@ -211,6 +211,16 @@ admitting a construct at all, not a quality to aim for.
 > amends the row above rather than reversing it. A refined `data`'s own predicate may not
 > name a function. Doc 95 §10.15 is the account; measures and bit-vectors are #134's later
 > slices.
+
+> **Measures, ruled 2026-12-12 (Industrial/voltaic#134), the row's second amendment.** A
+> function marked `@voltaic::measure` may be named in a predicate when a syntactic check
+> admits it: one equation per constructor of a `data` in the same file, recursion only on a
+> field the equation binds, an empty effect row, and an integer or `bool` result. It is
+> marked rather than inferred from its shape, so a predicate's meaning never changes when
+> someone edits a function. The solver sees it as an uninterpreted function plus its
+> equation at each constructor term of the query, Liquid Haskell's encoding, so no
+> quantifier reaches the solver and nothing is unfolded beyond the terms already present.
+> Inlining an arbitrary function stays declined. Doc 95 §10.16 is the account.
 
 > **One exception to erasure, ruled 2026-12-12 (Industrial/voltaic#52).** Plan 97 leaf 5
 > erases every refinement: the generated Rust carries no check derived from a predicate.

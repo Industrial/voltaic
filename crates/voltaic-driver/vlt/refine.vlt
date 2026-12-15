@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Checked, Inferred, LEN, LOGIC, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, checked_types, hypotheses_checked, query, read_predicate, term_of}
+import voltaic_lattice::{Checked, Inferred, LEN, LOGIC, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, checked_types, hypotheses_checked, is_constructor, measures, query, read_predicate, term_of}
 
 import crate::visit::rewrite_item
 
@@ -54,6 +54,11 @@ pure_functions program definitions =
     | item is Item::Fn f && f.owner.is_none () && definitions.iter ().any (\d -> d.name == f.name.text && d.owner.is_none () && d.row.is_empty ()) =
       arity = f.clauses.first ().map_or 0 (\c -> c.patterns.len ())
       found.push (f.name.text.clone (), arity)
+    | item is Item::Data d                                                                                                                         =
+      mut each = d.constructors.iter ()
+      loop
+        Some constructor = each.next () else break
+        | &constructor.fields is ConstructorFields::Tuple fields = found.push (constructor.name.text.clone (), fields.len ())
     | _                                                                                                                                            = ()
   found
 
@@ -64,7 +69,10 @@ names_a_function program =
     Some item = it.next () else break
     | item is Item::Fn f && f.clauses.iter ().any (\c -> c.refinements.iter ().any (\r -> (read_predicate $ &r.predicate).is_ok_and (\p -> !p.functions ().is_empty ()))) =
       return true
-    | _                                                                                                                                                                   = ()
+
+    | item is Item::Fn f && f.leading.iter ().any (\t -> t.kind == voltaic_ast::TriviaKind::Attribute && t.text.trim () == "voltaic::measure") =
+      return true
+    | _                                                                                                                                        = ()
   false
 
 admits : &[(String, usize)] -> &Predicate -> bool
@@ -72,14 +80,23 @@ admits pure predicate = predicate.functions ().iter ().all (\entry -> pure.conta
 
 refine_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries)
 refine_with program solver cache definitions =
-  pure =
+  mut pure =
     | definitions is Some known = pure_functions program known
     | names_a_function program  = pure_functions program $ &(voltaic_lattice::walk program).definitions
     | _                         = Vec::new ()
   mut queries = Queries::default ()
   mut open = Vec::new ()
+  mut sizes : Vec Measure = Vec::new ()
+  mut it = (measures program).into_iter ()
+  loop
+    Some pair = it.next () else break
+    | pair.1 is Err problem                                                 =
+      open.push $ refused $ &problem
+      | !pure.iter ().any (\p -> p.0 == pair.0) = pure.push (pair.0.clone (), 1)
+    | pair.1 is Ok measure && !pure.iter ().any (\p -> p.0 == measure.name) = open.push (outside (&measure.name) (&measure.name) RULE_IMPURE measure.span)
+    | pair.1 is Ok measure                                                  = sizes.push measure
   mut table : BTreeMap String Refined = BTreeMap::new ()
-  mut checks : Vec Checked = Vec::new ()
+  mut checks : Vec Checked            = Vec::new ()
   mut it = (checked_types program).into_iter ()
   loop
     Some found = it.next () else break
@@ -136,6 +153,7 @@ refine_with program solver cache definitions =
       known = Known {
         held,
         pure = pure.clone (),
+        sizes = sizes.clone (),
       }
       | checked one refined (&known) session fresh (cache.as_deref ()) (&mut queries) is Some problem = open.push problem
   (open, queries)
@@ -287,7 +305,9 @@ placed clause predicate =
   mut it = predicate.mentions ().into_iter ()
   loop
     Some mention = it.next () else break
-    root      = root_of $ &mention
+    root = root_of $ &mention
+    | is_constructor root =
+      continue
     mut found = None
     mut it1 = clause.patterns.iter ().enumerate ()
     loop
@@ -331,6 +351,12 @@ length_of e =
   | e is Expr::List { items, .. }                               = ~(i64::try_from $ items.len ()).ok ()
   | _                                                           = None
 
+unreferenced : &Expr -> &Expr
+unreferenced e =
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref = unreferenced operand
+  | e is Expr::Paren { inner, .. }                              = unreferenced inner
+  | _                                                           = e
+
 argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term
 argument mention arg index fresh pure =
   | path_of arg is Some path =
@@ -339,17 +365,28 @@ argument mention arg index fresh pure =
   | is_length && length_of arg is Some n =
     return Term::literal n
 
-  | !is_length && mention == placeholder index && term_of arg is Ok term && term.functions ().iter ().all (\entry -> pure.contains entry) =
+  | !is_length && mention == placeholder index && term_of (unreferenced arg) is Ok term && term.functions ().iter ().all (\entry -> pure.contains entry) =
     return term
   Term::variable $ &reroot mention (&format! \-> "__vlt_c{fresh}_{index}")
 
 data Known
-  held (Vec Predicate)
-  pure (Vec (String, usize))
+  held  (Vec Predicate)
+  pure  (Vec (String, usize))
+  sizes (Vec Measure)
+
+  instantiated : &Self -> &Predicate -> Vec Predicate
+  instantiated wanted =
+    mut among = held.clone ()
+    among.push (wanted.clone ())
+    mut out = held.clone ()
+    mut each = sizes.iter ()
+    loop
+      Some measure = each.next () else break
+      out.extend (measure.instances $ among.as_slice ())
+    out
 
 checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
 checked one refined known session fresh cache queries =
-  held = known.held.as_slice ()
   pure = known.pure.as_slice ()
   Some args = &one.args else return Some $ unchecked one refined
   | args.len () < refined.arity =
@@ -368,6 +405,8 @@ checked one refined known session fresh cache queries =
       map.insert (mention.clone ()) (argument (&mention) arg at fresh pure)
     wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
+    all     = known.instantiated $ &wanted
+    held    = all.as_slice ()
     | remembered_verdict session held (&wanted) cache queries is Verdict::Proved                                       = ()
     | remembered_verdict session held (&wanted) cache queries is Verdict::Refuted                                      =
       return Some (Unresolved {

@@ -3,5 +3,5 @@ error[VLT0801]: the refinement on `get` is outside the decidable fragment at `i 
   |
 4 | get xs i (j where i * j < xs.len) = xs[i * j]
   |                   ^^^^^
-  = help: a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `!`, `&&` and `||`, and functions of this file with an empty effect row applied to all their arguments, which the solver never unfolds. Nothing else is admitted, so that every check terminates, and anything further is refused before a solver runs (doc 86 §7.3, doc 95 §10.15).
+  = help: a refinement admits integer arithmetic over the function's parameters, their fields and `.len`, with `+`, `-`, multiplication by a constant, the six comparisons, `!`, `&&` and `||`, and functions of this file with an empty effect row applied to all their arguments, which the solver never unfolds. A `@voltaic::measure` also has one equation per constructor of its `data`, recursion only on a field it binds, and an integer or `bool` result. Nothing else is admitted, so that every check terminates, and anything further is refused before a solver runs (doc 86 §7.3, doc 95 §10.15 and §10.16).
 

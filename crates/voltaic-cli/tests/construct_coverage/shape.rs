@@ -100,6 +100,17 @@ pub(crate) fn has_lowering_attribute(file: &Source) -> bool {
     })
 }
 
+/// Whether any token carries a `@voltaic::measure` attribute (#134).
+pub(crate) fn has_measure_attribute(file: &Source) -> bool {
+  file
+    .tokens
+    .iter()
+    .flat_map(|token| token.leading.iter().chain(token.trailing.iter()))
+    .any(|trivium| {
+      trivium.kind == TriviaKind::Attribute && trivium.text.trim() == "voltaic::measure"
+    })
+}
+
 /// Whether the token at `index` opens a line.
 fn starts_a_line(file: &Source, index: usize) -> bool {
   index == 0

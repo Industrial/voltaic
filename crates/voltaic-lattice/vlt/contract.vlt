@@ -1,6 +1,7 @@
 import voltaic_ast::Span
 
-import crate::fragment::read
+import crate::fragment::{read, term_of}
+import crate::hypothesis::is_constructor
 import crate::predicate::LEN
 
 pub const SUBJECT : &str = "it.0"
@@ -25,6 +26,172 @@ pub data Problem
   pub message  String
   pub span     Span
   pub fragment bool
+
+@derive Debug Clone PartialEq Eq
+pub data Equation
+  pub constructor String
+  pub fields      (Vec String)
+  pub body        Term
+
+@derive Debug Clone PartialEq Eq
+pub data Measure
+  pub name      String
+  pub equations (Vec Equation)
+  pub span      Span
+
+  pub instances : &Self -> &[Predicate] -> Vec Predicate
+  instances among =
+    | !among.iter ().any (\p -> p.functions ().iter ().any (\f -> f.0 == name)) =
+      return Vec::new ()
+    mut built = Vec::new ()
+    mut each = among.iter ()
+    loop
+      Some p = each.next () else break
+      mut calls = p.applications ().into_iter ()
+      loop
+        Some call = calls.next () else break
+        | !built.contains (&call) = built.push call
+    mut found = Vec::new ()
+    mut each = equations.iter ()
+    loop
+      Some equation = each.next () else break
+      constant = vec! \-> Term::variable $ &equation.constructor
+      | equation.fields.is_empty () = found.push (Predicate::compare (Term::application (&name) constant) Comparison::Same (equation.body.clone ()))
+    mut each = built.iter ()
+    loop
+      Some call = each.next () else break
+      Some equation = equations.iter ().find (\e -> e.constructor == call.function && !e.fields.is_empty () && e.fields.len () == call.args.len ()) else continue
+      mut map = BTreeMap::new ()
+      mut pairs = equation.fields.iter ().zip (call.args.iter ())
+      loop
+        Some pair = pairs.next () else break
+        map.insert (pair.0.clone ()) (pair.1.clone ())
+      value    = Term::application (&call.function) (call.args.clone ())
+      measured = Term::application (&name) (vec! \-> value)
+      found.push (Predicate::compare measured Comparison::Same (equation.body.substituted $ &map))
+    found
+
+pub measures : &Program -> Vec (String, Result Measure Problem)
+measures program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && f.leading.iter ().any (\t -> t.kind == voltaic_ast::TriviaKind::Attribute && t.text.trim () == "voltaic::measure") = found.push (f.name.text.clone (), measure_of f program)
+    | _                                                                                                                                        = ()
+  found
+
+const INTEGERS : [&str; 12] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize"]
+
+measure_of : &FnDecl -> &Program -> Result Measure Problem
+measure_of f program =
+  name = &f.name.text
+  | f.sig.params.len () != 1 =
+    return Err $ problem (format! \-> "the measure `{name}` must take exactly one parameter, a value of a `data` declared in this file") f.name.span true
+  Some written = &f.sig.params[0].ty else return Err $ problem (format! \-> "the measure `{name}` must write its parameter's type, a `data` declared in this file") f.name.span true
+  Some ret = &f.sig.ret else return Err $ problem (format! \-> "the measure `{name}` must write its result type, an integer type or `bool`") f.name.span true
+  result  = ret.text.trim ()
+  boolean = result == "bool"
+  | !boolean && !INTEGERS.contains (&result) =
+    return Err $ problem (format! \-> "the measure `{name}` must return an integer type or `bool`, not `{result}`") ret.span true
+  type_name = (written.text.trim ().trim_start_matches '&').trim ()
+  Some d = data_named program type_name else return Err $ problem (format! \-> "the measure `{name}` must take a `data` declared in this file, and `{type_name}` is not one") written.span true
+  mut equations : Vec Equation = Vec::new ()
+  mut it = f.clauses.iter ()
+  loop
+    Some clause = it.next () else break
+    equation = (equation_of name clause d boolean)?
+    | equations.iter ().any (\e -> e.constructor == equation.constructor) =
+      return Err $ problem (format! \-> "the measure `{name}` has two equations for `{equation.constructor}`: a measure has exactly one per constructor") clause.span true
+    equations.push equation
+  mut it = d.constructors.iter ()
+  loop
+    Some constructor = it.next () else break
+    | !equations.iter ().any (\e -> e.constructor == constructor.name.text) =
+      return Err $ problem (format! \-> "the measure `{name}` has no equation for `{constructor.name.text}`: a measure has exactly one per constructor of `{type_name}`") f.name.span true
+  Ok (Measure {
+    name = name.clone (),
+    equations,
+    span = f.span,
+  })
+
+data_named : &'a Program -> &str -> Option (&'a DataDecl)
+data_named program name =
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data d && d.name.text == name =
+      return Some d
+    | _                                           = ()
+  None
+
+equation_of : &str -> &Clause -> &DataDecl -> bool -> Result Equation Problem
+equation_of name clause d boolean =
+  shape = format! \-> "each equation of the measure `{name}` must match one constructor of `{d.name.text}`, naming each field or writing `_`, and be one expression with no guard"
+  | clause.patterns.as_slice () is [pattern] && &clause.body is ClauseBody::Plain block && block.stmts.len () == 1 && clause.wheres.is_empty () =
+    Some pair = constructor_of pattern else return Err $ problem shape clause.span true
+    Some declared = d.constructors.iter ().find (\c -> c.name.text == pair.0) else return Err $ problem shape clause.span true
+    | field_count declared != Some (pair.1.len ()) =
+      return Err $ problem shape clause.span true
+    body = (body_of name (&block.stmts[0].expr) boolean)?
+    | stray_in name (&body) (&pair.1) is Some subterm =
+      return Err $ problem (format! \-> "the measure `{name}` may name only the fields its equation binds, and recurse only on one of them, a direct sub-term of the value it matches: `{subterm}` is neither") (block.stmts[0].expr.span ()) true
+    return Ok (Equation {
+      constructor = pair.0,
+      fields = pair.1,
+      body,
+    })
+  Err $ problem shape clause.span true
+
+constructor_of : &Pattern -> Option (String, Vec String)
+constructor_of pattern =
+  | pattern is Pattern::Binding name =
+    return Some (name.text.clone (), Vec::new ())
+
+  | pattern is Pattern::Apply { path, args, .. } =
+    mut fields = Vec::new ()
+    mut it = args.iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
+      | pair.1 is Pattern::Binding field && !is_constructor (&field.text) = fields.push (field.text.clone ())
+      | pair.1 is Pattern::Wildcard _                                     = fields.push (format! \-> "__vlt_f{pair.0}")
+      | _                                                                 =
+        return None
+    return Some (path.clone (), fields)
+  None
+
+field_count : &Constructor -> Option usize
+field_count constructor =
+  | &constructor.fields is ConstructorFields::Unit         = Some 0
+  | &constructor.fields is ConstructorFields::Tuple fields = Some $ fields.len ()
+  | _                                                      = None
+
+body_of : &str -> &Expr -> bool -> Result Term Problem
+body_of name e boolean =
+  | boolean && e is Expr::Bool { value, .. } =
+    | *value =
+      return Ok $ Term::literal 1
+    return Ok $ Term::literal 0
+
+  | boolean                  =
+    return Err $ problem (format! \-> "each equation of the `bool` measure `{name}` must be `true` or `false`") (e.span ()) true
+  | term_of e is Err refusal =
+    return Err $ problem (format! \-> "the measure `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
+  Ok $ (term_of e).unwrap_or_default ()
+
+stray_in : &str -> &Term -> &[String] -> Option String
+stray_in name body fields =
+  | body.weights.keys ().find (\w -> !fields.contains w) is Some w =
+    return Some $ w.clone ()
+  mut it = body.applied.keys ()
+  loop
+    Some call = it.next () else break
+    | call.function != name || call.args.len () != 1 || !sub_term (&call.args[0]) fields =
+      return Some $ call.to_string ()
+  None
+
+sub_term : &Term -> &[String] -> bool
+sub_term arg fields = arg.constant == 0 && arg.applied.is_empty () && arg.weights.len () == 1 && arg.weights.iter ().all (\w -> *w.1 == 1 && fields.contains w.0)
 
 @derive Debug Clone Default PartialEq Eq
 pub data Schema

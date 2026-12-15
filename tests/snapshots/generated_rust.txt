@@ -8767,6 +8767,10 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_impure_function.vlt
 !! rejected VLT0801
+=== crates/voltaic-cli/tests/ui/refinement_measure_not_structural.vlt
+!! rejected VLT0801
+=== crates/voltaic-cli/tests/ui/refinement_measure_unproved.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_outside_fragment.vlt
 !! rejected VLT0801
 === crates/voltaic-cli/tests/ui/refinement_unanswered.vlt
@@ -13122,6 +13126,51 @@ fn lambda_bound(name: &str) -> &str {
     };
     name
 }
+=== crates/voltaic-lattice/tests/measures/depth.vlt
+enum Stack {
+    Empty,
+    Push(i64, Box<Stack>),
+}
+#[allow(unused_imports)]
+use Stack::*;
+
+#[allow(dead_code)]
+fn depth(__vlt_a0: &Stack) -> i64 {
+    match __vlt_a0 {
+        Empty => 0,
+        Push(_, rest) => 1 + depth(rest),
+    }
+}
+
+#[allow(dead_code)]
+fn total(__vlt_a0: &Stack) -> i64 {
+    match __vlt_a0 {
+        Empty => 0,
+        Push(x, rest) => x + total(rest),
+    }
+}
+
+#[allow(dead_code)]
+fn blank(__vlt_a0: &Stack) -> bool {
+    match __vlt_a0 {
+        Empty => true,
+        Push(_, _) => false,
+    }
+}
+
+fn below(s: &Stack) -> i64 {
+    match s {
+        Push(_, rest) => probe(rest),
+        _ => 0,
+    }
+}
+
+fn built() -> i64 {
+    let s = Push(1, Box::new(Empty));
+    probe(s)
+}
+=== crates/voltaic-lattice/tests/measures/refused.vlt
+!! rejected VLT0801
 === crates/voltaic-lattice/tests/modes/record_fields.vlt
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/modes/statement_forms.vlt
@@ -15654,6 +15703,45 @@ fn head(xs: &[i64]) -> i64 {
 fn main() {
     let ys = [4, 5, 6];
     println!("{}", head(&ys));
+}
+=== tests/refine/measured.vlt
+// #134: a measure is a structurally recursive function over a `data`, marked
+// `@voltaic::measure`. The solver sees `depth` as an uninterpreted symbol, plus
+// one equation for each constructor term it meets: `s` built as two `Push`es
+// has depth 2, and matching `Push _ rest` makes `depth rest` one less than
+// `depth s`. No quantifier reaches the solver.
+enum Stack {
+    Empty,
+    Push(i64, Box<Stack>),
+}
+#[allow(unused_imports)]
+use Stack::*;
+
+#[allow(dead_code)]
+fn depth(__vlt_a0: &Stack) -> i64 {
+    match __vlt_a0 {
+        Empty => 0,
+        Push(_, rest) => 1 + depth(rest),
+    }
+}
+
+fn top(s: &Stack) -> i64 {
+    match s {
+        Push(x, _) => *x,
+        _ => 0,
+    }
+}
+
+fn below(s: &Stack) -> i64 {
+    match s {
+        Push(_, rest) => top(rest),
+        _ => 0,
+    }
+}
+
+fn main() {
+    let s = Push(1, Box::new(Push(2, Box::new(Empty))));
+    println!("{} {}", top(&s), below(&s));
 }
 === tests/refine/ranged_percent.vlt
 // Industrial/voltaic#156: a ranged integer's bounds are a hypothesis. A

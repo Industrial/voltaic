@@ -115,6 +115,18 @@ pub data Term
       call.collect_functions out
     ()
 
+  pub collect_applications : &Self -> &mut Vec Application -> ()
+  collect_applications out =
+    mut each = applied.keys ()
+    loop
+      Some call = each.next () else break
+      | !out.contains call = out.push (call.clone ())
+      mut args = call.args.iter ()
+      loop
+        Some arg = args.next () else break
+        arg.collect_applications out
+    ()
+
   pub substituted : &Self -> &BTreeMap String Term -> Term
   substituted map =
     mut out = Term::literal constant
@@ -249,6 +261,24 @@ pub data Predicate
       loop
         Some p = each.next () else break
         p.collect_functions out
+    ()
+
+  pub applications : Vec Application
+  applications =
+    mut found = Vec::new ()
+    it.collect_applications (&mut found)
+    found
+
+  collect_applications : &Self -> &mut Vec Application -> ()
+  collect_applications out =
+    | it is Predicate::Compare { left, right, .. }       =
+      left.collect_applications out
+      right.collect_applications out
+    | it is Predicate::All every or Predicate::Any every =
+      mut each = every.iter ()
+      loop
+        Some p = each.next () else break
+        p.collect_applications out
     ()
 
   pub substituted : &Self -> &BTreeMap String Term -> Self

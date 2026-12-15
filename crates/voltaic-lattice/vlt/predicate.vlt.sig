@@ -8,6 +8,7 @@ is_constant : Term -> bool @ it shared
 mentions : Term -> Vec<&String> ! diverge @ it shared
 functions : Term -> Vec<(String, usize)> ! diverge @ it shared
 collect_functions : Term -> &mut Vec<(String, usize)> -> () ! diverge @ it shared, out shared
+collect_applications : Term -> &mut Vec<Application> -> () ! diverge @ it shared, out shared
 substituted : Term -> &BTreeMap<String, Term> -> Term ! mut out + diverge @ it shared, map shared
 literal : i64 -> Term @ constant owned
 variable : &str -> Term @ name shared
@@ -20,6 +21,8 @@ negated : Predicate -> Predicate ! diverge @ it shared
 mentions : Predicate -> Vec<String> ! diverge @ it shared
 functions : Predicate -> Vec<(String, usize)> ! diverge @ it shared
 collect_functions : Predicate -> &mut Vec<(String, usize)> -> () ! diverge @ it shared, out shared
+applications : Predicate -> Vec<Application> ! diverge @ it shared
+collect_applications : Predicate -> &mut Vec<Application> -> () ! diverge @ it shared, out shared
 substituted : Predicate -> &BTreeMap<String, Term> -> Predicate ! mut out + diverge @ it shared, map owned
 collect_mentions : Predicate -> &mut Vec<String> -> () ! diverge @ it shared, out shared
 always : Predicate
@@ -42,6 +45,7 @@ Term.is_constant method
 Term.mentions method
 Term.functions method
 Term.collect_functions method
+Term.collect_applications method
 Term.substituted method
 Term.literal method
 Term.variable method
@@ -58,6 +62,8 @@ Predicate.negated method
 Predicate.mentions method
 Predicate.functions method
 Predicate.collect_functions method
+Predicate.applications method
+Predicate.collect_applications method
 Predicate.substituted method
 Predicate.collect_mentions method
 Predicate.always method
