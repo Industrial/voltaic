@@ -5,13 +5,17 @@ const STD_NAMES : &[(&str, &str)] = &[("HashMap", "std::collections::HashMap"), 
 
 pub resolve_names : &mut Program -> &Path -> Vec Unresolved
 resolve_names program from =
-  mut open = Vec::new ()
   | from.as_os_str ().is_empty () =
-    return open
-  Ok source = std::fs::read_to_string from else return open
-  Ok tokens = voltaic_lexer::lex $ source.as_str () else return open
+    return Vec::new ()
+  Ok source = std::fs::read_to_string from else return Vec::new ()
+  resolve_names_in program from $ source.as_str ()
+
+pub(crate) resolve_names_in : &mut Program -> &Path -> &str -> Vec Unresolved
+resolve_names_in program from source =
+  mut open = Vec::new ()
+  Ok tokens = voltaic_lexer::lex source else return open
   Some root = crate::resolve::workspace_above from else return open
-  taken = taken_names program $ source.as_str ()
+  taken = taken_names program source
   mut inside : Vec (String, String, String) = Vec::new ()
   mut outside : Vec (String, String, String) = Vec::new ()
   mut loaded = false

@@ -1,0 +1,11 @@
+data Counter
+  count u64
+
+  pub bumped : u64
+  bumped = it.count + 2
+
+next : Counter -> u64
+next c = c.bumped ()
+
+plain : u64
+plain = 3

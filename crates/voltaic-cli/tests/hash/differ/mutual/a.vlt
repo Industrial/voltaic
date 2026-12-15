@@ -1,0 +1,15 @@
+is_even : u64 -> bool
+is_even n =
+  | n == 0 = true
+  | _      = is_odd (n - 1)
+
+is_odd : u64 -> bool
+is_odd n =
+  | n == 0 = false
+  | _      = is_even (n - 1)
+
+caller : bool
+caller = is_even 10
+
+alone : bool
+alone = true

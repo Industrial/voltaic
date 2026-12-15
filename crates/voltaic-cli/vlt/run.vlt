@@ -5,6 +5,7 @@ import crate::cargo_check_command::cargo_check_command
 import crate::eval_command::eval_command
 import crate::fmt_command::{check_command, fmt_command}
 import crate::gen_command::gen_command
+import crate::hash_command::hash_command
 import crate::lean_command::lean_command
 import crate::migrate_command::migrate_command
 import crate::new_command::new_command
@@ -43,6 +44,7 @@ run args =
   | command.name is "eval"        = ~eval_command rest
   | command.name is "fmt"         = ~fmt_command rest
   | command.name is "gen"         = ~gen_command rest
+  | command.name is "hash"        = ~hash_command rest
   | command.name is "lean"        = ~lean_command rest
   | command.name is "migrate"     = ~migrate_command rest
   | command.name is "new"         = ~new_command rest
@@ -154,6 +156,10 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   summary = "transpile a .vlt tree, or every crate with --workspace, rewriting only what changed; --check, --rustfmt",
   state = State::Ready,
 }, Command {
+  name = "hash",
+  summary = "print a content hash per definition, unchanged by renaming a local, reformatting or a comment; --emit, --check, --json, --normalised",
+  state = State::Ready,
+}, Command {
   name = "lean",
   summary = "emit a Lean 4 model of the pure fragment of a .vlt; --out, --prelude",
   state = State::Ready,
@@ -193,8 +199,8 @@ test "every command has a summary"
     Some command = it.next () else break
     assert! \-> !command.summary.is_empty () \-> "{command.name} has no summary"
 
-test "the surface has fourteen entries"
-  assert_eq! \-> COMMANDS.len () \-> 14 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean`, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37) and §8.10 adds `eval` and `repl` (Industrial/voltaic#40); adding a fifteenth is a decision, not a patch"
+test "the surface has fifteen entries"
+  assert_eq! \-> COMMANDS.len () \-> 15 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean`, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37), §8.10 adds `eval` and `repl` (Industrial/voltaic#40) and §8.11 adds `hash` (Industrial/voltaic#55); adding a sixteenth is a decision, not a patch"
 
 pub(crate) lookup : &str -> Option (&'static Command)
 lookup arg = ~COMMANDS.iter ().find (\c -> c.matches arg)
@@ -211,7 +217,7 @@ test "an unknown argument selects nothing"
   assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
-  mut it = ["build", "cargo-check", "check", "eval", "fmt", "gen", "lean", "migrate", "new", "repl", "sig", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  mut it = ["build", "cargo-check", "check", "eval", "fmt", "gen", "hash", "lean", "migrate", "new", "repl", "sig", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
   loop
     Some arg = it.next () else break
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()

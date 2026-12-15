@@ -1,0 +1,17 @@
+total : Vec u64 -> u64
+total xs =
+  mut acc  = 0
+  mut walk = xs.iter ()
+  loop
+    Some x = walk.next () else break
+    acc += *x
+  acc
+
+evens : Vec u64 -> Vec u64
+evens all = (all.into_iter ().filter (\v -> v % 2 == 0)).collect ()
+
+describe : Option u64 -> String
+describe held =
+  | held is Some many && many > 1 = format! \-> "{many} of them"
+  | held is Some _                = "one".to_string ()
+  | _                             = "none".to_string ()

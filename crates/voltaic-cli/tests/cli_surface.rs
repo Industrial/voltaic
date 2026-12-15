@@ -76,12 +76,21 @@
 //! `eval` is one expression for a script or an editor; `repl` is the loop that
 //! keeps definitions between inputs. They are two commands because a one-shot
 //! answer with an exit code and an interactive session are different contracts.
+//!
+//! # `hash` is the fifteenth
+//!
+//! Its authority is **doc 86 §8.11** (Industrial/voltaic#55, doc 114). It prints
+//! a content hash per definition, over the normalised `.vlt` tree, so a build
+//! identity or a cached test result can key on what the code *is*. It is a
+//! command and not a flag on `sig`, because the two answer different questions
+//! and change on different edits: a signature moves when the API does, a hash
+//! when the behaviour might.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
-/// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new` and §8.10's
-/// `eval` and `repl`.
+/// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new`, §8.10's
+/// `eval` and `repl`, and §8.11's `hash`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
@@ -89,6 +98,7 @@ const SURFACE: &[&str] = &[
   "eval",
   "fmt",
   "gen",
+  "hash",
   "lean",
   "migrate",
   "new",

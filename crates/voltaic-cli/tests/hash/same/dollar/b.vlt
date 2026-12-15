@@ -1,0 +1,8 @@
+wrap : u64 -> Option u64
+wrap n = Some $ n + 1
+
+shout : String -> String
+shout text = format! \-> "{(text.to_uppercase ())}!"
+
+twice : u64 -> u64
+twice n = n.pow $ u32::from 2u8

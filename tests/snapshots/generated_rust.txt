@@ -1699,6 +1699,375 @@ pub const VALUE: u32 = 3;
 fn probe() -> u32 {
     1
 }
+=== crates/voltaic-cli/tests/hash/differ/ladder_split/a.vlt
+fn bump(n: u64) -> u64 {
+    let mut total = n;
+    if n > 1 {
+        total += 1;
+    } else if n > 2 {
+        total += 2;
+    }
+    total
+}
+=== crates/voltaic-cli/tests/hash/differ/ladder_split/b.vlt
+fn bump(n: u64) -> u64 {
+    let mut total = n;
+    if n > 1 {
+        total += 1;
+    }
+
+    if n > 2 {
+        total += 2;
+    }
+    total
+}
+=== crates/voltaic-cli/tests/hash/differ/literal/a.vlt
+fn answer() -> u64 {
+    41
+}
+
+fn doubled() -> u64 {
+    answer() * 2
+}
+
+fn reported() -> String {
+    format!("{}", doubled())
+}
+
+fn unrelated() -> u64 {
+    7
+}
+=== crates/voltaic-cli/tests/hash/differ/literal/b.vlt
+fn answer() -> u64 {
+    42
+}
+
+fn doubled() -> u64 {
+    answer() * 2
+}
+
+fn reported() -> String {
+    format!("{}", doubled())
+}
+
+fn unrelated() -> u64 {
+    7
+}
+=== crates/voltaic-cli/tests/hash/differ/method/a.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    pub fn bumped(&self) -> u64 {
+        self.count + 1
+    }
+}
+
+fn next(c: Counter) -> u64 {
+    c.bumped()
+}
+
+fn plain() -> u64 {
+    3
+}
+=== crates/voltaic-cli/tests/hash/differ/method/b.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    pub fn bumped(&self) -> u64 {
+        self.count + 2
+    }
+}
+
+fn next(c: Counter) -> u64 {
+    c.bumped()
+}
+
+fn plain() -> u64 {
+    3
+}
+=== crates/voltaic-cli/tests/hash/differ/mutual/a.vlt
+fn is_even(n: u64) -> bool {
+    if n == 0 { true } else { is_odd(n - 1) }
+}
+
+fn is_odd(n: u64) -> bool {
+    if n == 0 { false } else { is_even(n - 1) }
+}
+
+fn caller() -> bool {
+    is_even(10)
+}
+
+fn alone() -> bool {
+    true
+}
+=== crates/voltaic-cli/tests/hash/differ/mutual/b.vlt
+fn is_even(n: u64) -> bool {
+    if n == 0 { true } else { is_odd(n - 1) }
+}
+
+fn is_odd(n: u64) -> bool {
+    if n == 0 { n > 0 } else { is_even(n - 1) }
+}
+
+fn caller() -> bool {
+    is_even(10)
+}
+
+fn alone() -> bool {
+    true
+}
+=== crates/voltaic-cli/tests/hash/differ/outside_path/a.vlt
+fn larger(a: u64, b: u64) -> u64 {
+    std::cmp::max(a, b)
+}
+
+fn kept(n: u64) -> u64 {
+    n
+}
+=== crates/voltaic-cli/tests/hash/differ/outside_path/b.vlt
+fn larger(a: u64, b: u64) -> u64 {
+    std::cmp::min(a, b)
+}
+
+fn kept(n: u64) -> u64 {
+    n
+}
+=== crates/voltaic-cli/tests/hash/differ/rename_top/a.vlt
+fn step(n: u64) -> u64 {
+    n + 1
+}
+
+fn walk(n: u64) -> u64 {
+    step(step(n))
+}
+
+fn other(n: u64) -> u64 {
+    n * 3
+}
+=== crates/voltaic-cli/tests/hash/differ/rename_top/b.vlt
+fn advance(n: u64) -> u64 {
+    n + 1
+}
+
+fn walk(n: u64) -> u64 {
+    advance(advance(n))
+}
+
+fn other(n: u64) -> u64 {
+    n * 3
+}
+=== crates/voltaic-cli/tests/hash/same/comments/a.vlt
+fn answer() -> u64 {
+    42
+}
+
+fn scaled(factor: u64) -> u64 {
+    factor * answer()
+}
+=== crates/voltaic-cli/tests/hash/same/comments/b.vlt
+// The answer, as everyone knows.
+fn answer() -> u64 { // trailing note
+    42
+}
+
+/// Multiplies by the answer.
+fn scaled(factor: u64) -> u64 {
+    // one line, and a comment above it
+    factor * answer()
+}
+=== crates/voltaic-cli/tests/hash/same/dollar/a.vlt
+fn wrap(n: u64) -> Option<u64> {
+    Some(n + 1)
+}
+
+fn shout(text: String) -> String {
+    format!("{}!", text.to_uppercase())
+}
+
+fn twice(n: u64) -> u64 {
+    n.pow(u32::from(2u8))
+}
+=== crates/voltaic-cli/tests/hash/same/dollar/b.vlt
+fn wrap(n: u64) -> Option<u64> {
+    Some(n + 1)
+}
+
+fn shout(text: String) -> String {
+    format!("{}!", text.to_uppercase())
+}
+
+fn twice(n: u64) -> u64 {
+    n.pow(u32::from(2u8))
+}
+=== crates/voltaic-cli/tests/hash/same/imports/a.vlt
+use std::collections::HashMap;
+
+fn counts(words: Vec<String>) -> HashMap<String, usize> {
+    let mut table = HashMap::new();
+    for word in words {
+        *table.entry(word).or_insert(0) += 1;
+    }
+    table
+}
+=== crates/voltaic-cli/tests/hash/same/imports/b.vlt
+use std::collections::HashMap;
+
+fn counts(words: Vec<String>) -> HashMap<String, usize> {
+    let mut table = HashMap::new();
+    for word in words {
+        *table.entry(word).or_insert(0) += 1;
+    }
+    table
+}
+=== crates/voltaic-cli/tests/hash/same/imports/c.vlt
+fn counts(words: Vec<String>) -> std::collections::HashMap<String, usize> {
+    let mut table = std::collections::HashMap::new();
+    for word in words {
+        *table.entry(word).or_insert(0) += 1;
+    }
+    table
+}
+=== crates/voltaic-cli/tests/hash/same/literate/a.vlt
+fn greeting() -> String {
+    "hello".to_string()
+}
+
+fn loud() -> String {
+    greeting().to_uppercase()
+}
+=== crates/voltaic-cli/tests/hash/same/order/a.vlt
+fn base() -> u64 {
+    7
+}
+
+fn offset(n: u64) -> u64 {
+    n + base()
+}
+=== crates/voltaic-cli/tests/hash/same/order/b.vlt
+fn offset(n: u64) -> u64 {
+    n + base()
+}
+
+fn base() -> u64 {
+    7
+}
+=== crates/voltaic-cli/tests/hash/same/receiver/a.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Square {
+    side: u32,
+}
+
+impl Square {
+    fn area(&self) -> u32 {
+        self.side * self.side
+    }
+}
+=== crates/voltaic-cli/tests/hash/same/receiver/b.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Square {
+    side: u32,
+}
+
+impl Square {
+    fn area(&self) -> u32 {
+        self.side * self.side
+    }
+}
+=== crates/voltaic-cli/tests/hash/same/reformat/a.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn manhattan(a: Point, b: Point) -> i64 {
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+fn clamp(low: i64, high: i64, value: i64) -> i64 {
+    if value < low {
+        low
+    } else if value > high {
+        high
+    } else {
+        value
+    }
+}
+=== crates/voltaic-cli/tests/hash/same/reformat/b.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn manhattan(a: Point, b: Point) -> i64 {
+    (a.x - b.x).abs() + (a.y - b.y).abs()
+}
+
+fn clamp(low: i64, high: i64, value: i64) -> i64 {
+    if value < low {
+        low
+    } else if value > high {
+        high
+    } else {
+        value
+    }
+}
+=== crates/voltaic-cli/tests/hash/same/rename_local/a.vlt
+fn total(items: Vec<u64>) -> u64 {
+    let mut sum = 0;
+    for item in items.iter() {
+        sum += *item;
+    }
+    sum
+}
+
+fn evens(values: Vec<u64>) -> Vec<u64> {
+    values.into_iter().filter(|n| n % 2 == 0).collect()
+}
+
+fn describe(found: Option<u64>) -> String {
+    match found {
+        Some(count) if count > 1 => format!("{count} of them"),
+        Some(_) => "one".to_string(),
+        _ => "none".to_string(),
+    }
+}
+=== crates/voltaic-cli/tests/hash/same/rename_local/b.vlt
+fn total(xs: Vec<u64>) -> u64 {
+    let mut acc = 0;
+    for x in xs.iter() {
+        acc += *x;
+    }
+    acc
+}
+
+fn evens(all: Vec<u64>) -> Vec<u64> {
+    all.into_iter().filter(|v| v % 2 == 0).collect()
+}
+
+fn describe(held: Option<u64>) -> String {
+    match held {
+        Some(many) if many > 1 => format!("{many} of them"),
+        Some(_) => "one".to_string(),
+        _ => "none".to_string(),
+    }
+}
+=== crates/voltaic-cli/tests/hash/unit/changed/numbers.vlt
+pub fn base() -> u64 {
+    11
+}
+
+pub fn spare() -> u64 {
+    1
+}
 === crates/voltaic-cli/tests/laws/option_closure.vlt
 // The three monad laws over `instance Monad Option`, a `closure` instance.
 //

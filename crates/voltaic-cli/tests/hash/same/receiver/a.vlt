@@ -1,0 +1,4 @@
+data Square
+  side u32
+
+area (s Square) = s.side * s.side

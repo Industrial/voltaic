@@ -1,0 +1,5 @@
+pub base : u64
+base = 11
+
+pub spare : u64
+spare = 1

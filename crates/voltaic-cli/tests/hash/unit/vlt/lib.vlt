@@ -1,0 +1,12 @@
+module numbers
+
+import crate::numbers::base
+
+scaled : u64 -> u64
+scaled n = n * base
+
+qualified : u64
+qualified = crate::numbers::spare + 1
+
+untouched : u64
+untouched = 5

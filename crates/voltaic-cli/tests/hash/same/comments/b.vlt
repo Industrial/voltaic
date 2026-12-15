@@ -1,0 +1,9 @@
+-- The answer, as everyone knows.
+answer : u64
+answer = 42 -- trailing note
+
+-- | Multiplies by the answer.
+scaled : u64 -> u64
+scaled factor =
+  -- one line, and a comment above it
+  factor * answer

@@ -5,6 +5,7 @@ module cargo_check_command
 module eval_command
 module fmt_command
 module gen_command
+module hash_command
 module imports_command
 module lean_command
 module migrate_command

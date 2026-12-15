@@ -1,0 +1,8 @@
+counts : Vec String -> HashMap String usize
+counts words =
+  mut table = HashMap::new ()
+  mut walk = words.into_iter ()
+  loop
+    Some word = walk.next () else break
+    *(table.entry word).or_insert 0 += 1
+  table

@@ -1,0 +1,8 @@
+step : u64 -> u64
+step n = n + 1
+
+walk : u64 -> u64
+walk n = step (step n)
+
+other : u64 -> u64
+other n = n * 3

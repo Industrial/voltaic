@@ -1,0 +1,5 @@
+answer : u64
+answer = 42
+
+scaled : u64 -> u64
+scaled factor = factor * answer

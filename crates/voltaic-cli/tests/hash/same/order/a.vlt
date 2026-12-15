@@ -1,0 +1,5 @@
+base : u64
+base = 7
+
+offset : u64 -> u64
+offset n = n + base
