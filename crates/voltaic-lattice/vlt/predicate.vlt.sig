@@ -17,7 +17,13 @@ application : &str -> Vec<Term> -> Term @ function shared, args owned
 fmt : Term -> &mut Formatter<'_> -> Result @ it shared, f shared
 label : Comparison -> &str @ it shared
 negated : Comparison -> Comparison ! diverge @ it shared
+collect_words : Bits -> &mut Vec<String> -> () @ it shared, out shared
+substituted : Bits -> &BTreeMap<String, Term> -> Bits ! mut out + diverge @ it shared, map owned
+of_term : &Term -> Bits @ term shared
+fmt : Bits -> &mut Formatter<'_> -> Result @ it shared, f shared
 negated : Predicate -> Predicate ! diverge @ it shared
+is_bitwise : Predicate -> bool ! diverge @ it shared
+is_arithmetic : Predicate -> bool ! diverge @ it shared
 mentions : Predicate -> Vec<String> ! diverge @ it shared
 functions : Predicate -> Vec<(String, usize)> ! diverge @ it shared
 collect_functions : Predicate -> &mut Vec<(String, usize)> -> () ! diverge @ it shared, out shared
@@ -54,11 +60,21 @@ Term.application method
 Term.fmt method
 Comparison.label method
 Comparison.negated method
+Bits.0 field
+Bits.op field
+Bits.left field
+Bits.right field
+Bits.collect_words method
+Bits.substituted method
+Bits.of_term method
+Bits.fmt method
 Predicate.left field
 Predicate.op field
 Predicate.right field
 Predicate.0 field
 Predicate.negated method
+Predicate.is_bitwise method
+Predicate.is_arithmetic method
 Predicate.mentions method
 Predicate.functions method
 Predicate.collect_functions method

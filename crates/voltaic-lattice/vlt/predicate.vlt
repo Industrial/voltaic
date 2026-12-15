@@ -223,19 +223,85 @@ pub data Comparison
     | it is Comparison::Above     = Comparison::AtMost
 
 @derive Debug Clone PartialEq Eq
+pub data Bits
+  = Word String
+  | Constant i128
+  | Operation
+    op    String
+    left  (Box Bits)
+    right (Box Bits)
+
+  pub collect_words : &Self -> &mut Vec String -> ()
+  collect_words out =
+    | it is Bits::Word name && !out.contains name = out.push (name.clone ())
+    | it is Bits::Operation { left, right, .. }   =
+      left.collect_words out
+      right.collect_words out
+    | _                                             = ()
+    ()
+
+  pub substituted : &Self -> &BTreeMap String Term -> Self
+  substituted map =
+    | it is Bits::Word name && map.get name is Some term = Bits::of_term term
+    | it is Bits::Operation { op, left, right }          = Bits::Operation {
+      op = op.clone (),
+      left = Box::new $ left.substituted map,
+      right = Box::new $ right.substituted map,
+    }
+    | _                                                    = it.clone ()
+
+pub Bits::of_term : &Term -> Self
+Bits::of_term term =
+  | term.applied.is_empty () && term.weights.is_empty () =
+    return Bits::Constant $ i128::from term.constant
+
+  | term.applied.is_empty () && term.constant == 0 && term.weights.len () == 1 && term.weights.values ().all (\w -> *w == 1) =
+    return Bits::Word $ term.weights.keys ().next ().cloned ().unwrap_or_default ()
+  Bits::Word $ term.to_string ()
+
+instance Display Bits
+  fmt : &Self -> &mut Formatter<'_> -> Result
+  fmt it f =
+    | it is Bits::Word name                                           = write! \-> f \-> "{name}"
+    | it is Bits::Constant value                                      = write! \-> f \-> "{value}"
+    | it is Bits::Operation { op, left, right } && op.starts_with 'w' = write! \-> f \-> "({left}.{op} {right})"
+    | it is Bits::Operation { op, left, right }                       = write! \-> f \-> "({left} {op} {right})"
+
+@derive Debug Clone PartialEq Eq
 pub data Predicate
   = Compare
     left  Term
     op    Comparison
     right Term
+  | Bitwise
+    left  Bits
+    op    Comparison
+    right Bits
   | All (Vec Predicate)
   | Any (Vec Predicate)
 
   pub negated : &Self -> Self
   negated =
     | it is Predicate::Compare { left, op, right } = Predicate::compare (left.clone ()) ((*op).negated ()) (right.clone ())
+    | it is Predicate::Bitwise { left, op, right } = Predicate::Bitwise {
+      left = left.clone (),
+      op = (*op).negated (),
+      right = right.clone (),
+    }
     | it is Predicate::All every                   = Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
     | it is Predicate::Any every                   = Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+
+  pub is_bitwise : bool
+  is_bitwise =
+    | it is Predicate::Bitwise { .. }                    = true
+    | it is Predicate::All every or Predicate::Any every = every.iter ().any (\p -> p.is_bitwise ())
+    | _                                                    = false
+
+  pub is_arithmetic : bool
+  is_arithmetic =
+    | it is Predicate::Compare { .. }                    = true
+    | it is Predicate::All every or Predicate::Any every = every.iter ().any (\p -> p.is_arithmetic ())
+    | _                                                    = false
 
   pub mentions : Vec String
   mentions =
@@ -261,6 +327,7 @@ pub data Predicate
       loop
         Some p = each.next () else break
         p.collect_functions out
+    | _                                                    = ()
     ()
 
   pub applications : Vec Application
@@ -279,11 +346,17 @@ pub data Predicate
       loop
         Some p = each.next () else break
         p.collect_applications out
+    | _                                                    = ()
     ()
 
   pub substituted : &Self -> &BTreeMap String Term -> Self
   substituted map =
     | it is Predicate::Compare { left, op, right } = Predicate::compare (left.substituted map) (*op) (right.substituted map)
+    | it is Predicate::Bitwise { left, op, right } = Predicate::Bitwise {
+      left = left.substituted map,
+      op = *op,
+      right = right.substituted map,
+    }
     | it is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> p.substituted map)).collect ()
     | it is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> p.substituted map)).collect ()
 
@@ -298,6 +371,9 @@ pub data Predicate
       loop
         Some name = each.next () else break
         | !out.contains name = out.push (name.clone ())
+    | it is Predicate::Bitwise { left, right, .. } =
+      left.collect_words out
+      right.collect_words out
     | it is Predicate::All every                   =
       mut each = every.iter ()
       loop
@@ -327,6 +403,7 @@ instance Display Predicate
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     | it is Predicate::Compare { left, op, right } = write! \-> f \-> "{left} {(.label (*op))} {right}"
+    | it is Predicate::Bitwise { left, op, right } = write! \-> f \-> "{left} {(.label (*op))} {right}"
     | it is Predicate::All every                   =
       | every.is_empty () =
         return write! \-> f \-> "true"

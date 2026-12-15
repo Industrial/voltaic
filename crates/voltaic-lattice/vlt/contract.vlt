@@ -230,6 +230,9 @@ checked_type d program =
 
   | predicate.functions ().first () is Some called =
     return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment at `{called.0}`: a type's refinement may not name a function") (refined.predicate.span ()) true
+
+  | predicate.is_bitwise () =
+    return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment: a type's refinement may not use a bit operation yet") (refined.predicate.span ()) true
   Some f = checker program check else return Some $ Err $ problem (format! \-> "`{check}`, the checking constructor `{name}` names, is not a function in this file") hooked.span false
   | !returns_checked (&f.sig) name =
     return Some $ Err $ problem (format! \-> "`{check}` must return `Option {name}` or `Result {name} _`, so that a value it refuses never becomes a `{name}`") f.name.span false
@@ -312,16 +315,10 @@ returns_checked sig name =
 
 renamed : &Predicate -> &str -> &str -> Predicate
 renamed predicate from to =
-  | predicate is Predicate::Compare { left, op, right } = Predicate::compare (renamed_term left from to) (*op) (renamed_term right from to)
-  | predicate is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> renamed p from to)).collect ()
-  | predicate is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> renamed p from to)).collect ()
-
-renamed_term : &Term -> &str -> &str -> Term
-renamed_term term from to =
   mut map = BTreeMap::new ()
   map.insert (from.to_string ()) (Term::variable to)
   map.insert (format! \-> "{LEN}{from}") (Term::length_of to)
-  term.substituted $ &map
+  predicate.substituted $ &map
 
 pub schema_of : &Predicate -> &str -> Schema
 schema_of predicate subject =

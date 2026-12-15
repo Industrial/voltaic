@@ -12,21 +12,45 @@ pub const RULE_CALL : &str = "a predicate may name a function only by its plain 
 pub const RULE_IMPURE : &str = "a function named in a predicate must be a top-level function of this file whose effect row is empty, so that the solver may treat it as an uninterpreted symbol"
 pub const RULE_ARITY : &str = "a function named in a predicate must be applied to every one of its parameters"
 pub const RULE_SHAPE : &str = "only integer arithmetic over parameters, their fields and `.len` is admitted"
+pub const RULE_MIXED : &str = "a predicate with a bit operation or a `wrapping_` method is solved over bit-vectors at its operands' width, and may not also use integer arithmetic, `.len` or a function"
 
 pub read : &Expr -> Result Predicate Refusal
 read e =
-  | e is Expr::Paren { inner, .. }                              = ~read inner
+  first = reading e false
+  | !(first.is_bitwise () && first.is_arithmetic ()) =
+    return Ok first
+  again = reading e true
+  | again.is_arithmetic () =
+    return Err (Refusal {
+      subterm = shown e,
+      rule = RULE_MIXED,
+      span = e.span (),
+    })
+  Ok again
+
+reading : &Expr -> bool -> Result Predicate Refusal
+reading e bits =
+  | e is Expr::Paren { inner, .. }                              = ~reading inner bits
   | e is Expr::Binary { op, lhs, rhs, span, .. }                =
+    | comparison_of (*op) is Some relation && (bits || bitwise lhs || bitwise rhs) =
+      left  = bits_of lhs
+      right = bits_of rhs
+      return Ok (Predicate::Bitwise {
+        left,
+        op = relation,
+        right,
+      })
+
     | comparison_of (*op) is Some relation =
       left  = term_of lhs
       right = term_of rhs
       return Ok $ Predicate::compare left relation right
 
     | *op == BinaryOp::And =
-      return Ok $ Predicate::All $ vec! \-> read lhs \-> read rhs
+      return Ok $ Predicate::All $ vec! \-> reading lhs bits \-> reading rhs bits
 
     | *op == BinaryOp::Or =
-      return Ok $ Predicate::Any $ vec! \-> read lhs \-> read rhs
+      return Ok $ Predicate::Any $ vec! \-> reading lhs bits \-> reading rhs bits
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -37,9 +61,9 @@ read e =
       return Ok $ Predicate::always ()
     Ok $ Predicate::never ()
   | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Not =
-    inner = read operand
+    inner = reading operand bits
     Ok $ inner.negated ()
-  | e is Expr::Call { .. }                                      =
+  | e is Expr::Call { .. } && !bits                             =
     held = term_of e
     Ok $ Predicate::compare held Comparison::Same (Term::literal 1)
   | _                                                           = Err (Refusal {
@@ -137,6 +161,76 @@ term_of e =
     rule = RULE_SHAPE,
     span = e.span (),
   })
+
+pub bitwise : &Expr -> bool
+bitwise e =
+  | e is Expr::Paren { inner, .. }                                          = bitwise inner
+  | e is Expr::Binary { op, .. } && bit_symbol (*op) is Some _              = true
+  | e is Expr::Binary { lhs, rhs, .. }                                      = bitwise lhs || bitwise rhs
+  | e is Expr::Dot { name, .. } && WRAPPING.contains (&name.text.as_str ()) = true
+  | _                                                                       = false
+
+const WRAPPING : [&str; 3] = ["wrapping_add", "wrapping_sub", "wrapping_mul"]
+
+bit_symbol : BinaryOp -> Option (&'static str)
+bit_symbol (BinaryOp::BitAnd) = Some "&"
+bit_symbol (BinaryOp::BitOr) = Some "|"
+bit_symbol (BinaryOp::BitXor) = Some "^"
+bit_symbol (BinaryOp::Shl) = Some "<<"
+bit_symbol (BinaryOp::Shr) = Some ">>"
+bit_symbol _ = None
+
+pub bits_of : &Expr -> Result Bits Refusal
+bits_of e =
+  mixed = Refusal {
+    subterm = shown e,
+    rule = RULE_MIXED,
+    span = e.span (),
+  }
+  | e is Expr::Paren { inner, .. }                                                                          = ~bits_of inner
+  | e is Expr::Num { text, .. } && literal_of text is Some value                                            = Ok $ Bits::Constant value
+  | e is Expr::Ident name                                                                                   = Ok $ Bits::Word $ name.text.clone ()
+  | e is Expr::Field { name, .. } && name.text != "len"                                                     =
+    path = path_of e
+    Ok $ Bits::Word path
+  | e is Expr::Binary { op, lhs, rhs, .. } && bit_symbol (*op) is Some symbol                               =
+    left  = bits_of lhs
+    right = bits_of rhs
+    Ok (Bits::Operation {
+      op = symbol.to_string (),
+      left = Box::new left,
+      right = Box::new right,
+    })
+  | e is Expr::Dot { recv, name, args, .. } && WRAPPING.contains (&name.text.as_str ()) && args.len () == 1 =
+    left  = bits_of recv
+    right = bits_of $ &args[0]
+    Ok (Bits::Operation {
+      op = name.text.clone (),
+      left = Box::new left,
+      right = Box::new right,
+    })
+  | _                                                                                                       = Err mixed
+
+pub literal_of : &str -> Option i128
+literal_of text =
+  plain      = text.replace "_" ""
+  suffixes   = ["u128", "i128", "usize", "isize", "u64", "i64", "u32", "i32", "u16", "i16", "u8", "i8"]
+  mut digits = plain.as_str ()
+  mut it = suffixes.iter ()
+  loop
+    Some suffix = it.next () else break
+    | digits.strip_suffix suffix is Some rest && !rest.is_empty () =
+      digits := rest
+      break
+  | digits.strip_prefix "0x" is Some hex =
+    return ~(i128::from_str_radix hex 16).ok ()
+
+  | digits.strip_prefix "0b" is Some binary =
+    return ~(i128::from_str_radix binary 2).ok ()
+
+  | digits.strip_prefix "0o" is Some octal =
+    return ~(i128::from_str_radix octal 8).ok ()
+  ~(digits.parse () : Result i128 std::num::ParseIntError).ok ()
 
 path_of : &Expr -> Result String Refusal
 path_of e =
