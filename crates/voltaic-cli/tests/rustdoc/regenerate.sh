@@ -35,3 +35,6 @@ jq --sort-keys '
   | .external_crates |= with_entries(.value.path = "")
   | .target.target_features = []
 ' "$scratch/doc/probe.json" >"$here/probe.json"
+
+# The repository formats JSON, so write it the way `treefmt --fail-on-change` expects.
+treefmt "$here/probe.json" >/dev/null
