@@ -1,0 +1,2 @@
+triple : i32 -> i32
+triple n = n * 3

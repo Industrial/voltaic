@@ -67,19 +67,21 @@
 //! them. `voltaic new` writes exactly that, into an empty directory only, and
 //! Cargo still owns everything after it. `init` stays declined.
 //!
-//! # `eval` is the thirteenth
+//! # `eval` and `repl` are the thirteenth and fourteenth
 //!
-//! Its authority is **doc 86 §8.10** (Industrial/voltaic#40). Every adopted
-//! functional language has an interactive loop and Voltaic had none. `eval` is
-//! not an interpreter, which `docs/DECLINED.md` declines: the expression is
-//! compiled through rustc and run, so its answer is what the compiled program
-//! printed. It answers one expression, for a script or an editor.
+//! Their authority is **doc 86 §8.10** (Industrial/voltaic#40). Every adopted
+//! functional language has an interactive loop and Voltaic had none. Neither is
+//! an interpreter, which `docs/DECLINED.md` declines: each input is compiled
+//! through rustc and run, so an answer is what the compiled program printed.
+//! `eval` is one expression for a script or an editor; `repl` is the loop that
+//! keeps definitions between inputs. They are two commands because a one-shot
+//! answer with an exit code and an interactive session are different contracts.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
 /// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new` and §8.10's
-/// `eval`.
+/// `eval` and `repl`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
@@ -90,6 +92,7 @@ const SURFACE: &[&str] = &[
   "lean",
   "migrate",
   "new",
+  "repl",
   "sig",
   "watch",
   "--version",

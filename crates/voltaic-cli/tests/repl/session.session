@@ -1,0 +1,14 @@
+double : i32 -> i32
+double x = x * 2
+
+double 21
+x = double 2
+x + 1
+broken : i32 -> i32
+broken y = y + "s"
+
+x * x
+:reset
+x
+:quit
+1

@@ -13,6 +13,7 @@ module it_command
 module receivers_command
 module members_command
 module propagate_command
+module repl_command
 module run
 module session
 module sig_command

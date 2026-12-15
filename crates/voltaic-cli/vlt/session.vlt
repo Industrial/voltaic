@@ -149,6 +149,22 @@ pub(crate) data Session
     text = (std::fs::read_to_string $ &report).map_err (\e -> format! \-> "error: the input finished without reporting its value: {e}")
     (Answer::read (&text) built.1).ok_or_else (\-> "error: the input's report is malformed".to_string ())
 
+  pub(crate) define : &mut Self -> &str -> Result (Vec String) String
+  define definition =
+    definitions.push (definition.to_string ())
+    | it.compile "()" is Err message =
+      _dropped = definitions.pop ()
+      return Err message
+    Ok $ judgements (&it.source "()") $ definition
+
+  pub(crate) bind : &mut Self -> &str -> &str -> Result Answer String
+  bind name value =
+    values.push (value.to_string ())
+    | it.evaluate name is Ok answer   = Ok answer
+    | it.evaluate name is Err message =
+      _dropped = values.pop ()
+      Err message
+
 pub(crate) Session::open : Option PathBuf -> Result Self String
 Session::open kept =
   dir =
@@ -231,6 +247,42 @@ test "the value's binder takes the generated name"
   emitted = voltaic_emit::emit_with_map (&program) (&text) SHOWN
   assert! \-> emitted.0.contains "let __vlt_value = x + 1;" \-> "{emitted.0}"
   assert! \-> !emitted.0.contains VALUE \-> "{emitted.0}"
+
+judgements : &str -> &str -> Vec String
+judgements text written =
+  Ok parsed = voltaic_parser::parse_source text else return Vec::new ()
+  Ok defined = voltaic_parser::parse_source written else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  found   = voltaic_lattice::walk $ &program
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  names   = defined_names $ &defined
+  mut out = Vec::new ()
+  mut it = found.definitions.iter ()
+  loop
+    Some definition = it.next () else break
+    | !names.contains (&definition.name) =
+      continue
+    resolved = voltaic_lattice::annotated (&definition.judged (&outcome)) (&definition.row) (&definition.name)
+    shown_row =
+      | definition.row.is_empty () = String::new ()
+      | _                          = format! \-> " ! {definition.row}"
+    shown_modes =
+      | definition.modes.is_empty () = String::new ()
+      | _                            =
+        every = (definition.modes.iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
+        format! \-> " @ {(.join ", " (.as_slice every))}"
+    out.push (format! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}")
+  out
+
+defined_names : &Program -> Vec String
+defined_names program =
+  mut names = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn decl = names.push (decl.name.text.clone ())
+  names
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Options

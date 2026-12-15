@@ -6,6 +6,8 @@ source : Session -> &str -> String @ it shared, expression shared
 compile : Session -> &str -> Result<(PathBuf, String), String> ! fail String + io + mut ident @ it shared, expression shared
 run_compiler : Session -> &Path -> Result<(PathBuf, Output), String> ! fail String + io @ it shared, vrs shared
 evaluate : Session -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, expression shared
+define : Session -> &str -> Result<Vec<String>, String> ! fail String + io + mut ident @ it shared, definition owned
+bind : Session -> &str -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, name shared, value shared
 open : Option<PathBuf> -> Result<Session, String> ! fail String + io @ kept shared
 drop : Session -> () ! io @ it shared
 indented : &str -> &str -> &mut String -> () @ text shared, prefix shared, out shared
@@ -14,6 +16,8 @@ hide_value : &mut Program -> () ! mut ident @ program shared
 hide_in : &mut FnDecl -> () ! mut ident @ decl shared
 hide_in_block : &mut Block -> () ! mut ident @ block shared
 hide_binder : &mut Pattern -> () ! mut ident @ pattern shared
+judgements : &str -> &str -> Vec<String> @ text shared, written shared
+defined_names : &Program -> Vec<String> @ program shared
 take : Options -> &[String] -> usize -> Result<usize, String> ! fail String + mut it @ it unique, args shared, i shared
 open : Options -> Result<Session, String> ! fail String + io @ it shared
 new : Options
@@ -35,6 +39,8 @@ Session.source method
 Session.compile method
 Session.run_compiler method
 Session.evaluate method
+Session.define method
+Session.bind method
 Session.open method
 Session.drop method
 Options.loads field

@@ -126,7 +126,7 @@ Measuring the whole thing would produce a number dominated by `notify`'s debounc
 
 ## Eval and REPL latency
 
-Industrial/voltaic#40: `voltaic eval` compiles every expression through stable rustc at `-C opt-level=0` with incremental on, in a session directory that lasts as long as the session (doc 86 §8.10). The figure is wall time for one `voltaic eval`, start to exit, measured 2026-12-14 on a 32-core machine under a load average of 26 to 37 (other builds were running). rustc 1.97.1, a debug build of `voltaic`. *Cold* is the first input in a fresh session directory; *warm* is a later input in the same directory (`--session`).
+Industrial/voltaic#40: `voltaic eval` and `voltaic repl` compile every input through stable rustc at `-C opt-level=0` with incremental on, in a session directory that lasts as long as the session (doc 86 §8.10). The figure is wall time for one `voltaic eval`, start to exit, measured 2026-12-14 on a 32-core machine under a load average of 26 to 37 (other builds were running). rustc 1.97.1, a debug build of `voltaic`. *Cold* is the first input in a fresh session directory; *warm* is a later input in the same directory (`--session`), which is what every `repl` input after the first is.
 
 | Mode | Cold, median | Warm, median | Samples |
 |---|---:|---:|---|
