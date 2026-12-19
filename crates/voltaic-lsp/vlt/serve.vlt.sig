@@ -9,11 +9,12 @@ cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<
 declared : &Item -> Option<(&'static str, String)> ! none @ item shared
 definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none + mut hi + mut index + mut lo + mut offset + mut units + mut within + diverge @ source owned, uri shared, at shared
 word_at : &str -> usize -> Option<String> ! none + mut hi + mut index + mut lo + diverge @ source shared, offset shared
-diagnostics : &Uri -> &str -> Vec<Diagnostic> ! none @ uri shared, source shared
-convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic ! none @ diagnostic shared, source owned
+diagnostics : &Uri -> &str -> Vec<Diagnostic> @ uri shared, source shared
+labelled : &voltaic_diag::Diagnostic -> &str -> &str -> Diagnostic ! none @ diagnostic shared, source owned, label shared
 path_of : &Uri -> std::path::PathBuf ! none @ uri shared
 set : Documents -> Uri -> String -> () ! none @ it shared, uri shared, text shared
 close : Documents -> &Uri -> () @ it shared, uri shared
+in_prose : Documents -> &Uri -> u32 -> bool @ it shared, uri shared, line shared
 text : Documents -> &Uri -> Option<&str> ! none @ it shared, uri shared
 new : Documents
 folding : &str -> Vec<FoldingRange> ! mut last @ source shared
@@ -23,14 +24,18 @@ innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))> !
 offset_of : &str -> Position -> usize ! none + mut offset + mut units + mut within @ source shared, at shared
 position_of : &str -> usize -> Position @ source shared, offset shared
 range_of : &str -> (usize, usize) -> Range @ source owned, span shared
-publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri owned, documents shared
+publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri shared, documents shared
 reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T ! e) -> Response ! e @ id owned, params shared, handle shared
 semantic_tokens : &str -> SemanticTokensResult ! mut last_line + mut last_start @ source shared
 token_index : &TokenKind -> Option<u32> ! none @ __vlt_a0 shared
 symbols : &str -> DocumentSymbolResponse @ source shared
 symbol_of : &Item -> &str -> DocumentSymbol ! diverge @ item shared, source owned
+formatting_of : &Documents -> &Uri -> Option<Vec<TextEdit>> ! none @ documents shared, uri shared
+tokens_of : &Documents -> &Uri -> SemanticTokensResult ! none + mut last_line + mut last_start @ documents shared, uri shared
 Documents.open field
+Documents.raw field
 Documents.set method
 Documents.close method
+Documents.in_prose method
 Documents.text method
 Documents.new method

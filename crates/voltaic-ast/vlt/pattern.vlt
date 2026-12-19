@@ -166,7 +166,8 @@ pub data BinaryLowering
 
 pub binary_lowering : &[BitField] -> Option (&Pattern) -> Result BinaryLowering (String, Span)
 binary_lowering fields tail =
-  runs = (bit_runs fields)?
+  widths : Vec (usize, Span) = (fields.iter ().map (\f -> (f.width, f.span))).collect ()
+  runs = (bit_runs $ &widths)?
   total = runs.last ().map_or 0 (\r -> r.1)
   bytes = total / 8
   mut needed : Vec bool = (std::iter::repeat_n false bytes).collect ()
@@ -246,7 +247,7 @@ binary_lowering fields tail =
     fields = lets,
   })
 
-bit_runs : &[BitField] -> Result (Vec (usize, usize)) (String, Span)
+pub bit_runs : &[(usize, Span)] -> Result (Vec (usize, usize)) (String, Span)
 bit_runs fields =
   mut runs : Vec (usize, usize) = Vec::new ()
   mut start : usize = 0
@@ -254,23 +255,23 @@ bit_runs fields =
   mut it = fields.iter ()
   loop
     Some field = it.next () else break
-    | field.width == 0 || field.width > 64 =
-      return Err (format! \-> "a bit field is 1 to 64 bits wide, and this one is {field.width}", field.span)
-    at += field.width
+    | field.0 == 0 || field.0 > 64 =
+      return Err (format! \-> "a bit field is 1 to 64 bits wide, and this one is {field.0}", field.1)
+    at += field.0
     | at.is_multiple_of 8 && at - start > 128 =
-      return Err (format! \-> "this run of fields is {(at - start)} bits, and a run is read into one integer of at most 128", field.span)
+      return Err (format! \-> "this run of fields is {(at - start)} bits, and a run is read into one integer of at most 128", field.1)
     | at.is_multiple_of 8                     =
       runs.push (start, at)
       start := at
   | at != start =
-    last = fields.last ().map_or (0, 0) (\f -> f.span)
+    last = fields.last ().map_or (0, 0) (\f -> f.1)
     return Err (format! \-> "these fields end {(at % 8)} bits into a byte: a run of fields must add up to whole bytes", last)
   Ok runs
 
 run_index : &[(usize, usize)] -> usize -> usize
 run_index runs at = (runs.iter ().position (\r -> r.0 <= at && at < r.1)).unwrap_or 0
 
-unsigned_type : usize -> &'static str
+pub unsigned_type : usize -> &'static str
 unsigned_type bits =
   | bits <= 8  = "u8"
   | bits <= 16 = "u16"
@@ -278,7 +279,7 @@ unsigned_type bits =
   | bits <= 64 = "u64"
   | _          = "u128"
 
-unsigned_bytes : usize -> usize
+pub unsigned_bytes : usize -> usize
 unsigned_bytes bits =
   | bits <= 8  = 1
   | bits <= 16 = 2
@@ -309,7 +310,7 @@ field_expr run at width =
   | field_type == run_type = shaped
   | _                      = format! \-> "({shaped}) as {field_type}"
 
-literal_value : &str -> Option u128
+pub literal_value : &str -> Option u128
 literal_value text =
   digits : String = (text.chars ().filter (\c -> *c != '_')).collect ()
   | digits.strip_prefix "0x" is Some hex =

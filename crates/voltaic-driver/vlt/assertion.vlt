@@ -4,7 +4,7 @@ import std::path::Path
 
 import voltaic_ast::{Binding, Block, Clause, ClauseBody, Expr, FnDecl, Ident, Item, Pattern, Program, Span, Stmt}
 import voltaic_diag::Code
-import voltaic_lattice::{Checked, Comparison, Predicate, RESULT, Session, Term, Verdict, hypotheses_checked, is_checked, mention_root, parameter_at, promise_of, query, steady_names}
+import voltaic_lattice::{Checked, Comparison, Ensured, Predicate, RESULT, Session, Term, Verdict, hypotheses_known, is_checked, mention_root, parameter_at, promise_of, query, steady_names}
 
 import crate::annotate::Unresolved
 import crate::refine::{Queries, admits, argument, placeholder, remembered_verdict, reroot, substituted, unnamed}
@@ -293,8 +293,10 @@ entered clause =
   })
   ()
 
-pub(crate) prove_exits : &FnDecl -> &[Checked] -> &[(String, usize)] -> &mut Session -> &mut usize -> Option (&Path) -> &mut Queries -> Vec Unresolved
-prove_exits f checks pure session fresh cache queries =
+pub(crate) prove_exits : &FnDecl -> (&[Checked], &[Ensured]) -> &[(String, usize)] -> &mut Session -> &mut usize -> Option (&Path) -> &mut Queries -> Vec Unresolved
+prove_exits f facts pure session fresh cache queries =
+  checks  = facts.0
+  ensured = facts.1
   Some (Ok promise) = promise_of f else return Vec::new ()
   written = promise.predicate.to_string ()
   | unnamed pure (&promise.predicate) is Some refusal =
@@ -323,7 +325,7 @@ prove_exits f checks pure session fresh cache queries =
       Ok goal = &placed else continue
       *fresh += 1
       wanted   = with_result goal (&exit) arity (*fresh) pure
-      mut held = hypotheses_checked f span.0 checks
+      mut held = hypotheses_known f span.0 checks ensured
       held.retain (\p -> admits pure p)
       held.extend (floor.iter ().cloned ())
       verdict = remembered_verdict session (&query (held.as_slice ()) (&wanted)) cache queries

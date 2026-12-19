@@ -107,12 +107,14 @@ includes = ["*.{js,jsx,ts,tsx,json}"]
 #
 # `crates/voltaic-cli/tests/sig_json/*.json` are **captured output**: the exact
 # bytes `voltaic sig --json` prints, compared as text by `sig_json.rs` and
-# rewritten by `VOLTAIC_UPDATE=1`. Biome collapses short arrays onto one line,
+# rewritten by `VOLTAIC_UPDATE=1`. `tests/skeleton/*.json` (#50) are the same:
+# captured `voltaic explain --json` goldens. Biome collapses short arrays onto one line,
 # the update writes them back, and the comparison then fails on layout alone.
 excludes = [
   "tree-sitter-voltaic/src/*",
   "editors/*/themes/*.json",
   "crates/voltaic-cli/tests/sig_json/*.json",
+  "tests/skeleton/*.json",
 ]
 priority = 4
 

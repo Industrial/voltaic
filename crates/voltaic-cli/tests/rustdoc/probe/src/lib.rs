@@ -22,10 +22,85 @@ impl Point {
     Point { x: 0.0, y: 0.0 }
   }
 
-  /// A method: listed as a member, typed by a later leaf.
+  /// A method: imported as `Point.norm : f64`, its return type.
   pub fn norm(&self) -> f64 {
     (self.x * self.x + self.y * self.y).sqrt()
   }
+
+  /// A method with an argument: typed by what it returns.
+  pub fn scaled(&self, k: f64) -> Point {
+    Point {
+      x: self.x * k,
+      y: self.y * k,
+    }
+  }
+
+  /// Opaque: a method whose argument has no rank-1 image is left out.
+  pub fn shown(&self, f: impl Fn(f64) -> String) -> String {
+    f(self.x)
+  }
+}
+
+/// A trait the crate defines: its methods are imported on each type that
+/// implements it.
+pub trait Area {
+  /// Imported as `Circle.area : f64`.
+  fn area(&self) -> f64;
+}
+
+impl Area for Circle {
+  fn area(&self) -> f64 {
+    3.0 * self.r * self.r
+  }
+}
+
+/// A second trait with a method of the same name as `Area`'s, so `area` on a
+/// type with both is ambiguous and is left out.
+pub trait Surface {
+  /// Implemented for `Point` beside `Area`.
+  fn area(&self) -> f64;
+}
+
+impl Area for Point {
+  fn area(&self) -> f64 {
+    0.0
+  }
+}
+
+impl Surface for Point {
+  fn area(&self) -> f64 {
+    0.0
+  }
+}
+
+/// An error type with two conversions into it: one from the crate's own
+/// type, which is written down, and one from a standard type outside the
+/// prelude, which has no path here and is written as `*`.
+pub struct ProbeError;
+
+impl From<Shape> for ProbeError {
+  fn from(_: Shape) -> Self {
+    ProbeError
+  }
+}
+
+impl From<std::num::ParseIntError> for ProbeError {
+  fn from(_: std::num::ParseIntError) -> Self {
+    ProbeError
+  }
+}
+
+/// An error type with no conversion into it at all.
+pub struct Refused;
+
+/// A fallible function whose error is `Shape`.
+pub fn classify(n: u8) -> Result<u8, Shape> {
+  if n == 0 { Err(Shape::Round) } else { Ok(n) }
+}
+
+/// A fallible function whose error is `ProbeError`.
+pub fn checked(n: u8) -> Result<u8, ProbeError> {
+  if n == 0 { Err(ProbeError) } else { Ok(n) }
 }
 
 /// A generic struct: its field is generic, so it is not imported.
@@ -38,6 +113,12 @@ impl<T> Wrapper<T> {
   /// The impl's variable becomes the signature's.
   pub fn wrap(inner: T) -> Self {
     Wrapper { inner }
+  }
+
+  /// Opaque: a method's row is its return type alone, which has no scheme to
+  /// quantify the impl's variable in.
+  pub fn get(&self) -> &T {
+    &self.inner
   }
 }
 

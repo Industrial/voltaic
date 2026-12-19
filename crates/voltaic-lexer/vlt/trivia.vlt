@@ -9,6 +9,9 @@ pub data Trivia
   pub is_opaque : bool
   is_opaque = kind == TriviaKind::Attribute && text.trim () == "voltaic::opaque"
 
+  pub is_lazy : bool
+  is_lazy = kind == TriviaKind::Attribute && text.trim () == "lazy"
+
   pub refine_check : Option (&str)
   refine_check =
     | kind != TriviaKind::Attribute =

@@ -1,0 +1,4 @@
+module other
+
+pub kept : u32 -> u32
+kept n = n

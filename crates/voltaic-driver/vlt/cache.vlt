@@ -1,11 +1,20 @@
 @!voltaic::propagate
 
-pub(crate) cache_key : &str -> &Fingerprint -> blake3::Hash
-cache_key source fingerprint =
+pub(crate) cache_key : &str -> &[PathBuf] -> &Fingerprint -> blake3::Hash
+cache_key source upstream fingerprint =
   mut hasher = blake3::Hasher::new ()
   length     = .unwrap_or u64::MAX $ u64::try_from $ source.len ()
   hasher.update (&length.to_le_bytes ())
   hasher.update (source.as_bytes ())
+  hasher.update (&(.unwrap_or u64::MAX $ u64::try_from $ upstream.len ()).to_le_bytes ())
+  mut it = upstream.iter ()
+  loop
+    Some path = it.next () else break
+    shown = path.display ().to_string ()
+    hasher.update (&(.unwrap_or u64::MAX $ u64::try_from $ shown.len ()).to_le_bytes ())
+    hasher.update (shown.as_bytes ())
+    content = (std::fs::read path).map_or_else (\_ -> blake3::hash b"") (\bytes -> blake3::hash $ &bytes)
+    hasher.update (content.as_bytes ())
   hasher.update (fingerprint.as_bytes ())
   hasher.finalize ()
 
@@ -14,21 +23,25 @@ fp : Fingerprint
 fp = Fingerprint::r#of b"compiler"
 
 test "the same source and compiler give the same key"
-  assert_eq! \-> cache_key "main : ()\nmain =\n" $ &fp () \-> cache_key "main : ()\nmain =\n" $ &fp ()
+  assert_eq! \-> cache_key "main : ()\nmain =\n" (&[]) $ &fp () \-> cache_key "main : ()\nmain =\n" (&[]) $ &fp ()
 
 test "one changed byte changes the key"
-  assert_ne! \-> cache_key "print 1\n" $ &fp () \-> cache_key "print 2\n" $ &fp ()
+  assert_ne! \-> cache_key "print 1\n" (&[]) $ &fp () \-> cache_key "print 2\n" (&[]) $ &fp ()
 
 test "a different compiler changes the key"
-  a = cache_key "main : ()\nmain =\n" $ &Fingerprint::r#of b"old"
-  b = cache_key "main : ()\nmain =\n" $ &Fingerprint::r#of b"new"
+  a = cache_key "main : ()\nmain =\n" (&[]) $ &Fingerprint::r#of b"old"
+  b = cache_key "main : ()\nmain =\n" (&[]) $ &Fingerprint::r#of b"new"
   assert_ne! \-> a \-> b
 
 test "the boundary between fields is unambiguous"
-  assert_ne! \-> cache_key "ab" $ &Fingerprint::r#of b"c" \-> cache_key "a" $ &Fingerprint::r#of b"bc"
+  assert_ne! \-> cache_key "ab" (&[]) $ &Fingerprint::r#of b"c" \-> cache_key "a" (&[]) $ &Fingerprint::r#of b"bc"
+
+test "a missing upstream sidecar is part of the key"
+  missing = vec! \-> PathBuf::from "/nonexistent/voltaic/a.vlt.sig"
+  assert_ne! \-> cache_key "x" (&[]) $ &fp () \-> cache_key "x" (missing.as_slice ()) $ &fp ()
 
 test "renders as hex"
-  hex = (cache_key "x" $ &fp ()).to_string ()
+  hex = (cache_key "x" (&[]) $ &fp ()).to_string ()
   assert_eq! \-> hex.len () \-> 64
   assert! \-> hex.chars ().all (\c -> c.is_ascii_hexdigit ())
 

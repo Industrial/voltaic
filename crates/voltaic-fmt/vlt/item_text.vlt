@@ -29,8 +29,10 @@ item_text_led item lead indent source =
     | item is Item::Fn decl             = fn_text decl indent source
     | item is Item::Data decl           = data_text decl indent source
     | item is Item::Type decl           =
-      generics = decl.generics.clone ().unwrap_or_default ()
-      owner    = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
+      generics =
+        | &decl.generics is Some written && !written.starts_with '<' = format! \-> " {written}"
+        | _                                                          = decl.generics.clone ().unwrap_or_default ()
+      owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
       format! \-> "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
     | item is Item::Class decl          = class_text decl indent source
     | item is Item::Instance decl       = instance_text decl indent source
@@ -92,9 +94,16 @@ clause_head clause name indent source =
   loop
     Some pair = it.next () else break
     head.push ' '
-    | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined = head.push_str (&format! \-> "({refined.name.text} where {(expr_text (&refined.predicate) 0 indent source)})")
+    | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined = head.push_str (&format! \-> "({refined.name.text} where {(expr_text (&implied refined clause) 0 indent source)})")
     | _                                                                         = head.push_str (&pattern_argument pair.1)
   head
+
+implied : &Refinement -> &Clause -> Expr
+implied refined clause =
+  bound : Vec String = (clause.patterns.iter ().flat_map Pattern::binders).collect ()
+  mut predicate      = refined.predicate.clone ()
+  voltaic_ast::elide_subject (&refined.name) (bound.as_slice ()) (&mut predicate)
+  predicate
 
 pub(crate) clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String
 clause_text clause name signed width indent source =
@@ -166,9 +175,12 @@ const_text decl source =
     | decl.is_static = "static"
     | _              = "const"
   value = expr_text (&decl.value) 0 0 source
+  gap =
+    | value.starts_with "  |" = "\n"
+    | _                       = " "
   vis   = visibility_text $ &decl.visibility
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
-  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(written_type (&decl.ty) source)} = {value}"
+  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(written_type (&decl.ty) source)} ={gap}{value}"
 
 pub(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =

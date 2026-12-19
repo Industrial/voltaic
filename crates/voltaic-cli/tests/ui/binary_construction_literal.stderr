@@ -1,0 +1,7 @@
+error[VLT0164]: `300` does not fit in 8 bits
+  --> binary_construction_literal.vlt:5:25
+  |
+5 | header kind = <<kind:8, 300:8>>
+  |                         ^^^
+  = help: a literal is checked where it is written, so one too wide for its field is refused; a computed value is masked to its width instead, as the reading side masks it
+

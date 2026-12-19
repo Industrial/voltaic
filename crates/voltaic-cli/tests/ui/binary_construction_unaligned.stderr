@@ -1,0 +1,6 @@
+error[VLT0163]: these fields end 7 bits into a byte: a run of fields must add up to whole bytes
+  --> binary_construction_unaligned.vlt:5:35
+  |
+5 | header version ihl = <<version:4, ihl:3>>
+  |                                   ^^^^^
+

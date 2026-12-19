@@ -149,6 +149,22 @@ owns is copied once per record instead. Calling it with a record that lacks a
 field, or has it at another type, is `VLT0311`, which names the field and the
 record.
 
+## Records over a type constructor
+
+```voltaic
+{{#include ../../../examples/wrapped_data.vlt}}
+```
+
+A record whose fields apply a parameter, `name (f String)`, is written once and
+used at several wrappers. Rust has no type over a type constructor, so each use
+becomes its own plain struct, named by joining the two names: `User Option` is
+`UserOption`, whose fields are `Option<String>`, and `User Vec` is `UserVec`.
+There is no built-in identity wrapper; `type Id a = a` stands in for one, and
+`User Id` is `UserId`, whose fields are plain `String`s. A record literal
+`User { … }` becomes the struct its expected type names, so write the type where
+nothing else says it. A struct name another type already has is `VLT0166`, and a
+record whose wrapper nothing fixes is `VLT0167`.
+
 ## Linear types
 
 ```voltaic

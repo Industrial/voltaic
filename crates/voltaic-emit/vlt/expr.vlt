@@ -1,6 +1,6 @@
 import std::cell::RefCell
 
-import crate::binding::{bind_block, binding_text, do_block, member_word}
+import crate::binding::{bind_block, binding_text, do_block, lazy_name, member_word, path_word}
 import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_parallel, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
@@ -230,6 +230,7 @@ emit_expr e indent =
     v = emit_expr (unparen value) indent
     n = emit_expr (unparen count) indent
     format! \-> "[{v}; {n}]"
+  | e is Expr::BinaryBuild { fields, tail, .. }                                   = emit_binary_build fields (tail.as_deref ()) indent
   | e is Expr::RawLit { text, .. }                                                = text.clone ()
   | e is Expr::Num { text, .. }                                                   = text.clone ()
   | e is Expr::Quantity { value, unit, .. }                                       =
@@ -310,6 +311,81 @@ emit_expr e indent =
   | e is Expr::Item { .. }                                                        = unlowerable "a declaration"
   | e is Expr::Draw { .. }                                                        = unlowerable "a `with` binder"
   | e is Expr::Await { pattern = Some _, .. }                                     = unlowerable "an `await` that binds"
+
+pub(crate) emit_binary_build : &[voltaic_ast::BitValue] -> Option (&Expr) -> usize -> String
+emit_binary_build fields tail indent =
+  widths : Vec (usize, voltaic_ast::Span) = (fields.iter ().map (\f -> (f.width, f.span))).collect ()
+  Ok runs = voltaic_ast::bit_runs $ &widths else return String::from "compile_error!(\"a binary construction whose fields do not fill whole bytes\")"
+  total = runs.last ().map_or 0 (\r -> r.1 / 8)
+  inner = indent + RUST_INDENT
+  mut lines : Vec String = Vec::new ()
+  | tail.is_some () = lines.push (format! \-> "let mut __vlt_out: Vec<u8> = vec![0; {total}];")
+  | _               = lines.push (format! \-> "let mut __vlt_out: [u8; {total}] = [0; {total}];")
+  mut at : usize   = 0
+  mut next : usize = 0
+  mut r : usize    = 0
+  loop
+    | r == runs.len () =
+      break
+    run = runs[r]
+    run_bits = run.1 - run.0
+    run_type = voltaic_ast::unsigned_type run_bits
+    mut terms : Vec String = Vec::new ()
+    loop
+      | at >= run.1 || next == fields.len () =
+        break
+      field = &fields[next]
+      terms.push (bit_term field (run.1 - at - field.width) run_type run_bits inner)
+      at += field.width
+      next += 1
+    first = run.0 / 8
+    | run_bits == 8 =
+      lines.push (format! \-> "__vlt_out[{first}] = {(terms[0])};")
+      mut k = 1
+      loop
+        | k >= terms.len () =
+          break
+        lines.push (format! \-> "__vlt_out[{first}] |= {(terms[k])};")
+        k += 1
+    | _             =
+      value =
+        | terms.len () == 1 && terms[0].contains ' ' = format! \-> "({(terms[0])})"
+        | terms.len () == 1                          = terms[0].clone ()
+        | _                                          =
+          lines.push (format! \-> "let mut __vlt_r{r}: {run_type} = {(terms[0])};")
+          mut k = 1
+          loop
+            | k >= terms.len () =
+              break
+            lines.push (format! \-> "__vlt_r{r} |= {(terms[k])};")
+            k += 1
+          format! \-> "__vlt_r{r}"
+      skip = voltaic_ast::unsigned_bytes run_bits - run_bits / 8
+      bytes =
+        | skip == 0 = format! \-> "{value}.to_be_bytes()"
+        | _         = format! \-> "{value}.to_be_bytes()[{skip}..]"
+      lines.push (format! \-> "__vlt_out[{first}..{(run.1 / 8)}].copy_from_slice(&{bytes});")
+    r += 1
+  | tail is Some rest = lines.push (format! \-> "__vlt_out.extend_from_slice(&{(receiver rest inner)});")
+  lines.push (String::from "__vlt_out")
+  pad = " ".repeat inner
+  body : Vec String = (lines.iter ().map (\l -> format! \-> "{pad}{l}")).collect ()
+  close = " ".repeat indent
+  format! \-> "{{\n{(.join "\n" body)}\n{close}}}"
+
+bit_term : &voltaic_ast::BitValue -> usize -> &str -> usize -> usize -> String
+bit_term field shift run_type run_bits indent =
+  | &field.value is Expr::Num { text, .. } && voltaic_ast::literal_value text is Some value =
+    placed = value << shift
+    | run_bits == 8 =
+      return format! \-> "0x{placed | 02X}"
+    return format! \-> "0x{placed | X}_{run_type}"
+  cast = format! \-> "{(receiver (&field.value) indent)} as {run_type}"
+  mask = (1u128 << field.width) - 1
+  | field.width == run_bits         = cast
+  | shift == 0                      = format! \-> "{cast} & 0x{mask | X}"
+  | shift + field.width == run_bits = format! \-> "({cast}) << {shift}"
+  | _                               = format! \-> "({cast} & 0x{mask | X}) << {shift}"
 
 pub(crate) expr_list : &[Expr] -> usize -> String
 expr_list args indent =
@@ -425,6 +501,8 @@ emit_over selector function place indent =
 pub(crate) receiver : &Expr -> usize -> String
 receiver e indent =
   bare = unparen e
+  | lazy_name bare is Some name =
+    return path_word name
   text = emit_expr bare indent
   | wraps_as_receiver bare =
     return format! \-> "({text})"
@@ -558,10 +636,11 @@ emit_mode inner mode indent =
   held =
     | wraps_as_receiver inner = format! \-> "({emit_expr inner indent})"
     | _                       = emit_expr inner indent
-  | mode is "clone"  = format! \-> "{held}.clone()"
-  | mode is "shared" = format! \-> "&{held}"
-  | mode is "unique" = format! \-> "&mut {held}"
-  | _                = held
+  | mode is "clone" && (lazy_name $ unparen inner).is_some () = format! \-> "{receiver inner indent}.clone()"
+  | mode is "clone"                                           = format! \-> "{held}.clone()"
+  | mode is "shared"                                          = format! \-> "&{held}"
+  | mode is "unique"                                          = format! \-> "&mut {held}"
+  | _                                                         = held
 
 pub(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =

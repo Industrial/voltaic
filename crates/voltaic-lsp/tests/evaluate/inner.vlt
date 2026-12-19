@@ -1,0 +1,13 @@
+base : i32
+base = 40
+
+scaled : i32 -> i32
+scaled n =
+  answer  = base + 2
+  shifted = answer + n
+  shifted * 2
+
+main : ()
+main =
+  println! \-> "{(scaled 1)}"
+  ()

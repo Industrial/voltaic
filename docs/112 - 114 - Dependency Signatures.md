@@ -84,7 +84,10 @@ exactly is left out.
 | `impl Point { pub fn origin() -> Point }` | `Point::origin : () -> probe::Point` |
 | `impl<T> Wrapper<T> { pub fn wrap(inner: T) -> Self }` | `Wrapper::wrap : a -> probe::Wrapper<a>` |
 | `pub struct Point { pub x: f64, … }` | `Point.x : f64` and `Point.x field` |
-| `impl Point { pub fn norm(&self) -> f64 }` | `Point.norm method` (a member, untyped: §7) |
+| `impl Point { pub fn norm(&self) -> f64 }` | `Point.norm : f64` and `Point.norm method` (§7.1) |
+| `impl Area for Circle { fn area(&self) -> f64 }` | `Circle.area : f64` and `Circle.area method` (§7.1) |
+| `impl From<Shape> for ProbeError` | `ProbeError from probe::Shape` (§8) |
+| `impl From<std::num::ParseIntError> for ProbeError` | `ProbeError from *` (§8) |
 
 The rows use the published shape of #33 (`docs/98 - 100 - The Signature Sidecar.md`):
 `name : judgement` for a typed name and `Owner.member field|method` for a member. The file
@@ -114,8 +117,8 @@ rank-1 image:
 - an `async fn`, whose real return type is an anonymous future.
 
 A field whose type mentions a generic parameter of its struct is left out too, because a
-field has no scheme of its own to quantify it in. A trait's items and trait impls are not
-imported. A trait method is a method, which is §7's.
+field has no scheme of its own to quantify it in. A trait's own items are not imported;
+its impls for the crate's types are, as methods (§7.1) and as `From` rows (§8).
 
 A missing row is never wrong. The call stays a fresh hole, as it was before this plan.
 `an_item_with_no_rank_1_image_is_left_out_rather_than_guessed` asserts it for each bullet the
@@ -191,11 +194,30 @@ A file whose imports name no dependency reads nothing. A file with no `Cargo.loc
 or no cache, reads nothing and infers what it inferred before. Only the import step ever
 runs rustdoc, so a build never does.
 
-**Not every command reads the cache yet.** `voltaic sig --emit`, `--verify`,
-`--require-signatures`, `--deny` and `--why`, `voltaic fmt`'s sidecar check, and the LSP
-still walk without imported signatures. One consequence is deliberate. A crate's own
-`.vlt.sig` does not depend on what happens to be cached in `target/`, so `sidecars_current`
-cannot go red because someone ran the import. Wiring those commands is leaf 45e.
+**Every command that judges a file reads the cache (45e, 2026-12-18).** `voltaic sig
+--emit`, `--verify`, `--require-signatures`, `--deny` and `--why`, `voltaic fmt`'s sidecar
+check and `gen`'s sidecar all walk through one function, `analysed` in `sig_command.vlt`,
+which is `walk_with` over `dependency_signatures`. Before 45e they walked without imported
+signatures, so `sig` listed `read : &str -> Option<u64>` while `--require-signatures` had
+"no signature to suggest" for the same definition, and `fmt --check` refused a sidecar that
+`sig --emit` had just written with the cache. `voltaic explain` (doc 120) walks the same way.
+The LSP's hover and completion are #41's.
+
+**The consequence this accepts.** Slice 1 kept the walks apart on purpose, so that a crate's
+own `.vlt.sig` could not depend on what happened to be cached in `target/`. That guarantee is
+given up: a published, **unsigned** definition whose only anchor is a dependency call is
+recorded as its real type with the cache and as holes without it. The answer to that is the
+one `--require-signatures` already gives: a published definition carries a written signature,
+and then the sidecar is the same either way. `sidecars_current` runs where no cache exists
+(CI, and any checkout where `voltaic sig --import` was never run), so it judges the
+compiler's own sidecars as before.
+
+**Imported fields are kept apart too.** Slice 1 put a dependency's fields in
+`Declarations::members`, beside the file's own, and `of_report` publishes every member. Once
+`sig --emit` read the cache, `wired.vlt`'s sidecar gained `Point.x field` and
+`probe::Circle.r field`: the dependency's API, republished as the file's. `collect_with` now
+puts imported fields in `foreign`, beside the methods of §7.1; `member` and `kind_of` read
+both, so inference is unchanged.
 
 ## 6. Gates
 
@@ -208,7 +230,11 @@ cannot go red because someone ran the import. Wiring those commands is leaf 45e.
   - the build writes the inferred types (`use.vrs`);
   - a cached dependency is not imported again, and runs no nightly;
   - a missing one without the nightly names the requirement;
-  - `rustdoc-types` and `RUSTDOC_FORMAT` agree.
+  - `rustdoc-types` and `RUSTDOC_FORMAT` agree;
+  - 45e: `sig --emit wired.vlt` writes `wired.emitted` with the cache, and `fmt --check`,
+    `--verify` and `--deny` agree with it; `--require-signatures` suggests the imported type
+    (`wired_require.stderr`) and has none to suggest without the cache
+    (`wired_require_without.stderr`).
 - Lattice's `declarations.vlt` tests:
   - a dependency call takes its imported type;
   - without the import it stays a hole;
@@ -223,16 +249,49 @@ cannot go red because someone ran the import. Wiring those commands is leaf 45e.
 - `crates/voltaic-cli/tests/rustdoc/regenerate.sh` remakes `probe.json` with the pinned
   nightly. CI has no nightly, so the JSON is committed, trimmed to the probe crate's own items.
 
-## 7. What is left on #45
+## 7. Methods (45d), and what is left on #45
 
-- **45d, methods.** `x.norm ()` on a dependency's type. The member rows are already
-  written; typing them needs the receiver's type at the call, and a search of inherent impls
-  and the traits in scope.
-- **45e, the rest of the wiring.** `sig --emit/--verify/--require-signatures/--deny/--why`,
-  `fmt --check`, `explain` and the LSP's hover and completion (#41).
-- **The `From`-on-join leaf** (from plan 95 leaf 4, by the 2026-12-07 ruling). A written error
-  type with no `From` for a `fail` row that joins it gets a `VLT07xx` diagnostic naming both
-  error types and both spans.
+### 7.1 Methods on dependency types (45d, 2026-12-18)
+
+A method's row is `Owner.method : R`, where `R` is its **return type**, beside the
+`Owner.method method` member row slice 1 already wrote. That is the shape a Voltaic
+instance method already has in `Declarations`: a member whose type is what a call returns.
+The arguments are not in the row, because Lattice never checks them; rustc does, against
+the generated Rust. Every position must still map, as in §3, or the row is left out.
+
+- **Inherent methods** are imported when they are `pub`. **Trait methods** are imported
+  from every impl of a trait for the crate's type, when the trait is public or is not the
+  crate's own (`Clone`, `Display`). A blanket, synthetic or negative impl is skipped.
+- An impl is read only from the type it is **for**: rustdoc also lists `impl From<Shape>
+  for ProbeError` under `Shape`, and that is not a method of `Shape`.
+- A return type that mentions a variable of the impl or of the method has no row, because
+  a member has no scheme to quantify it in (`Wrapper.get : &T`).
+- **Ambiguity is left out.** An inherent method wins over a trait method of the same name,
+  as in Rust. Two traits giving the same type a method of the same name leave it untyped
+  (`Point.area`), because rustc wants the call disambiguated anyway.
+
+The driver keeps a dependency's methods apart from `members`, in
+`Declarations::foreign`. Name-keyed tables that read `members`, such as the `else`
+discharge's method table, therefore do not start treating a dependency's `get` as the
+`get` of every receiver. `member` and `kind_of` read both, so `p.norm` on a `probe::Point`
+is typed `f64` and the emitter writes `p.norm()`.
+
+**At the call.** Lattice raises an `Obligation::Member` with `Reason::MethodCall` at
+`x.scaled 2.0` (a `Dot`) and at `.scaled 2.0 x` (a method reference with its receiver
+last), with the receiver's type as the owner. The solver answers it **only** from
+`foreign`. A local instance method call stays a fresh hole, as before: this leaf types
+dependency methods and does not change how a crate's own programs infer. Before 45d both
+forms were a fresh hole with the receiver unwalked; the receiver is now walked in the
+plain walk too, which is what gives the call its owner.
+
+`crates/voltaic-cli/tests/rustdoc/methods.vlt` is the fixture: `methods.stdout` with the
+cache, `methods_without.stdout` without it, and `methods.vrs` the build.
+
+### 7.2 What is left
+
+- **45e, the LSP.** `sig --emit/--verify/--require-signatures/--deny/--why`, `fmt --check`
+  and `explain` read the cache since 2026-12-18 (§5). The LSP's hover and completion are
+  left to #41.
 - **45f, `std`.** Import `std`, `core` and `alloc` from the `rust-docs-json` component. This
   types `.into_iter`, `.map` and the standard types outside the prelude, and settles #106's
   option 2.
@@ -243,3 +302,53 @@ cannot go red because someone ran the import. Wiring those commands is leaf 45e.
   - workspace path dependencies. They are found when imported, but `--import` takes only
     packages with a `source`;
   - a `CARGO_TARGET_DIR` other than `target/`.
+
+## 8. A `?` into a declared error type with no `From` (VLT0711)
+
+Plan 95 leaf 4, moved here by the 2026-12-07 ruling on #28. `?` lowers to
+`Err(From::from(e))`, so a function declared `-> Result T D` whose body raises an `E`
+with `?` compiles only if `From<E> for D` exists. Without one, rustc reports E0277 at the
+generated `?`. `crates/voltaic-driver/vlt/conversion.vlt` reports it first, at the `.vlt`:
+
+```
+error[VLT0711]: `?` raises `probe::Shape` here, and `refused` declares its error as
+`Refused`, which has no `From<probe::Shape>`
+```
+
+with the `?` as the primary span and the written return type as the related one, so both
+types and both spans are named.
+
+**It never fires without a written error type.** An unsigned function's errors are
+inferred into a union by #140, which generates every `From` the union needs. The check
+reads only functions with a written `Result` return, and only explicit `?`s directly in
+their body: a `?` inside a lambda, an `async` or `try` block, a `do` or a nested item
+belongs to that, not to the function.
+
+**It never fires on code rustc accepts.** "No `From`" is a claim about every impl that
+could exist, so the check answers only where that set is closed, and stays silent
+everywhere else:
+
+- **`D` is a private `data` or `errors` of this file, and the file has no `module`.** Then
+  every impl that can name `D` is in this file: its `instance From E D`s and its `errors`
+  declaration's `from E as V` rows. A generic `instance From a D` counts as any `E`.
+- **`D` and `E` are both foreign**: `D` is a type of a dependency whose signatures are
+  imported, and `E` is a type of the **same** dependency or a standard one. The orphan rule
+  then forbids this crate from writing the impl, and `std` cannot name `D`, so it can only
+  be in `D`'s crate, whose signatures say. An `E` from a second dependency is not checked:
+  that crate could hold the impl, and its rows list only conversions into its own types. The
+  import writes one row per `From` impl of a type, `D from E`, and `D from *` for an impl
+  whose source has no path here or is a variable. A `*` row silences the check for `D`.
+- Anything else, a `pub` local type (another file of the crate may hold the impl), a type
+  from another file of this crate, a generic error type, or a dependency without imported
+  signatures, is not checked.
+
+Rows are compared by full path. Each side is read through the file's `import`s, so
+`Refused` after `import probe::Refused` and `probe::Refused` are the same type.
+
+Over the repository's 1,183 `.vlt` files (the crates, `examples/` and `tests/`), the check
+fires only on its own fixture. Fixtures: `crates/voltaic-cli/tests/ui/from_join.vlt` for
+the local case, and `crates/voltaic-cli/tests/rustdoc/from_join.vlt` with `probe`'s
+signatures for the foreign one (`a_question_mark_into_a_dependency_error_with_no_from_is_vlt0711`,
+and `without_the_import_no_from_is_known_missing` for its silence without them).
+
+VLT0712 is assigned to this plan and unused.

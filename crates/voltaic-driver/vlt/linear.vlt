@@ -253,6 +253,12 @@ walk_expr c e how =
   | e is Expr::ArrayRepeat { value, count, .. }                                                                                                             =
     put c value false "is put into a collection, which cannot promise to consume it" SINK_HELP
     walk_expr c count Hand::Given
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                                                                             =
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      walk_expr c (&field.value) Hand::Given
+    | tail is Some rest = walk_expr c rest Hand::Lent
   | e is Expr::Comprehension { element, .. }                                                                                                                = put c element false "is put into a collection, which cannot promise to consume it" SINK_HELP
   | e is Expr::Record { head, fields, base, .. }                                                                                                            = walk_record c head (fields.as_slice ()) $ base.as_deref ()
   | e is Expr::If { condition, then_block, r#otherwise, .. }                                                                                                = walk_if c condition then_block (r#otherwise.as_ref ()) (e.span ()) how

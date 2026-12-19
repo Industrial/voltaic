@@ -134,3 +134,14 @@ Industrial/voltaic#40: `voltaic eval` and `voltaic repl` compile every input thr
 | Inside a Cargo project (`tests/repl_project/`, two crates) | 764 ms | 730 ms | 3 cold, 6 warm |
 
 **Warm is barely faster than cold, and that is the finding.** The session crate is a few dozen lines, so rustc's incremental cache has little to reuse: the time goes to linking against `std` and starting the process, not to compiling the input. `-C strip=debuginfo` was the one flag that moved it, from about 3 s to 1.6 s for a link under the same load, because the linker no longer copies `std`'s debug info. Inside a project, cargo adds its own startup and a freshness check of the dependencies, which the persistent target directory keeps from rebuilding them. No nightly flag and no Cranelift backend was tried; the ruling excludes both.
+
+## Check loop latency
+
+Industrial/voltaic#39 slice 2: `voltaic check --watch` runs Lattice at once on every save and rustc (`--emit=metadata`, one file) 300 ms after the last one (doc 109 §5). Each figure is what the loop prints itself: milliseconds from the moment it took the save to the end of that pass, so it includes the debounce and excludes `notify`'s delivery, for the reason *Watch latency* above gives. Measured 2026-12-18 on a 32-core machine under a load average of 10 to 15, rustc 1.97.1, a debug build of `voltaic`, one trailing newline appended per save, eight saves after the first pass. Reported here and asserted nowhere.
+
+| File | Lines | Lattice, provisional | rustc's verdict | First Lattice pass |
+|---|---:|---:|---:|---:|
+| `examples/control.vlt`, the largest example | 351 | 23–24 ms | 334–358 ms (clean) | 63 ms |
+| `crates/voltaic-parser/vlt/parser.vlt`, the compiler's largest file | 1,135 | 232–238 ms | 434–484 ms | 235 ms |
+
+**The debounce is most of the verdict for a small file**: rustc's metadata pass on `control.vlt` takes about 45 ms once started, and the other 300 are the wait for a second save. On `parser.vlt` Lattice is slower than the debounce, so rustc starts when Lattice ends, not 300 ms after the save, and its pass takes about 200 ms. `parser.vlt` is one module of a crate, so rustc's verdict there is a failure on its `crate::` imports; the time is still the time a lone-file check takes. A crate-wide `cargo check` was not measured, because the loop does not run one (doc 109 §5.4).

@@ -125,7 +125,7 @@ explain.
 
 ## 5. `(* -> *) -> *`: higher-kinded data (slice 2)
 
-Not in slice 1. Recorded here so the second PR implements a reviewed design.
+Designed before slice 1 and implemented by slice 2 as written, except where §9 says otherwise.
 
 ### 5.1 What is admitted
 
@@ -150,8 +150,9 @@ A use `User Option` is one plain struct per wrapper, named by joining the type's
 wrapper's: `UserOption`, `UserVec`, with `name: Option<String>`. Ruling 4 chose readable names
 because the `.vrs` is a human-facing artifact and a struct's name appears in rustc's errors and
 in rustdoc. A joined name that is already a type of the file, or that two different
-instantiations would both spell, is `VLT0129` at the use that made the second one, as N1 is for
-function copies; the fixtures are `tests/ui/` cases in slice 2.
+instantiations would both spell, is refused at the use that made the second one, as N1 is for
+function copies; the fixtures are `tests/ui/` cases in slice 2. The refusal is `VLT0166`
+rather than `VLT0129`, because a name clash is not a kind fault (§9).
 
 ### 5.3 The identity wrapper
 
@@ -208,3 +209,66 @@ Two limits found along the way, neither new and neither fixed here:
   leaves the call's constructor unresolved, so it is `VLT0130`. That is true at
   `instance Monad (Result e)` on `main` too, so it is Lattice's reading of a reference argument
   and not this plan's; the fixtures use owned types.
+
+## 9. Result of slice 2
+
+`examples/wrapped_data.vlt` is the draft/final case: `data User` with `name (f String)` fields,
+`finalise : User Option -> Option (User Id)` and `entries : User Vec -> usize`. It emits three
+plain structs, `UserOption`, `UserId` and `UserVec`, and no trait, no generic over a
+constructor and no `Id` (`tests/golden/wrapped_data.vrs`). `crates/voltaic-cli/tests/run/wrapped_data_positions.vlt`
+adds a data type that keeps a second parameter (`Row Vec u8` is `RowVec<u8>`), a synonym whose
+body wraps its parameter (`type Twice a = (a, a)`), and a record built as a call's argument and
+as a return value.
+
+**What was built.**
+
+- **The kind check** (`kind.vlt`, `check_fields`) admits a parameter of a one-constructor record
+  whose every use in the fields applies it to one argument. A bare use beside an applied one is
+  `VLT0129` *"is a type constructor, not a type, and needs its argument"*, a use at two arguments
+  beside one at one is the undecided message, and every other data shape keeps doc 103 §2.4's
+  *"a field cannot hold the type constructor"* — an enum over a constructor would emit one enum
+  per wrapper whose variants collide under doc 18 §2.4's `use <Enum>::*`, so it stays declined.
+- **A synonym with parameters**, `type Id a = a`, is new surface: the parser reads lowercase
+  names after the alias's name, the emitter writes `type Id<A> = A;`, and the formatter keeps
+  the spelling. The generation-2 seed is not affected, because no `.vlt` of the compiler uses
+  the form. The tree-sitter grammar reads it, and reads a field `name (f String)`, which looked
+  exactly like a receiver pattern and failed the examples sweep until the field took that node
+  (`tree-sitter-voltaic/test/corpus/wrapped_data.txt`).
+- **Lattice** records each record literal's type (`Store::records`), types a field read through
+  the receiver's arguments for a data type over a constructor (`Declarations::field_at`, so
+  `draft.name` is `Option<String>` when `draft` is `User<Option>`), expands a synonym with
+  parameters, and types the prelude constructors in a file that declares such a data type, so
+  `Some $ User { name, email }` takes its wrapper from the function's return. A field's own
+  value does **not** fix the wrapper: `(n, n)` against `f u8` would otherwise bind `f` to the
+  tuple constructor, which is right for `(,)` and wrong for `Twice`, so a literal's wrapper
+  comes from what is expected of it — an ascription, a parameter, a return.
+- **The driver's `wrapped` pass** runs after `specialise`. It respells every written type
+  `User<X, …>` as `UserX<…>` (signatures, fields, aliases, constants, bindings, ascriptions,
+  casts and lambda parameters), renames each record literal's head from Lattice's answer, and
+  replaces the declaration with one struct per wrapper, in the order of first use. A wrapper
+  that is a synonym is expanded into the fields, and a synonym only used as a wrapper is
+  erased, its comments moved onto the next item. The first struct keeps the declaration's
+  comments; the others keep its attributes.
+
+**Diagnostics.** `VLT0166` is a struct-name clash: a joined name that is already a type of the
+file (`tests/ui/wrapped_name_clash.vlt`), or one two wrappers both spell, as `User Option` and
+`User option::Option` do (`tests/ui/wrapped_two_spellings.vlt`). `VLT0167` is a record whose
+wrapper nothing fixes (`tests/ui/wrapped_unresolved.vlt`). A type given where the wrapper
+belongs, `User u8`, and the mixed field uses above are `VLT0129`
+(`tests/ui/wrapped_kind_mixed.vlt`). The two new codes are separate from `VLT0129` because
+neither is a fault in a kind, and `VLT0129`'s help now says a field may hold a constructor
+variable applied to one argument.
+
+**Code size.** `docs/COPY_SIZE.md` gains a *Specialised structs* table, one row per data type
+over a constructor in the run and law corpora, with its structs' lines and bytes.
+
+**Limits, none of them silent.**
+
+- A **pattern** that names the type, `User { name, .. }`, is not respelled: Lattice records no
+  type for a pattern, so the pattern reaches rustc as `User` and is its `E0422`. Read the
+  fields instead, as the example does.
+- A copy is named for the **last segment** of its wrapper's path, so two paths ending in the
+  same name clash (`VLT0166`) rather than being told apart.
+- The structs are specialised **per file**, like templates before #79: a `User Option` written
+  in another file names a `UserOption` that file must declare itself.
+- A wrapper that only a field's value could fix is `VLT0167`; writing the type is the fix.

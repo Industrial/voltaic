@@ -31,6 +31,9 @@ serde_json = "1"
 voltaic-ast = { path = "../voltaic-ast" }
 voltaic-diag = { path = "../voltaic-diag" }
 voltaic-driver = { path = "../voltaic-driver" }
+# #41: completion offers #316's table of `std` methods for a `std` receiver, the
+# same list `(.f)` resolves against. Already transitive through voltaic-driver.
+voltaic-emit = { path = "../voltaic-emit" }
 voltaic-fmt = { path = "../voltaic-fmt" }
 # Plan 100 leaf 7: the inlay hints and the write-signature action read
 # Lattice's judgements, the same ones `voltaic sig` prints. Already a

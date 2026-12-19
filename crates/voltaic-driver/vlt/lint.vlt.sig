@@ -11,8 +11,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it shared, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it shared, stmts shared
-item : ?101 -> &Item -> () @ it shared, __vlt_a1 shared
-stmts : ?104 -> &[Stmt] -> () @ it shared, __vlt_a1 shared
+item : ?121 -> &Item -> () @ it shared, __vlt_a1 shared
+stmts : ?124 -> &[Stmt] -> () @ it shared, __vlt_a1 shared
 shadow_message : &str -> String @ name shared
 shadow_sites : &Program -> Vec<(Span, String)> ! diverge @ program shared
 item : ShadowWalk -> &Item -> () @ it shared, _item shared

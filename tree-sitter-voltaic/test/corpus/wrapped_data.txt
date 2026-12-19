@@ -1,0 +1,41 @@
+================================================================
+a data type over a type constructor, and a synonym with a parameter
+================================================================
+
+data User
+  name  (f String)
+  email (f String)
+
+type Id a = a
+
+finalise : User Option -> Option (User Id)
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (receiver_pattern
+          (identifier)
+          (type_identifier)))
+      (field_declaration
+        (identifier)
+        (receiver_pattern
+          (identifier)
+          (type_identifier)))))
+  (type_alias
+    (type_identifier)
+    (identifier)
+    (type_expression
+      (identifier)))
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (type_identifier)
+      (type_identifier)
+      (type_identifier)
+      (type_identifier))))

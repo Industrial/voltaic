@@ -121,6 +121,7 @@ a feature of the compiler rather than of the language.
 | Two-binder `and` patterns | C# | no Rust pattern form binds from both sides (doc 03 §6.2) |
 | Transpile-time evaluation (`comptime`) | Zig, Emerald | requires an interpreter in the compiler (doc 03 §13.3) |
 | An interpreter | GHCi, OCaml's toplevel | a second implementation of the language's meaning. `voltaic eval` and `voltaic repl` compile every input through rustc instead, so an answer is what compiled code printed (doc 86 §8.10, Industrial/voltaic#40) |
+| Laziness by default | Haskell | every value would become a shared, mutable thunk: a runtime (doc 03 §2 clause 2), shared ownership without copies (clause 3), and output unlike any Rust a person writes. Laziness the author asks for is admitted instead, as `@lazy` on a binding lowered to `std::cell::LazyCell` or `std::sync::LazyLock` (#137, doc 116) — ruled 2026-12-12 |
 | An executor | — | generation 2 would need a runtime; doc 86 §7.4 and doc 87 §22.3 |
 | A standard library beyond `say` / `ask` / `die` | — | doc 86 §7.4 closes the set at three, for the reason `AGENTS.md` records as Emerald's 112 plans |
 
@@ -260,7 +261,7 @@ admitting a construct at all, not a quality to aim for.
 | Construct | From | Reason |
 |---|---|---|
 | Higher-rank polymorphism (a quantifier inside an argument type) | Haskell | rank-1 HM is what makes doc 86 §3's inference complete; rank-N breaks it, and clause 1's printability with it. Voltaic has no `forall` to spell it, and its one reachable shape — a class-polymorphic template named outside call position — is `VLT0130` (doc 103 §2) |
-| Kinds beyond `* -> *`, `* -> * -> *` and `(* -> *) -> *` | Haskell | doc 103 §2 admits `* -> *` and doc 115 admits two more, the two-argument constructor variable (`Bifunctor`) and higher-kinded data; all three are removed by specialisation before emission. `VLT0129` refuses the rest — a variable applied to three arguments, a constructor taking a constructor, a kind nothing settles — because each would need a copy Voltaic cannot name or a unification that is no longer first-order |
+| Kinds beyond `* -> *`, `* -> * -> *` and `(* -> *) -> *` | Haskell | doc 103 §2 admits `* -> *` and doc 115 admits two more, the two-argument constructor variable (`Bifunctor`) and higher-kinded data, a one-constructor record whose fields apply its parameter (`data User` with `name (f String)`, one struct per wrapper, doc 115 §9); all three are removed by specialisation before emission. `VLT0129` refuses the rest, an enum over a constructor among them — a variable applied to three arguments, a constructor taking a constructor, a kind nothing settles — because each would need a copy Voltaic cannot name or a unification that is no longer first-order |
 | Effect handlers (resumable), multi-shot | Koka, Eff | resuming a continuation twice copies the suspended frame, which is an implicit clone (doc 01 §25.1), and a frame holding a `&mut` borrow or a handle has no copy at all |
 
 > **Partly lifted 2026-12-12 by the owner's ruling on #135, for the admitted fragment.**
@@ -487,9 +488,16 @@ Worth stating, because the difference is the whole point of this document being 
   `docs/GRAMMAR.md` (`examples/macros.vlt`). *Corrected 2026-12-07 (#36): this bullet
   still called it unreachable, and cited `tests/unreachable/macro_call.vlt`, a fixture no
   commit in this repository's history has ever contained.*
-- **Macro definition** is **both**, and is the one construct in that position: doc 03 §23 item
-  3 declines it explicitly — *"accept permanently that Voltaic macros require inline Rust"* —
-  and it is also unreachable. It appears in both documents, deliberately.
+- **Macro definition** is `UNREACHABLE`, **not declined**, agreeing with the `macro`
+  definitions row above. Doc 03 §23 item 3 once declined it (*"accept permanently that
+  Voltaic macros require inline Rust"*) and plan 45 §6 took that; doc 87 §22.4 postdates both
+  and says the `rust` block reaches macro *use* while a surface for *definition* is a
+  generation of its own. **Ruling, 2026-12-12 (#47, owner):** it stays `UNREACHABLE`, the
+  `rust` block is the route, and the ticket is closed. Reasons: zero `macro_rules`
+  definitions in the compiler's own `.vlt` (the one textual hit is an error message in
+  `voltaic-parser/vlt/signature.vlt`), and #156's ruling that the keyword budget is a
+  ceiling, so no `macro` keyword can be reserved. *Corrected 2026-12-18: this bullet said
+  macro definition was both declined and unreachable.*
 - **Formerly gaps, now reachable:** `as` casts (#133, `n as u8`) and raw borrows (#284, `&raw const n`) closed at Voltaic 2.x. `unsafe trait`, `unsafe impl` and the FFI export direction sat on this line with them until
   issue #44 made them reachable as `unsafe class`, `unsafe instance` and an `extern "C"`
   signature marker.

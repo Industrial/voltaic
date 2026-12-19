@@ -13,7 +13,7 @@ scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mu
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
-one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut field + mut last + diverge @ f shared, owner owned, store shared, scope shared, under shared
+one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut field + mut last + diverge @ f shared, owner shared, store shared, scope shared, under shared
 is_published : &Visibility -> bool @ __vlt_a0 shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned
 written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @ sig shared
@@ -37,6 +37,8 @@ condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mu
 widened : &Expr -> bool @ __vlt_a0 shared
 deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> () ! mut field + mut last + diverge @ function shared, field owned, store owned, env owned
+method_result : &Expr -> &[Expr] -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ callee shared, args shared, span owned, store owned, env owned
+called_method : &str -> &Expr -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ name shared, recv shared, span shared, store shared, env shared
 is_method_ref : &Expr -> bool @ __vlt_a0 shared
 each : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ items shared, store shared, env shared
 str_ref : Ty

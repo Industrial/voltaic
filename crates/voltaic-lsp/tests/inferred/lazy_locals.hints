@@ -1,0 +1,2 @@
+sum : @lazy u64
+doubled : u64

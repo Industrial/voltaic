@@ -1,0 +1,74 @@
+// #466's **binary construction**: `<<…>>` in expression position builds bytes
+// from fields, the inverse of #145's binary patterns.
+//
+// The fields are packed exactly as a pattern reads them: grouped into **runs**
+// whose widths add up to whole bytes, each run big-endian, so a field may cross
+// a byte boundary. With no tail the result is a fixed array, `[u8; N]`; a last
+// element with no width is the **tail**, whose bytes are appended, and the
+// result is a `Vec u8`.
+//
+// A literal too wide for its field is refused where it is written. A computed
+// value is **masked** to its width: `ihl` below is `0x15`, and only its low four
+// bits, `5`, reach the header.
+
+fn header(ihl: u8, total: u16, fragment: u16) -> [u8; 8] {
+    {
+        let mut __vlt_out: [u8; 8] = [0; 8];
+        __vlt_out[0] = 0x40;
+        __vlt_out[0] |= ihl as u8 & 0xF;
+        __vlt_out[1] = 0x00;
+        __vlt_out[2..4].copy_from_slice(&(total as u16).to_be_bytes());
+        __vlt_out[4..6].copy_from_slice(&0x1C46_u16.to_be_bytes());
+        let mut __vlt_r4: u16 = 0x4000_u16;
+        __vlt_r4 |= fragment as u16 & 0x1FFF;
+        __vlt_out[6..8].copy_from_slice(&__vlt_r4.to_be_bytes());
+        __vlt_out
+    }
+}
+
+fn framed(kind: u8, payload: &[u8]) -> Vec<u8> {
+    {
+        let mut __vlt_out: Vec<u8> = vec![0; 4];
+        __vlt_out[0] = kind as u8;
+        __vlt_out[1..4].copy_from_slice(&(payload.len() as u32).to_be_bytes()[1..]);
+        __vlt_out.extend_from_slice(&payload);
+        __vlt_out
+    }
+}
+
+// Reading it back: the same layout as a binary pattern, in two halves.
+fn show(bytes: &[u8]) {
+    match bytes {
+        [__vlt_b0, _, __vlt_b2, __vlt_b3, ..] => {
+            let version = *__vlt_b0 >> 4;
+            let ihl = *__vlt_b0 & 0xF;
+            let total = u16::from_be_bytes([*__vlt_b2, *__vlt_b3]);
+            println!("version {version}, {ihl} words, {total} bytes")
+        }
+        _ => println!("too short"),
+    };
+    match bytes {
+        [_, _, _, _, _, _, __vlt_b6, __vlt_b7, ..] => {
+            let flags = (u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) >> 13) as u8;
+            let fragment = u16::from_be_bytes([*__vlt_b6, *__vlt_b7]) & 0x1FFF;
+            println!("flags {flags}, fragment {fragment}")
+        }
+        _ => println!("too short"),
+    };
+}
+
+fn main() {
+    let built = header(0x15, 84, 0x1ABC);
+    println!("{built:02x?}");
+    show(&built);
+    let frame = framed(7, &[0xde, 0xad, 0xbe, 0xef]);
+    println!("{frame:02x?}");
+    match frame.as_slice() {
+        [__vlt_b0, __vlt_b1, __vlt_b2, __vlt_b3, body @ ..] => {
+            let kind = *__vlt_b0;
+            let size = u32::from_be_bytes([0, *__vlt_b1, *__vlt_b2, *__vlt_b3]);
+            println!("kind {kind}, {size} bytes: {body:02x?}")
+        }
+        _ => println!("no frame"),
+    };
+}

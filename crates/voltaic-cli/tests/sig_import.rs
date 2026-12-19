@@ -14,6 +14,9 @@
 //!   depends on it, and `use.stdout` / `use_without.stdout` / `use.vrs` are what
 //!   `sig` prints and `build` writes with and without the imported signatures.
 //! - `old_format.json` and `.stderr`: a format this voltaic does not read.
+//! - `wired.vlt` is leaf 45e: `wired.emitted` is the sidecar `sig --emit` writes
+//!   with the cache, and `wired_require.stderr` / `wired_require_without.stderr`
+//!   what `--require-signatures` says with and without it.
 //!
 //! The project cases run in a scratch directory, because the cache lives under
 //! `target/`, which git ignores.
@@ -61,7 +64,9 @@ fn expect(name: &str, actual: &str) {
 fn project(tag: &str, cached: bool) -> PathBuf {
   let root = scratch(tag);
   std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
-  std::fs::copy(corpus().join("use.vlt"), root.join("use.vlt")).expect("should copy the source");
+  for source in ["use.vlt", "methods.vlt", "from_join.vlt", "wired.vlt"] {
+    std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
+  }
   if cached {
     let sigs = root.join("target/voltaic/sigs");
     std::fs::create_dir_all(&sigs).expect("should make the cache");
@@ -128,6 +133,104 @@ fn an_item_with_no_rank_1_image_is_left_out_rather_than_guessed() {
   assert!(
     text.contains("Point.norm method\n"),
     "a method is listed as a member:\n{text}"
+  );
+  for untyped in ["Point.shown :", "Wrapper.get :", "Point.area :"] {
+    assert!(
+      !text.contains(untyped),
+      "`{untyped}` has no exact image (an `impl Fn` argument, a variable of the impl, two traits' `area`), so it stays untyped:\n{text}"
+    );
+  }
+}
+
+#[test]
+fn a_method_row_is_its_return_type_and_a_trait_method_counts() {
+  let text =
+    std::fs::read_to_string(corpus().join("probe.imported")).expect("should read the signatures");
+  for row in [
+    "Point.norm : f64",
+    "Point.scaled : probe::Point",
+    "Circle.area : f64",
+    "Circle.area method",
+  ] {
+    assert!(
+      text.lines().any(|line| line == row),
+      "`{row}` should be imported:\n{text}"
+    );
+  }
+}
+
+#[test]
+fn every_from_impl_is_listed_and_one_without_a_path_is_a_wildcard() {
+  let text =
+    std::fs::read_to_string(corpus().join("probe.imported")).expect("should read the signatures");
+  assert!(
+    text
+      .lines()
+      .any(|line| line == "ProbeError from probe::Shape"),
+    "{text}"
+  );
+  assert!(
+    text.lines().any(|line| line == "ProbeError from *"),
+    "`From<std::num::ParseIntError>` has no path here, so it reads as any source:\n{text}"
+  );
+  assert!(
+    !text.contains("Shape from"),
+    "an impl listed on its source type is not a conversion into it:\n{text}"
+  );
+}
+
+#[test]
+fn a_method_of_a_dependency_type_is_inferred_from_its_imported_signature() {
+  let root = project("methods", true);
+  let out = voltaic(&root, &["sig", "methods.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect("methods.stdout", &String::from_utf8_lossy(&out.stdout));
+  let out = voltaic(&root, &["build", "methods.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(root.join("methods.vrs")).expect("should write methods.vrs");
+  expect("methods.vrs", &written);
+}
+
+#[test]
+fn without_the_import_a_method_call_stays_a_hole() {
+  let root = project("methods-without", false);
+  let out = voltaic(&root, &["sig", "methods.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(
+    "methods_without.stdout",
+    &String::from_utf8_lossy(&out.stdout),
+  );
+}
+
+#[test]
+fn a_question_mark_into_a_dependency_error_with_no_from_is_vlt0711() {
+  let root = project("from-join", true);
+  let out = voltaic(&root, &["build", "--plain", "from_join.vlt"]);
+  assert!(!out.status.success(), "`refused` has no `From<Shape>`");
+  expect("from_join.stderr", &String::from_utf8_lossy(&out.stderr));
+}
+
+#[test]
+fn without_the_import_no_from_is_known_missing() {
+  let root = project("from-join-without", false);
+  let out = voltaic(&root, &["build", "--plain", "from_join.vlt"]);
+  assert!(
+    out.status.success(),
+    "with no signatures nothing says the `From` is missing: {}",
+    String::from_utf8_lossy(&out.stderr)
   );
 }
 
@@ -201,6 +304,61 @@ fn a_cached_dependency_is_not_imported_again() {
   assert_eq!(
     String::from_utf8_lossy(&out.stdout),
     "1 cached, 0 imported\n"
+  );
+}
+
+fn stderr_of(root: &Path, args: &[&str]) -> String {
+  let out = voltaic(root, args);
+  String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+#[test]
+fn the_sidecar_is_emitted_from_the_imported_signatures_and_fmt_agrees() {
+  let root = project("wired-emit", true);
+  let out = voltaic(&root, &["sig", "--emit", "wired.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let sidecar =
+    std::fs::read_to_string(root.join("wired.vlt.sig")).expect("should write wired.vlt.sig");
+  expect("wired.emitted", &sidecar);
+  let out = voltaic(&root, &["fmt", "--check", "wired.vlt"]);
+  assert!(
+    out.status.success(),
+    "fmt --check judges the sidecar with the same signatures: {}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let out = voltaic(&root, &["sig", "--verify", "wired.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let out = voltaic(&root, &["sig", "--deny", "io", "wired.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+}
+
+#[test]
+fn require_signatures_suggests_the_type_the_imported_signatures_give() {
+  let root = project("wired-require", true);
+  expect(
+    "wired_require.stderr",
+    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt"]),
+  );
+}
+
+#[test]
+fn without_the_import_require_signatures_has_no_signature_to_suggest() {
+  let root = project("wired-require-without", false);
+  expect(
+    "wired_require_without.stderr",
+    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt"]),
   );
 }
 

@@ -158,6 +158,29 @@ quantified t variables store =
     Ty::apply (*head) inner
   | _                                 = t.clone ()
 
+pub(crate) wrapped : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
+wrapped t variables store =
+  Ty::Con {
+    name,
+    args,
+    ..
+  } = t else return quantified t variables store
+  | args.is_empty () =
+    return quantified t variables store
+  mut inner = Vec::new ()
+  mut it = args.iter ()
+  loop
+    Some a = it.next () else break
+    inner.push (wrapped a variables store)
+  | variables.iter ().find (\v -> &v.0 == name) is Some held && &held.1 is Ty::Hole head =
+    return Ty::apply (*head) inner
+  Ty::applied name inner
+
+pub(crate) applies_hole : &Ty -> bool
+applies_hole (Ty::Apply { .. }) = true
+applies_hole (Ty::Con { args, .. }) = args.iter ().any applies_hole
+applies_hole _ = false
+
 mentions : &str -> &str -> bool
 mentions text word = (text.split separates).any (\piece -> piece == word)
 

@@ -1,0 +1,52 @@
+// A scorer exported to Python: signed and unsigned functions, and the
+// composite types a Python caller can pass.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+fn norm(a: f64, b: f64) -> f64 {
+    a * a + b * b
+}
+
+#[pyo3::pyfunction]
+pub fn score(weight: f64, hits: Vec<i64>) -> Option<String> {
+    if hits.is_empty() {
+        None
+    } else {
+        Some(format!("{weight}"))
+    }
+}
+
+#[pyo3::pyfunction]
+pub fn label(name: &str, pair: (i64, bool)) -> String {
+    name.to_string()
+}
+
+#[pyo3::pyfunction]
+pub fn hypot(a: f64) -> f64 {
+    norm(a, a)
+}
+
+#[pyo3::pyfunction]
+pub fn answer() {
+    ();
+}
+
+#[pyo3::pymodule]
+#[pyo3(name = "scorer")]
+mod __vlt_python {
+    #[pymodule_export]
+    use super::score;
+
+    #[pymodule_export]
+    use super::label;
+
+    #[pymodule_export]
+    use super::hypot;
+
+    #[pymodule_export]
+    use super::answer;
+}

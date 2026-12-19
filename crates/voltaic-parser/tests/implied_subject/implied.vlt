@@ -1,0 +1,5 @@
+fill : &[i64] -> usize -> usize
+fill xs (n where n <= capacity xs && n < MAX) = n
+
+head : &[i64] -> i64
+head (xs where len > 0 && len - 1 < limit) = xs[0]

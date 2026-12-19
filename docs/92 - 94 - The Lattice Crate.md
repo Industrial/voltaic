@@ -182,6 +182,11 @@ blocks the generation (doc 88 §4.2).
    **no output diff**. A `.vrs` that changed in this row is this row having done
    something it was not asked to.
 
+Criterion 2 compares an inferred judgement with a **written** one. §11 (#46, split A)
+narrows what "written" means: a signature carrying a `_` is a partly written one, its hole
+is solved from the body, and the definition is then compared as unwritten (`written` is
+`None`), so the criterion does not apply to its holes.
+
 ---
 
 ## 6. Out of scope
@@ -465,3 +470,32 @@ restatement, and `voltaic sig` is already able to write it.
 Committed per leaf rather than per plan: each leaf has its own gate, and a single
 commit containing an inference engine is not reviewable. The register row stays
 `in-progress` across them, as row 99 §1.1 plans for its nine waves.
+
+## 11. Holes in written signatures (Industrial/voltaic#46, split A, 2026-12-19)
+
+The owner's 2026-12-12 ruling on #46 Q4: a `_` in a written signature, in a result **or** a
+parameter position, is a Lattice hole that the emitter fills; an unsolved hole is refused with
+a new code; a function with a hole stays monomorphic.
+
+- **Reading.** `annotation::has_wildcard` finds a `_` type anywhere in a written type
+  (`(u32, _, _)`, `Result u32 _`, a bare `_`), and `holed_signature` asks it of every
+  parameter and the result. A lifetime `'_` is not a `_` type and is untouched.
+- **Solving.** `one` in `generate.vlt` opens each written type with `annotation::opened`
+  before the `Ascribed` unification, so every `_` is a fresh hole the body solves. The
+  definition's `written` is `None`, so `sig`, the sidecar and `--verify` treat it as
+  inferred, and `written_globals` leaves it out: no caller sees it as a written scheme, so
+  it is never generalised. A hole nothing solves is never turned into a type variable.
+- **Writing.** The driver's `analyse_with` fills a holed signature exactly as it fills an
+  unsigned one, writing the solved type into every parameter and the result. rustc never
+  sees a `_` in a signature (E0121).
+- **Refusing.** When the solved type still has a hole, the function is `VLT0168`
+  (`Code::HoleUnsolved`), not `VLT0128`: the message names the function and the most
+  Lattice could say (`?1 -> u32`), and the help says to write the type in the `_`'s place.
+
+Fixtures: `crates/voltaic-cli/tests/run/signature_holes.vlt` (holes in a result, in a
+parameter and inside a tuple, and the Rust they become) and
+`crates/voltaic-cli/tests/ui/hole_unsolved.vlt`. Lattice's `annotation.vlt` tests hold the
+reading and the solving.
+
+Splits C and D of #46 (id_effect fixtures and the corpus measurement; combining requirement
+lists and what `sig` prints for them) wait on id_effect and stay open on the ticket.

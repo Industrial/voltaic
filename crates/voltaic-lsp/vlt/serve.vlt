@@ -6,11 +6,12 @@ import lsp_server::{Connection, ExtractError, Message, Notification, Request, Re
 import lsp_types::notification::Notification as NotificationTrait
 import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, DidSaveTextDocument, PublishDiagnostics}
 import lsp_types::request::Request as RequestTrait
-import lsp_types::request::{CodeActionRequest, CodeLensRequest, DocumentSymbolRequest, ExecuteCommand, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, SemanticTokensFullRequest}
-import lsp_types::{CodeActionParams, CodeLensParams, Diagnostic, DiagnosticSeverity, DidSaveTextDocumentParams, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
+import lsp_types::request::{CodeActionRequest, CodeLensRequest, Completion, DocumentSymbolRequest, ExecuteCommand, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, References, Rename, SemanticTokensFullRequest}
+import lsp_types::{CodeActionParams, CodeLensParams, CompletionParams, Diagnostic, DiagnosticSeverity, DidSaveTextDocumentParams, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, ReferenceParams, RenameParams, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
 import serde::Serialize
 import serde::de::DeserializeOwned
 
+import crate::checks::{Checks, checked}
 import crate::evaluations::{COMMAND, Evaluations, Settings}
 import crate::serve::position_of as to_position
 import crate::serve::range_of as to_range
@@ -22,6 +23,7 @@ pub serve_with : &Connection -> &serde_json::Value -> Result () String
 serve_with connection params =
   mut documents   = Documents::new ()
   mut evaluations = Evaluations::start (connection.sender.clone ()) (Settings::read params)
+  checks          = Checks::start (connection.sender.clone ()) (Checks::debounce params)
   mut it = (&connection.receiver).into_iter ()
   loop
     Some message = it.next () else break
@@ -35,6 +37,7 @@ serve_with connection params =
       saved (&notification) (&mut documents) $ &mut evaluations
       | absorb (&notification) (&mut documents) is Some uri = publish connection (&uri) $ &documents
       | absorb (&notification) (&mut documents) is None     = ()
+      checked (&notification) (&documents) (&checks) connection
     | message is Message::Response _                = ()
   Ok ()
 
@@ -94,11 +97,11 @@ answer request documents evaluations =
 
   | method == Formatting::METHOD =
     got : Result DocumentFormattingParams (ExtractError Request) = cast request Formatting::METHOD
-    return reply id got $ \params -> formatting $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
+    return reply id got $ \params -> formatting_of documents $ &params.text_document.uri
 
   | method == SemanticTokensFullRequest::METHOD =
     got : Result SemanticTokensParams (ExtractError Request) = cast request SemanticTokensFullRequest::METHOD
-    return reply id got $ \params -> semantic_tokens $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
+    return reply id got $ \params -> tokens_of documents $ &params.text_document.uri
 
   | method == HoverRequest::METHOD =
     got : Result HoverParams (ExtractError Request) = cast request HoverRequest::METHOD
@@ -138,6 +141,27 @@ answer request documents evaluations =
   | method == ExecuteCommand::METHOD =
     got : Result ExecuteCommandParams (ExtractError Request) = cast request ExecuteCommand::METHOD
     return reply id got $ \params -> commanded (&params) documents evaluations
+
+  | method == Completion::METHOD =
+    got : Result CompletionParams (ExtractError Request) = cast request Completion::METHOD
+    return reply id got (\params ->
+      uri  = params.text_document_position.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      crate::complete::completion text (&uri) params.text_document_position.position)
+
+  | method == References::METHOD =
+    got : Result ReferenceParams (ExtractError Request) = cast request References::METHOD
+    return reply id got (\params ->
+      uri  = params.text_document_position.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      crate::rename::references text (&uri) params.text_document_position.position params.context.include_declaration)
+
+  | method == Rename::METHOD =
+    got : Result RenameParams (ExtractError Request) = cast request Rename::METHOD
+    Ok params = got else return reply id got $ \_ -> serde_json::Value::Null
+    uri  = params.text_document_position.text_document.uri.clone ()
+    text = (documents.text (&uri)).unwrap_or_default ()
+    return crate::rename::answered id (crate::rename::rename text (&uri) params.text_document_position.position (&params.new_name))
 
   | method == CodeActionRequest::METHOD =
     got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest::METHOD
@@ -245,25 +269,11 @@ test "a path reads its last segment"
 
 pub(crate) diagnostics : &Uri -> &str -> Vec Diagnostic
 diagnostics uri source =
-  path = path_of uri
-  mut found : Vec Diagnostic = Vec::new ()
+  pass = voltaic_driver::provisional (&path_of uri) source
+  (pass.diagnostics.iter ().map (\d -> labelled d source $ crate::checks::source_of d)).collect ()
 
-  parsed =
-    | voltaic_parser::parse_source source is Ok program  = Some program
-    | voltaic_parser::parse_source source is Err failure =
-      mut it = (voltaic_driver::diagnose (&path) source (&failure)).into_iter ()
-      loop
-        Some diagnostic = it.next () else break
-        found.push (convert (&diagnostic) source)
-      None
-  mut it = (voltaic_driver::lint (&path) source (parsed.as_ref ())).into_iter ()
-  loop
-    Some diagnostic = it.next () else break
-    found.push (convert (&diagnostic) source)
-  found
-
-pub(crate) convert : &voltaic_diag::Diagnostic -> &str -> Diagnostic
-convert diagnostic source =
+pub(crate) labelled : &voltaic_diag::Diagnostic -> &str -> &str -> Diagnostic
+labelled diagnostic source label =
   mut message = diagnostic.message.clone ()
   mut it = diagnostic.notes.iter ()
   loop
@@ -278,7 +288,7 @@ convert diagnostic source =
     severity = Some severity,
     code = Some $ NumberOrString::String $ diagnostic.code.text (),
     code_description = None,
-    source = Some $ "voltaic".to_string (),
+    source = Some $ label.to_string (),
     message,
     related_information = None,
     tags = None,
@@ -293,16 +303,29 @@ path_of uri =
 @derive Debug Default
 pub(crate) data Documents
   open (HashMap Uri String)
+  raw  (HashMap Uri String)
 
   pub(crate) set : &mut Self -> Uri -> String -> ()
   set uri text =
+    | voltaic_driver::is_literate $ &path_of (&uri) =
+      raw.insert (uri.clone ()) (text.clone ())
+      shown = voltaic_driver::voltaic_text (&path_of (&uri)) text
+      open.insert uri shown
+      return ()
     open.insert uri text
     ()
 
   pub(crate) close : &mut Self -> &Uri -> ()
   close uri =
     open.remove uri
+    raw.remove uri
     ()
+
+  pub(crate) in_prose : &Self -> &Uri -> u32 -> bool
+  in_prose uri line =
+    Some text = raw.get uri else return false
+    blocks = voltaic_driver::code_blocks $ text.as_str ()
+    !blocks.iter ().any (\b -> (u32::try_from b.0).ok ().unwrap_or u32::MAX <= line && line < (u32::try_from b.1).ok ().unwrap_or u32::MAX)
 
   pub(crate) text : &Uri -> Option (&str)
   text uri = (open.get uri).map String::as_str
@@ -437,9 +460,10 @@ range_of source span = Range {
 pub(crate) publish : &Connection -> &Uri -> &Documents -> Result () String
 publish connection uri documents =
   source = (documents.text uri).unwrap_or_default ()
+  kept : Vec Diagnostic = ((diagnostics uri source).into_iter ().filter (\d -> !documents.in_prose uri d.range.start.line)).collect ()
   params = PublishDiagnosticsParams {
     uri = uri.clone (),
-    diagnostics = diagnostics uri source,
+    diagnostics = kept,
     version = None,
   }
   encoded = (serde_json::to_value params).map_err (\e -> e.to_string ())
@@ -575,3 +599,18 @@ symbol_of item source =
     selection_range = range,
     children,
   }
+
+pub(crate) formatting_of : &Documents -> &Uri -> Option (Vec TextEdit)
+formatting_of documents uri =
+  | voltaic_driver::is_literate $ &path_of uri =
+    return None
+  formatting $ (documents.text uri).unwrap_or_default ()
+
+pub(crate) tokens_of : &Documents -> &Uri -> SemanticTokensResult
+tokens_of documents uri =
+  | voltaic_driver::is_literate $ &path_of uri =
+    return SemanticTokensResult::Tokens (SemanticTokens {
+      result_id = None,
+      r#data = Vec::new (),
+    })
+  semantic_tokens $ (documents.text uri).unwrap_or_default ()

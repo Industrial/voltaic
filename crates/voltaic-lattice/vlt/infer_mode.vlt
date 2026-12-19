@@ -109,6 +109,12 @@ collect_calls e found =
     loop
       Some item = it.next () else break
       collect_calls item found
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                     =
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      collect_calls (&field.value) found
+    | tail is Some rest = collect_calls rest found
   | e is Expr::Record { head, fields, base, .. }                                                    =
     collect_calls head found
     mut it = fields.iter ()
@@ -243,6 +249,12 @@ walk_expr e found escaping =
     loop
       Some item = it.next () else break
       walk_expr item found true
+  | e is Expr::BinaryBuild { fields, tail, .. }                                       =
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      walk_expr (&field.value) found false
+    | tail is Some rest = walk_expr rest found false
   | e is Expr::Return { value, .. }                                                   =
     | (*value).as_ref () is Some held = walk_expr held found true
   | e is Expr::Block { body, .. }                                                     = walk_block body found escaping

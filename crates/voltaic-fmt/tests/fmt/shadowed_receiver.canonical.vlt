@@ -1,0 +1,19 @@
+-- A member whose implicit receiver is shadowed by a binder named `it`, a
+-- lambda parameter or a loop binder. `voltaic fmt` must never write `self`,
+-- which VLT0118 refuses (Industrial/voltaic#497).
+
+data Bag
+  items (Vec u32)
+  base  u32
+
+  scaled k = (items.iter ().map (\it -> *it + base + k)).collect ()
+
+  total k =
+    mut sum = base
+    mut cursor = items.iter ()
+    loop
+      Some it = cursor.next () else break
+      sum += *it + k
+    sum
+
+  first (bag Bag) = (bag.items.iter ().map (\it -> *it + bag.base)).collect ()

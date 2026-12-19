@@ -26,6 +26,8 @@ pub data Pass
   | ConstLower &'a crate::const_eval::Plan
   | ConstCheck &'a crate::const_eval::Plan
   | Exits &'a crate::assertion::Exits
+  | Joins (&'a RefCell (Vec (voltaic_ast::Span, bool)))
+  | Wrapped &'a crate::wrapped::Plan
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -188,6 +190,13 @@ descend e step =
   | e is Expr::ArrayRepeat { value, count, .. }                                                                                                                                                                                                                                                                                            =
     rewrite_expr value step
     rewrite_expr count step
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                                                                                                                                                                                                                                                            =
+    mut it = fields.iter_mut ()
+    loop
+      Some field = it.next () else break
+      rewrite_expr (&mut field.value) step
+    | tail is Some rest = rewrite_expr rest step
+    ()
   | e is Expr::Record { head, fields, base, .. }                                                                                                                                                                                                                                                                                           =
     rewrite_expr head step
     mut it = fields.iter_mut ()
@@ -288,6 +297,8 @@ apply_pass e pass =
   | pass is Pass::ConstLower plan     = crate::const_eval::lower_site e plan
   | pass is Pass::ConstCheck plan     = crate::const_eval::check_site e plan
   | pass is Pass::Exits watch         = crate::assertion::exit_site e watch
+  | pass is Pass::Joins marks         = crate::conversion::mark_site e marks
+  | pass is Pass::Wrapped plan        = crate::wrapped::wrapped_site e plan
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

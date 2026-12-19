@@ -92,5 +92,21 @@ leave a specific one, carrying a value out if it has one.
 
 ---
 
+`@lazy` above a binding computes its value once, on its first use. A local
+becomes a `LazyCell`, and every use reads it as the value it holds.
+
+```voltaic
+{{#include ../../../examples/lazy.vlt}}
+```
+
+At module scope a parameterless binding marked `@lazy` becomes a `static`
+holding a `LazyLock`, keeping the name its author wrote.
+
+```voltaic
+{{#include ../../../examples/lazy_static.vlt}}
+```
+
+---
+
 The full statement, with every decision and its reasoning, is `docs/03 - Voltaic Surface Design.md`
 section 7, *Bindings and control flow*.

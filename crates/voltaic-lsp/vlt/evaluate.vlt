@@ -1,7 +1,7 @@
 import std::hash::{DefaultHasher, Hash, Hasher}
 
-import voltaic_ast::{FnDecl, Item, Program, Span}
-import voltaic_lattice::Query
+import voltaic_ast::{Expr, FnDecl, Item, Program, Span, Stmt}
+import voltaic_lattice::{Query, Site, Ty}
 import voltaic_lexer::{Keyword, Token, TokenKind}
 
 pub(crate) const LIMIT : usize = 80
@@ -9,11 +9,12 @@ pub(crate) const PRIMITIVES : &[&str] = &["std", "core", "alloc", "i8", "i16", "
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Candidate
-  pub(crate) name String
-  pub(crate) item Span
-  pub(crate) at   usize
-  pub(crate) key  u64
-  pub(crate) auto bool
+  pub(crate) name    String
+  pub(crate) item    Span
+  pub(crate) at      usize
+  pub(crate) key     u64
+  pub(crate) auto    bool
+  pub(crate) hoisted String
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Outcome
@@ -121,8 +122,127 @@ candidates source lock =
       at = equation_end source (&binding.0) binding.1,
       key = hasher.finish (),
       auto = binding.2 && !escaped && !foreign && !sealed,
+      hoisted = String::new (),
     })
+  found.extend (inner (&program) (&query) (&toks) source (defined.as_slice ()) (&ambient.0) lock)
   found
+
+inner : &Program -> &Query -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Vec Candidate
+inner program query toks source defined ambient lock =
+  mut found = Vec::new ()
+  mut items = program.items.iter ()
+  loop
+    Some item = items.next () else break
+    Item::Fn decl = item else continue
+    | decl.owner.is_some () || decl.member =
+      continue
+    mut clauses = decl.clauses.iter ()
+    loop
+      Some clause = clauses.next () else break
+      Some body = clause.body.plain () else continue
+      mut stmts = body.stmts.iter ()
+      loop
+        Some stmt = stmts.next () else break
+        Some lifted = hoistable stmt query toks source defined else continue
+        mut hasher = DefaultHasher::new ()
+        lifted.0.hash (&mut hasher)
+        lifted.2.hash (&mut hasher)
+        ambient.hash (&mut hasher)
+        lock.hash (&mut hasher)
+        mut reached = (closure defined toks lifted.1).into_iter ()
+        loop
+          Some span = reached.next () else break
+          ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
+        found.push (Candidate {
+          name = lifted.0,
+          item = stmt.span,
+          at = line_end source lifted.1.1,
+          key = hasher.finish (),
+          auto = false,
+          hoisted = lifted.2,
+        })
+  found
+
+hoistable : &Stmt -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
+hoistable stmt query toks source defined =
+  Expr::Binding b = &stmt.expr else return None
+  binders = b.pattern.binders ()
+  | binders.len () != 1 || b.is_mut || b.r#otherwise.is_some () =
+    return None
+  rhs  = b.value.span ()
+  text = (source.get (rhs.0..rhs.1))?
+  | text.contains '\n' =
+    return None
+  typed = (query.type_at stmt.span.0)?
+  | typed.name != binders[0] || !typed.ty.holes ().is_empty () =
+    return None
+  locals : Vec String = (((query.scope_at rhs.0).into_iter ().filter (\n -> n.site != Site::Defined)).map (\n -> n.name)).collect ()
+  | names_any toks rhs (locals.as_slice ()) || escapes toks rhs =
+    return None
+  line = (((source.get (0..stmt.span.0)).unwrap_or "").matches '\n').count () + 1
+  name = format! \-> "evaluated_{line}"
+  | defined.iter ().any (\d -> d.0 == name) =
+    return None
+  ty = (surface $ &typed.ty)?
+  Some (name.clone (), rhs, format! \-> "\n{name} : {ty}\n{name} =\n  {text}\n")
+
+pub(crate) surface : &Ty -> Option String
+surface ty =
+  | ty is Ty::Nil                                                                                              = Some $ "()".to_string ()
+  | ty is Ty::Con { name, .. } && name == voltaic_lattice::ARROW                                               = None
+  | ty is Ty::Con { name, args, .. } && (name == "&" || name == "&mut") && args.len () == 1                    =
+    inner = (surface $ &args[0])?
+    separator =
+      | name == "&mut" = " "
+      | _              = ""
+    Some $ format! \-> "{name}{separator}{(argument (&inner))}"
+  | ty is Ty::Con { name, args, .. } && name == voltaic_lattice::TUPLE                                         =
+    shown : Option (Vec String) = (args.iter ().map surface).collect ()
+    parts = shown?
+    | parts.len () == 1 =
+      return Some $ format! \-> "({parts[0]},)"
+    Some $ format! \-> "({(parts.join ", ")})"
+  | ty is Ty::Con { name, args, .. } && name.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':') =
+    shown : Option (Vec String) = (args.iter ().map surface).collect ()
+    parts = shown?
+    | parts.is_empty () =
+      return Some $ name.clone ()
+    words : Vec String = (parts.iter ().map (\p -> argument p)).collect ()
+    Some $ format! \-> "{name} {(words.join " ")}"
+  | _                                                                                                          = None
+
+argument : &str -> String
+argument text =
+  | text.contains ' ' && !text.starts_with '(' = format! \-> "({text})"
+  | _                                          = text.to_string ()
+
+test "a type is written the way Voltaic spells it"
+  u64s = Ty::applied "Vec" (vec! \-> Ty::named "u64")
+  assert_eq! \-> surface $ &u64s \-> Some $ "Vec u64".to_string ()
+  nested = Ty::applied "Option" (vec! \-> u64s.clone ())
+  assert_eq! \-> surface $ &nested \-> Some $ "Option (Vec u64)".to_string ()
+  assert_eq! \-> surface $ &Ty::applied "&" (vec! \-> Ty::named "str") \-> Some $ "&str".to_string ()
+  assert_eq! \-> surface $ &Ty::applied voltaic_lattice::ARROW (vec! \-> Ty::named "u8" \-> Ty::named "u8") \-> None
+
+names_any : &[Token] -> Span -> &[String] -> bool
+names_any toks span names =
+  mut dotted = false
+  mut each = toks.iter ()
+  loop
+    Some tok = each.next () else break
+    after_dot = dotted
+    dotted := tok.kind == TokenKind::Dot
+    | !inside span tok || after_dot =
+      continue
+
+    | word_of tok is Some word && names.contains (&word) =
+      return true
+  false
+
+line_end : &str -> usize -> usize
+line_end source from =
+  rest = (source.get (from..source.len ())).unwrap_or ""
+  from + (rest.find '\n').unwrap_or (rest.len ())
 
 bound : &Item -> &Query -> Option (String, Span, bool)
 bound item query =

@@ -2,3 +2,4 @@
 capabilities : ServerCapabilities
 token_types : Vec<SemanticTokenType>
 action_kinds : Vec<CodeActionKind>
+completion_options : CompletionOptions

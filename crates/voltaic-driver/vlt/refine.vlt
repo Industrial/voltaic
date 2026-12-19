@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Bits, Checked, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, hypotheses_checked, is_checked, is_constructor, measures, promise_of, query, query_bits, read_predicate, term_of}
+import voltaic_lattice::{Bits, Checked, Ensured, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, ensured_in, hypotheses_known, is_checked, is_constructor, measures, promise_of, query, query_bits, read_predicate, term_of}
 
 import crate::assertion::Assertions
 import crate::visit::rewrite_item
@@ -47,15 +47,27 @@ refine program solver definitions = (refine_with program solver (cache_dir ()) $
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
 refine_in program solver cache = refine_with program solver cache None
 
-pub refine_planned : &Program -> &Solver -> &[Inferred] -> (Vec Unresolved, Assertions)
-refine_planned program solver definitions =
-  found = planned_with program solver (cache_dir ()) $ Some definitions
+pub refine_planned : &Program -> &Solver -> &[Inferred] -> &[Ensured] -> (Vec Unresolved, Assertions)
+refine_planned program solver definitions upstream =
+  found = planned_with program solver (cache_dir ()) (Some definitions) upstream
   (found.0, found.2)
 
 refine_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries)
 refine_with program solver cache definitions =
-  found = planned_with program solver cache definitions
+  found = planned_with program solver cache definitions $ &[]
   (found.0, found.1)
+
+known_ensures : &Program -> &[Ensured] -> Vec Ensured
+known_ensures program upstream =
+  mut found = ensured_in program
+  local : Vec String = (program.items.iter ().filter_map (\item ->
+    | item is Item::Fn f && f.owner.is_none () = Some $ f.name.text.clone ()
+    | _                                        = None)).collect ()
+  mut it = upstream.iter ()
+  loop
+    Some one = it.next () else break
+    | !local.contains (&one.function) && !found.iter ().any (\e -> e.function == one.function) = found.push (one.clone ())
+  found
 
 pure_functions : &Program -> &[Inferred] -> Vec (String, usize)
 pure_functions program definitions =
@@ -90,8 +102,9 @@ names_a_function program =
 pub(crate) admits : &[(String, usize)] -> &Predicate -> bool
 admits pure predicate = predicate.functions ().iter ().all (\entry -> pure.contains entry)
 
-planned_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> (Vec Unresolved, Queries, Assertions)
-planned_with program solver cache definitions =
+planned_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> &[Ensured] -> (Vec Unresolved, Queries, Assertions)
+planned_with program solver cache definitions upstream =
+  ensured = known_ensures program upstream
   mut pure =
     | definitions is Some known = pure_functions program known
     | names_a_function program  = pure_functions program $ &(voltaic_lattice::walk program).definitions
@@ -154,7 +167,7 @@ planned_with program solver cache definitions =
   mut it = promised.iter ()
   loop
     Some f = it.next () else break
-    failed       = crate::assertion::prove_exits f (checks.as_slice ()) (pure.as_slice ()) session (&mut fresh) (cache.as_deref ()) (&mut queries)
+    failed       = crate::assertion::prove_exits f (checks.as_slice (), ensured.as_slice ()) (pure.as_slice ()) session (&mut fresh) (cache.as_deref ()) (&mut queries)
     checked_here = guarded.contains (&f.name.text)
     mut it1 = failed.into_iter ()
     loop
@@ -177,7 +190,7 @@ planned_with program solver cache definitions =
         continue
       fresh += 1
       mut held =
-        | ~owner_at item one.at is Some f = hypotheses_checked f one.at (checks.as_slice ())
+        | ~owner_at item one.at is Some f = hypotheses_known f one.at (checks.as_slice ()) (ensured.as_slice ())
         | _                               = Vec::new ()
       held.retain (\p -> admits (pure.as_slice ()) p)
       known = Known {

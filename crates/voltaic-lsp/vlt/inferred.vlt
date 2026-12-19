@@ -20,11 +20,15 @@ analyse source =
   mut program = parsed
   voltaic_driver::settle_members $ &mut program
   query      = voltaic_lattice::Query::of $ &program
+  lazy       = (voltaic_driver::laziness $ &program).locals
   mut locals = Vec::new ()
   mut it0 = query.lets ().into_iter ()
   loop
     Some local = it0.next () else break
-    | local.1.holes ().is_empty () = locals.push (local.0, local.1.to_string ())
+    marker =
+      | lazy.iter ().any (\at -> at.0 == local.0.0) = "@lazy "
+      | _                                           = ""
+    | local.1.holes ().is_empty () = locals.push (local.0, format! \-> "{marker}{local.1}")
   mut listed = Vec::new ()
   mut it = query.report.definitions.iter ()
   loop

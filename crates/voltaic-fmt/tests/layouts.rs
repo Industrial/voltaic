@@ -55,6 +55,11 @@
 //!   body moves onto its row and the `=` signs share a column. A block body or a
 //!   statement stays indented, and so does the body of a last row that carries a
 //!   comment, since a comment after an inline last row is the statement's.
+//! - `const_ladder`: a `const` whose value is a ladder puts its rows on their
+//!   own lines under the `=`, with the `=` signs aligned, like any other
+//!   ladder (#543).
+//! - `shadowed_receiver`: a binder named `it` inside a member never makes the
+//!   printer write `self` (#497; a regression guard, not reproduced).
 //! - F1 `type_text`: the signature rule reaches all type text, also ruled on
 //!   #119: ` -> ` and ` => ` in aliases, constants, fields and ascriptions, and
 //!   `, ` inside every type, signatures included.
@@ -75,7 +80,7 @@ use std::path::PathBuf;
 
 mod support;
 
-const DECISIONS: [&str; 24] = [
+const DECISIONS: [&str; 26] = [
   "item_spacing",
   "attached_comments",
   "body_spacing",
@@ -91,6 +96,8 @@ const DECISIONS: [&str; 24] = [
   "one_expression_bodies",
   "guard_rows",
   "ladder_rows",
+  "const_ladder",
+  "shadowed_receiver",
   "type_text",
   "head_comments",
   "lambda_tuple",

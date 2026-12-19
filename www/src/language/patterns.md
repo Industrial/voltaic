@@ -98,6 +98,44 @@ byte literals and a literal in the high bits of a byte becomes a range, so
 whole pattern of an `is` test, a binding or a `pattern` synonym, never one
 part of a larger pattern.
 
+## Binary construction
+
+```voltaic
+{{#include ../../../examples/binary_construction.vlt}}
+```
+
+The same spelling in **expression** position builds bytes instead of reading
+them (#466): `<<version:4, ihl:4, tos:8, total_len:16, rest>>`. The fields are
+packed in exactly the runs a binary pattern reads, by the same rule, so a
+construction matched back with the same layout gives back its fields.
+
+- **Packing.** Each run is big-endian. A one-byte run is written straight into
+  its byte; a wider run is assembled in the smallest unsigned integer that holds
+  it and written with `to_be_bytes`, so a field may cross a byte boundary. Every
+  field is evaluated once, left to right, then the tail.
+- **Result.** With no tail the result is a fixed array, `[u8; N]` — every width
+  is a literal, so `N` is known where it is written. A last element with no
+  width is the **tail**: its bytes are appended, and the result is a `Vec u8`.
+- **Too wide.** A **literal** too wide for its field is refused, `VLT0164`: the
+  mistake is visible where it is written, and nothing is lost by saying so. A
+  **computed** value is **masked** to its width. Checking it at run time would
+  need a panic or a `Result`, and the construction would stop being a plain
+  value; masking is what Erlang's bit syntax does, and it is what the reading
+  side already does, so a round trip keeps exactly the bits that fit.
+- **Operands.** A field's value is a name, a literal, a field or a bracketed
+  expression — `(len xs):16`, not `len xs:16` — because `>>` closes the
+  construction. `<<` opens one only where an operand is expected: after an
+  operand it is still the shift, and `(<<a:8>>)` is a construction, not a
+  section, because a `:` follows its first operand.
+- **Refused.** A run ending inside a byte, a width outside 1 to 64, a run over
+  128 bits, a missing width before the last element and an empty construction
+  are `VLT0163`; a pattern's spelling — `_`, `..` or `rest @ ..` — is
+  `VLT0165`, since a construction writes every bit and its tail is the value
+  itself.
+
+`benchmarks/pairs/binary_construction` compiles to the same optimised IR as a
+hand-written `to_be_bytes` builder.
+
 ## Exhaustiveness is rustc's
 
 Voltaic does not check that a set of pattern rows covers its scrutinee, and

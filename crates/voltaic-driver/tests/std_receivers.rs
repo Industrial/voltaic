@@ -13,16 +13,23 @@
 
 use std::collections::BTreeMap;
 
-use voltaic_lattice::{Obligation, owner_of, solve_with, walk};
+use voltaic_lattice::{Obligation, Reason, owner_of, solve_with, walk};
 
 /// `receiver_owner` for every member obligation in a program, paired with the
 /// member name, so a test can assert on what resolved rather than on a count.
+///
+/// A method call's obligation (`Reason::MethodCall`, #45 leaf 45d) is left out:
+/// it asks only whether a dependency type declares the method, which no `std`
+/// catalogue answers, so it is not the question this file measures.
 fn owners(source: &str) -> Vec<(String, Option<String>)> {
   let program = voltaic_parser::parse_source(source).expect("should parse");
   let found = walk(&program);
   let outcome = solve_with(&found.store, &found.known);
   let mut seen = Vec::new();
   for held in found.store.all() {
+    if held.provenance.reason == Reason::MethodCall {
+      continue;
+    }
     if let Obligation::Member { recv, name, .. } = &held.obligation {
       seen.push((name.clone(), owner_of(&outcome.resolved(recv))));
     }
@@ -121,6 +128,9 @@ fn the_corpus_ceiling_on_a_std_catalogue() {
     let found = walk(&program);
     let outcome = solve_with(&found.store, &found.known);
     for held in found.store.all() {
+      if held.provenance.reason == Reason::MethodCall {
+        continue;
+      }
       if let Obligation::Member { recv, .. } = &held.obligation {
         total += 1;
         if let Some(owner) = owner_of(&outcome.resolved(recv)) {

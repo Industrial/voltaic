@@ -189,6 +189,27 @@ fn a_comment_in_a_body_does_not_shift_the_error() {
   );
 }
 
+/// The column of an error in the middle of a restructured line
+/// (Industrial/voltaic#496).
+///
+/// `tests/check/column_in_line.vlt` line 6 is `  total = (negate a) + "x"`;
+/// the emitter writes `    let total = (negate(a)) + "x";`, so shifting rustc's
+/// column by the indentation alone landed 5 characters to the right of the `+`.
+/// The `+` is column 22 and must be the one caret.
+#[test]
+fn a_column_after_a_restructured_prefix_lands_on_the_token() {
+  if support::skip_without_rustc("a_column_after_a_restructured_prefix_lands_on_the_token") {
+    return;
+  }
+  let checked = check("column_in_line");
+  assert!(!checked.success, "a type error must fail the check");
+  assert!(
+    checked.stderr.contains("column_in_line.vlt:6:22"),
+    "should point at the `+` on line 6, column 22:\n{}",
+    checked.stderr
+  );
+}
+
 /// Criterion 4: on a restructured line the statement is underlined, not a
 /// clamped column.
 ///
@@ -211,13 +232,13 @@ fn a_restructured_line_underlines_the_statement() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("restructured.vlt:16:3"),
-    "should point at the start of the statement on line 16:\n{}",
+    checked.stderr.contains("restructured.vlt:16:11"),
+    "should point at the `+` on line 16 (#496 matches the token across the rewrite):\n{}",
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("^^^^^^^^^^^^^^^^^^^^^^^^"),
-    "the whole 24-character statement should be underlined:\n{}",
+    checked.stderr.contains("  |           ^\n"),
+    "the caret should be a single `^` under the `+`:\n{}",
     checked.stderr
   );
 }
@@ -360,7 +381,7 @@ fn an_equation_cannot_see_a_name_another_equation_binds() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("clause_scope.vlt:15:16"),
+    checked.stderr.contains("clause_scope.vlt:15:20"),
     "reported against the equation that mentions `count` on line 15:\n{}",
     checked.stderr
   );

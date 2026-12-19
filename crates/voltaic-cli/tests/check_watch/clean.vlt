@@ -1,0 +1,4 @@
+main : ()
+main =
+  println! \-> "{1}"
+  ()

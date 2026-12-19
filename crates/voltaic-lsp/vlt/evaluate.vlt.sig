@@ -3,7 +3,13 @@ label : Outcome -> String @ it shared
 full : Outcome -> String @ it shared
 cut : &str -> String @ text shared
 read_output : &str -> Outcome @ text shared
-candidates : &str -> &str -> Vec<Candidate> ! mut escaped + mut foreign + mut i + mut offset + diverge @ source owned, lock shared
+candidates : &str -> &str -> Vec<Candidate> ! none + mut dotted + mut escaped + mut foreign + mut i + mut offset + diverge @ source owned, lock shared
+inner : &Program -> &Query -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Vec<Candidate> ! none + mut dotted + diverge @ program shared, query shared, toks shared, source owned, defined shared, ambient shared, lock shared
+hoistable : &Stmt -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + diverge @ stmt shared, query shared, toks shared, source shared, defined shared
+surface : &Ty -> Option<String> ! none + mut dotted + diverge @ ty shared
+argument : &str -> String @ text shared
+names_any : &[Token] -> Span -> &[String] -> bool ! mut dotted @ toks shared, span shared, names shared
+line_end : &str -> usize -> usize @ source shared, from shared
 bound : &Item -> &Query -> Option<(String, Span, bool)> ! none @ item shared, query owned
 judged : &FnDecl -> &Query -> Option<(String, Span, bool)> ! none @ decl shared, query shared
 named_of : &Item -> Option<String> ! none @ item shared
@@ -29,6 +35,7 @@ Candidate.item field
 Candidate.at field
 Candidate.key field
 Candidate.auto field
+Candidate.hoisted field
 Outcome.0 field
 Outcome.1 field
 Outcome.label method

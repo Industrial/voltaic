@@ -14,6 +14,7 @@ pub data Reason
   | ElementOf
   | PayloadOf
   | FieldValue
+  | MethodCall
 
   pub label : Self -> &'static str
   label =
@@ -31,6 +32,7 @@ pub data Reason
     | it is ElementOf        = "an element of this collection"
     | it is PayloadOf        = "a constructor pattern binds its payload here"
     | it is FieldValue       = "a record's field is given here"
+    | it is MethodCall       = "a dependency's method is called here"
 
   pub phrasing : Self -> String
   phrasing =
@@ -43,7 +45,7 @@ pub data Reason
     | _                      = None
 
 test "every reason has a label"
-  reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue]
+  reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall]
   mut it = reasons.into_iter ()
   loop
     Some r = it.next () else break
@@ -54,7 +56,7 @@ test "a call argument's phrasing names which argument, counting from one"
   assert_eq! \-> (CallArgument 2).phrasing () \-> "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
-  mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue].into_iter ()
+  mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall].into_iter ()
   loop
     Some r = it.next () else break
     assert_eq! \-> r.phrasing () \-> r.label () \-> "{r | ?}"

@@ -17,7 +17,7 @@ rust """
   }}
 """
 
-pub(crate) const STD_METHODS : &[&str] = &["len", "to_string", "clone", "is_empty", "iter", "trim", "to_owned", "to_vec", "to_uppercase", "to_lowercase", "is_some", "is_none", "is_ok", "is_err", "unwrap", "abs", "first", "last", "chars", "bytes", "lines", "keys", "values", "as_str", "as_ref", "into_iter", "sqrt", "trim_start", "trim_end"]
+pub const STD_METHODS : &[&str] = &["len", "to_string", "clone", "is_empty", "iter", "trim", "to_owned", "to_vec", "to_uppercase", "to_lowercase", "is_some", "is_none", "is_ok", "is_err", "unwrap", "abs", "first", "last", "chars", "bytes", "lines", "keys", "values", "as_str", "as_ref", "into_iter", "sqrt", "trim_start", "trim_end"]
 
 pub data MemberScope
   previous MemberTable

@@ -6,6 +6,8 @@ module colourless
 module compile_dir
 module compile_tree
 module const_eval
+module conversion
+module python
 module annotate
 module dependency
 module applied
@@ -20,6 +22,7 @@ module borrow
 module broadcast
 module judge
 module ladder
+module lazy
 module legacy
 module linear
 module lint
@@ -50,10 +53,11 @@ module unite
 module verifiable
 module via
 module visit
+module wrapped
 
 pub import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
 pub import cache::{CacheReporter, Fingerprint, Silent}
-pub import check::{CheckOutcome, check, diagnose, rustc_path}
+pub import check::{CheckOutcome, Provisional, RustcPass, check, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}
 pub import classify::{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 pub import compile_dir::{Compiled, compile_dir, compile_dir_with}
 pub import compile_tree::{Emitted, compile_tree, differs, emit_file, emit_file_with, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
@@ -62,6 +66,7 @@ pub import discharge::{Edits, propagation_edits}
 pub import fold::fold_dollars
 pub import hash::{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
 pub import judge::{judge, judgements}
+pub import lazy::{Laziness, laziness}
 pub import legacy::legacy_interpolation
 pub import lint::lint
 pub import literate::{code_blocks, is_literate, literate_twin, replace_suffix, source_stem, translate, voltaic_text}
@@ -72,7 +77,7 @@ pub import publish::{Imported, import_templates, inject, published_source, sidec
 pub import realign::realign
 pub import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
 pub import remap::{RustcMessage, remap, remap_file}
-pub import resolve::{upstream, upstream_requirements, workspace_above}
+pub import resolve::{upstream, upstream_requirements, upstream_sidecars, workspace_above}
 pub import respell::respell
 pub import specialise::specialise
 pub import unheader::{Header, Kept, Spread, headers, unheader}

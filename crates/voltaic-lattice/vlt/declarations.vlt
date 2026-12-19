@@ -49,8 +49,9 @@ Requirement::of_class c =
 
 @derive Debug Clone PartialEq Eq
 pub data Alias
-  pub name String
-  pub ty   Ty
+  pub name   String
+  pub ty     Ty
+  pub params (Vec String)
 
 @derive Debug Clone Default
 pub data Declarations
@@ -63,15 +64,30 @@ pub data Declarations
   pub refinements  (Vec crate::contract::Checked)
   pub external     (Vec (String, Ty, Vec String))
   pub contracts    (Vec crate::promise::Stated)
+  pub conversions  (Vec (String, String))
+  pub dependencies (Vec String)
+  pub foreign      (Vec Member)
+  pub wrapped      (Vec (String, Vec String))
 
   pub alias : &str -> Option (&Ty)
   alias name =
     mut it = aliases.iter ()
     loop
       Some held = it.next () else break
-      | held.name == name =
+      | held.name == name && held.params.is_empty () =
         return Some $ &held.ty
     None
+
+  pub synonym : &str -> usize -> Option (&Alias)
+  synonym name arity = aliases.iter ().find (\held -> held.name == name && arity > 0 && held.params.len () == arity)
+
+  pub field_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
+  field_at owner name args =
+    declared = (it.member owner name)?
+    Some held = wrapped.iter ().find (\w -> w.0 == owner) else return Some $ declared.clone ()
+    | held.1.len () != args.len () =
+      return Some $ declared.clone ()
+    Some $ it.expand (&instantiated declared (held.1.as_slice ()) args)
 
   pub expand : &Self -> &Ty -> Ty
   expand t = expand_within t it $ Vec::new ()
@@ -86,16 +102,13 @@ pub data Declarations
   knows name = types.iter ().any (\t -> t == name)
 
   pub member : &str -> &str -> Option (&Ty)
-  member owner name =
-    mut it = members.iter ()
-    loop
-      Some held = it.next () else break
-      | held.owner == owner && held.name == name =
-        return Some $ &held.ty
-    None
+  member owner name = ((members.iter ().chain (foreign.iter ())).find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)
+
+  pub foreign_method : &str -> &str -> Option (&Ty)
+  foreign_method owner name = (foreign.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)
 
   pub kind_of : &str -> &str -> Option MemberKind
-  kind_of owner name = (members.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> m.kind)
+  kind_of owner name = ((members.iter ().chain (foreign.iter ())).find (\m -> m.owner == owner && m.name == name)).map (\m -> m.kind)
 
   pub is_field : &str -> &str -> bool
   is_field owner name = it.kind_of owner name == Some MemberKind::Field
@@ -138,7 +151,32 @@ Declarations::empty = Declarations {
   refinements = Vec::new (),
   external = Vec::new (),
   contracts = Vec::new (),
+  conversions = Vec::new (),
+  dependencies = Vec::new (),
+  foreign = Vec::new (),
+  wrapped = Vec::new (),
 }
+
+instantiated : &Ty -> &[String] -> &[Ty] -> Ty
+instantiated t generics args =
+  Ty::Con {
+    name,
+    args = inner,
+    ..
+  } = t else return t.clone ()
+  mapped : Vec Ty = (inner.iter ().map (\a -> instantiated a generics args)).collect ()
+  Some at = generics.iter ().position (\g -> g == name) else return Ty::applied name mapped
+  | mapped.is_empty () =
+    return args[at].clone ()
+
+  | &args[at] is Ty::Con { name = head, args = rest, .. } =
+    mut all = rest.clone ()
+    all.extend mapped
+    return Ty::applied head all
+
+  | &args[at] is Ty::Hole v =
+    return Ty::apply (*v) mapped
+  Ty::applied name mapped
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
 expand_within t known seen =
@@ -147,6 +185,12 @@ expand_within t known seen =
       mut deeper = seen.clone ()
       deeper.push (name.clone ())
       return expand_within defined known deeper
+
+    | !seen.contains name && known.synonym name (args.len ()) is Some defined =
+      mut deeper = seen.clone ()
+      deeper.push (name.clone ())
+      body = instantiated (&defined.ty) (defined.params.as_slice ()) $ args.as_slice ()
+      return expand_within (&body) known deeper
     Ty::applied name ((args.iter ().map (\a -> expand_within a known $ seen.clone ())).collect ())
   | _                               = t.clone ()
 
@@ -154,10 +198,16 @@ pub collect_with : &Program -> &Declarations -> Declarations
 collect_with program imported =
   mut found = collect program
   found.external.extend (imported.external.iter ().cloned ())
+  found.conversions.extend (imported.conversions.iter ().cloned ())
+  found.dependencies.extend (imported.dependencies.iter ().cloned ())
   mut it = imported.members.iter ()
   loop
     Some m = it.next () else break
-    | !found.knows (&m.owner) && (found.member (&m.owner) (&m.name)).is_none () = found.members.push (m.clone ())
+    | !found.knows (&m.owner) && (found.member (&m.owner) (&m.name)).is_none () = found.foreign.push (m.clone ())
+  mut it = imported.foreign.iter ()
+  loop
+    Some m = it.next () else break
+    | !found.knows (&m.owner) && (found.member (&m.owner) (&m.name)).is_none () = found.foreign.push (m.clone ())
   found
 
 pub collect : &Program -> Declarations
@@ -172,6 +222,7 @@ collect program =
     Some item = it.next () else break
     | item is Item::Data d         =
       found.types.push (d.name.text.clone ())
+      | !(crate::kind::wrapped_parameters d).is_empty () = found.wrapped.push (d.name.text.clone (), d.generics.clone ())
       mut it1 = d.constructors.iter ()
       loop
         Some constructor = it1.next () else break
@@ -224,9 +275,13 @@ collect program =
         })
       ()
     | item is Item::Type a         =
+      params : Vec String =
+        | a.owner.is_none () && a.generics.as_ref ().is_some_and (\g -> !g.starts_with '<') = (a.generics.iter ().flat_map (\g -> g.split_whitespace ().map str::to_string)).collect ()
+        | _                                                                                 = Vec::new ()
       found.aliases.push (Alias {
         name = a.name.text.clone (),
         ty = annotation::read $ &a.ty,
+        params,
       })
       ()
     | _                            = ()
@@ -382,3 +437,27 @@ test "an imported field is known on its owner, and a local declaration of the ow
   empty   = (voltaic_parser::parse_source "f : u8\nf = 1\n").expect "should parse"
   foreign = collect_with (&empty) $ &imported_probe ()
   assert_eq! \-> foreign.member "Point" "x" \-> Some $ &Ty::named "f64"
+  assert! \-> foreign.members.is_empty ()
+
+test "an imported field is not published as a member of the file that reads it"
+  program = (voltaic_parser::parse_source "across p = p.x\n").expect "should parse"
+  found   = crate::generate::walk_with (&program) (&imported_probe ())
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  sidecar = crate::sidecar::of_report (&found) (&outcome)
+  assert! \-> !(crate::sidecar::render_sidecar $ &sidecar).contains "Point.x"
+
+test "a dependency type's method takes its imported return type, read as a field or called"
+  mut imported = imported_probe ()
+  imported.external.push ("probe::origin".to_string (), crate::annotation::from_text "() -> Point", Vec::new ())
+  imported.foreign.push (Member {
+    owner = "Point".to_string (),
+    name = "norm".to_string (),
+    ty = Ty::named "f64",
+    kind = MemberKind::Method,
+  })
+  program = (voltaic_parser::parse_source "read u = (probe::origin ()).norm + u\n\ncalled u = .norm (probe::origin ()) + u\n").expect "should parse"
+  found   = crate::generate::walk_with (&program) (&imported)
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  assert_eq! \-> (((found.find "read").expect "read").judged (&outcome)).to_string () \-> "f64 -> f64"
+  assert_eq! \-> (((found.find "called").expect "called").judged (&outcome)).to_string () \-> "f64 -> f64"
+  assert! \-> found.known.is_method "Point" "norm"

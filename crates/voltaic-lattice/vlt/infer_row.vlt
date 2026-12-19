@@ -154,6 +154,15 @@ expr_row_with e known =
   | e is Expr::Tuple { items, .. }                                                                  = all_rows_with (items.as_slice ()) known
   | e is Expr::List { items, .. }                                                                   = all_rows_with (items.as_slice ()) known
   | e is Expr::ArrayRepeat { value, count, .. }                                                     = (expr_row_with value known).join (&expr_row_with count known)
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                     =
+    mut found = Row::empty ()
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      found := found.join (&expr_row_with (&field.value) known)
+    | tail is Some rest =
+      found := found.join (&expr_row_with rest known)
+    found
   | e is Expr::Record { fields, base, .. }                                                          =
     mut found = Row::empty ()
     mut it = fields.iter ()

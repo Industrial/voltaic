@@ -1,0 +1,7 @@
+data Mixed
+  first  (f u8)
+  second f
+
+data Twice
+  first  (f u8)
+  second (f u8 u8)

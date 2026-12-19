@@ -1,0 +1,11 @@
+error[VLT0711]: `?` raises `probe::Shape` here, and `refused` declares its error as `Refused`, which has no `From<probe::Shape>`
+  --> from_join.vlt:14:7
+   |
+14 |   m = (probe::classify n)?
+   |       ^^^^^^^^^^^^^^^^^^^^
+  --> from_join.vlt:12:17
+   |
+12 | refused : u8 -> Result u8 Refused
+   |                 ^^^^^^^^^^^^^^^^^ `Refused` is declared as the error type here
+  = help: `?` hands its error to `From::from` for the function's declared error type, so that type needs a `From` for each error raised into it. Add a `from <Error> as <Variant>` row to its `errors` declaration, write `instance From <Error> <Declared>`, or convert at the call with `.map_err`. Without a written error type Lattice infers a union instead (doc 112 §8).
+

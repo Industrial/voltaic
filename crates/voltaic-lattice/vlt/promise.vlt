@@ -1,8 +1,9 @@
 import voltaic_ast::Span
 
 import crate::contract::Problem
-import crate::fragment::read
-import crate::predicate::LEN
+import crate::fragment::{read, term_of}
+import crate::predicate::{Comparison, LEN}
+import crate::sidecar::{Judgement, Sidecar}
 
 pub const RESULT : &str = "result"
 
@@ -18,6 +19,182 @@ pub data Stated
   pub function  String
   pub ensures   bool
   pub predicate String
+
+@derive Debug Clone PartialEq Eq
+pub data Ensured
+  pub function  String
+  pub arity     usize
+  pub names     (Vec (String, usize))
+  pub predicate Predicate
+
+  pub at_call : &Self -> &str -> &[Expr] -> Option Predicate
+  at_call binder args =
+    | args.len () != arity =
+      return None
+    mut map = BTreeMap::new ()
+    _       = map.insert (RESULT.to_string ()) (Term::variable binder)
+    _       = map.insert (format! \-> "{LEN}{RESULT}") (Term::length_of binder)
+    mut it = names.iter ()
+    loop
+      Some pair = it.next () else break
+      arg  = (args.get pair.1)?
+      term = (modelled arg)?
+      | term.mentions ().iter ().any (\m -> mention_root m == binder) =
+        return None
+      | named (&term) is Some name && !name.starts_with LEN           =
+        _ = map.insert (format! \-> "{LEN}{pair.0}") (Term::length_of $ &name)
+      _ = map.insert (pair.0.clone ()) term
+    | !predicate.mentions ().iter ().all (\m -> map.contains_key m) =
+      return None
+    Some $ predicate.substituted $ &map
+
+pub ensured_of : &FnDecl -> Option Ensured
+ensured_of f =
+  | f.owner.is_some () =
+    return None
+  Some (Ok promise) = promise_of f else return None
+  mut names : Vec (String, usize) = Vec::new ()
+  mut it = promise.predicate.mentions ().into_iter ()
+  loop
+    Some mention = it.next () else break
+    root = mention_root $ &mention
+    | root == RESULT || names.iter ().any (\n -> n.0 == root) =
+      continue
+    at = (parameter_at f $ &root)?
+    names.push (root, at)
+  Some (Ensured {
+    function = f.name.text.clone (),
+    arity = f.clauses.first ().map_or 0 (\c -> c.patterns.len ()),
+    names,
+    predicate = promise.predicate,
+  })
+
+pub ensured_in : &Program -> Vec Ensured
+ensured_in program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && ensured_of f is Some one = found.push one
+  found
+
+pub ensured_published : &Sidecar -> Vec Ensured
+ensured_published sidecar =
+  mut found : Vec Ensured = Vec::new ()
+  mut it = sidecar.published.iter ()
+  loop
+    Some row = it.next () else break
+    params : Vec String   = ((Judgement::read $ &row.judgement).modes.iter ().map (\m -> m.0.clone ())).collect ()
+    parts : Vec Predicate = ((sidecar.contracts.iter ().filter (\c -> c.ensures && c.function == row.name)).filter_map (\c -> read_linear $ &c.predicate)).collect ()
+    | parts.is_empty () || found.iter ().any (\e -> e.function == row.name) =
+      continue
+    predicate = Predicate::All parts
+    mut names : Vec (String, usize) = Vec::new ()
+    mut known = true
+    mut it1 = predicate.mentions ().into_iter ()
+    loop
+      Some mention = it1.next () else break
+      root = mention_root $ &mention
+      | root == RESULT || names.iter ().any (\n -> n.0 == root) =
+        continue
+      | params.iter ().position (\p -> *p == root) is Some at   = names.push (root, at)
+      | _                                                       =
+        known := false
+    | known = found.push (Ensured {
+      function = row.name.clone (),
+      arity = params.len (),
+      names,
+      predicate,
+    })
+  found
+
+pub read_linear : &str -> Option Predicate
+read_linear text =
+  words : Vec (&str) = text.split_whitespace ().collect ()
+  mut at             = None
+  mut op             = Comparison::Same
+  mut it = words.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    Some found = comparison_of pair.1 else continue
+    | at.is_some () =
+      return None
+    at := Some pair.0
+    op := found
+  split = at?
+  left  = (linear_term $ &words[0..split])?
+  right = (linear_term $ &words[split + 1..words.len ()])?
+  Some $ Predicate::compare left op right
+
+comparison_of : &str -> Option Comparison
+comparison_of "<"  = Some Comparison::Below
+comparison_of "<=" = Some Comparison::AtMost
+comparison_of "==" = Some Comparison::Same
+comparison_of "!=" = Some Comparison::Different
+comparison_of ">=" = Some Comparison::AtLeast
+comparison_of ">"  = Some Comparison::Above
+comparison_of _    = None
+
+linear_term : &[&str] -> Option Term
+linear_term words =
+  | words.is_empty () =
+    return None
+  mut total             = Term::literal 0
+  mut part : Vec (&str) = Vec::new ()
+  mut it = words.iter ().chain (std::iter::once $ &"+")
+  loop
+    Some word = it.next () else break
+    | *word != "+" =
+      part.push (*word)
+      continue
+    one = (linear_part $ part.as_slice ())?
+    total := total.plus (&one)
+    part.clear ()
+  Some total
+
+linear_part : &[&str] -> Option Term
+linear_part words =
+  | words.len () == 2 && words[0] == "len" && plain_name words[1] =
+    return Some $ Term::length_of words[1]
+  | words.len () != 1                                             =
+    return None
+  word   = words[0]
+  parsed = word.parse () : Result i64 std::num::ParseIntError
+  | parsed is Ok value                 =
+    return Some $ Term::literal value
+  | word.split_once '*' is Some halves =
+    scale = halves.0.parse () : Result i64 std::num::ParseIntError
+    Ok weight = scale else return None
+    | !plain_name halves.1 =
+      return None
+    return Some $ (Term::variable halves.1).scaled weight
+  | plain_name word                    =
+    return Some $ Term::variable word
+  None
+
+plain_name : &str -> bool
+plain_name word = word.chars ().next ().is_some_and (\c -> c.is_alphabetic () || c == '_') && word.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == '.')
+
+named : &Term -> Option String
+named term =
+  | term.constant != 0 || !term.applied.is_empty () || term.weights.len () != 1 =
+    return None
+  pair = term.weights.iter ().next ()?
+  | *pair.1 != 1 =
+    return None
+  Some $ pair.0.clone ()
+
+modelled : &Expr -> Option Term
+modelled e =
+  | e is Expr::Paren { inner, .. }                              =
+    return modelled inner
+  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref =
+    return modelled operand
+  | _                                                           = ()
+  Ok term = term_of e else return None
+  | term.applied.is_empty () && (term.weights.is_empty () || (named $ &term).is_some ()) =
+    return Some term
+  None
 
 pub promise_of : &FnDecl -> Option (Result Promise Problem)
 promise_of f =

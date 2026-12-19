@@ -38,10 +38,11 @@
 }: let
   dotenvNames = builtins.attrNames (config.dotenv.resolved or {});
   excluded = dotenvNames ++ ["DEVENV_TASKS" "DEVENV_TASK_FILE"];
-  exportable = lib.filterAttrs (n: v:
-    !(builtins.elem n excluded)
-    && (builtins.isString v || builtins.isInt v || builtins.isPath v || lib.isDerivation v))
-  config.env;
+  exportable =
+    lib.filterAttrs (n: v:
+      !(builtins.elem n excluded)
+      && (builtins.isString v || builtins.isInt v || builtins.isPath v || lib.isDerivation v))
+    config.env;
   # variables a snapshot must never carry into another process
   volatile = lib.concatStringsSep "|" [
     "PWD"

@@ -317,6 +317,12 @@ visit e walk =
   | e is Expr::ArrayRepeat { value, count, .. }                                                         =
     visit value walk
     visit count walk
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                         =
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      visit (&field.value) walk
+    | tail is Some rest = visit rest walk
   | e is Expr::Record { head, fields, base, .. }                                                        =
     visit head walk
     mut it = fields.iter ()

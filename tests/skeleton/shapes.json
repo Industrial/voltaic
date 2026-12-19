@@ -1,0 +1,425 @@
+{
+  "file": "tests/skeleton/shapes.vlt",
+  "functions": [
+    {
+      "body": [],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "double",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 7,
+        "line": 5
+      }
+    },
+    {
+      "body": [
+        {
+          "arguments": [
+            [
+              {
+                "arguments": [
+                  []
+                ],
+                "callee": null,
+                "kind": "call",
+                "resolved": false,
+                "span": {
+                  "column": 16,
+                  "end_column": 19,
+                  "end_line": 9,
+                  "line": 9
+                },
+                "through": "f",
+                "via": "argument"
+              }
+            ]
+          ],
+          "callee": null,
+          "kind": "call",
+          "resolved": false,
+          "span": {
+            "column": 13,
+            "end_column": 20,
+            "end_line": 9,
+            "line": 9
+          },
+          "through": "f",
+          "via": "argument"
+        }
+      ],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "twice",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 10,
+        "line": 8
+      }
+    },
+    {
+      "body": [
+        {
+          "arms": [
+            {
+              "nodes": [
+                {
+                  "arguments": [
+                    []
+                  ],
+                  "callee": "double",
+                  "kind": "call",
+                  "resolved": true,
+                  "span": {
+                    "column": 14,
+                    "end_column": 22,
+                    "end_line": 13,
+                    "line": 13
+                  },
+                  "via": "direct"
+                }
+              ],
+              "span": {
+                "column": 3,
+                "end_column": 22,
+                "end_line": 13,
+                "line": 13
+              }
+            },
+            {
+              "nodes": [
+                {
+                  "arguments": [
+                    []
+                  ],
+                  "callee": "double",
+                  "kind": "call",
+                  "resolved": true,
+                  "span": {
+                    "column": 14,
+                    "end_column": 22,
+                    "end_line": 14,
+                    "line": 14
+                  },
+                  "via": "direct"
+                }
+              ],
+              "span": {
+                "column": 3,
+                "end_column": 22,
+                "end_line": 14,
+                "line": 14
+              }
+            }
+          ],
+          "condition": [],
+          "kind": "branch",
+          "span": {
+            "column": 3,
+            "end_column": 22,
+            "end_line": 14,
+            "line": 13
+          }
+        }
+      ],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "classify",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 16,
+        "line": 11
+      }
+    },
+    {
+      "body": [
+        {
+          "form": "let",
+          "kind": "bind",
+          "names": [
+            "sum"
+          ],
+          "span": {
+            "column": 3,
+            "end_column": 14,
+            "end_line": 18,
+            "line": 18
+          },
+          "value": []
+        },
+        {
+          "body": [
+            {
+              "arguments": [
+                []
+              ],
+              "callee": "double",
+              "kind": "call",
+              "resolved": true,
+              "span": {
+                "column": 12,
+                "end_column": 20,
+                "end_line": 22,
+                "line": 22
+              },
+              "via": "direct"
+            }
+          ],
+          "form": "for",
+          "kind": "loop",
+          "source": [],
+          "span": {
+            "column": 3,
+            "end_column": 3,
+            "end_line": 23,
+            "line": 19
+          }
+        }
+      ],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "total",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 25,
+        "line": 16
+      }
+    },
+    {
+      "body": [
+        {
+          "kind": "unknown",
+          "reason": "inline Rust, which Voltaic does not read",
+          "span": {
+            "column": 11,
+            "end_column": 50,
+            "end_line": 27,
+            "line": 26
+          }
+        }
+      ],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "hatched",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 28,
+        "line": 25
+      }
+    },
+    {
+      "body": [
+        {
+          "form": "let",
+          "kind": "bind",
+          "names": [
+            "scaled"
+          ],
+          "span": {
+            "column": 3,
+            "end_column": 26,
+            "end_line": 31,
+            "line": 31
+          },
+          "value": [
+            {
+              "arguments": [
+                [],
+                []
+              ],
+              "callee": "twice",
+              "kind": "call",
+              "resolved": true,
+              "span": {
+                "column": 12,
+                "end_column": 26,
+                "end_line": 31,
+                "line": 31
+              },
+              "via": "direct"
+            }
+          ]
+        },
+        {
+          "form": "let",
+          "kind": "bind",
+          "names": [
+            "shown"
+          ],
+          "span": {
+            "column": 3,
+            "end_column": 26,
+            "end_line": 32,
+            "line": 32
+          },
+          "value": [
+            {
+              "body": [
+                {
+                  "arguments": [
+                    []
+                  ],
+                  "callee": "double",
+                  "kind": "call",
+                  "resolved": true,
+                  "span": {
+                    "column": 18,
+                    "end_column": 26,
+                    "end_line": 32,
+                    "line": 32
+                  },
+                  "via": "direct"
+                }
+              ],
+              "kind": "closure",
+              "params": [
+                "v"
+              ],
+              "span": {
+                "column": 12,
+                "end_column": 26,
+                "end_line": 32,
+                "line": 32
+              }
+            }
+          ]
+        },
+        {
+          "form": "let",
+          "kind": "bind",
+          "names": [
+            "picked"
+          ],
+          "span": {
+            "column": 3,
+            "end_column": 3,
+            "end_line": 36,
+            "line": 33
+          },
+          "value": [
+            {
+              "arms": [
+                {
+                  "nodes": [
+                    {
+                      "arguments": [
+                        []
+                      ],
+                      "callee": "classify",
+                      "kind": "call",
+                      "resolved": true,
+                      "span": {
+                        "column": 21,
+                        "end_column": 36,
+                        "end_line": 34,
+                        "line": 34
+                      },
+                      "via": "direct"
+                    }
+                  ],
+                  "span": {
+                    "column": 21,
+                    "end_column": 36,
+                    "end_line": 34,
+                    "line": 34
+                  }
+                },
+                {
+                  "nodes": [
+                    {
+                      "arguments": [
+                        []
+                      ],
+                      "callee": null,
+                      "kind": "call",
+                      "resolved": false,
+                      "span": {
+                        "column": 21,
+                        "end_column": 33,
+                        "end_line": 35,
+                        "line": 35
+                      },
+                      "through": "shown",
+                      "via": "value"
+                    }
+                  ],
+                  "span": {
+                    "column": 21,
+                    "end_column": 33,
+                    "end_line": 35,
+                    "line": 35
+                  }
+                }
+              ],
+              "condition": [],
+              "kind": "branch",
+              "span": {
+                "column": 5,
+                "end_column": 33,
+                "end_line": 35,
+                "line": 34
+              }
+            }
+          ]
+        },
+        {
+          "arguments": [
+            [
+              {
+                "arguments": [
+                  [
+                    {
+                      "arguments": [
+                        [],
+                        []
+                      ],
+                      "callee": "vec!",
+                      "kind": "call",
+                      "resolved": false,
+                      "span": {
+                        "column": 26,
+                        "end_column": 53,
+                        "end_line": 36,
+                        "line": 36
+                      },
+                      "via": "direct"
+                    }
+                  ]
+                ],
+                "callee": "total",
+                "kind": "call",
+                "resolved": true,
+                "span": {
+                  "column": 19,
+                  "end_column": 54,
+                  "end_line": 36,
+                  "line": 36
+                },
+                "via": "direct"
+              }
+            ]
+          ],
+          "callee": "println!",
+          "kind": "call",
+          "resolved": false,
+          "span": {
+            "column": 3,
+            "end_column": 57,
+            "end_line": 36,
+            "line": 36
+          },
+          "via": "direct"
+        }
+      ],
+      "file": "tests/skeleton/shapes.vlt",
+      "name": "main",
+      "span": {
+        "column": 1,
+        "end_column": 1,
+        "end_line": 38,
+        "line": 29
+      }
+    }
+  ],
+  "skeleton": 1
+}

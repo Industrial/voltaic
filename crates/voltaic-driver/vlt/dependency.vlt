@@ -108,7 +108,25 @@ dependency_signatures program from =
       continue
     Ok text = std::fs::read_to_string $ dir.join (sig_file (&matching[0].name) $ &matching[0].version) else continue
     absorb (&mut known) head (&voltaic_lattice::read_sidecar (&text)) $ imports.as_slice ()
+    known.conversions.extend (conversions_of (&text) head $ imports.as_slice ())
+    known.dependencies.push (head.clone ())
   known
+
+pub conversions_of : &str -> &str -> &[(String, String)] -> Vec (String, String)
+conversions_of text head imports =
+  mut found = Vec::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    Some halves = line.trim ().split_once " from " else continue
+    | halves.0.contains ' ' || halves.0.contains '.' || halves.0.starts_with '#' =
+      continue
+    target = local_text (&format! \-> "{head}::{halves.0}") imports
+    source =
+      | halves.1.trim () == "*" = "*".to_string ()
+      | _                       = local_text (halves.1.trim ()) imports
+    found.push (target, source)
+  found
 
 absorb : &mut Declarations -> &str -> &voltaic_lattice::Sidecar -> &[(String, String)] -> ()
 absorb known head sidecar imports =
@@ -120,12 +138,19 @@ absorb known head sidecar imports =
     variables = type_variables_of $ &typed
     ty        = voltaic_lattice::from_text $ &typed
     | row.name.split_once '.' is Some field =
-      | variables.is_empty () = known.members.push (voltaic_lattice::Member {
+      | !variables.is_empty () =
+        continue
+      kind =
+        | sidecar.member field.0 field.1 is Some listed && !listed.is_field = voltaic_lattice::MemberKind::Method
+        | _                                                                 = voltaic_lattice::MemberKind::Field
+      held = voltaic_lattice::Member {
         owner = local_text (&format! \-> "{head}::{field.0}") imports,
         name = field.1.to_string (),
         ty,
-        kind = voltaic_lattice::MemberKind::Field,
-      })
+        kind,
+      }
+      | kind == voltaic_lattice::MemberKind::Method = known.foreign.push held
+      | _                                           = known.members.push held
       continue
     full = format! \-> "{head}::{row.name}"
     known.external.push (full.clone (), ty.clone (), variables.clone ())

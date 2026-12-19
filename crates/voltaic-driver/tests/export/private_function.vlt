@@ -1,0 +1,5 @@
+@!voltaic::export pyo3 module = scorer
+
+@voltaic::export pyo3
+score : u32 -> u32
+score n = n

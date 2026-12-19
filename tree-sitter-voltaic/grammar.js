@@ -108,6 +108,11 @@ module.exports = grammar({
 		[$._item, $._statement],
 		[$.constraints, $.instance_declaration],
 		[$._pattern, $._expression_part],
+		// #466: a line opening with `<<` is a binary pattern bound by `=` or a
+		// construction; the token after the first field decides.
+		[$.bit_field, $._bit_operand],
+		[$._expression_part, $.binary_construction],
+		[$._expression_part, $.binary_construction, $.binary_pattern],
 		[$.binding, $._expression_part],
 		[$.binding],
 		[$.equation, $._expression_part],
@@ -410,7 +415,10 @@ module.exports = grammar({
 				optional($.visibility),
 				field("name", $.identifier),
 				optional(":"),
-				field("type", $.type_expression),
+				// #136 (doc 115 §5): `name (f String)` applies a constructor
+				// variable. It reads exactly as a receiver pattern does, so the
+				// field takes that node, and the absent `=` is what makes it a field.
+				field("type", choice($.type_expression, $.receiver_pattern)),
 			),
 
 		deriving: ($) => seq("deriving", "(", sep1($.type_identifier, ","), ")"),
@@ -425,6 +433,10 @@ module.exports = grammar({
 				// `instance` supplies. The compiler refuses a top-level alias with
 				// no `=`; this rule does not need to.
 				optional($._angle_group),
+				// #136 (doc 115 §5.3): a top-level synonym's parameters, written
+				// as lowercase names, `type Id a = a`. A synonym may stand where a
+				// constructor is expected, and the specialiser expands it.
+				repeat(field("parameter", $.identifier)),
 				// Plan 98 (#31): the owner of an associated type written outside an
 				// `instance` block, `type Item Square = f64`.
 				optional(field("owner", $.type_identifier)),
@@ -1271,6 +1283,24 @@ module.exports = grammar({
 				$.parenthesized_pattern,
 				$.receiver_pattern,
 				$.ref_pattern,
+				$.refined_parameter,
+			),
+
+		// A refined parameter in an equation head (#36): `(xs where xs.len > 0)`,
+		// or with the subject implied (#554, #321 row 11c), `(xs where len > 0)`.
+		// The two spellings differ only inside the predicate, which is an
+		// expression either way, so one rule covers both. It had no rule until
+		// #554: `tests/refine/` is not swept, so nothing reported the `ERROR`.
+		refined_parameter: ($) =>
+			prec(
+				3,
+				seq(
+					"(",
+					field("name", $.identifier),
+					"where",
+					field("predicate", $._expression),
+					")",
+				),
 			),
 
 		ref_pattern: ($) =>
@@ -1397,6 +1427,7 @@ module.exports = grammar({
 				$.section,
 				$.parenthesized,
 				$.list,
+				$.binary_construction,
 				$.record_literal,
 				$.macro_call,
 				$.rust_hatch,
@@ -1419,6 +1450,13 @@ module.exports = grammar({
 				// found by running the input rather than by reading the rule.
 				$.user_operator,
 				$.operator,
+				// #466: `<<` and `>>` are their own tokens, shared with
+				// `binary_construction`, so the parser rather than the lexer decides
+				// between a shift and a construction: inside `operator`, the literal
+				// in `binary_construction` would win the lex and a shift would never
+				// parse.
+				alias("<<", $.operator),
+				alias(">>", $.operator),
 				// Keywords, not part of the `operator` token: inside
 				// `token(choice(…))` they form one anonymous token, which competed
 				// with the literal `"as"` in the `import` rule and broke
@@ -1748,6 +1786,31 @@ module.exports = grammar({
 				optional(seq(field("binder", $.identifier), "->")),
 				$._expression,
 			),
+		// #466: `<<version:4, ihl:4, rest>>` builds bytes, the inverse of
+		// `binary_pattern`. A field's value is an operand: a name, a number, a
+		// path or a bracketed expression, since an unbracketed operator inside
+		// would run into the closing `>>`. The last element may go without a
+		// width, and it is the tail whose bytes are appended.
+		binary_construction: ($) =>
+			seq(
+				"<<",
+				sep1($.bit_value, ","),
+				optional(seq(",", field("tail", $._bit_operand))),
+				">>",
+			),
+
+		bit_value: ($) =>
+			seq(field("value", $._bit_operand), ":", field("width", $.number)),
+
+		_bit_operand: ($) =>
+			choice(
+				$.identifier,
+				$.number,
+				$.path,
+				$.parenthesized,
+				$.self_expression,
+			),
+
 		list: ($) =>
 			seq(
 				"[",
@@ -1885,8 +1948,6 @@ module.exports = grammar({
 					// `OPERATOR_TABLE`.
 					">>>",
 					"<<<",
-					"<<",
-					">>",
 					"~",
 					"..",
 					"..=",

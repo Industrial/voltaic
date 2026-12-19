@@ -11,6 +11,8 @@ generic_functions : &Program -> &[String] -> Vec<(String, Signature)> @ program 
 generic_schemes : &[(String, Signature)] -> &mut Store -> Vec<(String, Scheme, Vec<(String, Ty)>)> ! diverge @ generic shared, store shared
 external_schemes : &[(String, Ty, Vec<String>)] -> &mut Store -> Vec<(String, Scheme, Vec<(String, Ty)>)> ! diverge @ imported shared, store shared
 quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty ! diverge @ t shared, variables shared, store shared
+wrapped : &Ty -> &[(String, Ty)] -> &mut Store -> Ty ! diverge @ t owned, variables owned, store owned
+applies_hole : &Ty -> bool ! diverge @ __vlt_a0 shared
 mentions : &str -> &str -> bool @ text shared, word shared
 separates : char -> bool @ c shared
 Scheme.quantified field

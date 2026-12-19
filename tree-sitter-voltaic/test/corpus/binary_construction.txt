@@ -1,0 +1,60 @@
+================================================================
+a binary construction with a literal field, a bracketed value and a tail
+================================================================
+
+framed : u8 -> &[u8] -> Vec u8
+framed kind payload = <<4:4, kind:4, (payload.len ()):16, payload>>
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (type_identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (binary_construction
+      (bit_value
+        (number)
+        (number))
+      (bit_value
+        (identifier)
+        (number))
+      (bit_value
+        (parenthesized
+          (identifier)
+          (operator)
+          (identifier)
+          (parenthesized))
+        (number))
+      (identifier))))
+
+================================================================
+a shift is still a shift where an operand has come before it
+================================================================
+
+shifted : u8 -> u8
+shifted x = x << 2 >> 1
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (operator)
+    (number)
+    (operator)
+    (number)))

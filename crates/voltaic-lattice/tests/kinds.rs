@@ -171,6 +171,36 @@ fn a_constructor_in_a_data_field_is_an_error() {
   assert_eq!(&source[errors[0].span.0..errors[0].span.1], "(m a)");
 }
 
+/// Doc 115 §5.1: a one-constructor record whose every field applies the
+/// parameter to one argument is a data type over a type constructor, and is
+/// admitted (#136). An enum is not, which the fixture above keeps checking.
+#[test]
+fn a_record_over_a_type_constructor_is_admitted() {
+  let (_, program) = fixture("wrapped_data_accepted");
+  let errors = check_kinds(&program);
+  assert!(errors.is_empty(), "{errors:?}");
+  let Item::Data(held) = &program.items[0] else {
+    panic!("the fixture starts with its data type");
+  };
+  assert_eq!(
+    voltaic_lattice::wrapped_parameters(held),
+    vec!["F".to_string()]
+  );
+}
+
+/// A field that uses the parameter bare, or at two arguments beside one, has
+/// no kind, and each such field is refused where it is written.
+#[test]
+fn a_record_using_its_constructor_bare_or_twice_is_refused() {
+  let (source, program) = fixture("wrapped_data_mixed_rejected");
+  let errors = check_kinds(&program);
+  assert_eq!(errors.len(), 2, "{errors:?}");
+  assert_eq!(errors[0].fault, KindFault::Bare);
+  assert_eq!(&source[errors[0].span.0..errors[0].span.1], "f");
+  assert_eq!(errors[1].fault, KindFault::Undecided);
+  assert_eq!(&source[errors[1].span.0..errors[1].span.1], "(f u8 u8)");
+}
+
 #[test]
 fn a_class_with_a_receiver_member_cannot_apply_its_parameter() {
   let (source, program) = fixture("receiver_member_rejected");

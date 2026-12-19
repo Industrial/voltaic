@@ -3,6 +3,7 @@ item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end 
 item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ item shared, lead shared, indent owned, source owned
 class_text : &ClassDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ decl shared, indent shared, source shared
 clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
+implied : &Refinement -> &Clause -> Expr @ refined shared, clause shared
 clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
 on_the_eq_line : &Block -> &Clause -> bool -> bool @ block shared, clause shared, signed shared
 opens_a_block : &Expr -> bool @ __vlt_a0 shared

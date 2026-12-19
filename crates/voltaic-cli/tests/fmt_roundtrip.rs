@@ -46,10 +46,11 @@ const EXCLUDED_DIRS: [&str; 7] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 20] = [
+const EXCLUDED_FILES: [&str; 21] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
+  "crates/voltaic-cli/tests/check/column_in_line.vlt",
   "crates/voltaic-cli/tests/run/dot_chain_lines.vlt",
   "crates/voltaic-cli/tests/run/short_lambdas.vlt",
   "crates/voltaic-cli/tests/run/or_pattern.vlt",
@@ -140,6 +141,10 @@ fn build(input: &Path, out_dir: &Path) -> Option<String> {
     .flatten()
     .map(|e| e.path())
     .collect();
+  names.retain(|p| {
+    let name = p.to_string_lossy();
+    !name.ends_with(".skel.json") && !name.ends_with(".vrs.map")
+  });
   names.sort();
   let scrub = input.display().to_string();
   let mut text = String::new();

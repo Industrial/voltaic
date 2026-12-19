@@ -68,7 +68,7 @@ is_head t =
   (first.is_alphabetic () || first == '_') && !is_keyword (&t.text)
 
 starts_arg : &[Tok] -> usize -> usize -> bool
-starts_arg toks k hi = k < hi && toks[k].spaced && (is_open (&toks[k]) || is_word (&toks[k]) && !is_keyword (&toks[k].text))
+starts_arg toks k hi = k < hi && toks[k].spaced && (toks[k].text == "&" && k + 1 < hi || is_open (&toks[k]) || is_word (&toks[k]) && !is_keyword (&toks[k].text))
 
 close_of : &[Tok] -> usize -> usize -> usize
 close_of toks open hi =
@@ -144,6 +144,32 @@ render toks lo hi =
           | toks[k].text == "(" && is_single toks (k + 1) close = args.push inner
           | _                                                   = args.push (format! \-> "{toks[k].text}{inner}{toks[close].text}")
           k := close + 1
+        | toks[k].text == "&"   =
+          mut shown = "&".to_string ()
+          mut at    = k + 1
+          | at < hi && toks[at].text.starts_with '\'' =
+            shown.push_str (&toks[at].text)
+            shown.push ' '
+            at += 1
+          has_mut = at < hi && toks[at].text == "mut"
+          | has_mut =
+            shown.push_str "mut "
+            at += 1
+          past = at >= hi
+          | past =
+            break
+          opens = is_open $ &toks[at]
+          | opens && close_of toks at hi >= hi =
+            break
+          | opens                              =
+            close = close_of toks at hi
+            inner = render toks (at + 1) close
+            shown.push_str (&format! \-> "{toks[at].text}{inner}{toks[close].text}")
+            k := close + 1
+          | _                                  =
+            shown.push_str (&toks[at].text)
+            k := at + 1
+          args.push shown
         | _                     =
           args.push (toks[k].text.clone ())
           k += 1
@@ -315,6 +341,11 @@ test "rust spellings are untouched"
   assert_eq! \-> juxtapose "dyn Display + Send" \-> "dyn Display + Send"
   assert_eq! \-> juxtapose "(dyn Display)" \-> "(dyn Display)"
   assert_eq! \-> juxtapose "i32 ! fail String" \-> "i32 ! fail String"
+
+test "a reference is an ordinary argument of an application"
+  assert_eq! \-> juxtapose "Result u8 &str" \-> "Result<u8, &str>"
+  assert_eq! \-> juxtapose "Result u8 &'a str" \-> "Result<u8, &'a str>"
+  assert_eq! \-> juxtapose "Result u8 &mut str" \-> "Result<u8, &mut str>"
 
 test "an angle application is spelled by juxtaposition"
   assert_eq! \-> juxtaposed "Vec<i32>" \-> "Vec i32"

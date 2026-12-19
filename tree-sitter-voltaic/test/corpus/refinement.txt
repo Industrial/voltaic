@@ -1,0 +1,30 @@
+================================================================
+a refined parameter, with the subject implied (#554) and named
+================================================================
+
+head (xs where len > 0) = xs
+
+get xs (i where i < xs.len) = xs
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (refined_parameter
+      (identifier)
+      (identifier)
+      (operator)
+      (number))
+    (identifier))
+  (equation
+    (identifier)
+    (identifier)
+    (refined_parameter
+      (identifier)
+      (identifier)
+      (operator)
+      (identifier)
+      (operator)
+      (identifier))
+    (identifier)))
