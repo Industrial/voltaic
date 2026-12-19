@@ -1,6 +1,5 @@
--- A macro definition. UNREACHABLE, and **declined**: doc 03 §23 item 3's own
--- alternative is "accept permanently that Voltaic macros require inline Rust",
--- taken by plan 45 §6.
+-- A macro definition. UNREACHABLE, and not declined (DECLINED.md, #47 ruling
+-- 2026-12-12): the `rust` block is the route.
 --
 -- Kept as a fixture rather than dropped because the grade is still
 -- UNREACHABLE: a decline is a statement about intent, and this file is a

@@ -1,6 +1,6 @@
 @!voltaic::propagate
 
-import voltaic_ast::{Container, Ident, Qualifier}
+import voltaic_ast::{BitValue, Container, Ident, Qualifier}
 import voltaic_lexer::{Span, TokenKind}
 
 import crate::ParseError
@@ -28,6 +28,89 @@ assign_tail p target start =
     value,
     span = (start, p.prev_span ().1),
   })
+
+pub(crate) binary_construction : &mut Parser -> Result Expr ParseError
+binary_construction p =
+  start = p.peek_span ().0
+  p.advance ()
+  mut fields : Vec BitValue    = Vec::new ()
+  mut tail : Option (Box Expr) = None
+  loop
+    | p.check (&TokenKind::Shr) =
+      break
+    at = p.peek_span ()
+    | p.check (&TokenKind::DotDot) =
+      p.r#errors.push (ParseError::with_help Code::BinaryConstructionPattern (String::from "`..` is a binary pattern's rest, and a construction has no rest to match") "a construction writes its tail rather than matching it: put the bytes to append last, with no width, as in `<<kind:8, payload>>`" at)
+      p.advance ()
+      break
+    value =
+      | &p.peek ().kind is TokenKind::Ident text && text == "_" =
+        p.r#errors.push (ParseError::with_help Code::BinaryConstructionPattern (String::from "`_` skips bits when a pattern reads them, and a construction writes every bit") "write the value the bits should hold: `0:4` for four bits of zero padding" at)
+        p.advance ()
+        Expr::Num {
+          text = String::from "0",
+          span = at,
+        }
+      | _                                                       = atom p
+    | p.check (&TokenKind::At)     =
+      p.r#errors.push (ParseError::with_help Code::BinaryConstructionPattern (String::from "`@ ..` binds a binary pattern's rest, and a construction's tail is the value itself") "drop the `@ ..`: `<<kind:8, payload>>` appends the bytes of `payload`" (p.peek_span ()))
+      p.advance ()
+      | p.check (&TokenKind::DotDot) = p.advance ()
+      tail := Some $ Box::new value
+      break
+    | p.check (&TokenKind::Shr)    =
+      tail := Some $ Box::new value
+      break
+    | !p.check (&TokenKind::Colon) =
+      p.r#errors.push (ParseError::with_help Code::BinaryConstructionShape (String::from "expected `:` and the field's width in bits, as in `version:4`") "a field's value is a name, a literal, a field or a bracketed expression, so an application or an operator needs brackets, as in `(len xs):16`; only the last element of a construction goes without a width, and it is the tail" (p.peek_span ()))
+      loop
+        | &p.peek ().kind is TokenKind::Shr or TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+          break
+        p.advance ()
+      (p.expect (&TokenKind::Shr) "expected `>>` to close the binary construction")?
+      return Ok (Expr::BinaryBuild {
+        fields,
+        tail,
+        span = (start, p.prev_span ().1),
+      })
+    p.advance ()
+    TokenKind::Int digits = &p.peek ().kind else return Err $ ParseError::r#with Code::BinaryConstructionShape "expected the field's width in bits, a decimal integer" (p.peek_span ())
+    width = digits.parse ().unwrap_or 0
+    p.advance ()
+    fields.push (BitValue {
+      value,
+      width,
+      span = (at.0, p.prev_span ().1),
+    })
+    | !p.check (&TokenKind::Comma) =
+      break
+    p.advance ()
+  (p.expect (&TokenKind::Shr) "expected `>>` to close the binary construction")?
+  span = (start, p.prev_span ().1)
+  construction_refusals p (&fields) span
+  Ok (Expr::BinaryBuild {
+    fields,
+    tail,
+    span,
+  })
+
+construction_refusals : &mut Parser -> &[BitValue] -> Span -> ()
+construction_refusals p fields span =
+  | fields.is_empty () =
+    p.r#errors.push (ParseError::r#with Code::BinaryConstructionShape "a binary construction names at least one field before its tail" span)
+    return ()
+  widths : Vec (usize, Span) = (fields.iter ().map (\f -> (f.width, f.span))).collect ()
+  | voltaic_ast::bit_runs (&widths) is Err refused = p.r#errors.push (ParseError::r#with Code::BinaryConstructionShape refused.0 refused.1)
+  mut it = fields.iter ()
+  loop
+    Some field = it.next () else break
+    Expr::Num {
+      text,
+      span = at,
+    } = &field.value else continue
+    Some value = voltaic_ast::literal_value text else continue
+    | field.width < 128 && value >> field.width != 0 = p.r#errors.push (ParseError::with_help Code::BitValueTooWide (format! \-> "`{text}` does not fit in {field.width} bits") "a literal is checked where it is written, so one too wide for its field is refused; a computed value is masked to its width instead, as the reading side masks it" (*at))
+  ()
 
 pub(crate) braced : &mut Parser -> Result Expr ParseError
 braced p =
@@ -546,6 +629,27 @@ record_literal p head =
     span = (start, p.prev_span ().1),
   })
 
+opens_a_construction : &Parser -> bool
+opens_a_construction p =
+  | !p.check (&TokenKind::Shl) =
+    return false
+  mut at : usize    = 1
+  mut depth : usize = 0
+  loop
+    Some token = p.peek_at at else return false
+    | &token.kind is TokenKind::Colon && depth == 0                                                 =
+      return true
+    | &token.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+      depth += 1
+    | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace && depth == 0    =
+      return false
+    | &token.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+      depth -= 1
+    | &token.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      return false
+    | _                                                                                             = ()
+    at += 1
+
 pub(crate) section : &mut Parser -> usize -> Result (Option Expr) ParseError
 section p start =
   mark = p.position ()
@@ -595,7 +699,7 @@ section p start =
     p.rewind mark
     return Ok None
 
-  | opens_a_section $ &p.peek ().kind =
+  | opens_a_section (&p.peek ().kind) && !opens_a_construction p =
     | binary_op p is Some leading_op =
       | leading_op.is_broadcast () =
         return Err $ broadcast_section leading_op $ p.prev_span ()

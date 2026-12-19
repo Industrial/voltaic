@@ -122,7 +122,7 @@ infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec String)] ->
 infer_all program globals schematic generic known =
   mut store = Store::measuring $ &program.units
   records   = reads_records program
-  mut scope = scope_of schematic globals (!known.kinded.is_empty () || records) $ &mut store
+  mut scope = scope_of schematic globals (!known.kinded.is_empty () || records || crate::kind::wraps_data program) $ &mut store
   scope.borrows := records
   scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
@@ -237,7 +237,7 @@ written_globals program skipped =
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Fn f && !skipped.contains (&f.name.text) && signature_type (&f.sig) None is Some written = found.push (f.name.text.clone (), written)
+    | item is Item::Fn f && !skipped.contains (&f.name.text) && !annotation::holed_signature (&f.sig) && signature_type (&f.sig) None is Some written = found.push (f.name.text.clone (), written)
   found
 
 one : &voltaic_ast::FnDecl -> Option (&str) -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred
@@ -247,10 +247,11 @@ one f owner store scope under =
   mut it = f.sig.params.iter ()
   loop
     Some p = it.next () else break
-    hole = store.fresh_hole ()
-    | p.ty.as_ref () is Some written = store.require (Obligation::Unify {
+    hole     = store.fresh_hole ()
+    declared = p.ty.as_ref ().map (\written -> annotation::opened (&owned (&annotation::read_under written under) owner) store)
+    | &declared is Some right = store.require (Obligation::Unify {
       left = hole.clone (),
-      right = owned (&annotation::read_under written under) owner,
+      right = right.clone (),
     }) p.span Reason::Ascribed
 
     | crate::infer_mode::binder_of (&p.name.text) == "self" && owner is Some target = store.require (Obligation::Unify {
@@ -259,13 +260,16 @@ one f owner store scope under =
     }) p.span Reason::ClassRequirement
     env.bind (&p.name) (hole.clone ()) Site::Parameter store
     params.push hole
-  body = clause_type (f.clauses.as_slice ()) store $ &env
-  | f.sig.ret.as_ref () is Some written = store.require (Obligation::Unify {
+  body     = clause_type (f.clauses.as_slice ()) store $ &env
+  declared = f.sig.ret.as_ref ().map (\written -> annotation::opened (&owned (&annotation::read_under written under) owner) store)
+  | &declared is Some right = store.require (Obligation::Unify {
     left = body.clone (),
-    right = owned (&annotation::read_under written under) owner,
+    right = right.clone (),
   }) f.sig.span Reason::Ascribed
   whole        = arrow_of (params.as_slice ()) (&body)
-  written      = signature_type (&f.sig) owner
+  holed        = annotation::holed_signature $ &f.sig
+  signed       = signature_type (&f.sig) owner
+  written      = signed.filter (\_ -> !holed)
   receiverless = written.is_none () && f.sig.ret.is_some () && f.sig.params.iter ().any (\p -> p.ty.is_none () && p.span.0 == p.span.1 && crate::infer_mode::binder_of (&p.name.text) == "self")
   store.bind (&f.name.text) f.name.span (whole.clone ()) Site::Defined scope.extent
   Inferred {
@@ -392,15 +396,15 @@ plain_statement e store env =
   | _                    = expr_type e store env
 
 expr_type e store env =
-  | e is _ && widened e && (env.deep || crate::broadcast::holds e)                    = deeper e store env
-  | e is Expr::Num { span, .. }                                                       = store.literal_hole $ *span
-  | e is Expr::Quantity { unit, .. }                                                  = crate::measure::quantity_type unit store
-  | e is Expr::Bool { .. }                                                            = Ty::named "bool"
-  | e is Expr::Char { .. }                                                            = Ty::named "char"
-  | e is Expr::StrLit { .. }                                                          = str_ref ()
-  | e is Expr::StrInterp { .. }                                                       = Ty::named "String"
-  | e is Expr::Unit { .. }                                                            = Ty::unit ()
-  | e is Expr::Field { recv, name, span, .. }                                         =
+  | e is _ && widened e && (env.deep || crate::broadcast::holds e)                               = deeper e store env
+  | e is Expr::Num { span, .. }                                                                  = store.literal_hole $ *span
+  | e is Expr::Quantity { unit, .. }                                                             = crate::measure::quantity_type unit store
+  | e is Expr::Bool { .. }                                                                       = Ty::named "bool"
+  | e is Expr::Char { .. }                                                                       = Ty::named "char"
+  | e is Expr::StrLit { .. }                                                                     = str_ref ()
+  | e is Expr::StrInterp { .. }                                                                  = Ty::named "String"
+  | e is Expr::Unit { .. }                                                                       = Ty::unit ()
+  | e is Expr::Field { recv, name, span, .. }                                                    =
     owner  = expr_type recv store env
     result = store.fresh_hole ()
     store.require (Obligation::Member {
@@ -409,10 +413,10 @@ expr_type e store env =
       result = result.clone (),
     }) (*span) Reason::FieldAccess
     result
-  | e is Expr::Paren { inner, .. }                                                    = expr_type inner store env
-  | e is Expr::Ident name                                                             = lookup (&name.text) name.span store env
-  | e is Expr::Path { text, span, .. }                                                = lookup text (*span) store env
-  | e is Expr::Ascribe { inner, ty, span, .. }                                        =
+  | e is Expr::Paren { inner, .. }                                                               = expr_type inner store env
+  | e is Expr::Ident name                                                                        = lookup (&name.text) name.span store env
+  | e is Expr::Path { text, span, .. }                                                           = lookup text (*span) store env
+  | e is Expr::Ascribe { inner, ty, span, .. }                                                   =
     declared = annotation::read ty
     seen     = expr_type inner store env
     store.require (Obligation::Unify {
@@ -420,22 +424,23 @@ expr_type e store env =
       right = declared.clone (),
     }) (*span) Reason::Ascribed
     declared
-  | e is Expr::Cast { inner, ty, .. }                                                 =
+  | e is Expr::Cast { inner, ty, .. }                                                            =
     _seen = expr_type inner store env
     annotation::read ty
-  | e is Expr::ModeAscribe { inner, mode, .. }                                        =
+  | e is Expr::ModeAscribe { inner, mode, .. }                                                   =
     seen = expr_type inner store env
     | mode.text.as_str () is "shared" = Ty::applied "&" (vec! \-> seen)
     | mode.text.as_str () is "unique" = Ty::applied "&mut" (vec! \-> seen)
     | _                               = seen
-  | e is Expr::Binary { op, lhs, rhs, span, .. }                                      =
+  | e is Expr::Binary { op, lhs, rhs, span, .. }                                                 =
     left  = expr_type lhs store env
     right = expr_type rhs store env
     | op.is_broadcast () =
       return crate::broadcast::record e left right store
     crate::measure::arithmetic (*op) left right (*span) store
-  | e is Expr::Call { callee, args, .. } && is_method_ref callee && !args.is_empty () = store.fresh_hole ()
-  | e is Expr::Call { callee, args, span, .. }                                        =
+  | e is Expr::Call { callee, args, span, .. } && is_method_ref callee && !args.is_empty ()      = method_result callee (args.as_slice ()) (*span) store env
+  | e is Expr::Dot { recv, name, span, .. }                                                      = called_method (&name.text) recv (*span) store env
+  | e is Expr::Call { callee, args, span, .. }                                                   =
     head     = expr_type callee store env
     mut seen = Vec::new ()
     mut it = args.iter ()
@@ -449,28 +454,28 @@ expr_type e store env =
       result = result.clone (),
     }) (*span) Reason::CallCallee
     result
-  | e is Expr::Block { body, .. }                                                     = block_type body store env
-  | e is Expr::Try { inner, span }                                                    = tried_type inner (*span) store env
-  | e is Expr::Do { body, span, .. }                                                  = do_type body (*span) store env
-  | e is Expr::Binding b && (holds_do $ &b.value)                                     =
+  | e is Expr::Block { body, .. }                                                                = block_type body store env
+  | e is Expr::Try { inner, span }                                                               = tried_type inner (*span) store env
+  | e is Expr::Do { body, span, .. }                                                             = do_type body (*span) store env
+  | e is Expr::Binding b && (holds_do $ &b.value)                                                =
     seen = expr_type (&b.value) store env
     | b.ty.as_ref () is Some written = store.require (Obligation::Unify {
       left = seen,
       right = annotation::read written,
     }) b.span Reason::Ascribed
     store.fresh_hole ()
-  | e is Expr::Tuple { items, .. }                                                    = tuple_type (items.as_slice ()) store env
-  | e is Expr::Case { .. } or Expr::If { .. } or Expr::Lambda { .. }                  = deeper e store env
-  | e is Expr::Record { head, fields, base, span }                                    =
+  | e is Expr::Tuple { items, .. }                                                               = tuple_type (items.as_slice ()) store env
+  | e is Expr::Case { .. } or Expr::If { .. } or Expr::Lambda { .. } or Expr::BinaryBuild { .. } = deeper e store env
+  | e is Expr::Record { head, fields, base, span }                                               =
     | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
       return typed
     store.fresh_hole ()
-  | e is Expr::Assign { target, op, value, span }                                     =
+  | e is Expr::Assign { target, op, value, span }                                                =
     held = expr_type target store env
     seen = expr_type value store env
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
-  | _                                                                                 = crate::ranged::negated e store
+  | _                                                                                            = crate::ranged::negated e store
 
 tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty
 tried_type inner span store env =
@@ -499,12 +504,15 @@ record_type head fields base span store env =
     held = record_of (env.variants.as_slice ()) path
     labels = held.labels.clone ().unwrap_or_default ()
     (shape, variables) = held.instantiate store
+    store.record span (shape.clone ())
     mut it = fields.iter ()
     loop
       Some field = it.next () else break
       value = field_type field store env
       | labels.iter ().position (\l -> l == &field.name.text) is Some at =
-        declared = quantified (&held.fields[at]) (variables.as_slice ()) store
+        declared = crate::scheme::wrapped (&held.fields[at]) (variables.as_slice ()) store
+        | crate::scheme::applies_hole $ &declared =
+          continue
         store.require (Obligation::Unify {
           left = value,
           right = declared,
@@ -718,17 +726,15 @@ deeper e store env =
       inner.bind (&p.name) seen Site::Parameter store
     _ = expr_type body store $ &inner
     store.fresh_hole ()
-  | e is Expr::Dot { recv, args, .. }                                                                                                                              =
-    _ = expr_type recv store env
-    each (args.as_slice ()) store env
-  | e is Expr::Call { args, .. }                                                                                                                                   =
-    | args.last () is Some recv =
-      _ = expr_type recv store env
+  | e is Expr::Dot { recv, name, args, span }                                                                                                                      =
+    _ = each (args.as_slice ()) store env
+    called_method (&name.text) recv (*span) store env
+  | e is Expr::Call { callee, args, span, .. }                                                                                                                     =
     mut it = args.iter ().take (args.len () - 1)
     loop
       Some a = it.next () else break
       _ = expr_type a store env
-    store.fresh_hole ()
+    method_result callee (args.as_slice ()) (*span) store env
   | e is Expr::MacroCall { args, .. }                                                                                                                              = each (args.as_slice ()) store env
   | e is Expr::Tuple { items, .. }                                                                                                                                 = tuple_type (items.as_slice ()) store env
   | e is Expr::List { items, .. }                                                                                                                                  = each (items.as_slice ()) store env
@@ -760,6 +766,15 @@ deeper e store env =
   | e is Expr::ArrayRepeat { value, count, .. }                                                                                                                    =
     _ = expr_type value store env
     _ = expr_type count store env
+    store.fresh_hole ()
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                                                                                    =
+    mut it = fields.iter ()
+    loop
+      Some field = it.next () else break
+      _ = expr_type (&field.value) store env
+    | tail is Some rest =
+      _ = expr_type rest store env
+      return Ty::applied "Vec" (vec! \-> Ty::named "u8")
     store.fresh_hole ()
   | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                                   =
     | (*value).as_ref () is Some held =
@@ -830,6 +845,22 @@ over_function function field store env =
   | _                                                                         =
     _ = expr_type function store env
     ()
+
+method_result : &Expr -> &[Expr] -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+method_result callee args span store env =
+  | callee is Expr::MethodRef { name, .. } && args.last () is Some recv = called_method (&name.text) recv span store env
+  | _                                                                   = store.fresh_hole ()
+
+called_method : &str -> &Expr -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+called_method name recv span store env =
+  owner  = expr_type recv store env
+  result = store.fresh_hole ()
+  store.require (Obligation::Member {
+    recv = owner,
+    name = name.to_string (),
+    result = result.clone (),
+  }) span Reason::MethodCall
+  result
 
 is_method_ref : &Expr -> bool
 is_method_ref (Expr::MethodRef { .. }) = true

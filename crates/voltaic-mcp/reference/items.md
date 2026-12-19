@@ -21,7 +21,8 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Typestate: state-indexed types | `SUGARED` | `examples/typestate.vlt` — #142, on the owner's rulings of 2026-12-12. `@states data DoorState = Open \| Closed` declares the states: one zero-sized `struct` per constructor, carrying the declaration's derives, and a **sealed** trait `DoorState` that they implement, so no other crate can add a state. `data DoorState s => Door s` is a record indexed by the state: `struct Door<S: DoorState>` with a private `__vlt_s: std::marker::PhantomData<S>` field, which the emitter adds to every `Door { … }` literal and every `Door { … }` pattern (as `..`) in the file, so the author never writes it. The use-site spelling is `Door Open` (#321 row 11d). A member under the type is generic over the state, `impl<S: DoorState> Door<S>`; a block headed `Door Open` holds the members of that state, `impl Door<Open>` (#320's members, one block per state). Every `impl` of `Door` with a variable state gets the bound. Voltaic adds no state check: a call in the wrong state is rustc's `E0599`, reported against the `.vlt` with help naming the block the member is written under (`crates/voltaic-cli/tests/check/wrong_state.vlt`). A constructor of a `@states` declaration with fields, a field under a state block, and a state-indexed type that is not one record are each `VLT0142` (`crates/voltaic-cli/tests/ui/typestate_field.vlt` and its two `typestate_` neighbours). The literal and pattern fill-in is per file: a `Door` built in another file must go through a function of this one |
 | Open records | `SUGARED` | `crates/voltaic-cli/tests/run/open_record_lowerings.vlt` — #143. `&{ name String .. }` takes any record with those fields, through a generated trait, or copied per record when a field moves out. A missing field is `VLT0311` |
 | Ranged integers | `SUGARED` | `examples/ranged.vlt` — #156, on the owner's rulings of 2026-12-09 (the spelling) and 2026-12-12. `data Percent = 0..=100` declares a `#[repr(transparent)]` newtype over the smallest integer that holds the range, unsigned when the lower bound is at least 0 (`0..=100` is `u8`, `-1..=1` is `i8`); a type after the range picks it instead, as in `data Port = 1..=65535 u16`. The field is private. The type gets `const fn new(value: u8) -> Option<Percent>`, which matches the value against the range, `const fn get(self) -> u8`, and `From<Percent> for u8`, and no operators: arithmetic is on `get`, and the result comes back through `new`. A literal Lattice infers to be a `Percent` is compared with the bounds where it is written, without a solver, and becomes `const { Percent::new(50).unwrap() }`, so rustc checks it again; one outside the range is `VLT0805`. An empty range, a bound that is not a decimal integer, and a written type that is not an integer type or cannot hold the range are `VLT0156`. The bounds are a refinement hypothesis about a `Percent` parameter `p`, read as `p.get ()` or `p.0`, and about the binder on the `Some` branch of `Percent::new` (`tests/refine/ranged_percent.vlt`); the sidecar publishes `Percent refines it.0 >= 0 and it.0 <= 100 by Percent::new`. Literals are checked only for a ranged type declared in the same file, and only where Lattice reaches them; anywhere else the literal stays an integer and rustc reports `E0308` |
-| Type aliases | `PASSTHROUGH` | `examples/generic.vlt` — `type` and the type verbatim |
+| Type aliases | `PASSTHROUGH` | `examples/generic.vlt` — `type` and the type verbatim. A top-level alias may take lowercase parameters, `type Id a = a` (`examples/wrapped_data.vlt`, #136): it emits `type Id<A> = A;`, and one used only as a data type's wrapper is expanded into the fields and erased (doc 115 §5.3) |
+| Data over a type constructor | `SUGARED` | `examples/wrapped_data.vlt`, `crates/voltaic-cli/tests/run/wrapped_data_positions.vlt` — #136, doc 115 §5 and §9. **Rust has no higher-kinded type**, so `data User` with `name (f String)` fields, kind `(* -> *) -> *`, is never emitted: each use is one plain struct named by joining the names, `User Option` as `UserOption` with `name: Option<String>`, `User Vec` as `UserVec`, and `User Id` as `UserId` with plain `String` fields through a user's `type Id a = a`. Remaining parameters stay generics, `Row Vec u8` as `RowVec<u8>`. A record literal takes its struct from what Lattice expects of it. One-constructor records only. A joined name already taken, or spelled by two wrappers, is `VLT0166`; a record whose wrapper nothing fixes is `VLT0167`; a field using the parameter bare or at another arity, or a type given as the wrapper, is `VLT0129`. A pattern naming the type is not respelled and reaches rustc |
 | `const` and `static` items | `SUGARED` | `examples/constants.vlt`; `examples/const_eval.vlt` — #150: a comprehension or fold in the value lowers to index loops in a block, for rustc to evaluate; what a `const fn` cannot run is `VLT0145` |
 | Traits | `SUGARED` | `examples/class.vlt` — `class`, with default bodies, associated types and consts, supertraits |
 | Generic traits | `SUGARED` | `examples/receiver.vlt` — `class Scale t` is `trait Scale<T>`, plan 67 leaf 2. Unreachable until then: the head's one slot named the *implementing* type, so a second lowercase name became a **method** generic and rustc answered `E0049` (plan 67 §1.4). `crates/voltaic-cli/tests/check/generic_class.vlt` is the program that used to |
@@ -40,7 +41,9 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Nested `fn` items | `SUGARED` | `examples/wheres.vlt` — plan 61 leaf 0. A `where` entry may be a **function**, declared exactly as at module scope: a signature line and one or more equation rows, which emit as a nested `fn`. Mutual recursion among them needs no ordering, because Rust items are order-independent inside a block. Voltaic's `where` had no graded row at all until this one — which is why plan 61's criterion 8 was free, and why it should not have been |
 | Visibility modifiers | `SUGARED` | `examples/visibility.vlt` — **added 2026-11-14** by row 104 leaf 1, which found this had no row at all. `pub` is `pub`, `pub(crate)` is `pub(crate)`, and `pub(in path::to)` is `pub(in path::to)` (`export` was the spelling until #348 and is VLT0118 now); `Visibility` in `crates/voltaic-ast/vlt/item.vlt` carries all five forms including `super`. Private is the default and unspelled, as it is in Rust. The construct was reachable and exampled for a whole generation and simply ungraded, which is the gap a completeness pass exists to catch: neither `grammar_inventory` nor `construct_coverage` can notice a row that is **absent**, because both start from this document's rows |
 | Attributes, inner and outer | `PASSTHROUGH` | `examples/attributes.vlt` — Rust's own `#[…]`, plan 36. **Two exceptions:** plan 53's `#[voltaic::allow(unwrap)]` is *consumed* by the emitter, and plan 105's `#[voltaic::lowering(…)]` by the driver's erasure (the row below), and neither reaches the `.vrs`, because an un-consumed `voltaic::` attribute is rustc's `E0433` — a hard error, not an unknown lint. **Placement** (leaf v5): on imports, items, statements, pattern rows (`examples/case.vlt`), equations that become `match` arms (`examples/guards.vlt`) and class `type`/`const` members; above the only equation of a function that binds every parameter it is `VLT0103` (`crates/voltaic-cli/tests/ui/equation_attribute.vlt`). An attributed parameterless binding is a function, never a `const`. Doc 87 §11 has the table |
+| The `voltaic::export` attribute | `SUGARED` | `crates/voltaic-driver/tests/export/scorer.vlt` — row 121, doc 119 §2 (#159). The third `voltaic::` attribute the compiler **consumes**: `@voltaic::export <crate>` above a `pub` function becomes `#[<crate>::pyfunction]`, and `@!voltaic::export <crate> module = <name>` once in the crate root writes `#[<crate>::pymodule] #[pyo3(name = "<name>")] mod __vlt_python { #[pymodule_export] use super::f; }`. The author names the crate. Types are checked on the solved judgement: `VLT0903`, `VLT0904`, `VLT0905` |
 | The `voltaic::lowering` attribute | `SUGARED` | `crates/voltaic-cli/tests/run/specialised_option.vlt` (`statement`), `crates/voltaic-cli/tests/run/specialised_closure.vlt` (`closure`) — plan 105, doc 103 §4. The second `voltaic::` attribute the compiler **consumes**: it sits on a higher-kinded instance, picks how that instance's `do` is written, and is dropped with the instance it labels. `statement` requires `bind m f = f m?`, and a `do` at a function body's tail whose declared return is the constructor becomes `let p = e?;` rows in that body, anywhere else a `try` block. `closure` requires `bind m f = .method f m`, and the `do` becomes exactly the nested `move` closures `do .method` writes — `run.rs` asserts the `.and_then(move \|` text against `tests/golden/bind.vrs`. `statement lift = <path>` (`crates/voltaic-cli/tests/run/lift_instance.vlt`, #51, doc 103 §6.8) requires `bind m f = f m.await` and makes every `do` at the type one block, `<path>(async move { let p = e.await; … })`, the path being the author's: a final `pure x` row is the block's value `x`, any other final row is awaited, a function body is lifted rather than made `async`, and a template is not copied at such an instance. A missing, repeated or unknown attribute, or a `bind` or `pure` outside those shapes, is `VLT0131` |
+| The `lazy` attribute | `SUGARED` | `examples/lazy.vlt` (a local), `examples/lazy_static.vlt` (module scope) — #137, doc 116. `@lazy` on the line above a binding defers its value to the first use and keeps it. A local `x = e` becomes `let x = std::cell::LazyCell::new(move \|\| e);`, with `LazyCell<T, _>` when the binding is ascribed; a parameterless module-scope binding becomes `static name: std::sync::LazyLock<T> = std::sync::LazyLock::new(\|\| e);`, keeping the author's name with `#[allow(non_upper_case_globals)]` when it is not upper case. Every value use of the name reads `*name`, and a receiver reads `name.method()` through `Deref`; Lattice sees `T`, and `voltaic sig` and the inlay hints show `@lazy T`. Moving a non-`Copy` value out is rustc's `E0507`, and a captured borrow that does not live long enough is rustc's too. The attribute is consumed and never reaches the `.vrs`. `@lazy` on anything that is not a binding is `VLT0160`, and on a binding of the wrong shape (parameters, more than one equation, no signature at module scope, generic, `const`/`async`/`unsafe`/`extern`, `mut`, a destructuring pattern, an `else` fallback) `VLT0161`. Laziness **by default** is declined (`docs/DECLINED.md`). No keyword is added, and the generation-2 seed already parses the attribute |
 
 ## Constructs a program cannot write
 
@@ -334,6 +337,48 @@ main =
   println! \-> "{(summed (3, 4))}"
   println! \-> "{(apply (adder 2) 40)}"
   println! \-> "{(shown (&99))}"
+  ()
+```
+
+### `examples/wrapped_data.vlt`
+
+```voltaic
+data User
+  name  (f String)
+  email (f String)
+
+type Id a = a
+
+finalise : User Option -> Option (User Id)
+finalise draft =
+  | draft.name.clone () is Some name && draft.email.clone () is Some email = Some $ User {
+    name,
+    email,
+  }
+  | _                                                                      = None
+
+entries : User Vec -> usize
+entries many = many.name.len () + many.email.len ()
+
+main : ()
+main =
+  draft : User Option = User {
+    name = Some $ "Ada".to_string (),
+    email = Some $ "ada@example.org".to_string (),
+  }
+  println! \-> "{(finalise draft) | ?}"
+
+  partial : User Option = User {
+    name = Some $ "Grace".to_string (),
+    email = None,
+  }
+  println! \-> "{(finalise partial) | ?}"
+
+  many : User Vec = User {
+    name = ["Ada".to_string (), "Grace".to_string ()].to_vec (),
+    email = Vec::new (),
+  }
+  println! \-> "{(entries many)}"
   ()
 ```
 
@@ -790,6 +835,29 @@ main =
   println! \-> "{(counted 7)}"
   println! \-> "{(counted 3)}"
   println! \-> "{(across p.x p.y)}"
+  ()
+```
+
+### `examples/lazy.vlt`
+
+```voltaic
+expensive : u64 -> u64
+expensive n =
+  println! \-> "computing {n} squared"
+  n * n
+
+main : ()
+main =
+  @lazy
+  answer = expensive 7
+  println! \-> "nothing computed yet"
+  println! \-> "first use: {answer}"
+  println! \-> "second use: {answer + 1}"
+  doubled = answer * 2
+  println! \-> "third use: {doubled}"
+  @lazy
+  shout = "lazy".to_uppercase ()
+  println! \-> "{(shout.len ())} letters in {(&shout)}"
   ()
 ```
 

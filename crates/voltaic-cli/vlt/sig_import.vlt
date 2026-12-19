@@ -242,21 +242,30 @@ rows_of krate item path reached crate_name =
         | map_type krate ty (&[]) None reached crate_name is Some typed =
           rows.push (format! \-> "{path}.{field_name} : {typed}")
           rows.push (format! \-> "{path}.{field_name} field")
-    rows.extend (impl_rows krate (s.impls.as_slice ()) path reached crate_name)
-  | &item.inner is ItemEnum::Enum e     = rows.extend (impl_rows krate (e.impls.as_slice ()) path reached crate_name)
+    rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name)
+  | &item.inner is ItemEnum::Enum e     = rows.extend (impl_rows krate item.id (e.impls.as_slice ()) path reached crate_name)
   | _                                   = ()
   rows
 
-impl_rows : &Crate -> &[Id] -> &str -> &[(Id, String)] -> &str -> Vec String
-impl_rows krate impls path reached crate_name =
+impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> Vec String
+impl_rows krate owner impls path reached crate_name =
   mut rows = Vec::new ()
+  mut methods : Vec (String, Option String, bool) = Vec::new ()
   mut it = impls.iter ()
   loop
     Some impl_id = it.next () else break
     Some item = krate.index.get impl_id else continue
     ItemEnum::Impl block = &item.inner else continue
-    | block.trait_.is_some () || block.is_synthetic || block.blanket_impl.is_some () =
+    | block.is_synthetic || block.is_negative || block.blanket_impl.is_some () || !is_for owner (&block.for_) =
       continue
+
+    | block.trait_.as_ref () is Some named && is_from krate named =
+      rows.push (format! \-> "{path} from {(converted_from krate named reached crate_name)}")
+      continue
+
+    | block.trait_.as_ref () is Some named && !trait_reachable krate named reached =
+      continue
+    inherent = block.trait_.is_none ()
     Some outer = variables_of $ &block.generics else continue
     Some self_text = map_type krate (&block.for_) (outer.as_slice ()) None reached crate_name else continue
     mut it1 = block.items.iter ()
@@ -264,15 +273,57 @@ impl_rows krate impls path reached crate_name =
       Some member_id = it1.next () else break
       Some member = krate.index.get member_id else continue
       ItemEnum::Function f = &member.inner else continue
-      | member.visibility != Visibility::Public =
+      | inherent && member.visibility != Visibility::Public =
         continue
       member_name = member.name.clone ().unwrap_or_default ()
       | f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
-        rows.push (format! \-> "{path}.{member_name} method")
+        methods.push (member_name, method_text krate f (outer.as_slice ()) (&self_text) reached crate_name, inherent)
         continue
 
-      | function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+      | inherent && function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+  rows.extend (method_rows path $ methods.as_slice ())
   rows
+
+method_rows : &str -> &[(String, Option String, bool)] -> Vec String
+method_rows path methods =
+  mut rows = Vec::new ()
+  mut it = methods.iter ()
+  loop
+    Some one = it.next () else break
+    rows.push (format! \-> "{path}.{one.0} method")
+    inherent = methods.iter ().any (\m -> m.0 == one.0 && m.2)
+    rivals   = (methods.iter ().filter (\m -> m.0 == one.0 && m.2 == inherent)).count ()
+    | one.2 == inherent && rivals == 1 && &one.1 is Some typed = rows.push (format! \-> "{path}.{one.0} : {typed}")
+  rows
+
+method_text : &Crate -> &Function -> &[String] -> &str -> &[(Id, String)] -> &str -> Option String
+method_text krate f outer self_text reached crate_name =
+  _whole = (function_text krate f outer (Some self_text) reached crate_name)?
+  plain =
+    | outer.is_empty () = Some self_text
+    | _                 = None
+  | &f.sig.output is Some ty = map_type krate ty (&[]) plain reached crate_name
+  | _                        = Some $ "()".to_string ()
+
+is_from : &Crate -> &rustdoc_types::Path -> bool
+is_from krate named = (krate.paths.get (&named.id)).is_some_and (\s -> s.path.join "::" == "core::convert::From" || s.path.join "::" == "std::convert::From")
+
+converted_from : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> String
+converted_from krate named reached crate_name =
+  Some written = &named.args else return "*".to_string ()
+  GenericArgs::AngleBracketed {
+    args,
+    ..
+  } = written.as_ref () else return "*".to_string ()
+  | args.len () == 1 && &args[0] is GenericArg::Type source && map_type krate source (&[]) None reached crate_name is Some shown = shown
+  | _                                                                                                                            = "*".to_string ()
+
+is_for : Id -> &Type -> bool
+is_for owner (Type::ResolvedPath p) = p.id == owner
+is_for _ _ = false
+
+trait_reachable : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> bool
+trait_reachable krate named reached = !krate.index.contains_key (&named.id) || reached.iter ().any (\r -> r.0 == named.id)
 
 is_generic_free : &Generics -> bool
 is_generic_free generics = generics.params.iter ().all (\p -> is_lifetime $ &p.kind)

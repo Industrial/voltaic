@@ -174,10 +174,54 @@ check_fields held =
   mut it = held.generics.iter ()
   loop
     Some generic = it.next () else break
+    mut seen : Vec (&TypeExpr, Option usize) = Vec::new ()
     mut it1 = written.iter ()
     loop
       Some t = it1.next () else break
-      | is_applied (&t.text) generic = found.push (KindError::new KindFault::FieldEscape generic t.span)
+      mut it2 = (uses (&t.text) generic).into_iter ()
+      loop
+        Some one = it2.next () else break
+        seen.push (*t, one)
+    | !seen.iter ().any (\s -> s.1.is_some ()) =
+      continue
+    once = is_record held && seen.iter ().any (\s -> s.1 == Some 1)
+    mut it1 = seen.iter ()
+    loop
+      Some s = it1.next () else break
+      | !once && s.1.is_some () = found.push (KindError::new KindFault::FieldEscape generic s.0.span)
+      | once && s.1.is_none ()  = found.push (KindError::new KindFault::Bare generic s.0.span)
+      | once && s.1 != Some 1   = found.push (KindError::new KindFault::Undecided generic s.0.span)
+  found
+
+is_record : &DataDecl -> bool
+is_record held =
+  [only] = held.constructors.as_slice () else return false
+  | &only.fields is ConstructorFields::Record _ = true
+  | _                                           = false
+
+pub(crate) wraps_data : &Program -> bool
+wraps_data program =
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data held && !(wrapped_parameters held).is_empty () =
+      return true
+  false
+
+pub wrapped_parameters : &DataDecl -> Vec String
+wrapped_parameters held =
+  mut found = Vec::new ()
+  | !is_record held =
+    return found
+  mut it = held.generics.iter ()
+  loop
+    Some generic = it.next () else break
+    mut it1 = held.constructors.iter ()
+    loop
+      Some constructor = it1.next () else break
+      | &constructor.fields is ConstructorFields::Record fields && fields.iter ().any (\f -> is_applied (&f.ty.text) generic) && !found.contains generic = found.push (generic.clone ())
+      | &constructor.fields is ConstructorFields::Tuple every && every.iter ().any (\t -> is_applied (&t.text) generic) && !found.contains generic       = found.push (generic.clone ())
+      | _                                                                                                                                                = ()
   found
 
 check_uses : &[&TypeExpr] -> &str -> usize -> Vec KindError

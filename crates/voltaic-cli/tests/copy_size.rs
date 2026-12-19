@@ -433,7 +433,168 @@ fn render() -> String {
   writeln!(out, "|---|---|---|---:|---:|").unwrap();
   out.push_str(&per_copy);
   out.push_str(&open_record_section());
+  out.push_str(&wrapped_data_section());
   out
+}
+
+/// Every `data` a `.vlt` declares whose fields apply a parameter, as
+/// `name (f String)`: doc 115 §5's data over a type constructor, which is
+/// copied once per wrapper it is used at. Its `.vlt` lines are the header and
+/// the field lines, without blank or comment lines.
+fn wrapped_data(text: &str) -> Vec<Template> {
+  let lines: Vec<&str> = text.lines().collect();
+  let mut out = Vec::new();
+  for (i, line) in lines.iter().enumerate() {
+    let Some(name) = line
+      .strip_prefix("pub data ")
+      .or_else(|| line.strip_prefix("data "))
+    else {
+      continue;
+    };
+    let name = name.trim();
+    if name.is_empty() || name.contains(char::is_whitespace) || name.contains('=') {
+      continue;
+    }
+    let fields: Vec<&str> = lines[i + 1..]
+      .iter()
+      .take_while(|l| l.is_empty() || l.starts_with(char::is_whitespace))
+      .filter(|l| {
+        let t = l.trim();
+        !t.is_empty() && !t.starts_with("--")
+      })
+      .copied()
+      .collect();
+    let applies = fields.iter().any(|f| {
+      let words: Vec<&str> = f.split_whitespace().collect();
+      words.len() > 2
+        && words[1]
+          .strip_prefix('(')
+          .is_some_and(|head| !head.is_empty() && head.chars().all(|c| c.is_ascii_lowercase()))
+    });
+    if applies {
+      out.push(Template {
+        name: name.to_string(),
+        vlt_lines: 1 + fields.len(),
+      });
+    }
+  }
+  out
+}
+
+/// The structs `rust` holds for the data type `name`: every `struct` whose name
+/// is `name` followed by a wrapper's, as `UserOption` for `User`.
+fn specialised_structs(rust: &str, name: &str) -> Vec<Copy> {
+  let lines: Vec<&str> = rust.lines().collect();
+  let mut out = Vec::new();
+  for (i, line) in lines.iter().enumerate() {
+    let Some(rest) = line
+      .strip_prefix("pub ")
+      .unwrap_or(line)
+      .strip_prefix("struct ")
+    else {
+      continue;
+    };
+    let spelled = rest.split([' ', '<', '{']).next().unwrap_or_default();
+    let Some(wrapper) = spelled.strip_prefix(name) else {
+      continue;
+    };
+    if !wrapper.starts_with(char::is_uppercase) {
+      continue;
+    }
+    let (rs_lines, rs_bytes) = item_from(&lines, i);
+    out.push(Copy {
+      name: spelled.to_string(),
+      rs_lines,
+      rs_bytes,
+    });
+  }
+  out
+}
+
+fn wrapped_data_section() -> String {
+  let crate_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+  let mut rows = String::new();
+  for corpus in CORPORA {
+    let dir = crate_dir.join(corpus);
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
+      .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
+      .map(|e| e.expect("should read an entry").path())
+      .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+      .collect();
+    paths.sort();
+    for source in paths {
+      let text = std::fs::read_to_string(&source).expect("should read the fixture");
+      let declared = wrapped_data(&text);
+      if declared.is_empty() {
+        continue;
+      }
+      let rust = support::transpile_path(&source).rust.clone();
+      let shown = source
+        .strip_prefix(crate_dir)
+        .expect("a fixture under the crate")
+        .display()
+        .to_string();
+      for data in &declared {
+        let structs = specialised_structs(&rust, &data.name);
+        let names: Vec<String> = structs.iter().map(|s| format!("`{}`", s.name)).collect();
+        let lines: usize = structs.iter().map(|s| s.rs_lines).sum();
+        let bytes: usize = structs.iter().map(|s| s.rs_bytes).sum();
+        writeln!(
+          rows,
+          "| `{shown}` | `{}` | {} | {} | {lines} | {bytes} | {} |",
+          data.name,
+          data.vlt_lines,
+          names.join(", "),
+          ratio(lines, data.vlt_lines)
+        )
+        .unwrap();
+      }
+    }
+  }
+  let mut out = String::new();
+  writeln!(out).unwrap();
+  writeln!(out, "## Specialised structs").unwrap();
+  writeln!(out).unwrap();
+  writeln!(
+    out,
+    "Each data type over a type constructor (#136, doc 115 §5) and the structs it"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "became, one per wrapper it is used at, named by joining the two names. A"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "struct's `.rs` lines and bytes are its item, from `struct` to its closing"
+  )
+  .unwrap();
+  writeln!(
+    out,
+    "brace, without the derive above it; the data's `.vlt` lines are its header"
+  )
+  .unwrap();
+  writeln!(out, "and its fields.").unwrap();
+  writeln!(out).unwrap();
+  writeln!(
+    out,
+    "| Fixture | Data | `.vlt` lines | Structs | `.rs` lines | `.rs` bytes | Expansion |"
+  )
+  .unwrap();
+  writeln!(out, "|---|---|---:|---|---:|---:|---:|").unwrap();
+  out.push_str(&rows);
+  out
+}
+
+/// The specialised-struct table cannot go empty without failing here (#136).
+#[test]
+fn the_corpus_reports_specialised_structs() {
+  let section = wrapped_data_section();
+  assert!(
+    section.contains("`RowOption`"),
+    "no data over a type constructor was specialised:\n{section}"
+  );
 }
 
 /// A parameter's type is an open record, `{ name String .. }` (#143).

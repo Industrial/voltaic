@@ -1,17 +1,29 @@
 # voltaic 2 signature sidecar — generated, do not edit
 # imported from rustdoc JSON: probe 0.1.0, format 61
+Circle.area : f64
+Circle.area method
 Circle.r : f64
 Circle.r field
 Circle::unit : () -> probe::Circle
+Point.area method
+Point.norm : f64
 Point.norm method
+Point.scaled : probe::Point
+Point.scaled method
+Point.shown method
 Point.x : f64
 Point.x field
 Point.y : f64
 Point.y field
 Point::new : f64 -> f64 -> probe::Point
 Point::origin : () -> probe::Point
+ProbeError from *
+ProbeError from probe::Shape
 Shape::sides : u8 -> probe::Shape
+Wrapper.get method
 Wrapper::wrap : a -> probe::Wrapper<a>
+checked : u8 -> Result<u8, probe::ProbeError>
+classify : u8 -> Result<u8, probe::Shape>
 names : Vec<probe::Point> -> Vec<String>
 pair : a -> b -> (a, b)
 parse : &str -> Option<u64>

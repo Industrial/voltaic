@@ -1,8 +1,10 @@
 import std::process::ExitCode
 
 module build_command
+module check_watch
 module cargo_check_command
 module eval_command
+module explain_command
 module fmt_command
 module gen_command
 module hash_command
@@ -21,6 +23,7 @@ module session
 module sig_command
 module sig_import
 module simplify_command
+module skeleton
 module watch_command
 
 main : ExitCode

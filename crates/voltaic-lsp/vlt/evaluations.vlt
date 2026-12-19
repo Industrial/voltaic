@@ -115,7 +115,8 @@ pub(crate) data Evaluations
     wanted : Vec Candidate = (plan.into_iter ().filter (\c -> c.name == name)).collect ()
     | wanted.is_empty () =
       return ()
-    it.submit uri source wanted
+    hoisted : String = (wanted.iter ().map (\c -> c.hoisted.as_str ())).collect ()
+    it.submit uri (&format! \-> "{source}{hoisted}") wanted
     ()
 
   submit : &Self -> &Uri -> &str -> Vec Candidate -> ()

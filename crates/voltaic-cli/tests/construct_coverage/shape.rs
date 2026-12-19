@@ -100,6 +100,24 @@ pub(crate) fn has_lowering_attribute(file: &Source) -> bool {
     })
 }
 
+fn has_attribute_text(file: &Source, wanted: &str) -> bool {
+  file
+    .tokens
+    .iter()
+    .flat_map(|token| token.leading.iter().chain(token.trailing.iter()))
+    .any(|trivium| trivium.kind == TriviaKind::Attribute && trivium.text.trim().starts_with(wanted))
+}
+
+/// #159's `@voltaic::export <crate>`.
+pub(crate) fn has_export_attribute(file: &Source) -> bool {
+  has_attribute_text(file, "voltaic::export")
+}
+
+/// #137's `@lazy`.
+pub(crate) fn has_lazy_attribute(file: &Source) -> bool {
+  has_attribute_text(file, "lazy")
+}
+
 /// Whether any token carries a `@voltaic::measure` attribute (#134).
 pub(crate) fn has_measure_attribute(file: &Source) -> bool {
   file

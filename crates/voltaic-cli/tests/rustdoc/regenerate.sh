@@ -26,12 +26,11 @@ jq --sort-keys '
   .index |= with_entries(select(
     .value.crate_id == 0
     and ((.value.inner.impl // null) == null
-      or ((.value.inner.impl.blanket_impl == null) and (.value.inner.impl.is_synthetic | not)
-        and (.value.inner.impl.trait == null)))))
+      or ((.value.inner.impl.blanket_impl == null) and (.value.inner.impl.is_synthetic | not)))))
   | .paths |= with_entries(select(.value.crate_id == 0
       or ((.value.path | join("::")) as $p
         | ["core::option::Option", "core::result::Result", "alloc::string::String",
-           "alloc::vec::Vec", "alloc::boxed::Box", "std::path::Path"] | index($p) != null)))
+           "alloc::vec::Vec", "alloc::boxed::Box", "std::path::Path", "core::convert::From"] | index($p) != null)))
   | .external_crates |= with_entries(.value.path = "")
   | .target.target_features = []
 ' "$scratch/doc/probe.json" >"$here/probe.json"

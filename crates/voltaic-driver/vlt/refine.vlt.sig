@@ -2,12 +2,13 @@
 cache_dir : Option<PathBuf> ! none + io
 refine : &Program -> &Solver -> &[Inferred] -> Vec<Unresolved> ! none + io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared
 refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut queries @ program owned, solver owned, cache owned
-refine_planned : &Program -> &Solver -> &[Inferred] -> (Vec<Unresolved>, Assertions) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared
+refine_planned : &Program -> &Solver -> &[Inferred] -> &[Ensured] -> (Vec<Unresolved>, Assertions) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared, upstream shared
 refine_with : &Program -> &Solver -> Option<PathBuf> -> Option<&[Inferred]> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, cache shared, definitions shared
+known_ensures : &Program -> &[Ensured] -> Vec<Ensured> @ program shared, upstream shared
 pure_functions : &Program -> &[Inferred] -> Vec<(String, usize)> @ program shared, definitions shared
 names_a_function : &Program -> bool @ program shared
 admits : &[(String, usize)] -> &Predicate -> bool @ pure shared, predicate shared
-planned_with : &Program -> &Solver -> Option<PathBuf> -> Option<&[Inferred]> -> (Vec<Unresolved>, Queries, Assertions) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, cache shared, definitions shared
+planned_with : &Program -> &Solver -> Option<PathBuf> -> Option<&[Inferred]> -> &[Ensured] -> (Vec<Unresolved>, Queries, Assertions) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, cache shared, definitions shared, upstream shared
 guarded_functions : &Program -> &mut Vec<Unresolved> -> Vec<String> @ program shared, open shared
 owner_at : &Item -> usize -> Option<&FnDecl> ! none @ __vlt_a0 shared, at shared
 member_at : &[ClassMember] -> usize -> Option<&FnDecl> ! none @ members shared, at shared

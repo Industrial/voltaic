@@ -144,6 +144,8 @@ fn a_lambda_parameter_is_in_scope_only_in_its_body() {
 #[test]
 fn scope_gives_a_top_level_definition_its_scheme() {
   let (source, query) = fixture("positions");
+  // The equation head `keep name = …` is not a recorded name; the call in
+  // `measured` is.
   let keep = query
     .scope_at(at(&source, "  total\n", 0) + 2)
     .into_iter()
@@ -175,4 +177,44 @@ fn lets_lists_the_unwritten_bindings_and_not_the_ascribed_ones() {
     !lets.contains(&"total"),
     "an ascribed binding needs no hint: {lets:?}"
   );
+}
+
+/// #41: every use of a binder, found from any one of them.
+///
+/// `held` in `measured` and `first` in `later` are different binders of
+/// different names; `keep` is a top-level definition used twice. A use answers
+/// with its binder, and `uses_of` lists the binder and every use it reaches,
+/// and nothing that belongs to another binder.
+#[test]
+fn uses_of_a_binder_are_its_binding_and_every_reference() {
+  let (source, query) = fixture("positions");
+  let from_use = query
+    .binder_at(at(&source, "held + 1", 0))
+    .expect("a binder");
+  assert_eq!(from_use.site, Site::Let);
+  let spans = query.uses_of(&from_use);
+  let texts: Vec<&str> = spans.iter().map(|s| &source[s.0..s.1]).collect();
+  assert_eq!(texts, ["held", "held"], "{spans:?}");
+
+  // The equation head `keep name = …` is not a recorded name; the call in
+  // `measured` is.
+  let keep = query
+    .binder_at(at(&source, "keep name", 1))
+    .expect("a definition");
+  assert_eq!(keep.site, Site::Defined);
+  let uses = query.uses_of(&keep);
+  assert_eq!(uses.len(), 3, "the definition and its two calls: {uses:?}");
+  assert!(uses.iter().all(|s| &source[s.0..s.1] == "keep"));
+}
+
+#[test]
+fn a_shadowing_binder_owns_its_own_uses() {
+  let (source, query) = fixture("positions");
+  let first = query
+    .binder_at(at(&source, "second = first", 0) + 9)
+    .expect("a binder");
+  assert_eq!(first.name, "first");
+  let uses = query.uses_of(&first);
+  assert_eq!(uses.len(), 2, "{uses:?}");
+  assert!(uses.iter().all(|s| s.0 > at(&source, "later name", 0)));
 }

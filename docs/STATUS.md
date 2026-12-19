@@ -33,22 +33,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2355 | 0 |
+| `voltaic-ast` | 2467 | 0 |
 | `voltaic-bench` | 604 | 487 |
-| `voltaic-cli` | 7838 | 22037 |
-| `voltaic-diag` | 1206 | 125 |
-| `voltaic-driver` | 23305 | 2281 |
-| `voltaic-emit` | 5578 | 4813 |
-| `voltaic-fmt` | 3678 | 2800 |
+| `voltaic-cli` | 9383 | 23111 |
+| `voltaic-diag` | 1242 | 125 |
+| `voltaic-driver` | 25423 | 2525 |
+| `voltaic-emit` | 5849 | 4813 |
+| `voltaic-fmt` | 3703 | 2825 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 15901 | 4689 |
+| `voltaic-lattice` | 16652 | 4876 |
 | `voltaic-lean` | 1969 | 148 |
-| `voltaic-lexer` | 2719 | 1442 |
-| `voltaic-lsp` | 2038 | 1858 |
+| `voltaic-lexer` | 2722 | 1442 |
+| `voltaic-lsp` | 3140 | 2615 |
 | `voltaic-mcp` | 495 | 1276 |
-| `voltaic-parser` | 10570 | 1055 |
+| `voltaic-parser` | 10795 | 1134 |
 | `voltaic-seed` | 141 | 1143 |
-| **total** | **78470** | **44563** |
+| **total** | **84658** | **46929** |
 
 ---
 
@@ -69,17 +69,17 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt`, `*.vlt.md` | 86 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 85 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 207 | the diagnostic a bad program gets |
+| `examples/*.vlt`, `*.vlt.md` | 90 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 89 | the generated Rust, as exact text |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 226 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 8 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 111 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 115 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 5 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
-| `benchmarks/pairs/*.vlt` | 25 | generated and hand-written Rust, as identical IR |
+| `benchmarks/pairs/*.vlt` | 26 | generated and hand-written Rust, as identical IR |
 
-**86 examples and 85 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "86 examples, all green" would be rounding up by exactly one file.
+**90 examples and 89 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "90 examples, all green" would be rounding up by exactly one file.
 
 ---
 
@@ -102,7 +102,7 @@ Docs 01–85 are generation 1's record and are not edited (doc 04 rule 3, row 10
 
 | Document | Corrected | What the tree says instead |
 |---|---|---|
-| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 10 providers beside text sync: `code_action`, `code_lens`, `definition`, `document_formatting`, `document_symbol`, `execute_command`, `folding_range`, `hover`, `inlay_hint`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
+| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 13 providers beside text sync: `code_action`, `code_lens`, `completion`, `definition`, `document_formatting`, `document_symbol`, `execute_command`, `folding_range`, `hover`, `inlay_hint`, `references`, `rename`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
 
 ---
 

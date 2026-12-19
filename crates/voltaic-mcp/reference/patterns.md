@@ -18,6 +18,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Tuple patterns | `PASSTHROUGH` | `examples/destructuring.vlt` |
 | Slice patterns, with `..` | `PASSTHROUGH` | `examples/destructuring.vlt` |
 | Binary patterns | `SUGARED` | `examples/binary_pattern.vlt` — #145, Erlang's bit syntax over a `&[u8]`, pattern position only. Lowers to a **slice pattern** with one element per byte, so rows on one slice still fold into a `match` and rustc checks its coverage; each field becomes a `let` that shifts and masks the bytes it covers. Fields are read in **runs** whose widths sum to whole bytes, each run big-endian into the smallest unsigned integer that holds it (up to `u128`), so a field may cross a byte boundary and the whole IPv4 header is one pattern. A field is 1 to 64 bits and binds the smallest of `u8`/`u16`/`u32`/`u64` holding it; the tail `rest @ ..` binds `&[u8]`, and with no tail the length is exact. A **literal** field lowers only to a pattern — whole bytes to byte literals, the high bits of a byte to a range (`4:4` is `0x40..=0x4F`) — and never to a guard, which is what kept view patterns declined. Big-endian only. The whole pattern of an `is` test (folded into a `match` or left as an `if let` chain), a binding with an `else` tail, or a `pattern` synonym (`examples/binary_pattern.vlt`'s `Ipv6`), and never nested inside another pattern or an `or`. A run ending inside a byte, a literal needing a guard, a field bound twice, a nested pattern and an `or` alternative are each `VLT0138` (`crates/voltaic-cli/tests/ui/binary_pattern_unaligned.vlt` and its four `binary_pattern_` neighbours); the other positions are `crates/voltaic-cli/tests/run/binary_pattern_positions.vlt` |
+| Binary construction | `SUGARED` | `examples/binary_construction.vlt` — #466, the inverse of #145's binary patterns: `<<version:4, ihl:4, total:16, rest>>` in **expression** position builds bytes from fields. The fields are packed in the same **runs** a binary pattern reads (`voltaic_ast::bit_runs`, shared): widths summing to whole bytes, each run big-endian, a field 1 to 64 bits and a run at most 128. It lowers to a block that fills a zeroed `[u8; N]` — `__vlt_out[i] = …` and `|=` for a one-byte run, and `copy_from_slice(&run.to_be_bytes())` through the smallest unsigned integer holding a wider run — so every field is evaluated once, left to right. With no tail the result is `[u8; N]` (every width is a literal, so `N` is known); a last element with no width is the **tail**, appended with `extend_from_slice`, and the result is `Vec<u8>`. A **computed** value is cast to the run's integer and **masked** to its width, as the reading side masks; a **literal** too wide for its field is refused (`VLT0164`). A field's value is an operand — a name, a literal, a field or a bracketed expression — since `>>` closes the construction; `<<` opens one only where an operand is expected, so `x << 2` is still a shift, and `(<<a:8>>)` is a construction rather than a section because a `:` follows its first operand. A run ending inside a byte, a width out of range, a missing width before the last element and an empty construction are `VLT0163` (`crates/voltaic-cli/tests/ui/binary_construction_unaligned.vlt`, `binary_construction_tail.vlt`); a pattern spelling — `_`, `..` or `rest @ ..` — is `VLT0165` (`binary_construction_pattern.vlt`); the run shapes are `crates/voltaic-cli/tests/run/binary_construction_runs.vlt`, and `benchmarks/pairs/binary_construction` compiles to the same optimised IR as a hand-written `to_be_bytes` builder |
 | Range patterns | `PASSTHROUGH` | `examples/case.vlt` |
 | `ref` and `ref mut` | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/ref_pattern.vlt` — Industrial/voltaic#289 wave 9. `ref` stays an ordinary word: a pattern that starts with `ref` followed by a name (or `mut` and a name) is a `ref` binder, as in `(ref a, _) = pair` and `(ref mut a, _) = t`, and `ref in` and a lone `ref` read as before. Emitted verbatim. Additive: no existing program changes its generated Rust |
 | `\|` or-patterns | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/or_pattern.vlt` — Industrial/voltaic#289 wave 9. A `|` that follows a pattern on the same line joins alternatives (`| n is 1 \| 2 \| 3 = true`, `(1 \| 2, _)`); a `|` at the start of a line still opens a ladder row, so the two never meet. `or` keeps working and the spellings mix. Lowers to Rust's `|`. Additive: no existing program changes its generated Rust |
@@ -181,6 +182,35 @@ main =
   show $ &[0x6b, 0x80, 0x00, 0x00]
   show $ &[0x20]
   show $ &[]
+  ()
+```
+
+### `examples/binary_construction.vlt`
+
+```voltaic
+header : u8 -> u16 -> u16 -> [u8; 8]
+header ihl total fragment = <<4:4, ihl:4, 0:8, total:16, 0x1C46:16, 2:3, fragment:13>>
+
+framed : u8 -> &[u8] -> Vec u8
+framed kind payload = <<kind:8, (payload.len ()):24, payload>>
+
+show : &[u8] -> ()
+show bytes =
+  | bytes is <<version:4, ihl:4, _:8, total:16, ..>> = println! \-> "version {version}, {ihl} words, {total} bytes"
+  | _                                                = println! \-> "too short"
+  | bytes is <<_:48, flags:3, fragment:13, ..>> = println! \-> "flags {flags}, fragment {fragment}"
+  | _                                           = println! \-> "too short"
+  ()
+
+main : ()
+main =
+  built = header 0x15 84 0x1ABC
+  println! \-> "{built | 02x?}"
+  show $ &built
+  frame = framed 7 $ &[0xde, 0xad, 0xbe, 0xef]
+  println! \-> "{frame | 02x?}"
+  | frame.as_slice () is <<kind:8, size:24, body @ ..>> = println! \-> "kind {kind}, {size} bytes: {body | 02x?}"
+  | _                                                   = println! \-> "no frame"
   ()
 ```
 

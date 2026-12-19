@@ -7,9 +7,14 @@ import crate::run::usage
 
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
-  parsed = parse_build_args args
+  watching          = args.iter ().any (== "--watch")
+  rest : Vec String = (args.iter ().filter (\a -> a.as_str () != "--watch")).cloned ().collect ()
+  parsed            = parse_build_args $ &rest
   | parsed.verifiable =
     return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
+
+  | watching =
+    return crate::check_watch::check_watch (&parsed.input) parsed.plain
 
   | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
   shown  = parsed.input.display ().to_string ()

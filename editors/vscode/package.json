@@ -15,7 +15,8 @@
 	],
 	"main": "./src/extension.js",
 	"activationEvents": [
-		"onLanguage:voltaic"
+		"onLanguage:voltaic",
+		"workspaceContains:**/*.vlt.md"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {

@@ -3,4 +3,5 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 data Wrapped
-  inner (m a)
+  = Held (m a)
+  | Empty

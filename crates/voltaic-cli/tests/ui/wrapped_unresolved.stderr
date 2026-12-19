@@ -1,0 +1,7 @@
+error[VLT0167]: cannot resolve which wrapper this `User` is built at, so which of its copies it is
+  --> wrapped_unresolved.vlt:11:10
+   |
+11 |   made = User {
+   |          ^^^^^^
+  = help: a record of a data type over a type constructor is built as one of its copies, `UserOption` or `UserVec`, so the wrapper must be fixed where it is built: write the type, as in `draft : User Option = User { .. }`, or build it where the expected type says (doc 115 §5.2).
+

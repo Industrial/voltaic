@@ -73,11 +73,12 @@ use crate::corpus::{Covers, Source, Witness, corpus};
 use crate::shape::{
   has_a_binding_else_tail, has_a_block_valued_binding, has_a_local_declaration,
   has_a_parameterised_class, has_a_receiver_type, has_an_associated_function, has_associated_const,
-  has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_extern_marker,
-  has_fenced_comment, has_ident, has_inner_attribute, has_interpolation, has_line_comment,
-  has_lowering_attribute, has_measure_attribute, has_outer_attribute, has_raw_ident,
-  has_receiver_pattern, has_shadowing, has_signature_line, has_static_item, has_tight_path,
-  has_triple_quoted, has_two_impls_for_one_type, has_unit_struct, has_unsafe_marker,
+  has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_export_attribute,
+  has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
+  has_lazy_attribute, has_line_comment, has_lowering_attribute, has_measure_attribute,
+  has_outer_attribute, has_raw_ident, has_receiver_pattern, has_shadowing, has_signature_line,
+  has_static_item, has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_unit_struct,
+  has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -385,6 +386,13 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["{", "«id»", "«id»", "..", "}"]),
   },
   Covers {
+    row: "Data over a type constructor",
+    // A field whose type applies a lowercase name, `name (f String)`: the
+    // parameter applied is what makes the data higher-kinded (doc 115 §5.1).
+    spelling: "`name (f String)` inside `data User` (#136)",
+    witness: Witness::Toks(&["«id»", "(", "f", "«id»", ")"]),
+  },
+  Covers {
     row: "Type aliases",
     spelling: "`type Depth = f64`",
     witness: Witness::Toks(&["type", "«id»", "="]),
@@ -509,7 +517,25 @@ const WITNESSES: &[Covers] = &[
       has_lowering_attribute,
     ),
   },
+  Covers {
+    row: "The voltaic::export attribute",
+    spelling: "`@voltaic::export pyo3` above a `pub` function (#159)",
+    witness: Witness::Shape(
+      "an attribute naming `voltaic::export`",
+      has_export_attribute,
+    ),
+  },
+  Covers {
+    row: "The lazy attribute",
+    spelling: "`@lazy` above a binding (#137)",
+    witness: Witness::Shape("a `@lazy` attribute", has_lazy_attribute),
+  },
   // --- §1.3 Types ---
+  Covers {
+    row: "A hole in a written signature, _",
+    spelling: "`twice : u32 -> (u32, _, _)` (#46)",
+    witness: Witness::Toks(&["->", "_"]),
+  },
   Covers {
     row: "Paths and generic arguments",
     spelling: "`i32::max` and `Option<u8>`",
@@ -1052,6 +1078,11 @@ const WITNESSES: &[Covers] = &[
     row: "Binary patterns",
     spelling: "`<<version:4, ihl:4, rest @ ..>>`, a field and its width in bits (#145)",
     witness: Witness::Toks(&["is", "<<", "«id»", ":", "«int»", ","]),
+  },
+  Covers {
+    row: "Binary construction",
+    spelling: "`<<version:4, ihl:4, rest>>` in expression position (#466)",
+    witness: Witness::Toks(&["=", "<<", "«int»", ":", "«int»", ","]),
   },
   Covers {
     row: "Range patterns",

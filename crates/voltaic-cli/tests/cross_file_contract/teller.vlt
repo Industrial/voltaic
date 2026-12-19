@@ -1,0 +1,9 @@
+import crate::bank::withdraw
+
+spend : u64 -> u64 -> u64
+spend b (n where n <= b) = b - n
+
+pub rest : u64 -> u64 -> u64
+rest total cost =
+  left = withdraw total cost
+  spend total left

@@ -1,5 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, target owned, start owned
+binary_construction : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tail + panic + diverge @ p shared
+construction_refusals : &mut Parser -> &[BitValue] -> Span -> () @ p shared, fields shared, span shared
 braced : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 bracketed : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared
 byte_literal : u8 -> String @ value shared
@@ -22,7 +24,7 @@ opens_a_par : &Parser -> bool @ p shared
 parallel : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared, start owned
 draws : &Qualifier -> bool @ __vlt_a0 shared
 optional_chaining : Span -> ParseError @ span owned
-over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared, start owned
+over_update : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + mut at + mut depth + panic + diverge @ p shared, start owned
 path_or_ident : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tight_through + diverge @ p shared
 pipeline_section : &str -> Span -> ParseError @ name shared, span owned
 broadcast_section : BinaryOp -> Span -> ParseError @ op shared, at owned
@@ -32,7 +34,8 @@ receiver_name : &Param -> String @ param shared
 receiver : &mut Signature -> () ! mut ? + mut sig @ sig unique
 receiver_text : &str -> Option<String> ! none @ ty owned
 record_literal : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + mut base + panic + diverge @ p shared, head owned
-section : &mut Parser -> usize -> Result<Option<Expr>, ParseError> ! fail ParseError + panic + diverge @ p shared, start owned
+opens_a_construction : &Parser -> bool ! mut at + mut depth + diverge @ p shared
+section : &mut Parser -> usize -> Result<Option<Expr>, ParseError> ! fail ParseError + mut at + mut depth + panic + diverge @ p shared, start owned
 placeholder_ahead : &Parser -> bool @ p shared
 closes_trailing : &mut Parser -> bool @ p shared
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared

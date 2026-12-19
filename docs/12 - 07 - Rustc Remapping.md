@@ -80,6 +80,13 @@ and wrong, which in a diagnostic is worse than a caret that is honestly coarse. 
 A reader of the second example sees the entire statement underlined, which is true: the
 error is somewhere in that statement, and Voltaic does not know where.
 
+**Since #496 this is the fallback, not the rule.** On a restructured line the compiler
+first matches the token rustc points at by its text and occurrence in the `.vlt` line, so
+`total = a + b` becoming `let total = a + b;` reports the column of the same token, not
+a column shifted by the indentation. The whole statement is underlined only when no token
+matches. Where the rest of this document says a restructured line is underlined whole, it
+describes that fallback and predates #496.
+
 Doc 02 §6.5 item 4 is therefore **met in two halves, measured separately** (criteria 3
 and 4), rather than claimed whole. Refining the column on restructured lines needs a
 per-fragment map rather than a per-line one; §6 defers it with the reason.

@@ -636,7 +636,9 @@ It runs in three passes, in this order, because §8.3 makes the order load-beari
 2. **Builds.** Each file is parsed, linted (warnings are printed, as `build`
    prints them) and emitted. The compile cache is bypassed: its key does not
    include upstream sidecars, so a cache hit could replay a stale resolution, and
-   no `.voltaic-cache` is left in the output. An output whose bytes would not
+   no `.voltaic-cache` is left in the output. *(Corrected 2026-12-18: the key now
+   includes them, Industrial/voltaic#39 Q3. The bypass stays because a cache entry
+   holds no lint warnings and the store lives in the output; doc 109 §5.3.)* An output whose bytes would not
    change is **not rewritten**, so its mtime is stable and cargo rebuilds nothing
    downstream of it.
 3. **Sweep.** A `<rel>.rs.map` whose `<rel>.vlt` is gone is removed with its
@@ -845,6 +847,16 @@ path text; nothing about the compiler enters at all.
 its tag and only for it: a change to the normalisation bumps `vh1` to `vh2`. Doc
 114 is the full statement of the rules, and `crates/voltaic-cli/tests/hash/` the
 fixture pairs that hold them.
+
+### 8.12 A function has a skeleton
+
+Industrial/voltaic#50. `voltaic build` writes `<file>.skel.json` beside the generated
+Rust: for every function, the tree of binds, calls, branches, loops, closures and the
+parts the compiler cannot see through, each with a `.vlt` span, taken after
+specialisation. `voltaic explain <fn>` prints one, and `--json` prints it as data. It is
+the sixteenth command because it answers a question neither `sig` (the type) nor `hash`
+(the identity) answers: what a function does, in what order, through which callees. The
+skeleton is never committed. Doc 120 is the schema and the corpus measurement.
 
 ---
 

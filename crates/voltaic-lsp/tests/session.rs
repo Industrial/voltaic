@@ -189,10 +189,15 @@ fn fixture(name: &str) -> String {
 /// `voltaic.evaluate` command it runs. Sync now asks for `didSave` too, which
 /// is when evaluation happens. `tests/evaluate.rs` drives all three.
 ///
-/// What stays declined is below, and the reason is unchanged: `completion`,
-/// `references` and `rename` each need the scope tree.
+/// # Eleven became fourteen
+///
+/// Industrial/voltaic#41 added `completion`, `references` and `rename`. They
+/// were declined here for want of a scope tree; #39's query layer
+/// (`voltaic_lattice::Query`) is that tree, built from Lattice's own walk, so
+/// the server still holds no resolver of its own. `tests/navigate.rs` drives
+/// all three.
 #[test]
-fn capabilities_are_exactly_the_eleven_implemented() {
+fn capabilities_are_exactly_the_fourteen_implemented() {
   let advertised = voltaic_lsp::capabilities();
   assert!(advertised.text_document_sync.is_some(), "sync");
   assert!(advertised.document_symbol_provider.is_some(), "symbols");
@@ -212,11 +217,9 @@ fn capabilities_are_exactly_the_eleven_implemented() {
     "the evaluate command"
   );
 
-  // Still declined, each because it would need the scope tree that AGENTS.md
-  // forbids Voltaic from building.
-  assert!(advertised.completion_provider.is_none(), "no completion");
-  assert!(advertised.references_provider.is_none(), "no references");
-  assert!(advertised.rename_provider.is_none(), "no rename");
+  assert!(advertised.completion_provider.is_some(), "completion");
+  assert!(advertised.references_provider.is_some(), "references");
+  assert!(advertised.rename_provider.is_some(), "rename");
 
   let sent = serde_json::to_value(&advertised).expect("capabilities serialise");
   let mut keys: Vec<&str> = sent
@@ -231,6 +234,7 @@ fn capabilities_are_exactly_the_eleven_implemented() {
     [
       "codeActionProvider",
       "codeLensProvider",
+      "completionProvider",
       "definitionProvider",
       "documentFormattingProvider",
       "documentSymbolProvider",
@@ -238,10 +242,12 @@ fn capabilities_are_exactly_the_eleven_implemented() {
       "foldingRangeProvider",
       "hoverProvider",
       "inlayHintProvider",
+      "referencesProvider",
+      "renameProvider",
       "semanticTokensProvider",
       "textDocumentSync",
     ],
-    "exactly the eleven implemented, and nothing else"
+    "exactly the fourteen implemented, and nothing else"
   );
 }
 
@@ -1268,4 +1274,144 @@ fn inlay_hints_show_the_inferred_type_of_each_unascribed_binding() {
     shown, expected,
     "one hint per unascribed binding, none for `kept`"
   );
+}
+
+const LITERATE_SAMPLE: &str = "crates/voltaic-lsp/tests/literate/sample.vlt.md";
+const LITERATE_BROKEN: &str = "crates/voltaic-lsp/tests/literate/broken.vlt.md";
+
+fn literate_uri(name: &str) -> Uri {
+  Uri::from_str(&format!("file:///{name}.vlt.md")).expect("a literal URI should parse")
+}
+
+/// #489: a `.vlt.md` document is translated line for line, so a diagnostic
+/// lands on the Markdown line of the code that caused it and nothing is
+/// published for the prose around it.
+#[test]
+fn a_literate_document_publishes_diagnostics_at_markdown_positions() {
+  let session = Session::start();
+  let source = fixture(LITERATE_BROKEN);
+  let at = literate_uri("broken");
+  session.open(&at, &source);
+  let published = session.diagnostics();
+
+  assert!(
+    !published.diagnostics.is_empty(),
+    "the broken code block should publish something"
+  );
+  let first_code = source
+    .lines()
+    .position(|l| l.starts_with("```voltaic"))
+    .expect("the fixture has a fence") as u32
+    + 1;
+  let last_code = source
+    .lines()
+    .position(|l| l == "```")
+    .expect("the fixture closes its fence") as u32;
+  for diagnostic in &published.diagnostics {
+    let line = diagnostic.range.start.line;
+    assert!(
+      (first_code..=last_code).contains(&line),
+      "a diagnostic at line {line} is outside the code block {first_code}..={last_code}: {published:?}"
+    );
+  }
+
+  let clean = Session::start();
+  clean.open(&literate_uri("sample"), &fixture(LITERATE_SAMPLE));
+  assert!(
+    clean.diagnostics().diagnostics.is_empty(),
+    "prose and a rust fence publish nothing"
+  );
+}
+
+/// #489: hover and inlay hints work inside the code blocks, at Markdown
+/// positions, and the document is neither formatted nor coloured as Voltaic.
+#[test]
+fn a_literate_document_hovers_and_hints_inside_its_code_blocks() {
+  let session = Session::start();
+  let source = fixture(LITERATE_SAMPLE);
+  let at = literate_uri("sample");
+  session.open(&at, &source);
+
+  let cursor = position_of(&source, "scaled n = n * 2");
+  let value = session.request(
+    1,
+    HoverRequest::METHOD,
+    &HoverParams {
+      text_document_position_params: TextDocumentPositionParams {
+        text_document: TextDocumentIdentifier { uri: at.clone() },
+        position: cursor,
+      },
+      work_done_progress_params: WorkDoneProgressParams::default(),
+    },
+  );
+  let answer: Option<Hover> = serde_json::from_value(value).expect("a hover response");
+  let hover = answer.expect("a cursor inside a code block should hover");
+  let HoverContents::Markup(markup) = hover.contents else {
+    panic!("the server replies with markup");
+  };
+  assert!(markup.value.contains("fn scaled"), "got {:?}", markup.value);
+
+  let hints = hints_of(&session, 2, &at, &source);
+  let mut named: Vec<String> = hints
+    .iter()
+    .map(|hint| name_before(&source, hint.position))
+    .collect();
+  named.sort();
+  assert_eq!(
+    named,
+    ["loose"],
+    "one hint, for the one unsigned definition"
+  );
+  let code_line = source
+    .lines()
+    .position(|l| l == "loose p = scaled p")
+    .expect("the fixture has the line") as u32;
+  assert_eq!(hints[0].position.line, code_line);
+
+  let formatted = session.request(
+    3,
+    Formatting::METHOD,
+    &DocumentFormattingParams {
+      text_document: TextDocumentIdentifier { uri: at.clone() },
+      options: FormattingOptions::default(),
+      work_done_progress_params: WorkDoneProgressParams::default(),
+    },
+  );
+  assert!(
+    formatted.is_null(),
+    "a Markdown document is never rewritten as Voltaic, got {formatted}"
+  );
+}
+
+/// A local `@lazy` binding, Industrial/voltaic#137.
+const LAZY_LOCALS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.vlt";
+
+/// The hints [`LAZY_LOCALS`] should get, one `name : type` per line, in order.
+const LAZY_LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.hints";
+
+/// A `@lazy` local's hint is `@lazy T`: Lattice and the reader see `T`, and the
+/// marker keeps visible that the value is computed on its first use (#137,
+/// doc 116 §3). A plain binding beside it is unchanged.
+#[test]
+fn inlay_hints_mark_a_lazy_binding() {
+  let session = Session::start();
+  let source = fixture(LAZY_LOCALS);
+  session.open(&uri(), &source);
+
+  let mut hints = hints_of(&session, 1, &uri(), &source);
+  hints.sort_by_key(|hint| (hint.position.line, hint.position.character));
+  let shown: Vec<String> = hints
+    .iter()
+    .map(|hint| {
+      let lsp_types::InlayHintLabel::String(label) = &hint.label else {
+        panic!("a hint is one string");
+      };
+      format!("{} {label}", name_before(&source, hint.position))
+    })
+    .collect();
+  let expected: Vec<String> = fixture(LAZY_LOCAL_HINTS)
+    .lines()
+    .map(str::to_string)
+    .collect();
+  assert_eq!(shown, expected, "the lazy binding's hint carries `@lazy`");
 }

@@ -595,7 +595,19 @@ emit_stmt out stmt indent tail =
     emit_item out item indent
     return ()
   pad out indent
-  | &stmt.expr is Expr::Binding b                        =
+  | &stmt.expr is Expr::Binding b && stmt.leading.iter ().any (\t -> t.is_lazy ()) =
+    annotated = annotated_binding b
+    name      = pattern_text $ &b.pattern
+    typed =
+      | annotated.0 is Some ty = format! \-> ": std::cell::LazyCell<{ty}, _>"
+      | _                      = String::new ()
+    value = emit_expr annotated.1 indent
+    out.push_str (&format! \-> "let {name}{typed} = std::cell::LazyCell::new(move || {value});")
+    mut each = b.pattern.binders ().into_iter ()
+    loop
+      Some bound = each.next () else break
+      BindingScope::declare_lazy $ &bound
+  | &stmt.expr is Expr::Binding b                                                  =
     out.push_str "let "
     | b.is_mut = out.push_str "mut "
     out.push_str (&pattern_text (&b.pattern))
@@ -612,26 +624,30 @@ emit_stmt out stmt indent tail =
       pad out indent
       out.push_str "}}"
     out.push ';'
+    mut shadowed = b.pattern.binders ().into_iter ()
+    loop
+      Some bound = shadowed.next () else break
+      BindingScope::shadow $ &bound
     mut it = (field_lets $ &b.pattern).into_iter ()
     loop
       Some line = it.next () else break
       out.push '\n'
       pad out indent
       out.push_str (&line)
-  | &stmt.expr is Expr::Draw { .. }                      = unreachable! \-> "a draw arrow must be emitted by `emit_stmts`, which has the following statements its callback body needs"
-  | &stmt.expr is Expr::Await { pattern, value, .. }     = out.push_str (&emit_bind pattern value indent)
-  | &stmt.expr is Expr::Assign { target, op, value, .. } =
+  | &stmt.expr is Expr::Draw { .. }                                                = unreachable! \-> "a draw arrow must be emitted by `emit_stmts`, which has the following statements its callback body needs"
+  | &stmt.expr is Expr::Await { pattern, value, .. }                               = out.push_str (&emit_bind pattern value indent)
+  | &stmt.expr is Expr::Assign { target, op, value, .. }                           =
     operator = (*op).map_or "" (\o -> o.rust_text ().unwrap_or "/* unsupported */")
     left     = emit_expr (unparen target) indent
     right    = emit_expr (unparen value) indent
     out.push_str (&format! \-> "{left} {operator}= {right};")
-  | &stmt.expr is Expr::Return { value, .. }             =
+  | &stmt.expr is Expr::Return { value, .. }                                       =
     out.push_str "return"
     | value is Some e =
       out.push ' '
       out.push_str (&emit_expr e indent)
     out.push ';'
-  | &stmt.expr is value                                  =
+  | &stmt.expr is value                                                            =
     debug_assert! \-> !value.is_statement_form () \-> "every statement form has an arm of its own above"
     out.push_str (&emit_expr (unparen value) indent)
     | !tail = out.push ';'

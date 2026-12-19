@@ -46,6 +46,21 @@ gather dir into =
     | path.to_string_lossy ().ends_with ".vlt.sig" = into.push path
   ()
 
+pub upstream_sidecars : &Path -> Vec PathBuf
+upstream_sidecars from =
+  mut found = Vec::new ()
+  | vlt_above from is Some dir = gather (&dir) $ &mut found
+  own = own_sidecar from
+  | workspace_above from is Some root && (std::fs::read_dir $ root.join "crates") is Ok entries =
+    mut it = entries.flatten ()
+    loop
+      Some dirent = it.next () else break
+      found.extend (sidecars_of (&root) $ dirent.file_name ().to_string_lossy ().as_ref ())
+  mut canonical : Vec PathBuf = ((found.into_iter ().map (\p -> p.canonicalize ().unwrap_or p)).filter (\p -> p != &own)).collect ()
+  canonical.sort ()
+  canonical.dedup ()
+  canonical
+
 pub upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations::empty ()
@@ -211,6 +226,42 @@ upstream_requirements program from =
         head,
         defaulted = true,
       })
+  found
+
+pub upstream_ensures : &Program -> &Path -> Vec voltaic_lattice::Ensured
+upstream_ensures program from =
+  mut found : Vec voltaic_lattice::Ensured = Vec::new ()
+  mut twice : Vec String = Vec::new ()
+  mut it = (requirement_sidecars program from).into_iter ()
+  loop
+    Some path = it.next () else break
+    Ok text = std::fs::read_to_string $ &path else continue
+    mut it1 = (voltaic_lattice::ensured_published $ &voltaic_lattice::read_sidecar (&text)).into_iter ()
+    loop
+      Some one = it1.next () else break
+      | found.iter ().any (\e -> e.function == one.function) =
+        twice.push (one.function.clone ())
+        continue
+      found.push one
+  imported = imported_names program
+  found.retain (\e -> !twice.contains (&e.function) && imported.contains (&e.function))
+  found
+
+imported_names : &Program -> Vec String
+imported_names program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    Item::Import decl = item else continue
+    | decl.alias.is_some () =
+      continue
+    tail   = (decl.path.rsplit_once "::").map_or (decl.path.as_str ()) (\pair -> pair.1)
+    listed = (tail.trim_start_matches '{').trim_end_matches '}'
+    mut it1 = listed.split ','
+    loop
+      Some name = it1.next () else break
+      found.push (name.trim ().to_string ())
   found
 
 head_of : &str -> &str -> &str -> Option voltaic_ast::SignatureHead

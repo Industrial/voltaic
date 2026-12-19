@@ -1,0 +1,314 @@
+import voltaic_ast::{FnDecl, Ident, ImportDecl, Item, ModuleDecl, Program, Span, Trivia, TriviaKind, Visibility}
+import voltaic_diag::Code
+import voltaic_lattice::{Inferred, Outcome, Ty}
+
+import crate::annotate::Unresolved
+
+const ATTRIBUTE : &str = "voltaic::export"
+const GLUE : &str = "__vlt_python"
+const FUNCTION_MACRO : &str = "pyfunction"
+const MODULE_MACRO : &str = "pymodule"
+const MEMBER_MACRO : &str = "pymodule_export"
+const NAME_HELPER : &str = "pyo3"
+const PRIMITIVES : &[&str] = &["i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "isize", "usize", "f32", "f64", "bool", "char"]
+const TYPE_HELP : &str = "a function exported to Python takes and returns integers up to 64 bits, `f32`, `f64`, `bool`, `char`, `()`, `String` and `&str`, and `Vec`, `Option` and tuples of those. Any other reference, a slice, a generic that is still polymorphic, a function, a user `data` type and `Result` are refused: `data` as a Python class and `Result` as a raised exception are follow-ups (doc 119 §3)."
+const SHAPE_HELP : &str = "an export is written `@voltaic::export <crate>` above one function, naming the crate that provides `pyfunction` and `pymodule`, and `@!voltaic::export <crate> module = <name>` once in the crate's root file, which names the Python module (doc 119 §2)."
+const SITE_HELP : &str = "an exported function is a `pub` free function in the crate's root file, because one `pymodule` per crate re-exports it from a child module. An export in another file waits for the sidecar to carry it across files (#33, doc 119 §4)."
+
+data Seen
+  words (Vec String)
+  span  Span
+
+data Export
+  name    String
+  binding String
+  span    Span
+
+pub(crate) export : &mut Program -> &Path -> &[Inferred] -> &Outcome -> Vec Unresolved
+export program from definitions outcome =
+  mut open = Vec::new ()
+  mut declared : Vec Seen = Vec::new ()
+  mut exported : Vec Export = Vec::new ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    take_seen (crate::lowering::leading_mut item) (&mut declared) true false
+    | item is Item::Fn f                           =
+      mut seen : Vec Seen = Vec::new ()
+      take_seen (&mut f.leading) (&mut seen) false true
+      | !seen.is_empty () = check_function f (seen.as_slice ()) definitions outcome (&mut open) $ &mut exported
+    | item is Item::Module m && m.items.is_some () = refuse_nested (m.items.as_mut ().unwrap ()) $ &mut open
+    | _                                            =
+      mut stray : Vec Seen = Vec::new ()
+      take_seen (crate::lowering::leading_mut item) (&mut stray) false false
+      refuse_site (stray.as_slice ()) "`@voltaic::export` goes above a function: it is what a Python module can call" $ &mut open
+  mut trailing : Vec Seen = Vec::new ()
+  take_seen (&mut program.trailing) (&mut trailing) true false
+  declared.extend trailing
+  | exported.is_empty () =
+    return open
+  first = exported[0].span
+  | !is_root from =
+    mut each = exported.iter ()
+    loop
+      Some one = each.next () else break
+      open.push $ site (format! \-> "`{one.name}` is exported from a file that is not the crate's root, and the module that holds every export is written in the root file") one.span
+    return open
+  Some declaration = declared.first () else
+    open.push $ shape "this crate exports to Python and never says what the module is called" first
+    return open
+  | declared.len () > 1           =
+    open.push $ shape "a crate has one Python module, and its name is given once" declared[1].span
+    return open
+  | declaration.words.is_empty () =
+    open.push $ shape "`@!voltaic::export` names the crate that provides the macros, and none is named" declaration.span
+    return open
+  Some pyname = module_of $ declaration.words.as_slice () else
+    open.push $ shape "this crate exports to Python and never says what the module is called: `@!voltaic::export <crate> module = <name>`" declaration.span
+    return open
+  | !is_name (&pyname)                                                 =
+    open.push $ shape (&format! \-> "`{pyname}` is not a name Python can import") declaration.span
+    return open
+  | exported.iter ().any (\one -> one.binding != declaration.words[0]) =
+    open.push $ shape "every export in a crate names the same binding crate as the module does" first
+    return open
+  | !open.is_empty ()                                                  =
+    return open
+  at = end_of program
+  names : Vec String = (exported.iter ().map (\one -> one.name.clone ())).collect ()
+  program.items.push $ glue (&declaration.words[0]) (&pyname) (names.as_slice ()) at
+  open
+
+check_function : &mut FnDecl -> &[Seen] -> &[Inferred] -> &Outcome -> &mut Vec Unresolved -> &mut Vec Export -> ()
+check_function f seen definitions outcome open exported =
+  | seen.len () > 1                    =
+    open.push $ shape "a function is exported once" seen[1].span
+    return ()
+  | seen[0].words.is_empty ()          =
+    open.push $ shape "`@voltaic::export` names the crate that provides the macros, as in `@voltaic::export <crate>`, and none is named" seen[0].span
+    return ()
+  | f.owner.is_some ()                 =
+    open.push $ site (format! \-> "`{f.name.text}` is a member of a type, and only a free function can be exported") f.span
+    return ()
+  | f.visibility != Visibility::Public =
+    open.push $ site (format! \-> "`{f.name.text}` is exported to Python, so it must be `pub`: the module is a child, and the macro's error would point at generated code") f.span
+    return ()
+  before = open.len ()
+  | definitions.iter ().find (\d -> d.name == f.name.text && d.owner.is_none ()) is Some d =
+    judged = d.judged outcome
+    taken  = peel (&judged) $ f.sig.params.len ()
+    mut each = f.sig.params.iter ().zip (taken.0.iter ())
+    loop
+      Some pair = each.next () else break
+      | exportable pair.1 (f.sig.generics.as_slice ()) is Some reason =
+        at =
+          | pair.0.span.0 == pair.0.span.1 = f.span
+          | _                              = pair.0.span
+        open.push $ refusal (format! \-> "parameter `{pair.0.name.text}` of `{f.name.text}` has type `{pair.1}`, which Python cannot take: {reason}") at
+    | exportable (&taken.1) (f.sig.generics.as_slice ()) is Some reason = open.push $ refusal (format! \-> "the return value of `{f.name.text}` has type `{taken.1}`, which Python cannot receive: {reason}") f.span
+  | open.len () == before && !f.sig.generics.is_empty ()                                   = open.push $ refusal (format! \-> "`{f.name.text}` is generic over `{f.sig.generics[0]}`, and a Python function has no type to give it") f.span
+  exported.push (Export {
+    name = f.name.text.clone (),
+    binding = seen[0].words[0].clone (),
+    span = f.span,
+  })
+  ()
+
+peel : &Ty -> usize -> (Vec Ty, Ty)
+peel ty count =
+  mut params = Vec::new ()
+  mut rest   = ty
+  mut left   = count
+  loop
+    | left == 0                                                                                =
+      break
+    | rest is Ty::Con { name, args, .. } && name == voltaic_lattice::ARROW && args.len () == 2 =
+      params.push $ args[0].clone ()
+      rest := &args[1]
+      left -= 1
+    | _                                                                                        =
+      break
+  (params, rest.clone ())
+
+exportable : &Ty -> &[String] -> Option String
+exportable ty generics =
+  | ty is Ty::Nil                        = None
+  | ty is Ty::Hole _ or Ty::Apply { .. } = Some $ "it is still polymorphic after solving".to_string ()
+  | ty is Ty::Con { name, args, .. }     = exportable_con name (args.as_slice ()) generics
+
+is_str : &Ty -> bool
+is_str (Ty::Con { name, args, .. }) = name == "str" && args.is_empty ()
+is_str _ = false
+
+exportable_con : &str -> &[Ty] -> &[String] -> Option String
+exportable_con name args generics =
+  base = (name.rsplit "::").next ().unwrap_or name
+  | generics.iter ().any (\g -> g == name)                  =
+    return Some $ "it is a generic, and a Python function has no type to give it".to_string ()
+  | name == voltaic_lattice::ARROW                          =
+    return Some $ "it is a function".to_string ()
+  | name == "&" && args.len () == 1 && is_str (&args[0])    =
+    return None
+  | name == "&" || name == "&mut"                           =
+    return Some $ "it is a reference other than `&str`".to_string ()
+  | name == voltaic_lattice::TUPLE                          =
+    mut each = args.iter ()
+    loop
+      Some one = each.next () else break
+      | exportable one generics is Some reason =
+        return Some reason
+    return None
+  | base == "Result"                                        =
+    return Some $ "it is a `Result`, whose error would have to become a raised exception".to_string ()
+  | base == "String" && args.is_empty ()                    =
+    return None
+  | (base == "Vec" || base == "Option") && args.len () == 1 =
+    return exportable (&args[0]) generics
+  | PRIMITIVES.contains (&base) && args.is_empty ()         =
+    return None
+  Some $ format! \-> "`{base}` is not a type Python has a conversion for"
+
+take_seen : &mut Vec Trivia -> &mut Vec Seen -> bool -> bool -> ()
+take_seen leading found inner replace =
+  held = std::mem::take leading
+  mut kept : Vec Trivia = Vec::new ()
+  mut it = held.into_iter ()
+  loop
+    Some t = it.next () else break
+    wanted =
+      | inner = t.kind == TriviaKind::InnerAttribute
+      | _     = t.kind == TriviaKind::Attribute
+    | wanted && words_of (&t.text) is Some words =
+      found.push (Seen {
+        words = words.clone (),
+        span = t.span,
+      })
+      | replace && !words.is_empty () = kept.push (Trivia {
+        kind = TriviaKind::Attribute,
+        text = format! \-> "{words[0]}::{FUNCTION_MACRO}",
+        span = t.span,
+      })
+    | _                                          = kept.push t
+  leading.extend kept
+  ()
+
+words_of : &str -> Option (Vec String)
+words_of text =
+  rest = (text.trim ().strip_prefix ATTRIBUTE)?
+  | rest.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_') =
+    return None
+  trimmed = rest.trim ()
+  inner = ((trimmed.strip_prefix '(').and_then (\r -> r.strip_suffix ')')).unwrap_or trimmed
+  found : Vec String = (((inner.split ',').map (\w -> w.trim ().to_string ())).filter (\w -> !w.is_empty ())).collect ()
+  Some found
+
+module_of : &[String] -> Option String
+module_of words =
+  mut it = words.iter ()
+  loop
+    Some word = it.next () else break
+    | word.strip_prefix "module" is Some rest && rest.trim_start ().starts_with '=' =
+      named = (rest.trim_start ().trim_start_matches '=').trim ()
+      | !named.is_empty () =
+        return Some $ named.to_string ()
+  None
+
+is_name : &str -> bool
+is_name text =
+  mut chars = text.chars ()
+  Some first = chars.next () else return false
+  (first.is_alphabetic () || first == '_') && chars.all (\c -> c.is_alphanumeric () || c == '_')
+
+is_root : &Path -> bool
+is_root from =
+  Some file = from.file_name ().and_then (\n -> n.to_str ()) else return true
+  | file == "lib.vlt" || file == "main.vlt" =
+    return true
+  Some dir = from.parent () else return true
+  !(dir.join "lib.vlt").is_file () && !(dir.join "main.vlt").is_file ()
+
+refuse_nested : &mut [Item] -> &mut Vec Unresolved -> ()
+refuse_nested items open =
+  mut it = items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    mut seen : Vec Seen = Vec::new ()
+    take_seen (crate::lowering::leading_mut item) (&mut seen) false false
+    refuse_site (seen.as_slice ()) "an export inside a module is not in the crate's root, which is where the one Python module is written" open
+    | item is Item::Module m && m.items.is_some () = refuse_nested (m.items.as_mut ().unwrap ()) open
+  ()
+
+refuse_site : &[Seen] -> &str -> &mut Vec Unresolved -> ()
+refuse_site seen shown open =
+  mut it = seen.iter ()
+  loop
+    Some one = it.next () else break
+    open.push $ site (shown.to_string ()) one.span
+  ()
+
+end_of : &Program -> Span
+end_of program =
+  mut end = 0
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    end := end.max (item.span ().1)
+  (end, end)
+
+glue : &str -> &str -> &[String] -> Span -> Item
+glue crate_path pyname names at =
+  mut members : Vec Item = Vec::new ()
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    members.push $ Item::Import (ImportDecl {
+      path = format! \-> "super::{name}",
+      alias = None,
+      visibility = Visibility::Private,
+      span = at,
+      leading = vec! \-> attribute MEMBER_MACRO at,
+    })
+  Item::Module (ModuleDecl {
+    name = Ident {
+      text = GLUE.to_string (),
+      span = at,
+    },
+    items = Some members,
+    visibility = Visibility::Private,
+    span = at,
+    leading = vec! \-> attribute (&format! \-> "{crate_path}::{MODULE_MACRO}") at \-> attribute (&format! \-> "{NAME_HELPER}(name = \"{pyname}\")") at,
+  })
+
+attribute : &str -> Span -> Trivia
+attribute text at = Trivia {
+  kind = TriviaKind::Attribute,
+  text = text.to_string (),
+  span = at,
+}
+
+refusal : String -> Span -> Unresolved
+refusal shown span = Unresolved {
+  name = TYPE_HELP.to_string (),
+  shown,
+  span,
+  code = Code::ExportType,
+  related = Vec::new (),
+}
+
+shape : &str -> Span -> Unresolved
+shape shown span = Unresolved {
+  name = SHAPE_HELP.to_string (),
+  shown = shown.to_string (),
+  span,
+  code = Code::ExportShape,
+  related = Vec::new (),
+}
+
+site : String -> Span -> Unresolved
+site shown span = Unresolved {
+  name = SITE_HELP.to_string (),
+  shown,
+  span,
+  code = Code::ExportSite,
+  related = Vec::new (),
+}

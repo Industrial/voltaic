@@ -6,53 +6,148 @@ import crate::remap
 
 pub check : &Path -> &str -> Result CheckOutcome String
 check path source =
-  vlt_path = path.display ().to_string ()
+  pass = provisional path source
+  | pass.is_final () =
+    return Ok (CheckOutcome {
+      diagnostics = pass.diagnostics,
+      failed = pass.failed,
+    })
+  mut diagnostics = pass.diagnostics.clone ()
+  mut running     = (RustcPass::start pass)?
+  verdict         = running.wait ()?
+  diagnostics.extend verdict.diagnostics
+  Ok (CheckOutcome {
+    diagnostics,
+    failed = verdict.failed,
+  })
 
+pub provisional : &Path -> &str -> Provisional
+provisional path source =
+  vlt_path = path.display ().to_string ()
   mut program =
     | voltaic_parser::parse_source source is Ok parsed   = parsed
     | voltaic_parser::parse_source source is Err failure =
-      return Ok (CheckOutcome {
+      return Provisional {
         diagnostics = diagnose path source $ &failure,
         failed = true,
-      })
+        ready = None,
+      }
 
   analysis = crate::annotate::analyse_at (&mut program) path
   | !analysis.open.is_empty () =
-    return Ok (CheckOutcome {
+    return Provisional {
       diagnostics = crate::annotate::refusals path source (analysis.open.as_slice ()),
       failed = true,
-    })
+      ready = None,
+    }
 
-  mut diagnostics = crate::lint path source (Some $ &program)
-
-  scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
+  diagnostics = crate::lint path source (Some $ &program)
+  scope   = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
   emitted = voltaic_emit::emit_with_map (&program) source (&vlt_path)
   drop scope
+  Provisional {
+    diagnostics,
+    failed = false,
+    ready = Some (Ready {
+      program,
+      r#rust = emitted.0,
+      map = emitted.1,
+      path = vlt_path,
+      source = source.to_string (),
+    }),
+  }
 
+pub is_provisional : &Diagnostic -> bool
+is_provisional diagnostic = diagnostic.code == DiagnosticCode::from voltaic_diag::Code::LatticeConflict
+
+pub confirmed : &[Diagnostic] -> &CheckOutcome -> Vec Diagnostic
+confirmed lattice verdict =
+  mut found = standing lattice verdict
+  found.extend (verdict.diagnostics.iter ().cloned ())
+  found
+
+pub standing : &[Diagnostic] -> &CheckOutcome -> Vec Diagnostic
+standing lattice verdict = (lattice.iter ().filter (\d -> verdict.failed || !is_provisional d)).cloned ().collect ()
+
+pub data Provisional
+  pub diagnostics (Vec Diagnostic)
+  pub failed      bool
+  ready           (Option Ready)
+
+  pub is_final : bool
+  is_final = ready.is_none ()
+
+data Ready
+  program voltaic_ast::Program
+  r#rust  String
+  map     voltaic_diag::SourceMap
+  path    String
+  source  String
+
+pub data RustcPass
+  child std::process::Child
+  dir   ScratchDir
+  vrs   String
+  ready Ready
+
+  pub poll : &mut Self -> Option (Result CheckOutcome String)
+  poll =
+    waited = child.try_wait ()
+    | waited is Ok None          = None
+    | waited is Ok (Some status) = Some $ it.verdict (status.success ())
+    | waited is Err e            = Some $ Err $ format! \-> "error: cannot wait for rustc: {e}"
+
+  pub wait : &mut Self -> Result CheckOutcome String
+  wait =
+    status = child.wait ().map_err (\e -> format! \-> "error: cannot wait for rustc: {e}")
+    ~it.verdict (status.success ())
+
+  pub cancel : &mut Self -> ()
+  cancel =
+    _killed = child.kill ().ok ()
+    _waited = child.wait ().ok ()
+    ()
+
+  verdict : &Self -> bool -> Result CheckOutcome String
+  verdict succeeded =
+    stderr = (std::fs::read_to_string $ dir.path ().join "stderr").unwrap_or_default ()
+    messages : Vec RustcMessage = (stderr.lines ().filter_map RustcMessage::parse).collect ()
+    | messages.is_empty () && !succeeded =
+      trimmed = stderr.trim_end ()
+      return Err $ format! \-> "error: rustc failed:\n{trimmed}"
+    failed = messages.iter ().any RustcMessage::is_error
+    diagnostics : Vec Diagnostic = (messages.iter ().map (\m -> crate::typestate::state_help (&ready.program) (remap m (&ready.map) (&ready.path) (&ready.source) (&vrs) (&ready.r#rust)))).collect ()
+    Ok (CheckOutcome {
+      diagnostics,
+      failed,
+    })
+
+pub RustcPass::start : Provisional -> Result Self String
+RustcPass::start pass =
+  Some ready = pass.ready else return Err $ "error: nothing to check: the file did not reach the emitter".to_string ()
   rustc = (rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic check` compiles the generated Rust, so it needs the Rust toolchain on PATH.".to_string ())
 
   dir = (ScratchDir::new "check")?
   vrs      = dir.path ().join "check.vrs"
   vrs_path = vrs.display ().to_string ()
-  ((std::fs::write (&vrs) (&emitted.0)).map_err (\e -> format! \-> "error: cannot write {vrs_path}: {e}"))?
+  ((std::fs::write (&vrs) (&ready.r#rust)).map_err (\e -> format! \-> "error: cannot write {vrs_path}: {e}"))?
+  err_file = (std::fs::File::create $ dir.path ().join "stderr").map_err (\e -> format! \-> "error: cannot capture rustc's output: {e}")
 
   rustc_shown = rustc.display ().to_string ()
-  invoked = (((((Command::new $ &rustc).args (["--edition", "2024", "--error-format=short", "--emit=metadata"])).arg "-o").arg (dir.path ().join "check.rmeta")).arg (&vrs)).output ()
-  out     = invoked.map_err (\e -> format! \-> "error: cannot run {rustc_shown}: {e}")
-
-  stderr = String::from_utf8_lossy $ &out.stderr
-  messages : Vec RustcMessage = (stderr.lines ().filter_map RustcMessage::parse).collect ()
-  failed = messages.iter ().any RustcMessage::is_error
-  remapped = messages.iter ().map (\m -> crate::typestate::state_help (&program) (remap m (&emitted.1) (&vlt_path) source (&vrs_path) (&emitted.0)))
-  diagnostics.extend remapped
-
-  | messages.is_empty () && !out.status.success () =
-    trimmed = stderr.trim_end ()
-    return Err $ format! \-> "error: rustc failed:\n{trimmed}"
-
-  Ok (CheckOutcome {
-    diagnostics,
-    failed,
+  mut command = Command::new $ &rustc
+  command.args (["--edition", "2024", "--error-format=short", "--emit=metadata"])
+  command.arg "-o"
+  command.arg (dir.path ().join "check.rmeta")
+  command.arg (&vrs)
+  command.stdin (std::process::Stdio::null ())
+  command.stdout (std::process::Stdio::null ())
+  command.stderr (std::process::Stdio::from err_file)
+  child = command.spawn ().map_err (\e -> format! \-> "error: cannot run {rustc_shown}: {e}")
+  Ok (RustcPass {
+    child,
+    dir,
+    vrs = vrs_path,
+    ready,
   })
 
 @derive Debug Clone Default

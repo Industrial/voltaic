@@ -2,6 +2,9 @@
 write_type : &Ty -> Option<String> ! none + diverge @ t shared
 type_variables : &voltaic_ast::Signature -> Vec<String> ! mut depth + mut name + mut previous @ sig shared
 with_owner : &Ty -> &str -> Ty ! diverge @ t shared, owner shared
+has_wildcard : &Ty -> bool ! diverge @ __vlt_a0 shared
+holed_signature : &voltaic_ast::Signature -> bool @ sig shared
+opened : &Ty -> &mut crate::store::Store -> Ty ! diverge @ t shared, store shared
 read : &TypeExpr -> Ty ! none + mut built + mut depth + mut index + mut start + diverge @ written shared
 read_under : &TypeExpr -> &[(String, Variable)] -> Ty ! none + mut built + mut depth + mut index + mut start + diverge @ written shared, constructors owned
 from_text : &str -> Ty ! none + mut built + mut depth + mut index + mut start + diverge @ text shared

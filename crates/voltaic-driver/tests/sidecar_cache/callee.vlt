@@ -1,0 +1,2 @@
+pub double : u64 -> u64
+double n = n * 2

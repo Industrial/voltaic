@@ -2,7 +2,6 @@
 
 import serde_json::{Map, Value}
 import voltaic_driver::voltaic_text
-import voltaic_lattice::walk
 import voltaic_parser::parse_source
 
 import crate::run::usage
@@ -200,9 +199,12 @@ built_with accepting at shown source =
     | accepting = (voltaic_parser::parse_source_accepting_self source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
     | _         = (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members_at (&mut program) at
-  found   = walk $ &program
+  found   = analysed (&program) at
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   Ok $ voltaic_lattice::of_report (&found) (&outcome)
+
+pub(crate) analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report
+analysed program at = voltaic_lattice::walk_with program (&voltaic_driver::dependency_signatures program at)
 
 pub(crate) write_sidecar : &PathBuf -> Result () String
 write_sidecar input =
@@ -256,7 +258,7 @@ require_one input =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found   = walk $ &program
+  found   = analysed (&program) input
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   missing = voltaic_lattice::unwritten (&found) (&outcome)
   mut it = missing.iter ()
@@ -308,7 +310,7 @@ deny_one input denied =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found         = walk $ &program
+  found         = analysed (&program) input
   unfounded     = voltaic_lattice::witnesses $ &program
   mut offending = 0
   mut it = found.definitions.iter ()
@@ -372,7 +374,7 @@ verify_one input =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found     = walk $ &program
+  found     = analysed (&program) input
   outcome   = voltaic_lattice::solve_with (&found.store) (&found.known)
   mut tally = Agreement::new ()
   mut it = found.definitions.iter ()
@@ -393,13 +395,17 @@ report input why =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found   = voltaic_lattice::walk_with (&program) (&voltaic_driver::dependency_signatures (&program) input)
+  found   = analysed (&program) input
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  lazy    = (voltaic_driver::laziness $ &program).statics
 
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
-    println! \-> "{definition.name} : {(voltaic_lattice::judgement_of definition (&outcome))}"
+    marker =
+      | lazy.contains (&definition.name) && definition.owner.is_none () = "@lazy "
+      | _                                                               = ""
+    println! \-> "{definition.name} : {marker}{(voltaic_lattice::judgement_of definition (&outcome))}"
 
   | why is Some name =
     | found.find name is Some definition =
@@ -449,7 +455,7 @@ listed_one input =
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members $ &mut program
-  found       = voltaic_lattice::walk_with (&program) (&voltaic_driver::dependency_signatures (&program) input)
+  found       = analysed (&program) input
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
   definitions = (found.definitions.iter ().map (\d -> judgement d $ &outcome)).collect () : Vec Value
   conflicting = outcome.contradictions (&found.store)

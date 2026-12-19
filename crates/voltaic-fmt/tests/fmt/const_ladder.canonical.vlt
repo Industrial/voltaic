@@ -1,0 +1,9 @@
+-- A `const` whose value is a ladder lays out like any other ladder.
+
+const LIMIT : u32 =
+  | cfg!(debug_assertions) = 10
+  | _                      = 100
+
+const WIDE : u32 =
+  | cfg!(debug_assertions) = 10
+  | _                      = 100

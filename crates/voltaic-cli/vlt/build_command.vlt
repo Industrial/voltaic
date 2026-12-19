@@ -14,6 +14,7 @@ build_command args =
   source = voltaic_driver::voltaic_text (&parsed.input) raw
 
   mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
+  written  = crate::skeleton::function_names $ &program
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
   | !analysis.open.is_empty () =
     return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain
@@ -22,6 +23,7 @@ build_command args =
     rendered = voltaic_diag::render (&warnings) parsed.plain
     eprint! \-> "{rendered}"
 
+  (crate::explain_command::write_skeleton (&parsed.output) (&program) (&source) (&parsed.input) (written.as_slice ()))?
   | parsed.verifiable = voltaic_driver::verifiable $ &mut program
 
   scope = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()

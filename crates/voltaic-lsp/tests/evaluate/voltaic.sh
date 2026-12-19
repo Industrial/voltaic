@@ -30,6 +30,12 @@ case $name in
     greeting) printf '%s\n' 'hi' '- : i32 ! io' '42' ;;
     rolled) printf '%s\n' '- : u8' '4' ;;
     slow) exec sleep 30 ;;
+    evaluated_*)
+        if ! grep -q "^$name =" "$file"; then
+            echo "$name was not hoisted into the document" >&2
+            exit 1
+        fi
+        printf '%s\n' '- : i32' '42' ;;
     *)
         echo "the stub does not know $name" >&2
         exit 1

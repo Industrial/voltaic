@@ -1,0 +1,32 @@
+data Square
+  side f64
+
+  pub perimeter : f64
+  perimeter = 4.0 * side
+
+  Shape
+    area : f64
+    area = side * side
+
+class Shape
+  area : &Self -> f64
+
+  describe : &Self -> &'static str
+  describe it = "a shape"
+
+total : Square -> f64
+total sq =
+  doubled = sq.side * 2.0
+  doubled + sq.area ()
+
+scaled : Square -> f64
+scaled sq = total sq * 2.0
+
+counted : Vec u64 -> usize
+counted xs = xs.len ()
+
+main : ()
+main =
+  area = total (Square { side = 2.0 })
+  println! \-> "{area} {(scaled (Square { side = 1.0 }))} {(counted (vec! \-> 1))}"
+  ()

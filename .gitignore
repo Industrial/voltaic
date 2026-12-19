@@ -86,6 +86,11 @@ benchmarks/pairs/*.vrs.map
 crates/*/vlt/**/*.vrs
 crates/*/vlt/**/*.vrs.map
 
+# Industrial/voltaic#50: `voltaic build` writes a function skeleton beside the
+# generated Rust. It is derived and large, and unlike `.vlt.sig` it is never
+# committed (doc 120 §5). The goldens under `tests/skeleton/` are `.json`.
+*.skel.json
+
 # **The crates written in Voltaic.** Plan 72 leaf 5.
 #
 # `crates/<crate>/vlt/` is the source and is tracked; the `.rs` under the same

@@ -19,6 +19,10 @@
 //! Two more show a rewrite that does happen where it might look unsafe: inside
 //! a macro's arguments, and under operators.
 //!
+//! `implied_subject` is a third rewrite, from Industrial/voltaic#554: a
+//! refinement that names its own parameter's member, `(xs where xs.len > 0)`,
+//! is printed `(xs where len > 0)`, which the parser reads back as the same tree.
+//!
 //! Each pair is checked here two ways: the input reaches its `.canonical.vlt`,
 //! and the canonical form is a fixed point. The third check, that the input
 //! and its canonical form lower to the same Rust, needs the emitter, which this
@@ -114,4 +118,18 @@ fn both_rewrites_happen() {
   assert!(method.contains("m.insert 1 2"), "{method}");
   assert!(method.contains("s.trim ().len ()"), "{method}");
   assert!(!method.contains("= .len"), "{method}");
+}
+
+/// Industrial/voltaic#554: a refinement naming its own parameter's member is
+/// printed with the subject implied, and only that.
+#[test]
+fn the_refined_subject_is_implied() {
+  let printed = format(&read("implied_subject.vlt"), "implied_subject.vlt");
+  assert!(printed.contains("head (xs where len > 0)"), "{printed}");
+  assert!(printed.contains("(i where i < xs.len)"), "{printed}");
+  assert!(printed.contains("(p where p.0 < p.1)"), "{printed}");
+  assert!(
+    printed.contains("(n where n <= capacity xs && xs.len > 0)"),
+    "{printed}"
+  );
 }

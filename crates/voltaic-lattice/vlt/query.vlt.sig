@@ -5,6 +5,8 @@ reaches : Local -> usize -> bool @ it shared, offset shared
 type_at : Query -> usize -> Option<Typing> ! none @ it shared, offset shared
 scope_at : Query -> usize -> Vec<Named> ! none @ it shared, offset shared
 definition_of : Query -> &str -> Option<Span> ! none @ it shared, name shared
+binder_at : Query -> usize -> Option<Local> ! none @ it shared, offset shared
+uses_of : Query -> &Local -> Vec<Span> ! none @ it shared, binder shared
 lets : Query -> Vec<(Span, Ty)> @ it shared
 local_at : Query -> usize -> Option<&Local> ! none @ it shared, offset shared
 binder_of : Query -> &str -> usize -> Option<&Local> ! none @ it shared, name shared, offset shared
@@ -34,6 +36,8 @@ Query.outcome field
 Query.type_at method
 Query.scope_at method
 Query.definition_of method
+Query.binder_at method
+Query.uses_of method
 Query.lets method
 Query.local_at method
 Query.binder_of method

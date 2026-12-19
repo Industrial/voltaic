@@ -90,12 +90,13 @@ use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
 /// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new`, §8.10's
-/// `eval` and `repl`, and §8.11's `hash`.
+/// `eval` and `repl`, §8.11's `hash` and §8.12's `explain`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
   "check",
   "eval",
+  "explain",
   "fmt",
   "gen",
   "hash",

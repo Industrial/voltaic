@@ -71,6 +71,10 @@ operands e =
   | e is Expr::Lambda { body, .. }                                                                                                                          = [body.as_ref ()] : Vec (&Expr)
   | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                              = items.iter ().collect ()
   | e is Expr::ArrayRepeat { value, count, .. }                                                                                                             = [value.as_ref (), count.as_ref ()] : Vec (&Expr)
+  | e is Expr::BinaryBuild { fields, tail, .. }                                                                                                             =
+    mut found : Vec (&Expr) = (fields.iter ().map (\f -> &f.value)).collect ()
+    | tail is Some rest = found.push (rest.as_ref ())
+    found
   | e is Expr::MacroCall { args, .. }                                                                                                                       = args.iter ().collect ()
   | e is Expr::StrInterp { parts, .. }                                                                                                                      = (parts.iter ().filter_map (\p ->
     | p is StrInterpPart::Interp { expr, .. } = Some expr

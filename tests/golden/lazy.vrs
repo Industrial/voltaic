@@ -1,0 +1,24 @@
+// Opt-in laziness, #137 and doc 116. `@lazy` above a local binding defers its
+// value to the first use and keeps it for every use after that. The binding
+// becomes `std::cell::LazyCell::new(move || e)`, and every use of the name
+// reads through it as `*name`, so Lattice and the reader both see the value's
+// own type.
+//
+// Checked by running: `computing 7 squared` is printed once, after the line
+// that says nothing has been computed and before the first use, and the
+// three uses after it all read the value that one evaluation produced.
+fn expensive(n: u64) -> u64 {
+    println!("computing {n} squared");
+    n * n
+}
+
+fn main() {
+    let answer = std::cell::LazyCell::new(move || expensive(7));
+    println!("nothing computed yet");
+    println!("first use: {}", *answer);
+    println!("second use: {}", *answer + 1);
+    let doubled = *answer * 2;
+    println!("third use: {doubled}");
+    let shout = std::cell::LazyCell::new(move || "lazy".to_uppercase());
+    println!("{} letters in {}", shout.len(), &*shout);
+}

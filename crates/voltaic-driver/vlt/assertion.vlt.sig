@@ -16,7 +16,7 @@ assert_contracts : &mut Program -> &Assertions -> () ! mut ? + mut clause + dive
 assert_in : &mut FnDecl -> &Assertions -> () ! mut ? + mut clause + diverge @ f shared, plan shared
 wrap_clause : &mut Clause -> &[Span] -> &Expr -> () ! mut ? + diverge @ clause shared, wrap shared, check shared
 entered : &mut Clause -> () ! mut clause @ clause unique
-prove_exits : &FnDecl -> &[Checked] -> &[(String, usize)] -> &mut Session -> &mut usize -> Option<&Path> -> &mut Queries -> Vec<Unresolved> ! mut ? + diverge @ f shared, checks shared, pure shared, session shared, fresh shared, cache shared, queries shared
+prove_exits : &FnDecl -> (&[Checked], &[Ensured]) -> &[(String, usize)] -> &mut Session -> &mut usize -> Option<&Path> -> &mut Queries -> Vec<Unresolved> ! mut ? + diverge @ f shared, facts shared, pure shared, session shared, fresh shared, cache shared, queries shared
 unproved : &FnDecl -> &str -> Span -> Unresolved @ f shared, shown shared, span owned
 promised_in : &Clause -> &FnDecl -> &Predicate -> &[String] -> usize -> &mut usize -> Result<Predicate, String> ! fail String + mut ? @ clause shared, f shared, predicate owned, steady shared, arity shared, fresh shared
 with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> Predicate @ goal owned, exit shared, arity shared, fresh shared, pure shared

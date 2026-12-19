@@ -5,7 +5,7 @@ import voltaic_lexer::Span
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
 import crate::label::{argument_label, record_labels}
-import crate::operand::{braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
+import crate::operand::{binary_construction, braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
 import crate::token::{member_name, rust_hatch, rust_string_body, unbrace}
@@ -523,6 +523,7 @@ prefix p =
       code = hatched.0,
       span = (start, p.prev_span ().1),
     })
+  | p.peek ().kind.clone () is TokenKind::Shl                                                      = ~binary_construction p
   | p.peek ().kind.clone () is TokenKind::Backslash                                                = ~lambda p
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Move)                                       = ~lambda p
   | p.peek ().kind.clone () is TokenKind::Kw (Keyword::Do)                                         = ~bind_block p start

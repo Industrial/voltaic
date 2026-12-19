@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-43 templates, 191 lines of Voltaic, produce 49 copies: 230 lines and 7390 bytes of Rust (1.2×)
+44 templates, 196 lines of Voltaic, produce 50 copies: 235 lines and 7530 bytes of Rust (1.2×)
 
 ## Per template
 
@@ -68,6 +68,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/run/specialised_open_element.vlt` | `both` | 5 | 2 | 10 | 270 | 2.0× |
 | `tests/run/specialised_option.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_result.vlt` | `both` | 5 | 1 | 5 | 140 | 1.0× |
+| `tests/run/specialised_result_ref.vlt` | `both` | 5 | 1 | 5 | 140 | 1.0× |
 | `tests/run/specialised_sites.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/specialised_sites.vlt` | `kept` | 5 | 1 | 5 | 120 | 1.0× |
 | `tests/run/specialised_two_constructors.vlt` | `zipped` | 10 | 2 | 24 | 617 | 2.4× |
@@ -120,6 +121,7 @@ In the order the tables above list the templates.
 | `tests/run/specialised_open_element.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
 | `tests/run/specialised_option.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_result.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
+| `tests/run/specialised_result_ref.vlt` | `both` | `__vlt_both_result` | 5 | 140 |
 | `tests/run/specialised_sites.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/specialised_sites.vlt` | `kept` | `__vlt_kept_option` | 5 | 120 |
 | `tests/run/specialised_two_constructors.vlt` | `zipped` | `__vlt_zipped_option_result` | 12 | 307 |
@@ -146,3 +148,16 @@ and is counted as its copies, one per record.
 |---|---|---:|---|---:|---:|---:|---:|
 | `tests/run/open_record_lowerings.vlt` | `tally` | 2 | trait | 4 | 28 | 585 | 14.0× |
 | `tests/run/open_record_lowerings.vlt` | `title_of` | 2 | copies | 2 | 6 | 126 | 3.0× |
+
+## Specialised structs
+
+Each data type over a type constructor (#136, doc 115 §5) and the structs it
+became, one per wrapper it is used at, named by joining the two names. A
+struct's `.rs` lines and bytes are its item, from `struct` to its closing
+brace, without the derive above it; the data's `.vlt` lines are its header
+and its fields.
+
+| Fixture | Data | `.vlt` lines | Structs | `.rs` lines | `.rs` bytes | Expansion |
+|---|---|---:|---|---:|---:|---:|
+| `tests/run/wrapped_data_positions.vlt` | `Row` | 3 | `RowVec`, `RowOption` | 8 | 124 | 2.7× |
+| `tests/run/wrapped_data_positions.vlt` | `Pair` | 3 | `PairTwice` | 4 | 62 | 1.3× |

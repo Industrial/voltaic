@@ -1,0 +1,3 @@
+length : f64 -> f64 @ x shared
+grown : f64 -> Point @ x shared
+ring : f64 -> f64 @ k shared

@@ -610,8 +610,9 @@ by construction — effect rows in at most 7 iterations per binding, modes in at
 types linear in program size. The fourth, refinements, is the one with a policy.
 
 **Refinements ship in Voltaic 2** (plan 97, `docs/95 - 97 - Refinements.md`). A
-parameter may carry a predicate, `head (xs where xs.len > 0) = xs[0]`, which every call
-site must establish at compile time and which leaves no trace in the generated Rust. The
+parameter may carry a predicate, `head (xs where len > 0) = xs[0]`, in which a bare member
+name is the parameter's own (#554; the older `xs.len` still parses, and `voltaic fmt` and
+`voltaic migrate` rewrite it), which every call site must establish at compile time and which leaves no trace in the generated Rust. The
 stage needs **Z3** (`z3` on `PATH`, or `VOLTAIC_SOLVER`; `docs/COMPILER.md` §6 has the
 pinned version). Its policy:
 

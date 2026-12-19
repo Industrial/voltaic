@@ -401,6 +401,12 @@ walk_expr scope e =
   | e is Expr::ArrayRepeat { value, count, .. }                                               =
     walk_expr scope value
     walk_expr scope count
+  | e is Expr::BinaryBuild { fields, tail, .. }                                               =
+    mut it = fields.iter_mut ()
+    loop
+      Some field = it.next () else break
+      walk_expr scope $ &mut field.value
+    | tail is Some rest = walk_expr scope rest
   | e is Expr::Record { head, fields, base, .. }                                              =
     walk_expr scope head
     mut it = fields.iter_mut ()

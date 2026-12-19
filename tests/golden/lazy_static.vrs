@@ -1,0 +1,33 @@
+// Opt-in laziness at module scope, #137 and doc 116. A parameterless binding
+// marked `@lazy` becomes a `static` holding a `std::sync::LazyLock`, keeping
+// the name its author wrote: a lower-case name earns
+// `#[allow(non_upper_case_globals)]` rather than a rename. A `static` must be
+// `Sync`, which is why module scope takes `LazyLock` and a local `LazyCell`.
+//
+// Checked by running: `sieving` is printed once, on the first read, however
+// many functions read the table afterwards.
+fn is_prime(n: u32) -> bool {
+    (2..n).all(|d| n % d != 0)
+}
+
+#[allow(non_upper_case_globals)]
+static primes: std::sync::LazyLock<Vec<u32>> = std::sync::LazyLock::new(|| {
+    println!("sieving");
+    let found = (2..30).filter(|n| is_prime(*n));
+    found.collect()
+});
+
+fn below(limit: u32) -> usize {
+    primes.partition_point(|p| *p < limit)
+}
+
+fn main() {
+    println!("nothing sieved yet");
+    println!("{} primes below 10", below(10));
+    println!("{} primes below 20", below(20));
+    println!(
+        "{} primes below 30, the largest {:?}",
+        primes.len(),
+        primes.last()
+    );
+}

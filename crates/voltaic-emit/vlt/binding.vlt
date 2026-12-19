@@ -149,6 +149,7 @@ instance Drop BindScope
 pub(crate) data BindingKind
   = Shared
   | Called
+  | Lazy
 
 rust """
   thread_local! {{
@@ -169,6 +170,20 @@ BindingScope::enter table =
 
 pub(crate) BindingScope::kind_of : &str -> Option BindingKind
 BindingScope::kind_of name = IN_SCOPE.with_borrow (\table -> table.kind_of name)
+
+pub(crate) BindingScope::current : BindingTable
+BindingScope::current = IN_SCOPE.with_borrow (\table -> table.clone ())
+
+pub(crate) BindingScope::declare_lazy : &str -> ()
+BindingScope::declare_lazy name =
+  _ = IN_SCOPE.with_borrow_mut (\table -> table.kinds.insert (name.to_string ()) BindingKind::Lazy)
+  ()
+
+pub(crate) BindingScope::shadow : &str -> ()
+BindingScope::shadow name =
+  | BindingScope::kind_of name == Some BindingKind::Lazy =
+    _ = IN_SCOPE.with_borrow_mut (\table -> table.kinds.remove name)
+  ()
 
 instance Drop BindingScope
   drop : &mut Self -> ()
@@ -226,6 +241,9 @@ pub(crate) classify : &FnDecl -> Option BindingKind
 classify decl =
   | !decl.sig.params.is_empty () =
     return None
+
+  | decl.leading.iter ().any (\t -> t.is_lazy ()) =
+    return Some BindingKind::Lazy
   [clause] = decl.clauses.as_slice () else return None
   | !clause.patterns.is_empty () =
     return None
@@ -242,7 +260,18 @@ is_upper_case name = name.chars ().any char::is_alphabetic && !name.chars ().any
 pub(crate) binding_text : &str -> String
 binding_text name =
   | BindingScope::kind_of name is Some (BindingKind::Called) = format! \-> "{(voltaic_ast::rust_word name)}()"
+  | BindingScope::kind_of name is Some (BindingKind::Lazy)   = format! \-> "*{(path_word name)}"
   | _                                                        = path_word name
+
+pub(crate) lazy_name : &Expr -> Option (&str)
+lazy_name (Expr::Ident i) = lazy_text $ &i.text
+lazy_name (Expr::Path { text, .. }) = lazy_text text
+lazy_name _ = None
+
+pub(crate) lazy_text : &str -> Option (&str)
+lazy_text name =
+  | BindingScope::kind_of name == Some BindingKind::Lazy = Some name
+  | _                                                    = None
 
 pub(crate) member_word : &str -> String
 member_word name =

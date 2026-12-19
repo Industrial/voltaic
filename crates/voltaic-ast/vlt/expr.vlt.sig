@@ -45,8 +45,9 @@ Expr.value field
 Expr.parts field
 Expr.items field
 Expr.count field
-Expr.head field
 Expr.fields field
+Expr.tail field
+Expr.head field
 Expr.base field
 Expr.element field
 Expr.qualifiers field
@@ -77,6 +78,9 @@ Expr.is_statement_form method
 Expr.is_control_flow method
 Expr.comparison_chain method
 Expr.statement_blocks method
+BitValue.value field
+BitValue.width field
+BitValue.span field
 BinaryOp.rust_text method
 BinaryOp.voltaic_text method
 BinaryOp.power method

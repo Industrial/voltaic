@@ -87,5 +87,17 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0708` | copy name collision |
 | `VLT0709` | unhandled effect |
 | `VLT0710` | handler shape |
+| `VLT0711` | fromless join |
 | `VLT0154` | parallel shape |
 | `VLT0145` | const ineligible |
+| `VLT0163` | binary construction shape |
+| `VLT0164` | bit value too wide |
+| `VLT0165` | binary construction pattern |
+| `VLT0166` | data name clash |
+| `VLT0167` | wrapper unresolved |
+| `VLT0160` | lazy placement |
+| `VLT0161` | lazy shape |
+| `VLT0903` | export type |
+| `VLT0904` | export shape |
+| `VLT0905` | export site |
+| `VLT0168` | hole unsolved |

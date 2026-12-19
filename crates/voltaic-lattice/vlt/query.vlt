@@ -106,6 +106,25 @@ pub data Query
         return Some local.span
     None
 
+  pub binder_at : usize -> Option Local
+  binder_at offset =
+    local = (it.local_at offset)?
+    | local.site == Site::Reference = (it.binder_of (&local.name) local.span.0).cloned ()
+    | _                             = Some $ local.clone ()
+
+  pub uses_of : &Local -> Vec Span
+  uses_of binder =
+    mut found : Vec Span = Vec::new ()
+    mut each = report.store.locals ().iter ()
+    loop
+      Some local = each.next () else break
+      | local.name != binder.name || found.contains (&local.span) =
+        continue
+
+      | local == binder || local.site == Site::Reference && it.binder_of (&local.name) local.span.0 == Some binder = found.push local.span
+    found.sort ()
+    found
+
   pub lets : Vec (Span, Ty)
   lets = ((report.store.locals ().iter ().filter (\l -> l.site == Site::Let && !l.written)).map (\l -> (l.span, outcome.resolved (&l.ty)))).collect ()
 

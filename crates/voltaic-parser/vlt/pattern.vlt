@@ -312,6 +312,12 @@ head_patterns p =
       })
       found.push (Pattern::Binding name)
     | _                    = found.push (pattern p)
+  bound : Vec String = (found.iter ().flat_map Pattern::binders).collect ()
+  mut it = refined.iter_mut ()
+  loop
+    Some refinement = it.next () else break
+    subject = refinement.name.clone ()
+    voltaic_ast::imply_subject (&subject) (bound.as_slice ()) (&mut refinement.predicate)
   Ok (found, refined)
 
 opens_a_refinement : &Parser -> bool

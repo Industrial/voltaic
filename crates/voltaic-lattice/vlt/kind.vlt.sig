@@ -10,6 +10,9 @@ check_signature : &Signature -> &[(String, usize)] -> Vec<KindError> ! mut count
 bound_arities : &Signature -> &str -> &[(String, usize)] -> Vec<usize> @ sig shared, name shared, kinded shared
 applied_arities : &ClassDecl -> &str -> Vec<usize> ! mut count + mut depth + mut i + diverge @ declared shared, parameter shared
 check_fields : &DataDecl -> Vec<KindError> ! mut count + mut depth + mut i + diverge @ held shared
+is_record : &DataDecl -> bool @ held shared
+wraps_data : &Program -> bool @ program shared
+wrapped_parameters : &DataDecl -> Vec<String> @ held shared
 check_uses : &[&TypeExpr] -> &str -> usize -> Vec<KindError> ! mut count + mut depth + mut i + diverge @ written shared, name shared, arity shared
 applies : &ClassDecl -> &str -> bool ! mut count + mut depth + mut i + diverge @ declared shared, parameter shared
 methods_of : &ClassDecl -> Vec<&FnDecl> @ declared shared

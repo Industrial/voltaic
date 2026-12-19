@@ -211,7 +211,7 @@ erased (Item::Class declared) kinded = kinded.contains (&declared.name.text)
 erased (Item::Instance block) kinded = (kinded_class block kinded).is_some ()
 erased _ _ = false
 
-relocated : &[Trivia] -> Vec Trivia
+pub(crate) relocated : &[Trivia] -> Vec Trivia
 relocated leading = (leading.iter ().filter_map relocate).collect ()
 
 relocate : &Trivia -> Option Trivia
@@ -224,7 +224,7 @@ relocate t =
   })
   | _                                                             = Some $ t.clone ()
 
-prepend : &mut Item -> Vec Trivia -> ()
+pub(crate) prepend : &mut Item -> Vec Trivia -> ()
 prepend item carried =
   slot       = leading_mut item
   mut joined = carried
@@ -232,7 +232,7 @@ prepend item carried =
   std::mem::swap slot (&mut joined)
   ()
 
-leading_mut : &mut Item -> &mut Vec Trivia
+pub(crate) leading_mut : &mut Item -> &mut Vec Trivia
 leading_mut item =
   | item is Item::Fn f             = &mut f.leading
   | item is Item::Data d           = &mut d.leading

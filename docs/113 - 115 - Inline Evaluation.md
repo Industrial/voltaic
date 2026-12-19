@@ -10,7 +10,7 @@ The 2026-12-12 triage was accepted as written.
 
 | | Ruling | Where |
 |---|---|---|
-| 1 | Evaluate automatically only parameterless top-level bindings, and only on save. Any other closed expression gets an "Evaluate" code lens. | §2; §7 for what is not yet done |
+| 1 | Evaluate automatically only parameterless top-level bindings, and only on save. Any other closed expression gets an "Evaluate" code lens. | §2; §7 for a binding inside a body |
 | 2 | Auto-run only when the solved row is a subset of `{fail, none}`. Never `io`, `async`, `mut`, `panic`, `diverge`, a row with a hole, or a `rust` / `unsafe` block. | §3 |
 | 3 | The server calls `voltaic eval` as a child process and never evaluates in-process. | §4 |
 | 4 | An inlay hint at the end of the line, `⇒ <Debug>`, cut to 80 characters, the whole value in hover; a type without `Debug` shows only its type. | §5 |
@@ -118,12 +118,47 @@ every top-level definition the binding reaches by name. The cache is a map in me
 document no longer produces, so editing one binding reruns it and whatever reaches it, and
 nothing else.
 
-## 7. Not in this slice
+## 7. A closed binding inside a body (slice 2)
 
-- **A lens on a closed expression inside a body.** Ruling 1's "any other closed expression"
-  is met here only for top-level bindings. A `let` or an expression inside a function whose
-  free names are all top-level would need its right-hand side's span and a closedness test
-  over `Query`'s locals; it stays open on #157.
+Ruling 1's *any other closed expression gets a code lens* now reaches inside function
+bodies, for the one shape with a name and a line to hang a value on: a binding statement
+`x = expr` at the top level of a function's body.
+
+**Which bindings.** One plain name (no `mut`, no `else`), a right-hand side on one line, a
+type Lattice solved with no hole, and a right-hand side that is **closed**: no identifier in
+it, outside a field or method position after `.`, names a local that `Query::scope_at`
+lists as visible at the start of the right-hand side. Parameters, earlier bindings and
+pattern names count as locals; top-level definitions do not, so `answer = base + 2` is
+closed and `shifted = answer + n` is not. A `rust` or `unsafe` token rules it out, as on a
+top-level binding. The AST already carried every span this needs (`Binding.value`'s and
+the statement's), so none was added.
+
+**How it runs.** The expression is hoisted into a synthetic top-level binding appended to
+the evaluated copy of the document, never to the editor's text:
+
+```
+evaluated_6 : i32
+evaluated_6 =
+  base + 2
+```
+
+named for the statement's line and run through the same `voltaic eval --load` path as a
+top-level binding (§4). The signature is Lattice's type written the way Voltaic spells it
+(`Vec u64`, `Option (Vec u64)`, `&str`), because `Ty`'s `Display` writes Rust's `<…>`,
+which the parser refuses (`VLT0118`). A type with no spelling here (an arrow, an applied
+type variable) gets no lens, and neither does a name that collides with a top-level
+definition. The synthetic name is not `__vlt_`-prefixed: user source may not contain such
+names, and the hoisted binding is parsed as user source.
+
+**What it shows.** The lens never runs on save: ruling 1 makes it an explicit action, and
+§3's gate is not consulted. Its value appears at the end of the binding's line (§5), and
+the cache key (§6) hashes the hoisted text, the file's unnamed items, the source of every
+top-level definition it reaches and `Cargo.lock`.
+
+**Still not done.** A closed expression that is not the right-hand side of a binding (an
+argument, a branch, the tail of a body), a binding nested in an inner block, and a
+right-hand side over several lines. Each needs only a different choice of span; the
+hoisting is the same.
 
 ## 8. Tests
 
@@ -135,3 +170,8 @@ when: pure bindings on save (AC 1), `io` and a dependency call never on save but
 cancels a running batch, a cache that reruns only the edited binding, hover, and an untrusted
 workspace. A last test runs the real `voltaic` when the workspace has built it beside the test
 binary, and reports that it skipped otherwise.
+
+`a_closed_binding_inside_a_body_is_evaluated_from_its_lens` covers §7 on
+`tests/evaluate/inner.vlt`: only the closed binding gets a lens, clicking it asks for the
+hoisted name, the stub refuses a name it cannot find as a top-level binding of the loaded
+document, and the value appears on the binding's line.

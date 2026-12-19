@@ -74,6 +74,21 @@ with_owner t owner =
   | t is Ty::Apply { head, args, .. } = Ty::apply (*head) ((args.iter ().map (\a -> with_owner a owner)).collect ())
   | _                                 = t.clone ()
 
+pub has_wildcard : &Ty -> bool
+has_wildcard (Ty::Con { name, args, .. }) = name == "_" && args.is_empty () || args.iter ().any has_wildcard
+has_wildcard (Ty::Apply { args, .. }) = args.iter ().any has_wildcard
+has_wildcard _ = false
+
+pub holed_signature : &voltaic_ast::Signature -> bool
+holed_signature sig = sig.params.iter ().any (\p -> p.ty.as_ref ().is_some_and (\t -> has_wildcard $ &read t)) || sig.ret.as_ref ().is_some_and (\t -> has_wildcard $ &read t)
+
+pub opened : &Ty -> &mut crate::store::Store -> Ty
+opened t store =
+  | t is Ty::Con { name, args, .. } && name == "_" && args.is_empty () = store.fresh_hole ()
+  | t is Ty::Con { name, args, .. }                                    = Ty::applied name ((args.iter ().map (\a -> opened a store)).collect ())
+  | t is Ty::Apply { head, args, .. }                                  = Ty::apply (*head) ((args.iter ().map (\a -> opened a store)).collect ())
+  | _                                                                  = t.clone ()
+
 pub read : &TypeExpr -> Ty
 read written = from_text $ written.text.trim ()
 
@@ -402,3 +417,16 @@ test "an impl Fn with no arguments, or no return, keeps its old reading"
 
 test "an arrow is not found inside a generic bound's >"
   assert! \-> (from_text "Vec<u8> -> bool").is_arrow ()
+
+test "a `_` in a written type is a wildcard, wherever it sits"
+  assert! \-> has_wildcard $ &from_text "_"
+  assert! \-> has_wildcard $ &from_text "Result<u32, _>"
+  assert! \-> !(has_wildcard $ &from_text "Result<u32, String>")
+
+test "a hole in a written signature is solved from the body, and the definition counts as unwritten"
+  program = (voltaic_parser::parse_source "twice : u32 -> (u32, _)\ntwice n = (n, true)\n").expect "should parse"
+  found   = crate::generate::walk $ &program
+  outcome = crate::driver::solve_with (&found.store) (&found.known)
+  twice   = (found.find "twice").expect "twice"
+  assert_eq! \-> (twice.judged (&outcome)).to_string () \-> "u32 -> (u32, bool)"
+  assert! \-> twice.written.is_none ()

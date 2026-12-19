@@ -416,6 +416,46 @@ fn an_io_binding_is_never_evaluated_automatically() {
   assert_eq!(scratch.asked().last().map(String::as_str), Some("greeting"));
 }
 
+/// Ruling 1's "any other closed expression": a binding inside a function body
+/// whose right-hand side names nothing local gets an Evaluate lens. Clicking it
+/// hoists the expression into a top-level binding of the evaluated document
+/// (the stub refuses a name it cannot find there), and the value is shown at
+/// the end of that line. A binding that reads a parameter or another local is
+/// not closed and gets no lens.
+#[test]
+fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
+  let scratch = Scratch::new("inner");
+  let session = Session::start(params(&scratch, 10_000, true));
+  let source = fixture("inner.vlt");
+  let uri = scratch.uri();
+  session.open(&uri, &source);
+
+  let lenses = session.lenses(&uri);
+  let offered: Vec<String> = lenses.iter().map(lensed).collect();
+  assert_eq!(
+    offered,
+    ["evaluated_6"],
+    "only `answer = base + 2` is closed"
+  );
+
+  let command = lenses
+    .into_iter()
+    .next()
+    .and_then(|lens| lens.command)
+    .expect("its command");
+  session.request(
+    ExecuteCommand::METHOD,
+    &ExecuteCommandParams {
+      command: command.command,
+      arguments: command.arguments.unwrap_or_default(),
+      work_done_progress_params: WorkDoneProgressParams::default(),
+    },
+  );
+  session.refreshed(PATIENCE);
+  assert_eq!(scratch.asked(), ["evaluated_6"]);
+  assert_eq!(session.values(&uri, &source), ["answer ⇒ 42"]);
+}
+
 /// AC 3: a batch past its limit is killed, shows `⇒ timed out`, and the
 /// server answers other requests while it runs.
 #[test]

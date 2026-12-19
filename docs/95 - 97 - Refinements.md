@@ -773,7 +773,7 @@ breaking change safe.
 **Not done here.** A postcondition is not yet a hypothesis at its callers: after
 `x = withdraw b a`, the caller does not know `x <= b`. That needs the call's arguments
 substituted into the postcondition at the binding, which is §10.11's open step for names
-with no written type; it is the obvious next leaf. A method in an `instance` cannot
+with no written type; it is the obvious next leaf. (Done by #555: §10.19.) A method in an `instance` cannot
 carry a postcondition, as it cannot carry a refinement (`VLT0801`).
 
 Tests: `tests/refine/withdraw.vlt` (proved, erased: `refine.rs`'s identity holds with the
@@ -1018,3 +1018,140 @@ were twenty-one queries, three of them bit-vector queries that start the second 
 
 The second Z3 start is most of the increase over §10.16, and a build with no bit-level
 predicate never pays it.
+
+### 10.18 The implied subject: `xs where len > 0` (#554)
+
+The owner's ruling of 2026-12-09 on #321 (row 11c, recorded on #134 and #155) chose this
+spelling for a refined parameter: *"inside a parameter's `where`, bare names resolve
+against the parameter first."* §10.6's spelling, which names the parameter, keeps parsing.
+
+```
+head : &[i64] -> i64
+head (xs where len > 0) = xs[0]
+```
+
+**The rule is lexical, because the parser has no types.** A name inside the predicate is a
+member of the refined parameter when all of these hold:
+
+- it is written bare (`Expr::Ident`), in an operand position: under an operator, a
+  parenthesis, an index, a field or method receiver, or as an argument;
+- it starts with a lower-case letter and is not `self`, so a constant (`MAX`) and a
+  constructor keep their meaning;
+- it is not bound by any pattern of the same equation, so the parameter itself (`i` in
+  `(i where i < xs.len)`) and every other parameter keep theirs;
+- it is not the function of an application, so `capacity xs` and a measure `depth s` are
+  still calls.
+
+Such a name `m` becomes the field `subject.m`, with the bare name's span on both nodes.
+That is the "first" of the ruling: a name that could be a member is one, ahead of any
+top-level binding of the same name. A function the author means to name bare has to be
+applied, which a predicate does anyway, since §10.15 admits only full applications.
+
+**Where it happens.** `head_patterns` (`crates/voltaic-parser/vlt/pattern.vlt`) rewrites
+each refinement once the whole head is read, through `voltaic_ast::imply_subject`
+(`crates/voltaic-ast/vlt/subject.vlt`). Every later stage (the fragment reader, the
+hypotheses, the `@checked` assertion, the sidecar, the Lean model's refusal) sees only the
+spelled-out tree, so none of them changed. `crates/voltaic-parser/tests/implied_subject.rs`
+asserts that the two spellings parse to the same predicates, spans aside.
+
+**The formatter prints the implied form.** `elide_subject`, the same walk in the other
+direction, turns `subject.m` back into `m` under the same four conditions, so the printed
+text re-parses to the same tree (`crates/voltaic-fmt/tests/fmt/rewrites/implied_subject.vlt`
+and its canonical form). `voltaic migrate` formats what it rewrites, so it moves the old
+spelling to the new with no rule of its own, and its gate holds trivially: a refinement is
+erased, so the generated Rust cannot change.
+
+**What it does not cover, and why.**
+
+- **A `data`'s refinement** keeps `it.0`. Its one field is unnamed, the only member name
+  there is `0`, and a bare `0` is an integer literal: in the issue's `data Port u16 where
+  1 <= 0 <= 49151`, the parser cannot tell the field from the number. Implying the subject
+  there needs a named field, or a ruling that a bare `0` in that position is the field.
+- **A postcondition** keeps `result`. The word opens its clause (`ensures_clause` looks for
+  `where result`), which is how a signature's `where` tells a postcondition from Rust's own
+  predicates. A bare name inside a postcondition already means a parameter.
+- **Lambdas, blocks and other expressions** in a predicate are not entered. They are outside
+  the fragment anyway (`VLT0801`), and the refusal names them as written.
+
+Tests: `tests/refine/implied_subject.vlt` (both spellings, proved, erased, run),
+`crates/voltaic-cli/tests/ui/refinement_implied_unproved.vlt` (`VLT0803` for the implied
+form, whose message names `len xs`), the parser and formatter tests above, and the
+tree-sitter corpus case `tree-sitter-voltaic/test/corpus/refinement.txt`. The grammar had
+no rule for a refined parameter at all before this: `tests/refine/` is not part of the
+examples sweep, so the `ERROR` node was never reported. `refined_parameter` covers both
+spellings, since they differ only inside the predicate.
+
+**The compiler's own `.vlt` does not use the spelling**, and has no refined parameter at all
+(§10.15), so no seed refresh is needed.
+
+### 10.19 A caller learns a postcondition (#555)
+
+§10.14 left this open: after `x = withdraw b a`, the caller did not know `x <= b`. It does
+now.
+
+```
+withdraw : u64 -> u64 -> u64 where result <= balance
+...
+
+rest : u64 -> u64 -> u64
+rest total cost =
+  left = withdraw total cost
+  spend total left
+```
+
+**Where a postcondition becomes a hypothesis.** §10.4's walk already records what a binding
+states (`after_binding`: a list literal's length, a constructor term). A binding
+`x = f a₁ … aₙ` whose value is a direct call, with every argument written, to a function
+with a postcondition now adds that postcondition, with `result` replaced by `x` and each
+parameter it names by that position's argument (`Ensured::at_call`,
+`crates/voltaic-lattice/vlt/promise.vlt`). `len result` and `len p` follow, so a predicate
+about a length carries over too.
+
+**Only what the solver can model is added.** The substitution must be total, or nothing is
+added:
+
+- every argument the postcondition names must be a name (a path, with `&` and parentheses
+  looked through) or an integer literal. `withdraw (total + 1) cost` teaches nothing
+  (`crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt`);
+- every name in the postcondition must be `result`, a parameter or the length of one. A
+  field of a parameter (`p.0`) is not substituted, so it is not added;
+- the binder may not appear among the arguments: `x = withdraw x a` would turn
+  `result <= balance` into `x <= x`, which is about two different values of `x`;
+- a call whose argument count differs from the function's arity is not a call to it.
+
+Dropping a fact is always the safe side (§10.4), and each rule above drops one rather than
+guessing. The fact then lives like any other hypothesis: a later statement that rebinds or
+may change `x` or an argument forgets it, by §10.11's rules. So does passing a local with no
+written type to a call, which is §10.11's open step and the reason a chain
+`once = withdraw b a`, `again = withdraw once a` does not yet prove `again <= b`.
+
+**Why it is sound.** A postcondition is either proved at every result of its function, or the
+function is `@checked` and asserts it at the result (§10.14), or the build fails. In every
+build that succeeds the function's results satisfy it, so a caller may assume it. A
+recursive call's own postcondition is assumed while proving it, which is partial
+correctness: a function that never returns has no result to break the promise.
+
+**The function's own postcondition** is proved with the same hypotheses (`prove_exits` now
+takes the program's postconditions), so `capped amount = left` after
+`left = withdraw 100 amount` proves `result <= 100` (`tests/refine/caller_learns.vlt`).
+
+**Cross-file.** A function in another file publishes its postcondition as
+`withdraw ensures result <= balance` lines in its `.vlt.sig` (§10.14). The driver reads the
+sidecars an `import` reaches, the same set `upstream_requirements` reads
+(`crate::resolve::upstream_ensures`), and keeps a postcondition only for a function the file
+imports by name, without an alias, and that no local function shadows. The judgement line's
+binder list (`@ balance shared, amount shared`) gives the parameters' positions.
+`read_linear` reads each conjunct back from the linear form `Predicate`'s `Display` writes:
+sums of `k*name`, `len name` and integers on either side of one comparison. A conjunct in any
+other form (an application, a bit-vector comparison) is skipped. A name two sidecars both
+publish is dropped. `crates/voltaic-cli/tests/cross_file_contract.rs` builds a caller with
+and without the callee's sidecar.
+
+**Erasure is unchanged.** A hypothesis reaches only the solver. `refine.rs`'s identity holds
+for `tests/refine/caller_learns.vlt`, so the generated Rust is byte-identical with every
+refinement and postcondition cut away.
+
+Tests: `crates/voltaic-lattice/tests/ensured.rs` (the positions, the substitution, the
+refusal of a compound argument, `read_linear` against `Display`, the sidecar reading),
+`tests/refine/caller_learns.vlt`, `crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt`
+and `crates/voltaic-cli/tests/cross_file_contract.rs`.

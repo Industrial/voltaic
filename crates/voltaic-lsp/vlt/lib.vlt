@@ -1,7 +1,10 @@
 module capabilities
+module complete
+module checks
 module evaluate
 module evaluations
 module inferred
+module rename
 module serve
 
 pub import capabilities::capabilities

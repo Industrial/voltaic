@@ -1,0 +1,11 @@
+error[VLT0711]: `?` raises `ParseError` here, and `load` declares its error as `LoadError`, which has no `From<ParseError>`
+  --> from_join.vlt:19:7
+   |
+19 |   n = (parse s)?
+   |       ^^^^^^^^^^
+  --> from_join.vlt:17:16
+   |
+17 | load : &str -> Result u8 LoadError
+   |                ^^^^^^^^^^^^^^^^^^^ `LoadError` is declared as the error type here
+  = help: `?` hands its error to `From::from` for the function's declared error type, so that type needs a `From` for each error raised into it. Add a `from <Error> as <Variant>` row to its `errors` declaration, write `instance From <Error> <Declared>`, or convert at the call with `.map_err`. Without a written error type Lattice infers a union instead (doc 112 §8).
+

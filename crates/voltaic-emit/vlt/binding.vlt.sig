@@ -15,6 +15,9 @@ mode : BindMode
 drop : BindScope -> () @ it shared
 enter : BindingTable -> BindingScope @ table shared
 kind_of : &str -> Option<BindingKind> ! none + diverge @ name shared
+current : BindingTable
+declare_lazy : &str -> () @ name shared
+shadow : &str -> () @ name shared
 drop : BindingScope -> () @ it shared
 gather : BindingTable -> &[Item] -> &[String] -> &mut Vec<String> -> () @ it shared, items shared, prefix shared, ambiguous shared
 insert : BindingTable -> String -> BindingKind -> &mut Vec<String> -> () @ it shared, key shared, kind shared, ambiguous shared
@@ -23,6 +26,8 @@ from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared
 is_upper_case : &str -> bool @ name shared
 binding_text : &str -> String @ name owned
+lazy_name : &Expr -> Option<&str> ! none @ __vlt_a0 shared
+lazy_text : &str -> Option<&str> ! none @ name owned
 member_word : &str -> String @ name owned
 path_word : &str -> String @ name owned
 emit_bind : &Option<Pattern> -> &Expr -> usize -> String @ pattern shared, value shared, indent shared
@@ -37,6 +42,9 @@ BindScope.drop method
 BindingScope.previous field
 BindingScope.enter method
 BindingScope.kind_of method
+BindingScope.current method
+BindingScope.declare_lazy method
+BindingScope.shadow method
 BindingScope.drop method
 BindingTable.kinds field
 BindingTable.gather method

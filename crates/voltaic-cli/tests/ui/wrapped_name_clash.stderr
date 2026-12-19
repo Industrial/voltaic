@@ -1,0 +1,7 @@
+error[VLT0166]: `User Option` would be the struct `UserOption`, which a type here is already named
+  --> wrapped_name_clash.vlt:12:9
+   |
+12 | first : User Option -> Option String
+   |         ^^^^^^^^^^^
+  = help: a data type over a type constructor is copied once per wrapper it is used at, and each copy is named by joining the two names, as `User Option` is `UserOption`, so that name must be free. Rename the type that holds it, or the data type (doc 115 §5.2).
+

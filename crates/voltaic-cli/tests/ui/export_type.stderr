@@ -1,0 +1,7 @@
+error[VLT0903]: parameter `hits` of `total` has type `&Vec<i64>`, which Python cannot take: it is a reference other than `&str`
+  --> export_type.vlt:5:7
+  |
+5 | total hits = 0_i64
+  |       ^^^^
+  = help: a function exported to Python takes and returns integers up to 64 bits, `f32`, `f64`, `bool`, `char`, `()`, `String` and `&str`, and `Vec`, `Option` and tuples of those. Any other reference, a slice, a generic that is still polymorphic, a function, a user `data` type and `Result` are refused: `data` as a Python class and `Result` as a raised exception are follow-ups (doc 119 §3).
+

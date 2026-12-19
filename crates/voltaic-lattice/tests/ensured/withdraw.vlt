@@ -1,0 +1,10 @@
+withdraw : u64 -> u64 -> u64 where result <= balance
+withdraw balance amount =
+  | amount <= balance = balance - amount
+  | _                 = balance
+
+rest : u64 -> u64 -> u64
+rest total cost =
+  left  = withdraw total cost
+  above = withdraw (total + 1) cost
+  total - left

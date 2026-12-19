@@ -48,7 +48,12 @@ function activate(context) {
 		"Voltaic Language Server",
 		serverOptions(),
 		{
-			documentSelector: [{ scheme: "file", language: "voltaic" }],
+			// #489: a `.vlt.md` file keeps the markdown language id (so it keeps its
+			// Markdown highlighting); the server translates it by file name.
+			documentSelector: [
+				{ scheme: "file", language: "voltaic" },
+				{ scheme: "file", pattern: "**/*.vlt.md" },
+			],
 			// #157: inline evaluation compiles and runs the workspace's code, so the
 			// server is told whether the workspace is trusted and evaluates nothing
 			// when it is not.
