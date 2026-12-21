@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 lock_root : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
-sigs_dir : &Path -> PathBuf @ root shared
+target_dir : &Path -> PathBuf ! io @ root shared
+sigs_dir : &Path -> PathBuf ! io @ root shared
 sig_file : &str -> &str -> String @ name shared, version shared
 locked_packages : &str -> Vec<Locked> ! mut last + mut listing @ text shared
 unquoted : &str -> String @ line shared

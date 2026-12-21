@@ -156,7 +156,26 @@ pub data RecordPatternField
 pub data BitField
   pub value Pattern
   pub width usize
+  pub order ByteOrder
   pub span  Span
+
+@derive Debug Clone Copy PartialEq Eq
+pub data ByteOrder
+  = Unwritten
+  | Big
+  | Little
+
+  pub suffix : &'static str
+  suffix =
+    | it is ByteOrder::Unwritten = ""
+    | it is ByteOrder::Big       = "/be"
+    | it is ByteOrder::Little    = "/le"
+
+pub little_refusal : ByteOrder -> usize -> usize -> Option String
+little_refusal order at width =
+  | order != ByteOrder::Little || at.is_multiple_of 8 && width.is_multiple_of 8 =
+    return None
+  Some $ format! \-> "a little-endian field is whole bytes on a byte boundary, and this one is {width} bits starting {(at % 8)} bits into a byte"
 
 @derive Debug Clone PartialEq Eq
 pub data BinaryLowering
@@ -180,6 +199,9 @@ binary_lowering fields tail =
   loop
     Some field = it.next () else break
     run = runs[run_index (&runs) at]
+    | little_refusal field.order at field.width is Some refused =
+      return Err (refused, field.span)
+    little = field.order == ByteOrder::Little
     | &field.value is Pattern::Literal { text, span } =
       Some value = literal_value text else return Err (format! \-> "`{text}` is not an integer literal a bit field can match", *span)
       | value >> field.width != 0 =
@@ -191,7 +213,9 @@ binary_lowering fields tail =
         loop
           | k == n =
             break
-          shift   = 8 * (n - 1 - k)
+          shift =
+            | little = 8 * k
+            | _      = 8 * (n - 1 - k)
           shifted = value >> shift
           byte    = shifted & 0xFF
           | n == 1 =
@@ -217,7 +241,7 @@ binary_lowering fields tail =
           break
         needed[b] := true
         b += 1
-      lets.push (rust_word $ &name.text, field_expr run at field.width)
+      lets.push (rust_word $ &name.text, field_expr run at field.width little)
     | &field.value is Pattern::Wildcard _             = ()
     | _                                               =
       return Err ("a bit field is a name, `_` or an integer literal".to_string (), field.span)
@@ -287,12 +311,17 @@ unsigned_bytes bits =
   | bits <= 64 = 8
   | _          = 16
 
-field_expr : (usize, usize) -> usize -> usize -> String
-field_expr run at width =
+field_expr : (usize, usize) -> usize -> usize -> bool -> String
+field_expr run at width little =
   run_bits = run.1 - run.0
   run_type = unsigned_type run_bits
   read =
     | run_bits == 8 = format! \-> "*__vlt_b{(run.0 / 8)}"
+    | little        =
+      padding = unsigned_bytes run_bits - run_bits / 8
+      mut parts : Vec String = ((run.0 / 8..run.1 / 8).map (\b -> format! \-> "*__vlt_b{b}")).collect ()
+      parts.extend (std::iter::repeat_n (String::from "0") padding)
+      format! \-> "{run_type}::from_le_bytes([{(.join ", " parts)}])"
     | _             =
       padding = unsigned_bytes run_bits - run_bits / 8
       mut parts : Vec String = (std::iter::repeat_n (String::from "0") padding).collect ()

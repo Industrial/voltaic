@@ -105,6 +105,7 @@ substituted_field : &BitField -> &str -> &Pattern -> BitField
 substituted_field field param actual = BitField {
   value = substituted (&field.value) param actual,
   width = field.width,
+  order = field.order,
   span = field.span,
 }
 

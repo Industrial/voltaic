@@ -1,0 +1,20 @@
+-- Doc comments on the members of an inherent impl.
+@derive Debug Clone PartialEq
+pub data Bag
+  pub items (Vec i32)
+
+-- | An empty bag.
+pub Bag::new : Self
+Bag::new = Bag {
+  items = Vec::new (),
+}
+
+-- | How many items.
+pub count : &Self -> usize
+count (it Bag) = it.items.len ()
+
+main : ()
+main =
+  b = Bag::new ()
+  println!("{}", b.count())
+  ()

@@ -19,19 +19,48 @@ application p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
   mut head = atom p
   loop
-    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p)) =
+    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p)) =
       break
     mut args = Vec::new ()
     mut labelled : Vec (usize, Ident, Span) = Vec::new ()
     loop
-      | !(starts_argument (&p.peek ().kind) || opens_a_hole p) =
+      | !(starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p) =
         break
-      | retired_catch p is Some retired                        =
+      | retired_catch p is Some retired                                            =
         return Err retired
-      label = argument_label p
-      arg   = atom p
-      | label is Some named                  = labelled.push (args.len (), named, arg.span ())
-      | field_of_a_closure (&arg) is Some at =
+      label     = argument_label p
+      at_borrow = opens_a_borrow p
+      borrow_at = p.peek_span ().0
+      mut arg =
+        | at_borrow && unary_op p is Some op =
+          operand = atom p
+          span    = (borrow_at, operand.span ().1)
+          Expr::Unary {
+            op,
+            operand = Box::new operand,
+            span,
+          }
+        | _                                  = atom p
+      constructs =
+        | &head is Expr::Ident named = named.text.chars ().next ().is_some_and char::is_uppercase
+        | _                          = false
+      unit_next = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+      | constructs && unit_next && arg is Expr::Field { .. } =
+        opened = p.peek_span ().0
+        p.advance ()
+        p.advance ()
+        unit = Expr::Unit {
+          span = (opened, p.prev_span ().1),
+        }
+        | arg is Expr::Field { recv, name, span } =
+          arg := Expr::Dot {
+            recv = recv.clone (),
+            name = name.clone (),
+            args = vec! \-> unit,
+            span = (span.0, p.prev_span ().1),
+          }
+      | label is Some named                                  = labelled.push (args.len (), named, arg.span ())
+      | field_of_a_closure (&arg) is Some at                 =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
       args.push arg
     span = (head.span ().0, p.prev_span ().1)
@@ -653,6 +682,9 @@ group p start =
     inner = Box::new inner,
     span = (start, p.prev_span ().1),
   })
+
+pub(crate) opens_a_borrow : &Parser -> bool
+opens_a_borrow p = p.check (&TokenKind::Amp) && p.peek ().ws_before && (p.peek_at 1).is_some_and (\t -> !t.ws_before)
 
 pub(crate) opens_a_hole : &Parser -> bool
 opens_a_hole p = p.check (&TokenKind::Question) && (p.peek_at 1).is_some_and glued_name

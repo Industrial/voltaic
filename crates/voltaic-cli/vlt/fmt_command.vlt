@@ -25,6 +25,10 @@ check_command args =
   source = voltaic_driver::voltaic_text (&parsed.input) raw
 
   outcome = voltaic_driver::check (&parsed.input) (&source)
+  | parsed.json =
+    crate::diagnostics_json::show $ &crate::diagnostics_json::document (&outcome.diagnostics)
+    | outcome.failed = return Err $ String::new ()
+    return Ok ()
   ~report (&outcome) parsed.plain
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
@@ -50,7 +54,7 @@ fmt_command args =
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
     text   = voltaic_driver::voltaic_text path (source.clone ())
 
-    program = (voltaic_parser::parse_source $ &text).map_err (\failure -> voltaic_diag::render (&diagnose path (&text) (&failure)) parsed.plain)
+    program = (voltaic_parser::parse_source $ &text).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
 
     formatted =
       | voltaic_driver::is_literate path = format_literate $ &source
@@ -64,6 +68,11 @@ fmt_command args =
 
     | parsed.check = unformatted.push shown
     | _            = (std::fs::write path (&formatted)).map_err (\e -> format! \-> "error: cannot write {shown}: {e}")
+
+  | parsed.json =
+    crate::diagnostics_json::show $ &crate::diagnostics_json::document_with (&stale) "unformatted" (unformatted.clone ())
+    | unformatted.is_empty () && stale.is_empty () = return Ok ()
+    return Err $ String::new ()
 
   | unformatted.is_empty () && stale.is_empty () =
     return Ok ()
@@ -103,17 +112,19 @@ format_block code =
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data FmtArgs
-  pub(crate) inputs            (Vec PathBuf)
-  pub(crate) check             bool
-  pub(crate) plain             bool
+  pub(crate) inputs (Vec PathBuf)
+  pub(crate) check bool
+  pub(crate) plain bool
   pub(crate) existing_sidecars bool
+  pub(crate) json bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
-  mut inputs            = Vec::new ()
-  mut check             = false
-  mut plain             = false
+  mut inputs = Vec::new ()
+  mut check = false
+  mut plain = false
   mut existing_sidecars = false
+  mut json = false
 
   mut it = args.into_iter ()
   loop
@@ -124,6 +135,8 @@ parse_fmt_args args =
       plain := true
     | arg.as_str () is "--existing-sidecars"        =
       existing_sidecars := true
+    | arg.as_str () is "--json"                     =
+      json := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -138,4 +151,5 @@ parse_fmt_args args =
     check,
     plain,
     existing_sidecars,
+    json,
   })

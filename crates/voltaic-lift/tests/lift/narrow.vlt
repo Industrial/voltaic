@@ -1,0 +1,17 @@
+-- One statement whose lifted form does not build is kept on its own, and the
+-- rest of the function is still lifted.
+main : ()
+main =
+  mut packet : Vec u8 = Vec::new ()
+  _kind =
+    | packet.len () is 0          = 1
+    | packet.len () is n && n > 2 = 3
+    | _                           = 2
+
+  packet.push 1
+  | packet.len () > 2 =
+    packet.push 3
+    packet.push 2
+
+  println!("{}", packet.len())
+  ()

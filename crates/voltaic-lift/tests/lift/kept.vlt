@@ -4,13 +4,9 @@ import std::fmt
 @derive Debug Clone Copy PartialEq
 pub data Celsius f64
 
-rust """
-  impl fmt::Display for Celsius {{
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {{
-      write!(f, "{{}}C", self.0)
-    }}
-  }}
-"""
+instance fmt::Display Celsius
+  fmt : &Self -> &mut fmt::Formatter '_ -> fmt::Result
+  fmt it f = write!(f, "{}C", self.0)
 
 rust """
   pub struct Plain {{
@@ -18,17 +14,15 @@ rust """
   }}
 """
 
-rust """
-  fn largest<T: PartialOrd + Copy>(xs: &[T]) -> T {{
-    let mut best = xs[0];
-    for x in xs {{
-      if *x > best {{
-        best = *x;
-      }}
-    }}
-    best
-  }}
-"""
+largest : given <T: PartialOrd + Copy> &[T] -> T
+largest xs =
+  mut best = xs[0]
+  mut cursor2 = xs.into_iter ()
+  loop
+    Some x = cursor2.next () else break
+    | *x > best = best := *x
+
+  best
 
 parse : &str -> Option i32
 parse text =

@@ -3,6 +3,7 @@ import std::process::ExitCode
 module build_command
 module check_watch
 module cargo_check_command
+module diagnostics_json
 module eval_command
 module explain_command
 module fmt_command
@@ -33,5 +34,5 @@ main =
   args : Vec String = ((std::env::args ()).skip 1).collect ()
   | (run::run $ &args) is Ok ()       = ExitCode::SUCCESS
   | (run::run $ &args) is Err message =
-    eprintln! \-> "{message}"
+    | !message.is_empty () = eprintln! \-> "{message}"
     ExitCode::FAILURE

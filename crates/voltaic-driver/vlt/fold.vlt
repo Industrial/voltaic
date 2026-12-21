@@ -77,6 +77,12 @@ imported_arities program from =
         Some p = it2.next () else break
         n = arrows $ &(voltaic_lattice::Judgement::read $ &p.judgement).ty
         | p.name == last && !arities.contains (&n) = arities.push n
+    | head == "crate" && arities.is_empty () =
+      mut it5 = (crate::resolve::unpublished_fns from).into_iter ()
+      loop
+        Some entry = it5.next () else break
+        | entry.0 == last && !arities.contains (&entry.1) = arities.push entry.1
+
     | paths.is_empty () && head != "crate" =
       | deps.is_none ()              = deps := Some $ crate::dependency::dependency_signatures program from
       | deps.as_ref () is Some known =

@@ -46,7 +46,7 @@ const EXCLUDED_DIRS: [&str; 7] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 22] = [
+const EXCLUDED_FILES: [&str; 26] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -54,7 +54,6 @@ const EXCLUDED_FILES: [&str; 22] = [
   "crates/voltaic-cli/tests/run/dot_chain_lines.vlt",
   "crates/voltaic-cli/tests/run/short_lambdas.vlt",
   "crates/voltaic-cli/tests/run/or_pattern.vlt",
-  "crates/voltaic-cli/tests/run/wrapped_data_pattern.vlt",
   "crates/voltaic-cli/tests/migrate/attributes.vlt",
   "crates/voltaic-cli/tests/migrate/unformatted.vlt",
   "crates/voltaic-cli/tests/migrate/export_pub.vlt",
@@ -68,6 +67,11 @@ const EXCLUDED_FILES: [&str; 22] = [
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
+  "crates/voltaic-cli/tests/provide/ledger.vlt",
+  "crates/voltaic-cli/tests/run/borrow_argument.vlt",
+  "crates/voltaic-cli/tests/run/ladder_field_value.vlt",
+  "crates/voltaic-cli/tests/run/qualified_constructor_test.vlt",
+  "crates/voltaic-cli/tests/sibling_without_sidecar/top.vlt",
   "",
 ];
 

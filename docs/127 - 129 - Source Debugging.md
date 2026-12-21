@@ -162,6 +162,8 @@ reads as a corpus.
   blank line moves and stops on the next, one past the last code is refused, step-in enters
   `add` with `main`'s frame below it, six step-overs land on six consecutive `.vlt` lines
   (one of them three Rust steps), and the locals hold `x`, `y`, `total` and no `__vlt_`.
+  Two more sessions stop inside a closure over `__vlt_1`, hidden and then shown (§10), and
+  the whole exchange is compared with `tests/dap/session.transcript`.
   Linux only; without an `lldb-dap` that answers `--version` it prints why and passes.
 - `crates/voltaic-dap/tests/proxy.rs` — the translation, message by message, with no
   debugger: breakpoints both ways, frames, hiding and showing generated locals, the step
@@ -171,14 +173,95 @@ reads as a corpus.
 
 ## 8. Not done, and why
 
-- **Zed.** A Zed debug adapter is registered from a compiled extension
-  (`debug_adapters` plus Rust code that returns the binary), not from configuration; the
-  `editors/zed` extension has no Rust today. Left for its own change.
+- **Zed** was listed here until 2026-12-20; §9 is the adapter.
 - **Neovim and Helix** need no code: `nvim-dap` and Helix run an adapter command, and the
   book page says which. No configuration file is committed for them.
 - **macOS** is expected to work through the same `lldb-dap` and is not tested.
 - **gdb's DAP mode** is reachable with `--adapter gdb -- -i dap` and untried.
 - **Columns** (ruling 2): a step is a line. A `.vlt` line holding two statements is one
   stop.
-- **An editor recording** (the ticket's REVIEW evidence) cannot be made from this session;
-  the scripted session is the evidence here.
+- **An editor recording** (the ticket's REVIEW evidence) was not made: the work was done
+  in sessions with no screen. §10 is the transcript that stands in for it, and says what a
+  transcript cannot show.
+
+## 9. The Zed adapter
+
+Added 2026-12-20, closing the first bullet of §8.
+
+Zed does not take a debug adapter from configuration. An extension registers one from
+three parts, and `editors/zed` now has all three:
+
+| Part | File | Holds |
+|---|---|---|
+| the registration | `extension.toml` | `[debug_adapters.voltaic]` and its `schema_path` |
+| the schema | `debug_adapter_schemas/voltaic.json` | the launch options of a `.zed/debug.json` entry |
+| the code | `src/lib.rs`, `Cargo.toml`, `Cargo.lock` | where the binary is, and the launch request |
+
+The code is Rust against `zed_extension_api` 0.7.0, which Zed compiles to WebAssembly when
+the extension is installed. It translates nothing: `get_dap_binary` answers `voltaic dap`
+(the user's configured path, else `voltaic` on the worktree's `PATH`), run in the
+worktree's root with the shell's environment, and passes the configuration through as the
+`launch` arguments. `"backend": "<program>"` in the configuration becomes `--adapter
+<program>`, which is the Zed spelling of VS Code's `voltaic.debug.adapter` setting.
+`dap_request_kind` answers `launch` and refuses `attach`, which `voltaic dap` would forward
+but nothing tests. `dap_config_to_scenario` builds a configuration from Zed's *new
+session* dialog.
+
+**It is hand-written Rust, and the rule that every crate is written in Voltaic does not
+reach it.** That rule is about `crates/`, whose `src/` the seed regenerates. A Zed
+extension is built by Zed from the directory the user points it at, so its source has to
+be in the tree as Rust: a `.gitignore`d `src/` would make *install dev extension* fail on
+a clean clone. The crate has its own empty `[workspace]`, so it is not a member of this
+one, and its dependencies stay out of the root `Cargo.lock` and out of every moon target.
+
+**The same change made the language server start.** `extension.toml` has declared
+`[language_servers.voltaic-lsp]` since plan 49, and Zed asks the extension's code for that
+server's command. With no code there was nothing to ask, and the trait's default answer is
+an error. `language_server_command` now answers `voltaic-lsp` from the worktree's `PATH`.
+This was not observed failing in Zed; it follows from the API, and it is recorded because
+the manifest's claim was untested either way.
+
+What is checked, weakest to strongest:
+
+- `zed_debug_adapter_parts_agree` (`crates/voltaic-cli/tests/editors.rs`): the manifest's
+  table, the schema and the code name the same adapter; every launch option VS Code's
+  debugger declares is in the Zed schema; the crate is a `cdylib` outside this workspace.
+- CI runs `cargo check --locked --manifest-path editors/zed/Cargo.toml`, so the code is
+  compiled against Zed's API. Measured here on 2026-12-20: it checks, is clean under
+  `clippy -D warnings`, and builds for `wasm32-wasip1` (273 KB). `wasm32-wasip2`, the target
+  current Zed builds for, has no standard library in this devenv and was not built.
+- **Not done: a session in Zed itself.** Nothing here installs the extension into a Zed
+  and starts a debug session. `editors/README.md`'s ladder says the same.
+
+## 10. The evidence
+
+The ticket's REVIEW step asks for *the scripted session and a recording in one editor*.
+The scripted session is `crates/voltaic-cli/tests/dap.rs`. The recording is replaced by a
+transcript, `crates/voltaic-cli/tests/dap/session.transcript`, which the same test writes
+and compares as exact text. It is three sessions through `voltaic dap` with `lldb-dap`
+behind it:
+
+1. **Breakpoints, stepping and locals** over `stepping.vlt`. A breakpoint on blank line 12
+   is reported at 13 and stops there; one on line 18 is refused with `VLT0192`; step-in
+   enters `add` at line 6 with `main` at 13 below it; six step-overs stop on lines 7, 13,
+   14, 15, 16 and 17; and at each stop the locals are the names the `.vlt` wrote, with
+   their values (`total = 7, x = 2, y = 5, z = 14` at the last).
+2. **The compiler's binders, hidden.** `binders.vlt`'s line 11 is `inc = add 1`, which
+   the compiler lowers to a closure over `__vlt_1`. The breakpoint stops inside that
+   closure, and no local is listed.
+3. **The same, with `showGenerated`.** The one local is `__vlt_1 = 5 (virtual)`.
+
+Sessions 2 and 3 exist because session 1 could not show the hiding. Its `__vlt_t` lives
+inside one `.vlt` line, a stop is always at the start of one, and so no stop there has a
+generated binder in scope: *"no `__vlt_` local is listed"* held with or without the proxy.
+The earlier test asserted exactly that, so it could not have told hiding from doing
+nothing.
+
+The transcript keeps what the proxy answers for and drops what varies by machine: a path
+is shown as its file name, a function without its crate, and an unnamed local (a
+closure's environment, whose value is an address) is left out.
+
+What it is not: it shows the protocol, not an editor. That a gutter click becomes the
+`setBreakpoints` above, and that the stop is drawn on the `.vlt` line, is the editor's
+half and is not recorded. VS Code's half is the contribution in
+`editors/vscode/package.json`; Zed's is §9.

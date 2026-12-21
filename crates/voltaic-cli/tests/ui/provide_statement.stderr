@@ -1,7 +1,7 @@
-error[VLT0182]: line 3 of `schema/statement.sql`: `CREATE INDEX users_by_id` is not a statement the SQL provider reads: the subset is `CREATE TABLE` and `CREATE TYPE … AS ENUM`
+error[VLT0182]: line 3 of `schema/statement.sql`: `CREATE INDEX users_by_id` is not a statement the SQL provider reads: the subset is `CREATE TABLE`, `CREATE TYPE … AS ENUM`, `ALTER TABLE`, `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE`
   --> provide_statement.vlt:2:1
   |
 2 | @voltaic::provide "schema/statement.sql"
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = help: the SQL provider reads a PostgreSQL DDL subset: `CREATE TABLE` with columns, `NOT NULL`, `NULL` and `PRIMARY KEY`, and `CREATE TYPE … AS ENUM`. Anything else is refused at its line rather than guessed at (doc 124 §3).
+  = help: the SQL provider reads a PostgreSQL DDL subset: `CREATE TABLE` with columns, `NOT NULL`, `NULL` and `PRIMARY KEY`, and `CREATE TYPE … AS ENUM`, then `ALTER TABLE` (one of `ADD COLUMN`, `DROP COLUMN`, `ALTER COLUMN`, `RENAME`), `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE` over what an earlier statement created. A JSON Schema is read as objects and string `enum`s under `$defs`, and a titled root object. Anything else is refused at its line rather than guessed at (doc 124 §3, §8).
 

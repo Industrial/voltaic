@@ -180,7 +180,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "lift",
-  summary = "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --out, --check, --unverified",
+  summary = "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --idiomatic also rewrites `?` chains, comprehensions and format arguments where that is proven; --out, --check, --unverified",
   state = State::Ready,
 }, Command {
   name = "migrate",

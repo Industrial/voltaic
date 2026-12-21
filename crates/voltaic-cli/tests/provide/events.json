@@ -1,0 +1,32 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"title": "event",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["id", "kind", "tags", "actor"],
+	"properties": {
+		"id": { "type": "integer" },
+		"kind": { "$ref": "#/$defs/event_kind" },
+		"tags": { "type": "array", "items": { "type": "string" } },
+		"actor": { "$ref": "#/$defs/actor" },
+		"weight": { "type": "number", "format": "float" },
+		"note": { "type": ["string", "null"] },
+		"retries": { "type": "integer", "format": "int32" },
+		"seen_at": { "type": "string", "format": "date-time" },
+		"grid": {
+			"type": "array",
+			"items": { "type": "array", "items": { "type": "boolean" } }
+		}
+	},
+	"$defs": {
+		"event_kind": { "enum": ["created", "deleted", "in_review"] },
+		"actor": {
+			"type": "object",
+			"required": ["name"],
+			"properties": {
+				"name": { "type": "string" },
+				"admin": { "type": "boolean" }
+			}
+		}
+	}
+}

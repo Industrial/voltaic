@@ -11,7 +11,7 @@ lift_command args =
   target =
     | &parsed.out is Some file = file.clone ()
     | _                        = path.with_extension "vlt"
-  result = ((voltaic_lift::lift_with (&source) (&target) (!parsed.unverified)).map_err (\e -> format! \-> "error[{(code_text voltaic_diag::Code::LiftInput)}]: {shown}: {e}"))?
+  result = ((voltaic_lift::lift_as (&source) (&target) (!parsed.unverified) parsed.idiomatic).map_err (\e -> format! \-> "error[{(code_text voltaic_diag::Code::LiftInput)}]: {shown}: {e}"))?
   | &parsed.out is Some file =
     written = file.display ().to_string ()
     ((std::fs::write file (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}"))?
@@ -39,6 +39,7 @@ pub(crate) data LiftArgs
   pub(crate) out        (Option PathBuf)
   pub(crate) check      bool
   pub(crate) unverified bool
+  pub(crate) idiomatic  bool
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
 parse_lift_args args =
@@ -46,6 +47,7 @@ parse_lift_args args =
   mut out : Option PathBuf = None
   mut check = false
   mut unverified = false
+  mut idiomatic = false
   mut wants_out = false
 
   mut it = args.into_iter ()
@@ -60,6 +62,8 @@ parse_lift_args args =
       wants_out := true
     | arg.as_str () is "--unverified"               =
       unverified := true
+    | arg.as_str () is "--idiomatic"                =
+      idiomatic := true
     | arg.as_str () is "--check"                    =
       check := true
     | arg.as_str () is flag && flag.starts_with '-' =
@@ -67,6 +71,9 @@ parse_lift_args args =
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
     | arg.as_str () is path                         =
       input := Some $ PathBuf::from path
+
+  | idiomatic && unverified =
+    return Err $ String::from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
 
   | wants_out =
     return Err $ String::from "error: --out needs a path"
@@ -76,6 +83,7 @@ parse_lift_args args =
     out,
     check,
     unverified,
+    idiomatic,
   })
 
 test "reads an input, an output and the check flag"

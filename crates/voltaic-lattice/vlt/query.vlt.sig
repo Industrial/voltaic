@@ -13,6 +13,7 @@ binder_of : Query -> &str -> usize -> Option<&Local> ! none @ it shared, name sh
 defined_by : Query -> &Local -> Option<&Inferred> ! none @ it shared, local shared
 mode_of : Query -> &Local -> Option<Mode> ! none @ it shared, local shared
 of : &Program -> Query @ program shared
+importing : &Program -> &crate::declarations::Declarations -> Query @ program shared, imported shared
 Local.name field
 Local.span field
 Local.ty field
@@ -44,3 +45,4 @@ Query.binder_of method
 Query.defined_by method
 Query.mode_of method
 Query.of method
+Query.importing method

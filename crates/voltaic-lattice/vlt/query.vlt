@@ -156,3 +156,12 @@ Query::of program =
     report,
     outcome,
   }
+
+pub Query::importing : &Program -> &crate::declarations::Declarations -> Self
+Query::importing program imported =
+  report  = crate::generate::walk_with program imported
+  outcome = crate::driver::solve_with (&report.store) (&report.known)
+  Query {
+    report,
+    outcome,
+  }

@@ -152,6 +152,19 @@ pattern_test p =
     _alternative = pattern_test p
   Ok binary
 
+pub(crate) byte_order : &mut Parser -> voltaic_diag::Code -> Result voltaic_ast::ByteOrder ParseError
+byte_order p code =
+  | !p.check (&TokenKind::Slash) =
+    return Ok voltaic_ast::ByteOrder::Unwritten
+  p.advance ()
+  found =
+    | &p.peek ().kind is TokenKind::Ident word && word == "le" = voltaic_ast::ByteOrder::Little
+    | &p.peek ().kind is TokenKind::Ident word && word == "be" = voltaic_ast::ByteOrder::Big
+    | _                                                        =
+      return Err $ ParseError::with_help code (String::from "expected `le` or `be` after `/`: the field's byte order") "`length:16/le` reads the field little-endian; big-endian is the default, and `/be` says so" (p.peek_span ())
+  p.advance ()
+  Ok found
+
 pub(crate) binary_pattern : &mut Parser -> Result Pattern ParseError
 binary_pattern p =
   start = p.peek_span ().0
@@ -180,9 +193,11 @@ binary_pattern p =
     TokenKind::Int digits = &p.peek ().kind else return Err $ ParseError::r#with voltaic_diag::Code::BinaryPatternShape "expected the field's width in bits, a decimal integer" (p.peek_span ())
     width = digits.parse ().unwrap_or 0
     p.advance ()
+    order = (byte_order p voltaic_diag::Code::BinaryPatternShape)?
     fields.push (BitField {
       value,
       width,
+      order,
       span = (at.0, p.prev_span ().1),
     })
     | !p.check (&TokenKind::Comma) =

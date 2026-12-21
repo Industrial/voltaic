@@ -1,4 +1,6 @@
 module expr
+module idiom
+module impls
 module item
 module lift
 module pat
@@ -7,5 +9,5 @@ module text
 module ty
 module verify
 
-pub import lift::{Lifted, lift, lift_with}
+pub import lift::{Lifted, lift, lift_as, lift_with}
 pub import text::Hatch

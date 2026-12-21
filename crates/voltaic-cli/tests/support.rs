@@ -377,6 +377,24 @@ pub fn transpile_path_kani(source: &Path) -> Case {
   build_with(source, &format!("{stem}_kani"), &["--kani"])
 }
 
+/// The same with the solver off, `--no-refine --kani`: the export of a
+/// refinement nothing proved, which is how a false one reaches Kani
+/// (`tests/kani/refuted/`, Industrial/voltaic#58).
+#[allow(dead_code)]
+pub fn transpile_path_kani_unproved(source: &Path) -> Case {
+  let named = beside(source, "vrs");
+  let stem = named
+    .file_stem()
+    .expect("a stem")
+    .to_str()
+    .expect("a UTF-8 stem");
+  build_with(
+    source,
+    &format!("{stem}_kani_unproved"),
+    &["--no-refine", "--kani"],
+  )
+}
+
 /// The verified rustc path, for handing to a child process.
 pub fn rustc() -> &'static str {
   RUSTC.as_str()

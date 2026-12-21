@@ -95,3 +95,64 @@ word bytes =
           (number))))
     (expression_statement
       (identifier))))
+
+================================================================
+a little-endian field, and a big-endian one that says so
+================================================================
+
+word : &[u8] -> u16
+word bytes =
+  <<w:16/le, _:16/be, ..>> = bytes else return 0
+  w
+
+built : u16 -> [u8; 4]
+built n = <<n:16/le, 0:16/be>>
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (binary_pattern
+          (bit_field
+            (identifier)
+            (number)
+            (byte_order))
+          (bit_field
+            (wildcard)
+            (number)
+            (byte_order))
+          (binary_tail
+            (rest_pattern))))
+      (identifier)
+      (else_tail
+        (return_statement
+          (number))))
+    (expression_statement
+      (identifier)))
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (number)))
+  (equation
+    (identifier)
+    (identifier)
+    (binary_construction
+      (bit_value
+        (identifier)
+        (number)
+        (byte_order))
+      (bit_value
+        (number)
+        (number)
+        (byte_order)))))

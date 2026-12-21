@@ -1,0 +1,18 @@
+error[VLT0103]: expected a name to begin a declaration
+  --> attribute_path.vlt:1:1
+  |
+1 | @voltaic:8export pyo3
+  | ^
+
+error[VLT0105]: `voltaic` has a signature and no equations; write its body, or delete the signature and let it be inferred
+  --> attribute_path.vlt:1:2
+  |
+1 | @voltaic:8export pyo3
+  |  ^^^^^^^
+
+error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
+  --> attribute_path.vlt:3:1
+  |
+3 |   x i32
+  | ^
+

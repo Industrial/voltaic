@@ -55,6 +55,18 @@ const __vlt_any =
 	(value) =>
 		cases.some((held) => held(value));
 
+export type Pair<A, B> = {
+  left: A;
+  right: B;
+};
+
+export function isPair<A, B>(value: unknown, __vlt_A: (value: unknown) => boolean, __vlt_B: (value: unknown) => boolean): value is Pair<A, B> {
+  return __vlt_record({
+    left: __vlt_A,
+    right: __vlt_B,
+  })(value);
+}
+
 export type Kept = {
   count: number;
 };
@@ -65,7 +77,11 @@ export function isKept(value: unknown): value is Kept {
   })(value);
 }
 
-// not printed: data Wrapper: a generic type is not printed
+// not printed: data Borrowed: a type with a lifetime parameter is not printed
+// not printed: data Tagged: a type with a phantom parameter is not printed: its Rust carries a marker field
+// not printed: data Applied: generic type `F` is not printed
+// not printed: data Short: type `Pair` takes 2 arguments, and 1 are given
+// not printed: data Bare: generic type `Pair` is used without its arguments
 // not printed: data Handle: an `Option` inside an `Option` is not printed: serde encodes `Some(None)` and `None` alike
 // not printed: data Holder: type `Handle` is not printed
 // not printed: const DOUBLED: a constant whose value is not a literal is not printed

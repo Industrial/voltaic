@@ -1415,3 +1415,40 @@ fn inlay_hints_mark_a_lazy_binding() {
     .collect();
   assert_eq!(shown, expected, "the lazy binding's hint carries `@lazy`");
 }
+
+/// Industrial/voltaic#53, doc 126 §4: the fill is a standard code action, so
+/// an editor needs nothing but the request every LSP client already sends.
+/// This drives it the way one does: open the document, ask for the actions at
+/// the hole, apply the first one's edit, and the hole is gone.
+#[test]
+fn the_code_action_fills_a_hole_over_the_wire() {
+  let source = fixture("crates/voltaic-lsp/tests/holes/function.vlt");
+  let session = Session::start();
+  session.open(&uri(), &source);
+  let _ = session.diagnostics();
+
+  let at = position_of(&source, "?cost");
+  let actions = actions_at(&session, 2, at);
+  let titles: Vec<String> = actions
+    .iter()
+    .map(|action| match action {
+      lsp_types::CodeActionOrCommand::CodeAction(action) => action.title.clone(),
+      lsp_types::CodeActionOrCommand::Command(command) => command.title.clone(),
+    })
+    .collect();
+  assert_eq!(
+    titles.first().map(String::as_str),
+    Some("Fill `?cost` with `(price order)`"),
+    "got {titles:?}"
+  );
+
+  let filled = applied(&source, &actions[0]);
+  assert!(
+    filled.contains("doubled order quick = 2 * (price order)\n"),
+    "the edit replaces the hole and nothing else:\n{filled}"
+  );
+  assert!(
+    voltaic_lsp::holes_in(&filled).is_empty(),
+    "no hole is left:\n{filled}"
+  );
+}

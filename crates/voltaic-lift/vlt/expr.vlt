@@ -121,8 +121,9 @@ arguments items =
 pub argument : &syn::Expr -> Result String String
 argument expr =
   shown = (lift_expr expr)?
-  | is_atomic expr = Ok shown
-  | _              = Ok $ format! \-> "({shown})"
+  | expr is Expr::Array _ = Ok $ format! \-> "({shown})"
+  | is_atomic expr        = Ok shown
+  | _                     = Ok $ format! \-> "({shown})"
 
 pub is_atomic : &syn::Expr -> bool
 is_atomic expr =

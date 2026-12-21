@@ -506,3 +506,27 @@ fn the_standard_library_imports_from_the_rust_docs_json_component() {
     assert!(text.lines().any(|l| l == row), "{row} should be imported");
   }
 }
+
+#[test]
+fn the_cache_follows_cargo_target_dir() {
+  let root = project("target_dir", true);
+  std::fs::rename(root.join("target"), root.join("elsewhere")).expect("should move the cache");
+  let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(["sig", "--import"])
+    .current_dir(&root)
+    .env("CARGO_TARGET_DIR", "elsewhere")
+    .env_remove("VOLTAIC_RUSTDOC_TOOLCHAIN")
+    .output()
+    .expect("should run the voltaic binary");
+  assert_eq!(
+    String::from_utf8_lossy(&out.stdout),
+    "1 cached, 0 imported\n",
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let without = voltaic(&root, &["sig", "--import"]);
+  assert!(
+    !without.status.success(),
+    "the default target/ is empty now"
+  );
+}

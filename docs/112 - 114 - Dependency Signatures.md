@@ -303,7 +303,7 @@ cache, `methods_without.stdout` without it, and `methods.vrs` the build.
   - fields of generic structs;
   - workspace path dependencies. They are found when imported, but `--import` takes only
     packages with a `source`;
-  - a `CARGO_TARGET_DIR` other than `target/`.
+  - ~~a `CARGO_TARGET_DIR` other than `target/`~~. Done 2026-12-21: `voltaic_driver::target_dir` reads it (relative to the lock root) for both the cache and the rustdoc scratch directory; `the_cache_follows_cargo_target_dir` pins it.
 
 ## 8. A `?` into a declared error type with no `From` (VLT0711)
 

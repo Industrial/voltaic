@@ -106,3 +106,81 @@ fn the_search_on_the_largest_file_is_measured() {
     "the parameter fits: {offered:?}"
   );
 }
+
+/// A scratch project that depends on `probe`, as `voltaic-cli`'s `sig_import`
+/// builds one: a lock file naming the crate, and its imported signatures in
+/// the cache under `target/`, which git ignores.
+fn dependency_project() -> PathBuf {
+  let rustdoc = Path::new(env!("CARGO_MANIFEST_DIR")).join("../voltaic-cli/tests/rustdoc");
+  let root = std::env::temp_dir().join(format!("voltaic-holes-{}", std::process::id()));
+  std::fs::remove_dir_all(&root).ok();
+  let sigs = root.join("target/voltaic/sigs");
+  std::fs::create_dir_all(&sigs).expect("should make the cache");
+  std::fs::copy(rustdoc.join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
+  std::fs::copy(
+    rustdoc.join("probe.imported"),
+    sigs.join("probe-0.1.0-61.vlt.sig"),
+  )
+  .expect("should copy the signatures");
+  root
+}
+
+/// Tier 3, doc 126 §3: a dependency's item is a candidate once its imported
+/// signature gives it a type, and it is inserted under the path that reaches
+/// it. Each candidate is inserted and analysed in the project, as the in-crate
+/// ones are.
+#[test]
+fn a_dependency_item_is_offered_and_analyses_when_inserted() {
+  let root = dependency_project();
+  let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/holes_dependency");
+  let source = std::fs::read_to_string(corpus.join("read.vlt")).expect("the case should read");
+  let expected = std::fs::read_to_string(corpus.join("read.expected"))
+    .expect("the case has its expectation")
+    .trim()
+    .to_string();
+  let path = root.join("read.vlt");
+  std::fs::write(&path, &source).expect("should place the case in the project");
+
+  let mut holes = voltaic_lsp::holes_in_at(&source, &path);
+  assert_eq!(holes.len(), 1, "the case holds exactly one hole");
+  let hole = holes.remove(0);
+  let offered = voltaic_lsp::candidates_at(&source, hole.span.0, &path);
+  let first: Vec<String> = offered
+    .iter()
+    .take(voltaic_lsp::OFFERED)
+    .map(|c| c.text.clone())
+    .collect();
+  assert!(
+    first.contains(&expected),
+    "`{expected}` is not among {first:?}"
+  );
+  assert!(
+    voltaic_lsp::candidates(&source, hole.span.0)
+      .iter()
+      .all(|c| !c.text.contains("probe::")),
+    "without the project's imported signatures nothing from `probe` has a type to offer"
+  );
+
+  for candidate in offered {
+    let filled = format!(
+      "{}{}{}",
+      &source[..hole.span.0],
+      candidate.text,
+      &source[hole.span.1..]
+    );
+    let mut program = voltaic_parser::parse_source(&filled).expect("a filled case should parse");
+    let analysis = voltaic_driver::analyse_at(&mut program, &path);
+    let refused: Vec<String> = analysis
+      .open
+      .iter()
+      .filter(|open| open.code != Code::HoleUnfilled)
+      .map(|open| format!("{:?}: {}", open.code, open.shown))
+      .collect();
+    assert!(
+      refused.is_empty(),
+      "inserting `{}` is refused: {refused:?}",
+      candidate.text
+    );
+  }
+  std::fs::remove_dir_all(&root).ok();
+}

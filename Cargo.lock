@@ -1561,6 +1561,8 @@ dependencies = [
 name = "voltaic-ts"
 version = "2.0.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "voltaic-ast",
  "voltaic-parser",
 ]

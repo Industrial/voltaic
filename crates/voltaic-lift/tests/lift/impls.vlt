@@ -1,0 +1,89 @@
+import std::fmt::Display
+
+@derive Debug Clone
+pub data Pair
+  pub first  t
+  pub second u
+
+@derive Debug Clone
+pub data Maybe
+  = Nothing
+  | Just t
+
+@derive Debug
+pub data Holder
+  items (Vec u32)
+
+@derive Debug
+pub data Seed (Vec u32)
+
+pub type Grid t = Vec (Vec t)
+
+instance From Seed Holder
+  from : Seed -> Self
+  from seed = Holder {
+    items = seed.0,
+  }
+
+instance Iterator Holder
+  type Item = u32
+
+  next : &mut Self -> Option u32
+  next it = it.items.pop ()
+
+instance std::fmt::Display Holder
+  fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
+  fmt it f =
+    count = it.items.len ()
+    write!(f, "holder of {count}")
+
+instance given <T: Clone, U> (Pair T U)
+  pub const SIDES : usize = 2
+
+  pub left : &Self -> T
+  left it = it.first.clone ()
+
+  pub swap : Self -> Pair U T
+  swap it = Pair {
+    first = it.second,
+    second = it.first,
+  }
+
+instance given <T: Display> Display (Maybe T)
+  fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
+  fmt it f =
+    | it is Maybe::Just held = write!(f, "just {held}")
+    | it is Maybe::Nothing   = write!(f, "nothing")
+
+instance std::error::Error Seed
+
+instance Display Seed
+  fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
+  fmt it f = write!(f, "seed")
+
+pub widen : given <U: From<T>, T> T -> U
+widen x = x.into ()
+
+pub largest : given <'a, T> &'a [T] -> &'a T where T: PartialOrd
+largest xs = &xs[0]
+
+pub twice : const u32 -> u32
+twice x = x * 2
+
+pub first_byte : unsafe &[u8] -> u8
+first_byte bytes = bytes[0]
+
+pub apply : Box (dyn Fn(u32) -> u32) -> (impl Fn(u32) -> u32) -> u32 -> impl Display
+apply f g x = f $ g x
+
+-- A lifetime parameter on a type has no `data` spelling, so this is kept.
+rust """
+  #[derive(Debug)]
+  pub struct Named<'a> {{
+    name: &'a str,
+  }}
+"""
+
+instance given <'a> (Named 'a)
+  pub name : &Self -> &'a str
+  name it = it.name

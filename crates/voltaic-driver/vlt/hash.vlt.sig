@@ -11,6 +11,8 @@ unit_of : &Path -> Vec<PathBuf> ! io @ path shared
 module_of : &Path -> String @ path shared
 normalise : &str -> Result<Vec<Normalised>, String> ! fail String + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ text owned
 normalise_at : &Path -> &str -> Result<Vec<Normalised>, String> ! fail String + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ path shared, text shared
+hash_program : &Program -> Vec<DefinitionHash> ! mut at + mut done + mut end + mut holder + mut nth + mut start + diverge @ program owned
+definitions_of : &Program -> Vec<Normalised> ! mut at + mut end + mut holder + mut nth + mut start + diverge @ program shared
 unique_name : &[Normalised] -> String -> String ! mut nth + diverge @ taken shared, name owned
 holder_of : &Item -> Option<String> ! none @ __vlt_a0 shared
 definition_name : &Item -> Option<&str> -> Option<String> ! none @ item shared, holder shared

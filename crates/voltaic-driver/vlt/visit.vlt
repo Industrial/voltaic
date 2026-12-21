@@ -27,6 +27,8 @@ pub data Pass
   | ConstCheck &'a crate::const_eval::Plan
   | Exits &'a crate::assertion::Exits
   | Joins (&'a RefCell (Vec (voltaic_ast::Span, bool)))
+  | Resume (&'a RefCell (Vec voltaic_ast::Span))
+  | Resumed (&'a RefCell (Vec (String, voltaic_ast::Span)))
   | Wrapped &'a crate::wrapped::Plan
 
 pub rewrite_program : &mut Program -> Pass -> ()
@@ -298,6 +300,8 @@ apply_pass e pass =
   | pass is Pass::ConstCheck plan     = crate::const_eval::check_site e plan
   | pass is Pass::Exits watch         = crate::assertion::exit_site e watch
   | pass is Pass::Joins marks         = crate::conversion::mark_site e marks
+  | pass is Pass::Resume sites        = crate::suspend::resume_site e sites
+  | pass is Pass::Resumed found       = crate::suspend::resumed_site e found
   | pass is Pass::Wrapped plan        = crate::wrapped::wrapped_site e plan
 
 pub(crate) blank_number : &mut Expr -> ()

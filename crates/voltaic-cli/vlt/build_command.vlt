@@ -13,20 +13,18 @@ build_command args =
   raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   source = voltaic_driver::voltaic_text (&parsed.input) raw
 
-  mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain)
+  mut program = (voltaic_parser::parse_source $ &source).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain parsed.json)
   written  = crate::skeleton::function_names $ &program
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
   | !analysis.open.is_empty () =
-    return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain
+    return Err $ crate::diagnostics_json::refuse (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain parsed.json
   exported =
-    | parsed.kani = voltaic_driver::kani $ &mut program
+    | parsed.kani = voltaic_driver::kani (&mut program) parsed.bound
     | _           = Vec::new ()
   | !exported.is_empty () =
-    return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (exported.as_slice ())) parsed.plain
+    return Err $ crate::diagnostics_json::refuse (&voltaic_driver::refusals (&parsed.input) (&source) (exported.as_slice ())) parsed.plain parsed.json
   warnings = voltaic_driver::lint (&parsed.input) (&source) (Some $ &program)
-  | !warnings.is_empty () =
-    rendered = voltaic_diag::render (&warnings) parsed.plain
-    eprint! \-> "{rendered}"
+  | parsed.json || !warnings.is_empty () = crate::diagnostics_json::warn (&warnings) parsed.plain parsed.json
 
   (crate::explain_command::write_skeleton (&parsed.output) (&program) (&source) (&parsed.input) (written.as_slice ()))?
   | parsed.verifiable = voltaic_driver::verifiable $ &mut program
@@ -51,6 +49,8 @@ pub(crate) data BuildArgs
   pub(crate) verifiable bool
   pub(crate) refine     bool
   pub(crate) kani       bool
+  pub(crate) json       bool
+  pub(crate) bound      usize
 
 pub(crate) twin_clash : &Path -> &Path -> Result () String
 twin_clash input output =
@@ -109,6 +109,8 @@ parse_build_args args =
   mut verifiable = false
   mut refine = true
   mut kani = false
+  mut json = false
+  mut bound = voltaic_driver::KANI_BOUND
   mut i = 0
   loop
     | !(i < args.len ()) =
@@ -130,6 +132,15 @@ parse_build_args args =
     | args[i].as_str () is "--kani"                     =
       kani := true
       i += 1
+    | args[i].as_str () is "--json"                     =
+      json := true
+      i += 1
+    | args[i].as_str () is "--kani-bound"               =
+      asked : Option usize = ((args.get (i + 1)).and_then (\n -> n.parse ().ok ())).filter (\n -> *n > 0)
+      Some length = asked else return Err $ String::from "error: --kani-bound requires a length of at least 1, as in `--kani-bound 8`"
+      bound := length
+      kani := true
+      i += 2
     | args[i].as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -149,6 +160,8 @@ parse_build_args args =
     verifiable,
     refine,
     kani,
+    json,
+    bound,
   })
 
 test "rejects an unknown flag"
@@ -203,3 +216,13 @@ test "defaults to graphical rendering"
   args   = ["a.vlt".to_string ()]
   parsed = .expect "should parse" $ parse_build_args $ &args
   assert! \-> !parsed.plain
+
+test "a Kani bound turns the export on and must be a length"
+  bounded = ["a.vlt".to_string (), "--kani-bound".to_string (), "8".to_string ()]
+  parsed  = .expect "should parse" $ parse_build_args $ &bounded
+  assert! \-> parsed.kani
+  assert_eq! \-> parsed.bound \-> 8
+  flagged = ["a.vlt".to_string (), "--kani".to_string ()]
+  assert_eq! \-> (.expect "should parse" $ parse_build_args $ &flagged).bound \-> voltaic_driver::KANI_BOUND
+  empty = ["a.vlt".to_string (), "--kani-bound".to_string (), "0".to_string ()]
+  assert! \-> (parse_build_args $ &empty).is_err ()

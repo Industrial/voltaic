@@ -287,9 +287,11 @@ admitting a construct at all, not a quality to aim for.
 >   `class`, a handler is an `instance`, `with h` scopes it, and the capability is a generic
 >   parameter, `&impl Log`. It is not a member of the effect row, whose alphabet stays closed
 >   at seven (doc 86 §5.1).
-> - **One-shot: lifted in principle, built only after #54.** A handler that suspends and
->   resumes exactly once stores its frame as an ordinary state `enum`, which is #54's to
->   build. #549 carries it, with the double-`resume` and borrow-across-suspension diagnostics.
+> - **One-shot: lifted, and shipped by #549** (2026-12-20; until then *"lifted in principle,
+>   built only after #54"*). An operation called in a row of a resumable `do` suspends, the
+>   suspended frame is a variant of #54's state `enum`, and `resume frame answer` moves it
+>   back in, once (`docs/125 - 127 - Resumable Do.md` §9). Resuming one frame twice is
+>   `VLT0189`, which names this row, and a borrow in a frame is `VLT0134`.
 > - **Multi-shot: still declined**, for the reason in the row above.
 
 > **Noted 2026-12-20 by the owner's ruling on #54 (resumable `do`), which leaves the row
@@ -440,7 +442,7 @@ until plan 86 lifted the second, which is what a venue is for:
 | General monadic comprehension | plan 86, `do .method` | the block modifier, which plan 60 had already made a type-free discrimination |
 | General monadic comprehension over user types | plan 105, plain `do` (doc 103) | the author's own instance, resolved per `do` and specialised before emission — 2026-11-30 |
 | Higher-kinded abstraction (`Monad m`) | plan 105, specialised classes (doc 103) | `* -> *` only, one monomorphic copy per constructor, so rank-1 holds — 2026-11-30 |
-| Effect handlers, tail-resumptive | #135, user-declared effects (doc 114) | a capability threaded as a generic parameter, never `&dyn`; one-shot follows #54 as #549, and multi-shot stays declined — 2026-12-12 |
+| Effect handlers, tail-resumptive | #135, user-declared effects (doc 114) | a capability threaded as a generic parameter, never `&dyn`; one-shot shipped as #549 on #54's state enum (doc 125 §9, 2026-12-20), and multi-shot stays declined — 2026-12-12 |
 | Kinds `* -> * -> *` and `(* -> *) -> *` | plan 117 (doc 115) | `Bifunctor` and higher-kinded data, inferred from use and specialised like `Monad m`; `* -> * -> *` shipped 2026-12-15, higher-kinded data in the plan's second slice — ruled 2026-12-12 |
 
 > **The first row and the second are the same construct, lifted twice, and that is

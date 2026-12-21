@@ -58,6 +58,15 @@ const MEASURED: &[&str] = &["closure_chain"];
 /// alone would not see it come back.
 const WHOLE_MODULE: &[&str] = &["fused_do"];
 
+/// Pairs that measure the `resumable` lowering against the closure lowering.
+///
+/// `resumable_do` is #54's benchmark leaf: a `do` lowered to a state enum and
+/// a `step`, against the same block as a chain of boxed closures, which is
+/// what holding a block between two binds costs without the enum.
+/// `the_resumable_step_allocates_nothing` asserts the direction, and doc 125
+/// §6 has the numbers.
+const STEPPED: &[&str] = &["resumable_do"];
+
 /// Transpile a pair's `.vlt` to Rust.
 ///
 /// The same steps as `voltaic build` — parse, `analyse_at`, refuse on an open
@@ -197,7 +206,10 @@ fn the_lowerings_are_free() {
 
   let mut checked = 0;
   for pair in pairs(&root()) {
-    if pair.stem == NEGATIVE || MEASURED.contains(&pair.stem.as_str()) {
+    if pair.stem == NEGATIVE
+      || MEASURED.contains(&pair.stem.as_str())
+      || STEPPED.contains(&pair.stem.as_str())
+    {
       continue;
     }
     let generated_ir = function_ir(&as_library(&generated(&pair)), &pair.function, &scratch())
@@ -327,6 +339,79 @@ fn the_closure_chain_is_not_one_state_machine() {
       allocations(&generated_ir),
       defines(&hand_ir),
       allocations(&hand_ir)
+    );
+  }
+}
+
+/// #54's benchmark leaf: a resumable `do`, driven to its end, against the same
+/// block as a chain of boxed closures.
+///
+/// The two are not equivalent programs and are not claimed to be. A closure
+/// that is to be held between two binds has to be boxed, so the closure side
+/// allocates once per bind and runs each continuation through a vtable; the
+/// state enum is a value on the stack and `step` is one `match`. What is
+/// asserted is the direction, over the whole optimised module: the resumable
+/// side never calls the allocator and makes no indirect call, and the closure
+/// side does both. The counts are printed, and recorded in doc 125 §6.
+#[test]
+fn the_resumable_step_allocates_nothing() {
+  assert!(rustc_path().is_some(), "no verified rustc");
+  for stem in STEPPED {
+    let pair = pairs(&root())
+      .into_iter()
+      .find(|pair| pair.stem == *stem)
+      .unwrap_or_else(|| panic!("the stepped pair {stem} should exist"));
+
+    let generated_ir = module_ir(&as_library(&generated(&pair)), &pair.function, &scratch())
+      .unwrap_or_else(|| {
+        panic!(
+          "the Rust generated from {} did not compile under -O",
+          pair.vlt.display()
+        )
+      });
+    let hand_ir = module_ir(&hand_written(&pair), &pair.function, &scratch())
+      .unwrap_or_else(|| panic!("{} did not compile under -O", pair.rust.display()));
+
+    let defines = |ir: &str| ir.lines().filter(|l| l.starts_with("define ")).count();
+    let allocations = |ir: &str| ir.matches("___rust_alloc(").count();
+    let indirect = |ir: &str| {
+      ir.lines()
+        .filter(|l| l.contains("call ") && !l.contains(" @"))
+        .count()
+    };
+    let lines = |ir: &str| ir.lines().count();
+
+    eprintln!(
+      "{stem}: resumable {} functions, {} allocation sites, {} indirect calls, {} lines of IR; \
+       closures {} functions, {} allocation sites, {} indirect calls, {} lines of IR",
+      defines(&generated_ir),
+      allocations(&generated_ir),
+      indirect(&generated_ir),
+      lines(&generated_ir),
+      defines(&hand_ir),
+      allocations(&hand_ir),
+      indirect(&hand_ir),
+      lines(&hand_ir)
+    );
+
+    assert!(
+      defines(&generated_ir) > 0,
+      "`{stem}`'s generated module defines nothing, which would pass every \
+       count below for the one reason that means nothing:\n{generated_ir}"
+    );
+    assert_eq!(
+      (allocations(&generated_ir), indirect(&generated_ir)),
+      (0, 0),
+      "`{stem}`'s state enum should be stepped with no allocation and no \
+       indirect call:\n{generated_ir}"
+    );
+    assert!(
+      allocations(&hand_ir) > 0 && indirect(&hand_ir) > 0,
+      "`{stem}`'s closure side should box its continuations and call them \
+       through a vtable; found {} allocation sites and {} indirect calls. If \
+       rustc now removes them, doc 125 §6 is out of date:\n{hand_ir}",
+      allocations(&hand_ir),
+      indirect(&hand_ir)
     );
   }
 }

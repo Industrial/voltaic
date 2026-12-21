@@ -3,5 +3,5 @@ error[VLT0180]: `@voltaic::provide` goes above an inline `module`, whose body th
   |
 2 | @voltaic::provide "schema/users.sql"
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = help: `@voltaic::provide "schema/app.sql"` above an inline `module` fills it with a type per table and enum of the schema. The path is a string, relative to the `.vlt`, followed by any type mappings, `uuid = uuid::Uuid`; the one format is SQL DDL, in a `.sql` file (doc 124 §2).
+  = help: `@voltaic::provide "schema/app.sql"` above an inline `module` fills it with a type per table and enum of the schema. The path is a string, relative to the `.vlt`, followed by any type mappings, `uuid = uuid::Uuid`; the formats are SQL DDL in a `.sql` file, a directory of `.sql` migrations applied in name order, and JSON Schema in a `.json` file (doc 124 §2).
 

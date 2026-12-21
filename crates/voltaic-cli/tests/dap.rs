@@ -8,6 +8,16 @@
 //! `__vlt_` ones hidden, and a breakpoint on a line with no code moves to the
 //! next line that has some.
 //!
+//! A second fixture, `tests/dap/binders.vlt`, stops inside a closure the
+//! compiler wrote, where a `__vlt_1` really is in scope: it is absent by
+//! default and present, marked `virtual`, under `showGenerated`.
+//!
+//! **The session is also a file.** `tests/dap/session.transcript` is what the
+//! client sent and what `voltaic dap` answered, compared as exact text and
+//! rewritten under `VOLTAIC_UPDATE=1`. It is the evidence the ticket's REVIEW
+//! step asks for in the form a session without a screen can produce; doc 127
+//! §10 says what it does and does not stand in for.
+//!
 //! **Linux only, and skipped without `lldb-dap`.** `devenv.nix` provides it; a
 //! machine without it prints why the test did nothing rather than failing,
 //! because the adapter is an external program and not this repository's code.
@@ -24,8 +34,16 @@ mod support;
 
 const WAIT: Duration = Duration::from_secs(60);
 
-fn fixture() -> PathBuf {
-  Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dap/stepping.vlt")
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/dap")
+    .join(format!("{name}.vlt"))
+}
+
+/// The recorded session: what the client sent and what `voltaic dap` answered,
+/// reduced to the parts the proxy is responsible for.
+fn transcript_path() -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/dap/session.transcript")
 }
 
 /// `lldb-dap`, if one answers `--version`.
@@ -57,14 +75,14 @@ fn skip(test: &str) -> Option<String> {
   found
 }
 
-/// The fixture, built and compiled with debug information in a scratch directory.
-fn compiled() -> (PathBuf, PathBuf, PathBuf) {
+/// A fixture, built and compiled with debug information in a scratch directory.
+fn compiled(name: &str) -> (PathBuf, PathBuf, PathBuf) {
   let dir = std::env::temp_dir().join(format!("voltaic-dap-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let source = dir.join("stepping.vlt");
-  std::fs::copy(fixture(), &source).expect("should copy the fixture");
+  let source = dir.join(format!("{name}.vlt"));
+  std::fs::copy(fixture(name), &source).expect("should copy the fixture");
   let built = Command::new(env!("CARGO_BIN_EXE_voltaic"))
-    .args(["build", "stepping.vlt"])
+    .args(["build", &format!("{name}.vlt")])
     .current_dir(&dir)
     .output()
     .expect("voltaic should run");
@@ -73,11 +91,11 @@ fn compiled() -> (PathBuf, PathBuf, PathBuf) {
     "voltaic build failed:\n{}",
     String::from_utf8_lossy(&built.stderr)
   );
-  let program = dir.join("stepping");
+  let program = dir.join(name);
   let compiled = Command::new(support::rustc())
     .args(["-g", "-C", "opt-level=0", "--edition", "2024", "-o"])
     .arg(&program)
-    .arg(dir.join("stepping.vrs"))
+    .arg(dir.join(format!("{name}.vrs")))
     .output()
     .expect("rustc should run");
   assert!(
@@ -95,10 +113,28 @@ struct Session {
   arrivals: Receiver<Value>,
   seen: Vec<Value>,
   seq: i64,
+  source: String,
+  transcript: Vec<String>,
+}
+
+/// A function's name as the transcript shows it: without the crate, and
+/// without the symbol hash some debuggers leave on the end.
+fn short(name: &str) -> String {
+  let mut parts: Vec<&str> = name.split("::").collect();
+  let hashed = |part: &str| {
+    part.len() == 17 && part.starts_with('h') && part[1..].chars().all(|c| c.is_ascii_hexdigit())
+  };
+  if parts.last().is_some_and(|last| hashed(last)) {
+    parts.pop();
+  }
+  if parts.len() > 1 {
+    parts.remove(0);
+  }
+  parts.join("::")
 }
 
 impl Session {
-  fn start(adapter: &str, dir: &Path) -> Self {
+  fn start(adapter: &str, dir: &Path, source: &Path) -> Self {
     let mut child = Command::new(env!("CARGO_BIN_EXE_voltaic"))
       .args(["dap", "--adapter", adapter])
       .current_dir(dir)
@@ -124,7 +160,22 @@ impl Session {
       arrivals,
       seen: Vec::new(),
       seq: 0,
+      source: source.display().to_string(),
+      transcript: Vec::new(),
     }
+  }
+
+  fn note(&mut self, line: impl Into<String>) {
+    self.transcript.push(line.into());
+  }
+
+  /// The source's file name, which is how the transcript names it: the
+  /// scratch directory differs from run to run.
+  fn file(&self) -> String {
+    Path::new(&self.source)
+      .file_name()
+      .map(|n| n.to_string_lossy().into_owned())
+      .unwrap_or_default()
   }
 
   fn send(&mut self, command: &str, arguments: Value) -> i64 {
@@ -192,10 +243,170 @@ impl Session {
       .collect()
   }
 
-  fn stopped(&mut self) -> Value {
-    let stop = self.event("stopped");
-    stop["body"]["threadId"].clone()
+  /// The top frame's locals: `(name, value, presentation kind)` each.
+  fn locals(&mut self, thread: &Value) -> Vec<(String, String, String)> {
+    let trace = self.request(
+      "stackTrace",
+      json!({ "threadId": thread, "startFrame": 0, "levels": 1 }),
+    );
+    let frame = trace["body"]["stackFrames"][0]["id"].clone();
+    let scopes = self.request("scopes", json!({ "frameId": frame }));
+    let locals = scopes["body"]["scopes"][0]["variablesReference"].clone();
+    let variables = self.request("variables", json!({ "variablesReference": locals }));
+    variables["body"]["variables"]
+      .as_array()
+      .expect("variables")
+      .iter()
+      .map(|v| {
+        (
+          v["name"].as_str().unwrap_or("").to_string(),
+          v["value"].as_str().unwrap_or("").to_string(),
+          v["presentationHint"]["kind"]
+            .as_str()
+            .unwrap_or("")
+            .to_string(),
+        )
+      })
+      .collect()
   }
+
+  /// Sends a step or a continue and writes it into the transcript.
+  fn resume(&mut self, command: &str, thread: &Value) {
+    self.note(format!("> {command}"));
+    self.request(command, json!({ "threadId": thread }));
+  }
+
+  /// Waits for the next stop and writes it into the transcript: the reason,
+  /// the frames on the source's lines among the top two, and the top frame's
+  /// named locals (a closure's environment has no name, and its value is an
+  /// address). Answers the thread, the frames and the locals.
+  fn stopped(&mut self) -> Stop {
+    let stop = self.event("stopped");
+    let thread = stop["body"]["threadId"].clone();
+    let reason = stop["body"]["reason"].as_str().unwrap_or("?").to_string();
+    let frames = self.frames(&thread);
+    let locals = self.locals(&thread);
+    let file = self.file();
+    self.note(format!("< stopped ({reason})"));
+    for (path, line, name) in &frames {
+      if *path == self.source {
+        self.note(format!("    at {file}:{line} in {}", short(name)));
+      }
+    }
+    let mut shown: Vec<String> = locals
+      .iter()
+      .filter(|(name, _, _)| name.starts_with(|c: char| c.is_alphabetic() || c == '_'))
+      .map(|(name, value, kind)| match kind.as_str() {
+        "" => format!("{name} = {value}"),
+        kind => format!("{name} = {value} ({kind})"),
+      })
+      .collect();
+    shown.sort();
+    self.note(match shown.is_empty() {
+      true => "    locals: none".to_string(),
+      false => format!("    locals: {}", shown.join(", ")),
+    });
+    Stop {
+      thread,
+      frames,
+      locals,
+    }
+  }
+
+  /// Sets breakpoints on the source's lines and writes where each went.
+  fn breakpoints(&mut self, lines: &[u64]) -> Value {
+    let file = self.file();
+    let listed: Vec<String> = lines.iter().map(u64::to_string).collect();
+    self.note(format!("> setBreakpoints {file}: {}", listed.join(", ")));
+    let wanted: Vec<Value> = lines.iter().map(|line| json!({ "line": line })).collect();
+    let set = self.request(
+      "setBreakpoints",
+      json!({ "source": { "path": self.source }, "breakpoints": wanted }),
+    );
+    let placed = set["body"]["breakpoints"].as_array().expect("breakpoints");
+    for (asked, one) in lines.iter().zip(placed) {
+      let line = match one["verified"] == true {
+        true => format!("< line {asked}: verified at {file}:{}", one["line"]),
+        false => format!(
+          "< line {asked}: refused, {}",
+          one["message"]
+            .as_str()
+            .unwrap_or("")
+            .replace(&self.source, &file)
+        ),
+      };
+      self.transcript.push(line);
+    }
+    set
+  }
+
+  /// `initialize` and `launch`, up to the `initialized` event.
+  fn launch(&mut self, program: &Path, dir: &Path, options: &[(&str, Value)]) {
+    self.request(
+      "initialize",
+      json!({ "adapterID": "voltaic", "pathFormat": "path", "linesStartAt1": true, "columnsStartAt1": true }),
+    );
+    let mut arguments = json!({ "program": program, "cwd": dir, "stopOnEntry": false });
+    let mut shown = Vec::new();
+    for (key, value) in options {
+      arguments[*key] = value.clone();
+      shown.push(format!(" {key}={value}"));
+    }
+    let name = program
+      .file_name()
+      .map(|n| n.to_string_lossy().into_owned())
+      .unwrap_or_default();
+    self.note(format!("> launch {name}{}", shown.concat()));
+    self.send("launch", arguments);
+    self.event("initialized");
+  }
+
+  /// Runs the program to its end and disconnects.
+  fn finish(&mut self, thread: &Value) {
+    self.resume("continue", thread);
+    self.event("exited");
+    self.note("< exited");
+    let _ = self.send("disconnect", json!({ "terminateDebuggee": true }));
+  }
+}
+
+/// One stop: the thread, its top frames as `(path, line, name)`, and the top
+/// frame's locals as `(name, value, presentation kind)`.
+struct Stop {
+  thread: Value,
+  frames: Vec<(String, u64, String)>,
+  locals: Vec<(String, String, String)>,
+}
+
+/// Compares the session with the committed transcript, or rewrites it and
+/// fails under `VOLTAIC_UPDATE`, so a changed transcript is always reviewed.
+fn check_transcript(sessions: &[(&str, &[String])]) {
+  let mut actual = String::from(
+    "# A debugger session through `voltaic dap`, with `lldb-dap` behind it.\n# Written by `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test dap`; `>` is what the\n# editor sent, `<` is what `voltaic dap` answered. Every position is a `.vlt` line,\n# and the locals are the top frame's, by name.\n",
+  );
+  for (title, lines) in sessions {
+    actual.push_str(&format!("\n## {title}\n\n"));
+    for line in *lines {
+      actual.push_str(line);
+      actual.push('\n');
+    }
+  }
+  let path = transcript_path();
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&path, &actual).expect("should write the transcript");
+    panic!(
+      "rewrote {}; review the change and run again without VOLTAIC_UPDATE",
+      path.display()
+    );
+  }
+  let expected = std::fs::read_to_string(&path)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  assert_eq!(
+    actual,
+    expected,
+    "the session no longer matches {}; if the change is intended, rewrite it with VOLTAIC_UPDATE=1",
+    path.display()
+  );
 }
 
 impl Drop for Session {
@@ -225,33 +436,16 @@ fn read(reader: &mut impl BufRead) -> Option<Value> {
   serde_json::from_slice(&body).ok()
 }
 
-#[test]
-fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
-  let Some(adapter) =
-    skip("a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines")
-  else {
-    return;
-  };
-  let (dir, source, program) = compiled();
+/// Breakpoints, stepping and locals over `stepping.vlt`.
+fn stepping_session(adapter: &str) -> Vec<String> {
+  let (dir, source, program) = compiled("stepping");
   let shown = source.display().to_string();
-  let mut session = Session::start(&adapter, &dir);
-
-  session.request(
-    "initialize",
-    json!({ "adapterID": "voltaic", "pathFormat": "path", "linesStartAt1": true, "columnsStartAt1": true }),
-  );
-  session.send(
-    "launch",
-    json!({ "program": program, "cwd": dir, "stopOnEntry": false }),
-  );
-  session.event("initialized");
+  let mut session = Session::start(adapter, &dir, &source);
+  session.launch(&program, &dir, &[]);
 
   // Line 12 is blank, so the breakpoint moves to line 13; line 18 is the
   // body's `()`, which emits no Rust, and nothing after it does either.
-  let set = session.request(
-    "setBreakpoints",
-    json!({ "source": { "path": shown }, "breakpoints": [{ "line": 12 }, { "line": 18 }] }),
-  );
+  let set = session.breakpoints(&[12, 18]);
   let placed = set["body"]["breakpoints"].as_array().expect("breakpoints");
   assert_eq!(placed.len(), 2, "{set:#}");
   assert_eq!(placed[0]["verified"], true, "{set:#}");
@@ -268,9 +462,10 @@ fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
     "{set:#}"
   );
 
+  session.note("> configurationDone");
   session.request("configurationDone", json!({}));
-  let thread = session.stopped();
-  let top = session.frames(&thread);
+  let stop = session.stopped();
+  let top = &stop.frames;
   assert_eq!(
     (top[0].0.as_str(), top[0].1),
     (shown.as_str(), 13),
@@ -278,9 +473,9 @@ fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
   );
 
   // Into `add`: its first statement, with `main`'s call below it.
-  session.request("stepIn", json!({ "threadId": thread }));
-  let thread = session.stopped();
-  let top = session.frames(&thread);
+  session.resume("stepIn", &stop.thread);
+  let mut stop = session.stopped();
+  let top = &stop.frames;
   assert_eq!(
     (top[0].0.as_str(), top[0].1),
     (shown.as_str(), 6),
@@ -298,11 +493,10 @@ fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
   // holding a `__vlt_t`, and lldb's line table steps through three of them
   // (19, 20, then 18 for the call), so the one step-over from 16 to 17 is
   // three Rust-level `next`s the proxy repeats on the client's behalf.
-  let mut thread = thread;
   for expected in [7, 13, 14, 15, 16, 17] {
-    session.request("next", json!({ "threadId": thread }));
-    thread = session.stopped();
-    let top = session.frames(&thread);
+    session.resume("next", &stop.thread);
+    stop = session.stopped();
+    let top = &stop.frames;
     assert_eq!(
       (top[0].0.as_str(), top[0].1),
       (shown.as_str(), expected),
@@ -311,20 +505,7 @@ fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
   }
 
   // Locals under their source names, and no generated binder among them.
-  let trace = session.request(
-    "stackTrace",
-    json!({ "threadId": thread, "startFrame": 0, "levels": 1 }),
-  );
-  let frame = trace["body"]["stackFrames"][0]["id"].clone();
-  let scopes = session.request("scopes", json!({ "frameId": frame }));
-  let locals = scopes["body"]["scopes"][0]["variablesReference"].clone();
-  let variables = session.request("variables", json!({ "variablesReference": locals }));
-  let names: Vec<&str> = variables["body"]["variables"]
-    .as_array()
-    .expect("variables")
-    .iter()
-    .filter_map(|v| v["name"].as_str())
-    .collect();
+  let names: Vec<&str> = stop.locals.iter().map(|l| l.0.as_str()).collect();
   for wanted in ["x", "y", "total"] {
     assert!(
       names.contains(&wanted),
@@ -336,8 +517,90 @@ fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
     "generated binders should be hidden: {names:?}"
   );
 
-  session.request("continue", json!({ "threadId": thread }));
-  session.event("exited");
-  let _ = session.send("disconnect", json!({ "terminateDebuggee": true }));
+  session.finish(&stop.thread);
   let _ = std::fs::remove_dir_all(&dir);
+  std::mem::take(&mut session.transcript)
+}
+
+/// The compiler's own binders over `binders.vlt`, hidden or shown.
+///
+/// `stepping.vlt` cannot show this: its `__vlt_t` lives inside one `.vlt`
+/// line, and a stop is always at the start of one, so no stop there has a
+/// generated binder in scope and "none is listed" would hold with no proxy at
+/// all. Here the breakpoint's line is a closure over `__vlt_1`, and the stop
+/// is inside it.
+fn binders_session(adapter: &str, show: bool) -> Vec<String> {
+  let (dir, source, program) = compiled("binders");
+  let shown = source.display().to_string();
+  let mut session = Session::start(adapter, &dir, &source);
+  let options = match show {
+    true => vec![("showGenerated", json!(true))],
+    false => Vec::new(),
+  };
+  session.launch(&program, &dir, &options);
+
+  let set = session.breakpoints(&[11]);
+  assert_eq!(set["body"]["breakpoints"][0]["verified"], true, "{set:#}");
+  assert_eq!(set["body"]["breakpoints"][0]["line"], 11, "{set:#}");
+
+  session.note("> configurationDone");
+  session.request("configurationDone", json!({}));
+  let stop = session.stopped();
+  let top = &stop.frames;
+  assert_eq!(
+    (top[0].0.as_str(), top[0].1),
+    (shown.as_str(), 11),
+    "{top:?}"
+  );
+  assert!(
+    top[0].2.contains("closure"),
+    "the stop should be inside the section's closure: {top:?}"
+  );
+  let generated: Vec<&(String, String, String)> = stop
+    .locals
+    .iter()
+    .filter(|l| l.0.starts_with("__vlt_"))
+    .collect();
+  match show {
+    false => assert!(
+      generated.is_empty(),
+      "generated binders should be hidden: {:?}",
+      stop.locals
+    ),
+    true => {
+      assert_eq!(
+        generated.len(),
+        1,
+        "`__vlt_1` should be listed: {:?}",
+        stop.locals
+      );
+      assert_eq!(
+        (generated[0].0.as_str(), generated[0].2.as_str()),
+        ("__vlt_1", "virtual"),
+        "and marked as the compiler's: {:?}",
+        stop.locals
+      );
+    }
+  }
+
+  session.finish(&stop.thread);
+  let _ = std::fs::remove_dir_all(&dir);
+  std::mem::take(&mut session.transcript)
+}
+
+#[test]
+fn a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines() {
+  let Some(adapter) =
+    skip("a_breakpoint_on_a_vlt_line_stops_there_and_step_over_follows_vlt_lines")
+  else {
+    return;
+  };
+  let stepping = stepping_session(&adapter);
+  let hidden = binders_session(&adapter, false);
+  let marked = binders_session(&adapter, true);
+  check_transcript(&[
+    ("Breakpoints, stepping and locals", &stepping),
+    ("The compiler's binders, hidden by default", &hidden),
+    ("The compiler's binders, shown and marked", &marked),
+  ]);
 }

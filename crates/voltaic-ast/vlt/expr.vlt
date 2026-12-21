@@ -277,6 +277,7 @@ pub data Expr
 pub data BitValue
   pub value Expr
   pub width usize
+  pub order crate::ByteOrder
   pub span  Span
 
 @derive Debug Clone Copy PartialEq Eq

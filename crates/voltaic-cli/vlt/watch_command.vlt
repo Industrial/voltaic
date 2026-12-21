@@ -50,7 +50,7 @@ schemas_of target =
   mut it = watched.iter ()
   loop
     Some source = it.next () else break
-    mut each = (voltaic_driver::provided_by $ Path::new source).into_iter ()
+    mut each = (voltaic_driver::watched_by $ Path::new source).into_iter ()
     loop
       Some schema = each.next () else break
       | !schema.starts_with (&inside) && !found.contains (&schema) = found.push schema
@@ -99,7 +99,7 @@ is_relevant path =
     return false
 
   extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
-  | extension.as_deref () is Some e = (e == "vlt" || e == "sdx" || voltaic_driver::is_literate path || voltaic_driver::is_schema path) && !name.starts_with '.'
+  | extension.as_deref () is Some e = (e == "vlt" || e == "sdx" || voltaic_driver::is_literate path || voltaic_driver::is_schema path && !name.ends_with ".skel.json") && !name.starts_with '.'
   | _                               = false
 
 test "a vlt file is relevant"
@@ -113,6 +113,8 @@ test "a literate file is relevant"
 test "a provided schema is relevant"
   assert! \-> is_relevant $ Path::new "schema/app.sql"
   assert! \-> !is_relevant (Path::new "schema/.app.sql")
+  assert! \-> is_relevant $ Path::new "schema/app.json"
+  assert! \-> !is_relevant (Path::new "out/main.skel.json")
 
 test "another extension is not"
   mut it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter ()

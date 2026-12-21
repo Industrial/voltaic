@@ -17,3 +17,12 @@ data Bag
     sum
 
   first (bag Bag) = (bag.items.iter ().map (\it -> *it + bag.base)).collect ()
+
+  refuse (code u32) = ()
+
+  quoted (c char) (x Option u32) =
+    | c == '"' = it.refuse 2
+    Some v = x else
+      it.refuse 1
+      return ()
+    it.refuse v

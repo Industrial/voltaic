@@ -1,0 +1,7 @@
+error[VLT0118]: `matches!` takes no `if` guard in its lambda form
+  --> matches_lambda_guard.vlt:11:10
+   |
+11 |   high = matches! \-> reading \-> Reading::Level n if n > 1
+   |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: the lambda form reads a guard as part of the pattern's expression, so it cannot carry one: write the verbatim macro, `matches!(x, Pat if guard)`
+

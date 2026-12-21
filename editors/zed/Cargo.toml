@@ -1,0 +1,19 @@
+# The Zed extension's code: it tells Zed how to start `voltaic-lsp` and the
+# `voltaic dap` debug adapter. Zed compiles it to WebAssembly itself when the
+# extension is installed, so nothing here is built by the workspace, and the
+# empty `[workspace]` table keeps cargo from looking for one above it.
+[package]
+name = "voltaic-zed"
+version = "0.2.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "0.7.0"
+
+[workspace]

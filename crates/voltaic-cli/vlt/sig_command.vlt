@@ -398,6 +398,9 @@ report input why =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+  provided    = voltaic_driver::provide (&mut program) (input.as_path ())
+  | !provided.is_empty () =
+    return Err $ voltaic_diag::render (&voltaic_driver::refusals (input.as_path ()) (&source) (provided.as_slice ())) true
   voltaic_driver::settle_members $ &mut program
   found   = analysed (&program) input
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -410,6 +413,10 @@ report input why =
       | lazy.contains (&definition.name) && definition.owner.is_none () = "@lazy "
       | _                                                               = ""
     println! \-> "{definition.name} : {marker}{(voltaic_lattice::judgement_of definition (&outcome))}"
+  mut members = (voltaic_driver::module_listing $ &program).into_iter ()
+  loop
+    Some member = members.next () else break
+    println! \-> "{member.0}::{member.1} : {member.2}"
 
   | why is Some name =
     | found.find name is Some definition =
@@ -458,6 +465,9 @@ listed_one input =
   shown       = input.display ().to_string ()
   source      = (std::fs::read_to_string input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   mut program = (parse_source $ &source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
+  provided    = voltaic_driver::provide (&mut program) (input.as_path ())
+  | !provided.is_empty () =
+    return Err $ voltaic_diag::render (&voltaic_driver::refusals (input.as_path ()) (&source) (provided.as_slice ())) true
   voltaic_driver::settle_members $ &mut program
   found       = analysed (&program) input
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
@@ -473,8 +483,18 @@ listed_one input =
   file.insert ("definitions".to_string ()) (Value::Array definitions)
   refinements = (found.known.refinements.iter ().map refinement).collect () : Vec Value
   | !refinements.is_empty () = file.insert ("refinements".to_string ()) (Value::Array refinements)
+  members = ((voltaic_driver::module_listing $ &program).iter ().map member_value).collect () : Vec Value
+  | !members.is_empty () = file.insert ("members".to_string ()) (Value::Array members)
   entry = Value::Object file
   Ok (entry, conflicting.len ())
+
+member_value : &(String, String, String) -> Value
+member_value member =
+  mut held = Map::new ()
+  held.insert ("module".to_string ()) (Value::String $ member.0.clone ())
+  held.insert ("name".to_string ()) (Value::String $ member.1.clone ())
+  held.insert ("declared".to_string ()) (Value::String $ member.2.clone ())
+  Value::Object held
 
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
 judgement definition outcome =

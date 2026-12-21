@@ -145,6 +145,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           },
@@ -252,6 +256,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -446,6 +454,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -718,6 +730,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "unsafe_block",
             "named": true
           },
@@ -761,6 +777,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "byte_order",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -803,6 +829,16 @@
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "byte_order",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -1056,11 +1092,20 @@
           "named": true
         },
         {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
           "type": "user_operator",
           "named": true
         }
       ]
     }
+  },
+  {
+    "type": "byte_order",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "class_block",
@@ -1266,6 +1311,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -1365,6 +1414,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -1472,6 +1525,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -1583,6 +1640,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -1728,6 +1789,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -1905,6 +1970,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -2096,6 +2165,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -2233,6 +2306,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -2349,6 +2426,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -2472,6 +2553,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -2675,6 +2760,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -2976,6 +3065,10 @@
           "named": true
         },
         {
+          "type": "typed_hole",
+          "named": true
+        },
+        {
           "type": "unsafe_block",
           "named": true
         },
@@ -3164,6 +3257,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -3386,6 +3483,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -3534,6 +3635,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -3838,6 +3943,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "unsafe_block",
             "named": true
           },
@@ -3974,6 +4083,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -4135,6 +4248,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -4346,6 +4463,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -4454,6 +4575,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -4553,6 +4678,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -4679,6 +4808,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -4970,6 +5103,10 @@
           },
           {
             "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "typed_hole",
             "named": true
           },
           {
@@ -5296,6 +5433,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -5516,6 +5657,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -5654,6 +5799,10 @@
             "named": true
           },
           {
+            "type": "typed_hole",
+            "named": true
+          },
+          {
             "type": "user_operator",
             "named": true
           }
@@ -5764,6 +5913,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -5887,6 +6040,10 @@
         },
         {
           "type": "type_identifier",
+          "named": true
+        },
+        {
+          "type": "typed_hole",
           "named": true
         },
         {
@@ -6643,6 +6800,10 @@
     "named": false
   },
   {
+    "type": "/",
+    "named": false
+  },
+  {
     "type": ":",
     "named": false
   },
@@ -6771,6 +6932,10 @@
     "named": false
   },
   {
+    "type": "be",
+    "named": false
+  },
+  {
     "type": "boolean",
     "named": true
   },
@@ -6864,6 +7029,10 @@
   },
   {
     "type": "is",
+    "named": false
+  },
+  {
+    "type": "le",
     "named": false
   },
   {
@@ -6964,6 +7133,10 @@
   },
   {
     "type": "type_identifier",
+    "named": true
+  },
+  {
+    "type": "typed_hole",
     "named": true
   },
   {

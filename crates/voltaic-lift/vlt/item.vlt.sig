@@ -4,19 +4,19 @@ lift_attrs : &str -> &[syn::Attribute] -> usize -> Result<Vec<String>, String> !
 has_derive : &[syn::Attribute] -> bool @ attrs shared
 attrs_end : &[syn::Attribute] -> usize -> usize @ attrs shared, start owned
 no_generics : &syn::Generics -> Result<(), String> ! fail String @ generics shared
-plain_signature : &syn::Signature -> Result<(), String> ! fail String @ sig shared
+signature_markers : &syn::Signature -> Result<String, String> ! fail String @ sig shared
 returned : &syn::ReturnType -> Result<(String, bool), String> ! fail String @ output shared
 is_unit : &syn::Type -> bool @ __vlt_a0 shared
 inherited : &syn::Visibility -> bool @ __vlt_a0 shared
 default_safety : &syn::Safety -> bool @ __vlt_a0 shared
 params : &syn::Signature -> Result<Params, String> ! fail String + mut receiver @ sig shared
-lift_fn : &str -> &[usize] -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut receiver @ source shared, forced shared, f shared, name shared, indent shared, member shared, hatches shared
+lift_fn : &str -> &Forced -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut receiver @ source shared, forced shared, f shared, name shared, indent shared, member shared, hatches shared
 lift_data : &str -> &syn::Item -> Option<&Members> -> Result<Vec<String>, String> ! fail String @ source shared, item shared, members shared
 data_struct : &str -> &syn::ItemStruct -> Result<Vec<String>, String> ! fail String @ source shared, s shared
 data_enum : &str -> &syn::ItemEnum -> Result<Vec<String>, String> ! fail String @ source shared, e shared
-variant_fields : &syn::Fields -> Result<String, String> ! fail String @ fields shared
+variant_fields : &syn::Fields -> &[(String, String)] -> Result<String, String> ! fail String @ fields shared, vars shared
 impl_type : &syn::ItemImpl -> Option<String> ! none @ i shared
-lift_impl : &str -> &[usize] -> &syn::ItemImpl -> &mut Vec<Hatch> -> Result<Members, String> ! fail String + mut done + mut from + mut receiver + mut seen_signature @ source shared, forced shared, i shared, hatches shared
+lift_impl : &str -> &Forced -> &syn::ItemImpl -> &mut Vec<Hatch> -> Result<Members, String> ! fail String + mut done + mut from + mut receiver + mut seen_signature @ source shared, forced shared, i shared, hatches shared
 method : &syn::ImplItem -> Option<&syn::ImplItemFn> ! none @ __vlt_a0 shared
 receiver_form : Vec<String> -> &str -> Vec<String> ! mut done + mut seen_signature @ lines shared, ty shared
 lift_use : &syn::ItemUse -> Result<Vec<String>, String> ! fail String + diverge @ u shared

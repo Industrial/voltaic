@@ -93,7 +93,7 @@ expr_text expr required indent source =
     | _                 = format! \-> "({(comma_list items indent source)})"
   | expr is Expr::List { items, .. }                                                                                                         = format! \-> "[{(list_text items indent source)}]"
   | expr is Expr::BinaryBuild { fields, tail, .. }                                                                                           =
-    mut parts : Vec String = (fields.iter ().map (\f -> format! \-> "{(argument (&f.value) indent source)}:{f.width}")).collect ()
+    mut parts : Vec String = (fields.iter ().map (\f -> format! \-> "{(argument (&f.value) indent source)}:{f.width}{(f.order.suffix ())}")).collect ()
     | tail is Some rest = parts.push (argument rest indent source)
     format! \-> "<<{(.join ", " parts)}>>"
   | expr is Expr::ArrayRepeat { value, count, .. }                                                                                           = format! \-> "[{(expr_text value (above_bitor ()) indent source)}; {(expr_text count 0 indent source)}]"

@@ -9,5 +9,5 @@ module rename
 module serve
 
 pub import capabilities::capabilities
-pub import fill::{BUDGET_MS, Candidate, Hole, OFFERED, candidates, holes_in}
+pub import fill::{BUDGET_MS, Candidate, Hole, OFFERED, candidates, candidates_at, holes_in, holes_in_at}
 pub import serve::{serve, serve_with}

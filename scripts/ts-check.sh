@@ -40,6 +40,8 @@ checks=("$crate"/tests/decode/*.check.ts)
 # ES2015 is the floor the output states (docs/TYPESCRIPT.md): the prelude uses
 # `Number.isSafeInteger` and `Array.from`. CommonJS so node runs the result
 # without a package.json.
+export VOLTAIC_TS_ROUNDTRIP="$crate/tests/roundtrip"
+
 "$tsc" --strict --target es2015 --module commonjs --outDir "$work" --rootDir "$crate/tests" \
     "${goldens[@]}" "${checks[@]}"
 

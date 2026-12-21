@@ -1,0 +1,6 @@
+error[VLT0163]: a little-endian field is whole bytes on a byte boundary, and this one is 12 bits starting 4 bits into a byte
+  --> binary_construction_little.vlt:4:27
+  |
+4 | packed kind n = <<kind:4, n:12/le>>
+  |                           ^^^^^^^
+

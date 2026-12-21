@@ -1,0 +1,5 @@
+main : () ! io
+wire::EventKind : data = Created | Deleted | InReview
+wire::Actor : data { name : String, admin : Option<bool> }
+wire::Event : data { id : i64, kind : EventKind, tags : Vec<String>, actor : Actor, weight : Option<f32>, note : Option<String>, retries : Option<i32>, seen_at : Option<u64>, grid : Option<Vec<Vec<bool>>> }
+wire::describe : &Event -> String

@@ -1338,7 +1338,12 @@ module.exports = grammar({
 				field("value", choice($.identifier, $.wildcard, $.number)),
 				":",
 				field("width", $.number),
+				optional($.byte_order),
 			),
+
+		// #467: `length:16/le` is a little-endian field. Big-endian is the
+		// default, and `/be` says so.
+		byte_order: (_) => seq("/", choice("le", "be")),
 
 		binary_tail: ($) =>
 			seq(optional(seq(field("name", $.identifier), "@")), $.rest_pattern),
@@ -1448,6 +1453,7 @@ module.exports = grammar({
 				$.identifier,
 				$.type_identifier,
 				$.self_expression,
+				$.typed_hole,
 				$.quantity,
 				$.number,
 				$.string,
@@ -1821,7 +1827,12 @@ module.exports = grammar({
 			),
 
 		bit_value: ($) =>
-			seq(field("value", $._bit_operand), ":", field("width", $.number)),
+			seq(
+				field("value", $._bit_operand),
+				":",
+				field("width", $.number),
+				optional($.byte_order),
+			),
 
 		_bit_operand: ($) =>
 			choice(
@@ -2009,6 +2020,7 @@ module.exports = grammar({
 		// `Self` only: `self` stopped being a keyword at #320 and is an
 		// identifier here, which the compiler refuses as `VLT0118`.
 		self_expression: (_) => token("Self"),
+		typed_hole: (_) => token(prec(1, /\?[a-z_][A-Za-z0-9_]*/)),
 		label: (_) => token(/'[a-z_][A-Za-z0-9_]*/),
 		lifetime: (_) => token(/'[a-z_][A-Za-z0-9_]*/),
 

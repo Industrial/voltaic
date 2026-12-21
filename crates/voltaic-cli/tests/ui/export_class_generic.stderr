@@ -1,0 +1,7 @@
+error[VLT0906]: `Pair` cannot be exported as a Python class: a Python class has no type to give a generic
+  --> export_class_generic.vlt:4:1
+  |
+4 | pub data Pair
+  | ^^^^^^^^^^^^^
+  = help: a class exported to Python is a `pub data` with one constructor of named fields, no type parameters and every field a type Python can hold; it gets `#[pyclass(get_all, set_all)]` and a `#[new]` that takes the fields in order, and it needs `Clone` to be taken by value (doc 119 §3).
+

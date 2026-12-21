@@ -8,11 +8,14 @@ data User
 describe : User Option -> String
 describe draft =
   | draft is User { name = Some n, .. } = format! \-> "named {n}"
-  | _                                  = "anonymous".to_string ()
+  | _                                   = "anonymous".to_string ()
 
 count : User Vec -> usize
 count many =
-  User { name, .. } = many
+  User {
+    name,
+    ..
+  } = many
   name.len ()
 
 main : ()

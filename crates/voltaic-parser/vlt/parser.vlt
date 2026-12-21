@@ -574,6 +574,8 @@ pub(crate) data Parser
         return false
       | &tok.kind is TokenKind::Eq && depth == 0                                                    =
         equals += 1
+      | &tok.kind is TokenKind::Comma && depth == 0                                                 =
+        break
       | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
         depth += 1
       | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
@@ -688,7 +690,7 @@ pub(crate) data Parser
     it.advance ()
     found = it.ladder_from (it.peek_leading ())
     it.skip_separators ()
-    (it.expect (&TokenKind::Dedent) "expected the ladder to end")?
+    | !it.check (&TokenKind::Comma) = (it.expect (&TokenKind::Dedent) "expected the ladder to end")?
     Ok found
 
   pub(crate) ladder : Result Expr ParseError

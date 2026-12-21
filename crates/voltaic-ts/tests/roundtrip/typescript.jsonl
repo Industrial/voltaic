@@ -1,0 +1,17 @@
+point	{"x":1.5,"y":-2}
+meters	42
+marker	null
+percent	100
+level	"Mid"
+shape_dot	"Dot"
+shape_circle	{"Circle":2.5}
+shape_segment	{"Segment":[{"x":1.5,"y":-2},{"x":3,"y":4}]}
+shape_rect	{"Rect":{"wide":2,"tall":3.5}}
+tree	{"Node":["Leaf",{"Node":["Leaf","Leaf"]}]}
+pair	[7,"seven"]
+page	{"items":[1,2,255],"next":3,"label":true}
+row	{"items":[{"x":1.5,"y":-2},{"x":0,"y":0.25}],"next":null,"label":"points"}
+outcome_done	{"Done":{"x":1.5,"y":-2}}
+outcome_failed	{"Failed":{"code":404,"detail":"gone"}}
+outcome_pending	"Pending"
+order	{"id":7,"level":"High","length":9007199254740991,"done":40,"marker":null,"note":"a \"quoted\" note\n","tags":["a","b"],"stock":{"bolts":-3,"nuts":12},"pair":[1,"one"],"initial":"é","shipped":false,"shape":{"Segment":[{"x":1.5,"y":-2},{"x":3,"y":4}]},"tree":{"Node":["Leaf",{"Node":["Leaf","Leaf"]}]},"nothing":null,"rows":{"items":[{"x":1.5,"y":-2},{"x":0,"y":0.25}],"next":null,"label":"points"},"result":{"Done":["Low","High"]}}

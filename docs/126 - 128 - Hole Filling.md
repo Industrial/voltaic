@@ -10,9 +10,9 @@ hole, naming its type, so a hole never reaches rustc.
 | | Ruling | Where it lands |
 |---|---|---|
 | Q1 | A hole is a new **prefix** form, `?name`, accepted only by the language server; `voltaic build` refuses it with a `VLT` code naming the solved type. It adds no keyword, and `_` keeps its jobs (doc 79's application hole, #316's short lambda) | §2 |
-| Q2 | Search depth 1, with a 50 ms budget | §3 |
+| Q2 | Search depth 1, with a 50 ms budget; depth 2 (arguments) followed in the second slice | §3 |
 | Q3 | Ranking: exact-type locals, then parameters, then crate functions by the holes they leave, then dependency items | §3 |
-| Q4 | In-crate names first; #45's dependency signatures exist now | §5 |
+| Q4 | In-crate names first; dependency items once #45 gives them a type | §3 |
 | Q5 | A code action on #220's existing provider, built on #39's query layer and #41's completion | §4 |
 
 ## 2. The surface
@@ -40,42 +40,74 @@ and a build refuses it
 ## 3. The search
 
 `crates/voltaic-lsp/vlt/fill.vlt`. The document is parsed, its members settled and one
-`Query` built, as completion does; the hole's type is `type_at` its offset, and the
-candidates are `scope_at` it. Each name visible there is offered when, at **depth 1**:
+`Query` built over the file **and its dependencies' imported signatures**
+(`Query::importing`, fed by `voltaic_driver::dependency_signatures`); the hole's type is
+`type_at` its offset, and the in-file candidates are `scope_at` it.
 
 | Tier | Candidate | Inserted as |
 |---|---|---|
 | 0 | a local whose type is exactly the hole's | `name` |
 | 1 | a parameter whose type is exactly the hole's | `name` |
-| 2 | a top-level function whose type is the hole's, or whose result after `n` arguments is | `name`, or `(name ?hole1 … ?holen)` |
+| 2 | a top-level function whose type is the hole's, or whose result after `n` arguments is | `name`, or `(name a1 … an)` |
+| 3 | the same, for an item of a dependency the file imports | `(probe::parse text)` |
 
-Within a tier, fewer new holes rank first, then the nearer binder. A polymorphic
-definition is not offered in this slice: matching it needs instantiation against the hole,
-which is a unification the search does not do. The search loop stops at **50 ms**
-(`BUDGET_MS`), after the parse and solve it shares with every other request.
+**Depth 2** is the application's arguments. Each argument of a tier 2 or 3 function is
+filled with the nearest local or parameter whose type is exactly the argument's; a `()`
+argument is written `()`; an argument nothing fits stays a new hole, `?hole<k>`. So
+`(price order)` is offered where the first slice offered `(price ?cost1)`, and
+`(scaled base ?sum2)` where only one of two arguments has a fit. The search goes no
+deeper: an argument is never itself an application.
 
-Measured (`the_search_on_the_largest_file_is_measured`, 2026-12-20, debug build): the
+Within a tier, fewer new holes rank first, then the nearer binder. Not offered:
+
+- a **polymorphic** definition, in the file or a dependency: matching it needs
+  instantiation against the hole, a unification the search does not do;
+- the **definition the hole is in**: applied to its own parameters it type-checks and
+  never returns, and it would otherwise rank first by nearness;
+- a dependency item with no imported signature, which has no type. Tier 3 reads
+  `Declarations::external`, which #45 fills from `target/voltaic/sigs/`; an item is
+  spelled under the shortest path the file's imports give it (`Point::new` when `Point`
+  is imported, `probe::parse` otherwise).
+
+The search loop stops at **50 ms** (`BUDGET_MS`), after the parse and solve it shares with
+every other request.
+
+Measured (`the_search_on_the_largest_file_is_measured`, 2026-12-21, debug build): the
 largest `.vlt` in the workspace, `crates/voltaic-driver/vlt/specialise.vlt` (39,764 bytes
-with the probe appended), parsed, solved and searched in **81 ms**, nearly all of it the
-parse and solve; the search itself is far inside its budget.
+with the probe appended), parsed, solved and searched in **84 ms** with depth 2 and the
+dependency tier in, against 81 ms before them; nearly all of it is the parse and solve.
 
 ## 4. The code action
 
 The fill is offered on the existing provider, beside *write the inferred signature*: for a
 hole inside the requested range, the first five candidates (`OFFERED`) are each an action,
-*Fill `?amount` with `base`*, whose edit replaces the hole. A function candidate leaves new
-holes, so the next request offers their fills in turn.
+*Fill `?amount` with `base`*, whose edit replaces the hole. A candidate that leaves new
+holes gets their fills offered by the next request.
 
 `crates/voltaic-lsp/tests/holes.rs` holds the evidence the ticket asks for: for each
 `tests/holes/<name>.vlt` the expected expression is among the first five candidates, and
 **every** candidate, inserted in place of the hole, analyses with nothing refused but the
-holes a function candidate leaves.
+holes a candidate leaves. `a_dependency_item_is_offered_and_analyses_when_inserted` does
+the same for tier 3 in a scratch project holding `probe`'s imported signatures
+(`tests/holes_dependency/`), and checks that without them nothing from `probe` is offered.
 
-## 5. Not in this slice
+## 5. The editor surface and the book
 
-- **Dependency items** (tier 3). #45's signatures are read by Lattice, but `scope_at`
-  lists only the file's own names, so a dependency function is not yet a candidate.
-- **Depth 2** (a function applied to a candidate) and polymorphic definitions.
-- **Editor wiring and a book page** (the ticket's wave 3): the action is a standard
-  `refactor.rewrite` code action, so VS Code and Zed show it without a client change, but
-  no editor test drives it, and the tree-sitter grammar does not colour `?name` yet.
+The action is a standard `refactor.rewrite` code action answered to
+`textDocument/codeAction`, which every client under `editors/` already sends, so no client
+changed. `the_code_action_fills_a_hole_over_the_wire` (`tests/session.rs`) is the
+editor-side test: it runs the server, opens a document, requests the actions at the hole
+over the protocol, applies the first edit as a client does, and finds the hole gone. It is
+a protocol-level test, not one driven inside a particular editor.
+
+The book page is `www/src/reference/language-server.md`, *Filling a hole*; `editors/README.md`
+lists the action beside completion and rename.
+
+## 6. Not done
+
+- **Colouring `?name`.** Neither `tree-sitter-voltaic` nor the TextMate grammar marks a
+  hole; it colours as an operator and an identifier. Left out because #549 was changing
+  the tree-sitter grammar at the same time, and a regenerated `parser.c` does not merge.
+- **Deeper search**, and polymorphic candidates.
+- **Members of a dependency's types** (`value.method`) as candidates: only free items
+  and associated functions are searched.

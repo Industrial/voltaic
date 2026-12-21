@@ -236,7 +236,65 @@ A reference among the arguments of a juxtaposed type application (`Result u8 &st
 
 `crates/voltaic-cli/tests/book.rs` holds the book's language pages to the compiler (#490): every `voltaic` block must be an include of a built example or inline literate source that builds as one module; `voltaic ignore` marks prose.
 
+
 Docs only (#47): macro definition stays unreachable and not declined, and `docs/DECLINED.md` no longer says both; the route is a `rust` block.
+**Batch 3 of the 3.0 work.**
+
+**The debugger in Zed, and its session as a file (#43, doc 127 §9 and §10).** The Zed extension under `editors/zed` registers a debug adapter named `voltaic`, which runs `voltaic dap`: an entry in `.zed/debug.json` with `"adapter": "voltaic"` and `"request": "launch"` puts breakpoints and steps on `.vlt` lines, with the same options as VS Code and `"backend"` to name the adapter behind it. The extension now has code (`src/lib.rs`, against `zed_extension_api` 0.7.0, compiled by Zed and checked in CI), which also answers the `voltaic-lsp` command the manifest has declared since plan 49. The scripted debugger session now compares what it exchanged with `crates/voltaic-cli/tests/dap/session.transcript`, and two new sessions over `tests/dap/binders.vlt` stop inside a compiler-written closure, where `__vlt_1` is hidden by default and listed as `virtual` under `showGenerated`. No editor is driven through a session, and no screen recording was made; the transcript is the evidence.
+
+- `sig --import` and every command that reads the dependency cache follow `CARGO_TARGET_DIR` (#45).
+
+- `build`, `check`, `fmt`, `gen` and `cargo-check` take `--json`: one `{"schema": 1, "diagnostics": [...]}` document on stdout, shared with #38 and `explain --json` (#50, doc 120 §6.1).
+
+- **Typed holes: depth two, dependency candidates, and the book (#53).** The fill for a `?name` hole now applies a function to the locals and parameters whose types are its arguments', so `(price order)` is offered where `(price ?cost1)` was, and an argument nothing fits stays a new hole. Items of an imported dependency are candidates once `voltaic sig --import` has given them a type, inserted under the path that reaches them (`(probe::parse text)`). The function the hole is in is no longer offered. The book's language-server page gained *Filling a hole*. `?name` is still not coloured by the editor grammars. Doc 126 §3, §5.
+
+- **Resumable `do`: nested blocks, callee hashes and the benchmark (#54).** A row that draws from another resumable function now holds that function's state enum in its own state and steps it, one inner step per outer step, so a stored outer state carries a half-run inner block as plain data (`tests/run/resumable_nested.vlt`); a function drawing from itself is `VLT0186`. `__VLT_SHAPE` is now the definition hash, which folds in the hashes of everything the block calls, so editing a callee changes the shape and editing an unrelated function does not (`voltaic-driver/tests/resumable_shape.rs`). **The shape of every existing resumable block changes with this release.** `benchmarks/pairs/resumable_do` measures the enum against boxed closures: 0 allocation sites and 0 indirect calls against 4 and 25. Doc 125 §3.1, §5, §6.
+
+- **`voltaic ts` prints generic `data` and `type` declarations** (#56). A generic type prints as a generic TypeScript type, and its guard takes one guard per type parameter: `isPage(value, isA, isB)`. A lifetime parameter, a phantom parameter, a field over a type constructor and a wrong argument count are still listed with a reason.
+- **The TypeScript backend's round trip is tested against serde** (#56). `crates/voltaic-ts/tests/golden/contract.vlt` is compiled by `voltaic build` and by `voltaic ts`. serde encodes values with the generated Rust and the generated guards accept them; TypeScript encodes the same values, typed by the generated types, and serde decodes them. `serde` and `serde_json` are dev-dependencies of `voltaic-ts` only.
+- **The book has a TypeScript declarations page** under Reference (#56).
+
+**`voltaic lift` lifts trait impls and generics, narrows build failures to statements, and gains `--idiomatic` (#57).** A trait impl or a generic impl becomes an `instance` block, a generic function carries its parameter list in `given <…>` and its predicates in a trailing `where`, and a struct, enum or alias over plain type parameters is a `data` or `type` with lowercase parameters. `const`, `async` and `unsafe` functions, `impl Trait`, `dyn Trait`, lifetimes and `Fn(A) -> B` lift too. Over `tests/golden` the items kept whole in `rust` blocks fall from 343 to 132 of 791. A lifted statement that does not build now goes back to a `rust` block on its own; before, its whole item did. `voltaic lift --idiomatic` also rewrites `?` chains to `do`, `into_iter().map(…).collect()` to a comprehension and positional format arguments to interpolation. Each rewrite is proven by the same round trip and withdrawn for a statement where the generated Rust would differ, so it cannot be combined with `--unverified`. The book has a page, *Lifting Rust* (`www/src/reference/lift.md`), and doc 129–131 records the new census and §8 on `--idiomatic`.
+
+- **`build --kani` exports functions with non-scalar parameters, and has a measured run (#58).** A parameter may now be a tuple, `Option`, array or plain `data` of scalars (the `data` gains `#[cfg_attr(kani, derive(kani::Arbitrary))]`), a slice or `Vec` of those, or a reference to one. A slice is every sub-slice of an arbitrary array and a `Vec` is `kani::vec::any_vec`, both of at most 4 elements, or `--kani-bound N`; such a harness also gets `#[kani::unwind(N + 1)]`. A `&mut` parameter is named in `kani::modifies`. `VLT0811` now covers only what is left (`&str`, `String`, `Box`, generics). First run, Kani 0.68.0 / CBMC 6.11.0: `exported` 2 of 2 and `exported_shapes` 7 of 7 harnesses verified, and the deliberately false `tests/kani/refuted/false_promise` refuted, 9 s in all (doc 123 §8). The nightly script now also requires every `refuted/` case to be refuted.
+
+- **Type providers read migrations and JSON Schema, and `voltaic sig` lists what they generate (#149).** `@voltaic::provide` now takes a directory of `.sql` migrations, applied in file-name order, with `ALTER TABLE` (`ADD COLUMN`, `DROP COLUMN`, `ALTER COLUMN … SET/DROP NOT NULL` and `TYPE`, `RENAME`), `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE` over what an earlier statement created; and a JSON Schema `.json` file, whose `$defs` and titled root become records and enums (`required` and `null` decide `Option`, `array` is `Vec`, `$ref` is the named type, a `format` can be mapped on the attribute). Both join the cache key and `watch`. No crate was added: the JSON reader is hand-written in `.vlt`, and no `$ref` is ever fetched. `voltaic sig` runs the provider and lists each inline module's types and functions as `module::name : shape`, and `sig --json` carries them as `members`. The codes are the existing `VLT0180` to `VLT0184` (doc 124 §8 to §10).
+
+- **Little-endian binary fields** (#467, doc 130): `length:16/le` reads a field of a binary pattern, or packs a field of a binary construction, least significant byte first. Big-endian stays the default and `/be` is accepted. A little-endian field is whole bytes on a byte boundary (`VLT0138` in a pattern, `VLT0163` in a construction, no new code); a little-endian literal stays a pattern, as byte literals in file order. `examples/binary_little_endian.vlt`.
+
+- fix(fmt): `voltaic fmt` no longer rewrites `it.refuse` to `self.refuse` after a `'"'` char literal (the quote opened a phantom string), which broke a let-else `else` block (#497)
+
+- **One-shot effects and `resume`** (#549, doc 125 §9): in a row of a resumable `do`, `x <- op request` on an effect's operation suspends. The suspended frame is a variant of #54's state enum holding the live values and the request; `resume frame answer` moves it back in and runs to the next bind, and `frame.pending ()` is the request while it waits. `resume` is a contextual keyword. Resuming one frame twice is the new `VLT0189`, naming the multi-shot decline (rustc cannot report it when the enum derives `Copy`); a borrow live across a suspension, or a borrowed request, is `VLT0134`. `docs/DECLINED.md`: one-shot moves from "lifted in principle" to shipped; multi-shot stays declined.
+
+Fixed: a sibling module with no `.vlt.sig` is read from its source for call arity, so `shape (&a) $ &b` is one call, `shape(&a, &b)` (#578).
+
+Fixed: under `@!voltaic::propagate` a fallible call into a sibling module with no `.vlt.sig` gets its `?`, the callee being read from its source (#579).
+
+Fixed: `"{x:?}"` and `"{x:>4}"` on a bare name pass the spec through to the format string instead of emitting `let __vlt_t: ? = x` (#581).
+
+Fixed: a member that writes `&'static str` keeps `'static` in the emitted signature (#582).
+
+- fix(fmt): a guard ladder testing a record pattern is no longer turned into equation clauses, which changed what a wrapped (`User Option`) scrutinee builds; the wrapped_data_pattern exemptions from fmt_roundtrip and vlt-fmt.sh are gone (#584)
+
+- fix(lattice): `Some x` and `None` have their `Option` type in `voltaic sig` for an unsigned definition, where they were left as `?n`; `Boxed (f x)`, `Vec::from [..]` and `vec! ..` are still unresolved (#585, partial)
+
+Fixed: `Some source.to_string ()` groups the method call: `Some(source.to_string())` (#586).
+
+- fix(lexer): a malformed attribute path (`@voltaic:8export`, `@a:b`) is refused at parse time instead of being emitted as Rust that does not parse; the ui cases for VLT0906 and VLT0907 are restored (#587)
+
+- A prefix `&` after an application head borrows: `f &(x)` is `f(&(x))`, not `f & (x)` (#593).
+
+- A path with lowercase leading segments, such as `crate::Severity::Error` or `std::cmp::Ordering::Less`, is a constructor after `is` (#594).
+
+- A ladder is a record literal's field value, and a `,` ends the ladder's last row (#596).
+
+- #597: lambda form of matches! with an if guard is now VLT0118 (RetiredSpelling), pointing at the verbatim matches!(x, Pat if guard).
+
+- `voltaic lift` parenthesises an array argument to a call or method: `v.extend ([1, 2])` (#601).
+
+- `voltaic lift` lifts inherent-impl members that carry `///` docs (#602).
+
+
 
 ## [2.0.0] - 2026-12-08
 
