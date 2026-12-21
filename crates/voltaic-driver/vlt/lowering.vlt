@@ -526,17 +526,17 @@ equation f =
 
 uses : &Expr -> &str -> Option usize
 uses e name =
-  | e is Expr::Ident id                                                                                                                                     = Some $ usize::from $ id.text == name
-  | e is Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } = Some 0
-  | e is Expr::Call { callee, args, .. }                                                                                                                    = Some $ uses callee name + all_uses (args.as_slice ()) name
-  | e is Expr::Dot { recv, args, .. }                                                                                                                       = Some $ uses recv name + all_uses (args.as_slice ()) name
-  | e is Expr::Index { recv, index, .. }                                                                                                                    = Some $ uses recv name + uses index name
-  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                      = Some $ uses lhs name + uses rhs name
-  | e is Expr::Field { recv, .. }                                                                                                                           = ~uses recv name
-  | e is Expr::Unary { operand, .. }                                                                                                                        = ~uses operand name
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } = ~uses inner name
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                              = ~all_uses (items.as_slice ()) name
-  | e is Expr::Record { head, fields, base, .. }                                                                                                            =
+  | e is Expr::Ident id                                                                                                                                                               = Some $ usize::from $ id.text == name
+  | e is Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. }                           = Some 0
+  | e is Expr::Call { callee, args, .. }                                                                                                                                              = Some $ uses callee name + all_uses (args.as_slice ()) name
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                                 = Some $ uses recv name + all_uses (args.as_slice ()) name
+  | e is Expr::Index { recv, index, .. }                                                                                                                                              = Some $ uses recv name + uses index name
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                = Some $ uses lhs name + uses rhs name
+  | e is Expr::Field { recv, .. }                                                                                                                                                     = ~uses recv name
+  | e is Expr::Unary { operand, .. }                                                                                                                                                  = ~uses operand name
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } = ~uses inner name
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                                                        = ~all_uses (items.as_slice ()) name
+  | e is Expr::Record { head, fields, base, .. }                                                                                                                                      =
     mut total = uses head name
     mut it = fields.iter ()
     loop
@@ -548,7 +548,7 @@ uses e name =
     | base is Some spread =
       total += uses spread name
     Some total
-  | _                                                                                                                                                       = None
+  | _                                                                                                                                                                                 = None
 
 all_uses : &[Expr] -> &str -> Option usize
 all_uses items name =

@@ -1,0 +1,4 @@
+@!voltaic::export pyo3 module = m
+
+@derive Debug
+data P u8

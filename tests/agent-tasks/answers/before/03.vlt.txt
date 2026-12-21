@@ -1,0 +1,13 @@
+data Shape =
+  | Circle f64
+  | Rect f64 f64
+
+area : &Shape -> f64
+area s = match s
+  Circle r -> 3.14159 * r * r
+  Rect w h -> w * h
+
+main : ()
+main =
+  println! \-> "{}" (area &(Rect 2.0 3.0))
+  ()

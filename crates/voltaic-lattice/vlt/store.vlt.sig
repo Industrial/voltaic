@@ -22,6 +22,8 @@ literal_hole : Store -> Span -> Ty ! none + mut it @ it unique, span owned
 literals : Store -> &[(Span, Ty)] @ it shared
 record : Store -> Span -> Ty -> () ! none @ it shared, span owned, shape owned
 records : Store -> &[(Span, Ty)] @ it shared
+typed : Store -> Span -> Ty -> () ! none @ it shared, span owned, seen owned
+expressions : Store -> &[(Span, Ty)] @ it shared
 used : Store -> &str -> Span -> Vec<(String, Ty)> -> () ! none @ it shared, function shared, span owned, variables owned
 uses : Store -> &[crate::instantiation::Use] @ it shared
 new : Store
@@ -36,6 +38,7 @@ Store.units field
 Store.uses field
 Store.literals field
 Store.records field
+Store.expressions field
 Store.push method
 Store.require method
 Store.require_from method
@@ -59,6 +62,8 @@ Store.literal_hole method
 Store.literals method
 Store.record method
 Store.records method
+Store.typed method
+Store.expressions method
 Store.used method
 Store.uses method
 Store.new method

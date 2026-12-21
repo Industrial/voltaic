@@ -1,0 +1,16 @@
+{
+  "diagnostics": [
+    {
+      "code": "E0425",
+      "column": 19,
+      "end_column": 20,
+      "end_line": 3,
+      "line": 3,
+      "message": "cannot find value `missing` in this scope: not found in this scope",
+      "notes": [],
+      "path": "<session>",
+      "severity": "error"
+    }
+  ],
+  "schema": 1
+}

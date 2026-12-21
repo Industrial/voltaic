@@ -19,7 +19,7 @@ check_command args =
   | watching =
     return crate::check_watch::check_watch (&parsed.input) parsed.plain
 
-  | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
+  | crate::migrate_command::sdx_note (&parsed.input) is Some note = return Err note
   shown  = parsed.input.display ().to_string ()
   raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   source = voltaic_driver::voltaic_text (&parsed.input) raw
@@ -59,10 +59,10 @@ fmt_command args =
     formatted =
       | voltaic_driver::is_literate path = format_literate $ &source
       | _                                = voltaic_fmt::format (&program) (&text)
-    | parsed.check                                                                   =
+    | parsed.check                                                           =
       | (crate::sig_command::sidecar_disagreement path (&text))? is Some found = stale.push found
-    | parsed.existing_sidecars && !(crate::sig_command::sidecar_path path).exists () = ()
-    | _                                                                              = crate::sig_command::write_sidecar path
+    | !parsed.sidecars && !(crate::sig_command::sidecar_path path).exists () = ()
+    | _                                                                      = crate::sig_command::write_sidecar path
     | formatted == source =
       continue
 
@@ -112,19 +112,19 @@ format_block code =
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data FmtArgs
-  pub(crate) inputs (Vec PathBuf)
-  pub(crate) check bool
-  pub(crate) plain bool
-  pub(crate) existing_sidecars bool
-  pub(crate) json bool
+  pub(crate) inputs   (Vec PathBuf)
+  pub(crate) check    bool
+  pub(crate) plain    bool
+  pub(crate) sidecars bool
+  pub(crate) json     bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
-  mut inputs = Vec::new ()
-  mut check = false
-  mut plain = false
-  mut existing_sidecars = false
-  mut json = false
+  mut inputs   = Vec::new ()
+  mut check    = false
+  mut plain    = false
+  mut sidecars = false
+  mut json     = false
 
   mut it = args.into_iter ()
   loop
@@ -133,8 +133,9 @@ parse_fmt_args args =
       check := true
     | arg.as_str () is "--plain"                    =
       plain := true
-    | arg.as_str () is "--existing-sidecars"        =
-      existing_sidecars := true
+    | arg.as_str () is "--sidecars"                 =
+      sidecars := true
+    | arg.as_str () is "--existing-sidecars"        = ()
     | arg.as_str () is "--json"                     =
       json := true
     | arg.as_str () is flag && flag.starts_with '-' =
@@ -150,6 +151,6 @@ parse_fmt_args args =
     inputs,
     check,
     plain,
-    existing_sidecars,
+    sidecars,
     json,
   })

@@ -100,7 +100,7 @@ includes = ["*.{js,jsx,ts,tsx,json}"]
 # output already matches what the generator emits. Excluding it would be
 # guarding against a conflict that does not exist.
 #
-# `crates/voltaic-cli/tests/sig_json/*.json` are **captured output**: the exact
+# `crates/voltaic-cli/tests/sig_json/*.json` and `tests/json/*.json` (#38) are **captured output**: the exact
 # bytes `voltaic sig --json` prints, compared as text by `sig_json.rs` and
 # rewritten by `VOLTAIC_UPDATE=1`. `tests/skeleton/*.json` (#50) are the same:
 # captured `voltaic explain --json` goldens. Biome collapses short arrays onto one line,
@@ -111,6 +111,7 @@ excludes = [
   "tree-sitter-voltaic/src/*",
   "editors/*/themes/*.json",
   "crates/voltaic-cli/tests/sig_json/*.json",
+  "crates/voltaic-cli/tests/json/*.json",
   "tests/skeleton/*.json",
   "crates/voltaic-ts/tests/golden/*.ts",
 ]

@@ -79,7 +79,18 @@ for entry in "${ENTRIES[@]}"; do
     # a preopen, and the paths below must therefore be **relative** to it. An
     # absolute path reaches nothing, which the seed now reports rather than
     # exiting 0 on an empty tree (plan 72 §11.8).
-    wasmtime run --dir . "$SEED" "$src" "$out"
+    # The seed prints what it could not parse to its own stderr and exits
+    # non-zero. Name the crate and stop, so a rejected crate is never followed by
+    # a "regenerated" line (issue #617).
+    if ! wasmtime run --dir . "$SEED" "$src" "$out"; then
+        echo "bootstrap: error: the seed could not compile $crate from $src; its diagnostics are above." >&2
+        exit 1
+    fi
+    produced="$(find "$out" -name '*.rs' -print -quit 2>/dev/null || true)"
+    if [ -z "$produced" ]; then
+        echo "bootstrap: error: the seed wrote no .rs for $crate under $out." >&2
+        exit 1
+    fi
 
     # One file at a time, so a `mod` declaration pointing at a sibling that is
     # still being written cannot fail the run.

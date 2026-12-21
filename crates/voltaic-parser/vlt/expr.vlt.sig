@@ -15,6 +15,7 @@ retired_try : &Parser -> ParseError @ p shared
 retired_composition : &Parser -> Option<ParseError> ! none @ p shared
 retired_coalesce : &Parser -> Option<ParseError> ! none @ p shared
 retired_catch : &Parser -> Option<ParseError> ! none @ p shared
+names_a_binder : &str -> bool @ name shared
 parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut arg + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p owned, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError + diverge @ p shared
 postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut arg + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p unique, lhs owned
@@ -28,6 +29,8 @@ opens_a_borrow : &Parser -> bool @ p shared
 opens_a_hole : &Parser -> bool @ p shared
 hole : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
 glued_name : &Token -> bool @ t shared
+opens_a_list_argument : &Parser -> &Expr -> bool @ p shared, head shared
 ABOVE_AND_AND : u8
+IS_POWER : u8
 CAST_POWER : u8
 MODE_NAMES : &[&str]

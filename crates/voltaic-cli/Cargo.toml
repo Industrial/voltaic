@@ -55,8 +55,6 @@ voltaic-emit.workspace = true
 voltaic-fmt.workspace = true
 # Plan 94: `voltaic sig` prints what Lattice inferred.
 voltaic-lattice.workspace = true
-# Industrial/voltaic#65: `voltaic lean`.
-voltaic-lean.workspace = true
 # Industrial/voltaic#57: `voltaic lift`.
 voltaic-lift.workspace = true
 voltaic-lexer.workspace = true

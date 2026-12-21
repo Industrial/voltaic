@@ -51,7 +51,11 @@ fn voltaic(args: &[&Path]) -> bool {
 
 fn built(root: &Path, source: &str) -> String {
   assert!(
-    voltaic(&[Path::new("fmt"), &root.join("crates/geo/vlt/lib.vlt")]),
+    voltaic(&[
+      Path::new("fmt"),
+      Path::new("--sidecars"),
+      &root.join("crates/geo/vlt/lib.vlt")
+    ]),
     "`voltaic fmt` should write the sidecar"
   );
   let out = root.join(format!("{}.vrs", source.replace('/', "_")));

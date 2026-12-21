@@ -1,14 +1,15 @@
 # voltaic 2 signature sidecar — generated, do not edit
 granted : Checked -> &str -> Predicate @ it shared, binder shared
 demanded : Checked -> &str -> Predicate @ it shared, name owned
+ranged : Measure -> Term -> &mut Vec<Predicate> -> () @ it shared, subject shared, found shared
 instances : Measure -> &[Predicate] -> Vec<Predicate> @ it shared, among shared
 measures : &Program -> Vec<(String, Result<Measure, Problem>)> @ program owned
 measure_of : &FnDecl -> &Program -> Result<Measure, Problem> ! fail Problem @ f shared, program shared
 data_named : &Program -> &str -> Option<&DataDecl> ! none @ program shared, name shared
-equation_of : &str -> &Clause -> &DataDecl -> bool -> Result<Equation, Problem> ! fail Problem + none @ name shared, clause shared, d shared, boolean shared
+equation_of : &str -> &Clause -> &DataDecl -> bool -> &str -> Result<Equation, Problem> ! fail Problem + none @ name shared, clause shared, d shared, boolean shared, kind shared
 constructor_of : &Pattern -> Option<(String, Vec<String>)> ! none @ pattern shared
 field_count : &Constructor -> Option<usize> ! none @ constructor shared
-body_of : &str -> &Expr -> bool -> Result<Term, Problem> ! fail Problem @ name shared, e shared, boolean shared
+body_of : &str -> &Expr -> bool -> &str -> Result<Term, Problem> ! fail Problem @ name shared, e shared, boolean shared, kind owned
 stray_in : &str -> &Term -> &[String] -> Option<String> ! none @ name shared, body shared, fields shared
 sub_term : &Term -> &[String] -> bool @ arg shared, fields shared
 checked_types : &Program -> Vec<Result<Checked, Problem>> @ program shared
@@ -44,6 +45,8 @@ Equation.body field
 Measure.name field
 Measure.equations field
 Measure.span field
+Measure.kind field
+Measure.ranged method
 Measure.instances method
 Schema.keywords field
 Schema.unmapped field

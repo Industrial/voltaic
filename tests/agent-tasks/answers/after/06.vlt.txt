@@ -1,0 +1,5 @@
+main : ()
+main =
+  squares : Vec u32 = [n * n | n in 1..11, n % 2 == 0]
+  println! \-> "{squares | ?}"
+  ()

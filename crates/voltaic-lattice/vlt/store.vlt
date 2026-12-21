@@ -13,6 +13,7 @@ pub data Store
   uses             (Vec crate::instantiation::Use)
   literals         (Vec (Span, Ty))
   records          (Vec (Span, Ty))
+  expressions      (Vec (Span, Ty))
 
   pub push : &mut Self -> Obligation -> Provenance -> usize
   push obligation provenance =
@@ -119,6 +120,12 @@ pub data Store
   pub records : &[(Span, Ty)]
   records = it.records.as_slice ()
 
+  pub typed : &mut Self -> Span -> Ty -> ()
+  typed span seen = expressions.push (span, seen)
+
+  pub expressions : &[(Span, Ty)]
+  expressions = it.expressions.as_slice ()
+
   pub used : &mut Self -> &str -> Span -> Vec (String, Ty) -> ()
   used function span variables = uses.push (crate::instantiation::Use {
     function = function.to_string (),
@@ -140,6 +147,7 @@ Store::new = Store {
   uses = Vec::new (),
   literals = Vec::new (),
   records = Vec::new (),
+  expressions = Vec::new (),
 }
 
 pub(crate) Store::measuring : &[voltaic_ast::Dimension] -> Self

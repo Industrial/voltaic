@@ -32,6 +32,7 @@ unreferenced : &Expr -> &Expr @ e owned
 argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term @ mention shared, arg shared, index shared, fresh shared, pure shared
 instantiated : Known -> &Predicate -> Vec<Predicate> @ it shared, wanted shared
 checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut queries @ one owned, refined owned, known shared, session shared, fresh shared, cache shared, queries shared
+refuted_why : &[Predicate] -> &Predicate -> &mut Session -> Option<&Path> -> &mut Queries -> String ! io + mut queries @ held shared, wanted shared, session shared, cache shared, queries shared
 bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option<&Path> -> &mut Queries -> Verdict ! io + mut queries @ held shared, wanted shared, width shared, solver shared, cache owned, queries owned
 as_bits : &Predicate -> Option<Predicate> ! none @ p shared
 atom : &Term -> bool @ term shared
@@ -49,9 +50,11 @@ Refined.arity field
 Refined.goals field
 Refined.written field
 Refined.widths field
+Refined.kinds field
 Queries.asked field
 Queries.remembered field
 Known.held field
 Known.pure field
 Known.sizes field
+Known.kinds field
 Known.instantiated method

@@ -329,6 +329,10 @@ pub(crate) named_test : &Pattern -> &Expr -> Option (String, Pattern)
 named_test pattern (Expr::Ident ident) = Some (ident.text.clone (), pattern.clone ())
 named_test _ _ = None
 
+is_path_binding : &Pattern -> bool
+is_path_binding (Pattern::Binding ident) = ident.text.contains "::"
+is_path_binding _ = false
+
 has_record : &Pattern -> bool
 has_record pattern =
   | pattern is Pattern::Record { .. }                                                                                                   = true
@@ -442,7 +446,7 @@ ladder_equations clause source =
       next.patterns[at] := Pattern::Wildcard row.span
     | _                                          =
       found = (test_of row)?
-      | found.0 != first.0 || is_binary (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+      | found.0 != first.0 || is_binary (&found.1) || is_path_binding (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
         return None
       next.patterns[at] := found.1
     body_text = block_text (&row.body) 0 source

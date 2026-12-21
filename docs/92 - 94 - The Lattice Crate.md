@@ -497,5 +497,132 @@ parameter and inside a tuple, and the Rust they become) and
 `crates/voltaic-cli/tests/ui/hole_unsolved.vlt`. Lattice's `annotation.vlt` tests hold the
 reading and the solving.
 
-Splits C and D of #46 (id_effect fixtures and the corpus measurement; combining requirement
-lists and what `sig` prints for them) wait on id_effect and stay open on the ticket.
+Splits C and D of #46 are §12.
+
+## 12. Error and requirement parameters (Industrial/voltaic#46, splits C and D, 2026-12-21)
+
+The owner's ruling of 2026-12-21 reworded criterion 1: *equal `E` and `R` unify and are
+written in full; different `R`s are left to rustc*. The union of two requirement lists is not
+Lattice's, and is revisited after Industrial/id_effect#216. The same ruling set the
+measurement on Voltaic's own corpus and a stand-in effect type, and cut the id_effect Cargo
+example project from 3.0.0.
+
+**The mechanism is §11's and nothing else.** The fixtures use `data Eff a e r`, a
+three-parameter type declared in the fixture, and no line of the compiler names a library.
+
+- **Equal parameters.** `both : u32 -> Eff u32 _ _` over `and_then (load n) save`, where both
+  effects are `Eff u32 String Db`, is solved by ordinary unification, and the same body with
+  no signature infers the same type. The generated Rust states `Eff<u32, String, Db>`.
+  `crates/voltaic-cli/tests/run/effect_holes.vlt`.
+- **What `sig` prints.** The full type, as the 2026-12-12 ruling on Q3 asked:
+  `both : u32 -> Eff<u32, String, Db>`. `crates/voltaic-cli/tests/sig_json/effect_holes.vlt`.
+- **Different requirements.** `and_then (load n) tick`, with `load` needing `Db` and `tick`
+  needing `Clock`, used to stop the call's unification at the conflict, before the call's
+  result was reached. Both holes stayed open and the function was `VLT0168`, whose message
+  said nothing in the body filled them, which was not the case. Now, when a call fails on a
+  conflict between **two `data` types this file declares**, `keep_spine` in `driver.vlt`
+  unifies each remaining parameter with its argument, and the result, on their own. The
+  holes take what does unify (`String`, and the first effect's `Db`), the emitter writes
+  `Eff<u32, String, Db>`, and rustc reports `E0271` at `tick` with both types.
+  `crates/voltaic-cli/tests/check/effect_requirements.vlt`.
+
+**Why the rule is that narrow.** Continuing past *every* mismatch was built first and
+measured: it broke `examples/function_pointer.vlt`. A field of a generic record is read
+uninstantiated (`op.f` on an `Op i32` is `fn(T) -> T`), so the call through it fails on `T`
+against `i32`, and carrying on bound the result to `T` and raised a false `VLT1004` against
+a correct written signature. That mismatch is a gap in Lattice, and stopping at it is what
+kept the gap silent. Two declared `data` names can never be one type, so a conflict between
+them is the program's and never Lattice's, and that is the only case that carries on. A
+requirement type declared in another file or another crate is therefore still `VLT0168`
+when it conflicts; reading generic record fields instantiated would let the rule widen.
+
+**The measurement.** For every top-level written signature in `examples/` and `crates/`
+(the compiler's own `vlt/` and the test fixtures) whose result is a type applied to two or
+three arguments, each argument after the first was replaced by `_`, one function at a time,
+and `voltaic sig` was asked whether it still reports the written type.
+
+| result type | sites | solved from the body |
+|---|---|---|
+| `Result T E` | 604 | 45 |
+| `Effect A E` (the `do` fixtures) | 18 | 12 |
+| `Eff A E R` (this section's stand-in) | 9 | 3 |
+| every other head (`HashMap`, `State`, `Reader`, ...) | 33 | 10 |
+| **all** | **664** | **70 (10.5%)** |
+
+It answers research question 1. Where the body composes values whose types are **written
+in the file**, the parameters are inferred: all three stand-in sites that compose effects
+solve, and the six that do not are a constructor (`Eff n None ...` says nothing about `E`)
+or the generic combinator itself. Where the error comes from a `std` or dependency method
+(`.parse ()`, `?` on a foreign call) Lattice has no signature to read, which is 559 of the
+604 `Result` sites. So what is left for the sharp ask is Industrial/voltaic#45's dependency
+signatures and not a new mechanism.
+
+**Left on #46.** The id_effect Cargo example project (cut from 3.0.0), the union of
+requirement lists (after id_effect#216), and conflicts between types the file does not
+declare.
+
+## 13. Inline modules (Industrial/voltaic#603, 2026-12-21)
+
+Lattice had no arm for `Item::Module`, so a function inside `module db` was never walked.
+The driver's fill loop did not look inside a module either, so an unsigned function there
+was emitted as written, `pub fn double(x) { x * 2; }`, and `voltaic build` exited zero.
+
+- **A module is walked as a program of its own.** `inline.vlt`'s `inline_modules` builds a
+  `Program` from the module's items and runs `walk_with` and the solver over it, before the
+  file's own walk. Nothing outside a module is in scope inside it without an `import`, so
+  the module needs nothing from the file, and every pass that reads `program.items` (rows,
+  capabilities, error unions, contracts) applies to it unchanged. Nesting is the same call
+  again.
+- **What comes back is named by path.** Each definition joins `Report::definitions` as
+  `db::next`, with its solved type in place of its holes: a hole of the module's store
+  means nothing in the file's. A definition that did not solve is published as one hole,
+  so it stays unresolved and the driver refuses it with `VLT0128`, as it does at the top
+  level. `Report::find "next"` does not find it; a module is a namespace.
+- **The file can call it.** `Report::globals` is what a walk resolved without a hole. A
+  module's globals enter the file's scope as `db::next`, which is how a path is looked up,
+  so `after n = db::next n + 2` is typed from the module.
+- **The driver fills it.** `annotate.vlt`'s `methods_of` descends into modules, and a
+  filled row is matched by its span and the last segment of its name.
+
+Limits. The module's store is dropped after its solve, so the passes that lower from the
+store (broadcasts, ranged literals, open records, specialisation, typed holes) and
+`Query`'s locals still do not reach inside a module. A function whose inferred error union
+would be generated inside a module is left unresolved, because the union's declaration is
+only written at the top level. A definition that does not solve reports
+`?4294967293` in `VLT0128`'s help where a top-level one shows how far Lattice got.
+
+Fixtures: `crates/voltaic-lattice/tests/modules.rs` over `tests/modules/nested.vlt`, and
+`crates/voltaic-cli/tests/run/inline_module_inferred.vlt`.
+
+## 14. Constructor and vector results (Industrial/voltaic#585, 2026-12-21)
+
+`voltaic sig` left a hole for the result of `Some x`, `Boxed (f x)`, `Vec::from ([..])` and
+`vec! \-> ..`, so a function returning one had no signature.
+
+- **`Some` and `None`** are in scope in the default (shallow) mode, as `Ok` and `Err` were.
+  All four are left out of a file under `@!voltaic::propagate`: a call there is emitted with
+  `?`, which Lattice does not model, so `Some held` after `held = lookup ..` would be judged
+  `Option<Option<T>>`.
+- **A user's tuple constructor** is a scheme: `data Boxed a = Boxed a` gives
+  `Boxed : a -> Boxed a`, instantiated afresh at each use (`variant.vlt`'s
+  `constructor_schemes`). It is in scope as `Boxed` and as `Boxed::Boxed`; a name two types
+  share is in scope only by its path. Record constructors were already typed by
+  `record_type`. The same `propagate` rule applies in the shallow mode.
+- **`Vec::from ([a, b])` and `vec! \-> a \-> b`** are `Vec<T>`, with every element unified
+  with `T` (`collection.vlt`). `Vec::from [a, b]` without the parentheses is an index and
+  does not parse, and `vec! [a, b]` is a verbatim macro whose body Lattice never sees, so
+  neither is typed.
+
+**A member's written result outranks its body.** Typing `Some` exposed this:
+`plain : Option (&Block)` over `Some block`, where `block` is a pattern binder, solved the
+body to `Option<Block>` first and made the ascription the contradiction. A receiver member
+has no written type for `self`, so the driver fills its whole signature from the judgement,
+and voltaic-ast was emitted with `-> Option<Block>`. Match ergonomics are rustc's, so `one`
+takes the written result as the judgement of such a member.
+
+`binary_type` moved from `generate.vlt` to `measure.vlt`, beside its one caller, because
+`generate.rs` had reached 1,516 lines.
+
+Fixtures: `crates/voltaic-cli/tests/sidecar/option_results.vlt`, and
+`tests/run/constructor_results.vlt` and `tests/run/written_borrow_kept.vlt`, which rustc
+compiles.

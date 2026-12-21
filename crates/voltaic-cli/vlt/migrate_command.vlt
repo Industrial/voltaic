@@ -3,12 +3,13 @@
 import std::path::Path
 import std::process::Command
 
+import serde_json::{Map, Value}
 import voltaic_driver::{Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
 
 import crate::run::usage
 import crate::sig_command::built_from
 
-pub(crate) const REMOVED_IN : &str = "2.1.0"
+pub(crate) const REMOVED_IN : &str = "3.0.0"
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data MigrateArgs
@@ -25,6 +26,7 @@ pub(crate) data MigrateArgs
   pub(crate) receivers     bool
   pub(crate) strict        bool
   pub(crate) original      (Option PathBuf)
+  pub(crate) json          bool
 
 pub(crate) migrate_command : &[String] -> Result () String
 migrate_command args =
@@ -32,6 +34,9 @@ migrate_command args =
   files  = sources $ &parsed.inputs
   | files.is_empty () =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
+
+  | parsed.json && (parsed.simplify || parsed.imports || parsed.interpolation || parsed.propagate || parsed.respell_it || parsed.receivers || parsed.members || parsed.headers) =
+    return Err $ String::from "error: --json reports the classification and the Voltaic 1 migration; it cannot be combined with a rewrite flag"
 
   | parsed.simplify =
     return crate::simplify_command::simplify_command (&files) parsed.dry_run
@@ -61,6 +66,7 @@ migrate_command args =
   mut written = 0
   mut refused : Vec String = Vec::new ()
   mut checklist = String::new ()
+  mut entries : Vec Value = Vec::new ()
   mut it = files.iter ()
   loop
     Some path = it.next () else break
@@ -68,27 +74,42 @@ migrate_command args =
     source  = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
     verdict = classify_code $ &source
     tally.record verdict.kind
-    ~report path (&verdict)
+    | !parsed.json = ~report path (&verdict)
     checklist.push_str (&checked path (&verdict))
+    mut entry = file_json (&shown) $ &verdict
     | parsed.dry_run =
+      entries.push $ Value::Object entry
       continue
 
-    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Ok changed =
-      | changed =
+    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Ok done    =
+      | &done.1 is Some note =
+        crate::diagnostics_json::put (&mut entry) "review" $ Value::String $ note.clone ()
+        | !parsed.json = println! \-> "  review: {note}"
+      crate::diagnostics_json::put (&mut entry) "written" $ Value::Bool done.0
+      | done.0 =
         written += 1
     | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Err reason =
-      println! \-> "  refused: {reason}"
+      | !parsed.json = println! \-> "  refused: {reason}"
+      crate::diagnostics_json::put (&mut entry) "refused" $ Value::String reason
       refused.push shown
+    entries.push $ Value::Object entry
 
   auto = tally.count Class::Auto
   review = tally.count Class::Review
   manual = tally.count Class::Manual
   total  = tally.files
-  println! \-> "{total} files: {auto} auto, {review} review, {manual} manual"
+  | !parsed.json = println! \-> "{total} files: {auto} auto, {review} review, {manual} manual"
+
   | parsed.review is Some listed =
     named = listed.display ().to_string ()
     ((std::fs::write listed (&checklist)).map_err (\e -> format! \-> "error: cannot write {named}: {e}"))?
-    println! \-> "review checklist: {named}"
+    | !parsed.json = println! \-> "review checklist: {named}"
+
+  | parsed.json =
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("files", Value::Array entries) \-> ("auto", Value::from auto) \-> ("review", Value::from review) \-> ("manual", Value::from manual) \-> ("written", Value::from written) \-> ("refused", Value::from $ refused.len ()) \-> ("dry_run", Value::Bool parsed.dry_run))
+    | refused.is_empty () =
+      return Ok ()
+    return Err $ String::new ()
 
   | parsed.dry_run =
     println! \-> "dry run: nothing was written"
@@ -115,6 +136,25 @@ checked path verdict =
     out.push_str (&entry)
   out
 
+file_json : &str -> &Verdict -> Map String Value
+file_json shown verdict =
+  mut entry = Map::new ()
+  crate::diagnostics_json::put (&mut entry) "path" $ Value::String $ shown.to_string ()
+  crate::diagnostics_json::put (&mut entry) "class" $ Value::String $ verdict.kind.to_string ()
+  mut findings : Vec Value = Vec::new ()
+  mut it = verdict.findings.iter ()
+  loop
+    Some finding = it.next () else break
+    | finding.kind == Class::Auto =
+      continue
+    mut one = Map::new ()
+    crate::diagnostics_json::put (&mut one) "line" $ Value::from finding.line
+    crate::diagnostics_json::put (&mut one) "class" $ Value::String $ finding.kind.to_string ()
+    crate::diagnostics_json::put (&mut one) "construct" $ Value::String $ finding.construct.clone ()
+    findings.push $ Value::Object one
+  crate::diagnostics_json::put (&mut entry) "findings" $ Value::Array findings
+  entry
+
 report : &Path -> &Verdict -> ()
 report path verdict =
   shown = path.display ().to_string ()
@@ -131,7 +171,7 @@ report path verdict =
     println! \-> "  {shown}:{line}: {found}: {construct}"
   ()
 
-migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result bool String
+migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result (bool, Option String) String
 migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
@@ -140,18 +180,17 @@ migrate_one path source verdict strict original =
   target   = path.with_extension "vlt"
   renaming = target.as_path () != path
   | migrated == source && !renaming =
-    return Ok false
+    return Ok (false, None)
 
   | renaming && target.exists () =
     taken = target.display ().to_string ()
     return Err $ format! \-> "{taken} already exists"
   noted = (judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason)
-  | noted is Some note = println! \-> "  review: {note}"
   (replace (&target) $ &migrated)?
   | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar $ &target
 
   | renaming = (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove {shown}: {e}")
-  Ok true
+  Ok (true, noted)
 
 pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
@@ -549,7 +588,7 @@ sdx_note path =
   | !path.extension ().is_some_and (\e -> e == "sdx") =
     return None
   shown = path.display ().to_string ()
-  Some $ format! \-> "warning: `.sdx` is deprecated, and Voltaic {REMOVED_IN} stops reading it; `voltaic migrate {shown}` renames it to `.vlt` and migrates it"
+  Some $ format! \-> "error: Voltaic {REMOVED_IN} no longer reads `.sdx`; `voltaic migrate {shown}` renames it to `.vlt` and migrates it"
 
 pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
 parse_migrate_args args =
@@ -566,6 +605,7 @@ parse_migrate_args args =
   mut respell_it     = false
   mut receivers      = false
   mut strict         = false
+  mut json           = false
   mut original       = None
   mut wants_original = false
 
@@ -586,6 +626,8 @@ parse_migrate_args args =
       dry_run := true
     | arg.as_str () is "--strict"                   =
       strict := true
+    | arg.as_str () is "--json"                     =
+      json := true
     | arg.as_str () is "--headers"                  =
       headers := true
     | arg.as_str () is "--simplify"                 =
@@ -635,6 +677,7 @@ parse_migrate_args args =
     receivers,
     strict,
     original,
+    json,
   })
 
 test "migrate needs an input"
@@ -667,9 +710,9 @@ test "an unknown flag is refused"
   err  = (parse_migrate_args $ &args).expect_err "should fail"
   assert! \-> err.contains "unknown flag" \-> "{err}"
 
-test "only a .sdx earns the deprecation note, and it names the release that removes it"
+test "only a .sdx is refused, and the refusal names the release that removed it"
   assert! \-> (sdx_note $ Path::new "main.vlt").is_none ()
-  note = (sdx_note $ Path::new "main.sdx").expect "a .sdx is deprecated"
+  note = (sdx_note $ Path::new "main.sdx").expect "a .sdx is refused"
   assert! \-> note.contains REMOVED_IN \-> "{note}"
   assert! \-> note.contains "voltaic migrate main.sdx" \-> "{note}"
 

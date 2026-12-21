@@ -46,7 +46,7 @@ const EXCLUDED_DIRS: [&str; 7] = [
   "crates/voltaic-mcp/tests/fixtures/",
 ];
 
-const EXCLUDED_FILES: [&str; 26] = [
+const EXCLUDED_FILES: [&str; 21] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -67,11 +67,6 @@ const EXCLUDED_FILES: [&str; 26] = [
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
-  "crates/voltaic-cli/tests/provide/ledger.vlt",
-  "crates/voltaic-cli/tests/run/borrow_argument.vlt",
-  "crates/voltaic-cli/tests/run/ladder_field_value.vlt",
-  "crates/voltaic-cli/tests/run/qualified_constructor_test.vlt",
-  "crates/voltaic-cli/tests/sibling_without_sidecar/top.vlt",
   "",
 ];
 
@@ -173,6 +168,8 @@ fn copy_siblings(from: &Path, to: &Path) {
     let path = entry.path();
     if path.is_file() {
       std::fs::copy(&path, to.join(entry.file_name())).expect("should copy a sibling");
+    } else if path.is_dir() && !entry.file_name().to_string_lossy().starts_with('.') {
+      copy_siblings(&path, &to.join(entry.file_name()));
     }
   }
 }

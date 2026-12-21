@@ -4,8 +4,9 @@ import voltaic_ast::Span
 
 import crate::contract::Checked
 import crate::fragment::{no_arguments, read, term_of}
-import crate::predicate::LEN
-import crate::promise::Ensured
+import crate::predicate::{LEN, integer_kind}
+import crate::promise::{Ensured, is_checked}
+import crate::solver::{highest, lowest}
 
 pub hypotheses : &FnDecl -> usize -> Vec Predicate
 hypotheses declaration at = hypotheses_checked declaration at $ &[]
@@ -19,6 +20,9 @@ hypotheses_known declaration at checks ensured =
   loop
     Some clause = it.next () else break
     steady   = steady_in declaration clause checks
+    written  = kinds declaration clause
+    typing   = (written.iter ().filter (\k -> steady.contains (&k.0))).cloned ().collect () : Vec (String, String)
+    weak     = is_checked declaration
     mut held = Vec::new ()
     mut it1 = declaration.sig.params.iter ().zip (clause.patterns.iter ())
     loop
@@ -27,13 +31,63 @@ hypotheses_known declaration at checks ensured =
     mut it1 = clause.refinements.iter ()
     loop
       Some refined = it1.next () else break
-      | admitted (&refined.predicate) is Some p = spread p $ &mut held
+      | weak && admitted (&refined.predicate) is Some p = spread (p.typed $ written.as_slice ()) $ &mut held
+      | admitted (&refined.predicate) is Some p         = spread (p.trusted ()) $ &mut held
     found =
       | &clause.body is ClauseBody::Plain block  = in_block block at (&mut held) (&steady) checks ensured
       | &clause.body is ClauseBody::Guarded rows = in_rows rows at (&mut held) (&steady) checks ensured
     | found =
-      return held
+      return (held.iter ().map (\p -> p.typed $ typing.as_slice ())).collect ()
   Vec::new ()
+
+pub kinds : &FnDecl -> &Clause -> Vec (String, String)
+kinds declaration clause =
+  mut found = Vec::new ()
+  mut it = declaration.sig.params.iter ().zip (clause.patterns.iter ())
+  loop
+    Some pair = it.next () else break
+    | &pair.0.ty is Some written && integer_kind (&written.text) && pair.1 is Pattern::Binding name = found.push (name.text.clone (), written.text.trim ().to_string ())
+  found
+
+clause_at : &FnDecl -> usize -> Option (&Clause)
+clause_at declaration at = declaration.clauses.iter ().find (\c -> contains c.span at)
+
+pub kinds_at : &FnDecl -> usize -> &[Checked] -> Vec (String, String)
+kinds_at declaration at checks =
+  Some clause = clause_at declaration at else return Vec::new ()
+  steady = steady_in declaration clause checks
+  ((kinds declaration clause).into_iter ().filter (\k -> steady.contains (&k.0))).collect ()
+
+pub ranges_at : &FnDecl -> usize -> &[Checked] -> Vec Predicate
+ranges_at declaration at checks =
+  Some clause = clause_at declaration at else return Vec::new ()
+  steady    = steady_in declaration clause checks
+  mut found = Vec::new ()
+  mut it = declaration.sig.params.iter ().zip (clause.patterns.iter ())
+  loop
+    Some pair = it.next () else break
+    Some written = &pair.0.ty else continue
+    Pattern::Binding name = pair.1 else continue
+    | !steady.contains (&name.text) =
+      continue
+
+    | integer_kind $ &written.text =
+      kind = written.text.trim ()
+      found.push (Predicate::compare (Term::variable $ &name.text) Comparison::AtLeast (lowest kind))
+      found.push (Predicate::compare (Term::variable $ &name.text) Comparison::AtMost (highest kind))
+
+    | sequence $ &written.text = found.push (Predicate::compare (Term::length_of $ &name.text) Comparison::AtMost (highest "isize"))
+  found
+
+sequence : &str -> bool
+sequence text =
+  bare = (text.trim ().trim_start_matches '&').trim_start ()
+  | bare == "str" || bare == "String" =
+    return true
+  listed  = (bare.strip_prefix '[').map (\rest -> (rest.split ([';', ']'])).next ().unwrap_or "")
+  vector  = (bare.strip_prefix "Vec ").or_else (\-> (bare.strip_prefix "Vec<").map (\rest -> rest.trim_end_matches '>'))
+  element = (listed.or vector).unwrap_or ""
+  integer_kind element || ["bool", "char", "f32", "f64"].contains (&element.trim ())
 
 pub steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec String
 steady_names declaration clause checks = steady_in declaration clause checks
@@ -518,7 +572,7 @@ forget_condition held condition steady =
 operands : &Expr -> Option (Vec (&Expr))
 operands e =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } = Some $ Vec::new ()
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                                                     = Some ([inner.as_ref ()] : Vec (&Expr))
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                           = Some ([inner.as_ref ()] : Vec (&Expr))
   | e is Expr::Field { recv, .. }                                                                                                                                                                                               = Some ([recv.as_ref ()] : Vec (&Expr))
   | e is Expr::Unary { operand, .. }                                                                                                                                                                                            = Some ([operand.as_ref ()] : Vec (&Expr))
   | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                                                          = Some ([lhs.as_ref (), rhs.as_ref ()] : Vec (&Expr))
@@ -602,7 +656,7 @@ touch_rows rows out steady =
 touch : &Expr -> &mut Vec String -> &[String] -> bool
 touch e out steady =
   | e is Expr::Ident _ or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Path { .. } or Expr::MethodRef { .. } or Expr::Continue { .. } = true
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                                                     = touch inner out steady
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }                                           = touch inner out steady
   | e is Expr::Field { recv, .. }                                                                                                                                                                                               = touch recv out steady
   | e is Expr::Unary { op, operand, .. }                                                                                                                                                                                        =
     | *op == UnaryOp::RefMut || *op == UnaryOp::RawMut = name_root operand out

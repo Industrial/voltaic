@@ -26,6 +26,7 @@ reads the solved store and costs no further inference:
 | Method | Answers |
 |---|---|
 | `type_at offset` | The name under the offset, with its span, its type after solving, its effect row if it names a definition, and its mode if it names a parameter. |
+| `type_of span` | The solved type of the expression with exactly that span: an argument, a branch, a whole call. The walk records one for every expression it visits (`Store::expressions`); a span no expression has answers `None`. Inline evaluation's lens on an argument reads this (#157). |
 | `scope_at offset` | Every name visible at the offset, each with a `Scheme`. A top-level definition's scheme is its judged type generalised; a local's is monomorphic. Sorted by name. |
 | `definition_of name` | The span of the top-level definition's name. |
 | `lets` | The unascribed `let`-style bindings and their solved types: what inlay hints draw. |

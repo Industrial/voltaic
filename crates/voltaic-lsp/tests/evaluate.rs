@@ -494,6 +494,55 @@ fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
   assert_eq!(shown, ["base ⇒ 42", "nested ⇒ 42", "spread ⇒ 42"]);
 }
 
+/// The last of #157 (doc 113 §7, slice 4): a closed argument and a closed
+/// branch each get a lens, typed by `Query::type_of` and named for their line
+/// and column, since several can share a line. `n` and `double n` read a
+/// parameter and get none; a lone name and a literal are not worth offering.
+#[test]
+fn closed_arguments_and_branches_are_evaluated_from_their_lenses() {
+  let scratch = Scratch::new("parts");
+  let session = Session::start(params(&scratch, 10_000, true));
+  let source = fixture("inner_parts.vlt");
+  let uri = scratch.uri();
+  session.open(&uri, &source);
+
+  let lenses = session.lenses(&uri);
+  let mut offered: Vec<String> = lenses.iter().map(lensed).collect();
+  offered.sort();
+  assert_eq!(
+    offered,
+    ["evaluated_11_17", "evaluated_15_13", "evaluated_21_15"],
+    "the argument `double base`, the guard's `double base` and the row's `add base 2`"
+  );
+  for lens in lenses {
+    let command = lens.command.expect("its command");
+    session.request(
+      ExecuteCommand::METHOD,
+      &ExecuteCommandParams {
+        command: command.command,
+        arguments: command.arguments.unwrap_or_default(),
+        work_done_progress_params: WorkDoneProgressParams::default(),
+      },
+    );
+    session.refreshed(PATIENCE);
+  }
+  let hints: Vec<(u32, u32)> = session
+    .hints(&uri, &source)
+    .into_iter()
+    .filter_map(|hint| match hint.label {
+      InlayHintLabel::String(label) if label.starts_with('⇒') => {
+        Some((hint.position.line, hint.position.character))
+      }
+      _ => None,
+    })
+    .collect();
+  assert_eq!(
+    hints,
+    [(10, 28), (14, 23), (20, 24)],
+    "each value sits at the end of its expression, not of its line"
+  );
+}
+
 /// AC 3: a batch past its limit is killed, shows `⇒ timed out`, and the
 /// server answers other requests while it runs.
 #[test]

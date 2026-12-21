@@ -2,7 +2,7 @@
 
 import std::process::Command
 
-import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Type, Visibility}
+import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Type, Visibility, WherePredicate}
 import serde_json::Value
 
 pub(crate) const PRELUDE : &[&str] = &["core::option::Option", "core::result::Result", "alloc::string::String", "alloc::vec::Vec", "alloc::boxed::Box", "std::option::Option", "std::result::Result", "std::string::String", "std::vec::Vec", "std::boxed::Box"]
@@ -13,6 +13,13 @@ pub(crate) data Converted
   pub(crate) name    String
   pub(crate) version String
   pub(crate) text    String
+
+pub(crate) const CLOSURES : &[&str] = &["Fn", "FnMut", "FnOnce"]
+
+@derive Debug Clone Default PartialEq Eq
+pub(crate) data Own
+  pub(crate) text  (Option String)
+  pub(crate) assoc (Vec (String, String))
 
 pub(crate) sig_import : &[String] -> Result () String
 sig_import args =
@@ -89,7 +96,7 @@ import_locked root target plain =
   mut it = packages.into_iter ()
   loop
     Some package = it.next () else break
-    | !package.direct =
+    | !package.direct || package.local && voltaic_driver::publishes_sidecars root (&package.name) =
       continue
 
     | (target.join (voltaic_driver::sig_file (&package.name) (&package.version))).is_file () =
@@ -272,10 +279,11 @@ joined prefix name =
 rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec String
 rows_of krate item path reached crate_name family =
   mut rows = Vec::new ()
+  nobody   = Own::default ()
   | &item.inner is ItemEnum::Function f  =
-    | function_text krate f (&[]) None reached crate_name family is Some typed = rows.push (format! \-> "{path} : {typed}")
+    | function_text krate f (&[]) (&nobody) reached crate_name family is Some typed = rows.push (format! \-> "{path} : {typed}")
   | &item.inner is ItemEnum::Struct s    =
-    | &s.kind is StructKind::Plain { fields, .. } && is_generic_free (&s.generics) =
+    | &s.kind is StructKind::Plain { fields, .. } && variables_of (&s.generics) is Some own =
       mut it = fields.iter ()
       loop
         Some field_id = it.next () else break
@@ -284,7 +292,7 @@ rows_of krate item path reached crate_name family =
           continue
         ItemEnum::StructField ty = &field.inner else continue
         field_name = field.name.clone ().unwrap_or_default ()
-        | map_type krate ty (&[]) None reached crate_name family is Some typed =
+        | map_type krate ty (own.as_slice ()) (&nobody) reached crate_name family is Some typed =
           rows.push (format! \-> "{path}.{field_name} : {typed}")
           rows.push (format! \-> "{path}.{field_name} field")
     rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name family)
@@ -311,9 +319,16 @@ impl_rows krate owner impls path reached crate_name family =
 
     | block.trait_.as_ref () is Some named && !trait_reachable krate named reached =
       continue
+
+    | block.trait_.as_ref () is Some named && trait_text krate named reached crate_name family is Some shown = rows.push (format! \-> "{path} implements {shown}")
     inherent = block.trait_.is_none ()
     Some outer = variables_of $ &block.generics else continue
-    Some self_text = map_type krate (&block.for_) (outer.as_slice ()) None reached crate_name family else continue
+    nobody = Own::default ()
+    placed = positions_of $ &block.for_
+    Some self_text = map_type krate (&block.for_) (outer.as_slice ()) (&nobody) reached crate_name family else continue
+    Some placed_text = map_type krate (&block.for_) (placed.as_slice ()) (&nobody) reached crate_name family else continue
+    scheme_own = assoc_of krate block (outer.as_slice ()) self_text reached crate_name family
+    member_own = assoc_of krate block (placed.as_slice ()) placed_text reached crate_name family
     mut it1 = block.items.iter ()
     loop
       Some member_id = it1.next () else break
@@ -323,10 +338,14 @@ impl_rows krate owner impls path reached crate_name family =
         continue
       member_name = member.name.clone ().unwrap_or_default ()
       | f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
-        methods.push (member_name, method_text krate f (outer.as_slice ()) (&self_text) reached crate_name family, inherent)
+        returned =
+          | (function_text krate f (outer.as_slice ()) (&scheme_own) reached crate_name family).is_none () = None
+          | &f.sig.output is Some ty                                                                       = map_type krate ty (placed.as_slice ()) (&member_own) reached crate_name family
+          | _                                                                                              = Some $ "()".to_string ()
+        methods.push (member_name, returned, inherent)
         continue
 
-      | inherent && function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name family is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+      | inherent && function_text krate f (outer.as_slice ()) (&scheme_own) reached crate_name family is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
   rows.extend (method_rows path $ methods.as_slice ())
   rows
 
@@ -342,14 +361,98 @@ method_rows path methods =
     | one.2 == inherent && rivals == 1 && &one.1 is Some typed = rows.push (format! \-> "{path}.{one.0} : {typed}")
   rows
 
-method_text : &Crate -> &Function -> &[String] -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
-method_text krate f outer self_text reached crate_name family =
-  _whole = (function_text krate f outer (Some self_text) reached crate_name family)?
-  plain =
-    | outer.is_empty () = Some self_text
-    | _                 = None
-  | &f.sig.output is Some ty = map_type krate ty (&[]) plain reached crate_name family
-  | _                        = Some $ "()".to_string ()
+positions_of : &Type -> Vec String
+positions_of for_ =
+  mut found = Vec::new ()
+  Type::ResolvedPath p = for_ else return found
+  Some written = &p.args else return found
+  GenericArgs::AngleBracketed {
+    args,
+    ..
+  } = written.as_ref () else return found
+  mut it = args.iter ()
+  loop
+    Some arg = it.next () else break
+    | arg is GenericArg::Lifetime _ =
+      continue
+
+    | arg is GenericArg::Type inner && inner is Type::Generic n =
+      found.push (n.clone ())
+      continue
+    found.push (String::new ())
+  found
+
+assoc_of : &Crate -> &rustdoc_types::Impl -> &[String] -> String -> &[(Id, String)] -> &str -> &[(String, String)] -> Own
+assoc_of krate block variables self_text reached crate_name family =
+  mut own = Own {
+    text = Some self_text,
+    assoc = Vec::new (),
+  }
+  mut it = block.items.iter ()
+  loop
+    Some member_id = it.next () else break
+    Some member = krate.index.get member_id else continue
+    ItemEnum::AssocType {
+      type_,
+      ..
+    } = &member.inner else continue
+    Some ty = type_ else continue
+    Some name = member.name.clone () else continue
+    | map_type krate ty variables (&own) reached crate_name family is Some shown = own.assoc.push (name, shown)
+  own
+
+bounds_of : &Generics -> &Type -> Vec GenericBound
+bounds_of _ (Type::ImplTrait bounds) = bounds.clone ()
+bounds_of generics (Type::Generic n) = bounds_on generics n
+bounds_of _ _ = Vec::new ()
+
+bounds_on : &Generics -> &str -> Vec GenericBound
+bounds_on generics name =
+  mut found = Vec::new ()
+  mut it = generics.params.iter ()
+  loop
+    Some param = it.next () else break
+    | param.name == name && &param.kind is GenericParamDefKind::Type { bounds, .. } = found.extend (bounds.iter ().cloned ())
+  mut it = generics.where_predicates.iter ()
+  loop
+    Some predicate = it.next () else break
+    | predicate is WherePredicate::BoundPredicate { type_, bounds, .. } && type_ is Type::Generic n && n == name = found.extend (bounds.iter ().cloned ())
+  found
+
+closure_of : &[GenericBound] -> Option (&GenericArgs)
+closure_of bounds =
+  mut found = None
+  mut it = bounds.iter ()
+  loop
+    Some bound = it.next () else break
+    GenericBound::TraitBound {
+      trait_,
+      ..
+    } = bound else continue
+    | !CLOSURES.contains (&(trait_.path.rsplit "::").next ().unwrap_or "") =
+      continue
+
+    | found.is_some () =
+      return None
+    found := trait_.args.as_deref ()
+  found
+
+arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+arrow_text krate called variables own reached crate_name family =
+  GenericArgs::Parenthesized {
+    inputs,
+    output,
+  } = called else return None
+  Some returned = output else return None
+  | inputs.is_empty () =
+    return None
+  mut parts : Vec String = Vec::new ()
+  mut it = inputs.iter ()
+  loop
+    Some one = it.next () else break
+    parts.push (map_type krate one variables own reached crate_name family)?
+  parts.push (map_type krate returned variables own reached crate_name family)?
+  Some $ format! \-> "({(.join " -> " parts)})"
 
 is_from : &Crate -> &rustdoc_types::Path -> bool
 is_from krate named = (krate.paths.get (&named.id)).is_some_and (\s -> s.path.join "::" == "core::convert::From" || s.path.join "::" == "std::convert::From")
@@ -361,8 +464,21 @@ converted_from krate named reached crate_name family =
     args,
     ..
   } = written.as_ref () else return "*".to_string ()
-  | args.len () == 1 && &args[0] is GenericArg::Type source && map_type krate source (&[]) None reached crate_name family is Some shown = shown
-  | _                                                                                                                                   = "*".to_string ()
+  | args.len () == 1 && &args[0] is GenericArg::Type source && map_type krate source (&[]) (&Own::default ()) reached crate_name family is Some shown = shown
+  | _                                                                                                                                                 = "*".to_string ()
+
+trait_text : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+trait_text krate named reached crate_name family =
+  | reached.iter ().find (\r -> r.0 == named.id) is Some found =
+    return Some $ named_in crate_name $ &found.1
+  summary = (krate.paths.get (&named.id))?
+  whole   = summary.path.join "::"
+  | summary.crate_id == 0 =
+    return None
+
+  | family.is_empty () =
+    return Some whole
+  ~(family.iter ().find (\f -> f.0 == whole)).map (\f -> f.1.clone ())
 
 is_for : Id -> &Type -> bool
 is_for owner (Type::ResolvedPath p) = p.id == owner
@@ -370,13 +486,6 @@ is_for _ _ = false
 
 trait_reachable : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> bool
 trait_reachable krate named reached = !krate.index.contains_key (&named.id) || reached.iter ().any (\r -> r.0 == named.id)
-
-is_generic_free : &Generics -> bool
-is_generic_free generics = generics.params.iter ().all (\p -> is_lifetime $ &p.kind)
-
-is_lifetime : &GenericParamDefKind -> bool
-is_lifetime (GenericParamDefKind::Lifetime { .. }) = true
-is_lifetime _ = false
 
 variables_of : &Generics -> Option (Vec String)
 variables_of generics =
@@ -390,7 +499,7 @@ variables_of generics =
     | &param.kind is GenericParamDefKind::Type { .. } = found.push (param.name.clone ())
   Some found
 
-function_text : &Crate -> &Function -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+function_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 function_text krate f outer self_text reached crate_name family =
   | f.header.is_async || f.sig.is_c_variadic =
     return None
@@ -403,6 +512,10 @@ function_text krate f outer self_text reached crate_name family =
   mut it = f.sig.inputs.iter ()
   loop
     Some input = it.next () else break
+    held = bounds_of (&f.generics) $ &input.1
+    | closure_of (held.as_slice ()) is Some called && arrow_text krate called (variables.as_slice ()) self_text reached crate_name family is Some shown =
+      parts.push shown
+      continue
     parts.push (map_type krate (&input.1) (variables.as_slice ()) self_text reached crate_name family)?
   | parts.is_empty () = parts.push ("()".to_string ())
   returned =
@@ -411,11 +524,11 @@ function_text krate f outer self_text reached crate_name family =
   parts.push returned
   Some $ parts.join " -> "
 
-map_type : &Crate -> &Type -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+map_type : &Crate -> &Type -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 map_type krate t variables self_text reached crate_name family =
   | t is Type::Primitive p && p == "never"           = None
   | t is Type::Primitive p                           = Some $ p.clone ()
-  | t is Type::Generic n && n == "Self"              = self_text.map (\s -> s.to_string ())
+  | t is Type::Generic n && n == "Self"              = self_text.text.clone ()
   | t is Type::Generic n                             =
     at = (variables.iter ().position (\v -> v == n))?
     Some $ LETTERS[at..at + 1].to_string ()
@@ -442,9 +555,13 @@ map_type krate t variables self_text reached crate_name family =
     | *is_mutable = Some $ format! \-> "&mut {held}"
     | _           = Some $ format! \-> "&{held}"
   | t is Type::ResolvedPath p                        = path_text krate p variables self_text reached crate_name family
+  | t is Type::QualifiedPath { name, self_type, .. } =
+    | self_type.as_ref () is Type::Generic n && n == "Self" =
+      return ~(self_text.assoc.iter ().find (\a -> a.0 == *name)).map (\a -> a.1.clone ())
+    None
   | _                                                = None
 
-path_text : &Crate -> &rustdoc_types::Path -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+path_text : &Crate -> &rustdoc_types::Path -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 path_text krate p variables self_text reached crate_name family =
   head = (type_head krate p reached crate_name family)?
   Some written = &p.args else return Some head
@@ -489,6 +606,13 @@ is_primitive_for krate owner for_ =
 is_type_item : &Crate -> Id -> bool
 is_type_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_type_kind $ &i.inner)
 
+is_trait_item : &Crate -> Id -> bool
+is_trait_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_trait_kind $ &i.inner)
+
+is_trait_kind : &ItemEnum -> bool
+is_trait_kind (ItemEnum::Trait _) = true
+is_trait_kind _ = false
+
 is_type_kind : &ItemEnum -> bool
 is_type_kind (ItemEnum::Struct _ or ItemEnum::Enum _ or ItemEnum::Union _ or ItemEnum::TypeAlias _) = true
 is_type_kind _ = false
@@ -522,7 +646,7 @@ convert_family krates =
     mut it1 = reached.iter ()
     loop
       Some pair = it1.next () else break
-      | !is_type_item krate pair.0 =
+      | !is_type_item krate pair.0 && !is_trait_item krate pair.0 =
         continue
       Some summary = krate.paths.get (&pair.0) else continue
       family.push (summary.path.join "::", canonical_std $ &pair.1)

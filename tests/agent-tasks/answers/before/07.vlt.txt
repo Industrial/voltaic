@@ -1,0 +1,17 @@
+data Cat = Cat
+data Dog = Dog
+
+class Describe a where
+  describe : &a -> String
+
+instance Describe Cat where
+  describe _ = "a cat".to_string
+
+instance Describe Dog where
+  describe _ = "a dog".to_string
+
+main : ()
+main =
+  println! \-> "{}" (describe &Cat)
+  println! \-> "{}" (describe &Dog)
+  ()

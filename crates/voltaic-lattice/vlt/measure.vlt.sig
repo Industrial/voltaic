@@ -4,3 +4,6 @@ arithmetic : BinaryOp -> Ty -> Ty -> Span -> &mut Store -> Ty @ op owned, left o
 settled : &Ty -> &Ty -> &Ty -> bool -> &[Dimension] -> Vec<(Ty, Ty)> @ left shared, right shared, result shared, product shared, units shared
 measured : &Ty -> &[Dimension] -> Option<(Dimension, Ty)> ! none @ ty shared, units shared
 shaped : &Dimension -> Ty -> Ty @ dimension shared, number owned
+binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
+is_comparison : BinaryOp -> bool @ __vlt_a0 shared
+is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared

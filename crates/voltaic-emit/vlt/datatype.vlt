@@ -170,6 +170,9 @@ emit_data out d indent =
     marked = crate::typestate::with_markers d
     fields = marked.as_ref ().unwrap_or (d.constructors.first ().map_or (&ConstructorFields::Unit) (\c -> &c.fields))
     | d.is_newtype =
+      | crate::int_range::checked_deserialize d is Some width =
+        pad out indent
+        out.push_str (&format! \-> "\#[serde(try_from = \"{width}\")]\n")
       pad out indent
       out.push_str "#[repr(transparent)]\n"
     pad out indent

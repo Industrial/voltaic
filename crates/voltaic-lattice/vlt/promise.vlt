@@ -2,7 +2,7 @@ import voltaic_ast::Span
 
 import crate::contract::Problem
 import crate::fragment::{read, term_of}
-import crate::predicate::{Comparison, LEN}
+import crate::predicate::{Comparison, LEN, integer_kind}
 import crate::sidecar::{Judgement, Sidecar}
 
 pub const RESULT : &str = "result"
@@ -62,12 +62,27 @@ ensured_of f =
       continue
     at = (parameter_at f $ &root)?
     names.push (root, at)
+  predicate =
+    | promise.checked = promise.predicate.typed $ (promise_kinds f).as_slice ()
+    | _               = promise.predicate.trusted ()
   Some (Ensured {
     function = f.name.text.clone (),
     arity = f.clauses.first ().map_or 0 (\c -> c.patterns.len ()),
     names,
-    predicate = promise.predicate,
+    predicate,
   })
+
+promise_kinds : &FnDecl -> Vec (String, String)
+promise_kinds f =
+  mut found = f.clauses.first ().map_or_else Vec::new (\c -> crate::hypothesis::kinds f c)
+  | &f.sig.ret is Some ret && integer_kind (&ret.text) = found.push (RESULT.to_string (), ret.text.trim ().to_string ())
+  found
+
+plain : &Predicate -> bool
+plain p =
+  | p is Predicate::Compare { left, right, .. } =
+    return (left.is_constant () || (named left).is_some ()) && (right.is_constant () || (named right).is_some ())
+  false
 
 pub ensured_in : &Program -> Vec Ensured
 ensured_in program =
@@ -85,7 +100,7 @@ ensured_published sidecar =
   loop
     Some row = it.next () else break
     params : Vec String   = ((Judgement::read $ &row.judgement).modes.iter ().map (\m -> m.0.clone ())).collect ()
-    parts : Vec Predicate = ((sidecar.contracts.iter ().filter (\c -> c.ensures && c.function == row.name)).filter_map (\c -> read_linear $ &c.predicate)).collect ()
+    parts : Vec Predicate = (((sidecar.contracts.iter ().filter (\c -> c.ensures && c.function == row.name)).filter_map (\c -> read_linear $ &c.predicate)).filter plain).collect ()
     | parts.is_empty () || found.iter ().any (\e -> e.function == row.name) =
       continue
     predicate = Predicate::All parts

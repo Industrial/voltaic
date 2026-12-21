@@ -66,6 +66,17 @@ fn check_reports_a_rustc_error_against_the_vlt() {
     first["column"].as_u64().is_some_and(|c| c >= 1),
     "columns are 1-based: {json:#}"
   );
+  assert_eq!(
+    json["schema"],
+    voltaic_diag::WIRE_SCHEMA,
+    "the answer names the shared schema (docs/JSON_OUTPUT.md): {json:#}"
+  );
+  for key in voltaic_diag::WIRE_FIELDS {
+    assert!(
+      *key == "help" || first.get(*key).is_some(),
+      "a diagnostic carries `{key}`, as `--json` does: {json:#}"
+    );
+  }
   assert!(
     first.get("source").is_none(),
     "the whole file must not travel on the wire (§1.3): {json:#}"

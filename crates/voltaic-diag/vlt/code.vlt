@@ -51,6 +51,7 @@ pub data Code
   | CommentAllowPragma
   | ShadowedBinding
   | LatticeConflict
+  | PrefixAfterCallee
   | ReturnInCallbackTail
   | ReservedIdentifier
   | StaleSidecar
@@ -78,6 +79,7 @@ pub data Code
   | AmbiguousName
   | ArgumentLabel
   | BinaryPatternShape
+  | PatternTestBinds
   | BroadcastShape
   | UnitShape
   | StateShape
@@ -173,6 +175,7 @@ pub data Code
     | it is Code::ContinuationCapture       = 134
     | it is Code::ArgumentLabel             = 137
     | it is Code::BinaryPatternShape        = 138
+    | it is Code::PatternTestBinds          = 140
     | it is Code::BroadcastShape            = 139
     | it is Code::UnitShape                 = 141
     | it is Code::StateShape                = 142
@@ -201,6 +204,7 @@ pub data Code
     | it is Code::CommentAllowPragma        = 1002
     | it is Code::ShadowedBinding           = 1003
     | it is Code::LatticeConflict           = 1004
+    | it is Code::PrefixAfterCallee         = 1005
     | it is Code::ReturnInCallbackTail      = 44
     | it is Code::ReservedIdentifier        = 301
     | it is Code::ModeConflict              = 601
@@ -254,7 +258,7 @@ pub data Code
   is_lexical = it.number () <= 39
 
 pub Code::all : &'static [Code]
-Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::RustdocFormat, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::KaniParameter, Code::KaniShape, Code::ProvideShape, Code::ProvidePath, Code::SchemaSyntax, Code::SchemaType, Code::SchemaName, Code::RangeLiteral, Code::RangeShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape, Code::BroadcastShape, Code::UnitShape, Code::StateShape, Code::RecordShape, Code::MissingField, Code::LinearValue, Code::ViaShape, Code::AsyncRecursion, Code::UnawaitedCopy, Code::CopyNameCollision, Code::UnhandledEffect, Code::HandlerShape, Code::FromlessJoin, Code::RenameName, Code::RenameGenerated, Code::RenameCollision, Code::RenameUnreachable, Code::DebugMapMissing, Code::DebugLineUnmapped, Code::DebugAdapterMissing, Code::ParallelShape, Code::ConstIneligible, Code::BinaryConstructionShape, Code::BitValueTooWide, Code::BinaryConstructionPattern, Code::DataNameClash, Code::WrapperUnresolved, Code::LazyPlacement, Code::LazyShape, Code::ExportType, Code::ExportShape, Code::ExportSite, Code::ExportClass, Code::ExportError, Code::HoleUnsolved, Code::ResumableShape, Code::ResumableLoop, Code::ResumableUnsolved, Code::DoubleResume, Code::HoleUnfilled, Code::LiftKept, Code::LiftUnverified, Code::LiftInput]
+Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::PrefixAfterCallee, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::RustdocFormat, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::KaniParameter, Code::KaniShape, Code::ProvideShape, Code::ProvidePath, Code::SchemaSyntax, Code::SchemaType, Code::SchemaName, Code::RangeLiteral, Code::RangeShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape, Code::PatternTestBinds, Code::BroadcastShape, Code::UnitShape, Code::StateShape, Code::RecordShape, Code::MissingField, Code::LinearValue, Code::ViaShape, Code::AsyncRecursion, Code::UnawaitedCopy, Code::CopyNameCollision, Code::UnhandledEffect, Code::HandlerShape, Code::FromlessJoin, Code::RenameName, Code::RenameGenerated, Code::RenameCollision, Code::RenameUnreachable, Code::DebugMapMissing, Code::DebugLineUnmapped, Code::DebugAdapterMissing, Code::ParallelShape, Code::ConstIneligible, Code::BinaryConstructionShape, Code::BitValueTooWide, Code::BinaryConstructionPattern, Code::DataNameClash, Code::WrapperUnresolved, Code::LazyPlacement, Code::LazyShape, Code::ExportType, Code::ExportShape, Code::ExportSite, Code::ExportClass, Code::ExportError, Code::HoleUnsolved, Code::ResumableShape, Code::ResumableLoop, Code::ResumableUnsolved, Code::DoubleResume, Code::HoleUnfilled, Code::LiftKept, Code::LiftUnverified, Code::LiftInput]
 
 @derive Debug Clone PartialEq Eq
 pub data DiagnosticCode

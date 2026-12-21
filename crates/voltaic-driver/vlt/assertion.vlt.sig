@@ -20,7 +20,7 @@ entered : &mut Clause -> () ! mut clause @ clause unique
 prove_exits : &FnDecl -> (&[Checked], &[Ensured]) -> &[(String, usize)] -> &mut Session -> &mut usize -> Option<&Path> -> &mut Queries -> Vec<Unresolved> ! mut ? + diverge @ f shared, facts shared, pure shared, session shared, fresh shared, cache shared, queries shared
 unproved : &FnDecl -> &str -> Span -> Unresolved @ f shared, shown shared, span owned
 promised_in : &Clause -> &FnDecl -> &Predicate -> &[String] -> usize -> &mut usize -> Result<Predicate, String> ! fail String + mut ? @ clause shared, f shared, predicate owned, steady shared, arity shared, fresh shared
-with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> Predicate @ goal owned, exit shared, arity shared, fresh shared, pure shared
+with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> &[(String, String)] -> &str -> Predicate @ goal owned, exit shared, arity shared, fresh shared, pure shared, typing shared, returned shared
 unsigned_floor : &FnDecl -> &Clause -> &[String] -> Vec<Predicate> @ f shared, clause shared, steady shared
 promised : &Program -> Vec<&FnDecl> @ program shared
 RESULT_BINDER : &str

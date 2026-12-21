@@ -115,8 +115,8 @@
 			"links": {},
 			"name": "r",
 			"span": {
-				"begin": [130, 5],
-				"end": [130, 15],
+				"begin": [136, 5],
+				"end": [136, 15],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -147,8 +147,8 @@
 			"links": {},
 			"name": "Circle",
 			"span": {
-				"begin": [128, 3],
-				"end": [131, 4],
+				"begin": [134, 3],
+				"end": [137, 4],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -388,7 +388,7 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "Opaque: the field's type is a variable of the struct.",
+			"docs": "Imported as `Wrapper.inner : a`.",
 			"id": 119,
 			"inner": {
 				"struct_field": {
@@ -398,8 +398,8 @@
 			"links": {},
 			"name": "inner",
 			"span": {
-				"begin": [109, 3],
-				"end": [109, 15],
+				"begin": [110, 3],
+				"end": [110, 15],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -410,7 +410,7 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "A generic struct: its field is generic, so it is not imported.",
+			"docs": "A generic struct: its field is imported with the struct's variable, by\nposition, as `Wrapper.inner : a`.",
 			"id": 120,
 			"inner": {
 				"struct": {
@@ -430,8 +430,8 @@
 						"where_predicates": []
 					},
 					"impls": [
-						123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135,
-						136, 137
+						124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136,
+						137, 138
 					],
 					"kind": {
 						"plain": {
@@ -444,8 +444,8 @@
 			"links": {},
 			"name": "Wrapper",
 			"span": {
-				"begin": [107, 1],
-				"end": [110, 2],
+				"begin": [108, 1],
+				"end": [111, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -491,8 +491,8 @@
 			"links": {},
 			"name": "wrap",
 			"span": {
-				"begin": [114, 3],
-				"end": [116, 4],
+				"begin": [115, 3],
+				"end": [117, 4],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -503,7 +503,7 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "Opaque: a method's row is its return type alone, which has no scheme to\nquantify the impl's variable in.",
+			"docs": "Imported as `Wrapper.get : &a`: the impl's variable is the struct's\nfirst, and a use reads it from the receiver's arguments.",
 			"id": 122,
 			"inner": {
 				"function": {
@@ -550,8 +550,8 @@
 			"links": {},
 			"name": "get",
 			"span": {
-				"begin": [120, 3],
-				"end": [122, 4],
+				"begin": [121, 3],
+				"end": [123, 4],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -562,8 +562,55 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": null,
+			"docs": "Imported as `Wrapper.into_inner : a`.",
 			"id": 123,
+			"inner": {
+				"function": {
+					"default_unstable": null,
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"has_body": true,
+					"header": {
+						"abi": "Rust",
+						"is_async": false,
+						"is_const": false,
+						"is_unsafe": false
+					},
+					"sig": {
+						"inputs": [
+							[
+								"self",
+								{
+									"generic": "Self"
+								}
+							]
+						],
+						"is_c_variadic": false,
+						"output": {
+							"generic": "T"
+						}
+					}
+				}
+			},
+			"links": {},
+			"name": "into_inner",
+			"span": {
+				"begin": [126, 3],
+				"end": [128, 4],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"124": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": null,
+			"id": 124,
 			"inner": {
 				"impl": {
 					"blanket_impl": null,
@@ -603,7 +650,7 @@
 					"is_negative": false,
 					"is_synthetic": false,
 					"is_unsafe": false,
-					"items": [121, 122],
+					"items": [121, 122, 123],
 					"provided_trait_methods": [],
 					"trait": null
 				}
@@ -611,20 +658,20 @@
 			"links": {},
 			"name": null,
 			"span": {
-				"begin": [112, 1],
-				"end": [123, 2],
+				"begin": [113, 1],
+				"end": [129, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "default"
 		},
-		"138": {
+		"139": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": null,
-			"id": 138,
+			"id": 139,
 			"inner": {
 				"use": {
 					"id": 1,
@@ -636,20 +683,20 @@
 			"links": {},
 			"name": null,
 			"span": {
-				"begin": [141, 1],
-				"end": [141, 24],
+				"begin": [147, 1],
+				"end": [147, 24],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"139": {
+		"140": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "One variant.",
-			"id": 139,
+			"id": 140,
 			"inner": {
 				"variant": {
 					"discriminant": null,
@@ -659,31 +706,8 @@
 			"links": {},
 			"name": "Round",
 			"span": {
-				"begin": [146, 3],
-				"end": [146, 8],
-				"filename": "src/lib.rs"
-			},
-			"stability": null,
-			"visibility": "default"
-		},
-		"140": {
-			"attrs": [],
-			"const_stability": null,
-			"crate_id": 0,
-			"deprecation": null,
-			"docs": "Another.",
-			"id": 140,
-			"inner": {
-				"variant": {
-					"discriminant": null,
-					"kind": "plain"
-				}
-			},
-			"links": {},
-			"name": "Square",
-			"span": {
-				"begin": [148, 3],
-				"end": [148, 9],
+				"begin": [152, 3],
+				"end": [152, 8],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -694,8 +718,31 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "An associated function of an enum.",
+			"docs": "Another.",
 			"id": 141,
+			"inner": {
+				"variant": {
+					"discriminant": null,
+					"kind": "plain"
+				}
+			},
+			"links": {},
+			"name": "Square",
+			"span": {
+				"begin": [154, 3],
+				"end": [154, 9],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "default"
+		},
+		"142": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "An associated function of an enum.",
+			"id": 142,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -733,20 +780,20 @@
 			"links": {},
 			"name": "sides",
 			"span": {
-				"begin": [153, 3],
-				"end": [155, 4],
+				"begin": [159, 3],
+				"end": [161, 4],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"142": {
+		"143": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": null,
-			"id": 142,
+			"id": 143,
 			"inner": {
 				"impl": {
 					"blanket_impl": null,
@@ -764,7 +811,7 @@
 					"is_negative": false,
 					"is_synthetic": false,
 					"is_unsafe": false,
-					"items": [141],
+					"items": [142],
 					"provided_trait_methods": [],
 					"trait": null
 				}
@@ -772,20 +819,20 @@
 			"links": {},
 			"name": null,
 			"span": {
-				"begin": [151, 1],
-				"end": [156, 2],
+				"begin": [157, 1],
+				"end": [162, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "default"
 		},
-		"157": {
+		"158": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "A free function over a borrowed string.",
-			"id": 157,
+			"id": 158,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -830,7 +877,7 @@
 										"constraints": []
 									}
 								},
-								"id": 158,
+								"id": 159,
 								"path": "Option"
 							}
 						}
@@ -840,20 +887,20 @@
 			"links": {},
 			"name": "parse",
 			"span": {
-				"begin": [159, 1],
-				"end": [161, 2],
+				"begin": [165, 1],
+				"end": [167, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"159": {
+		"160": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Two variables, one tuple.",
-			"id": 159,
+			"id": 160,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -921,20 +968,20 @@
 			"links": {},
 			"name": "pair",
 			"span": {
-				"begin": [164, 1],
-				"end": [166, 2],
+				"begin": [170, 1],
+				"end": [172, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"160": {
+		"161": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Prelude types are written bare.",
-			"id": 160,
+			"id": 161,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -971,7 +1018,7 @@
 												"constraints": []
 											}
 										},
-										"id": 161,
+										"id": 162,
 										"path": "Vec"
 									}
 								}
@@ -996,7 +1043,7 @@
 										"constraints": []
 									}
 								},
-								"id": 161,
+								"id": 162,
 								"path": "Vec"
 							}
 						}
@@ -1006,20 +1053,20 @@
 			"links": {},
 			"name": "names",
 			"span": {
-				"begin": [169, 1],
-				"end": [171, 2],
+				"begin": [175, 1],
+				"end": [177, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"162": {
+		"163": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "A slice and an array.",
-			"id": 162,
+			"id": 163,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1072,20 +1119,20 @@
 			"links": {},
 			"name": "total",
 			"span": {
-				"begin": [174, 1],
-				"end": [176, 2],
+				"begin": [180, 1],
+				"end": [182, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"163": {
+		"164": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "Opaque: an `impl Trait` argument.",
-			"id": 163,
+			"docs": "An `impl Fn` argument with arguments and a return type is an arrow.",
+			"id": 164,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1176,20 +1223,20 @@
 			"links": {},
 			"name": "apply",
 			"span": {
-				"begin": [179, 1],
-				"end": [181, 2],
+				"begin": [185, 1],
+				"end": [187, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"164": {
+		"165": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Opaque: a trait object.",
-			"id": 164,
+			"id": 165,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1220,7 +1267,7 @@
 														"generic_params": [],
 														"trait": {
 															"args": null,
-															"id": 165,
+															"id": 166,
 															"path": "Display"
 														}
 													}
@@ -1245,20 +1292,20 @@
 			"links": {},
 			"name": "shown",
 			"span": {
-				"begin": [184, 1],
-				"end": [186, 2],
+				"begin": [190, 1],
+				"end": [192, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"166": {
+		"167": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Opaque: an `async fn` returns a future.",
-			"id": 166,
+			"id": 167,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1285,20 +1332,20 @@
 			"links": {},
 			"name": "later",
 			"span": {
-				"begin": [189, 1],
-				"end": [191, 2],
+				"begin": [195, 1],
+				"end": [197, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"167": {
+		"168": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Opaque: an associated-type projection.",
-			"id": 167,
+			"id": 168,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1314,7 +1361,7 @@
 													"modifier": "none",
 													"trait": {
 														"args": null,
-														"id": 168,
+														"id": 169,
 														"path": "Iterator"
 													}
 												}
@@ -1361,7 +1408,7 @@
 														},
 														"trait": {
 															"args": null,
-															"id": 168,
+															"id": 169,
 															"path": ""
 														}
 													}
@@ -1371,7 +1418,7 @@
 										"constraints": []
 									}
 								},
-								"id": 158,
+								"id": 159,
 								"path": "Option"
 							}
 						}
@@ -1381,20 +1428,20 @@
 			"links": {},
 			"name": "first",
 			"span": {
-				"begin": [194, 1],
-				"end": [196, 2],
+				"begin": [200, 1],
+				"end": [202, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"169": {
+		"170": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Opaque: a standard type outside the prelude.",
-			"id": 169,
+			"id": 170,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1420,7 +1467,7 @@
 										"type": {
 											"resolved_path": {
 												"args": null,
-												"id": 170,
+												"id": 171,
 												"path": "std::path::Path"
 											}
 										}
@@ -1438,20 +1485,20 @@
 			"links": {},
 			"name": "exists",
 			"span": {
-				"begin": [199, 1],
-				"end": [201, 2],
+				"begin": [205, 1],
+				"end": [207, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"171": {
+		"172": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
 			"docs": "Opaque: `!`.",
-			"id": 171,
+			"id": 172,
 			"inner": {
 				"function": {
 					"default_unstable": null,
@@ -1478,35 +1525,539 @@
 			"links": {},
 			"name": "halt",
 			"span": {
-				"begin": [204, 1],
-				"end": [206, 2],
+				"begin": [210, 1],
+				"end": [212, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
 			"visibility": "public"
 		},
-		"172": {
+		"173": {
 			"attrs": [],
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "The dependency `sig_import.rs` imports: one item per row of doc 112 §3's\nmapping table, the ones that map and the ones that stay opaque.",
-			"id": 172,
+			"docs": "The same closure, written as a bound on a variable.",
+			"id": 173,
 			"inner": {
-				"module": {
-					"is_crate": true,
-					"is_stripped": false,
-					"items": [
-						48, 51, 47, 78, 81, 102, 117, 118, 120, 138, 97, 157, 159, 160, 162,
-						163, 164, 166, 167, 169, 171
-					]
+				"function": {
+					"default_unstable": null,
+					"generics": {
+						"params": [
+							{
+								"kind": {
+									"type": {
+										"bounds": [],
+										"default": null,
+										"is_synthetic": false
+									}
+								},
+								"name": "B"
+							},
+							{
+								"kind": {
+									"type": {
+										"bounds": [
+											{
+												"trait_bound": {
+													"generic_params": [],
+													"modifier": "none",
+													"trait": {
+														"args": {
+															"parenthesized": {
+																"inputs": [
+																	{
+																		"primitive": "u8"
+																	}
+																],
+																"output": {
+																	"generic": "B"
+																}
+															}
+														},
+														"id": 57,
+														"path": "Fn"
+													}
+												}
+											}
+										],
+										"default": null,
+										"is_synthetic": false
+									}
+								},
+								"name": "F"
+							}
+						],
+						"where_predicates": []
+					},
+					"has_body": true,
+					"header": {
+						"abi": "Rust",
+						"is_async": false,
+						"is_const": false,
+						"is_unsafe": false
+					},
+					"sig": {
+						"inputs": [
+							[
+								"f",
+								{
+									"generic": "F"
+								}
+							]
+						],
+						"is_c_variadic": false,
+						"output": {
+							"tuple": [
+								{
+									"generic": "B"
+								},
+								{
+									"generic": "B"
+								}
+							]
+						}
+					}
 				}
 			},
 			"links": {},
-			"name": "probe",
+			"name": "twice",
 			"span": {
-				"begin": [1, 1],
-				"end": [206, 2],
+				"begin": [215, 1],
+				"end": [217, 2],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"174": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "Opaque: a closure with no argument keeps no arrow.",
+			"id": 174,
+			"inner": {
+				"function": {
+					"default_unstable": null,
+					"generics": {
+						"params": [
+							{
+								"kind": {
+									"type": {
+										"bounds": [
+											{
+												"trait_bound": {
+													"generic_params": [],
+													"modifier": "none",
+													"trait": {
+														"args": {
+															"parenthesized": {
+																"inputs": [],
+																"output": {
+																	"primitive": "u8"
+																}
+															}
+														},
+														"id": 57,
+														"path": "Fn"
+													}
+												}
+											}
+										],
+										"default": null,
+										"is_synthetic": true
+									}
+								},
+								"name": "impl Fn() -> u8"
+							}
+						],
+						"where_predicates": []
+					},
+					"has_body": true,
+					"header": {
+						"abi": "Rust",
+						"is_async": false,
+						"is_const": false,
+						"is_unsafe": false
+					},
+					"sig": {
+						"inputs": [
+							[
+								"f",
+								{
+									"impl_trait": [
+										{
+											"trait_bound": {
+												"generic_params": [],
+												"modifier": "none",
+												"trait": {
+													"args": {
+														"parenthesized": {
+															"inputs": [],
+															"output": {
+																"primitive": "u8"
+															}
+														}
+													},
+													"id": 57,
+													"path": "Fn"
+												}
+											}
+										}
+									]
+								}
+							]
+						],
+						"is_c_variadic": false,
+						"output": {
+							"primitive": "u8"
+						}
+					}
+				}
+			},
+			"links": {},
+			"name": "lazily",
+			"span": {
+				"begin": [220, 1],
+				"end": [222, 2],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"175": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "Imported as `Countdown.from : u8`.",
+			"id": 175,
+			"inner": {
+				"struct_field": {
+					"primitive": "u8"
+				}
+			},
+			"links": {},
+			"name": "from",
+			"span": {
+				"begin": [228, 3],
+				"end": [228, 15],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"176": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "An iterator: `next` returns `Option<Self::Item>`, and the impl says what\n`Item` is, so it is imported as `Countdown.next : Option<u8>`.",
+			"id": 176,
+			"inner": {
+				"struct": {
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"impls": [
+						177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189,
+						190, 194, 198
+					],
+					"kind": {
+						"plain": {
+							"fields": [175],
+							"has_stripped_fields": false
+						}
+					}
+				}
+			},
+			"links": {},
+			"name": "Countdown",
+			"span": {
+				"begin": [226, 1],
+				"end": [229, 2],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"196": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": null,
+			"id": 196,
+			"inner": {
+				"assoc_type": {
+					"bounds": [],
+					"default_unstable": null,
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"type": {
+						"primitive": "u8"
+					}
+				}
+			},
+			"links": {},
+			"name": "Item",
+			"span": {
+				"begin": [237, 3],
+				"end": [237, 18],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "default"
+		},
+		"197": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": null,
+			"id": 197,
+			"inner": {
+				"function": {
+					"default_unstable": null,
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"has_body": true,
+					"header": {
+						"abi": "Rust",
+						"is_async": false,
+						"is_const": false,
+						"is_unsafe": false
+					},
+					"sig": {
+						"inputs": [
+							[
+								"self",
+								{
+									"borrowed_ref": {
+										"is_mutable": true,
+										"lifetime": null,
+										"type": {
+											"generic": "Self"
+										}
+									}
+								}
+							]
+						],
+						"is_c_variadic": false,
+						"output": {
+							"resolved_path": {
+								"args": {
+									"angle_bracketed": {
+										"args": [
+											{
+												"type": {
+													"qualified_path": {
+														"args": null,
+														"name": "Item",
+														"self_type": {
+															"generic": "Self"
+														},
+														"trait": {
+															"args": null,
+															"id": 169,
+															"path": ""
+														}
+													}
+												}
+											}
+										],
+										"constraints": []
+									}
+								},
+								"id": 159,
+								"path": "Option"
+							}
+						}
+					}
+				}
+			},
+			"links": {},
+			"name": "next",
+			"span": {
+				"begin": [239, 3],
+				"end": [246, 4],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "default"
+		},
+		"198": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": null,
+			"id": 198,
+			"inner": {
+				"impl": {
+					"blanket_impl": null,
+					"for": {
+						"resolved_path": {
+							"args": null,
+							"id": 176,
+							"path": "Countdown"
+						}
+					},
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"is_negative": false,
+					"is_synthetic": false,
+					"is_unsafe": false,
+					"items": [196, 197],
+					"provided_trait_methods": [
+						"next_chunk",
+						"size_hint",
+						"count",
+						"last",
+						"advance_by",
+						"nth",
+						"step_by",
+						"chain",
+						"zip",
+						"intersperse",
+						"intersperse_with",
+						"map",
+						"for_each",
+						"filter",
+						"filter_map",
+						"enumerate",
+						"peekable",
+						"skip_while",
+						"take_while",
+						"map_while",
+						"skip",
+						"take",
+						"scan",
+						"flat_map",
+						"flatten",
+						"map_windows",
+						"fuse",
+						"inspect",
+						"by_ref",
+						"collect",
+						"try_collect",
+						"collect_into",
+						"partition",
+						"partition_in_place",
+						"is_partitioned",
+						"try_fold",
+						"try_for_each",
+						"fold",
+						"reduce",
+						"try_reduce",
+						"all",
+						"any",
+						"find",
+						"find_map",
+						"try_find",
+						"position",
+						"rposition",
+						"max",
+						"min",
+						"max_by_key",
+						"max_by",
+						"min_by_key",
+						"min_by",
+						"rev",
+						"unzip",
+						"copied",
+						"cloned",
+						"cycle",
+						"array_chunks",
+						"sum",
+						"product",
+						"cmp",
+						"cmp_by",
+						"partial_cmp",
+						"partial_cmp_by",
+						"eq",
+						"eq_by",
+						"ne",
+						"lt",
+						"le",
+						"gt",
+						"ge",
+						"is_sorted",
+						"is_sorted_by",
+						"is_sorted_by_key",
+						"__iterator_get_unchecked"
+					],
+					"trait": {
+						"args": null,
+						"id": 169,
+						"path": "Iterator"
+					}
+				}
+			},
+			"links": {},
+			"name": null,
+			"span": {
+				"begin": [236, 1],
+				"end": [247, 2],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "default"
+		},
+		"199": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "A free function returning the iterator, so a caller has one to call `next` on.",
+			"id": 199,
+			"inner": {
+				"function": {
+					"default_unstable": null,
+					"generics": {
+						"params": [],
+						"where_predicates": []
+					},
+					"has_body": true,
+					"header": {
+						"abi": "Rust",
+						"is_async": false,
+						"is_const": false,
+						"is_unsafe": false
+					},
+					"sig": {
+						"inputs": [
+							[
+								"from",
+								{
+									"primitive": "u8"
+								}
+							]
+						],
+						"is_c_variadic": false,
+						"output": {
+							"resolved_path": {
+								"args": null,
+								"id": 176,
+								"path": "Countdown"
+							}
+						}
+					}
+				}
+			},
+			"links": {},
+			"name": "countdown",
+			"span": {
+				"begin": [232, 1],
+				"end": [234, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -1549,8 +2100,35 @@
 			"links": {},
 			"name": "unit",
 			"span": {
-				"begin": [135, 5],
-				"end": [137, 6],
+				"begin": [141, 5],
+				"end": [143, 6],
+				"filename": "src/lib.rs"
+			},
+			"stability": null,
+			"visibility": "public"
+		},
+		"200": {
+			"attrs": [],
+			"const_stability": null,
+			"crate_id": 0,
+			"deprecation": null,
+			"docs": "The dependency `sig_import.rs` imports: one item per row of doc 112 §3's\nmapping table, the ones that map and the ones that stay opaque.",
+			"id": 200,
+			"inner": {
+				"module": {
+					"is_crate": true,
+					"is_stripped": false,
+					"items": [
+						48, 51, 47, 78, 81, 102, 117, 118, 120, 139, 97, 158, 160, 161, 163,
+						164, 165, 167, 168, 170, 172, 173, 174, 176, 199
+					]
+				}
+			},
+			"links": {},
+			"name": "probe",
+			"span": {
+				"begin": [1, 1],
+				"end": [247, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -1588,8 +2166,8 @@
 			"links": {},
 			"name": null,
 			"span": {
-				"begin": [133, 3],
-				"end": [138, 4],
+				"begin": [139, 3],
+				"end": [144, 4],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -1739,8 +2317,8 @@
 			"links": {},
 			"name": "shapes",
 			"span": {
-				"begin": [126, 1],
-				"end": [126, 15],
+				"begin": [132, 1],
+				"end": [132, 15],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -2042,7 +2620,7 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "Opaque: a method whose argument has no rank-1 image is left out.",
+			"docs": "A method with an `impl Fn` argument, which maps to an arrow.",
 			"id": 56,
 			"inner": {
 				"function": {
@@ -2628,17 +3206,17 @@
 					},
 					"has_stripped_variants": false,
 					"impls": [
-						142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154,
-						155, 156, 98
+						143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155,
+						156, 157, 98
 					],
-					"variants": [139, 140]
+					"variants": [140, 141]
 				}
 			},
 			"links": {},
 			"name": "Shape",
 			"span": {
-				"begin": [144, 1],
-				"end": [149, 2],
+				"begin": [150, 1],
+				"end": [155, 2],
 				"filename": "src/lib.rs"
 			},
 			"stability": null,
@@ -2780,82 +3358,107 @@
 			"kind": "struct",
 			"path": ["probe", "Wrapper"]
 		},
-		"139": {
+		"140": {
 			"crate_id": 0,
 			"kind": "variant",
 			"path": ["probe", "Shape", "Round"]
 		},
-		"140": {
+		"141": {
 			"crate_id": 0,
 			"kind": "variant",
 			"path": ["probe", "Shape", "Square"]
 		},
-		"157": {
+		"158": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "parse"]
 		},
-		"158": {
+		"159": {
 			"crate_id": 2,
 			"kind": "enum",
 			"path": ["core", "option", "Option"]
 		},
-		"159": {
+		"160": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "pair"]
 		},
-		"160": {
+		"161": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "names"]
 		},
-		"161": {
+		"162": {
 			"crate_id": 3,
 			"kind": "struct",
 			"path": ["alloc", "vec", "Vec"]
 		},
-		"162": {
+		"163": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "total"]
 		},
-		"163": {
+		"164": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "apply"]
 		},
-		"164": {
+		"165": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "shown"]
 		},
-		"166": {
+		"167": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "later"]
 		},
-		"167": {
+		"168": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "first"]
 		},
 		"169": {
+			"crate_id": 2,
+			"kind": "trait",
+			"path": ["core", "iter", "traits", "iterator", "Iterator"]
+		},
+		"170": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "exists"]
 		},
-		"170": {
+		"171": {
 			"crate_id": 1,
 			"kind": "struct",
 			"path": ["std", "path", "Path"]
 		},
-		"171": {
+		"172": {
 			"crate_id": 0,
 			"kind": "function",
 			"path": ["probe", "halt"]
 		},
-		"172": {
+		"173": {
+			"crate_id": 0,
+			"kind": "function",
+			"path": ["probe", "twice"]
+		},
+		"174": {
+			"crate_id": 0,
+			"kind": "function",
+			"path": ["probe", "lazily"]
+		},
+		"176": {
+			"crate_id": 0,
+			"kind": "struct",
+			"path": ["probe", "Countdown"]
+		},
+		"199": {
+			"crate_id": 0,
+			"kind": "function",
+			"path": ["probe", "countdown"]
+		},
+		"200": {
 			"crate_id": 0,
 			"kind": "module",
 			"path": ["probe"]
@@ -2865,7 +3468,7 @@
 			"kind": "trait",
 			"path": ["core", "convert", "From"]
 		},
-		"292": {
+		"319": {
 			"crate_id": 3,
 			"kind": "struct",
 			"path": ["alloc", "boxed", "Box"]
@@ -2911,7 +3514,7 @@
 			"path": ["probe", "Shape"]
 		}
 	},
-	"root": 172,
+	"root": 200,
 	"target": {
 		"target_features": [],
 		"triple": "x86_64-unknown-linux-gnu"

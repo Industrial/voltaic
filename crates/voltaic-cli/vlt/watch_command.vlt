@@ -99,7 +99,7 @@ is_relevant path =
     return false
 
   extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
-  | extension.as_deref () is Some e = (e == "vlt" || e == "sdx" || voltaic_driver::is_literate path || voltaic_driver::is_schema path && !name.ends_with ".skel.json") && !name.starts_with '.'
+  | extension.as_deref () is Some e = (e == "vlt" || voltaic_driver::is_literate path || voltaic_driver::is_schema path && !name.ends_with ".skel.json") && !name.starts_with '.'
   | _                               = false
 
 test "a vlt file is relevant"
@@ -163,7 +163,7 @@ run_build input plain =
 pub(crate) sources : &Path -> Vec String
 sources dir =
   Ok entries = std::fs::read_dir dir else return Vec::new ()
-  mut found : Vec String = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && (p.extension ().is_some_and (\x -> x == "vlt" || x == "sdx") || voltaic_driver::is_literate p))).map (\p -> p.display ().to_string ())).collect ()
+  mut found : Vec String = ((((entries.filter_map Result::ok).map (\e -> e.path ())).filter (\p -> p.is_file () && (p.extension ().is_some_and (\x -> x == "vlt") || voltaic_driver::is_literate p))).map (\p -> p.display ().to_string ())).collect ()
   found.sort ()
   found
 

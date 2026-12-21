@@ -41,6 +41,7 @@ Expr.method field
 Expr.form field
 Expr.ty field
 Expr.mode field
+Expr.pattern field
 Expr.value field
 Expr.parts field
 Expr.items field
@@ -64,7 +65,6 @@ Expr.rows field
 Expr.unit field
 Expr.0 field
 Expr.item field
-Expr.pattern field
 Expr.binder field
 Expr.source field
 Expr.cursor field

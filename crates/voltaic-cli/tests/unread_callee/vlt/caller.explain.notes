@@ -1,0 +1,2 @@
+note: caller.vlt:7: the callee row of `fetch` cannot be read (no `.vlt.sig` publishes it), so propagation does not see whether it can fail
+note: caller.vlt:10: the callee row of `fetch` cannot be read (no `.vlt.sig` publishes it), so propagation does not see whether it can fail

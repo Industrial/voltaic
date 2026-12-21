@@ -144,9 +144,9 @@ changes nothing the second time.
 | source map | `.xrs.map` | `.vrs.map` |
 | signature sidecar | — | `.vlt.sig` |
 
-`.sdx` is **accepted for one release**, with a deprecation note naming
-`voltaic migrate`. It is removed in the release after the one that ships generation 2:
-**2.1.0**, which `build` and `check` name in the note itself.
+`.sdx` was accepted for one release, with a deprecation note naming
+`voltaic migrate`. **Voltaic 3.0.0 no longer reads it**: `build`, `check` and `fmt`
+refuse a `.sdx` with a pointer to `voltaic migrate`, and directory walks skip it.
 
 Two renames reach your output rather than your source:
 

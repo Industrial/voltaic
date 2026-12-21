@@ -86,8 +86,14 @@ exactly is left out.
 | `pub struct Point { pub x: f64, … }` | `Point.x : f64` and `Point.x field` |
 | `impl Point { pub fn norm(&self) -> f64 }` | `Point.norm : f64` and `Point.norm method` (§7.1) |
 | `impl Area for Circle { fn area(&self) -> f64 }` | `Circle.area : f64` and `Circle.area method` (§7.1) |
+| `pub struct Wrapper<T> { pub inner: T }` | `Wrapper.inner : a` and `Wrapper.inner field` (§11.2) |
+| `impl<T> Wrapper<T> { pub fn get(&self) -> &T }` | `Wrapper.get : &a` and `Wrapper.get method` (§11.2) |
+| `impl Iterator for Countdown { type Item = u8; fn next(&mut self) -> Option<Self::Item> }` | `Countdown.next : Option<u8>` (§11.3) |
+| `pub fn apply(f: impl Fn(u8) -> u8) -> u8` | `apply : (u8 -> u8) -> u8` (§11.1) |
+| `pub fn twice<B, F: Fn(u8) -> B>(f: F) -> (B, B)` | `twice : (u8 -> a) -> (a, a)` (§11.1) |
 | `impl From<Shape> for ProbeError` | `ProbeError from probe::Shape` (§8) |
 | `impl From<std::num::ParseIntError> for ProbeError` | `ProbeError from *` (§8) |
+| `impl Area for Circle` | `Circle implements probe::Area` (§10) |
 
 The rows use the published shape of #33 (`docs/98 - 100 - The Signature Sidecar.md`):
 `name : judgement` for a typed name and `Owner.member field|method` for a member. The file
@@ -106,8 +112,9 @@ The prelude's `Option`, `Result`, `String`, `Vec` and `Box` are written bare.
 **Opaque.** An item is left out entirely when any position of its signature has no
 rank-1 image:
 
-- `impl Trait` and `dyn Trait`;
-- an associated-type projection (`I::Item`, `<T as Trait>::Out`);
+- `impl Trait` and `dyn Trait`, but for a closure argument (§11.1);
+- an associated-type projection (`I::Item`, `<T as Trait>::Out`), but for `Self::Item` in the
+  impl that says what `Item` is (§11.3);
 - a function pointer, a raw pointer, `!` or `_`;
 - a const generic;
 - a standard-library type outside the prelude (`std::path::Path`). Its public path is not in
@@ -116,8 +123,8 @@ rank-1 image:
 - a type from a third crate that the dependency uses;
 - an `async fn`, whose real return type is an anonymous future.
 
-A field whose type mentions a generic parameter of its struct is left out too, because a
-field has no scheme of its own to quantify it in. A trait's own items are not imported;
+A field whose type mentions a generic parameter of its struct was left out too, until
+§11.2 gave a member its owner's variables. A trait's own items are not imported;
 its impls for the crate's types are, as methods (§7.1) and as `From` rows (§8).
 
 A missing row is never wrong. The call stays a fresh hole, as it was before this plan.
@@ -128,7 +135,8 @@ fixture crate exercises.
 
 `voltaic sig --import` reads the project's `Cargo.lock` and takes its **direct**
 dependencies: the packages that a package with no `source`, which is a member of the
-project, names. For each dependency it looks for
+project, names. Since 2026-12-21 that includes a package with no `source` itself, which is
+a workspace path dependency (§11.4). For each dependency it looks for
 `target/voltaic/sigs/<crate>-<version>-61.vlt.sig`. `<crate>` is spelled the way rustdoc
 and an `import` spell it, with `_` for `-`, so `lsp-server` is `lsp_server-0.10.0-61.vlt.sig`.
 When the file is there, the
@@ -264,8 +272,9 @@ the generated Rust. Every position must still map, as in §3, or the row is left
   crate's own (`Clone`, `Display`). A blanket, synthetic or negative impl is skipped.
 - An impl is read only from the type it is **for**: rustdoc also lists `impl From<Shape>
   for ProbeError` under `Shape`, and that is not a method of `Shape`.
-- A return type that mentions a variable of the impl or of the method has no row, because
-  a member has no scheme to quantify it in (`Wrapper.get : &T`).
+- A return type that mentions a variable of the **method** has no row, because a member
+  has no scheme to quantify it in. One that mentions a variable of the impl had none
+  either until §11.2 (`Wrapper.get : &a`).
 - **Ambiguity is left out.** An inherent method wins over a trait method of the same name,
   as in Rust. Two traits giving the same type a method of the same name leave it untyped
   (`Point.area`), because rustc wants the call disambiguated anyway.
@@ -298,11 +307,9 @@ cache, `methods_without.stdout` without it, and `methods.vrs` the build.
   the prelude and their non-generic methods; `.into_iter` and `.map` are trait methods and
   are still left, so #106's option 2 is not settled.)*
 - **Narrower gaps:**
-  - `impl Fn(A) -> B` arguments. Lattice's `from_text` already reads them, so they could map
-    rather than stay opaque;
-  - fields of generic structs;
-  - workspace path dependencies. They are found when imported, but `--import` takes only
-    packages with a `source`;
+  - ~~`impl Fn(A) -> B` arguments~~. Done 2026-12-21, §11.1;
+  - ~~fields of generic structs~~. Done 2026-12-21, §11.2;
+  - ~~workspace path dependencies~~. Done 2026-12-21, §11.4;
   - ~~a `CARGO_TARGET_DIR` other than `target/`~~. Done 2026-12-21: `voltaic_driver::target_dir` reads it (relative to the lock root) for both the cache and the rustdoc scratch directory; `the_cache_follows_cargo_target_dir` pins it.
 
 ## 8. A `?` into a declared error type with no `From` (VLT0711)
@@ -423,14 +430,298 @@ component is installed, the real import writes `String.len : usize`, `str.len : 
 `Vec.push : ()` and `String::new : () -> String`. CI has no nightly, so that test skips
 there.
 
-**What is left of 45f:**
+**What is left of 45f** (as of 2026-12-21; §10 and §11 are what changed):
 
-- the specialisation interaction above, after which `sig --import` can import `std` by
-  default;
-- methods whose return type mentions the receiver's type parameters (`Vec.iter`,
-  `Option.unwrap`, `HashMap.get`): a member has no scheme; this is §7.2's generic-struct gap
-  and the bulk of what stays unresolved;
-- trait methods on the standard library's traits (`Iterator::map`, `.into_iter`), which this
-  importer does not read for any crate (§3), so #106's option 2 is not settled yet;
-- slices and arrays as owners;
+- ~~the specialisation interaction above~~. Fixed by §10. `sig --import` still does not
+  import `std` by default, for the reasons §11.5 measures;
+- ~~methods whose return type mentions the receiver's type parameters~~ (`Option.unwrap`,
+  `HashMap.get`, `Vec.pop`). Done, §11.2;
+- trait methods on the standard library's traits. `.into_iter` and `.next` are typed where
+  the impl itself declares the method (§11.3). A **provided** method (`Iterator::map`,
+  `.filter`, `.count`) is not, so #106's option 2 is still not settled (§11.6);
+- slices and arrays as owners, which is also why `Vec.iter` and `Vec.first` have no row:
+  they are methods of `[T]`, reached through `Deref`;
 - the LSP, which reads no imported signatures (#41).
+
+## 10. The traits a type implements (#583, 2026-12-21)
+
+§9's cut stayed opt-in because of one program: `tests/run/future_instance.vlt` writes
+`instance Monad Future`, and once `std::future::ready a` is typed `std::future::Ready<a>` the
+call `both (std::future::ready n) …` fixes the class parameter at `std::future::Ready`, which
+has no instance. The instance is over the trait, and nothing said that `Ready` implements it.
+
+**The row.** The import writes `Owner implements Trait` for every impl of a trait for a
+type it reaches, under the same conditions as a trait method (§7.1): the impl is not
+blanket, synthetic or negative, it is read from the type it is *for*, and the trait is
+public or another crate's. The trait is written by its path and without its arguments, so
+`impl PartialEq<str> for String` and `impl PartialEq<String> for String` are one row.
+
+- A trait of the crate being imported has its shortest public path, as a type has
+  (`probe::Area`).
+- In the standard library's family it has its canonical path (`std::future::Future`,
+  `std::iter::Iterator`), looked up in the family table of §9, which now lists traits beside
+  types.
+- A trait of another crate, in a dependency's import, has the path rustdoc gives it, which is
+  where it is *defined* (`core::future::future::Future`), because its public path is not in
+  that JSON.
+
+`From` keeps its own row (§8) and has no `implements` row. The real `std` import gains about
+4,700 rows this way (15,100 lines to 19,800); 191 of them are `… implements
+std::iter::Iterator`.
+
+**Reading it.** `dependency.vlt`'s `implements_of` reads the rows of each dependency a file
+imports, and of the one `std` file, into `Declarations::implements`: the owner spelled as
+the file imports it (as every imported type is, §5), the trait as written. From the `std`
+file a program keeps only the rows whose trait's last name is a word it contains, as §9
+does for the other rows.
+
+**Resolving through it.** `crates/voltaic-driver/vlt/implemented.vlt`'s `through` runs over
+the constructors Lattice found at each site, before specialisation reads them. A constructor
+the program declares an instance for is left alone. Any other is replaced by the constructor
+of a declared instance when the rows say the type implements **exactly one** of the
+program's instance constructors; with none, or with two (a type that is both an `Iterator`
+and a `Future`, in a program with an instance over each), it is left as it is and the
+existing `VLT0130` names the type.
+
+A row's trait is the program's instance constructor `N` when
+
+- the program imports `N`, and the imported path and the row's path are in the same crate
+  and end in the same name. `core`, `alloc` and `std` count as one crate, so
+  `import core::future::Future` matches `std::future::Future` and
+  `core::future::future::Future`; or
+- the program does not import `N` and declares no `data`, `errors`, `type` or `class` of
+  that name, and the row's trait is the standard library's and ends in `N`. That is the
+  prelude's `Iterator`, written with no `import`.
+
+Comparing the crate and the last name, not the whole path, is what lets a defining path
+meet a public one. It would also take `std::fmt::Write` for `std::io::Write`. That costs
+nothing today: an instance over a trait is lowered only for `Iterator` and `Future`
+(`lowering.vlt`'s `TRAITS`), and if it ever did resolve a copy at the wrong trait, rustc
+refuses the generated Rust, where `VLT0130` refused the source before.
+
+**What it does not do.** It gives Lattice no new type and changes no unification: the
+receiver is still `std::future::Ready<u8>`. It only renames the constructor a
+specialisation site is keyed by, so the copy is `__vlt_both_future` and its parameters are
+`impl Future<Output = …>`, which is what the program built before `std` was imported. The
+test is that: `an_instance_over_a_trait_answers_for_an_imported_type_that_implements_it`
+builds `future_instance.vlt` with `std.imported` in the cache and without it, and the two
+`.vrs` are equal.
+
+Inside a template's copy the sites are found by a second walk that reads no imported
+signatures (`specialise.vlt`'s `copy_sites`), so nothing in a copy is typed by `std` and
+nothing there needs the rows.
+
+## 11. The rest of #45 (2026-12-21)
+
+### 11.1 Closure arguments
+
+An argument written `impl Fn(A, B) -> R`, `impl FnMut(…) -> R` or `impl FnOnce(…) -> R`
+is the arrow `(A -> B -> R)`, which is how Lattice's `from_text` already reads the same
+text in a written signature. So is an argument whose type is a variable bound by one of
+those traits, in the parameter list or in a `where` clause (`F: Fn(u8) -> B`). Other
+bounds beside it (`+ Send`) are dropped, as every bound is (§3). Two closure bounds on
+one variable, a closure with no argument and a closure with no return type stay opaque,
+and so does a closure anywhere but directly in an argument position.
+
+What this buys is the call's **result**: `probe::apply (\x -> x) + k` is `u8`, and the
+definition around it is signed. It does not type the closure's body. Lattice does not
+push an expected arrow into a lambda's parameters, so in `probe::twice (\x -> k)` the `k`
+stays a hole.
+
+### 11.2 Members of generic types
+
+A member row has no scheme, and until now a member whose type mentioned a variable of its
+owner had no row. It has one now, and the variable is written **by the owner's position**:
+`a` is the owner's first type parameter, `b` its second. `Wrapper.inner : a`,
+`Wrapper.get : &a`, `Option.unwrap : a`, `std::collections::HashMap.get : Option<&b>`,
+`Vec.pop : Option<a>`.
+
+- For a field the positions are the struct's own parameters.
+- For a method they are read off the impl's `for` type: in `impl<K, V, S> HashMap<K, V, S>`
+  `V` is `b` because it is the second argument of `HashMap<K, V, S>`, whatever order the
+  impl declares its variables in. An impl variable that is not an argument of the `for`
+  type as written (`impl<T> Option<&T>`, `impl<T> Option<Option<T>>`) has no position, and
+  a return type that mentions it has no row.
+- A function row keeps its scheme, lettered in declaration order as before
+  (`Wrapper::wrap : a -> probe::Wrapper<a>`). Only member rows are positional.
+
+**At the use.** `Declarations::foreign_method_at` and `field_at` read the row at the
+receiver's type arguments (`placed` in `declarations.vlt`): on a `Wrapper<Option<u64>>`,
+`.inner` is `Option<u64>`. Three refusals keep it exact:
+
+- a letter past the receiver's arguments refuses the row, and the call stays unresolved,
+  with one exception: a **trailing** argument of a type application is dropped.
+  `Vec.into_iter : std::vec::IntoIter<a, b>` on a `Vec<u8>` is `std::vec::IntoIter<u8>`,
+  because `b` is the allocator `Vec<T, A = Global>` defaults and nobody writes. A row that
+  is the missing variable itself, or holds it anywhere else (`Vec.allocator : &b`), is not
+  read;
+- a variable inside a type Lattice keeps as a single name refuses the row. `[a]` is such a
+  name: `Vec.as_slice : &[a]` would otherwise be read as the type `&[a]`, with the letter
+  still in it. That one was found the hard way, by `port`: the compiler's own `store.vlt`
+  came out as `fn all(&self) -> &[a]`;
+- only an imported member is read this way. A local `data Pair k v` names its variables as
+  it likes, and its members are read as before.
+
+Because the arguments of a method are not in its row (§7.1), a member typed this way gives
+the call its result and says nothing about its arguments: in
+`(String::new ()).into_bytes ().into_iter ().next ().unwrap_or k` the result is `u8`
+through three generic members, and `k` is not thereby `u8`.
+
+### 11.3 An impl's own associated types
+
+`Self::Item` in a method of an impl is the type the same impl gives `type Item`. So
+`impl Iterator for Countdown { type Item = u8; fn next(&mut self) -> Option<Self::Item> }`
+is `Countdown.next : Option<u8>`, and in the standard library
+`std::vec::IntoIter.next : Option<a>`, `std::str::Chars.next : Option<char>`,
+`Vec.into_iter : std::vec::IntoIter<a, b>` and `Option.into_iter : std::option::IntoIter<a>`.
+Any other projection (`I::Item`, `<T as Trait>::Out`, `Self::Item` where the impl does not
+define it) is still opaque.
+
+### 11.4 Workspace path dependencies
+
+`locked_packages` marked a package `direct` only when it had a `source`. A path dependency
+has none, so `--import` passed it by although `dependency_signatures` would have read its
+file. `Locked` now says `local` beside `direct`, and a local package another local package
+names is imported like any other.
+
+One kind is skipped: a path dependency **written in Voltaic**, which is one with
+`.vlt.sig` files under `crates/<name>/vlt/` (`voltaic_driver::publishes_sidecars`). It
+publishes its own signatures, which `resolve.vlt`'s `upstream` already reads, and they say
+more than its generated Rust's rustdoc does (effect rows, modes, templates). Without that
+exception `voltaic sig --import` at this repository's root would run rustdoc over the
+compiler's own fourteen crates. `Cargo.lock` does not say where a local package lives, so
+the test is that directory, which is the layout `upstream` assumes too.
+
+### 11.5 `std` stays opt-in, and why
+
+§9 named one blocker, the specialisation refusal, and §10 removes it. With it gone the
+question was asked again, against the real import (20,842 lines) in this repository's
+cache:
+
+| | without the `std` file | with it |
+|---|---|---|
+| `port` (the compiler's own generated Rust) | passes | passes, byte for byte |
+| `examples`, `run` (every program built and run), `ui` | pass | pass |
+| `tests/snapshots/generated_rust.txt` | as committed | six `voltaic-lattice/tests/hypotheses` files: `xs.len` on a `Vec` is `xs.len()` |
+| committed `.vlt.sig` that `sidecars_current` accepts | all | all but 7 |
+| `voltaic sig` over the 252 files of `crates/*/vlt` | 2 report a contradiction | 4 do |
+| the same 252 runs, one process each | 5.6 s | 22 s |
+
+Generated Rust is not what stands in the way: every program that compiled is unchanged,
+and the one change is a field read that was not valid Rust becoming the call it was meant
+to be. Three other things do.
+
+- **Sidecars become a property of the machine.** Seven committed sidecars differ with the
+  file present, five of them the compiler's (`cache.vlt`, `compile_tree.vlt`, `lint.vlt`,
+  `emit/item.vlt`, `fmt/format.vlt`): each has an unsigned published definition that `std`
+  now types. §5 accepted that for a dependency, where it touches the files that import
+  that dependency. `std` needs no `import`, so it touches every file, and CI has no
+  nightly: a developer who ran a plain `sig --import` for one crate would write sidecars
+  that CI calls stale (`VLT0901`).
+- **Two Lattice gaps become visible as contradictions.** `voltaic-dap/vlt/serve.vlt` has
+  `input : Box (dyn Read + Send) = Box::new $ std::io::stdin ()`: `Box::new : a -> Box<a>`
+  makes the right side `Box<std::io::Stdin>`, and Lattice knows no unsizing coercion.
+  `voltaic-lsp/vlt/evaluations.vlt` has `Instant::now () + settings.timeout`, an `Instant`
+  plus a `Duration`, and Lattice's arithmetic wants one type. Both programs are correct and
+  rustc accepts both; `voltaic sig` exits non-zero on them only with `std` imported. The
+  build is unaffected, which is why `port` passes.
+- **The cost.** The file is parsed once per process, about 65 ms in a debug build, which
+  is nothing for `gen` and four times the run for a one-file `sig`.
+
+None of these is a wrong row. They are what typing more of a program does to a Lattice
+that was only ever shown the program's own types, and they are the same in kind as the
+specialisation refusal was: found by importing `std`, fixed in Lattice. The default can
+change when the two contradictions are gone and the sidecar question has an answer
+(either `std`-derived types are kept out of a sidecar, or CI imports `std` too). Until
+then `--std` is asked for.
+
+A file imported before §10 has no `implements` rows and none of §11's. Nothing in the
+cache's name says which voltaic wrote it (`std-<rustc>-61.vlt.sig` names rustc and the
+format), so it is read as it is: run `voltaic sig --import --std` again, and delete a
+dependency's file to have it re-imported.
+
+### 11.6 Not done: provided trait methods (`.map`)
+
+`xs.iter ().map f` is still unresolved, and §11.2 and §11.3 do not reach it. Three things
+are missing, and each is a piece of trait resolution rather than of importing:
+
+- `map` is a **provided** method of `Iterator`. No impl declares it, so no type has a row
+  for it; the import would have to give every implementor the trait's provided methods,
+  with `Self` and `Self::Item` substituted, across the three crates of the family (the
+  trait is in `core`, most iterators are not).
+- its return type is `Map<Self, F>` and `F` is the closure's own type. A member row has no
+  scheme (§7.1), so `F` and `B` have nowhere to be quantified, and a row is its return type
+  only, so the `FnMut(Self::Item) -> B` that would type the closure is not in it. #106
+  wants exactly that argument.
+- what comes after is `impl<B, I: Iterator, F: FnMut(I::Item) -> B> Iterator for Map<I, F>`
+  with `type Item = B`: `B` is not an argument of `Map<I, F>`, so by §11.2 it has no
+  position, and reading it needs the bound on `F` solved.
+
+The provided methods whose types need none of that (`count`, `last`, `enumerate`, `rev`,
+`skip`) could be imported with the first bullet alone, and that is the smallest next
+step. `.map` needs member rows to become schemes with their arguments.
+
+### 11.7 Gates
+
+`sig_import.rs`: `a_closure_argument_a_generic_member_and_an_impl_s_associated_type_map`
+reads the rows off `probe.imported`; `generic.vlt` is inferred with the cache
+(`generic.stdout`), holes without it (`generic_without.stdout`), and built (`generic.vrs`);
+`std_use.vlt`'s `leading` goes through three generic members of the real import's rows;
+`a_path_dependency_is_imported_unless_it_publishes_its_own_sidecars` uses `path.lock`.
+`declarations.vlt` has `placed`'s three refusals as unit tests, and `dependency.vlt` the
+lock file's path dependency.
+
+## 12. Propagation into a dependency (#579, 2026-12-21)
+
+Under `@!voltaic::propagate` a bare call that can fail gets its `?`. Whether a call can
+fail is read from `Declarations::fallible`, which `resolve.vlt` filled from `.vlt.sig`
+files only. A call into a crate with no sidecar was therefore never fallible, silently:
+no `?`, and no word that one might be missing. #579 found it for a sibling module of the
+same crate, which is fixed separately (`sibling_without_sidecar.rs`). This section is the
+same hole for **another crate**, which has two readable cases and one that is not.
+
+**A Voltaic crate of the workspace with no sidecar.** `qualified_in` reads each
+`crates/<name>/vlt/*.vlt.sig`. Beside that it now reads every `.vlt` there that has **no**
+`.vlt.sig` (`unpublished.vlt`'s `fallible_in`): each `pub` function with a written return
+type of `Result` or `Option` is fallible under `@<crate>::<name>`, the key a call by path
+already looks up. A source with a sidecar is not read twice, and
+`the_build_is_the_same_once_the_crate_has_its_sidecar` pins that the two routes agree. A
+function with no written return type has nothing to read, and stays unknown.
+
+**A name imported from such a crate.** `import kin::first` then `first text` is a call by a
+bare name. For a crate with sidecars `upstream` lists the crate's published names bare;
+for one without, `discharge.vlt`'s `known_with` now takes each imported path, looks its
+`@<crate>::<name>` up, and lists the local name. `tests/crate_without_sidecar/` has both
+forms.
+
+**A Rust dependency with imported signatures.** `absorb` knows the row of every function
+it reads. When the dependency is a crate (not `std`) and the row returns `Result<…>` or
+`Option<…>`, it lists the function as fallible: under `@<full path>` for a call by path
+(`probe::classify n`, `Point::try_new x`; `path_want` now tries `@<the path as written>`
+first), and under the bare name an `import` gives it (`checked n`). `propagate.vlt` is the
+fixture: `propagate.vrs` with `probe`'s signatures has `probe::classify(n)?` and
+`checked(n)?`, and `propagate_without.vrs` has neither.
+
+`std` is left out on purpose. Its rows are read by every file, whatever it imports, and
+every crate of the compiler is `@!voltaic::propagate`: listing `String::from_utf8` and its
+kin as fallible would change what those files build to whenever the `std` file is in the
+cache, which is the property §11.5 measured as intact and wants kept. A method of a
+dependency type (`p.checked ()`) is not listed either; propagation keys methods by name
+alone, and a dependency's `get` would become the `get` of every receiver (§7.1).
+
+**Not done: saying so when it cannot be read.** The ticket's other half is that the build
+reports a call into a dependency whose row it cannot read: a Rust crate with no imported
+signatures, an item the import left opaque, or a Voltaic function with no written return
+type. `without_the_import_a_call_into_a_dependency_is_not_propagated` records today's
+silence. Two things are needed that this change was not given:
+
+- **a diagnostic code.** None is assigned, and the batch's rule is to use only assigned
+  ones;
+- **a ruling on its severity.** It cannot be an error. §2's count for this repository is
+  33 function-call spellings into its eleven imported dependencies; CI has no nightly and
+  so no imported signatures, and every one of those calls would be reported there. Most
+  are infallible (`blake3::hash`, `serde_json::to_value`), and the source has no way to say
+  so at the call. A warning in the `VLT10xx` lint band, raised only for a call that is not
+  already under a `?`, an `else` or a `case`, is the shape that fits; whether 33 warnings
+  on the compiler's own build are acceptable, or the lint is off by default, is the
+  owner's call.

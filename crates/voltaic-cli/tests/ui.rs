@@ -69,6 +69,8 @@ fn stderr_of(source: &Path) -> String {
   text.replace(&source.display().to_string(), &name)
 }
 
+const SOLVER_TIMING: [&str; 2] = ["ended without answering", "did not answer within"];
+
 /// Criterion 5: every UI case prints exactly its recorded diagnostic.
 #[test]
 fn every_ui_case_matches_its_expectation() {
@@ -81,6 +83,14 @@ fn every_ui_case_matches_its_expectation() {
     let actual = stderr_of(source);
     let expected_path = support::beside(source, "stderr");
     if updating {
+      for timing in SOLVER_TIMING {
+        assert!(
+          !actual.contains(timing),
+          "{} printed a solver timing (`{timing}`), which depends on machine load; \
+           refusing to record it. Re-run when the machine is quiet (#599)",
+          source.display()
+        );
+      }
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       updated.push(expected_path.clone());
       continue;

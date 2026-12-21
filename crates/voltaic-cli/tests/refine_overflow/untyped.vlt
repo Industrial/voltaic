@@ -1,0 +1,12 @@
+get : &[u8] -> usize -> u8
+get (xs where i < len) i = xs[i]
+
+limit : usize -> usize
+limit (n where n < 100) = n
+
+stepped : usize -> usize
+stepped start =
+  mut at = start
+  at += 1
+  | at + 1 < 100 = limit at
+  | _            = 0

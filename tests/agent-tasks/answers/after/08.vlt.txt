@@ -1,0 +1,10 @@
+double : i32 -> i32
+double n = n * 2
+
+main : ()
+main =
+  println! \-> "{(double 4)}"
+  ()
+
+test "double 21 is 42"
+  assert! \-> double 21 == 42

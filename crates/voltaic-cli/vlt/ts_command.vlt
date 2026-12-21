@@ -1,5 +1,6 @@
 @!voltaic::propagate
 
+import serde_json::Value
 import voltaic_driver::diagnose
 
 import crate::run::usage
@@ -12,12 +13,18 @@ ts_command args =
     return Err $ format! \-> "error: ts needs a .vlt\n\n{help}"
   shown   = path.display ().to_string ()
   source  = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-  program = (voltaic_parser::parse_source $ &source).map_err (\failure -> voltaic_diag::render (&diagnose path (&source) (&failure)) parsed.plain)
+  program = (voltaic_parser::parse_source $ &source).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose path (&source) (&failure)) parsed.plain parsed.json)
   result  = voltaic_ts::print $ &program
   | &parsed.out is Some target =
     written = target.display ().to_string ()
     (std::fs::write target (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}")
-  | &parsed.out is None        = print! \-> "{result.text}"
+  | parsed.json                = ()
+  | _                          = print! \-> "{result.text}"
+
+  | parsed.json =
+    skipped : Vec Value = (result.outcomes.iter ().filter_map (\o -> o.reason.as_ref ().map (\reason -> crate::diagnostics_json::skipped o.kind (&o.name) reason))).collect ()
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> crate::diagnostics_json::output (&parsed.out) (&result.text) \-> ("printed", Value::from $ result.printed ()) \-> ("not_printed", Value::Array skipped))
+    return Ok ()
   eprintln! \-> "{(ts_summary (&result))}"
   Ok ()
 
@@ -36,12 +43,14 @@ pub(crate) data TsArgs
   pub(crate) input (Option PathBuf)
   pub(crate) out   (Option PathBuf)
   pub(crate) plain bool
+  pub(crate) json  bool
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
 parse_ts_args args =
   mut input : Option PathBuf = None
   mut out : Option PathBuf = None
   mut plain = false
+  mut json = false
   mut wants_out = false
 
   mut it = args.into_iter ()
@@ -56,6 +65,8 @@ parse_ts_args args =
       wants_out := true
     | arg.as_str () is "--plain"                    =
       plain := true
+    | arg.as_str () is "--json"                     =
+      json := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -69,6 +80,7 @@ parse_ts_args args =
     input,
     out,
     plain,
+    json,
   })
 
 test "reads an input and an output"

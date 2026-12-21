@@ -1,0 +1,38 @@
+import crate::diagnostic::Diagnostic
+import crate::render::line_col
+
+pub const WIRE_SCHEMA : u64 = 1
+pub const WIRE_FIELDS : &[&str] = &["code", "severity", "message", "path", "line", "column", "end_line", "end_column", "notes", "help"]
+
+@derive Debug Clone PartialEq Eq
+pub data Wire
+  pub code       String
+  pub severity   String
+  pub message    String
+  pub path       String
+  pub line       usize
+  pub column     usize
+  pub end_line   usize
+  pub end_column usize
+  pub notes      (Vec String)
+  pub help       (Option String)
+
+pub wire : &Diagnostic -> Wire
+wire found =
+  start = line_col (&found.source) found.span.0
+  end   = line_col (&found.source) found.span.1
+  severity =
+    | found.severity.is_fatal () = "error"
+    | _                          = "warning"
+  Wire {
+    code = found.code.text (),
+    severity = severity.to_string (),
+    message = found.message.clone (),
+    path = found.path.clone (),
+    line = start.0,
+    column = start.1,
+    end_line = end.0,
+    end_column = end.1,
+    notes = found.notes.clone (),
+    help = found.help.clone (),
+  }

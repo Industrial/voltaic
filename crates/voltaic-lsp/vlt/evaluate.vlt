@@ -146,7 +146,96 @@ inner program query toks source defined ambient lock =
         Some stmt = stmts.next () else break
         Some lifted = hoistable stmt query toks source defined else continue
         found.push (candidate lifted stmt.span toks source defined ambient lock)
+      mut seen : Vec Span = Vec::new ()
+      mut parts = (parts_of clause).into_iter ()
+      loop
+        Some part = parts.next () else break
+        bare = unwrapped part
+        | seen.contains (&bare.span ()) =
+          continue
+        seen.push (bare.span ())
+        Some lifted = part_hoist bare query toks source defined else continue
+        found.push (Candidate {
+          at = part.span ().1,
+          ...candidate lifted (part.span ()) toks source defined ambient lock
+        })
   found
+
+parts_of : &Clause -> Vec (&Expr)
+parts_of clause =
+  mut found = Vec::new ()
+  | &clause.body is ClauseBody::Guarded arms =
+    mut each = arms.iter ()
+    loop
+      Some arm = each.next () else break
+      tail_into (&arm.body) $ &mut found
+  mut stmts = (statements $ clause_blocks clause).into_iter ()
+  loop
+    Some stmt = stmts.next () else break
+    parts_into (&stmt.expr) $ &mut found
+  found
+
+tail_into : &'a Block -> &mut Vec (&'a Expr) -> ()
+tail_into block found =
+  | block.stmts.last () is Some stmt = found.push (&stmt.expr)
+  ()
+
+parts_into : &'a Expr -> &mut Vec (&'a Expr) -> ()
+parts_into e found =
+  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. } or Expr::Unary { operand = inner, .. } or Expr::Field { recv = inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } = parts_into inner found
+  | e is Expr::Binding b                                                                                                                                                                            = parts_into (&b.value) found
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                              =
+    parts_into lhs found
+    parts_into rhs found
+  | e is Expr::Call { callee, args, .. }                                                                                                                                                            =
+    parts_into callee found
+    arguments_into (args.as_slice ()) found
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                                               =
+    parts_into recv found
+    arguments_into (args.as_slice ()) found
+  | e is Expr::Case { scrutinee, arms, .. }                                                                                                                                                         =
+    parts_into scrutinee found
+    mut each = arms.iter ()
+    loop
+      Some arm = each.next () else break
+      found.push (&arm.body)
+      parts_into (&arm.body) found
+  | e is Expr::Ladder { rows, .. }                                                                                                                                                                  =
+    mut each = rows.iter ()
+    loop
+      Some row = each.next () else break
+      tail_into (&row.body) found
+  | e is Expr::If { then_block, r#otherwise, .. }                                                                                                                                                   =
+    tail_into then_block found
+    | r#otherwise is Some other = tail_into other found
+  | _                                                                                                                                                                                               = ()
+  ()
+
+arguments_into : &'a [Expr] -> &mut Vec (&'a Expr) -> ()
+arguments_into args found =
+  mut each = args.iter ()
+  loop
+    Some arg = each.next () else break
+    found.push arg
+    parts_into arg found
+  ()
+
+unwrapped : &Expr -> &Expr
+unwrapped (Expr::Paren { inner, .. }) = unwrapped inner
+unwrapped e = e
+
+part_hoist : &Expr -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
+part_hoist e query toks source defined =
+  | opaque e =
+    return None
+  span = e.span ()
+  text = (source.get (span.0..span.1))?
+  | text.contains '\n' =
+    return None
+  ty   = (query.type_of span)?
+  line = (((source.get (0..span.0)).unwrap_or "").matches '\n').count () + 1
+  name = format! \-> "evaluated_{line}_{(column source span.0) + 1}"
+  hoist_as (name, span.0) span (&ty) query toks source defined
 
 tail_of : &Clause -> Option (&Ty) -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option ((String, Span, String), Span)
 tail_of clause returned query toks source defined =
@@ -238,18 +327,20 @@ hoistable stmt query toks source defined =
 
 hoist : usize -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
 hoist start rhs ty query toks source defined =
+  line = (((source.get (0..start)).unwrap_or "").matches '\n').count () + 1
+  hoist_as (format! \-> "evaluated_{line}", start) rhs ty query toks source defined
+
+hoist_as : (String, usize) -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
+hoist_as named rhs ty query toks source defined =
+  name = named.0
   text = (source.get (rhs.0..rhs.1))?
   | !ty.holes ().is_empty () =
     return None
   locals : Vec String = (((query.scope_at rhs.0).into_iter ().filter (\n -> n.site != Site::Defined)).map (\n -> n.name)).collect ()
-  | names_any toks rhs (locals.as_slice ()) || escapes toks rhs =
-    return None
-  line = (((source.get (0..start)).unwrap_or "").matches '\n').count () + 1
-  name = format! \-> "evaluated_{line}"
-  | defined.iter ().any (\d -> d.0 == name) =
+  | names_any toks rhs (locals.as_slice ()) || escapes toks rhs || defined.iter ().any (\d -> d.0 == name) =
     return None
   shown = (surface ty)?
-  body  = reindented source start rhs.0 text
+  body  = reindented source named.1 rhs.0 text
   Some (name.clone (), rhs, format! \-> "\n{name} : {shown}\n{name} =\n  {body}\n")
 
 reindented : &str -> usize -> usize -> &str -> String

@@ -1,0 +1,10 @@
+-- #605: `xs` appears only in the refinement of `i`, so the emitter binds it
+-- with `let _ = &xs;` and rustc reports no unused variable.
+clamp : &[i64] -> usize -> usize
+clamp xs (i where i < xs.len) = i
+
+main : ()
+main =
+  ys = [10, 20, 30]
+  println! \-> "{(clamp (&ys) 1)}"
+  ()

@@ -165,9 +165,9 @@ declared_head rest =
   Some first = words.next () else return Vec::new ()
   Some second = words.next () else return Vec::new ()
   name = ident_prefix second
-  | !name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) =
+  | !name.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ())            =
     return Vec::new ()
-  | first == "=" || first == "|" || DECLARERS.contains (&first)        =
+  | first == "=" || first == "|" && name == second || DECLARERS.contains (&first) =
     return vec! \-> name
   Vec::new ()
 

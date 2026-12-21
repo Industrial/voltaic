@@ -1,7 +1,8 @@
-//! #568: `voltaic fmt --existing-sidecars`, which `vlt-fmt.sh` passes, writes a
-//! sidecar only where one already exists, so formatting the repository's
-//! fixtures leaves no untracked `.vlt.sig` behind. Plain `fmt` still writes one
-//! per file, which `cross_crate.rs` relies on.
+//! #568, #598: `voltaic fmt` writes no sidecar unless asked. `--sidecars` writes one
+//! per file, which `cross_crate.rs` relies on; without it only a sidecar that
+//! already exists is refreshed, so formatting the repository's fixtures leaves no
+//! untracked `.vlt.sig` behind. `--existing-sidecars`, which `vlt-fmt.sh` passes, is
+//! accepted and means the default.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -30,9 +31,9 @@ fn format(dir: &Path, flags: &[&str]) {
 }
 
 #[test]
-fn plain_fmt_writes_a_sidecar() {
+fn sidecars_writes_a_sidecar() {
   let dir = scratch("plain");
-  format(&dir, &[]);
+  format(&dir, &["--sidecars"]);
   assert!(dir.join("plain.vlt.sig").exists());
   std::fs::remove_dir_all(&dir).ok();
 }
@@ -50,6 +51,24 @@ fn existing_sidecars_refreshes_one_that_is_there() {
   let dir = scratch("refresh");
   std::fs::write(dir.join("plain.vlt.sig"), "").expect("should write a stale sidecar");
   format(&dir, &["--existing-sidecars"]);
+  let text = std::fs::read_to_string(dir.join("plain.vlt.sig")).expect("should read it");
+  assert!(text.contains("twice"), "{text}");
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn plain_fmt_writes_none_where_there_is_none() {
+  let dir = scratch("default");
+  format(&dir, &[]);
+  assert!(!dir.join("plain.vlt.sig").exists());
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn plain_fmt_refreshes_one_that_is_there() {
+  let dir = scratch("default-refresh");
+  std::fs::write(dir.join("plain.vlt.sig"), "").expect("should write a stale sidecar");
+  format(&dir, &[]);
   let text = std::fs::read_to_string(dir.join("plain.vlt.sig")).expect("should read it");
   assert!(text.contains("twice"), "{text}");
   std::fs::remove_dir_all(&dir).ok();

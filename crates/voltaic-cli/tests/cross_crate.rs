@@ -103,7 +103,7 @@ fn a_method_published_upstream_emits_as_a_call() {
   let root = workspace("published");
   let up = root.join("crates/upcrate/vlt/point.vlt");
   assert!(
-    run(&["fmt", up.to_str().expect("a utf-8 path")]),
+    run(&["fmt", "--sidecars", up.to_str().expect("a utf-8 path")]),
     "`voltaic fmt` should write the upstream sidecar"
   );
   let sidecar = std::fs::read_to_string(root.join("crates/upcrate/vlt/point.vlt.sig"))
@@ -157,7 +157,7 @@ fn the_consumer_needs_only_the_sidecar() {
   let root = workspace("source-deleted");
   let up = root.join("crates/upcrate/vlt/point.vlt");
   assert!(
-    run(&["fmt", up.to_str().expect("a utf-8 path")]),
+    run(&["fmt", "--sidecars", up.to_str().expect("a utf-8 path")]),
     "`voltaic fmt` should write the upstream sidecar"
   );
   std::fs::remove_file(&up).expect("should delete the upstream source");

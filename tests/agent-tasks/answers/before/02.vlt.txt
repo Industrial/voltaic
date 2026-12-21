@@ -1,0 +1,7 @@
+sum_to : u32 -> u32
+sum_to n = (1..=n).sum
+
+main : ()
+main =
+  println! \-> "{}" (sum_to 10)
+  ()

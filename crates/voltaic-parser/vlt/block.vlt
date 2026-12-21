@@ -231,6 +231,14 @@ condition_operand p =
   | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
     return Ok $ ConditionOperand::Expr $ parse_expr p ABOVE_AND_AND
   source = parse_expr p ABOVE_AND_AND
+  | &source is Expr::Is { inner, pattern, .. } =
+    at = pattern.span ()
+    p.r#errors.retain (\e -> e.code != Code::PatternTestBinds || e.span != at)
+    return Ok (ConditionOperand::Pattern {
+      pattern = pattern.clone (),
+      source = inner.as_ref ().clone (),
+    })
+
   (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
   Ok (ConditionOperand::Pattern {
     pattern = pattern_test p,

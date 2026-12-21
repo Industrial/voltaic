@@ -19,6 +19,7 @@ pub struct Meters(u64);
 pub struct Marker;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8")]
 #[repr(transparent)]
 pub struct Percent(u8);
 
@@ -38,6 +39,13 @@ impl Percent {
 impl From<Percent> for u8 {
     fn from(value: Percent) -> u8 {
         value.0
+    }
+}
+
+impl TryFrom<u8> for Percent {
+    type Error = String;
+    fn try_from(value: u8) -> Result<Percent, String> {
+        Percent::new(value).ok_or_else(|| format!("{value} is outside 0..=100"))
     }
 }
 

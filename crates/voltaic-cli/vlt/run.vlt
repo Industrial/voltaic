@@ -7,7 +7,6 @@ import crate::explain_command::explain_command
 import crate::fmt_command::{check_command, fmt_command}
 import crate::gen_command::gen_command
 import crate::hash_command::hash_command
-import crate::lean_command::lean_command
 import crate::lift_command::lift_command
 import crate::migrate_command::migrate_command
 import crate::new_command::new_command
@@ -50,7 +49,6 @@ run args =
   | command.name is "fmt"         = ~fmt_command rest
   | command.name is "gen"         = ~gen_command rest
   | command.name is "hash"        = ~hash_command rest
-  | command.name is "lean"        = ~lean_command rest
   | command.name is "lift"        = ~lift_command rest
   | command.name is "migrate"     = ~migrate_command rest
   | command.name is "new"         = ~new_command rest
@@ -156,7 +154,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "eval",
-  summary = "compile and run one expression, printing its judgement and value; --load, --session",
+  summary = "compile and run one expression, printing its judgement and value; --load, --session, --json",
   state = State::Ready,
 }, Command {
   name = "explain",
@@ -175,20 +173,16 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   summary = "print a content hash per definition, unchanged by renaming a local, reformatting or a comment; --emit, --check, --json, --normalised",
   state = State::Ready,
 }, Command {
-  name = "lean",
-  summary = "emit a Lean 4 model of the pure fragment of a .vlt; --out, --prelude",
-  state = State::Ready,
-}, Command {
   name = "lift",
-  summary = "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --idiomatic also rewrites `?` chains, comprehensions and format arguments where that is proven; --out, --check, --unverified",
+  summary = "turn a Rust file into Voltaic, keeping what it cannot express in `rust` blocks and checking that the result builds to the same Rust; --idiomatic also rewrites `?` chains, comprehensions and format arguments where that is proven; --out, --check, --unverified, --json",
   state = State::Ready,
 }, Command {
   name = "migrate",
-  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --headers removes the `instance` header, --original <binary> reads Voltaic 1 input through a 0.3.0 compiler",
+  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --headers removes the `instance` header, --original <binary> reads Voltaic 1 input through a 0.3.0 compiler, --json reports it as data",
   state = State::Ready,
 }, Command {
   name = "new",
-  summary = "create a Voltaic project in an empty directory: Cargo.toml, build.rs and src/app.vlt with its tests",
+  summary = "create a Voltaic project in an empty directory: Cargo.toml, build.rs and src/app.vlt with its tests; --json",
   state = State::Ready,
 }, Command {
   name = "repl",
@@ -200,7 +194,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "ts",
-  summary = "emit TypeScript types and guards for the data, type and const declarations of a .vlt, in serde's default JSON encoding; --out",
+  summary = "emit TypeScript types and guards for the data, type and const declarations of a .vlt, in serde's default JSON encoding; --out, --json",
   state = State::Ready,
 }, Command {
   name = "watch",
@@ -223,7 +217,7 @@ test "every command has a summary"
     assert! \-> !command.summary.is_empty () \-> "{command.name} has no summary"
 
 test "the surface has seventeen entries"
-  assert_eq! \-> COMMANDS.len () \-> 19 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 adds `lean`, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37), §8.10 adds `eval` and `repl` (Industrial/voltaic#40), §8.11 adds `hash` (Industrial/voltaic#55), §8.12 adds `explain` (Industrial/voltaic#50), docs/TYPESCRIPT.md adds `ts` (Industrial/voltaic#56), `voltaic dap` adds `dap` (Industrial/voltaic#43) and §8.13 adds `lift` (Industrial/voltaic#57); adding a twentieth is a decision, not a patch"
+  assert_eq! \-> COMMANDS.len () \-> 18 \-> "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 added `lean` and Industrial/voltaic#500 removed it, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37), §8.10 adds `eval` and `repl` (Industrial/voltaic#40), §8.11 adds `hash` (Industrial/voltaic#55), §8.12 adds `explain` (Industrial/voltaic#50), docs/TYPESCRIPT.md adds `ts` (Industrial/voltaic#56), `voltaic dap` adds `dap` (Industrial/voltaic#43) and §8.13 adds `lift` (Industrial/voltaic#57); adding a nineteenth is a decision, not a patch"
 
 pub(crate) lookup : &str -> Option (&'static Command)
 lookup arg = ~COMMANDS.iter ().find (\c -> c.matches arg)
@@ -240,7 +234,7 @@ test "an unknown argument selects nothing"
   assert! \-> (lookup "").is_none ()
 
 test "no two commands claim the same argument"
-  mut it = ["build", "cargo-check", "check", "eval", "dap", "explain", "fmt", "gen", "hash", "lean", "lift", "migrate", "new", "repl", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  mut it = ["build", "cargo-check", "check", "eval", "dap", "explain", "fmt", "gen", "hash", "lift", "migrate", "new", "repl", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
   loop
     Some arg = it.next () else break
     claimants = (COMMANDS.iter ().filter (\c -> c.matches arg)).count ()

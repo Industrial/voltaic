@@ -1,0 +1,16 @@
+{
+  "diagnostics": [
+    {
+      "code": "VLT0199",
+      "column": 1,
+      "end_column": 1,
+      "end_line": 1,
+      "line": 1,
+      "message": "the input does not parse as Rust: cannot parse string into token stream",
+      "notes": [],
+      "path": "crates/voltaic-cli/tests/lift/not_rust.rs",
+      "severity": "error"
+    }
+  ],
+  "schema": 1
+}

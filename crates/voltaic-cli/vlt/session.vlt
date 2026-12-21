@@ -67,6 +67,13 @@ pub(crate) data Session
   pub(crate) dir         PathBuf
   pub(crate) owned       bool
   pub(crate) project     (Option Project)
+  pub(crate) found       (std::cell::RefCell (Vec voltaic_diag::Diagnostic))
+
+  pub(crate) told : Vec voltaic_diag::Diagnostic -> String
+  told diagnostics =
+    rendered = voltaic_diag::render (&diagnostics) true
+    _earlier = found.replace diagnostics
+    rendered
 
   pub(crate) source : &str -> String
   source expression =
@@ -101,10 +108,10 @@ pub(crate) data Session
   compile expression =
     text        = it.source expression
     path        = dir.join "session.vlt"
-    mut program = (voltaic_parser::parse_source $ &text).map_err (\failure -> voltaic_diag::render (&diagnose (Path::new SHOWN) (&text) (&failure)) true)
+    mut program = (voltaic_parser::parse_source $ &text).map_err (\failure -> it.told (diagnose (Path::new SHOWN) (&text) (&failure)))
     analysis    = voltaic_driver::analyse_at (&mut program) (&path)
     | !analysis.open.is_empty () =
-      return Err $ voltaic_diag::render (&voltaic_driver::refusals (Path::new SHOWN) (&text) (analysis.open.as_slice ())) true
+      return Err $ it.told (voltaic_driver::refusals (Path::new SHOWN) (&text) (analysis.open.as_slice ()))
     row = main_row $ &program
     hide_value $ &mut program
     scope   = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
@@ -125,7 +132,7 @@ pub(crate) data Session
       trimmed = stderr.trim_end ()
       return Err $ format! \-> "error: the session did not build:\n{trimmed}"
     diagnostics : Vec voltaic_diag::Diagnostic = ((messages.iter ().filter (\m -> m.is_error ())).map (\m -> remap m (&emitted.1) SHOWN (&text) (&vrs_shown) (&emitted.0))).collect ()
-    Err $ voltaic_diag::render (&diagnostics) true
+    Err $ it.told diagnostics
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
@@ -204,6 +211,7 @@ Session::open kept project =
     dir,
     owned = kept.is_none (),
     project,
+    found = std::cell::RefCell::new $ Vec::new (),
   })
 
 instance Drop Session

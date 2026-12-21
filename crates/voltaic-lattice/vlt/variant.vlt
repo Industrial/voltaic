@@ -63,6 +63,22 @@ variants_of program =
       })
   found
 
+pub(crate) constructor_schemes : &[Variant] -> &mut crate::store::Store -> Vec crate::scheme::Generic
+constructor_schemes variants store =
+  mut found = Vec::new ()
+  mut it = variants.iter ()
+  loop
+    Some held = it.next () else break
+    | held.labels.is_some () || held.generics.iter ().any (\g -> g.starts_with '\'') || held.owner == "Option" || held.owner == "Result" =
+      continue
+    variables : Vec (String, Ty) = (held.generics.iter ().map (\g -> (g.clone (), store.fresh_hole ()))).collect ()
+    shape = Ty::applied (&held.owner) ((held.generics.iter ().map (\g -> Ty::named g)).collect ())
+    body = crate::scheme::quantified (&crate::driver::arrow_of (held.fields.as_slice ()) (&shape)) (variables.as_slice ()) store
+    scheme = crate::scheme::generalise (&body) (&[])
+    found.push (format! \-> "{held.owner}::{held.name}", scheme.clone (), Vec::new ())
+    | (variants.iter ().filter (\v -> v.name == held.name)).count () == 1 = found.push (held.name.clone (), scheme, Vec::new ())
+  found
+
 pub(crate) variant_of : &[Variant] -> &str -> usize -> Option Variant
 variant_of variants path count =
   held = named_by variants path false

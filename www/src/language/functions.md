@@ -29,6 +29,21 @@ a type. Each unsigned definition has to reach a *written* type somewhere. Above,
 anywhere is `VLT0128`, *"cannot infer a signature"* — not a gap, because rustc
 needs an annotation to break the same cycle.
 
+A signature may also be written **in part**. A `_` in a parameter or the result is a hole
+that inference fills from the body, and the generated Rust states the type it found:
+
+```voltaic ignore
+both : u32 -> Eff u32 _ _
+both n = and_then (load n) save
+```
+
+If `load` and `save` both return `Eff u32 String Db`, `voltaic sig` prints
+`both : u32 -> Eff<u32, String, Db>`. This is how a function returning a
+many-parameter type, an effect with its error and its requirements, names only the
+part its author cares about. A hole the body does not settle is `VLT0168`. Two effects
+that disagree are rustc's to report: Voltaic writes the type that does unify and rustc
+names the mismatch.
+
 A **method** is a receiver pattern, with no `instance` header: `current (self
 Counter) = self.value` is an inherent method, and `Counter::start n = …` is an
 associated function with no receiver. The receiver's mode may be left to

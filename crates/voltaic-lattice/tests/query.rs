@@ -265,3 +265,40 @@ fn uses_inside_interpolations_and_macro_arguments_are_recorded() {
   assert_eq!(texts("count =", 1), ["count"; 5]);
   assert_eq!(texts("width =", 0), ["width", "width"]);
 }
+
+/// `type_of`'s span for the first occurrence of `text`.
+fn spanned(source: &str, text: &str) -> (usize, usize) {
+  let start = at(source, text, 0);
+  (start, start + text.len())
+}
+
+/// #157: an argument is not a name, so `type_at` has nothing for it. `type_of`
+/// answers for the expression's own span.
+#[test]
+fn an_argument_has_the_type_it_solved_to() {
+  let (source, query) = fixture("expressions");
+  let argument = query
+    .type_of(spanned(&source, "double base"))
+    .expect("the argument");
+  assert_eq!(argument.to_string(), "i32");
+  let whole = query
+    .type_of(spanned(&source, "add (double base) n"))
+    .expect("the call");
+  assert_eq!(whole.to_string(), "i32");
+}
+
+#[test]
+fn a_branch_has_the_type_it_solved_to() {
+  let (source, query) = fixture("expressions");
+  let branch = query
+    .type_of(spanned(&source, "add base 2"))
+    .expect("the ladder's row");
+  assert_eq!(branch.to_string(), "i32");
+}
+
+/// A span no expression has is not an expression.
+#[test]
+fn a_span_that_is_not_an_expression_has_no_type() {
+  let (source, query) = fixture("expressions");
+  assert!(query.type_of(spanned(&source, "(double base) n")).is_none());
+}

@@ -2,7 +2,8 @@ import voltaic_ast::Span
 
 import crate::fragment::{read, term_of}
 import crate::hypothesis::is_constructor
-import crate::predicate::LEN
+import crate::predicate::{LEN, integer_kind}
+import crate::solver::{highest, lowest}
 
 pub const SUBJECT : &str = "it.0"
 
@@ -38,6 +39,19 @@ pub data Measure
   pub name      String
   pub equations (Vec Equation)
   pub span      Span
+  pub kind      String
+
+  ranged : &Self -> Term -> &mut Vec Predicate -> ()
+  ranged subject found =
+    | !integer_kind (&kind) =
+      return ()
+    low  = Predicate::compare (subject.clone ()) Comparison::AtLeast (lowest $ &kind)
+    high = Predicate::compare subject Comparison::AtMost (highest $ &kind)
+    | found.contains (&low) =
+      return ()
+    found.push low
+    found.push high
+    ()
 
   pub instances : &Self -> &[Predicate] -> Vec Predicate
   instances among =
@@ -68,7 +82,12 @@ pub data Measure
         map.insert (pair.0.clone ()) (pair.1.clone ())
       value    = Term::application (&call.function) (call.args.clone ())
       measured = Term::application (&name) (vec! \-> value)
+      it.ranged (measured.clone ()) (&mut found)
       found.push (Predicate::compare measured Comparison::Same (equation.body.substituted $ &map))
+    mut each = built.iter ()
+    loop
+      Some call = each.next () else break
+      | call.function == name = it.ranged (Term::application (&call.function) (call.args.clone ())) (&mut found)
     found
 
 pub measures : &Program -> Vec (String, Result Measure Problem)
@@ -100,7 +119,7 @@ measure_of f program =
   mut it = f.clauses.iter ()
   loop
     Some clause = it.next () else break
-    equation = (equation_of name clause d boolean)?
+    equation = (equation_of name clause d boolean result)?
     | equations.iter ().any (\e -> e.constructor == equation.constructor) =
       return Err $ problem (format! \-> "the measure `{name}` has two equations for `{equation.constructor}`: a measure has exactly one per constructor") clause.span true
     equations.push equation
@@ -113,6 +132,7 @@ measure_of f program =
     name = name.clone (),
     equations,
     span = f.span,
+    kind = result.to_string (),
   })
 
 data_named : &'a Program -> &str -> Option (&'a DataDecl)
@@ -125,15 +145,15 @@ data_named program name =
     | _                                           = ()
   None
 
-equation_of : &str -> &Clause -> &DataDecl -> bool -> Result Equation Problem
-equation_of name clause d boolean =
+equation_of : &str -> &Clause -> &DataDecl -> bool -> &str -> Result Equation Problem
+equation_of name clause d boolean kind =
   shape = format! \-> "each equation of the measure `{name}` must match one constructor of `{d.name.text}`, naming each field or writing `_`, and be one expression with no guard"
   | clause.patterns.as_slice () is [pattern] && &clause.body is ClauseBody::Plain block && block.stmts.len () == 1 && clause.wheres.is_empty () =
     Some pair = constructor_of pattern else return Err $ problem shape clause.span true
     Some declared = d.constructors.iter ().find (\c -> c.name.text == pair.0) else return Err $ problem shape clause.span true
     | field_count declared != Some (pair.1.len ()) =
       return Err $ problem shape clause.span true
-    body = (body_of name (&block.stmts[0].expr) boolean)?
+    body = (body_of name (&block.stmts[0].expr) boolean kind)?
     | stray_in name (&body) (&pair.1) is Some subterm =
       return Err $ problem (format! \-> "the measure `{name}` may name only the fields its equation binds, and recurse only on one of them, a direct sub-term of the value it matches: `{subterm}` is neither") (block.stmts[0].expr.span ()) true
     return Ok (Equation {
@@ -166,8 +186,8 @@ field_count constructor =
   | &constructor.fields is ConstructorFields::Tuple fields = Some $ fields.len ()
   | _                                                      = None
 
-body_of : &str -> &Expr -> bool -> Result Term Problem
-body_of name e boolean =
+body_of : &str -> &Expr -> bool -> &str -> Result Term Problem
+body_of name e boolean kind =
   | boolean && e is Expr::Bool { value, .. } =
     | *value =
       return Ok $ Term::literal 1
@@ -177,7 +197,7 @@ body_of name e boolean =
     return Err $ problem (format! \-> "each equation of the `bool` measure `{name}` must be `true` or `false`") (e.span ()) true
   | term_of e is Err refusal =
     return Err $ problem (format! \-> "the measure `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
-  Ok $ (term_of e).unwrap_or_default ()
+  Ok $ (term_of e).unwrap_or_default ().typed (&[]) kind
 
 stray_in : &str -> &Term -> &[String] -> Option String
 stray_in name body fields =
@@ -223,7 +243,7 @@ checked_type d program =
   constructor = d.constructors[0].name.text.clone ()
   | read (&refined.predicate) is Err refusal =
     return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
-  predicate = (read $ &refined.predicate).unwrap_or_else (\_ -> Predicate::always ())
+  predicate = ((read $ &refined.predicate).unwrap_or_else (\_ -> Predicate::always ())).trusted ()
   stray     = predicate.mentions ().into_iter ().find (\m -> m != SUBJECT && *m != (format! \-> "{LEN}{SUBJECT}"))
   | stray is Some m =
     return Some $ Err $ problem (format! \-> "the refinement on `{name}` is outside the decidable fragment at `{m}`: a type's refinement may mention only its field, `{SUBJECT}`") (refined.predicate.span ()) true

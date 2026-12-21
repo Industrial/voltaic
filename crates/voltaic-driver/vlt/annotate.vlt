@@ -44,11 +44,14 @@ analyse_with program from refining =
   records  = crate::open_record::open program
   injected = crate::publish::inject program from
   unmet    = settle program from
-  crate::fold::fold_dollars_with program $ (crate::fold::imported_arities program from).as_slice ()
+  imported = crate::fold::imported_arities program from
+  crate::fold::fold_dollars_with program $ imported.as_slice ()
+  crate::fold::call_bare_nullaries program $ imported.as_slice ()
   crate::lazy::mark_imports program from
-  prepared  = crate::resumable::prepare program
-  mut found = voltaic_lattice::walk_with program (&crate::dependency::dependency_signatures program from)
-  published = crate::resolve::upstream program from
+  prepared      = crate::resumable::prepare program
+  mut found     = voltaic_lattice::walk_with program (&crate::dependency::dependency_signatures program from)
+  mut published = crate::resolve::upstream program from
+  published.implements := found.known.implements.clone ()
   mut it = published.members.iter ()
   loop
     Some m = it.next () else break
@@ -280,6 +283,12 @@ methods_of item =
     loop
       Some member = it.next () else break
       | member is ClassMember::Method f = found.push f
+  | item is Item::Module m       =
+    | &mut m.items is Some inner =
+      mut it = inner.iter_mut ()
+      loop
+        Some nested = it.next () else break
+        found.extend (methods_of nested)
   | _                            = ()
   found
 
@@ -288,7 +297,7 @@ written_for name span filled =
   mut it = filled.iter ()
   loop
     Some row = it.next () else break
-    | row.name == name && row.span == span =
+    | row.span == span && (row.name == name || row.name.ends_with (&format! \-> "::{name}")) =
       return Some $ row.ty.clone ()
   None
 
@@ -297,7 +306,7 @@ modes_for name span filled =
   mut it = filled.iter ()
   loop
     Some row = it.next () else break
-    | row.name == name && row.span == span =
+    | row.span == span && (row.name == name || row.name.ends_with (&format! \-> "::{name}")) =
       return row.modes.clone ()
   Vec::new ()
 

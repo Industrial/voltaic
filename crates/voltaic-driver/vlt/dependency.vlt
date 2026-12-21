@@ -7,6 +7,7 @@ pub data Locked
   pub name    String
   pub version String
   pub direct  bool
+  pub local   bool
 
 @derive Debug Clone Default
 data Package
@@ -83,7 +84,8 @@ locked_packages text =
     found.push (Locked {
       name = package.name.clone (),
       version = package.version.clone (),
-      direct = package.sourced && direct.contains (&package.name),
+      direct = direct.contains (&package.name),
+      local = !package.sourced,
     })
   found
 
@@ -115,13 +117,32 @@ dependency_signatures program from =
     Ok text = std::fs::read_to_string $ dir.join (sig_file (&matching[0].name) $ &matching[0].version) else continue
     absorb (&mut known) head (&voltaic_lattice::read_sidecar (&text)) $ imports.as_slice ()
     known.conversions.extend (conversions_of (&text) head $ imports.as_slice ())
+    listed = implements_of (&text) head
+    known.implements.extend (localised (listed.as_slice ()) $ imports.as_slice ())
     known.dependencies.push (head.clone ())
   standard = std_sig_files $ &dir
   | standard.len () == 1 && std::fs::read_to_string (&standard[0]) is Ok text =
     whole = std_sidecar (&standard[0]) $ &text
     words = words_of $ &format! \-> "{program | ?}"
-    absorb (&mut known) "" (&relevant (&whole) (&words)) $ imports.as_slice ()
+    absorb (&mut known) "" (&relevant (&whole.0) (&words)) $ imports.as_slice ()
+    named : Vec (String, String) = (whole.1.iter ().filter (\row -> words.contains (crate::implemented::last_of $ &row.1))).cloned ().collect ()
+    known.implements.extend (localised (named.as_slice ()) $ imports.as_slice ())
   known
+
+pub implements_of : &str -> &str -> Vec (String, String)
+implements_of text head =
+  mut found = Vec::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    Some halves = line.trim ().split_once " implements " else continue
+    | halves.0.contains ' ' || halves.0.starts_with '#' =
+      continue
+    found.push (qualified head halves.0, halves.1.trim ().to_string ())
+  found
+
+localised : &[(String, String)] -> &[(String, String)] -> Vec (String, String)
+localised rows imports = (rows.iter ().map (\row -> (local_text (&row.0) imports, row.1.clone ()))).collect ()
 
 relevant : &voltaic_lattice::Sidecar -> &std::collections::BTreeSet String -> voltaic_lattice::Sidecar
 relevant whole words =
@@ -157,18 +178,18 @@ std_sig_files dir =
 is_std_sig : &Path -> &str -> bool
 is_std_sig path suffix = (path.file_name ().and_then (\n -> n.to_str ())).is_some_and (\n -> n.starts_with "std-" && n.ends_with suffix)
 
-std_sidecar : &Path -> &str -> voltaic_lattice::Sidecar
+std_sidecar : &Path -> &str -> (voltaic_lattice::Sidecar, Vec (String, String))
 std_sidecar path text =
   stamp    = (std::fs::metadata path).ok ().and_then (\m -> m.modified ().ok ())
   key      = (path.to_path_buf (), text.len (), stamp)
   mut held = STD_SIDECAR.lock ().unwrap_or_else std::sync::PoisonError::into_inner
   | &*held is Some cached && cached.0 == key =
     return cached.1.clone ()
-  read = voltaic_lattice::read_sidecar text
+  read = (voltaic_lattice::read_sidecar text, implements_of text "")
   *held := Some (key, read.clone ())
   read
 
-type StdHeld = Option ((PathBuf, usize, Option std::time::SystemTime), voltaic_lattice::Sidecar)
+type StdHeld = Option ((PathBuf, usize, Option std::time::SystemTime), (voltaic_lattice::Sidecar, Vec (String, String)))
 
 static STD_SIDECAR : std::sync::Mutex StdHeld = std::sync::Mutex::new None
 
@@ -203,8 +224,6 @@ absorb known head sidecar imports =
     variables = type_variables_of $ &typed
     ty        = voltaic_lattice::from_text $ &typed
     | row.name.split_once '.' is Some field =
-      | !variables.is_empty () =
-        continue
       kind =
         | sidecar.member field.0 field.1 is Some listed && !listed.is_field = voltaic_lattice::MemberKind::Method
         | _                                                                 = voltaic_lattice::MemberKind::Field
@@ -217,14 +236,25 @@ absorb known head sidecar imports =
       | kind == voltaic_lattice::MemberKind::Method = known.foreign.push held
       | _                                           = known.members.push held
       continue
-    full = qualified head $ &row.name
+    full  = qualified head $ &row.name
+    shape = crate::unpublished::written_shape $ (typed.rsplit " -> ").next ().unwrap_or ""
     known.external.push (full.clone (), ty.clone (), variables.clone ())
+    | !head.is_empty () && shape != 0 = known.fallible.push (called $ &full, shape)
     mut it1 = imports.iter ()
     loop
       Some pair = it1.next () else break
-      | full == pair.0                                             = known.external.push (pair.1.clone (), ty.clone (), variables.clone ())
-      | full.strip_prefix (&format! \-> "{pair.0}::") is Some rest = known.external.push (format! \-> "{pair.1}::{rest}", ty.clone (), variables.clone ())
+      | full == pair.0                                             =
+        known.external.push (pair.1.clone (), ty.clone (), variables.clone ())
+        | !head.is_empty () && shape != 0 = known.fallible.push (called $ &pair.1, shape)
+      | full.strip_prefix (&format! \-> "{pair.0}::") is Some rest =
+        known.external.push (format! \-> "{pair.1}::{rest}", ty.clone (), variables.clone ())
+        | !head.is_empty () && shape != 0 = known.fallible.push (called $ &format! \-> "{pair.1}::{rest}", shape)
   ()
+
+called : &str -> String
+called name =
+  | name.contains "::" = format! \-> "@{name}"
+  | _                  = name.to_string ()
 
 pub imported_paths : &Program -> Vec (String, String)
 imported_paths program =
@@ -309,7 +339,15 @@ test "a lock file's direct dependencies are the ones a local package names"
   assert_eq! \-> found[1].version \-> "0.2.0"
   assert! \-> found[1].direct
   assert! \-> !found[2].direct \-> "a dependency of a dependency is not imported"
-  assert! \-> !found[0].direct \-> "a local package is not a dependency"
+  assert! \-> !found[0].direct \-> "a local package nothing depends on is not a dependency"
+  assert! \-> found[0].local && !found[1].local
+
+test "a path dependency is a local package another local package names"
+  text  = "version = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.1.0\"\ndependencies = [\n \"kin\",\n]\n\n[[package]]\nname = \"kin\"\nversion = \"0.3.0\"\n"
+  found = locked_packages text
+  assert_eq! \-> found.len () \-> 2
+  assert! \-> found[1].direct && found[1].local \-> "it has no source, and it is imported all the same"
+  assert! \-> !found[0].direct
 
 test "the cache file names the crate, its version and the format"
   assert_eq! \-> sig_file "probe" "0.2.0" \-> "probe-0.2.0-61.vlt.sig"

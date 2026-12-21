@@ -1,0 +1,13 @@
+parse_age : &str -> Result u8 String
+parse_age s = s.parse.map_err \_ -> format! \-> "not an age: {}" s
+
+show : Result u8 String -> String
+show r = match r
+  Ok n -> format! \-> "{}" n
+  Err m -> m
+
+main : ()
+main =
+  println! \-> "{}" (show (parse_age "42"))
+  println! \-> "{}" (show (parse_age "old"))
+  ()

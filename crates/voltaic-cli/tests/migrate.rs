@@ -388,16 +388,16 @@ fn a_sdx_file_is_renamed_and_migrated() {
 }
 
 #[test]
-fn building_a_sdx_file_prints_the_deprecation_note() {
+fn building_a_sdx_file_is_refused_with_a_pointer_to_migrate() {
   let dir = scratch("note", &[("pipeline.vlt", "legacy.sdx")]);
   let out = voltaic(&["build", "legacy.sdx"], &dir);
-  assert!(out.status.success());
+  assert!(!out.status.success());
   let stderr = String::from_utf8_lossy(&out.stderr);
-  assert!(stderr.contains("`.sdx` is deprecated"), "{stderr}");
+  assert!(stderr.contains("no longer reads `.sdx`"), "{stderr}");
   assert!(stderr.contains("voltaic migrate legacy.sdx"), "{stderr}");
   assert!(
-    stderr.contains("2.1.0"),
-    "the note names the release that removes it:\n{stderr}"
+    stderr.contains("3.0.0"),
+    "the note names the release that removed it:\n{stderr}"
   );
 
   let dir = scratch("quiet", &[("pipeline.vlt", "current.vlt")]);

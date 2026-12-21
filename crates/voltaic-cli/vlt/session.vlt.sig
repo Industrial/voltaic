@@ -2,6 +2,7 @@
 scaffold : &str
 judgement : Answer -> &str -> String @ it shared, name shared
 read : &str -> String -> Option<Answer> ! none @ text shared, row owned
+told : Session -> Vec<voltaic_diag::Diagnostic> -> String @ it shared, diagnostics shared
 source : Session -> &str -> String @ it shared, expression shared
 compile : Session -> &str -> Result<(PathBuf, String), String> ! fail String + io + mut ident @ it shared, expression shared
 run_compiler : Session -> &Path -> Result<(PathBuf, Output), String> ! fail String + io @ it shared, vrs shared
@@ -37,6 +38,8 @@ Session.values field
 Session.dir field
 Session.owned field
 Session.project field
+Session.found field
+Session.told method
 Session.source method
 Session.compile method
 Session.run_compiler method

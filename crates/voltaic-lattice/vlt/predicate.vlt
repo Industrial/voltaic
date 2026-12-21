@@ -17,6 +17,22 @@ pub data Application
       arg.collect_functions out
     ()
 
+  orphaned : Vec Fit
+  orphaned =
+    mut found = Vec::new ()
+    mut each = args.iter ()
+    loop
+      Some arg = each.next () else break
+      mut lost = arg.all_fits ().into_iter ()
+      loop
+        Some fit = lost.next () else break
+        | fit.kind.is_empty () = found.push (Fit {
+          term = fit.term,
+          kind = UNRESOLVED.to_string (),
+        })
+        | _                    = found.push fit
+    found
+
 instance Display Application
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
@@ -29,14 +45,33 @@ instance Display Application
       | _                  = parts.push shown
     write! \-> f \-> "{(.join " " (.as_slice parts))}"
 
+pub const UNRESOLVED : &str = "?"
+
+pub integer_kind : &str -> bool
+integer_kind text = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize"].contains (&text.trim ())
+
+@derive Debug Clone PartialEq Eq PartialOrd Ord
+pub data Fit
+  pub term Term
+  pub kind String
+
+  pub described : String
+  described =
+    | integer_kind $ &kind =
+      return format! \-> "`{term}` in `{kind}`"
+    format! \-> "`{term}`, whose integer type is not written"
+
 @derive Debug Clone Default PartialEq Eq PartialOrd Ord
 pub data Term
   pub weights  (BTreeMap String i64)
   pub applied  (BTreeMap Application i64)
   pub constant i64
+  pub fits     (BTreeSet Fit)
 
   pub plus : &Self -> &Term -> Self
   plus other =
+    mut fits = it.fits.clone ()
+    fits.extend (other.fits.iter ().cloned ())
     mut weights = it.weights.clone ()
     mut each = other.weights.iter ()
     loop
@@ -52,19 +87,27 @@ pub data Term
       Some pair = each.next () else break
       running = (applied.get pair.0).copied ().unwrap_or 0
       total   = running + *pair.1
-      | total == 0 = applied.remove pair.0
+      | total == 0 =
+        fits.extend (pair.0.orphaned ())
+        applied.remove pair.0
       | _          = applied.insert (pair.0.clone ()) total
       ()
     Term {
       weights,
       applied,
       constant = it.constant + other.constant,
+      fits,
     }
 
   pub scaled : &Self -> i64 -> Self
   scaled factor =
     | factor == 0 =
-      return Term::literal 0
+      mut kept = it.fits.clone ()
+      mut each = it.applied.keys ()
+      loop
+        Some call = each.next () else break
+        kept.extend (call.orphaned ())
+      return (Term::literal 0).with_fits (&kept)
     mut weights = BTreeMap::new ()
     mut each = it.weights.iter ()
     loop
@@ -81,7 +124,94 @@ pub data Term
       weights,
       applied,
       constant = it.constant * factor,
+      fits = it.fits.clone (),
     }
+
+  with_fits : &Self -> &BTreeSet Fit -> Self
+  with_fits more =
+    mut out = it.clone ()
+    out.fits.extend (more.iter ().cloned ())
+    out
+
+  pub fitting : &Self -> &str -> Self
+  fitting kind =
+    | it.is_constant () && constant >= 0 && constant <= 127 =
+      return it.clone ()
+    mut out = it.clone ()
+    out.fits.insert (Fit {
+      term = it.trusted (),
+      kind = kind.to_string (),
+    })
+    out
+
+  pub trusted : Self
+  trusted =
+    mut out = Term {
+      weights = it.weights.clone (),
+      applied = BTreeMap::new (),
+      constant = it.constant,
+      fits = BTreeSet::new (),
+    }
+    mut each = it.applied.iter ()
+    loop
+      Some pair = each.next () else break
+      args = (pair.0.args.iter ().map (\a -> a.trusted ())).collect () : Vec Term
+      out.applied.insert (Application {
+        function = pair.0.function.clone (),
+        args,
+      }) (*pair.1)
+    out
+
+  pub kind_in : &Self -> &[(String, String)] -> Option String
+  kind_in env =
+    mut each = weights.keys ()
+    loop
+      Some name = each.next () else break
+      | name.starts_with LEN =
+        return Some $ "usize".to_string ()
+
+      | env.iter ().find (\e -> e.0 == *name) is Some entry =
+        return Some $ entry.1.clone ()
+    None
+
+  pub typed : &Self -> &[(String, String)] -> &str -> Self
+  typed env fallback =
+    own = (it.kind_in env).unwrap_or_else (\-> fallback.to_string ())
+    mut out = Term {
+      weights = it.weights.clone (),
+      applied = BTreeMap::new (),
+      constant = it.constant,
+      fits = BTreeSet::new (),
+    }
+    mut each = it.applied.iter ()
+    loop
+      Some pair = each.next () else break
+      args = (pair.0.args.iter ().map (\a -> a.typed env "")).collect () : Vec Term
+      out.applied.insert (Application {
+        function = pair.0.function.clone (),
+        args,
+      }) (*pair.1)
+    mut each = it.fits.iter ()
+    loop
+      Some fit = each.next () else break
+      | !fit.kind.is_empty () = out.fits.insert (fit.clone ())
+      | _                     = out.fits.insert (Fit {
+        term = fit.term.clone (),
+        kind = (fit.term.kind_in env).unwrap_or_else (\-> own.clone ()),
+      })
+    out
+
+  pub all_fits : Vec Fit
+  all_fits =
+    mut found : Vec Fit = fits.iter ().cloned ().collect ()
+    mut each = applied.keys ()
+    loop
+      Some call = each.next () else break
+      mut args = call.args.iter ()
+      loop
+        Some arg = args.next () else break
+        found.extend (arg.all_fits ())
+    found
 
   pub minus : &Self -> &Term -> Self
   minus other = it.plus (&other.scaled (-1))
@@ -99,6 +229,10 @@ pub data Term
       loop
         Some arg = args.next () else break
         found.extend (arg.mentions ())
+    mut held = fits.iter ()
+    loop
+      Some fit = held.next () else break
+      found.extend (fit.term.mentions ())
     found
 
   pub functions : Vec (String, usize)
@@ -113,6 +247,10 @@ pub data Term
     loop
       Some call = each.next () else break
       call.collect_functions out
+    mut held = fits.iter ()
+    loop
+      Some fit = held.next () else break
+      fit.term.collect_functions out
     ()
 
   pub collect_applications : &Self -> &mut Vec Application -> ()
@@ -125,6 +263,10 @@ pub data Term
       loop
         Some arg = args.next () else break
         arg.collect_applications out
+    mut held = fits.iter ()
+    loop
+      Some fit = held.next () else break
+      fit.term.collect_applications out
     ()
 
   pub substituted : &Self -> &BTreeMap String Term -> Term
@@ -141,6 +283,15 @@ pub data Term
       args = (pair.0.args.iter ().map (\a -> a.substituted map)).collect () : Vec Term
       call = Term::application (&pair.0.function) args
       out := out.plus (&call.scaled (*pair.1))
+    mut each = fits.iter ()
+    loop
+      Some fit = each.next () else break
+      moved = fit.term.substituted map
+      out.fits.extend (moved.all_fits ())
+      out.fits.insert (Fit {
+        term = moved.trusted (),
+        kind = fit.kind.clone (),
+      })
     out
 
 pub Term::literal : i64 -> Self
@@ -148,6 +299,7 @@ Term::literal constant = Term {
   weights = BTreeMap::new (),
   applied = BTreeMap::new (),
   constant,
+  fits = BTreeSet::new (),
 }
 
 pub Term::variable : &str -> Self
@@ -158,6 +310,7 @@ Term::variable name =
     weights,
     applied = BTreeMap::new (),
     constant = 0,
+    fits = BTreeSet::new (),
   }
 
 pub Term::length_of : &str -> Self
@@ -174,6 +327,7 @@ Term::application function args =
     weights = BTreeMap::new (),
     applied,
     constant = 0,
+    fits = BTreeSet::new (),
   }
 
 instance Display Term
@@ -290,6 +444,43 @@ pub data Predicate
     }
     | it is Predicate::All every                   = Predicate::Any $ (every.iter ().map (\p -> p.negated ())).collect ()
     | it is Predicate::Any every                   = Predicate::All $ (every.iter ().map (\p -> p.negated ())).collect ()
+
+  pub typed : &Self -> &[(String, String)] -> Self
+  typed env =
+    | it is Predicate::Compare { left, op, right } =
+      shared = ((left.kind_in env).or_else (\-> right.kind_in env)).unwrap_or_default ()
+      Predicate::compare (left.typed env (&shared)) (*op) (right.typed env (&shared))
+    | it is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> p.typed env)).collect ()
+    | it is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> p.typed env)).collect ()
+    | _                                              = it.clone ()
+
+  pub trusted : &Self -> Self
+  trusted =
+    | it is Predicate::Compare { left, op, right } = Predicate::compare (left.trusted ()) (*op) (right.trusted ())
+    | it is Predicate::All every                   = Predicate::All $ (every.iter ().map (\p -> p.trusted ())).collect ()
+    | it is Predicate::Any every                   = Predicate::Any $ (every.iter ().map (\p -> p.trusted ())).collect ()
+    | _                                              = it.clone ()
+
+  pub fits : Vec Fit
+  fits =
+    mut found = Vec::new ()
+    it.collect_fits (&mut found)
+    found
+
+  collect_fits : &Self -> &mut Vec Fit -> ()
+  collect_fits out =
+    | it is Predicate::Compare { left, right, .. }       =
+      mut each = left.all_fits ().into_iter ().chain (right.all_fits ())
+      loop
+        Some fit = each.next () else break
+        | !out.contains (&fit) = out.push fit
+    | it is Predicate::All every or Predicate::Any every =
+      mut each = every.iter ()
+      loop
+        Some p = each.next () else break
+        p.collect_fits out
+    | _                                                    = ()
+    ()
 
   pub is_bitwise : bool
   is_bitwise =

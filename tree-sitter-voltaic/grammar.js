@@ -878,6 +878,8 @@ module.exports = grammar({
 					// `impl Future<Output = T> + Send + 'static`, which was an
 					// `ERROR` at the `+` until the `async_move_block` probe wrote one.
 					"+",
+					// #604: a field or method in a postcondition, `where result <= xs.len`.
+					".",
 					// A macro in type position, `caps![Db, Clock]`.
 					"!",
 				),
@@ -1277,6 +1279,28 @@ module.exports = grammar({
 				field("pattern", $.pattern_run),
 			),
 
+		// #595: the tail of a pattern test used as a value, `head is Some _`.
+		// The scrutinee is the run before it, as an `as` cast's operand is.
+		is_test: ($) =>
+			prec.dynamic(
+				-1,
+				seq(
+					"is",
+					field("pattern", alias($._greedy_pattern_run, $.pattern_run)),
+				),
+			),
+
+		// `pattern_run` is left-associative, so in a flat run it would stop
+		// after one pattern and leave `3` of `Some 3` to the expression. After
+		// `is` the run takes every pattern it can, as the compiler does.
+		_greedy_pattern_run: ($) =>
+			prec.right(
+				seq(
+					choice($._pattern, "or", "@", "..="),
+					repeat(choice($._pattern, "or", "|", "@", "..=")),
+				),
+			),
+
 		// ------------------------------------------------------------- patterns
 
 		_pattern: ($) =>
@@ -1490,6 +1514,11 @@ module.exports = grammar({
 				// `import … as Sorted`. A keyword belongs where tree-sitter's
 				// extraction can see it as one.
 				"as",
+				// #595: `e is P` as a value. The test is a `bool` wherever one may
+				// stand, so its `is P` tail is one more part of the flat run. A
+				// ladder condition still reads `pattern_test`, which is where a
+				// pattern binds, and wins the tie by dynamic precedence.
+				$.is_test,
 			),
 
 		// A value that **is** a block: it ends with its own `_dedent` and so

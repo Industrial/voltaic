@@ -176,13 +176,32 @@ listed as not done are done, each by a different choice of span and the same hoi
 `nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses` covers all three
 over `tests/evaluate/inner_shapes.vlt`.
 
-**Still not done: an argument or a branch.** Neither has a type the query layer can give.
-A binding's type is its binder's (`type_at`), and a tail's is the function's return type,
-but Lattice records no type for an arbitrary sub-expression, so a hoisted argument would
-have no signature to carry, and `VLT0128` refuses an unsigned top-level binding Lattice
-cannot type alone. It needs `Query` to answer `type_of span` for an expression, which is a
-Lattice change, not a choice of span. A lens on every closed argument would also need a
-rule for which ones are worth offering, since a literal is closed.
+**Slice 4 (2026-12-21, the last of #157): an argument and a branch.** Neither had a type
+the query layer could give: a binding's type is its binder's (`type_at`) and a tail's is the
+function's return type, but Lattice recorded no type for an arbitrary sub-expression, so a
+hoisted argument had no signature to carry and `VLT0128` refuses an unsigned top-level
+binding. Lattice's walk now records the type of every expression it visits
+(`Store::expressions`), and `Query::type_of span` answers with it after solving (doc
+109-111 §2). With that, two more shapes get a lens, by the same hoisting:
+
+- **An argument**: each argument of a call or of a method call, at any depth inside a
+  statement, with its parentheses removed.
+- **A branch**: the tail of a guard's arm, of a ladder's row or of an `if` block, and the
+  body of a `case` arm.
+
+**Which are worth offering.** A literal is closed, so closedness alone would put a lens on
+every `2`. The rule is the tail's: not a literal, a lone name or path, a statement form, a
+block, a ladder or a `case` (`opaque`). The expression must also sit on one line, have a
+type with no hole and a Voltaic spelling, and be closed as §7 defines it. An argument of a
+macro is not walked, and a lambda has no solved type, so neither gets a lens.
+
+**Naming and place.** Several can share a line, so the hoisted binding is
+`evaluated_<line>_<column>`, and its value is shown at the end of the expression, not of
+the line. The lens covers the line up to that point.
+
+`closed_arguments_and_branches_are_evaluated_from_their_lenses` covers both over
+`tests/evaluate/inner_parts.vlt`. Inside an inline `module` there is still no lens: the
+module's own solve is not kept (doc 92-94 §12).
 
 ## 8. Tests
 

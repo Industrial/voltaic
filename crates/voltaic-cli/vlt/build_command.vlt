@@ -7,7 +7,7 @@ import crate::run::usage
 pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
-  | crate::migrate_command::sdx_note (&parsed.input) is Some note = eprintln! \-> "{note}"
+  | crate::migrate_command::sdx_note (&parsed.input) is Some note = return Err note
   shown = parsed.input.display ().to_string ()
   (twin_clash (&parsed.input) $ &parsed.output)?
   raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")

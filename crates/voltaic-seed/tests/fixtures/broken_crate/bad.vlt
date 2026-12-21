@@ -1,0 +1,4 @@
+module bad
+
+f : i32
+f = = =

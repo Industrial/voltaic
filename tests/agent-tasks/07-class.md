@@ -1,0 +1,1 @@
+Declare a class `Describe` with one member that takes the value by reference and returns a `String`. Give it instances for two types of your own, `Cat` and `Dog`. Print the description of one of each, one per line. Expected output: `a cat` then `a dog`.

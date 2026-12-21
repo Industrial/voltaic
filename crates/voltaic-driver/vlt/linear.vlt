@@ -220,6 +220,7 @@ walk_expr c e how =
   | e is Expr::Ident i                                                                                                                                      =
     | how == Hand::Given && lookup c (&i.text) is Some h = consume c h.id
   | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. }                            = walk_expr c inner how
+  | e is Expr::Is { inner, .. }                                                                                                                             = walk_expr c inner Hand::Lent
   | e is Expr::Call { callee, args, .. }                                                                                                                    = walk_call c callee $ args.as_slice ()
   | e is Expr::Dot { recv, name, args, .. }                                                                                                                 = walk_method c recv (&name.text) $ args.as_slice ()
   | e is Expr::Field { recv, .. }                                                                                                                           = walk_expr c recv Hand::Lent

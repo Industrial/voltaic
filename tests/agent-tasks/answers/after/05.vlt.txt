@@ -1,0 +1,15 @@
+parse_age : &str -> Result u8 String
+parse_age s =
+  r = s.parse () : Result u8 core::num::ParseIntError
+  r.map_err (\_ -> "not an age: {s}")
+
+show : Result u8 String -> String
+show r =
+  | r is Ok n  = "{n}"
+  | r is Err e = e
+
+main : ()
+main =
+  println! \-> "{(show (parse_age "42"))}"
+  println! \-> "{(show (parse_age "old"))}"
+  ()

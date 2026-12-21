@@ -129,6 +129,7 @@ fn a_current_sidecar_passes() {
   std::fs::copy(corpus().join("missing.vlt"), &source).expect("should copy the source");
   let wrote = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("fmt")
+    .arg("--sidecars")
     .arg(&source)
     .output()
     .expect("should run the voltaic binary");

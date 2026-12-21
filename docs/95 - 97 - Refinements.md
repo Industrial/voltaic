@@ -3,7 +3,7 @@
 Plan ID: `refine`
 Depends on: 94
 Milestone: 15 — *the solver*
-Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10); the cold threshold met 2026-12-12 (#247, §10.12); postconditions and `@checked` 2026-12-15 (#155, §10.14)
+Status: `done` 2026-12-07 (Industrial/voltaic#30; §10.6–§10.10); the cold threshold met 2026-12-12 (#247, §10.12); postconditions and `@checked` 2026-12-15 (#155, §10.14); **experimental** since 2026-12-21 (#500, §10.20)
 
 ---
 
@@ -189,7 +189,10 @@ The corpus of accepted and rejected predicates, and a UI fixture per code.
 
 1. §3's four programs behave as stated, the fourth included.
 2. Erasure asserted: no generated `.vrs` in the corpus contains a check derived from a
-   predicate.
+   predicate. The gate (`a_refinement_is_erased_from_the_generated_rust`) is an identity of
+   the refined and unrefined outputs that ignores exactly the `let _ = &name;` lines the
+   emitter writes for a parameter used only in a refinement, so rustc does not warn of an
+   unused variable (owner's ruling 2026-12-21, #605).
 3. A timeout produces `VLT0802` and **fails the build**. Tested with a deliberately
    slow predicate inside the fragment.
 4. A crate with no refinements shows **no measurable solve time** for this stage.
@@ -1155,3 +1158,49 @@ Tests: `crates/voltaic-lattice/tests/ensured.rs` (the positions, the substitutio
 refusal of a compound argument, `read_linear` against `Display`, the sidecar reading),
 `tests/refine/caller_learns.vlt`, `crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt`
 and `crates/voltaic-cli/tests/cross_file_contract.rs`.
+
+### 10.20 Experimental since 2026-12-21 (#500)
+
+The owner's ruling on Industrial/voltaic#500 marks every refinement feature in this
+document experimental in 3.0.0. `docs/134 - The Invisible Solver.md` has the test that led
+to it and §6 there says what experimental means.
+
+The fact behind it that belonged here: **the encoding was over unbounded integers.** A
+term was a linear combination with no upper bound on any variable, so `i + 1 < xs.len`
+proved `i < xs.len` even where `i + 1` wraps. Doc 134 §3.2 lists the three cases and the
+rules a sound encoding needs. §10.21 is the correction.
+
+§1.1's claim that a refined `head` *"has no `Option` to unwrap"* stands.
+
+### 10.21 The encoding is sound for Rust's integers (#612)
+
+Industrial/voltaic#612 closed the gap §10.20 records. The solver is still asked in linear
+integer arithmetic, and three things were added to what it is told. Doc 134 §7 has the
+full account, the measured cost and what is still not covered.
+
+- **A predicate is a statement about integers.** `(xs where i + 1 < xs.len)` means what
+  the integers say. A caller proves it as such, and the function's body assumes it as
+  such.
+- **An expression Rust evaluates means that only where it did not overflow.** A guard, a
+  loop bound, a `case` subject, an argument and a result are computed in a fixed-width
+  type. Each `+`, `-`, `*` and negation in one is recorded with its type. In a hypothesis
+  the record is a premise: `| i + 1 < xs.len () =` gives `i + 1 < xs.len` only where
+  `i + 1` fits `usize`. In a goal it is a conjunct: `get xs $ i - 1` must prove that
+  `i - 1` fits `usize` as well as that it is below `xs.len`.
+- **A typed name is within its type.** A parameter with a written integer type that its
+  clause never rebinds is bounded by that type, and a `.len` by `usize::MAX`.
+  `usize::MAX` is a symbol, so a proof holds at every pointer width.
+
+The type of an operation comes from a parameter in it, from `.len`, from the callee's
+parameter for an argument, or from the function's result type for a result. With none of
+those the operation has no range and is never assumed to fit. `VLT0803` then says
+*"whose integer type is not written"*.
+
+`@checked` is the one place a predicate is not simply a fact inside its function. A
+clause it could not prove is asserted by Rust at run time, so inside a `@checked`
+function its own refinement holds only where the refinement's arithmetic fits.
+
+`crates/voltaic-cli/tests/refine_overflow.rs` asserted the three cases were accepted. It
+now asserts they are refused, that the same calls under a guard which rules the overflow
+out are proved, and the two rules above about `@checked` and unwritten types. Every
+program in `tests/refine/` is proved as before.

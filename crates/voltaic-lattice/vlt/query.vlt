@@ -71,6 +71,9 @@ pub data Query
       mode = binder.and_then (\b -> it.mode_of b),
     })
 
+  pub type_of : Span -> Option Ty
+  type_of span = (report.store.expressions ().iter ().rev ().find (\e -> e.0 == span)).map (\e -> outcome.resolved (&e.1))
+
   pub scope_at : usize -> Vec Named
   scope_at offset =
     mut found : Vec Named = Vec::new ()

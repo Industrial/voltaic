@@ -1,0 +1,24 @@
+================================================================
+a postcondition naming a field or method
+================================================================
+
+f : &[i64] -> usize where result <= xs.len
+f xs = xs.len
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (operator)
+    (identifier)))

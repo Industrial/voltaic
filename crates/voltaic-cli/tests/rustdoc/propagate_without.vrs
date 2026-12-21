@@ -1,0 +1,20 @@
+// #579: implicit propagation into a Rust dependency. `probe::classify` and
+// `checked` return a `Result`, which only probe-0.1.0-61.vlt.sig says: with it
+// in the cache each call gets its `?`, and without it neither does, because
+// nothing says they can fail. `probe::parse` returns an `Option`, which this
+// `Result` function does not carry, so it is left as the value it is.
+use probe::{ProbeError, checked};
+
+fn sized(n: u8) -> Result<u8, probe::Shape> {
+    let kind = probe::classify(n);
+    Ok(kind + 1)
+}
+
+fn named(n: u8) -> Result<u8, ProbeError> {
+    let m = checked(n);
+    Ok(m + 1)
+}
+
+fn read(text: &str) -> Result<bool, ProbeError> {
+    Ok(probe::parse(text).is_some())
+}

@@ -1223,6 +1223,45 @@ fn main() {
     u8::try_from(300);
     println!("done");
 }
+=== crates/voltaic-cli/tests/check/effect_requirements.vlt
+// Industrial/voltaic#46, criterion 1 as the owner reworded it on 2026-12-21:
+// equal `E` and `R` unify and are written in full; different `R`s are left
+// to rustc. `load` needs `Db` and `tick` needs `Clock`, and `and_then` wants
+// one requirement for both, so line 26 is rustc's `E0271`, at `tick`.
+//
+// Lattice does not refuse this. It fills the holes in `mixed` from what
+// does unify, `String` for the error and the first effect's `Db` for the
+// requirement, writes `Eff<u32, String, Db>`, and rustc names the mismatch.
+// Before split D the conflict left both holes open and the file was
+// `VLT0168`, which said nothing filled them.
+struct Eff<A, E, R>(A, Option<E>, Vec<R>);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Db;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Clock;
+
+fn and_then<A, E, R, B>(first: Eff<A, E, R>, next: impl Fn(A) -> Eff<B, E, R>) -> Eff<B, E, R> {
+    next(first.0)
+}
+
+fn load(n: u32) -> Eff<u32, String, Db> {
+    Eff(n + 1, None, vec!(Db))
+}
+
+fn tick(n: u32) -> Eff<u32, String, Clock> {
+    Eff(n, None, vec!(Clock))
+}
+
+fn mixed(n: u32) -> Eff<u32, String, Db> {
+    and_then(load(n), tick)
+}
+
+fn main() {
+    let done = mixed(1);
+    println!("{} {} {}", done.0, done.1.is_none(), done.2.len());
+}
 === crates/voltaic-cli/tests/check/generic_class.vlt
 // Plan 67 §1.4's program, which rustc rejected with `E0049` before this row:
 // a `class` had one slot in its head and the implementing type occupied it,
@@ -1706,6 +1745,41 @@ fn main() {
 // The decoys: case x of, |>, $, dyn, move, ref, *const, \n -> n, @name.
 fn main() {
     println!("case x of |> $ dyn move ref *const \\n -> n @name");
+}
+=== crates/voltaic-cli/tests/crate_without_sidecar/app.vlt
+// #579: implicit propagation into another crate of the workspace that has no
+// sidecar. `kin::port` is called by its path and `first` by an imported name;
+// each gets its `?` from the return type `kin.vlt` writes. `kin::length`
+// cannot fail and gets none.
+use kin::first;
+
+fn listen(text: &str) -> Result<u16, String> {
+    let port = kin::port(text);
+    Ok(port + 1)
+}
+
+fn initial(text: &str) -> Option<char> {
+    let c = first(text);
+    Some(c)
+}
+
+fn measured(text: &str) -> Result<usize, String> {
+    Ok(kin::length(text))
+}
+=== crates/voltaic-cli/tests/crate_without_sidecar/kin.vlt
+// #579: a crate another crate of the workspace calls into, with no `.vlt.sig`
+// beside it. Its written return types are all the caller needs to know that
+// `port` can fail and `first` can be absent.
+pub fn port(text: &str) -> Result<u16, String> {
+    text.parse().map_err(|_| "not a port".to_string())
+}
+
+pub fn first(text: &str) -> Option<char> {
+    text.chars().next()
+}
+
+pub fn length(text: &str) -> usize {
+    text.len()
 }
 === crates/voltaic-cli/tests/cross_crate_template/monad.vlt
 // Doc 103 §6.6: a higher-kinded class, its instance and a template in crate
@@ -2831,6 +2905,42 @@ fn narrow_by_ascription(n: i32) -> u8 {
 
 fn wrong() -> u64 {
     true
+}
+=== crates/voltaic-cli/tests/lint/prefix_after_callee.vlt
+// #15 Q1, on the owner's ruling: `callee -b` and `callee *b` keep their binary
+// reading, and `VLT1005` says so when the left operand is a function or a method
+// that still wants an argument, with the spelling that passes it.
+//
+// The three warnings below are `scale -b`, `y.push *b` and `y.max -z`. The
+// silent cases are the ones that are plainly arithmetic: a space on both sides,
+// a parenthesised argument, and a name that is not a function.
+fn scale(a: i32, b: i32) -> i32 {
+    a * b
+}
+
+fn negated(b: i32) -> i32 {
+    scale - b
+}
+
+fn pushed(y: Vec<i32>, b: i32) -> Vec<i32> {
+    y.push * b;
+    y
+}
+
+fn larger(x: i32, z: i32) -> i32 {
+    x.max - z
+}
+
+fn spaced(b: i32) -> i32 {
+    scale - b
+}
+
+fn passed(b: i32) -> i32 {
+    |__vlt_1| scale(-b, __vlt_1)
+}
+
+fn plain(n: i32, m: i32) -> i32 {
+    n - m
 }
 === crates/voltaic-cli/tests/lint/shadow_allow_comment.vlt
 // The **comment** pragma, for the second lint — plan 38 §1.3's spelling,
@@ -4060,6 +4170,125 @@ fn main() {
         kinds.len()
     );
 }
+=== crates/voltaic-cli/tests/ranged_deserialize/percent.vlt
+// #600: a ranged data deriving Deserialize decodes through its checked constructor.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(try_from = "u8")]
+#[repr(transparent)]
+struct Percent(u8);
+
+#[allow(dead_code)]
+impl Percent {
+    const fn new(value: u8) -> Option<Percent> {
+        match value {
+            0..=100 => Some(Percent(value)),
+            _ => None,
+        }
+    }
+
+    const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Percent> for u8 {
+    fn from(value: Percent) -> u8 {
+        value.0
+    }
+}
+
+impl TryFrom<u8> for Percent {
+    type Error = String;
+    fn try_from(value: u8) -> Result<Percent, String> {
+        Percent::new(value).ok_or_else(|| format!("{value} is outside 0..=100"))
+    }
+}
+
+#[derive(Debug, Clone)]
+#[repr(transparent)]
+struct Level(u8);
+
+#[allow(dead_code)]
+impl Level {
+    const fn new(value: u8) -> Option<Level> {
+        match value {
+            0..=7 => Some(Level(value)),
+            _ => None,
+        }
+    }
+
+    const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Level> for u8 {
+    fn from(value: Level) -> u8 {
+        value.0
+    }
+}
+
+fn main() {
+    ();
+}
+=== crates/voltaic-cli/tests/refine_overflow/add.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/add_guarded.vlt
+fn get(xs: &[u8], i: usize) -> u8 {
+    xs[i]
+}
+
+fn next(xs: &[u8], i: usize) -> u8 {
+    if i < xs.len() && i + 1 < xs.len() {
+        get(xs, i + 1)
+    } else {
+        0
+    }
+}
+=== crates/voltaic-cli/tests/refine_overflow/checked_own.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/proved_own.vlt
+fn get(xs: &[u8], i: usize) -> u8 {
+    xs[i]
+}
+
+fn after(xs: &[u8], i: usize) -> u8 {
+    get(xs, i)
+}
+
+fn third(xs: &[u8]) -> u8 {
+    if xs.len() > 3 { after(xs, 2) } else { 0 }
+}
+=== crates/voltaic-cli/tests/refine_overflow/signed.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/signed_guarded.vlt
+fn positive(n: i32) -> i32 {
+    n
+}
+
+fn bump(n: i32) -> i32 {
+    if n > 0 && n < 1000 {
+        positive(n + 1)
+    } else {
+        1
+    }
+}
+=== crates/voltaic-cli/tests/refine_overflow/sub.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/sub_guarded.vlt
+fn get(xs: &[u8], i: usize) -> u8 {
+    xs[i]
+}
+
+fn prior(xs: &[u8], i: usize) -> u8 {
+    if i > 0 && i < xs.len() {
+        get(xs, i - 1)
+    } else {
+        0
+    }
+}
+=== crates/voltaic-cli/tests/refine_overflow/untyped.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/repl/loaded.vlt
 fn triple(n: i32) -> i32 {
     n * 3
@@ -4662,6 +4891,44 @@ fn main() {
     let got = first("hi");
     println!("{got:?}");
 }
+=== crates/voltaic-cli/tests/run/constructor_results.vlt
+// #585: an unsigned function whose result is built by a user's generic
+// constructor, by `Vec::from` over a list or by `vec!` has a signature Lattice
+// can write, and rustc accepts it.
+#[derive(Debug)]
+struct Boxed<A>(A);
+
+#[derive(Debug)]
+struct Pair<A, B>(A, B);
+
+fn double(x: u32) -> u32 {
+    x * 2
+}
+
+fn boxed(x: u32) -> Boxed<u32> {
+    Boxed(double(x))
+}
+
+fn paired<'__vlt_a>(x: u32) -> Pair<u32, &'__vlt_a str> {
+    Pair(double(x), "two")
+}
+
+fn listed(x: u32) -> Vec<u32> {
+    Vec::from([double(x), 1])
+}
+
+fn made(x: u32) -> Vec<u32> {
+    vec!(double(x), 1)
+}
+
+fn both(x: u32) -> Option<Boxed<Vec<u32>>> {
+    Some(Boxed(made(x)))
+}
+
+fn main() {
+    println!("{:?} {:?}", boxed(1), paired(2));
+    println!("{:?} {:?} {:?}", listed(3), made(4), both(5));
+}
 === crates/voltaic-cli/tests/run/data_header_params.vlt
 // #557, run. Type parameters written in a `data` header, with no bounds,
 // are parameters and not a constructor of the type's own name. One written
@@ -4757,6 +5024,42 @@ fn main() {
     let mut w = v.clone();
     w.sort();
     println!("{} {} {}", shout(" hi "), count(" abc "), w.len());
+}
+=== crates/voltaic-cli/tests/run/effect_holes.vlt
+// Industrial/voltaic#46, splits C and D: `Eff a e r` stands in for a
+// three-parameter effect type, value, error and requirement. Nothing here
+// names a library. `both` writes only its result type and leaves the error
+// and the requirement as holes; `chained` has no signature at all. The two
+// effects each one composes agree on `String` and `Db`, so both parameters
+// unify, and the generated Rust states `Eff<u32, String, Db>` in full.
+struct Eff<A, E, R>(A, Option<E>, Vec<R>);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Db;
+
+fn and_then<A, E, R, B>(first: Eff<A, E, R>, next: impl Fn(A) -> Eff<B, E, R>) -> Eff<B, E, R> {
+    next(first.0)
+}
+
+fn load(n: u32) -> Eff<u32, String, Db> {
+    Eff(n + 1, None, vec!(Db))
+}
+
+fn save(n: u32) -> Eff<u32, String, Db> {
+    Eff(n * 2, None, vec!(Db, Db))
+}
+
+fn both(n: u32) -> Eff<u32, String, Db> {
+    and_then(load(n), save)
+}
+
+fn chained(n: u32) -> Eff<u32, String, Db> {
+    and_then(both(n), load)
+}
+
+fn main() {
+    let done = chained(1);
+    println!("{} {} {}", done.0, done.1.is_none(), done.2.len());
 }
 === crates/voltaic-cli/tests/run/effect_instance.vlt
 // Doc 103 §6.5, run. id_effect's `Effect` is a type constructor with its
@@ -4985,6 +5288,28 @@ fn main() {
     println!("{:?}", block_on(paired(7)));
     println!("{}", block_on(summed(20)));
     println!("{}", deferred(21));
+}
+=== crates/voltaic-cli/tests/run/generic_alias.vlt
+// #20 Q1: a generic type alias spells its parameters after the name,
+// `type Thunk v = ...`, the same way `data` does. It emits `type Thunk<V> = ...`.
+type Pair<A> = (A, A);
+
+type Thunk<V> = Box<dyn Fn() -> V>;
+
+fn swap(__vlt_a0: Pair<u8>) -> Pair<u8> {
+    match __vlt_a0 {
+        (a, b) => (b, a),
+    }
+}
+
+fn lazy() -> Thunk<u8> {
+    Box::new(|| 42)
+}
+
+fn main() {
+    let (x, y) = swap((1, 2));
+    let thunk = lazy();
+    println!("{x} {y} {}", thunk());
 }
 === crates/voltaic-cli/tests/run/guard_block_rows.vlt
 // A guard row whose body is an indented block, followed by more rows, in a
@@ -5297,6 +5622,97 @@ fn main() {
     println!("{}", (&c).current());
     println!("{}", (&c).plus(10));
 }
+=== crates/voltaic-cli/tests/run/inline_module_inferred.vlt
+// #603: a function inside an inline module has its signature inferred, as one
+// at the top level has, and the file around the module can call it.
+mod db {
+    pub fn triple(n: u32) -> u32 {
+        n * 3
+    }
+
+    pub fn next(n: u32) -> u32 {
+        triple(n) + 1
+    }
+
+    pub mod deep {
+        pub fn nine() -> u64 {
+            9
+        }
+
+        pub fn more(n: u64) -> u64 {
+            n + nine()
+        }
+    }
+}
+
+fn after(n: u32) -> u32 {
+    db::next(n) + 2
+}
+
+fn further(n: u64) -> u64 {
+    db::deep::more(n)
+}
+
+fn main() {
+    println!("{} {}", after(1), further(1));
+}
+=== crates/voltaic-cli/tests/run/is_expression.vlt
+// #595: `e is P` is a `bool` wherever a `bool` may stand, and lowers to
+// `matches!(e, P)`. Each line below is one of the positions the ticket names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+    Dot,
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn round(s: &Shape) -> bool {
+    matches!(s, Shape::Circle(_) | Shape::Dot)
+}
+
+fn count(shapes: &[Shape]) -> usize {
+    shapes.iter().filter(|s| matches!(*s, Shape::Square(_))).count()
+}
+
+fn show(__vlt_a0: bool) -> &'static str {
+    match __vlt_a0 {
+        true => "yes",
+        false => "no",
+    }
+}
+
+fn describe(s: &Shape) -> &'static str {
+    match s {
+        Shape::Circle(r) if *r > 2 => "a big circle",
+        Shape::Circle(_) => "a circle",
+        _ => "something else",
+    }
+}
+
+fn main() {
+    let head = Some(3);
+    let shapes = [Shape::Circle(1), Shape::Square(2), Shape::Dot];
+    let small = matches!(head, Some(0..=5)) && shapes.len() == 3;
+    let either = matches!(head, None) || matches!(shapes[2], Shape::Dot);
+    let not = !matches!(head, None);
+    let same = matches!(head, Some(3)) == matches!(shapes[2], Shape::Dot);
+    let tight = matches!(1 + 2, 3);
+    println!("{small} {either} {not} {same} {tight}");
+    println!(
+        "{} {} {}",
+        show(matches!(shapes[1], Shape::Square(2))),
+        show(round(&shapes[0])),
+        count(&shapes)
+    );
+    println!(
+        "{}, {}, {}",
+        describe(&Shape::Circle(5)),
+        describe(&shapes[0]),
+        describe(&shapes[2])
+    );
+}
 === crates/voltaic-cli/tests/run/iterator_instance.vlt
 // Doc 103 §6.4, run. `Iterator` is a trait, not a type constructor, so an
 // instance over it is a special case: a copy's `m<x>` is written
@@ -5442,6 +5858,23 @@ fn main() {
     let made = Effect::of(5);
     println!("{made}");
 }
+=== crates/voltaic-cli/tests/run/ladder_condition_name.vlt
+use std::time::Duration;
+
+// #609: a ladder row whose condition opens with a path, `| Duration::from_secs 2 > ...`,
+// is not a declaration of `Duration`, so the bare name still gets its `use`.
+fn size(n: u64) -> &'static str {
+    if Duration::from_secs(n) > Duration::from_secs(1) {
+        "long"
+    } else {
+        "short"
+    }
+}
+
+fn main() {
+    let d: Duration = Duration::from_secs(3);
+    println!("{} {} {}", size(0), size(2), d.as_secs());
+}
 === crates/voltaic-cli/tests/run/ladder_field_value.vlt
 // Issue 596: a ladder is a record literal's field value, and the next field
 // after it is not read as a second `=` in the ladder's last row.
@@ -5481,6 +5914,15 @@ fn main() {
     println!("{:?}", sum_pairs(vec![(1, 2), (3, 4)]));
     println!("{}", total(vec![(1, 2), (3, 4)]));
     println!("{:?}", typed(vec![(5, 2), (9, 4)]));
+}
+=== crates/voltaic-cli/tests/run/leading_dot_list_argument.vlt
+// #15 Q2: after a leading-dot method, a spaced `[` opens a list argument.
+// Every other head keeps indexing, so `v [0]` below is still `v[0]`.
+fn main() {
+    let mut v: Vec<u8> = Vec::new();
+    v.extend([1, 2, 3]);
+    let first = v[0];
+    println!("{v:?} {first}");
 }
 === crates/voltaic-cli/tests/run/lift_instance.vlt
 // Doc 103 §6.8, run. `lift = Task::from_future` on a `statement` instance whose
@@ -9721,6 +10163,36 @@ fn main() {
     );
     println!("{}", spread(doubled(4)));
 }
+=== crates/voltaic-cli/tests/run/written_borrow_kept.vlt
+// #585: a receiver member's written result is emitted as written. `first`
+// states `Option (&Row)`; its body builds `Some row` from a pattern binder,
+// which Lattice types as `Option Row`, and the `&` must not be lost to that.
+#[derive(Debug)]
+struct Row {
+    id: u32,
+}
+
+enum Table {
+    Filled(Row),
+    Empty,
+}
+#[allow(unused_imports)]
+use Table::*;
+
+impl Table {
+    fn first(&self) -> Option<&Row> {
+        match self {
+            Filled(row) => Some(row),
+            Empty => None,
+        }
+    }
+}
+
+fn main() {
+    let table = Table::Filled(Row { id: 7 });
+    let found = table.first().map(|row| row.id);
+    println!("{found:?} {:?}", Table::Empty.first());
+}
 === crates/voltaic-cli/tests/rustdoc/from_join.vlt
 // #45: a `?` that raises a dependency's error into a dependency's error type.
 // `probe::classify` fails with `probe::Shape`. probe implements
@@ -9737,8 +10209,31 @@ fn refused(n: u8) -> Result<u8, Refused> {
     let m = probe::classify(n)?;
     Ok(m)
 }
+=== crates/voltaic-cli/tests/rustdoc/generic.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/methods.vlt
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/rustdoc/propagate.vlt
+// #579: implicit propagation into a Rust dependency. `probe::classify` and
+// `checked` return a `Result`, which only probe-0.1.0-61.vlt.sig says: with it
+// in the cache each call gets its `?`, and without it neither does, because
+// nothing says they can fail. `probe::parse` returns an `Option`, which this
+// `Result` function does not carry, so it is left as the value it is.
+use probe::{ProbeError, checked};
+
+fn sized(n: u8) -> Result<u8, probe::Shape> {
+    let kind = probe::classify(n);
+    Ok(kind + 1)
+}
+
+fn named(n: u8) -> Result<u8, ProbeError> {
+    let m = checked(n);
+    Ok(m + 1)
+}
+
+fn read(text: &str) -> Result<bool, ProbeError> {
+    Ok(probe::parse(text).is_some())
+}
 === crates/voltaic-cli/tests/rustdoc/std_push.vlt
 // `out.push $ k + 1` on a `Vec`, with std.imported in the cache (#45, leaf 45f).
 // `Vec.push` is a method typed by its return type, so the field is marked a
@@ -9904,6 +10399,19 @@ struct Counter {
 pub fn peek(c: &Counter) -> u64 {
     c.n
 }
+=== crates/voltaic-cli/tests/shadowed_sibling_name/mine.vlt
+fn argument(s: &str) -> usize {
+    s.len()
+}
+
+fn width(s: &str) -> Result<usize, String> {
+    let n = argument(s);
+    Ok(n)
+}
+=== crates/voltaic-cli/tests/shadowed_sibling_name/other.vlt
+pub fn argument(s: &str) -> Result<usize, String> {
+    Ok(s.len())
+}
 === crates/voltaic-cli/tests/sibling_without_sidecar/sib.vlt
 pub fn shape(a: &i32, b: &i32) -> i32 {
     *a + *b
@@ -9913,7 +10421,7 @@ pub fn risky(n: i32) -> Result<i32, String> {
     Ok(n)
 }
 === crates/voltaic-cli/tests/sibling_without_sidecar/top.vlt
-use crate::sib::{shape, risky};
+use crate::sib::{risky, shape};
 
 fn go(n: i32) -> Result<i32, String> {
     let a = n;
@@ -9957,6 +10465,8 @@ fn announce() {
 fn main() {
     announce();
 }
+=== crates/voltaic-cli/tests/sidecar/option_results.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/sidecar/refined.vlt
 // A refined type publishes its predicate, in the linear form the solver
 // holds, and the function that checks it at run time (#52).
@@ -9994,6 +10504,42 @@ fn depth(p: &Point) -> Depth {
 
 fn scaled(factor: u64, n: u64) -> u64 {
     factor * n
+}
+=== crates/voltaic-cli/tests/sig_json/effect_holes.vlt
+// Industrial/voltaic#46, splits C and D: `Eff a e r` stands in for a
+// three-parameter effect type, value, error and requirement. Nothing here
+// names a library. `both` writes only its result type and leaves the error
+// and the requirement as holes; `chained` has no signature at all. The two
+// effects each one composes agree on `String` and `Db`, so both parameters
+// unify, and the generated Rust states `Eff<u32, String, Db>` in full.
+struct Eff<A, E, R>(A, Option<E>, Vec<R>);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Db;
+
+fn and_then<A, E, R, B>(first: Eff<A, E, R>, next: impl Fn(A) -> Eff<B, E, R>) -> Eff<B, E, R> {
+    next(first.0)
+}
+
+fn load(n: u32) -> Eff<u32, String, Db> {
+    Eff(n + 1, None, vec!(Db))
+}
+
+fn save(n: u32) -> Eff<u32, String, Db> {
+    Eff(n * 2, None, vec!(Db, Db))
+}
+
+fn both(n: u32) -> Eff<u32, String, Db> {
+    and_then(load(n), save)
+}
+
+fn chained(n: u32) -> Eff<u32, String, Db> {
+    and_then(both(n), load)
+}
+
+fn main() {
+    let done = chained(1);
+    println!("{} {} {}", done.0, done.1.is_none(), done.2.len());
 }
 === crates/voltaic-cli/tests/sig_json/judgements.vlt
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -10335,6 +10881,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/pattern_synonym_shape.vlt
 !! rejected VLT0121
+=== crates/voltaic-cli/tests/ui/pattern_test_binds.vlt
+!! rejected VLT0140
 === crates/voltaic-cli/tests/ui/pattern_test_on_equals.vlt
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/polymorphic_recursion.vlt
@@ -14051,6 +14599,7 @@ fn pair(p: &(i64, i64)) -> i64 {
 }
 
 fn fill(xs: &[i64], n: usize) -> usize {
+    let _ = &xs;
     n
 }
 
@@ -14074,6 +14623,7 @@ fn pair(p: &(i64, i64)) -> i64 {
 }
 
 fn fill(xs: &[i64], n: usize) -> usize {
+    let _ = &xs;
     n
 }
 
@@ -14728,6 +15278,16 @@ fn flag(b: bool) -> Option<bool> {
 fn nested(n: u8) -> Option<Option<u8>> {
     wrap(small(n))
 }
+=== crates/voltaic-lattice/tests/hypotheses/arithmetic.vlt
+fn step(xs: &[u8], i: usize, n: i32) -> u8 {
+    let mut k = n;
+    k += 1;
+    if i + 1 < xs.len() && k + 1 < 9 {
+        probe(xs, i, k)
+    } else {
+        0
+    }
+}
 === crates/voltaic-lattice/tests/hypotheses/branches.vlt
 fn get(xs: Vec<i64>, i: usize) -> i64 {
     if i < xs.len {
@@ -15282,6 +15842,31 @@ fn lambda_bound(name: &str) -> &str {
     };
     name
 }
+=== crates/voltaic-lattice/tests/macros/typed.vlt
+mod typed;
+
+fn scaled(n: i32) -> i32 {
+    n * 2
+}
+
+fn formatted(n: i32) -> String {
+    let m = scaled(n);
+    format!("n is {m}")
+}
+
+fn joined<'__vlt_a>(n: i32) -> &'__vlt_a str {
+    let _ = scaled(n);
+    concat!("a", "b")
+}
+
+fn spelled<'__vlt_a>(n: i32) -> &'__vlt_a str {
+    let _ = scaled(n);
+    stringify!(n)
+}
+
+fn listed(n: i32) -> Vec<i32> {
+    vec!(scaled(n), 2)
+}
 === crates/voltaic-lattice/tests/measures/depth.vlt
 enum Stack {
     Empty,
@@ -15331,6 +15916,33 @@ fn built() -> i64 {
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/modes/statement_forms.vlt
 !! rejected VLT0118
+=== crates/voltaic-lattice/tests/modules/nested.vlt
+!! rejected VLT0128
+=== crates/voltaic-lattice/tests/query/expressions.vlt
+fn base() -> i32 {
+    40
+}
+
+fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn argued(n: i32) -> i32 {
+    add(double(base()), n)
+}
+
+fn branched(n: i32) -> i32 {
+    if n > 0 { double(base()) } else { n }
+}
+
+fn laddered(n: i32) -> i32 {
+    let out = if n > 0 { add(base(), 2) } else { double(n) };
+    out
+}
 === crates/voltaic-lattice/tests/query/generic_signatures.vlt
 fn sum_of(xs: Vec<u64>) -> usize {
     xs.len()
@@ -15824,113 +16436,6 @@ fn both(n: u32) -> (u32, u32) {
 fn wrong(n: u32) -> (u32, bool) {
     (inc(n), inc(n))
 }
-=== crates/voltaic-lean/tests/model/arithmetic.vlt
-!! rejected VLT0118
-=== crates/voltaic-lean/tests/model/declined.vlt
-!! rejected VLT0118
-=== crates/voltaic-lean/tests/model/equations.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Shape {
-    Dot,
-    Line(u32),
-    Square(u32),
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-pub fn both(__vlt_a0: bool, __vlt_a1: bool) -> bool {
-    match (__vlt_a0, __vlt_a1) {
-        (true, true) => true,
-        (_, _) => false,
-    }
-}
-
-pub fn area(__vlt_a0: Shape) -> u32 {
-    match __vlt_a0 {
-        Dot => 0,
-        Line(_) => 0,
-        Square(side) => side * side,
-    }
-}
-
-pub fn swap_if(__vlt_a0: bool, pair: (u32, u32)) -> (u32, u32) {
-    match (__vlt_a0, pair) {
-        (true, pair) => {
-            let (a, b) = pair;
-            (b, a)
-        }
-        (false, pair) => pair,
-    }
-}
-=== crates/voltaic-lean/tests/model/lookup.vlt
-!! rejected VLT0118
-=== crates/voltaic-lean/tests/model/shapes.vlt
-pub type Pair = (u32, u32);
-
-pub const LIMIT: u32 = 100;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Point {
-    pub x: u32,
-    pub y: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Meters(u64);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Marker;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Level {
-    Low,
-    Mid,
-    High,
-}
-#[allow(unused_imports)]
-use Level::*;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Shape {
-    Dot,
-    Circle(u32),
-    Rect { wide: u32, tall: u32 },
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-pub fn origin() -> Point {
-    Point { x: 0, y: 0 }
-}
-
-pub fn corner(size: u32) -> Point {
-    Point { x: size, y: size }
-}
-
-pub fn swap(pair: Pair) -> Pair {
-    (pair.1, pair.0)
-}
-
-pub fn raw(distance: Meters) -> u64 {
-    distance.0
-}
-
-pub fn at_least(floor: Level, level: Level) -> bool {
-    level >= floor
-}
-
-pub fn is_round(shape: &Shape) -> bool {
-    match shape {
-        Circle(_) => true,
-        Dot | Rect { .. } => false,
-    }
-}
-
-pub fn unit() -> Marker {
-    Marker
-}
-=== crates/voltaic-lean/tests/model/words.vlt
-!! rejected VLT0118
 === crates/voltaic-lexer/tests/macro_body/braced.vlt
 !! rejected VLT0106
 === crates/voltaic-lexer/tests/macro_body/indented.vlt
@@ -16389,6 +16894,31 @@ fn scaled(n: i32) -> i32 {
 fn main() {
     println!("{}", scaled(1));
 }
+=== crates/voltaic-lsp/tests/evaluate/inner_parts.vlt
+fn base() -> i32 {
+    40
+}
+
+fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn argued(n: i32) -> i32 {
+    add(double(base()), n)
+}
+
+fn branched(n: i32) -> i32 {
+    if n > 0 { double(base()) } else { n }
+}
+
+fn laddered(n: i32) -> i32 {
+    let out = if n > 0 { add(base(), 2) } else { double(n) };
+    out
+}
 === crates/voltaic-lsp/tests/evaluate/inner_shapes.vlt
 fn base() -> i32 {
     40
@@ -16608,6 +17138,17 @@ impl Shape for Square {
 !! rejected VLT0801
 === crates/voltaic-parser/tests/implied_subject/named.vlt
 !! rejected VLT0801
+=== crates/voltaic-parser/tests/inner_attribute_derive/export_blank_derive.vlt
+#[derive(Debug)]
+struct P(u8);
+=== crates/voltaic-parser/tests/inner_attribute_derive/propagate_blank_derive.vlt
+#[derive(Debug, Clone)]
+struct Q(u8);
+=== crates/voltaic-parser/tests/inner_attribute_derive/two_blank_lines.vlt
+#[derive(Debug)]
+pub struct R(u8);
+=== crates/voltaic-seed/tests/fixtures/broken_crate/bad.vlt
+!! rejected VLT0102
 === crates/voltaic-ts/tests/golden/contract.vlt
 // The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON.
 
@@ -16630,6 +17171,7 @@ pub struct Meters(u64);
 pub struct Marker;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8")]
 #[repr(transparent)]
 pub struct Percent(u8);
 
@@ -16649,6 +17191,13 @@ impl Percent {
 impl From<Percent> for u8 {
     fn from(value: Percent) -> u8 {
         value.0
+    }
+}
+
+impl TryFrom<u8> for Percent {
+    type Error = String;
+    fn try_from(value: u8) -> Result<Percent, String> {
+        Percent::new(value).ok_or_else(|| format!("{value} is outside 0..=100"))
     }
 }
 
@@ -18987,6 +19536,16 @@ fn main() {
     let s = Push(1, Box::new(Push(2, Box::new(Empty))));
     println!("{} {}", top(&s), below(&s));
 }
+=== tests/refine/option_param.vlt
+// A refined program may take an `Option` parameter: the refinement adds none.
+fn first_or(xs: &[i64], fallback: Option<i64>, i: usize) -> i64 {
+    if fallback == None { xs[i] } else { xs[i] }
+}
+
+fn main() {
+    let ys = [10, 20, 30];
+    println!("{}", first_or(&ys, None, 2));
+}
 === tests/refine/ranged_percent.vlt
 // Industrial/voltaic#156: a ranged integer's bounds are a hypothesis. A
 // `Percent` parameter is known to be within `0..=100`, so `boost` calls the
@@ -19053,6 +19612,18 @@ fn first(xs: &[i64]) -> i64 {
 fn main() {
     let ys = [3];
     println!("{}", first(&ys));
+}
+=== tests/refine/refinement_only_param.vlt
+// #605: `xs` appears only in the refinement of `i`, so the emitter binds it
+// with `let _ = &xs;` and rustc reports no unused variable.
+fn clamp(xs: &[i64], i: usize) -> usize {
+    let _ = &xs;
+    i
+}
+
+fn main() {
+    let ys = [10, 20, 30];
+    println!("{}", clamp(&ys, 1));
 }
 === tests/refine/shared_argument.vlt
 // #248: a name a call cannot change keeps what is known about it. `xs` is a

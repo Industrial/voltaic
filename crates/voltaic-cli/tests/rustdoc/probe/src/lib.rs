@@ -35,7 +35,7 @@ impl Point {
     }
   }
 
-  /// Opaque: a method whose argument has no rank-1 image is left out.
+  /// A method with an `impl Fn` argument, which maps to an arrow.
   pub fn shown(&self, f: impl Fn(f64) -> String) -> String {
     f(self.x)
   }
@@ -103,9 +103,10 @@ pub fn checked(n: u8) -> Result<u8, ProbeError> {
   if n == 0 { Err(ProbeError) } else { Ok(n) }
 }
 
-/// A generic struct: its field is generic, so it is not imported.
+/// A generic struct: its field is imported with the struct's variable, by
+/// position, as `Wrapper.inner : a`.
 pub struct Wrapper<T> {
-  /// Opaque: the field's type is a variable of the struct.
+  /// Imported as `Wrapper.inner : a`.
   pub inner: T,
 }
 
@@ -115,10 +116,15 @@ impl<T> Wrapper<T> {
     Wrapper { inner }
   }
 
-  /// Opaque: a method's row is its return type alone, which has no scheme to
-  /// quantify the impl's variable in.
+  /// Imported as `Wrapper.get : &a`: the impl's variable is the struct's
+  /// first, and a use reads it from the receiver's arguments.
   pub fn get(&self) -> &T {
     &self.inner
+  }
+
+  /// Imported as `Wrapper.into_inner : a`.
+  pub fn into_inner(self) -> T {
+    self.inner
   }
 }
 
@@ -175,7 +181,7 @@ pub fn total(bytes: &[u8], extra: [u8; 4]) -> usize {
   bytes.len() + extra.len()
 }
 
-/// Opaque: an `impl Trait` argument.
+/// An `impl Fn` argument with arguments and a return type is an arrow.
 pub fn apply(f: impl Fn(u8) -> u8) -> u8 {
   f(1)
 }
@@ -203,4 +209,39 @@ pub fn exists(p: &std::path::Path) -> bool {
 /// Opaque: `!`.
 pub fn halt() -> ! {
   panic!("halt")
+}
+
+/// The same closure, written as a bound on a variable.
+pub fn twice<B, F: Fn(u8) -> B>(f: F) -> (B, B) {
+  (f(1), f(2))
+}
+
+/// Opaque: a closure with no argument keeps no arrow.
+pub fn lazily(f: impl Fn() -> u8) -> u8 {
+  f()
+}
+
+/// An iterator: `next` returns `Option<Self::Item>`, and the impl says what
+/// `Item` is, so it is imported as `Countdown.next : Option<u8>`.
+pub struct Countdown {
+  /// Imported as `Countdown.from : u8`.
+  pub from: u8,
+}
+
+/// A free function returning the iterator, so a caller has one to call `next` on.
+pub fn countdown(from: u8) -> Countdown {
+  Countdown { from }
+}
+
+impl Iterator for Countdown {
+  type Item = u8;
+
+  fn next(&mut self) -> Option<Self::Item> {
+    if self.from == 0 {
+      None
+    } else {
+      self.from -= 1;
+      Some(self.from)
+    }
+  }
 }

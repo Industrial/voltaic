@@ -1,0 +1,20 @@
+warning[VLT1005]: `scale -b` is the binary `scale - b`, and `scale` still wants an argument
+  --> prefix_after_callee.vlt:12:19
+   |
+12 | negated b = scale -b
+   |                   ^
+  = help: did you mean `(-b)`? Write `scale (-b)` to pass it as the argument, or `scale - b` with a space on both sides if the subtraction or product is meant
+
+warning[VLT1005]: `y.push *b` is the binary `y.push * b`, and `y.push` still wants an argument
+  --> prefix_after_callee.vlt:16:10
+   |
+16 |   y.push *b
+   |          ^
+  = help: did you mean `(*b)`? Write `y.push (*b)` to pass it as the argument, or `y.push * b` with a space on both sides if the subtraction or product is meant
+
+warning[VLT1005]: `x.max -z` is the binary `x.max - z`, and `x.max` still wants an argument
+  --> prefix_after_callee.vlt:20:20
+   |
+20 | larger x z = x.max -z
+   |                    ^
+  = help: did you mean `(-z)`? Write `x.max (-z)` to pass it as the argument, or `x.max - z` with a space on both sides if the subtraction or product is meant

@@ -97,28 +97,28 @@ is_rest _ = false
 
 pub(crate) mention : &Expr -> &mut Store -> &Scope -> ()
 mention e store env =
-  | e is Expr::Ident name                                                                                                                                                =
+  | e is Expr::Ident name                                                                                                                                                                          =
     held =
       | env.values.iter ().rev ().find (\pair -> pair.0 == name.text) is Some pair = pair.1.clone ()
       | _                                                                          = store.fresh_hole ()
     store.bind (&name.text) name.span held Site::Reference name.span
-  | e is Expr::StrInterp { parts, .. }                                                                                                                                   =
+  | e is Expr::StrInterp { parts, .. }                                                                                                                                                             =
     mut it = parts.iter ()
     loop
       Some part = it.next () else break
       | part is StrInterpPart::Interp { expr, .. } = mention expr store env
-  | e is Expr::MacroCall { args, .. } or Expr::Tuple { items = args, .. } or Expr::List { items = args, .. }                                                             = mention_all (args.as_slice ()) store env
-  | e is Expr::Call { callee, args, .. }                                                                                                                                 =
+  | e is Expr::MacroCall { args, .. } or Expr::Tuple { items = args, .. } or Expr::List { items = args, .. }                                                                                       = mention_all (args.as_slice ()) store env
+  | e is Expr::Call { callee, args, .. }                                                                                                                                                           =
     mention callee store env
     mention_all (args.as_slice ()) store env
-  | e is Expr::Dot { recv, args, .. }                                                                                                                                    =
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                                              =
     mention recv store env
     mention_all (args.as_slice ()) store env
-  | e is Expr::Binary { lhs, rhs, .. } or Expr::Index { recv = lhs, index = rhs, .. }                                                                                    =
+  | e is Expr::Binary { lhs, rhs, .. } or Expr::Index { recv = lhs, index = rhs, .. }                                                                                                              =
     mention lhs store env
     mention rhs store env
-  | e is Expr::Unary { operand = inner, .. } or Expr::Paren { inner, .. } or Expr::Field { recv = inner, .. } or Expr::Cast { inner, .. } or Expr::Ascribe { inner, .. } = mention inner store env
-  | _                                                                                                                                                                    = ()
+  | e is Expr::Unary { operand = inner, .. } or Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Field { recv = inner, .. } or Expr::Cast { inner, .. } or Expr::Ascribe { inner, .. } = mention inner store env
+  | _                                                                                                                                                                                              = ()
 
 mention_all : &[Expr] -> &mut Store -> &Scope -> ()
 mention_all items store env =

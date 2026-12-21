@@ -1,0 +1,79 @@
+{
+  "files": [
+    {
+      "definitions": [
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "first"
+            },
+            {
+              "mode": "shared",
+              "parameter": "next"
+            }
+          ],
+          "name": "and_then",
+          "row": [
+            "e"
+          ],
+          "type": "Eff<A, E, R> -> (A -> Eff<B, E, R> ! e) -> Eff<B, E, R>"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "n"
+            }
+          ],
+          "name": "load",
+          "row": [],
+          "type": "u32 -> Eff<u32, String, Db>"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "n"
+            }
+          ],
+          "name": "save",
+          "row": [],
+          "type": "u32 -> Eff<u32, String, Db>"
+        },
+        {
+          "modes": [
+            {
+              "mode": "owned",
+              "parameter": "n"
+            }
+          ],
+          "name": "both",
+          "row": [],
+          "type": "u32 -> Eff<u32, String, Db>"
+        },
+        {
+          "modes": [
+            {
+              "mode": "owned",
+              "parameter": "n"
+            }
+          ],
+          "name": "chained",
+          "row": [],
+          "type": "u32 -> Eff<u32, String, Db>"
+        },
+        {
+          "modes": [],
+          "name": "main",
+          "row": [
+            "io"
+          ],
+          "type": "()"
+        }
+      ],
+      "file": "effect_holes.vlt"
+    }
+  ],
+  "format": "voltaic-sig/1"
+}

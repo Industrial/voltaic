@@ -89,15 +89,14 @@ verifies its own ref.
 ## What gets published, and what does not
 
 Eleven crates: `voltaic-diag`, `voltaic-lexer`, `voltaic-ast`, `voltaic-emit`,
-`voltaic-fmt`, `voltaic-lattice`, `voltaic-lean`, `voltaic-parser`, `voltaic-ts`,
+`voltaic-fmt`, `voltaic-lattice`, `voltaic-parser`, `voltaic-ts`,
 `voltaic-driver` and `voltaic-cli`, in that order. **`voltaic-lattice` is new in
 0.2.0** — it did not exist at 0.1.1 — so that release is the one that creates it
-on crates.io. `voltaic-lean`, the Lean backend, is a dependency of `voltaic-cli`, so it
-is published too; it sorts after `voltaic-lattice` because it
-needs only `voltaic-ast` at runtime (`voltaic-parser` is a dev-dependency).
+on crates.io. `voltaic-lean` was published through 2.x and is not part of 3.0.0
+(Industrial/voltaic#500 removed the crate).
 `voltaic-dap`, the debug adapter proxy behind `voltaic dap` (Industrial/voltaic#43),
-is published for the same reason and needs only `voltaic-diag`, which makes the
-count eleven.
+is a dependency of `voltaic-cli`, so it is published too and needs only `voltaic-diag`,
+which makes the count eleven.
 Don't take the count from here: `./scripts/validate-crate-packaging.sh
 --print-order` derives it, and this sentence is a second copy free to drift,
 which it did once already.

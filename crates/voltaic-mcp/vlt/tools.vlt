@@ -14,6 +14,7 @@ build request =
     | (voltaic_parser::parse_source $ &source) is Ok parsed   = parsed
     | (voltaic_parser::parse_source $ &source) is Err failure =
       return Ok (BuildResponse {
+        schema = voltaic_diag::WIRE_SCHEMA,
         ok = false,
         output = None,
         map = None,
@@ -24,6 +25,7 @@ build request =
   open = analysis.open
   | !open.is_empty () =
     return Ok (BuildResponse {
+      schema = voltaic_diag::WIRE_SCHEMA,
       ok = false,
       output = None,
       map = None,
@@ -48,6 +50,7 @@ build request =
   ((std::fs::write (&map_path) (voltaic_diag::render_map $ &map)).map_err (\e -> format! \-> "cannot write {map_shown}: {e}"))?
 
   Ok (BuildResponse {
+    schema = voltaic_diag::WIRE_SCHEMA,
     ok = true,
     output = Some out_shown,
     map = Some map_shown,
@@ -60,7 +63,8 @@ pub data BuildRequest
 
 @derive Debug Clone serde::Serialize schemars::JsonSchema
 pub data BuildResponse
-  pub ok bool
+  pub schema u64
+  pub ok     bool
   @serde skip_serializing_if "Option::is_none"
   pub output (Option String)
   @serde skip_serializing_if "Option::is_none"
@@ -75,6 +79,7 @@ check request =
 
   outcome = voltaic_driver::check path (&source)
   Ok (CheckResponse {
+    schema = voltaic_diag::WIRE_SCHEMA,
     ok = !outcome.failed,
     diagnostics = (outcome.diagnostics.iter ().map diagnostic_from_voltaic).collect (),
   })
@@ -85,6 +90,7 @@ pub data CheckRequest
 
 @derive Debug Clone serde::Serialize schemars::JsonSchema
 pub data CheckResponse
+  pub schema      u64
   pub ok          bool
   pub diagnostics (Vec Diagnostic)
 
@@ -98,6 +104,7 @@ format request =
     | (voltaic_parser::parse_source $ &source) is Ok parsed   = parsed
     | (voltaic_parser::parse_source $ &source) is Err failure =
       return Ok (FormatResponse {
+        schema = voltaic_diag::WIRE_SCHEMA,
         ok = false,
         formatted = None,
         changed = false,
@@ -106,6 +113,7 @@ format request =
 
   formatted = voltaic_fmt::format (&program) (&source)
   Ok (FormatResponse {
+    schema = voltaic_diag::WIRE_SCHEMA,
     ok = true,
     changed = formatted != source,
     formatted = Some formatted,
@@ -118,7 +126,8 @@ pub data FormatRequest
 
 @derive Debug Clone serde::Serialize schemars::JsonSchema
 pub data FormatResponse
-  pub ok bool
+  pub schema u64
+  pub ok     bool
   @serde skip_serializing_if "Option::is_none"
   pub formatted (Option String)
   pub changed     bool

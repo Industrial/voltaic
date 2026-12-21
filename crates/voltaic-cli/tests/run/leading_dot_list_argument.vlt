@@ -1,0 +1,9 @@
+-- #15 Q2: after a leading-dot method, a spaced `[` opens a list argument.
+-- Every other head keeps indexing, so `v [0]` below is still `v[0]`.
+main : ()
+main =
+  mut v : Vec u8 = Vec::new ()
+  .extend [1, 2, 3] v
+  first = v [0]
+  println! "{v:?} {first}"
+  ()

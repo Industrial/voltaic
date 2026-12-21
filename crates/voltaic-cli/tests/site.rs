@@ -116,6 +116,12 @@ fn every_sample_comes_from_the_gated_example_corpus() {
   let root = root();
   let src = root.join("www/src");
   let examples = root.join("examples").canonicalize().expect("examples/");
+  // The second gated corpus (Industrial/voltaic#37): the `voltaic new`
+  // template, which `new_project.rs` creates, tests and runs under Cargo.
+  let template = root
+    .join("crates/voltaic-cli/template")
+    .canonicalize()
+    .expect("the template");
 
   let mut seen = 0;
   let mut chapters_with_a_sample = 0;
@@ -135,9 +141,9 @@ fn every_sample_comes_from_the_gated_example_corpus() {
           )
         });
       assert!(
-        resolved.starts_with(&examples),
-        "{} includes {target}, which is outside examples/ — the book's samples \
-         must come from the corpus CI compiles and runs",
+        resolved.starts_with(&examples) || resolved.starts_with(&template),
+        "{} includes {target}, which is outside examples/ and the `voltaic new` \
+         template — the book's samples must come from a corpus CI compiles and runs",
         page.display()
       );
       assert_eq!(

@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import voltaic_ast::Span
-import voltaic_lattice::{Bits, Checked, Ensured, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, ensured_in, hypotheses_known, is_checked, is_constructor, measures, promise_of, query, query_bits, read_predicate, term_of}
+import voltaic_lattice::{Bits, Checked, Ensured, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, ensured_in, hypotheses_known, is_checked, is_constructor, kinds_at, measures, promise_of, query, query_bits, ranges_at, read_predicate, term_of}
 
 import crate::assertion::Assertions
 import crate::visit::rewrite_item
@@ -20,6 +20,7 @@ pub data Refined
   pub goals   (Vec Predicate)
   pub written (Vec String)
   pub widths  (Vec (Option (u32, bool)))
+  pub kinds   (Vec String)
 
 pub const RULE_PARAMETER : &str = "a predicate may mention only the parameters of the function it refines"
 pub const RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
@@ -193,10 +194,15 @@ planned_with program solver cache definitions upstream =
         | ~owner_at item one.at is Some f = hypotheses_known f one.at (checks.as_slice ()) (ensured.as_slice ())
         | _                               = Vec::new ()
       held.retain (\p -> admits (pure.as_slice ()) p)
+      typing =
+        | ~owner_at item one.at is Some f = kinds_at f one.at (checks.as_slice ())
+        | _                               = Vec::new ()
+      | ~owner_at item one.at is Some f = held.extend (ranges_at f one.at (checks.as_slice ()))
       known = Known {
         held,
         pure = pure.clone (),
         sizes = sizes.clone (),
+        kinds = typing,
       }
       | checked one refined (&known) session fresh (cache.as_deref ()) (&mut queries) is Some problem =
         | !guarded.contains (&one.name)      = open.push problem
@@ -313,7 +319,7 @@ declared f pure open =
         | placed clause (&predicate) is Some goal =
           written.push (predicate.to_string ())
           widths.push ((width_of f $ &goal).unwrap_or_default ())
-          goals.push goal
+          goals.push (goal.trusted ())
         | _                                       = open.push (outside (&f.name.text) (&predicate.to_string ()) RULE_PARAMETER refinement.span)
   | goals.is_empty () =
     return None
@@ -323,6 +329,7 @@ declared f pure open =
     goals,
     written,
     widths,
+    kinds = (f.sig.params.iter ().map (\p -> p.ty.as_ref ().map_or_else String::new (\t -> t.text.trim ().to_string ()))).collect (),
   })
 
 pub const RULE_WIDTH : &str = "a predicate with a bit operation compares parameters of one integer type, so that its width is known, and literals that fit it"
@@ -371,6 +378,7 @@ constructed vouched = Refined {
   goals = vec! \-> vouched.demanded $ &placeholder 0,
   written = vec! \-> vouched.predicate.to_string (),
   widths = vec! \-> None,
+  kinds = Vec::new (),
 }
 
 refused : &Problem -> Unresolved
@@ -486,6 +494,7 @@ data Known
   held  (Vec Predicate)
   pure  (Vec (String, usize))
   sizes (Vec Measure)
+  kinds (Vec (String, String))
 
   instantiated : &Self -> &Predicate -> Vec Predicate
   instantiated wanted =
@@ -515,7 +524,8 @@ checked one refined known session fresh cache queries =
       index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse () : Result usize std::num::ParseIntError
       Ok at = index else continue
       Some arg = args.get at else continue
-      map.insert (mention.clone ()) (argument (&mention) arg at fresh pure)
+      kind = (refined.kinds.get at).map_or "" (\k -> k.as_str ())
+      map.insert (mention.clone ()) ((argument (&mention) arg at fresh pure).typed (known.kinds.as_slice ()) kind)
     wanted  = substituted goal $ &map
     written = &refined.written[pair.0]
     verdict =
@@ -525,9 +535,11 @@ checked one refined known session fresh cache queries =
         remembered_verdict session (&query (all.as_slice ()) (&wanted)) cache queries
     | verdict is Verdict::Proved                                       = ()
     | verdict is Verdict::Refuted                                      =
+      among = known.instantiated $ &wanted
+      why   = refuted_why (among.as_slice ()) (&wanted) session cache queries
       return Some (Unresolved {
         name = refined.name.clone (),
-        shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: what is known here does not rule out `{(wanted.negated ())}`",
+        shown = format! \-> "this call does not establish `{written}`, which `{refined.name}` requires: {why}",
         span = one.span,
         code = Code::RefinementUnproved,
         related = Vec::new (),
@@ -541,6 +553,25 @@ checked one refined known session fresh cache queries =
         related = Vec::new (),
       })
   None
+
+pub(crate) refuted_why : &[Predicate] -> &Predicate -> &mut Session -> Option (&Path) -> &mut Queries -> String
+refuted_why held wanted session cache queries =
+  plain    = format! \-> "what is known here does not rule out `{(wanted.negated ())}`"
+  mut fits = wanted.fits ()
+  mut it = held.iter ()
+  loop
+    Some p = it.next () else break
+    mut it1 = p.fits ().into_iter ()
+    loop
+      Some fit = it1.next () else break
+      | !fits.contains (&fit) = fits.push fit
+  | fits.is_empty () || wanted.is_bitwise () =
+    return plain
+  bare : Vec Predicate = (held.iter ().map (\p -> p.trusted ())).collect ()
+  | remembered_verdict session (&query (bare.as_slice ()) (&wanted.trusted ())) cache queries is Verdict::Proved =
+    shown = (fits.iter ().map (\f -> f.described ())).collect () : Vec String
+    return format! \-> "it would follow if this arithmetic could not overflow, and nothing known here rules that out: {(.join ", " (.as_slice shown))}"
+  plain
 
 static BITS : Mutex (Option Session) = Mutex::new None
 

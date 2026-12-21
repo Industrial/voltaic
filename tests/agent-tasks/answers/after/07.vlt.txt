@@ -1,0 +1,18 @@
+class Describe
+  describe : &Self -> String
+
+data Cat = Cat
+
+data Dog = Dog
+
+describe (c Cat) = "a cat".to_string ()
+
+describe (d Dog) = "a dog".to_string ()
+
+main : ()
+main =
+  cat = Cat
+  dog = Dog
+  println! \-> "{(.describe cat)}"
+  println! \-> "{(.describe dog)}"
+  ()

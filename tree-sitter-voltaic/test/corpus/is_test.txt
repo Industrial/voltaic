@@ -1,0 +1,93 @@
+================================================================
+a pattern test is a value, and its pattern takes the whole run
+================================================================
+
+small head ok = head is Some 3 && ok
+
+either a c = a is Left _ | Right 0 || !(c is None)
+
+count shapes = (shapes.iter ().filter (\s -> *s is Square _)).count ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (is_test
+      (pattern_run
+        (type_identifier)
+        (number)))
+    (operator)
+    (identifier))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (is_test
+      (pattern_run
+        (type_identifier)
+        (wildcard)
+        (type_identifier)
+        (number)))
+    (operator)
+    (operator)
+    (parenthesized
+      (identifier)
+      (is_test
+        (pattern_run
+          (type_identifier)))))
+  (equation
+    (identifier)
+    (identifier)
+    (parenthesized
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized)
+      (operator)
+      (identifier)
+      (parenthesized
+        (lambda
+          (identifier)
+          (operator))
+        (identifier)
+        (is_test
+          (pattern_run
+            (type_identifier)
+            (wildcard)))))
+    (operator)
+    (identifier)
+    (parenthesized)))
+
+================================================================
+a ladder row's test is still a pattern_test, where it may bind
+================================================================
+
+pick o
+  | o is Some v && v > 2 = v
+  | _ = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (guard_ladder
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (type_identifier)
+              (identifier)))
+          (identifier)
+          (operator)
+          (number))
+        (identifier))
+      (guard
+        (number)))))

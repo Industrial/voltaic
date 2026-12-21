@@ -425,6 +425,7 @@ admitting a construct at all, not a quality to aim for.
 |---|---|---|
 | Bracket type arguments | Emerald | requires translating every type expression, where doc 03 §14.1 carries a type verbatim |
 | A Voltaic standard library or prelude | — | doc 02 §1.1. Voltaic has crates.io; Emerald spent 112 of its 203 plans building a standard library, and that is the cost this refusal avoids |
+| `voltaic lean`, the `voltaic-lean` crate and the hand-written Lean proofs | Voltaic 2 (#65, #67) | removed at 3.0.0 (#500). The Lean 4 model was generated, but someone had to state and prove each theorem by hand, and that cannot be automated. The owner's rule is that a proof costs the author nothing or the proof tooling goes. `scripts/lean-check.sh`, the `:lean-check` gate and `crates/voltaic-diag/proofs/` went with it |
 
 ---
 
@@ -534,3 +535,7 @@ Worth stating, because the difference is the whole point of this document being 
 ## Type arguments in angle brackets (#313)
 
 Type arguments in <…> (#313): refused as VLT0118 wherever a juxtaposed spelling exists (write Vec i32, Map K V). Kept, because they have none: lifetime arguments (Parser<'a>, for<'a>), const arguments (Foo<3>, Foo<{N}>), associated-type bindings (impl Iterator<Item = X>), and given <…> signatures. voltaic migrate respells Vec<i32> through fmt (uppercase heads only).
+
+## A plain string literal is not converted to `String` (#15)
+
+`Err "fixed text"` in a function returning `Result _ String` emits `Err("fixed text")`, and rustc rejects it: `&str` is not `String`. Voltaic does not insert `String::from` where Lattice knows the expected type is `String`. Doc 86 §10.1 rules that an ascription pins a type and inserts no conversion, and doc 01 §25.1 declines implicit clones; a conversion that allocates is the same kind of thing. Write `Err "fixed text".to_string ()`, or an interpolated literal (`Err "fixed {name}"`), which emits `format!` and is already a `String`. The owner ruled this on #15 Q4; rustc's message stays the diagnostic.

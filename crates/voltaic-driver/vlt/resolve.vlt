@@ -32,6 +32,9 @@ sidecars_of root named =
   found.sort ()
   found
 
+pub publishes_sidecars : &Path -> &str -> bool
+publishes_sidecars root named = !(sidecars_of root named).is_empty ()
+
 pub(crate) gather : &Path -> &mut Vec PathBuf -> ()
 gather dir into =
   Ok entries = std::fs::read_dir dir else return ()
@@ -178,7 +181,21 @@ upstream program from =
   loop
     Some entry = it5.next () else break
     | entry.2 != 0 = known.fallible.push (entry.0, entry.2)
+  mut own : Vec String = Vec::new ()
+  defined_fns (&program.items) $ &mut own
+  known.fallible.retain (\k -> k.0.contains "::" || !own.contains (&k.0))
   known
+
+defined_fns : &[Item] -> &mut Vec String -> ()
+defined_fns items into =
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn decl     = into.push (decl.name.text.clone ())
+    | item is Item::Module decl =
+      | &decl.items is Some inner = defined_fns inner into
+    | _                         = ()
+  ()
 
 shapes_by_name : &voltaic_lattice::Sidecar -> Vec (String, u8)
 shapes_by_name published =
@@ -232,6 +249,8 @@ qualified_in from =
     loop
       Some path = it2.next () else break
       qualify (&mut found) (&path) $ head.as_str ()
+    sources = ((root.join "crates").join (named.as_str ())).join "vlt"
+    found.extend (crate::unpublished::fallible_in (&sources) $ head.as_str ())
   found
 
 qualify : &mut Vec (String, u8) -> &Path -> &str -> ()

@@ -16,6 +16,9 @@ module assertion
 module discharge
 module effect
 module fold
+module prefix_argument
+module unread
+module implemented
 module awaited
 module attach
 module borrow
@@ -60,6 +63,7 @@ module unchain
 module unheader
 module unit_row
 module unite
+module unpublished
 module verifiable
 module via
 module visit
@@ -91,10 +95,11 @@ pub import python::exported_names
 pub import realign::realign
 pub import refine::{CACHE_VARIABLE, Queries, RULE_METHOD, RULE_PARAMETER, Refined, Use, cache_dir, refine, refine_in}
 pub import remap::{RustcMessage, remap, remap_file}
-pub import resolve::{upstream, upstream_requirements, upstream_sidecars, workspace_above}
+pub import resolve::{publishes_sidecars, upstream, upstream_requirements, upstream_sidecars, workspace_above}
 pub import respell::respell
 pub import schema::{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
 pub import specialise::specialise
 pub import unheader::{Header, Kept, Spread, headers, unheader}
+pub import unread::unread_listing
 pub import verifiable::{Flavour, verifiable}
 pub import visit::{Pass, apply_pass, descend, rewrite_expr, rewrite_program}

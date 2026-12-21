@@ -1,0 +1,23 @@
+-- A constructor call `Some x` has its type in the published signature (#585).
+
+wrap x = Some x
+
+pub keep : u32 -> Option u32
+keep x = wrap x
+
+nothing x = None
+
+-- The rest of #585: a user's generic constructor, `Vec::from` over a list and
+-- `vec!` each give their result a type.
+data Boxed a = Boxed a
+
+double : u32 -> u32
+double x = x * 2
+
+boxed x = Boxed $ double x
+
+listed x = Vec::from ([double x, 1])
+
+made x = vec! \-> double x \-> 1
+
+both x = Some $ Boxed $ made x

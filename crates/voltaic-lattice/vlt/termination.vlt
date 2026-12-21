@@ -296,7 +296,7 @@ visit e walk =
     visit function walk
     visit place walk
   | e is Expr::Unary { operand, .. }                                                                    = visit operand walk
-  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. }                                           = visit inner walk
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Try { inner, .. }                 = visit inner walk
   | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. }     = visit inner walk
   | e is Expr::Lambda { params, body, .. }                                                              =
     mut it = params.iter ()
