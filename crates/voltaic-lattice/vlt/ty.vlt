@@ -38,6 +38,39 @@ pub data Ty
     | it is Ty::Nil              = true
     | it is Ty::Apply { .. }     = false
 
+  pub spelled : String
+  spelled =
+    | it is Ty::Con { name, args, .. } && name != ARROW && name != TUPLE && name != "&" && name != "&mut" && !args.is_empty () && crate::annotation::impl_bound name is None =
+      shown = (args.iter ().map (\a -> a.argument ())).collect () : Vec String
+      format! \-> "{name} {(.join " " (.as_slice shown))}"
+    | it is Ty::Con { name, args, .. } && name == ARROW && args.len () == 2                                                                                                  =
+      | args[0].is_arrow () = format! \-> "({args[0].spelled ()}) -> {args[1].spelled ()}"
+      | _                   = format! \-> "{args[0].spelled ()} -> {args[1].spelled ()}"
+    | it is Ty::Con { name, args, .. } && name == TUPLE                                                                                                                      =
+      shown = (args.iter ().map (\a -> a.spelled ())).collect () : Vec String
+      | args.len () == 1 = format! \-> "({shown[0]},)"
+      | _                = format! \-> "({(.join ", " (.as_slice shown))})"
+    | it is Ty::Con { name, args, .. } && (name == "&" || name == "&mut") && args.len () == 1                                                                                =
+      separator =
+        | name == "&mut" = " "
+        | _              = ""
+      format! \-> "{name}{separator}{args[0].spelled ()}"
+    | it is Ty::Con { name, args, .. }                                                                                                                                       =
+      shown = (args.iter ().map (\a -> a.spelled ())).collect () : Vec String
+      | args.is_empty () = name.clone ()
+      | _                = format! \-> "{name}<{(.join ", " (.as_slice shown))}>"
+    | it is Ty::Apply { head, args, .. }                                                                                                                                     =
+      shown = (args.iter ().map (\a -> a.argument ())).collect () : Vec String
+      format! \-> "{head} {(.join " " (.as_slice shown))}"
+    | _                                                                                                                                                                        = it.to_string ()
+
+  argument : String
+  argument =
+    shown = it.spelled ()
+    | it is Ty::Con { name, args, .. } && !args.is_empty () && name != TUPLE = format! \-> "({shown})"
+    | it is Ty::Apply { .. }                                                 = format! \-> "({shown})"
+    | _                                                                        = shown
+
   pub holes : Vec Variable
   holes =
     mut found = Vec::new ()

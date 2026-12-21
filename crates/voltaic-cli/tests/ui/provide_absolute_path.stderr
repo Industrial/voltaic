@@ -1,0 +1,7 @@
+error[VLT0181]: `/etc/hostname` is an absolute path: a schema is named relative to the `.vlt` that provides it
+  --> provide_absolute_path.vlt:2:1
+  |
+2 | @voltaic::provide "/etc/hostname"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: a schema is named relative to the `.vlt` that provides it and must lie inside the repository, so an absolute path, a `..` that leaves it and a symbolic link out of it are refused (doc 124 §5).
+

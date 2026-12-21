@@ -402,7 +402,9 @@ expr_type e store env =
   | e is Expr::Bool { .. }                                                                       = Ty::named "bool"
   | e is Expr::Char { .. }                                                                       = Ty::named "char"
   | e is Expr::StrLit { .. }                                                                     = str_ref ()
-  | e is Expr::StrInterp { .. }                                                                  = Ty::named "String"
+  | e is Expr::StrInterp { .. }                                                                  =
+    crate::scope::mention e store env
+    Ty::named "String"
   | e is Expr::Unit { .. }                                                                       = Ty::unit ()
   | e is Expr::Field { recv, name, span, .. }                                                    =
     owner  = expr_type recv store env
@@ -475,6 +477,9 @@ expr_type e store env =
     seen = expr_type value store env
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
+  | e is Expr::MacroCall { .. }                                                                  =
+    crate::scope::mention e store env
+    crate::ranged::negated e store
   | _                                                                                            = crate::ranged::negated e store
 
 tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty

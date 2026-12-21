@@ -38,7 +38,29 @@ function initializationOptions() {
 	};
 }
 
+// #43: the `voltaic` debug type runs `voltaic dap`, which proxies `lldb-dap` and
+// translates breakpoints and stack frames between `.vlt` and the generated Rust.
+function debugAdapter() {
+	const config = vscode.workspace.getConfiguration("voltaic");
+	return {
+		createDebugAdapterDescriptor() {
+			return new vscode.DebugAdapterExecutable(config.get("debug.path"), [
+				"dap",
+				"--adapter",
+				config.get("debug.adapter"),
+			]);
+		},
+	};
+}
+
 function activate(context) {
+	context.subscriptions.push(
+		vscode.debug.registerDebugAdapterDescriptorFactory(
+			"voltaic",
+			debugAdapter(),
+		),
+	);
+
 	if (!vscode.workspace.getConfiguration("voltaic").get("server.enable")) {
 		return;
 	}

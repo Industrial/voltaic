@@ -631,6 +631,18 @@
                   "type": "CHOICE",
                   "members": [
                     {
+                      "type": "SYMBOL",
+                      "name": "data_refinement"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
                       "type": "SEQ",
                       "members": [
                         {
@@ -673,6 +685,23 @@
               ]
             }
           ]
+        }
+      ]
+    },
+    "data_refinement": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "where"
+        },
+        {
+          "type": "FIELD",
+          "name": "predicate",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_expression"
+          }
         }
       ]
     },
@@ -2702,8 +2731,17 @@
           "content": {
             "type": "REPEAT",
             "content": {
-              "type": "SYMBOL",
-              "name": "_pattern"
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "SYMBOL",
+                  "name": "_pattern"
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "receiver_pattern"
+                }
+              ]
             }
           }
         },
@@ -3954,10 +3992,6 @@
         },
         {
           "type": "SYMBOL",
-          "name": "receiver_pattern"
-        },
-        {
-          "type": "SYMBOL",
           "name": "ref_pattern"
         },
         {
@@ -4671,6 +4705,33 @@
           "content": {
             "type": "STRING",
             "value": ">>"
+          },
+          "named": true,
+          "value": "operator"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": ".."
+          },
+          "named": true,
+          "value": "operator"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "..="
+          },
+          "named": true,
+          "value": "operator"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "STRING",
+            "value": "@"
           },
           "named": true,
           "value": "operator"
@@ -6942,6 +7003,18 @@
     ],
     [
       "_pattern",
+      "_expression_part"
+    ],
+    [
+      "pattern_run",
+      "_expression_part"
+    ],
+    [
+      "rest_pattern",
+      "_expression_part"
+    ],
+    [
+      "binary_pattern",
       "_expression_part"
     ],
     [

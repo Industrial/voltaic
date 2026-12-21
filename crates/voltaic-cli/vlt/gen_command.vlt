@@ -5,6 +5,7 @@ import std::process::{Command, Stdio}
 
 import voltaic_driver::map_beside
 
+import crate::explain_command::Skeletons
 import crate::run::usage
 import crate::sig_command::{built, sidecar_path}
 
@@ -96,6 +97,8 @@ gen_command args =
 
   mut diagnostics = Vec::new ()
   mut warnings = Vec::new ()
+  first        = planned.first ().map_or_else PathBuf::new (\j -> j.out.clone ())
+  cache        = voltaic_driver::GenCache::for_output $ &first
   mut it = (&planned).into_iter ()
   loop
     Some job = it.next () else break
@@ -108,10 +111,15 @@ gen_command args =
         shown = target.display ().to_string ()
         return Err $ format! \-> "error: refusing to overwrite {shown}: it has no .rs.map beside it, so voltaic did not write it"
       label = shown_under (&source) $ job.base.as_deref ()
-      | voltaic_driver::emit_file (&source) (&label) is Err found  = diagnostics.extend found
-      | voltaic_driver::emit_file (&source) (&label) is Ok emitted =
+      | voltaic_driver::emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Err found = diagnostics.extend found
+      | voltaic_driver::emit_file_cached (&source) (&label) (&cache) (Some $ &Skeletons) is Ok pair   =
+        emitted = pair.0
         warnings.extend (emitted.warnings.clone ())
-        write_pair (&target) (&emitted) parsed.rustfmt parsed.check $ &mut tally
+        (write_pair (&target) (&emitted) parsed.rustfmt parsed.check $ &mut tally)?
+        | !parsed.check && !emitted.artifact.is_empty () =
+          skeleton = crate::explain_command::skeleton_path $ &target
+          shown    = skeleton.display ().to_string ()
+          ((voltaic_driver::write_changed (&skeleton) (&emitted.artifact)).map_err (\e -> format! \-> "error: cannot write {shown}: {e}"))?
 
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain

@@ -1,0 +1,2 @@
+pub sum3 : u64 -> u64 -> u64 -> u64
+sum3 a b c = a + b + c

@@ -52,7 +52,7 @@ async fn connected() -> rmcp::service::RunningService<rmcp::service::RoleClient,
 
 /// All five tools are advertised, with schemas.
 #[tokio::test]
-async fn the_server_advertises_its_five_tools() {
+async fn the_server_advertises_its_six_tools() {
   let client = connected().await;
   let tools = client
     .list_all_tools()
@@ -66,13 +66,14 @@ async fn the_server_advertises_its_five_tools() {
     "voltaic_fmt",
     "voltaic_source_map",
     "voltaic_reference",
+    "voltaic_skeleton",
   ] {
     assert!(
       names.contains(&expected),
       "{expected} should be advertised, found {names:?}"
     );
   }
-  assert_eq!(names.len(), 5, "and nothing else: {names:?}");
+  assert_eq!(names.len(), 6, "and nothing else: {names:?}");
 
   // The schemas are derived from the request types by `schemars`, so a
   // parameter cannot be documented as something it is not. Asserted because a

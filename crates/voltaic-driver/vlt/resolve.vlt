@@ -32,7 +32,7 @@ sidecars_of root named =
   found.sort ()
   found
 
-gather : &Path -> &mut Vec PathBuf -> ()
+pub(crate) gather : &Path -> &mut Vec PathBuf -> ()
 gather dir into =
   Ok entries = std::fs::read_dir dir else return ()
   mut it = entries.flatten ()
@@ -306,7 +306,7 @@ requirement_sidecars program from =
   found.sort ()
   found
 
-own_sidecar : &Path -> PathBuf
+pub(crate) own_sidecar : &Path -> PathBuf
 own_sidecar from =
   mut shown = (from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())).into_os_string ()
   shown.push ".sig"

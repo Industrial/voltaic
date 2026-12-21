@@ -12,12 +12,18 @@ pub data Lowering
     access Access
     base   String
   | Copied
+  | Resumable (Vec String)
 
   pub access : Option Access
   access =
     | it is Lowering::Parameter held         = Some $ *held
     | it is Lowering::Stacked { access, .. } = Some $ *access
     | _                                        = None
+
+  pub derives : Option (Vec String)
+  derives =
+    | it is Lowering::Resumable found = Some $ found.clone ()
+    | _                                 = None
 
   pub base : Option (&str)
   base =
@@ -255,14 +261,17 @@ read block owner =
   attribute = lowering_of (&block.leading) block.target.span owner
   words : Vec (&str) = ((attribute.0.split ',').map (\w -> w.trim ())).collect ()
   form = words[0].to_string ()
-  | form != "statement" && form != "closure" && form != "parameter" =
-    return Err (format! \-> "`{form}` is not a lowering form: the forms are `statement`, `closure` and `parameter`", attribute.1)
+  | form != "statement" && form != "closure" && form != "parameter" && form != "resumable" =
+    return Err (format! \-> "`{form}` is not a lowering form: the forms are `statement`, `closure`, `parameter` and `resumable`", attribute.1)
   access = access_of (&form) (&words[1..words.len ()]) attribute.1
   | access.as_ref ().is_some_and (\a -> a.base ().is_none ()) && block.target.args.len () != 1 =
     return Err (format! \-> "a `parameter` instance's type carries its element and exactly one state type, as in `instance {owner} (State s)`", block.target.span)
   modifiers =
     | form == "closure" = modifiers_of (&form) (&words[1..words.len ()]) attribute.1
     | _                 = Vec::new ()
+  derives =
+    | form == "resumable" = Some (derives_of (&words[1..words.len ()]) attribute.1)?
+    | _                   = None
   lift =
     | form == "statement" = lift_of (&words[1..words.len ()]) attribute.1
     | _                   = None
@@ -280,8 +289,10 @@ read block owner =
   read_as =
     | access.as_ref ().is_some_and (\a -> a.base ().is_some ()) = "statement".to_string ()
     | _                                                         = form.clone ()
-  shape    = (bind_shape bind $ &read_as).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
-  lowering = access.unwrap_or shape
+  shape = (bind_shape bind $ &read_as).map_err (\e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
+  lowering =
+    | &derives is Some written = Lowering::Resumable $ written.clone ()
+    | _                        = access.unwrap_or shape
   | lift.is_some () && lowering != Lowering::Awaited =
     return Err ("`lift` wraps the `do` in an `async move` block, so its `bind` reads exactly `bind m f = f m.await`".to_string (), bind.name.span)
   pure =
@@ -306,13 +317,13 @@ stacked_refusal form read_as message =
 
 access_of : &str -> &[&str] -> Span -> Result (Option Lowering) (String, Span)
 access_of form modifiers at =
-  | (form, modifiers) is ("parameter", ["mut"])                        = Ok $ Some $ Lowering::Parameter Access::Exclusive
-  | (form, modifiers) is ("parameter", ["ref"])                        = Ok $ Some $ Lowering::Parameter Access::Borrowed
-  | (form, modifiers) is ("parameter", ["mut", base]) && is_name base  = Ok $ Some $ stacked Access::Exclusive base
-  | (form, modifiers) is ("parameter", ["ref", base]) && is_name base  = Ok $ Some $ stacked Access::Borrowed base
-  | (form, modifiers) is ("parameter", _)                              = Err ("`parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`".to_string (), at)
-  | (form, modifiers) is ("closure", _) or ("statement", _) or (_, []) = Ok None
-  | _                                                                  = Err (format! \-> "`{form}` lowering takes no modifier", at)
+  | (form, modifiers) is ("parameter", ["mut"])                                            = Ok $ Some $ Lowering::Parameter Access::Exclusive
+  | (form, modifiers) is ("parameter", ["ref"])                                            = Ok $ Some $ Lowering::Parameter Access::Borrowed
+  | (form, modifiers) is ("parameter", ["mut", base]) && is_name base                      = Ok $ Some $ stacked Access::Exclusive base
+  | (form, modifiers) is ("parameter", ["ref", base]) && is_name base                      = Ok $ Some $ stacked Access::Borrowed base
+  | (form, modifiers) is ("parameter", _)                                                  = Err ("`parameter` lowering names how the state is passed, `parameter, mut` for `&mut` or `parameter, ref` for `&`, and optionally the statement-form base it stacks over, `parameter, mut, Result`".to_string (), at)
+  | (form, modifiers) is ("closure", _) or ("statement", _) or ("resumable", _) or (_, []) = Ok None
+  | _                                                                                      = Err (format! \-> "`{form}` lowering takes no modifier", at)
 
 modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
 modifiers_of form words at =
@@ -336,6 +347,19 @@ lift_of words at =
       return Err (format! \-> "`{word}` is not a modifier of `statement` lowering: `statement` takes `lift = <path>`, once, naming the function that builds the type from an `async` block", at)
     found := pair.map (\p -> p.1.trim ().to_string ())
   Ok found
+
+derives_of : &[&str] -> Span -> Result (Vec String) (String, Span)
+derives_of words at =
+  mut found : Option (Vec String) = None
+  mut it = words.into_iter ()
+  loop
+    Some word = it.next () else break
+    pair   = word.split_once '='
+    quoted = pair.and_then (\p -> (p.1.trim ().strip_prefix '"').and_then (\v -> v.strip_suffix '"'))
+    | !pair.is_some_and (\p -> p.0.trim () == "derives") || quoted.is_none () || found.is_some () =
+      return Err (format! \-> "`{word}` is not a modifier of `resumable` lowering: `resumable` takes `derives = \"<traits>\"`, once, naming the derives its state enum carries", at)
+    found := quoted.map (\q -> (q.split_whitespace ().map (\d -> d.to_string ())).collect ())
+  Ok $ found.unwrap_or_default ()
 
 stacked : Access -> &str -> Lowering
 stacked access base = Lowering::Stacked {
@@ -404,13 +428,14 @@ bind_shape f form =
   | form == "closure" && closure_method shape.1 names[0] names[1] is Some method =
     return Ok $ Lowering::Closure method
 
-  | form == "parameter" && is_applied_bind shape.1 names[0] names[1] =
+  | (form == "parameter" || form == "resumable") && is_applied_bind shape.1 names[0] names[1] =
     return Ok Lowering::Statement
   Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
 bind_refused "statement" = "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string ()
 bind_refused "parameter" = "`parameter` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
+bind_refused "resumable" = "`resumable` lowering reads exactly `bind m f = f m`, and this `bind` is not that shape".to_string ()
 bind_refused _           = "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string ()
 
 is_statement_bind : &Expr -> &str -> &str -> bool

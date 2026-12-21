@@ -294,7 +294,9 @@ cache, `methods_without.stdout` without it, and `methods.vrs` the build.
   left to #41.
 - **45f, `std`.** Import `std`, `core` and `alloc` from the `rust-docs-json` component. This
   types `.into_iter`, `.map` and the standard types outside the prelude, and settles #106's
-  option 2.
+  option 2. *(2026-12-20: a first cut shipped, opt-in, §9. It types the standard types outside
+  the prelude and their non-generic methods; `.into_iter` and `.map` are trait methods and
+  are still left, so #106's option 2 is not settled.)*
 - **Narrower gaps:**
   - `impl Fn(A) -> B` arguments. Lattice's `from_text` already reads them, so they could map
     rather than stay opaque;
@@ -352,3 +354,83 @@ signatures for the foreign one (`a_question_mark_into_a_dependency_error_with_no
 and `without_the_import_no_from_is_known_missing` for its silence without them).
 
 VLT0712 is assigned to this plan and unused.
+
+## 9. The standard library (45f, 2026-12-20)
+
+**A first cut, opt-in.** `voltaic sig --import --std [<dir>]` reads `core.json`,
+`alloc.json` and `std.json` from the pinned nightly's `rust-docs-json` component
+(`$VOLTAIC_RUSTDOC_TOOLCHAIN/share/doc/rust/json`, which `devenv.nix` now installs) or from
+`<dir>`, and writes **one** file for the three, `target/voltaic/sigs/std-<version>-61.vlt.sig`,
+where `<version>` is rustc's, made a file-name word (`1.99.0-nightly-1a98b1e13`). It replaces
+any earlier `std-*-61.vlt.sig`. Plain `sig --import` does not import `std`: the cut changes
+what a few programs infer (below), so a user asks for it. Without the file nothing changes.
+
+**One family, one spelling.** The three crates are converted together
+(`sig_import.vlt`'s `convert_family`), because a type a `std` signature names is often
+defined in `core` or `alloc`. Each crate's public tree is walked as in §3, and every type it
+reaches gets its **canonical** name: a prelude type bare (`String`, `Vec`, `Option`, `Result`,
+`Box`), every other one under `std::` (`alloc::collections::BTreeMap` is
+`std::collections::BTreeMap`, `core::str::Chars` is `std::str::Chars`). A type another crate
+of the family names is looked up by its defining path in that table, so `std`'s
+`fs::read_to_string` reads `std::io::Result<String>`. The rows are written in that spelling
+already, so the driver adds no crate prefix: `String.len : usize`, `str.len : usize`,
+`Vec.push : ()`, `std::path::Path.exists : bool`, `String::new : () -> String`,
+`std::fs::read_to_string : a -> std::io::Result<String>`.
+
+**Primitives.** `impl str`, `impl char`, the integer impls and so on are read from `core`'s
+primitive items, as methods of the bare primitive (`str.len`). Slices and arrays are not:
+Lattice's `owner_of` gives them no owner name to match.
+
+**Left out:** the modules a program does not call through (`arch`, `intrinsics`, `simd`,
+`os`, and the unstable ones: `HIDDEN` in `sig_import.vlt`), and everything §3 and §7.1
+already leave out. The largest consequence of §7.1 here is that a method whose return type
+mentions the type's parameter has no row: `Vec.len` and `Vec.push` are typed, `Vec.iter`
+and `Option.unwrap` are not, nor is anything on `Iterator`, which is a trait.
+
+**Reading it.** `dependency_signatures` reads the one `std-*-61.vlt.sig` in the cache (two
+files read as none, like a crate locked at two versions), for every file, whatever it
+imports, since the prelude needs no `import`. The file is about 15,000 lines; it is parsed
+once per process (`STD_SIDECAR`), and each file keeps only the rows whose last name is a
+word the file contains, which is what keeps Lattice's linear lookups off 7,000 rows. Rows
+are matched by the owner Lattice gives the receiver, so `(String::new ()).len ()` is
+`usize` and `out.push x` on a `Vec` is `()`.
+
+**An emitter fix it needed.** A dependency method is a member typed by its return type
+(§7.1), so `out.push $ 1 + 2` on a `Vec` had its `out.push` marked as a method and emitted
+`out.push()(1 + 2)`. The emitter now emits a method-marked field that is the callee of an
+application as one call, `out.push(1 + 2)`. The same was true of any 45d method called with
+`$`; `probe`'s fixtures never did.
+
+**Measured** with `voltaic explain --all --json`, debug build, the cache present and absent:
+
+| corpus | calls | resolved, without | resolved, with | methods resolved, without → with |
+|---|---|---|---|---|
+| `examples/` | 1,457 | 522 (36%) | 705 (48%) | 48 → 213 of 398 |
+| the compiler's `crates/*/vlt` | 33,240 | 6,365 (19%) | 21,432 (64%) | 944 → 14,006 of 20,673 |
+
+The compiler's own generated Rust is byte-for-byte the same with and without the file, and
+so is every example's and every run case's but one: `tests/run/future_instance.vlt` refuses
+with `VLT0130`, because `std::future::ready a` is now typed `std::future::Ready<a>`, and
+specialisation then looks for a `Monad` instance of `Ready` rather than of the `Future` the
+instance was written for. That is a specialisation limit (an instance over a trait meets a
+concrete type that implements it) that typing `std` exposes, and it is why the cut is
+opt-in. The analysis cost on the compiler's corpus went from 22 s to 34 s.
+
+**Gates.** `sig_import.rs`: `std_use.vlt` against `std.imported` (the real import, trimmed to
+the rows it reaches) is `std_use.stdout`, and `std_use_without.stdout` without it; two
+`std` files read as none; `--std` with no JSON names the component; and, only where the
+component is installed, the real import writes `String.len : usize`, `str.len : usize`,
+`Vec.push : ()` and `String::new : () -> String`. CI has no nightly, so that test skips
+there.
+
+**What is left of 45f:**
+
+- the specialisation interaction above, after which `sig --import` can import `std` by
+  default;
+- methods whose return type mentions the receiver's type parameters (`Vec.iter`,
+  `Option.unwrap`, `HashMap.get`): a member has no scheme; this is §7.2's generic-struct gap
+  and the bulk of what stays unresolved;
+- trait methods on the standard library's traits (`Iterator::map`, `.into_iter`), which this
+  importer does not read for any crate (§3), so #106's option 2 is not settled yet;
+- slices and arrays as owners;
+- the LSP, which reads no imported signatures (#41).

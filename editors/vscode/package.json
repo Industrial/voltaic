@@ -1,7 +1,7 @@
 {
 	"name": "voltaic",
 	"displayName": "Voltaic",
-	"description": "Voltaic language support — highlighting, diagnostics and formatting via voltaic-lsp.",
+	"description": "Voltaic language support — highlighting, diagnostics, formatting, completion, find-references and rename via voltaic-lsp.",
 	"publisher": "voltaic-lang",
 	"version": "0.1.1",
 	"license": "MIT",
@@ -16,7 +16,8 @@
 	"main": "./src/extension.js",
 	"activationEvents": [
 		"onLanguage:voltaic",
-		"workspaceContains:**/*.vlt.md"
+		"workspaceContains:**/*.vlt.md",
+		"onDebugResolve:voltaic"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {
@@ -74,9 +75,92 @@
 					"type": "number",
 					"default": 2000,
 					"description": "Wall-clock limit, in milliseconds, for one batch of evaluations."
+				},
+				"voltaic.debug.path": {
+					"type": "string",
+					"default": "voltaic",
+					"description": "Path to the voltaic binary, whose `voltaic dap` is the debug adapter."
+				},
+				"voltaic.debug.adapter": {
+					"type": "string",
+					"default": "lldb-dap",
+					"description": "The Debug Adapter Protocol server `voltaic dap` runs behind it."
 				}
 			}
 		},
+		"breakpoints": [
+			{
+				"language": "voltaic"
+			}
+		],
+		"debuggers": [
+			{
+				"type": "voltaic",
+				"label": "Voltaic",
+				"languages": [
+					"voltaic"
+				],
+				"configurationAttributes": {
+					"launch": {
+						"required": [
+							"program"
+						],
+						"properties": {
+							"program": {
+								"type": "string",
+								"description": "The binary to debug, built with debug information."
+							},
+							"args": {
+								"type": "array",
+								"description": "Arguments for the program.",
+								"default": []
+							},
+							"cwd": {
+								"type": "string",
+								"description": "The working directory. Source maps are also looked for under it.",
+								"default": "${workspaceFolder}"
+							},
+							"stopOnEntry": {
+								"type": "boolean",
+								"default": false
+							},
+							"showGenerated": {
+								"type": "boolean",
+								"description": "Show the compiler's `__vlt_` locals, marked as virtual. They are hidden by default.",
+								"default": false
+							},
+							"mapRoots": {
+								"type": "array",
+								"description": "More directories to search for `.vrs.map` and `.rs.map` source maps, such as a build script's OUT_DIR.",
+								"default": []
+							}
+						}
+					}
+				},
+				"initialConfigurations": [
+					{
+						"type": "voltaic",
+						"request": "launch",
+						"name": "Debug Voltaic",
+						"program": "${workspaceFolder}/target/debug/${workspaceFolderBasename}",
+						"cwd": "${workspaceFolder}"
+					}
+				],
+				"configurationSnippets": [
+					{
+						"label": "Voltaic: Launch",
+						"description": "Debug a Voltaic program, with breakpoints on .vlt lines.",
+						"body": {
+							"type": "voltaic",
+							"request": "launch",
+							"name": "Debug Voltaic",
+							"program": "^\"\\${workspaceFolder}/target/debug/${1:program}\"",
+							"cwd": "^\"\\${workspaceFolder}\""
+						}
+					}
+				]
+			}
+		],
 		"themes": [
 			{
 				"label": "Voltaic Light",

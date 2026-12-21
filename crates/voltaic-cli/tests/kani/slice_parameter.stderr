@@ -1,0 +1,7 @@
+error[VLT0811]: the parameter `xs` of `nth` is a `&[i64]`, which has no `kani::any()` value, so `--kani` cannot write the harness that checks the contract: export a function whose parameters are integers, `bool` or `char`
+  --> slice_parameter.vlt:3:5
+  |
+3 | pub nth : &[i64] -> usize -> i64
+  |     ^^^
+  = help: `--kani` writes a harness per exported function that calls it with `kani::any()` for every parameter, so each parameter needs a `kani::Arbitrary` type: an integer, `bool` or `char`. Leave the function private to keep it out of the export (doc 123 §3).
+

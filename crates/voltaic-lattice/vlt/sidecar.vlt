@@ -36,6 +36,8 @@ pub data Sidecar
   pub requirements (Vec Required)
   pub refinements  (Vec Refines)
   pub contracts    (Vec crate::promise::Stated)
+  pub lazies       (Vec String)
+  pub exports      (Vec String)
 
   pub find : &str -> Option (&Published)
   find name = ~published.iter ().find (\row -> row.name == name)
@@ -59,6 +61,8 @@ Sidecar::new = Sidecar {
   requirements = Vec::new (),
   refinements = Vec::new (),
   contracts = Vec::new (),
+  lazies = Vec::new (),
+  exports = Vec::new (),
 }
 
 @derive Debug Clone PartialEq Eq
@@ -259,8 +263,8 @@ signature_of definition outcome =
     return None
   receiver = ~definition.modes.iter ().find (\m -> m.0 == "self")
   | definition.owner.is_some () && receiver is Some held && typed.is_arrow () && &typed is Ty::Con { args, .. } =
-    return Some $ format! \-> "{held.1.emits ()}Self -> {args[1]}"
-  Some $ typed.to_string ()
+    return Some $ format! \-> "{held.1.emits ()}Self -> {args[1].spelled ()}"
+  Some $ typed.spelled ()
 
 pub of_report : &Report -> &crate::driver::Outcome -> Sidecar
 of_report found outcome =
@@ -314,6 +318,8 @@ of_report found outcome =
     requirements,
     refinements,
     contracts = found.known.contracts.clone (),
+    lazies = Vec::new (),
+    exports = Vec::new (),
   }
 
 pub head_text : &voltaic_ast::SignatureHead -> Option String
@@ -336,6 +342,14 @@ render_sidecar sidecar =
   loop
     Some row = it.next () else break
     out.push_str (&format! \-> "{row.name} : {row.judgement}\n")
+  mut it = sidecar.lazies.iter ()
+  loop
+    Some name = it.next () else break
+    out.push_str (&format! \-> "@lazy {name}\n")
+  mut it = sidecar.exports.iter ()
+  loop
+    Some row = it.next () else break
+    out.push_str (&format! \-> "@export {row}\n")
   mut it = sidecar.members.iter ()
   loop
     Some m = it.next () else break
@@ -365,16 +379,26 @@ clause_word ensures =
 
 pub read_sidecar : &str -> Sidecar
 read_sidecar text =
-  mut rows         = Vec::new ()
-  mut members      = Vec::new ()
+  mut rows = Vec::new ()
+  mut members = Vec::new ()
   mut requirements = Vec::new ()
-  mut refinements  = Vec::new ()
-  mut contracts    = Vec::new ()
+  mut refinements = Vec::new ()
+  mut contracts = Vec::new ()
+  mut lazies : Vec String = Vec::new ()
+  mut exports : Vec String = Vec::new ()
   mut it = text.lines ()
   loop
     Some line = it.next () else break
     trimmed = line.trim ()
     | trimmed.is_empty () || trimmed.starts_with '#' || trimmed.starts_with '|' =
+      continue
+
+    | trimmed.strip_prefix "@lazy " is Some named =
+      lazies.push $ named.trim ().to_string ()
+      continue
+
+    | trimmed.strip_prefix "@export " is Some row =
+      exports.push $ row.trim ().to_string ()
       continue
 
     | contract_line trimmed is Some found =
@@ -409,6 +433,8 @@ read_sidecar text =
     requirements,
     refinements,
     contracts,
+    lazies,
+    exports,
   }
 
 contract_line : &str -> Option crate::promise::Stated

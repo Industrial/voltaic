@@ -19,14 +19,14 @@ application p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
   mut head = atom p
   loop
-    | !(!p.just_dedented () && starts_argument (&p.peek ().kind)) =
+    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p)) =
       break
     mut args = Vec::new ()
     mut labelled : Vec (usize, Ident, Span) = Vec::new ()
     loop
-      | !(starts_argument $ &p.peek ().kind) =
+      | !(starts_argument (&p.peek ().kind) || opens_a_hole p) =
         break
-      | retired_catch p is Some retired      =
+      | retired_catch p is Some retired                        =
         return Err retired
       label = argument_label p
       arg   = atom p
@@ -282,6 +282,9 @@ postfix p lhs =
     return Ok $ Err lhs
   start = lhs.span ().0
 
+  | opens_a_hole p && p.peek ().ws_before =
+    return Ok $ Err lhs
+
   | p.check (&TokenKind::Question) =
     glued = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Dot && !t.ws_before)
     | glued =
@@ -363,6 +366,8 @@ glued_mode p =
 pub(crate) prefix : &mut Parser -> Result Expr ParseError
 prefix p =
   start = p.peek_span ().0
+  | opens_a_hole p        =
+    return hole p
   | unary_op p is Some op =
     operand = parse_expr p PREFIX_POWER
     span    = (start, operand.span ().1)
@@ -648,3 +653,21 @@ group p start =
     inner = Box::new inner,
     span = (start, p.prev_span ().1),
   })
+
+pub(crate) opens_a_hole : &Parser -> bool
+opens_a_hole p = p.check (&TokenKind::Question) && (p.peek_at 1).is_some_and glued_name
+
+pub(crate) hole : &mut Parser -> Result Expr ParseError
+hole p =
+  start = p.peek_span ().0
+  p.advance ()
+  name = p.ident "expected the hole's name after `?`"
+  Ok $ Expr::Ident (Ident {
+    text = format! \-> "?{name.text}",
+    span = (start, name.span.1),
+  })
+
+glued_name : &Token -> bool
+glued_name t =
+  | t.kind is TokenKind::Ident _ = !t.ws_before
+  | _                            = false

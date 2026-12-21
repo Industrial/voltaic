@@ -1,0 +1,1 @@
+error[VLT0192]: line 18 of `tests/proxy/sample.vlt` has no generated code, and neither has any line after it

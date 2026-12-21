@@ -2,6 +2,8 @@
 drawn : Ty -> Option<Ty> ! none + diverge @ it shared
 is_arrow : Ty -> bool @ it shared
 is_resolved : Ty -> bool ! diverge @ it shared
+spelled : Ty -> String ! diverge @ it shared
+argument : Ty -> String ! diverge @ it shared
 holes : Ty -> Vec<Variable> ! diverge @ it shared
 collect_holes : Ty -> &mut Vec<Variable> -> () ! diverge @ it shared, out shared
 hole : Variable -> Ty @ v owned
@@ -24,6 +26,8 @@ Ty.head field
 Ty.drawn method
 Ty.is_arrow method
 Ty.is_resolved method
+Ty.spelled method
+Ty.argument method
 Ty.holes method
 Ty.collect_holes method
 Ty.hole method

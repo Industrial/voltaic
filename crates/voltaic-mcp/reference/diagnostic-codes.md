@@ -64,6 +64,13 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0802` | refinement unanswered |
 | `VLT0803` | refinement unproved |
 | `VLT0804` | refinement check shape |
+| `VLT0811` | kani parameter |
+| `VLT0812` | kani shape |
+| `VLT0180` | provide shape |
+| `VLT0181` | provide path |
+| `VLT0182` | schema syntax |
+| `VLT0183` | schema type |
+| `VLT0184` | schema name |
 | `VLT0805` | range literal |
 | `VLT0156` | range shape |
 | `VLT0501` | ambiguous name |
@@ -88,6 +95,13 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0709` | unhandled effect |
 | `VLT0710` | handler shape |
 | `VLT0711` | fromless join |
+| `VLT0713` | rename name |
+| `VLT0714` | rename generated |
+| `VLT0715` | rename collision |
+| `VLT0716` | rename unreachable |
+| `VLT0191` | debug map missing |
+| `VLT0192` | debug line unmapped |
+| `VLT0193` | debug adapter missing |
 | `VLT0154` | parallel shape |
 | `VLT0145` | const ineligible |
 | `VLT0163` | binary construction shape |
@@ -100,4 +114,13 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0903` | export type |
 | `VLT0904` | export shape |
 | `VLT0905` | export site |
+| `VLT0906` | export class |
+| `VLT0907` | export error |
 | `VLT0168` | hole unsolved |
+| `VLT0186` | resumable shape |
+| `VLT0187` | resumable loop |
+| `VLT0188` | resumable unsolved |
+| `VLT0726` | hole unfilled |
+| `VLT0197` | lift kept |
+| `VLT0198` | lift unverified |
+| `VLT0199` | lift input |

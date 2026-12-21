@@ -1,0 +1,7 @@
+error[VLT0183]: line 2 of `schema/unmapped.sql`: the column `id` is a `uuid`, which has no type in `std`: name one on the attribute, as in `@voltaic::provide "schema/unmapped.sql" uuid = some_crate::Type`
+  --> provide_unmapped.vlt:2:1
+  |
+2 | @voltaic::provide "schema/unmapped.sql" timestamptz = std::time::SystemTime
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: `smallint`, `integer`, `bigint`, `real`, `double precision`, `boolean`, `text`, `varchar`, `char` and `bytea` have a type in `std`, and an enum the schema declares is its generated type. Any other SQL type names a crate, which a generated file may name only when its author does, so it must be mapped on the attribute (doc 124 §4).
+

@@ -1,0 +1,22 @@
+[package]
+name = "voltaic-dap"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "A Debug Adapter Protocol proxy that puts breakpoints and stack frames in Voltaic source."
+
+# Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
+include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+
+[dependencies]
+# Industrial/voltaic#43, recommendation 5: the dozen requests the proxy reads are
+# written by hand over `serde_json` rather than through a DAP types crate.
+serde_json = "1"
+# The per-line source maps `voltaic build` and `voltaic gen` write.
+voltaic-diag.workspace = true
+
+# The five surface-fact allows — see the root manifest.
+[lints]
+workspace = true

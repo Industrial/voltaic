@@ -3,5 +3,5 @@ error[VLT0903]: parameter `hits` of `total` has type `&Vec<i64>`, which Python c
   |
 5 | total hits = 0_i64
   |       ^^^^
-  = help: a function exported to Python takes and returns integers up to 64 bits, `f32`, `f64`, `bool`, `char`, `()`, `String` and `&str`, and `Vec`, `Option` and tuples of those. Any other reference, a slice, a generic that is still polymorphic, a function, a user `data` type and `Result` are refused: `data` as a Python class and `Result` as a raised exception are follow-ups (doc 119 §3).
+  = help: a function exported to Python takes and returns integers up to 64 bits, `f32`, `f64`, `bool`, `char`, `()`, `String` and `&str`, `Vec`, `Option` and tuples of those, and a `pub data` exported as a class in the same file. Any other reference, a slice, a generic that is still polymorphic, a function and a data type that is not exported are refused. A function's whole return value may be a `Result` of those (doc 119 §3).
 

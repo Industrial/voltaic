@@ -18,7 +18,12 @@ use std::process::Command;
 
 const ROOTS: [&str; 3] = ["examples", "benchmarks", "tests"];
 
-const REJECT_BY_DESIGN: [&str; 3] = ["tests/ui/", "tests/unreachable/", "tests/probes/"];
+const REJECT_BY_DESIGN: [&str; 4] = [
+  "tests/ui/",
+  "tests/unreachable/",
+  "tests/probes/",
+  "tests/python_smoke/",
+];
 
 fn workspace_root() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")

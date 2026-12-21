@@ -1,0 +1,4 @@
+7:1: impl Celsius: a trait impl or a generic impl has no lifted form yet
+13:1: struct Plain: Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling
+17:1: fn largest: a generic item has no lifted form yet
+28:3: statement: a turbofish has no lifted form: Voltaic pins the type with an ascription instead

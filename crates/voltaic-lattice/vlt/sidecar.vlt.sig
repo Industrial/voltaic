@@ -16,7 +16,7 @@ judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String !
 shown_binder : &str -> &str @ name owned
 read_binder : &str -> String @ name shared
 read_effect : &str -> String @ text shared
-annotated : &Ty -> &crate::row::Row -> &str -> String ! none + mut index + mut rest + diverge @ typed shared, row shared, owner shared
+annotated : &Ty -> &crate::row::Row -> &str -> String ! mut index + mut rest + diverge @ typed shared, row shared, owner shared
 marked : &crate::row::Row -> &str -> usize -> Option<String> ! none @ row shared, owner shared, index shared
 parameter_text : &Ty -> Option<String> -> String @ param shared, mark shared
 signature_of : &crate::generate::Inferred -> &crate::driver::Outcome -> Option<String> ! none + diverge @ definition shared, outcome shared
@@ -28,12 +28,12 @@ read_sidecar : &str -> Sidecar @ text shared
 contract_line : &str -> Option<crate::promise::Stated> ! none @ line shared
 refines_line : &str -> Option<Refines> ! none @ line shared
 required_line : &str -> Option<Required> ! none @ line shared
-compare : &Sidecar -> &Sidecar -> Vec<Change> ! none + diverge @ before shared, after shared
-contract_changes : &Sidecar -> &Sidecar -> Vec<Change> ! none + diverge @ before shared, after shared
+compare : &Sidecar -> &Sidecar -> Vec<Change> ! diverge @ before shared, after shared
+contract_changes : &Sidecar -> &Sidecar -> Vec<Change> ! diverge @ before shared, after shared
 contract_change : &Sidecar -> &Sidecar -> &str -> bool -> Option<Change> ! none @ before shared, after shared, name shared, ensures shared
 clauses_of : &Sidecar -> &str -> bool -> Vec<String> @ sidecar shared, name shared, ensures shared
 shown_clauses : &[String] -> String @ every shared
-unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! none + mut index + mut rest + diverge @ found shared, outcome owned
+unwritten : &Report -> &crate::driver::Outcome -> Vec<Unwritten> ! mut index + mut rest + diverge @ found shared, outcome owned
 breaking : &[Change] -> usize @ every shared
 HEADER : &str
 Published.name field
@@ -52,6 +52,8 @@ Sidecar.members field
 Sidecar.requirements field
 Sidecar.refinements field
 Sidecar.contracts field
+Sidecar.lazies field
+Sidecar.exports field
 Sidecar.find method
 Sidecar.member method
 Sidecar.declares method

@@ -67,7 +67,11 @@
     # golden models and every `crates/*/proofs/*.lean`. It joined the gate once
     # `pkgs.lean4` below put Lean in the shell; it fails rather than skips when
     # Lean is missing, so it could not be in a gate the shell did not satisfy.
-    prePushTargets = ":format :vlt-format-check :check :lint :build :test :audit :lean-check";
+    #
+    # `:ts-check` is Industrial/voltaic#56's: `tsc --strict` over the golden
+    # `voltaic ts` outputs, and node over the decode checks. `pkgs.typescript`
+    # below pins tsc, and it fails rather than skips when tsc is missing.
+    prePushTargets = ":format :vlt-format-check :check :lint :build :test :audit :lean-check :ts-check";
   };
   local.features.git-hooks-prek.enable = true;
 
@@ -83,7 +87,14 @@
     # date must be one the locked rust-overlay knows, and moves together with
     # `rustdoc-types` in crates/voltaic-cli/Cargo.toml and RUSTDOC_FORMAT in
     # crates/voltaic-driver/vlt/dependency.vlt.
-    VOLTAIC_RUSTDOC_TOOLCHAIN = "${(pkgs.extend inputs.rust-overlay.overlays.default).rust-bin.nightly."2026-08-08".minimal}";
+    #
+    # 45f adds the `rust-docs-json` component: `voltaic sig --import --std`
+    # reads share/doc/rust/json/{core,alloc,std}.json from it (doc 112 §9).
+    VOLTAIC_RUSTDOC_TOOLCHAIN = "${
+      (pkgs.extend inputs.rust-overlay.overlays.default)
+      .rust-bin.nightly."2026-08-08".minimal.override
+      {extensions = ["rust-docs-json"];}
+    }";
   };
 
   # Project-only packages (beads removed upstream in favor of Maestro).
@@ -106,6 +117,11 @@
     # the same release by sha (`Z3_VERSION` in `.github/workflows/ci.yml`);
     # `docs/COMPILER.md` §6 has the pin, the license and the startup measured.
     pkgs.z3
+    # Industrial/voltaic#43 (`docs/127 - 129 - Source Debugging.md`). `voltaic
+    # dap` is a proxy in front of a Debug Adapter Protocol server, `lldb-dap` by
+    # default, and `crates/voltaic-cli/tests/dap.rs` drives a real session
+    # through it. nixpkgs' `lldb` ships `lldb-dap` beside `lldb`.
+    pkgs.lldb
     # Identity and documentation site
     # (`.maestro/missions/voltaic-identity-and-site.plan.md`) wave 1.
     #
@@ -131,6 +147,13 @@
     # (no Mathlib). Taken from this shell's nixpkgs, so the version is the
     # lock's; CI's `lean` job builds it from the same revision in devenv.lock.
     pkgs.lean4
+    # Industrial/voltaic#56. `moon run :ts-check` needs `tsc`, and `node` for
+    # the decode checks (node comes from `languages-javascript` above).
+    # That feature already brings this same typescript store path; naming it
+    # here ties it to the gate that needs it, so the check does not hang on
+    # another feature's package list. CI's `ts` job builds typescript and
+    # nodejs-slim from the nixpkgs revision in devenv.lock.
+    pkgs.typescript
     # The social preview and the README header are the two most-seen brand
     # surfaces — every link preview of this repository renders one — and both
     # set the wordmark. resvg draws text with whatever fontconfig can see,

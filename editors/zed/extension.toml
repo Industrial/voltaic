@@ -8,7 +8,7 @@
 
 id = "voltaic"
 name = "Voltaic"
-description = "Voltaic language support — highlighting, diagnostics and formatting via voltaic-lsp."
+description = "Voltaic language support — highlighting, diagnostics, formatting, completion, find-references and rename via voltaic-lsp."
 version = "0.1.1"
 schema_version = 1
 authors = ["Voltaic"]

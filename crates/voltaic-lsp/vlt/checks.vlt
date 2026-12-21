@@ -115,9 +115,9 @@ work queue outbox debounce =
       Some one = starting.next () else break
       pass    = voltaic_driver::provisional (&path_of (&one.uri)) (&one.source)
       lattice = pass.diagnostics.clone ()
-      | pass.is_final ()                    =
+      | pass.is_final ()                         =
         continue
-      | RustcPass::start pass is Ok started = running.push (Running {
+      | RustcPass::start_warm pass is Ok started = running.push (Running {
         uri = one.uri,
         source = one.source,
         lattice,

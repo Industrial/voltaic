@@ -98,6 +98,13 @@ byte literals and a literal in the high bits of a byte becomes a range, so
 whole pattern of an `is` test, a binding or a `pattern` synonym, never one
 part of a larger pattern.
 
+A pattern of eight or nine bytes lowers to a slice pattern wider than rustfmt's
+`array_width`, so the emitter puts one element per line, as rustfmt does:
+
+```voltaic
+{{#include ../../../examples/binary_pattern_wide.vlt}}
+```
+
 ## Binary construction
 
 ```voltaic

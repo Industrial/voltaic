@@ -1,0 +1,7 @@
+error[VLT0187]: a bind inside a `loop` is not admitted in a resumable `do`: its states would not be a finite list. Draw from a collection instead, `Some x = c.next () else break` over `c = xs.into_iter ()`, which is a `for` whose index the state holds
+  --> resumable_loop.vlt:20:3
+   |
+20 |   loop
+   |   ^^^^
+  = help: a state enum is a finite list of variants, one per bind, and a bind inside `loop` would need one per iteration: draw from a collection instead, `mut c = xs.into_iter ()` then a `loop` opening with `Some x = c.next () else break`, which is a `for` whose index the state holds (#54, doc 125 §3).
+

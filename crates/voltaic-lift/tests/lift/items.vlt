@@ -1,0 +1,87 @@
+-- A small program, lifted by hand-checking.
+import std::collections::HashMap
+
+-- | A point on the plane.
+@derive Debug Clone Copy PartialEq
+pub data Point
+  pub x i64
+  pub y i64
+
+pub Point::new : i64 -> i64 -> Self
+Point::new x y = Point {
+  x,
+  y,
+}
+
+pub norm : &Self -> i64
+norm (it Point) = it.x * it.x + it.y * it.y
+
+shift : &mut Self -> i64 -> ()
+shift (it Point) dx =
+  it.x += dx
+  ()
+
+@derive Debug Clone PartialEq
+data Shape
+  = Circle f64
+  | Rect
+    w f64
+    h f64
+  | Empty
+
+area : &Shape -> f64
+area s =
+  | s is Shape::Circle r      = 3.0 * r * r
+  | s is Shape::Rect { w, h } = w * h
+  | s is Shape::Empty         = 0.0
+
+classify : i32 -> &'static str
+classify n =
+  | n < 0  = "negative"
+  | n == 0 = "zero"
+  | _      = "positive"
+
+total : &[i32] -> i32
+total xs =
+  mut sum = 0
+  mut cursor2 = xs.into_iter ()
+  loop
+    Some x = cursor2.next () else break
+    -- skip the negatives
+    | *x < 0 = continue
+
+    sum += x
+
+  sum
+
+count_words : &str -> HashMap String usize
+count_words text =
+  mut counts = HashMap::new ()
+  mut cursor2 = text.split_whitespace ().into_iter ()
+  loop
+    Some word = cursor2.next () else break
+    *(counts.entry (word.to_string ())).or_insert 0 += 1
+  counts
+
+main : ()
+main =
+  mut p = Point::new 3 4
+  p.shift 1
+  println!("{}", p.norm())
+  rust
+    let shapes = vec![
+      Shape::Circle(1.0),
+      Shape::Rect { w: 2.0, h: 3.0 },
+      Shape::Empty,
+    ]
+  mut i = 0
+  loop
+    | !(i < shapes.len ()) = break
+    println!("{:?} {}", shapes[i], area(&shapes[i]))
+    i += 1
+
+  println!("{}", classify(-2))
+  println!("{}", total(&[1, -2, 3]))
+  counts = count_words "a b a"
+  println!("{}", counts["a"])
+  ()

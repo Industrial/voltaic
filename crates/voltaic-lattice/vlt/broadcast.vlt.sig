@@ -15,7 +15,7 @@ stream : &str -> &str -> (String, String) @ spelled shared, shown shared
 foreign : &str -> &str -> (String, String) @ spelled shared, shown shared
 scalars : BinaryOp -> (String, String) @ op shared
 record : &Expr -> Ty -> Ty -> &mut Store -> Ty @ e shared, left owned, right owned, store shared
-raise_panics : &mut [Inferred] -> &Store -> &Outcome -> () ! fail (String, String) + mut d + diverge @ definitions shared, store shared, outcome shared
+raise_panics : &mut [Inferred] -> &Store -> &Outcome -> () ! mut d + diverge @ definitions shared, store shared, outcome shared
 holds : &Expr -> bool ! diverge @ __vlt_a0 shared
 within : &Block -> bool ! diverge @ block shared
 Form.of method

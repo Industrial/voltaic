@@ -1,0 +1,1 @@
+error[VLT0716]: `n` is also written where Lattice does not follow names (a verbatim macro body, a `rust` block or a format string it cannot read), so renaming it here would miss a use

@@ -1,0 +1,19 @@
+# voltaic 2 signature sidecar — generated, do not edit
+# imported from rustdoc JSON: core, alloc and std 1.99.0-nightly-1a98b1e13, format 61
+# trimmed to the rows std_use.vlt and std_push.vlt reach; the whole file is about 15,000 lines
+std::fs::read_to_string : a -> std::io::Result<String>
+std::path::Path.exists : bool
+std::path::Path.exists method
+std::path::Path::new : &a -> &std::path::Path
+String.as_str method
+String.as_str : &str
+String.len method
+String.len : usize
+String::new : () -> String
+str.len method
+str.len : usize
+Vec.is_empty : bool
+Vec.is_empty method
+Vec::new : () -> Vec<a>
+Vec.push : ()
+Vec.push method

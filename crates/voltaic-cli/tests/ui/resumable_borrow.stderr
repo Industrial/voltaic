@@ -1,0 +1,7 @@
+error[VLT0134]: `name` is a borrow, `&str`, live across a bind of this resumable `do`, and a stored state cannot hold a borrow: Voltaic never clones one, so own the value, or finish with it before the bind
+  --> resumable_borrow.vlt:19:7
+   |
+19 | greet name = do
+   |       ^^^^
+  = help: a resumable `do` is an enum with one variant per bind, and each variant stores the values live there, so a stored value must own what it holds: a borrow cannot outlive the step that made it. Voltaic never clones one (#54, doc 125 §4).
+

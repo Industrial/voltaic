@@ -9,8 +9,8 @@ escaped : &str -> String @ name shared
 same_file : &Path -> &Path -> bool @ left shared, right shared
 unit_of : &Path -> Vec<PathBuf> ! io @ path shared
 module_of : &Path -> String @ path shared
-normalise : &str -> Result<Vec<Normalised>, String> ! fail String + none + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ text owned
-normalise_at : &Path -> &str -> Result<Vec<Normalised>, String> ! fail String + none + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ path shared, text shared
+normalise : &str -> Result<Vec<Normalised>, String> ! fail String + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ text owned
+normalise_at : &Path -> &str -> Result<Vec<Normalised>, String> ! fail String + mut at + mut bytes + mut end + mut holder + mut nth + mut start + diverge @ path shared, text shared
 unique_name : &[Normalised] -> String -> String ! mut nth + diverge @ taken shared, name owned
 holder_of : &Item -> Option<String> ! none @ __vlt_a0 shared
 definition_name : &Item -> Option<&str> -> Option<String> ! none @ item shared, holder shared
@@ -38,6 +38,7 @@ edges_of : &[Unit] -> &Index -> (usize, usize) -> Vec<usize> @ units shared, ind
 reachable : &[Vec<usize>] -> usize -> Vec<bool> ! mut seen + diverge @ edges shared, start shared
 hash_of : &[Unit] -> &[(usize, usize)] -> &[Vec<usize>] -> &[Vec<bool>] -> &mut Vec<Option<String>> -> usize -> String ! mut done + diverge @ units shared, nodes shared, edges shared, reach shared, done unique, at shared
 field : &mut blake3::Hasher -> &str -> () @ hasher shared, text shared
+item_text : &Item -> String ! mut at + mut end + mut start + diverge @ item shared
 HASH_TAG : &str
 DefinitionHash.name field
 DefinitionHash.hash field

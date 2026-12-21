@@ -1,0 +1,34 @@
+// Industrial/voltaic#58: `voltaic build --kani` writes the refinements of a
+// `pub` function as a Kani contract. A refined parameter becomes
+// `kani::requires`, a `where result` becomes `kani::ensures`, and each exported
+// function gets a `#[kani::proof_for_contract]` harness in a `#[cfg(kani)]`
+// module. Without the flag the generated Rust is what it always was, and a
+// normal build names nothing outside `core`, `alloc` and `std` either way.
+#[cfg_attr(kani, kani::requires(x < 1000))]
+#[cfg_attr(kani, kani::ensures(|__vlt_result| (*__vlt_result) <= limit))]
+pub fn clamp(limit: u64, x: u64) -> u64 {
+    if x <= limit { x } else { limit }
+}
+
+#[cfg_attr(kani, kani::requires(spent <= cap))]
+#[cfg_attr(kani, kani::ensures(|__vlt_result| (*__vlt_result) <= cap))]
+pub fn remaining(cap: u32, spent: u32) -> u32 {
+    cap - spent
+}
+
+fn main() {
+    println!("{} {} {}", clamp(5, 7), clamp(9, 3), remaining(10, 4));
+}
+
+#[cfg(kani)]
+mod __vlt_kani {
+    #[kani::proof_for_contract(super::clamp)]
+    fn clamp() {
+        let _ = super::clamp(kani::any(), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::remaining)]
+    fn remaining() {
+        let _ = super::remaining(kani::any(), kani::any());
+    }
+}

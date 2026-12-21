@@ -48,6 +48,18 @@ members = [
   # syntax tree as `voltaic-fmt`: it emits a Lean 4 model of the pure fragment
   # of a `.vlt` file, so a property can be proved before any Rust exists.
   "crates/voltaic-lean",
+  # Industrial/voltaic#56 - the TypeScript backend. A third printer over the
+  # syntax tree: TypeScript types and guards for `data`, `type` and `const`,
+  # checked by `tsc --strict` (`docs/TYPESCRIPT.md`).
+  "crates/voltaic-ts",
+  # Industrial/voltaic#43 (`docs/127 - 129 - Source Debugging.md`) - `voltaic dap`,
+  # a Debug Adapter Protocol proxy that translates breakpoints and stack frames
+  # between `.vlt` and the generated Rust through the per-line source maps.
+  "crates/voltaic-dap",
+  # Industrial/voltaic#57 - `voltaic lift`: Rust in, `.vlt` out. It parses Rust
+  # with `syn`, and is a crate of its own so that `voltaic-driver`, and with it
+  # the seed, never links a Rust parser.
+  "crates/voltaic-lift",
 ]
 # `.tmp/` is the gitignored scratch area. Excluded so a throwaway crate there
 # — plan 01 leaf 4's LALRPOP bake-off arm, for instance — cannot be picked up
@@ -83,14 +95,17 @@ homepage = "https://github.com/Industrial/voltaic"
 # copy is tolerable.
 [workspace.dependencies]
 voltaic-ast = { path = "crates/voltaic-ast", version = "2.0.0" }
+voltaic-dap = { path = "crates/voltaic-dap", version = "2.0.0" }
 voltaic-diag = { path = "crates/voltaic-diag", version = "2.0.0" }
 voltaic-driver = { path = "crates/voltaic-driver", version = "2.0.0" }
 voltaic-emit = { path = "crates/voltaic-emit", version = "2.0.0" }
 voltaic-fmt = { path = "crates/voltaic-fmt", version = "2.0.0" }
 voltaic-lattice = { path = "crates/voltaic-lattice", version = "2.0.0" }
 voltaic-lean = { path = "crates/voltaic-lean", version = "2.0.0" }
+voltaic-lift = { path = "crates/voltaic-lift", version = "2.0.0" }
 voltaic-lexer = { path = "crates/voltaic-lexer", version = "2.0.0" }
 voltaic-parser = { path = "crates/voltaic-parser", version = "2.0.0" }
+voltaic-ts = { path = "crates/voltaic-ts", version = "2.0.0" }
 
 # Five clippy lints that **every** Voltaic-sourced crate trips, stated once.
 #

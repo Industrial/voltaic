@@ -14,14 +14,14 @@ is_field : Declarations -> &str -> &str -> bool ! none @ it shared, owner shared
 is_method : Declarations -> &str -> &str -> bool ! none @ it shared, owner shared, name shared
 members_of : Declarations -> &str -> Vec<&Member> @ it shared, owner shared
 requires : Declarations -> &str -> Vec<&Requirement> @ it shared, class_name shared
-satisfies : Declarations -> &str -> &str -> bool ! none @ it shared, owner shared, class_name shared
-missing : Declarations -> &str -> &str -> Vec<String> ! none @ it shared, owner shared, class_name shared
+satisfies : Declarations -> &str -> &str -> bool @ it shared, owner shared, class_name shared
+missing : Declarations -> &str -> &str -> Vec<String> @ it shared, owner shared, class_name shared
 len : Declarations -> usize @ it shared
 is_empty : Declarations -> bool @ it shared
 empty : Declarations
 instantiated : &Ty -> &[String] -> &[Ty] -> Ty ! diverge @ t shared, generics shared, args shared
 expand_within : &Ty -> &Declarations -> Vec<String> -> Ty ! diverge @ t shared, known owned, seen shared
-collect_with : &Program -> &Declarations -> Declarations ! none @ program shared, imported shared
+collect_with : &Program -> &Declarations -> Declarations @ program shared, imported shared
 collect : &Program -> Declarations @ program shared
 imported_probe : Declarations
 Member.owner field

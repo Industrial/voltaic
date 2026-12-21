@@ -1,7 +1,11 @@
 # voltaic 2 signature sidecar — generated, do not edit
 gather : Arities -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
-from_items : &[Item] -> Arities @ items shared
+from_items : &[Item] -> &[(String, usize)] -> Arities @ items shared, imported shared
 fold_dollars : &mut Program -> () @ program shared
+fold_dollars_with : &mut Program -> &[(String, usize)] -> () @ program shared, imported shared
+imported_arities : &Program -> &Path -> Vec<(String, usize)> ! io + mut count + mut deps + mut depth + mut i + mut paths + mut rest + diverge @ program shared, from shared
+arrows : &str -> usize ! mut count + mut depth + mut i + diverge @ text shared
+parameters : &Ty -> usize ! mut count + mut rest + diverge @ ty shared
 fold_site : &mut Expr -> &Arities -> () ! mut ? + diverge @ e shared, table shared
 folded : &Expr -> &Arities -> Option<Expr> ! none + diverge @ e shared, table shared
 bare : &Expr -> &Expr ! diverge @ e owned

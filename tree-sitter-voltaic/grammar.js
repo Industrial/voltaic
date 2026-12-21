@@ -108,6 +108,11 @@ module.exports = grammar({
 		[$._item, $._statement],
 		[$.constraints, $.instance_declaration],
 		[$._pattern, $._expression_part],
+		// #565: `..`, `..=` and `@` are one literal token shared by a pattern run
+		// and an expression, so the token after the run decides.
+		[$.pattern_run, $._expression_part],
+		[$.rest_pattern, $._expression_part],
+		[$.binary_pattern, $._expression_part],
 		// #466: a line opening with `<<` is a binary pattern bound by `=` or a
 		// construction; the token after the first field decides.
 		[$.bit_field, $._bit_operand],
@@ -315,6 +320,7 @@ module.exports = grammar({
 					// type, so `= Point` would be a word carrying no information.
 					seq(
 						choice($.record_fields, repeat1($.type_expression)),
+						optional($.data_refinement),
 						choice(
 							seq(optional($.deriving), $._newline),
 							seq($._indent, $.deriving, $._dedent),
@@ -322,6 +328,11 @@ module.exports = grammar({
 					),
 				),
 			),
+
+		// #564: a refined type, `data Port u16 where it.0 >= 1 && it.0 <= 49151`.
+		// The predicate is an expression over `it`, the same one the compiler
+		// parses after the constructors.
+		data_refinement: ($) => seq("where", field("predicate", $._expression)),
 
 		int_range: ($) =>
 			seq(
@@ -887,7 +898,10 @@ module.exports = grammar({
 					"name",
 					choice($.identifier, $.type_identifier, alias("unit", $.identifier)),
 				),
-				field("parameters", repeat($._pattern)),
+				// #565: a receiver pattern is a parameter and not a `_pattern`, so a
+				// statement opening `(g x)` is not read as one: its static
+				// precedence chose it before the missing `=` could rule it out.
+				field("parameters", repeat(choice($._pattern, $.receiver_pattern))),
 				choice(
 					seq(
 						"=",
@@ -1281,7 +1295,6 @@ module.exports = grammar({
 				$.binary_pattern,
 				$.record_pattern,
 				$.parenthesized_pattern,
-				$.receiver_pattern,
 				$.ref_pattern,
 				$.refined_parameter,
 			),
@@ -1457,6 +1470,14 @@ module.exports = grammar({
 				// parse.
 				alias("<<", $.operator),
 				alias(">>", $.operator),
+				// #565: `..`, `..=` and `@` are also literal tokens of `pattern_run`,
+				// and the lexer prefers a literal to the `operator` token. Where a
+				// statement opens with `(`, a pattern and an expression are both
+				// live, so the literal is what gets lexed, and an expression that
+				// could not take it lost `(2..n).len ()` to the pattern reading.
+				alias("..", $.operator),
+				alias("..=", $.operator),
+				alias("@", $.operator),
 				// Keywords, not part of the `operator` token: inside
 				// `token(choice(…))` they form one anonymous token, which competed
 				// with the literal `"as"` in the `import` rule and broke

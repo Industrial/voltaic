@@ -85,26 +85,44 @@
 //! command and not a flag on `sig`, because the two answer different questions
 //! and change on different edits: a signature moves when the API does, a hash
 //! when the behaviour might.
+//!
+//! # `ts` is the seventeenth
+//!
+//! Its authority is **`docs/TYPESCRIPT.md`** (Industrial/voltaic#56, doc 128-130).
+//! It prints TypeScript types and guards for the `data`, `type` and `const`
+//! declarations of a file, for serde's default JSON encoding, so a browser can
+//! share a server's contracts. It is admitted the way `lean` was: a printer over
+//! the parser's tree, beside `build` and never instead of it, with `tsc --strict`
+//! as its checker.
+//! # `lift` is the nineteenth
+//!
+//! Its authority is **doc 86 §8.13** (Industrial/voltaic#57). It is the one
+//! command that reads Rust rather than Voltaic: it lifts a `.rs` file into a
+//! `.vlt`, keeps what it cannot express in `rust` blocks, and checks that the
+//! result builds back to the same Rust.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
 /// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new`, §8.10's
-/// `eval` and `repl`, §8.11's `hash` and §8.12's `explain`.
+/// `eval` and `repl`, §8.11's `hash`, §8.12's `explain`, #56's `ts`, #43's `dap` and §8.13's `lift`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
   "check",
+  "dap",
   "eval",
   "explain",
   "fmt",
   "gen",
   "hash",
   "lean",
+  "lift",
   "migrate",
   "new",
   "repl",
   "sig",
+  "ts",
   "watch",
   "--version",
   "--help",

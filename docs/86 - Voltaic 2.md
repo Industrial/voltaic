@@ -638,7 +638,7 @@ It runs in three passes, in this order, because §8.3 makes the order load-beari
    include upstream sidecars, so a cache hit could replay a stale resolution, and
    no `.voltaic-cache` is left in the output. *(Corrected 2026-12-18: the key now
    includes them, Industrial/voltaic#39 Q3. The bypass stays because a cache entry
-   holds no lint warnings and the store lives in the output; doc 109 §5.3.)* An output whose bytes would not
+   holds no lint warnings and the store lives in the output; doc 109 §5.3. Corrected again 2026-12-20: both are fixed and `gen` goes through the cache, Industrial/voltaic#570.)* An output whose bytes would not
    change is **not rewritten**, so its mtime is stable and cargo rebuilds nothing
    downstream of it.
 3. **Sweep.** A `<rel>.rs.map` whose `<rel>.vlt` is gone is removed with its
@@ -857,6 +857,19 @@ specialisation. `voltaic explain <fn>` prints one, and `--json` prints it as dat
 the sixteenth command because it answers a question neither `sig` (the type) nor `hash`
 (the identity) answers: what a function does, in what order, through which callees. The
 skeleton is never committed. Doc 120 is the schema and the corpus measurement.
+
+### 8.13 Rust is lifted into Voltaic
+
+Industrial/voltaic#57. `voltaic lift <file.rs>` writes Voltaic for a Rust file: to
+standard output, or to `--out <file.vlt>`. It is the seventeenth command because it runs
+the other way from every other one. It reads Rust with `syn` in a crate of its own,
+`voltaic-lift`, so `voltaic-driver` and the seed never link a Rust parser. It lifts
+literally, and doc 129–131 lists the fragment. Whatever it cannot write is kept verbatim
+in a `rust` block and reported with its line and column as `VLT0197`. The lifted file is
+then built in process, and each item's generated Rust is compared with the input's as
+`syn` tokens. An item that differs is put back into a `rust` block, and the comparison
+runs again until every item agrees. `VLT0198` reports a file whose round trip still does
+not hold, and `--check` makes that an error. `VLT0199` is input that is not Rust.
 
 ---
 

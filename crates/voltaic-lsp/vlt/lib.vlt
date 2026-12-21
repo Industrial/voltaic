@@ -3,9 +3,11 @@ module complete
 module checks
 module evaluate
 module evaluations
+module fill
 module inferred
 module rename
 module serve
 
 pub import capabilities::capabilities
+pub import fill::{BUDGET_MS, Candidate, Hole, OFFERED, candidates, holes_in}
 pub import serve::{serve, serve_with}

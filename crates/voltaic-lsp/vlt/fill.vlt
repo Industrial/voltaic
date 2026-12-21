@@ -1,0 +1,169 @@
+import lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, Range, TextEdit, Uri, WorkspaceEdit}
+import voltaic_lattice::{Named, Query, Site, Ty}
+
+import crate::serve::{offset_of, position_of}
+
+pub const BUDGET_MS : u128 = 50
+pub const OFFERED : usize = 5
+
+@derive Debug Clone PartialEq Eq
+pub data Candidate
+  pub text  String
+  pub tier  usize
+  pub holes usize
+  pub near  usize
+
+@derive Debug Clone PartialEq Eq
+pub data Hole
+  pub name String
+  pub span (usize, usize)
+  pub ty   String
+
+pub holes_in : &str -> Vec Hole
+holes_in source =
+  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  query = Query::of $ &program
+  holes_of source $ &query
+
+holes_of : &str -> &Query -> Vec Hole
+holes_of source query =
+  mut found : Vec Hole = Vec::new ()
+  bytes = source.as_bytes ()
+  mut at = 0
+  loop
+    | at >= bytes.len ()                                                                                                    =
+      break
+    | bytes[at] == b'?' && at + 1 < bytes.len () && is_name_start bytes[at + 1] && (at == 0 || !is_name_byte bytes[at - 1]) =
+      mut end = at + 1
+      loop
+        | end >= bytes.len () || !is_name_byte bytes[end] =
+          break
+        end += 1
+      | query.type_at at is Some typing && typing.name.starts_with '?' = found.push (Hole {
+        name = typing.name.clone (),
+        span = (at, end),
+        ty = typing.ty.to_string (),
+      })
+      at := end
+      continue
+    at += 1
+  found
+
+is_name_start : u8 -> bool
+is_name_start b = b.is_ascii_alphabetic () || b == b'_'
+
+is_name_byte : u8 -> bool
+is_name_byte b = b.is_ascii_alphanumeric () || b == b'_'
+
+pub candidates : &str -> usize -> Vec Candidate
+candidates source offset =
+  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  query = Query::of $ &program
+  Some hole = (holes_of source $ &query).into_iter ().find (\h -> h.span.0 <= offset && offset <= h.span.1) else return Vec::new ()
+  ranked (&query) $ &hole
+
+ranked : &Query -> &Hole -> Vec Candidate
+ranked query hole =
+  started = std::time::Instant::now ()
+  mut found : Vec Candidate = Vec::new ()
+  mut each = (query.scope_at hole.span.0).into_iter ()
+  loop
+    Some named = each.next () else break
+    | started.elapsed ().as_millis () > BUDGET_MS                                              =
+      break
+    | named.name.starts_with '?' || named.span.0 >= hole.span.0 && named.site != Site::Defined =
+      continue
+    | fits named hole is Some one                                                              = found.push one
+  found.sort_by_key (\c -> (c.tier, c.holes, c.near, c.text.clone ()))
+  found
+
+fits : Named -> &Hole -> Option Candidate
+fits named hole =
+  near = hole.span.0.saturating_sub named.span.0
+  | named.scheme.is_polymorphic () =
+    return None
+  body = named.scheme.body.clone ()
+  | body.to_string () == hole.ty =
+    tier =
+      | named.site == Site::Parameter = 1
+      | named.site == Site::Defined   = 2
+      | _                             = 0
+    return Some (Candidate {
+      text = named.name.clone (),
+      tier,
+      holes = 0,
+      near,
+    })
+
+  | named.site != Site::Defined =
+    return None
+  mut count = 0
+  mut rest  = body
+  loop
+    Some pair = arrow_parts $ &rest else break
+    count += 1
+    rest := pair.1
+  | count == 0 || rest.to_string () != hole.ty =
+    return None
+  mut text = named.name.clone ()
+  mut at   = 1
+  loop
+    | at > count =
+      break
+    text.push_str (&format! \-> " {hole.name}{at}")
+    at += 1
+  Some (Candidate {
+    text = format! \-> "({text})",
+    tier = 2,
+    holes = count,
+    near,
+  })
+
+arrow_parts : &Ty -> Option (Ty, Ty)
+arrow_parts ty =
+  | ty.is_arrow () && ty is Ty::Con { args, .. } = Some (args[0].clone (), args[1].clone ())
+  | _                                            = None
+
+@allow(clippy::mutable_key_type, reason = "WorkspaceEdit's changes are keyed by Uri, the type lsp-types itself uses for that map")
+pub(crate) actions : &str -> &Uri -> Range -> Vec CodeActionOrCommand
+actions source uri within =
+  low       = offset_of source within.start
+  high      = offset_of source within.end
+  mut found = Vec::new ()
+  mut each = (holes_in source).into_iter ()
+  loop
+    Some hole = each.next () else break
+    | high < hole.span.0 || low > hole.span.1 =
+      continue
+    offered = candidates source hole.span.0
+    mut it = offered.into_iter ().take OFFERED
+    loop
+      Some one = it.next () else break
+      edit = TextEdit {
+        range = Range {
+          start = position_of source hole.span.0,
+          end = position_of source hole.span.1,
+        },
+        new_text = one.text.clone (),
+      }
+      mut changes = HashMap::new ()
+      changes.insert (uri.clone ()) (vec! \-> edit)
+      found.push (CodeActionOrCommand::CodeAction (CodeAction {
+        title = format! \-> "Fill `{hole.name}` with `{one.text}`",
+        kind = Some CodeActionKind::REFACTOR_REWRITE,
+        diagnostics = None,
+        edit = Some (WorkspaceEdit {
+          changes = Some changes,
+          document_changes = None,
+          change_annotations = None,
+        }),
+        command = None,
+        is_preferred = None,
+        disabled = None,
+        r#data = None,
+      }))
+  found

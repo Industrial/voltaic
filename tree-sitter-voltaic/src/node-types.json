@@ -315,10 +315,6 @@
             "named": true
           },
           {
-            "type": "receiver_pattern",
-            "named": true
-          },
-          {
             "type": "record_pattern",
             "named": true
           },
@@ -1961,6 +1957,10 @@
           "named": true
         },
         {
+          "type": "data_refinement",
+          "named": true
+        },
+        {
           "type": "deriving",
           "named": true
         },
@@ -1989,6 +1989,118 @@
           "named": true
         }
       ]
+    }
+  },
+  {
+    "type": "data_refinement",
+    "named": true,
+    "fields": {
+      "predicate": {
+        "multiple": true,
+        "required": true,
+        "types": [
+          {
+            "type": "argument_label",
+            "named": true
+          },
+          {
+            "type": "as",
+            "named": false
+          },
+          {
+            "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "binary_construction",
+            "named": true
+          },
+          {
+            "type": "boolean",
+            "named": true
+          },
+          {
+            "type": "char",
+            "named": true
+          },
+          {
+            "type": "comprehension",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "lambda",
+            "named": true
+          },
+          {
+            "type": "lifetime",
+            "named": true
+          },
+          {
+            "type": "list",
+            "named": true
+          },
+          {
+            "type": "macro_call",
+            "named": true
+          },
+          {
+            "type": "number",
+            "named": true
+          },
+          {
+            "type": "operator",
+            "named": true
+          },
+          {
+            "type": "parenthesized",
+            "named": true
+          },
+          {
+            "type": "path",
+            "named": true
+          },
+          {
+            "type": "quantity",
+            "named": true
+          },
+          {
+            "type": "raw_string",
+            "named": true
+          },
+          {
+            "type": "record_literal",
+            "named": true
+          },
+          {
+            "type": "rust_hatch",
+            "named": true
+          },
+          {
+            "type": "section",
+            "named": true
+          },
+          {
+            "type": "self_expression",
+            "named": true
+          },
+          {
+            "type": "string",
+            "named": true
+          },
+          {
+            "type": "type_identifier",
+            "named": true
+          },
+          {
+            "type": "user_operator",
+            "named": true
+          }
+        ]
+      }
     }
   },
   {
@@ -4624,10 +4736,6 @@
           "named": true
         },
         {
-          "type": "receiver_pattern",
-          "named": true
-        },
-        {
           "type": "record_pattern",
           "named": true
         },
@@ -4692,10 +4800,6 @@
           },
           {
             "type": "path",
-            "named": true
-          },
-          {
-            "type": "receiver_pattern",
             "named": true
           },
           {
@@ -5269,10 +5373,6 @@
           },
           {
             "type": "path",
-            "named": true
-          },
-          {
-            "type": "receiver_pattern",
             "named": true
           },
           {

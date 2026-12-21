@@ -8,7 +8,7 @@ walk : &Program -> Report ! mut built + mut field + mut globals + mut last + mut
 walk_with : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut field + mut globals + mut last + mut rounds + mut scope + mut united + diverge @ program owned, imported shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
 infer_all : &Program -> &[(String, Ty)] -> &[(String, Signature, Vec<String>)] -> &[(String, Signature)] -> &crate::declarations::Declarations -> (Store, Vec<Inferred>) ! mut field + mut last + mut scope + diverge @ program shared, globals shared, schematic shared, generic shared, known shared
-templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> ! none @ program shared, known shared
+templates : &Program -> &crate::declarations::Declarations -> Vec<(String, Signature, Vec<String>)> @ program shared, known shared
 scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mut Store -> Scope @ schematic shared, globals shared, deep owned, store shared
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
@@ -27,7 +27,7 @@ tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut last 
 record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty> ! none + mut field + mut last + diverge @ head shared, fields shared, base shared, span shared, store shared, env shared
 field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ field shared, store owned, env owned
 constructor_path : &Expr -> Option<&str> ! none @ head shared
-tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ items shared, store shared, env shared
+tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ items shared, store shared, env shared
 holds_do : &Expr -> bool @ __vlt_a0 shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ body shared, span shared, store shared, env shared
 deep_block : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ block shared, store shared, env shared
@@ -35,7 +35,7 @@ statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mu
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ b shared, store shared, env shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut last + diverge @ condition shared, store shared, env shared
 widened : &Expr -> bool @ __vlt_a0 shared
-deeper : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
+deeper : &Expr -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ e owned, store owned, env owned
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> () ! mut field + mut last + diverge @ function shared, field owned, store owned, env owned
 method_result : &Expr -> &[Expr] -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ callee shared, args shared, span owned, store owned, env owned
 called_method : &str -> &Expr -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ name shared, recv shared, span shared, store shared, env shared

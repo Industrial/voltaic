@@ -1,0 +1,25 @@
+[package]
+name = "voltaic-ts"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Emits TypeScript types and guards for the data declarations of a Voltaic source file."
+
+# Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
+# The guard prelude is copied into every emitted file, so it ships too.
+include = ["src/**/*.rs", "vlt/**/*.vlt", "prelude/**/*.ts", "Cargo.toml"]
+
+[dependencies]
+# Industrial/voltaic#56: the declarations are printed from the syntax tree the parser
+# produced, before Lattice has inferred anything, as `voltaic lean` does.
+voltaic-ast.workspace = true
+
+[dev-dependencies]
+# The golden tests parse a `.vlt` fixture and compare the emitted TypeScript.
+voltaic-parser = { path = "../voltaic-parser" }
+
+# The five surface-fact allows — see the root manifest.
+[lints]
+workspace = true

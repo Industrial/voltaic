@@ -305,14 +305,34 @@ fn rename_of_a_definition_edits_its_signature_equations_and_calls() {
   );
 }
 
-/// Lattice does not walk a string interpolation, so a name used inside one
-/// has a use no edit would reach. Rename refuses rather than half-renames.
+/// #567: Lattice records a use inside a string interpolation and a macro
+/// argument, so rename reaches it and edits it with the others.
+#[test]
+fn rename_edits_a_use_inside_an_interpolation() {
+  let session = Session::open("shapes.vlt");
+  let edited = session
+    .rename(session.after("counted", 0), "tallied")
+    .expect("an interpolated use is followed");
+  assert_eq!(
+    edited,
+    [
+      "counted : Vec u64 -> usize",
+      "counted xs = xs.len ()",
+      "println! \\-> \"{area} {(scaled (Square { side = 1.0 }))} {(counted (vec! \\-> 1))}\"",
+    ]
+  );
+  let found = session.references(session.after("counted", 0), false);
+  assert_eq!(found.len(), 1, "the interpolated call: {found:?}");
+}
+
+/// A verbatim macro body is text Lattice does not parse, so a name used inside
+/// one has a use no edit would reach. Rename refuses rather than half-renames.
 #[test]
 fn rename_refuses_a_name_used_where_lattice_cannot_follow_it() {
   let session = Session::open("shapes.vlt");
   let refused = session
-    .rename(session.after("counted", 0), "tallied")
-    .expect_err("an interpolated use");
+    .rename(session.after("paired n", 0), "m")
+    .expect_err("a use in a verbatim macro body");
   assert!(refused.contains("does not follow"), "{refused}");
 }
 

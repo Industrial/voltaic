@@ -1,0 +1,119 @@
+@derive Debug Clone PartialEq Eq
+pub data Hatch
+  pub line   usize
+  pub column usize
+  pub what   String
+  pub reason String
+
+pub hatch_at : proc_macro2::Span -> &str -> &str -> Hatch
+hatch_at span what reason =
+  start = span.start ()
+  Hatch {
+    line = start.line,
+    column = start.column + 1,
+    what = what.to_string (),
+    reason = reason.to_string (),
+  }
+
+pub slice : &str -> usize -> usize -> String
+slice source from to = ((source.get (from..to)).unwrap_or "").to_string ()
+
+pub spanned : &str -> proc_macro2::Span -> String
+spanned source span =
+  range = span.byte_range ()
+  pad   = " ".repeat (span.start ().column)
+  format! \-> "{pad}{(slice source range.start range.end)}"
+
+pub dedented : &str -> Vec String
+dedented text =
+  lines : Vec (&str) = text.lines ().collect ()
+  mut least          = usize::MAX
+  mut it = lines.iter ()
+  loop
+    Some line = it.next () else break
+    | !line.trim ().is_empty () =
+      lead = line.len () - line.trim_start ().len ()
+      | lead < least =
+        least := lead
+
+  mut out : Vec String = Vec::new ()
+  mut each = lines.iter ()
+  loop
+    Some line = each.next () else break
+    | line.trim ().is_empty () = out.push (String::new ())
+    | _                        =
+      kept = (line.get (least..line.len ())).unwrap_or line
+      out.push (kept.trim_end ().to_string ())
+  out
+
+pub item_hatch : &str -> String
+item_hatch text = expr_hatch text 0
+
+pub expr_hatch : &str -> usize -> String
+expr_hatch text indent =
+  pad     = " ".repeat (indent + 2)
+  mut out = format! \-> "{(" ".repeat indent)}rust"
+  mut it = (dedented text).into_iter ()
+  loop
+    Some line = it.next () else break
+    out.push '\n'
+    | !line.is_empty () =
+      out.push_str (&pad)
+      out.push_str (&line)
+  out
+
+pub has_comment : &str -> bool
+has_comment text =
+  chars : Vec char = text.chars ().collect ()
+  count            = chars.len ()
+  mut i            = 0
+  mut quoted       = false
+  loop
+    | i >= count = break
+    c = chars[i]
+    | quoted && c == '\\' =
+      i += 2
+      continue
+
+    | c == '"'                                                                              =
+      quoted := !quoted
+    | !quoted && c == '/' && i + 1 < count && (chars[i + 1] == '/' || chars[i + 1] == '*')  =
+      return true
+    | !quoted && c == '\'' && i + 2 < count && chars[i + 2] == '\''                         =
+      i += 2
+    | !quoted && c == '\'' && i + 3 < count && chars[i + 1] == '\\' && chars[i + 3] == '\'' =
+      i += 3
+    i += 1
+  false
+
+pub gap_comments : &str -> usize -> Vec String
+gap_comments text indent =
+  pad = " ".repeat indent
+  mut out : Vec String = Vec::new ()
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    held = line.trim ()
+    | held.starts_with "//" && !held.starts_with "///" && !held.starts_with "//!" =
+      body = (held.get (2..held.len ())).unwrap_or ""
+      out.push (format! \-> "{pad}--{body}")
+  out
+
+pub gap_is_plain : &str -> bool
+gap_is_plain text =
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    held = line.trim ()
+    | !held.is_empty () && !(held.starts_with "//" && !held.starts_with "///" && !held.starts_with "//!") = return false
+  true
+
+pub shorten : &impl std::fmt::Display -> String
+shorten shown =
+  text = shown.to_string ()
+  | text.chars ().count () <= 48 = text
+  | _                            =
+    head : String = (text.chars ().take 45).collect ()
+    format! \-> "{head}…"
+
+pub const RESERVED : &str = "a name beginning `__vlt_` is reserved for the names the compiler generates"

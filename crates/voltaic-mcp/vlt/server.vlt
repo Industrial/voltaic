@@ -46,6 +46,14 @@ instance Server
     outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
     ~server_content outcome
 
+  @tool(description = "A function's skeleton: its binds, calls, branches, loops and closures, each with its .vlt span, after specialisation. `path` is a .vlt file or a directory searched for them; `name` is a function, `Type::method`, or the template a copy came from, and leaving it out returns every function. A call names its `callee` (a resolved path, or null when it goes through a value) and `via`. Returns {{skeleton, functions}}, the schema of `voltaic explain --json` (docs/book: The program skeleton).")
+  voltaic_skeleton : async &Self -> Parameters SkeletonRequest -> Result CallToolResult ErrorData
+  voltaic_skeleton it params =
+    request = params.0
+    joined <- tokio::task::spawn_blocking $ move \-> crate::tools::skeleton $ &request
+    outcome = joined.map_err (\e -> ErrorData::internal_error (e.to_string ()) None)
+    ~server_content outcome
+
   @tool(description = "Learn Voltaic: the language reference, generated from docs/GRAMMAR.md, served in sections that each fit one response. Call it with no arguments first for the index, which lists every section and the constructs it covers; then pass `section` (for example `expressions` or `diagnostic-codes`) for that section's working constructs, the ones a program cannot write, and one example program per construct. Returns {{section, reference}}, Markdown.")
   voltaic_reference : &Self -> Parameters ReferenceRequest -> Result CallToolResult ErrorData
   voltaic_reference it params =

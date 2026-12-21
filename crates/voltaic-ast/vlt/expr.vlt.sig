@@ -8,7 +8,7 @@ rust_text : BinaryOp -> Option<&str> ! none @ it shared
 voltaic_text : BinaryOp -> &str @ it shared
 power : BinaryOp -> u8 @ it shared
 broadcast_of : BinaryOp -> Option<BinaryOp> ! none @ it shared
-is_broadcast : BinaryOp -> bool ! none @ it shared
+is_broadcast : BinaryOp -> bool @ it shared
 is_range : BinaryOp -> bool @ it shared
 compare_method : BinaryOp -> Option<&str> ! none @ it shared
 flipped : BinaryOp -> Option<BinaryOp> ! none @ it shared

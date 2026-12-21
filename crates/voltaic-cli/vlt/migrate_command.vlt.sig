@@ -20,7 +20,7 @@ regrouped : &str -> Vec<String> @ text shared
 uncommented : &str -> String @ text shared
 unformatted : &Path -> &str -> String -> String @ path shared, source shared, reason owned
 unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path shared, source shared, failure shared
-judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + none + io @ path owned, original owned, migrated owned, strict owned, binary shared
+judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path owned, original owned, migrated owned, strict owned, binary shared
 spelling_note : &Path -> &str -> &str -> bool -> Option<String> ! none @ path shared, original shared, migrated shared, strict shared
 settled : &str -> bool @ text shared
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
@@ -30,8 +30,8 @@ recorded_sidecar : &Path -> Option<String> ! none + io @ path shared
 staged_sidecar : &Path -> &Path -> &Path -> Option<String> ! none + io @ binary shared, path shared, staged shared
 recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String> ! fail String @ path shared, migrated shared, sidecar shared
 original_record : &Path -> &Path -> Result<(String, Option<String>), String> ! io @ binary shared, path shared
-built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String> ! fail String + none + io @ binary shared, path shared, scratch shared
-recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + none + io @ path shared, migrated shared, strict shared, original shared
+built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String> ! fail String + io @ binary shared, path shared, scratch shared
+recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path shared, migrated shared, strict shared, original shared
 recorded_beside : &Path -> Option<PathBuf> ! none @ path shared
 replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared, text shared
 sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io + diverge @ inputs shared

@@ -37,6 +37,16 @@ pub(crate) lowercase_name : &TokenKind -> bool
 lowercase_name (TokenKind::Ident text) = text.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
 lowercase_name _ = false
 
+header_params : &ConstructorFields -> Option (Vec Ident)
+header_params (ConstructorFields::Tuple ts) =
+  | !ts.is_empty () && ts.iter ().all (\t -> t.text.chars ().all (\c -> c.is_lowercase () || c == '_')) =
+    return Some $ (ts.iter ().map (\t -> Ident {
+      text = t.text.clone (),
+      span = t.span,
+    })).collect ()
+  None
+header_params _ = None
+
 pub(crate) at_record_block : &Parser -> bool
 at_record_block p =
   opens = p.check (&TokenKind::Newline) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Indent)
@@ -180,6 +190,10 @@ data_decl p leading start visibility =
     | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
       shape       = constructor_fields p
+      | (p.check (&TokenKind::Eq) || p.check (&TokenKind::Or)) && header_params (&shape.0) is Some found =
+        params := found
+        p.member_params := (params.iter ().map (\v -> v.text.clone ())).collect ()
+        continue
       constructors.push (Constructor {
         name = name.clone (),
         fields = shape.0,

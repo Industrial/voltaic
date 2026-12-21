@@ -374,3 +374,135 @@ fn a_missing_dependency_without_the_nightly_names_the_requirement() {
   assert!(said.contains("VOLTAIC_RUSTDOC_TOOLCHAIN"), "{said}");
   assert!(said.contains("optional"), "{said}");
 }
+
+/// 45f: a project with the standard library's signatures in its cache.
+/// `std.imported` is the real import (`sig --import --std`) trimmed to the rows
+/// `std_use.vlt` reaches, under the name the import gives it.
+fn std_project(tag: &str, cached: bool) -> PathBuf {
+  let root = scratch(tag);
+  std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
+  for source in ["std_use.vlt", "std_push.vlt"] {
+    std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
+  }
+  if cached {
+    let sigs = root.join("target/voltaic/sigs");
+    std::fs::create_dir_all(&sigs).expect("should make the cache");
+    std::fs::copy(
+      corpus().join("std.imported"),
+      sigs.join("std-1.99.0-nightly-1a98b1e13-61.vlt.sig"),
+    )
+    .expect("should copy the signatures");
+  }
+  root
+}
+
+#[test]
+fn a_standard_library_call_is_inferred_from_its_imported_signature() {
+  let root = std_project("std", true);
+  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect("std_use.stdout", &String::from_utf8_lossy(&out.stdout));
+}
+
+/// The emitter half of 45f: a method-marked field applied with `$` is one call.
+#[test]
+fn a_standard_library_method_applied_with_a_dollar_is_one_call() {
+  let root = std_project("std-push", true);
+  let out = voltaic(&root, &["build", "std_push.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(root.join("std_push.vrs")).expect("should write std_push.vrs");
+  expect("std_push.vrs", &written);
+}
+
+#[test]
+fn without_the_standard_library_import_its_calls_stay_holes() {
+  let root = std_project("std-without", false);
+  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(
+    "std_use_without.stdout",
+    &String::from_utf8_lossy(&out.stdout),
+  );
+}
+
+#[test]
+fn two_standard_library_files_are_one_too_many_and_neither_is_read() {
+  let root = std_project("std-twice", true);
+  std::fs::copy(
+    corpus().join("std.imported"),
+    root.join("target/voltaic/sigs/std-1.98.0-61.vlt.sig"),
+  )
+  .expect("should copy a second file");
+  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(
+    "std_use_without.stdout",
+    &String::from_utf8_lossy(&out.stdout),
+  );
+}
+
+#[test]
+fn importing_the_standard_library_without_its_json_names_the_component() {
+  let root = std_project("std-missing", false);
+  let out = voltaic(&root, &["sig", "--import", "--std"]);
+  assert!(!out.status.success());
+  let said = String::from_utf8_lossy(&out.stderr);
+  assert!(said.contains("rust-docs-json"), "{said}");
+  assert!(said.contains("optional"), "{said}");
+}
+
+/// The real import, run only where the pinned nightly's `rust-docs-json`
+/// component is installed: CI has none, so it skips there, as the nightly
+/// import of a dependency does.
+#[test]
+fn the_standard_library_imports_from_the_rust_docs_json_component() {
+  let Some(toolchain) = std::env::var_os("VOLTAIC_RUSTDOC_TOOLCHAIN") else {
+    eprintln!("skipping: VOLTAIC_RUSTDOC_TOOLCHAIN is unset");
+    return;
+  };
+  let json = PathBuf::from(toolchain).join("share/doc/rust/json");
+  if !json.join("std.json").is_file() {
+    eprintln!(
+      "skipping: no rust-docs-json component under {}",
+      json.display()
+    );
+    return;
+  }
+  let root = std_project("std-import", false);
+  let out = voltaic(
+    &root,
+    &["sig", "--import", "--std", &json.display().to_string()],
+  );
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written = String::from_utf8_lossy(&out.stdout).trim().to_string();
+  let text = std::fs::read_to_string(&written).expect("the import names the file it wrote");
+  for row in [
+    "String.len : usize",
+    "str.len : usize",
+    "Vec.push : ()",
+    "String::new : () -> String",
+  ] {
+    assert!(text.lines().any(|l| l == row), "{row} should be imported");
+  }
+}

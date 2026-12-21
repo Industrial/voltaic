@@ -31,6 +31,10 @@ const REWRITTEN: &[&str] = &[
   "voltaic-lattice",
   // Industrial/voltaic#65's crate, comment-free from its first commit too.
   "voltaic-lean",
+  // Industrial/voltaic#56's crate, comment-free from its first commit too.
+  "voltaic-ts",
+  // Industrial/voltaic#57's crate, comment-free from its first commit too.
+  "voltaic-lift",
   "voltaic-diag",
   "voltaic-lexer",
   "voltaic-ast",
@@ -42,6 +46,7 @@ const REWRITTEN: &[&str] = &[
   "voltaic-lsp",
   "voltaic-emit",
   "voltaic-driver",
+  "voltaic-dap",
   "voltaic-cli",
   "voltaic-seed",
 ];

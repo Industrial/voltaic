@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) ! none @ it shared
+finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ it shared
 classes_inside : Rewrites -> Vec<&str> @ it shared
 context_at : Rewrites -> &str -> Option<&str> ! none @ it shared, constructor shared
 shown_inside : Rewrites -> String @ it shared
@@ -20,35 +20,35 @@ replacement : Rewrites -> &Expr -> Option<Expr> ! none @ it shared, e shared
 pure_call : Rewrites -> &Oracle -> &Ident -> &[Expr] -> Span -> Option<Expr> ! none @ it shared, oracle shared, id shared, args shared, span owned
 bind_call : Rewrites -> &Oracle -> &Ident -> &[Expr] -> Span -> Option<Expr> ! none @ it shared, oracle shared, id shared, args shared, span owned
 lowered : Rewrites -> &Block -> Span -> Option<Expr> ! none @ it shared, body owned, span owned
-awaited_at : Rewrites -> Span -> Option<&str> -> bool ! none @ it shared, span shared, head shared
-statement_at : Rewrites -> Span -> Option<&str> -> bool ! none @ it shared, span shared, head shared
+awaited_at : Rewrites -> Span -> Option<&str> -> bool @ it shared, span shared, head shared
+statement_at : Rewrites -> Span -> Option<&str> -> bool @ it shared, span shared, head shared
 parameter_at : Rewrites -> Span -> Option<&str> -> Option<String> ! none @ it shared, span shared, head shared
 new : Vec<(String, Vec<String>)> -> Vec<(String, String)> -> &[Oracle] -> Vec<(String, String)> -> Vec<(Span, Vec<Option<String>>)> -> Option<(String, Vec<(String, String)>)> -> Rewrites @ templates owned, members owned, oracles shared, declared owned, sites owned, inside owned
-specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! none + mut ? + mut at + mut copy + mut f + mut first + mut grown + mut written + diverge @ program shared, store shared, outcome shared, published shared, oracles shared
+specialise : &mut Program -> &Store -> &Outcome -> &Declarations -> &[Oracle] -> Vec<Unresolved> ! mut ? + mut at + mut copy + mut f + mut first + mut grown + mut written + diverge @ program shared, store shared, outcome shared, published shared, oracles shared
 bind_rows : &Expr -> &Expr -> Span -> Vec<Stmt> @ m shared, f shared, at owned
 row : Expr -> Span -> Stmt @ expr owned, at owned
 oracles_for : &Template -> &[String] -> &[Oracle] -> Option<Vec<&Oracle>> ! none @ template shared, constructors shared, oracles shared
 instance_clash : &Template -> &[&Oracle] -> Option<String> ! none @ template shared, chosen shared
-collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> ! none + mut at + diverge @ spelled shared, program shared
+collisions : &[(String, String, String, Span)] -> &Program -> Vec<Unresolved> ! mut at + diverge @ spelled shared, program shared
 names_a_function : &Program -> &str -> bool @ program shared, name shared
 placed_after : &Template -> String @ template shared
-sites_for : &Program -> &Template -> &FnDecl -> &Declarations -> &[(Span, Vec<Option<String>>)] -> Vec<(Span, Vec<Option<String>>)> ! none + mut f @ pristine owned, template owned, copy owned, published owned, everywhere shared
+sites_for : &Program -> &Template -> &FnDecl -> &Declarations -> &[(Span, Vec<Option<String>>)] -> Vec<(Span, Vec<Option<String>>)> ! mut f @ pristine owned, template owned, copy owned, published owned, everywhere shared
 rooted : Pair -> usize -> Pair @ pair shared, root owned
 ordered : Vec<Unresolved> -> Vec<Unresolved> @ found shared
-ordinary : &mut Program -> &[String] -> &Rewrites -> () ! none + mut ? + diverge @ program shared, kinded shared, plan shared
-specialise_item : &mut Item -> &Rewrites -> () ! none + mut ? + diverge @ item shared, plan shared
-mark_tail : &mut FnDecl -> &Rewrites -> () ! none + mut ? @ f shared, plan shared
-mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! none + mut ? @ clause shared, head shared, plan shared
+ordinary : &mut Program -> &[String] -> &Rewrites -> () ! mut ? + diverge @ program shared, kinded shared, plan shared
+specialise_item : &mut Item -> &Rewrites -> () ! mut ? + diverge @ item shared, plan shared
+mark_tail : &mut FnDecl -> &Rewrites -> () ! mut ? @ f shared, plan shared
+mark_clause : &mut Clause -> Option<&str> -> &Rewrites -> () ! mut ? @ clause shared, head shared, plan shared
 return_head : &str -> Option<String> ! none @ text shared
 templates_named : &Program -> &[String] -> Vec<(String, Vec<String>)> @ program shared, kinded shared
 templates_of : &Program -> &[String] -> Vec<Template> @ program shared, kinded shared
 members_of : &Program -> &[String] -> Vec<(String, String)> @ program shared, kinded shared
-sites_of : &Store -> &Outcome -> Vec<(Span, Vec<Option<String>>)> ! none @ store shared, outcome shared
+sites_of : &Store -> &Outcome -> Vec<(Span, Vec<Option<String>>)> @ store shared, outcome shared
 ground_name : &Instantiation -> Option<String> ! none @ site shared
-copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> ! none + mut f @ pristine shared, template shared, copy shared, published shared
+copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec<(Span, Vec<Option<String>>)> ! mut f @ pristine shared, template shared, copy shared, published shared
 encloses : Span -> Span -> bool @ outer shared, inner shared
-copied : &Template -> &[&Oracle] -> FnDecl ! none + mut copy + mut written @ template shared, chosen shared
-spelled : &str -> &str -> &Oracle -> String ! none @ text shared, variable shared, oracle shared
+copied : &Template -> &[&Oracle] -> FnDecl ! mut copy + mut written @ template shared, chosen shared
+spelled : &str -> &str -> &Oracle -> String @ text shared, variable shared, oracle shared
 spelled_at : &str -> &str -> &str -> &[String] -> String @ text owned, variable owned, constructor owned, rest owned
 at_instance : &mut FnDecl -> &str -> &voltaic_ast::TypeApp -> Option<&Lowering> -> () ! mut constructor + mut rest + mut written @ f shared, variable shared, target shared, lowering shared
 spelled_for : &str -> &str -> &str -> &[String] -> bool -> String @ text owned, variable owned, constructor owned, rest owned, element shared

@@ -50,9 +50,13 @@ stated owner obligation outcome =
   named =
     | owner is Some definition = format! \-> "`{definition.name}` "
     | _                        = String::new ()
-  | obligation is Obligation::Unify { left, right, .. }   = format! \-> "{named}cannot be both {(.resolved left outcome)} and {(.resolved right outcome)}"
-  | obligation is Obligation::Arithmetic { lhs, rhs, .. } = format! \-> "{named}cannot be both {(.resolved lhs outcome)} and {(.resolved rhs outcome)}"
-  | _                                                     = format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
+  | obligation is Obligation::Unify { left, right, .. }           = format! \-> "{named}cannot be both {(.resolved left outcome)} and {(.resolved right outcome)}"
+  | obligation is Obligation::Arithmetic { lhs, rhs, result, .. } =
+    first  = format! \-> "{(.resolved lhs outcome)}"
+    second = format! \-> "{(.resolved rhs outcome)}"
+    | first == second = format! \-> "{named}cannot be both {(.resolved result outcome)} and {first}"
+    | _               = format! \-> "{named}cannot be both {first} and {second}"
+  | _                                                             = format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
 
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec (Span, String)
 sides store at_index obligation outcome at =

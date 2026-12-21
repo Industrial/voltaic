@@ -1,6 +1,9 @@
+import std::path::{Path, PathBuf}
+
 import lsp_server::{RequestId, Response, ResponseError}
 import lsp_types::{Location, Position, TextEdit, Uri, WorkspaceEdit}
 import voltaic_ast::{Item, Program, Span}
+import voltaic_diag::Code
 import voltaic_lattice::{Query, Site}
 import voltaic_lexer::TokenKind
 
@@ -10,11 +13,13 @@ pub(crate) const GENERATED : &str = "__vlt_"
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data Uses
-  pub(crate) name     String
-  pub(crate) declared (Vec Span)
-  pub(crate) used     (Vec Span)
-  pub(crate) scope    (Vec String)
-  pub(crate) unseen   (Vec Span)
+  pub(crate) name      String
+  pub(crate) declared  (Vec Span)
+  pub(crate) used      (Vec Span)
+  pub(crate) scope     (Vec String)
+  pub(crate) unseen    (Vec Span)
+  pub(crate) templates (Vec String)
+  pub(crate) elsewhere (Option String)
 
 pub(crate) uses_at : &str -> &Uri -> Position -> Option Uses
 uses_at source uri at =
@@ -35,13 +40,67 @@ uses_at source uri at =
   scope = ((query.scope_at binder.span.1).into_iter ().map (\n -> n.name)).collect ()
   recorded : Vec Span = ((query.report.store.locals ().iter ().filter (\l -> l.name == name)).map (\l -> l.span)).collect ()
   unseen = unfollowed source (&name) (recorded.as_slice ()) $ declared.as_slice ()
+  templates = templates_of $ &program
+  elsewhere =
+    | binder.site == Site::Defined = used_elsewhere (&crate::serve::path_of uri) $ &name
+    | _                            = None
   Some (Uses {
     name,
     declared,
     used,
     scope,
     unseen,
+    templates,
+    elsewhere,
   })
+
+templates_of : &Program -> Vec String
+templates_of program =
+  mut found : Vec String = Vec::new ()
+  mut items = program.items.iter ()
+  loop
+    Some declared = items.next () else break
+    Item::Fn f = declared else continue
+    | f.owner.is_none () && !f.sig.bounds.is_empty () = found.push (f.name.text.clone ())
+  found
+
+used_elsewhere : &Path -> &str -> Option String
+used_elsewhere path name =
+  sidecar = PathBuf::from $ format! \-> "{(path.display ())}.sig"
+  Ok published = std::fs::read_to_string $ &sidecar else return None
+  head = format! \-> "{name} :"
+  | !published.lines ().any (\l -> l.starts_with (head.as_str ())) =
+    return None
+  own = path.canonicalize ().unwrap_or_else (\_ -> path.to_path_buf ())
+  mut dirs : Vec PathBuf = (own.parent ().map (\p -> p.to_path_buf ())).into_iter ().collect ()
+  mut sidecars = (voltaic_driver::upstream_sidecars path).into_iter ()
+  loop
+    Some other = sidecars.next () else break
+    | other.parent () is Some dir && !dirs.iter ().any (\d -> d == dir) = dirs.push (dir.to_path_buf ())
+  mut each = dirs.iter ()
+  loop
+    Some dir = each.next () else break
+    Ok entries = std::fs::read_dir dir else continue
+    mut files : Vec PathBuf = (entries.flatten ().map (\e -> e.path ())).collect ()
+    files.sort ()
+    mut it = files.iter ()
+    loop
+      Some source = it.next () else break
+      | source == &own || !source.to_string_lossy ().ends_with ".vlt" =
+        continue
+      Ok text = std::fs::read_to_string source else continue
+      | imports (&text) name =
+        return Some $ source.file_name ().map_or (String::new ()) (\n -> n.to_string_lossy ().to_string ())
+  None
+
+imports : &str -> &str -> bool
+imports text name =
+  mut lines = text.lines ()
+  loop
+    Some line = lines.next () else break
+    | line.trim_start ().starts_with "import " && mentions line name || (mentioned_at line name).iter ().any (\at -> line[0..*at].ends_with "::") =
+      return true
+  false
 
 unfollowed : &str -> &str -> &[Span] -> &[Span] -> Vec Span
 unfollowed source name recorded declared =
@@ -57,25 +116,62 @@ unfollowed source name recorded declared =
       | !after_dot && !recorded.contains (&token.span) && !declared.contains (&token.span) = found.push token.span
       continue
 
-    | is_text (&token.kind) && mentions ((source.get (token.span.0..token.span.1)).unwrap_or "") name = found.push token.span
+    text = (source.get (token.span.0..token.span.1)).unwrap_or ""
+    | is_text $ &token.kind                         =
+      mut held = (mentioned_at text name).into_iter ()
+      loop
+        Some at = held.next () else break
+        span = (token.span.0 + at, token.span.0 + at + name.len ())
+        | in_hole text at && !recorded.contains (&span) = found.push span
+    | is_opaque (&token.kind) && mentions text name = found.push token.span
   found
 
 is_text : &TokenKind -> bool
 is_text (TokenKind::Str { .. } or TokenKind::RawStr { .. }) = true
 is_text _ = false
 
+is_opaque : &TokenKind -> bool
+is_opaque (TokenKind::RustBlock _ or TokenKind::MacroBody { .. }) = true
+is_opaque _ = false
+
 mentions : &str -> &str -> bool
-mentions text name =
-  bytes = text.as_bytes ()
-  word  = \b : u8 -> b.is_ascii_alphanumeric () || b == b'_'
+mentions text name = !(mentioned_at text name).is_empty ()
+
+mentioned_at : &str -> &str -> Vec usize
+mentioned_at text name =
+  bytes     = text.as_bytes ()
+  word      = \b : u8 -> b.is_ascii_alphanumeric () || b == b'_'
+  mut found = Vec::new ()
   mut each = text.match_indices name
   loop
     Some pair = each.next () else break
     start = pair.0
     end   = start + name.len ()
-    | (start == 0 || !word bytes[start - 1]) && (end >= bytes.len () || !word bytes[end]) =
-      return true
-  false
+    | (start == 0 || !word bytes[start - 1]) && (end >= bytes.len () || !word bytes[end]) = found.push start
+  found
+
+in_hole : &str -> usize -> bool
+in_hole text at =
+  bytes             = text.as_bytes ()
+  mut depth : usize = 0
+  mut i             = 0
+  loop
+    | i >= at                                                                        =
+      break
+    | bytes[i] == b'{' && depth == 0 && i + 1 < bytes.len () && bytes[i + 1] == b'{' =
+      i += 2
+      continue
+    | bytes[i] == b'{'                                                               =
+      depth += 1
+    | bytes[i] == b'}' && depth > 0                                                  =
+      depth -= 1
+    i += 1
+  depth > 0
+
+test "a name is mentioned only inside an interpolation hole"
+  assert! \-> in_hole "a {{total}} b" 3
+  assert! \-> !in_hole "total {{x}}" 0
+  assert! \-> !in_hole "{{{{total}}}}" 2
 
 test "a name is mentioned only as a whole word"
   assert! \-> mentions "(total x)" "total"
@@ -128,8 +224,8 @@ references source uri at declaration =
 pub(crate) rename : &str -> &Uri -> Position -> &str -> Result WorkspaceEdit String
 rename source uri at wanted =
   Some found = uses_at source uri at else return Err $ "there is no name to rename here".to_string ()
-  | refusal (&found) wanted is Some reason =
-    return Err reason
+  | refusal (&found) wanted is Some held =
+    return Err $ refused held.0 $ &held.1
   mut spans = found.used.clone ()
   spans.extend (found.declared.iter ().copied ())
   spans.sort ()
@@ -141,22 +237,34 @@ rename source uri at wanted =
   changes.insert (uri.clone ()) edits
   Ok $ WorkspaceEdit::new changes
 
-pub(crate) refusal : &Uses -> &str -> Option String
+pub(crate) refusal : &Uses -> &str -> Option (Code, String)
 refusal found wanted =
   | found.name.starts_with GENERATED || wanted.starts_with GENERATED =
-    return Some $ format! \-> "names beginning `{GENERATED}` are generated by the compiler and cannot be renamed to or from"
+    return Some (Code::RenameGenerated, format! \-> "names beginning `{GENERATED}` are generated by the compiler and cannot be renamed to or from")
   lexed = (voltaic_lexer::lex wanted).ok ().unwrap_or_default ()
   words : Vec (&TokenKind) = ((lexed.iter ().map (\t -> &t.kind)).filter (\k -> is_word k)).collect ()
   | words.len () == 1 && is_keyword words[0]                            =
-    return Some $ format! \-> "`{wanted}` is a keyword"
+    return Some (Code::RenameName, format! \-> "`{wanted}` is a keyword")
   | words.len () != 1 || ident_of words[0] != Some wanted               =
-    return Some $ format! \-> "`{wanted}` is not a name"
+    return Some (Code::RenameName, format! \-> "`{wanted}` is not a name")
   | wanted != found.name && found.scope.iter ().any (\n -> n == wanted) =
-    return Some $ format! \-> "`{wanted}` is already in scope here"
+    return Some (Code::RenameCollision, format! \-> "`{wanted}` is already in scope here")
+
+  | found.templates.contains (&found.name) && found.templates.iter ().any (\t -> t != &found.name && copies_meet t wanted) =
+    return Some (Code::RenameGenerated, format! \-> "`{found.name}` is specialised, and its copies would be named `{GENERATED}{wanted}_…`, which another template's copies can also spell (doc 103 §3.3)")
 
   | !found.unseen.is_empty () =
-    return Some $ format! \-> "`{found.name}` is also written where Lattice does not follow names (a string interpolation, a macro or a `rust` block), so renaming it here would miss a use"
+    return Some (Code::RenameUnreachable, format! \-> "`{found.name}` is also written where Lattice does not follow names (a verbatim macro body, a `rust` block or a format string it cannot read), so renaming it here would miss a use")
+
+  | found.elsewhere.as_ref () is Some other =
+    return Some (Code::RenameUnreachable, format! \-> "`{found.name}` is published in this file's `.vlt.sig` and imported by `{other}`, which this rename cannot edit")
   None
+
+copies_meet : &str -> &str -> bool
+copies_meet other wanted = wanted.starts_with (&format! \-> "{other}_") || other.starts_with (&format! \-> "{wanted}_")
+
+pub(crate) refused : Code -> &str -> String
+refused code reason = format! \-> "error[{(code.text ())}]: {reason}"
 
 is_word : &TokenKind -> bool
 is_word (TokenKind::Newline or TokenKind::Eof or TokenKind::Indent or TokenKind::Dedent) = false

@@ -6,7 +6,7 @@ scan_byte : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + panic +
 scan_comment : &str -> Option<(TriviaKind, usize)> ! none @ rest shared
 scan_cstring : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + panic + diverge @ cur shared
 scan_escape : &mut Cursor -> Result<char, LexError> ! fail LexError @ cur shared
-decode : &str -> Result<char, String> ! fail LexError + fail String @ after_backslash shared
+decode : &str -> Result<char, String> ! fail String @ after_backslash shared
 scan_number : &mut Cursor -> Result<TokenKind, LexError> ! fail LexError + mut is_float @ cur shared
 scan_number_probe : &str -> (TokenKind, usize) ! mut is_float + panic @ src shared
 scan_operator : &mut Cursor -> Option<TokenKind> ! none @ cur shared

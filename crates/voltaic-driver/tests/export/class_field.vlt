@@ -1,0 +1,6 @@
+@!voltaic::export pyo3 module = shapes
+
+@voltaic::export pyo3
+pub data Shape
+  name  String
+  edges &[u8]

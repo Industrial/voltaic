@@ -1,0 +1,34 @@
+[package]
+name = "voltaic-lift"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Lifts Rust source into Voltaic, keeping what it cannot express in `rust` blocks."
+
+# Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
+include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+
+[dependencies]
+# Industrial/voltaic#57, decision 1: the Rust front end is `syn`, already in the
+# lockfile through `voltaic-fuzz`. `printing` gives every node a token string,
+# which is what the round trip compares.
+syn = { version = "3", features = ["full", "parsing", "printing"] }
+quote = "1"
+# `span-locations` gives a span its line, column and byte range: the byte range
+# is how a construct that cannot be lifted is copied verbatim into a `rust`
+# block, and the line and column are how it is reported.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+# The round trip builds the lifted `.vlt` in process, exactly as `voltaic build`
+# does, and compares the Rust it writes with the input.
+voltaic-driver.workspace = true
+voltaic-emit.workspace = true
+# The lifted file is written in the canonical layout `voltaic fmt` gives it,
+# when the formatted file still builds to the same Rust.
+voltaic-fmt.workspace = true
+voltaic-parser.workspace = true
+
+# The five surface-fact allows — see the root manifest.
+[lints]
+workspace = true

@@ -106,15 +106,28 @@ classify source =
       | hits text marker =
         | marker.kind > worst =
           worst := marker.kind
+        construct =
+          | marker.needle == "where" && refinement_line text = "a refinement".to_string ()
+          | _                                                = marker.construct.clone ()
         findings.push (Finding {
           line = pair.0 + 1,
-          construct = marker.construct.clone (),
+          construct,
           kind = marker.kind,
         })
   Verdict {
     kind = worst,
     findings,
   }
+
+refinement_line : &str -> bool
+refinement_line text =
+  | text.trim_start ().starts_with "data " =
+    return true
+  Some at = text.find " where " else return false
+  before = text.split_at at
+  opened = (before.0.matches "(").count ()
+  closed = (before.0.matches ")").count ()
+  opened > closed
 
 pub const KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 must not infer over it"
 
@@ -305,6 +318,14 @@ test "a needle at the very start or end of a line still matches"
 test "the classifier does not match its own marker table"
   found = classify "  at_end (&mut found) \"do\" \"a block\" Class::Manual\n"
   assert_eq! \-> found.kind \-> Class::Auto \-> "a source file that describes source is the hardest case for text matching, and the tail anchor is what answers it"
+
+test "a refined parameter or a refined data type is a refinement and not a `where` group"
+  parameter = classify "head (xs where len > 0) = xs[0]\n"
+  assert_eq! \-> parameter.findings[0].construct \-> "a refinement"
+  data_type = classify "data Port u16 where it.0 >= 1\n"
+  assert_eq! \-> data_type.findings[0].construct \-> "a refinement"
+  group = classify "total = a + b\n  where\n    a = 1\n"
+  assert_eq! \-> group.findings[0].construct \-> "a `where` group"
 
 test "a file with nothing notable is auto"
   found = classify "twice : u64 -> u64\ntwice n = n + n\n"

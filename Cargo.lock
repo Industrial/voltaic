@@ -1394,6 +1394,7 @@ dependencies = [
  "serde_json",
  "toml",
  "voltaic-ast",
+ "voltaic-dap",
  "voltaic-diag",
  "voltaic-driver",
  "voltaic-emit",
@@ -1401,8 +1402,18 @@ dependencies = [
  "voltaic-lattice",
  "voltaic-lean",
  "voltaic-lexer",
+ "voltaic-lift",
  "voltaic-parser",
+ "voltaic-ts",
  "zip",
+]
+
+[[package]]
+name = "voltaic-dap"
+version = "2.0.0"
+dependencies = [
+ "serde_json",
+ "voltaic-diag",
 ]
 
 [[package]]
@@ -1481,6 +1492,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "voltaic-lift"
+version = "2.0.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+ "voltaic-driver",
+ "voltaic-emit",
+ "voltaic-fmt",
+ "voltaic-parser",
+]
+
+[[package]]
 name = "voltaic-lsp"
 version = "2.0.0"
 dependencies = [
@@ -1531,6 +1555,14 @@ dependencies = [
  "blake3",
  "voltaic-diag",
  "voltaic-driver",
+]
+
+[[package]]
+name = "voltaic-ts"
+version = "2.0.0"
+dependencies = [
+ "voltaic-ast",
+ "voltaic-parser",
 ]
 
 [[package]]

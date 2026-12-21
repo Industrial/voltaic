@@ -35,13 +35,18 @@ emit_class out c indent =
 
 pub(crate) const ALL_DERIVES : &[&str] = &["Debug", "Clone", "Copy", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
 
-pub(crate) supported : &str -> Option (&'static [&'static str])
+pub(crate) supported : &str -> Option (Vec (&'static str))
 supported text =
-  | text.trim () is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" = Some ALL_DERIVES
-  | text.trim () is "&str" or "&'static str"                                                                                                                 = Some ALL_DERIVES
-  | text.trim () is "f32" or "f64"                                                                                                                           = Some $ &["Debug", "Clone", "Copy", "PartialEq", "PartialOrd"]
-  | text.trim () is "String"                                                                                                                                 = Some $ &["Debug", "Clone", "PartialEq", "Eq", "PartialOrd", "Ord", "Hash"]
-  | _                                                                                                                                                        = None
+  shown = text.trim ()
+  | shown is "u8" or "u16" or "u32" or "u64" or "u128" or "usize" or "i8" or "i16" or "i32" or "i64" or "i128" or "isize" or "bool" or "char" or "()" = Some $ ALL_DERIVES.to_vec ()
+  | shown is "&str" or "&'static str"                                                                                                                 = Some $ ALL_DERIVES.to_vec ()
+  | shown is "f32" or "f64"                                                                                                                           = Some $ vec! \-> "Debug" \-> "Clone" \-> "Copy" \-> "PartialEq" \-> "PartialOrd"
+  | shown is "String"                                                                                                                                 = Some $ vec! \-> "Debug" \-> "Clone" \-> "PartialEq" \-> "Eq" \-> "PartialOrd" \-> "Ord" \-> "Hash"
+  | shown.strip_prefix "Option<" is Some rest && rest.strip_suffix ">" is Some body                                                                   = supported body
+  | shown.strip_prefix "Vec<" is Some rest && rest.strip_suffix ">" is Some body                                                                      =
+    inner = supported body
+    inner.map (\names -> (names.into_iter ().filter (\n -> *n != "Copy")).collect ())
+  | _                                                                                                                                                 = None
 
 pub(crate) field_types : &DataDecl -> Vec String
 field_types d =
@@ -475,7 +480,7 @@ names_a_constructor head =
     | head is Expr::Path { text, .. } = (text.rsplit "::").next ().unwrap_or text
     | _                               =
       return false
-  name.chars ().next ().is_some_and char::is_uppercase
+  name.chars ().next ().is_some_and char::is_uppercase || name.starts_with "__vlt_at"
 
 pub(crate) one_field : &FieldInit -> usize -> String
 one_field f indent =

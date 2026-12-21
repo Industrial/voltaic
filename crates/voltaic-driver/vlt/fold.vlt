@@ -1,3 +1,7 @@
+import std::path::PathBuf
+
+import voltaic_lattice::Ty
+
 import crate::visit::{Pass, rewrite_program}
 
 @derive Debug Clone Default PartialEq Eq
@@ -18,11 +22,16 @@ pub data Arities
       | _                         = ()
     ()
 
-pub(crate) Arities::from_items : &[Item] -> Self
-Arities::from_items items =
+pub(crate) Arities::from_items : &[Item] -> &[(String, usize)] -> Self
+Arities::from_items items imported =
   mut table     = Arities::default ()
   mut ambiguous = Vec::new ()
   table.gather items (&mut ambiguous)
+  mut each = imported.iter ()
+  loop
+    Some pair = each.next () else break
+    | !table.known.contains_key (&pair.0) && !ambiguous.contains (&pair.0) =
+      _ = table.known.insert (pair.0.clone ()) pair.1
   mut it = ambiguous.into_iter ()
   loop
     Some name = it.next () else break
@@ -30,12 +39,94 @@ Arities::from_items items =
   table
 
 pub fold_dollars : &mut Program -> ()
-fold_dollars program =
-  table = Arities::from_items $ &program.items
+fold_dollars program = fold_dollars_with program $ &[]
+
+pub fold_dollars_with : &mut Program -> &[(String, usize)] -> ()
+fold_dollars_with program imported =
+  table = Arities::from_items (&program.items) imported
   | table.known.is_empty () =
     return ()
   rewrite_program program (Pass::Fold $ &table)
   ()
+
+pub imported_arities : &Program -> &Path -> Vec (String, usize)
+imported_arities program from =
+  mut found : Vec (String, usize) = Vec::new ()
+  imports = crate::dependency::imported_paths program
+  | imports.is_empty () =
+    return found
+  root     = crate::resolve::workspace_above from
+  mut deps = None
+  mut it = imports.iter ()
+  loop
+    Some pair = it.next () else break
+    head = (pair.0.split "::").next ().unwrap_or ""
+    last = (pair.0.rsplit "::").next ().unwrap_or ""
+    mut paths : Vec PathBuf = Vec::new ()
+    | head == "crate"                                                                =
+      | crate::resolve::vlt_above from is Some dir = crate::resolve::gather (&dir) $ &mut paths
+    | root.as_ref () is Some top && crate::resolve::crate_of (&pair.0) is Some named = paths := crate::resolve::sidecars_of top $ named.as_str ()
+    mut arities : Vec usize = Vec::new ()
+    mut it1 = paths.iter ()
+    loop
+      Some path = it1.next () else break
+      Ok text = std::fs::read_to_string path else continue
+      published = voltaic_lattice::read_sidecar $ &text
+      mut it2 = published.published.iter ()
+      loop
+        Some p = it2.next () else break
+        n = arrows $ &(voltaic_lattice::Judgement::read $ &p.judgement).ty
+        | p.name == last && !arities.contains (&n) = arities.push n
+    | paths.is_empty () && head != "crate" =
+      | deps.is_none ()              = deps := Some $ crate::dependency::dependency_signatures program from
+      | deps.as_ref () is Some known =
+        mut it3 = known.external.iter ()
+        loop
+          Some held = it3.next () else break
+          n = parameters $ &held.1
+          | held.0 == pair.1 && !arities.contains (&n) = arities.push n
+    | arities.len () == 1                  = found.push (pair.1.clone (), arities[0])
+  found
+
+arrows : &str -> usize
+arrows text =
+  bytes             = text.as_bytes ()
+  mut depth : i32   = 0
+  mut count : usize = 0
+  mut i             = 0
+  loop
+    | i >= bytes.len () =
+      break
+    c = bytes[i]
+    | c == b'-' && i + 1 < bytes.len () && bytes[i + 1] == b'>' =
+      | depth == 0 = count += 1
+      i += 2
+      continue
+    | c == b'(' || c == b'[' || c == b'<'                       =
+      depth += 1
+    | c == b')' || c == b']' || c == b'>'                       =
+      depth -= 1
+    i += 1
+  count
+
+parameters : &Ty -> usize
+parameters ty =
+  mut rest          = ty.clone ()
+  mut count : usize = 0
+  loop
+    | !rest.is_arrow () =
+      break
+    Ty::Con {
+      args,
+      ..
+    } = rest.clone () else break
+    count += 1
+    rest := args[1].clone ()
+  count
+
+test "an arrow inside brackets is not a parameter"
+  assert_eq! \-> arrows "u64 -> (u64 -> u64) -> Vec<u64>" \-> 2
+  assert_eq! \-> arrows "Option<PathBuf>" \-> 0
 
 pub(crate) fold_site : &mut Expr -> &Arities -> ()
 fold_site e table =

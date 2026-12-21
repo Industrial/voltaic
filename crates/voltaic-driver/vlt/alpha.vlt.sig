@@ -8,7 +8,7 @@ lookup : &Scope -> &str -> Option<String> ! none @ scope shared, name shared
 binds_a_local : &str -> bool @ text shared
 bind : &mut Scope -> &mut Ident -> bool -> () ! mut ident + mut scope @ scope shared, ident unique, reuse shared
 refer : &mut Scope -> &mut Ident -> () ! mut ident @ scope shared, ident unique
-respell_path : &mut Scope -> &str -> String ! none @ scope shared, text shared
+respell_path : &mut Scope -> &str -> String @ scope shared, text shared
 respell_type : &mut Scope -> &str -> String ! mut at + mut gap + diverge @ scope shared, text shared
 respell_format : &Scope -> &str -> String ! mut at + mut depth + diverge @ scope shared, text shared
 bind_pattern : &mut Scope -> &mut Pattern -> bool -> () ! mut ? + mut at + mut field + mut first + mut gap + mut ident + mut scope + mut ty + diverge @ scope shared, p shared, reuse shared

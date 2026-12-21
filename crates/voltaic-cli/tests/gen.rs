@@ -160,12 +160,29 @@ const MIRRORED: &[&str] = &[
   "outer/inner/deepest.rs.map",
 ];
 
+/// What `gen` writes for the same tree: `MIRRORED` plus a `.skel.json` beside
+/// each `.rs` (#50, doc 120 §5). `compile_tree` writes no skeleton.
+const GEN_MIRRORED: &[&str] = &[
+  "main.rs",
+  "main.rs.map",
+  "main.skel.json",
+  "outer.rs",
+  "outer.rs.map",
+  "outer.skel.json",
+  "outer/inner.rs",
+  "outer/inner.rs.map",
+  "outer/inner.skel.json",
+  "outer/inner/deepest.rs",
+  "outer/inner/deepest.rs.map",
+  "outer/inner/deepest.skel.json",
+];
+
 #[test]
 fn gen_mirrors_a_three_level_tree_that_rustc_compiles() {
   let root = tree("mirror");
   let out = gen_tree(&root, &[]);
   assert!(succeeded(&out), "gen should succeed:\n{}", stderr(&out));
-  assert_eq!(names(&root.join("out")), MIRRORED);
+  assert_eq!(names(&root.join("out")), GEN_MIRRORED);
   for source in ["main", "outer", "outer/inner", "outer/inner/deepest"] {
     assert!(
       root
@@ -177,7 +194,7 @@ fn gen_mirrors_a_three_level_tree_that_rustc_compiles() {
   }
   assert!(
     !root.join("out/.voltaic-cache").exists(),
-    "gen bypasses the compile cache and must leave none in the output"
+    "gen keeps its compile cache outside the output"
   );
 
   if support::skip_without_rustc("gen_mirrors_a_three_level_tree_that_rustc_compiles") {
@@ -309,7 +326,7 @@ fn deleting_a_source_sweeps_its_outputs_and_the_empty_directory() {
     "the emptied directory goes too"
   );
   assert!(!root.join("tree/outer/inner/deepest.vlt.sig").exists());
-  assert_eq!(names(&root.join("out")), &MIRRORED[..6]);
+  assert_eq!(names(&root.join("out")), &GEN_MIRRORED[..9]);
   assert!(succeeded(&gen_tree(&root, &["--check"])));
 }
 
@@ -426,4 +443,65 @@ fn rustfmt_keeps_the_map_pointing_at_the_source() {
 
   let again = voltaic(&["gen", "--workspace", "--rustfmt", "--check"], &root);
   assert!(succeeded(&again), "{}", stderr(&again));
+}
+
+/// #570: `gen` goes through the compile cache. The store sits outside the
+/// output (`VOLTAIC_GEN_CACHE` here, `target/voltaic/gen` in a Cargo project),
+/// and an entry carries the lint warnings, so a hit prints what a miss did.
+///
+/// The hit is proved by tampering with the stored Rust: only a run that read
+/// the store can write the marker into the output.
+#[test]
+fn gen_reuses_the_cache_and_replays_its_warnings() {
+  let root = scratch("cached");
+  copy_tree(&fixtures().join("warned"), &root.join("tree"));
+  let store = root.join("store");
+  let run = || {
+    Command::new(env!("CARGO_BIN_EXE_voltaic"))
+      .args(["gen", "--plain", "tree", "out"])
+      .env("VOLTAIC_GEN_CACHE", &store)
+      .current_dir(&root)
+      .output()
+      .expect("should run voltaic")
+  };
+
+  let first = run();
+  assert!(succeeded(&first), "{}", stderr(&first));
+  assert!(stderr(&first).contains("VLT1001"), "{}", stderr(&first));
+  assert!(!root.join("out/.voltaic-cache").exists());
+
+  let stored: Vec<PathBuf> = std::fs::read_dir(&store)
+    .expect("gen should fill its store")
+    .flatten()
+    .map(|e| e.path())
+    .filter(|p| p.extension().is_some_and(|x| x == "rs"))
+    .collect();
+  assert_eq!(stored.len(), 1, "one source, one entry");
+  let mut text = std::fs::read_to_string(&stored[0]).expect("should read the entry");
+  text.push_str("// read from the store\n");
+  std::fs::write(&stored[0], text).expect("should tamper with the entry");
+  let skeleton = std::fs::read_to_string(root.join("out/main.skel.json"))
+    .expect("gen should write the skeleton beside the Rust (#50)");
+  let parsed: serde_json::Value = serde_json::from_str(&skeleton).expect("the skeleton is JSON");
+  assert_eq!(parsed["skeleton"], 1);
+  assert_eq!(parsed["file"], "tree/main.vlt");
+  std::fs::remove_dir_all(root.join("out")).expect("should clear the output");
+
+  let second = run();
+  assert!(succeeded(&second), "{}", stderr(&second));
+  assert_eq!(
+    stderr(&second),
+    stderr(&first),
+    "a hit prints the same warnings"
+  );
+  let written = std::fs::read_to_string(root.join("out/main.rs")).expect("should write main.rs");
+  assert!(
+    written.contains("// read from the store"),
+    "the second run should be a hit"
+  );
+  assert_eq!(
+    std::fs::read_to_string(root.join("out/main.skel.json")).expect("a hit writes the skeleton"),
+    skeleton,
+    "the skeleton is stored with the entry"
+  );
 }

@@ -167,6 +167,13 @@ workspace splits along pipeline stages (`docs/02 - Voltaic Update Blueprint.md` 
 - `crates/voltaic-lean/` — the Lean backend: a second printer over the syntax tree, emitting a
   Lean 4 model of the pure fragment (`docs/LEAN.md`). Its `prelude/` and `proofs/` are
   hand-written Lean; `scripts/lean-check.sh` checks them and needs a Lean toolchain
+- `crates/voltaic-ts/` — the TypeScript backend: a third printer over the syntax tree, emitting
+  types and guards for `data`, `type` and `const` in serde's default JSON encoding
+  (`docs/TYPESCRIPT.md`). Its `prelude/guards.ts` is hand-written; `scripts/ts-check.sh` runs
+  `tsc --strict` over the goldens and needs tsc and node
+- `crates/voltaic-lift/` — `voltaic lift`: Rust in, `.vlt` out (doc 129–131). The one
+  crate whose library links `syn`; keep it out of `voltaic-driver`, or the seed grows a
+  Rust parser. Its output is checked by building it back to Rust in process
 - `crates/voltaic-diag/`, `voltaic-driver/`, `voltaic-fmt/` — diagnostics, the incremental
   driver and the canonical formatter, filled by plans 05, 10 and 34. This bullet said
   *"declared empty"* until plan 70; all three have shipped

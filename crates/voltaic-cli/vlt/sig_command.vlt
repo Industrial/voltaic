@@ -199,9 +199,13 @@ built_with accepting at shown source =
     | accepting = (voltaic_parser::parse_source_accepting_self source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
     | _         = (parse_source source).map_err (\e -> format! \-> "error: {shown} does not parse: {e | ?}")
   voltaic_driver::settle_members_at (&mut program) at
-  found   = analysed (&program) at
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
-  Ok $ voltaic_lattice::of_report (&found) (&outcome)
+  found       = analysed (&program) at
+  outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
+  mut sidecar = voltaic_lattice::of_report (&found) (&outcome)
+  statics     = (voltaic_driver::laziness $ &program).statics
+  sidecar.lazies := (statics.into_iter ().filter (\name -> (sidecar.find name).is_some ())).collect ()
+  sidecar.exports := voltaic_driver::exported_names $ &program
+  Ok sidecar
 
 pub(crate) analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report
 analysed program at = voltaic_lattice::walk_with program (&voltaic_driver::dependency_signatures program at)

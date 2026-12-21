@@ -1,0 +1,276 @@
+import quote::ToTokens
+import syn::Item
+import syn::spanned::Spanned
+
+import crate::item::{Members, impl_type, lift_alias, lift_const, lift_data, lift_fn, lift_impl, lift_use}
+import crate::text::{Hatch, gap_comments, gap_is_plain, hatch_at, item_hatch, slice, spanned}
+import crate::verify::{build, canonical, compare, tokens}
+
+@derive Debug Clone PartialEq Eq
+pub data Lifted
+  pub text      String
+  pub hatches   (Vec Hatch)
+  pub items     usize
+  pub kept      usize
+  pub verified  bool
+  pub note      (Option String)
+  pub generated String
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Rendered
+  pub(crate) text    String
+  pub(crate) hatches (Vec Hatch)
+  pub(crate) regions (Vec (usize, usize, usize))
+  pub(crate) kept    usize
+
+pub lift : &str -> &Path -> Result Lifted String
+lift source path = lift_with source path true
+
+pub lift_with : &str -> &Path -> bool -> Result Lifted String
+lift_with source path verify =
+  file = ((syn::parse_file source).map_err (\e -> format! \-> "the input does not parse as Rust: {e}"))?
+  count = file.items.len ()
+  mut forced : Vec (Option String) = ((0..count).map (\_ -> None)).collect ()
+  mut round = 0
+  mut stmts : Vec usize = Vec::new ()
+  loop
+    rendered = (render source (&file) (forced.as_slice ()) $ stmts.as_slice ())?
+    round += 1
+    | !verify =
+      return Ok $ finish rendered count false (Some $ String::from "the round trip was not checked") ""
+
+    | round > count * 4 + 4 =
+      return Ok $ finish rendered count false (Some $ String::from "the round trip did not settle") ""
+    built = build (&rendered.text) path
+    | built is Err offset =
+      Some index = owner (&rendered.regions) offset $ forced.as_slice () else return Ok $ finish rendered count false (Some $ String::from "the lifted file does not build") ""
+      forced[index] := Some $ String::from "its lifted form does not build"
+      continue
+
+    Ok generated = built else return Ok $ finish rendered count false None ""
+    Ok emitted = syn::parse_file $ &generated else return Ok $ finish rendered count false (Some $ String::from "the generated Rust does not parse") ""
+    found       = compare (&file) (&emitted)
+    mut changed = false
+    mut it = found.0.iter ()
+    loop
+      Some index = it.next () else break
+      fresh : Vec usize = ((crate::verify::refine (&file.items[*index]) (&emitted)).into_iter ().filter (\s -> !stmts.contains s)).collect ()
+      | forced[*index].is_none () && !fresh.is_empty () =
+        stmts.extend fresh
+        changed := true
+      | forced[*index].is_none ()                       =
+        forced[*index] := Some $ String::from "its lifted form does not build to the same Rust"
+        changed := true
+
+    | !changed =
+      verified = found.0.is_empty () && found.1 == 0
+      note =
+        | verified = None
+        | _        = Some $ format! \-> "{(found.0.len ())} item(s) differ and {found.1} item(s) were added by the build"
+      mut done = rendered
+      | verified && canonical (&done.text) (&generated) path is Some pretty =
+        done.text := pretty
+
+      return Ok $ finish done count verified note $ &generated
+
+finish : Rendered -> usize -> bool -> Option String -> &str -> Lifted
+finish rendered count verified note generated =
+  mut hatches = rendered.hatches
+  hatches.sort_by_key (\h -> (h.line, h.column))
+  Lifted {
+    text = rendered.text,
+    hatches,
+    items = count,
+    kept = rendered.kept,
+    verified,
+    note,
+    generated = generated.to_string (),
+  }
+
+owner : &[(usize, usize, usize)] -> usize -> &[Option String] -> Option usize
+owner regions offset forced =
+  mut it = regions.iter ()
+  loop
+    Some region = it.next () else break
+    | offset >= region.1 && offset < region.2 && forced[region.0].is_none () =
+      return Some region.0
+
+  None
+
+describe : &syn::Item -> String
+describe item =
+  | item is Item::Fn f     = format! \-> "fn {f.sig.ident}"
+  | item is Item::Struct s = format! \-> "struct {s.ident}"
+  | item is Item::Enum e   = format! \-> "enum {e.ident}"
+  | item is Item::Impl i   = format! \-> "impl {(i.self_ty.to_token_stream ())}"
+  | item is Item::Use _    = String::from "use"
+  | item is Item::Const c  = format! \-> "const {c.ident}"
+  | item is Item::Type t   = format! \-> "type {t.ident}"
+  | item is Item::Mod m    = format! \-> "mod {m.ident}"
+  | item is Item::Trait t  = format! \-> "trait {t.ident}"
+  | item is Item::Macro _  = String::from "macro"
+  | _                      = String::from "item"
+
+type_name : &syn::Item -> Option String
+type_name (Item::Struct s) = Some $ s.ident.to_string ()
+type_name (Item::Enum e) = Some $ e.ident.to_string ()
+type_name _ = None
+
+render : &str -> &syn::File -> &[Option String] -> &[usize] -> Result Rendered String
+render source file forced stmts =
+  count = file.items.len ()
+  mut lifted_impls : Vec (Option (Members, Vec Hatch)) = ((0..count).map (\_ -> None)).collect ()
+  mut impl_reasons : Vec (Option String) = ((0..count).map (\_ -> None)).collect ()
+  mut it = file.items.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    | forced[pair.0].is_none () && pair.1 is Item::Impl i =
+      mut local : Vec Hatch = Vec::new ()
+      outcome = lift_impl source stmts i (&mut local)
+      | outcome is Ok held = lifted_impls[pair.0] := Some (held, local)
+      | outcome is Err why = impl_reasons[pair.0] := Some why
+
+  mut absorbed : Vec bool = ((0..count).map (\_ -> false)).collect ()
+  mut data_text : Vec (Option (Vec String)) = ((0..count).map (\_ -> None)).collect ()
+  mut data_reasons : Vec (Option String)    = ((0..count).map (\_ -> None)).collect ()
+  mut data_impl : Vec (Option usize)        = ((0..count).map (\_ -> None)).collect ()
+  mut lifted_types : Vec String             = Vec::new ()
+  mut each = file.items.iter ().enumerate ()
+  loop
+    Some pair = each.next () else break
+    Some name = type_name pair.1 else continue
+    | forced[pair.0].is_some () = continue
+    partner = first_impl file $ &name
+    held =
+      | partner is Some index = lifted_impls[index].as_ref ()
+      | _                     = None
+    with_members =
+      | held is Some found = lift_data source pair.1 (Some $ &found.0)
+      | _                  = lift_data source pair.1 None
+    | with_members is Ok lines && held.is_some () =
+      data_text[pair.0] := Some lines
+      lifted_types.push name
+      Some index = partner else continue
+      absorbed[index] := true
+      data_impl[pair.0] := Some index
+    | with_members is Ok lines                    =
+      data_text[pair.0] := Some lines
+      lifted_types.push name
+    | _                                           =
+      alone = lift_data source pair.1 None
+      | alone is Ok lines =
+        data_text[pair.0] := Some lines
+        lifted_types.push name
+        | partner is Some index && impl_reasons[index].is_none () =
+          impl_reasons[index] := Some $ String::from "its members do not lift together with their type"
+      | alone is Err why  = data_reasons[pair.0] := Some why
+
+  mut out = String::new ()
+  mut hatches : Vec Hatch = Vec::new ()
+  mut regions : Vec (usize, usize, usize) = Vec::new ()
+  mut kept = 0
+  mut from = 0
+  | file.attrs.last () is Some last =
+    end   = last.span ().byte_range ().end
+    block = item_hatch $ &slice source 0 end
+    out.push_str (&block)
+    out.push_str "\n\n"
+    from := end
+
+  mut walk = file.items.iter ().enumerate ()
+  loop
+    Some pair = walk.next () else break
+    index = pair.0
+    item  = pair.1
+    range = item.span ().byte_range ()
+    gap   = slice source from range.start
+    from := range.end
+    out.push_str (&(gap_text $ &gap)?)
+    | absorbed[index] =
+      continue
+
+    | constructor_import item $ lifted_types.as_slice () =
+      continue
+
+    start = out.len ()
+    mut local : Vec Hatch = Vec::new ()
+    outcome =
+      | &forced[index] is Some why       = Err $ why.clone ()
+      | &data_text[index] is Some lines  = Ok $ lines.clone ()
+      | &data_reasons[index] is Some why = Err $ why.clone ()
+      | &impl_reasons[index] is Some why = Err $ why.clone ()
+      | lifted_impls[index].is_some ()   = Err $ String::from "its type is kept in a `rust` block"
+      | _                                = lift_item source stmts item $ &mut local
+    | outcome is Ok lines =
+      out.push_str (&lines.join "\n")
+      hatches.extend local
+    | outcome is Err why  =
+      text  = spanned source (item.span ())
+      block = item_hatch $ &text
+      out.push_str (&block)
+      hatches.push (hatch_at (item.span ()) (&describe item) (&why))
+      kept += 1
+
+    | data_impl[index] is Some partner =
+      regions.push (partner, start, out.len ())
+      hatches.extend (impl_hatches $ &lifted_impls[partner])
+
+    regions.push (index, start, out.len ())
+    out.push_str "\n\n"
+
+  tail = slice source from (source.len ())
+  comments = gap_comments (&tail) 0
+  | !comments.is_empty () =
+    out.push_str (&comments.join "\n")
+    out.push '\n'
+
+  text = format! \-> "{(out.trim_end ())}\n"
+  Ok (Rendered {
+    text,
+    hatches,
+    regions,
+    kept,
+  })
+
+first_impl : &syn::File -> &str -> Option usize
+first_impl file name =
+  mut it = file.items.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    | pair.1 is Item::Impl i && impl_type i == Some (name.to_string ()) =
+      return Some pair.0
+
+  None
+
+constructor_import : &syn::Item -> &[String] -> bool
+constructor_import item types =
+  shown = (tokens item).replace " " ""
+  mut it = types.iter ()
+  loop
+    Some name = it.next () else break
+    | shown == (format! \-> "#[allow(unused_imports)]use{name}::*;") =
+      return true
+
+  false
+
+lift_item : &str -> &[usize] -> &syn::Item -> &mut Vec Hatch -> Result (Vec String) String
+lift_item source stmts item hatches =
+  | item is Item::Fn f && f.modifiers.defaultness.is_none () = lift_fn source stmts f (f.sig.ident.to_string ()) 0 false hatches
+  | item is Item::Use u                                      = lift_use u
+  | item is Item::Const c                                    = lift_const source c
+  | item is Item::Type t                                     = lift_alias source t
+  | _                                                        = Err $ format! \-> "`{(describe item)}` has no lifted form yet"
+
+impl_hatches : &Option (Members, Vec Hatch) -> Vec Hatch
+impl_hatches (Some found) = found.1.clone ()
+impl_hatches _            = Vec::new ()
+
+gap_text : &str -> Result String String
+gap_text gap =
+  | gap_is_plain gap =
+    comments = gap_comments gap 0
+    | comments.is_empty () = Ok $ String::new ()
+    | _                    = Ok $ format! \-> "{(comments.join "\n")}\n"
+  | _                =
+    block = item_hatch $ gap.trim ()
+    Ok $ format! \-> "{block}\n\n"

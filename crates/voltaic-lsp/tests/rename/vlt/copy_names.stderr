@@ -1,0 +1,1 @@
+error[VLT0714]: `u` is specialised, and its copies would be named `__vlt_t_p_…`, which another template's copies can also spell (doc 103 §3.3)

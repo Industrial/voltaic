@@ -762,3 +762,24 @@ fn awaiting_a_concrete_future_is_still_async() {
     row_in(&rows, "concrete")
   );
 }
+
+/// Issue #559: a fallible call whose value is consumed adds nothing to the row.
+///
+/// `(lookup path).is_some ()` and `found.extend (lookup prefix)` use the
+/// `Option` as a value, as a method's receiver and as an argument. Both used to
+/// keep `lookup`'s `none`, so the sidecar published `! none` for functions that
+/// return `usize` and `Vec`, and a caller in another crate wrote `?` after them.
+/// The guard in the ticket's title was incidental: the arm's receiver was the
+/// leak. A call in tail position still carries the effect.
+#[test]
+fn a_consumed_fallible_value_adds_nothing_to_the_row() {
+  let rows = rows_of_fixture("consumed_values");
+  for name in ["probed", "extended", "matched"] {
+    assert_eq!(
+      row_in(&rows, name),
+      "pure",
+      "`{name}` consumes the `Option`"
+    );
+  }
+  assert_eq!(row_in(&rows, "forwarded"), "none");
+}

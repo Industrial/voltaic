@@ -24,6 +24,9 @@ starts_argument : &TokenKind -> bool @ __vlt_a0 shared
 unary_op : &mut Parser -> Option<UnaryOp> ! none @ p shared
 user_rung : &Parser -> Option<(Ident, Fixity, u8, u8, String, u8)> ! none @ p shared
 group : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p shared, start owned
+opens_a_hole : &Parser -> bool @ p shared
+hole : &mut Parser -> Result<Expr, ParseError> ! fail ParseError @ p shared
+glued_name : &Token -> bool @ t shared
 ABOVE_AND_AND : u8
 CAST_POWER : u8
 MODE_NAMES : &[&str]

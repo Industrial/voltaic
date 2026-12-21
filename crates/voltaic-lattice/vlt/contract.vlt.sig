@@ -2,7 +2,7 @@
 granted : Checked -> &str -> Predicate @ it shared, binder shared
 demanded : Checked -> &str -> Predicate @ it shared, name owned
 instances : Measure -> &[Predicate] -> Vec<Predicate> @ it shared, among shared
-measures : &Program -> Vec<(String, Result<Measure, Problem>)> ! fail Problem @ program owned
+measures : &Program -> Vec<(String, Result<Measure, Problem>)> @ program owned
 measure_of : &FnDecl -> &Program -> Result<Measure, Problem> ! fail Problem @ f shared, program shared
 data_named : &Program -> &str -> Option<&DataDecl> ! none @ program shared, name shared
 equation_of : &str -> &Clause -> &DataDecl -> bool -> Result<Equation, Problem> ! fail Problem + none @ name shared, clause shared, d shared, boolean shared

@@ -1,0 +1,36 @@
+name: Python smoke
+# Opt-in (#575): builds a real PyO3 module from a .vlt and imports it from
+# Python. It never gates a merge: it runs by hand and nightly, and nothing
+# requires it.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * *"
+permissions:
+  contents: read
+env:
+  # Kept equal to `ci.yml`'s pin.
+  RUST_TOOLCHAIN: 1.97.1
+jobs:
+  smoke:
+    name: build and import a module
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust (pinned)
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Install Nix
+        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Regenerate the compiler's Rust from the seed
+        run: nix shell nixpkgs#wasmtime --command ./bootstrap.sh
+      - name: Build, install and import the module
+        run: scripts/python-smoke.sh

@@ -33,6 +33,9 @@
 - [Diagnostic codes](reference/codes.md)
 - [Declined and unreachable](reference/declined.md)
 - [Content hashes](reference/hash.md)
+- [The language server](reference/language-server.md)
+- [The program skeleton](reference/skeleton.md)
+- [Debugging](reference/debugging.md)
 
 ---
 

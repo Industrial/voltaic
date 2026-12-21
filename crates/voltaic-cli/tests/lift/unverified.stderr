@@ -1,0 +1,2 @@
+lift: 1 item(s), 0 kept whole in `rust` blocks, 0 kept in all
+warning[VLT0198]: tests/lift/unverified.rs: the round trip does not hold: the round trip was not checked

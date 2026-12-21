@@ -1,0 +1,135 @@
+import voltaic_ast::{Expr, FnDecl, Ident, InlineRust, Item, Pattern, Program, Span, UnaryOp, Visibility}
+import voltaic_diag::Code
+import voltaic_lexer::{Trivia, TriviaKind}
+
+import crate::annotate::Unresolved
+import crate::assertion::{RESULT_BINDER, runtime, runtime_with}
+
+const HARNESSES : &str = "__vlt_kani"
+const ARBITRARY : &[&str] = &["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "bool", "char"]
+
+pub kani : &mut Program -> Vec Unresolved
+kani program =
+  mut open = Vec::new ()
+  mut harnesses : Vec String = Vec::new ()
+  mut first : Option Span = None
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    Item::Fn f = item else continue
+    | !exported f               =
+      continue
+    | refusal f is Some refused =
+      open.push refused
+      continue
+    contract f
+    harnesses.push $ harness f
+    | first.is_none () = first := Some f.span
+  Some span = first else return open
+  | !open.is_empty () =
+    return open
+  program.items.push (Item::InlineRust (InlineRust {
+    code = module_of $ harnesses.as_slice (),
+    span,
+    leading = vec! \-> spacer span \-> attribute (String::from "cfg(kani)") span,
+  }))
+  open
+
+exported : &FnDecl -> bool
+exported f = f.visibility == Visibility::Public && (f.sig.ensures.is_some () || f.clauses.iter ().any (\c -> !c.refinements.is_empty ()))
+
+refusal : &FnDecl -> Option Unresolved
+refusal f =
+  name = &f.name.text
+  | f.owner.is_some () || f.member                     =
+    return Some $ refused f (format! \-> "`{name}` is a method with a refinement, and `--kani` exports only top-level functions: a harness calls the function by its path, and a method needs a receiver built first") Code::KaniShape
+  | f.clauses.len () != 1                              =
+    count = f.clauses.len ()
+    return Some $ refused f (format! \-> "`{name}` has {count} clauses, and Kani's contract is one per function: write it as one clause with a guard ladder to export it with `--kani`") Code::KaniShape
+  | f.clauses[0].patterns.iter ().any (\p -> !named p) =
+    return Some $ refused f (format! \-> "a parameter of `{name}` is a pattern, not a name, and the contract `--kani` writes names every parameter: bind each one to a name, and match in the body") Code::KaniShape
+  | !f.sig.generics.is_empty ()                        =
+    return Some $ refused f (format! \-> "`{name}` is generic, and the harness `--kani` writes calls it with `kani::any()` for each parameter, which needs one concrete type") Code::KaniParameter
+  mut it = f.sig.params.iter ().zip (f.clauses[0].patterns.iter ())
+  loop
+    Some pair = it.next () else break
+    | !arbitrary pair.0 =
+      shown =
+        | pair.1 is Pattern::Binding bound = bound.text.clone ()
+        | _                                = String::from "_"
+      written = pair.0.ty.as_ref ().map_or (String::from "?") (\t -> t.text.trim ().to_string ())
+      return Some $ refused f (format! \-> "the parameter `{shown}` of `{name}` is a `{written}`, which has no `kani::any()` value, so `--kani` cannot write the harness that checks the contract: export a function whose parameters are integers, `bool` or `char`") Code::KaniParameter
+  None
+
+named : &Pattern -> bool
+named (Pattern::Binding _) = true
+named _ = false
+
+arbitrary : &voltaic_ast::Param -> bool
+arbitrary p = p.ty.as_ref ().is_some_and (\t -> ARBITRARY.contains (&t.text.trim ()))
+
+refused : &FnDecl -> String -> Code -> Unresolved
+refused f shown code = Unresolved {
+  name = f.name.text.clone (),
+  shown,
+  span = f.name.span,
+  code,
+  related = Vec::new (),
+}
+
+contract : &mut FnDecl -> ()
+contract f =
+  span = f.name.span
+  mut written : Vec String = Vec::new ()
+  mut it = f.clauses[0].refinements.iter ()
+  loop
+    Some r = it.next () else break
+    shown = voltaic_emit::emit_expr (&runtime (&r.predicate)) 0
+    written.push (format! \-> "cfg_attr(kani, kani::requires({shown}))")
+  | &f.sig.ensures is Some stated =
+    shown = voltaic_emit::emit_expr (&runtime_with (&stated.predicate) (&dereferenced span)) 0
+    written.push (format! \-> "cfg_attr(kani, kani::ensures(|{RESULT_BINDER}| {shown}))")
+  mut each = written.into_iter ()
+  loop
+    Some text = each.next () else break
+    f.leading.push (attribute text span)
+  ()
+
+dereferenced : Span -> Expr
+dereferenced span = Expr::Paren {
+  inner = Box::new (Expr::Unary {
+    op = UnaryOp::Deref,
+    operand = Box::new $ Expr::Ident (Ident {
+      text = RESULT_BINDER.to_string (),
+      span,
+    }),
+    span,
+  }),
+  span,
+}
+
+harness : &FnDecl -> String
+harness f =
+  name = voltaic_ast::rust_word $ &f.name.text
+  args : Vec String = (f.sig.params.iter ().map (\_ -> String::from "kani::any()")).collect ()
+  joined = args.join ", "
+  format! \-> "    \#[kani::proof_for_contract(super::{name})]\n    fn {name}() {{\n        let _ = super::{name}({joined});\n    }}\n"
+
+module_of : &[String] -> String
+module_of harnesses =
+  body = harnesses.join "\n"
+  format! \-> "mod {HARNESSES} {{\n{body}}}\n"
+
+attribute : String -> Span -> Trivia
+attribute text span = Trivia {
+  kind = TriviaKind::Attribute,
+  text,
+  span,
+}
+
+spacer : Span -> Trivia
+spacer span = Trivia {
+  kind = TriviaKind::BlankLines,
+  text = String::new (),
+  span,
+}

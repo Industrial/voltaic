@@ -24,9 +24,9 @@ field_lets pattern =
 pub(crate) arm_pattern_text : &Pattern -> usize -> usize -> String
 arm_pattern_text pattern indent after =
   flat = pattern_text pattern
-  | indent + flat.len () + after <= RUST_MAX_WIDTH =
-    return flat
   Some lowered = binary_of pattern else return flat
+  | indent + flat.len () + after <= RUST_MAX_WIDTH && flat.len () <= RUST_ARRAY_WIDTH + 2 =
+    return flat
   inner   = " ".repeat (indent + RUST_INDENT)
   mut out = String::from "[\n"
   mut it = lowered.items.iter ()
@@ -40,6 +40,7 @@ arm_pattern_text pattern indent after =
   out
 
 pub(crate) const RUST_MAX_WIDTH : usize = 100
+pub(crate) const RUST_ARRAY_WIDTH : usize = 60
 
 pub(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =

@@ -13,6 +13,9 @@ check_command args =
   | parsed.verifiable =
     return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
 
+  | parsed.kani =
+    return Err $ String::from "error: `--kani` is a `build` flag; `check` compiles the default output"
+
   | watching =
     return crate::check_watch::check_watch (&parsed.input) parsed.plain
 
@@ -52,9 +55,10 @@ fmt_command args =
     formatted =
       | voltaic_driver::is_literate path = format_literate $ &source
       | _                                = voltaic_fmt::format (&program) (&text)
-    | parsed.check =
+    | parsed.check                                                                   =
       | (crate::sig_command::sidecar_disagreement path (&text))? is Some found = stale.push found
-    | _            = crate::sig_command::write_sidecar path
+    | parsed.existing_sidecars && !(crate::sig_command::sidecar_path path).exists () = ()
+    | _                                                                              = crate::sig_command::write_sidecar path
     | formatted == source =
       continue
 
@@ -99,15 +103,17 @@ format_block code =
 
 @derive Debug Clone PartialEq Eq
 pub(crate) data FmtArgs
-  pub(crate) inputs (Vec PathBuf)
-  pub(crate) check  bool
-  pub(crate) plain  bool
+  pub(crate) inputs            (Vec PathBuf)
+  pub(crate) check             bool
+  pub(crate) plain             bool
+  pub(crate) existing_sidecars bool
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
-  mut inputs = Vec::new ()
-  mut check  = false
-  mut plain  = false
+  mut inputs            = Vec::new ()
+  mut check             = false
+  mut plain             = false
+  mut existing_sidecars = false
 
   mut it = args.into_iter ()
   loop
@@ -116,6 +122,8 @@ parse_fmt_args args =
       check := true
     | arg.as_str () is "--plain"                    =
       plain := true
+    | arg.as_str () is "--existing-sidecars"        =
+      existing_sidecars := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -129,4 +137,5 @@ parse_fmt_args args =
     inputs,
     check,
     plain,
+    existing_sidecars,
   })

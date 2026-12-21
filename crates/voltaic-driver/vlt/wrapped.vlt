@@ -175,6 +175,21 @@ wrapped_site e plan =
     ()
   | e is Expr::Binding b                                   =
     | &mut b.ty is Some ty = plan.retype ty
+    respell_pattern (&mut b.pattern) plan
+    ()
+  | e is Expr::Case { arms, .. }                           =
+    mut it = arms.iter_mut ()
+    loop
+      Some arm = it.next () else break
+      respell_pattern (&mut arm.pattern) plan
+      | &mut arm.r#guard is Some cond = respell_condition cond plan
+    ()
+  | e is Expr::If { condition, .. }                        = respell_condition condition plan
+  | e is Expr::Ladder { rows, .. }                         =
+    mut it = rows.iter_mut ()
+    loop
+      Some row = it.next () else break
+      | &mut row.condition is Some cond = respell_condition cond plan
     ()
   | e is Expr::Ascribe { ty, .. } or Expr::Cast { ty, .. } = plan.retype ty
   | e is Expr::Lambda { params, .. }                       =
@@ -183,6 +198,31 @@ wrapped_site e plan =
       Some p = it.next () else break
       | &mut p.ty is Some ty = plan.retype ty
   | _                                                      = ()
+  ()
+
+respell_condition : &mut Condition -> &Plan -> ()
+respell_condition cond plan =
+  mut it = cond.operands.iter_mut ()
+  loop
+    Some operand = it.next () else break
+    | operand is ConditionOperand::Pattern { pattern, .. } = respell_pattern pattern plan
+  ()
+
+respell_pattern : &mut Pattern -> &Plan -> ()
+respell_pattern pattern plan =
+  | pattern is Pattern::Record { path, fields, span, .. }                                                                               =
+    | plan.records.iter ().find (\r -> r.0 == *span) is Some site = *path := site.1.clone ()
+    mut it = fields.iter_mut ()
+    loop
+      Some field = it.next () else break
+      | &mut field.pattern is Some inner = respell_pattern inner plan
+  | pattern is Pattern::Apply { args = items, .. } or Pattern::Tuple { items, .. } or Pattern::Slice { items, .. } or Pattern::Or items =
+    mut it = items.iter_mut ()
+    loop
+      Some inner = it.next () else break
+      respell_pattern inner plan
+  | pattern is Pattern::As { inner, .. }                                                                                                = respell_pattern inner plan
+  | _                                                                                                                                   = ()
   ()
 
 wrapped_of : &Program -> Vec Wrapped

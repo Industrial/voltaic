@@ -1,0 +1,9 @@
+-- VLT0811: `--kani` calls each exported function with `kani::any()` for every
+-- parameter, and a slice has no `kani::Arbitrary` value.
+pub nth : &[i64] -> usize -> i64
+nth xs (i where i < xs.len) = xs[i]
+
+main : ()
+main =
+  println! \-> "{(nth (&[1, 2, 3]) 2)}"
+  ()

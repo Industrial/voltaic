@@ -1,0 +1,45 @@
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Fault {
+    message: String,
+}
+
+#[derive(Debug, Clone)]
+#[pyo3::pyclass(get_all, set_all)]
+pub struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[pyo3::pymethods]
+impl Point {
+    #[new]
+    fn __vlt_new(x: f64, y: f64) -> Self {
+        Point { x, y }
+    }
+}
+
+#[pyo3::pyfunction]
+pub fn shift(p: Point, by: f64) -> Point {
+    Point {
+        x: p.x + by,
+        y: p.y,
+    }
+}
+
+#[pyo3::pyfunction]
+pub fn halve(x: f64) -> Result<f64, Fault> {
+    Ok(x / 2.0)
+}
+
+#[pyo3::pymodule]
+#[pyo3(name = "shapes")]
+mod __vlt_python {
+    #[pymodule_export]
+    use super::Point;
+
+    #[pymodule_export]
+    use super::shift;
+
+    #[pymodule_export]
+    use super::halve;
+}
