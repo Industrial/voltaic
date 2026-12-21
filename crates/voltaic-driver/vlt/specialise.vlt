@@ -304,6 +304,9 @@ pub data Rewrites
     | &oracle.lowering is Lowering::Parameter _ or Lowering::Stacked { .. } =
       it.refuse Code::LoweringShape ("an explicit `bind` at a `parameter` instance is not lowered, because its rows need the state: write a `do` instead".to_string ()) id.span (&id.text)
       None
+    | &oracle.lowering is Lowering::Resumable _                             =
+      it.refuse Code::ResumableShape (format! \-> "an explicit `bind` at `{oracle.constructor}`'s resumable instance is not lowered, because each row is a state of an enum: write a `do` as a function's whole body instead") id.span (&id.text)
+      None
     | _                                                                     =
       it.refuse Code::LoweringShape ("an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead".to_string ()) id.span (&id.text)
       None
@@ -363,6 +366,9 @@ pub data Rewrites
       | !tails.borrow ().iter ().any (\t -> t.0 == span && t.1 == constructor) = it.refuse Code::ParameterPosition (format! \-> "this `do` is at `{constructor}`, a `parameter` instance, so its rows need the state, and only the whole body of a function whose declared return type is `{constructor}<…>` has it") keyword "do"
       None
     | &oracle.lowering is Lowering::Copied                                  = None
+    | &oracle.lowering is Lowering::Resumable _                             =
+      it.refuse Code::ResumableShape (format! \-> "this `do` is at `{constructor}`, a resumable instance, and only the whole body of a function whose declared return type is `{constructor}<…>` becomes its state enum") keyword "do"
+      None
 
   pub(crate) awaited_at : Span -> Option (&str) -> bool
   awaited_at span head =

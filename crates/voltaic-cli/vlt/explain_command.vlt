@@ -111,13 +111,25 @@ skeleton_path output = output.with_extension "skel.json"
 
 pub(crate) write_skeleton : &Path -> &voltaic_ast::Program -> &str -> &Path -> &[String] -> Result () String
 write_skeleton output program source input written =
-  target   = skeleton_path output
-  shown    = target.display ().to_string ()
-  skeleton = skeleton_of program source input (input.display ().to_string ()) written
-  text     = (serde_json::to_string_pretty $ &skeleton).map_err (\e -> format! \-> "error: cannot write the JSON: {e}")
-  ended    = format! \-> "{text}\n"
+  target = skeleton_path output
+  shown  = target.display ().to_string ()
+  ended  = skeleton_text program source input (&input.display ().to_string ()) written
   ((std::fs::write (&target) (&ended)).map_err (\e -> format! \-> "error: cannot write {shown}: {e}"))?
   Ok ()
+
+pub(crate) skeleton_text : &voltaic_ast::Program -> &str -> &Path -> &str -> &[String] -> String
+skeleton_text program source at shown written =
+  skeleton = skeleton_of program source at (shown.to_string ()) written
+  (serde_json::to_string_pretty $ &skeleton).map_or_else (\_ -> String::new ()) (\text -> format! \-> "{text}\n")
+
+pub(crate) data Skeletons = Skeletons
+
+instance voltaic_driver::Artifact Skeletons
+  names : &Self -> &voltaic_ast::Program -> Vec String
+  names it program = function_names program
+
+  artifact : &Self -> &voltaic_ast::Program -> &str -> &Path -> &str -> &[String] -> String
+  artifact it program source at shown written = skeleton_text program source at shown written
 
 test "explain takes the function's name, then paths"
   args   = vec! \-> "main".to_string () \-> "a.vlt".to_string ()

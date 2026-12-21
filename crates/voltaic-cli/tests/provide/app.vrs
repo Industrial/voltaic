@@ -1,0 +1,64 @@
+// Industrial/voltaic#149: `@voltaic::provide` fills `module db` with a type per
+// table and enum of `app.sql`, before Lattice runs, so `label` below is
+// typed like any other function. `users` becomes `Users` with no singularising,
+// a nullable column becomes `Option`, the column `type` keeps its name, and the
+// module's `@derive` applies to every generated type.
+mod db {
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum AccountStatus {
+        Active,
+        Suspended,
+        InReview,
+    }
+    #[allow(unused_imports)]
+    use AccountStatus::*;
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Users {
+        pub id: i64,
+        pub name: String,
+        pub email: Option<String>,
+        pub status: AccountStatus,
+        pub score: Option<f64>,
+        pub r#type: String,
+    }
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct UserTags {
+        pub user_id: i64,
+        pub tag: String,
+    }
+
+    pub fn label(u: &Users) -> String {
+        u.name.clone()
+    }
+}
+
+fn main() {
+    let statuses = vec!(
+        db::AccountStatus::Active,
+        db::AccountStatus::Suspended,
+        db::AccountStatus::InReview
+    );
+    let ada = db::Users {
+        id: 1,
+        name: "ada".to_string(),
+        email: None,
+        status: statuses[0].clone(),
+        score: Some(0.5),
+        r#type: "admin".to_string(),
+    };
+    let tag = db::UserTags {
+        user_id: ada.id,
+        tag: "first".to_string(),
+    };
+    println!(
+        "{} {} {} {} {}",
+        db::label(&ada),
+        ada.id,
+        ada.email.is_none(),
+        ada.status == statuses[0],
+        statuses.len()
+    );
+    println!("{} {} {} {:?}", tag.user_id, tag.tag, ada.r#type, ada.score);
+}

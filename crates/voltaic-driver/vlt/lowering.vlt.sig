@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 access : Lowering -> Option<Access> ! none @ it shared
+derives : Lowering -> Option<Vec<String>> ! none @ it shared
 base : Lowering -> Option<&str> ! none @ it shared
 reference : Access -> &str @ it shared
 has : Oracle -> &str -> bool @ it shared, word shared
@@ -14,21 +15,22 @@ copied_members : &Program -> Vec<(String, String, FnDecl)> @ program shared
 instance_key : &str -> &str -> String @ owner shared, constructor shared
 class_members : &Program -> &str -> Vec<String> @ program shared, owner shared
 declared_instances : &Program -> Vec<(String, String)> @ program shared
-erase : &mut Program -> () ! none + mut program @ program shared
-erase_from : &mut Program -> &[String] -> () ! none + mut program @ program unique, kinded shared
+erase : &mut Program -> () ! mut program @ program shared
+erase_from : &mut Program -> &[String] -> () ! mut program @ program unique, kinded shared
 kinded_classes : &Program -> Vec<String> @ program shared
 kinded_class : &InstanceDecl -> &[String] -> Option<String> ! none @ block shared, kinded shared
-erased : &Item -> &[String] -> bool ! none @ __vlt_a0 shared, kinded shared
-relocated : &[Trivia] -> Vec<Trivia> ! none @ leading shared
+erased : &Item -> &[String] -> bool @ __vlt_a0 shared, kinded shared
+relocated : &[Trivia] -> Vec<Trivia> @ leading shared
 relocate : &Trivia -> Option<Trivia> ! none @ t shared
 prepend : &mut Item -> Vec<Trivia> -> () @ item shared, carried shared
 leading_mut : &mut Item -> &mut Vec<Trivia> @ item shared
-read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + none + mut found + mut total + diverge @ block shared, owner shared
+read : &InstanceDecl -> &str -> Result<Oracle, (String, Span)> ! fail (String, Span) + mut found + mut total + diverge @ block shared, owner shared
 stacked_refusal : &str -> &str -> String -> String @ form shared, read_as shared, message owned
-access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) + none @ form owned, modifiers owned, at owned
+access_of : &str -> &[&str] -> Span -> Result<Option<Lowering>, (String, Span)> ! fail (String, Span) @ form owned, modifiers owned, at owned
 modifiers_of : &str -> &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) @ form shared, words shared, at owned
 lift_of : &[&str] -> Span -> Result<Option<String>, (String, Span)> ! fail (String, Span) + mut found @ words shared, at owned
-stacked : Access -> &str -> Lowering ! none @ access owned, base shared
+derives_of : &[&str] -> Span -> Result<Vec<String>, (String, Span)> ! fail (String, Span) + mut found @ words shared, at owned
+stacked : Access -> &str -> Lowering @ access owned, base shared
 is_name : &str -> bool @ word shared
 lowering_of : &[Trivia] -> Span -> &str -> Result<(String, Span), (String, Span)> ! fail (String, Span) @ leading shared, at owned, owner shared
 lowering_word : &str -> Option<String> ! none @ text shared
@@ -52,6 +54,7 @@ Lowering.0 field
 Lowering.access field
 Lowering.base field
 Lowering.access method
+Lowering.derives method
 Lowering.base method
 Access.reference method
 Pure.param field

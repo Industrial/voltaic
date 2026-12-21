@@ -2,6 +2,7 @@
 // one argument in every field, so `User` has kind `(* -> *) -> *`, and each
 // use of it is a plain struct named by joining the two names: `User Option`
 // is `UserOption`, `User Vec` is `UserVec`. Rust never sees a higher kind.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct UserOption {
     name: Option<String>,
     email: Option<String>,
@@ -13,6 +14,7 @@ struct UserId {
     email: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct UserVec {
     name: Vec<String>,
     email: Vec<String>,

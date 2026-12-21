@@ -4,15 +4,17 @@ Five clients, one directory each, each installable from a checkout with no
 build step beyond compiling the tree-sitter parser. Plan 49
 (`docs/43 - 49 - Editor Integrations.md`).
 
-| Client | Directory | Highlighting | Diagnostics | Format |
-|---|---|---|---|---|
-| Neovim | [`neovim/`](neovim/README.md) | tree-sitter | `voltaic-lsp` | LSP, or `voltaic fmt` |
-| Vim | [`vim/`](vim/README.md) | regex | — | `voltaic fmt` |
-| VSCode / Cursor | [`vscode/`](vscode/README.md) | TextMate, then tree-sitter via the server | `voltaic-lsp` | LSP |
-| Helix | [`helix/`](helix/README.md) | tree-sitter | `voltaic-lsp` | LSP |
-| Zed | [`zed/`](zed/README.md) | tree-sitter | `voltaic-lsp` | LSP |
+| Client | Directory | Highlighting | Diagnostics | Format | Completion, references, rename |
+|---|---|---|---|---|---|
+| Neovim | [`neovim/`](neovim/README.md) | tree-sitter | `voltaic-lsp` | LSP, or `voltaic fmt` | LSP |
+| Vim | [`vim/`](vim/README.md) | regex | — | `voltaic fmt` | — |
+| VSCode / Cursor | [`vscode/`](vscode/README.md) | TextMate, then tree-sitter via the server | `voltaic-lsp` | LSP | LSP |
+| Helix | [`helix/`](helix/README.md) | tree-sitter | `voltaic-lsp` | LSP | LSP |
+| Zed | [`zed/`](zed/README.md) | tree-sitter | `voltaic-lsp` | LSP | LSP |
 
-Install steps live in each client's own README, not here.
+Install steps live in each client's own README, not here. Completion, find-references and rename
+need no client setting: each client starts `voltaic-lsp`, which advertises them
+(`www/src/reference/language-server.md` says what each offers and refuses).
 
 A literate `*.vlt.md` file is Markdown: its ```` ```voltaic ```` blocks are highlighted by the
 editor's Markdown grammar injecting Voltaic by the block's info string, and

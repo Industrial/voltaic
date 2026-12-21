@@ -100,10 +100,34 @@ analysis and before the emitter. It is derived, large (§7) and not reviewed, so
 committed: `.gitignore` has `*.skel.json`. The goldens under `tests/skeleton/` are therefore
 named `.json`.
 
-**`gen` does not write it yet.** `gen` goes through `voltaic_driver::emit_file`, which does
-not hand the analysed program back, and the driver cannot render JSON without giving
-`voltaic-seed` a `serde_json` dependency. Wiring it means either returning the program from
-`emit_file` or re-analysing in the CLI; both are left for the next slice.
+**`gen` writes it too (2026-12-20).** `gen` goes through the driver, which cannot render
+JSON without giving `voltaic-seed` a `serde_json` dependency, and re-analysing in the CLI
+would pay for every file twice. So the driver takes the JSON from its caller:
+`voltaic_driver::Artifact` is a class with two members, `names` (called on the program as
+parsed, which is where the template names live) and `artifact` (called after the analysis
+and before the verifier lowering, the point `build` writes it at). `emit_file_beside` calls
+them, and `emit_file_cached` stores the text with the cache entry as `<key>.artifact`, so a
+hit writes the same skeleton a miss did (doc 109 §5.3). `voltaic-cli`'s `Skeletons` is the
+one instance; it renders `skeleton_of` with `serde_json`, which the CLI already has.
+
+`gen` writes `<rel>.skel.json` beside each `<rel>.rs`, unchanged bytes not rewritten, and
+the sweep removes it with the `.rs` when the `.vlt` goes (`orphans`). It is not part of the
+tally and `--check` neither writes nor asks for it: the skeleton is derived and uncommitted,
+so a missing one is not drift. `crates/voltaic-cli/tests/gen.rs` lists it in
+`GEN_MIRRORED` and asserts a cache hit writes it unchanged.
+
+### 5.1 The MCP tool
+
+`voltaic-mcp` serves the skeleton as `voltaic_skeleton {path, name?}`, returning
+`{skeleton, functions}`, the document `explain --json` prints; no `name` is `--all`. The
+tool **runs the `voltaic` binary** (`VOLTAIC`, then beside the server, then `PATH`) rather
+than linking the extractor, because the extractor is `voltaic-cli`'s and `voltaic-cli` is a
+binary. Moving it into `voltaic-mcp` would make `voltaic-cli` depend on a crate that is
+`publish = false` (docs/RELEASING.md), and moving it into a published library would give the
+seed `serde_json`. Both binaries are built and installed together (`flake.nix`), so the
+sibling lookup is the normal case. `crates/voltaic-mcp/tests/tools.rs` and `session.rs`
+cover it. The schema reference for users is the book's *The program skeleton* page
+(`www/src/reference/skeleton.md`).
 
 ## 6. `voltaic explain`
 
@@ -154,6 +178,7 @@ function with no `unknown` node and no call whose callee is `null`.
 
 ## 9. What is left on #50
 
-- `gen` writing the skeleton (§5).
-- The MCP tool and the book page with the schema reference (the ticket's wave 3).
+- ~~`gen` writing the skeleton (§5).~~ Done 2026-12-20.
+- ~~The MCP tool and the book page with the schema reference (the ticket's wave 3).~~ Done
+  2026-12-20, §5.1.
 - Sharing `--json` with #38 once #38 defines it.

@@ -364,6 +364,19 @@ pub fn transpile_path_verifiable(source: &Path) -> Case {
   build_with(source, &format!("{stem}_verifiable"), &["--verifiable"])
 }
 
+/// The same, under `--kani`: the opt-in Kani contract export of
+/// Industrial/voltaic#58. Suffixed like the verifiable build.
+#[allow(dead_code)]
+pub fn transpile_path_kani(source: &Path) -> Case {
+  let named = beside(source, "vrs");
+  let stem = named
+    .file_stem()
+    .expect("a stem")
+    .to_str()
+    .expect("a UTF-8 stem");
+  build_with(source, &format!("{stem}_kani"), &["--kani"])
+}
+
 /// The verified rustc path, for handing to a child process.
 pub fn rustc() -> &'static str {
   RUSTC.as_str()

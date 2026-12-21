@@ -1,0 +1,19 @@
+mod shapes;
+
+#[pyo3::pyfunction]
+pub fn double(n: i64) -> i64 {
+    n * 2
+}
+
+#[pyo3::pymodule]
+#[pyo3(name = "across")]
+mod __vlt_python {
+    #[pymodule_export]
+    use super::double;
+
+    #[pymodule_export]
+    use super::shapes::Point;
+
+    #[pymodule_export]
+    use super::shapes::norm;
+}

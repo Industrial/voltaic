@@ -76,9 +76,9 @@ use crate::shape::{
   has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_export_attribute,
   has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
   has_lazy_attribute, has_line_comment, has_lowering_attribute, has_measure_attribute,
-  has_outer_attribute, has_raw_ident, has_receiver_pattern, has_shadowing, has_signature_line,
-  has_static_item, has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_unit_struct,
-  has_unsafe_marker,
+  has_outer_attribute, has_provide_attribute, has_raw_ident, has_receiver_pattern, has_shadowing,
+  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
+  has_two_impls_for_one_type, has_typed_hole, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -524,6 +524,19 @@ const WITNESSES: &[Covers] = &[
       "an attribute naming `voltaic::export`",
       has_export_attribute,
     ),
+  },
+  Covers {
+    row: "The voltaic::provide attribute",
+    spelling: "`@voltaic::provide \"app.sql\"` above an inline `module` (#149)",
+    witness: Witness::Shape(
+      "an attribute naming `voltaic::provide`",
+      has_provide_attribute,
+    ),
+  },
+  Covers {
+    row: "A typed hole, ?name",
+    spelling: "`fee + ?amount` (#53)",
+    witness: Witness::Shape("a `?` glued to the name after it", has_typed_hole),
   },
   Covers {
     row: "The lazy attribute",

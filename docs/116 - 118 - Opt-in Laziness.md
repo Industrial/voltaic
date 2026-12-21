@@ -93,7 +93,7 @@ the emitter writes is what makes that true in Rust:
 
 Doc 86 principle 5 asks that what inference deletes stays visible, and here what is deleted is
 the cell. `voltaic sig` prints a module-scope lazy binding as `primes : @lazy Vec<u32> ! io`, and
-the language server's inlay hint for a local is `: @lazy u64`. The sidecar is unchanged: it is
+the language server's inlay hint for a local is `: @lazy u64`. The sidecar carries an `@lazy <name>` line (#576): it is
 read back by dependents as a type, and a dependent's use of a published lazy binding is outside
 this plan (§8).
 
@@ -136,10 +136,14 @@ the binding's shape before emission:
 
 ## 8. Limits
 
-- **A lazy binding used from another file** is not read through its cell there: the binding
-  table is built per file, so another file's emitter does not know the name is a cell. A
-  `pub` lazy binding is reachable, but a use elsewhere must dereference it in Rust terms. A
-  sidecar marker would close this, and is left for when it is wanted.
+- **A lazy binding used from another file** is read through its cell there when the file that
+  declares it has a sidecar (#576). `voltaic sig --emit` writes an `@lazy <name>` line for each
+  published module-scope lazy binding, the driver reads it for an `import crate::file::name`
+  (or an import from another workspace crate), and the importing file's emitter treats the
+  imported name as a cell (`&*primes`, `primes.len()`). A name declared lazy in one sidecar and
+  plain in another is left alone, a use through a module path (`table::primes`) is still not
+  marked, and a stale sidecar without the line behaves as before. The line is not a type, so
+  `--semver` ignores it. `crates/voltaic-driver/tests/lazy_imported.rs` is the fixture.
 - **Scope is per function, not per block.** A lazy local declared in an inner block stays in
   the table until a binding of the same name or the end of the function, so an outer binding of
   the same name used after that block would be dereferenced. A lambda parameter that shadows a

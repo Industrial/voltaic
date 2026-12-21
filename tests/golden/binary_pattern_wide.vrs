@@ -1,0 +1,50 @@
+// #562. A binary pattern of eight or nine bytes lowers to a slice pattern whose
+// elements are wider than rustfmt's `array_width` of sixty characters. rustfmt
+// puts such a pattern one element per line even when it would fit the line, so
+// the emitter does the same and the output is rustfmt-clean.
+
+fn wide(bytes: &[u8]) -> u32 {
+    match bytes {
+        [
+            __vlt_b0,
+            __vlt_b1,
+            __vlt_b2,
+            __vlt_b3,
+            __vlt_b4,
+            __vlt_b5,
+            __vlt_b6,
+            __vlt_b7,
+        ] => {
+            let first_byte = *__vlt_b0;
+            let eighth_byte = *__vlt_b7;
+            first_byte as u32 + eighth_byte as u32
+        }
+        _ => 0,
+    }
+}
+
+fn wider(bytes: &[u8]) -> u32 {
+    match bytes {
+        [
+            __vlt_b0,
+            __vlt_b1,
+            __vlt_b2,
+            __vlt_b3,
+            __vlt_b4,
+            __vlt_b5,
+            __vlt_b6,
+            __vlt_b7,
+            __vlt_b8,
+        ] => {
+            let one = *__vlt_b0;
+            let nine = *__vlt_b8;
+            one as u32 + nine as u32
+        }
+        _ => 0,
+    }
+}
+
+fn main() {
+    println!("{}", wide(&[1, 2, 3, 4, 5, 6, 7, 8]));
+    println!("{}", wider(&[1, 2, 3, 4, 5, 6, 7, 8, 9]));
+}

@@ -201,6 +201,11 @@ pub(crate) data BindingTable
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
+      | item is Item::Import decl =
+        mut marked = decl.leading.iter ()
+        loop
+          Some t = marked.next () else break
+          | t.kind == voltaic_ast::TriviaKind::Attribute && t.text.trim ().strip_prefix "lazy " is Some local = it.insert (local.trim ().to_string ()) BindingKind::Lazy ambiguous
       | item is Item::Fn decl     =
         Some kind = classify decl else continue
         bare = decl.name.text.clone ()

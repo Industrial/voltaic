@@ -1,0 +1,73 @@
+name: Kani nightly
+# Industrial/voltaic#58, doc 123 §5. `voltaic build --kani` exports each `pub`
+# function's refinements as a Kani contract; this job runs Kani over what it
+# exports from `tests/refine/`.
+#
+# **It gates nothing.** Kani's function contracts are unstable (they need
+# `-Z function-contracts`), so this workflow is scheduled, is not part of
+# `ci.yml`'s `CI Pass`, and must not be made a required status check. A red run
+# is a finding to triage, not a broken build. The owner's ruling sets its
+# budget at ten minutes for the Kani step.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  # Kept equal to ci.yml's, for the same reasons.
+  RUST_TOOLCHAIN: 1.97.1
+  WASMTIME_VERSION: 47.0.3
+  WASMTIME_SHA256: ca1fc56d1afc40c8782e96c297fd182a0da162f9a8f52a1e7b094e1dd648e178
+  Z3_VERSION: 4.16.0
+  Z3_SHA256: 7288c49a5bd6dbafd7b0b0d1f65956b91672da24b08f09242919af159be3418e
+jobs:
+  kani:
+    name: Kani over tests/refine
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust (pinned)
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Make the pinned toolchain the default
+        run: rustup default ${{ env.RUST_TOOLCHAIN }}
+      - name: Install wasmtime (pinned release, sha256-checked)
+        run: |
+          set -euo pipefail
+          archive=wasmtime-v${WASMTIME_VERSION}-x86_64-linux.tar.xz
+          curl -fsSLo "$RUNNER_TEMP/$archive" \
+            "https://github.com/bytecodealliance/wasmtime/releases/download/v${WASMTIME_VERSION}/$archive"
+          echo "${WASMTIME_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.wasmtime/bin"
+          tar -xJf "$RUNNER_TEMP/$archive" -C "$HOME/.wasmtime/bin" --strip-components=1 \
+            "wasmtime-v${WASMTIME_VERSION}-x86_64-linux/wasmtime"
+          echo "$HOME/.wasmtime/bin" >> "$GITHUB_PATH"
+      - name: Install Z3 (pinned release, sha256-checked)
+        run: |
+          set -euo pipefail
+          archive=z3-${Z3_VERSION}-x64-glibc-2.39.zip
+          curl -fsSLo "$RUNNER_TEMP/$archive" \
+            "https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/$archive"
+          echo "${Z3_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$HOME/.z3/bin"
+          unzip -j -o "$RUNNER_TEMP/$archive" "z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" -d "$HOME/.z3/bin"
+          chmod +x "$HOME/.z3/bin/z3"
+          echo "$HOME/.z3/bin" >> "$GITHUB_PATH"
+      - name: Install Kani
+        run: |
+          set -euo pipefail
+          cargo install --locked kani-verifier
+          cargo kani setup
+      - name: Bootstrap the generated Rust from the seed
+        run: ./bootstrap.sh
+      - name: Build voltaic
+        run: cargo build -p voltaic-cli
+      - name: Kani over what `voltaic build --kani` exports
+        timeout-minutes: 10
+        run: bash scripts/kani-nightly.sh

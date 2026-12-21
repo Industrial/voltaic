@@ -1,0 +1,15 @@
+[package]
+name = "smoke"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "smoke"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+pyo3 = { version = "0.26", features = ["extension-module"] }
+
+[workspace]

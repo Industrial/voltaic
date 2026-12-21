@@ -111,6 +111,24 @@ fn every_lint_case_parses_with_no_error() {
   }
 }
 
+/// `tests/refine/` too (#564): it was never swept, so a refined `data` that
+/// gave an `ERROR` went unreported until someone parsed it by hand.
+#[test]
+fn every_refine_case_parses_with_no_error() {
+  let cases = sources(&root().join("tests/refine"));
+  assert!(!cases.is_empty(), "the refine corpus should exist");
+  let failing: Vec<String> = cases
+    .iter()
+    .filter(|path| !parses_cleanly(path))
+    .map(|path| path.display().to_string())
+    .collect();
+  assert!(
+    failing.is_empty(),
+    "the grammar found an ERROR in these:\n{}",
+    failing.join("\n")
+  );
+}
+
 /// Criterion 4: the negative case, so criterion 3 is not vacuous.
 ///
 /// A grammar whose scanner accepted any indentation would pass the sweep and

@@ -171,7 +171,7 @@ coalesce lhs rhs indent =
   fallback  = emit_expr (unparen rhs) $ indent + RUST_INDENT
   format! \-> "match {scrutinee} {{\n{arm_pad}Some(__vlt_v) => __vlt_v,\n{arm_pad}None => {fallback},\n{close_pad}}}"
 
-pub(crate) emit_expr : &Expr -> usize -> String
+pub emit_expr : &Expr -> usize -> String
 emit_expr e indent =
   | e is Expr::Lambda { params, body, is_move, .. }                               =
     binders : Vec String = (params.iter ().map (\param ->
@@ -273,17 +273,29 @@ emit_expr e indent =
     at   = emit_expr index indent
     format! \-> "{head}[{at}]"
   | e is Expr::Call { callee, args, .. } && is_print_call (callee.as_ref ()) args = macro_call "println" args indent
-  | e is Expr::Call { callee, args, .. }                                          =
+  | e is Expr::Call { callee, args, is_dollar, .. }                               =
     lone_unit =
       | args.as_slice () is [Expr::Unit { .. }] = true
       | _                                       = false
-    | args.is_empty () || lone_unit =
+    | args.is_empty () || lone_unit                                                                                              =
       named =
         | callee.as_ref () is Expr::Ident name        = Some $ name.text.as_str ()
         | callee.as_ref () is Expr::Path { text, .. } = Some $ text.as_str ()
         | _                                           = None
       | named is Some name && (BindingScope::kind_of name).is_some () =
         return binding_text name
+    | *is_dollar && unparen callee is Expr::Call { callee = inner, args = inner_args, .. } && unparen inner is Expr::Path { .. } =
+      mut flattened = inner_args.clone ()
+      flattened.extend (args.iter ().cloned ())
+      return emit_application inner (&flattened) indent
+
+    | callee.as_ref () is Expr::Field { recv, name, span } && crate::method::MethodScope::is_method (*span) =
+      plain = Expr::Field {
+        recv = recv.clone (),
+        name = name.clone (),
+        span = (0, 0),
+      }
+      return emit_application (&plain) args indent
     emit_application callee args indent
   | e is Expr::Return { value, .. }                                               =
     | value is Some v = format! \-> "return {emit_expr v indent}"

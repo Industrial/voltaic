@@ -218,3 +218,50 @@ fn a_shadowing_binder_owns_its_own_uses() {
   assert_eq!(uses.len(), 2, "{uses:?}");
   assert!(uses.iter().all(|s| s.0 > at(&source, "later name", 0)));
 }
+
+/// #561: a signature Lattice offers to write uses the Voltaic spelling, so the
+/// source it is written into still parses.
+#[test]
+fn a_written_generic_signature_parses() {
+  let (source, query) = fixture("generic_signatures");
+  let missing = voltaic_lattice::unwritten(&query.report, &query.outcome);
+  let found = missing
+    .iter()
+    .find(|m| m.name == "total")
+    .expect("`total` has no written signature");
+  let signature = found.signature.as_ref().expect("its type is resolved");
+  assert!(
+    !signature.contains('<'),
+    "Rust generics leaked: {signature}"
+  );
+  let written = source.replacen(
+    "pub total xs",
+    &format!("pub total : {signature}\ntotal xs"),
+    1,
+  );
+  voltaic_parser::parse_source(&written)
+    .unwrap_or_else(|e| panic!("the written signature should parse: {e:?}\n{written}"));
+}
+
+/// #567: a use inside a string interpolation or a macro argument is a use.
+///
+/// Lattice types neither in the common (shallow) walk, and used to record
+/// nothing inside them, so find-references missed these uses and rename
+/// refused every name that had one.
+#[test]
+fn uses_inside_interpolations_and_macro_arguments_are_recorded() {
+  let (source, query) = fixture("interpolated");
+  let texts = |needle: &str, nth: usize| -> Vec<&str> {
+    let binder = query.binder_at(at(&source, needle, nth)).expect("a binder");
+    query
+      .uses_of(&binder)
+      .iter()
+      .map(|s| &source[s.0..s.1])
+      .collect()
+  };
+  assert_eq!(texts("label =", 0), ["label", "label"]);
+  assert_eq!(texts("count =", 0), ["count", "count"]);
+  assert_eq!(texts("doubled =", 0), ["doubled"; 3]);
+  assert_eq!(texts("count =", 1), ["count"; 5]);
+  assert_eq!(texts("width =", 0), ["width", "width"]);
+}

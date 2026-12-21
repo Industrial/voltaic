@@ -10,7 +10,7 @@ self_keyworded : &[Token] -> Vec<Token> ! mut shown + diverge @ toks shared
 self_keyworded_parts : &[StrPart] -> Vec<StrPart> ! mut shown + diverge @ parts shared
 above_bitor : u8 ! panic + diverge
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none + panic + diverge @ kind shared
-power : TokenKind -> u8 ! none + panic + diverge @ kind shared
+power : TokenKind -> u8 ! panic + diverge @ kind shared
 parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown + diverge @ src shared
 parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown + diverge @ src shared
 parse_source : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared

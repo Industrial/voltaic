@@ -1,0 +1,17 @@
+use crate::table::primes;
+
+pub fn count() -> usize {
+    primes.len()
+}
+
+pub fn below(limit: u32) -> usize {
+    primes.partition_point(|p| *p < limit)
+}
+
+pub fn first() -> u32 {
+    primes[0]
+}
+
+pub fn copy() -> Vec<u32> {
+    (&*primes).to_vec()
+}

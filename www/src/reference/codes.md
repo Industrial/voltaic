@@ -13,6 +13,8 @@ Every code Voltaic can emit, by band.
 | Structural | `VLT0039`–`VLT0063` | Delimiters, module-scope bindings, nesting depth, path separators, newtype and declaration shapes |
 | Parse | `VLT0099`–`VLT0127` | Expected token, expression, name or type; empty bodies; retired spellings; operator and clause shapes |
 | Name resolution | `VLT0301` | A name you wrote that begins with `__vlt_`, the prefix reserved for names the compiler generates |
+| Debugging | `VLT0191`–`VLT0193` | A breakpoint `voltaic dap` cannot place, or a debug adapter it cannot start (see [Debugging](debugging.md)) |
+| Rename | `VLT0713`–`VLT0716` | A rename the language server refuses: not a name, a generated name, a name in scope, a use it cannot reach (see [The language server](language-server.md)) |
 | Lints | `VLT1000`–`VLT1004` | `unwrap` usage, comment-form `allow` pragmas, shadowed bindings, `return` in a callback tail |
 
 The authoritative list is the `Code` enum in `crates/voltaic-diag`, and

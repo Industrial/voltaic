@@ -18,6 +18,8 @@ pub(crate) sig_import : &[String] -> Result () String
 sig_import args =
   mut files : Vec PathBuf = Vec::new ()
   mut out : Option PathBuf = None
+  mut std_dir : Option PathBuf = None
+  mut std_only = false
   mut plain = false
   mut index = 0
   loop
@@ -29,6 +31,12 @@ sig_import args =
         return Err $ "error: `--out` needs the directory to write the signature files to".to_string ()
       out := Some $ PathBuf::from $ &args[index + 1]
       index += 2
+    | arg == "--std"      =
+      std_only := true
+      | index + 1 < args.len () && !args[index + 1].starts_with '-' =
+        std_dir := Some $ PathBuf::from $ &args[index + 1]
+        index += 1
+      index += 1
     | arg == "--plain"    =
       plain := true
       index += 1
@@ -45,6 +53,15 @@ sig_import args =
     | _                   =
       return Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string ()
   ((std::fs::create_dir_all $ &target).map_err (\e -> format! \-> "error: cannot create {(.display target)}: {e}"))?
+  | std_only =
+    chosen =
+      | std_dir.is_some () = std_dir
+      | _                  = std_json_dir ()
+    Some dir = chosen else return Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string ()
+    written = import_std (&dir) (&target) plain
+    println! \-> "{written}"
+    return Ok ()
+
   | !files.is_empty () =
     return ~convert_files (files.as_slice ()) (&target) plain
   Some at = root else return Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string ()
@@ -118,15 +135,43 @@ import_locked root target plain =
 
 pub(crate) convert_one : &Path -> &Path -> bool -> Result String String
 convert_one json target plain =
+  krate     = read_crate json plain
+  converted = convert $ &krate
+  path      = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
+  ((std::fs::write (&path) (&converted.text)).map_err (\e -> format! \-> "error: cannot write {(.display path)}: {e}"))?
+  Ok $ path.display ().to_string ()
+
+read_crate : &Path -> bool -> Result Crate String
+read_crate json plain =
   shown = json.display ().to_string ()
   text  = (std::fs::read_to_string json).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   value = (serde_json::from_str $ &text : Result Value serde_json::Error).map_err (\e -> format! \-> "error: {shown} is not JSON: {e}")
   found = ((value.get "format_version").and_then (\v -> v.as_u64 ())).unwrap_or 0
   | found != u64::from voltaic_driver::RUSTDOC_FORMAT =
     return Err $ refusal (&shown) found plain
-  krate     = (serde_json::from_value value : Result Crate serde_json::Error).map_err (\e -> format! \-> "error: {shown} says rustdoc format {found} but does not read as it: {e}")
-  converted = convert $ &krate
-  path      = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
+  ~(serde_json::from_value value : Result Crate serde_json::Error).map_err (\e -> format! \-> "error: {shown} says rustdoc format {found} but does not read as it: {e}")
+
+pub(crate) std_json_dir : Option PathBuf
+std_json_dir =
+  toolchain = (std::env::var_os "VOLTAIC_RUSTDOC_TOOLCHAIN")?
+  dir       = (PathBuf::from toolchain).join "share/doc/rust/json"
+  | (dir.join "std.json").is_file () = Some dir
+  | _                                = None
+
+pub(crate) import_std : &Path -> &Path -> bool -> Result String String
+import_std dir target plain =
+  mut krates = Vec::new ()
+  mut it = FAMILY.iter ()
+  loop
+    Some name = it.next () else break
+    krates.push (read_crate (&dir.join (format! \-> "{name}.json")) plain)?
+  converted = convert_family $ krates.as_slice ()
+  stale     = voltaic_driver::std_sig_files target
+  mut it = stale.iter ()
+  loop
+    Some old = it.next () else break
+    _gone = (std::fs::remove_file old).ok ()
+  path = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
   ((std::fs::write (&path) (&converted.text)).map_err (\e -> format! \-> "error: cannot write {(.display path)}: {e}"))?
   Ok $ path.display ().to_string ()
 
@@ -157,7 +202,7 @@ convert krate =
   loop
     Some pair = it.next () else break
     Some item = krate.index.get (&pair.0) else continue
-    rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) $ &name)
+    rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) (&name) $ &[])
   rows.sort ()
   rows.dedup ()
   mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()
@@ -224,12 +269,12 @@ joined prefix name =
   | prefix.is_empty () = name.to_string ()
   | _                  = format! \-> "{prefix}::{name}"
 
-rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> Vec String
-rows_of krate item path reached crate_name =
+rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec String
+rows_of krate item path reached crate_name family =
   mut rows = Vec::new ()
-  | &item.inner is ItemEnum::Function f =
-    | function_text krate f (&[]) None reached crate_name is Some typed = rows.push (format! \-> "{path} : {typed}")
-  | &item.inner is ItemEnum::Struct s   =
+  | &item.inner is ItemEnum::Function f  =
+    | function_text krate f (&[]) None reached crate_name family is Some typed = rows.push (format! \-> "{path} : {typed}")
+  | &item.inner is ItemEnum::Struct s    =
     | &s.kind is StructKind::Plain { fields, .. } && is_generic_free (&s.generics) =
       mut it = fields.iter ()
       loop
@@ -239,16 +284,17 @@ rows_of krate item path reached crate_name =
           continue
         ItemEnum::StructField ty = &field.inner else continue
         field_name = field.name.clone ().unwrap_or_default ()
-        | map_type krate ty (&[]) None reached crate_name is Some typed =
+        | map_type krate ty (&[]) None reached crate_name family is Some typed =
           rows.push (format! \-> "{path}.{field_name} : {typed}")
           rows.push (format! \-> "{path}.{field_name} field")
-    rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name)
-  | &item.inner is ItemEnum::Enum e     = rows.extend (impl_rows krate item.id (e.impls.as_slice ()) path reached crate_name)
-  | _                                   = ()
+    rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name family)
+  | &item.inner is ItemEnum::Enum e      = rows.extend (impl_rows krate item.id (e.impls.as_slice ()) path reached crate_name family)
+  | &item.inner is ItemEnum::Primitive p = rows.extend (impl_rows krate item.id (p.impls.as_slice ()) path reached crate_name family)
+  | _                                    = ()
   rows
 
-impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> Vec String
-impl_rows krate owner impls path reached crate_name =
+impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec String
+impl_rows krate owner impls path reached crate_name family =
   mut rows = Vec::new ()
   mut methods : Vec (String, Option String, bool) = Vec::new ()
   mut it = impls.iter ()
@@ -256,18 +302,18 @@ impl_rows krate owner impls path reached crate_name =
     Some impl_id = it.next () else break
     Some item = krate.index.get impl_id else continue
     ItemEnum::Impl block = &item.inner else continue
-    | block.is_synthetic || block.is_negative || block.blanket_impl.is_some () || !is_for owner (&block.for_) =
+    | block.is_synthetic || block.is_negative || block.blanket_impl.is_some () || !(is_for owner (&block.for_) || is_primitive_for krate owner (&block.for_)) =
       continue
 
     | block.trait_.as_ref () is Some named && is_from krate named =
-      rows.push (format! \-> "{path} from {(converted_from krate named reached crate_name)}")
+      rows.push (format! \-> "{path} from {(converted_from krate named reached crate_name family)}")
       continue
 
     | block.trait_.as_ref () is Some named && !trait_reachable krate named reached =
       continue
     inherent = block.trait_.is_none ()
     Some outer = variables_of $ &block.generics else continue
-    Some self_text = map_type krate (&block.for_) (outer.as_slice ()) None reached crate_name else continue
+    Some self_text = map_type krate (&block.for_) (outer.as_slice ()) None reached crate_name family else continue
     mut it1 = block.items.iter ()
     loop
       Some member_id = it1.next () else break
@@ -277,10 +323,10 @@ impl_rows krate owner impls path reached crate_name =
         continue
       member_name = member.name.clone ().unwrap_or_default ()
       | f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
-        methods.push (member_name, method_text krate f (outer.as_slice ()) (&self_text) reached crate_name, inherent)
+        methods.push (member_name, method_text krate f (outer.as_slice ()) (&self_text) reached crate_name family, inherent)
         continue
 
-      | inherent && function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+      | inherent && function_text krate f (outer.as_slice ()) (Some $ self_text.as_str ()) reached crate_name family is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
   rows.extend (method_rows path $ methods.as_slice ())
   rows
 
@@ -296,27 +342,27 @@ method_rows path methods =
     | one.2 == inherent && rivals == 1 && &one.1 is Some typed = rows.push (format! \-> "{path}.{one.0} : {typed}")
   rows
 
-method_text : &Crate -> &Function -> &[String] -> &str -> &[(Id, String)] -> &str -> Option String
-method_text krate f outer self_text reached crate_name =
-  _whole = (function_text krate f outer (Some self_text) reached crate_name)?
+method_text : &Crate -> &Function -> &[String] -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+method_text krate f outer self_text reached crate_name family =
+  _whole = (function_text krate f outer (Some self_text) reached crate_name family)?
   plain =
     | outer.is_empty () = Some self_text
     | _                 = None
-  | &f.sig.output is Some ty = map_type krate ty (&[]) plain reached crate_name
+  | &f.sig.output is Some ty = map_type krate ty (&[]) plain reached crate_name family
   | _                        = Some $ "()".to_string ()
 
 is_from : &Crate -> &rustdoc_types::Path -> bool
 is_from krate named = (krate.paths.get (&named.id)).is_some_and (\s -> s.path.join "::" == "core::convert::From" || s.path.join "::" == "std::convert::From")
 
-converted_from : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> String
-converted_from krate named reached crate_name =
+converted_from : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> &[(String, String)] -> String
+converted_from krate named reached crate_name family =
   Some written = &named.args else return "*".to_string ()
   GenericArgs::AngleBracketed {
     args,
     ..
   } = written.as_ref () else return "*".to_string ()
-  | args.len () == 1 && &args[0] is GenericArg::Type source && map_type krate source (&[]) None reached crate_name is Some shown = shown
-  | _                                                                                                                            = "*".to_string ()
+  | args.len () == 1 && &args[0] is GenericArg::Type source && map_type krate source (&[]) None reached crate_name family is Some shown = shown
+  | _                                                                                                                                   = "*".to_string ()
 
 is_for : Id -> &Type -> bool
 is_for owner (Type::ResolvedPath p) = p.id == owner
@@ -344,8 +390,8 @@ variables_of generics =
     | &param.kind is GenericParamDefKind::Type { .. } = found.push (param.name.clone ())
   Some found
 
-function_text : &Crate -> &Function -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
-function_text krate f outer self_text reached crate_name =
+function_text : &Crate -> &Function -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+function_text krate f outer self_text reached crate_name family =
   | f.header.is_async || f.sig.is_c_variadic =
     return None
   own           = (variables_of $ &f.generics)?
@@ -357,16 +403,16 @@ function_text krate f outer self_text reached crate_name =
   mut it = f.sig.inputs.iter ()
   loop
     Some input = it.next () else break
-    parts.push (map_type krate (&input.1) (variables.as_slice ()) self_text reached crate_name)?
+    parts.push (map_type krate (&input.1) (variables.as_slice ()) self_text reached crate_name family)?
   | parts.is_empty () = parts.push ("()".to_string ())
   returned =
-    | &f.sig.output is Some ty = (map_type krate ty (variables.as_slice ()) self_text reached crate_name)?
+    | &f.sig.output is Some ty = (map_type krate ty (variables.as_slice ()) self_text reached crate_name family)?
     | _                        = "()".to_string ()
   parts.push returned
   Some $ parts.join " -> "
 
-map_type : &Crate -> &Type -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
-map_type krate t variables self_text reached crate_name =
+map_type : &Crate -> &Type -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+map_type krate t variables self_text reached crate_name family =
   | t is Type::Primitive p && p == "never"           = None
   | t is Type::Primitive p                           = Some $ p.clone ()
   | t is Type::Generic n && n == "Self"              = self_text.map (\s -> s.to_string ())
@@ -383,24 +429,24 @@ map_type krate t variables self_text reached crate_name =
     mut it = items.iter ()
     loop
       Some one = it.next () else break
-      shown.push (map_type krate one variables self_text reached crate_name)?
+      shown.push (map_type krate one variables self_text reached crate_name family)?
     Some $ format! \-> "({(.join ", " shown)})"
   | t is Type::Slice inner                           =
-    held = (map_type krate inner variables self_text reached crate_name)?
+    held = (map_type krate inner variables self_text reached crate_name family)?
     Some $ format! \-> "[{held}]"
   | t is Type::Array { type_, len }                  =
-    held = (map_type krate type_ variables self_text reached crate_name)?
+    held = (map_type krate type_ variables self_text reached crate_name family)?
     Some $ format! \-> "[{held}; {len}]"
   | t is Type::BorrowedRef { is_mutable, type_, .. } =
-    held = (map_type krate type_ variables self_text reached crate_name)?
+    held = (map_type krate type_ variables self_text reached crate_name family)?
     | *is_mutable = Some $ format! \-> "&mut {held}"
     | _           = Some $ format! \-> "&{held}"
-  | t is Type::ResolvedPath p                        = path_text krate p variables self_text reached crate_name
+  | t is Type::ResolvedPath p                        = path_text krate p variables self_text reached crate_name family
   | _                                                = None
 
-path_text : &Crate -> &rustdoc_types::Path -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> Option String
-path_text krate p variables self_text reached crate_name =
-  head = (type_head krate p reached crate_name)?
+path_text : &Crate -> &rustdoc_types::Path -> &[String] -> Option (&str) -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+path_text krate p variables self_text reached crate_name family =
+  head = (type_head krate p reached crate_name family)?
   Some written = &p.args else return Some head
   GenericArgs::AngleBracketed {
     args,
@@ -416,22 +462,29 @@ path_text krate p variables self_text reached crate_name =
       continue
 
     | arg is GenericArg::Type inner =
-      shown.push (map_type krate inner variables self_text reached crate_name)?
+      shown.push (map_type krate inner variables self_text reached crate_name family)?
       continue
     return None
   | shown.is_empty () = Some head
   | _                 = Some $ format! \-> "{head}<{(.join ", " shown)}>"
 
-type_head : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> Option String
-type_head krate p reached crate_name =
+type_head : &Crate -> &rustdoc_types::Path -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+type_head krate p reached crate_name family =
   | reached.iter ().find (\r -> r.0 == p.id) is Some found && is_type_item krate p.id =
-    return Some $ format! \-> "{crate_name}::{found.1}"
+    return Some $ named_in crate_name $ &found.1
   summary = (krate.paths.get (&p.id))?
   | summary.crate_id == 0 =
     return None
   whole = summary.path.join "::"
-  | PRELUDE.contains (&whole.as_str ()) = summary.path.last ().cloned ()
-  | _                                   = None
+  | PRELUDE.contains (&whole.as_str ()) =
+    return summary.path.last ().cloned ()
+  ~(family.iter ().find (\f -> f.0 == whole)).map (\f -> f.1.clone ())
+
+is_primitive_for : &Crate -> Id -> &Type -> bool
+is_primitive_for krate owner for_ =
+  Some item = krate.index.get (&owner) else return false
+  | &item.inner is ItemEnum::Primitive p && for_ is Type::Primitive named = p.name == *named
+  | _                                                                     = false
 
 is_type_item : &Crate -> Id -> bool
 is_type_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_type_kind $ &i.inner)
@@ -439,3 +492,93 @@ is_type_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_type_kind 
 is_type_kind : &ItemEnum -> bool
 is_type_kind (ItemEnum::Struct _ or ItemEnum::Enum _ or ItemEnum::Union _ or ItemEnum::TypeAlias _) = true
 is_type_kind _ = false
+
+pub(crate) const FAMILY : &[&str] = &["core", "alloc", "std"]
+pub(crate) const HIDDEN : &[&str] = &["std::arch::", "std::intrinsics::", "std::simd::", "std::os::", "std::assert_matches::", "std::autodiff::", "std::f16::", "std::f128::", "std::random::", "std::range::", "std::unsafe_binder::", "std::bstr::", "std::pat::", "std::profiling::", "std::panic::", "std::backtrace::"]
+
+pub(crate) is_family : &str -> bool
+is_family name = FAMILY.contains (&name)
+
+named_in : &str -> &str -> String
+named_in crate_name rel =
+  | is_family crate_name = canonical_std rel
+  | _                    = format! \-> "{crate_name}::{rel}"
+
+pub(crate) canonical_std : &str -> String
+canonical_std rel =
+  whole = format! \-> "std::{rel}"
+  | PRELUDE.contains (&whole.as_str ()) = ((rel.rsplit "::").next ().unwrap_or rel).to_string ()
+  | _                                   = whole
+
+pub(crate) convert_family : &[Crate] -> Converted
+convert_family krates =
+  mut reachable : Vec (Vec (Id, String)) = Vec::new ()
+  mut family : Vec (String, String)      = Vec::new ()
+  mut it = krates.iter ()
+  loop
+    Some krate = it.next () else break
+    mut reached : Vec (Id, String) = Vec::new ()
+    visit krate krate.root "" "" 0 $ &mut reached
+    mut it1 = reached.iter ()
+    loop
+      Some pair = it1.next () else break
+      | !is_type_item krate pair.0 =
+        continue
+      Some summary = krate.paths.get (&pair.0) else continue
+      family.push (summary.path.join "::", canonical_std $ &pair.1)
+    reachable.push reached
+  mut rows : Vec String = Vec::new ()
+  mut at = 0
+  loop
+    | !(at < krates.len ()) =
+      break
+    krate = &krates[at]
+    name  = ((krate.index.get (&krate.root)).and_then (\i -> i.name.clone ())).unwrap_or_default ()
+    mut it1 = reachable[at].iter ()
+    loop
+      Some pair = it1.next () else break
+      Some item = krate.index.get (&pair.0) else continue
+      shown =
+        | &item.inner is ItemEnum::Primitive _ = pair.1.clone ()
+        | _                                    = canonical_std $ &pair.1
+      | HIDDEN.iter ().any (\h -> shown.starts_with h) =
+        continue
+      rows.extend (rows_of krate item (&shown) (reachable[at].as_slice ()) (&name) $ family.as_slice ())
+    at += 1
+  rows.sort ()
+  rows.dedup ()
+  std      = krates.last ()
+  version  = (std.and_then (\k -> k.crate_version.clone ())).unwrap_or_else (\-> "0.0.0".to_string ())
+  stamp    = std_version $ &version
+  mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()
+  text.push_str (&format! \-> "# imported from rustdoc JSON: core, alloc and std {stamp}, format {voltaic_driver::RUSTDOC_FORMAT}\n")
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    text.push_str row
+    text.push '\n'
+  Converted {
+    name = "std".to_string (),
+    version = stamp,
+    text,
+  }
+
+pub(crate) std_version : &str -> String
+std_version written =
+  words : Vec String = ((written.split_whitespace ().take 2).map (\w -> (w.trim_matches (['(', ')'])).to_string ())).collect ()
+  words.join "-"
+
+test "a prelude type is written bare, and every other standard type under std"
+  assert_eq! \-> canonical_std "string::String" \-> "String".to_string ()
+  assert_eq! \-> canonical_std "vec::Vec" \-> "Vec".to_string ()
+  assert_eq! \-> canonical_std "option::Option" \-> "Option".to_string ()
+  assert_eq! \-> canonical_std "path::Path" \-> "std::path::Path".to_string ()
+  assert_eq! \-> canonical_std "collections::HashMap" \-> "std::collections::HashMap".to_string ()
+
+test "the standard library's version is a file-name word"
+  assert_eq! \-> std_version "1.99.0-nightly (1a98b1e13 2026-08-07)" \-> "1.99.0-nightly-1a98b1e13".to_string ()
+  assert_eq! \-> std_version "1.97.0" \-> "1.97.0".to_string ()
+
+test "core, alloc and std are one family"
+  assert! \-> is_family "core" && is_family "alloc" && is_family "std"
+  assert! \-> !is_family "probe"

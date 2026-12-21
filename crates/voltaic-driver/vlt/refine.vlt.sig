@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 cache_dir : Option<PathBuf> ! none + io
-refine : &Program -> &Solver -> &[Inferred] -> Vec<Unresolved> ! none + io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared
+refine : &Program -> &Solver -> &[Inferred] -> Vec<Unresolved> ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared
 refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut queries @ program owned, solver owned, cache owned
 refine_planned : &Program -> &Solver -> &[Inferred] -> &[Ensured] -> (Vec<Unresolved>, Assertions) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, definitions shared, upstream shared
 refine_with : &Program -> &Solver -> Option<PathBuf> -> Option<&[Inferred]> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut queries @ program shared, solver shared, cache shared, definitions shared
@@ -14,7 +14,7 @@ owner_at : &Item -> usize -> Option<&FnDecl> ! none @ __vlt_a0 shared, at shared
 member_at : &[ClassMember] -> usize -> Option<&FnDecl> ! none @ members shared, at shared
 remembered_verdict : &mut Session -> &str -> Option<&Path> -> &mut Queries -> Verdict ! io + mut queries @ session shared, body shared, cache shared, queries unique
 record : &mut Expr -> &RefCell<Vec<Use>> -> () @ e shared, found shared
-declared : &FnDecl -> &[(String, usize)] -> &mut Vec<Unresolved> -> Option<Refined> ! fail &str + none + mut arity + mut found @ f shared, pure shared, open shared
+declared : &FnDecl -> &[(String, usize)] -> &mut Vec<Unresolved> -> Option<Refined> ! none + mut arity + mut found @ f shared, pure shared, open shared
 width_of : &FnDecl -> &Predicate -> Result<Option<(u32, bool)>, &str> ! fail &str + mut found @ f shared, goal shared
 integer_width : &str -> Option<(u32, bool)> ! none @ text shared
 constructed : &Checked -> Refined @ vouched shared

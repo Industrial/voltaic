@@ -155,10 +155,34 @@ names, and the hoisted binding is parsed as user source.
 the cache key (§6) hashes the hoisted text, the file's unnamed items, the source of every
 top-level definition it reaches and `Cargo.lock`.
 
-**Still not done.** A closed expression that is not the right-hand side of a binding (an
-argument, a branch, the tail of a body), a binding nested in an inner block, and a
-right-hand side over several lines. Each needs only a different choice of span; the
-hoisting is the same.
+**Slice 3 (2026-12-20, the remainder of #157).** Three of the four shapes this paragraph
+listed as not done are done, each by a different choice of span and the same hoisting:
+
+- **A binding in a nested block.** The statements walked are every block's, not only the
+  body's: a guard's arm, an `if` / `for` / `loop` body, a ladder row and a binding's `else`
+  block (`Expr::statement_blocks`, plus the ladder's rows). `Query::scope_at` already
+  answered for a position inside them, so closedness needed nothing new.
+- **A right-hand side over several lines.** It is hoisted with its continuation lines
+  re-indented: each keeps its depth below the statement's column (or below the right-hand
+  side's own column, when that starts on a later line), moved under the hoisted binding's
+  two-space body.
+- **The tail of a body.** The last statement of a plain body, when it is closed and is not
+  a literal, a lone name or a statement form, is hoisted with the function's own return
+  type: its judged type with one arrow peeled per written parameter. A function with no
+  written parameter is skipped, because its tail is the whole binding and §2 already
+  evaluates it.
+
+`crates/voltaic-lsp/tests/evaluate.rs`'s
+`nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses` covers all three
+over `tests/evaluate/inner_shapes.vlt`.
+
+**Still not done: an argument or a branch.** Neither has a type the query layer can give.
+A binding's type is its binder's (`type_at`), and a tail's is the function's return type,
+but Lattice records no type for an arbitrary sub-expression, so a hoisted argument would
+have no signature to carry, and `VLT0128` refuses an unsigned top-level binding Lattice
+cannot type alone. It needs `Query` to answer `type_of span` for an expression, which is a
+Lattice change, not a choice of span. A lens on every closed argument would also need a
+rule for which ones are worth offering, since a literal is closed.
 
 ## 8. Tests
 

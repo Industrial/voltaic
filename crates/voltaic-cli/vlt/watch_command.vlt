@@ -23,6 +23,11 @@ watch_command args =
   dir_shown = target.dir.display ().to_string ()
   watched = watcher.watch (&target.dir) RecursiveMode::Recursive
   (watched.map_err (\e -> format! \-> "error: cannot watch {dir_shown}: {e}"))?
+  mut schemas = (schemas_of $ &target).into_iter ()
+  loop
+    Some schema = schemas.next () else break
+    shown = schema.display ().to_string ()
+    ((watcher.watch (&schema) RecursiveMode::NonRecursive).map_err (\e -> format! \-> "error: cannot watch {shown}: {e}"))?
 
   eprintln! \-> "watching {dir_shown} — press ctrl-c to stop"
 
@@ -34,6 +39,22 @@ watch_command args =
     | received is Err e    = eprintln! \-> "error: the file watcher reported: {e}"
 
   Ok ()
+
+pub(crate) schemas_of : &Target -> Vec PathBuf
+schemas_of target =
+  inside = target.dir.canonicalize ().unwrap_or_else (\_ -> target.dir.clone ())
+  watched : Vec String =
+    | &target.file is Some file = vec! \-> file.display ().to_string ()
+    | &target.file is None      = sources $ &target.dir
+  mut found : Vec PathBuf = Vec::new ()
+  mut it = watched.iter ()
+  loop
+    Some source = it.next () else break
+    mut each = (voltaic_driver::provided_by $ Path::new source).into_iter ()
+    loop
+      Some schema = each.next () else break
+      | !schema.starts_with (&inside) && !found.contains (&schema) = found.push schema
+  found
 
 pub(crate) is_change : &EventKind -> bool
 is_change kind =
@@ -78,7 +99,7 @@ is_relevant path =
     return false
 
   extension = path.extension ().map (\e -> e.to_string_lossy ().to_string ())
-  | extension.as_deref () is Some e = (e == "vlt" || e == "sdx" || voltaic_driver::is_literate path) && !name.starts_with '.'
+  | extension.as_deref () is Some e = (e == "vlt" || e == "sdx" || voltaic_driver::is_literate path || voltaic_driver::is_schema path) && !name.starts_with '.'
   | _                               = false
 
 test "a vlt file is relevant"
@@ -88,6 +109,10 @@ test "a vlt file is relevant"
 test "a literate file is relevant"
   assert! \-> is_relevant $ Path::new "docs/tour.vlt.md"
   assert! \-> !is_relevant (Path::new ".tour.vlt.md")
+
+test "a provided schema is relevant"
+  assert! \-> is_relevant $ Path::new "schema/app.sql"
+  assert! \-> !is_relevant (Path::new "schema/.app.sql")
 
 test "another extension is not"
   mut it = ["main.rs", "main.vrs", "Cargo.toml", "README.md", "main"].into_iter ()

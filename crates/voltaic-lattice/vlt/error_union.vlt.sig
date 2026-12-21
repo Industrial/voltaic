@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_generated : ErrorUnion -> bool @ it shared
 presented : ErrorUnion -> &Row -> Row ! mut found @ it shared, row shared
-error_unions : &[crate::generate::Inferred] -> &Program -> &crate::driver::Outcome -> Vec<ErrorUnion> ! none + mut ret + diverge @ definitions shared, program shared, outcome shared
+error_unions : &[crate::generate::Inferred] -> &Program -> &crate::driver::Outcome -> Vec<ErrorUnion> ! mut ret + diverge @ definitions shared, program shared, outcome shared
 open_error : &Ty -> Option<Ty> ! none + mut ret + diverge @ whole shared
 union_name : &str -> String @ function shared
 variant_name : &Ty -> Option<String> ! none @ held shared

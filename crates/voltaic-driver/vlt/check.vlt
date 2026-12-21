@@ -2,7 +2,9 @@
 
 import std::process::Command
 
+import crate::compile_tree::map_beside
 import crate::remap
+import crate::remap::remap_file
 
 pub check : &Path -> &str -> Result CheckOutcome String
 check path source =
@@ -85,10 +87,19 @@ data Ready
   source  String
 
 pub data RustcPass
-  child std::process::Child
-  dir   ScratchDir
-  vrs   String
-  ready Ready
+  child   std::process::Child
+  dir     ScratchDir
+  vrs     String
+  ready   Ready
+  project (Option PathBuf)
+
+  pub is_cargo : bool
+  is_cargo = project.is_some ()
+
+  pub label : &'static str
+  label =
+    | project.is_some () = "cargo check"
+    | _                       = "rustc"
 
   pub poll : &mut Self -> Option (Result CheckOutcome String)
   poll =
@@ -112,7 +123,9 @@ pub data RustcPass
   verdict succeeded =
     stderr = (std::fs::read_to_string $ dir.path ().join "stderr").unwrap_or_default ()
     messages : Vec RustcMessage = (stderr.lines ().filter_map RustcMessage::parse).collect ()
-    | messages.is_empty () && !succeeded =
+    | project.as_deref () is Some root =
+      return ~cargo_verdict (&ready) root (messages.as_slice ()) (&stderr) succeeded
+    | messages.is_empty () && !succeeded    =
       trimmed = stderr.trim_end ()
       return Err $ format! \-> "error: rustc failed:\n{trimmed}"
     failed = messages.iter ().any RustcMessage::is_error
@@ -125,6 +138,17 @@ pub data RustcPass
 pub RustcPass::start : Provisional -> Result Self String
 RustcPass::start pass =
   Some ready = pass.ready else return Err $ "error: nothing to check: the file did not reach the emitter".to_string ()
+  ~RustcPass::start_rustc ready
+
+pub RustcPass::start_warm : Provisional -> Result RustcPass String
+RustcPass::start_warm pass =
+  Some ready = pass.ready else return Err $ "error: nothing to check: the file did not reach the emitter".to_string ()
+  | cargo_project (Path::new $ &ready.path) is Some root =
+    return ~RustcPass::start_cargo ready root
+  ~RustcPass::start_rustc ready
+
+RustcPass::start_rustc : Ready -> Result RustcPass String
+RustcPass::start_rustc ready =
   rustc = (rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic check` compiles the generated Rust, so it needs the Rust toolchain on PATH.".to_string ())
 
   dir = (ScratchDir::new "check")?
@@ -148,6 +172,79 @@ RustcPass::start pass =
     dir,
     vrs = vrs_path,
     ready,
+    project = None,
+  })
+
+pub const CARGO_CHECK_VARIABLE : &str = "VOLTAIC_CHECK_CARGO"
+
+pub cargo_project : &Path -> Option PathBuf
+cargo_project source =
+  | std::env::var_os CARGO_CHECK_VARIABLE is Some off && off == "0" =
+    return None
+  start = source.canonicalize ().ok ()
+  mut it = start.ancestors ().skip 1
+  loop
+    Some dir = it.next () else break
+    | !(dir.join "Cargo.toml").is_file () =
+      continue
+    script = (std::fs::read_to_string $ dir.join "build.rs").unwrap_or_default ()
+    | script.contains "voltaic_driver::compile_dir" =
+      return Some $ dir.to_path_buf ()
+    return None
+  None
+
+RustcPass::start_cargo : Ready -> PathBuf -> Result RustcPass String
+RustcPass::start_cargo ready root =
+  cargo       = cargo_path ()
+  dir         = (ScratchDir::new "cargo-check")?
+  err_file    = (std::fs::File::create $ dir.path ().join "stderr").map_err (\e -> format! \-> "error: cannot capture cargo's output: {e}")
+  cargo_shown = cargo.display ().to_string ()
+  mut command = Command::new $ &cargo
+  command.args (["check", "--message-format=short", "--color=never", "--quiet"])
+  command.current_dir (&root)
+  command.stdin (std::process::Stdio::null ())
+  command.stdout (std::process::Stdio::null ())
+  command.stderr (std::process::Stdio::from err_file)
+  child = command.spawn ().map_err (\e -> format! \-> "error: cannot run {cargo_shown}: {e}")
+  Ok (RustcPass {
+    child,
+    dir,
+    vrs = String::new (),
+    ready,
+    project = Some root,
+  })
+
+cargo_path : PathBuf
+cargo_path =
+  | std::env::var_os "CARGO" is Some named && (Path::new $ &named).is_file () =
+    return PathBuf::from named
+  sibling = (rustc_path ()).and_then (\r -> r.parent ().map (\d -> d.join "cargo"))
+  | sibling is Some found && found.is_file () =
+    return found
+  PathBuf::from "cargo"
+
+cargo_verdict : &Ready -> &Path -> &[RustcMessage] -> &str -> bool -> Result CheckOutcome String
+cargo_verdict ready root messages stderr succeeded =
+  | messages.is_empty () && !succeeded =
+    trimmed = stderr.trim_end ()
+    return Err $ format! \-> "error: cargo check failed:\n{trimmed}"
+  wanted          = (Path::new $ &ready.path).canonicalize ().ok ()
+  mut diagnostics = Vec::new ()
+  mut failed      = false
+  mut it = messages.iter ()
+  loop
+    Some message = it.next () else break
+    generated = root.join (&message.path)
+    Ok text = std::fs::read_to_string $ map_beside $ &generated else continue
+    Ok map = voltaic_diag::parse_map $ &text else continue
+    | (root.join (&map.source_path)).canonicalize ().ok () != wanted =
+      continue
+    Some found = remap_file message (&map) (&ready.path) (&ready.source) else continue
+    failed := failed || message.is_error ()
+    diagnostics.push (crate::typestate::state_help (&ready.program) found)
+  Ok (CheckOutcome {
+    diagnostics,
+    failed,
   })
 
 @derive Debug Clone Default

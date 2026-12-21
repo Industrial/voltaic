@@ -11,7 +11,8 @@
 //!    change which error a program gets and no test objects.
 //!
 //! The corpus is the evidence for both: a code is covered when some
-//! `tests/ui/*.stderr` **or** `tests/lint/*.stderr` contains it. Declaring a code therefore obliges the
+//! `tests/ui/*.stderr` **or** `tests/lint/*.stderr` (or one of the corpora
+//! listed in `codes_in_corpus`) contains it. Declaring a code therefore obliges the
 //! author to write the program that triggers it, which is the cheapest moment
 //! to find out it cannot be triggered at all.
 
@@ -23,7 +24,16 @@ use voltaic_diag::Code;
 /// *today*, with the plan that will reach them. Every entry is a debt, so the
 /// list is deliberately awkward to grow: the alternative is a code catalogue
 /// nobody believes.
-const NOT_YET_REACHABLE: &[(Code, &str)] = &[];
+const NOT_YET_REACHABLE: &[(Code, &str)] = &[
+  (
+    Code::ExportClass,
+    "reached by crates/voltaic-driver/tests/export.rs (#572); a ui case here is mutated by voltaic-fuzz into an attribute the emitter prints as Rust that does not parse",
+  ),
+  (
+    Code::ExportError,
+    "reached by crates/voltaic-driver/tests/export.rs (#573), for the same reason",
+  ),
+];
 
 fn codes_in_corpus() -> BTreeSet<String> {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -36,7 +46,25 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // --check` finding, not a build failure, so its case lives with `fmt_check.rs`.
   // A fourth since #45's `VLT0902`: a refused rustdoc format is a finding of
   // `sig --import`, whose case lives with `sig_import.rs`.
-  for name in ["tests/ui", "tests/lint", "tests/fmt_check", "tests/rustdoc"] {
+  // A fifth since #41 Q4: a rename refusal is a protocol error of the
+  // language server, and its cases live with `rename_refusals.rs`.
+  // A sixth since #58: a Kani export refusal is a finding of `build --kani`,
+  // whose cases live with `kani.rs`.
+  // A sixth since #43: a debugger refusal is a breakpoint `voltaic dap` cannot
+  // place, or an adapter it cannot start, and its cases live with
+  // `voltaic-dap/tests/proxy.rs`.
+  // A sixth since #57: `voltaic lift` reports on a Rust file, and its cases
+  // live with `lift.rs`.
+  for name in [
+    "tests/ui",
+    "tests/lint",
+    "tests/fmt_check",
+    "tests/rustdoc",
+    "../voltaic-lsp/tests/rename/vlt",
+    "tests/kani",
+    "../voltaic-dap/tests/refusals",
+    "tests/lift",
+  ] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {
       let path = entry.expect("should read an entry").path();

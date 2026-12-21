@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 value_ifs : &str -> String ! mut at + mut closed + mut depth + mut end + mut i + mut j + mut k + diverge @ source shared
-case_ladders : &str -> &mut Vec<(usize, String)> -> String ! none + mut a + mut arrow + mut at + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ source shared, refused shared
-refusals : &str -> Vec<(usize, String)> ! none + mut a + mut arrow + mut at + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ source shared
+case_ladders : &str -> &mut Vec<(usize, String)> -> String ! mut a + mut arrow + mut at + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ source shared, refused shared
+refusals : &str -> Vec<(usize, String)> ! mut a + mut arrow + mut at + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ source shared
 if_refusals : &str -> Vec<(usize, String)> ! mut depth + mut i + mut k + diverge @ source shared
 if_inside : &str -> usize -> bool ! mut depth + mut i + mut k + diverge @ line shared, ind shared
 value_if_head : &str -> Option<(usize, String, String, String, bool)> ! none + mut depth + mut i + mut k + diverge @ line owned
@@ -12,7 +12,7 @@ row_text : usize -> &str -> &str -> String @ width shared, condition shared, com
 else_row : &str -> Option<(String, bool, bool)> ! none + mut depth + mut i + mut k + diverge @ line shared
 split_comment : &str -> (String, String, bool) ! mut depth + mut i + mut k + diverge @ text shared
 case_head : &str -> Option<(usize, String, String)> ! none + mut depth + mut i + mut k + diverge @ line shared
-ladder : &mut Vec<String> -> usize -> &(usize, String, String) -> &mut Vec<(usize, String)> -> () ! none + mut a + mut arrow + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ lines shared, at shared, head shared, refused shared
+ladder : &mut Vec<String> -> usize -> &(usize, String, String) -> &mut Vec<(usize, String)> -> () ! mut a + mut arrow + mut depth + mut end + mut first + mut guard + mut head + mut i + mut j + mut k + mut shallow + diverge @ lines shared, at shared, head shared, refused shared
 after_rows : &[String] -> usize -> usize -> bool ! mut j + diverge @ lines shared, at shared, ind shared
 next_filled : &[String] -> usize -> Option<&String> ! none @ region shared, from shared
 arm_rows : &str -> &(String, Option<String>, String) -> usize -> Option<Vec<String>> ! none + mut depth + mut i + mut k + diverge @ scrutinee shared, parts shared, width shared

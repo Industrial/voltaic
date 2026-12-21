@@ -590,3 +590,10 @@ field hasher text =
   hasher.update (&length.to_le_bytes ())
   hasher.update (text.as_bytes ())
   ()
+
+pub(crate) item_text : &Item -> String
+item_text item =
+  mut held  = item.clone ()
+  mut scope = Scope::seeded $ BTreeMap::new ()
+  walk_item (&mut scope) $ &mut held
+  rendered $ (format! \-> "{held | ?}").as_str ()

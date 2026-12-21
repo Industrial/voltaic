@@ -1,0 +1,7 @@
+error[VLT0180]: `@voltaic::provide` goes above an inline `module`, whose body the provider fills: `@voltaic::provide "schema/app.sql"`, then `module db` and its body
+  --> provide_not_a_module.vlt:2:1
+  |
+2 | @voltaic::provide "schema/users.sql"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: `@voltaic::provide "schema/app.sql"` above an inline `module` fills it with a type per table and enum of the schema. The path is a string, relative to the `.vlt`, followed by any type mappings, `uuid = uuid::Uuid`; the one format is SQL DDL, in a `.sql` file (doc 124 §2).
+

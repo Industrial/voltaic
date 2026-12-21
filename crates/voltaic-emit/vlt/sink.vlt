@@ -461,7 +461,7 @@ emit_trivia out trivia indent =
     | (t.kind == TriviaKind::Attribute || t.kind == TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate" =
       continue
 
-    | t.is_opaque () || t.is_lazy () || t.is_refine_hook () || t.is_checked_contract () =
+    | t.is_opaque () || t.is_lazy () || t.is_lazy_import () || t.is_refine_hook () || t.is_checked_contract () =
       continue
 
     | t.kind is TriviaKind::BlankLines = out.unmark ()

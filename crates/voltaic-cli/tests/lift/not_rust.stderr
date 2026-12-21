@@ -1,0 +1,1 @@
+error[VLT0199]: tests/lift/not_rust.rs: the input does not parse as Rust: cannot parse string into token stream

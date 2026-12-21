@@ -67,7 +67,10 @@ fn repo_root() -> PathBuf {
 /// Keeping the list, empty, is deliberate. An exemption is a permanent hole with
 /// a comment beside it; a rule is a rule. Recording that the list *can* be empty
 /// is the thing that makes a future exemption look like the compromise it is.
-const EXCLUDED: &[(&str, &str)] = &[];
+const EXCLUDED: &[(&str, &str)] = &[(
+  "crates/voltaic-lift/vlt/item.vlt",
+  "names `syn::Fields`, the Rust parser's own type, and not a derive template; the crate is written in the current surface and has nothing to migrate",
+)];
 
 /// Every `.vlt` the compiler is written in, minus [`EXCLUDED`].
 fn compiler_sources() -> Vec<PathBuf> {

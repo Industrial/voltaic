@@ -1,12 +1,12 @@
 # voltaic 2 signature sidecar — generated, do not edit
 emit_class : &mut Sink<'_> -> &ClassDecl -> usize -> () @ out shared, c shared, indent shared
-supported : &str -> Option<&[&'static str]> ! none @ text shared
+supported : &str -> Option<Vec<&str>> ! none + diverge @ text shared
 field_types : &DataDecl -> Vec<String> @ d shared
 writes_its_own_derives : &DataDecl -> bool @ d shared
 writes_derive : &DataDecl -> &str -> bool ! mut found @ d shared, name shared
 error_derives : &DataDecl -> Vec<&str> ! mut found @ d shared
-computed_derives : &DataDecl -> Vec<&str> @ d shared
-is_copy : &DataDecl -> bool ! mut found @ d shared
+computed_derives : &DataDecl -> Vec<&str> ! diverge @ d shared
+is_copy : &DataDecl -> bool ! mut found + diverge @ d shared
 is_error_type : &DataDecl -> bool @ d shared
 payload_types : &ConstructorFields -> Vec<TypeExpr> @ __vlt_a0 shared
 as_variant : &Constructor -> voltaic_ast::ErrorVariant @ c shared

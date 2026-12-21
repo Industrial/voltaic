@@ -127,6 +127,9 @@ crates/voltaic-cli/src/
 crates/voltaic-seed/src/
 crates/voltaic-lattice/src/
 crates/voltaic-lean/src/
+crates/voltaic-ts/src/
+crates/voltaic-dap/src/
+crates/voltaic-lift/src/
 
 # Plan 49, amended by plan 71. `editors/vscode/` is a VSCode extension, so an
 # `npm install` for `vscode-languageclient` lands here. Plan 49 ignored the

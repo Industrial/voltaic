@@ -264,9 +264,13 @@ over a constructor in the run and law corpora, with its structs' lines and bytes
 
 **Limits, none of them silent.**
 
-- A **pattern** that names the type, `User { name, .. }`, is not respelled: Lattice records no
-  type for a pattern, so the pattern reaches rustc as `User` and is its `E0422`. Read the
-  fields instead, as the example does.
+- A **pattern** that names the type, `User { name, .. }`, is respelled as the copy its
+  scrutinee has (#577). Lattice's `bind_pattern` unifies the scrutinee with the record's
+  instantiated shape in a file that declares such a data type, and records the shape under the
+  pattern's span in `Store::records`, beside the record literals; the `wrapped` pass renames a
+  pattern's head from it in `match` arms, `let` bindings, `if`/ladder conditions. A function
+  parameter pattern is still not reached, and a scrutinee whose wrapper nothing fixes keeps its
+  head, which is rustc's `E0422`. `tests/run/wrapped_data_pattern.vlt` covers an arm and a `let`.
 - A copy is named for the **last segment** of its wrapper's path, so two paths ending in the
   same name clash (`VLT0166`) rather than being told apart.
 - The structs are specialised **per file**, like templates before #79: a `User Option` written

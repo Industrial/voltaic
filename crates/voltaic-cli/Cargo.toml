@@ -47,6 +47,7 @@ serde_json = "1.0.154"
 # `voltaic_driver::RUSTDOC_FORMAT` names the one format this reads (61, the
 # nightly devenv.nix pins). `sig_import.rs` asserts the two agree.
 rustdoc-types = "=0.61.0"
+voltaic-dap.workspace = true
 voltaic-diag.workspace = true
 voltaic-driver.workspace = true
 voltaic-emit.workspace = true
@@ -56,8 +57,12 @@ voltaic-fmt.workspace = true
 voltaic-lattice.workspace = true
 # Industrial/voltaic#65: `voltaic lean`.
 voltaic-lean.workspace = true
+# Industrial/voltaic#57: `voltaic lift`.
+voltaic-lift.workspace = true
 voltaic-lexer.workspace = true
 voltaic-parser.workspace = true
+# Industrial/voltaic#56: `voltaic ts`.
+voltaic-ts.workspace = true
 # Industrial/voltaic#40: `voltaic eval` renames the value's binder in the parsed
 # session, so the generated name carries the `__vlt_` prefix.
 voltaic-ast.workspace = true

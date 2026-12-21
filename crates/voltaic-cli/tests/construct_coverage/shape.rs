@@ -113,6 +113,23 @@ pub(crate) fn has_export_attribute(file: &Source) -> bool {
   has_attribute_text(file, "voltaic::export")
 }
 
+/// #149's `@voltaic::provide "<path>"`.
+pub(crate) fn has_provide_attribute(file: &Source) -> bool {
+  has_attribute_text(file, "voltaic::provide")
+}
+
+/// #53's typed hole: a `?` after a space and glued to the name that follows.
+/// A postfix `?` is glued to what precedes it, so `ws_before` tells them apart;
+/// the token run `? name` would be satisfied by `f x? y`.
+pub(crate) fn has_typed_hole(file: &Source) -> bool {
+  file.tokens.windows(2).any(|pair| {
+    file.span_text(&pair[0]) == "?"
+      && pair[0].ws_before
+      && !pair[1].ws_before
+      && matches!(pair[1].kind, TokenKind::Ident(_))
+  })
+}
+
 /// #137's `@lazy`.
 pub(crate) fn has_lazy_attribute(file: &Source) -> bool {
   has_attribute_text(file, "lazy")

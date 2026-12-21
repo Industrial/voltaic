@@ -1,4 +1,4 @@
-import voltaic_ast::{Ident, Pattern, Span}
+import voltaic_ast::{Expr, Ident, Pattern, Span, StrInterpPart}
 
 import crate::constraint::Obligation
 import crate::query::Site
@@ -63,6 +63,14 @@ bind_pattern pattern seen store env =
       bind_pattern pair.0 element store env
     return ()
 
+  | pattern is Pattern::Record { path, span, .. } && env.deep && crate::variant::record_of (env.variants.as_slice ()) path is Some held =
+    (shape, _) = held.instantiate store
+    store.record (*span) (shape.clone ())
+    store.require (Obligation::Unify {
+      left = seen.clone (),
+      right = shape,
+    }) (*span) Reason::FieldValue
+
   | pattern is Pattern::Tuple { items, span } && !items.iter ().any is_rest =
     mut it = items.iter ().enumerate ()
     loop
@@ -86,6 +94,39 @@ bind_pattern pattern seen store env =
 pub(crate) is_rest : &Pattern -> bool
 is_rest (Pattern::Rest _ or Pattern::NamedRest { .. }) = true
 is_rest _ = false
+
+pub(crate) mention : &Expr -> &mut Store -> &Scope -> ()
+mention e store env =
+  | e is Expr::Ident name                                                                                                                                                =
+    held =
+      | env.values.iter ().rev ().find (\pair -> pair.0 == name.text) is Some pair = pair.1.clone ()
+      | _                                                                          = store.fresh_hole ()
+    store.bind (&name.text) name.span held Site::Reference name.span
+  | e is Expr::StrInterp { parts, .. }                                                                                                                                   =
+    mut it = parts.iter ()
+    loop
+      Some part = it.next () else break
+      | part is StrInterpPart::Interp { expr, .. } = mention expr store env
+  | e is Expr::MacroCall { args, .. } or Expr::Tuple { items = args, .. } or Expr::List { items = args, .. }                                                             = mention_all (args.as_slice ()) store env
+  | e is Expr::Call { callee, args, .. }                                                                                                                                 =
+    mention callee store env
+    mention_all (args.as_slice ()) store env
+  | e is Expr::Dot { recv, args, .. }                                                                                                                                    =
+    mention recv store env
+    mention_all (args.as_slice ()) store env
+  | e is Expr::Binary { lhs, rhs, .. } or Expr::Index { recv = lhs, index = rhs, .. }                                                                                    =
+    mention lhs store env
+    mention rhs store env
+  | e is Expr::Unary { operand = inner, .. } or Expr::Paren { inner, .. } or Expr::Field { recv = inner, .. } or Expr::Cast { inner, .. } or Expr::Ascribe { inner, .. } = mention inner store env
+  | _                                                                                                                                                                    = ()
+
+mention_all : &[Expr] -> &mut Store -> &Scope -> ()
+mention_all items store env =
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    mention item store env
+  ()
 
 pub(crate) lookup : &str -> Span -> &mut Store -> &Scope -> Ty
 lookup name span store env =

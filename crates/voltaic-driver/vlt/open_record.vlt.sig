@@ -5,7 +5,7 @@ COPY_HELP : &str
 PUBLISH_HELP : &str
 FIELD_HELP : &str
 open : &mut Program -> (Vec<Opening>, Vec<Unresolved>) ! mut at + mut copy + mut depth + mut f + mut index + mut n + diverge @ program shared
-close : &mut Program -> &[Opening] -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> ! none + mut at + mut copy + diverge @ program shared, openings shared, store shared, outcome shared, known shared
+close : &mut Program -> &[Opening] -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> ! mut at + mut copy + diverge @ program shared, openings shared, store shared, outcome shared, known shared
 record_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 rename_site : &mut Expr -> &Renames -> () ! mut id @ e shared, renames shared
 note : &Expr -> &Plan -> () @ e shared, plan shared
@@ -26,7 +26,7 @@ owner_at : &Store -> &Outcome -> &Declarations -> &Opening -> Span -> Option<Str
 names : &Item -> &str -> bool @ __vlt_a0 shared, function shared
 record_of : &Ty -> &Declarations -> Option<String> ! none @ resolved shared, known shared
 lacking : &Opening -> &str -> &Declarations -> Option<String> ! none @ opening shared, owner shared, known shared
-candidates : &[Opening] -> &str -> &Declarations -> &[String] -> Vec<String> ! none @ openings shared, trait_name shared, known shared, taken shared
+candidates : &[Opening] -> &str -> &Declarations -> &[String] -> Vec<String> @ openings shared, trait_name shared, known shared, taken shared
 copy_name : &str -> &str -> String @ function shared, owner shared
 copy_out : &mut Program -> &Opening -> &[String] -> () ! mut copy @ program shared, opening shared, owners shared
 declare : &mut Program -> &[Opening] -> &str -> &[String] -> () @ program shared, openings shared, trait_name shared, owners shared

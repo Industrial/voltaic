@@ -1,0 +1,380 @@
+import std::collections::HashMap
+import std::path::{Path, PathBuf}
+
+import serde_json::{Map, Value}
+import voltaic_diag::Code
+
+import crate::maps::{Mapped, Maps}
+
+pub const GENERATED : &str = "__vlt_"
+pub const FIRST_SEQ : i64 = 1000000000
+pub const STEP_LIMIT : usize = 10000
+
+@derive Debug Clone PartialEq
+pub data Outgoing
+  = ToClient Value
+  | ToBackend Value
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Placement
+  = Placed usize
+  | Refused String
+
+@derive Debug Clone PartialEq
+pub(crate) data Pending
+  = Breakpoints Value (Vec Placement)
+  | StepStart i64 Value
+  | StepCheck i64
+  | Swallow
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Place
+  pub(crate) path PathBuf
+  pub(crate) line usize
+  pub(crate) name String
+
+@derive Debug Clone PartialEq
+pub(crate) data Step
+  pub(crate) command String
+  pub(crate) origin  Place
+  pub(crate) held    (Option Value)
+  pub(crate) count   usize
+
+@derive Debug Clone Default
+pub data Proxy
+  maps           Maps
+  show_generated bool
+  next_seq       i64
+  pending        (HashMap i64 Pending)
+  steps          (HashMap i64 Step)
+
+  pub add_root : &mut Self -> &Path -> ()
+  add_root root = maps.add_root root
+
+  pub from_client : &mut Self -> Value -> Vec Outgoing
+  from_client message =
+    | text_of (&message) "type" != "request" =
+      return vec! \-> Outgoing::ToBackend message
+    command = text_of (&message) "command"
+    | command == "launch" || command == "attach"                               =
+      it.configure (&message)
+      return vec! \-> Outgoing::ToBackend message
+    | command == "setBreakpoints" && is_voltaic (&message)                     =
+      return it.breakpoints message
+    | command == "breakpointLocations" && is_voltaic (&message)                =
+      return vec! \-> Outgoing::ToClient $ it.locations (&message)
+    | (command == "next" || command == "stepIn") && !by_instruction (&message) =
+      return it.begin_step message
+    vec! \-> Outgoing::ToBackend message
+
+  pub from_backend : &mut Self -> Value -> Vec Outgoing
+  from_backend message =
+    kind = text_of (&message) "type"
+    | kind == "response" =
+      return it.response message
+    | kind == "event"    =
+      return it.event message
+    vec! \-> Outgoing::ToClient message
+
+  configure : &mut Self -> &Value -> ()
+  configure message =
+    show_generated := ((message.pointer "/arguments/showGenerated").and_then Value::as_bool).unwrap_or false
+    | (message.pointer "/arguments/cwd").and_then Value::as_str is Some cwd                                                      = maps.add_root (Path::new cwd)
+    | (message.pointer "/arguments/program").and_then Value::as_str is Some program && (Path::new program).parent () is Some dir = maps.add_root dir
+    | (message.pointer "/arguments/mapRoots").and_then Value::as_array is Some listed                                            =
+      mut each = listed.iter ()
+      loop
+        Some one = each.next () else break
+        | one.as_str () is Some root = maps.add_root (Path::new root)
+    ()
+
+  seq : &mut Self -> i64
+  seq =
+    | next_seq < FIRST_SEQ =
+      next_seq := FIRST_SEQ
+    next_seq += 1
+    next_seq
+
+  request : &mut Self -> &str -> Value -> Pending -> Outgoing
+  request command arguments pending =
+    seq = it.seq ()
+    it.pending.insert seq pending
+    Outgoing::ToBackend $ object $ vec! \-> ("seq", Value::from seq) \-> ("type", Value::from "request") \-> ("command", Value::from command) \-> ("arguments", arguments)
+
+  reply : &mut Self -> &Value -> Value -> Outgoing
+  reply asked body =
+    seq         = it.seq ()
+    request_seq = ((asked.get "seq").and_then Value::as_i64).unwrap_or 0
+    Outgoing::ToClient $ object $ vec! \-> ("seq", Value::from seq) \-> ("type", Value::from "response") \-> ("request_seq", Value::from request_seq) \-> ("success", Value::Bool true) \-> ("command", (asked.get "command").cloned ().unwrap_or Value::Null) \-> ("body", body)
+
+  breakpoints : &mut Self -> Value -> Vec Outgoing
+  breakpoints message =
+    path     = PathBuf::from $ source_path $ &message
+    original = (message.pointer "/arguments/source").cloned ().unwrap_or Value::Null
+    wanted   = requested_lines $ &message
+    Some found = maps.for_source (&path) else
+      shown   = path.display ()
+      refused = (wanted.iter ().map (\_ -> Placement::Refused $ refusal Code::DebugMapMissing $ format! \-> "no source map was found for `{shown}`; build it with `voltaic build` or `voltaic gen` first")).collect ()
+      body    = merged (&original) refused (&[]) None
+      return vec! \-> it.reply (&message) body
+    shown_path = path.display ().to_string ()
+    placements : Vec Placement = (wanted.iter ().map (\pair -> placement (&found) pair.0 $ &shown_path)).collect ()
+    mut forwarded : Vec Value = Vec::new ()
+    mut each = wanted.iter ().zip (placements.iter ())
+    loop
+      Some pair = each.next () else break
+      | pair.1 is Placement::Placed _ && found.placed pair.0.0 is Some at =
+        mut one = pair.0.1.clone ()
+        | one.as_object_mut () is Some fields =
+          fields.insert ("line".to_string ()) (Value::from at.0)
+          fields.remove "column"
+        forwarded.push one
+    mut rewritten = message.clone ()
+    generated     = found.generated.display ().to_string ()
+    name          = (found.generated.file_name ().map (\n -> n.to_string_lossy ().to_string ())).unwrap_or_default ()
+    | rewritten.pointer_mut "/arguments" is Some arguments && arguments.as_object_mut () is Some fields =
+      fields.insert ("source".to_string ()) (object $ vec! \-> ("name", Value::from name) \-> ("path", Value::from generated))
+      fields.insert ("breakpoints".to_string ()) (Value::Array forwarded)
+      fields.remove "lines"
+    seq = ((message.get "seq").and_then Value::as_i64).unwrap_or 0
+    pending.insert seq (Pending::Breakpoints original placements)
+    vec! \-> Outgoing::ToBackend rewritten
+
+  locations : &mut Self -> &Value -> Value
+  locations message =
+    path  = PathBuf::from $ source_path message
+    first = ((message.pointer "/arguments/line").and_then Value::as_u64).unwrap_or 1
+    last  = ((message.pointer "/arguments/endLine").and_then Value::as_u64).unwrap_or first
+    lines =
+      | maps.for_source (&path) is Some found = found.lines_between (as_usize first) (as_usize last)
+      | _                                          = Vec::new ()
+    listed : Vec Value = (lines.into_iter ().map (\line -> object $ vec! \-> ("line", Value::from line))).collect ()
+    body = object $ vec! \-> ("breakpoints", Value::Array listed)
+    it.reply_value message body
+
+  reply_value : &mut Self -> &Value -> Value -> Value
+  reply_value asked body =
+    | it.reply asked body is Outgoing::ToClient value = value
+    | _                                                 = Value::Null
+
+  begin_step : &mut Self -> Value -> Vec Outgoing
+  begin_step message =
+    Some thread = (message.pointer "/arguments/threadId").and_then Value::as_i64 else return vec! \-> Outgoing::ToBackend message
+    | steps.contains_key (&thread) =
+      return vec! \-> Outgoing::ToBackend message
+    arguments = object $ vec! \-> ("threadId", Value::from thread) \-> ("startFrame", Value::from 0) \-> ("levels", Value::from 1)
+    vec! \-> it.request "stackTrace" arguments (Pending::StepStart thread message)
+
+  response : &mut Self -> Value -> Vec Outgoing
+  response message =
+    request_seq = ((message.get "request_seq").and_then Value::as_i64).unwrap_or 0
+    | it.pending.remove (&request_seq) is Some pending =
+      return it.answered pending message
+    command        = text_of (&message) "command"
+    mut translated = message
+    | command == "stackTrace" = it.frames (&mut translated)
+    | command == "variables"  = it.variables (&mut translated)
+    vec! \-> Outgoing::ToClient translated
+
+  answered : &mut Self -> Pending -> Value -> Vec Outgoing
+  answered pending message =
+    | pending is Pending::Swallow                         = Vec::new ()
+    | pending is Pending::Breakpoints original placements =
+      returned : Vec Value = ((message.pointer "/body/breakpoints").and_then Value::as_array).cloned ().unwrap_or_default ()
+      mapped = maps.for_source (&PathBuf::from (((original.get "path").and_then Value::as_str).unwrap_or ""))
+      mut answer = message.clone ()
+      body = merged (&original) placements (returned.as_slice ()) $ mapped.as_ref ()
+      | answer.as_object_mut () is Some fields = fields.insert ("body".to_string ()) body
+      vec! \-> Outgoing::ToClient answer
+    | pending is Pending::StepStart thread request        =
+      | it.top_place (&message) is Some origin = steps.insert thread (Step {
+        command = text_of (&request) "command",
+        origin,
+        held = None,
+        count = 0,
+      })
+      vec! \-> Outgoing::ToBackend request
+    | pending is Pending::StepCheck thread                = it.check_step thread (&message)
+
+  check_step : &mut Self -> i64 -> &Value -> Vec Outgoing
+  check_step thread message =
+    Some step = (steps.get (&thread)).cloned () else return Vec::new ()
+    here  = it.top_place message
+    again = here.as_ref ().is_some_and (\p -> *p == step.origin) || here.is_none () && it.in_mapped_file message
+    | again && step.count < STEP_LIMIT =
+      | steps.get_mut (&thread) is Some live =
+        live.count += 1
+      arguments = object $ vec! \-> ("threadId", Value::from thread)
+      return vec! \-> it.request (&step.command) arguments Pending::Swallow
+    steps.remove (&thread)
+    (step.held.into_iter ().map Outgoing::ToClient).collect ()
+
+  event : &mut Self -> Value -> Vec Outgoing
+  event message =
+    name   = text_of (&message) "event"
+    thread = (message.pointer "/body/threadId").and_then Value::as_i64
+    | name == "stopped" && thread.is_some_and (\t -> steps.contains_key (&t))                            =
+      return it.stopped (thread.unwrap_or 0) message
+    | name == "continued" && thread.is_some_and (\t -> (steps.get (&t)).is_some_and (\s -> s.count > 0)) =
+      return Vec::new ()
+    | name == "exited" || name == "terminated"                                                                = steps.clear ()
+    mut translated = message
+    | name == "breakpoint" && translated.pointer_mut "/body/breakpoint" is Some breakpoint = it.breakpoint_back breakpoint
+    vec! \-> Outgoing::ToClient translated
+
+  stopped : &mut Self -> i64 -> Value -> Vec Outgoing
+  stopped thread message =
+    reason = ((message.pointer "/body/reason").and_then Value::as_str).unwrap_or ""
+    | reason != "step"                          =
+      steps.remove (&thread)
+      return vec! \-> Outgoing::ToClient message
+    | steps.get_mut (&thread) is Some live =
+      live.held := Some message
+    arguments = object $ vec! \-> ("threadId", Value::from thread) \-> ("startFrame", Value::from 0) \-> ("levels", Value::from 1)
+    vec! \-> it.request "stackTrace" arguments (Pending::StepCheck thread)
+
+  top_place : &mut Self -> &Value -> Option Place
+  top_place message =
+    frame  = (message.pointer "/body/stackFrames/0")?
+    path   = PathBuf::from $ ((frame.pointer "/source/path").and_then Value::as_str)?
+    line   = as_usize ((frame.get "line").and_then Value::as_u64)?
+    name   = (((frame.get "name").and_then Value::as_str).unwrap_or "").to_string ()
+    mapped = (maps.for_generated (&path))?
+    shown  = (mapped.line_of line)?
+    Some (Place {
+      path = mapped.source,
+      line = shown,
+      name,
+    })
+
+  in_mapped_file : &mut Self -> &Value -> bool
+  in_mapped_file message =
+    Some path = (message.pointer "/body/stackFrames/0/source/path").and_then Value::as_str else return false
+    (maps.for_generated (Path::new path)).is_some ()
+
+  frames : &mut Self -> &mut Value -> ()
+  frames message =
+    Some listed = (message.pointer_mut "/body/stackFrames").and_then Value::as_array_mut else return ()
+    mut each = listed.iter_mut ()
+    loop
+      Some frame = each.next () else break
+      it.locate frame
+    ()
+
+  locate : &mut Self -> &mut Value -> ()
+  locate frame =
+    Some path = (frame.pointer "/source/path").and_then Value::as_str else return ()
+    Some mapped = maps.for_generated (Path::new path) else return ()
+    line = as_usize $ ((frame.get "line").and_then Value::as_u64).unwrap_or 0
+    Some shown = mapped.line_of line else return ()
+    Some fields = frame.as_object_mut () else return ()
+    fields.insert ("line".to_string ()) (Value::from shown)
+    fields.insert ("column".to_string ()) (Value::from 1)
+    fields.remove "endLine"
+    fields.remove "endColumn"
+    fields.insert ("source".to_string ()) (source_object $ &mapped.source)
+    ()
+
+  breakpoint_back : &mut Self -> &mut Value -> ()
+  breakpoint_back breakpoint =
+    Some path = (breakpoint.pointer "/source/path").and_then Value::as_str else return ()
+    Some mapped = maps.for_generated (Path::new path) else return ()
+    line = as_usize $ ((breakpoint.get "line").and_then Value::as_u64).unwrap_or 0
+    Some fields = breakpoint.as_object_mut () else return ()
+    | mapped.line_of line is Some shown = fields.insert ("line".to_string ()) (Value::from shown)
+    fields.remove "column"
+    fields.insert ("source".to_string ()) (source_object $ &mapped.source)
+    ()
+
+  variables : &mut Self -> &mut Value -> ()
+  variables message =
+    Some listed = (message.pointer_mut "/body/variables").and_then Value::as_array_mut else return ()
+    | !show_generated =
+      listed.retain (\v -> !is_generated v)
+      return ()
+    mut each = listed.iter_mut ()
+    loop
+      Some one = each.next () else break
+      | is_generated one && one.as_object_mut () is Some fields = fields.insert ("presentationHint".to_string ()) (object $ vec! \-> ("kind", Value::from "virtual"))
+    ()
+
+pub Proxy::new : Self
+Proxy::new = Proxy::default ()
+
+pub refusal : Code -> String -> String
+refusal code message =
+  shown = code.text ()
+  format! \-> "error[{shown}]: {message}"
+
+placement : &Mapped -> usize -> &str -> Placement
+placement found line shown =
+  | found.placed line is Some _ = Placement::Placed line
+  | _                           = Placement::Refused $ refusal Code::DebugLineUnmapped $ format! \-> "line {line} of `{shown}` has no generated code, and neither has any line after it"
+
+merged : &Value -> Vec Placement -> &[Value] -> Option (&Mapped) -> Value
+merged original placements returned mapped =
+  mut out : Vec Value = Vec::new ()
+  mut answers         = returned.iter ()
+  mut each = placements.into_iter ()
+  loop
+    Some placement = each.next () else break
+    | placement is Placement::Refused message =
+      out.push (object $ vec! \-> ("verified", Value::Bool false) \-> ("message", Value::from message) \-> ("source", original.clone ()))
+      continue
+    | placement is Placement::Placed line     =
+      asked      = mapped.and_then (\m -> m.placed line)
+      planned    = (asked.map (\a -> a.1)).unwrap_or line
+      unanswered = object $ vec! \-> ("verified", Value::Bool false)
+      mut one    = answers.next ().cloned ().unwrap_or unanswered
+      reached    = ((one.get "line").and_then Value::as_u64).map as_usize
+      shown =
+        | reached.is_some () && mapped.is_some () = (mapped.and_then (\m -> m.line_of (reached.unwrap_or 0))).unwrap_or planned
+        | _                                       = planned
+      | one.as_object_mut () is Some fields =
+        fields.insert ("line".to_string ()) (Value::from shown)
+        fields.remove "column"
+        fields.remove "endLine"
+        fields.remove "endColumn"
+        fields.insert ("source".to_string ()) (original.clone ())
+      out.push one
+  object $ vec! \-> ("breakpoints", Value::Array out)
+
+requested_lines : &Value -> Vec (usize, Value)
+requested_lines message =
+  | (message.pointer "/arguments/breakpoints").and_then Value::as_array is Some listed =
+    return (listed.iter ().map (\b -> (as_usize $ ((b.get "line").and_then Value::as_u64).unwrap_or 0, b.clone ()))).collect ()
+  | (message.pointer "/arguments/lines").and_then Value::as_array is Some listed       =
+    return (listed.iter ().map (\l -> (as_usize $ l.as_u64 ().unwrap_or 0, object $ vec! \-> ("line", l.clone ())))).collect ()
+  Vec::new ()
+
+is_voltaic : &Value -> bool
+is_voltaic message = (source_path message).ends_with ".vlt"
+
+by_instruction : &Value -> bool
+by_instruction message = (message.pointer "/arguments/granularity").and_then Value::as_str == Some "instruction"
+
+is_generated : &Value -> bool
+is_generated variable = ((variable.get "name").and_then Value::as_str).is_some_and (\n -> n.starts_with GENERATED)
+
+source_path : &Value -> String
+source_path message = (((message.pointer "/arguments/source/path").and_then Value::as_str).unwrap_or "").to_string ()
+
+source_object : &Path -> Value
+source_object path =
+  name = (path.file_name ().map (\n -> n.to_string_lossy ().to_string ())).unwrap_or_default ()
+  object $ vec! \-> ("name", Value::from name) \-> ("path", Value::from $ path.display ().to_string ())
+
+text_of : &Value -> &str -> String
+text_of message key = (((message.get key).and_then Value::as_str).unwrap_or "").to_string ()
+
+as_usize : u64 -> usize
+as_usize n = (usize::try_from n).unwrap_or usize::MAX
+
+pub(crate) object : Vec (&str, Value) -> Value
+object fields =
+  mut map = Map::new ()
+  mut each = fields.into_iter ()
+  loop
+    Some pair = each.next () else break
+    map.insert (pair.0.to_string ()) pair.1
+  Value::Object map

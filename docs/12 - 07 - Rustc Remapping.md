@@ -59,7 +59,7 @@ Every row measured on this tree, not assumed:
 | The format is `path:line:col: level[code]: message` | same | Exactly; `error: aborting due to 1 previous error` is the only line without a position |
 | The map resolves rustc's line correctly | `.tmp/typeerr.xrs:6` → map record `6 5 3 5` | source line **5**, which is the line the mistake is on |
 | The column is exact on a verbatim line | `a + "x"`: rustc says `.xrs:2:7`, map shifts to `.sdx:2:5` | Both are the `+`. **Exact** |
-| The column is wrong on a restructured line | `print add("x", 2)`: rustc says `.xrs:6:24`, the shift gives column 22 of a 19-character line | **Out of range** — see §2.1 |
+| The column is wrong on a restructured line | `print add("x", 2)`: rustc says `.xrs:6:24`, the shift gives column 22 of a 19-character line | **Out of range** — see §2.1 (measured before #496, which now matches the token) |
 | `VOLTAIC_RUSTC` reaches the binary, not just tests | `build.rs` uses `cargo::rustc-env` | Available via `env!` in `src/` too |
 
 ### 2.1 The precondition that failed, and what this plan does about it
@@ -120,8 +120,10 @@ Doc 02 §6.5 item 4, split per §2.1:
 1. A `.sdx` with a deliberate type error on a known line, compiled by **real rustc**,
    reports **that exact `.sdx` line** — asserted with the line number written out.
 2. On a verbatim line, it reports that exact `.sdx` **column** too.
-3. On a restructured line, it underlines the statement's span rather than a wrong column —
-   asserted, so the honest-coarseness behaviour cannot silently become a clamp.
+3. On a restructured line, it points at the token rustc names, found by its text and
+   occurrence in the `.vlt` line (#496), and underlines the statement's span only when no
+   token matches, rather than a wrong column — asserted, so neither behaviour can silently
+   become a clamp.
 4. On a synthetic line, it says so and reports against the `.xrs`, rather than inventing a
    source position.
 
@@ -189,7 +191,7 @@ baked path is the fallback, not the answer.
 | 1 | `voltaic check` reports a rustc error against the `.sdx`, with rustc's message and code verbatim |
 | 2 | The reported **line** is the `.sdx` line the mistake is on, asserted with the number written out |
 | 3 | On a verbatim line the **column** is exact too |
-| 4 | On a restructured line the statement's span is underlined, not a clamped column |
+| 4 | On a restructured line the caret is on the token rustc names (#496); the statement's span is underlined only when no token matches, never a clamped column |
 | 5 | A diagnostic on a synthetic line is reported against the `.xrs`, with a note, never relocated by guesswork |
 | 6 | A clean program produces no output and exits zero |
 | 7 | rustc is resolved at run time and verified, not trusted from `PATH` |
@@ -202,7 +204,7 @@ baked path is the fallback, not the answer.
 
 | Deferred | To | Note |
 |---|---|---|
-| Column exactness on restructured lines | a later plan | Needs a per-fragment map; the per-line map cannot hold two origins for one line. §2.1 states what the user sees until then |
+| Column exactness on restructured lines | **done by #496** for a token rustc names | Matched by its text and occurrence in the `.vlt` line, not by a per-fragment map; a per-fragment map stays deferred, and the whole statement is underlined when no token matches (§2.1) |
 | rustc's secondary spans, notes and suggestions | a later plan | Needs `--error-format=json` and `serde_json`; §2.2 states the trade |
 | `cargo check` and a real Cargo project | **plan 11** | Doc 02 §6.6. Same diagnostics, one envelope further out |
 | Caching rustc's verdict | **plan 10** (`driver`) | `voltaic check` re-runs rustc every time |
@@ -247,7 +249,8 @@ lines and a compiler mapping rustc's text to `.sdx` lines share an *aim* and no 
 - **rustc directly, not `cargo check`** (§2.2). There is no Cargo project to check.
 
 - **An unmapped column underlines the span rather than clamping** (§2.1). A caret that is
-  plausible and wrong is worse than one that is honestly coarse.
+  plausible and wrong is worse than one that is honestly coarse. Since #496 a column is
+  unmapped only when no token on the line matches the one rustc names.
 
 - **A synthetic line is reported against the `.xrs`, with a note.** The alternative — the
   nearest mapped line — would be a guess presented as a fact. The note tells the user
@@ -270,7 +273,7 @@ green.
 | 1 | rustc's message and code, verbatim, against the `.sdx` | `check.rs`: `a_type_error_is_reported_against_the_sdx` asserts `error[E0277]`, rustc's wording, and that `.xrs` appears nowhere |
 | 2 | The reported line is the `.sdx` line | same test: `verbatim.sdx:2:5`, both numbers literal |
 | 3 | The column is exact on a verbatim line | `the_column_is_exact_on_a_verbatim_line` — rustc's column 7 of `    a + "x"` becomes column 5 of `  a + "x"`, both the `+` |
-| 4 | A restructured line underlines the statement | `a_restructured_line_underlines_the_statement` asserts the 17-caret run, so the behaviour cannot quietly become a clamp |
+| 4 | A restructured line points at the token rustc names, and underlines the statement only when none matches | `a_restructured_line_underlines_the_statement` asserts the one-caret run on the `+` (#496; it asserted a 17-caret run before), so the behaviour cannot quietly become a clamp |
 | 5 | A synthetic line reports against the `.xrs` | `remap.rs`: `reports_a_synthetic_line_against_the_generated_file` — unit, not end-to-end; see §10.2 |
 | 6 | A clean program is silent and exits zero | `a_clean_program_passes_silently` asserts empty stderr |
 | 7 | rustc resolved at run time and verified | `rustc_path.rs` + `is_real_rustc.rs`; `the_binary_resolves_rustc_itself` proves the shipped binary does it, not just the test harness |
@@ -321,12 +324,13 @@ Three violations, none visible while writing the code, each named precisely:
   reachable. When a construct arrives whose generated form rustc *does* complain about at a
   brace — a `match` with a missing arm, plausibly — that becomes an end-to-end case.
 
-- **The column is exact only on lines the emitter copied verbatim.** Measured both ways in
-  §2, asserted both ways in criteria 3 and 4. `print x` becoming `println!("{}", x)` is the
-  common restructuring, and it is also the construct most likely to carry a type error — so
-  this limitation is not a corner case, it is the ordinary one. The user sees the statement
-  underlined rather than a wrong caret, which is the right trade, but refining it needs a
-  per-fragment map.
+- **The shifted column is exact only on lines the emitter copied verbatim; since #496 a
+  restructured line is matched by token instead.** Measured both ways in §2, asserted both
+  ways in criteria 3 and 4. `print x` becoming `println!("{}", x)` is the common
+  restructuring, and it is also the construct most likely to carry a type error. The caret
+  goes on the token rustc names, found by its text and occurrence in the `.vlt` line; only
+  when no token matches is the statement underlined rather than a wrong caret, which is the
+  right trade. A per-fragment map would refine that fallback and is still deferred.
 
 - **`voltaic check` re-runs rustc every time.** No caching until plan 10. On these examples
   it is imperceptible; on a real program it will not be.

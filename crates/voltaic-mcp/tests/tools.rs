@@ -334,3 +334,35 @@ fn source_map_without_a_sidecar_says_how_to_make_one() {
     "and should name the tool that writes one: {message}"
   );
 }
+
+/// #50: the skeleton tool answers with `voltaic explain --json`'s document,
+/// as data. It runs the `voltaic` binary, so it needs one to have been built.
+#[test]
+fn skeleton_returns_the_named_functions_nodes() {
+  if voltaic_mcp::voltaic_binary().is_none() {
+    eprintln!("skipping skeleton_returns_the_named_functions_nodes: no voltaic binary");
+    return;
+  }
+  let case = Case::new("clean");
+  let response = voltaic_mcp::skeleton(&voltaic_mcp::SkeletonRequest {
+    path: case.path(),
+    name: Some("main".to_string()),
+  })
+  .expect("the skeleton should answer");
+  assert_eq!(response.skeleton, 1);
+  assert_eq!(response.functions.len(), 1);
+  let main = &response.functions[0];
+  assert_eq!(main["name"], "main");
+  let body = main["body"].as_array().expect("a body");
+  assert!(
+    body.iter().all(|node| node["span"].is_object()),
+    "every node carries its .vlt span: {main:#}"
+  );
+
+  let missing = voltaic_mcp::skeleton(&voltaic_mcp::SkeletonRequest {
+    path: case.path(),
+    name: Some("nowhere".to_string()),
+  })
+  .expect_err("an unknown name is refused");
+  assert!(missing.contains("nowhere"), "{missing}");
+}

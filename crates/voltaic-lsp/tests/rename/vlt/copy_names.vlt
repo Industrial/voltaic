@@ -1,0 +1,8 @@
+class Shape a
+  area : a -> f64
+
+t : Shape a => a -> f64
+t x = area x
+
+u : Shape a => a -> f64
+u x = area x * 2.0

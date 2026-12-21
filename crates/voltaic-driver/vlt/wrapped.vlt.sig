@@ -6,7 +6,9 @@ wrapped_at : Plan -> &[char] -> usize -> Option<&Wrapped> ! none @ it shared, ch
 instantiated : Plan -> &Wrapped -> &[String] -> Span -> String @ it shared, held shared, args shared, span owned
 retype : Plan -> &mut TypeExpr -> () ! mut depth + mut i + mut ty + diverge @ it shared, ty unique
 specialise_data : &mut Program -> &Store -> &Outcome -> Vec<Unresolved> ! mut c + mut copy + mut depth + mut field + mut i + mut program + mut text + mut ty + diverge @ program shared, store shared, outcome shared
-wrapped_site : &mut Expr -> &Plan -> () ! mut depth + mut i + mut id + mut ty + diverge @ e shared, plan shared
+wrapped_site : &mut Expr -> &Plan -> () ! mut ? + mut depth + mut i + mut id + mut ty + diverge @ e shared, plan shared
+respell_condition : &mut Condition -> &Plan -> () ! mut ? + diverge @ cond shared, plan shared
+respell_pattern : &mut Pattern -> &Plan -> () ! mut ? + diverge @ pattern shared, plan shared
 wrapped_of : &Program -> Vec<Wrapped> @ program shared
 synonyms_of : &Program -> Vec<(String, Vec<String>, String)> @ program shared
 wrappers_at : &Wrapped -> &[Ty] -> Option<Vec<String>> ! none @ held shared, args shared

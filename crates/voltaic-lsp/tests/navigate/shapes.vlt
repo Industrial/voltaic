@@ -30,3 +30,6 @@ main =
   area = total (Square { side = 2.0 })
   println! \-> "{area} {(scaled (Square { side = 1.0 }))} {(counted (vec! \-> 1))}"
   ()
+
+paired : u64 -> Vec u64
+paired n = vec![n, n]

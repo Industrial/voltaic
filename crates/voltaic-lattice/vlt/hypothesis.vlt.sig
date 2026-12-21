@@ -2,9 +2,9 @@
 hypotheses : &FnDecl -> usize -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared
 hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared, checks shared
 hypotheses_known : &FnDecl -> usize -> &[Checked] -> &[Ensured] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared, checks shared, ensured shared
-steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! none + mut body + mut understood + diverge @ declaration owned, clause owned, checks owned
+steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! mut body + mut understood + diverge @ declaration owned, clause owned, checks owned
 ranged_of : &[Checked] -> &str -> Option<&Checked> ! none @ checks shared, written shared
-steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! none + mut body + mut understood + diverge @ declaration shared, clause shared, checks shared
+steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! mut body + mut understood + diverge @ declaration shared, clause shared, checks shared
 unchanging : &str -> bool ! mut body @ text shared
 kept : &Expr -> &[String] -> bool @ e shared, steady owned
 admitted : &Expr -> Option<Predicate> ! none @ e shared
@@ -32,7 +32,7 @@ matched : &Pattern -> &Term -> Option<Predicate> ! none + mut top @ pattern shar
 skip_arm : &CaseArm -> Option<&Term> -> &mut Vec<Predicate> -> &[String] -> () ! mut top + mut whole + diverge @ arm shared, subject shared, held shared, steady shared
 nullary : &Pattern -> &Term -> Option<Predicate> ! none @ pattern shared, subject shared
 range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder shared, source shared
-counted : &str -> &Expr -> &Block -> &[String] -> Vec<String> ! none + mut top + diverge @ binder shared, source shared, body shared, steady shared
+counted : &str -> &Expr -> &Block -> &[String] -> Vec<String> ! mut top + diverge @ binder shared, source shared, body shared, steady shared
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> &[String] -> () ! mut top + diverge @ binder shared, source shared, body shared, held shared, steady shared
 in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ rows shared, at owned, held owned, steady owned, checks owned, ensured owned
 in_condition : &Condition -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ condition shared, at owned, held owned, steady owned, checks owned, ensured owned

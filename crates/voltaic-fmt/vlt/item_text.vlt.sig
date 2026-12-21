@@ -21,7 +21,7 @@ data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, s
 data_body : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
-expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! none + mut next + mut previous @ decl shared, source shared
+expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! mut next + mut previous @ decl shared, source shared
 test_of : &Guard -> Option<(String, Pattern)> ! none @ row shared
 named_test : &Pattern -> &Expr -> Option<(String, Pattern)> ! none @ pattern shared, __vlt_a1 shared
 binds : &Pattern -> &str -> bool @ __vlt_a0 shared, name shared
@@ -49,8 +49,8 @@ signature_key : &str -> String @ text shared
 tight_shape : &[Trivia] -> &str -> bool @ lead shared, text shared
 body_line : &str -> String @ text shared
 keyed : Option<String> -> &[Trivia] -> (Option<String>, Option<String>) @ key owned, lead shared
-item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ item shared, lead owned, text shared
-member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) ! none @ member shared, lead owned, text shared
+item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) @ item shared, lead owned, text shared
+member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) @ member shared, lead owned, text shared
 spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous @ pieces shared
 flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(String, Option<String>, Option<String>)> -> &Option<String> -> usize -> () ! mut previous @ owned shared, group shared, open shared, indent shared
 items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ items shared, indent shared, source shared

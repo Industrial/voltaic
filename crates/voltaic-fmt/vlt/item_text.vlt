@@ -285,7 +285,7 @@ data_body decl indent source =
 pub(crate) headless : &Constructor -> &DataDecl -> bool
 headless only decl =
   commented = only.leading.iter ().any (\t -> t.kind != TriviaKind::BlankLines)
-  only.name.text == decl.name.text && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
+  only.name.text == decl.name.text && (decl.params.is_empty () || !decl.bounds.is_empty ()) && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
 
 pub(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =

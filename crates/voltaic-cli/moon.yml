@@ -20,6 +20,9 @@ fileGroups:
     - '/crates/voltaic-ast/src/**/*'
     - '/crates/voltaic-ast/Cargo.toml'
     - '/crates/voltaic-ast/vlt/**/*.vlt.sig'
+    - '/crates/voltaic-dap/src/**/*'
+    - '/crates/voltaic-dap/Cargo.toml'
+    - '/crates/voltaic-dap/vlt/**/*.vlt.sig'
     - '/crates/voltaic-diag/src/**/*'
     - '/crates/voltaic-diag/Cargo.toml'
     - '/crates/voltaic-diag/vlt/**/*.vlt.sig'
@@ -38,12 +41,18 @@ fileGroups:
     - '/crates/voltaic-lean/src/**/*'
     - '/crates/voltaic-lean/Cargo.toml'
     - '/crates/voltaic-lean/vlt/**/*.vlt.sig'
+    - '/crates/voltaic-lift/src/**/*'
+    - '/crates/voltaic-lift/Cargo.toml'
+    - '/crates/voltaic-lift/vlt/**/*.vlt.sig'
     - '/crates/voltaic-lexer/src/**/*'
     - '/crates/voltaic-lexer/Cargo.toml'
     - '/crates/voltaic-lexer/vlt/**/*.vlt.sig'
     - '/crates/voltaic-parser/src/**/*'
     - '/crates/voltaic-parser/Cargo.toml'
     - '/crates/voltaic-parser/vlt/**/*.vlt.sig'
+    - '/crates/voltaic-ts/src/**/*'
+    - '/crates/voltaic-ts/Cargo.toml'
+    - '/crates/voltaic-ts/vlt/**/*.vlt.sig'
 tasks:
   test:
     inputs:

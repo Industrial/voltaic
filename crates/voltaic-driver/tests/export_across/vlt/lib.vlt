@@ -1,0 +1,7 @@
+@!voltaic::export pyo3 module = across
+
+module shapes
+
+@voltaic::export pyo3
+pub double : i64 -> i64
+double n = n * 2

@@ -92,8 +92,8 @@ fn a_reference_other_than_str_is_refused_naming_the_parameter() {
 }
 
 #[test]
-fn a_result_is_refused() {
-  refused("result_return", "VLT0903", "`Result`");
+fn a_result_with_a_str_error_is_refused() {
+  refused("result_return", "VLT0907", "`&str`");
 }
 
 #[test]
@@ -121,6 +121,47 @@ fn a_missing_module_name_is_refused() {
 }
 
 #[test]
-fn an_export_outside_the_root_file_is_refused() {
-  refused("crate/other", "VLT0905", "not the crate's root");
+fn a_module_declared_outside_the_root_file_is_refused() {
+  refused("crate/other", "VLT0905", "written in the crate's root file");
+}
+
+#[test]
+fn a_class_and_a_result_come_out_as_exact_text() {
+  let source = fixture("class");
+  let expected_path = source.with_extension("vrs");
+  let actual = match emit_file(&source, &label(&source)) {
+    Ok(out) => out.rust,
+    Err(diagnostics) => panic!("class should build: {diagnostics:#?}"),
+  };
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected_path, &actual).expect("should write the expectation");
+    panic!(
+      "rewrote {} - review the diff rather than absorbing it",
+      expected_path.display()
+    );
+  }
+  let expected = std::fs::read_to_string(&expected_path)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
+  assert_eq!(actual, expected, "the class module's Rust changed");
+  assert!(actual.contains("#[pyo3::pyclass(get_all, set_all)]"));
+  assert!(actual.contains("#[pymodule_export]\n    use super::Point;"));
+}
+
+#[test]
+fn a_generic_class_is_refused() {
+  refused("class_generic", "VLT0906", "no type to give a generic");
+}
+
+#[test]
+fn a_class_field_python_cannot_hold_is_refused() {
+  refused(
+    "class_field",
+    "VLT0903",
+    "field `edges` of the class `Shape`",
+  );
+}
+
+#[test]
+fn a_result_inside_another_type_is_refused() {
+  refused("result_nested", "VLT0903", "nested inside another type");
 }

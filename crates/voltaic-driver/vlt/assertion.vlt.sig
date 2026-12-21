@@ -11,6 +11,7 @@ asserted : Expr -> &Expr -> Expr @ value owned, check shared
 statement : Expr -> Stmt @ expr owned
 assertion : &Expr -> Span -> Expr @ check shared, span owned
 runtime : &Expr -> Expr @ e shared
+runtime_with : &Expr -> &Expr -> Expr @ e shared, result owned
 everything : &Program -> Assertions ! diverge @ program shared
 assert_contracts : &mut Program -> &Assertions -> () ! mut ? + mut clause + diverge @ program shared, plan shared
 assert_in : &mut FnDecl -> &Assertions -> () ! mut ? + mut clause + diverge @ f shared, plan shared

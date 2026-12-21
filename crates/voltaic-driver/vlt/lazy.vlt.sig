@@ -10,6 +10,7 @@ block : &mut Laziness -> &Block -> () ! diverge @ found shared, b shared
 stmt : &mut Laziness -> &Stmt -> () ! diverge @ found shared, s shared
 local : &mut Laziness -> &Stmt -> Span -> () @ found shared, s shared, at shared
 expr : &mut Laziness -> &Expr -> () ! diverge @ found shared, e shared
+mark_imports : &mut Program -> &Path -> () ! io + mut lazy + mut paths + mut plain @ program shared, from shared
 Laziness.refused field
 Laziness.statics field
 Laziness.locals field

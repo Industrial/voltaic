@@ -120,6 +120,7 @@ a feature of the compiler rather than of the language.
 | Symbol literals and `%i[...]` | Ruby | Rust has no symbol type (doc 03 §10.4) |
 | Two-binder `and` patterns | C# | no Rust pattern form binds from both sides (doc 03 §6.2) |
 | Transpile-time evaluation (`comptime`) | Zig, Emerald | requires an interpreter in the compiler (doc 03 §13.3) |
+| Type-provider hooks | F# | a user-written provider is user code run inside the compiler, which is the `comptime` row again. Type providers are admitted as a **closed table of built-in formats** instead, `@voltaic::provide` (#149, doc 124) — ruled 2026-12-12 |
 | An interpreter | GHCi, OCaml's toplevel | a second implementation of the language's meaning. `voltaic eval` and `voltaic repl` compile every input through rustc instead, so an answer is what compiled code printed (doc 86 §8.10, Industrial/voltaic#40) |
 | Laziness by default | Haskell | every value would become a shared, mutable thunk: a runtime (doc 03 §2 clause 2), shared ownership without copies (clause 3), and output unlike any Rust a person writes. Laziness the author asks for is admitted instead, as `@lazy` on a binding lowered to `std::cell::LazyCell` or `std::sync::LazyLock` (#137, doc 116) — ruled 2026-12-12 |
 | An executor | — | generation 2 would need a runtime; doc 86 §7.4 and doc 87 §22.3 |
@@ -256,6 +257,16 @@ admitting a construct at all, not a quality to aim for.
 > compiler never decides on its own that a predicate should reach run time. Pre-state
 > (`old x`) in a postcondition remains declined. Doc 95 §10.14 is the account.
 
+> **A third, as an output mode, ruled 2026-12-12 (Industrial/voltaic#58).** `voltaic build
+> --kani` writes each `pub` function's refined parameters as `kani::requires` and its
+> `where result` as `kani::ensures`, with a `#[kani::proof_for_contract]` harness per
+> function. Every addition is behind `#[cfg_attr(kani, …)]` or `#[cfg(kani)]`, which only
+> the Kani verifier sets, so an ordinary build of the output names nothing outside
+> `core`, `alloc` and `std`, and without the flag the output is byte-identical. Kani
+> rather than Verus, Creusot or Prusti, because it checks the stable Rust Voltaic already
+> emits with no ghost syntax in the body. A verifier dialect, and a `requires` surface
+> keyword, remain declined. Doc 123 is the account.
+
 ## Declined because it would need a higher-rank or higher-kinded system
 
 | Construct | From | Reason |
@@ -280,6 +291,16 @@ admitting a construct at all, not a quality to aim for.
 >   resumes exactly once stores its frame as an ordinary state `enum`, which is #54's to
 >   build. #549 carries it, with the double-`resume` and borrow-across-suspension diagnostics.
 > - **Multi-shot: still declined**, for the reason in the row above.
+
+> **Noted 2026-12-20 by the owner's ruling on #54 (resumable `do`), which leaves the row
+> above as it is.** `@voltaic::lowering resumable` emits a `do` as a plain state `enum` and a
+> `step` method (`docs/125 - 127 - Resumable Do.md`). That is not a resumable effect handler
+> and does not touch this row: there is no handler syntax and no captured continuation, and
+> each state is resumed **at most once**, by moving it into `step`, which consumes it. A
+> second resumption would need a copy of the state, and taking one is the author's own
+> `clone` of an ordinary value, never the compiler's. The distinction is exactly the one
+> this row draws: a frame stored once and moved on is data, and a frame resumed twice is an
+> implicit clone.
 
 > **Amended 2026-12-12 by plan 117 (Industrial/voltaic#136), on the owner's ruling.** The
 > row above read *"Kinds beyond `* -> *` — doc 103 §2 admits exactly one kind of

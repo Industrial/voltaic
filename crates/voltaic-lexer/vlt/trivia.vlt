@@ -12,6 +12,9 @@ pub data Trivia
   pub is_lazy : bool
   is_lazy = kind == TriviaKind::Attribute && text.trim () == "lazy"
 
+  pub is_lazy_import : bool
+  is_lazy_import = kind == TriviaKind::Attribute && text.trim ().starts_with "lazy "
+
   pub refine_check : Option (&str)
   refine_check =
     | kind != TriviaKind::Attribute =

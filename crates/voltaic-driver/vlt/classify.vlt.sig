@@ -7,6 +7,7 @@ at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle 
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Verdict -> Class -> Vec<&Finding> @ it shared, wanted shared
 classify : &str -> Verdict ! mut worst @ source shared
+refinement_line : &str -> bool @ text shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst + diverge @ source shared
 composed : &str -> Vec<Finding> @ source shared
 refused : &str -> Vec<Finding> @ source shared

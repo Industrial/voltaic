@@ -39,6 +39,19 @@ tasks:
       - 'crates/*/proofs/**/*.lean'
     options:
       cache: false
+  # Industrial/voltaic#56. `tsc --strict` over every golden `voltaic ts` output,
+  # then node over the decode checks. `pkgs.typescript` in devenv.nix puts tsc
+  # in the shell; the script fails rather than skips when it is missing.
+  ts-check:
+    description: 'Check the TypeScript `voltaic ts` prints with tsc --strict, and run the decode checks (needs tsc and node)'
+    command: 'bash scripts/ts-check.sh'
+    inputs:
+      - 'scripts/ts-check.sh'
+      - 'crates/voltaic-ts/prelude/**/*.ts'
+      - 'crates/voltaic-ts/tests/golden/**/*.ts'
+      - 'crates/voltaic-ts/tests/decode/**/*.ts'
+    options:
+      cache: false
   format:
     description: 'Format the workspace with treefmt (Rust, Nix, shell, JS/TS, YAML, TOML)'
     command: 'treefmt'

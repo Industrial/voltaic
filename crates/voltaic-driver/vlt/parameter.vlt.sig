@@ -14,7 +14,7 @@ rows_of : &Block -> &Threads -> bool -> Vec<Stmt> @ written shared, threads shar
 taken : Expr -> bool -> Expr @ value owned, stacked shared
 state_at : Span -> Expr @ at owned
 stray : &str -> Span -> Unresolved @ name shared, at owned
-stray_site : &mut Expr -> &Threads -> () ! none @ e shared, threads shared
+stray_site : &mut Expr -> &Threads -> () @ e shared, threads shared
 arguments : &str -> Vec<String> ! mut at + mut current + mut depth + diverge @ text shared
 mentions : &str -> &str -> bool @ text shared, head shared
 STATE : &str

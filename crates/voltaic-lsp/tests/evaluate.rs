@@ -456,6 +456,44 @@ fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
   assert_eq!(session.values(&uri, &source), ["answer ⇒ 42"]);
 }
 
+/// #157's remainder (doc 113 §7): a closed binding inside a nested block (a
+/// guard's arm), one whose right-hand side spans several lines, and the closed
+/// tail of a body, typed by the function's return type, each get a lens. The
+/// stub refuses a name the hoisted document does not define, so a lens that
+/// answers proves its expression was hoisted.
+#[test]
+fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
+  let scratch = Scratch::new("shapes");
+  let session = Session::start(params(&scratch, 10_000, true));
+  let source = fixture("inner_shapes.vlt");
+  let uri = scratch.uri();
+  session.open(&uri, &source);
+
+  let lenses = session.lenses(&uri);
+  let mut offered: Vec<String> = lenses.iter().map(lensed).collect();
+  offered.sort();
+  assert_eq!(
+    offered,
+    ["evaluated_11", "evaluated_14", "evaluated_23"],
+    "the nested binding, the multi-line record and the tail are closed"
+  );
+  for lens in lenses {
+    let command = lens.command.expect("its command");
+    session.request(
+      ExecuteCommand::METHOD,
+      &ExecuteCommandParams {
+        command: command.command,
+        arguments: command.arguments.unwrap_or_default(),
+        work_done_progress_params: WorkDoneProgressParams::default(),
+      },
+    );
+    session.refreshed(PATIENCE);
+  }
+  let mut shown = session.values(&uri, &source);
+  shown.sort();
+  assert_eq!(shown, ["base ⇒ 42", "nested ⇒ 42", "spread ⇒ 42"]);
+}
+
 /// AC 3: a batch past its limit is killed, shows `⇒ timed out`, and the
 /// server answers other requests while it runs.
 #[test]

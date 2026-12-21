@@ -166,9 +166,11 @@ answer request documents evaluations =
   | method == CodeActionRequest::METHOD =
     got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest::METHOD
     return reply id got (\params ->
-      uri  = params.text_document.uri.clone ()
-      text = (documents.text (&uri)).unwrap_or_default ()
-      crate::inferred::actions text (&uri) params.range)
+      uri       = params.text_document.uri.clone ()
+      text      = (documents.text (&uri)).unwrap_or_default ()
+      mut found = crate::inferred::actions text (&uri) params.range
+      found.extend (crate::fill::actions text (&uri) params.range)
+      found)
 
   Response {
     id,

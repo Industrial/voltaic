@@ -1,0 +1,29 @@
+error[VLT0186]: a bind in a resumable `do` sits in the block itself, an `if` branch or a `for` body: here it is nested in an expression, whose state has no variant to resume at
+  --> resumable_shape.vlt:21:3
+   |
+21 |   b =
+   |   ^^^
+  = help: a resumable `do` lowers to an enum and a `step` method, so it is the whole body of the one function that returns its instance's type, and its binds sit in the block, an `if` branch or a `for` body (#54, doc 125 §3).
+
+error[VLT0186]: `Step` is a resumable instance's type, and its state enum is already the one `mapped`'s `do` defines: one function's `do` is one enum, so give this one its own constructor
+  --> resumable_shape.vlt:28:1
+   |
+28 | later : u64 -> Step u64
+   | ^^^^^
+  --> resumable_shape.vlt:18:1
+   |
+18 | mapped : u64 -> Step u64
+   | ^^^^^^ the function that defines the enum
+  = help: a resumable `do` lowers to an enum and a `step` method, so it is the whole body of the one function that returns its instance's type, and its binds sit in the block, an `if` branch or a `for` body (#54, doc 125 §3).
+
+error[VLT0186]: `Step` is a resumable instance's type, and its state enum is already the one `mapped`'s `do` defines: one function's `do` is one enum, so give this one its own constructor
+  --> resumable_shape.vlt:33:1
+   |
+33 | again : u64 -> Step u64
+   | ^^^^^
+  --> resumable_shape.vlt:18:1
+   |
+18 | mapped : u64 -> Step u64
+   | ^^^^^^ the function that defines the enum
+  = help: a resumable `do` lowers to an enum and a `step` method, so it is the whole body of the one function that returns its instance's type, and its binds sit in the block, an `if` branch or a `for` body (#54, doc 125 §3).
+

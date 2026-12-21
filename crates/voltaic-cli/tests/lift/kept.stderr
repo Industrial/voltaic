@@ -1,0 +1,3 @@
+lift: 2 item(s), 1 kept whole in `rust` blocks, 1 kept in all
+warning[VLT0197]: tests/lift/kept.rs:2:1: kept struct Plain in a `rust` block: Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling
+lift: the lifted file builds to the same Rust

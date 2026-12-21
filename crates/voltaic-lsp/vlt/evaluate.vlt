@@ -1,6 +1,6 @@
 import std::hash::{DefaultHasher, Hash, Hasher}
 
-import voltaic_ast::{Expr, FnDecl, Item, Program, Span, Stmt}
+import voltaic_ast::{Block, Clause, ClauseBody, Expr, FnDecl, Item, Program, Span, Stmt}
 import voltaic_lattice::{Query, Site, Ty}
 import voltaic_lexer::{Keyword, Token, TokenKind}
 
@@ -136,32 +136,94 @@ inner program query toks source defined ambient lock =
     Item::Fn decl = item else continue
     | decl.owner.is_some () || decl.member =
       continue
+    returned = returned_type decl query
     mut clauses = decl.clauses.iter ()
     loop
       Some clause = clauses.next () else break
-      Some body = clause.body.plain () else continue
-      mut stmts = body.stmts.iter ()
+      | tail_of clause (returned.as_ref ()) query toks source defined is Some lifted = found.push (candidate lifted.0 lifted.1 toks source defined ambient lock)
+      mut stmts = (statements $ clause_blocks clause).into_iter ()
       loop
         Some stmt = stmts.next () else break
         Some lifted = hoistable stmt query toks source defined else continue
-        mut hasher = DefaultHasher::new ()
-        lifted.0.hash (&mut hasher)
-        lifted.2.hash (&mut hasher)
-        ambient.hash (&mut hasher)
-        lock.hash (&mut hasher)
-        mut reached = (closure defined toks lifted.1).into_iter ()
-        loop
-          Some span = reached.next () else break
-          ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
-        found.push (Candidate {
-          name = lifted.0,
-          item = stmt.span,
-          at = line_end source lifted.1.1,
-          key = hasher.finish (),
-          auto = false,
-          hoisted = lifted.2,
-        })
+        found.push (candidate lifted stmt.span toks source defined ambient lock)
   found
+
+tail_of : &Clause -> Option (&Ty) -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option ((String, Span, String), Span)
+tail_of clause returned query toks source defined =
+  body = clause.body.plain ()?
+  last = body.stmts.last ()?
+  ty   = returned?
+  | opaque $ &last.expr =
+    return None
+  lifted = (hoist last.span.0 (last.expr.span ()) ty query toks source defined)?
+  Some (lifted, last.span)
+
+candidate : (String, Span, String) -> Span -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Candidate
+candidate lifted item toks source defined ambient lock =
+  mut hasher = DefaultHasher::new ()
+  lifted.0.hash (&mut hasher)
+  lifted.2.hash (&mut hasher)
+  ambient.hash (&mut hasher)
+  lock.hash (&mut hasher)
+  mut reached = (closure defined toks lifted.1).into_iter ()
+  loop
+    Some span = reached.next () else break
+    ((source.get (span.0..span.1)).unwrap_or "").hash (&mut hasher)
+  Candidate {
+    name = lifted.0,
+    item,
+    at = line_end source item.0,
+    key = hasher.finish (),
+    auto = false,
+    hoisted = lifted.2,
+  }
+
+clause_blocks : &Clause -> Vec (&Block)
+clause_blocks clause =
+  | &clause.body is ClauseBody::Plain block  = vec! \-> block
+  | &clause.body is ClauseBody::Guarded arms = (arms.iter ().map (\a -> &a.body)).collect ()
+
+statements : Vec (&Block) -> Vec (&Stmt)
+statements blocks =
+  mut found : Vec (&Stmt) = Vec::new ()
+  mut pending             = blocks
+  loop
+    Some block = pending.pop () else break
+    mut each = block.stmts.iter ()
+    loop
+      Some stmt = each.next () else break
+      found.push stmt
+      pending.extend (stmt.expr.statement_blocks ())
+      | &stmt.expr is Expr::Ladder { rows, .. } = pending.extend (rows.iter ().map (\r -> &r.body))
+  found.sort_by_key (\s -> s.span.0)
+  found
+
+opaque : &Expr -> bool
+opaque e =
+  | e.is_statement_form ()                                                                                                                                                     = true
+  | e is Expr::Num { .. } or Expr::Quantity { .. } or Expr::StrLit { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Unit { .. } or Expr::Ident _ or Expr::Path { .. } = true
+  | e is Expr::Block { .. } or Expr::Ladder { .. } or Expr::Case { .. } or Expr::RustHatch { .. } or Expr::UnsafeBlock { .. } or Expr::MacroVerbatim { .. }                    = true
+  | _                                                                                                                                                                          = false
+
+returned_type : &FnDecl -> &Query -> Option Ty
+returned_type decl query =
+  | decl.sig.params.is_empty () =
+    return None
+  inferred   = (query.report.definitions.iter ().find (\d -> d.span == decl.span && d.owner.is_none ()))?
+  mut ty     = inferred.judged $ &query.outcome
+  mut peeled = 0
+  loop
+    | peeled == decl.sig.params.len () =
+      break
+    Ty::Con {
+      args,
+      ..
+    } = ty.clone () else return None
+    | !ty.is_arrow () =
+      return None
+    ty := args[1].clone ()
+    peeled += 1
+  Some ty
 
 hoistable : &Stmt -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
 hoistable stmt query toks source defined =
@@ -169,22 +231,59 @@ hoistable stmt query toks source defined =
   binders = b.pattern.binders ()
   | binders.len () != 1 || b.is_mut || b.r#otherwise.is_some () =
     return None
-  rhs  = b.value.span ()
-  text = (source.get (rhs.0..rhs.1))?
-  | text.contains '\n' =
-    return None
   typed = (query.type_at stmt.span.0)?
-  | typed.name != binders[0] || !typed.ty.holes ().is_empty () =
+  | typed.name != binders[0] =
+    return None
+  hoist stmt.span.0 (b.value.span ()) (&typed.ty) query toks source defined
+
+hoist : usize -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option (String, Span, String)
+hoist start rhs ty query toks source defined =
+  text = (source.get (rhs.0..rhs.1))?
+  | !ty.holes ().is_empty () =
     return None
   locals : Vec String = (((query.scope_at rhs.0).into_iter ().filter (\n -> n.site != Site::Defined)).map (\n -> n.name)).collect ()
   | names_any toks rhs (locals.as_slice ()) || escapes toks rhs =
     return None
-  line = (((source.get (0..stmt.span.0)).unwrap_or "").matches '\n').count () + 1
+  line = (((source.get (0..start)).unwrap_or "").matches '\n').count () + 1
   name = format! \-> "evaluated_{line}"
   | defined.iter ().any (\d -> d.0 == name) =
     return None
-  ty = (surface $ &typed.ty)?
-  Some (name.clone (), rhs, format! \-> "\n{name} : {ty}\n{name} =\n  {text}\n")
+  shown = (surface ty)?
+  body  = reindented source start rhs.0 text
+  Some (name.clone (), rhs, format! \-> "\n{name} : {shown}\n{name} =\n  {body}\n")
+
+reindented : &str -> usize -> usize -> &str -> String
+reindented source start from text =
+  between = (source.get (start..from)).unwrap_or ""
+  base =
+    | between.contains '\n' = column source from
+    | _                     = column source start
+  mut out = String::new ()
+  mut lines = text.lines ().enumerate ()
+  loop
+    Some pair = lines.next () else break
+    line = pair.1
+    | pair.0 == 0 =
+      out.push_str line
+      continue
+    out.push '\n'
+    | line.trim ().is_empty () =
+      continue
+    kept = line.len () - line.trim_start ().len ()
+    out.push_str (&" ".repeat (kept.saturating_sub base + 2))
+    out.push_str (line.trim_start ())
+  out
+
+column : &str -> usize -> usize
+column source at =
+  before = (source.get (0..at)).unwrap_or ""
+  at - (before.rfind '\n').map_or 0 (+ 1)
+
+test "a continuation keeps its depth below the hoisted line"
+  source = "f n =\n  total = base\n    + 2\n"
+  start  = 8
+  from   = 16
+  assert_eq! \-> reindented source start from "base\n    + 2" \-> "base\n    + 2"
 
 pub(crate) surface : &Ty -> Option String
 surface ty =

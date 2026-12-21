@@ -18,6 +18,11 @@ build_command args =
   analysis = voltaic_driver::analyse_with (&mut program) (&parsed.input) parsed.refine
   | !analysis.open.is_empty () =
     return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (analysis.open.as_slice ())) parsed.plain
+  exported =
+    | parsed.kani = voltaic_driver::kani $ &mut program
+    | _           = Vec::new ()
+  | !exported.is_empty () =
+    return Err $ voltaic_diag::render (&voltaic_driver::refusals (&parsed.input) (&source) (exported.as_slice ())) parsed.plain
   warnings = voltaic_driver::lint (&parsed.input) (&source) (Some $ &program)
   | !warnings.is_empty () =
     rendered = voltaic_diag::render (&warnings) parsed.plain
@@ -45,6 +50,7 @@ pub(crate) data BuildArgs
   pub(crate) plain      bool
   pub(crate) verifiable bool
   pub(crate) refine     bool
+  pub(crate) kani       bool
 
 pub(crate) twin_clash : &Path -> &Path -> Result () String
 twin_clash input output =
@@ -102,6 +108,7 @@ parse_build_args args =
   mut plain = false
   mut verifiable = false
   mut refine = true
+  mut kani = false
   mut i = 0
   loop
     | !(i < args.len ()) =
@@ -119,6 +126,9 @@ parse_build_args args =
       i += 1
     | args[i].as_str () is "--no-refine"                =
       refine := false
+      i += 1
+    | args[i].as_str () is "--kani"                     =
+      kani := true
       i += 1
     | args[i].as_str () is flag && flag.starts_with '-' =
       help = usage ()
@@ -138,6 +148,7 @@ parse_build_args args =
     plain,
     verifiable,
     refine,
+    kani,
   })
 
 test "rejects an unknown flag"
@@ -175,6 +186,12 @@ test "the verifier lowering is opt-in"
   flagged = ["a.vlt".to_string (), "--verifiable".to_string ()]
   assert! \-> !(.expect "should parse" $ parse_build_args $ &plain).verifiable
   assert! \-> (.expect "should parse" $ parse_build_args $ &flagged).verifiable
+
+test "the Kani export is opt-in"
+  plain   = ["a.vlt".to_string ()]
+  flagged = ["a.vlt".to_string (), "--kani".to_string ()]
+  assert! \-> !(.expect "should parse" $ parse_build_args $ &plain).kani
+  assert! \-> (.expect "should parse" $ parse_build_args $ &flagged).kani
 
 test "refinements are checked unless the stage is skipped"
   plain   = ["a.vlt".to_string ()]

@@ -199,3 +199,47 @@ pub data SourceMapResponse
   pub column (Option usize)
   @serde skip_serializing_if "Option::is_none"
   pub reason (Option String)
+
+pub skeleton : &SkeletonRequest -> Result SkeletonResponse String
+skeleton request =
+  voltaic     = (voltaic_binary ()).ok_or_else (\-> "no `voltaic` binary found beside this server, in VOLTAIC or on PATH; the skeleton is `voltaic explain --json`'s".to_string ())
+  mut command = std::process::Command::new $ &voltaic
+  command.arg "explain"
+  | request.name.as_deref () is Some name = command.arg name
+  | _                                     = command.arg "--all"
+  command.arg (&request.path)
+  command.arg "--json"
+  shown = voltaic.display ().to_string ()
+  out   = command.output ().map_err (\e -> format! \-> "cannot run {shown}: {e}")
+  | !out.status.success () =
+    said = String::from_utf8_lossy $ &out.stderr
+    return Err $ said.trim_end ().to_string ()
+  text = String::from_utf8_lossy $ &out.stdout
+  document : serde_json::Value = (serde_json::from_str $ &text).map_err (\e -> format! \-> "`voltaic explain --json` printed something other than JSON: {e}")
+  version = ((document.get "skeleton").and_then (\v -> v.as_u64 ())).unwrap_or 0
+  functions = ((document.get "functions").and_then (\f -> f.as_array ())).cloned ().unwrap_or_default ()
+  Ok (SkeletonResponse {
+    skeleton = version,
+    functions,
+  })
+
+pub voltaic_binary : Option PathBuf
+voltaic_binary =
+  | std::env::var_os "VOLTAIC" is Some named && (Path::new $ &named).is_file () =
+    return Some $ PathBuf::from named
+  here   = (std::env::current_exe ()).unwrap_or_default ()
+  beside = ~(here.parent ().into_iter ().flat_map (\dir -> [dir.join "voltaic", dir.join "../voltaic"])).find (\p -> p.is_file ())
+  | beside is Some found =
+    return Some found
+  ~(std::env::var_os "PATH").and_then (\paths -> ((std::env::split_paths $ &paths).map (\dir -> dir.join "voltaic")).find (\p -> p.is_file ()))
+
+@derive Debug Clone serde::Deserialize schemars::JsonSchema
+pub data SkeletonRequest
+  pub path String
+  @serde default
+  pub name (Option String)
+
+@derive Debug Clone serde::Serialize schemars::JsonSchema
+pub data SkeletonResponse
+  pub skeleton  u64
+  pub functions (Vec serde_json::Value)

@@ -1,0 +1,1 @@
+error[VLT0191]: no source map was found for `tests/proxy/unbuilt.vlt`; build it with `voltaic build` or `voltaic gen` first

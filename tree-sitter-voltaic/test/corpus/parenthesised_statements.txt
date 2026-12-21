@@ -1,0 +1,65 @@
+================================================================
+#565: a statement opening with a parenthesised application or range
+================================================================
+
+shown : u64 -> u64
+shown n =
+  (report n)
+  (2..n).len ()
+  ((2..n)).len ()
+  (1..=n).len ()
+  (lo, hi) = (1, n)
+  hi
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    name: (identifier)
+    type: (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (expression_statement
+      (parenthesized
+        (identifier)
+        (identifier)))
+    body: (expression_statement
+      (parenthesized
+        (number)
+        (operator)
+        (identifier))
+      (operator)
+      (identifier)
+      (parenthesized))
+    body: (expression_statement
+      (parenthesized
+        (parenthesized
+          (number)
+          (operator)
+          (identifier)))
+      (operator)
+      (identifier)
+      (parenthesized))
+    body: (expression_statement
+      (parenthesized
+        (number)
+        (operator)
+        (identifier))
+      (operator)
+      (identifier)
+      (parenthesized))
+    body: (binding
+      pattern: (pattern_run
+        (parenthesized_pattern
+          (pattern_run
+            (identifier))
+          (pattern_run
+            (identifier))))
+      value: (parenthesized
+        (number)
+        (identifier)))
+    body: (expression_statement
+      (identifier))))

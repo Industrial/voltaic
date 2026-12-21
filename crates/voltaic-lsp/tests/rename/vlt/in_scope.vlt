@@ -1,0 +1,5 @@
+total : u64 -> u64
+total n = n + 1
+
+count : u64 -> u64
+count n = total n

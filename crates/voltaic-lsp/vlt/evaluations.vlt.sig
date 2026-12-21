@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-read : &serde_json::Value -> Settings ! none + io @ params shared
+read : &serde_json::Value -> Settings ! io @ params shared
 flag : &serde_json::Value -> &str -> Option<bool> ! none @ params shared, at shared
 default_command : Vec<String> ! io
 saved : Evaluations -> &Uri -> &str -> () ! io @ it shared, uri shared, source shared
