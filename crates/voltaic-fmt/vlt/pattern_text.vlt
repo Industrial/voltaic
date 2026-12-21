@@ -38,7 +38,7 @@ pattern_text pattern =
     printed.join " or "
   | pattern is Pattern::Receiver { binder, ty, .. }       = format! \-> "({binder.text} {(voltaic_parser::juxtaposed (&ty.text))})"
   | pattern is Pattern::Binary { fields, tail, .. }       =
-    mut parts : Vec String = (fields.iter ().map (\f -> format! \-> "{(pattern_text (&f.value))}:{f.width}")).collect ()
+    mut parts : Vec String = (fields.iter ().map (\f -> format! \-> "{(pattern_text (&f.value))}:{f.width}{(f.order.suffix ())}")).collect ()
     | tail is Some rest = parts.push (pattern_text rest)
     format! \-> "<<{(.join ", " parts)}>>"
 

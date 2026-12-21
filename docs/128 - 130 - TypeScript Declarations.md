@@ -50,9 +50,7 @@ file is still printed. Within those three, the declined cases and their reasons 
 `docs/TYPESCRIPT.md`'s table. Two of them are decisions this plan made and the ruling did
 not state:
 
-- **Generic `data` and aliases are declined.** A guard for `Wrapper<A>` needs a guard for
-  `A` as a parameter, `isWrapper(value, isA)`, which is a different calling convention from
-  every other guard. It is the natural next step, and it does not change the encoding.
+- **Generic `data` and aliases were declined in milestone 1, and print since §7.**
 - **`const` prints only literals.** A computed value (`2 * 3`) would need an expression
   printer, which is the start of function bodies. Ruling 3 excludes those.
 
@@ -90,19 +88,87 @@ No diagnostic code was needed. A skipped declaration is a listed outcome, as in 
 not a diagnostic, because nothing is wrong with the program. VLT0194–VLT0196 were reserved
 for this plan and are left unused.
 
-## 6. What is left on #56
+## 6. What milestone 1 left
 
-- **The Rust half of the round trip (AC 2).** `tests/decode/shapes.check.ts` runs every
-  guard over JSON written to serde's rules by hand, both values serde writes and values it
-  never would. That checks the TypeScript half. The ruling's test is a test crate that
-  encodes values with the generated Rust plus `serde`/`serde_json` (as dev-dependencies of
-  that crate only, so the emitted Rust still names no dependency), decodes them with the
-  guards under node, and does the reverse. It needs the test to run `voltaic build` on the
-  fixture and compile the result against serde. It is not built here.
-- **Generic declarations** (§3).
-- **A book page in `www/`** (the ticket's wave-3 leaf). `docs/TYPESCRIPT.md` is the
-  reference until then.
+Milestone 1 (`d4dfb4bb`) left three things: the Rust half of the round trip (AC 2),
+generic declarations, and the book page. §7 to §9 are those three, written 2026-12-21.
 
-Recommended state: **keep #56 open** for the round-trip test crate. AC 1 (an example
-passes `tsc --strict` in CI), AC 4 (the charter note) and AC 5 (the compiler names no
-TypeScript library) are met. AC 3 was replaced by ruling 2.
+## 7. Generic declarations
+
+A generic `data` or `type` prints as a generic TypeScript type, and its guard takes one
+guard per type parameter after `value`:
+
+```ts
+export function isPage<A, B>(value: unknown, __vlt_A: (value: unknown) => boolean, __vlt_B: (value: unknown) => boolean): value is Page<A, B>
+```
+
+- **`Scope` replaces the list of known names** in `shape.vlt`. It holds each printable
+  type with its arity, and the parameters of the declaration being printed. An atom that
+  is a parameter has the shape `A` with the guard `__vlt_A`. A use `Page<u8, String>` has
+  the type `Page<number, string>` and the guard
+  `((value: unknown) => isPage(value, __vlt_int(0, 255), __vlt_string))`.
+- **Parameters are spelled in upper case,** as the parser's `rust_generic` spells them in
+  the emitted Rust. A `data`'s field types already carry that spelling when the printer
+  sees them. An alias's do not (`TypeAlias.generics` is the source text `a b`), so the
+  alias's parameters are matched in lower case and printed in upper case.
+- **The fixpoint is unchanged.** A recursive `List a` names itself with one argument, and
+  its arity is in the scope from the first round.
+- **Four cases stay declined**, each with its reason (`tests/golden/declined.vlt`): a
+  lifetime parameter, a phantom parameter (the emitted struct has a `PhantomData` field
+  that serde writes), a field over a type constructor (`f String`, doc 115), and a generic
+  type used with the wrong number of arguments or with none. The last one is the printer
+  declining what tsc would reject. It is not a type check of the program: rustc rejects the
+  same use in the Rust.
+
+`tests/golden/generics.vlt` is the fixture. No diagnostic code was needed.
+
+## 8. The round trip (AC 2)
+
+The ruling asked for a test that encodes with the generated Rust plus serde and decodes
+with the guards, and the reverse, inside a test crate only. `docs/TYPESCRIPT.md`, "The
+round trip", describes what was built. Three decisions were made here:
+
+- **The test lives in `voltaic-ts`'s own tests, not in a new crate.** A crate under
+  `crates/` is written in Voltaic and listed in `seed/GENERATION`, and a test that only
+  holds values is neither. `serde` and `serde_json` are dev-dependencies of `voltaic-ts`,
+  so nothing that ships names them.
+- **The generated Rust is a committed golden, `contract.vrs`, included by the test.** A
+  test cannot compile Rust that is generated while it runs without a nested cargo build,
+  and a build script would make the published crate depend on the driver.
+  `ts_command.rs` runs `voltaic build` on `contract.vlt` and fails if the committed file
+  differs, so the included Rust is the emitter's output.
+- **Two committed files carry the values, because the halves run in different CI jobs.**
+  The gates job has cargo and no tsc. The `ts` job has tsc and node and does not
+  bootstrap the compiler. Each side writes one file and reads the other, and fails when
+  the file it writes has drifted.
+
+The contract covers every row of the encoding table. It includes a `u64` at 2⁵³ − 1, a
+`char` outside ASCII, a string with an escape, a ranged `data`, generic types, and a
+recursive type.
+
+One thing found while writing it, and not changed: a ranged `data` that derives
+`Deserialize` is decoded by serde into its field directly, so the Rust accepts an
+out-of-range integer that `Percent::new` would refuse. The guard rejects it.
+`docs/TYPESCRIPT.md` states this. Making the derive go through `new` is a change to the
+emitter for #156, not to this backend.
+
+## 9. The book page
+
+`www/src/reference/typescript.md`, listed in `SUMMARY.md` under Reference. Its samples
+are `text` and `ts` blocks. They are not `{{#include}}`s, because `site.rs` requires an
+include to come from `examples/`, and `examples/` is the corpus `voltaic build` runs,
+which a contract that imports serde cannot join without a dependency.
+
+## 10. State of #56
+
+| AC | State |
+|---|---|
+| 1. An example module emits TypeScript that passes `tsc --strict` in CI | met: the `ts` job, four goldens |
+| 2. A value encoded by the Rust output decodes with the TypeScript output, and the reverse | met: §8 |
+| 3. A module outside the fragment is refused | replaced by ruling 2: listed and skipped |
+| 4. The charter note | met: `docs/TYPESCRIPT.md` |
+| 5. The compiler's source names no TypeScript library | met: the output imports nothing |
+
+Recommended state: **close #56**. Not built, and each needs its own ruling under the
+charter note: refined `data` (the guard needs an expression printer), `@serde`
+attributes (a second encoding), and function bodies.

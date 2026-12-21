@@ -1,0 +1,34 @@
+================================================================
+a typed hole is one token in an operand and in an argument
+================================================================
+
+doubled : u64 -> u64
+doubled order = 2 * ?cost
+
+label : u64 -> u64
+label v = f ?value
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (number)
+    (operator)
+    (typed_hole))
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (typed_hole)))

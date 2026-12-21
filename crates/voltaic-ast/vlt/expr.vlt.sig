@@ -80,6 +80,7 @@ Expr.comparison_chain method
 Expr.statement_blocks method
 BitValue.value field
 BitValue.width field
+BitValue.order field
 BitValue.span field
 BinaryOp.rust_text method
 BinaryOp.voltaic_text method

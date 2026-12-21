@@ -1,13 +1,25 @@
 # voltaic 2 signature sidecar — generated, do not edit
-kani : &mut Program -> Vec<Unresolved> ! mut first @ program shared
+kani : &mut Program -> usize -> Vec<Unresolved> ! mut first + diverge @ program shared, bound shared
 exported : &FnDecl -> bool @ f shared
-refusal : &FnDecl -> Option<Unresolved> ! none @ f owned
-named : &Pattern -> bool @ __vlt_a0 shared
-arbitrary : &voltaic_ast::Param -> bool @ p shared
+refusal : &FnDecl -> &[String] -> Option<Unresolved> ! none @ f owned, datas shared
+bound_name : &Pattern -> bool @ __vlt_a0 shared
+arbitrary : &voltaic_ast::Param -> &[String] -> bool @ p shared, datas shared
+arbitrary_data : &Program -> Vec<(String, Vec<String>)> ! diverge @ program shared
+plain : &DataDecl -> bool @ d shared
+field_types : &DataDecl -> Vec<String> @ d shared
+named : &str -> &[String] -> Vec<String> @ written shared, datas shared
+derive : &mut Program -> &[(String, Vec<String>)] -> Vec<String> -> () ! diverge @ program shared, datas shared, used shared
+grouped : &str -> char -> char -> Option<&str> ! none + mut depth @ t shared, open shared, close shared
+parts_of : &str -> Vec<String> ! mut depth @ text shared
+admissible : &str -> &[String] -> bool ! mut depth + diverge @ written shared, datas owned
+harness_value : &str -> &[String] -> usize -> Option<(String, bool)> ! none + mut depth + diverge @ written shared, datas owned, bound owned
+owned : &str -> &[String] -> usize -> Option<(String, bool)> ! none + mut depth + diverge @ t shared, datas shared, bound shared
+borrowed : &str -> &[String] -> usize -> bool -> Option<(String, bool)> ! none + mut depth + diverge @ rest shared, datas shared, bound shared, unique shared
 refused : &FnDecl -> String -> Code -> Unresolved @ f shared, shown owned, code owned
 contract : &mut FnDecl -> () @ f shared
 dereferenced : Span -> Expr @ span owned
-harness : &FnDecl -> String @ f shared
+harness : &FnDecl -> &[String] -> usize -> String @ f shared, datas shared, bound shared
 module_of : &[String] -> String @ harnesses shared
 attribute : String -> Span -> Trivia @ text owned, span owned
 spacer : Span -> Trivia @ span owned
+KANI_BOUND : usize

@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 item_text : &Item -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ item owned, indent owned, source owned
 item_text_led : &Item -> &[Trivia] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ item shared, lead shared, indent owned, source owned
-class_text : &ClassDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ decl shared, indent shared, source shared
+class_text : &ClassDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis + diverge @ decl shared, indent shared, source shared
 clause_head : &Clause -> &str -> usize -> &str -> String @ clause shared, name shared, indent shared, source shared
 implied : &Refinement -> &Clause -> Expr @ refined shared, clause shared
 clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String @ clause shared, name shared, signed shared, width shared, indent shared, source shared
@@ -21,9 +21,10 @@ data_text : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, s
 data_body : &DataDecl -> usize -> &str -> String @ decl shared, indent shared, source shared
 headless : &Constructor -> &DataDecl -> bool @ only shared, decl shared
 errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
-expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! mut next + mut previous @ decl shared, source shared
+expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! mut next + mut previous + diverge @ decl shared, source shared
 test_of : &Guard -> Option<(String, Pattern)> ! none @ row shared
 named_test : &Pattern -> &Expr -> Option<(String, Pattern)> ! none @ pattern shared, __vlt_a1 shared
+has_record : &Pattern -> bool ! diverge @ pattern shared
 binds : &Pattern -> &str -> bool @ __vlt_a0 shared, name shared
 words : &str -> Vec<String> ! mut previous @ text shared
 word_char : char -> char @ c owned
@@ -33,10 +34,10 @@ is_wildcard : &Pattern -> bool @ __vlt_a0 shared
 is_binary : &Pattern -> bool @ __vlt_a0 shared
 is_ident : &Expr -> bool @ __vlt_a0 shared
 clause_rows : &Clause -> Option<Vec<Guard>> ! none @ clause shared
-ladder_equations : &Clause -> &str -> Option<Vec<Clause>> ! none + mut next + mut previous @ clause shared, source shared
-fn_text : &FnDecl -> usize -> &str -> String ! mut next + mut previous + mut vis @ decl shared, indent shared, source shared
+ladder_equations : &Clause -> &str -> Option<Vec<Clause>> ! none + mut next + mut previous + diverge @ clause shared, source shared
+fn_text : &FnDecl -> usize -> &str -> String ! mut next + mut previous + mut vis + diverge @ decl shared, indent shared, source shared
 owned_signature : &FnDecl -> String -> String @ decl shared, signature owned
-instance_text : &InstanceDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ decl shared, indent shared, source shared
+instance_text : &InstanceDecl -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis + diverge @ decl shared, indent shared, source shared
 target_text : &TypeApp -> String @ target shared
 leading_lines : &[Trivia] -> usize -> String @ lead shared, indent shared
 blank_trivium : usize -> Trivia @ _at shared
@@ -55,6 +56,7 @@ spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous 
 flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(String, Option<String>, Option<String>)> -> &Option<String> -> usize -> () ! mut previous @ owned shared, group shared, open shared, indent shared
 items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut moved + mut next + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + mut vis + diverge @ items shared, indent shared, source shared
 field_names : &DataDecl -> Vec<String> @ decl shared
+char_quote : &[char] -> usize -> bool @ chars shared, at shared
 ident_char : char -> bool @ c shared
 bare_use : &str -> &str -> bool ! mut at + mut quoted + diverge @ text shared, word shared
 receiver_name : &str -> &str -> Option<String> ! none + mut at + mut end + diverge @ text shared, owner shared
@@ -63,9 +65,9 @@ unqualify : &str -> &str -> &[String] -> String ! mut at + mut commented + mut e
 spells : &[char] -> usize -> &str -> bool @ chars shared, at shared, word shared
 signature_row : &[char] -> usize -> bool @ chars shared, at shared
 itify : &str -> String ! mut at + mut commented + mut quoted + mut signed + diverge @ text shared
-members_text : &[ClassMember] -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis @ members shared, indent shared, source shared
+members_text : &[ClassMember] -> usize -> &str -> String ! mut next + mut pending + mut previous + mut vis + diverge @ members shared, indent shared, source shared
 member_leading : &ClassMember -> &[Trivia] @ member shared
-member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut next + mut previous + mut vis @ member shared, lead shared, indent shared, source shared
+member_text_led : &ClassMember -> &[Trivia] -> usize -> &str -> String ! mut next + mut previous + mut vis + diverge @ member shared, lead shared, indent shared, source shared
 same_line : &str -> usize -> usize -> bool @ source shared, left shared, right shared
 continues_its_line : &str -> usize -> bool @ source shared, at shared
 signature_line : &FnDecl -> &str -> Option<String> ! none @ decl shared, source shared

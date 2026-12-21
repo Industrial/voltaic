@@ -1,0 +1,52 @@
+{
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"title": "Voltaic debug configuration",
+	"description": "A session through `voltaic dap`, which puts breakpoints and steps on `.vlt` lines. Keys not listed here are passed to the debug adapter behind it (`lldb-dap` by default).",
+	"type": "object",
+	"required": ["request", "program"],
+	"properties": {
+		"request": {
+			"type": "string",
+			"enum": ["launch"],
+			"description": "`launch` starts the program under the debugger."
+		},
+		"program": {
+			"type": "string",
+			"description": "The binary to debug, built with debug information."
+		},
+		"args": {
+			"type": "array",
+			"items": { "type": "string" },
+			"description": "Arguments for the program.",
+			"default": []
+		},
+		"cwd": {
+			"type": "string",
+			"description": "The working directory. Source maps are also looked for under it."
+		},
+		"env": {
+			"type": "object",
+			"additionalProperties": { "type": "string" },
+			"description": "Environment variables for the program."
+		},
+		"stopOnEntry": {
+			"type": "boolean",
+			"default": false
+		},
+		"showGenerated": {
+			"type": "boolean",
+			"description": "Show the compiler's `__vlt_` locals, marked as virtual. They are hidden by default.",
+			"default": false
+		},
+		"mapRoots": {
+			"type": "array",
+			"items": { "type": "string" },
+			"description": "More directories to search for `.vrs.map` and `.rs.map` source maps, such as a build script's OUT_DIR.",
+			"default": []
+		},
+		"backend": {
+			"type": "string",
+			"description": "The Debug Adapter Protocol server `voltaic dap` runs behind it. Read by the extension and passed as `--adapter`; the default is `lldb-dap`."
+		}
+	}
+}

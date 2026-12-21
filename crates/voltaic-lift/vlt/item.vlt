@@ -5,7 +5,7 @@ import syn::{AttrStyle, Fields, FnArg, ImplItem, Item, Meta, Pat, ReceiverKind, 
 import crate::expr::lift_expr
 import crate::pat::lift_pat
 import crate::stmt::lift_block
-import crate::text::{Hatch, has_comment, slice}
+import crate::text::{Forced, Hatch, has_comment, slice}
 import crate::ty::{atom, lift_type, type_path}
 
 @derive Debug Clone PartialEq Eq
@@ -75,14 +75,19 @@ no_generics generics =
     return Err $ String::from "a generic item has no lifted form yet"
   Ok ()
 
-plain_signature : &syn::Signature -> Result () String
-plain_signature sig =
-  | sig.constness.is_some () || sig.asyncness.is_some () || sig.abi.is_some () || sig.variadic.is_some () =
-    return Err $ String::from "a `const`, `async`, `extern` or variadic function has no lifted form yet"
+signature_markers : &syn::Signature -> Result String String
+signature_markers sig =
+  | sig.abi.is_some () || sig.variadic.is_some () =
+    return Err $ String::from "an `extern` or variadic function has no lifted form yet"
+  mut out = String::new ()
+  | sig.constness.is_some () = out.push_str "const "
 
-  | !default_safety (&sig.safety) =
-    return Err $ String::from "an `unsafe` function has no lifted form yet"
-  no_generics $ &sig.generics
+  | sig.asyncness.is_some () = out.push_str "async "
+
+  | &sig.safety is Safety::Unsafe _ = out.push_str "unsafe "
+  | !default_safety (&sig.safety)   =
+    return Err $ String::from "a `safe` function has no lifted form yet"
+  Ok out
 
 pub returned : &syn::ReturnType -> Result (String, bool) String
 returned output =
@@ -145,7 +150,7 @@ params sig =
     receiver,
   })
 
-pub lift_fn : &str -> &[usize] -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec Hatch -> Result (Vec String) String
+pub lift_fn : &str -> &Forced -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec Hatch -> Result (Vec String) String
 lift_fn source forced f name indent member hatches =
   attrs = f.attrs.as_slice ()
   vis   = &f.vis
@@ -153,9 +158,11 @@ lift_fn source forced f name indent member hatches =
   block = f.block.as_ref ()
   | name.contains "__vlt_" =
     return Err $ String::from crate::text::RESERVED
-  (plain_signature sig)?
-  start = attrs_end attrs (sig.span ().byte_range ().start)
-  head  = block.brace_token.span.open ().byte_range ().start
+  markers = (signature_markers sig)?
+  bound   = (crate::impls::binder source $ &sig.generics)?
+  wheres  = (crate::impls::where_text source $ &sig.generics)?
+  start   = attrs_end attrs (sig.span ().byte_range ().start)
+  head    = block.brace_token.span.open ().byte_range ().start
   | has_comment $ &slice source start head =
     return Err $ String::from "a comment inside a signature has nowhere to go in the lifted form"
   pad = " ".repeat indent
@@ -168,14 +175,20 @@ lift_fn source forced f name indent member hatches =
 
   | found.receiver.is_some () && !member =
     return Err $ String::from "a receiver outside an `impl` has no lifted form"
-  arrows.extend (found.types.iter ().cloned ())
-  arrows.push (result.0.clone ())
-  out.push (format! \-> "{pad}{shown_vis}{name} : {(arrows.join " -> ")}")
-  body        = lift_block source forced block (indent + 2) result.1 hatches
+  arrows.extend (found.types.iter ().map (\t -> crate::ty::spine t))
+  arrows.push (crate::ty::spine $ &result.0)
+  spelled = arrows.join " -> "
+  out.push (format! \-> "{pad}{shown_vis}{name} : {bound}{markers}{spelled}{wheres}")
   mut heading = name.clone ()
   | !found.types.is_empty () =
     heading.push ' '
     heading.push_str (&found.names.join " ")
+
+  | crate::idiom::binds source forced sig block (indent + 2) hatches is Some rows =
+    out.push (format! \-> "{pad}{heading} = do")
+    out.extend rows
+    return Ok out
+  body = lift_block source forced block (indent + 2) result.1 hatches
 
   single = body.len () == 1 && !body[0].trim_start ().starts_with '|' && !body[0].trim_start ().starts_with "rust" && !body[0].trim_start ().starts_with "loop" && !body[0].trim_start ().starts_with "--"
   | single && !result.1 = out.push (format! \-> "{pad}{heading} = {(body[0].trim ())}")
@@ -205,7 +218,7 @@ lift_data source item members =
 
 data_struct : &str -> &syn::ItemStruct -> Result (Vec String) String
 data_struct source s =
-  (no_generics $ &s.generics)?
+  vars = (crate::impls::type_vars $ &s.generics)?
   | !has_derive (&s.attrs) =
     return Err $ String::from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   start = attrs_end (&s.attrs) (s.span ().byte_range ().start)
@@ -224,7 +237,8 @@ data_struct source s =
       Some field = it.next () else break
       | !field.attrs.is_empty () || !inherited (&field.vis) =
         return Err $ String::from "a tuple field with an attribute or a visibility has no lifted form yet"
-      shown = (lift_type $ &field.ty)?
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) $ &vars
       parts.push (atom $ &shown)
     out.push (format! \-> "{shown_vis}data {name} {(parts.join " ")}")
     Ok out
@@ -237,13 +251,14 @@ data_struct source s =
         return Err $ String::from "a field with an attribute has no lifted form yet"
       field_vis = (visibility $ &field.vis)?
       Some ident = &field.ident else return Err $ String::from "a named field with no name"
-      shown = (lift_type $ &field.ty)?
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) $ &vars
       out.push (format! \-> "  {field_vis}{ident} {(atom (&shown))}")
     Ok out
 
 data_enum : &str -> &syn::ItemEnum -> Result (Vec String) String
 data_enum source e =
-  (no_generics $ &e.generics)?
+  vars = (crate::impls::type_vars $ &e.generics)?
   | !has_derive (&e.attrs) =
     return Err $ String::from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
   start = attrs_end (&e.attrs) (e.span ().byte_range ().start)
@@ -263,19 +278,20 @@ data_enum source e =
     lead =
       | pair.0 == 0 = "="
       | _           = "|"
-    fields = (variant_fields $ &variant.fields)?
+    fields = (variant_fields (&variant.fields) $ &vars)?
     out.push (format! \-> "  {lead} {variant.ident}{fields}")
   Ok out
 
-variant_fields : &syn::Fields -> Result String String
-variant_fields fields =
+variant_fields : &syn::Fields -> &[(String, String)] -> Result String String
+variant_fields fields vars =
   | fields is Fields::Unit      = Ok $ String::new ()
   | fields is Fields::Unnamed u =
     mut out = String::new ()
     mut it = u.unnamed.iter ()
     loop
       Some field = it.next () else break
-      shown = (lift_type $ &field.ty)?
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) vars
       out.push ' '
       out.push_str (&atom (&shown))
     Ok out
@@ -285,7 +301,8 @@ variant_fields fields =
     loop
       Some field = it.next () else break
       Some ident = &field.ident else return Err $ String::from "a named field with no name"
-      shown = (lift_type $ &field.ty)?
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) vars
       parts.push (format! \-> "{ident} : {shown}")
     Ok $ format! \-> " {{ {(parts.join ", ")} }}"
 
@@ -295,7 +312,7 @@ impl_type i =
   | i.self_ty.as_ref () is Type::Path p && p.qself.is_none () && p.path.segments.len () == 1 && p.path.segments[0].arguments.is_empty () = Some $ p.path.segments[0].ident.to_string ()
   | _                                                                                                                                    = None
 
-pub lift_impl : &str -> &[usize] -> &syn::ItemImpl -> &mut Vec Hatch -> Result Members String
+pub lift_impl : &str -> &Forced -> &syn::ItemImpl -> &mut Vec Hatch -> Result Members String
 lift_impl source forced i hatches =
   Some ty = impl_type i else return Err $ String::from "a trait impl or a generic impl has no lifted form yet"
   | !i.attrs.is_empty () || i.modifiers.defaultness.is_some () =
@@ -308,7 +325,7 @@ lift_impl source forced i hatches =
     Some held = it.next () else break
     Some f = method held else return Err $ String::from "an impl holding a constant, a type or a macro has no lifted form yet"
     range = f.span ().byte_range ()
-    | has_comment $ &slice source from (attrs_end (&f.attrs) range.start) =
+    | has_comment $ &slice source from range.start =
       return Err $ String::from "a comment between members has nowhere to go in the lifted form"
     from := range.end
     methods.push f
@@ -415,14 +432,17 @@ lift_const source c =
 
 pub lift_alias : &str -> &syn::ItemType -> Result (Vec String) String
 lift_alias source t =
-  (no_generics $ &t.generics)?
-  mut out   = (lift_attrs source (&t.attrs) 0)?
+  vars = (crate::impls::type_vars $ &t.generics)?
+  mut out = (lift_attrs source (&t.attrs) 0)?
   shown_vis = (visibility $ &t.vis)?
-  shown_ty  = (lift_type $ &t.ty)?
-  out.push (format! \-> "{shown_vis}type {t.ident} = {shown_ty}")
+  raw = (lift_type $ &t.ty)?
+  shown_ty = crate::impls::rename_vars (&raw) $ &vars
+  names : Vec String = (vars.iter ().map (\v -> format! \-> " {v.1}")).collect ()
+  spelled = names.concat ()
+  out.push (format! \-> "{shown_vis}type {t.ident}{spelled} = {shown_ty}")
   Ok out
 
-as_item : &syn::ImplItemFn -> syn::ItemFn
+pub as_item : &syn::ImplItemFn -> syn::ItemFn
 as_item f = syn::ItemFn {
   attrs = f.attrs.clone (),
   vis = f.vis.clone (),

@@ -21,7 +21,9 @@ module attach
 module borrow
 module broadcast
 module judge
+module json_schema
 module kani
+module migration
 module provide
 module schema
 module ladder
@@ -34,6 +36,7 @@ module alpha
 module hash
 module lowering
 module names
+module nested
 module open_record
 module parallel
 module members
@@ -47,10 +50,12 @@ module remap
 module resolve
 module respell
 module resumable
+module stepping
 module scope
 module typestate
 module typed_hole
 module specialise
+module suspend
 module unchain
 module unheader
 module unit_row
@@ -66,12 +71,13 @@ pub import check::{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, c
 pub import classify::{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 pub import compile_dir::{Compiled, compile_dir, compile_dir_with}
 pub import compile_tree::{Artifact, Emitted, GEN_CACHE_VARIABLE, GenCache, compile_tree, differs, emit_file, emit_file_beside, emit_file_cached, emit_file_with, gen_cache_dir, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
-pub import dependency::{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, type_variables_of}
+pub import dependency::{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, target_dir, type_variables_of}
 pub import discharge::{Edits, propagation_edits}
 pub import fold::fold_dollars
 pub import hash::{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
+pub import json_schema::{json_builtin, read_json_schema}
 pub import judge::{judge, judgements}
-pub import kani::kani
+pub import kani::{KANI_BOUND, kani}
 pub import lazy::{Laziness, laziness}
 pub import legacy::legacy_interpolation
 pub import lint::lint
@@ -79,7 +85,7 @@ pub import literate::{code_blocks, is_literate, literate_twin, replace_suffix, s
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members::{Moved, members, members_among}
 pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
-pub import provide::{Provision, is_schema, provide, provided_by, provided_paths, provision_of}
+pub import provide::{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
 pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 pub import python::exported_names
 pub import realign::realign

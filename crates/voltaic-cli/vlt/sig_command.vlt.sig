@@ -25,6 +25,7 @@ verify_one : &PathBuf -> Result<Agreement, String> ! fail String + io + mut tall
 report : &PathBuf -> Option<&str> -> Result<(), String> ! fail String + io + panic @ input shared, why shared
 listing : &[PathBuf] -> Result<(), String> ! fail String + io + mut contradictions + panic @ inputs shared
 listed_one : &PathBuf -> Result<(Value, usize), String> ! fail String + io + panic @ input shared
+member_value : &(String, String, String) -> Value @ member shared
 judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value @ definition shared, outcome shared
 refinement : &voltaic_lattice::Checked -> Value @ checked shared
 parameter_mode : &str -> &voltaic_lattice::Mode -> Value @ parameter shared, mode shared

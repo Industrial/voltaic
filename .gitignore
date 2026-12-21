@@ -146,6 +146,9 @@ crates/voltaic-lift/src/
 # A built VSIX is still an artifact: `editors.rs` writes one into a temp
 # directory on every run, and `VOLTAIC_VSIX_OUT` is how a reader asks for a copy.
 editors/vscode/node_modules/
+# Industrial/voltaic#43: `editors/zed` is a crate outside this workspace, so a
+# `cargo check` there writes its own `target/`. Its `Cargo.lock` is tracked.
+editors/zed/target/
 *.vsix
 
 # Plan 71 leaf 1. `nix build` drops a `result` symlink into the working tree

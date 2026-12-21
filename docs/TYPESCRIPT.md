@@ -58,6 +58,7 @@ Deserialize)]` produces with no attributes.
 | a variant with several fields | `{ Segment: [Point, Point] }` | one key, an array |
 | a variant with named fields | `{ Rect: { wide: number; tall: number } }` | one key, an object |
 | `type` alias | `export type` | the aliased type's |
+| a generic `data` or `type` (`data Page` over `a`, `type Row a = …`) | `Page<A>`; the guard is `isPage(value, isA)`, one guard per parameter | the same shapes |
 | `const` with a literal value | `export const NAME: T = value;` | |
 | `u8` … `i64`, `usize`, `isize`, `f32`, `f64` | `number` | a number |
 | `bool`, `String`, `&str`, `char`, `()` | `boolean`, `string`, `string`, `string`, `null` | |
@@ -70,6 +71,13 @@ Deserialize)]` produces with no attributes.
 Every printed type gets a guard, `export function isT(value: unknown): value is T`. The
 guards are built from the prelude in `crates/voltaic-ts/prelude/guards.ts`, whose names
 carry the `__vlt_` prefix and are not exported.
+
+**A generic type's guard takes a guard per type parameter**, in the order of the
+parameters: `isPage<A, B>(value, __vlt_A, __vlt_B)`. A use inside another declaration
+passes them, so a field `Page u8 String` is checked with
+`isPage(value, __vlt_int(0, 255), __vlt_string)`. A caller checking a `Page Point`
+writes `isPage(value, isPoint, …)`. The type parameters are spelled as the emitted Rust
+spells them, in upper case.
 
 **Integers are checked to be safe.** An integer's guard requires
 `Number.isSafeInteger` and the type's bounds, clamped to ±(2⁵³ − 1). A `u64` above that
@@ -85,7 +93,10 @@ checks it at `--target es2015`.
 | Declaration | Reason |
 |---|---|
 | a function, an instance, a class, an `errors` declaration | types and schemas only (the charter note) |
-| a generic `data` or alias | its guard would need a guard per parameter; not built yet |
+| a `data` with a lifetime parameter (`&'a str` in a field) | a borrow has no JSON shape of its own, and the guard has no use for the lifetime |
+| a `data` with a phantom parameter (`data Unit u => Tagged u`) | its Rust carries a `PhantomData` marker field, which serde writes |
+| a field over a type constructor (`f String`, doc 115) | each use is a separate Rust struct named by joining the names |
+| a generic type used with the wrong number of arguments, or with none | tsc would reject it, so it is declined with the reason |
 | a refined `data` | its guard would need the predicate, which is an expression |
 | a `union` | serde does not derive for one |
 | a `data` or field with a `@serde` attribute | it changes the encoding, and the printer reads only the default |
@@ -100,7 +111,10 @@ checks it at `--target es2015`.
 |---|---|---|
 | The printed text of each fixture | `cargo test -p voltaic-ts` | nothing extra; in the gate |
 | The command end to end | `cargo test -p voltaic-cli --test ts_command` | nothing extra; in the gate |
-| tsc accepts every golden output, and the guards decode serde-shaped JSON | `moon run :ts-check` | tsc and node; in the push gate and CI |
+| The Rust half of the round trip | `cargo test -p voltaic-ts --test roundtrip` | nothing extra; in the gate |
+| tsc accepts every golden output, the guards decode serde-shaped JSON, and the TypeScript half of the round trip | `moon run :ts-check` | tsc and node; in the push gate and CI |
+
+The book's page is `www/src/reference/typescript.md`.
 
 `:ts-check` compiles `crates/voltaic-ts/tests/golden/*.ts` and
 `crates/voltaic-ts/tests/decode/*.check.ts` with `tsc --strict`, then runs each decode
@@ -109,7 +123,36 @@ matching Rust value, and JSON serde would never write, and fails on a wrong answ
 devenv shell pins `pkgs.typescript`; CI's `ts` job builds the same package from the
 nixpkgs revision in `devenv.lock`. It fails when tsc or node is missing; it does not skip.
 
-**Not done yet: the Rust half of the round trip.** The decode checks' JSON is written by
-hand to serde's rules, not produced by serde. The ruling calls for a test crate that
-encodes with the generated Rust plus serde and decodes with the guards, and the reverse.
-That is the remaining work on #56 (plan §6).
+## The round trip
+
+`crates/voltaic-ts/tests/golden/contract.vlt` is one contract compiled both ways. It
+derives `Serialize` and `Deserialize`, as a user's contract would.
+
+- `voltaic build` writes `contract.vrs`. `tests/roundtrip.rs` includes that file and
+  encodes and decodes with serde. `serde` and `serde_json` are dev-dependencies of
+  `voltaic-ts` only. `crates/voltaic-cli/tests/ts_command.rs` fails if `contract.vrs` is
+  not what `build` writes today.
+- `voltaic ts` writes `contract.ts`. `tests/decode/roundtrip.check.ts` imports its types
+  and guards, and `:ts-check` compiles and runs it.
+
+Two committed files under `tests/roundtrip/` carry seventeen values between the sides, one
+`name<TAB>json` per line:
+
+| File | Written by | Checked by the other side |
+|---|---|---|
+| `rust.jsonl` | serde, from the generated Rust | every line passes its guard, and parses to the value typed by the generated TypeScript |
+| `typescript.jsonl` | `JSON.stringify`, from values typed by the generated TypeScript | serde decodes every line to the same Rust value |
+
+Each side fails when its own file is not what it writes today, so neither file can go
+stale. `VOLTAIC_UPDATE=1` rewrites `rust.jsonl` (the cargo test) or `typescript.jsonl`
+(`scripts/ts-check.sh`), and then fails. The files are the link because the two halves
+run in different CI jobs: the Rust half in the gates, the TypeScript half in `ts`.
+
+The two files differ only in how a whole float is written (`-2.0` against `-2`), and
+serde reads both.
+
+**The two sides disagree on one input, by design of the Rust.** A ranged
+`data Percent = 0..=100` that derives `Deserialize` is decoded by serde straight into
+its field, so the Rust accepts `101` without going through `Percent::new`. The guard
+rejects it. The guard is the stricter side; a contract that needs the range enforced in
+Rust decodes the integer and calls `new`.

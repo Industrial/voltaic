@@ -1,0 +1,6 @@
+error[VLT0138]: a little-endian field is whole bytes on a byte boundary, and this one is 12 bits starting 4 bits into a byte
+  --> binary_pattern_little.vlt:6:21
+  |
+6 |   | bytes is <<_:4, n:12/le, ..>> =
+  |                     ^^^^^^^
+

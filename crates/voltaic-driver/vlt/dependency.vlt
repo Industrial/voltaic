@@ -31,8 +31,14 @@ lock_root from =
     climbed += 1
   None
 
+pub target_dir : &Path -> PathBuf
+target_dir root =
+  | std::env::var "CARGO_TARGET_DIR" is Ok chosen && !chosen.is_empty () =
+    return root.join chosen
+  root.join "target"
+
 pub sigs_dir : &Path -> PathBuf
-sigs_dir root = ((root.join "target").join "voltaic").join "sigs"
+sigs_dir root = ((target_dir root).join "voltaic").join "sigs"
 
 pub sig_file : &str -> &str -> String
 sig_file name version = format! \-> "{(name.replace "-" "_")}-{version}-{RUSTDOC_FORMAT}.vlt.sig"

@@ -45,6 +45,18 @@ fn shapes_prints_every_kind_of_declaration() {
 }
 
 #[test]
+fn generics_prints_a_guard_that_takes_a_guard_per_parameter() {
+  let result = matches_expectation("generics");
+  assert_eq!(result.skipped(), 0, "{:#?}", result.outcomes);
+}
+
+#[test]
+fn contract_prints_everything_the_round_trip_carries() {
+  let result = matches_expectation("contract");
+  assert_eq!(result.skipped(), 0, "{:#?}", result.outcomes);
+}
+
+#[test]
 fn declined_names_a_reason_for_everything_it_leaves_out() {
   let result = matches_expectation("declined");
   let printed: Vec<&str> = result
@@ -53,7 +65,7 @@ fn declined_names_a_reason_for_everything_it_leaves_out() {
     .filter(|o| o.reason.is_none())
     .map(|o| o.name.as_str())
     .collect();
-  assert_eq!(printed, ["Kept"], "{:#?}", result.outcomes);
+  assert_eq!(printed, ["Pair", "Kept"], "{:#?}", result.outcomes);
 }
 
 #[test]

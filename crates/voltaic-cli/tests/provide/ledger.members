@@ -1,0 +1,4 @@
+main : () ! io
+db::EntryKind : data = Debit | Credit | Reversal
+db::LedgerEntries : data { id : i64, kind : EntryKind, amount : i64, note : String, account : String }
+db::signed : &LedgerEntries -> i64

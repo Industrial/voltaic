@@ -37,9 +37,30 @@ Set breakpoints in the `.vlt` gutter and press F5. Two settings choose the
 programs: `voltaic.debug.path` (default `voltaic`) and `voltaic.debug.adapter`
 (default `lldb-dap`).
 
+### Zed
+
+The extension under `editors/zed` registers a debug adapter named `voltaic`.
+Install it as a dev extension, then add an entry to `.zed/debug.json`:
+
+```json
+[
+  {
+    "label": "Debug Voltaic",
+    "adapter": "voltaic",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/target/debug/my-program",
+    "cwd": "$ZED_WORKTREE_ROOT"
+  }
+]
+```
+
+Set breakpoints in the `.vlt` gutter and run `debugger: start`. The extension
+runs `voltaic dap` from `PATH`; `"backend": "<program>"` in the entry names
+another adapter for it to run behind it.
+
 ### Any other DAP client
 
-Neovim's `nvim-dap`, Helix and Zed run a debug adapter as a command. Give them
+Neovim's `nvim-dap` and Helix run a debug adapter as a command. Give them
 `voltaic dap`, with the same launch arguments as above. `voltaic dap --adapter
 <program>` names another adapter, and `VOLTAIC_DAP_ADAPTER` does the same from
 the environment.
@@ -89,6 +110,9 @@ newest wins.
 ## Platforms
 
 Linux is tested: a scripted session through `lldb-dap` runs in CI
-(`crates/voltaic-cli/tests/dap.rs`). macOS uses the same `lldb-dap` and is
+(`crates/voltaic-cli/tests/dap.rs`), and what it exchanged is kept as text in
+`crates/voltaic-cli/tests/dap/session.transcript`. The editor configurations
+are checked for consistency and the Zed extension is compiled, but no editor
+is driven through a session. macOS uses the same `lldb-dap` and is
 expected to work, but is not tested. gdb's DAP mode (`gdb -i dap`) can be named
 with `--adapter`; it is untried.

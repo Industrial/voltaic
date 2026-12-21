@@ -4,6 +4,8 @@ pub data Column
   pub ty       String
   pub nullable bool
   pub line     usize
+  pub list     usize
+  pub refers   bool
 
 @derive Debug Clone PartialEq Eq
 pub data Table
@@ -51,7 +53,7 @@ parse_schema text =
   (statement_into (statement.as_slice ()) $ &mut schema)?
   Ok schema
 
-failure : usize -> String -> SchemaError
+pub(crate) failure : usize -> String -> SchemaError
 failure line message = SchemaError {
   line,
   message,
@@ -124,7 +126,7 @@ sql_tokens text =
     i += 1
   Ok found
 
-is_word : &[SqlToken] -> usize -> &str -> bool
+pub(crate) is_word : &[SqlToken] -> usize -> &str -> bool
 is_word ts at expected = (ts.get at).is_some_and (\t -> !t.quoted && t.text.eq_ignore_ascii_case expected)
 
 line_at : &[SqlToken] -> usize -> usize
@@ -144,11 +146,17 @@ statement_into ts schema =
     found = (enum_of ts)?
     schema.enums.push found
     return Ok ()
+
+  | is_word ts 0 "alter" =
+    return crate::migration::alter_into ts schema
+
+  | is_word ts 0 "drop" =
+    return crate::migration::drop_into ts schema
   opening : Vec String = ((ts.iter ().take 3).map (\t -> t.text.clone ())).collect ()
   shown = opening.join " "
-  Err $ failure ts[0].line $ format! \-> "`{shown}` is not a statement the SQL provider reads: the subset is `CREATE TABLE` and `CREATE TYPE … AS ENUM`"
+  Err $ failure ts[0].line $ format! \-> "`{shown}` is not a statement the SQL provider reads: the subset is `CREATE TABLE`, `CREATE TYPE … AS ENUM`, `ALTER TABLE`, `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE`"
 
-identifier : &[SqlToken] -> usize -> &str -> Result String SchemaError
+pub(crate) identifier : &[SqlToken] -> usize -> &str -> Result String SchemaError
 identifier ts at what =
   Some t = ts.get at else return Err $ failure (line_at ts at) $ format! \-> "expected {what}"
   | t.quoted || t.text.contains '.' || !t.text.chars ().next ().is_some_and (\c -> c.is_alphabetic () || c == '_') =
@@ -187,7 +195,7 @@ table_of ts =
     line,
   })
 
-top_level : &[SqlToken] -> Vec (&[SqlToken])
+pub(crate) top_level : &[SqlToken] -> Vec (&[SqlToken])
 top_level ts =
   mut found       = Vec::new ()
   mut depth : i32 = 0
@@ -216,7 +224,7 @@ key_names part =
     names.push (identifier one 0 "a column's name")?
   Ok names
 
-column_of : &[SqlToken] -> Result Column SchemaError
+pub(crate) column_of : &[SqlToken] -> Result Column SchemaError
 column_of part =
   line = line_at part 0
   name = (identifier part 0 "a column's name")?
@@ -265,6 +273,8 @@ column_of part =
     ty,
     nullable,
     line,
+    list = 0,
+    refers = false,
   })
 
 skip_group : &[SqlToken] -> usize -> usize
@@ -372,3 +382,24 @@ test "names become PascalCase with no singularising"
   assert_eq! \-> pascal "users" \-> "Users"
   assert_eq! \-> pascal "user_accounts" \-> "UserAccounts"
   assert_eq! \-> pascal "in progress" \-> "InProgress"
+
+test "a migration alters what an earlier statement created"
+  found = .expect "should parse" $ parse_schema "CREATE TYPE mood AS ENUM ('happy');\nCREATE TABLE users (id bigint PRIMARY KEY, name text, old integer);\nALTER TABLE users ADD COLUMN email varchar(320) NOT NULL;\nALTER TABLE users DROP COLUMN old;\nALTER TABLE users ALTER COLUMN name SET NOT NULL;\nALTER TABLE users ALTER COLUMN id TYPE integer;\nALTER TABLE users RENAME COLUMN name TO full_name;\nALTER TABLE users RENAME TO people;\nALTER TYPE mood ADD VALUE 'sad';\nCREATE TABLE gone (a integer);\nDROP TABLE gone;\n"
+  assert_eq! \-> found.tables.len () \-> 1
+  assert_eq! \-> found.tables[0].name \-> "people"
+  names : Vec (&str) = (found.tables[0].columns.iter ().map (\c -> c.name.as_str ())).collect ()
+  assert_eq! \-> names \-> vec! \-> "id" \-> "full_name" \-> "email"
+  assert_eq! \-> found.tables[0].columns[0].ty \-> "integer"
+  assert! \-> found.tables[0].columns.iter ().all (\c -> !c.nullable)
+  assert_eq! \-> found.enums[0].labels.len () \-> 2
+
+test "a migration that names nothing created is refused at its line"
+  failed = .expect_err "should refuse" $ parse_schema "CREATE TABLE t (a integer);\nALTER TABLE u ADD COLUMN b integer;\n"
+  assert_eq! \-> failed.line \-> 2
+  assert! \-> failed.message.contains "no earlier statement creates `u`" \-> "{failed.message}"
+  several = .expect_err "should refuse" $ parse_schema "CREATE TABLE t (a integer);\nALTER TABLE t ADD b numeric(4, 2), ADD c integer;\n"
+  assert! \-> several.message.contains "several actions" \-> "{several.message}"
+  converted = .expect_err "should refuse" $ parse_schema "CREATE TABLE t (a integer);\nALTER TABLE t ALTER COLUMN a TYPE bigint USING a::bigint;\n"
+  assert! \-> converted.message.contains "USING" \-> "{converted.message}"
+  constraint = .expect_err "should refuse" $ parse_schema "CREATE TABLE t (a integer);\nALTER TABLE t ADD CONSTRAINT k UNIQUE (a);\n"
+  assert! \-> constraint.message.contains "constraint" \-> "{constraint.message}"

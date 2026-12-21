@@ -5,12 +5,14 @@ rust_text : Pattern -> String ! mut at + mut b + mut exact + mut k + mut needed 
 binders : Pattern -> Vec<String> @ it shared
 collect_binders : Pattern -> &mut Vec<String> -> () @ it shared, into shared
 rust_text : RecordPatternField -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ it shared
+suffix : ByteOrder -> &str @ it shared
+little_refusal : ByteOrder -> usize -> usize -> Option<String> ! none @ order shared, at shared, width shared
 binary_lowering : &[BitField] -> Option<&Pattern> -> Result<BinaryLowering, (String, Span)> ! fail (String, Span) + mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ fields shared, tail shared
 bit_runs : &[(usize, Span)] -> Result<Vec<(usize, usize)>, (String, Span)> ! fail (String, Span) + mut at + mut start @ fields shared
 run_index : &[(usize, usize)] -> usize -> usize @ runs shared, at shared
 unsigned_type : usize -> &str @ bits shared
 unsigned_bytes : usize -> usize @ bits shared
-field_expr : (usize, usize) -> usize -> usize -> String @ run shared, at shared, width shared
+field_expr : (usize, usize) -> usize -> usize -> bool -> String @ run shared, at shared, width shared, little shared
 literal_value : &str -> Option<u128> ! none @ text shared
 Pattern.0 field
 Pattern.text field
@@ -39,7 +41,9 @@ RecordPatternField.pattern field
 RecordPatternField.rust_text method
 BitField.value field
 BitField.width field
+BitField.order field
 BitField.span field
+ByteOrder.suffix method
 BinaryLowering.slice field
 BinaryLowering.items field
 BinaryLowering.fields field

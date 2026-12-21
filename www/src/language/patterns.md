@@ -143,6 +143,17 @@ construction matched back with the same layout gives back its fields.
 `benchmarks/pairs/binary_construction` compiles to the same optimised IR as a
 hand-written `to_be_bytes` builder.
 
+### Little-endian fields
+
+A field may name its byte order, `length:16/le` (`/be` is the default and is never
+required). A little-endian field is whole bytes on a byte boundary, so it is its own
+run, read with `from_le_bytes` or written with `to_le_bytes` over exactly its own
+bytes (#467).
+
+```voltaic
+{{#include ../../../examples/binary_little_endian.vlt}}
+```
+
 ## Exhaustiveness is rustc's
 
 Voltaic does not check that a set of pattern rows covers its scrutinee, and

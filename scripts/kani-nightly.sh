@@ -6,7 +6,8 @@
 # refined function exports nothing and is skipped. Each one that does becomes
 # a scratch crate whose `src/main.rs` is the generated Rust, and
 # `cargo kani -Z function-contracts` checks every `#[kani::proof_for_contract]`
-# harness in it. Function contracts are unstable in Kani, which is why this
+# harness in it. `tests/kani/refuted/` holds false refinements, built with
+# `--no-refine` so they are exported unproved; Kani must refute each. Function contracts are unstable in Kani, which is why this
 # runs nightly and gates nothing.
 #
 # Needs: a built `target/debug/voltaic`, Z3 (`z3` on PATH or VOLTAIC_SOLVER),
@@ -20,6 +21,21 @@ scratch="${KANI_SCRATCH:-$root/target/kani-nightly}"
 rm -rf "$scratch"
 mkdir -p "$scratch"
 
+manifest() {
+    cat >"$1/Cargo.toml" <<EOF
+[package]
+name = "kani_$2"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+EOF
+}
+
 checked=0
 failed=()
 for source in tests/refine/*.vlt; do
@@ -31,22 +47,26 @@ for source in tests/refine/*.vlt; do
         echo "kani-nightly: $stem exports nothing, skipped"
         continue
     fi
-    cat >"$crate/Cargo.toml" <<EOF
-[package]
-name = "kani_$stem"
-version = "0.0.0"
-edition = "2024"
-publish = false
-
-[workspace]
-
-[lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
-EOF
+    manifest "$crate" "$stem"
     checked=$((checked + 1))
     echo "kani-nightly: $stem"
     if ! (cd "$crate" && cargo kani -Z function-contracts); then
         failed+=("$stem")
+    fi
+done
+
+# The negative cases: a false refinement, exported with the solver off, which
+# Kani must refute. One that verifies is a failure of this job.
+for source in crates/voltaic-cli/tests/kani/refuted/*.vlt; do
+    stem=$(basename "$source" .vlt)
+    crate="$scratch/refuted_$stem"
+    mkdir -p "$crate/src"
+    "$voltaic" build "$source" --plain --no-refine --kani -o "$crate/src/main.rs"
+    manifest "$crate" "refuted_$stem"
+    checked=$((checked + 1))
+    echo "kani-nightly: $stem (must be refuted)"
+    if (cd "$crate" && cargo kani -Z function-contracts); then
+        failed+=("$stem was not refuted")
     fi
 done
 

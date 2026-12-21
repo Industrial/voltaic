@@ -12,7 +12,8 @@ build step beyond compiling the tree-sitter parser. Plan 49
 | Helix | [`helix/`](helix/README.md) | tree-sitter | `voltaic-lsp` | LSP | LSP |
 | Zed | [`zed/`](zed/README.md) | tree-sitter | `voltaic-lsp` | LSP | LSP |
 
-Install steps live in each client's own README, not here. Completion, find-references and rename
+Install steps live in each client's own README, not here. Completion, find-references, rename and
+the code action that fills a `?name` hole
 need no client setting: each client starts `voltaic-lsp`, which advertises them
 (`www/src/reference/language-server.md` says what each offers and refuses).
 
@@ -35,7 +36,7 @@ were the strongest. `crates/voltaic-cli/tests/editors.rs` therefore runs a
 | **VSCode** | nothing — **inherited** from Cursor, which is a VSCode fork consuming the same contribution points | a claim, not a measurement |
 | **Vim** | `nvim` sources `syntax/vlt.vim` as legacy vimscript and reports the highlight group at a keyword | a compatible editor runs it — not vim |
 | **Helix** | `languages.toml` parses and every key is one Helix documents | the file is well-formed |
-| **Zed** | `extension.toml` parses and names files that exist | the file is well-formed |
+| **Zed** | `extension.toml` parses and names files that exist; the debug adapter's manifest table, schema and code agree; CI compiles `src/lib.rs` against `zed_extension_api` | the files are well-formed and the code compiles |
 
 A test called `helix_config_parses` is not a test called `helix_works`, and the
 difference is the point.

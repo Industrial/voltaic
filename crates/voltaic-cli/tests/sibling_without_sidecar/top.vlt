@@ -1,0 +1,15 @@
+@!voltaic::propagate
+
+import crate::sib::{shape, risky}
+
+go : i32 -> Result i32 String
+go n =
+  a = n
+  b = n
+  total = shape (&a) $ &b
+  r = risky total
+  Ok r
+
+main : ()
+main =
+  ()

@@ -1,6 +1,23 @@
 -- Everything outside the fragment is listed with a reason, and nothing that depends on it is printed.
 
-pub data Wrapper a a
+pub data Borrowed
+  pub text &'a str
+
+data Unit u => Tagged u
+  pub count u32
+
+pub data Applied
+  pub inner (f String)
+
+pub data Short
+  pub kept (Pair u32)
+
+pub data Pair
+  pub left  a
+  pub right b
+
+pub data Bare
+  pub pair Pair
 
 pub data Handle
   pub cursor (Option (Option u32))

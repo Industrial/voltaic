@@ -4,7 +4,7 @@ failure : usize -> String -> SchemaError @ line owned, message owned
 sql_tokens : &str -> Result<Vec<SqlToken>, SchemaError> ! fail SchemaError + mut i + mut line + diverge @ text shared
 is_word : &[SqlToken] -> usize -> &str -> bool @ ts shared, at shared, expected shared
 line_at : &[SqlToken] -> usize -> usize @ ts shared, at shared
-statement_into : &[SqlToken] -> &mut Schema -> Result<(), SchemaError> ! fail SchemaError + mut array + mut at + mut column + mut depth + mut nullable + mut start + diverge @ ts shared, schema shared
+statement_into : &[SqlToken] -> &mut Schema -> Result<(), SchemaError> ! fail SchemaError + mut array + mut at + mut column + mut depth + mut nullable + mut start + diverge @ ts owned, schema owned
 identifier : &[SqlToken] -> usize -> &str -> Result<String, SchemaError> ! fail SchemaError @ ts shared, at shared, what shared
 table_of : &[SqlToken] -> Result<Table, SchemaError> ! fail SchemaError + mut array + mut at + mut column + mut depth + mut nullable + mut start + diverge @ ts shared
 top_level : &[SqlToken] -> Vec<&[SqlToken]> ! mut depth + mut start @ ts shared
@@ -19,6 +19,8 @@ Column.name field
 Column.ty field
 Column.nullable field
 Column.line field
+Column.list field
+Column.refers field
 Table.name field
 Table.columns field
 Table.line field

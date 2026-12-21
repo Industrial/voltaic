@@ -9,21 +9,27 @@
 //!    lifted `.vlt` and its `.hatches`, the list `voltaic lift` reports.
 //!
 //! `VOLTAIC_UPDATE=1` rewrites the fixtures' expectations and then fails, so a
-//! changed expectation is reviewed rather than absorbed.
+//! changed expectation is reviewed rather than absorbed. A fixture whose name
+//! starts with `idiomatic` is lifted with `--idiomatic`.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use voltaic_lift::{Lifted, lift};
+use voltaic_lift::{Lifted, lift_as};
 
 fn workspace_root() -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 fn lift_file(path: &Path) -> Lifted {
+  lift_file_as(path, false)
+}
+
+/// `idiomatic` is `voltaic lift --idiomatic`: the rewrites of doc 129–131 §8.
+fn lift_file_as(path: &Path, idiomatic: bool) -> Lifted {
   let source =
     std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
-  lift(&source, &path.with_extension("vlt"))
+  lift_as(&source, &path.with_extension("vlt"), true, idiomatic)
     .unwrap_or_else(|e| panic!("{} should lift: {e}", path.display()))
 }
 
@@ -56,7 +62,10 @@ fn every_fixture_lifts_as_recorded() {
   let fixtures = sorted(&dir, "rs");
   assert!(!fixtures.is_empty(), "tests/lift should hold fixtures");
   for input in fixtures {
-    let lifted = lift_file(&input);
+    let idiomatic = input
+      .file_stem()
+      .is_some_and(|s| s.to_string_lossy().starts_with("idiomatic"));
+    let lifted = lift_file_as(&input, idiomatic);
     assert!(
       lifted.verified,
       "{} does not round-trip: {:?}",
@@ -88,14 +97,20 @@ fn every_fixture_lifts_as_recorded() {
   );
 }
 
-/// Criterion 1, over all of `tests/golden/`.
+/// Criterion 1, over all of `tests/golden/`, as written and with `--idiomatic`.
 #[test]
 fn every_golden_round_trips() {
   let mut failed = Vec::new();
   for golden in sorted(&workspace_root().join("tests/golden"), "vrs") {
-    let lifted = lift_file(&golden);
-    if !lifted.verified {
-      failed.push(format!("{}: {:?}", golden.display(), lifted.note));
+    for idiomatic in [false, true] {
+      let lifted = lift_file_as(&golden, idiomatic);
+      if !lifted.verified {
+        failed.push(format!(
+          "{} (idiomatic: {idiomatic}): {:?}",
+          golden.display(),
+          lifted.note
+        ));
+      }
     }
   }
   assert!(

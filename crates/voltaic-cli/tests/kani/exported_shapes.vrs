@@ -1,0 +1,113 @@
+// Industrial/voltaic#58: `voltaic build --kani` writes a harness argument for
+// a parameter that is not a scalar. A plain `data` gains
+// `#[cfg_attr(kani, derive(kani::Arbitrary))]`; a slice is a non-deterministic
+// slice of an arbitrary array of the bound's length, and a `Vec` is
+// `kani::vec::any_vec` of at most that length; a `&mut` parameter is named in
+// `kani::modifies`. The bound is 4 unless `--kani-bound` says otherwise.
+#[derive(Debug, Clone)]
+#[cfg_attr(kani, derive(kani::Arbitrary))]
+pub struct Account {
+    pub balance: u64,
+    pub open: bool,
+}
+
+#[cfg_attr(kani, kani::requires(i < xs.len()))]
+pub fn first(xs: &[i64], i: usize) -> i64 {
+    xs[i]
+}
+
+#[cfg_attr(kani, kani::requires(n < 10))]
+pub fn total(a: &Account, n: u64) -> u64 {
+    if a.balance < 100 { a.balance + n } else { n }
+}
+
+#[cfg_attr(kani, kani::requires(n < 10))]
+#[cfg_attr(kani, kani::modifies(slot))]
+pub fn bump(slot: &mut u64, n: u64) {
+    *slot = n;
+}
+
+#[cfg_attr(kani, kani::requires(i < xs.len()))]
+#[cfg_attr(kani, kani::modifies(xs))]
+pub fn zero(xs: &mut [u8], i: usize) {
+    xs[i] = 0;
+}
+
+#[cfg_attr(kani, kani::requires(n <= xs.len()))]
+pub fn count(xs: &Vec<u8>, n: usize) -> usize {
+    xs.len() - n
+}
+
+#[cfg_attr(kani, kani::requires(n < 5))]
+pub fn pair(p: (u64, bool), n: u64) -> u64 {
+    n + p.0 % 2
+}
+
+#[cfg_attr(kani, kani::requires(i < 4))]
+pub fn fixed(xs: [u8; 4], i: usize) -> u8 {
+    xs[i]
+}
+
+fn main() {
+    let a = Account {
+        balance: 50,
+        open: true,
+    };
+    let mut s = 0;
+    let mut four = [1, 2, 3, 4];
+    let bytes: Vec<u8> = vec!(1, 2);
+    bump(&mut s, 3);
+    zero(&mut four, 1);
+    println!(
+        "{} {} {s} {} {} {}",
+        first(&[1, 2], 1),
+        total(&a, 1),
+        count(&bytes, 0),
+        pair((1, true), 2),
+        fixed(four, 1)
+    );
+}
+
+#[cfg(kani)]
+mod __vlt_kani {
+    #[kani::proof_for_contract(super::first)]
+    #[kani::unwind(5)]
+    fn first() {
+        let _ = super::first(kani::slice::any_slice_of_array(&kani::any::<[_; 4]>()), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::total)]
+    fn total() {
+        let _ = super::total(&kani::any(), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::bump)]
+    fn bump() {
+        let _ = super::bump(&mut kani::any(), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::zero)]
+    #[kani::unwind(5)]
+    fn zero() {
+        let _ = super::zero(
+            kani::slice::any_slice_of_array_mut(&mut kani::any::<[_; 4]>()),
+            kani::any(),
+        );
+    }
+
+    #[kani::proof_for_contract(super::count)]
+    #[kani::unwind(5)]
+    fn count() {
+        let _ = super::count(&kani::vec::any_vec::<_, 4>(), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::pair)]
+    fn pair() {
+        let _ = super::pair(kani::any(), kani::any());
+    }
+
+    #[kani::proof_for_contract(super::fixed)]
+    fn fixed() {
+        let _ = super::fixed(kani::any(), kani::any());
+    }
+}

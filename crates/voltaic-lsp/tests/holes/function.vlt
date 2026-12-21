@@ -1,5 +1,5 @@
 -- No name in scope has the hole's type, so the function that returns it is
--- offered with a hole for each argument it still needs.
+-- offered, applied to the parameter whose type is its argument's: depth two.
 data Order
   total u64
   lines usize

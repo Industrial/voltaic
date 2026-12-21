@@ -44,6 +44,10 @@
 ; `Self` is its own token, not a keyword. `self` is an identifier since #320.
 (self_expression) @variable.builtin
 
+; A typed hole (#53, doc 126): `?name` where an expression goes. One token, so
+; the `?` and the name are one colour.
+(typed_hole) @variable.special
+
 ; ---------------------------------------------------------------- literals
 
 (number) @number
@@ -80,6 +84,11 @@
 ; as a keyword only directly before a list comprehension. A grammar literal
 ; would make every other `par` an `ERROR`, so the word is coloured by position.
 (_ (identifier) @keyword . (comprehension) (#eq? @keyword "par"))
+
+; #549: `resume frame answer` is likewise an application to the grammar. The
+; compiler reads the word as a keyword when it heads two arguments, so it is
+; coloured where a name follows it.
+(_ (identifier) @keyword . (identifier) (#eq? @keyword "resume"))
 
 (identifier) @variable
 

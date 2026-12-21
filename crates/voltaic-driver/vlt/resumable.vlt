@@ -3,6 +3,10 @@
 import voltaic_ast::{Span, Trivia, TriviaKind}
 import voltaic_lattice::{Local, Outcome, Store, Ty}
 
+import crate::nested::{Nested, RUNNING, callee_of, inner_of, nested_row, resumables, slotted}
+import crate::stepping::step_of
+import crate::suspend::{Prepared, Suspension}
+
 pub const DONE : &str = "Done"
 pub const STEP : &str = "step"
 pub const SHAPE : &str = "__VLT_SHAPE"
@@ -15,10 +19,11 @@ pub data Field
   pub span   Span
 
 @derive Debug Clone PartialEq Eq
-data State
-  fields (Vec Field)
-  body   Block
-  span   Span
+pub(crate) data State
+  pub(crate) fields (Vec Field)
+  pub(crate) body   Block
+  pub(crate) span   Span
+  pub(crate) awaits bool
 
 @derive Debug Clone PartialEq Eq
 data Next
@@ -33,13 +38,16 @@ data Next
     | it is Next::Goto { fields, .. } = fields.clone ()
     | it is Next::Finish              = Vec::new ()
 
-data Machine
-  owner       String
-  checkpoints (Vec Span)
-  locals      (Vec Local)
-  outcome     Outcome
-  states      (RefCell (Vec State))
-  open        (RefCell (Vec Unresolved))
+pub(crate) data Machine
+  pub(crate) owner String
+  shape            u64
+  nested           (Vec Nested)
+  checkpoints      (Vec Span)
+  suspensions      (Vec Suspension)
+  locals           (Vec Local)
+  outcome          Outcome
+  states           (RefCell (Vec State))
+  open             (RefCell (Vec Unresolved))
 
   refuse : Code -> String -> Span -> &str -> ()
   refuse code shown span name =
@@ -116,8 +124,15 @@ data Machine
         span,
       },
       span,
+      awaits = false,
     })
     held.len () - 1
+
+  await_at : usize -> ()
+  await_at at =
+    mut held = states.borrow_mut ()
+    held[at].awaits := true
+    ()
 
   reshape : usize -> Vec Field -> ()
   reshape at fields =
@@ -177,6 +192,97 @@ data Machine
       span,
     }
 
+  enter : usize -> &[Field] -> &str -> &Expr -> Span -> Expr
+  enter at fields slot value span =
+    inits = (fields.iter ().map (\f -> FieldInit {
+      name = Ident {
+        text = f.name.clone (),
+        span,
+      },
+      value = slotted slot (&f.name) value,
+      span,
+    })).collect ()
+    Expr::Record {
+      head = Box::new $ Expr::Path {
+        text = format! \-> "{owner}::{(variant at)}",
+        span,
+      },
+      fields = inits,
+      base = None,
+      span,
+    }
+
+  nest : &Stmt -> &Expr -> &[Stmt] -> Vec Field -> &Next -> Vec Stmt -> Vec Stmt
+  nest stmt call rest start next done =
+    mut out = done
+    span    = stmt.span
+    Expr::Binding b = &stmt.expr else return out
+    Pattern::Binding binder = &b.pattern else
+      it.refuse Code::ResumableShape ("a row drawing from another resumable function binds one name, the value that function's `do` finishes with, and this row binds a pattern".to_string ()) span ""
+      return out
+    called = (callee_of call).unwrap_or_default ()
+    Some inner = nested.iter ().find (\k -> k.name == called) else return out
+    | inner.owner == *owner =
+      it.refuse Code::ResumableShape (format! \-> "`{called}` is the function whose `do` this is, and a state that held its own enum would have no size: a resumable `do` draws from another resumable function, never from itself") span (&called)
+      return out
+    env    = it.bound start stmt
+    fields = it.live (env.as_slice ()) rest next
+    target = it.open_state (fields.clone ()) span (Vec::new ())
+    body   = it.segment rest (env.clone ()) next
+    it.fill target body
+    head = it.open_state (Vec::new ()) span (Vec::new ())
+    slot = format! \-> "__vlt_inner_{head}"
+    mut carried : Vec Field = (fields.iter ().filter (\f -> f.name != binder.text)).cloned ().collect ()
+    carried.push (Field {
+      is_mut = false,
+      name = slot.clone (),
+      ty = Some $ inner.owner.clone (),
+      span,
+    })
+    it.reshape head (carried.clone ())
+    stepped = Expr::Dot {
+      recv = Box::new $ name_at RUNNING span,
+      name = Ident {
+        text = STEP.to_string (),
+        span,
+      },
+      args = Vec::new (),
+      span,
+    }
+    mut arms : Vec CaseArm = Vec::new ()
+    arms.push (CaseArm {
+      pattern = Pattern::Apply {
+        path = format! \-> "{inner.owner}::{DONE}",
+        args = vec! \-> b.pattern.clone (),
+        span,
+      },
+      ty = None,
+      r#guard = None,
+      body = it.transition (&it.goto target None) span,
+      span,
+      leading = Vec::new (),
+      trailing = None,
+    })
+    arms.push (CaseArm {
+      pattern = Pattern::Binding (Ident {
+        text = RUNNING.to_string (),
+        span,
+      }),
+      ty = None,
+      r#guard = None,
+      body = it.enter head (carried.as_slice ()) (&slot) (&stepped) span,
+      span,
+      leading = Vec::new (),
+      trailing = None,
+    })
+    it.fill head (vec! \-> row (Expr::Case {
+      scrutinee = Box::new $ name_at (&slot) span,
+      arms,
+      span,
+    }) stmt)
+    out.push (row (it.enter head (carried.as_slice ()) (&slot) call span) stmt)
+    out
+
   segment : &[Stmt] -> Vec Field -> &Next -> Vec Stmt
   segment stmts start next =
     mut out : Vec Stmt = Vec::new ()
@@ -187,6 +293,26 @@ data Machine
         break
       stmt = &stmts[at]
       rest = &stmts[at + 1..stmts.len ()]
+      | it.is_checkpoint stmt && inner_of stmt is Some call                    =
+        return it.nest stmt (&call) rest env next out
+      | crate::suspend::paused (suspensions.as_slice ()) stmt is Some pause =
+        out.push (crate::suspend::request_row stmt)
+        after      = it.bound (env.clone ()) stmt
+        mut fields = it.live (env.as_slice ()) rest next
+        fields.push (Field {
+          name = crate::suspend::REQUEST.to_string (),
+          ty = pause.request.as_ref ().map (\t -> rust_type t),
+          is_mut = false,
+          span = stmt.span,
+        })
+        target = it.open_state fields stmt.span (Vec::new ())
+        it.await_at target
+        mut body = vec! \-> crate::suspend::answer_row stmt
+        body.extend (it.segment rest after next)
+        it.fill target body
+        out.push (row (it.transition (&it.goto target None) stmt.span) stmt)
+        return out
+
       | it.is_checkpoint stmt =
         out.push (unpure stmt)
         env := it.bound env stmt
@@ -426,7 +552,7 @@ incremented name span = Expr::Binary {
   span,
 }
 
-name_at : &str -> Span -> Expr
+pub(crate) name_at : &str -> Span -> Expr
 name_at name span = Expr::Ident (Ident {
   text = name.to_string (),
   span,
@@ -473,7 +599,7 @@ element_of text =
   inner = ((text.trim ().strip_prefix "Vec<").and_then (\t -> t.strip_suffix '>'))?
   Some $ inner.trim ().to_string ()
 
-head_of : &str -> Option (String, Vec String)
+pub(crate) head_of : &str -> Option (String, Vec String)
 head_of text =
   | voltaic_lattice::from_text text is Ty::Con { name, args, .. } = Some (name, (args.iter ().map (\a -> a.to_string ())).collect ())
   | _                                                             = None
@@ -481,7 +607,7 @@ head_of text =
 carriers : &[Oracle] -> Vec (&Oracle)
 carriers oracles = (oracles.iter ().filter (\o -> o.lowering.derives ().is_some ())).collect ()
 
-resumable_fn : &FnDecl -> &[&'a Oracle] -> Option (&'a Oracle)
+pub(crate) resumable_fn : &FnDecl -> &[&'a Oracle] -> Option (&'a Oracle)
 resumable_fn f found =
   written = f.sig.ret.as_ref ()?
   head    = (head_of $ &written.text)?
@@ -492,13 +618,15 @@ resumable_fn f found =
     return None
   (found.iter ().find (\o -> o.constructor == head.0)).copied ()
 
-pub prepare : &mut Program -> Vec Span
+pub prepare : &mut Program -> Prepared
 prepare program =
   read      = crate::lowering::oracles program
   found     = carriers $ read.0.as_slice ()
-  mut spans = Vec::new ()
+  mut spans = Prepared::default ()
   | found.is_empty () =
     return spans
+  operations = crate::suspend::operations program
+  known      = resumables program (found.as_slice ())
   mut it = program.items.iter_mut ()
   loop
     Some item = it.next () else break
@@ -511,7 +639,8 @@ prepare program =
       body,
       ..
     } = &mut last.expr else continue
-    drawn (&mut body.stmts) $ &mut spans
+    drawn (&mut body.stmts) (&mut spans) (known.as_slice ()) $ operations.as_slice ()
+  spans.resumes := crate::suspend::keyword program
   spans
 
 checkpoint_of : &Expr -> Option (Expr, Span)
@@ -530,33 +659,35 @@ checkpoint_of e =
     span = pair.2,
   }), pair.2)
 
-drawn : &mut [Stmt] -> &mut Vec Span -> ()
-drawn stmts spans =
+drawn : &mut [Stmt] -> &mut Prepared -> &[Nested] -> &[crate::suspend::Operation] -> ()
+drawn stmts spans known operations =
   mut it = stmts.iter_mut ()
   loop
     Some stmt = it.next () else break
     | checkpoint_of (&stmt.expr) is Some found                   =
-      spans.push found.1
-      stmt.expr := found.0
+      spans.checkpoints.push found.1
+      stmt.expr := crate::suspend::suspended (nested_row found.0 known) found.1 operations spans
     | &mut stmt.expr is Expr::Ladder { rows, .. }                =
       mut each = rows.iter_mut ()
       loop
         Some r = each.next () else break
-        drawn (&mut r.body.stmts) spans
+        drawn (&mut r.body.stmts) spans known operations
     | &mut stmt.expr is Expr::If { then_block, r#otherwise, .. } =
-      drawn (&mut then_block.stmts) spans
-      | r#otherwise is Some other = drawn (&mut other.stmts) spans
-    | &mut stmt.expr is Expr::For { body, .. }                   = drawn (&mut body.stmts) spans
-    | &mut stmt.expr is Expr::Loop { body, .. }                  = drawn (&mut body.stmts) spans
+      drawn (&mut then_block.stmts) spans known operations
+      | r#otherwise is Some other = drawn (&mut other.stmts) spans known operations
+    | &mut stmt.expr is Expr::For { body, .. }                   = drawn (&mut body.stmts) spans known operations
+    | &mut stmt.expr is Expr::Loop { body, .. }                  = drawn (&mut body.stmts) spans known operations
     | _                                                          = ()
   ()
 
-pub lower : &mut Program -> &Store -> &Outcome -> &[Oracle] -> &[Span] -> Vec Unresolved
-lower program store outcome oracles checkpoints =
+pub lower : &mut Program -> &Store -> &Outcome -> &[Oracle] -> &Prepared -> Vec Unresolved
+lower program store outcome oracles prepared =
   found    = carriers oracles
   mut open = Vec::new ()
   | found.is_empty () =
     return open
+  known = resumables program (found.as_slice ())
+  hashes = crate::hash::hash_program program
   mut claimed : Vec (String, Span, String) = Vec::new ()
   mut added : Vec (usize, Vec Item) = Vec::new ()
   mut at = 0
@@ -579,7 +710,10 @@ lower program store outcome oracles checkpoints =
     claimed.push (oracle.constructor.clone (), f.name.span, f.name.text.clone ())
     machine = Machine {
       owner = oracle.constructor.clone (),
-      checkpoints = checkpoints.to_vec (),
+      shape = shape_of (hashes.as_slice ()) f,
+      nested = known.clone (),
+      checkpoints = prepared.checkpoints.clone (),
+      suspensions = prepared.suspensions.clone (),
       locals = store.locals ().to_vec (),
       outcome = outcome.clone (),
       states = RefCell::new $ Vec::new (),
@@ -598,6 +732,15 @@ lower program store outcome oracles checkpoints =
       Some item = it1.next () else break
       program.items.insert (pair.0 + offset) item
       offset += 1
+  mut each = program.items.iter_mut ()
+  loop
+    Some item = each.next () else break
+    Item::Class c = item else continue
+    | c.members.iter ().any (\m -> crate::suspend::suspends m (prepared.suspensions.as_slice ())) = c.leading.push (Trivia {
+      kind = TriviaKind::Attribute,
+      text = "allow(dead_code)".to_string (),
+      span = c.span,
+    })
   open
 
 machine_of : &mut FnDecl -> &Oracle -> &Machine -> Option (Vec Item)
@@ -608,7 +751,7 @@ machine_of f oracle machine =
     machine.refuse Code::ResumableShape (format! \-> "`{f.name.text}` returns `{written.text}`, and a resumable instance's type takes one argument, the value its `do` finishes with") written.span (&f.name.text)
     return None
   element = element.clone ()
-  shape = shape_of f
+  shape = machine.shape
   mut env : Vec Field = Vec::new ()
   mut it = f.sig.params.iter ().zip (f.clauses[0].patterns.iter ())
   loop
@@ -644,10 +787,18 @@ machine_of f oracle machine =
       | reported.contains (&field.name) =
         continue
       reported.push (field.name.clone ())
+      | field.name == crate::suspend::REQUEST && field.ty.is_none ()                        =
+        machine.refuse Code::ResumableShape ("an operation that suspends a resumable `do` takes one argument, its request, and returns the answer `resume` passes back: this one is not that shape".to_string ()) field.span ""
+        continue
+      | field.name == crate::suspend::REQUEST && field.ty.as_deref ().is_some_and is_borrow =
+        machine.refuse Code::ContinuationCapture (format! \-> "the request of this suspension is a borrow, `{(field.ty.clone ().unwrap_or_default ())}`, and the suspended frame of a resumable `do` stores it until `resume`: a stored state cannot hold a borrow, and Voltaic never clones one, so pass an owned request") field.span "resumable"
+        continue
       Some ty = &field.ty else
         machine.refuse Code::ResumableUnsolved (format! \-> "`{field.name}` is live across a bind of this resumable `do`, so the state stores it, and Lattice did not solve its type: write it, `{field.name} : T = …`") field.span (&field.name)
         continue
       | is_borrow ty = machine.refuse Code::ContinuationCapture (format! \-> "`{field.name}` is a borrow, `{ty}`, live across a bind of this resumable `do`, and a stored state cannot hold a borrow: Voltaic never clones one, so own the value, or finish with it before the bind") field.span (&field.name)
+  kinds = crate::suspend::kinds (machine.suspensions.as_slice ()) span
+  | kinds.len () > 1                    = machine.refuse Code::ResumableShape (format! \-> "`{f.name.text}` suspends on `{kinds[0].operation}` and on `{kinds[1].operation}`, whose requests or answers differ in type: a suspended frame has one request type and one answer type, so one resumable `do` suspends on operations of one shape") kinds[1].span (&f.name.text)
   | !machine.open.borrow ().is_empty () =
     return None
   derives  = oracle.lowering.derives ().unwrap_or_default ()
@@ -668,8 +819,11 @@ machine_of f oracle machine =
     },
     span,
   })
+  waiting : Vec (String, Vec String, Block) = ((states.iter ().enumerate ().filter (\p -> p.1.awaits)).map (\p -> (format! \-> "{machine.owner}::{(variant p.0)}", (p.1.fields.iter ().map (\f -> f.name.clone ())).collect (), rebound p.1))).collect ()
+  mut methods = vec! \-> Item::Fn $ step.clone ()
+  | kinds.first () is Some kind = methods.push (Item::Fn $ crate::suspend::resumption (&step) (waiting.as_slice ()) (&kind.answer))
   mut mini = Program {
-    items = vec! \-> Item::Fn step,
+    items = methods,
     span = at,
     trailing = Vec::new (),
     labels = Vec::new (),
@@ -682,13 +836,16 @@ machine_of f oracle machine =
     leading = Vec::new (),
   })
   items.append (&mut mini.items)
+  | kinds.first () is Some kind = items.push (crate::suspend::pending (&machine.owner) (waiting.as_slice ()) (&rust_type (&kind.request.clone ().unwrap_or_default ())) at)
   Some items
 
 is_borrow : &str -> bool
 is_borrow text = text.trim ().starts_with '&'
 
-shape_of : &FnDecl -> u64
-shape_of f =
+shape_of : &[DefinitionHash] -> &FnDecl -> u64
+shape_of hashes f =
+  | hashes.iter ().find (\h -> h.name == f.name.text) is Some own && own.hash.rsplit_once ':' is Some pair && pair.1.len () >= 16 =
+    return (u64::from_str_radix (&pair.1[0..16]) 16).unwrap_or 0
   text = crate::hash::item_text $ &Item::Fn (f.clone ())
   hex  = (blake3::hash $ text.as_bytes ()).to_hex ().to_string ()
   (u64::from_str_radix (&hex[0..16]) 16).unwrap_or 0
@@ -764,7 +921,7 @@ data_of owner states element derives at =
     range = None,
   }
 
-rebound : &State -> Block
+pub(crate) rebound : &State -> Block
 rebound state =
   mut stmts = Vec::new ()
   mut it = state.fields.iter ()
@@ -790,140 +947,6 @@ rebound state =
   Block {
     stmts,
     span = state.body.span,
-  }
-
-step_of : &Machine -> &[State] -> Span -> FnDecl
-step_of machine states at =
-  owner = machine.owner.clone ()
-  mut arms : Vec CaseArm = Vec::new ()
-  mut it = states.iter ().enumerate ()
-  loop
-    Some pair = it.next () else break
-    fields = (pair.1.fields.iter ().map (\f -> RecordPatternField {
-      name = Ident {
-        text = f.name.clone (),
-        span = at,
-      },
-      pattern = None,
-    })).collect ()
-    arms.push (CaseArm {
-      pattern = Pattern::Record {
-        path = format! \-> "{owner}::{(variant pair.0)}",
-        fields,
-        rest = false,
-        span = at,
-      },
-      ty = None,
-      r#guard = None,
-      body = Expr::Block {
-        label = None,
-        body = rebound pair.1,
-        span = pair.1.span,
-      },
-      span = at,
-      leading = Vec::new (),
-      trailing = None,
-    })
-  done = Ident {
-    text = "__vlt_value".to_string (),
-    span = at,
-  }
-  arms.push (CaseArm {
-    pattern = Pattern::Apply {
-      path = format! \-> "{owner}::{DONE}",
-      args = vec! \-> Pattern::Binding $ done.clone (),
-      span = at,
-    },
-    ty = None,
-    r#guard = None,
-    body = Expr::Call {
-      callee = Box::new $ Expr::Path {
-        text = format! \-> "{owner}::{DONE}",
-        span = at,
-      },
-      args = vec! \-> Expr::Ident done,
-      is_dollar = false,
-      span = at,
-    },
-    span = at,
-    leading = Vec::new (),
-    trailing = None,
-  })
-  receiver = Ident {
-    text = "self".to_string (),
-    span = at,
-  }
-  FnDecl {
-    name = Ident {
-      text = STEP.to_string (),
-      span = at,
-    },
-    owner = None,
-    sig = Signature {
-      params = vec! \-> Param {
-        name = Ident {
-          text = "__vlt_a0".to_string (),
-          span = at,
-        },
-        ty = Some (TypeExpr {
-          text = "self".to_string (),
-          span = at,
-        }),
-        span = at,
-      },
-      ret = Some (TypeExpr {
-        text = "Self".to_string (),
-        span = at,
-      }),
-      generics = Vec::new (),
-      bounds = Vec::new (),
-      r#given = None,
-      predicates = None,
-      ensures = None,
-      is_const = false,
-      is_async = false,
-      is_unsafe = false,
-      abi = None,
-      span = at,
-    },
-    clauses = vec! \-> Clause {
-      patterns = vec! \-> Pattern::Receiver {
-        binder = receiver.clone (),
-        ty = TypeExpr {
-          text = owner.clone (),
-          span = at,
-        },
-        span = at,
-      },
-      body = ClauseBody::Plain (Block {
-        stmts = vec! \-> Stmt {
-          expr = Expr::Case {
-            scrutinee = Box::new $ Expr::Ident receiver,
-            arms,
-            span = at,
-          },
-          span = at,
-          leading = Vec::new (),
-          trailing = None,
-        },
-        span = at,
-      }),
-      wheres = Vec::new (),
-      span = at,
-      trailing = None,
-      leading = Vec::new (),
-      refinements = Vec::new (),
-    },
-    visibility = Visibility::Public,
-    span = at,
-    leading = vec! \-> Trivia {
-      kind = TriviaKind::Attribute,
-      text = "allow(unused_mut)".to_string (),
-      span = at,
-    },
-    trailing = None,
-    member = true,
-    class_block = None,
   }
 
 is_do : &Stmt -> bool

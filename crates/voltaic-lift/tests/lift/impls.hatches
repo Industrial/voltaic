@@ -1,0 +1,1 @@
+102:1: struct Named: a type with a lifetime or a const parameter has no lifted form yet

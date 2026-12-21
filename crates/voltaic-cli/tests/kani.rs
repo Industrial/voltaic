@@ -9,7 +9,13 @@
 //! cfg that only the verifier sets, so an ordinary build of the output names
 //! nothing outside `core`, `alloc` and `std`.
 //!
-//! Four things are pinned here:
+//! A parameter that is not a scalar gets its own harness argument: a plain
+//! `data` derives `kani::Arbitrary` under the cfg, a slice is a
+//! non-deterministic slice of an arbitrary array, a `Vec` is `any_vec`, both
+//! of at most `--kani-bound` elements (4 by default), and a `&mut` parameter
+//! is named in `kani::modifies`.
+//!
+//! Five things are pinned here:
 //!
 //! 1. a program with no `pub` refined function is byte-identical with and
 //!    without the flag, so the mode costs nothing where it has nothing to say;
@@ -19,9 +25,14 @@
 //! 4. what the export refuses, `VLT0811` and `VLT0812`, is a case under
 //!    `tests/kani/` with its `.stderr`.
 //!
+//! 5. a deliberately false refinement, `tests/kani/refuted/`, is refused by
+//!    the solver, and with the solver off is exported as its golden, which
+//!    Kani must then refute.
+//!
 //! Kani itself is not run here: its contracts need `-Z function-contracts`,
 //! which is unstable, so `.github/workflows/kani-nightly.yml` runs it over
-//! `tests/refine/` on a schedule and gates nothing.
+//! `tests/refine/` and `tests/kani/refuted/` on a schedule and gates
+//! nothing. Doc 123 §8 records a measured run of exactly these goldens.
 //!
 //! The stage needs Z3, like `refine.rs`.
 
@@ -109,7 +120,9 @@ fn every_refined_program_builds_under_the_flag_and_exports_only_what_is_public()
           || line == "#[cfg(kani)]"
           || line == "mod __vlt_kani {"
           || line.starts_with("#[kani::proof_for_contract(")
-          || line.contains("kani::any()"),
+          || line.starts_with("#[kani::unwind(")
+          || line.contains("kani::any")
+          || line.contains("kani::vec::any_vec::<"),
         "{}: `{line}` names Kani outside its cfg",
         source.display()
       );
@@ -119,6 +132,89 @@ fn every_refined_program_builds_under_the_flag_and_exports_only_what_is_public()
     exported > 0,
     "tests/refine/ should hold a program with a `pub` refined function"
   );
+  assert!(
+    !updating,
+    "goldens rewritten; review the diff and re-run without VOLTAIC_UPDATE"
+  );
+}
+
+#[test]
+fn the_bound_is_the_length_the_harness_names() {
+  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/exported_shapes.vlt");
+  let out = std::env::temp_dir().join(format!("voltaic-kani-bound-{}.vrs", std::process::id()));
+  let built = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("build")
+    .arg(&source)
+    .args(["--plain", "--kani-bound", "9", "-o"])
+    .arg(&out)
+    .output()
+    .expect("should run the voltaic binary");
+  assert!(
+    built.status.success(),
+    "{}",
+    String::from_utf8_lossy(&built.stderr)
+  );
+  let rust = std::fs::read_to_string(&out).expect("should read the output");
+  std::fs::remove_file(&out).ok();
+  std::fs::remove_file(out.with_extension("map")).ok();
+  let default = support::transpile_path_kani(&source).rust.clone();
+  assert_eq!(
+    rust,
+    default
+      .replace("[_; 4]", "[_; 9]")
+      .replace("any_vec::<_, 4>", "any_vec::<_, 9>")
+      .replace("kani::unwind(5)", "kani::unwind(10)"),
+    "`--kani-bound 9` should change the bound and nothing else"
+  );
+  assert_ne!(rust, default, "the fixture should hold a bounded parameter");
+}
+
+/// AC 2 of #58: a refinement that is false. The solver refuses it, so the
+/// only way to Kani is `--no-refine`, and what is exported then is pinned so
+/// the nightly job refutes exactly this text.
+#[test]
+fn a_false_refinement_is_refused_by_the_solver_and_exported_only_unproved() {
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  let cases = listed(&kani_dir().join("refuted"));
+  assert!(
+    !cases.is_empty(),
+    "tests/kani/refuted/ should hold a false refinement"
+  );
+  for source in &cases {
+    let proved = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+      .arg("build")
+      .arg(source)
+      .args(["--plain", "--kani", "-o"])
+      .arg(std::env::temp_dir().join(format!("voltaic-kani-refuted-{}.vrs", std::process::id())))
+      .output()
+      .expect("should run the voltaic binary");
+    assert!(
+      !proved.status.success(),
+      "{} holds a false refinement, and the solver accepted it",
+      source.display()
+    );
+    let stderr = String::from_utf8_lossy(&proved.stderr);
+    assert!(stderr.contains("error[VLT0803]"), "{stderr}");
+    let unproved = support::transpile_path_kani_unproved(source);
+    assert!(
+      exports(&unproved.rust),
+      "{} should export its contract",
+      source.display()
+    );
+    let golden = source.with_extension("vrs");
+    if updating {
+      std::fs::write(&golden, &unproved.rust).expect("should write the golden");
+      continue;
+    }
+    let expected = std::fs::read_to_string(&golden)
+      .unwrap_or_else(|e| panic!("{} needs a golden ({e})", source.display()));
+    assert_eq!(
+      unproved.rust,
+      expected,
+      "{}: the export changed",
+      source.display()
+    );
+  }
   assert!(
     !updating,
     "goldens rewritten; review the diff and re-run without VOLTAIC_UPDATE"

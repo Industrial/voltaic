@@ -1,0 +1,86 @@
+// #467's **little-endian fields**: `length:16/le` reads or writes a field
+// least significant byte first, as most x86 file formats, USB descriptors and
+// media containers store their integers.
+//
+// Big-endian stays the default, so `/be` is accepted and never required. A
+// little-endian field is whole bytes and starts on a byte boundary: it is its
+// own run, read with `from_le_bytes` over exactly its own bytes. A width that
+// is not one of an integer's (24 bits here) is padded at the high end.
+//
+// A little-endian **literal** is still only a pattern: `0x4D42:16/le` is the
+// two byte literals `0x42, 0x4D`, in the order they sit in the file.
+
+// The head of a BMP file: the magic `BM`, then little-endian sizes.
+fn show(bytes: &[u8]) {
+    match bytes {
+        [
+            0x42,
+            0x4D,
+            __vlt_b2,
+            __vlt_b3,
+            __vlt_b4,
+            __vlt_b5,
+            _,
+            _,
+            _,
+            _,
+            __vlt_b10,
+            __vlt_b11,
+            __vlt_b12,
+            __vlt_b13,
+            ..,
+        ] => {
+            let size = u32::from_le_bytes([*__vlt_b2, *__vlt_b3, *__vlt_b4, *__vlt_b5]);
+            let offset = u32::from_le_bytes([*__vlt_b10, *__vlt_b11, *__vlt_b12, *__vlt_b13]);
+            println!("BMP, {size} bytes, pixels at {offset}")
+        }
+        [
+            __vlt_b0,
+            __vlt_b1,
+            __vlt_b2,
+            __vlt_b3,
+            __vlt_b4,
+            __vlt_b5,
+            ..,
+        ] => {
+            let kind = *__vlt_b0;
+            let length = u32::from_le_bytes([*__vlt_b1, *__vlt_b2, *__vlt_b3, 0]);
+            let sequence = u16::from_be_bytes([*__vlt_b4, *__vlt_b5]);
+            println!("frame {kind}, {length} bytes, sequence {sequence}")
+        }
+        _ => println!("too short"),
+    };
+}
+
+// The same layouts, built: a construction packs a field as a pattern reads it.
+fn bmp(size: u32, offset: u32) -> [u8; 14] {
+    {
+        let mut __vlt_out: [u8; 14] = [0; 14];
+        __vlt_out[0..2].copy_from_slice(&0x4D42_u16.to_le_bytes());
+        __vlt_out[2..6].copy_from_slice(&(size as u32).to_le_bytes());
+        __vlt_out[6..10].copy_from_slice(&0x0_u32.to_be_bytes());
+        __vlt_out[10..14].copy_from_slice(&(offset as u32).to_le_bytes());
+        __vlt_out
+    }
+}
+
+fn frame(kind: u8, length: u32, sequence: u16, body: &[u8]) -> Vec<u8> {
+    {
+        let mut __vlt_out: Vec<u8> = vec![0; 6];
+        __vlt_out[0] = kind as u8;
+        __vlt_out[1..4].copy_from_slice(&(length as u32).to_le_bytes()[..3]);
+        __vlt_out[4..6].copy_from_slice(&(sequence as u16).to_be_bytes());
+        __vlt_out.extend_from_slice(&body);
+        __vlt_out
+    }
+}
+
+fn main() {
+    let head = bmp(70, 54);
+    println!("{head:02x?}");
+    show(&head);
+    let sent = frame(7, 0x010203, 0x0A0B, &[0xff]);
+    println!("{sent:02x?}");
+    show(&sent);
+    show(&[0x42]);
+}

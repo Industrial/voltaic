@@ -3,6 +3,9 @@ crate_of : &str -> Option<String> ! none @ path owned
 workspace_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 sidecars_of : &Path -> &str -> Vec<PathBuf> ! io + diverge @ root shared, named shared
 gather : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
+unpublished_fns : &Path -> Vec<(String, usize, u8)> ! io + mut climbed + mut here + diverge @ from shared
+written_shape : &str -> u8 @ text shared
+gather_sources : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
 upstream_sidecars : &Path -> Vec<PathBuf> ! io + mut climbed + mut here + diverge @ from shared
 upstream : &Program -> &Path -> Declarations ! io + mut climbed + mut found + mut here + mut paths + diverge @ program shared, from shared
 shapes_by_name : &voltaic_lattice::Sidecar -> Vec<(String, u8)> ! mut found @ published shared

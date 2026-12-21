@@ -46,6 +46,57 @@ gather dir into =
     | path.to_string_lossy ().ends_with ".vlt.sig" = into.push path
   ()
 
+pub unpublished_fns : &Path -> Vec (String, usize, u8)
+unpublished_fns from =
+  mut found : Vec (String, usize, u8) = Vec::new ()
+  Some dir = vlt_above from else return found
+  own = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
+  mut sources : Vec PathBuf = Vec::new ()
+  gather_sources (&dir) $ &mut sources
+  sources.sort ()
+  mut it = sources.into_iter ()
+  loop
+    Some path = it.next () else break
+    | path.canonicalize ().unwrap_or_else (\_ -> path.clone ()) == own =
+      continue
+    Ok text = std::fs::read_to_string $ &path else continue
+    Ok program = voltaic_parser::parse_source $ &text else continue
+    mut it1 = program.items.iter ()
+    loop
+      Some item = it1.next () else break
+      Item::Fn f = item else continue
+      | f.visibility == Visibility::Private || f.sig.params.iter ().any (\p -> p.ty.is_none ()) =
+        continue
+      shape =
+        | f.sig.ret.as_ref ().is_some_and (\r -> written_shape (&r.text) == 1) = 1
+        | f.sig.ret.as_ref ().is_some_and (\r -> written_shape (&r.text) == 2) = 2
+        | _                                                                    = 0
+      found.push (f.name.text.clone (), f.sig.params.len (), shape)
+  found
+
+written_shape : &str -> u8
+written_shape text =
+  first = (text.trim ().split ' ').next ().unwrap_or ""
+  head  = (first.split '<').next ().unwrap_or ""
+  | head == "Result" = 1
+  | head == "Option" = 2
+  | _                = 0
+
+gather_sources : &Path -> &mut Vec PathBuf -> ()
+gather_sources dir into =
+  Ok entries = std::fs::read_dir dir else return ()
+  mut it = entries.flatten ()
+  loop
+    Some found = it.next () else break
+    path = found.path ()
+    | path.is_dir () =
+      gather_sources (&path) into
+      continue
+    shown   = path.to_string_lossy ().to_string ()
+    sidecar = PathBuf::from $ format! \-> "{shown}.sig"
+    | shown.ends_with ".vlt" && !sidecar.is_file () = into.push path
+  ()
+
 pub upstream_sidecars : &Path -> Vec PathBuf
 upstream_sidecars from =
   mut found = Vec::new ()
@@ -123,6 +174,10 @@ upstream program from =
         Some shape = fallible_shape $ p.judgement.as_str () else continue
         known.fallible.push (p.name.clone (), shape)
   known.fallible.extend (qualified_in from)
+  mut it5 = (unpublished_fns from).into_iter ()
+  loop
+    Some entry = it5.next () else break
+    | entry.2 != 0 = known.fallible.push (entry.0, entry.2)
   known
 
 shapes_by_name : &voltaic_lattice::Sidecar -> Vec (String, u8)

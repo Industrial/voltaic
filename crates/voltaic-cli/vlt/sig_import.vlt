@@ -101,7 +101,7 @@ import_locked root target plain =
     return Ok ()
   Ok toolchain = std::env::var "VOLTAIC_RUSTDOC_TOOLCHAIN" else return Err $ format! \-> "error: {(.len missing)} dependency signature file(s) are missing, and importing them needs the nightly the devenv shell pins, named by VOLTAIC_RUSTDOC_TOOLCHAIN. The import is optional: without it a call into a dependency stays unresolved."
   bin          = (PathBuf::from toolchain).join "bin"
-  docs         = ((root.join "target").join "voltaic").join "rustdoc"
+  docs         = ((voltaic_driver::target_dir root).join "voltaic").join "rustdoc"
   mut imported = 0
   mut failed   = 0
   mut it = missing.iter ()

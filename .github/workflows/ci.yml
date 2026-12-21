@@ -213,6 +213,12 @@ jobs:
         run: moon run :build
       - name: 'moon run :test'
         run: moon run :test
+      # Industrial/voltaic#43: `editors/zed` is a crate Zed compiles itself when
+      # the extension is installed, so it is not a workspace member and no moon
+      # target sees it. This is the only place its code meets Zed's API before
+      # a user installs it.
+      - name: The Zed extension compiles against zed_extension_api
+        run: cargo check --locked --manifest-path editors/zed/Cargo.toml
       - name: 'moon run :vlt-format-check (needs the compiler the gates just built)'
         run: moon run :vlt-format-check
       - name: 'docs/canonical/check.sh (the reference corpus is a fixed point; its variants fold back)'

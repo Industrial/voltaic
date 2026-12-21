@@ -4215,6 +4215,40 @@
             "type": "SYMBOL",
             "name": "number"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "byte_order"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        }
+      ]
+    },
+    "byte_order": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "/"
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "STRING",
+              "value": "le"
+            },
+            {
+              "type": "STRING",
+              "value": "be"
+            }
+          ]
         }
       ]
     },
@@ -4650,6 +4684,10 @@
         {
           "type": "SYMBOL",
           "name": "self_expression"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "typed_hole"
         },
         {
           "type": "SYMBOL",
@@ -5889,6 +5927,18 @@
             "type": "SYMBOL",
             "name": "number"
           }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "byte_order"
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         }
       ]
     },
@@ -6741,6 +6791,17 @@
       "content": {
         "type": "STRING",
         "value": "Self"
+      }
+    },
+    "typed_hole": {
+      "type": "TOKEN",
+      "content": {
+        "type": "PREC",
+        "value": 1,
+        "content": {
+          "type": "PATTERN",
+          "value": "\\?[a-z_][A-Za-z0-9_]*"
+        }
       }
     },
     "label": {

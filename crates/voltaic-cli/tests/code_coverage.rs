@@ -24,16 +24,7 @@ use voltaic_diag::Code;
 /// *today*, with the plan that will reach them. Every entry is a debt, so the
 /// list is deliberately awkward to grow: the alternative is a code catalogue
 /// nobody believes.
-const NOT_YET_REACHABLE: &[(Code, &str)] = &[
-  (
-    Code::ExportClass,
-    "reached by crates/voltaic-driver/tests/export.rs (#572); a ui case here is mutated by voltaic-fuzz into an attribute the emitter prints as Rust that does not parse",
-  ),
-  (
-    Code::ExportError,
-    "reached by crates/voltaic-driver/tests/export.rs (#573), for the same reason",
-  ),
-];
+const NOT_YET_REACHABLE: &[(Code, &str)] = &[];
 
 fn codes_in_corpus() -> BTreeSet<String> {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));

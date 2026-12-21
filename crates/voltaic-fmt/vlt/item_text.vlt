@@ -329,6 +329,13 @@ pub(crate) named_test : &Pattern -> &Expr -> Option (String, Pattern)
 named_test pattern (Expr::Ident ident) = Some (ident.text.clone (), pattern.clone ())
 named_test _ _ = None
 
+has_record : &Pattern -> bool
+has_record pattern =
+  | pattern is Pattern::Record { .. }                                                                                                   = true
+  | pattern is Pattern::Apply { args = items, .. } or Pattern::Tuple { items, .. } or Pattern::Slice { items, .. } or Pattern::Or items = items.iter ().any has_record
+  | pattern is Pattern::As { inner, .. }                                                                                                = has_record inner
+  | _                                                                                                                                   = false
+
 pub(crate) binds : &Pattern -> &str -> bool
 binds (Pattern::Binding ident) name = ident.text == name
 binds _ _ = false
@@ -435,7 +442,7 @@ ladder_equations clause source =
       next.patterns[at] := Pattern::Wildcard row.span
     | _                                          =
       found = (test_of row)?
-      | found.0 != first.0 || is_binary (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+      | found.0 != first.0 || is_binary (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
         return None
       next.patterns[at] := found.1
     body_text = block_text (&row.body) 0 source
@@ -687,6 +694,9 @@ field_names decl =
   | &only.fields is ConstructorFields::Record fields = (fields.iter ().map (\f -> f.name.text.clone ())).collect ()
   | _                                                = Vec::new ()
 
+char_quote : &[char] -> usize -> bool
+char_quote chars at = at > 0 && chars[at - 1] == '\'' && (chars.get (at + 1)).is_some_and (\n -> *n == '\'')
+
 ident_char : char -> bool
 ident_char c = c.is_alphanumeric () || c == '_'
 
@@ -697,12 +707,12 @@ bare_use text word =
   mut at : usize   = 0
   loop
     Some c = chars.get at else break
-    | quoted                  =
+    | quoted                               =
       | *c == '"' && chars[at - 1] != '\\' =
         quoted := false
-    | *c == '"'               =
+    | *c == '"' && !char_quote (&chars) at =
       quoted := true
-    | spells (&chars) at word =
+    | spells (&chars) at word              =
       before = chars[0..at].last ()
       after  = chars.get (at + word.len ())
       joined = before.is_some_and (\b -> ident_char (*b) || *b == '.') || after.is_some_and (\n -> ident_char $ *n)
@@ -742,11 +752,11 @@ renamed_to_self text name =
   loop
     Some c = chars.get at else break
     swap = !quoted && spells (&chars) at name && (at == 0 || !(ident_char chars[at - 1] || chars[at - 1] == '.')) && !(chars.get (at + name.len ())).is_some_and (\n -> ident_char $ *n)
-    | swap                                            =
+    | swap                                                                       =
       out.push_str "self"
       at += name.len ()
       continue
-    | *c == '"' && (at == 0 || chars[at - 1] != '\\') =
+    | *c == '"' && !char_quote (&chars) at && (at == 0 || chars[at - 1] != '\\') =
       quoted := !quoted
     out.push (*c)
     at += 1
@@ -810,15 +820,15 @@ itify text =
       | swap = 4
       | _    = 1
     ahead = at + 1 < chars.len () && chars[at + 1] == '-'
-    | commented          =
+    | commented                            =
       | *c == '\n' =
         commented := false
-    | quoted             =
+    | quoted                               =
       | *c == '"' && chars[at - 1] != '\\' =
         quoted := false
-    | *c == '"'          =
+    | *c == '"' && !char_quote (&chars) at =
       quoted := true
-    | *c == '-' && ahead =
+    | *c == '-' && ahead                   =
       commented := true
     at += step
   out

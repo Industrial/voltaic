@@ -411,6 +411,8 @@ fn zed_config_parses_and_its_queries_match_the_grammar() {
     "icon_themes",
     "slash_commands",
     "context_servers",
+    "debug_adapters",
+    "debug_locators",
   ];
   for key in manifest.keys() {
     assert!(
@@ -455,6 +457,94 @@ fn zed_config_parses_and_its_queries_match_the_grammar() {
        editors/zed/languages/voltaic/`"
     );
   }
+}
+
+/// Industrial/voltaic#43: the Zed debug adapter's three parts agree.
+///
+/// Zed registers a debug adapter from a manifest table, a schema file and the
+/// extension's code, and reads none of them until the extension is installed.
+/// A name spelled two ways is therefore found here or by a user. The name says
+/// what this is: the parts are consistent, not that Zed ran them — the CI step
+/// that compiles `editors/zed` against Zed's API is the next rung, and a
+/// session in Zed itself is not automated.
+#[test]
+fn zed_debug_adapter_parts_agree() {
+  let zed = editors_dir().join("zed");
+  let manifest: toml::Table = std::fs::read_to_string(zed.join("extension.toml"))
+    .expect("should read editors/zed/extension.toml")
+    .parse()
+    .expect("extension.toml should be TOML");
+  let adapter = manifest["debug_adapters"]
+    .as_table()
+    .expect("a debug_adapters table")["voltaic"]
+    .as_table()
+    .expect("a voltaic debug adapter");
+  let schema_path = adapter["schema_path"].as_str().expect("a schema_path");
+  assert_eq!(
+    schema_path, "debug_adapter_schemas/voltaic.json",
+    "the path Zed looks at by default for an adapter named `voltaic`"
+  );
+  let schema: serde_json::Value = serde_json::from_str(
+    &std::fs::read_to_string(zed.join(schema_path)).expect("should read the adapter's schema"),
+  )
+  .expect("the schema should be JSON");
+
+  // One set of launch options, two editors: every option the VS Code debugger
+  // declares is one the Zed schema declares too.
+  let package: serde_json::Value = serde_json::from_str(
+    &std::fs::read_to_string(editors_dir().join("vscode/package.json"))
+      .expect("should read editors/vscode/package.json"),
+  )
+  .expect("package.json should be JSON");
+  let declared =
+    package["contributes"]["debuggers"][0]["configurationAttributes"]["launch"]["properties"]
+      .as_object()
+      .expect("the VS Code debugger's launch properties");
+  assert!(
+    declared.len() >= 6,
+    "expected the launch options, found {declared:?}"
+  );
+  for option in declared.keys() {
+    assert!(
+      schema["properties"][option].is_object(),
+      "`{option}` is a launch option in editors/vscode/package.json and is missing from \
+       editors/zed/{schema_path}"
+    );
+  }
+
+  let code =
+    std::fs::read_to_string(zed.join("src/lib.rs")).expect("should read editors/zed/src/lib.rs");
+  for needed in [
+    "const ADAPTER: &str = \"voltaic\";",
+    "fn get_dap_binary(",
+    "fn dap_request_kind(",
+    "fn dap_config_to_scenario(",
+    "fn language_server_command(",
+    "register_extension!(",
+  ] {
+    assert!(
+      code.contains(needed),
+      "editors/zed/src/lib.rs should hold `{needed}`"
+    );
+  }
+
+  // Zed builds the crate on its own, so it must not be a member of this
+  // workspace: its dependencies would join `Cargo.lock` and every gate.
+  let crate_manifest: toml::Table = std::fs::read_to_string(zed.join("Cargo.toml"))
+    .expect("should read editors/zed/Cargo.toml")
+    .parse()
+    .expect("Cargo.toml should be TOML");
+  assert!(
+    crate_manifest.contains_key("workspace"),
+    "editors/zed/Cargo.toml needs its own empty `[workspace]`"
+  );
+  assert_eq!(
+    crate_manifest["lib"]["crate-type"]
+      .as_array()
+      .and_then(|kinds| kinds[0].as_str()),
+    Some("cdylib"),
+    "a Zed extension is a WebAssembly library"
+  );
 }
 
 // ------------------------------------------------- one keyword list, three
@@ -922,7 +1012,7 @@ fn grammar_keywords() -> Vec<String> {
   /// node the query can name is `(reserved_word)` — and this scan reads
   /// literals, so it finds `"do"` and would ask for a `"do"` node that does
   /// not exist.
-  const NOT_KEYWORDS: &[&str] = &["true", "false", "voltaic", "do"];
+  const NOT_KEYWORDS: &[&str] = &["true", "false", "voltaic", "do", "be", "le"];
 
   let text =
     std::fs::read_to_string(grammar_dir().join("grammar.js")).expect("should read the grammar");
@@ -1106,6 +1196,10 @@ fn every_path_a_config_names_is_tracked() {
         "helix/languages.toml",
         "zed/README.md",
         "zed/extension.toml",
+        "zed/Cargo.toml",
+        "zed/Cargo.lock",
+        "zed/src/lib.rs",
+        "zed/debug_adapter_schemas/voltaic.json",
         "zed/languages/voltaic/config.toml",
         "zed/languages/voltaic/highlights.scm",
         "zed/languages/voltaic/injections.scm",

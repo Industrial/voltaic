@@ -2,7 +2,8 @@
 //!
 //! Each `tests/lift/<case>.rs` is lifted by the binary and what it reports on
 //! stderr is compared with `<case>.stderr`. A case whose name starts with
-//! `unverified` is lifted with `--unverified`. These expectations are also the
+//! `unverified` is lifted with `--unverified`, and one whose name starts with
+//! `idiomatic` with `--idiomatic`. These expectations are also the
 //! corpus `code_coverage.rs` reads for `VLT0197`, `VLT0198` and `VLT0199`.
 //! `crates/voltaic-lift/tests/lift.rs` checks the lifted text itself.
 //!
@@ -35,6 +36,9 @@ fn every_case_reports_as_recorded() {
     command
       .current_dir(&root)
       .args(["lift", &relative, "--out", "/dev/null"]);
+    if name.starts_with("idiomatic") {
+      command.arg("--idiomatic");
+    }
     if name.starts_with("unverified") {
       command.arg("--unverified");
     }

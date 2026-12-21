@@ -120,6 +120,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0186` | resumable shape |
 | `VLT0187` | resumable loop |
 | `VLT0188` | resumable unsolved |
+| `VLT0189` | double resume |
 | `VLT0726` | hole unfilled |
 | `VLT0197` | lift kept |
 | `VLT0198` | lift unverified |

@@ -1,0 +1,12 @@
+{
+	"$defs": {
+		"shape": {
+			"type": "object",
+			"oneOf": [{ "required": ["radius"] }, { "required": ["side"] }],
+			"properties": {
+				"radius": { "type": "number" },
+				"side": { "type": "number" }
+			}
+		}
+	}
+}

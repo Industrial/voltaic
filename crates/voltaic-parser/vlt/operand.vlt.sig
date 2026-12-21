@@ -1,12 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
 assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, target owned, start owned
-binary_construction : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut tail + panic + diverge @ p shared
-construction_refusals : &mut Parser -> &[BitValue] -> Span -> () @ p shared, fields shared, span shared
+binary_construction : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut at + mut tail + panic + diverge @ p shared
+construction_refusals : &mut Parser -> &[BitValue] -> Span -> () ! mut at @ p shared, fields shared, span shared
 braced : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared
 bracketed : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared
 byte_literal : u8 -> String @ value shared
 compound_assign : &mut Parser -> Option<BinaryOp> ! none @ p shared
-constructor_path : &mut Parser -> Option<String> ! none + diverge @ p shared
+ident_at : &Parser -> usize -> Option<String> ! none @ p shared, n shared
+constructor_path : &mut Parser -> Option<String> ! none + mut reach + diverge @ p shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
 interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned, units owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared
@@ -41,6 +42,7 @@ closes_trailing : &mut Parser -> bool @ p shared
 try_await : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + panic @ p shared
 ungrouped : &str -> String ! mut depth + mut i + mut top_level_arrow + mut top_level_comma + diverge @ text shared
 unit_tail : &Ident -> &Block -> Result<(), ParseError> ! fail ParseError + panic + diverge @ name owned, block shared
+guard_swallowed : &Expr -> bool ! diverge @ __vlt_a0 shared
 MethodContext.vars field
 MethodContext.reserved method
 MethodContext.for_class method

@@ -138,6 +138,18 @@ normalise_at path text =
     | (voltaic_parser::parse_source $ canonical.as_str ()) is Ok reparsed = reparsed
     | _                                                                   = first.clone ()
   | !path.as_os_str ().is_empty () = crate::names::resolve_names_in (&mut program) path (canonical.as_str ())
+  Ok $ definitions_of $ &program
+
+pub(crate) hash_program : &Program -> Vec DefinitionHash
+hash_program program =
+  units = vec! \-> Unit {
+    home = "crate".to_string (),
+    definitions = definitions_of program,
+  }
+  (hashed $ units.as_slice ()).into_iter ().next ().unwrap_or_default ()
+
+definitions_of : &Program -> Vec Normalised
+definitions_of program =
   imports = imported $ &program.items
   mut out : Vec Normalised = Vec::new ()
   mut holder : Option String = None
@@ -157,7 +169,7 @@ normalise_at path text =
       methods = scope.methods,
       short = member_name item,
     })
-  Ok out
+  out
 
 unique_name : &[Normalised] -> String -> String
 unique_name taken name =

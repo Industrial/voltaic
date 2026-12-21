@@ -1,0 +1,61 @@
+class Monad m
+  pure : a -> m a
+  bind : m a -> (a -> m b) -> m b
+
+@voltaic::lowering statement
+instance Monad Option
+  pure a = Some a
+
+  bind m f = f m?
+
+@voltaic::lowering statement
+instance Monad (Result e)
+  pure a = Ok a
+
+  bind m f = f m?
+
+import std::num::ParseIntError
+
+-- A `?` chain in a function returning `Result` reads as a `do` block.
+pub sum : &str -> &str -> Result u32 ParseIntError
+sum a b =
+  x : u32 = a.parse ()?
+  y : u32 = b.parse ()?
+  Ok $ x + y
+
+pub pair : &str -> &str -> Result (u32, u32) ParseIntError
+pair a b = do
+  x <- a.parse ()
+  y <- b.parse ()
+  Ok (x, y)
+
+pub first_two : &[u32] -> Option u32
+first_two xs = do
+  a <- xs.first ()
+  b <- xs.get 1
+  total = a + b
+  Some total
+
+-- A `map` and `collect` chain reads as a comprehension.
+pub doubled : Vec u32 -> Vec u32
+doubled xs =
+  out : Vec u32 = [n * 2 | n in xs]
+  out
+
+pub odd : Vec u32 -> Vec u32
+odd xs =
+  out : Vec _ = [n | n in xs, n % 2 == 1]
+  out
+
+-- Positional format arguments read as interpolation.
+pub describe : &[u32] -> &str -> String
+describe xs name =
+  println! \-> "{(name.trim ())} has {(xs.len ())} items"
+  eprintln! \-> "{(xs.first ()) | ?}"
+  shown = "<{(xs.len ())}>"
+  println!("{name}: {{braces}} stay")
+  shown
+
+-- A plain name inlines, which is not the same Rust, so this stays as written.
+pub plain : &str -> String
+plain name = format!("{}", name)

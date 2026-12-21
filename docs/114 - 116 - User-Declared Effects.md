@@ -4,8 +4,8 @@ Industrial/voltaic#135. A program declares an effect, calls its operations by th
 names, and runs code under a handler that answers them. This row ships the
 **tail-resumptive** half: a handler answers each operation at once and the computation
 continues, which is a logger, a configuration source, a counter, a clock. The **one-shot**
-half (suspend, resume exactly once) waits for #54's state enum and is #549. **Multi-shot**
-stays declined. The idea is Koka's and Eff's; the lowering is Xie and Leijen's evidence
+half (suspend, resume exactly once) is #549, built on #54's state enum and written up in
+`docs/125 - 127 - Resumable Do.md` §9. **Multi-shot** stays declined. The idea is Koka's and Eff's; the lowering is Xie and Leijen's evidence
 passing, specialised: the evidence is a generic parameter, so nothing is boxed and nothing
 is dispatched dynamically.
 

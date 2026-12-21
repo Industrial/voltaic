@@ -343,6 +343,7 @@ emit_binary_build fields tail indent =
     run_bits = run.1 - run.0
     run_type = voltaic_ast::unsigned_type run_bits
     mut terms : Vec String = Vec::new ()
+    little = next < fields.len () && fields[next].order == voltaic_ast::ByteOrder::Little
     loop
       | at >= run.1 || next == fields.len () =
         break
@@ -374,8 +375,10 @@ emit_binary_build fields tail indent =
           format! \-> "__vlt_r{r}"
       skip = voltaic_ast::unsigned_bytes run_bits - run_bits / 8
       bytes =
-        | skip == 0 = format! \-> "{value}.to_be_bytes()"
-        | _         = format! \-> "{value}.to_be_bytes()[{skip}..]"
+        | little && skip == 0 = format! \-> "{value}.to_le_bytes()"
+        | little              = format! \-> "{value}.to_le_bytes()[..{(run_bits / 8)}]"
+        | skip == 0           = format! \-> "{value}.to_be_bytes()"
+        | _                   = format! \-> "{value}.to_be_bytes()[{skip}..]"
       lines.push (format! \-> "__vlt_out[{first}..{(run.1 / 8)}].copy_from_slice(&{bytes});")
     r += 1
   | tail is Some rest = lines.push (format! \-> "__vlt_out.extend_from_slice(&{(receiver rest inner)});")

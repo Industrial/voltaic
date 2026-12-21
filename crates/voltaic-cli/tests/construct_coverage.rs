@@ -1255,6 +1255,13 @@ const WITNESSES: &[Covers] = &[
     spelling: "`with Console`, then the code it handles indented below it",
     witness: Witness::Toks(&["with", "«id»", "«nl»"]),
   },
+  // --- one-shot effects (#549): the word and the frame and answer it heads.
+  // `resume` alone would be satisfied by a function of that name. ---
+  Covers {
+    row: "One-shot effects and resume",
+    spelling: "`state := resume stored reply`",
+    witness: Witness::Toks(&["resume", "«id»", "«id»"]),
+  },
   // --- plan 97's refinements, graded by row 104 (#36) ---
   Covers {
     row: "Refined parameters",

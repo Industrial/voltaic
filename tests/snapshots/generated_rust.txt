@@ -547,6 +547,63 @@ fn mix(p: Percent) -> u32 {
     let half: Percent = const { Percent::new(50).unwrap() };
     u32::from(p.get()) + u32::from(half.get())
 }
+=== benchmarks/pairs/resumable_do.vlt
+// Doc 125 §6, #54's benchmark leaf: a `do` under the `resumable` lowering, a
+// state enum and a `step`, driven to its end. The `.rs` half is the same block
+// under the closure lowering over a deferred effect, the only other way the
+// block can be held between two binds. This pair is measured, not gated as
+// equal: `the_resumable_step_allocates_nothing` asserts what differs.
+
+fn price(n: u64) -> u64 {
+    n * 3
+}
+
+fn checkout(count: u64) -> Checkout {
+    Checkout::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub enum Checkout {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { base: u64, taxed: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Checkout::*;
+
+impl Checkout {
+    pub const __VLT_SHAPE: u64 = 2839346127889394039;
+}
+
+impl Checkout {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Checkout::__vlt_at0 { count } => {
+                let base = price(count);
+                Checkout::__vlt_at1 { base }
+            }
+            Checkout::__vlt_at1 { base } => {
+                let taxed = base + base / 10;
+                Checkout::__vlt_at2 { base, taxed }
+            }
+            Checkout::__vlt_at2 { base, taxed } => Checkout::Done(taxed + base),
+            Checkout::Done(__vlt_value) => Checkout::Done(__vlt_value),
+        }
+    }
+}
+
+fn run_checkout(count: u64) -> u64 {
+    let mut state = checkout(count);
+    loop {
+        if let Checkout::Done(value) = state {
+            return value;
+        }
+        state = state.step();
+    }
+}
 === benchmarks/pairs/section.vlt
 // A section inside a pipeline. The generated closure is the **method** form
 // doc 18 §4 requires — `|__vlt_1| __vlt_1.gt(&1)` — because an adaptor hands
@@ -1762,6 +1819,21 @@ pub fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let b = mb?;
     Some((a, b))
 }
+=== crates/voltaic-cli/tests/dap/binders.vlt
+// The program `tests/dap.rs` debugs for the compiler's own binders. `add 1`
+// is one argument short, so it becomes a closure over a `__vlt_1`, and a
+// breakpoint on that line stops inside the closure, where `__vlt_1` is the
+// only local. The test names these lines by number.
+
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn main() {
+    let inc = |__vlt_1| add(1, __vlt_1);
+    let six = inc(5);
+    println!("{six}");
+}
 === crates/voltaic-cli/tests/dap/stepping.vlt
 // The program `tests/dap.rs` debugs. The test names these lines by number, so
 // moving a line moves the test with it.
@@ -2321,15 +2393,18 @@ pub fn base() -> u64 {
 pub fn spare() -> u64 {
     1
 }
-=== crates/voltaic-cli/tests/kani/slice_parameter.vlt
-// VLT0811: `--kani` calls each exported function with `kani::any()` for every
-// parameter, and a slice has no `kani::Arbitrary` value.
-pub fn nth(xs: &[i64], i: usize) -> i64 {
-    xs[i]
+=== crates/voltaic-cli/tests/kani/refuted/false_promise.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/kani/text_parameter.vlt
+// VLT0811: `--kani` writes an arbitrary value for every parameter of an
+// exported function, and it has none for a `&str`: text has no bounded
+// arbitrary value the harness could name.
+pub fn repeated(text: &str, n: usize) -> usize {
+    text.len() * n
 }
 
 fn main() {
-    println!("{}", nth(&[1, 2, 3], 2));
+    println!("{}", repeated("abc", 2));
 }
 === crates/voltaic-cli/tests/kani/two_clauses.vlt
 // VLT0812: Kani's contract is one per function, so an exported function must
@@ -3114,10 +3189,7 @@ fn main() {
 fn main() {
     let n = 7;
     let ratio = 0.5;
-    println!("n=#{n} ratio=#{} braces {and}", {
-        let __vlt_t: .2 = ratio;
-        __vlt_t
-    });
+    println!("n=#{n} ratio=#{ratio:.2} braces {and}");
     println!("escaped #{n} stays");
     let text = format!("{}", n);
     println!("#{text}");
@@ -3854,6 +3926,140 @@ fn main() {
     );
     println!("{} {} {} {:?}", tag.user_id, tag.tag, ada.r#type, ada.score);
 }
+=== crates/voltaic-cli/tests/provide/events.vlt
+// Industrial/voltaic#149: the second format. `@voltaic::provide` reads a JSON
+// Schema file: each schema under `$defs` and the titled root object become a
+// type. A property outside `required`, or one whose `type` admits `null`, is
+// an `Option`; an array is a `Vec`; a `$ref` is the type it names; and the
+// attribute maps a string `format`, here `date-time` written `date_time`, to a type of the
+// author's choosing.
+mod wire {
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum EventKind {
+        Created,
+        Deleted,
+        InReview,
+    }
+    #[allow(unused_imports)]
+    use EventKind::*;
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Actor {
+        pub name: String,
+        pub admin: Option<bool>,
+    }
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct Event {
+        pub id: i64,
+        pub kind: EventKind,
+        pub tags: Vec<String>,
+        pub actor: Actor,
+        pub weight: Option<f32>,
+        pub note: Option<String>,
+        pub retries: Option<i32>,
+        pub seen_at: Option<u64>,
+        pub grid: Option<Vec<Vec<bool>>>,
+    }
+
+    pub fn describe(e: &Event) -> String {
+        format!("{} {} {}", e.id, e.actor.name, e.tags.len())
+    }
+}
+
+fn main() {
+    let ada = wire::Actor {
+        name: "ada".to_string(),
+        admin: Some(true),
+    };
+    let event = wire::Event {
+        id: 7,
+        kind: wire::EventKind::InReview,
+        tags: vec!("a".to_string(), "b".to_string()),
+        actor: ada,
+        weight: Some(0.5),
+        note: None,
+        retries: Some(3),
+        seen_at: Some(1700000000),
+        grid: Some(vec!(vec!(true, false))),
+    };
+    println!(
+        "{} {} {}",
+        wire::describe(&event),
+        event.kind == wire::EventKind::InReview,
+        event.note.is_none()
+    );
+    let kinds = vec!(
+        wire::EventKind::Created,
+        wire::EventKind::Deleted,
+        wire::EventKind::InReview
+    );
+    println!(
+        "{:?} {:?} {:?} {:?} {:?} {}",
+        event.weight,
+        event.retries,
+        event.seen_at,
+        event.grid,
+        event.actor.admin,
+        kinds.len()
+    );
+}
+=== crates/voltaic-cli/tests/provide/ledger.vlt
+// Industrial/voltaic#149: a migrations directory. `@voltaic::provide` names a
+// directory, and its `.sql` files are applied in name order, so the types are
+// those of the schema after the last migration: `entries` was created, had a
+// column retyped, one added, one dropped and one renamed, and was then
+// renamed itself.
+mod db {
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum EntryKind {
+        Debit,
+        Credit,
+        Reversal,
+    }
+    #[allow(unused_imports)]
+    use EntryKind::*;
+
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct LedgerEntries {
+        pub id: i64,
+        pub kind: EntryKind,
+        pub amount: i64,
+        pub note: String,
+        pub account: String,
+    }
+
+    pub fn signed(e: &LedgerEntries) -> i64 {
+        if e.kind == EntryKind::Debit {
+            -e.amount
+        } else {
+            e.amount
+        }
+    }
+}
+
+fn main() {
+    let entry = db::LedgerEntries {
+        id: 1,
+        kind: db::EntryKind::Debit,
+        amount: 4000000000,
+        note: "rent".to_string(),
+        account: "main".to_string(),
+    };
+    let kinds = vec!(
+        db::EntryKind::Debit,
+        db::EntryKind::Credit,
+        db::EntryKind::Reversal
+    );
+    println!(
+        "{} {} {} {} {}",
+        entry.id,
+        db::signed(&entry),
+        entry.note,
+        entry.account,
+        kinds.len()
+    );
+}
 === crates/voltaic-cli/tests/repl/loaded.vlt
 fn triple(n: i32) -> i32 {
     n * 3
@@ -4226,6 +4432,19 @@ fn main() {
         chained(true, &[9])
     );
 }
+=== crates/voltaic-cli/tests/run/borrow_argument.vlt
+// Issue 593: a prefix `&` after an application head borrows, `f &(x)` is
+// `f(&(x))`, not `f & (x)`.
+fn len_of(s: &String) -> usize {
+    s.len()
+}
+
+fn main() {
+    let x = "abc".to_string();
+    let n = len_of(&(x));
+    let m = len_of(&x);
+    println!("{n} {m} {x}");
+}
 === crates/voltaic-cli/tests/run/borrowed_arithmetic.vlt
 // Arithmetic on a primitive number reads a reference operand through, and a
 // constructor payload matched through a reference is bound by reference.
@@ -4430,6 +4649,18 @@ fn main() {
         __vlt_t
     };
     println!("{}", hashed.len());
+}
+=== crates/voltaic-cli/tests/run/constructor_method_unit.vlt
+// Issue 586: a constructor applied to a method call with a unit argument
+// groups the call, `Some source.to_string ()` is `Some(source.to_string())`,
+// not `Some(source.to_string, ())`.
+fn first(source: &str) -> Option<String> {
+    return Some(source.to_string());
+}
+
+fn main() {
+    let got = first("hi");
+    println!("{got:?}");
 }
 === crates/voltaic-cli/tests/run/data_header_params.vlt
 // #557, run. Type parameters written in a `data` header, with no bounds,
@@ -4685,6 +4916,15 @@ fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 
 fn main() {
     println!("{:?}", paired(Some(1), Some('x')));
+}
+=== crates/voltaic-cli/tests/run/format_spec_colon.vlt
+// Issue 581: an interpolation of a bare name followed by a Rust-style spec
+// (`{name:?}`, `{width:>4}`) passes the spec through to the format string.
+// It used to read `name:?` as an ascription and emit `let __vlt_t: ? = name`.
+fn main() {
+    let name = "hi";
+    let width = 5;
+    println!("{name:?} [{width:>4}] {name}");
 }
 === crates/voltaic-cli/tests/run/future_instance.vlt
 // Doc 103 §6.7, run. `Future` is a trait, so an instance over it is the same
@@ -5201,6 +5441,25 @@ fn main() {
     println!("{received}");
     let made = Effect::of(5);
     println!("{made}");
+}
+=== crates/voltaic-cli/tests/run/ladder_field_value.vlt
+// Issue 596: a ladder is a record literal's field value, and the next field
+// after it is not read as a second `=` in the ladder's last row.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct P {
+    a: i32,
+    b: i32,
+}
+
+fn main() {
+    let n = 3;
+    let p = P {
+        a: if n > 1 { 1 } else { 2 },
+        b: 4,
+    };
+    let x = p.a;
+    let y = p.b;
+    println!("{x} {y}");
 }
 === crates/voltaic-cli/tests/run/lambda_tuple_param.vlt
 // A lambda may destructure a tuple parameter: `\(a, b) -> a + b` is Rust's
@@ -6411,6 +6670,148 @@ fn main() {
     println!("{}", keep("  padded  ", "abcd"));
     println!("{}", answer(5));
 }
+=== crates/voltaic-cli/tests/run/one_shot_effect.vlt
+// #549, doc 125 §9: a one-shot effect. Inside a resumable `do`, a row that
+// calls an effect's operation does not call a handler: it suspends. The frame
+// is a variant of the state enum holding the values live there and the
+// request, so it is an ordinary value. Here every suspended frame is put on a
+// shelf, taken back off, and resumed exactly once with `resume`, which moves
+// the frame in and returns the frame of the next suspension. A state that is
+// not waiting for an answer is an ordinary state of #54, and `step` moves it on.
+
+#[allow(dead_code)]
+trait Ask {
+    fn ask(&self, __vlt_a1: String) -> u64;
+}
+
+fn survey(base: u64) -> Survey {
+    Survey::__vlt_at0 { base }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Debug, PartialEq)]
+pub enum Survey {
+    __vlt_at0 { base: u64 },
+    __vlt_at1 { base: u64, __vlt_request: String },
+    __vlt_at2 { base: u64, doubled: u64 },
+    __vlt_at3 {
+        base: u64,
+        doubled: u64,
+        __vlt_request: String,
+    },
+    __vlt_at4 {
+        base: u64,
+        doubled: u64,
+        __vlt_request: String,
+    },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Survey::*;
+
+impl Survey {
+    pub const __VLT_SHAPE: u64 = 15781284681859987544;
+}
+
+impl Survey {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Survey::__vlt_at0 { base } => {
+                let __vlt_request = "age".to_string();
+                Survey::__vlt_at1 {
+                    base,
+                    __vlt_request,
+                }
+            }
+            Survey::__vlt_at2 { base, doubled } => {
+                let __vlt_request = "last".to_string();
+                Survey::__vlt_at3 {
+                    base,
+                    doubled,
+                    __vlt_request,
+                }
+            }
+            Survey::Done(__vlt_value) => Survey::Done(__vlt_value),
+            __vlt_state => __vlt_state,
+        }
+    }
+    #[allow(unused_mut)]
+    pub fn resume(self, __vlt_answer: u64) -> Self {
+        match self {
+            Survey::__vlt_at1 { base, .. } => {
+                let years: u64 = __vlt_answer;
+                let doubled: u64 = years * 2;
+                if doubled > 50 {
+                    let __vlt_request = format!("why {doubled}");
+                    Survey::__vlt_at4 {
+                        base,
+                        doubled,
+                        __vlt_request,
+                    }
+                } else {
+                    println!("no extra");
+                    Survey::__vlt_at2 { base, doubled }
+                }
+            }
+            Survey::__vlt_at3 { base, doubled, .. } => {
+                let last: u64 = __vlt_answer;
+                Survey::Done(base + doubled + last)
+            }
+            Survey::__vlt_at4 { base, doubled, .. } => {
+                let extra: u64 = __vlt_answer;
+                println!("extra {extra}");
+                Survey::__vlt_at2 { base, doubled }
+            }
+            __vlt_state => __vlt_state,
+        }
+    }
+}
+
+impl Survey {
+    pub fn pending(&self) -> Option<&String> {
+        match self {
+            Survey::__vlt_at1 { __vlt_request, .. } | Survey::__vlt_at3 { __vlt_request, .. } | Survey::__vlt_at4 { __vlt_request, .. } => Some(__vlt_request),
+            _ => None,
+        }
+    }
+}
+
+fn answer(question: &str) -> u64 {
+    if question == "age" {
+        30
+    } else if question == "last" {
+        7
+    } else {
+        1
+    }
+}
+
+fn main() {
+    let mut shelf: Vec<Survey> = Vec::new();
+    let mut state = survey(100).step();
+    let mut stops: u64 = 0;
+    loop {
+        if let Survey::Done(value) = state {
+            println!("done {value} after {stops} suspensions");
+            break;
+        } else if state.pending().is_none() {
+            state = state.step();
+            continue;
+        }
+        let Some(question) = state.pending() else {
+            break;
+        };
+        let reply = answer(question);
+        println!("asked {question}, answering {reply}");
+        shelf.push(state);
+        let Some(stored) = shelf.pop() else {
+            break;
+        };
+        state = stored.resume(reply);
+        stops += 1;
+    }
+}
 === crates/voltaic-cli/tests/run/open_record_lowerings.vlt
 // #143: both lowerings of an open record, each at two records. `tally` borrows
 // its record and becomes one generic over a field-access trait with two impls;
@@ -7129,6 +7530,42 @@ fn main() {
         either(false, "x").unwrap_or(0)
     );
 }
+=== crates/voltaic-cli/tests/run/qualified_constructor_test.vlt
+// Issue 594: a path with lowercase leading segments names a constructor after
+// `is`, as in `o is std::cmp::Ordering::Less`.
+use std::cmp::Ordering;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Severity {
+    Error,
+    Warning,
+}
+#[allow(unused_imports)]
+use Severity::*;
+
+fn rank(s: &Severity) -> i32 {
+    match s {
+        crate::Severity::Error => 1,
+        _ => 2,
+    }
+}
+
+fn order(o: Ordering) -> i32 {
+    match o {
+        std::cmp::Ordering::Less => 1,
+        Ordering::Greater => 3,
+        _ => 2,
+    }
+}
+
+fn main() {
+    let a = rank(&Severity::Error);
+    let b = rank(&Severity::Warning);
+    let x = 1;
+    let y = 2;
+    let c = order(x.cmp(&y));
+    println!("{a} {b} {c}");
+}
 === crates/voltaic-cli/tests/run/raw_borrow.vlt
 // Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no
 // intermediate reference. `raw` is contextual after `&` and costs no keyword;
@@ -7374,7 +7811,7 @@ pub enum Checkout {
 use Checkout::*;
 
 impl Checkout {
-    pub const __VLT_SHAPE: u64 = 5119785900593322646;
+    pub const __VLT_SHAPE: u64 = 11547551280486715353;
 }
 
 impl Checkout {
@@ -7491,6 +7928,210 @@ fn main() {
         stops += 1;
     }
     println!("shape {}", Checkout::__VLT_SHAPE != 0);
+}
+=== crates/voltaic-cli/tests/run/resumable_nested.vlt
+// Doc 125 §3.1, run: a row that draws from another resumable function holds
+// that function's state enum in its own state and steps it, one inner step per
+// outer step, until it is `Done`. The outer block is still plain data: it is
+// stopped after every step, copied out as bytes and resumed, here with an
+// inner block half-run inside it.
+fn through_bytes<T: Copy>(value: &T) -> T {
+    let bytes: Vec<u8> = unsafe {
+        std::slice::from_raw_parts(value as *const T as *const u8, std::mem::size_of::<T>())
+    }
+    .to_vec();
+    unsafe { std::ptr::read_unaligned(bytes.as_ptr() as *const T) }
+}
+
+fn price(n: u64) -> u64 {
+    n * 3
+}
+
+fn quote(count: u64) -> Quote {
+    Quote::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Quote {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { taxed: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Quote::*;
+
+impl Quote {
+    pub const __VLT_SHAPE: u64 = 17562429675256624787;
+}
+
+impl Quote {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Quote::__vlt_at0 { count } => {
+                let base = price(count);
+                Quote::__vlt_at1 { base }
+            }
+            Quote::__vlt_at1 { base } => {
+                let taxed = base + base / 10;
+                Quote::__vlt_at2 { taxed }
+            }
+            Quote::__vlt_at2 { taxed } => Quote::Done(taxed + 1),
+            Quote::Done(__vlt_value) => Quote::Done(__vlt_value),
+        }
+    }
+}
+
+fn order(count: u64, extras: [u64; 2]) -> Order {
+    Order::__vlt_at0 { count, extras }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Order {
+    __vlt_at0 { count: u64, extras: [u64; 2] },
+    __vlt_at1 { extras: [u64; 2], first: u64 },
+    __vlt_at2 { sum: u64 },
+    __vlt_at3 { sum: u64, shipping: u64 },
+    __vlt_at4 {
+        sum: u64,
+        __vlt_items_4: [u64; 2],
+        __vlt_index_4: usize,
+    },
+    __vlt_at5 {
+        sum: u64,
+        __vlt_items_4: [u64; 2],
+        __vlt_index_4: usize,
+        more: u64,
+    },
+    __vlt_at6 {
+        sum: u64,
+        __vlt_items_4: [u64; 2],
+        __vlt_index_4: usize,
+        __vlt_inner_6: Quote,
+    },
+    __vlt_at7 {
+        extras: [u64; 2],
+        __vlt_inner_7: Quote,
+    },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Order::*;
+
+impl Order {
+    pub const __VLT_SHAPE: u64 = 5611349182121458541;
+}
+
+impl Order {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Order::__vlt_at0 { count, extras } => Order::__vlt_at7 {
+                extras,
+                __vlt_inner_7: quote(count),
+            },
+            Order::__vlt_at1 { extras, first } => {
+                let mut sum: u64 = first;
+                Order::__vlt_at4 {
+                    sum,
+                    __vlt_items_4: extras,
+                    __vlt_index_4: 0,
+                }
+            }
+            Order::__vlt_at2 { sum } => {
+                let mut sum = sum;
+                let shipping = price(2);
+                Order::__vlt_at3 { sum, shipping }
+            }
+            Order::__vlt_at3 { sum, shipping } => {
+                let mut sum = sum;
+                Order::Done(sum + shipping)
+            }
+            Order::__vlt_at4 { sum, __vlt_items_4, __vlt_index_4 } => {
+                let mut sum = sum;
+                if __vlt_index_4 < __vlt_items_4.len() {
+                    let x = __vlt_items_4[__vlt_index_4];
+                    Order::__vlt_at6 {
+                        sum,
+                        __vlt_items_4,
+                        __vlt_index_4,
+                        __vlt_inner_6: quote(x),
+                    }
+                } else {
+                    Order::__vlt_at2 { sum }
+                }
+            }
+            Order::__vlt_at5 { sum, __vlt_items_4, __vlt_index_4, more } => {
+                let mut sum = sum;
+                sum += more;
+                Order::__vlt_at4 {
+                    sum,
+                    __vlt_items_4,
+                    __vlt_index_4: __vlt_index_4 + 1,
+                }
+            }
+            Order::__vlt_at6 { sum, __vlt_items_4, __vlt_index_4, __vlt_inner_6 } => {
+                let mut sum = sum;
+                match __vlt_inner_6 {
+                    Quote::Done(more) => Order::__vlt_at5 {
+                        sum,
+                        __vlt_items_4,
+                        __vlt_index_4,
+                        more,
+                    },
+                    __vlt_running => Order::__vlt_at6 {
+                        sum,
+                        __vlt_items_4,
+                        __vlt_index_4,
+                        __vlt_inner_6: __vlt_running.step(),
+                    },
+                }
+            }
+            Order::__vlt_at7 { extras, __vlt_inner_7 } => match __vlt_inner_7 {
+                Quote::Done(first) => Order::__vlt_at1 { extras, first },
+                __vlt_running => Order::__vlt_at7 {
+                    extras,
+                    __vlt_inner_7: __vlt_running.step(),
+                },
+            },
+            Order::Done(__vlt_value) => Order::Done(__vlt_value),
+        }
+    }
+}
+
+fn finish(start: Order) -> u64 {
+    let mut state = start;
+    loop {
+        if let Order::Done(value) = state {
+            return value;
+        }
+        state = state.step();
+    }
+}
+
+fn main() {
+    let extras: [u64; 2] = [1, 2];
+    let straight = finish(order(4, extras));
+    println!("straight {straight}");
+    let mut stops: u64 = 0;
+    let mut state = order(4, extras);
+    loop {
+        if let Order::Done(value) = state {
+            println!(
+                "resumed {value} after {stops} stops, same {}",
+                value == straight
+            );
+            break;
+        }
+        let stored = through_bytes(&state);
+        assert_eq!(stored, state);
+        state = stored.step();
+        stops += 1;
+    }
+    println!("shapes differ {}", Order::__VLT_SHAPE != Quote::__VLT_SHAPE);
 }
 === crates/voltaic-cli/tests/run/self_receiver_instance.vlt
 // A receiver written as its type in an instance block of a foreign trait and in an inherent block (#320). The explicit-receiver twin is self_receiver_instance_twin.vlt; both emit the same Rust.
@@ -8413,6 +9054,28 @@ fn main() {
     println!("{}", (&mut c).twice());
     println!("{}", (&mut c).over_three());
 }
+=== crates/voltaic-cli/tests/run/static_member_return.vlt
+// Issue 582: a member that writes `&'static str` keeps `'static` in the
+// generated signature, so its result outlives the receiver at the caller.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cat {
+    tag: u8,
+}
+
+impl Cat {
+    fn name(&self) -> &'static str {
+        "cat"
+    }
+}
+
+fn label(tag: u8) -> &'static str {
+    let cat = Cat { tag };
+    cat.name()
+}
+
+fn main() {
+    println!("{}", label(1));
+}
 === crates/voltaic-cli/tests/run/strings.vlt
 // A string literal must survive into the generated Rust meaning what it meant
 // here. Two cases the run corpus caught the emitter getting wrong:
@@ -9241,6 +9904,28 @@ struct Counter {
 pub fn peek(c: &Counter) -> u64 {
     c.n
 }
+=== crates/voltaic-cli/tests/sibling_without_sidecar/sib.vlt
+pub fn shape(a: &i32, b: &i32) -> i32 {
+    *a + *b
+}
+
+pub fn risky(n: i32) -> Result<i32, String> {
+    Ok(n)
+}
+=== crates/voltaic-cli/tests/sibling_without_sidecar/top.vlt
+use crate::sib::{shape, risky};
+
+fn go(n: i32) -> Result<i32, String> {
+    let a = n;
+    let b = n;
+    let total = shape(&a)(&b);
+    let r = risky(total);
+    Ok(r)
+}
+
+fn main() {
+    ();
+}
 === crates/voltaic-cli/tests/sidecar/constants.vlt
 // An exported `const` or `static` is published API exactly as a function is,
 // so its sidecar row carries its type. A private one is not published.
@@ -9387,10 +10072,14 @@ impl Percent {
 !! rejected VLT0136
 === crates/voltaic-cli/tests/ui/async_move_not_block.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/attribute_path.vlt
+!! rejected VLT0103
 === crates/voltaic-cli/tests/ui/bad_quote.vlt
 !! rejected VLT0013
 === crates/voltaic-cli/tests/ui/binary_construction_literal.vlt
 !! rejected VLT0164
+=== crates/voltaic-cli/tests/ui/binary_construction_little.vlt
+!! rejected VLT0163
 === crates/voltaic-cli/tests/ui/binary_construction_pattern.vlt
 !! rejected VLT0165
 === crates/voltaic-cli/tests/ui/binary_construction_tail.vlt
@@ -9399,9 +10088,13 @@ impl Percent {
 !! rejected VLT0163
 === crates/voltaic-cli/tests/ui/binary_pattern_literal.vlt
 !! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_little.vlt
+!! rejected VLT0138
 === crates/voltaic-cli/tests/ui/binary_pattern_nested.vlt
 !! rejected VLT0138
 === crates/voltaic-cli/tests/ui/binary_pattern_or.vlt
+!! rejected VLT0138
+=== crates/voltaic-cli/tests/ui/binary_pattern_order.vlt
 !! rejected VLT0138
 === crates/voltaic-cli/tests/ui/binary_pattern_twice.vlt
 !! rejected VLT0138
@@ -9516,10 +10209,14 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/explicit_bind_arity.vlt
 !! rejected VLT0131
+=== crates/voltaic-cli/tests/ui/export_class_generic.vlt
+!! rejected VLT0906
 === crates/voltaic-cli/tests/ui/export_module.vlt
 !! rejected VLT0904
 === crates/voltaic-cli/tests/ui/export_private.vlt
 !! rejected VLT0905
+=== crates/voltaic-cli/tests/ui/export_result_str.vlt
+!! rejected VLT0907
 === crates/voltaic-cli/tests/ui/export_type.vlt
 !! rejected VLT0903
 === crates/voltaic-cli/tests/ui/from_join.vlt
@@ -9578,6 +10275,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/macro_body_mismatched.vlt
 !! rejected VLT0012
+=== crates/voltaic-cli/tests/ui/matches_lambda_guard.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/missing_arrow.vlt
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/missing_expression.vlt
@@ -9646,6 +10345,12 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0705
 === crates/voltaic-cli/tests/ui/provide_absolute_path.vlt
 !! rejected VLT0181
+=== crates/voltaic-cli/tests/ui/provide_json_combinator.vlt
+!! rejected VLT0182
+=== crates/voltaic-cli/tests/ui/provide_json_dangling.vlt
+!! rejected VLT0183
+=== crates/voltaic-cli/tests/ui/provide_migration_order.vlt
+!! rejected VLT0182
 === crates/voltaic-cli/tests/ui/provide_name_clash.vlt
 !! rejected VLT0184
 === crates/voltaic-cli/tests/ui/provide_not_a_module.vlt
@@ -9704,10 +10409,14 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/resumable_loop.vlt
 !! rejected VLT0187
+=== crates/voltaic-cli/tests/ui/resumable_self.vlt
+!! rejected VLT0186
 === crates/voltaic-cli/tests/ui/resumable_shape.vlt
 !! rejected VLT0186
 === crates/voltaic-cli/tests/ui/resumable_unsolved.vlt
 !! rejected VLT0188
+=== crates/voltaic-cli/tests/ui/resume_twice.vlt
+!! rejected VLT0189
 === crates/voltaic-cli/tests/ui/retired_braced_data.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_case.vlt
@@ -9768,6 +10477,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0134
 === crates/voltaic-cli/tests/ui/static_template.vlt
 !! rejected VLT0131
+=== crates/voltaic-cli/tests/ui/suspend_borrow.vlt
+!! rejected VLT0134
 === crates/voltaic-cli/tests/ui/tab_indent.vlt
 !! rejected VLT0001
 === crates/voltaic-cli/tests/ui/template_as_value.vlt
@@ -10278,6 +10989,194 @@ mod __vlt_python {
 !! rejected VLT0131
 === crates/voltaic-driver/tests/lowering/unknown_modifier.vlt
 !! rejected VLT0131
+=== crates/voltaic-driver/tests/resumable_shape/base.vlt
+// Doc 125 §5: the block every other fixture here is compared against.
+
+fn price(n: u64) -> u64 {
+    n * 3
+}
+
+fn spare(n: u64) -> u64 {
+    n + 1
+}
+
+fn checkout(count: u64) -> Checkout {
+    Checkout::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Debug)]
+pub enum Checkout {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { base: u64, total: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Checkout::*;
+
+impl Checkout {
+    pub const __VLT_SHAPE: u64 = 9446833797351669737;
+}
+
+impl Checkout {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Checkout::__vlt_at0 { count } => {
+                let base = price(count);
+                Checkout::__vlt_at1 { base }
+            }
+            Checkout::__vlt_at1 { base } => {
+                let total = base + 1;
+                Checkout::__vlt_at2 { base, total }
+            }
+            Checkout::__vlt_at2 { base, total } => Checkout::Done(total + base),
+            Checkout::Done(__vlt_value) => Checkout::Done(__vlt_value),
+        }
+    }
+}
+=== crates/voltaic-driver/tests/resumable_shape/callee.vlt
+// Doc 125 §5: `base.vlt` with the body of a function the block calls changed.
+
+fn price(n: u64) -> u64 {
+    n * 4
+}
+
+fn spare(n: u64) -> u64 {
+    n + 1
+}
+
+fn checkout(count: u64) -> Checkout {
+    Checkout::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Debug)]
+pub enum Checkout {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { base: u64, total: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Checkout::*;
+
+impl Checkout {
+    pub const __VLT_SHAPE: u64 = 3309678816155112388;
+}
+
+impl Checkout {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Checkout::__vlt_at0 { count } => {
+                let base = price(count);
+                Checkout::__vlt_at1 { base }
+            }
+            Checkout::__vlt_at1 { base } => {
+                let total = base + 1;
+                Checkout::__vlt_at2 { base, total }
+            }
+            Checkout::__vlt_at2 { base, total } => Checkout::Done(total + base),
+            Checkout::Done(__vlt_value) => Checkout::Done(__vlt_value),
+        }
+    }
+}
+=== crates/voltaic-driver/tests/resumable_shape/renamed.vlt
+// Doc 125 §5: `base.vlt` with a value of the block renamed.
+
+fn price(n: u64) -> u64 {
+    n * 3
+}
+
+fn spare(n: u64) -> u64 {
+    n + 1
+}
+
+fn checkout(count: u64) -> Checkout {
+    Checkout::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Debug)]
+pub enum Checkout {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { base: u64, whole: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Checkout::*;
+
+impl Checkout {
+    pub const __VLT_SHAPE: u64 = 9446833797351669737;
+}
+
+impl Checkout {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Checkout::__vlt_at0 { count } => {
+                let base = price(count);
+                Checkout::__vlt_at1 { base }
+            }
+            Checkout::__vlt_at1 { base } => {
+                let whole = base + 1;
+                Checkout::__vlt_at2 { base, whole }
+            }
+            Checkout::__vlt_at2 { base, whole } => Checkout::Done(whole + base),
+            Checkout::Done(__vlt_value) => Checkout::Done(__vlt_value),
+        }
+    }
+}
+=== crates/voltaic-driver/tests/resumable_shape/unrelated.vlt
+// Doc 125 §5: `base.vlt` with a function the block does not call changed.
+
+fn price(n: u64) -> u64 {
+    n * 3
+}
+
+fn spare(n: u64) -> u64 {
+    n + 2
+}
+
+fn checkout(count: u64) -> Checkout {
+    Checkout::__vlt_at0 { count }
+}
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Debug)]
+pub enum Checkout {
+    __vlt_at0 { count: u64 },
+    __vlt_at1 { base: u64 },
+    __vlt_at2 { base: u64, total: u64 },
+    Done(u64),
+}
+#[allow(unused_imports)]
+use Checkout::*;
+
+impl Checkout {
+    pub const __VLT_SHAPE: u64 = 9446833797351669737;
+}
+
+impl Checkout {
+    #[allow(unused_mut)]
+    pub fn step(self) -> Self {
+        match self {
+            Checkout::__vlt_at0 { count } => {
+                let base = price(count);
+                Checkout::__vlt_at1 { base }
+            }
+            Checkout::__vlt_at1 { base } => {
+                let total = base + 1;
+                Checkout::__vlt_at2 { base, total }
+            }
+            Checkout::__vlt_at2 { base, total } => Checkout::Done(total + base),
+            Checkout::Done(__vlt_value) => Checkout::Done(__vlt_value),
+        }
+    }
+}
 === crates/voltaic-driver/tests/settle_members/class_after_instance.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -15040,6 +15939,201 @@ pub fn unit() -> Marker {
 !! rejected VLT0106
 === crates/voltaic-lexer/tests/macro_body/unclosed.vlt
 !! rejected VLT0012
+=== crates/voltaic-lift/tests/lift/array_argument.vlt
+// An array argument to a method is bracketed, so it is not read as indexing.
+fn main() {
+    let mut v: Vec<i32> = Vec::new();
+    v.extend([1, 2]);
+    println!("{}", v.len());
+}
+=== crates/voltaic-lift/tests/lift/documented_members.vlt
+// Doc comments on the members of an inherent impl.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bag {
+    pub items: Vec<i32>,
+}
+
+impl Bag {
+    /// An empty bag.
+    pub fn new() -> Self {
+        Bag { items: Vec::new() }
+    }
+
+    /// How many items.
+    pub fn count(&self) -> usize {
+        self.items.len()
+    }
+}
+
+fn main() {
+    let b = Bag::new();
+    println!("{}", b.count());
+}
+=== crates/voltaic-lift/tests/lift/idiomatic.vlt
+use std::num::ParseIntError;
+
+// A `?` chain in a function returning `Result` reads as a `do` block.
+pub fn sum(a: &str, b: &str) -> Result<u32, ParseIntError> {
+    let x: u32 = a.parse()?;
+    let y: u32 = b.parse()?;
+    Ok(x + y)
+}
+
+pub fn pair(a: &str, b: &str) -> Result<(u32, u32), ParseIntError> {
+    let x = a.parse()?;
+    let y = b.parse()?;
+    Ok((x, y))
+}
+
+pub fn first_two(xs: &[u32]) -> Option<u32> {
+    let a = xs.first()?;
+    let b = xs.get(1)?;
+    let total = a + b;
+    Some(total)
+}
+
+// A `map` and `collect` chain reads as a comprehension.
+pub fn doubled(xs: Vec<u32>) -> Vec<u32> {
+    let out: Vec<u32> = xs.into_iter().map(|n| n * 2).collect();
+    out
+}
+
+pub fn odd(xs: Vec<u32>) -> Vec<u32> {
+    let out: Vec<_> = xs
+        .into_iter()
+        .filter_map(|n| if n % 2 == 1 { Some(n) } else { None })
+        .collect();
+    out
+}
+
+// Positional format arguments read as interpolation.
+pub fn describe(xs: &[u32], name: &str) -> String {
+    println!("{} has {} items", name.trim(), xs.len());
+    eprintln!("{:?}", xs.first());
+    let shown = format!("<{}>", xs.len());
+    println!("{name}: {{braces}} stay");
+    shown
+}
+
+// A plain name inlines, which is not the same Rust, so this stays as written.
+pub fn plain(name: &str) -> String {
+    format!("{}", name)
+}
+=== crates/voltaic-lift/tests/lift/impls.vlt
+use std::fmt::Display;
+
+#[derive(Debug, Clone)]
+pub struct Pair<T, U> {
+    pub first: T,
+    pub second: U,
+}
+
+#[derive(Debug, Clone)]
+pub enum Maybe<T> {
+    Nothing,
+    Just(T),
+}
+#[allow(unused_imports)]
+use Maybe::*;
+
+#[derive(Debug)]
+pub struct Holder {
+    items: Vec<u32>,
+}
+
+#[derive(Debug)]
+pub struct Seed(Vec<u32>);
+
+pub type Grid<T> = Vec<Vec<T>>;
+
+impl From<Seed> for Holder {
+    fn from(seed: Seed) -> Self {
+        Holder { items: seed.0 }
+    }
+}
+
+impl Iterator for Holder {
+    type Item = u32;
+
+    fn next(&mut self) -> Option<u32> {
+        self.items.pop()
+    }
+}
+
+impl std::fmt::Display for Holder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let count = self.items.len();
+        write!(f, "holder of {count}")
+    }
+}
+
+impl<T: Clone, U> Pair<T, U> {
+    pub const SIDES: usize = 2;
+
+    pub fn left(&self) -> T {
+        self.first.clone()
+    }
+
+    pub fn swap(self) -> Pair<U, T> {
+        Pair {
+            first: self.second,
+            second: self.first,
+        }
+    }
+}
+
+impl<T: Display> Display for Maybe<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Maybe::Just(held) => write!(f, "just {held}"),
+            Maybe::Nothing => write!(f, "nothing"),
+        }
+    }
+}
+
+impl std::error::Error for Seed {
+}
+
+impl Display for Seed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "seed")
+    }
+}
+
+pub fn widen<U: From<T>, T>(x: T) -> U {
+    x.into()
+}
+
+pub fn largest<'a, T>(xs: &'a [T]) -> &'a T
+where
+    T: PartialOrd,
+{
+    &xs[0]
+}
+
+pub const fn twice(x: u32) -> u32 {
+    x * 2
+}
+
+pub unsafe fn first_byte(bytes: &[u8]) -> u8 {
+    bytes[0]
+}
+
+pub fn apply(f: Box<dyn Fn(u32) -> u32>, g: impl Fn(u32) -> u32, x: u32) -> impl Display {
+    f(g(x))
+}
+
+// A lifetime parameter on a type has no `data` spelling, so this is kept.
+#[derive(Debug)]
+pub struct Named<'a> {
+  name: &'a str,
+}
+
+impl<'a> Named<'a> {
+    pub fn name(&self) -> &'a str {
+        self.name
+    }
+}
 === crates/voltaic-lift/tests/lift/items.vlt
 // A small program, lifted by hand-checking.
 use std::collections::HashMap;
@@ -15142,9 +16236,9 @@ use std::fmt;
 pub struct Celsius(f64);
 
 impl fmt::Display for Celsius {
-  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-    write!(f, "{}C", self.0)
-  }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}C", self.0)
+    }
 }
 
 pub struct Plain {
@@ -15152,13 +16246,14 @@ pub struct Plain {
 }
 
 fn largest<T: PartialOrd + Copy>(xs: &[T]) -> T {
-  let mut best = xs[0];
-  for x in xs {
-    if *x > best {
-      best = *x;
+    let mut best = xs[0];
+    for x in xs {
+        if *x > best {
+            best = *x;
+        }
     }
-  }
-  best
+
+    best
 }
 
 fn parse(text: &str) -> Option<i32> {
@@ -15174,6 +16269,25 @@ fn main() {
     println!("{}", p.n);
     println!("{}", largest(&[3, 9, 4]));
     println!("{:?}", parse(" 21 "));
+}
+=== crates/voltaic-lift/tests/lift/narrow.vlt
+// One statement whose lifted form does not build is kept on its own, and the
+// rest of the function is still lifted.
+fn main() {
+    let mut packet: Vec<u8> = Vec::new();
+    let _kind = match packet.len() {
+        0 => 1,
+        n if n > 2 => 3,
+        _ => 2,
+    };
+
+    packet.push(1);
+    if packet.len() > 2 {
+        packet.push(3);
+        packet.push(2);
+    }
+
+    println!("{}", packet.len());
 }
 === crates/voltaic-lsp/tests/check/clean.vlt
 fn main() {
@@ -15316,6 +16430,10 @@ fn slow() -> i32 {
 === crates/voltaic-lsp/tests/holes/local.vlt
 !! rejected VLT0726
 === crates/voltaic-lsp/tests/holes/parameter.vlt
+!! rejected VLT0726
+=== crates/voltaic-lsp/tests/holes/partial.vlt
+!! rejected VLT0726
+=== crates/voltaic-lsp/tests/holes_dependency/read.vlt
 !! rejected VLT0726
 === crates/voltaic-lsp/tests/inferred/lazy_locals.vlt
 fn total(a: u64, b: u64) -> u64 {
@@ -15490,10 +16608,139 @@ impl Shape for Square {
 !! rejected VLT0801
 === crates/voltaic-parser/tests/implied_subject/named.vlt
 !! rejected VLT0801
+=== crates/voltaic-ts/tests/golden/contract.vlt
+// The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+pub type Pair = (u32, String);
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Meters(u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Marker;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[repr(transparent)]
+pub struct Percent(u8);
+
+impl Percent {
+    pub const fn new(value: u8) -> Option<Percent> {
+        match value {
+            0..=100 => Some(Percent(value)),
+            _ => None,
+        }
+    }
+
+    pub const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Percent> for u8 {
+    fn from(value: Percent) -> u8 {
+        value.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Level {
+    Low,
+    Mid,
+    High,
+}
+#[allow(unused_imports)]
+use Level::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Shape {
+    Dot,
+    Circle(f64),
+    Segment(Point, Point),
+    Rect { wide: f64, tall: f64 },
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Tree {
+    Leaf,
+    Node(Box<Tree>, Box<Tree>),
+}
+#[allow(unused_imports)]
+use Tree::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Page<A, B> {
+    pub items: Vec<A>,
+    pub next: Option<u32>,
+    pub label: B,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Outcome<A, E> {
+    Done(A),
+    Failed { code: u16, detail: E },
+    Pending,
+}
+#[allow(unused_imports)]
+use Outcome::*;
+
+pub type Row<A> = Page<A, String>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Order {
+    pub id: u32,
+    pub level: Level,
+    pub length: Meters,
+    pub done: Percent,
+    pub marker: Marker,
+    pub note: Option<String>,
+    pub tags: Vec<String>,
+    pub stock: BTreeMap<String, i64>,
+    pub pair: Pair,
+    pub initial: char,
+    pub shipped: bool,
+    pub shape: Shape,
+    pub tree: Tree,
+    pub nothing: (),
+    pub rows: Row<Point>,
+    pub result: Outcome<Vec<Level>, String>,
+}
 === crates/voltaic-ts/tests/golden/declined.vlt
 // Everything outside the fragment is listed with a reason, and nothing that depends on it is printed.
 
-pub struct Wrapper<A>(A, A);
+pub struct Borrowed<'a> {
+    pub text: &'a str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tagged<U: Unit> {
+    pub count: u32,
+    __vlt_u: std::marker::PhantomData<U>,
+}
+
+pub struct Short {
+    pub kept: Pair<u32>,
+}
+
+pub struct Pair<A, B> {
+    pub left: A,
+    pub right: B,
+}
+
+pub struct Bare {
+    pub pair: Pair,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Handle {
@@ -15523,6 +16770,54 @@ pub fn twice(n: u32) -> u32 {
 #[serde(rename_all = "camelCase")]
 pub struct Renamed {
     pub first_name: String,
+}
+=== crates/voltaic-ts/tests/golden/generics.vlt
+use std::collections::BTreeMap;
+
+// Generic declarations: each type parameter becomes a TypeScript type parameter, and its guard takes one guard per parameter.
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wrapper<A>(A);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Both<A>(A, A);
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Page<A, B> {
+    pub items: Vec<A>,
+    pub next: Option<u32>,
+    pub label: B,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Outcome<A, E> {
+    Done(A),
+    Failed { code: u16, detail: E },
+    Pending,
+}
+#[allow(unused_imports)]
+use Outcome::*;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum List<A> {
+    Nil,
+    Cons(A, Box<List<A>>),
+}
+#[allow(unused_imports)]
+use List::*;
+
+pub type Row<A> = Page<A, String>;
+
+pub type Rows<A, B> = Vec<Page<A, B>>;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Report {
+    pub id: Wrapper<u32>,
+    pub pages: Rows<u8, String>,
+    pub first: Row<bool>,
+    pub result: Outcome<List<i64>, String>,
+    pub nested: Wrapper<Wrapper<Option<String>>>,
+    pub entries: BTreeMap<String, Both<f64>>,
 }
 === crates/voltaic-ts/tests/golden/shapes.vlt
 use std::collections::BTreeMap;
@@ -17545,6 +18840,66 @@ pub fn remaining(cap: u32, spent: u32) -> u32 {
 
 fn main() {
     println!("{} {} {}", clamp(5, 7), clamp(9, 3), remaining(10, 4));
+}
+=== tests/refine/exported_shapes.vlt
+// Industrial/voltaic#58: `voltaic build --kani` writes a harness argument for
+// a parameter that is not a scalar. A plain `data` gains
+// `#[cfg_attr(kani, derive(kani::Arbitrary))]`; a slice is a non-deterministic
+// slice of an arbitrary array of the bound's length, and a `Vec` is
+// `kani::vec::any_vec` of at most that length; a `&mut` parameter is named in
+// `kani::modifies`. The bound is 4 unless `--kani-bound` says otherwise.
+#[derive(Debug, Clone)]
+pub struct Account {
+    pub balance: u64,
+    pub open: bool,
+}
+
+pub fn first(xs: &[i64], i: usize) -> i64 {
+    xs[i]
+}
+
+pub fn total(a: &Account, n: u64) -> u64 {
+    if a.balance < 100 { a.balance + n } else { n }
+}
+
+pub fn bump(slot: &mut u64, n: u64) {
+    *slot = n;
+}
+
+pub fn zero(xs: &mut [u8], i: usize) {
+    xs[i] = 0;
+}
+
+pub fn count(xs: &Vec<u8>, n: usize) -> usize {
+    xs.len() - n
+}
+
+pub fn pair(p: (u64, bool), n: u64) -> u64 {
+    n + p.0 % 2
+}
+
+pub fn fixed(xs: [u8; 4], i: usize) -> u8 {
+    xs[i]
+}
+
+fn main() {
+    let a = Account {
+        balance: 50,
+        open: true,
+    };
+    let mut s = 0;
+    let mut four = [1, 2, 3, 4];
+    let bytes: Vec<u8> = vec!(1, 2);
+    bump(&mut s, 3);
+    zero(&mut four, 1);
+    println!(
+        "{} {} {s} {} {} {}",
+        first(&[1, 2], 1),
+        total(&a, 1),
+        count(&bytes, 0),
+        pair((1, true), 2),
+        fixed(four, 1)
+    );
 }
 === tests/refine/guarded_get.vlt
 // Doc 95 §3, target 3: `get xs i` inside `if i < xs.len` compiles, because

@@ -1,13 +1,20 @@
 # voltaic 2 signature sidecar — generated, do not edit
 holes_in : &str -> Vec<Hole> ! mut at + mut end + diverge @ source shared
+holes_in_at : &str -> &std::path::Path -> Vec<Hole> ! mut at + mut end + diverge @ source shared, path shared
+query_of : &str -> &std::path::Path -> Option<Query> ! none @ source shared, path shared
 holes_of : &str -> &Query -> Vec<Hole> ! mut at + mut end + diverge @ source shared, query shared
 is_name_start : u8 -> bool @ b shared
 is_name_byte : u8 -> bool @ b shared
-candidates : &str -> usize -> Vec<Candidate> ! io + mut at + mut count + mut end + mut rest + diverge @ source shared, offset shared
-ranked : &Query -> &Hole -> Vec<Candidate> ! io + mut at + mut count + mut rest + diverge @ query shared, hole shared
-fits : Named -> &Hole -> Option<Candidate> ! none + mut at + mut count + mut rest + diverge @ named shared, hole shared
+candidates : &str -> usize -> Vec<Candidate> ! io + mut at + mut count + mut end + mut holes + mut rest + diverge @ source shared, offset shared
+candidates_at : &str -> usize -> &std::path::Path -> Vec<Candidate> ! io + mut at + mut count + mut end + mut holes + mut rest + diverge @ source shared, offset shared, path shared
+ranked : &Query -> &Hole -> Vec<Candidate> ! io + mut count + mut holes + mut rest + diverge @ query shared, hole shared
+is_atom : &Named -> &Hole -> bool @ named shared, hole shared
+nearest : &[Named] -> &str -> Option<String> ! none @ atoms shared, wanted shared
+shortest : &[(String, Ty, Vec<String>)] -> Vec<(String, Ty, Vec<String>)> @ all shared
+fits : Named -> &Hole -> &[Named] -> Option<Candidate> ! none + mut count + mut holes + mut rest + diverge @ named shared, hole owned, atoms owned
+applied : &str -> &Ty -> usize -> usize -> &Hole -> &[Named] -> Option<Candidate> ! none + mut count + mut holes + mut rest + diverge @ name shared, body shared, tier owned, near owned, hole shared, atoms shared
 arrow_parts : &Ty -> Option<(Ty, Ty)> ! none @ ty shared
-actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand> ! io + mut at + mut count + mut end + mut rest + diverge @ source owned, uri shared, within shared
+actions : &str -> &Uri -> Range -> Vec<CodeActionOrCommand> ! io + mut at + mut count + mut end + mut holes + mut rest + diverge @ source owned, uri shared, within shared
 BUDGET_MS : u128
 OFFERED : usize
 Candidate.text field

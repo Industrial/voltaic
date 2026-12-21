@@ -1,0 +1,23 @@
+================================================================
+`resume` heading a frame and its answer is an application
+================================================================
+
+drive : Survey -> u64 -> Survey
+drive state reply = resume state reply
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (identifier)
+      (type_identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)))

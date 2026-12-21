@@ -6,6 +6,7 @@ receiver_pattern : &mut Parser -> usize -> Result<Pattern, ParseError> ! fail Pa
 names_its_type : &str -> bool ! diverge @ text shared
 is_type_argument : &str -> bool @ arg shared
 pattern_test : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + mut tail + panic + diverge @ p shared
+byte_order : &mut Parser -> voltaic_diag::Code -> Result<voltaic_ast::ByteOrder, ParseError> ! fail ParseError @ p shared, code owned
 binary_pattern : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut tail + panic + diverge @ p shared
 bit_value : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError @ p shared
 pattern_alt : &mut Parser -> Result<Pattern, ParseError> ! fail ParseError + mut rest + mut tail + panic + diverge @ p shared

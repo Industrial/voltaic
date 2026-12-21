@@ -50,6 +50,7 @@ tasks:
       - 'crates/voltaic-ts/prelude/**/*.ts'
       - 'crates/voltaic-ts/tests/golden/**/*.ts'
       - 'crates/voltaic-ts/tests/decode/**/*.ts'
+      - 'crates/voltaic-ts/tests/roundtrip/**/*'
     options:
       cache: false
   format:

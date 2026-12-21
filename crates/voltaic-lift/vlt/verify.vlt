@@ -59,11 +59,11 @@ refine item emitted =
 
     Vec::new ()
   | item is Item::Impl i =
-    wanted = i.self_ty.to_token_stream ().to_string ()
+    wanted = crate::impls::impl_header i
     mut it = emitted.items.iter ()
     loop
       Some other = it.next () else break
-      | other is Item::Impl j && j.trait_.is_none () && i.trait_.is_none () && j.self_ty.to_token_stream ().to_string () == wanted =
+      | other is Item::Impl j && crate::impls::impl_header j == wanted =
         return members i j
 
     Vec::new ()

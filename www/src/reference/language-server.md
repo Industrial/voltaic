@@ -53,6 +53,44 @@ refuses, and the editor shows the reason:
 A rename never edits another file. A definition another file imports is
 refused rather than renamed in one place and left broken in the other.
 
+## Filling a hole
+
+Write `?name` where an expression goes and you have not decided what it is:
+
+```voltaic
+doubled : Order -> bool -> u64
+doubled order quick = 2 * ?cost
+```
+
+The server solves the hole's type from what surrounds it, here `u64`, and the
+code action on it (*Fill `?cost` with …*) offers what fits, best first:
+
+| Rank | What is offered | Inserted as |
+|---|---|---|
+| 1 | a local of exactly that type | `total` |
+| 2 | a parameter of exactly that type | `count` |
+| 3 | a function of this file that returns it, applied to the locals and parameters whose types are its arguments' | `(price order)` |
+| 4 | the same from a dependency the file imports, under the path that reaches it | `(probe::parse text)` |
+
+An argument nothing in scope fits is left as a new hole, `(scaled base ?cost2)`,
+and asking again on that hole fills it in turn. Within a rank, a candidate that
+leaves fewer holes comes first, then the nearer one. The first five are shown.
+
+`voltaic build` refuses a hole with `VLT0726`, naming its type, so a hole is
+never compiled.
+
+**Not offered:**
+
+- a generic function, whose type would have to be matched against the hole's;
+- the function the hole is in, applied to its own parameters;
+- a dependency's item when its signatures have not been imported (`voltaic sig
+  --import`), since nothing gives it a type;
+- anything deeper than one application: `f (g x)` is not searched.
+
+The action is an ordinary code action, so every client under `editors/` that
+starts the server shows it with no setting. A `?name` is not coloured as a hole
+by the tree-sitter or TextMate grammars yet.
+
 ## Inline evaluation
 
 A top-level binding with no parameters and nothing but `fail` or `none` in its

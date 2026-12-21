@@ -1,0 +1,107 @@
+// The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+pub type Pair = (u32, String);
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Meters(u64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Marker;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[repr(transparent)]
+pub struct Percent(u8);
+
+impl Percent {
+    pub const fn new(value: u8) -> Option<Percent> {
+        match value {
+            0..=100 => Some(Percent(value)),
+            _ => None,
+        }
+    }
+
+    pub const fn get(self) -> u8 {
+        self.0
+    }
+}
+
+impl From<Percent> for u8 {
+    fn from(value: Percent) -> u8 {
+        value.0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Level {
+    Low,
+    Mid,
+    High,
+}
+#[allow(unused_imports)]
+use Level::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Shape {
+    Dot,
+    Circle(f64),
+    Segment(Point, Point),
+    Rect { wide: f64, tall: f64 },
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Tree {
+    Leaf,
+    Node(Box<Tree>, Box<Tree>),
+}
+#[allow(unused_imports)]
+use Tree::*;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Page<A, B> {
+    pub items: Vec<A>,
+    pub next: Option<u32>,
+    pub label: B,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum Outcome<A, E> {
+    Done(A),
+    Failed { code: u16, detail: E },
+    Pending,
+}
+#[allow(unused_imports)]
+use Outcome::*;
+
+pub type Row<A> = Page<A, String>;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Order {
+    pub id: u32,
+    pub level: Level,
+    pub length: Meters,
+    pub done: Percent,
+    pub marker: Marker,
+    pub note: Option<String>,
+    pub tags: Vec<String>,
+    pub stock: BTreeMap<String, i64>,
+    pub pair: Pair,
+    pub initial: char,
+    pub shipped: bool,
+    pub shape: Shape,
+    pub tree: Tree,
+    pub nothing: (),
+    pub rows: Row<Point>,
+    pub result: Outcome<Vec<Level>, String>,
+}

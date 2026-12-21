@@ -144,6 +144,31 @@ outline prints one line per node with its `line:column`; `--json` prints
 measured. `explain` reads the imported dependency signatures the same way `sig` does
 (doc 112 §5).
 
+## 6.1 `--json` on the judging commands (shared with #38)
+
+`build`, `check`, `fmt`, `gen` and `cargo-check` accept `--json`. Stdout then holds exactly
+one document and stderr nothing:
+
+```
+{"schema": 1, "diagnostics": [{code, severity, message, path, line, column,
+                               end_line, end_column, notes, help?}]}
+```
+
+The fields are `voltaic-mcp`'s `Diagnostic` (code, severity, message, path, line, column,
+help) plus the end of the span and the notes, so the two front ends agree and a consumer
+refuses an unknown `schema`; new fields only add. Lines and columns are 1-based, columns
+count characters. `crates/voltaic-cli/vlt/diagnostics_json.vlt` builds it from
+`voltaic_diag::Diagnostic` in the CLI, because `serde_json` is the CLI's and the seed must
+not take it. A command that fails still prints the document and exits non-zero; an I/O error
+(an unreadable file) stays a text message on stderr.
+
+Findings that are not source diagnostics get their own key: `fmt --check --json` adds
+`unformatted` (paths), `gen --json` adds `out_of_date` (paths, non-empty only under
+`--check`), `cargo-check --json` adds `other` (rustc messages with no span). Warnings are
+in `diagnostics` with severity `warning`. `sig --json` is unchanged: it lists judgements,
+not diagnostics. `watch` and `lean` stay out, as the #38 ruling says.
+`crates/voltaic-cli/tests/diagnostics_json.rs` covers it.
+
 ## 7. The measurement (Q7)
 
 Run once on 2026-12-19, `voltaic explain --all --json`, debug build. *Fully static* means a
@@ -181,4 +206,4 @@ function with no `unknown` node and no call whose callee is `null`.
 - ~~`gen` writing the skeleton (§5).~~ Done 2026-12-20.
 - ~~The MCP tool and the book page with the schema reference (the ticket's wave 3).~~ Done
   2026-12-20, §5.1.
-- Sharing `--json` with #38 once #38 defines it.
+- ~~Sharing `--json` with #38.~~ Done 2026-12-20, §6.1. Nothing is left on #50.

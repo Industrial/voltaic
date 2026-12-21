@@ -4,9 +4,9 @@ import syn::{Expr, Pat, Stmt}
 
 import crate::expr::{is_atomic, lift_expr, lift_macro}
 import crate::pat::lift_pat
-import crate::text::{Hatch, expr_hatch, gap_comments, has_comment, hatch_at, slice, spanned}
+import crate::text::{Forced, Hatch, expr_hatch, gap_comments, has_comment, hatch_at, idiom_at, kept_reason, mark, slice, spanned}
 
-pub lift_block : &str -> &[usize] -> &syn::Block -> usize -> bool -> &mut Vec Hatch -> Vec String
+pub lift_block : &str -> &Forced -> &syn::Block -> usize -> bool -> &mut Vec Hatch -> Vec String
 lift_block source forced block indent unit hatches =
   mut out : Vec String = Vec::new ()
   count = block.stmts.len ()
@@ -28,7 +28,7 @@ lift_block source forced block indent unit hatches =
         trimmed = text.trim_end ().trim_end_matches ';'
         ((expr_hatch trimmed indent).lines ().map (\l -> l.to_string ())).collect ()
     ladder = lines.iter ().any (\l -> l.trim_start ().starts_with '|')
-    out.extend lines
+    out.extend (mark lines range.start)
     | ladder && !last = out.push (String::new ())
 
   close = block.brace_token.span.close ().byte_range ().start
@@ -52,11 +52,15 @@ block_like (Expr::While _) = true
 block_like (Expr::ForLoop _) = true
 block_like _ = false
 
-statement : &str -> &[usize] -> &syn::Stmt -> usize -> &mut Vec Hatch -> Result (Vec String) String
+pub statement : &str -> &Forced -> &syn::Stmt -> usize -> &mut Vec Hatch -> Result (Vec String) String
 statement source forced stmt indent hatches =
-  pad = " ".repeat indent
-  | forced.contains (&stmt.span ().byte_range ().start) =
-    return Err $ String::from "its lifted form does not build to the same Rust"
+  pad   = " ".repeat indent
+  start = stmt.span ().byte_range ().start
+  | kept_reason forced start is Some why =
+    return Err $ String::from why
+
+  | idiom_at forced start && crate::idiom::statement_idiom source stmt indent is Some lines =
+    return Ok lines
 
   | stmt is Stmt::Local l                                     =
     | !l.attrs.is_empty ()                         =
@@ -110,7 +114,7 @@ else_block expr =
   | expr is Expr::Block b && b.label.is_none () && b.attrs.is_empty () = Some $ &b.block
   | _                                                                  = None
 
-pub control : &str -> &[usize] -> &syn::Expr -> usize -> &mut Vec Hatch -> Result (Vec String) String
+pub control : &str -> &Forced -> &syn::Expr -> usize -> &mut Vec Hatch -> Result (Vec String) String
 control source forced expr indent hatches =
   pad = " ".repeat indent
   | expr is Expr::If i                            = ladder source forced i indent hatches
@@ -146,7 +150,7 @@ control source forced expr indent hatches =
     Ok out
   | _                                             = Err $ String::from "a labelled loop has no lifted form yet"
 
-ladder : &str -> &[usize] -> &syn::ExprIf -> usize -> &mut Vec Hatch -> Result (Vec String) String
+ladder : &str -> &Forced -> &syn::ExprIf -> usize -> &mut Vec Hatch -> Result (Vec String) String
 ladder source forced first indent hatches =
   pad = " ".repeat indent
   mut out : Vec String = Vec::new ()
@@ -184,7 +188,7 @@ row pad check body =
     out.extend body
     out
 
-arms : &str -> &[usize] -> &syn::ExprMatch -> usize -> &mut Vec Hatch -> Result (Vec String) String
+arms : &str -> &Forced -> &syn::ExprMatch -> usize -> &mut Vec Hatch -> Result (Vec String) String
 arms source forced m indent hatches =
   pad   = " ".repeat indent
   value = (lift_expr $ &m.expr)?

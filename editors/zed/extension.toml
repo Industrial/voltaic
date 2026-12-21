@@ -1,15 +1,17 @@
 # Voltaic for Zed. Plan 49 leaf 4.
 #
 # A Zed extension is a manifest plus `languages/<name>/` holding a config and
-# the tree-sitter queries. `crates/voltaic-cli/tests/editors.rs` checks that
-# every key here is one Zed documents and that every path named below exists —
-# there is no `zed` on the machine this was developed on, so a manifest
-# pointing at a moved file is the failure mode this directory actually has.
+# the tree-sitter queries, and `src/lib.rs` for what Zed asks code for: the
+# language server's command and the debug adapter's.
+# `crates/voltaic-cli/tests/editors.rs` checks that every key here is one Zed
+# documents and that every path named below exists — no gate runs Zed, so a
+# manifest pointing at a moved file is the failure mode this directory
+# actually has.
 
 id = "voltaic"
 name = "Voltaic"
-description = "Voltaic language support — highlighting, diagnostics, formatting, completion, find-references and rename via voltaic-lsp."
-version = "0.1.1"
+description = "Voltaic language support — highlighting, diagnostics, formatting, completion, find-references and rename via voltaic-lsp, and debugging on .vlt lines via voltaic dap."
+version = "0.2.0"
 schema_version = 1
 authors = ["Voltaic"]
 repository = "https://github.com/voltaic-lang/voltaic"
@@ -23,3 +25,10 @@ path = "../../tree-sitter-voltaic"
 [language_servers.voltaic-lsp]
 name = "Voltaic Language Server"
 languages = ["Voltaic"]
+
+# Industrial/voltaic#43. The adapter is `voltaic dap`; `src/lib.rs` tells Zed
+# where the binary is, and the schema is what `.zed/debug.json` is checked
+# against. Zed finds the schema by the adapter's name when no `schema_path` is
+# given; it is spelled out so `editors.rs` can check the file is there.
+[debug_adapters.voltaic]
+schema_path = "debug_adapter_schemas/voltaic.json"

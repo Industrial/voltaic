@@ -120,6 +120,10 @@
 					"match": "\\bSelf\\b"
 				},
 				{
+					"name": "variable.other.hole.voltaic",
+					"match": "(?<![A-Za-z0-9_)\\]}'\"?])\\?[a-z_][A-Za-z0-9_]*"
+				},
+				{
 					"name": "entity.name.label.voltaic",
 					"match": "'[a-z_][a-zA-Z0-9_]*\\b(?!')"
 				}
