@@ -116,6 +116,20 @@ Plan 97 (`docs/95 - 97 - Refinements.md`) leaf 3, and doc 88 §4.2's two thresho
 
 Every query of a build goes to one Z3 process, each between `(push)` and `(pop)` (#247), so a build pays Z3's startup (`docs/COMPILER.md` §6) once rather than once per query; doc 95 §10.12 records the measurement.
 
+### Automatic obligations (#500)
+
+Measured by hand on 2026-12-21, not by `voltaic-bench`, for `docs/134 - The Invisible Solver.md` §5: `voltaic sig --deny panic crates/voltaic-lexer/vlt` with automatic panic obligations on. The figure is wall time for the whole process, release build, median of 7 runs, on a 32-core machine that two other builds were using. Reported, not asserted.
+
+| Run | Time | Queries |
+|---|---:|---|
+| `sig --deny io` (parse and analyse 9 files, no solver) | 24 ms | 0 |
+| `sig --deny panic`, empty cache | 45 ms | 29 asked, 38 repeats remembered within the run |
+| `sig --deny panic`, warm cache | 27 ms | 0 asked, 67 remembered |
+| cold solve / analysis | **0.9×** | 10× is a design failure |
+| warm solve / analysis | **0.1×** | |
+
+79 obligations were generated and none was proved without a change, so the time passed and the test still said remove. §6 of that document records what became of the engine.
+
 ## Watch latency
 
 **Not measured, and the reason is worth more than a number would be.**

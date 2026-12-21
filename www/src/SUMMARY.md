@@ -6,6 +6,7 @@
 
 - [Install](tour/install.md)
 - [Your first program](tour/first-program.md)
+- [A project](tour/new-project.md)
 - [The off-side rule](tour/off-side-rule.md)
 - [Calling Rust](tour/calling-rust.md)
 

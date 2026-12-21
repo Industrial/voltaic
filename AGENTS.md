@@ -164,9 +164,6 @@ workspace splits along pipeline stages (`docs/02 - Voltaic Update Blueprint.md` 
 - `crates/voltaic-parser/` — hand-written recursive descent (see `docs/COMPILER.md` §1)
 - `crates/voltaic-emit/` — Rust source emitter
 - `crates/voltaic-cli/` — the `voltaic` binary, plus the end-to-end and golden test harnesses
-- `crates/voltaic-lean/` — the Lean backend: a second printer over the syntax tree, emitting a
-  Lean 4 model of the pure fragment (`docs/LEAN.md`). Its `prelude/` and `proofs/` are
-  hand-written Lean; `scripts/lean-check.sh` checks them and needs a Lean toolchain
 - `crates/voltaic-ts/` — the TypeScript backend: a third printer over the syntax tree, emitting
   types and guards for `data`, `type` and `const` in serde's default JSON encoding
   (`docs/TYPESCRIPT.md`). Its `prelude/guards.ts` is hand-written; `scripts/ts-check.sh` runs

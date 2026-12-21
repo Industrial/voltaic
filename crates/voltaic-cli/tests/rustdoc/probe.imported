@@ -1,15 +1,24 @@
 # voltaic 2 signature sidecar — generated, do not edit
 # imported from rustdoc JSON: probe 0.1.0, format 61
+Circle implements probe::Area
 Circle.area : f64
 Circle.area method
 Circle.r : f64
 Circle.r field
 Circle::unit : () -> probe::Circle
+Countdown implements core::iter::traits::iterator::Iterator
+Countdown.from : u8
+Countdown.from field
+Countdown.next : Option<u8>
+Countdown.next method
+Point implements probe::Area
+Point implements probe::Surface
 Point.area method
 Point.norm : f64
 Point.norm method
 Point.scaled : probe::Point
 Point.scaled method
+Point.shown : String
 Point.shown method
 Point.x : f64
 Point.x field
@@ -20,11 +29,19 @@ Point::origin : () -> probe::Point
 ProbeError from *
 ProbeError from probe::Shape
 Shape::sides : u8 -> probe::Shape
+Wrapper.get : &a
 Wrapper.get method
+Wrapper.inner : a
+Wrapper.inner field
+Wrapper.into_inner : a
+Wrapper.into_inner method
 Wrapper::wrap : a -> probe::Wrapper<a>
+apply : (u8 -> u8) -> u8
 checked : u8 -> Result<u8, probe::ProbeError>
 classify : u8 -> Result<u8, probe::Shape>
+countdown : u8 -> probe::Countdown
 names : Vec<probe::Point> -> Vec<String>
 pair : a -> b -> (a, b)
 parse : &str -> Option<u64>
 total : &[u8] -> [u8; 4] -> usize
+twice : (u8 -> a) -> (a, a)

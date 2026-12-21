@@ -81,6 +81,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -192,6 +196,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -390,6 +398,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -659,6 +671,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -1024,6 +1040,10 @@
           "named": true
         },
         {
+          "type": "is_test",
+          "named": true
+        },
+        {
           "type": "label",
           "named": true
         },
@@ -1247,6 +1267,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -1350,6 +1374,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -1464,6 +1492,10 @@
           "named": true
         },
         {
+          "type": "is_test",
+          "named": true
+        },
+        {
           "type": "lambda",
           "named": true
         },
@@ -1572,6 +1604,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -1725,6 +1761,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -1906,6 +1946,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -2101,6 +2145,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -2242,6 +2290,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -2365,6 +2417,10 @@
           "named": true
         },
         {
+          "type": "is_test",
+          "named": true
+        },
+        {
           "type": "lambda",
           "named": true
         },
@@ -2481,6 +2537,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -2676,6 +2736,10 @@
           },
           {
             "type": "instance_declaration",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -3001,6 +3065,10 @@
           "named": true
         },
         {
+          "type": "is_test",
+          "named": true
+        },
+        {
           "type": "lambda",
           "named": true
         },
@@ -3193,6 +3261,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -3399,6 +3471,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "ladder_statement",
             "named": true
           },
@@ -3571,6 +3647,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -3792,6 +3872,22 @@
     }
   },
   {
+    "type": "is_test",
+    "named": true,
+    "fields": {
+      "pattern": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "pattern_run",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
     "type": "label",
     "named": true,
     "fields": {}
@@ -3876,6 +3972,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -4019,6 +4119,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -4184,6 +4288,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -4399,6 +4507,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -4511,6 +4623,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -4614,6 +4730,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -4744,6 +4864,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -5039,6 +5163,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "is_test",
             "named": true
           },
           {
@@ -5369,6 +5497,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -5593,6 +5725,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -5735,6 +5871,10 @@
             "named": true
           },
           {
+            "type": "is_test",
+            "named": true
+          },
+          {
             "type": "lambda",
             "named": true
           },
@@ -5849,6 +5989,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {
@@ -5976,6 +6120,10 @@
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "is_test",
           "named": true
         },
         {

@@ -3,6 +3,7 @@ is_binder : Local -> bool @ it shared
 covers : Local -> usize -> bool @ it shared, offset shared
 reaches : Local -> usize -> bool @ it shared, offset shared
 type_at : Query -> usize -> Option<Typing> ! none @ it shared, offset shared
+type_of : Query -> Span -> Option<Ty> ! none @ it shared, span shared
 scope_at : Query -> usize -> Vec<Named> ! none @ it shared, offset shared
 definition_of : Query -> &str -> Option<Span> ! none @ it shared, name shared
 binder_at : Query -> usize -> Option<Local> ! none @ it shared, offset shared
@@ -35,6 +36,7 @@ Named.site field
 Query.report field
 Query.outcome field
 Query.type_at method
+Query.type_of method
 Query.scope_at method
 Query.definition_of method
 Query.binder_at method

@@ -2,9 +2,11 @@ module code
 module diagnostic
 module render
 module source
+module wire
 
 pub import code::{Code, DiagnosticCode, Lint}
 pub import diagnostic::{Diagnostic, Severity}
 pub import render::{line_col, render}
 pub import source::VERSION as MAP_VERSION
 pub import source::{Origin, SourceMap, Span, parse_map, render_map}
+pub import wire::{WIRE_FIELDS, WIRE_SCHEMA, Wire, wire}

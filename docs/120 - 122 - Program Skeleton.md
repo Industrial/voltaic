@@ -169,6 +169,11 @@ in `diagnostics` with severity `warning`. `sig --json` is unchanged: it lists ju
 not diagnostics. `watch` and `lean` stay out, as the #38 ruling says.
 `crates/voltaic-cli/tests/diagnostics_json.rs` covers it.
 
+**#38 finished this.** The shape moved into `voltaic-diag` as `Wire`, which the MCP server
+now builds its diagnostics from too, and `eval`, `lean`, `ts`, `lift`, `migrate` and `new`
+take `--json`. `docs/JSON_OUTPUT.md` is the schema's page and supersedes the list above;
+`lean` is in after all, because with `--json` it reports what it could not model as data.
+
 ## 7. The measurement (Q7)
 
 Run once on 2026-12-19, `voltaic explain --all --json`, debug build. *Fully static* means a

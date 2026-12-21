@@ -4,7 +4,13 @@ full : Outcome -> String @ it shared
 cut : &str -> String @ text shared
 read_output : &str -> Outcome @ text shared
 candidates : &str -> &str -> Vec<Candidate> ! mut dotted + mut escaped + mut foreign + mut i + mut offset + mut peeled + mut ty + diverge @ source owned, lock shared
-inner : &Program -> &Query -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Vec<Candidate> ! mut dotted + mut peeled + mut ty + diverge @ program shared, query shared, toks shared, source shared, defined shared, ambient shared, lock shared
+inner : &Program -> &Query -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Vec<Candidate> ! mut dotted + mut peeled + mut ty + diverge @ program shared, query shared, toks owned, source owned, defined owned, ambient owned, lock owned
+parts_of : &Clause -> Vec<&Expr> ! mut dotted + mut peeled + mut ty + diverge @ clause shared
+tail_into : &Block -> &mut Vec<&Expr> -> () @ block shared, found shared
+parts_into : &Expr -> &mut Vec<&Expr> -> () ! mut dotted + mut peeled + mut ty + diverge @ e shared, found shared
+arguments_into : &[Expr] -> &mut Vec<&Expr> -> () ! mut dotted + mut peeled + mut ty + diverge @ args shared, found shared
+unwrapped : &Expr -> &Expr ! mut dotted + mut peeled + mut ty + diverge @ e owned
+part_hoist : &Expr -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + mut peeled + mut ty + diverge @ e shared, query owned, toks owned, source owned, defined owned
 tail_of : &Clause -> Option<&Ty> -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<((String, Span, String), Span)> ! none + mut dotted + mut peeled + mut ty + diverge @ clause shared, returned shared, query shared, toks shared, source shared, defined shared
 candidate : (String, Span, String) -> Span -> &[Token] -> &str -> &[(String, Span)] -> &str -> &str -> Candidate ! diverge @ lifted shared, item owned, toks shared, source owned, defined shared, ambient shared, lock shared
 clause_blocks : &Clause -> Vec<&Block> @ clause shared
@@ -12,7 +18,8 @@ statements : Vec<&Block> -> Vec<&Stmt> ! diverge @ blocks shared
 opaque : &Expr -> bool @ e shared
 returned_type : &FnDecl -> &Query -> Option<Ty> ! none + mut peeled + mut ty + diverge @ decl shared, query shared
 hoistable : &Stmt -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + mut peeled + mut ty + diverge @ stmt shared, query owned, toks owned, source owned, defined owned
-hoist : usize -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + mut peeled + mut ty + diverge @ start shared, rhs owned, ty shared, query shared, toks shared, source shared, defined shared
+hoist : usize -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + mut peeled + mut ty + diverge @ start owned, rhs owned, ty owned, query owned, toks owned, source owned, defined owned
+hoist_as : (String, usize) -> Span -> &Ty -> &Query -> &[Token] -> &str -> &[(String, Span)] -> Option<(String, Span, String)> ! none + mut dotted + mut peeled + mut ty + diverge @ named shared, rhs owned, ty shared, query shared, toks shared, source shared, defined shared
 reindented : &str -> usize -> usize -> &str -> String @ source shared, start shared, from shared, text shared
 column : &str -> usize -> usize @ source shared, at shared
 surface : &Ty -> Option<String> ! none + mut dotted + mut peeled + mut ty + diverge @ ty shared

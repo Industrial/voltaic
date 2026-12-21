@@ -6,7 +6,7 @@ len_of s = s.len ()
 main : ()
 main =
   x = "abc".to_string ()
-  n = len_of &(x)
-  m = len_of &x
+  n = len_of $ &(x)
+  m = len_of $ &x
   println! \-> "{n} {m} {x}"
   ()

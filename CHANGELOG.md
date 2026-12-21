@@ -294,6 +294,82 @@ Fixed: `Some source.to_string ()` groups the method call: `Some(source.to_string
 
 - `voltaic lift` lifts inherent-impl members that carry `///` docs (#602).
 
+- `eval`, `ts`, `lift`, `migrate` and `new` take `--json`, so every command that answers once prints one `{"schema": 1, "diagnostics": [...]}` document. The diagnostic shape is now `voltaic_diag::Wire`, shared by the CLI and the MCP server: `voltaic_build`, `voltaic_check` and `voltaic_fmt` answers gain `schema`, and their diagnostics gain `end_line`, `end_column` and `notes`. `docs/JSON_OUTPUT.md` is the schema; `tests/agent-tasks/` records the reference measurement (1 of 8 programs correct without the reference, 8 of 8 with it) (#38).
+
+- `voltaic fmt` no longer changes what five fixtures build to: it keeps the parentheses in `&(x)`, puts a ladder used as a record field value on its own lines, and does not fold a ladder whose test is a path such as `crate::Severity::Error` into a clause head; the five exemptions in `fmt_roundtrip.rs` and `vlt-fmt.sh` are gone (#608)
+
+- `voltaic fmt` writes no `.vlt.sig` unless asked: it refreshes a sidecar that exists, and the new `--sidecars` flag writes one for every file (`--existing-sidecars` is accepted and now the default) (#598)
+
+- a `VOLTAIC_UPDATE=1` run of the `ui` test refuses to record a solver timing (`ended without answering`, `did not answer within`) as an expectation, so a loaded machine can no longer pin one (#599)
+
+- import inference no longer reads a ladder row such as `| BinaryOp::Eq.power () > 3` as a declaration of `BinaryOp`, so the bare name keeps its `use` for the whole file (#609)
+
+- a `VOLTAIC_UPDATE=1` run of the `port` test stages every crate and checks the whole new generation together, with each crate swapped in against the new ones before it, and writes no `src/` unless all of them compile, so a change that spans crates no longer leaves a half-written tree (#610)
+
+- Lattice types `format!` as `String`, `concat!` and `stringify!` as `&str`, and `vec!` as `Vec<T>` of its elements (in a walked body), so a function returning one needs no signature (#615).
+
+- `voltaic sig | head` (and every other printing command) no longer panics on a broken pipe: it exits 141 with no message (#616).
+
+- `bootstrap.sh` names the crate the seed rejected, prints the seed's diagnostics, and exits non-zero; it also fails if the seed wrote no `.rs` for a crate (#617).
+
+- Building a fixture under `crates/voltaic-cli/tests/run/` by hand no longer breaks `the_corpus_holds_only_cases_and_expectations`: a case's own `.vrs`, `.vrs.map`, `.skel.json` and `.vlt.sig` are accepted and `.gitignore`d (#618).
+
+- **Regression fixtures for an inner attribute, a blank line, then `@derive`** (Industrial/voltaic#580): the shape no longer fails on the 3.0 branch, and three parser fixtures keep it that way.
+
+- **`VLT1005` warns on `callee -b` and `callee *b`** (Industrial/voltaic#15 Q1): a space before a prefix `-` or `*` and none after, where the left operand is a function or method that still wants an argument, keeps its binary reading and says `did you mean `(-b)`?`.
+
+- **A spaced `[` after a leading-dot method is a list argument** (Industrial/voltaic#15 Q2): `.extend [1, 2, 3] v` is `v.extend([1, 2, 3])`; `v [0]` still indexes. Previously `VLT0101`.
+
+- **A plain string literal is not converted to `String`** (Industrial/voltaic#15 Q4): recorded in `docs/DECLINED.md` and the book. Write `Err "fixed text".to_string ()` or interpolate.
+
+- **Generic type aliases have a GRAMMAR row** (Industrial/voltaic#20 Q1): `type Thunk v = ...` is the spelling, with a run fixture.
+
+- **A bare mention of an imported nullary function is a call** (Industrial/voltaic#20 Q2): `twice modules` is `twice(modules())` whether `modules` is declared in the same file or imported, reading the arity from the sibling or workspace-crate `.vlt.sig`. A name with no published arity stays a value.
+
+- **`.sdx` is no longer read** (Industrial/voltaic#35). `build`, `check` and `fmt` refuse a `.sdx` and point at `voltaic migrate`, which still reads it; directory walks skip it. The release that removes it is 3.0.0, not the 2.1.0 the deprecation note had promised.
+
+- **`voltaic sig` and `voltaic explain` list each call whose callee row cannot be read** (Industrial/voltaic#579): under `@!voltaic::propagate`, a call into a sibling module with no `.vlt.sig` publishing it and no written signature is listed as a `note:`. The build stays quiet.
+
+Emit: a ranged `data` that derives `Deserialize` now decodes through its checked constructor (`#[serde(try_from = "u8")]` and a generated `TryFrom`, error `String`), so `101` is refused for `0..=100` (#600).
+
+Tree-sitter: a field or method in a signature postcondition, `where result <= xs.len`, no longer gives an ERROR node (#604). Parser regenerated at ABI 15.
+
+- fix(emit): a parameter used only in a refinement is bound with `let _ = &name;`, so rustc no longer warns of an unused variable (#605). The erasure identity ignores exactly those lines.
+
+Emit: a function a file defines itself is no longer re-typed by a same-named function published by a sibling module (the sibling sidecar's names reached the file by name only, so a plain `argument` gained a `?` because another module's `argument` returned `Result`) (#606).
+
+Refinements: a `tests/refine/` program may take an `Option` parameter; the erasure test no longer rejects an `Option<` the program itself names (#607).
+
+- The book has a chapter for `voltaic new`, *A project* (`www/src/tour/new-project.md`). Its commands are read from the page and run by `new_project.rs`. The id_effect service template moved to #614 (after 3.0), and generators that write `.vlt` are Industrial/id_effect#279 (#37).
+
+- **Error and requirement parameters (#46, splits C and D).** A function composing two effects of a three-parameter type may write `Eff u32 _ _` or no signature; equal `E` and `R` unify, the generated Rust states the full type and `voltaic sig` prints it. Two effects whose requirements are different declared `data` types no longer end in `VLT0168`: Lattice writes what does unify and rustc reports the mismatch (`E0271`) with both types. Measured on the corpus: 70 of 664 written two- and three-parameter results are inferable from the body; the rest wait on dependency signatures (#45). Doc 92 section 12.
+
+- **Imported signatures reach closures, generic types, an impl's associated types and path dependencies (#45).** `voltaic sig --import` now maps four things it left out:
+  - an `impl Fn(A) -> R` argument, or a variable bound by `Fn`, `FnMut` or `FnOnce`, is the arrow `(A -> R)`, so `probe::apply (\x -> x) + k` has a result (`apply : (u8 -> u8) -> u8`);
+  - a field or method of a generic type is written with the type's variables by position and read at the receiver's arguments: `Wrapper.inner : a`, `Option.unwrap : a`, `std::collections::HashMap.get : Option<&b>`, `Vec.pop : Option<a>`;
+  - `Self::Item` in an impl is the type that impl gives it, so `.next` and `.into_iter` are typed where the impl declares them (`std::vec::IntoIter.next : Option<a>`, `Vec.into_iter : std::vec::IntoIter<a, b>`);
+  - a workspace path dependency (no `source` in `Cargo.lock`) is imported like any other, unless it is written in Voltaic and publishes its own `.vlt.sig`.
+
+  The standard library's import stays opt-in (`--std`): with it, every compiled program is unchanged, but seven committed sidecars and two `voltaic sig` verdicts are not (doc 112 §11.5). Provided trait methods such as `.map` are still unresolved (§11.6). Re-run the import to get the new rows: a cached signature file is not rewritten.
+
+- **An instance over a trait answers for an imported type that implements it (#583).** With the standard library's signatures imported, `std::future::ready a` is `std::future::Ready<a>`, and a call or `do` at it looked for an instance of `Ready` and refused with `VLT0130`, although the program declared `instance Monad Future`. `voltaic sig --import` now writes one `Owner implements Trait` row per trait impl (`std::future::Ready implements std::future::Future`, `Circle implements probe::Area`), the driver reads them into `Declarations::implements`, and specialisation resolves a constructor with no instance of its own through the one declared instance whose trait the type implements. Two candidate traits stay unresolved. Signature files written before this have no such rows: run `voltaic sig --import --std` again (and delete a dependency's cached file to re-import it).
+
+**Removed: `voltaic lean` and the `voltaic-lean` crate (#500).** The command emitted a Lean 4 model of a file's pure fragment, and every theorem about that model had to be stated and proved by hand. The owner's rule is that a proof costs the author nothing, so the command, the crate, `scripts/lean-check.sh`, the `:lean-check` gate, the CI `lean-check` job, `docs/LEAN.md` and the hand-written proofs in `crates/voltaic-diag/proofs/` are gone. `docs/DECLINED.md` has the row. `voltaic-lean` is not published for 3.0.0. The CLI has 18 commands.
+
+**Refinements are experimental in 3.0.0 (#500).** Refined parameters, refined `data` (#52), contracts (#155), ranged integers (#156) and the wider fragment (#134) keep working as they did. They are marked experimental because the solver reasons over unbounded integers: `i + 1 < xs.len` proves `i < xs.len` even where `i + 1` wraps. `crates/voltaic-cli/tests/refine_overflow.rs` pins the three known cases. A refinement is erased, so no generated Rust depends on such a proof. `docs/134 - The Invisible Solver.md` §3.2 and §6.
+
+**Automatic panic obligations were built, tested on `voltaic-lexer` and removed (#500).** Under `voltaic sig --deny panic` the solver was asked about every index, slice range, division and integer overflow with no annotation written. On the lexer it generated 79 obligations and proved none: 30% would have needed a written predicate (the owner's threshold was 10%) and 18 were false alarms no guard could fix (the threshold was zero). Solve time passed, at 0.1× of analysis warm. `--deny panic` is unchanged from 2.x. Inferred preconditions and counterexamples move to a follow-up. `docs/134 - The Invisible Solver.md` has the numbers.
+
+- **Fixed: a refinement proof now accounts for integer overflow** (Industrial/voltaic#612). The solver reasoned over unbounded integers, so `| i + 1 < xs.len () = get xs i` proved `i < xs.len`, which is false at `usize::MAX`. Arithmetic in an expression Rust evaluates (a guard, a loop range, an argument, a result) is now recorded with its integer type: in a hypothesis it holds only where it fits, and in a goal it must be proved to fit. A parameter with a written integer type is within its type's range, and `usize::MAX` is a symbol, so a proof holds at every pointer width. Such a call is refused with `VLT0803`, and the message names the arithmetic that may overflow. **A program that relied on the old behaviour stops building**: add the guard that rules the overflow out, as in `| i < xs.len () && i + 1 < xs.len () =`. Arithmetic on a local with no written type has no range and proves nothing. Every program in `tests/refine/` is proved as before, and solve time is unchanged within noise (doc 134 §7).
+
+- **A pattern test is a value (#595, doc 133).** `scrutinee is Pattern` is a `bool` wherever a `bool` may stand: `ready = head is Some _ && armed`, `\s -> s is Shape::Dot`, `!(x is None)`, an argument, either side of `&&` and `||`. It lowers to `matches!(scrutinee, Pattern)`. `is` binds as `==` does, tighter than `&&` and looser than arithmetic. Outside a ladder condition the pattern may not bind a name: `VLT0140` says to make the test a ladder row, where the name is in scope. Ladder conditions are unchanged and still bind. New `Expr::Is` node, a tree-sitter `is_test` node, and formatter support.
+
+- **Fixed:** `voltaic sig` now gives a type to the result of `Some x`, `None`, a user's generic constructor (`Boxed (f x)`), `Vec::from ([..])` and `vec! \-> ..`, so an unsigned function that returns one gets a signature. A receiver member's written result is kept as written when its body would be judged differently (`Option (&T)` over `Some binder`) (#585).
+
+- **Fixed:** a function inside an inline `module` is now inferred. Before, an unsigned one was emitted without its types and `voltaic build` still exited zero. Its judgement is published under its path (`db::next`), and code outside the module that calls it is typed from it (#603).
+
+- **Added:** inline evaluation now offers an **Evaluate** lens on a closed argument of a call and on a closed branch (a guard's arm, a ladder's row, an `if` block, a `case` arm) inside a function body. The value is shown at the end of the expression. Lattice's `Query::type_of span` gives the type of any expression the walk visited, which is what made this possible (#157).
+
 
 
 ## [2.0.0] - 2026-12-08

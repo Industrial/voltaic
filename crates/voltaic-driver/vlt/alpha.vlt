@@ -374,7 +374,7 @@ walk_expr scope e =
     walk_expr scope function
     walk_expr scope place
   | e is Expr::Unary { operand, .. }                                                          = walk_expr scope operand
-  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. }                                 = walk_expr scope inner
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Try { inner, .. }       = walk_expr scope inner
   | e is Expr::ModeAscribe { inner, .. }                                                      = walk_expr scope inner
   | e is Expr::Ascribe { inner, ty, .. } or Expr::Cast { inner, ty, .. }                      =
     walk_expr scope inner

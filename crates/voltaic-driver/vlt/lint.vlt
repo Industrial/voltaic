@@ -27,6 +27,9 @@ lint path source program =
 
   mut found : Vec Diagnostic = (unwraps.chain pragmas).collect ()
 
+  prefixes = (crate::prefix_argument::prefix_sites source program).into_iter ().map (\site -> warning (DiagnosticCode::from Code::PrefixAfterCallee) (crate::prefix_argument::prefix_message (&site.1) (&site.2) (&site.3)) site.0 (crate::prefix_argument::prefix_help (&site.1) (&site.2) (&site.3)))
+  found.extend prefixes
+
   | program is Some tree =
     shadows = (shadow_sites tree).into_iter ().map (\pair ->
       span = pair.0

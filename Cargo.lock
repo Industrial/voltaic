@@ -1400,7 +1400,6 @@ dependencies = [
  "voltaic-emit",
  "voltaic-fmt",
  "voltaic-lattice",
- "voltaic-lean",
  "voltaic-lexer",
  "voltaic-lift",
  "voltaic-parser",
@@ -1473,14 +1472,6 @@ version = "2.0.0"
 dependencies = [
  "voltaic-ast",
  "voltaic-diag",
- "voltaic-parser",
-]
-
-[[package]]
-name = "voltaic-lean"
-version = "2.0.0"
-dependencies = [
- "voltaic-ast",
  "voltaic-parser",
 ]
 

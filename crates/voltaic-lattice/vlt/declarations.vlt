@@ -68,6 +68,7 @@ pub data Declarations
   pub dependencies (Vec String)
   pub foreign      (Vec Member)
   pub wrapped      (Vec (String, Vec String))
+  pub implements   (Vec (String, String))
 
   pub alias : &str -> Option (&Ty)
   alias name =
@@ -84,6 +85,8 @@ pub data Declarations
   pub field_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
   field_at owner name args =
     declared = (it.member owner name)?
+    | !members.iter ().any (\m -> m.owner == owner && m.name == name) =
+      return ~placed declared args
     Some held = wrapped.iter ().find (\w -> w.0 == owner) else return Some $ declared.clone ()
     | held.1.len () != args.len () =
       return Some $ declared.clone ()
@@ -103,6 +106,9 @@ pub data Declarations
 
   pub member : &str -> &str -> Option (&Ty)
   member owner name = ((members.iter ().chain (foreign.iter ())).find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)
+
+  pub foreign_method_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
+  foreign_method_at owner name args = (it.foreign_method owner name).and_then (\declared -> placed declared args)
 
   pub foreign_method : &str -> &str -> Option (&Ty)
   foreign_method owner name = (foreign.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)
@@ -155,7 +161,58 @@ Declarations::empty = Declarations {
   dependencies = Vec::new (),
   foreign = Vec::new (),
   wrapped = Vec::new (),
+  implements = Vec::new (),
 }
+
+pub placed : &Ty -> &[Ty] -> Option Ty
+placed t args =
+  Ty::Con {
+    name,
+    args = inner,
+    ..
+  } = t else return Some $ t.clone ()
+  | inner.is_empty () && position_of name is Some at =
+    return ~(args.get at).cloned ()
+
+  | hides name =
+    return None
+  mut mapped = Vec::new ()
+  mut at     = 0
+  loop
+    | !(at < inner.len ()) =
+      break
+
+    | placed (&inner[at]) args is Some held =
+      mapped.push held
+      at += 1
+      continue
+
+    | at > 0 && is_named name && inner[at..inner.len ()].iter ().all (\rest -> is_beyond rest args) =
+      break
+    return None
+  Some $ Ty::applied name mapped
+
+position_of : &str -> Option usize
+position_of name =
+  mut letters = name.chars ()
+  first       = letters.next ()?
+  | letters.next ().is_some () || !first.is_ascii_lowercase () =
+    return None
+  Some $ first as usize - 'a' as usize
+
+is_beyond : &Ty -> &[Ty] -> bool
+is_beyond t args =
+  | t is Ty::Con { name, args = inner, .. } = inner.is_empty () && (position_of name).is_some_and (\at -> at >= args.len ())
+  | _                                       = false
+
+hides : &str -> bool
+hides name = is_named name && (name.split is_separator).any (\word -> (position_of word).is_some ())
+
+is_separator : char -> bool
+is_separator c = !(c.is_alphanumeric () || c == '_')
+
+is_named : &str -> bool
+is_named name = name != crate::ty::ARROW && name != crate::ty::TUPLE && name != "&" && name != "&mut"
 
 instantiated : &Ty -> &[String] -> &[Ty] -> Ty
 instantiated t generics args =
@@ -200,6 +257,8 @@ collect_with program imported =
   found.external.extend (imported.external.iter ().cloned ())
   found.conversions.extend (imported.conversions.iter ().cloned ())
   found.dependencies.extend (imported.dependencies.iter ().cloned ())
+  found.implements.extend (imported.implements.iter ().cloned ())
+  found.fallible.extend (imported.fallible.iter ().cloned ())
   mut it = imported.members.iter ()
   loop
     Some m = it.next () else break
@@ -461,3 +520,20 @@ test "a dependency type's method takes its imported return type, read as a field
   assert_eq! \-> (((found.find "read").expect "read").judged (&outcome)).to_string () \-> "f64 -> f64"
   assert_eq! \-> (((found.find "called").expect "called").judged (&outcome)).to_string () \-> "f64 -> f64"
   assert! \-> found.known.is_method "Point" "norm"
+
+test "an imported member is read at the receiver's arguments, by position"
+  one = vec! \-> Ty::named "u8"
+  two = vec! \-> Ty::named "u8" \-> Ty::named "String"
+  assert_eq! \-> placed (&crate::annotation::from_text "Option<&b>") $ two.as_slice () \-> Some $ crate::annotation::from_text "Option<&String>"
+  assert_eq! \-> placed (&crate::annotation::from_text "a") $ one.as_slice () \-> Some $ Ty::named "u8"
+  assert_eq! \-> placed (&crate::annotation::from_text "usize") $ &[] \-> Some $ Ty::named "usize"
+
+test "a defaulted trailing parameter the receiver does not write is dropped, and any other missing one refuses"
+  one = vec! \-> Ty::named "u8"
+  assert_eq! \-> placed (&crate::annotation::from_text "std::vec::IntoIter<a, b>") $ one.as_slice () \-> Some $ crate::annotation::from_text "std::vec::IntoIter<u8>"
+  assert_eq! \-> placed (&crate::annotation::from_text "&b") $ one.as_slice () \-> None
+  assert_eq! \-> placed (&crate::annotation::from_text "(a, b)") $ one.as_slice () \-> None
+
+test "a variable inside a type Lattice keeps as one name is not read past"
+  one = vec! \-> Ty::named "u8"
+  assert_eq! \-> placed (&crate::annotation::from_text "&[a]") $ one.as_slice () \-> None

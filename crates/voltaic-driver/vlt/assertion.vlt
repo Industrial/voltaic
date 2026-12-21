@@ -4,10 +4,10 @@ import std::path::Path
 
 import voltaic_ast::{Binding, Block, Clause, ClauseBody, Expr, FnDecl, Ident, Item, Pattern, Program, Span, Stmt}
 import voltaic_diag::Code
-import voltaic_lattice::{Checked, Comparison, Ensured, Predicate, RESULT, Session, Term, Verdict, hypotheses_known, is_checked, mention_root, parameter_at, promise_of, query, steady_names}
+import voltaic_lattice::{Checked, Comparison, Ensured, Predicate, RESULT, Session, Term, Verdict, hypotheses_known, is_checked, kinds_at, mention_root, parameter_at, promise_of, query, ranges_at, steady_names}
 
 import crate::annotate::Unresolved
-import crate::refine::{Queries, admits, argument, placeholder, remembered_verdict, reroot, substituted, unnamed}
+import crate::refine::{Queries, admits, argument, placeholder, refuted_why, remembered_verdict, reroot, substituted, unnamed}
 import crate::visit::{Pass, rewrite_block, rewrite_guard}
 
 pub const RESULT_BINDER : &str = "__vlt_result"
@@ -311,12 +311,13 @@ prove_exits f facts pure session fresh cache queries =
       related = Vec::new (),
     }
   arity      = f.sig.params.len ()
+  returned   = f.sig.ret.as_ref ().map_or "" (\t -> t.text.trim ())
   mut failed = Vec::new ()
   mut it = f.clauses.iter ()
   loop
     Some clause = it.next () else break
     steady = steady_names f clause checks
-    placed = promised_in clause f (&promise.predicate) (steady.as_slice ()) arity fresh
+    placed = promised_in clause f (&promise.predicate.trusted ()) (steady.as_slice ()) arity fresh
     floor  = unsigned_floor f clause $ steady.as_slice ()
     mut it1 = (exits_of clause).into_iter ()
     loop
@@ -327,13 +328,17 @@ prove_exits f facts pure session fresh cache queries =
         continue
       Ok goal = &placed else continue
       *fresh += 1
-      wanted   = with_result goal (&exit) arity (*fresh) pure
+      typing   = kinds_at f span.0 checks
+      wanted   = with_result goal (&exit) arity (*fresh) pure (typing.as_slice ()) returned
       mut held = hypotheses_known f span.0 checks ensured
       held.retain (\p -> admits pure p)
       held.extend (floor.iter ().cloned ())
+      held.extend (ranges_at f span.0 checks)
       verdict = remembered_verdict session (&query (held.as_slice ()) (&wanted)) cache queries
       | verdict is Verdict::Proved                                       = ()
-      | verdict is Verdict::Refuted                                      = failed.push $ unproved f (&format! \-> "this result does not establish `{written}`, which `{f.name.text}` promises: what is known here does not rule out `{(wanted.negated ())}`") span
+      | verdict is Verdict::Refuted                                      =
+        why = refuted_why (held.as_slice ()) (&wanted) session cache queries
+        failed.push $ unproved f (&format! \-> "this result does not establish `{written}`, which `{f.name.text}` promises: {why}") span
       | verdict is Verdict::Unanswered reason or Verdict::Missing reason = failed.push (Unresolved {
         name = f.name.text.clone (),
         shown = format! \-> "the postcondition `{written}` of `{f.name.text}` could not be checked at this result, and an unchecked postcondition is never a pass: {reason}",
@@ -372,14 +377,14 @@ promised_in clause f predicate steady arity fresh =
     map.insert (mention.clone ()) (Term::variable $ &reroot (&mention) (&format! \-> "__vlt_e{fresh}_{at}"))
   Ok $ substituted predicate (&map)
 
-with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> Predicate
-with_result goal exit arity fresh pure =
+with_result : &Predicate -> &Expr -> usize -> usize -> &[(String, usize)] -> &[(String, String)] -> &str -> Predicate
+with_result goal exit arity fresh pure typing returned =
   mut map = BTreeMap::new ()
   result  = placeholder arity
   mut it = goal.mentions ().into_iter ()
   loop
     Some mention = it.next () else break
-    | mention_root (&mention) == result = map.insert (mention.clone ()) (argument (&mention) exit arity fresh pure)
+    | mention_root (&mention) == result = map.insert (mention.clone ()) ((argument (&mention) exit arity fresh pure).typed typing returned)
   substituted goal (&map)
 
 unsigned_floor : &FnDecl -> &Clause -> &[String] -> Vec Predicate

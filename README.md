@@ -232,7 +232,7 @@ println! \-> "hello #{name}, you are #{age} years old"
 
 ## It compiles itself
 
-**All eighteen crates under `crates/` are written in Voltaic.** The compiler's lexer, parser,
+**All seventeen crates under `crates/` are written in Voltaic.** The compiler's lexer, parser,
 emitter, formatter, diagnostics, driver, CLI, LSP server and MCP server are `.vlt` files;
 27,600 lines of them. The Rust under each crate's `src/` is *generated*, `.gitignore`d, and not
 in the index.
@@ -286,7 +286,7 @@ cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspa
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/*.vlt` is the CI-checked source of truth for what works today: 91 programs, each one
+`examples/*.vlt` is the CI-checked source of truth for what works today: 92 programs, each one
 compiled, run, and compared against its expected output.
 
 ---
@@ -302,7 +302,6 @@ The workspace splits along pipeline stages.
 | `voltaic-parser` | hand-written recursive descent (Pratt loop for expressions) |
 | `voltaic-lattice` | the inference engine: types, effect rows, ownership modes and refinements |
 | `voltaic-emit` | the Rust source emitter |
-| `voltaic-lean` | a Lean 4 model of the pure fragment of a source file |
 | `voltaic-ts` | TypeScript types and guards for a source file's `data`, `type` and `const` |
 | `voltaic-fmt` | the canonical formatter |
 | `voltaic-diag` | diagnostics and source maps |
@@ -335,7 +334,7 @@ moon run :format         # treefmt: Rust, Nix, shell, JS/TS, YAML, TOML
 ```
 
 The Rust targets are **per-crate and cached**, defined once in `.moon/tasks/tag-crate.yml`. A
-one-line edit re-checks one crate, not all eighteen crates.
+one-line edit re-checks one crate, not all seventeen crates.
 
 **Edit the `.vlt`, never the `.rs`.** After a change, regenerate with:
 

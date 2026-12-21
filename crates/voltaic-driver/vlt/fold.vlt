@@ -76,7 +76,7 @@ imported_arities program from =
       loop
         Some p = it2.next () else break
         n = arrows $ &(voltaic_lattice::Judgement::read $ &p.judgement).ty
-        | p.name == last && !arities.contains (&n) = arities.push n
+        | p.name == last && !arities.contains (&n) && !published.lazies.contains (&p.name) = arities.push n
     | head == "crate" && arities.is_empty () =
       mut it5 = (crate::resolve::unpublished_fns from).into_iter ()
       loop
@@ -172,3 +172,49 @@ bare : &Expr -> &Expr
 bare e =
   | e is Expr::Paren { inner, .. } = bare $ inner.as_ref ()
   | _                              = e
+
+pub call_bare_nullaries : &mut Program -> &[(String, usize)] -> ()
+call_bare_nullaries program imported =
+  local = Arities::from_items (&program.items) $ &[]
+  names : Vec String = ((imported.iter ().filter (\p -> p.1 == 0 && !local.known.contains_key (&p.0) && !shouting (&p.0))).map (\p -> p.0.clone ())).collect ()
+  | names.is_empty () =
+    return ()
+  rewrite_program program (Pass::Nullary $ names.as_slice ())
+  ()
+
+shouting : &str -> bool
+shouting name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
+
+pub(crate) nullary_site : &mut Expr -> &[String] -> ()
+nullary_site e names =
+  Some replaced = nullary_replacement e names else return ()
+  *e := replaced
+  ()
+
+nullary_replacement : &Expr -> &[String] -> Option Expr
+nullary_replacement e names =
+  | e is Expr::Ident id && names.contains (&id.text)  = Some (Expr::Call {
+    callee = Box::new $ e.clone (),
+    args = vec! \-> Expr::Unit {
+      span = id.span,
+    },
+    is_dollar = false,
+    span = id.span,
+  })
+  | e is Expr::Call { callee, args, is_dollar, span } =
+    Expr::Call {
+      callee = inner,
+      args = held,
+      span = at,
+      ..
+    } = callee.as_ref () else return None
+    Expr::Ident name = inner.as_ref () else return None
+    | !names.contains (&name.text) || *at != name.span || held.len () != 1 =
+      return None
+    Some (Expr::Call {
+      callee = inner.clone (),
+      args = args.clone (),
+      is_dollar = *is_dollar,
+      span = *span,
+    })
+  | _                                                 = None

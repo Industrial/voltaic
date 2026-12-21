@@ -84,7 +84,11 @@ fn built(root: &Path, source: &str) -> String {
 
 fn publish(root: &Path) {
   assert!(
-    voltaic(&[Path::new("fmt"), &root.join("crates/geo/vlt/shape.vlt")]),
+    voltaic(&[
+      Path::new("fmt"),
+      Path::new("--sidecars"),
+      &root.join("crates/geo/vlt/shape.vlt")
+    ]),
     "`voltaic fmt` should write the class's sidecar"
   );
 }

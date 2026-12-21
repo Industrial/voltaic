@@ -2,6 +2,11 @@
 hypotheses : &FnDecl -> usize -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared
 hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared, checks shared
 hypotheses_known : &FnDecl -> usize -> &[Checked] -> &[Ensured] -> Vec<Predicate> ! mut body + mut top + mut understood + mut whole + diverge @ declaration shared, at shared, checks shared, ensured shared
+kinds : &FnDecl -> &Clause -> Vec<(String, String)> @ declaration shared, clause shared
+clause_at : &FnDecl -> usize -> Option<&Clause> ! none @ declaration shared, at shared
+kinds_at : &FnDecl -> usize -> &[Checked] -> Vec<(String, String)> ! mut body + mut understood + diverge @ declaration shared, at shared, checks shared
+ranges_at : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut understood + diverge @ declaration shared, at shared, checks shared
+sequence : &str -> bool @ text shared
 steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! mut body + mut understood + diverge @ declaration owned, clause owned, checks owned
 ranged_of : &[Checked] -> &str -> Option<&Checked> ! none @ checks shared, written shared
 steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! mut body + mut understood + diverge @ declaration shared, clause shared, checks shared

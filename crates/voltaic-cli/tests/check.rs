@@ -705,6 +705,47 @@ fn a_call_in_the_wrong_state_names_the_state_it_needs() {
   );
 }
 
+/// Industrial/voltaic#46, criterion 1 as reworded on 2026-12-21: two effects
+/// whose requirements differ are **left to rustc**. Lattice fills the holes in
+/// `mixed : u32 -> Eff u32 _ _` from what does unify and writes the full type,
+/// so the verdict is rustc's `E0271` at the second effect, and not `VLT0168`
+/// claiming nothing filled the holes.
+///
+/// `tests/check/effect_requirements.vlt` composes them on **line 26**, and the
+/// effect with the other requirement is at column 29.
+#[test]
+fn differing_requirements_are_left_to_rustc() {
+  if support::skip_without_rustc("differing_requirements_are_left_to_rustc") {
+    return;
+  }
+  let checked = check("effect_requirements");
+  assert!(
+    !checked.success,
+    "the requirements differ, so rustc refuses"
+  );
+  assert!(
+    !checked.stderr.contains("VLT0168"),
+    "the holes are filled from what unifies, so nothing is left open:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("error[E0271]"),
+    "rustc should be the one to name the mismatch:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("Eff<u32, String, Db>")
+      && checked.stderr.contains("Eff<u32, String, Clock>"),
+    "with both full types, the one Lattice wrote and the one that differs:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("effect_requirements.vlt:26:29"),
+    "at the effect whose requirement differs:\n{}",
+    checked.stderr
+  );
+}
+
 /// Every fixture is referenced by a test above, and every test's fixture
 /// exists. A fixture nothing reads is dead weight that still looks like
 /// coverage.

@@ -1,0 +1,4 @@
+pub fetch n = n + 1
+
+pub known : u8 -> u8
+known n = n

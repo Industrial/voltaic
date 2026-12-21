@@ -1,0 +1,17 @@
+{
+  "auto": 1,
+  "diagnostics": [],
+  "dry_run": true,
+  "files": [
+    {
+      "class": "auto",
+      "findings": [],
+      "path": "crates/voltaic-cli/tests/migrate/compound.vlt"
+    }
+  ],
+  "manual": 0,
+  "refused": 0,
+  "review": 0,
+  "schema": 1,
+  "written": 0
+}

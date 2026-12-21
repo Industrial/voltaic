@@ -1,6 +1,7 @@
 module annotation
 module broadcast
 module capability
+module collection
 module conflict
 module constraint
 module contract
@@ -16,6 +17,7 @@ module generate
 module hypothesis
 module infer_mode
 module infer_row
+module inline
 module instantiation
 module kind
 module measure
@@ -36,6 +38,7 @@ module sidecar
 module store
 module substitution
 module termination
+module typed_macro
 module ty
 module unify
 module variable
@@ -57,14 +60,14 @@ pub import explain::{Step, explain, rendered, steps, summarise}
 pub import fragment::read as read_predicate
 pub import fragment::{RULE_ARITY, RULE_CALL, RULE_DIVISION, RULE_IMPURE, RULE_MIXED, RULE_PRODUCT, RULE_SHAPE, Refusal, bits_of, literal_of, term_of}
 pub import generate::{Inferred, Report, walk, walk_with}
-pub import hypothesis::{admitted, hypotheses, hypotheses_checked, hypotheses_known, is_constructor, steady_names}
+pub import hypothesis::{admitted, hypotheses, hypotheses_checked, hypotheses_known, is_constructor, kinds_at, ranges_at, steady_names}
 pub import infer_mode::{Demand, demands_of, mode_of}
 pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
 pub import kind::{KindError, KindFault, class_arity, constructor_variables, is_higher_kinded, wrapped_parameters}
 pub import mode::Mode
-pub import predicate::{Application, Bits, Comparison, LEN, Predicate, Term}
+pub import predicate::{Application, Bits, Comparison, Fit, LEN, Predicate, Term, integer_kind}
 pub import promise::{Ensured, Promise, RESULT, Stated, checks_at_run_time, ensured_in, ensured_published, is_checked, mention_root, parameter_at, promise_of, read_linear, stated_contracts}
 pub import provenance::Provenance
 pub import query::{Local, Named, Query, Site, Typing}

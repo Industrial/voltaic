@@ -1,0 +1,18 @@
+================================================================
+a spaced list after a leading-dot method is its argument (#15 Q2)
+================================================================
+
+h c = .args ["a", "b"] c
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (operator)
+    body: (identifier)
+    body: (list
+      (string)
+      (string))
+    body: (identifier)))

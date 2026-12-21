@@ -2,7 +2,7 @@ import std::io::{BufRead, BufReader, Write}
 import std::process::{Child, ChildStdin, ChildStdout, Command, Stdio}
 import std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel}
 
-import crate::predicate::LEN
+import crate::predicate::{LEN, integer_kind}
 
 pub const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
 pub const DEFAULT_SOLVER : &str = "z3"
@@ -185,23 +185,94 @@ query held goal =
     loop
       Some entry = it1.next () else break
       | !functions.contains (&entry) = functions.push entry
+  mut kinds : Vec String = Vec::new ()
+  mut it = kept.iter ().copied ().chain (std::iter::once goal)
+  loop
+    Some p = it.next () else break
+    mut it1 = p.fits ().into_iter ()
+    loop
+      Some fit = it1.next () else break
+      | integer_kind (&fit.kind) && !kinds.contains (&fit.kind) = kinds.push fit.kind
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    | name.starts_with LEN && !kinds.iter ().any (\k -> k == "usize")                = kinds.push ("usize".to_string ())
+    | bound_kind name is Some kind && !kinds.iter ().any (\k -> k.as_str () == kind) = kinds.push (kind.to_string ())
   mut out = String::new ()
   mut it = functions.iter ()
   loop
     Some entry = it.next () else break
     sorts = ((std::iter::repeat_n "Int" entry.1).collect () : Vec (&str)).join " "
     out.push_str (&format! \-> "(declare-fun {(function_symbol (&entry.0))} ({sorts}) Int)\n")
+  out.push_str (&ranges (kinds.as_slice ()))
   mut it = names.iter ()
   loop
     Some name = it.next () else break
+    | (bound_kind name).is_some () =
+      continue
     out.push_str (&format! \-> "(declare-const {(symbol name)} Int)\n")
-    | name.starts_with LEN = out.push_str (&format! \-> "(assert (>= {(symbol name)} 0))\n")
+    | name.starts_with LEN = out.push_str (&format! \-> "(assert (>= {(symbol name)} 0))\n(assert (<= {(symbol name)} |usize::MAX|))\n")
   mut it = kept.iter ()
   loop
     Some p = it.next () else break
-    out.push_str (&format! \-> "(assert {(formula p)})\n")
-  out.push_str (&format! \-> "(assert (not {(formula goal)}))\n(check-sat)\n")
+    out.push_str (&format! \-> "(assert {(formula p false)})\n")
+  out.push_str (&format! \-> "(assert (not {(formula goal true)}))\n(check-sat)\n")
   out
+
+const POINTER : &str = "(declare-const |isize::MAX| Int)\n(assert (>= |isize::MAX| 32767))\n(assert (<= |isize::MAX| 9223372036854775807))\n(define-fun |isize::MIN| () Int (- (- |isize::MAX|) 1))\n(define-fun |usize::MIN| () Int 0)\n(define-fun |usize::MAX| () Int (+ (* 2 |isize::MAX|) 1))\n"
+
+pub bound_kind : &str -> Option (&str)
+bound_kind name =
+  kind = ((name.strip_suffix "::MAX").or_else (\-> name.strip_suffix "::MIN"))?
+  | integer_kind kind =
+    return Some kind
+  None
+
+pub lowest : &str -> Term
+lowest kind = Term::variable $ &format! \-> "{kind}::MIN"
+
+pub highest : &str -> Term
+highest kind = Term::variable $ &format! \-> "{kind}::MAX"
+
+fixed : &str -> Option (String, String)
+fixed kind =
+  signed = kind.starts_with 'i'
+  digits = ((kind.strip_prefix 'i').or_else (\-> kind.strip_prefix 'u'))?
+  parsed = digits.parse () : Result u32 std::num::ParseIntError
+  Ok bits = parsed else return None
+  | bits == 0 || bits > 128 =
+    return None
+
+  spare = 128 - bits
+  top = bits - 1
+  | !signed =
+    return Some ("0".to_string (), (u128::MAX >> spare).to_string ())
+  half = 1u128 << top
+  Some (format! \-> "(- {half})", (half - 1).to_string ())
+
+ranges : &[String] -> String
+ranges kinds =
+  mut out = String::new ()
+  | kinds.iter ().any (\k -> k == "usize" || k == "isize") = out.push_str POINTER
+  mut it = kinds.iter ()
+  loop
+    Some kind = it.next () else break
+    | fixed kind is Some pair = out.push_str (&format! \-> "(define-fun |{kind}::MIN| () Int {pair.0})\n(define-fun |{kind}::MAX| () Int {pair.1})\n")
+  out
+
+fitted : &Fit -> String
+fitted fit =
+  | !integer_kind (&fit.kind) =
+    return "false".to_string ()
+  shown = term $ &fit.term
+  format! \-> "(and (<= |{fit.kind}::MIN| {shown}) (<= {shown} |{fit.kind}::MAX|))"
+
+conjoined : Vec String -> String
+conjoined every =
+  mut parts = every
+  | parts.len () == 1 =
+    return parts.remove 0
+  format! \-> "(and {(.join " " (.as_slice parts))})"
 
 symbol : &str -> String
 symbol name = format! \-> "|{name}|"
@@ -249,25 +320,37 @@ relation op =
   | op is Comparison::AtLeast                       = ">="
   | op is Comparison::Above                         = ">"
 
-joined : &str -> &[Predicate] -> &str -> String
-joined connective every empty =
+joined : &str -> &[Predicate] -> &str -> bool -> String
+joined connective every empty goal =
   | every.is_empty () =
     return empty.to_string ()
-  mut parts = (every.iter ().map formula).collect () : Vec String
+  mut parts = (every.iter ().map (\p -> formula p goal)).collect () : Vec String
   | parts.len () == 1 =
     return parts.remove 0
   format! \-> "({connective} {(.join " " (.as_slice parts))})"
 
-formula : &Predicate -> String
-formula p =
+compared : &Term -> Comparison -> &Term -> String
+compared left op right =
+  shown = format! \-> "({(relation op)} {(term left)} {(term right)})"
+  | op == Comparison::Different =
+    return format! \-> "(not {shown})"
+  shown
+
+formula : &Predicate -> bool -> String
+formula p goal =
   | p is Predicate::Compare { left, op, right } =
-    shown = format! \-> "({(relation (*op))} {(term left)} {(term right)})"
-    | *op == Comparison::Different =
-      return format! \-> "(not {shown})"
-    shown
+    shown    = compared left (*op) right
+    mut fits = (p.fits ().iter ().map fitted).collect () : Vec String
+    | fits.is_empty () =
+      return shown
+
+    | goal =
+      fits.push shown
+      return conjoined fits
+    format! \-> "(=> {(conjoined fits)} {shown})"
   | p is Predicate::Bitwise { .. }              = "false".to_string ()
-  | p is Predicate::All every                   = joined "and" (every.as_slice ()) "true"
-  | p is Predicate::Any every                   = joined "or" (every.as_slice ()) "false"
+  | p is Predicate::All every                   = joined "and" (every.as_slice ()) "true" goal
+  | p is Predicate::Any every                   = joined "or" (every.as_slice ()) "false" goal
 
 pub encode_bits : &[Predicate] -> &Predicate -> u32 -> bool -> String
 encode_bits held goal width signed = format! \-> "{LOGIC_BITS}{(query_bits held goal width signed)}"

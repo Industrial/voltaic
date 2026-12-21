@@ -3,3 +3,4 @@ count : ?6 -> ?6 @ k shared
 nothing : bool -> bool @ k shared
 read : ?18 -> ?21 ! io @ path owned
 there : ?22 -> ?26 @ name shared
+leading : ?27 -> ?34 @ k owned

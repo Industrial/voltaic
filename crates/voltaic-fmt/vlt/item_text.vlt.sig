@@ -24,6 +24,7 @@ errors_text : &ErrorsDecl -> usize -> String @ decl shared, indent shared
 expanded_clauses : &FnDecl -> &str -> Vec<Clause> ! mut next + mut previous + diverge @ decl shared, source shared
 test_of : &Guard -> Option<(String, Pattern)> ! none @ row shared
 named_test : &Pattern -> &Expr -> Option<(String, Pattern)> ! none @ pattern shared, __vlt_a1 shared
+is_path_binding : &Pattern -> bool @ __vlt_a0 shared
 has_record : &Pattern -> bool ! diverge @ pattern shared
 binds : &Pattern -> &str -> bool @ __vlt_a0 shared, name shared
 words : &str -> Vec<String> ! mut previous @ text shared

@@ -3,7 +3,7 @@
 Plan ID: `migrate`
 Depends on: 99, 102
 Milestone: 17 — *the turn*
-Status: `in-progress` — leaves 1, 3 and 6 and leaf 2's first transform done (§10.1, §10.7, §10.10, §10.15); leaf 8 shipped partially, with leaf 5's report and leaf 4's report half (§10.16, 2026-12-07); leaf 2's other transforms land with row 99's waves and leaf 7 remains (§10.4). §1.3 is the gate and it is the whole plan
+Status: `done` 2026-12-07; the `.sdx` removal landed with Voltaic 3.0.0 (§10.24)
 
 ---
 
@@ -1317,3 +1317,14 @@ What is left:
 resolved; the load-bearing-annotation percentage per crate from pass 2; the
 before-and-after test counts; and whether the identity gate ever had to be relaxed,
 with the reason.*
+
+### 10.24 `.sdx` is no longer read (Industrial/voltaic#35)
+
+§10.16 and doc 91 §10.10 promised a removal in **2.1.0**. The workspace went from
+2.0.0 to 3.0.0 and a 2.1.0 was never going to ship, so the owner ruled that
+**3.0.0** is the release that stops reading `.sdx`. `REMOVED_IN` in
+`crates/voltaic-cli/vlt/migrate_command.vlt` says `3.0.0`; `build`, `check` and `fmt`
+refuse a `.sdx` with a pointer to `voltaic migrate`, and directory walks (`build`
+of a directory, `watch`) skip it. `voltaic migrate` still reads `.sdx`, because it is
+what moves a file off it. The header above said `in-progress` while row 103 said
+`done`; the header is corrected.

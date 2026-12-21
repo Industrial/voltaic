@@ -398,6 +398,26 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&["type", "«id»", "="]),
   },
   Covers {
+    row: "Generic type aliases",
+    spelling: "`type Thunk v = Box (dyn Fn() -> v)` (#20 Q1)",
+    witness: Witness::Toks(&["type", "«id»", "«id»", "="]),
+  },
+  Covers {
+    row: "A prefix operator after a callee",
+    spelling: "`callee -b` keeps the binary reading (#15 Q1)",
+    witness: Witness::Toks(&["«id»", "-", "«id»"]),
+  },
+  Covers {
+    row: "A bare nullary name is a call",
+    spelling: "`twice modules` is `twice(modules())` (#20 Q2)",
+    witness: Witness::Toks(&["«id»", "«id»"]),
+  },
+  Covers {
+    row: "A list after a leading-dot method",
+    spelling: "`.extend [1, 2, 3] v` (#15 Q2)",
+    witness: Witness::Toks(&[".", "«id»", "["]),
+  },
+  Covers {
     row: "const and static items",
     spelling: "`const MAX : usize = 1024`, `static GREETING : &'static str = …`",
     witness: Witness::All(&[
@@ -681,6 +701,14 @@ const WITNESSES: &[Covers] = &[
     row: "as casts",
     spelling: "`n as u8`",
     witness: Witness::Toks(&["«id»", "as", "«id»"]),
+  },
+  // --- #595: a pattern test as a value ---
+  Covers {
+    row: "A pattern test as a value, e is P",
+    // A test that is a binding's value, which no ladder row is: a row's test
+    // follows `|`, and this one follows `=`.
+    spelling: "`either = head is None || …`",
+    witness: Witness::Toks(&["=", "«id»", "is", "«id»"]),
   },
   // --- #289 wave 9: `ref` binders and `|` or-patterns ---
   Covers {

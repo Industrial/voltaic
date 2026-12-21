@@ -1,6 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 at_call : Ensured -> &str -> &[Expr] -> Option<Predicate> ! none @ it shared, binder shared, args shared
 ensured_of : &FnDecl -> Option<Ensured> ! none + diverge @ f shared
+promise_kinds : &FnDecl -> Vec<(String, String)> @ f shared
+plain : &Predicate -> bool @ p shared
 ensured_in : &Program -> Vec<Ensured> ! diverge @ program shared
 ensured_published : &Sidecar -> Vec<Ensured> ! mut known @ sidecar shared
 read_linear : &str -> Option<Predicate> ! none + mut at + mut op + mut total @ text shared

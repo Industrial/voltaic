@@ -33,6 +33,14 @@ emit_int_range out d indent =
   rows.push (2, "value.0".to_string ())
   rows.push (1, "}}".to_string ())
   rows.push (0, "}}".to_string ())
+  | (checked_deserialize d).is_some () =
+    rows.push (0, String::new ())
+    rows.push (0, format! \-> "impl TryFrom<{width}> for {name} {{")
+    rows.push (1, "type Error = String;".to_string ())
+    rows.push (1, format! \-> "fn try_from(value: {width}) -> Result<{name}, String> {{")
+    rows.push (2, format! \-> "{name}::new(value).ok_or_else(|| format!(\"{{value}} is outside {bounds.0}..={bounds.1}\"))")
+    rows.push (1, "}}".to_string ())
+    rows.push (0, "}}".to_string ())
   out.push '\n'
   mut it = rows.iter ()
   loop
@@ -42,3 +50,12 @@ emit_int_range out d indent =
       out.push_str (&row.1)
     out.push '\n'
   ()
+
+pub(crate) checked_deserialize : &DataDecl -> Option String
+checked_deserialize d =
+  found   = d.range.as_ref ()
+  bounded = found.and_then (\r -> r.bounds ())
+  width   = found.and_then (\r -> r.width ())
+  derived = d.derives.iter ().any (\i -> (i.text.rsplit "::").next () == Some "Deserialize") || crate::datatype::writes_derive d "Deserialize"
+  | derived && bounded.is_some () = width.map (\w -> w.to_string ())
+  | _                             = None

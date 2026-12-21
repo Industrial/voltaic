@@ -1,3 +1,5 @@
+import serde_json::Value
+
 import crate::run::usage
 
 pub(crate) lift_command : &[String] -> Result () String
@@ -11,7 +13,10 @@ lift_command args =
   target =
     | &parsed.out is Some file = file.clone ()
     | _                        = path.with_extension "vlt"
-  result = ((voltaic_lift::lift_as (&source) (&target) (!parsed.unverified) parsed.idiomatic).map_err (\e -> format! \-> "error[{(code_text voltaic_diag::Code::LiftInput)}]: {shown}: {e}"))?
+  lifted = voltaic_lift::lift_as (&source) (&target) (!parsed.unverified) parsed.idiomatic
+  | parsed.json =
+    return lift_json (&parsed) (&shown) lifted
+  result = (lifted.map_err (\e -> format! \-> "error[{(code_text voltaic_diag::Code::LiftInput)}]: {shown}: {e}"))?
   | &parsed.out is Some file =
     written = file.display ().to_string ()
     ((std::fs::write file (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}"))?
@@ -20,6 +25,28 @@ lift_command args =
   | parsed.check && !result.verified =
     return Err $ format! \-> "error[{(code_text voltaic_diag::Code::LiftUnverified)}]: {shown}: the lifted file does not build to the same Rust"
   Ok ()
+
+lift_json : &LiftArgs -> &str -> Result voltaic_lift::Lifted String -> Result () String
+lift_json parsed shown lifted =
+  | lifted is Err reason =
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (vec! \-> crate::diagnostics_json::located (code_text voltaic_diag::Code::LiftInput) "error" reason shown 1 1) (Vec::new ())
+    Err $ String::new ()
+  | lifted is Ok result  =
+    | &parsed.out is Some file =
+      written = file.display ().to_string ()
+      ((std::fs::write file (&result.text)).map_err (\e -> format! \-> "error: cannot write {written}: {e}"))?
+    failed = parsed.check && !result.verified
+    severity =
+      | failed = "error"
+      | _      = "warning"
+    mut found : Vec Value = (result.hatches.iter ().map (\h -> crate::diagnostics_json::located (code_text voltaic_diag::Code::LiftKept) "warning" (format! \-> "kept {h.what} in a `rust` block: {h.reason}") shown h.line h.column)).collect ()
+    | result.verified           = ()
+    | &result.note is Some note = found.push (crate::diagnostics_json::located (code_text voltaic_diag::Code::LiftUnverified) severity (format! \-> "the round trip does not hold: {note}") shown 1 1)
+    | _                         = found.push (crate::diagnostics_json::located (code_text voltaic_diag::Code::LiftUnverified) severity ("the round trip does not hold".to_string ()) shown 1 1)
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer found (vec! \-> crate::diagnostics_json::output (&parsed.out) (&result.text) \-> ("items", Value::from result.items) \-> ("kept", Value::from result.kept) \-> ("verified", Value::Bool result.verified))
+    | failed =
+      return Err $ String::new ()
+    Ok ()
 
 pub(crate) report : &str -> &voltaic_lift::Lifted -> String
 report shown result =
@@ -40,6 +67,7 @@ pub(crate) data LiftArgs
   pub(crate) check      bool
   pub(crate) unverified bool
   pub(crate) idiomatic  bool
+  pub(crate) json       bool
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
 parse_lift_args args =
@@ -48,6 +76,7 @@ parse_lift_args args =
   mut check = false
   mut unverified = false
   mut idiomatic = false
+  mut json = false
   mut wants_out = false
 
   mut it = args.into_iter ()
@@ -66,6 +95,8 @@ parse_lift_args args =
       idiomatic := true
     | arg.as_str () is "--check"                    =
       check := true
+    | arg.as_str () is "--json"                     =
+      json := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -84,6 +115,7 @@ parse_lift_args args =
     check,
     unverified,
     idiomatic,
+    json,
   })
 
 test "reads an input, an output and the check flag"

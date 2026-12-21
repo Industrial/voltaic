@@ -13,7 +13,7 @@ include = ["src/**/*.rs", "vlt/**/*.vlt", "prelude/**/*.ts", "Cargo.toml"]
 
 [dependencies]
 # Industrial/voltaic#56: the declarations are printed from the syntax tree the parser
-# produced, before Lattice has inferred anything, as `voltaic lean` does.
+# produced, before Lattice has inferred anything.
 voltaic-ast.workspace = true
 
 [dev-dependencies]

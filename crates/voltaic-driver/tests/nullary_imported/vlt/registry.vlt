@@ -1,0 +1,5 @@
+pub modules : u8
+modules = 3
+
+pub twice : u8 -> u8
+twice n = n * 2

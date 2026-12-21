@@ -1,0 +1,10 @@
+double : i32 -> i32
+double n = n * 2
+
+test doubling =
+  assert_eq! \-> (double 21) 42
+
+main : ()
+main =
+  println! \-> "{}" (double 4)
+  ()

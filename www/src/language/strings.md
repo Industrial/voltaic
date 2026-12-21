@@ -41,6 +41,23 @@ The triple-quoted form used by the inline-Rust escape hatch emits its body
 newline. That is what makes it usable for embedding Rust that itself contains
 string literals.
 
+## A literal is a `&str` until you say otherwise
+
+A plain string literal is a `&str`. Where a `String` is expected, as in `Err "fixed text"` in a
+function returning `Result _ String`, Voltaic does not convert it, and rustc reports the
+mismatch. Write `Err "fixed text".to_string ()`, or interpolate (`Err "fixed {name}"`), which
+builds a `String`. This is declined on purpose: see `docs/DECLINED.md`, *A plain string
+literal is not converted to `String`*.
+
+## The string macros have types
+
+`format!` is a `String`, and `concat!` and `stringify!` are `&'static str`, so a function
+whose result is one of them needs no signature.
+
+```voltaic
+{{#include ../../../examples/macro_types.vlt}}
+```
+
 ## No sigils beyond `%w`
 
 Deliberate. A surface that grows a sigil per string flavour becomes

@@ -4,7 +4,7 @@ import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, ConditionOperand,
 
 import crate::annotation
 import crate::constraint::Obligation
-import crate::driver::{arrow_of, borrowed_numeric}
+import crate::driver::arrow_of
 import crate::prelude::prelude_constructors
 import crate::query::Site
 import crate::raise::raise_receivers
@@ -55,6 +55,7 @@ pub data Report
   pub known       crate::declarations::Declarations
   pub constants   (Vec (String, Ty))
   pub unions      (Vec crate::error_union::ErrorUnion)
+  pub globals     (Vec (String, Ty))
 
   pub find : &str -> Option (&Inferred)
   find name = ~definitions.iter ().find (\d -> d.name == name)
@@ -71,9 +72,11 @@ walk_with program imported =
   mut skipped : Vec String = (schematic.iter ().map (\t -> t.0.clone ())).collect ()
   generic = generic_functions program (skipped.as_slice ())
   skipped.extend (generic.iter ().map (\g -> g.0.clone ()))
+  inner       = crate::inline::inline_modules program imported
   mut globals = written_globals program $ skipped.as_slice ()
-  mut built   = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
-  mut rounds  = 0
+  globals.extend (inner.1.iter ().cloned ())
+  mut built  = infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
+  mut rounds = 0
   loop
     | !(rounds < GLOBAL_ROUNDS) =
       break
@@ -99,12 +102,14 @@ walk_with program imported =
       | _                                            = grown_globals (definitions.as_slice ()) (&crate::driver::solve_with (&store) (&known)) (globals.as_slice ()) $ skipped.as_slice ()
     | grown.len () == globals.len () =
       crate::capability::attach_needs (definitions.as_mut_slice ()) program (&store) (&known)
+      definitions.extend inner.0
       return Report {
         store,
         definitions,
         known,
         constants = published_constants program,
         unions,
+        globals,
       }
     globals := grown
     built := infer_all program (globals.as_slice ()) (schematic.as_slice ()) (generic.as_slice ()) $ &known
@@ -127,6 +132,7 @@ infer_all program globals schematic generic known =
   scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
   scope.generic.extend ((prelude_constructors program scope.deep (&mut store)).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
+  | scope.deep || !crate::prelude::propagates program = scope.generic.extend (crate::variant::constructor_schemes (scope.variants.as_slice ()) (&mut store))
   scope.generic.extend (crate::scheme::external_schemes (known.external.as_slice ()) (&mut store))
   mut definitions = Vec::new ()
   mut it = program.items.iter ()
@@ -266,11 +272,14 @@ one f owner store scope under =
     left = body.clone (),
     right = right.clone (),
   }) f.sig.span Reason::Ascribed
-  whole        = arrow_of (params.as_slice ()) (&body)
   holed        = annotation::holed_signature $ &f.sig
   signed       = signature_type (&f.sig) owner
   written      = signed.filter (\_ -> !holed)
   receiverless = written.is_none () && f.sig.ret.is_some () && f.sig.params.iter ().any (\p -> p.ty.is_none () && p.span.0 == p.span.1 && crate::infer_mode::binder_of (&p.name.text) == "self")
+  result =
+    | receiverless && !holed && &declared is Some stated = stated.clone ()
+    | _                                                  = body
+  whole = arrow_of (params.as_slice ()) (&result)
   store.bind (&f.name.text) f.name.span (whole.clone ()) Site::Defined scope.extent
   Inferred {
     name = f.name.text.clone (),
@@ -395,7 +404,14 @@ plain_statement e store env =
   | e is Expr::Binding b = bind_statement b store env
   | _                    = expr_type e store env
 
+pub(crate) expr_type : &Expr -> &mut Store -> &Scope -> Ty
 expr_type e store env =
+  seen = expr_shape e store env
+  store.typed (e.span ()) (seen.clone ())
+  seen
+
+expr_shape e store env =
+  | crate::collection::vector_source e is Some items                                             = crate::collection::vector_type items store env
   | e is _ && widened e && (env.deep || crate::broadcast::holds e)                               = deeper e store env
   | e is Expr::Num { span, .. }                                                                  = store.literal_hole $ *span
   | e is Expr::Quantity { unit, .. }                                                             = crate::measure::quantity_type unit store
@@ -416,6 +432,9 @@ expr_type e store env =
     }) (*span) Reason::FieldAccess
     result
   | e is Expr::Paren { inner, .. }                                                               = expr_type inner store env
+  | e is Expr::Is { inner, .. }                                                                  =
+    _seen = expr_type inner store env
+    Ty::named "bool"
   | e is Expr::Ident name                                                                        = lookup (&name.text) name.span store env
   | e is Expr::Path { text, span, .. }                                                           = lookup text (*span) store env
   | e is Expr::Ascribe { inner, ty, span, .. }                                                   =
@@ -477,6 +496,12 @@ expr_type e store env =
     seen = expr_type value store env
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
+  | e is Expr::MacroCall { name, .. } && crate::typed_macro::is_text_macro name                  =
+    crate::scope::mention e store env
+    crate::typed_macro::text_macro_type name
+  | e is Expr::MacroCall { name, args, .. } && name == "vec"                                     =
+    crate::scope::mention e store env
+    crate::typed_macro::macro_type name (args.as_slice ()) store env
   | e is Expr::MacroCall { .. }                                                                  =
     crate::scope::mention e store env
     crate::ranged::negated e store
@@ -740,7 +765,7 @@ deeper e store env =
       Some a = it.next () else break
       _ = expr_type a store env
     method_result callee (args.as_slice ()) (*span) store env
-  | e is Expr::MacroCall { args, .. }                                                                                                                              = each (args.as_slice ()) store env
+  | e is Expr::MacroCall { name, args, .. }                                                                                                                        = crate::typed_macro::macro_type name (args.as_slice ()) store env
   | e is Expr::Tuple { items, .. }                                                                                                                                 = tuple_type (items.as_slice ()) store env
   | e is Expr::List { items, .. }                                                                                                                                  = each (items.as_slice ()) store env
   | e is Expr::Record { head, fields, base, span }                                                                                                                 =
@@ -879,50 +904,5 @@ each items store env =
     _ = expr_type item store env
   store.fresh_hole ()
 
-str_ref : Ty
+pub(crate) str_ref : Ty
 str_ref = Ty::applied "&" (vec! \-> Ty::named "str")
-
-pub(crate) binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty
-binary_type op left right span store =
-  | is_comparison op =
-    store.require (Obligation::Unify {
-      left,
-      right,
-    }) span Reason::EquationBody
-    return Ty::named "bool"
-
-  | op == BinaryOp::And || op == BinaryOp::Or =
-    store.require (Obligation::Unify {
-      left,
-      right = Ty::named "bool",
-    }) span Reason::GuardCondition
-    store.require (Obligation::Unify {
-      left = right,
-      right = Ty::named "bool",
-    }) span Reason::GuardCondition
-    return Ty::named "bool"
-
-  | is_arithmetic op && left.is_resolved () && right.is_resolved () && !borrowed_numeric (&left) && !borrowed_numeric (&right) =
-    store.require (Obligation::Unify {
-      left = left.clone (),
-      right,
-    }) span Reason::EquationBody
-    return left
-
-  | is_arithmetic op =
-    result = store.fresh_hole ()
-    store.require (Obligation::Arithmetic {
-      lhs = left,
-      rhs = right,
-      result = result.clone (),
-    }) span Reason::EquationBody
-    return result
-  store.fresh_hole ()
-
-is_comparison : BinaryOp -> bool
-is_comparison (BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge) = true
-is_comparison _ = false
-
-is_arithmetic : BinaryOp -> bool
-is_arithmetic (BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem) = true
-is_arithmetic _ = false

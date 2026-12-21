@@ -8,14 +8,17 @@ skeleton : &SkeletonRequest -> Result<SkeletonResponse, String> ! fail String + 
 voltaic_binary : Option<PathBuf> ! none + io
 SECTIONS : &[(&str, &str)]
 BuildRequest.path field
+BuildResponse.schema field
 BuildResponse.ok field
 BuildResponse.output field
 BuildResponse.map field
 BuildResponse.diagnostics field
 CheckRequest.path field
+CheckResponse.schema field
 CheckResponse.ok field
 CheckResponse.diagnostics field
 FormatRequest.path field
+FormatResponse.schema field
 FormatResponse.ok field
 FormatResponse.formatted field
 FormatResponse.changed field

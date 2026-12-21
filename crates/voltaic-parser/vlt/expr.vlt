@@ -6,11 +6,13 @@ import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
 import crate::label::{argument_label, record_labels}
 import crate::operand::{binary_construction, braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
+import crate::pattern::pattern_test
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
 import crate::token::{member_name, rust_hatch, rust_string_body, unbrace}
 
 pub(crate) const ABOVE_AND_AND : u8 = 10
+pub(crate) const IS_POWER : u8 = 11
 pub(crate) const CAST_POWER : u8 = 24
 
 pub(crate) application : &mut Parser -> Result Expr ParseError
@@ -19,14 +21,14 @@ application p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
   mut head = atom p
   loop
-    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p)) =
+    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p || opens_a_list_argument p (&head))) =
       break
     mut args = Vec::new ()
     mut labelled : Vec (usize, Ident, Span) = Vec::new ()
     loop
-      | !(starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p) =
+      | !(starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p || args.is_empty () && opens_a_list_argument p (&head)) =
         break
-      | retired_catch p is Some retired                                            =
+      | retired_catch p is Some retired                                                                                                   =
         return Err retired
       label     = argument_label p
       at_borrow = opens_a_borrow p
@@ -182,6 +184,9 @@ retired_catch p =
   | &p.peek ().kind is TokenKind::Ident named && named.as_str () == "catch" = Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ().span)
   | _                                                                       = None
 
+names_a_binder : &str -> bool
+names_a_binder name = !name.contains "::" && name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
+
 pub(crate) parse_expr : &mut Parser -> u8 -> Result Expr ParseError
 parse_expr p min =
   mut lhs = application p
@@ -247,6 +252,23 @@ parse_expr p min =
 
     | at_pipe p =
       return Err $ retired_pipe p
+
+    | p.check (&TokenKind::Kw Keyword::Is) =
+      | IS_POWER < min =
+        return Ok lhs
+      p.advance ()
+      pattern = pattern_test p
+      at = pattern.span ()
+      bound : Vec String = (pattern.binders ().into_iter ().filter (\name -> names_a_binder name)).collect ()
+      listed = bound.join "`, `"
+      | !bound.is_empty () = p.r#errors.push (ParseError::with_help Code::PatternTestBinds (format! \-> "this pattern test binds `{listed}`, and a test used as a value cannot bind") "a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place" at)
+      span = (lhs.span ().0, at.1)
+      lhs := Expr::Is {
+        inner = Box::new lhs,
+        pattern,
+        span,
+      }
+      continue
     Some rung = binary_power $ &p.peek ().kind else
       | retired_composition p is Some retired =
         return Err retired
@@ -310,6 +332,9 @@ postfix p lhs =
   | lhs is Expr::Unit { .. } =
     return Ok $ Err lhs
   start = lhs.span ().0
+
+  | opens_a_list_argument p $ &lhs =
+    return Ok $ Err lhs
 
   | opens_a_hole p && p.peek ().ws_before =
     return Ok $ Err lhs
@@ -703,3 +728,8 @@ glued_name : &Token -> bool
 glued_name t =
   | t.kind is TokenKind::Ident _ = !t.ws_before
   | _                            = false
+
+pub(crate) opens_a_list_argument : &Parser -> &Expr -> bool
+opens_a_list_argument p head =
+  | head is Expr::MethodRef { .. } = p.check (&TokenKind::LBracket) && p.peek ().ws_before
+  | _                              = false

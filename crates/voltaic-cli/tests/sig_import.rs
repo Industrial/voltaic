@@ -64,7 +64,14 @@ fn expect(name: &str, actual: &str) {
 fn project(tag: &str, cached: bool) -> PathBuf {
   let root = scratch(tag);
   std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
-  for source in ["use.vlt", "methods.vlt", "from_join.vlt", "wired.vlt"] {
+  for source in [
+    "use.vlt",
+    "methods.vlt",
+    "from_join.vlt",
+    "wired.vlt",
+    "generic.vlt",
+    "propagate.vlt",
+  ] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
   if cached {
@@ -114,15 +121,7 @@ fn rustdoc_json_imports_as_the_recorded_signature_file() {
 fn an_item_with_no_rank_1_image_is_left_out_rather_than_guessed() {
   let text =
     std::fs::read_to_string(corpus().join("probe.imported")).expect("should read the signatures");
-  for opaque in [
-    "apply",
-    "shown",
-    "later",
-    "first",
-    "exists",
-    "halt",
-    "Wrapper.inner",
-  ] {
+  for opaque in ["lazily", "shown", "later", "first", "exists", "halt"] {
     assert!(
       !text
         .lines()
@@ -134,10 +133,32 @@ fn an_item_with_no_rank_1_image_is_left_out_rather_than_guessed() {
     text.contains("Point.norm method\n"),
     "a method is listed as a member:\n{text}"
   );
-  for untyped in ["Point.shown :", "Wrapper.get :", "Point.area :"] {
+  assert!(
+    !text.contains("Point.area :"),
+    "two traits give `Point` an `area`, so it stays untyped:\n{text}"
+  );
+}
+
+/// #45: what slice 1 left opaque and now maps. An `impl Fn` argument, or a
+/// variable bound by one, is an arrow; a member of a generic type is written
+/// with the type's variables by position; `Self::Item` is the impl's own.
+#[test]
+fn a_closure_argument_a_generic_member_and_an_impl_s_associated_type_map() {
+  let text =
+    std::fs::read_to_string(corpus().join("probe.imported")).expect("should read the signatures");
+  for row in [
+    "apply : (u8 -> u8) -> u8",
+    "twice : (u8 -> a) -> (a, a)",
+    "Point.shown : String",
+    "Wrapper.inner : a",
+    "Wrapper.inner field",
+    "Wrapper.get : &a",
+    "Countdown.next : Option<u8>",
+    "Countdown implements core::iter::traits::iterator::Iterator",
+  ] {
     assert!(
-      !text.contains(untyped),
-      "`{untyped}` has no exact image (an `impl Fn` argument, a variable of the impl, two traits' `area`), so it stays untyped:\n{text}"
+      text.lines().any(|line| line == row),
+      "`{row}` should be imported:\n{text}"
     );
   }
 }
@@ -198,6 +219,50 @@ fn a_method_of_a_dependency_type_is_inferred_from_its_imported_signature() {
   let written =
     std::fs::read_to_string(root.join("methods.vrs")).expect("should write methods.vrs");
   expect("methods.vrs", &written);
+}
+
+/// #45: a member of a generic type is read at the receiver's arguments, an
+/// impl's own associated type stands for `Self::Item`, and an `impl Fn`
+/// argument is an arrow.
+#[test]
+fn a_generic_member_an_associated_type_and_a_closure_argument_are_inferred() {
+  let root = project("generic", true);
+  let out = voltaic(&root, &["sig", "generic.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect("generic.stdout", &String::from_utf8_lossy(&out.stdout));
+}
+
+#[test]
+fn the_build_writes_the_types_a_generic_member_gave() {
+  let root = project("generic-build", true);
+  let out = voltaic(&root, &["build", "generic.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(root.join("generic.vrs")).expect("should write generic.vrs");
+  expect("generic.vrs", &written);
+}
+
+#[test]
+fn without_the_import_a_generic_member_stays_a_hole() {
+  let root = project("generic-without", false);
+  let out = voltaic(&root, &["sig", "generic.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(
+    "generic_without.stdout",
+    &String::from_utf8_lossy(&out.stdout),
+  );
 }
 
 #[test]
@@ -375,6 +440,65 @@ fn a_missing_dependency_without_the_nightly_names_the_requirement() {
   assert!(said.contains("optional"), "{said}");
 }
 
+/// #45: a workspace path dependency has no `source` in the lock file and is
+/// imported all the same. `path.lock` names two: `probe`, whose signatures
+/// are cached, and `kin`, which is missing until it turns out to be written in
+/// Voltaic. Such a crate publishes its own `.vlt.sig`, so it is not imported.
+#[test]
+fn a_path_dependency_is_imported_unless_it_publishes_its_own_sidecars() {
+  let root = project("path", true);
+  std::fs::copy(corpus().join("path.lock"), root.join("Cargo.lock")).expect("should copy the lock");
+  let out = voltaic(&root, &["sig", "--import"]);
+  let said = String::from_utf8_lossy(&out.stderr);
+  assert!(
+    !out.status.success() && said.contains("1 dependency signature file(s) are missing"),
+    "`kin` is a path dependency with nothing cached, so it is wanted: {said}"
+  );
+  let sidecars = root.join("crates/kin/vlt");
+  std::fs::create_dir_all(&sidecars).expect("should make the crate");
+  std::fs::write(sidecars.join("lib.vlt.sig"), "").expect("should write a sidecar");
+  let out = voltaic(&root, &["sig", "--import"]);
+  assert_eq!(
+    String::from_utf8_lossy(&out.stdout),
+    "1 cached, 0 imported
+",
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+}
+
+/// #579: under `@!voltaic::propagate` a call into a Rust dependency gets its
+/// `?` when the imported signature says it returns a `Result`.
+#[test]
+fn a_fallible_call_into_a_dependency_is_propagated_from_its_imported_signature() {
+  let root = project("propagate", true);
+  let out = voltaic(&root, &["build", "propagate.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(root.join("propagate.vrs")).expect("should write propagate.vrs");
+  expect("propagate.vrs", &written);
+}
+
+/// Without the import nothing says the calls can fail, so none gets a `?`.
+/// The build says nothing either, which is the half of #579 still open.
+#[test]
+fn without_the_import_a_call_into_a_dependency_is_not_propagated() {
+  let root = project("propagate-without", false);
+  let out = voltaic(&root, &["build", "propagate.vlt"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(root.join("propagate.vrs")).expect("should write propagate.vrs");
+  expect("propagate_without.vrs", &written);
+}
+
 /// 45f: a project with the standard library's signatures in its cache.
 /// `std.imported` is the real import (`sig --import --std`) trimmed to the rows
 /// `std_use.vlt` reaches, under the name the import gives it.
@@ -435,6 +559,33 @@ fn without_the_standard_library_import_its_calls_stay_holes() {
   expect(
     "std_use_without.stdout",
     &String::from_utf8_lossy(&out.stdout),
+  );
+}
+
+/// #583: `std::future::ready a` is typed `std::future::Ready<a>` once the
+/// standard library is imported, and the instance is written over `Future`. The
+/// `implements` row is what takes the one to the other, so the build is the
+/// same with the import as without it.
+#[test]
+fn an_instance_over_a_trait_answers_for_an_imported_type_that_implements_it() {
+  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/run/future_instance.vlt");
+  let mut built = Vec::new();
+  for (tag, cached) in [("std-trait", true), ("std-trait-without", false)] {
+    let root = std_project(tag, cached);
+    std::fs::copy(&source, root.join("future_instance.vlt")).expect("should copy the source");
+    let out = voltaic(&root, &["build", "future_instance.vlt"]);
+    assert!(
+      out.status.success(),
+      "{}",
+      String::from_utf8_lossy(&out.stderr)
+    );
+    built.push(
+      std::fs::read_to_string(root.join("future_instance.vrs")).expect("should write the build"),
+    );
+  }
+  assert_eq!(
+    built[0], built[1],
+    "the import changes what is known, not what is built"
   );
 }
 
@@ -502,6 +653,7 @@ fn the_standard_library_imports_from_the_rust_docs_json_component() {
     "str.len : usize",
     "Vec.push : ()",
     "String::new : () -> String",
+    "std::future::Ready implements std::future::Future",
   ] {
     assert!(text.lines().any(|l| l == row), "{row} should be imported");
   }

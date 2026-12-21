@@ -1,0 +1,13 @@
+use crate::registry::{modules, twice};
+
+pub fn doubled() -> u8 {
+    twice(modules())
+}
+
+pub fn called() -> u8 {
+    modules()
+}
+
+pub fn sum() -> u8 {
+    modules() + 1
+}

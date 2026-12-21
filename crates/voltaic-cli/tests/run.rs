@@ -200,17 +200,33 @@ fn every_case_is_a_complete_pair() {
 
 /// The corpus directory holds nothing but pairs, so a stray file cannot sit
 /// there being ignored.
+///
+/// What `voltaic build` leaves beside a case (`.vrs`, `.vrs.map`,
+/// `.skel.json`, and a `.vlt.sig` that is refreshed) is a by-product of that
+/// case and is `.gitignore`d, so it is not a stray: it is accepted only while
+/// its own `.vlt` is there (#618).
 #[test]
 fn the_corpus_holds_only_cases_and_expectations() {
   for entry in std::fs::read_dir(corpus()).expect("should read the corpus") {
     let path = entry.expect("should read an entry").path();
     let ext = path.extension().and_then(|x| x.to_str());
     assert!(
-      matches!(ext, Some("vlt" | "stdout")),
+      matches!(ext, Some("vlt" | "stdout")) || is_build_product(&path),
       "{} is neither a case nor an expectation",
       path.display()
     );
   }
+}
+
+fn is_build_product(path: &Path) -> bool {
+  let name = path
+    .file_name()
+    .and_then(|n| n.to_str())
+    .unwrap_or_default();
+  [".vrs.map", ".skel.json", ".vlt.sig", ".vrs"]
+    .iter()
+    .find_map(|suffix| name.strip_suffix(suffix))
+    .is_some_and(|stem| path.with_file_name(format!("{stem}.vlt")).is_file())
 }
 
 /// Criterion 4: each case explains itself in the program, and the explanation
@@ -351,5 +367,32 @@ fn comments_after_a_block_head_reach_the_rust() {
       source.display(),
       lost.join("\n  ")
     );
+  }
+}
+
+#[test]
+fn a_builds_by_products_are_accepted_only_beside_their_case() {
+  let dir = workspace_root().join("target/run-by-products");
+  let _ = std::fs::remove_dir_all(&dir);
+  std::fs::create_dir_all(&dir).expect("should create the scratch directory");
+  std::fs::write(dir.join("case.vlt"), "").expect("should write the case");
+  for name in [
+    "case.vrs",
+    "case.vrs.map",
+    "case.skel.json",
+    "case.vlt.sig",
+    "orphan.vrs.map",
+    "case.txt",
+  ] {
+    std::fs::write(dir.join(name), "").expect("should write the file");
+  }
+  for name in ["case.vrs", "case.vrs.map", "case.skel.json", "case.vlt.sig"] {
+    assert!(
+      is_build_product(&dir.join(name)),
+      "{name} belongs to case.vlt"
+    );
+  }
+  for name in ["orphan.vrs.map", "case.txt"] {
+    assert!(!is_build_product(&dir.join(name)), "{name} is a stray");
   }
 }

@@ -22,7 +22,7 @@
 use std::path::PathBuf;
 
 use voltaic_ast::{FnDecl, Item, Program};
-use voltaic_lattice::{Predicate, hypotheses};
+use voltaic_lattice::{Predicate, hypotheses, kinds_at, ranges_at};
 use voltaic_parser::parse_source;
 
 fn fixture(name: &str) -> (String, Program) {
@@ -265,4 +265,62 @@ fn a_for_binder_over_a_range_is_within_its_bounds() {
 #[test]
 fn a_range_bound_the_body_assigns_gives_no_bounds() {
   assert!(at("for_range_mutated", "probe").is_empty());
+}
+
+/// Industrial/voltaic#612: arithmetic in a condition is evaluated by Rust, so
+/// each operation is recorded with the integer type it is computed in. The
+/// type comes from a parameter the clause never rebinds or from `.len`; `k`
+/// is a local with no written type, so its sum has none and is never assumed
+/// to fit (doc 134 §3.2 rule 2).
+#[test]
+fn arithmetic_in_a_condition_carries_the_type_it_is_computed_in() {
+  let (source, program) = fixture("arithmetic");
+  let point = source.find("probe ").expect("a marker");
+  let held = hypotheses(only_function(&program), point);
+  let fits: Vec<String> = held
+    .iter()
+    .flat_map(Predicate::fits)
+    .map(|fit| fit.described())
+    .collect();
+  assert_eq!(
+    fits,
+    [
+      "`i + 1` in `usize`",
+      "`k + 1`, whose integer type is not written"
+    ]
+  );
+  let trusted: Vec<Predicate> = held.iter().map(Predicate::trusted).collect();
+  assert!(trusted.iter().all(|p| p.fits().is_empty()));
+}
+
+/// Doc 134 §3.2 rule 3: a parameter with a written integer type is within its
+/// type's range, and the length of a slice is at most `isize::MAX`. Only a
+/// name the clause never rebinds is given either, so a shadowing local of
+/// another type cannot borrow the parameter's range.
+#[test]
+fn a_typed_parameter_is_within_its_types_range() {
+  let (source, program) = fixture("arithmetic");
+  let point = source.find("probe ").expect("a marker");
+  let f = only_function(&program);
+  assert_eq!(
+    kinds_at(f, point, &[]),
+    [
+      ("i".to_string(), "usize".to_string()),
+      ("n".to_string(), "i32".to_string())
+    ]
+  );
+  let ranges: Vec<String> = ranges_at(f, point, &[])
+    .iter()
+    .map(Predicate::to_string)
+    .collect();
+  assert_eq!(
+    ranges,
+    [
+      "len xs <= isize::MAX",
+      "i >= usize::MIN",
+      "i <= usize::MAX",
+      "n >= i32::MIN",
+      "n <= i32::MAX"
+    ]
+  );
 }

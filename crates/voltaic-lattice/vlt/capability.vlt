@@ -287,7 +287,7 @@ walk_expr e walk =
       walk_expr (&field.value) walk
     | tail is Some rest = walk_expr rest walk
   | e is Expr::Unary { operand, .. }                                                                    = walk_expr operand walk
-  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. }                                           = walk_expr inner walk
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Try { inner, .. }                 = walk_expr inner walk
   | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. }     = walk_expr inner walk
   | e is Expr::Quantity { value, .. }                                                                   = walk_expr value walk
   | e is Expr::Lambda { params, body, .. }                                                              =

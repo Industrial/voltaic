@@ -298,6 +298,25 @@ pub(crate) data Sink
     | ch == Some '\n' = ~origins.pop ()
     ch
 
+  pub(crate) len : usize
+  len = out.len ()
+
+  pub(crate) text_from : usize -> String
+  text_from at = out[at..it.out.len ()].to_string ()
+
+  pub(crate) source_text : Span -> String
+  source_text span =
+    | span.1 > source.len () || span.0 > span.1 =
+      return String::new ()
+    source[span.0..span.1].to_string ()
+
+  pub(crate) insert_line : &mut Self -> usize -> &str -> ()
+  insert_line at text =
+    line = (out[0..at].matches '\n').count ()
+    out.insert_str at (&format! \-> "{text}\n")
+    | line <= origins.len () = origins.insert line None
+    ()
+
   pub(crate) ends_with : &str -> bool
   ends_with s = out.ends_with s
 

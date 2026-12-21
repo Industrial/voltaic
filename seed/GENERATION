@@ -45,7 +45,6 @@ voltaic-ast 68 g2
 voltaic-parser 82 g2
 voltaic-lattice 94 g2
 voltaic-fmt 69 g2
-voltaic-lean 65 g2
 voltaic-ts 130 g2
 voltaic-emit 81 g2
 voltaic-driver 80 g2

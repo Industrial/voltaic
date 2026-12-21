@@ -1,0 +1,11 @@
+{
+  "created": "demo",
+  "diagnostics": [],
+  "files": [
+    "Cargo.toml",
+    "build.rs",
+    "src/main.rs",
+    "src/app.vlt"
+  ],
+  "schema": 1
+}

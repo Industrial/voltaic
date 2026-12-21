@@ -69,11 +69,11 @@ expr_text expr required indent source =
       | _                                                     = inner
     merges = (*op).rust_text () == "&" && (deref_text $ naked.as_ref ()).starts_with "&"
     printed =
-      | merges = format! \-> "({(expr_text inner 0 indent source)})"
-      | _      =
-        | naked.as_ref () is Expr::Unary { .. }       = expr_text naked 0 indent source
-        | naked.as_ref () is _ && reaches_right inner = expr_text inner 0 indent source
-        | _                                           = operand inner u8::MAX indent source
+      | merges                                      = format! \-> "({(expr_text inner 0 indent source)})"
+      | naked.as_ref () is Expr::Unary { .. }       = expr_text naked 0 indent source
+      | naked.as_ref () is _ && reaches_right inner = expr_text inner 0 indent source
+      | inner.as_ref () is Expr::Paren { .. }       = format! \-> "({(expr_text naked 0 indent source)})"
+      | _                                           = operand inner u8::MAX indent source
     format! \-> "{(.rust_text op)}{printed}"
   | expr is Expr::Paren { inner, .. }                                                                                                        =
     | can_drop_paren inner required = expr_text inner required indent source
@@ -86,6 +86,7 @@ expr_text expr required indent source =
   | expr is Expr::Ascribe { inner, ty, .. }                                                                                                  = format! \-> "{(operand inner 0 indent source)} : {(written_type ty source)}"
   | expr is Expr::Quantity { value, unit, .. }                                                                                               = format! \-> "{(expr_text value 0 indent source)} {unit.text}"
   | expr is Expr::Cast { inner, ty, .. }                                                                                                     = format! \-> "{(operand inner 24 indent source)} as {(type_words (&ty.text))}"
+  | expr is Expr::Is { inner, pattern, .. }                                                                                                  = format! \-> "{(operand inner 11 indent source)} is {(crate::pattern_text::pattern_text pattern)}"
   | expr is Expr::ModeAscribe { inner, mode, .. }                                                                                            = format! \-> "{(operand inner u8::MAX indent source)}@{mode.text}"
   | expr is Expr::StrLit { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Char { .. } or Expr::StrInterp { .. }                    = literal_text expr source
   | expr is Expr::Tuple { items, .. }                                                                                                        =
@@ -416,6 +417,7 @@ power_of expr =
   | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some ()                                                                                                                                                                                                    = Some $ BinaryOp::And.power () + 1
   | expr is Expr::Binary { op, .. }                                                                                                                                                                                                                                       = Some $ op.power ()
   | expr is Expr::Cast { .. }                                                                                                                                                                                                                                             = Some 24
+  | expr is Expr::Is { .. }                                                                                                                                                                                                                                               = Some 11
   | expr is Expr::UserBinary { fixity, precedence, .. }                                                                                                                                                                                                                   =
     powers = (*fixity).powers (*precedence)
     Some powers.0
@@ -492,8 +494,9 @@ record_text head fields base indent source =
     return format! \-> "{(receiver head indent source)} {{}}"
   pad = indent_text $ indent + 1
   mut printed : Vec String = (fields.iter ().map (\field ->
-    | &field.value is Some value = format! \-> "{pad}{field.name.text} = {(expr_text value 0 (indent + 1) source)},"
-    | &field.value is None       = format! \-> "{pad}{field.name.text},")).collect ()
+    | &field.value is Some value && (crate::item_text::opens_a_block value || is_if value) = format! \-> "{pad}{field.name.text} =\n{(expr_text value 0 (indent + 1) source)},"
+    | &field.value is Some value                                                           = format! \-> "{pad}{field.name.text} = {(expr_text value 0 (indent + 1) source)},"
+    | &field.value is None                                                                 = format! \-> "{pad}{field.name.text},")).collect ()
   | base is Some spread = printed.push (format! \-> "{pad}...{(expr_text spread 0 (indent + 1) source)}")
   format! \-> "{(receiver head indent source)} {{\n{(.join "\n" printed)}\n{(indent_text indent)}}}"
 
@@ -539,3 +542,7 @@ section_text section indent source =
   | section is Section::Field path            =
     joined : Vec (&str) = (path.iter ().map (\n -> n.text.as_str ())).collect ()
     format! \-> "(.{(.join "." joined)})"
+
+is_if : &Expr -> bool
+is_if (Expr::If { .. }) = true
+is_if _ = false

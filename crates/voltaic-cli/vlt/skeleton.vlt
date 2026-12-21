@@ -368,8 +368,8 @@ branch_into condition arms at context out =
 @allow clippy::collapsible_match reason "the section's operand is read through one arm of an or-pattern"
 expr_into : &Expr -> &Context -> &mut Scope -> &mut Vec Value -> ()
 expr_into e context scope out =
-  | e is Expr::Call { callee, args, span, .. }                                                                                                              = call_into callee (args.as_slice ()) (*span) context scope out
-  | e is Expr::Dot { recv, name, args, span }                                                                                                               =
+  | e is Expr::Call { callee, args, span, .. }                                                                                                                                        = call_into callee (args.as_slice ()) (*span) context scope out
+  | e is Expr::Dot { recv, name, args, span }                                                                                                                                         =
     mut call = node "call" (*span) context
     put (&mut call) "callee" $ Value::String $ name.text.clone ()
     put (&mut call) "via" $ Value::String $ "method".to_string ()
@@ -377,21 +377,21 @@ expr_into e context scope out =
     put (&mut call) "receiver" $ Value::Array $ nodes_of recv context scope
     put (&mut call) "arguments" $ arguments_of (args.as_slice ()) context scope
     out.push (Value::Object call)
-  | e is Expr::UserBinary { target, lhs, rhs, span, .. }                                                                                                    =
+  | e is Expr::UserBinary { target, lhs, rhs, span, .. }                                                                                                                              =
     mut call = node "call" (*span) context
     put (&mut call) "callee" $ Value::String $ target.clone ()
     put (&mut call) "via" $ Value::String $ "direct".to_string ()
     put (&mut call) "resolved" $ Value::Bool $ context.resolves target
     put (&mut call) "arguments" $ Value::Array $ vec! \-> Value::Array $ nodes_of lhs context scope \-> Value::Array $ nodes_of rhs context scope
     out.push (Value::Object call)
-  | e is Expr::MacroCall { name, args, span }                                                                                                               =
+  | e is Expr::MacroCall { name, args, span }                                                                                                                                         =
     mut call = node "call" (*span) context
     put (&mut call) "callee" $ Value::String $ format! \-> "{name}!"
     put (&mut call) "via" $ Value::String $ "direct".to_string ()
     put (&mut call) "resolved" $ Value::Bool false
     put (&mut call) "arguments" $ arguments_of (args.as_slice ()) context scope
     out.push (Value::Object call)
-  | e is Expr::Lambda { params, body, span, .. }                                                                                                            =
+  | e is Expr::Lambda { params, body, span, .. }                                                                                                                                      =
     mut inner          = scope.clone ()
     names : Vec String = (params.iter ().map (\p -> p.name.text.clone ())).collect ()
     inner.arguments.extend (names.clone ())
@@ -401,14 +401,14 @@ expr_into e context scope out =
     put (&mut closure) "params" $ strings $ names.as_slice ()
     put (&mut closure) "body" $ Value::Array nodes
     out.push (Value::Object closure)
-  | e is Expr::If { condition, then_block, r#otherwise, span }                                                                                              =
+  | e is Expr::If { condition, then_block, r#otherwise, span }                                                                                                                        =
     mut inner  = scope.clone ()
     mut tested = Vec::new ()
     condition_into condition context (&mut inner) $ &mut tested
     mut arms = vec! \-> arm then_block.span (scoped_block then_block context $ &inner) context
     | r#otherwise is Some block = arms.push (arm block.span (scoped_block block context scope) context)
     branch_into tested arms (*span) context out
-  | e is Expr::Case { scrutinee, arms, span }                                                                                                               =
+  | e is Expr::Case { scrutinee, arms, span }                                                                                                                                         =
     tested    = nodes_of scrutinee context scope
     mut taken = Vec::new ()
     mut it = arms.iter ()
@@ -421,7 +421,7 @@ expr_into e context scope out =
       expr_into (&one.body) context (&mut inner) $ &mut nodes
       taken.push (arm one.span nodes context)
     branch_into tested taken (*span) context out
-  | e is Expr::Ladder { rows, span }                                                                                                                        =
+  | e is Expr::Ladder { rows, span }                                                                                                                                                  =
     mut taken = Vec::new ()
     mut it = rows.iter ()
     loop
@@ -431,13 +431,13 @@ expr_into e context scope out =
       guard_into row context (&mut inner) $ &mut nodes
       taken.push (arm row.span nodes context)
     branch_into (Vec::new ()) taken (*span) context out
-  | e is Expr::For { binder, source, body, span, .. }                                                                                                       =
+  | e is Expr::For { binder, source, body, span, .. }                                                                                                                                 =
     from      = nodes_of source context scope
     mut inner = scope.clone ()
     inner.values.push (binder.text.clone ())
     loop_into "for" from (scoped_block body context $ &inner) (*span) context out
-  | e is Expr::Loop { body, span, .. }                                                                                                                      = loop_into "loop" (Vec::new ()) (scoped_block body context scope) (*span) context out
-  | e is Expr::Comprehension { element, qualifiers, span, .. }                                                                                              =
+  | e is Expr::Loop { body, span, .. }                                                                                                                                                = loop_into "loop" (Vec::new ()) (scoped_block body context scope) (*span) context out
+  | e is Expr::Comprehension { element, qualifiers, span, .. }                                                                                                                        =
     mut inner = scope.clone ()
     mut from  = Vec::new ()
     mut it = qualifiers.iter ()
@@ -448,22 +448,22 @@ expr_into e context scope out =
         inner.values.push (name.text.clone ())
       | q is Qualifier::Guard g               = expr_into g context (&mut inner) $ &mut from
     loop_into "comprehension" from (nodes_of element context $ &inner) (*span) context out
-  | e is Expr::Binding b                                                                                                                                    =
+  | e is Expr::Binding b                                                                                                                                                              =
     value = nodes_of (&b.value) context scope
     names = b.pattern.binders ()
     bind_into "let" (names.clone ()) value b.span context out
     | &b.r#otherwise is Some block = out.extend (scoped_block block context scope)
     scope.values.extend names
-  | e is Expr::Draw { name, value, span }                                                                                                                   =
+  | e is Expr::Draw { name, value, span }                                                                                                                                             =
     bind_into "draw" (vec! \-> name.text.clone ()) (nodes_of value context scope) (*span) context out
     scope.values.push (name.text.clone ())
-  | e is Expr::Await { pattern, value, span }                                                                                                               =
+  | e is Expr::Await { pattern, value, span }                                                                                                                                         =
     names =
       | pattern is Some held = held.binders ()
       | _                    = Vec::new ()
     bind_through "arrow" (scope.method.as_deref ()) (names.clone ()) (nodes_of value context scope) (*span) context out
     scope.values.extend names
-  | e is Expr::Item { item, span }                                                                                                                          =
+  | e is Expr::Item { item, span }                                                                                                                                                    =
     | item.as_ref () is Item::Fn f =
       local       = function_of f None context ""
       body        = (local.get "body").cloned ().unwrap_or (Value::Array $ Vec::new ())
@@ -472,51 +472,51 @@ expr_into e context scope out =
       put (&mut closure) "body" body
       bind_into "fn" (vec! \-> f.name.text.clone ()) (vec! \-> Value::Object closure) (*span) context out
       scope.functions.push (f.name.text.clone ())
-  | e is Expr::Do { body, form, span }                                                                                                                      =
+  | e is Expr::Do { body, form, span }                                                                                                                                                =
     | *form == DoForm::Unresolved = unknown_into "a `do` block whose bind was not resolved to an instance" (*span) context out
     | _                           = block_into body context scope out
-  | e is Expr::RustHatch { span, .. }                                                                                                                       = unknown_into "inline Rust, which Voltaic does not read" (*span) context out
-  | e is Expr::MacroVerbatim { span, .. }                                                                                                                   = unknown_into "a macro body Voltaic does not parse" (*span) context out
-  | e is Expr::BindBlock { method, body, .. }                                                                                                               = out.extend (through body (&method.text) context scope)
-  | e is Expr::TryBlock { body, .. }                                                                                                                        = out.extend (through body "?" context scope)
-  | e is Expr::AsyncBlock { body, .. }                                                                                                                      = out.extend (through body "await" context scope)
-  | e is Expr::UnsafeBlock { body, .. } or Expr::Block { body, .. }                                                                                         = out.extend (scoped_block body context scope)
-  | e is Expr::Field { recv, .. }                                                                                                                           = expr_into recv context scope out
-  | e is Expr::Index { recv, index, .. }                                                                                                                    =
+  | e is Expr::RustHatch { span, .. }                                                                                                                                                 = unknown_into "inline Rust, which Voltaic does not read" (*span) context out
+  | e is Expr::MacroVerbatim { span, .. }                                                                                                                                             = unknown_into "a macro body Voltaic does not parse" (*span) context out
+  | e is Expr::BindBlock { method, body, .. }                                                                                                                                         = out.extend (through body (&method.text) context scope)
+  | e is Expr::TryBlock { body, .. }                                                                                                                                                  = out.extend (through body "?" context scope)
+  | e is Expr::AsyncBlock { body, .. }                                                                                                                                                = out.extend (through body "await" context scope)
+  | e is Expr::UnsafeBlock { body, .. } or Expr::Block { body, .. }                                                                                                                   = out.extend (scoped_block body context scope)
+  | e is Expr::Field { recv, .. }                                                                                                                                                     = expr_into recv context scope out
+  | e is Expr::Index { recv, index, .. }                                                                                                                                              =
     expr_into recv context scope out
     expr_into index context scope out
-  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                      =
+  | e is Expr::Binary { lhs, rhs, .. }                                                                                                                                                =
     expr_into lhs context scope out
     expr_into rhs context scope out
-  | e is Expr::Over { function, place, .. }                                                                                                                 =
+  | e is Expr::Over { function, place, .. }                                                                                                                                           =
     expr_into function context scope out
     expr_into place context scope out
-  | e is Expr::Unary { operand, .. }                                                                                                                        = expr_into operand context scope out
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } = expr_into inner context scope out
-  | e is Expr::Quantity { value, .. }                                                                                                                       = expr_into value context scope out
-  | e is Expr::StrInterp { parts, .. }                                                                                                                      =
+  | e is Expr::Unary { operand, .. }                                                                                                                                                  = expr_into operand context scope out
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. } = expr_into inner context scope out
+  | e is Expr::Quantity { value, .. }                                                                                                                                                 = expr_into value context scope out
+  | e is Expr::StrInterp { parts, .. }                                                                                                                                                =
     mut it = parts.iter ()
     loop
       Some part = it.next () else break
       | part is StrInterpPart::Interp { expr, .. } = expr_into expr context scope out
-  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                              = each_into (items.as_slice ()) context scope out
-  | e is Expr::ArrayRepeat { value, count, .. }                                                                                                             =
+  | e is Expr::Tuple { items, .. } or Expr::List { items, .. }                                                                                                                        = each_into (items.as_slice ()) context scope out
+  | e is Expr::ArrayRepeat { value, count, .. }                                                                                                                                       =
     expr_into value context scope out
     expr_into count context scope out
-  | e is Expr::Record { fields, base, .. }                                                                                                                  =
+  | e is Expr::Record { fields, base, .. }                                                                                                                                            =
     mut it = fields.iter ()
     loop
       Some field = it.next () else break
       | &field.value is Some value = expr_into value context scope out
     | base is Some spread = expr_into spread context scope out
-  | e is Expr::Section { section, .. }                                                                                                                      =
+  | e is Expr::Section { section, .. }                                                                                                                                                =
     | section is Section::Right { operand, .. } or Section::Left { operand, .. } = expr_into operand context scope out
-  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                            =
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                                                      =
     | value is Some held = expr_into held context scope out
-  | e is Expr::Assign { target, value, .. }                                                                                                                 =
+  | e is Expr::Assign { target, value, .. }                                                                                                                                           =
     expr_into target context scope out
     expr_into value context scope out
-  | _                                                                                                                                                       = ()
+  | _                                                                                                                                                                                 = ()
   ()
 
 pub(crate) outline : &Value -> String

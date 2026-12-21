@@ -417,6 +417,10 @@ report input why =
   loop
     Some member = members.next () else break
     println! \-> "{member.0}::{member.1} : {member.2}"
+  mut unread = (voltaic_driver::unread_listing (&program) (input.as_path ()) (&source)).into_iter ()
+  loop
+    Some line = unread.next () else break
+    println! \-> "note: {line}"
 
   | why is Some name =
     | found.find name is Some definition =

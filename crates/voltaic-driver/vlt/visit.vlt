@@ -16,6 +16,8 @@ pub data Pass
   | Borrow &'a crate::borrow::Sites
   | Derefs &'a [String]
   | Fold &'a crate::fold::Arities
+  | Nullary &'a [String]
+  | Unread &'a crate::unread::UnreadPlan
   | Broadcast &'a crate::broadcast::Plan
   | Record &'a crate::open_record::Plan
   | Rename &'a crate::open_record::Renames
@@ -169,7 +171,7 @@ descend e step =
     rewrite_expr function step
     rewrite_expr place step
   | e is Expr::Unary { operand, .. }                                                                                                                                                                                                                                                                                                       = rewrite_expr operand step
-  | e is Expr::Paren { inner, .. }                                                                                                                                                                                                                                                                                                         = rewrite_expr inner step
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. }                                                                                                                                                                                                                                                                               = rewrite_expr inner step
   | e is Expr::Lambda { body, .. }                                                                                                                                                                                                                                                                                                         = rewrite_expr body step
   | e is Expr::AsyncBlock { body, .. }                                                                                                                                                                                                                                                                                                     = rewrite_block body step
   | e is Expr::UnsafeBlock { body, .. }                                                                                                                                                                                                                                                                                                    = rewrite_block body step
@@ -289,6 +291,8 @@ apply_pass e pass =
   | pass is Pass::Borrow sites        = crate::borrow::borrow_site e sites
   | pass is Pass::Derefs names        = crate::borrow::deref_site e names
   | pass is Pass::Fold table          = crate::fold::fold_site e table
+  | pass is Pass::Nullary names       = crate::fold::nullary_site e names
+  | pass is Pass::Unread plan         = crate::unread::unread_site e plan
   | pass is Pass::Broadcast plan      = crate::broadcast::lower_site e plan
   | pass is Pass::Record plan         = crate::open_record::record_site e plan
   | pass is Pass::Rename renames      = crate::open_record::rename_site e renames

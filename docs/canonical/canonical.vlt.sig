@@ -49,6 +49,7 @@ documented : u32 -> u32 @ n owned
 main : () ! io
 box_area : &Point -> f64 @ p shared
 clamp : i32 -> i32 @ n shared
+geometry::area : f64 -> f64 @ r shared
 ORIGIN : (i32, i32)
 Point.x field
 Point.y field

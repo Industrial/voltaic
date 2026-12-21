@@ -20,18 +20,19 @@ written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @
 signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty> ! none @ sig shared, owner shared
 clause_type : &[voltaic_ast::Clause] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ clauses shared, store shared, env shared
 where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope ! mut field + mut last + diverge @ wheres shared, store shared, env shared
-block_type : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ block owned, store owned, env owned
-plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
-expr_type : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
+block_type : &Block -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ block owned, store owned, env owned
+plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ e owned, store owned, env owned
+expr_type : &Expr -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ e shared, store shared, env shared
+expr_shape : &Expr -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
 tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ inner shared, span shared, store shared, env shared
 record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option<&Expr> -> Span -> &mut Store -> &Scope -> Option<Ty> ! none + mut field + mut last + diverge @ head shared, fields shared, base shared, span shared, store shared, env shared
-field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ field shared, store owned, env owned
+field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ field shared, store owned, env owned
 constructor_path : &Expr -> Option<&str> ! none @ head shared
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ items shared, store shared, env shared
 holds_do : &Expr -> bool @ __vlt_a0 shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ body shared, span shared, store shared, env shared
-deep_block : &Block -> &mut Store -> &Scope -> Ty ! none + mut field + mut last + diverge @ block shared, store shared, env shared
-statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! none + mut field + mut last + diverge @ e owned, store owned, env owned
+deep_block : &Block -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ block shared, store shared, env shared
+statement_type : &Expr -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ e owned, store owned, env owned
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty ! mut field + mut last + diverge @ b shared, store shared, env shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () ! mut field + mut last + diverge @ condition shared, store shared, env shared
 widened : &Expr -> bool @ __vlt_a0 shared
@@ -42,9 +43,6 @@ called_method : &str -> &Expr -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
 is_method_ref : &Expr -> bool @ __vlt_a0 shared
 each : &[Expr] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ items shared, store shared, env shared
 str_ref : Ty
-binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op shared, left owned, right owned, span shared, store shared
-is_comparison : BinaryOp -> bool @ __vlt_a0 shared
-is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
 GLOBAL_ROUNDS : u32
 Inferred.name field
 Inferred.ty field
@@ -65,4 +63,5 @@ Report.definitions field
 Report.known field
 Report.constants field
 Report.unions field
+Report.globals field
 Report.find method

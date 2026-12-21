@@ -148,34 +148,74 @@ fn generate(vlt: &Path) -> String {
   support::rustfmt_in_place(&rust)
 }
 
-/// Whether the staged generation compiles, checked **before** it replaces
-/// what is committed.
+/// Restores every crate's live `src/` from the aside directory when dropped,
+/// so a panic or an early return cannot leave the tree swapped.
+struct Swapped {
+  root: PathBuf,
+  aside: PathBuf,
+  crates: Vec<String>,
+}
+
+impl Drop for Swapped {
+  fn drop(&mut self) {
+    for name in &self.crates {
+      let live = self.root.join("crates").join(name).join("src");
+      let kept = self.aside.join(name);
+      if kept.exists() {
+        std::fs::remove_dir_all(&live).ok();
+        std::fs::rename(&kept, &live).ok();
+      }
+    }
+  }
+}
+
+/// Whether the whole staged generation compiles, checked **before** any of it
+/// replaces what is on disk (#610).
 ///
-/// `cargo check -p voltaic-ast` over a swapped-in `src/`, with the real one
-/// moved aside and restored whatever the answer is. A `Drop` guard would be
-/// tidier; the explicit restore is here because the failure mode this
-/// protects against is precisely a `src/` left in the wrong state.
-fn staged_crate_compiles(root: &Path, crate_name: &str, staging: &Path) -> bool {
-  let live = root.join("crates").join(crate_name).join("src");
+/// Every crate's live `src/` is moved aside and its staged tree put in its
+/// place, so a crate is checked against the **new** generation of the crates
+/// it depends on, not the old one. `cargo check -p <crate>` then runs in
+/// `seed/GENERATION` order, and the originals are restored whatever the
+/// answer is. Returns the first crate that fails.
+fn staged_generation_compiles(root: &Path, names: &[String], staging: &Path) -> Option<String> {
   let aside = root.join("target/voltaic-port-live");
   std::fs::remove_dir_all(&aside).ok();
-  if std::fs::rename(&live, &aside).is_err() {
-    return false;
+  std::fs::create_dir_all(&aside).ok()?;
+  let mut guard = Swapped {
+    root: root.to_path_buf(),
+    aside: aside.clone(),
+    crates: Vec::new(),
+  };
+  for name in names {
+    let live = root.join("crates").join(name).join("src");
+    if std::fs::rename(&live, aside.join(name)).is_err() {
+      return Some(name.clone());
+    }
+    guard.crates.push(name.clone());
+    if std::fs::rename(staging.join(name), &live).is_err() {
+      return Some(name.clone());
+    }
   }
-  let swapped = std::fs::rename(staging, &live).is_ok();
-  let ok = swapped
-    && Command::new("cargo")
-      .args(["check", "-p", crate_name, "--quiet"])
+  for name in names {
+    let ok = Command::new("cargo")
+      .args(["check", "-p", name, "--quiet"])
       .current_dir(root)
       .status()
       .is_ok_and(|s| s.success());
-  if swapped {
-    std::fs::rename(&live, staging).ok();
+    if !ok {
+      for n in names {
+        let live = root.join("crates").join(n).join("src");
+        std::fs::rename(&live, staging.join(n)).ok();
+      }
+      return Some(name.clone());
+    }
   }
-  std::fs::rename(&aside, &live).ok();
-  ok
+  for n in names {
+    let live = root.join("crates").join(n).join("src");
+    std::fs::rename(&live, staging.join(n)).ok();
+  }
+  None
 }
-
 /// Criterion 1 and 4's other half: the trees are the same shape.
 ///
 /// Both directions. A `.vlt` with no `.rs` means the port was never
@@ -283,32 +323,36 @@ fn the_port_regenerates_the_committed_rust() {
   // the bootstrap exactly as it was.
   if updating {
     let root = workspace_root();
-    // **Crate by crate, in `seed/GENERATION` order**, which is dependency order: a
-    // staged check of `voltaic-fmt` reads `voltaic-ast`'s types, so the first has
-    // to be live before the second is checked. Writing them all and then
-    // checking once would also work and would lose which crate broke.
     let crates = ported();
+    let staging_root = root.join("target/voltaic-port-staging");
+    std::fs::remove_dir_all(&staging_root).ok();
+    let mut mine_by_crate: Vec<(String, Vec<&(PathBuf, String)>)> = Vec::new();
     for (crate_name, _) in &crates {
       let into = root.join("crates").join(crate_name).join("src");
-      let staging = root.join("target/voltaic-port-staging");
-      std::fs::remove_dir_all(&staging).ok();
       let mine: Vec<&(PathBuf, String)> = fresh
         .iter()
         .filter(|(rs, _)| rs.starts_with(&into))
         .collect();
       for (rs, text) in &mine {
         let rel = rs.strip_prefix(&into).expect("under the crate's src");
-        let at = staging.join(rel);
+        let at = staging_root.join(crate_name).join(rel);
         std::fs::create_dir_all(at.parent().expect("a parent")).expect("should create it");
         std::fs::write(&at, text).expect("should stage the generated Rust");
       }
-      assert!(
-        staged_crate_compiles(&root, crate_name, &staging),
-        "the generated `{crate_name}` does not compile, so nothing was \
-         written — `crates/{crate_name}/src/` is untouched and the bootstrap \
-         still works. The staged output is under target/voltaic-port-staging/."
-      );
-      for (rs, text) in &mine {
+      std::fs::create_dir_all(staging_root.join(crate_name)).expect("should create it");
+      mine_by_crate.push((crate_name.to_string(), mine));
+    }
+    let names: Vec<String> = mine_by_crate.iter().map(|(n, _)| n.clone()).collect();
+    let broken = staged_generation_compiles(&root, &names, &staging_root);
+    assert!(
+      broken.is_none(),
+      "the generated `{}` does not compile, so nothing was written for any \
+       crate: every `crates/*/src/` is untouched and the bootstrap still \
+       works. The staged output is under target/voltaic-port-staging/.",
+      broken.unwrap_or_default()
+    );
+    for (_, mine) in &mine_by_crate {
+      for (rs, text) in mine {
         if let Some(parent) = rs.parent() {
           std::fs::create_dir_all(parent).expect("should create the module directory");
         }

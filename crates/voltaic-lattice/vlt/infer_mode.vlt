@@ -68,7 +68,7 @@ collect_calls e found =
     loop
       Some a = it.next () else break
       collect_calls a found
-  | e is Expr::Paren { inner, .. }                                                                  = collect_calls inner found
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. }                                        = collect_calls inner found
   | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } = collect_calls inner found
   | e is Expr::Binary { lhs, rhs, .. }                                                              =
     collect_calls lhs found
@@ -197,6 +197,7 @@ walk_expr e found escaping =
     walk_expr recv found false
     walk_expr index found false
   | e is Expr::Paren { inner, .. }                                                    = walk_expr inner found escaping
+  | e is Expr::Is { inner, .. }                                                       = walk_expr inner found false
   | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. }                      = walk_expr inner found escaping
   | e is Expr::ModeAscribe { inner, mode, span }                                      =
     | mode.text == "unique" && root_name inner is Some name = found.push (Demand {

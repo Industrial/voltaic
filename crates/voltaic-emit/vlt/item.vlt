@@ -1,5 +1,5 @@
 import crate::binding::{emit_statement_do, emit_where_locals, is_upper_case, one_tail_expression, statement_do}
-import crate::control::{emit_arm, emit_guards, emit_stmts}
+import crate::control::{emit_arm, emit_guards, emit_stmts, not_a_word_char}
 import crate::datatype::{emit_class, emit_data, emit_errors, emit_instance, emit_member}
 import crate::expr::{emit_expr, unparen}
 import crate::pattern::pattern_text
@@ -27,15 +27,41 @@ emit_body out body indent tail joinable =
   | body is ClauseBody::Guarded guards = emit_guards out guards indent tail joinable
   ()
 
+names_word : &str -> &str -> bool
+names_word text word = (text.split not_a_word_char).any (\w -> w == word)
+
+emit_refinement_uses : &mut Sink<'_> -> &FnDecl -> usize -> usize -> ()
+emit_refinement_uses out f from indent =
+  mut refined = String::new ()
+  mut it = f.clauses[0].refinements.iter ()
+  loop
+    Some r = it.next () else break
+    refined.push_str (&out.source_text r.span)
+    refined.push ' '
+  | &f.sig.ensures is Some e = refined.push_str (&out.source_text e.span)
+  body   = out.text_from from
+  mut at = from
+  mut params = f.sig.params.iter ()
+  loop
+    Some p = params.next () else break
+    name = voltaic_ast::rust_word $ &p.name.text
+    | names_word (&refined) (&p.name.text) && !names_word (&body) (&name) =
+      line = format! \-> "{" ".repeat indent}let _ = &{name};"
+      out.insert_line at (&line)
+      at := at + line.len () + 1
+  ()
+
 pub(crate) emit_clauses : &mut Sink<'_> -> &FnDecl -> usize -> ()
 emit_clauses out f base =
   tail   = !f.sig.returns_unit ()
   simple = f.clauses.len () == 1 && f.clauses[0].patterns.iter ().all voltaic_ast::Pattern::is_irrefutable
   | simple =
     emit_trivia out (&f.clauses[0].leading) (base + RUST_INDENT)
+    from = out.len ()
     emit_where_locals out (&f.clauses[0].wheres) (base + RUST_INDENT)
     joinable = f.clauses[0].wheres.is_empty ()
     emit_body out (&f.clauses[0].body) (base + RUST_INDENT) tail joinable
+    emit_refinement_uses out f from $ base + RUST_INDENT
     return ()
   names : Vec String = (f.sig.params.iter ().map (\p -> voltaic_ast::rust_word $ &p.name.text)).collect ()
   scrutinee =

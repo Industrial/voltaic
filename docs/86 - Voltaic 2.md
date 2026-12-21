@@ -532,6 +532,12 @@ are all **declined** for this generation, and `docs/87 - Voltaic 2 Surface Desig
 
 ### 7.3 The fragment, and clause 5
 
+**Refinements are experimental in 3.0.0** (Industrial/voltaic#500, doc 134 §6). They are
+checked as this section describes. Until Industrial/voltaic#612 the check reasoned over
+unbounded integers; it now accounts for overflow in Rust's fixed-width integers, and doc
+134 §7 has the encoding. A refinement is erased, apart from the two run-time checks of doc
+95 §10.13 and §10.14, so no generated Rust depends on such a proof.
+
 Refinement predicates are admitted over **quantifier-free linear integer arithmetic
 with the theory of arrays** — QF_ALIA — restricted to:
 
@@ -695,22 +701,12 @@ stderr is forwarded whole, so a manifest error reads exactly as cargo wrote it.
 
 ### 8.7 A model is emitted for an outside checker
 
-```
-voltaic lean <file.vlt> [--out <file.lean>] [--plain]
-voltaic lean --prelude
-```
-
-`lean` emits a Lean 4 model of the pure fragment of one file, and reports every
-declaration it left out with the reason (Industrial/voltaic#65, `docs/LEAN.md`).
-It belongs in this section because it is the same promise read the other way:
-§8.1 makes what the compiler inferred printable so a person can check it, and
-this makes what the author wrote checkable by a second tool, before any Rust is
-emitted. The model is printed from the parser's tree, ahead of Lattice, so it
-depends on no inference at all.
-
-The charter line holds. Voltaic does not judge the model: Lean accepts it or
-rejects it, as rustc does the emitted Rust. `--prelude` prints the one Lean file
-a model imports.
+**Removed at 3.0.0 (Industrial/voltaic#500).** `voltaic lean` emitted a Lean 4 model of
+the pure fragment of one file (Industrial/voltaic#65). The model was generated, but
+every theorem about it was stated and proved by hand, and the owner's rule for proof
+tooling is that it costs the author nothing. The command, the `voltaic-lean` crate, its
+proofs and the `:lean-check` gate are gone; `docs/DECLINED.md` has the row. The section
+number is kept so that §8.8 onwards do not move.
 
 ### 8.8 A generation is crossed in one command
 
@@ -772,8 +768,16 @@ with both crates patched to the tree, so the template cannot rot.
 
 A template is a project the user owns, so "no implied dependency" does not bind
 its `Cargo.toml`: that rule governs what a *lowering* names. The id_effect
-handler, capability and Layer template follows once `do` over `Effect` lands
-(Industrial/voltaic#78).
+handler, capability and Layer template is Industrial/voltaic#614, after 3.0: the
+owner's ruling of 2026-12-21 moved it out of #37, which closed with the plain
+template, its CI test and the book chapter. `do` over `Effect`
+(Industrial/voltaic#78), which it waited for, has landed.
+
+The book's chapter is `www/src/tour/new-project.md`. Its first `bash` block is the
+list of commands `new_project.rs` runs, read out of the page, so the chapter
+cannot name a command that fails; its sample is the template's own `src/app.vlt`,
+which `site.rs` accepts as a second gated corpus beside `examples/`. Generators
+in id_effect that write `.vlt` are Industrial/id_effect#279.
 
 ### 8.10 An expression is answered by compiling it
 

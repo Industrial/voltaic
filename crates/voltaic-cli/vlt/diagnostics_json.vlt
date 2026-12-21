@@ -1,26 +1,24 @@
 import serde_json::{Map, Value}
 
-pub(crate) const SCHEMA : u64 = 1
+pub(crate) const SCHEMA : u64 = voltaic_diag::WIRE_SCHEMA
 
-put : &mut Map String Value -> &str -> Value -> ()
+pub(crate) put : &mut Map String Value -> &str -> Value -> ()
 put map key value = map.insert (key.to_string ()) value
 
 pub(crate) diagnostic_json : &voltaic_diag::Diagnostic -> Value
-diagnostic_json found =
-  start = voltaic_diag::line_col (&found.source) found.span.0
-  end   = voltaic_diag::line_col (&found.source) found.span.1
-  severity =
-    | found.severity.is_fatal () = "error"
-    | _                          = "warning"
+diagnostic_json found = wire_json $ &voltaic_diag::wire found
+
+pub(crate) wire_json : &voltaic_diag::Wire -> Value
+wire_json found =
   mut entry = Map::new ()
-  put (&mut entry) "code" $ Value::String $ found.code.text ()
-  put (&mut entry) "severity" $ Value::String $ severity.to_string ()
+  put (&mut entry) "code" $ Value::String $ found.code.clone ()
+  put (&mut entry) "severity" $ Value::String $ found.severity.clone ()
   put (&mut entry) "message" $ Value::String $ found.message.clone ()
   put (&mut entry) "path" $ Value::String $ found.path.clone ()
-  put (&mut entry) "line" $ Value::from start.0
-  put (&mut entry) "column" $ Value::from start.1
-  put (&mut entry) "end_line" $ Value::from end.0
-  put (&mut entry) "end_column" $ Value::from end.1
+  put (&mut entry) "line" $ Value::from found.line
+  put (&mut entry) "column" $ Value::from found.column
+  put (&mut entry) "end_line" $ Value::from found.end_line
+  put (&mut entry) "end_column" $ Value::from found.end_column
   put (&mut entry) "notes" $ Value::Array $ (found.notes.iter ().map (\n -> Value::String $ n.clone ())).collect ()
   | &found.help is Some help = put (&mut entry) "help" $ Value::String $ help.clone ()
   Value::Object entry
@@ -37,6 +35,44 @@ document_with found key extra =
   mut root = document found
   | root.as_object_mut () is Some map = put map key $ Value::Array $ (extra.into_iter ().map Value::String).collect ()
   root
+
+pub(crate) answer : Vec Value -> Vec (&str, Value) -> Value
+answer found extra =
+  mut root = Map::new ()
+  put (&mut root) "schema" $ Value::from SCHEMA
+  put (&mut root) "diagnostics" $ Value::Array found
+  mut it = extra.into_iter ()
+  loop
+    Some pair = it.next () else break
+    put (&mut root) pair.0 pair.1
+  Value::Object root
+
+pub(crate) located : String -> &str -> String -> &str -> usize -> usize -> Value
+located code severity message path line column = wire_json $ &voltaic_diag::Wire {
+  code,
+  severity = severity.to_string (),
+  message,
+  path = path.to_string (),
+  line,
+  column,
+  end_line = line,
+  end_column = column,
+  notes = Vec::new (),
+  help = None,
+}
+
+pub(crate) skipped : &str -> &str -> &str -> Value
+skipped kind name reason =
+  mut entry = Map::new ()
+  put (&mut entry) "kind" $ Value::String $ kind.to_string ()
+  put (&mut entry) "name" $ Value::String $ name.to_string ()
+  put (&mut entry) "reason" $ Value::String $ reason.to_string ()
+  Value::Object entry
+
+pub(crate) output : &Option PathBuf -> &str -> (&'static str, Value)
+output out text =
+  | out is Some target = ("out", Value::String $ target.display ().to_string ())
+  | out is None        = ("text", Value::String $ text.to_string ())
 
 pub(crate) show : &Value -> ()
 show value = println! \-> "{(serde_json::to_string_pretty value).unwrap_or_default ()}"

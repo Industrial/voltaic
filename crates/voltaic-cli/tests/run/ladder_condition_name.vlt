@@ -1,0 +1,12 @@
+-- #609: a ladder row whose condition opens with a path, `| Duration::from_secs 2 > ...`,
+-- is not a declaration of `Duration`, so the bare name still gets its `use`.
+size : u64 -> &'static str
+size n =
+  | Duration::from_secs n > Duration::from_secs 1 = "long"
+  | _                                             = "short"
+
+main : ()
+main =
+  d : Duration = Duration::from_secs 3
+  println! \-> "{(size 0)} {(size 2)} {d.as_secs ()}"
+  ()

@@ -1,0 +1,19 @@
+// #579: implicit propagation into another crate of the workspace that has no
+// sidecar. `kin::port` is called by its path and `first` by an imported name;
+// each gets its `?` from the return type `kin.vlt` writes. `kin::length`
+// cannot fail and gets none.
+use kin::first;
+
+fn listen(text: &str) -> Result<u16, String> {
+    let port = kin::port(text)?;
+    Ok(port + 1)
+}
+
+fn initial(text: &str) -> Option<char> {
+    let c = first(text)?;
+    Some(c)
+}
+
+fn measured(text: &str) -> Result<usize, String> {
+    Ok(kin::length(text))
+}

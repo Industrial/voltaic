@@ -43,13 +43,12 @@
 //! beside it, so a workspace gets the `.vlt` locations one file does. `--plain`
 //! is the one flag it keeps for itself; cargo has none of that name.
 //!
-//! # `lean` is the tenth
+//! # `lean` was the tenth, and is removed
 //!
-//! Its authority is **doc 86 §8.7** (Industrial/voltaic#65). Every other
-//! command ends at Rust; this one emits a Lean 4 model of the pure fragment so
-//! a property of the source can be proved by a second, independent checker. It
-//! is a separate command and not a flag on `build`, because it reads the
-//! parser's tree and never runs Lattice or the emitter.
+//! Its authority was **doc 86 §8.7** (Industrial/voltaic#65). It emitted a Lean 4
+//! model of the pure fragment, and every theorem about that model was written by
+//! hand. Industrial/voltaic#500 removed it for that reason; `docs/DECLINED.md`
+//! has the row. The ordinals below are kept as they were written.
 //!
 //! # `migrate` is the eleventh
 //!
@@ -91,7 +90,7 @@
 //! Its authority is **`docs/TYPESCRIPT.md`** (Industrial/voltaic#56, doc 128-130).
 //! It prints TypeScript types and guards for the `data`, `type` and `const`
 //! declarations of a file, for serde's default JSON encoding, so a browser can
-//! share a server's contracts. It is admitted the way `lean` was: a printer over
+//! share a server's contracts. It is admitted as a printer over
 //! the parser's tree, beside `build` and never instead of it, with `tsc --strict`
 //! as its checker.
 //! # `lift` is the nineteenth
@@ -104,7 +103,7 @@
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
-/// `cargo-check`, §8.7's `lean`, §8.8's `migrate`, §8.9's `new`, §8.10's
+/// `cargo-check`, §8.8's `migrate`, §8.9's `new`, §8.10's
 /// `eval` and `repl`, §8.11's `hash`, §8.12's `explain`, #56's `ts`, #43's `dap` and §8.13's `lift`.
 const SURFACE: &[&str] = &[
   "build",
@@ -116,7 +115,6 @@ const SURFACE: &[&str] = &[
   "fmt",
   "gen",
   "hash",
-  "lean",
   "lift",
   "migrate",
   "new",

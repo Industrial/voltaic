@@ -23,8 +23,8 @@ prelude_constructors program deep store =
   mut it = typed.into_iter ()
   loop
     Some pair = it.next () else break
-    | !declares_constructor program pair.0 && (deep || (pair.0 == "Ok" || pair.0 == "Err") && !propagates program) = found.push (pair.0.to_string (), crate::scheme::generalise (&pair.1) (&[]))
+    | !declares_constructor program pair.0 && (deep || !propagates program) = found.push (pair.0.to_string (), crate::scheme::generalise (&pair.1) (&[]))
   found
 
-propagates : &Program -> bool
+pub(crate) propagates : &Program -> bool
 propagates program = program.items.iter ().any (\item -> (voltaic_ast::leading item).iter ().any (\t -> (t.kind == voltaic_ast::TriviaKind::Attribute || t.kind == voltaic_ast::TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate"))

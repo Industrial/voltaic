@@ -2,11 +2,11 @@
 resolved : Outcome -> &Ty -> Ty @ it shared, t owned
 contradictions : Outcome -> &Store -> Vec<&Failure> @ it shared, store shared
 is_solved : Outcome -> bool @ it shared
-solve : &Store -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle + diverge @ store shared
-solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built + mut changed + mut deferred + mut failures + mut rounds + mut settle + diverge @ store shared, known shared
+solve : &Store -> Outcome ! mut built + mut changed + mut cursor + mut deferred + mut failures + mut rounds + mut settle + diverge @ store shared
+solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built + mut changed + mut cursor + mut deferred + mut failures + mut rounds + mut settle + diverge @ store shared, known shared
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
 is_arithmetic : &Store -> usize -> bool @ store shared, at shared
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () ! mut built + diverge @ at owned, c shared, known shared, settle shared, subst shared, failures shared, deferred shared
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () ! mut built + mut cursor + diverge @ at owned, c shared, known shared, settle shared, subst shared, failures shared, deferred shared
 type_arguments : &Ty -> Vec<Ty> ! diverge @ t shared
 beneath : &Ty -> Option<Ty> ! none @ t shared
 borrowed_numeric : &Ty -> bool @ t shared
@@ -16,6 +16,8 @@ tuple_element : &Ty -> &str -> bool -> Option<Ty> ! none + diverge @ resolved sh
 is_tuple : &Ty -> bool @ __vlt_a0 shared
 receiver_owner : &Store -> &Outcome -> Span -> Option<String> ! none + diverge @ store shared, outcome shared, at shared
 owner_of : &Ty -> Option<String> ! none + diverge @ resolved shared
+declared_conflict : &crate::declarations::Declarations -> &Mismatch -> bool @ known shared, m shared
+keep_spine : &Ty -> &[Ty] -> &Ty -> &mut Substitution -> () ! mut cursor @ callee shared, args shared, result shared, subst shared
 is_contradiction : &Store -> &Failure -> bool @ store shared, failure shared
 arrow_of : &[Ty] -> &Ty -> Ty ! mut built @ args shared, result shared
 MAX_ROUNDS : u32

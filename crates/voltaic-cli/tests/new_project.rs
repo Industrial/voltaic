@@ -155,8 +155,29 @@ fn it_refuses_a_name_cargo_would_refuse() {
   assert!(!target.exists(), "nothing should have been created");
 }
 
-/// The ticket's acceptance criterion: `voltaic new demo && cd demo && cargo
-/// test && cargo run` succeeds.
+/// The commands of the book's chapter, `www/src/tour/new-project.md`: the
+/// lines of its first `bash` block.
+fn chapter_commands() -> Vec<String> {
+  let page = workspace().join("www/src/tour/new-project.md");
+  let text = std::fs::read_to_string(&page).expect("should read the chapter");
+  let block = text
+    .split("```bash\n")
+    .nth(1)
+    .and_then(|rest| rest.split("```").next())
+    .expect("the chapter should open with a bash block");
+  block
+    .lines()
+    .map(str::trim)
+    .filter(|l| !l.is_empty())
+    .map(str::to_string)
+    .collect()
+}
+
+/// The ticket's acceptance criterion, and the book's: the chapter's own
+/// commands are what this test runs, in the chapter's order, so the chapter
+/// cannot tell a reader to type something that does not work. `voltaic` is
+/// the built binary and `cargo` has the two crates patched to this tree;
+/// nothing else is allowed in the block.
 #[test]
 fn the_created_project_tests_and_runs_under_cargo() {
   if support::skip_without_rustc("the_created_project_tests_and_runs_under_cargo")
@@ -164,31 +185,57 @@ fn the_created_project_tests_and_runs_under_cargo() {
   {
     return;
   }
-  let target = scratch("runs").join("demo");
-  let created = voltaic_new(&target);
+  let commands = chapter_commands();
   assert!(
-    created.status.success(),
-    "voltaic new should succeed:\n{}",
-    String::from_utf8_lossy(&created.stderr)
+    commands.len() >= 4,
+    "the chapter should create, enter, test and run the project: {commands:?}"
   );
+  let mut here = scratch("runs");
+  let mut last = Vec::new();
+  for line in &commands {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    let done = match words.as_slice() {
+      ["cd", dir] => {
+        here = here.join(dir);
+        assert!(
+          here.is_dir(),
+          "`{line}`: {} is not a directory",
+          here.display()
+        );
+        continue;
+      }
+      ["voltaic", rest @ ..] => Command::new(env!("CARGO_BIN_EXE_voltaic"))
+        .args(rest)
+        .current_dir(&here)
+        .output()
+        .expect("should run the voltaic binary"),
+      ["cargo", rest @ ..] => {
+        let mut args = rest.to_vec();
+        args.push("--quiet");
+        cargo(&here, &args)
+      }
+      _ => panic!("the chapter's `{line}` is not a command this test knows how to run"),
+    };
+    assert!(
+      done.status.success(),
+      "the chapter's `{line}` should succeed:\n{}\n{}",
+      String::from_utf8_lossy(&done.stdout),
+      String::from_utf8_lossy(&done.stderr)
+    );
+    last = done.stdout;
+  }
 
-  let tested = cargo(&target, &["test", "--quiet"]);
-  assert!(
-    tested.status.success(),
-    "`cargo test` should pass in the created project:\n{}\n{}",
-    String::from_utf8_lossy(&tested.stdout),
-    String::from_utf8_lossy(&tested.stderr)
-  );
-
-  let ran = cargo(&target, &["run", "--quiet"]);
-  assert!(
-    ran.status.success(),
-    "`cargo run` should succeed in the created project:\n{}",
-    String::from_utf8_lossy(&ran.stderr)
-  );
   let expected = std::fs::read_to_string(
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/new_project/run.stdout"),
   )
   .expect("should read the expected output");
-  assert_eq!(String::from_utf8_lossy(&ran.stdout), expected);
+  assert_eq!(String::from_utf8_lossy(&last), expected);
+
+  let page = std::fs::read_to_string(workspace().join("www/src/tour/new-project.md"))
+    .expect("should read the chapter");
+  assert!(
+    page.contains(&format!("```text\n{expected}```")),
+    "the chapter should show what the last command prints, `{}`",
+    expected.trim_end()
+  );
 }

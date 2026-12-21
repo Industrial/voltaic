@@ -159,7 +159,7 @@ raise_panics definitions store outcome =
 
 pub holds : &Expr -> bool
 holds (Expr::Binary { op, lhs, rhs, .. }) = op.is_broadcast () || holds lhs || holds rhs
-holds (Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }) = holds inner
+holds (Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } or Expr::Try { inner, .. }) = holds inner
 holds (Expr::Field { recv, .. }) = holds recv
 holds (Expr::Unary { operand, .. }) = holds operand
 holds (Expr::Lambda { body, .. }) = holds body

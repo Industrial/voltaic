@@ -1,4 +1,5 @@
 main : () ! io
+db::label : &Users -> String @ u shared
 db::AccountStatus : data = Active | Suspended | InReview
 db::Users : data { id : i64, name : String, email : Option<String>, status : AccountStatus, score : Option<f64>, type : String }
 db::UserTags : data { user_id : i64, tag : String }

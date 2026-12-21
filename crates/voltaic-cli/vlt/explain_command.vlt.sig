@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 parse_explain_args : &[String] -> Result<ExplainArgs, String> ! fail String + mut all + mut json + mut name @ args shared
 explain_command : &[String] -> Result<(), String> ! fail String + io + mut all + mut json + mut name @ args shared
+unread_notes : &PathBuf -> Vec<String> ! io @ file shared
 named : &Value -> &str -> bool @ function shared, name shared
 skeleton_file : &PathBuf -> bool -> Result<Option<Value>, String> ! fail String + io @ file owned, explicit shared
 skeleton_path : &Path -> PathBuf @ output shared

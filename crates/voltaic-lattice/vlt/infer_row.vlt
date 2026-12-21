@@ -117,7 +117,7 @@ expr_row_with e known =
     called (&name.text) known
   | e is Expr::Field { recv, .. }                                                                   = expr_row_with recv known
   | e is Expr::Index { recv, index, .. }                                                            = (expr_row_with recv known).join (&expr_row_with index known)
-  | e is Expr::Paren { inner, .. }                                                                  = expr_row_with inner known
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. }                                        = expr_row_with inner known
   | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } = expr_row_with inner known
   | e is Expr::Block { body, .. }                                                                   = block_row_with body known
   | e is Expr::UnsafeBlock { body, .. }                                                             = block_row_with body known

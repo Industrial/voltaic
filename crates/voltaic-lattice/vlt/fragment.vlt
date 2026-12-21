@@ -92,7 +92,10 @@ term_of e =
     Ok $ Term::variable $ &format! \-> "{root}.{name.text}"
   | e is Expr::Unary { op, operand, .. }                                                                                          =
     | *op == UnaryOp::Neg =
-      return Ok $ (term_of operand).scaled (-1)
+      inner = term_of operand
+      | inner.is_constant () =
+        return Ok $ inner.scaled (-1)
+      return Ok $ (inner.scaled (-1)).fitting ""
     Err (Refusal {
       subterm = shown e,
       rule = RULE_SHAPE,
@@ -102,17 +105,17 @@ term_of e =
     left  = term_of lhs
     right = term_of rhs
     | *op == BinaryOp::Add =
-      return Ok $ left.plus (&right)
+      return Ok $ (left.plus (&right)).fitting ""
 
     | *op == BinaryOp::Sub =
-      return Ok $ left.minus (&right)
+      return Ok $ (left.minus (&right)).fitting ""
 
     | *op == BinaryOp::Mul =
       | left.is_constant () =
-        return Ok $ right.scaled left.constant
+        return Ok $ ((right.scaled left.constant).plus (&left.scaled 0)).fitting ""
 
       | right.is_constant () =
-        return Ok $ left.scaled right.constant
+        return Ok $ ((left.scaled right.constant).plus (&right.scaled 0)).fitting ""
       return Err (Refusal {
         subterm = format! \-> "{left} * {right}",
         rule = RULE_PRODUCT,

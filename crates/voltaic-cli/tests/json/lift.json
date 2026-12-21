@@ -1,0 +1,20 @@
+{
+  "diagnostics": [
+    {
+      "code": "VLT0197",
+      "column": 1,
+      "end_column": 1,
+      "end_line": 2,
+      "line": 2,
+      "message": "kept struct Plain in a `rust` block: Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling",
+      "notes": [],
+      "path": "crates/voltaic-cli/tests/lift/kept.rs",
+      "severity": "warning"
+    }
+  ],
+  "items": 2,
+  "kept": 1,
+  "schema": 1,
+  "text": "-- A struct that derives nothing is kept in a rust block, VLT0197.\nrust \"\"\"\n  pub struct Plain {{\n    pub n: u32,\n  }}\n\"\"\"\n\nget : &Plain -> u32\nget p = p.n\n",
+  "verified": true
+}

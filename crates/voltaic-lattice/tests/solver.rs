@@ -365,3 +365,124 @@ fn the_encoding_is_the_logic_then_the_query() {
     format!("{LOGIC}{}", query(&in_bounds(), &goal))
   );
 }
+
+fn stepped(name: &str, by: i64, kind: &str) -> Term {
+  Term::variable(name).plus(&Term::literal(by)).fitting(kind)
+}
+
+/// What a `usize` parameter `i` is known to be: within its type.
+fn a_usize(name: &str) -> Vec<Predicate> {
+  vec![
+    at_least(Term::variable(name), Term::variable("usize::MIN")),
+    Predicate::compare(
+      Term::variable(name),
+      Comparison::AtMost,
+      Term::variable("usize::MAX"),
+    ),
+  ]
+}
+
+/// Industrial/voltaic#612: a guard is evaluated by Rust, so `i + 1 < xs.len`
+/// says what the integers say only where `i + 1` did not wrap. At
+/// `usize::MAX` it says nothing, and `i < xs.len` does not follow.
+#[test]
+fn arithmetic_in_a_hypothesis_holds_only_where_it_fits() {
+  let mut held = a_usize("i");
+  held.push(below(stepped("i", 1, "usize"), Term::length_of("xs")));
+  let goal = below(Term::variable("i"), Term::length_of("xs"));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Refuted);
+  let plain = vec![below(
+    Term::variable("i").plus(&Term::literal(1)),
+    Term::length_of("xs"),
+  )];
+  assert_eq!(Solver::discover().prove(&plain, &goal), Verdict::Proved);
+}
+
+/// The other side of the same rule: arithmetic in a goal is an argument Rust
+/// computes, so it has to be proved to fit as well as to satisfy the
+/// predicate. `i - 1 < xs.len` fails at zero and holds once `i > 0` is known.
+#[test]
+fn arithmetic_in_a_goal_must_be_proved_to_fit() {
+  let mut held = a_usize("i");
+  held.push(below(Term::variable("i"), Term::length_of("xs")));
+  let goal = below(stepped("i", -1, "usize"), Term::length_of("xs"));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Refuted);
+  held.push(Predicate::compare(
+    Term::variable("i"),
+    Comparison::Above,
+    Term::literal(0),
+  ));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Proved);
+}
+
+/// Doc 134 §3.2 rule 2: with no written type there is no range, so the
+/// arithmetic is never assumed to fit. As a hypothesis it says nothing, and
+/// as a goal it is never proved, even where the integers would agree.
+#[test]
+fn arithmetic_with_no_written_type_never_fits() {
+  let held = vec![below(stepped("i", 1, ""), Term::literal(10))];
+  let goal = below(Term::variable("i"), Term::literal(10));
+  assert_eq!(Solver::discover().prove(&held, &goal), Verdict::Refuted);
+  let known = vec![below(Term::variable("i"), Term::literal(5))];
+  let wanted = below(stepped("i", 1, ""), Term::literal(10));
+  assert_eq!(Solver::discover().prove(&known, &wanted), Verdict::Refuted);
+  let typed = below(stepped("i", 1, "u8"), Term::literal(10));
+  let floor = at_least(Term::variable("i"), Term::literal(0));
+  assert_eq!(
+    Solver::discover().prove(&[known[0].clone(), floor], &typed),
+    Verdict::Proved
+  );
+}
+
+/// Doc 134 §3.2 rule 4: `usize::MAX` is a symbol, at least 65535 and at most
+/// `u64::MAX`, so a proof holds on every pointer width Rust supports and
+/// nothing is proved from the width of the machine the compiler ran on.
+#[test]
+fn the_pointer_width_is_a_symbol_and_not_sixty_four_bits() {
+  let top = Term::variable("usize::MAX");
+  let small = at_least(top.clone(), Term::literal(65535));
+  let wide = at_least(top, Term::literal(4_294_967_295));
+  assert_eq!(Solver::discover().prove(&[], &small), Verdict::Proved);
+  assert_eq!(Solver::discover().prove(&[], &wide), Verdict::Refuted);
+  let length = Predicate::compare(
+    Term::length_of("xs"),
+    Comparison::AtMost,
+    Term::variable("usize::MAX"),
+  );
+  assert_eq!(Solver::discover().prove(&[], &length), Verdict::Proved);
+}
+
+/// The shape of the side condition is pinned: a premise on a hypothesis, a
+/// conjunct on the goal, and the bounds of each type named once.
+#[test]
+fn a_fit_is_a_premise_of_a_hypothesis_and_a_conjunct_of_the_goal() {
+  let held = vec![below(stepped("i", 1, "usize"), Term::length_of("xs"))];
+  let goal = below(stepped("n", 1, "i32"), Term::literal(9));
+  let script = encode(&held, &goal);
+  let fits = "(and (<= |usize::MIN| (+ |i| 1)) (<= (+ |i| 1) |usize::MAX|))";
+  assert!(
+    script.contains(&format!("(assert (=> {fits} (< (+ |i| 1) |len xs|)))")),
+    "{script}"
+  );
+  assert!(
+    script.contains(
+      "(assert (not (and (and (<= |i32::MIN| (+ |n| 1)) (<= (+ |n| 1) |i32::MAX|)) (< (+ |n| 1) 9))))"
+    ),
+    "{script}"
+  );
+  assert_eq!(
+    script
+      .matches("(define-fun |i32::MAX| () Int 2147483647)")
+      .count(),
+    1,
+    "{script}"
+  );
+  assert!(
+    script.contains("(define-fun |i32::MIN| () Int (- 2147483648))"),
+    "{script}"
+  );
+  assert!(
+    script.contains("(define-fun |usize::MAX| () Int (+ (* 2 |isize::MAX|) 1))"),
+    "{script}"
+  );
+}

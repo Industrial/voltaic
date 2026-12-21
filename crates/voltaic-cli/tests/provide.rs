@@ -353,8 +353,17 @@ fn sig_lists_what_the_provider_generated() {
     let members = document["files"][0]["members"]
       .as_array()
       .expect("the file should list its module members");
+    // A function written inside the module is a definition, not a provided member (#603).
+    let module_definitions = document["files"][0]["definitions"]
+      .as_array()
+      .map_or(0, |all| {
+        all
+          .iter()
+          .filter(|d| d["name"].as_str().is_some_and(|n| n.contains("::")))
+          .count()
+      });
     assert_eq!(
-      members.len(),
+      members.len() + module_definitions,
       expected.lines().filter(|l| l.contains("::")).count(),
       "{}: `sig --json` and `sig` should list the same members",
       source.display()

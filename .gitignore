@@ -126,7 +126,6 @@ crates/voltaic-driver/src/
 crates/voltaic-cli/src/
 crates/voltaic-seed/src/
 crates/voltaic-lattice/src/
-crates/voltaic-lean/src/
 crates/voltaic-ts/src/
 crates/voltaic-dap/src/
 crates/voltaic-lift/src/
@@ -218,3 +217,9 @@ design/dist/
 # The book's build output. `mdbook build` writes it, CI rebuilds it, and the
 # Pages workflow uploads it — nothing reads a committed copy.
 www/book/
+
+# Industrial/voltaic#618: building a case under `tests/run/` by hand leaves its
+# `.vrs`, source map and sidecar beside it. `*.skel.json` is ignored above.
+crates/voltaic-cli/tests/run/*.vrs
+crates/voltaic-cli/tests/run/*.vrs.map
+crates/voltaic-cli/tests/run/*.vlt.sig

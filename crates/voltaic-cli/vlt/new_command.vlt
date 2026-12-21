@@ -1,7 +1,11 @@
+import serde_json::Value
+
 import crate::run::usage
 
 pub(crate) new_command : &[String] -> Result () String
-new_command args =
+new_command raw =
+  json = raw.iter ().any (\a -> a == "--json")
+  args : Vec String = (raw.iter ().filter (\a -> a.as_str () != "--json")).cloned ().collect ()
   Some target = args.first () else
     help = usage ()
     return Err $ format! \-> "error: new needs a directory\n\n{help}"
@@ -27,6 +31,10 @@ new_command args =
     filled = (text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version
     | std::fs::write (&path) filled is Err e =
       return Err $ format! \-> "error: cannot write {written}: {e}"
+  | json =
+    files : Vec Value = ((template ()).iter ().map (\f -> Value::String $ f.0.to_string ())).collect ()
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("created", Value::String $ shown.clone ()) \-> ("files", Value::Array files))
+    return Ok ()
   println! \-> "created {shown}; run it with: cd {shown} && cargo run"
   Ok ()
 

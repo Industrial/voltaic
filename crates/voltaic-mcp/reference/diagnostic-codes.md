@@ -55,6 +55,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT1002` | comment allow pragma |
 | `VLT1003` | shadowed binding |
 | `VLT1004` | lattice conflict |
+| `VLT1005` | prefix after callee |
 | `VLT0044` | return in callback tail |
 | `VLT0301` | reserved identifier |
 | `VLT0901` | stale sidecar |
@@ -82,6 +83,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0705` | effect not admitted |
 | `VLT0137` | argument label |
 | `VLT0138` | binary pattern shape |
+| `VLT0140` | pattern test binds |
 | `VLT0139` | broadcast shape |
 | `VLT0141` | unit shape |
 | `VLT0142` | state shape |

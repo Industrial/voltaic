@@ -86,6 +86,14 @@ known_with program declared =
     | k.1 == 0 || found.iter ().any (\f -> f.0 == k.0) =
       continue
     found.push (k.0.clone (), k.1 == 1)
+  mut it = (crate::dependency::imported_paths program).into_iter ()
+  loop
+    Some pair = it.next () else break
+    segs : Vec (&str) = (pair.0.split "::").collect ()
+    | segs.len () < 2 || found.iter ().any (\f -> f.0 == pair.1) =
+      continue
+    key = format! \-> "@{segs[0]}::{segs[segs.len () - 1]}"
+    | declared.fallible.iter ().find (\k -> k.0 == key && k.1 != 0) is Some held = found.push (pair.1.clone (), held.1 == 1)
   found
 
 methods_with : &Declarations -> Vec (String, u8)
@@ -377,7 +385,7 @@ cover_tail e plan =
   | plan.strict && fallible_here tail plan           = plan.covered.borrow_mut ().push $ tail.span ()
   ()
 
-opted_in : &Program -> bool
+pub(crate) opted_in : &Program -> bool
 opted_in program = program.items.iter ().any (\item -> (voltaic_ast::leading item).iter ().any (\t -> (t.kind == voltaic_ast::TriviaKind::Attribute || t.kind == voltaic_ast::TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate"))
 
 fn_shape : &FnDecl -> u8
@@ -567,6 +575,7 @@ path_want plan text =
   last = segs[segs.len () - 1]
   owner = segs[segs.len () - 2]
   mut keys : Vec String = Vec::new ()
+  keys.push $ format! \-> "@{text}"
   | head == "crate" && segs.len () >= 3 = keys.push $ format! \-> "@crate::{owner}::{last}"
   keys.push $ format! \-> "@{head}::{last}"
   mut it = keys.iter ()

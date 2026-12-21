@@ -123,7 +123,9 @@ fn every_refusal_names_its_rule() {
 
 /// A measure is instantiated only at the constructor terms of the query, so
 /// no quantifier is needed: `depth (Push 1 Empty)` gets its `Push` equation,
-/// and `depth Empty` its `Empty` one.
+/// and `depth Empty` its `Empty` one. Each application the equations define is
+/// also bounded by the measure's result type (Industrial/voltaic#612), because
+/// an equation with arithmetic holds only where that arithmetic fits.
 #[test]
 fn the_instances_are_the_equations_at_each_constructor_term() {
   let depth = admitted("depth");
@@ -137,6 +139,8 @@ fn the_instances_are_the_equations_at_each_constructor_term() {
     shown(&depth.instances(&[goal])),
     [
       "depth Empty == 0",
+      "depth (Push 1 Empty) >= i64::MIN",
+      "depth (Push 1 Empty) <= i64::MAX",
       "depth (Push 1 Empty) == depth Empty + 1"
     ]
   );

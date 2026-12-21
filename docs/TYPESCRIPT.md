@@ -18,7 +18,7 @@ The same reasons are written as comments at the end of the file.
 ## The charter note
 
 The owner ruled on 2026-12-12 (#56) that TypeScript is admitted **the way `voltaic lean`
-was** (`docs/LEAN.md`), and on the same terms:
+was** (that command was removed at 3.0.0, #500; `docs/DECLINED.md`), and on these terms:
 
 - **It is a printer over the parser's tree.** It runs before Lattice, beside `build` and
   never instead of it. The Rust that `build` emits is unchanged by this backend, and still
@@ -36,7 +36,7 @@ was** (`docs/LEAN.md`), and on the same terms:
   encoding chosen per declaration, or function bodies. Each of those is a new ruling, not
   a patch. The output is plain TypeScript with a small guard prelude copied into every
   file, so the compiler's source names no TypeScript library, and the output needs none.
-- **Outside the fragment, a declaration is listed and skipped,** as `lean` does. It is
+- **Outside the fragment, a declaration is listed and skipped.** It is
   not a refusal of the module (the ticket's AC 3 said "refused"; the ruling dropped that).
   A declaration that names a skipped type is skipped with it, so nothing printed refers to
   something absent.

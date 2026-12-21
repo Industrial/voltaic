@@ -1,0 +1,15 @@
+data Point
+  x i32
+  y i32
+
+  manhattan : i32
+  manhattan = x.abs () + y.abs ()
+
+main : ()
+main =
+  p = Point {
+    x = 3,
+    y = -4,
+  }
+  println! \-> "{(.manhattan p)}"
+  ()

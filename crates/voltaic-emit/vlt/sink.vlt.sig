@@ -17,6 +17,10 @@ unmark : Sink -> () ! mut it @ it unique
 push : Sink -> char -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, ch shared
 push_str : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, s shared
 pop : Sink -> Option<char> ! none @ it shared
+len : Sink -> usize @ it shared
+text_from : Sink -> usize -> String @ it shared, at shared
+source_text : Sink -> Span -> String @ it shared, span shared
+insert_line : Sink -> usize -> &str -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it shared, at shared, text shared
 ends_with : Sink -> &str -> bool @ it shared, s owned
 is_empty : Sink -> bool @ it shared
 finish : Sink -> &str -> (String, SourceMap) ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, source_path owned
@@ -45,6 +49,10 @@ Sink.unmark method
 Sink.push method
 Sink.push_str method
 Sink.pop method
+Sink.len method
+Sink.text_from method
+Sink.source_text method
+Sink.insert_line method
 Sink.ends_with method
 Sink.is_empty method
 Sink.finish method

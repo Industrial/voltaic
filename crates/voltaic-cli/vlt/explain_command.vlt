@@ -60,16 +60,19 @@ explain_command args =
         files.push (input.join rel)
     | _               = files.push (input.clone ())
   mut found = Vec::new ()
+  mut notes : Vec String = Vec::new ()
   mut it = files.iter ()
   loop
     Some file = it.next () else break
     explicit = parsed.inputs.contains file
     Some skeleton = (skeleton_file file explicit)? else continue
     Some functions = (skeleton.get "functions").and_then Value::as_array else continue
+    before = found.len ()
     mut it1 = functions.iter ()
     loop
       Some function = it1.next () else break
       | parsed.all || named function (&parsed.name) = found.push (function.clone ())
+    | found.len () > before = notes.extend $ unread_notes file
   | found.is_empty () =
     return Err $ format! \-> "error: no function called `{parsed.name}` in {(files.len ())} file(s)"
   | parsed.json       =
@@ -84,7 +87,18 @@ explain_command args =
     Some function = it.next () else break
     file = ((function.get "file").and_then Value::as_str).unwrap_or ""
     print! \-> "{file}: {(outline function)}"
+  mut it = notes.iter ()
+  loop
+    Some note = it.next () else break
+    println! \-> "note: {note}"
   Ok ()
+
+unread_notes : &PathBuf -> Vec String
+unread_notes file =
+  Ok raw = std::fs::read_to_string file else return Vec::new ()
+  source = voltaic_driver::voltaic_text file raw
+  Ok program = voltaic_parser::parse_source $ &source else return Vec::new ()
+  voltaic_driver::unread_listing (&program) (file.as_path ()) (&source)
 
 named : &Value -> &str -> bool
 named function name =

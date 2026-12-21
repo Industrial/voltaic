@@ -1,0 +1,4 @@
+inside : &str -> Option<u64> @ n shared
+unwrapped : &str -> Option<u64> @ n shared
+ticked : u8 -> Option<u8> @ c shared
+stepped : u8 -> u8 @ k shared

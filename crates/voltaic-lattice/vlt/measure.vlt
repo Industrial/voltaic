@@ -1,7 +1,7 @@
 import voltaic_ast::{BinaryOp, Dimension, Span, UnitExpr}
 
 import crate::constraint::Obligation
-import crate::generate::binary_type
+import crate::driver::borrowed_numeric
 import crate::reason::Reason
 import crate::store::Store
 import crate::ty::Ty
@@ -57,6 +57,51 @@ shaped : &Dimension -> Ty -> Ty
 shaped dimension number =
   | dimension.is_dimensionless () = number
   | _                             = Ty::applied (&dimension.rust_name ()) (vec! \-> number)
+
+pub(crate) binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty
+binary_type op left right span store =
+  | is_comparison op =
+    store.require (Obligation::Unify {
+      left,
+      right,
+    }) span Reason::EquationBody
+    return Ty::named "bool"
+
+  | op == BinaryOp::And || op == BinaryOp::Or =
+    store.require (Obligation::Unify {
+      left,
+      right = Ty::named "bool",
+    }) span Reason::GuardCondition
+    store.require (Obligation::Unify {
+      left = right,
+      right = Ty::named "bool",
+    }) span Reason::GuardCondition
+    return Ty::named "bool"
+
+  | is_arithmetic op && left.is_resolved () && right.is_resolved () && !borrowed_numeric (&left) && !borrowed_numeric (&right) =
+    store.require (Obligation::Unify {
+      left = left.clone (),
+      right,
+    }) span Reason::EquationBody
+    return left
+
+  | is_arithmetic op =
+    result = store.fresh_hole ()
+    store.require (Obligation::Arithmetic {
+      lhs = left,
+      rhs = right,
+      result = result.clone (),
+    }) span Reason::EquationBody
+    return result
+  store.fresh_hole ()
+
+is_comparison : BinaryOp -> bool
+is_comparison (BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge) = true
+is_comparison _ = false
+
+is_arithmetic : BinaryOp -> bool
+is_arithmetic (BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem) = true
+is_arithmetic _ = false
 
 test "a quotient of two units is the quotient's unit over the shared number"
   m      = Dimension::base 0 "m"

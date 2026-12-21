@@ -1,0 +1,1 @@
+Write `parse_age : &str -> Result u8 String` that parses its argument as a `u8` and turns a failure into the message `not an age: <input>`. In `main`, print the result for `"42"` and for `"old"`, one per line. Expected output: `42` then `not an age: old`.

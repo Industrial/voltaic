@@ -1,0 +1,1 @@
+Declare a sum type `Shape` with two variants, a circle carrying a radius and a rectangle carrying a width and a height (all `f64`). Write `area : &Shape -> f64` by matching on the variant. Print the area of a 2 by 3 rectangle. Expected output: `6`.

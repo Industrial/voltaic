@@ -63,15 +63,10 @@
     # the *check* rather than the write, beside `:lint`, because a gate that
     # rewrites the source it is grading cannot fail.
     preCommitTargets = ":format :vlt-format-check :check :lint :test";
-    # `:lean-check` is Industrial/voltaic#65's: Lean over the prelude, the
-    # golden models and every `crates/*/proofs/*.lean`. It joined the gate once
-    # `pkgs.lean4` below put Lean in the shell; it fails rather than skips when
-    # Lean is missing, so it could not be in a gate the shell did not satisfy.
-    #
     # `:ts-check` is Industrial/voltaic#56's: `tsc --strict` over the golden
     # `voltaic ts` outputs, and node over the decode checks. `pkgs.typescript`
     # below pins tsc, and it fails rather than skips when tsc is missing.
-    prePushTargets = ":format :vlt-format-check :check :lint :build :test :audit :lean-check :ts-check";
+    prePushTargets = ":format :vlt-format-check :check :lint :build :test :audit :ts-check";
   };
   local.features.git-hooks-prek.enable = true;
 
@@ -143,10 +138,6 @@
     pkgs.oxipng
     pkgs.icoutils
     pkgs.libicns
-    # Industrial/voltaic#65. `moon run :lean-check` needs Lean 4, core only
-    # (no Mathlib). Taken from this shell's nixpkgs, so the version is the
-    # lock's; CI's `lean` job builds it from the same revision in devenv.lock.
-    pkgs.lean4
     # Industrial/voltaic#56. `moon run :ts-check` needs `tsc`, and `node` for
     # the decode checks (node comes from `languages-javascript` above).
     # That feature already brings this same typescript store path; naming it

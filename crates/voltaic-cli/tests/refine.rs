@@ -7,7 +7,7 @@
 //! predicate. The strongest form of that is not a text search but an identity:
 //! each program is built twice, once as written and once with every
 //! `(name where predicate)` cut back to `name`, and the two `.vrs` files must be
-//! byte-identical. A refinement that emitted anything would fail it.
+//! byte-identical, ignoring only the `let _ = &name;` lines that keep a refinement-only parameter from warning (#605). A refinement that emitted anything else would fail it.
 //!
 //! Each program also runs, and prints what its `.stdout` says, so an accepted
 //! program is known to be a working one. The rejected programs are UI cases
@@ -20,7 +20,8 @@
 //! code, returning the author's own `Option Port`, so the identity still holds
 //! with the type's `where` and its attribute cut away as well: the compiler
 //! inserts nothing for them either. Only the text search for `Option<` is
-//! skipped for such a program, because the `Option` is the author's. Doc 95
+//! skipped for such a program, and for any program whose own source names `Option` (#607),
+//! because the `Option` is the author's. Doc 95
 //! §10.13 records the exception; every program without such a declaration is
 //! held to the full search.
 //!
@@ -151,6 +152,52 @@ fn every_refined_program_is_accepted_and_prints_its_expectation() {
   );
 }
 
+/// The generated Rust without the `let _ = &name;` lines the emitter writes for
+/// a parameter that only a refinement mentions (#605), so rustc does not warn
+/// of an unused variable. They are the one thing a refinement is allowed to
+/// leave behind, and the identity ignores exactly them.
+fn without_borrow_lines(rust: &str) -> String {
+  rust
+    .lines()
+    .filter(|line| {
+      let trimmed = line.trim();
+      let Some(name) = trimmed
+        .strip_prefix("let _ = &")
+        .and_then(|rest| rest.strip_suffix(';'))
+      else {
+        return true;
+      };
+      name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_')
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+/// #605: a parameter that only a refinement mentions is bound with
+/// `let _ = &name;`, so a build of the fixture reports no warning.
+#[test]
+fn a_parameter_used_only_in_a_refinement_does_not_warn() {
+  if support::skip_without_rustc("a_parameter_used_only_in_a_refinement_does_not_warn") {
+    return;
+  }
+  let source =
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/refinement_only_param.vlt");
+  let dir = std::env::temp_dir().join(format!("voltaic-refine-unused-{}", std::process::id()));
+  std::fs::create_dir_all(&dir).expect("should create a scratch directory");
+  let vlt = dir.join("refinement_only_param.vlt");
+  std::fs::copy(&source, &vlt).expect("should copy the fixture");
+  let out = std::process::Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("check")
+    .arg(&vlt)
+    .arg("--plain")
+    .output()
+    .expect("should run the voltaic binary");
+  std::fs::remove_dir_all(&dir).ok();
+  let stderr = String::from_utf8_lossy(&out.stderr);
+  assert!(out.status.success(), "the fixture should build:\n{stderr}");
+  assert_eq!(stderr, "", "and say nothing");
+}
+
 /// Doc 95 §5 criterion 2, as an identity rather than a search.
 #[test]
 fn a_refinement_is_erased_from_the_generated_rust() {
@@ -174,14 +221,14 @@ fn a_refinement_is_erased_from_the_generated_rust() {
     let bare = support::transpile_path(&plain);
     std::fs::remove_dir_all(&plain_dir).ok();
     assert_eq!(
-      refined.rust,
-      bare.rust,
+      without_borrow_lines(&refined.rust),
+      without_borrow_lines(&bare.rust),
       "{}: the refinement changed the generated Rust",
       source.display()
     );
     let checking = checks_at_the_boundary(&text);
     for trace in ["assert", "panic!", "unreachable!", "Option<"] {
-      if checking && trace == "Option<" {
+      if (checking || text.contains("Option")) && trace == "Option<" {
         continue;
       }
       assert!(
