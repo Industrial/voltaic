@@ -1,0 +1,17 @@
+data Counter
+  value u32
+
+report : &self -> String
+report (self Counter) = """
+    counter
+      value: {self.value}
+      next:  {self.value + 1}
+    """
+
+main : ()
+main =
+  c = Counter {
+    value = 1,
+  }
+  println! \-> "{c.report ()}"
+  ()

@@ -28,9 +28,6 @@ binder_of name =
     return trimmed[4..trimmed.len ()].trim ()
   trimmed
 
-pub calls_on : &[voltaic_ast::Clause] -> Vec (String, String, voltaic_ast::Span)
-calls_on clauses = ((reached_on clauses).into_iter ().map (\r -> (r.0, r.1[0].clone (), r.2))).collect ()
-
 pub const INDEXED : &str = "[]"
 
 pub type Reached = (String, Vec String, voltaic_ast::Span)

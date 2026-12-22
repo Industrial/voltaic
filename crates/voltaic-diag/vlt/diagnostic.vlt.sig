@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-is_fatal : Severity -> bool @ it shared
-to_miette : Severity -> miette::Severity @ it shared
+is_fatal : Severity -> bool @ it owned
+to_miette : Severity -> miette::Severity @ it owned
 fmt : Diagnostic -> &mut Formatter<'_> -> Result @ it shared, f shared
 Severity.is_fatal method
 Severity.to_miette method

@@ -22,17 +22,29 @@ test "doubles each brace independently"
 test "handles an empty literal"
   assert_eq! \-> double_braces "" \-> ""
 
-pub(crate) format_template : &[StrInterpPart] -> usize -> (String, Vec String)
-format_template parts indent =
+pub(crate) format_template : &[StrInterpPart] -> usize -> bool -> (String, Vec String)
+format_template parts indent positional =
   mut template = String::new ()
   mut args     = Vec::new ()
+  shift =
+    | positional = (parts.iter ().filter (\part -> is_computed_hole part indent)).count ()
+    | _          = 0
+  mut empties : usize = 0
   mut it = parts.into_iter ()
   loop
     Some part = it.next () else break
     | part is StrInterpPart::Text text                                                                                        = template.push_str (&double_braces text)
+    | part is StrInterpPart::Interp { expr, spec } && positional && hole_position (unparen expr) is Some at                   =
+      slot = at + shift
+      | spec is Some s = template.push_str (&format! \-> "{{{slot}:{s}}}")
+      | spec is None   = template.push_str (&format! \-> "{{{slot}}}")
     | part is StrInterpPart::Interp { expr, spec } && unparen expr is Expr::Ident placeholder && placeholder.text.is_empty () =
-      | spec is Some s = template.push_str (&format! \-> "{{:{s}}}")
-      | spec is None   = template.push_str "{{}}"
+      seat =
+        | shift > 0 = (shift + empties).to_string ()
+        | _         = String::new ()
+      empties += 1
+      | spec is Some s = template.push_str (&format! \-> "{{{seat}:{s}}}")
+      | spec is None   = template.push_str (&format! \-> "{{{seat}}}")
     | part is StrInterpPart::Interp { expr, spec }                                                                            =
       bare    = unparen expr
       emitted = emit_expr bare indent
@@ -47,6 +59,28 @@ format_template parts indent =
 
       | !named = args.push emitted
   (template, args)
+
+pub(crate) hole_position : &Expr -> Option usize
+hole_position (Expr::Num { text, .. }) = text.parse ().ok ()
+hole_position _ = None
+
+pub(crate) is_empty_hole : &StrInterpPart -> bool
+is_empty_hole part =
+  | part is StrInterpPart::Interp { expr, .. } && unparen expr is Expr::Ident placeholder = placeholder.text.is_empty ()
+  | _                                                                                     = false
+
+pub(crate) is_computed_hole : &StrInterpPart -> usize -> bool
+is_computed_hole part indent =
+  StrInterpPart::Interp {
+    expr,
+    ..
+  } = part else return false
+  bare = unparen expr
+  | is_empty_hole part || (hole_position bare).is_some () =
+    return false
+  | bare is Expr::Ident _                                 =
+    return !(inlinable $ &emit_expr bare indent)
+  true
 
 pub(crate) inlinable : &str -> bool
 inlinable text =

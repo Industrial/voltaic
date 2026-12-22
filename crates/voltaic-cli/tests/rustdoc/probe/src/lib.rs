@@ -245,3 +245,53 @@ impl Iterator for Countdown {
     }
   }
 }
+
+/// A trait with provided methods. An implementor that does not override one
+/// is given it by the import, with `Self` and `Self::Reading` substituted.
+pub trait Gauge {
+  /// What a reading is.
+  type Reading;
+
+  /// Required: every impl declares it.
+  fn read(&self) -> Self::Reading;
+
+  /// Provided, over the associated type: `Countdown.pair : (u8, u8)`.
+  fn pair(&self) -> (Self::Reading, Self::Reading) {
+    (self.read(), self.read())
+  }
+
+  /// Provided, returning `Self`: `Countdown.same : probe::Countdown`.
+  fn same(self) -> Self
+  where
+    Self: Sized,
+  {
+    self
+  }
+
+  /// Provided, with a variable of its own in the result: no row.
+  fn tagged<T>(&self, tag: T) -> (T, Self::Reading) {
+    (tag, self.read())
+  }
+}
+
+impl Gauge for Countdown {
+  type Reading = u8;
+
+  fn read(&self) -> u8 {
+    self.from
+  }
+}
+
+/// A generic implementor that overrides one provided method: the override is
+/// the impl's own row, and `same` is still the trait's.
+impl<T: Clone> Gauge for Wrapper<T> {
+  type Reading = T;
+
+  fn read(&self) -> T {
+    self.inner.clone()
+  }
+
+  fn pair(&self) -> (T, T) {
+    (self.inner.clone(), self.inner.clone())
+  }
+}

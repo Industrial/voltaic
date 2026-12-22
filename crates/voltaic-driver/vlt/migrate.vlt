@@ -87,8 +87,35 @@ gate_recorded_with strict path recorded migrated =
 
 pub compare_with : bool -> &str -> &str -> Gate
 compare_with strict before after =
-  | !strict && normalised before == normalised after = Gate::Identical
-  | _                                                = compare before after
+  | !strict && normalised before == normalised after           = Gate::Identical
+  | !strict && surviving_difference before after is Some found = Gate::Differs {
+    line = found.0,
+    was = found.1,
+    now = found.2,
+  }
+  | _                                                          = compare before after
+
+kept_lines : &str -> Vec (usize, String)
+kept_lines text =
+  numbered : Vec (usize, &str) = (text.lines ().enumerate ().map (\pair -> (pair.0 + 1, pair.1))).collect ()
+  kept = numbered.into_iter ().filter (\pair -> !pair.1.trim ().starts_with "use " && !(normalised pair.1).trim ().is_empty ())
+  (kept.map (\pair -> (pair.0, pair.1.to_string ()))).collect ()
+
+surviving_difference : &str -> &str -> Option (usize, String, String)
+surviving_difference before after =
+  mine   = kept_lines before
+  theirs = kept_lines after
+  mut i  = 0
+  loop
+    | !(i < mine.len () || i < theirs.len ()) =
+      break
+    left  = (mine.get i).cloned ().unwrap_or (0, String::new ())
+    right = (theirs.get i).cloned ().unwrap_or (0, String::new ())
+    | normalised (&left.1) != normalised (&right.1) =
+      line = left.0.max right.0
+      return Some (line, left.1, right.1)
+    i += 1
+  None
 
 pub normalised : &str -> String
 normalised text =

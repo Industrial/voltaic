@@ -101,6 +101,7 @@ mention e store env =
     held =
       | env.values.iter ().rev ().find (\pair -> pair.0 == name.text) is Some pair = pair.1.clone ()
       | _                                                                          = store.fresh_hole ()
+    store.typed name.span (held.clone ())
     store.bind (&name.text) name.span held Site::Reference name.span
   | e is Expr::StrInterp { parts, .. }                                                                                                                                                             =
     mut it = parts.iter ()

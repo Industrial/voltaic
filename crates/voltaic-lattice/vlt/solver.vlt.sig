@@ -1,17 +1,17 @@
 # voltaic 2 signature sidecar — generated, do not edit
 is_proved : Verdict -> bool @ it shared
 is_settled : Verdict -> bool @ it shared
-prove : Solver -> &[Predicate] -> &Predicate -> Verdict ! diverge @ it unique, held owned, goal owned
+prove : Solver -> &[Predicate] -> &Predicate -> Verdict ! diverge @ it shared, held owned, goal owned
 discover : Solver ! io
 serves : Session -> &Solver -> bool @ it shared, solver shared
 opening : Session -> &str @ it shared
 prove : Session -> &[Predicate] -> &Predicate -> Verdict ! diverge @ it unique, held shared, goal shared
 ask : Session -> &str -> Verdict ! io + mut opening + mut it + diverge @ it unique, script shared
-stop : Session -> () ! diverge @ it shared
+stop : Session -> () ! diverge @ it unique
 open : &Solver -> Session @ solver shared
 open_bits : &Solver -> Session @ solver shared
-drop : Session -> () ! diverge @ it shared
-exchange : Running -> &str -> Duration -> Result<String, RecvTimeoutError> ! fail RecvTimeoutError @ it shared, sent shared, wait owned
+drop : Session -> () ! diverge @ it unique
+exchange : Running -> &str -> Duration -> Result<String, RecvTimeoutError> ! fail RecvTimeoutError @ it unique, sent shared, wait owned
 start : &Solver -> Result<Running, String> ! fail String + io @ solver shared
 forward : ChildStdout -> Sender<String> -> () @ output shared, answers shared
 halt : Running -> () ! diverge @ running shared

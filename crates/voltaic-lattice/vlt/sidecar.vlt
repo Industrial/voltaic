@@ -205,7 +205,7 @@ judgement_as definition typed =
   | !definition.needs.is_empty () = shown.push_str (&format! \-> " needs {(.join ", " (.as_slice definition.needs))}")
 
   | !definition.modes.is_empty () =
-    every = (definition.modes.iter ().map (\m -> format! \-> "{(shown_binder (&m.0))} {m.1}")).collect () : Vec String
+    every = (definition.shown_modes ().iter ().map (\m -> format! \-> "{(shown_binder (&m.0))} {m.1}")).collect () : Vec String
     shown.push_str (&format! \-> " @ {(.join ", " (.as_slice every))}")
   shown
 

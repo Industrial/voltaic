@@ -5,8 +5,8 @@ chain_link : &Expr -> usize -> Option<(String, &Expr)> ! none + diverge @ e shar
 emit_application : &Expr -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ callee shared, args owned, indent owned
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none + diverge @ name shared
-drop : ArityScope -> () @ it shared
-gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
+drop : ArityScope -> () @ it unique
+gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it unique, items shared, ambiguous shared
 arity_of : ArityTable -> &str -> Option<usize> ! none + diverge @ it shared, name shared
 from_items : &[Item] -> ArityTable @ items shared
 chain : &str -> &[String] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ receiver shared, segments shared, base shared
@@ -18,13 +18,15 @@ emit_binary_build : &[voltaic_ast::BitValue] -> Option<&Expr> -> usize -> String
 bit_term : &voltaic_ast::BitValue -> usize -> &str -> usize -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ field shared, shift shared, run_type shared, run_bits shared, indent shared
 expr_list : &[Expr] -> usize -> String ! diverge @ args shared, indent shared
 field_value : &FieldInit -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ f shared, indent owned
-macro_call : &str -> &[Expr] -> usize -> String ! diverge @ name shared, args shared, indent shared
+macro_call : &str -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ name shared, args shared, indent shared
 packs_after : &[String] -> usize -> usize -> bool @ parts shared, before shared, inner shared
 simple_text : &str -> bool @ text shared
 is_print_call : &Expr -> &[Expr] -> bool @ __vlt_a0 shared, args shared
 is_string_literal : &Expr -> bool @ __vlt_a0 shared
 is_format_slot : &str -> usize -> bool @ name shared, index shared
-macro_argument : &Expr -> bool -> usize -> Vec<String> ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ arg shared, format_slot shared, indent shared
+macro_arguments : &str -> &[Expr] -> usize -> Vec<String> ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ name shared, args shared, indent shared
+woven : &Expr -> &[Expr] -> usize -> Option<Vec<String>> ! none + mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ arg shared, rest shared, indent shared
+macro_argument : &Expr -> bool -> usize -> usize -> Vec<String> ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ arg shared, format_slot shared, trailing shared, indent shared
 method_ref : &Ident -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ name shared, args shared, indent shared
 missing_arity : &Expr -> &[Expr] -> Option<usize> ! none @ callee shared, args shared
 emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ selector shared, function shared, place shared, indent shared

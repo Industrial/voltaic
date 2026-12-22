@@ -8,8 +8,8 @@ plain : ClauseBody -> Option<&Block> ! none @ it shared
 is_states : DataDecl -> bool @ it shared
 phantoms : DataDecl -> Vec<String> @ it shared
 mentions_word : &ConstructorFields -> &str -> bool @ fields shared, word shared
-powers : Fixity -> u8 -> (u8, u8) @ it shared, precedence shared
-keyword : Fixity -> &str @ it shared
+powers : Fixity -> u8 -> (u8, u8) @ it owned, precedence shared
+keyword : Fixity -> &str @ it owned
 from_keyword : &str -> Option<Fixity> ! none @ __vlt_a0 shared
 leading : &Item -> &[Trivia] @ item shared
 via_derive : &Trivia -> Option<(Vec<String>, Vec<String>)> ! none @ t shared

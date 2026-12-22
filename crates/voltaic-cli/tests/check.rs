@@ -780,3 +780,47 @@ fn a_method_read_as_a_field_gets_a_hint_to_call_it() {
     checked.stderr
   );
 }
+
+/// #658: a rustc error raised inside a verbatim macro body says so, because
+/// the body is Rust and the line it points at reads like Voltaic.
+#[test]
+fn an_error_inside_a_macro_body_notes_that_the_body_is_rust() {
+  if support::skip_without_rustc("an_error_inside_a_macro_body_notes_that_the_body_is_rust") {
+    return;
+  }
+  let checked = check("macro_body_voltaic_syntax");
+  assert!(!checked.success);
+  assert!(
+    checked
+      .stderr
+      .contains("macro_body_voltaic_syntax.vlt:9:20"),
+    "the error lands on the token inside the body:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("inside a macro body"),
+    "a note that the body is Rust:\n{}",
+    checked.stderr
+  );
+}
+
+/// #658: `print line` is rustc's E0423, and the remap attaches the spelling
+/// that prints the name.
+#[test]
+fn print_without_a_string_gets_a_hint_to_interpolate() {
+  if support::skip_without_rustc("print_without_a_string_gets_a_hint_to_interpolate") {
+    return;
+  }
+  let checked = check("print_without_string");
+  assert!(!checked.success);
+  assert!(
+    checked.stderr.contains("error[E0423]"),
+    "rustc's own code:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("print \"{line}\""),
+    "a hint naming the interpolation:\n{}",
+    checked.stderr
+  );
+}

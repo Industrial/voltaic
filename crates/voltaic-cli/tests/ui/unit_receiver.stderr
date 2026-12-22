@@ -1,0 +1,7 @@
+error[VLT0115]: the receiver of `.trim_start_matches` is `()` here
+  --> unit_receiver.vlt:7:48
+  |
+7 | bare s = .trim_start_matches ['&', '*'] s.trim ()
+  |                                                ^^
+  = help: a leading-dot method takes its receiver last, and a spaced `()` is an argument of its own, so `s.trim ()` in that place is the two arguments `s.trim` and `()`. Bracket the receiver, `.trim_start_matches x (s.trim ())`, or write the call receiver-first, `(s.trim ()).trim_start_matches x`
+

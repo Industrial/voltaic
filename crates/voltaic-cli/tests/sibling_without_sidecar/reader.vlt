@@ -1,0 +1,12 @@
+import crate::ledger::Ledger
+
+main : ()
+main =
+  book = Ledger {
+    held = vec! \-> 4 \-> 5,
+  }
+  a = book.at 9 else 0
+  b = book.top () else 1
+  c = book.at 0 else e -> e.len () as u32
+  print "{a} {b} {c}"
+  ()

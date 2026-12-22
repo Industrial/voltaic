@@ -5,6 +5,11 @@ sidecars_of : &Path -> &str -> Vec<PathBuf> ! io + diverge @ root shared, named 
 publishes_sidecars : &Path -> &str -> bool ! io + diverge @ root shared, named shared
 gather : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
 unpublished_fns : &Path -> Vec<(String, usize, u8)> ! io + mut climbed + mut here + diverge @ from shared
+unpublished_members : &Path -> Vec<(String, u8)> ! io + mut climbed + mut here + diverge @ from shared
+declared_elsewhere : &Program -> &Path -> &voltaic_lattice::Outcome -> &Declarations -> Vec<String> ! io + mut climbed + mut declared + mut here + diverge @ program shared, from shared, outcome shared, known shared
+declaring_dir : &str -> &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ path shared, from shared
+declares_data : &Path -> &str -> bool ! io + mut declared + diverge @ dir shared, name shared
+gather_all : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
 written_shape : &str -> u8 @ text shared
 gather_sources : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
 upstream_sidecars : &Path -> Vec<PathBuf> ! io + mut climbed + mut here + diverge @ from shared

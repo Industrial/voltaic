@@ -818,3 +818,23 @@ is what makes `(inv.remove "gear" 3 else 0)` read `remove`'s `Result` from `stor
 what makes a bare imported `empty` the call it is in its own file (#20 Q2). With no sidecar the
 sibling's source still gives only the arity and fallibility of its top-level functions, so a
 member's type needs `voltaic sig --emit`.
+
+### 10.19 `else` inside a string's hole, and a sibling's members with no sidecar (Industrial/voltaic#651)
+
+Two cases §10.18 left refused.
+
+**A string's hole.** `print "{(held else 7)}"` was `VLT0701` although `held : Option u32` was
+written one line above. Outside the deep walk, Lattice only *mentions* the names inside a hole
+(it binds the reference for the editor's queries) and typed nothing, so `discharge` found no
+solved type at the name's span. A mention now also records the type the name is bound to. It
+adds no obligation, so nothing the solver decides changes; the two readers of that table are
+`discharge` and the type-at-a-position query.
+
+**A member of a sibling file with no `.vlt.sig`.** The source fallback gave the arity and
+fallibility of a sibling's top-level functions only, so `(book.at 9 else 0)` on a type declared
+in the next file was `VLT0704` until `voltaic sig --emit` had been run. `unpublished_members`
+now reads the same sources (the ones with no sidecar), attaches their members the way a build
+does, and records each method's written `Result<..>` or `Option<..>` under `Owner::name`: the
+same rows the sidecar's `Owner.name method` lines give, so writing the sidecar later changes
+nothing. Fixtures: `tests/run/else_in_string_hole.vlt`, and `ledger.vlt` with `reader.vlt` under
+`tests/sibling_without_sidecar/`.

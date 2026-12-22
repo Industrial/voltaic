@@ -92,21 +92,69 @@ token_edits tokens source hole edits =
 
     | !hole && if_row source tokens i is Some edit = edits.push edit
 
-    | &tokens[i].kind is TokenKind::Str { parts, .. } && reads_in_place source (&tokens[i]) = hole_edits parts source edits
+    | &tokens[i].kind is TokenKind::Str { parts, .. } = hole_edits parts source (triple_of source $ &tokens[i]) edits
     i += 1
   ()
 
 reads_in_place : &str -> &Token -> bool
 reads_in_place source token = !source[token.span.0..source.len ()].starts_with "\"\"\""
 
-hole_edits : &[StrPart] -> &str -> &mut Vec (usize, usize, String) -> ()
-hole_edits parts source edits =
+triple_of : &str -> &Token -> Option (usize, usize)
+triple_of source token =
+  | reads_in_place source token = None
+  | _                           = Some (token.span.0 + 3, token.span.1 - 3)
+
+hole_edits : &[StrPart] -> &str -> Option (usize, usize) -> &mut Vec (usize, usize, String) -> ()
+hole_edits parts source triple edits =
   mut walk = parts.iter ()
   loop
     Some part = walk.next () else break
     Some tokens = hole_tokens part else continue
-    token_edits ((closed tokens).as_slice ()) source true edits
+    placed = placed_tokens tokens source triple
+    token_edits ((closed $ &placed).as_slice ()) source true edits
   ()
+
+placed_tokens : &[Token] -> &str -> Option (usize, usize) -> Vec Token
+placed_tokens tokens source triple =
+  mut out = tokens.to_vec ()
+  Some bounds = triple else return out
+  mut it = out.iter_mut ()
+  loop
+    Some t = it.next () else break
+    first = triple_offset source bounds.0 bounds.1 t.span.0
+    last  = triple_offset source bounds.0 bounds.1 t.span.1
+    t.span := (first, last)
+  out
+
+triple_offset : &str -> usize -> usize -> usize -> usize
+triple_offset source body_start body_end shown =
+  d = shown - body_start
+  skip =
+    | source[body_start..body_end].starts_with '\n' = 1
+    | _                                             = 0
+  a = body_start + skip
+  inner = &source[a..body_end]
+  trimmed = inner.trim_end_matches ' '
+  text = (trimmed.strip_suffix '\n').unwrap_or trimmed
+  lines : Vec (&str) = (text.split '\n').collect ()
+  common = ((lines.iter ().filter (\l -> !l.trim ().is_empty ())).map (\l -> l.len () - (l.trim_start_matches ' ').len ())).min ().unwrap_or 0
+  mut ls = 0
+  mut ds = 0
+  mut it = lines.into_iter ()
+  loop
+    Some line = it.next () else break
+    blank = line.trim ().is_empty ()
+    cut =
+      | blank = 0
+      | _     = common.min (line.len ())
+    dlen =
+      | blank = 0
+      | _     = line.len () - cut
+    | d <= ds + dlen =
+      return a + ls + cut + (d - ds)
+    ls += line.len () + 1
+    ds += dlen + 1
+  a + ls
 
 closed : &[Token] -> Vec Token
 closed tokens =
@@ -116,6 +164,7 @@ closed tokens =
     kind = TokenKind::Eof,
     span = (end, end),
     ws_before = false,
+    fresh_line = false,
     leading = Vec::new (),
     trailing = None,
   })

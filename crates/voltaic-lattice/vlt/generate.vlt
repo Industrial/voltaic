@@ -39,6 +39,20 @@ pub data Inferred
   pub judged : &Self -> &crate::driver::Outcome -> Ty
   judged outcome = self_free (&outcome.resolved (&ty)) it
 
+  pub inferred_receiver : &Self -> Option crate::mode::Mode
+  inferred_receiver = (modes.iter ().find (\m -> m.0 == "self")).map (\m -> m.1)
+
+  pub receiver : &Self -> Option crate::mode::Mode
+  receiver =
+    | (written_modes.iter ().find (\m -> m.0 == "self")).map (\m -> m.1) == Some crate::mode::Mode::Unique =
+      return Some crate::mode::Mode::Unique
+    it.inferred_receiver ()
+
+  pub shown_modes : &Self -> Vec (String, crate::mode::Mode)
+  shown_modes =
+    pinned = ((written_modes.iter ().find (\m -> m.0 == "self")).map (\m -> m.1)).filter (\m -> *m != crate::mode::Mode::Owned || written.is_some ())
+    (modes.iter ().map (\m -> (m.0.clone (), (pinned.filter (\_ -> m.0 == "self")).unwrap_or m.1))).collect ()
+
 self_free : &Ty -> &Inferred -> Ty
 self_free t definition = owned t $ definition.owner.as_deref ()
 
@@ -92,7 +106,7 @@ walk_with program imported =
     mut store       = built.0.clone ()
     mut definitions = built.1.clone ()
     crate::std_receiver::raise_std_receivers (definitions.as_mut_slice ()) program (&known)
-    raise_receivers (definitions.as_mut_slice ()) program
+    raise_receivers (definitions.as_mut_slice ()) program (&known)
     solved = crate::driver::solve_with (&store) (&known)
     crate::broadcast::raise_panics (definitions.as_mut_slice ()) (&store) (&solved)
     unions = crate::error_union::unite (definitions.as_mut_slice ()) program (&solved)

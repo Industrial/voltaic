@@ -10,7 +10,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 |---|---|---|
 | Integer, float, bool literals | `PASSTHROUGH` | `examples/expressions.vlt` — written through unchanged, suffixes included |
 | String literals, escapes | `PASSTHROUGH` | `examples/strings.vlt` |
-| String interpolation | `SUGARED` | `examples/strings.vlt` — `"{x}"` (`"{x \| .2}"` with a format spec; #315) becomes `format!`'s `{}` with the expression as an argument |
+| String interpolation | `SUGARED` | `examples/strings.vlt` — `"{x}"` (`"{x \| .2}"` with a format spec; #315) becomes `format!`'s `{}` with the expression as an argument. An empty hole `{}` or `{:?}` is a positional placeholder filled by the later `\->` arguments (#629). A hole holding a bare integer, `{0}` or `{1:>3}`, is Rust's indexed placeholder when the format string is followed by more `\->` arguments than its `{}` holes take, the case rustc rejected as *argument never used*; otherwise it is still the expression, so `println! \-> "{1}"` prints `1` (#636, `crates/voltaic-cli/tests/run/format_positional.vlt`). The two kinds mix: the arguments reach Rust in the order the holes are written, so `"{} {x + 1}" \-> a` is `"{} {}", a, x + 1` (#666, `crates/voltaic-cli/tests/run/format_hole_order.vlt`); it used to group the computed holes first and print the values swapped |
 | Raw strings `r"…"`, `r#"…"#` | `PASSTHROUGH` | `examples/lexical.vlt` |
 | Byte and byte-string literals | `PASSTHROUGH` | `examples/lexical.vlt` |
 | C-string literals `c"…"` | `PASSTHROUGH` | `examples/lexical.vlt` |

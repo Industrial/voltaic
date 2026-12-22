@@ -22,3 +22,28 @@ two h = (h.s.to_string ())
       (operator)
       (identifier)
       (parenthesized))))
+
+================================================================
+a chain line after a link with arguments continues the chain (#667)
+================================================================
+
+up s = s
+  .replace "a" "b"
+  .to_uppercase ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    (continuation
+      (operator)
+      (identifier)
+      (string)
+      (string))
+    (continuation
+      (operator)
+      (identifier)
+      (parenthesized))))

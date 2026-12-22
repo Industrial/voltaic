@@ -227,7 +227,7 @@ rewritten path source =
 interpolation_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 interpolation_gate path moved strict original =
   | original.is_none () && (recorded_beside path).is_none () =
-    return Err $ String::from "no .xrs or .vrs beside it records the Rust it generated, and this compiler reads its strings by the 3.0 rules, so it cannot say what they meant; pass `--original <the voltaic binary of the release it was written for>` (2.0.0 for a 2.0 tree) to build it"
+    return Err $ String::from "no .xrs or .vrs beside it records the Rust it generated, and this compiler reads its strings by the 3.0 rules, so it cannot say what they meant; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
   ~recorded_gate path moved strict original
 
 interpolation_files : &[PathBuf] -> bool -> bool -> &Option PathBuf -> Result () String
@@ -501,10 +501,11 @@ sidecar_change path original migrated =
 
 sidecar_difference : &Path -> &str -> &str -> Result (Option String) String
 sidecar_difference path was migrated =
-  shown = path.display ().to_string ()
-  after = built_from (&shown) migrated
-  now   = voltaic_lattice::render_sidecar $ &after
-  Some found = voltaic_driver::first_difference was (&now) else return Ok None
+  shown   = path.display ().to_string ()
+  after   = built_from (&shown) migrated
+  now     = voltaic_lattice::render_sidecar $ &after
+  renamed = (was.replace "@ self " "@ it ").replace ", self " ", it "
+  Some found = voltaic_driver::first_difference (&renamed) (&now) else return Ok None
   line    = found.0
   earlier = found.1
   later   = found.2
@@ -542,7 +543,7 @@ recorded_note path migrated sidecar =
 original_record binary path =
   shown = binary.display ().to_string ()
   | !binary.is_file () =
-    return Err $ format! \-> "--original {shown} is not a file; pass the voltaic binary of the release the source was written for (2.0.0 for a 2.0 tree)"
+    return Err $ format! \-> "--original {shown} is not a file; pass the voltaic binary of the release the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
   scratch = (std::env::temp_dir ()).join (format! \-> "voltaic-migrate-original-{std::process::id ()}")
   built   = built_in binary path $ &scratch
   (std::fs::remove_dir_all $ &scratch).ok ()
@@ -573,7 +574,7 @@ recorded_gate path migrated strict original =
       return ~recorded_note path migrated built.1
     explained = verdict.explain ()
     return Err $ format! \-> "against the Rust {named} builds: {explained}"
-  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (2.0.0 for a 2.0 tree) to build it"
+  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
   shown   = record.display ().to_string ()
   before  = (std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read {shown}: {e}")
   verdict = gate_recorded_with strict path (&before) migrated
@@ -712,7 +713,7 @@ parse_migrate_args args =
     return Err $ String::from "error: --review needs a path for the checklist"
 
   | wants_original =
-    return Err $ String::from "error: --original needs the path of the voltaic binary the source was written for (2.0.0 for a 2.0 tree)"
+    return Err $ String::from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
 
   | inputs.is_empty () =
     help = usage ()

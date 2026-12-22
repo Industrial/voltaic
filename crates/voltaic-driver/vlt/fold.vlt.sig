@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-gather : Arities -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
+gather : Arities -> &[Item] -> &mut Vec<String> -> () @ it unique, items shared, ambiguous shared
 from_items : &[Item] -> &[(String, usize)] -> Arities @ items shared, imported shared
 fold_dollars : &mut Program -> () @ program shared
 fold_dollars_with : &mut Program -> &[(String, usize)] -> () @ program shared, imported shared

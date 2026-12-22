@@ -1,7 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 mode_of : &str -> &[voltaic_ast::Clause] -> Mode ! mut found + mut index + diverge @ name shared, clauses shared
 binder_of : &str -> &str @ name shared
-calls_on : &[voltaic_ast::Clause] -> Vec<(String, String, voltaic_ast::Span)> ! diverge @ clauses shared
 reached_on : &[voltaic_ast::Clause] -> Vec<(String, Vec<String>, voltaic_ast::Span)> ! diverge @ clauses shared
 collect_calls_block : &Block -> &mut Vec<(String, Vec<String>, voltaic_ast::Span)> -> () ! diverge @ block shared, found shared
 collect_calls : &Expr -> &mut Vec<(String, Vec<String>, voltaic_ast::Span)> -> () ! diverge @ e shared, found shared

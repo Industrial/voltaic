@@ -1,6 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 double_braces : &str -> String @ literal shared
-format_template : &[StrInterpPart] -> usize -> (String, Vec<String>) ! none + mut pos + mut rest + mut seen + mut it + diverge @ parts shared, indent shared
+format_template : &[StrInterpPart] -> usize -> bool -> (String, Vec<String>) ! none + mut empties + mut pos + mut rest + mut seen + mut it + diverge @ parts shared, indent shared, positional shared
+hole_position : &Expr -> Option<usize> ! none @ __vlt_a0 shared
+is_empty_hole : &StrInterpPart -> bool @ part shared
+is_computed_hole : &StrInterpPart -> usize -> bool @ part shared, indent shared
 inlinable : &str -> bool @ text shared
 holes : &[Expr] -> Vec<usize> ! none + mut pos + mut rest + mut seen + mut it + diverge @ args shared
 emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ out unique, trivia shared
@@ -16,11 +19,11 @@ mark : Sink -> Span -> () ! mut it @ it unique, span shared
 unmark : Sink -> () ! mut it @ it unique
 push : Sink -> char -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, ch shared
 push_str : Sink -> &str -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, s shared
-pop : Sink -> Option<char> ! none @ it shared
+pop : Sink -> Option<char> ! none @ it unique
 len : Sink -> usize @ it shared
 text_from : Sink -> usize -> String @ it shared, at shared
 source_text : Sink -> Span -> String @ it shared, span shared
-insert_line : Sink -> usize -> &str -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it shared, at shared, text shared
+insert_line : Sink -> usize -> &str -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, at shared, text shared
 ends_with : Sink -> &str -> bool @ it shared, s owned
 is_empty : Sink -> bool @ it shared
 finish : Sink -> &str -> (String, SourceMap) ! none + mut pos + mut rest + mut seen + mut it + diverge @ it unique, source_path owned

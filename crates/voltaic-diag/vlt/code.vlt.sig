@@ -1,15 +1,15 @@
 # voltaic 2 signature sidecar — generated, do not edit
-number : Code -> u16 @ it shared
-text : Code -> String @ it shared
-is_lexical : Code -> bool @ it shared
+number : Code -> u16 @ it owned
+text : Code -> String @ it owned
+is_lexical : Code -> bool @ it owned
 all : &[Code]
 text : DiagnosticCode -> String @ it shared
 is_voltaic : DiagnosticCode -> bool @ it shared
 from : Code -> DiagnosticCode @ code owned
-name : Lint -> &str @ it shared
-code : Lint -> Code @ it shared
-allow_attribute : Lint -> String @ it shared
-allow_comment : Lint -> String @ it shared
+name : Lint -> &str @ it owned
+code : Lint -> Code @ it owned
+allow_attribute : Lint -> String @ it owned
+allow_comment : Lint -> String @ it owned
 all : &[Lint]
 from_allow_attribute : &str -> Option<Lint> ! none @ text shared
 from_allow_comment : &str -> Option<Lint> ! none @ text shared

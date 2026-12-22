@@ -1,0 +1,4 @@
+pub data Db = Db
+pub data Clock = Clock
+
+pub type Conn = Db

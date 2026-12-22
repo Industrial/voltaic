@@ -1,0 +1,13 @@
+-- #668. A spaced list argument has one canonical spelling: receiver first,
+-- the list in parentheses. The bare list after a leading-dot method (#15 Q2)
+-- and the bare list of two or more items after `recv.method` (#638) are both
+-- read, and both are written this way, which also holds for a one-item list,
+-- where a bare `[x]` after `recv.method` would be an index.
+grow : Vec u8 -> Vec u8
+grow v =
+  mut w = v
+  w.extend ([1, 2, 3])
+  w.extend ([4, 5])
+  w.extend ([6])
+  w.extend ([7])
+  w

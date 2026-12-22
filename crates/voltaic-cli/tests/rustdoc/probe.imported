@@ -7,10 +7,17 @@ Circle.r : f64
 Circle.r field
 Circle::unit : () -> probe::Circle
 Countdown implements core::iter::traits::iterator::Iterator
+Countdown implements probe::Gauge
 Countdown.from : u8
 Countdown.from field
 Countdown.next : Option<u8>
 Countdown.next method
+Countdown.pair : (u8, u8)
+Countdown.pair method
+Countdown.read : u8
+Countdown.read method
+Countdown.same : probe::Countdown
+Countdown.same method
 Point implements probe::Area
 Point implements probe::Surface
 Point.area method
@@ -29,12 +36,19 @@ Point::origin : () -> probe::Point
 ProbeError from *
 ProbeError from probe::Shape
 Shape::sides : u8 -> probe::Shape
+Wrapper implements probe::Gauge
 Wrapper.get : &a
 Wrapper.get method
 Wrapper.inner : a
 Wrapper.inner field
 Wrapper.into_inner : a
 Wrapper.into_inner method
+Wrapper.pair : (a, a)
+Wrapper.pair method
+Wrapper.read : a
+Wrapper.read method
+Wrapper.same : probe::Wrapper<a>
+Wrapper.same method
 Wrapper::wrap : a -> probe::Wrapper<a>
 apply : (u8 -> u8) -> u8
 checked : u8 -> Result<u8, probe::ProbeError>

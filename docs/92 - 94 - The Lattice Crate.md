@@ -626,3 +626,59 @@ takes the written result as the judgement of such a member.
 Fixtures: `crates/voltaic-cli/tests/sidecar/option_results.vlt`, and
 `tests/run/constructor_results.vlt` and `tests/run/written_borrow_kept.vlt`, which rustc
 compiles.
+
+## 15. Requirement types declared in another file (Industrial/voltaic#624, 2026-12-22)
+
+§12 carries on past a conflict between two `data` types **this file declares**, and left a
+requirement type from another file or crate at `VLT0168`. This section closes the part of
+that which can be closed exactly, and says what is still open.
+
+**What is done.** `import crate::caps::{Clock, Db}` and `mixed n = and_then (load n) tick`,
+with `load` needing `Db` and `tick` needing `Clock`, is now solved as §12's fixture is: the
+holes take what does unify, the emitter writes `Eff<u32, String, Db>`, and rustc reports
+`E0271` at `tick`. The same holds for a type imported from another Voltaic crate of the
+workspace (`crates/<name>/vlt/`).
+
+**How.** `keep_spine` is unchanged, and so is its guard: both names must be in
+`Declarations::types`. What changed is who may be in that list at the driver's final solve.
+`analyse_with` solves once. If a failure is a conflict between two names and one of them is
+not declared in this file, `declared_elsewhere` (`resolve.vlt`) looks the name up among the
+file's imports, finds the directory the import's head names (this crate's `vlt/` or `src/`
+for `crate::`, `super::` and `self::`; `crates/<head>/vlt/` for a workspace crate), and
+parses the sources there that mention the name. The name is added, and the store solved a
+second time, only when one of those sources declares it with `data` and none declares it
+with `type`. A program with no such failure is solved once and reads no file it did not
+read before, which is every program that built.
+
+**Why the source, and why `type` refuses it.** §12's argument is that two declared `data`
+names can never be one type, so a conflict between them is the program's and never
+Lattice's. That is not true of two imported names: `type Conn = Db` in the sibling makes
+`Db` and `Conn` one type, the program is valid, and carrying on would bind the call's
+result to `Eff<_, _, Db>` and then contradict a correct written `Eff u32 String Conn` with
+a false `VLT1004`. A sidecar cannot settle it. It lists the owners of fields and methods,
+and a unit type such as `data Db = Db`, which is what a requirement usually is, has neither
+and is not in it at all. The source is beside the sidecar, and reading it only on this
+failure costs nothing on the path that builds.
+
+**Still `VLT0168`.**
+
+- A name the sibling declares with `type` (`tests/cross_file_requirements/aliased.vlt`).
+  The program is valid Rust and the holes want writing. Reading a sibling's aliases as
+  §12 reads the file's own would solve it, and is the next step.
+- A type of a Rust dependency read through `sig --import`. Its rustdoc rows name structs
+  and enums apart from aliases, so the same rule could be given it; it was left out because
+  a dependency's types also meet through `Deref`, which Lattice does not model.
+- A name written by its path with no `import` (`crate::caps::Db` in the signature itself).
+- A function whose **signature** is in another file. Lattice does not read a sibling's or a
+  workspace crate's published signatures as types at all (`upstream` gives it their
+  members and their fallibility), so `and_then (load n) load` with `load` imported is
+  `VLT0168` whether or not anything conflicts. That is the larger gap, and it is not
+  this ticket's.
+- `voltaic sig` prints the first solve. It lists such a function with its holes while the
+  build fills them.
+
+**The union of `R`.** Not started: it waits on Industrial/id_effect#216, which is open.
+
+Fixtures: `crates/voltaic-cli/tests/cross_file_requirements/` (`mixed.vlt`, `aliased.vlt`
+and the sibling `caps.vlt`), run by `cross_file_requirements.rs` with and without the
+sibling's sidecar.

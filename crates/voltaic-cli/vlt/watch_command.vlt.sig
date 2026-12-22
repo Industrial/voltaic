@@ -8,7 +8,7 @@ run_build : &str -> bool -> () ! io @ input shared, plain shared
 sources : &Path -> Vec<String> ! io @ dir shared
 resolve : &Path -> Result<Target, String> ! fail String @ arg shared
 new : &str -> Dir ! io + panic @ tag shared
-drop : Dir -> () ! io @ it shared
+drop : Dir -> () ! io @ it unique
 Target.dir field
 Target.file field
 Target.resolve method

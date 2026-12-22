@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-add_root : Proxy -> &Path -> () @ it shared, root owned
+add_root : Proxy -> &Path -> () @ it unique, root owned
 from_client : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message owned
 from_backend : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 configure : Proxy -> &Value -> () ! mut it @ it unique, message shared
@@ -15,12 +15,12 @@ answered : Proxy -> Pending -> Value -> Vec<Outgoing> ! mut live + mut it @ it u
 check_step : Proxy -> i64 -> &Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared
 event : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 stopped : Proxy -> i64 -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared
-top_place : Proxy -> &Value -> Option<Place> ! none @ it shared, message shared
-in_mapped_file : Proxy -> &Value -> bool @ it shared, message shared
-frames : Proxy -> &mut Value -> () @ it shared, message shared
-locate : Proxy -> &mut Value -> () @ it shared, frame shared
-breakpoint_back : Proxy -> &mut Value -> () @ it shared, breakpoint shared
-variables : Proxy -> &mut Value -> () @ it shared, message shared
+top_place : Proxy -> &Value -> Option<Place> ! none @ it unique, message shared
+in_mapped_file : Proxy -> &Value -> bool @ it unique, message shared
+frames : Proxy -> &mut Value -> () @ it unique, message shared
+locate : Proxy -> &mut Value -> () @ it unique, frame shared
+breakpoint_back : Proxy -> &mut Value -> () @ it unique, breakpoint shared
+variables : Proxy -> &mut Value -> () @ it unique, message shared
 new : Proxy
 refusal : Code -> String -> String @ code shared, message shared
 placement : &Mapped -> usize -> &str -> Placement @ found shared, line owned, shown shared

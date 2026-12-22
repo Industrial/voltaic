@@ -1,8 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 serve : &Connection -> Result<(), String> ! fail String + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared
 serve_with : &Connection -> &serde_json::Value -> Result<(), String> ! fail String + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared, params shared
-absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification shared, documents shared
-saved : &Notification -> &mut Documents -> &mut Evaluations -> () @ notification shared, documents shared, evaluations shared
+absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification shared, documents unique
+saved : &Notification -> &mut Documents -> &mut Evaluations -> () @ notification shared, documents unique, evaluations shared
 commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option<serde_json::Value> ! none @ params shared, documents shared, evaluations shared
 answer : &Request -> &Documents -> &Evaluations -> Response ! none + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ request shared, documents shared, evaluations shared
 cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<Request> @ request shared, method shared
@@ -12,8 +12,8 @@ word_at : &str -> usize -> Option<String> ! none + mut hi + mut index + mut lo +
 diagnostics : &Uri -> &str -> Vec<Diagnostic> @ uri shared, source shared
 labelled : &voltaic_diag::Diagnostic -> &str -> &str -> Diagnostic @ diagnostic shared, source owned, label shared
 path_of : &Uri -> std::path::PathBuf @ uri shared
-set : Documents -> Uri -> String -> () @ it shared, uri shared, text shared
-close : Documents -> &Uri -> () @ it shared, uri shared
+set : Documents -> Uri -> String -> () @ it unique, uri shared, text shared
+close : Documents -> &Uri -> () @ it unique, uri shared
 in_prose : Documents -> &Uri -> u32 -> bool @ it shared, uri shared, line shared
 text : Documents -> &Uri -> Option<&str> ! none @ it shared, uri shared
 new : Documents

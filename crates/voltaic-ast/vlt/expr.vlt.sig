@@ -4,16 +4,16 @@ is_statement_form : Expr -> bool @ it shared
 is_control_flow : Expr -> bool @ it shared
 comparison_chain : Expr -> Option<(&Expr, Vec<(BinaryOp, &Expr)>)> ! none @ it shared
 statement_blocks : Expr -> Vec<&crate::Block> @ it shared
-rust_text : BinaryOp -> Option<&str> ! none @ it shared
-voltaic_text : BinaryOp -> &str @ it shared
-power : BinaryOp -> u8 @ it shared
-broadcast_of : BinaryOp -> Option<BinaryOp> ! none @ it shared
-is_broadcast : BinaryOp -> bool @ it shared
-is_range : BinaryOp -> bool @ it shared
-compare_method : BinaryOp -> Option<&str> ! none @ it shared
-flipped : BinaryOp -> Option<BinaryOp> ! none @ it shared
-ascends : BinaryOp -> Option<bool> ! none @ it shared
-rust_text : UnaryOp -> &str @ it shared
+rust_text : BinaryOp -> Option<&str> ! none @ it owned
+voltaic_text : BinaryOp -> &str @ it owned
+power : BinaryOp -> u8 @ it owned
+broadcast_of : BinaryOp -> Option<BinaryOp> ! none @ it owned
+is_broadcast : BinaryOp -> bool @ it owned
+is_range : BinaryOp -> bool @ it owned
+compare_method : BinaryOp -> Option<&str> ! none @ it owned
+flipped : BinaryOp -> Option<BinaryOp> ! none @ it owned
+ascends : BinaryOp -> Option<bool> ! none @ it owned
+rust_text : UnaryOp -> &str @ it owned
 Expr.callee field
 Expr.args field
 Expr.is_dollar field

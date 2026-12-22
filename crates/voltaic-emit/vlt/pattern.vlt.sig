@@ -10,14 +10,14 @@ substituted_tail : &Pattern -> &str -> &Pattern -> Pattern @ tail shared, param 
 substituted : &Pattern -> &str -> &Pattern -> Pattern ! diverge @ body shared, param owned, actual owned
 enter : SynonymTable -> SynonymScope @ table shared
 lookup : &str -> Option<voltaic_ast::PatternSynonym> ! none @ name shared
-drop : SynonymScope -> () @ it shared
+drop : SynonymScope -> () @ it unique
 get : SynonymTable -> &str -> Option<PatternSynonym> ! none @ it shared, name shared
 from_items : &[Item] -> SynonymTable ! diverge @ items shared
 enter : PhantomTable -> PhantomScope @ table shared
 fields_of : &str -> Vec<String> @ path shared
-drop : PhantomScope -> () @ it shared
+drop : PhantomScope -> () @ it unique
 markers_of : PhantomTable -> &str -> Vec<String> @ it shared, name shared
-gather : PhantomTable -> &[Item] -> () ! diverge @ it shared, items shared
+gather : PhantomTable -> &[Item] -> () ! diverge @ it unique, items shared
 from_items : &[Item] -> PhantomTable ! diverge @ items shared
 phantom_fields : &DataDecl -> Vec<String> @ decl shared
 RUST_MAX_WIDTH : usize

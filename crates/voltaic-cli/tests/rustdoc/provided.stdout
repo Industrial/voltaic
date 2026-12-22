@@ -1,0 +1,3 @@
+both : u8 -> (u8, u8) @ k shared
+again : u8 -> probe::Countdown @ k shared
+marked : u8 -> _ @ k shared

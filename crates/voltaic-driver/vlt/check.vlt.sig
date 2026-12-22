@@ -7,9 +7,9 @@ standing : &[Diagnostic] -> &CheckOutcome -> Vec<Diagnostic> @ lattice shared, v
 is_final : Provisional -> bool @ it shared
 is_cargo : RustcPass -> bool @ it shared
 label : RustcPass -> &str @ it shared
-poll : RustcPass -> Option<Result<CheckOutcome, String>> ! none + io + mut failed @ it shared
-wait : RustcPass -> Result<CheckOutcome, String> ! fail String + io + mut failed @ it shared
-cancel : RustcPass -> () ! io + mut failed @ it shared
+poll : RustcPass -> Option<Result<CheckOutcome, String>> ! none + io + mut failed @ it unique
+wait : RustcPass -> Result<CheckOutcome, String> ! fail String + io + mut failed @ it unique
+cancel : RustcPass -> () ! io + mut failed @ it unique
 verdict : RustcPass -> bool -> Result<CheckOutcome, String> ! fail String + io + mut failed @ it shared, succeeded shared
 start : Provisional -> Result<RustcPass, String> ! fail String @ pass shared
 start_warm : Provisional -> Result<RustcPass, String> ! fail String + io @ pass shared
@@ -20,7 +20,7 @@ cargo_path : PathBuf ! io
 cargo_verdict : &Ready -> &Path -> &[RustcMessage] -> &str -> bool -> Result<CheckOutcome, String> ! fail String + io + mut failed @ ready shared, root shared, messages shared, stderr shared, succeeded shared
 path : ScratchDir -> &Path @ it shared
 new : &str -> Result<ScratchDir, String> ! fail String + io @ tag shared
-drop : ScratchDir -> () ! io @ it shared
+drop : ScratchDir -> () ! io @ it unique
 diagnose : &Path -> &str -> &ParseFailure -> Vec<Diagnostic> @ path shared, source shared, failure shared
 io_diagnostic : &str -> String -> Diagnostic @ path shared, message owned
 rustc_path : Option<PathBuf> ! none + io

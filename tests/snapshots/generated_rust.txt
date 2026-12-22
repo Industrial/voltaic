@@ -1358,6 +1358,18 @@ fn main() {
     total = 2;
     println!("{total}");
 }
+=== crates/voltaic-cli/tests/check/macro_body_voltaic_syntax.vlt
+// #658: a bracketed macro body is copied through as Rust, so the juxtaposed
+// `double 1` inside it is rustc's error, not Voltaic's. The remap says where
+// the error is: in a macro body, which takes Rust or `\->` arguments.
+fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn main() {
+    let xs = vec![double 1, double 2];
+    println!("{xs:?}");
+}
 === crates/voltaic-cli/tests/check/moved_selector.vlt
 // Plan 57 §11.4, as rustc's error rather than as a claim.
 //
@@ -1395,6 +1407,14 @@ fn main() {
         __vlt_t
     };
     println!("{}", tags(&ps).len());
+}
+=== crates/voltaic-cli/tests/check/print_without_string.vlt
+// #658: `print` takes a string literal. Given a name it is a call to a
+// function named `print`, which rustc reports as E0423 *expected function,
+// found macro*. The hint spells the interpolation.
+fn main() {
+    let line = "hello";
+    print(line);
 }
 === crates/voltaic-cli/tests/check/restructured.vlt
 // A type error on a line the emitter *restructures*: the comprehension
@@ -1890,6 +1910,18 @@ pub fn withdraw(balance: u64, amount: u64) -> u64 {
 }
 === crates/voltaic-cli/tests/cross_file_contract/teller.vlt
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/cross_file_requirements/aliased.vlt
+!! rejected VLT0168
+=== crates/voltaic-cli/tests/cross_file_requirements/caps.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Db;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Clock;
+
+pub type Conn = Db;
+=== crates/voltaic-cli/tests/cross_file_requirements/mixed.vlt
+!! rejected VLT0168
 === crates/voltaic-cli/tests/cross_file_template/monad.vlt
 // Doc 103 §6.6: a higher-kinded class, its instance and a template, published
 // in this file's `.vlt.sig` and copied by the files that import the template.
@@ -3290,6 +3322,8 @@ pub(in crate::deep) fn quad(n: u32) -> u32 {
 }
 === crates/voltaic-cli/tests/migrate/export_pub.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/generation_one.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.migrated.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.vlt
@@ -3984,6 +4018,24 @@ fn main() {
     let _ = fmt::Error;
 }
 === crates/voltaic-cli/tests/migrate/retired_self.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/retired_self_triple.migrated.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn report(&self) -> String {
+        format!("counter\n  value: {}\n  next:  {}", self.value, self.value + 1)
+    }
+}
+
+fn main() {
+    let c = Counter { value: 1 };
+    println!("{}", c.report());
+}
+=== crates/voltaic-cli/tests/migrate/retired_self_triple.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/retired_try.migrated.vlt
 // `try` deleted (#332 PR 3): `voltaic migrate` drops the keyword from a function-tail `try`,
@@ -4929,6 +4981,27 @@ fn main() {
     println!("{}", negated(1));
     println!("{}", compared(1, 2));
 }
+=== crates/voltaic-cli/tests/run/chain_after_arguments.vlt
+// #667. A deeper line that begins with `.name` continues the whole chain,
+// also after a link that took arguments. It used to attach to the last
+// argument, so `.to_uppercase ()` below was read as `"b".to_uppercase`. On
+// one line a `.name` glued to an argument still belongs to that argument.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let s = "banana";
+    let a = s.replace("a", "b").to_uppercase();
+    let b = s.trim_start_matches(['b', 'a']).len();
+    let c: usize = s.split('n').map(|part| part.len()).sum();
+    let p = Point { x: 3, y: 4 };
+    let mut seen: Vec<i32> = Vec::new();
+    seen.push(p.x);
+    println!("{a} {b} {c} {seen:?} {}", p.y);
+}
 === crates/voltaic-cli/tests/run/chained_comparison.vlt
 // #147, run. A comparison chain reads as it does in mathematics: `0 <= i < n`
 // is `0 <= i && i < n`. A middle operand that is not a plain name or literal
@@ -5109,6 +5182,91 @@ fn main() {
         })
     };
     println!("{doubled:?}");
+}
+=== crates/voltaic-cli/tests/run/comprehension_three_generators.vlt
+// #659. Three or more generators may draw from one borrowed local. Nested
+// closures cannot say it: the middle one must be `move` to carry the name
+// drawn outside it, and that takes the local too (*captured variable cannot
+// escape `FnMut` closure body*). From three generators on the comprehension
+// is nested `for` loops pushing into a `Vec`, which is then collected into
+// whatever the context asks for.
+fn triples(xs: &[u32]) -> Vec<u32> {
+    {
+        let mut __vlt_out = Vec::new();
+        for a in xs.iter() {
+            for b in xs.iter() {
+                for c in xs.iter() {
+                    __vlt_out.push(a + b + c);
+                }
+            }
+        }
+        __vlt_out.into_iter().collect()
+    }
+}
+
+fn main() {
+    let xs = {
+        let __vlt_t: Vec<u32> = Vec::from([1, 2, 3]);
+        __vlt_t
+    };
+    let rising: Vec<_> = {
+        let mut __vlt_out = Vec::new();
+        for a in xs.iter() {
+            for b in xs.iter() {
+                for c in xs.iter() {
+                    if a < b && b < c {
+                        __vlt_out.push((a, b, c));
+                    }
+                }
+            }
+        }
+        __vlt_out.into_iter().collect()
+    };
+    println!("{rising:?}");
+    println!("{}", triples(&xs).len());
+    let names = {
+        let __vlt_t: Vec<String> = Vec::from(["a".to_string(), "b".to_string()]);
+        __vlt_t
+    };
+    let words: Vec<String> = {
+        let mut __vlt_out = Vec::new();
+        for x in names.iter() {
+            for y in names.iter() {
+                for z in names.iter() {
+                    __vlt_out.push(format!("{x}{y}{z}"));
+                }
+            }
+        }
+        __vlt_out.into_iter().collect()
+    };
+    println!("{words:?}");
+    let seen = {
+        let mut __vlt_out = Vec::new();
+        for a in xs.iter() {
+            for b in xs.iter() {
+                for c in xs.iter() {
+                    __vlt_out.push(a * b * c);
+                }
+            }
+        }
+        __vlt_out.into_iter().collect::<std::collections::BTreeSet<_>>()
+    };
+    println!("{seen:?}");
+    let grid: Vec<_> = {
+        let mut __vlt_out = Vec::new();
+        for i in 1..3 {
+            for j in 1..3 {
+                for k in 1..3 {
+                    if (i + j + k) % 2 == 0 {
+                        __vlt_out.push(i * 100 + j * 10 + k);
+                    }
+                }
+            }
+        }
+        __vlt_out.into_iter().collect()
+    };
+    println!("{grid:?}");
+    println!("{} {}", xs.len(), names.len());
 }
 === crates/voltaic-cli/tests/run/constructor_method_unit.vlt
 // Issue 586: a constructor applied to a method call with a unit argument
@@ -5400,6 +5558,32 @@ fn main() {
     println!("{}", chained(true, false, true));
     println!("{}", chained(true, false, false));
 }
+=== crates/voltaic-cli/tests/run/else_in_string_hole.vlt
+// `else` inside a string's hole discharges a name whose type is written (#651), the same as it does bound to a name outside one (#647): a binding with a written `Option` or `Result` type, and a parameter with one.
+use std::collections::HashMap;
+
+fn shown(held: Option<u32>, word: Result<u32, String>) -> String {
+    format!("{}/{}", held.unwrap_or(3), word.unwrap_or(4))
+}
+
+fn main() {
+    let mut m: HashMap<String, u32> = HashMap::new();
+    m.insert("a".to_string(), 1);
+    let held: Option<u32> = m.get("b").copied();
+    let seen: Option<u32> = m.get("a").copied();
+    let word: Result<u32, std::num::ParseIntError> = "x".parse();
+    println!(
+        "{} {} {}",
+        held.unwrap_or(7),
+        seen.unwrap_or(9),
+        word.unwrap_or_else(|e| e.to_string().len() as u32)
+    );
+    println!(
+        "{} {}",
+        shown(None, Err("no".to_string())),
+        shown(Some(1), Ok(2))
+    );
+}
 === crates/voltaic-cli/tests/run/else_methods.vlt
 // #289 wave 7 slice 6b-1, run. A method call on the left of `else` takes its row from
 // the method: `.parse` is a standard fallible one. `else` inside parentheses in a
@@ -5456,7 +5640,7 @@ fn main() {
     );
 }
 === crates/voltaic-cli/tests/run/else_written_type.vlt
-// `else` discharges a value whose type says it can be absent or can fail, where that type is written and no fallible call is on the left (#647): a binding with a written `Option` or `Result` type, and a parameter with one. The fallback form and the handler form both read it. Inside a string's hole the name has no solved type yet, so the `else` is written outside it.
+// `else` discharges a value whose type says it can be absent or can fail, where that type is written and no fallible call is on the left (#647): a binding with a written `Option` or `Result` type, and a parameter with one. The fallback form and the handler form both read it. The same `else` inside a string's hole is `else_in_string_hole.vlt`.
 use std::collections::HashMap;
 
 fn first_or(held: Option<u32>, fallback: u32) -> u32 {
@@ -5508,6 +5692,20 @@ fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 fn main() {
     println!("{:?}", paired(Some(1), Some('x')));
 }
+=== crates/voltaic-cli/tests/run/format_hole_order.vlt
+// #666. A format string may mix `{}` holes, filled by the `\->` arguments
+// that follow, with holes that hold an expression. The arguments reach Rust
+// in the order the holes are written. They used to be grouped, every computed
+// hole first, so `"{} {x + 1}" \-> a` printed `x + 1` and then `a`.
+fn main() {
+    let x = 5;
+    let a = 7;
+    println!("{} {}", a, x + 1);
+    println!("{} {} {} {:>3}|", x + 1, a, x * 2, x);
+    let s = format!("{a}: {} then {} then {:?}", "left", a - 1, "right");
+    println!("{s}");
+    println!("{1} {2} {}", x + 1, a, x);
+}
 === crates/voltaic-cli/tests/run/format_placeholders.vlt
 // #629. A string with an empty hole is a format string, and the arguments that
 // fill it follow as further `\->` arguments: `format! \-> "a {}" \-> x` is
@@ -5520,6 +5718,22 @@ fn main() {
     println!("{plain}");
     println!("{debug}");
     println!("{} {:>3}|", x, x);
+}
+=== crates/voltaic-cli/tests/run/format_positional.vlt
+// #636. A hole holding a bare integer is Rust's positional placeholder when
+// the format string is followed by `\->` arguments that its `{}` holes do not
+// use up: `format! \-> "{1}-{0}" \-> a \-> b` is `format!("{1}-{0}", a, b)`.
+// That program was a rustc error before (*argument never used*). With no such
+// argument the hole is still the expression, so `println! \-> "{1}"` prints 1.
+fn main() {
+    let low = 3;
+    let high = 9;
+    let range = format!("{0}..{1} ({0} first)", low, high);
+    println!("{range}");
+    println!("{1:>3}|{0:?}", "s", high);
+    println!("{} then {1} then {high}", low + 1, low);
+    println!("{}", 1);
+    println!("{} {}", 0, high);
 }
 === crates/voltaic-cli/tests/run/format_spec_colon.vlt
 // Issue 581: an interpolation of a bare name followed by a Rust-style spec
@@ -7486,6 +7700,21 @@ fn main() {
     );
     println!("{} {}", Red.code(), Green.code());
 }
+=== crates/voltaic-cli/tests/run/method_list_argument.vlt
+// #638. A spaced list of two or more items after `recv.method` is the
+// method's argument, as it already was after a leading-dot method (#15 Q2).
+// It used to be read as an index and fail with `VLT0101` at the comma, on one
+// line and under a chain. One bracketed expression is still an index, so
+// `v [0]` below is `v[0]`.
+fn main() {
+    let s = "  &*name";
+    let a = s.trim().trim_start_matches(['&', '*']);
+    let b = s.trim().trim_start_matches(['&', '*']);
+    let mut v: Vec<u8> = Vec::new();
+    v.extend([1, 2, 3]);
+    let first = v[0];
+    println!("{a} {b} {v:?} {first}");
+}
 === crates/voltaic-cli/tests/run/mode_ascription.vlt
 // Doc 86 §6.5 and plan 96 leaf 5: `@` ascribes a mode to the operand it is
 // glued to. `@clone` is the only mode that allocates, and it is the only way
@@ -8536,6 +8765,72 @@ impl<S: Display> Describe for S {
 fn main() {
     println!("{}", 7.describe());
     println!("{}", "seven".describe());
+}
+=== crates/voltaic-cli/tests/run/receiver_by_type.vlt
+// A caller's receiver is raised to its callee's by the callee's type, not by its name (#652). `Stack.push` takes `&mut Self` and `Log.push` takes `&Self`. `Report.note` calls the second on a field, so it stays `&Self`, and `measure`, which holds only a `&Report`, builds: read by name, `note` was raised to `&mut Self` and `measure` was refused. `Report.add` and `Report.reset` call `Stack`'s, one with an inferred receiver and one with a written `&mut Self`, and both are `&mut Self`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Stack {
+    items: Vec<u32>,
+}
+
+impl Stack {
+    fn push(&mut self) {
+        self.items.push(7);
+    }
+
+    fn clear(&mut self) {
+        self.items.clear();
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Log {
+    lines: Vec<String>,
+}
+
+impl Log {
+    fn push(&self) -> usize {
+        self.lines.len()
+    }
+
+    fn clear(&self) -> usize {
+        0
+    }
+}
+
+struct Report {
+    log: Log,
+    stack: Stack,
+}
+
+impl Report {
+    fn note(&self) -> usize {
+        self.log.push() + self.log.clear()
+    }
+
+    fn add(&mut self) {
+        self.stack.push();
+    }
+
+    fn reset(&mut self) {
+        self.stack.clear();
+    }
+}
+
+fn measure(r: &Report) -> usize {
+    r.note()
+}
+
+fn main() {
+    let mut r = Report {
+        log: Log { lines: Vec::new() },
+        stack: Stack { items: Vec::new() },
+    };
+    r.add();
+    r.add();
+    let held = r.stack.items.len();
+    r.reset();
+    println!("{} {held} {}", measure(&r), r.stack.items.len());
 }
 === crates/voltaic-cli/tests/run/receiver_patterns.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -10720,6 +11015,8 @@ fn named(n: u8) -> Result<u8, ProbeError> {
 fn read(text: &str) -> Result<bool, ProbeError> {
     Ok(probe::parse(text).is_some())
 }
+=== crates/voltaic-cli/tests/rustdoc/provided.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/std_push.vlt
 // `out.push $ k + 1` on a `Vec`, with std.imported in the cache (#45, leaf 45f).
 // `Vec.push` is a method typed by its return type, so the field is marked a
@@ -10898,6 +11195,22 @@ fn width(s: &str) -> Result<usize, String> {
 pub fn argument(s: &str) -> Result<usize, String> {
     Ok(s.len())
 }
+=== crates/voltaic-cli/tests/sibling_without_sidecar/ledger.vlt
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Ledger {
+    pub held: Vec<u32>,
+}
+
+impl Ledger {
+    pub fn at(&self, index: usize) -> Result<u32, String> {
+        self.held.get(index).copied().ok_or("none".to_string())
+    }
+    pub fn top(&self) -> Option<u32> {
+        self.held.last().copied()
+    }
+}
+=== crates/voltaic-cli/tests/sibling_without_sidecar/reader.vlt
+!! rejected VLT0704
 === crates/voltaic-cli/tests/sibling_without_sidecar/sib.vlt
 pub fn shape(a: &i32, b: &i32) -> i32 {
     *a + *b
@@ -11078,6 +11391,38 @@ impl Percent {
 }
 === crates/voltaic-cli/tests/sig_json/undecided.vlt
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/sig_json/written_receiver.vlt
+// `voltaic sig` prints a member's written receiver mode, which is a pin (#653): `bump` and `take` print `it unique` and `it owned` although nothing in either body demands more than a shared reference. `peek` and `size` do not write the receiver, and print what Lattice inferred.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cursor {
+    pos: usize,
+}
+
+impl Cursor {
+    fn bump(&mut self) -> usize {
+        self.pos
+    }
+
+    fn take(self) -> usize {
+        self.pos
+    }
+
+    fn read(&self) -> usize {
+        self.pos
+    }
+
+    fn size(&self) -> usize {
+        self.pos
+    }
+
+    fn peek(&self) -> usize {
+        self.pos
+    }
+}
+
+fn main() {
+    ();
+}
 === crates/voltaic-cli/tests/src_project/src/app.vlt
 !! rejected VLT0704
 === crates/voltaic-cli/tests/src_project/src/store.vlt
@@ -11623,6 +11968,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0135
 === crates/voltaic-cli/tests/ui/three_errors.vlt
 !! rejected VLT0102
+=== crates/voltaic-cli/tests/ui/turbofish.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/typestate_choice.vlt
 !! rejected VLT0142
 === crates/voltaic-cli/tests/ui/typestate_field.vlt
@@ -11637,6 +11984,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0011
 === crates/voltaic-cli/tests/ui/unit_do_row.vlt
 !! rejected VLT0131
+=== crates/voltaic-cli/tests/ui/unit_receiver.vlt
+!! rejected VLT0115
 === crates/voltaic-cli/tests/ui/unit_tail.vlt
 !! rejected VLT0113
 === crates/voltaic-cli/tests/ui/unit_twice.vlt
@@ -14961,7 +15310,7 @@ fn twice(n: i32) -> i32 {
 }
 
 fn dollar_interpolation(n: i32) -> String {
-    format!("{} and {}", twice(twice(n)), ().len(twice(n).to_string))
+    format!("{} and {}", twice(twice(n)), twice(n).to_string().len())
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_interpolation.vlt
 // F5 does not reach inside `#{…}`: an interpolation is printed as written.
@@ -14971,7 +15320,7 @@ fn twice(n: i32) -> i32 {
 }
 
 fn dollar_interpolation(n: i32) -> String {
-    format!("{} and {}", twice(twice(n)), ().len(twice(n).to_string))
+    format!("{} and {}", twice(twice(n)), twice(n).to_string().len())
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_list_head.canonical.vlt
 // F5 does not reach the first element of a list, a comprehension or an array
@@ -15287,6 +15636,34 @@ fn sign(x: i64) -> i64 {
 === crates/voltaic-fmt/tests/fmt/rewrites/ladder_plain_condition.vlt
 fn sign(x: i64) -> i64 {
     if x > 0 { 1 } else { 0 }
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/list_argument.canonical.vlt
+// #668. A spaced list argument has one canonical spelling: receiver first,
+// the list in parentheses. The bare list after a leading-dot method (#15 Q2)
+// and the bare list of two or more items after `recv.method` (#638) are both
+// read, and both are written this way, which also holds for a one-item list,
+// where a bare `[x]` after `recv.method` would be an index.
+fn grow(v: Vec<u8>) -> Vec<u8> {
+    let mut w = v;
+    w.extend([1, 2, 3]);
+    w.extend([4, 5]);
+    w.extend([6]);
+    w.extend([7]);
+    w
+}
+=== crates/voltaic-fmt/tests/fmt/rewrites/list_argument.vlt
+// #668. A spaced list argument has one canonical spelling: receiver first,
+// the list in parentheses. The bare list after a leading-dot method (#15 Q2)
+// and the bare list of two or more items after `recv.method` (#638) are both
+// read, and both are written this way, which also holds for a one-item list,
+// where a bare `[x]` after `recv.method` would be an index.
+fn grow(v: Vec<u8>) -> Vec<u8> {
+    let mut w = v;
+    w.extend([1, 2, 3]);
+    w.extend([4, 5]);
+    w.extend([6]);
+    w.extend([7]);
+    w
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/method_callee.canonical.vlt
 // E4 does not reach a method call that is itself called. `(.insert k) m`

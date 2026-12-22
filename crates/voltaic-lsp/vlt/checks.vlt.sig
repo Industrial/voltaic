@@ -4,7 +4,7 @@ changed : Checks -> &Uri -> () ! diverge @ it shared, uri owned
 send : Checks -> &Uri -> Option<String> -> () ! diverge @ it shared, uri shared, source owned
 start : Outbox<Message> -> Duration -> Checks @ outbox shared, debounce shared
 debounce : &serde_json::Value -> Duration @ params shared
-drop : Checks -> () @ it shared
+drop : Checks -> () @ it unique
 work : mpsc::Receiver<Job> -> Outbox<Message> -> Duration -> () ! io + mut waiting + diverge @ queue shared, outbox shared, debounce shared
 verdict_of : &Running -> Result<voltaic_driver::CheckOutcome, String> -> Vec<Diagnostic> @ one shared, verdict shared
 source_of : &voltaic_diag::Diagnostic -> &str @ diagnostic shared

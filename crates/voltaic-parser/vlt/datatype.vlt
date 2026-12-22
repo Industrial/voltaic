@@ -612,6 +612,7 @@ synthetic kind span ws_before = Token {
   kind,
   span,
   ws_before,
+  fresh_line = false,
   leading = Vec::new (),
   trailing = None,
 }

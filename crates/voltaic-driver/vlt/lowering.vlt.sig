@@ -2,7 +2,7 @@
 access : Lowering -> Option<Access> ! none @ it shared
 derives : Lowering -> Option<Vec<String>> ! none @ it shared
 base : Lowering -> Option<&str> ! none @ it shared
-reference : Access -> &str @ it shared
+reference : Access -> &str @ it owned
 has : Oracle -> &str -> bool @ it shared, word shared
 lookup : &str -> &[Oracle] -> Option<&Oracle> ! none @ constructor shared, table shared
 trait_constructor : &str -> String @ name shared

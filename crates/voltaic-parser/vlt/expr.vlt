@@ -35,14 +35,14 @@ application p =
       borrow_at = p.peek_span ().0
       mut arg =
         | at_borrow && unary_op p is Some op =
-          operand = atom p
+          operand = argument p
           span    = (borrow_at, operand.span ().1)
           Expr::Unary {
             op,
             operand = Box::new operand,
             span,
           }
-        | _                                  = atom p
+        | _                                  = argument p
       constructs =
         | &head is Expr::Ident named = named.text.chars ().next ().is_some_and char::is_uppercase
         | _                          = false
@@ -65,6 +65,9 @@ application p =
       | field_of_a_closure (&arg) is Some at                 =
         return Err $ ParseError::with_help Code::MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
       args.push arg
+
+    | &head is Expr::MethodRef { name, .. } && args.len () > 1 && args.last () is Some (Expr::Unit { span = at }) =
+      return Err $ ParseError::with_help Code::MethodCallSyntax (format! \-> "the receiver of `.{name.text}` is `()` here") (format! \-> "a leading-dot method takes its receiver last, and a spaced `()` is an argument of its own, so `s.trim ()` in that place is the two arguments `s.trim` and `()`. Bracket the receiver, `.{name.text} x (s.trim ())`, or write the call receiver-first, `(s.trim ()).{name.text} x`") (*at)
     span = (head.span ().0, p.prev_span ().1)
     built =
       | head is Expr::Field { recv, name, .. }                                = Expr::Dot {
@@ -111,6 +114,18 @@ pub(crate) atom : &mut Parser -> Result Expr ParseError
 atom p =
   mut expr = prefix p
   loop
+    | (postfix p expr)? is Ok grown      =
+      expr := grown
+    | (postfix p expr)? is Err unchanged =
+      return Ok unchanged
+
+argument : &mut Parser -> Result Expr ParseError
+argument p =
+  mut expr = prefix p
+  loop
+    | p.check (&TokenKind::Dot) && p.peek ().fresh_line =
+      return Ok expr
+
     | (postfix p expr)? is Ok grown      =
       expr := grown
     | (postfix p expr)? is Err unchanged =
@@ -178,6 +193,11 @@ pub(crate) retired_coalesce : &Parser -> Option ParseError
 retired_coalesce p =
   | &p.peek ().kind is TokenKind::Coalesce = Some $ ParseError::with_help Code::RetiredSpelling ("`??` is no longer an operator".to_string ()) "write `else`: `x ?? v` is `x else v`, and `x catch v` is `x else v` too. `voltaic migrate` respells both" (p.peek ().span)
   | _                                      = None
+
+pub(crate) refused_turbofish : &Parser -> Option ParseError
+refused_turbofish p =
+  | p.check (&TokenKind::ColonColon) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Lt) = Some $ ParseError::with_help Code::RetiredSpelling ("Voltaic has no turbofish `::<…>`".to_string ()) "ascribe the type and rustc infers the argument: write the binding as `xs : Vec u8 = (…).collect ()`, or ascribe the expression, as in `((…).collect ()) : Vec u8`. Where no value carries the type, as in `size_of::<T>()`, write the call in a `rust` block. `docs/DECLINED.md` records the decline" (p.peek_span ().0, (p.peek_at 1).map_or (p.peek_span ().1) (\t -> t.span.1))
+  | _                                                                                             = None
 
 pub(crate) retired_catch : &Parser -> Option ParseError
 retired_catch p =
@@ -275,6 +295,9 @@ parse_expr p min =
 
       | retired_coalesce p is Some retired =
         return Err retired
+
+      | refused_turbofish p is Some refused =
+        return Err refused
 
       | &p.peek ().kind is TokenKind::UserOp spelling =
         return Err $ ParseError::with_help Code::UndeclaredOperator (format! \-> "`{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 {spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" (p.peek_span ())
@@ -733,4 +756,27 @@ glued_name t =
 pub(crate) opens_a_list_argument : &Parser -> &Expr -> bool
 opens_a_list_argument p head =
   | head is Expr::MethodRef { .. } = p.check (&TokenKind::LBracket) && p.peek ().ws_before
+  | head is Expr::Field { .. }     = p.check (&TokenKind::LBracket) && p.peek ().ws_before && brackets_a_list p
   | _                              = false
+
+brackets_a_list : &Parser -> bool
+brackets_a_list p =
+  mut depth : i32 = 0
+  mut at : usize  = 0
+  loop
+    Some t = p.peek_at at else return false
+    | t.kind is TokenKind::Eof =
+      return false
+
+    | t.kind is TokenKind::Comma && depth == 1 =
+      return true
+
+    | t.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | t.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+    | _                                                                       = ()
+
+    | depth == 0 =
+      return false
+    at += 1

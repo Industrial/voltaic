@@ -1,13 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
 used : UnitTable -> Vec<Dimension> @ it shared
-measure : UnitTable -> &Dimension -> () @ it shared, dimension shared
+measure : UnitTable -> &Dimension -> () @ it unique, dimension shared
 declared : UnitTable -> &str -> bool @ it shared, name shared
-remember : UnitTable -> &str -> () @ it shared, name shared
+remember : UnitTable -> &str -> () @ it unique, name shared
 find : UnitTable -> &str -> Option<&Dimension> ! none + diverge @ it shared, name shared
 is_empty : UnitTable -> bool @ it shared
 dimensions : UnitTable -> Vec<Dimension> @ it shared
 declare_base : UnitTable -> String -> () ! mut it + diverge @ it unique, name shared
-declare : UnitTable -> String -> Dimension -> () ! diverge @ it shared, name owned, dimension owned
+declare : UnitTable -> String -> Dimension -> () ! diverge @ it unique, name owned, dimension owned
 scan : &[Token] -> UnitTable ! mut at + mut below + mut depth + mut digits + mut dimension + mut exponent + mut i + mut pending + mut progress + mut it + mut sign + mut value + diverge @ toks shared
 starts_an_item : &[Token] -> usize -> bool @ toks shared, i shared
 past_visibility : &[Token] -> usize -> usize ! mut at + diverge @ toks shared, i owned

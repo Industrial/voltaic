@@ -71,6 +71,7 @@ fn project(tag: &str, cached: bool) -> PathBuf {
     "wired.vlt",
     "generic.vlt",
     "propagate.vlt",
+    "provided.vlt",
   ] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
@@ -681,4 +682,39 @@ fn the_cache_follows_cargo_target_dir() {
     !without.status.success(),
     "the default target/ is empty now"
   );
+}
+
+/// #623: a trait's provided method is a row of every implementor that does not
+/// override it, with `Self` and the impl's associated types substituted. An
+/// override is the impl's own row, and a provided method whose result names a
+/// variable of its own has none.
+#[test]
+fn a_provided_trait_method_is_a_row_of_each_implementor() {
+  let text =
+    std::fs::read_to_string(corpus().join("probe.imported")).expect("should read the signatures");
+  for row in [
+    "Countdown.pair : (u8, u8)",
+    "Countdown.pair method",
+    "Countdown.same : probe::Countdown",
+    "Wrapper.pair : (a, a)",
+    "Wrapper.same : probe::Wrapper<a>",
+  ] {
+    assert!(
+      text.lines().any(|line| line == row),
+      "`{row}` should be imported:\n{text}"
+    );
+  }
+  assert!(
+    !text.contains(".tagged"),
+    "a provided method with its own variable in its result has no row:\n{text}"
+  );
+}
+
+/// #623: a call to a provided method is inferred from the row the import gave
+/// the implementor, and the build writes that type.
+#[test]
+fn a_provided_trait_method_is_inferred_from_its_imported_row() {
+  let root = project("provided", true);
+  let out = voltaic(&root, &["sig", "provided.vlt"]);
+  expect("provided.stdout", &String::from_utf8_lossy(&out.stdout));
 }
