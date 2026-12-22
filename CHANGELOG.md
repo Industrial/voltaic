@@ -11,6 +11,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-22
+
+**3.0.0 as it was meant to ship.** The 3.0.0 publish stopped at `voltaic-mcp`:
+crates.io rejected its keyword `model-context-protocol` (keywords must be under 20
+characters). Twelve crates were already on crates.io at 3.0.0; `voltaic-mcp` and
+`voltaic-cli` were not, and there was no GitHub release. Packages carry their commit,
+so 3.0.0 could not be completed from a fixed tree with its provenance intact, and
+3.0.1 is the whole set again, published and attested together. Install 3.0.1; the
+language is the 3.0.0 described below.
+
+- **Fixed:** `voltaic-mcp`'s keywords are ones crates.io accepts.
+- **Added:** `scripts/validate-crate-packaging.sh` checks crates.io's keyword rules
+  (at most five, each under 20 characters, a letter then letters, digits, `_`, `-`
+  or `+`), so the packaging job fails before anything is uploaded.
+
 ## [3.0.0] - 2026-12-22
 
 **Voltaic 3.** The surface contracts to the language the 2.0 inference engine made possible, and the beautiful-surface rulings (#321) land: types are written by juxtaposition, strings interpolate, attributes are `@`, `data` is off-side, and the receiver is implicit. Beside the surface, 3.0 adds the tools around it: `voltaic ts`, `voltaic lift`, `voltaic dap`, `voltaic new`, typed holes, resumable `do`, `--json` on every command, and a Lattice that reads dependency signatures from rustdoc JSON.

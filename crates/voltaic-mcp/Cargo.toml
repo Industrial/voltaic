@@ -6,7 +6,7 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 description = "The Voltaic driver over the Model Context Protocol, stdio only."
-keywords = ["mcp", "model-context-protocol", "voltaic", "compiler"]
+keywords = ["mcp", "llm", "voltaic", "compiler"]
 categories = ["development-tools", "compilers"]
 
 # See `crates/voltaic-diag/Cargo.toml`. `reference/**` is what `tools.vlt`
