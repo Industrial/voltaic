@@ -2,7 +2,7 @@
 
 **A Haskell-shaped surface over Rust's semantics.** Voltaic is a source-to-source compiler: `.vlt`
 in, `.vrs` containing ordinary Rust out. You get equations, guards, pattern rows, type classes,
-pipelines, sections and composition — and then rustc type-checks and borrow-checks the result,
+method chains, sections and comprehensions — and then rustc type-checks and borrow-checks the result,
 because rustc is the authority on types and borrows. Voltaic infers them and writes them down; it
 has no borrow checker of its own and must never grow one.
 
@@ -286,7 +286,7 @@ cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspa
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/*.vlt` is the CI-checked source of truth for what works today: 92 programs, each one
+`examples/*.vlt` is the CI-checked source of truth for what works today: 98 programs, each one
 compiled, run, and compared against its expected output.
 
 ---

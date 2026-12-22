@@ -66,3 +66,32 @@ both = f std::cmp::max xs.iter ().collect::<Vec u8> ()
     (identifier)
     (operator)
     (parenthesized)))
+
+================================================================
+a number before a label is an argument, not a quantity with a unit
+================================================================
+
+move = transfer from: 1 to: 2 amount: 3
+len = 5 m
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (argument_label
+      (identifier))
+    (number)
+    (argument_label
+      (identifier))
+    (number)
+    (argument_label
+      (identifier))
+    (number))
+  (equation
+    (identifier)
+    (quantity
+      (number)
+      (unit_expression
+        (identifier)))))

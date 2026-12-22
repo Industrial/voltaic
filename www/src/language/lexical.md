@@ -17,35 +17,48 @@ Inside the compiler's own source the rule is reversed: zero comments, enforced
 over every ported crate. Reasoning there belongs in `docs/` and in commit
 messages, where it can be dated and corrected.
 
-## The `#` sigil has six forms
+## `@` and `{…}`, and no `#`
 
-`#` is resolved by **longest match**, which is why the inventory matters more
-than the individual spellings. The forms cover interpolation (`#{...}` inside a
-string), attributes (`@...`), and the word-list literal `%w`. There are no
-other sigils — a surface that grows one sigil per idea becomes unreadable at
-about six, so the budget was spent deliberately.
+Two marks do the work a sigil does elsewhere. A line that starts with `@` is an
+**attribute** (`@derive Debug`, `@doc "text"`, `@!` for the inner form), and a
+`{…}` inside any string literal is an **interpolation**. `@` glued to the end of
+an operand is a mode ascription, `name@clone`; see
+[Functions](functions.md).
+
+`#` has no role of its own. The `#[...]` attribute and the `#{...}` interpolation
+are **removed in 3.0**: `#[...]` is `VLT0118`, `voltaic migrate` respells both,
+and a `#` now appears only where Rust's own text carries one, as in a raw string
+`r#"…"#` or the format specification `{n | #x}`.
 
 ## Operators are declared, not discovered
 
 The operator table is closed, and a longest-match rule orders it so that `>>>`
 is tried before `>>` before `>`. The function-composition operators `>>>` and
-`<<<` are **removed** (each is `VLT0118`); the lexer still produces `>>>`, to
-close three nested generics as in `Vec<Vec<Vec<i32>>>`. That ordering is load-bearing and is asserted
-by a test inside the lexer rather than by the grammar, because the grammar's
-flat alternation would accept `>>` followed by `>` without complaint.
+`<<<` are **removed in 3.0** (each is `VLT0118`); the lexer still produces
+`>>>`, to close three nested generics in the Rust text a `given <…>` clause
+carries. That ordering
+is load-bearing and is asserted by a test inside the lexer rather than by the
+grammar, because the grammar's flat alternation would accept `>>` followed by
+`>` without complaint.
 
-## Thirty-nine keywords
+Compound assignment is part of the table: `x += 1`, and the same for
+`- * / % ^ & | << >>`. See [Bindings and control flow](bindings.md).
 
-Voltaic 3 reserves **39** words, a count a test asserts. `if`, `case`, `of`,
-`for`, `while`, `until`, `guard`, `otherwise`, `try`, `catch` and `export` are
-not among them: each is `VLT0118`, which names its replacement. `pub` took
-`export`'s place, and `ref` and `raw` are contextual, not reserved.
+## Thirty-eight keywords
 
-## `and` / `or` / `not`
+Voltaic 3 reserves **38** words, a count a test asserts. `try`, `catch`,
+`export` and `self` are **removed in 3.0**, and `if`, `case`, `of`, `for`,
+`while`, `until` and `guard` were removed in 2.0. Each is `VLT0118`, which
+names its replacement. `pub` took
+`export`'s place, a member's receiver is implicit or named `it` where `self`
+stood, and `ref`, `raw`, `via`, `par` and `unit` are contextual, not reserved.
+A reserved word used as a name is `VLT0114`.
 
-Words, not symbols. `&&`, `||` and `!` remain available as Rust's, but the
-worded forms are canonical in Voltaic source — chained comparison and the
-pattern-test operator `is` read as English with them and as line noise without.
+## `is` and `or` are words; the boolean operators are Rust's
+
+`is` tests a value against a pattern and `or` joins alternatives inside one:
+`age is 13 or 14 or 15`. Conditions are combined with Rust's own `&&`, `||` and
+`!`. There is no `and` and no `not`.
 
 ## This example does not compile, deliberately
 

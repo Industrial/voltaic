@@ -14,7 +14,7 @@ sentence rather than a mangled identifier.
 
 Only tests. Voltaic cannot place anything else inside `mod __vlt_tests`, so a
 helper that several tests share has to sit at module scope under
-`#[cfg(test)]`. That is a known rough edge rather than a design: it was
+`@cfg(test)`. That is a known rough edge rather than a design: it was
 recorded as owed a surface decision of its own.
 
 ## Where tests belong

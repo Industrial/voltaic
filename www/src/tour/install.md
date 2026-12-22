@@ -1,7 +1,8 @@
 # Install
 
 Two supported routes. Both give you the `voltaic` binary, which is the whole
-toolchain: `build`, `check`, `fmt`, `run` and `watch`.
+toolchain. `voltaic --help` lists its commands; the ones a first day needs are
+`build`, `check`, `fmt`, `new`, `eval` and `watch`.
 
 ## From crates.io
 
@@ -41,9 +42,13 @@ installed Voltaic in order to bootstrap one.
 
 ## Editor support
 
-Five integrations live under `editors/`: VS Code, Zed, Neovim, Helix and Vim.
-All five highlight; VS Code and Zed also speak to `voltaic-lsp` for
-diagnostics, go-to-definition, references, rename and formatting.
+Five integrations live under `editors/`: VS Code (and Cursor), Zed, Neovim,
+Helix and Vim. All five highlight. Every one but Vim also starts `voltaic-lsp`,
+which gives diagnostics, completion, references, rename, formatting and inlay
+hints that show each inferred type beside the code:
+see [The language server](../reference/language-server.md). VS Code, Cursor and
+Zed can also debug a program on its `.vlt` lines:
+see [Debugging](../reference/debugging.md).
 
 ## What else you need
 

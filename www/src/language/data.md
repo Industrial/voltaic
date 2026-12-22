@@ -10,8 +10,15 @@
 {{#include ../../../examples/juxtaposed_types.vlt}}
 ```
 
-`Vec i32` is `Vec<i32>`, and `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
+`Vec i32` is `Vec<i32>`, and `Map String (Vec u8)` is `Map<String, Vec<u8>>`:
+a head followed by its arguments, each a single word or a bracketed group.
 `voltaic fmt` prints this spelling in every type position.
+
+Writing type arguments in `<…>` is **removed in 3.0**: `xs : Vec<i32>` is
+`VLT0118`, and the message shows the juxtaposed spelling. Angle brackets remain
+where juxtaposition has no spelling: a lifetime (`std::fmt::Formatter<'_>`), a
+const argument, an associated-type binding (`Iterator<Item = X>`), and the
+`given <…>` binder, which is Rust's own text.
 
 ## Fields are `name Type`
 
@@ -19,18 +26,20 @@
 {{#include ../../../examples/juxtaposed.vlt}}
 ```
 
-A field is `name Type`, juxtaposed, with no `:` — and a record needs no
-constructor head, so `data Point { x f64, y f64 }` is the whole declaration.
-The constructor takes the type's own name.
+A record is `data Point` with one field per line indented beneath it, and a
+field is `name Type`, juxtaposed, with no `:`. There are no braces and no
+commas: the off-side rule ends the declaration. A record needs no constructor
+head, and the constructor takes the type's own name. A single unnamed field
+goes on the head's line, `data Tag String`, and variants are `= A | B` rows.
 
-Two reasons, and the second is the one that pays. It removes a token per field,
-which over a corpus is the largest repeated-token class after signature lines.
-And it frees `:` for **ascription**, which generation 2 needs wherever a type is
-stated against an *expression* rather than declared beside a name.
+Juxtaposition removes a token per field, and it frees `:` for **ascription**,
+which is needed wherever a type is stated against an *expression* rather than
+declared beside a name.
 
-The `:` form still parses — `data Point = Point { x : f64, y : f64 }` emits the
-same struct — because the compiler's own sources are written in it. The accepted
-surface widens first and narrows once the tree catches up.
+The braced forms are **removed in 3.0**: `data Point { x f64, y f64 }` and
+`data Point = Point { x : f64, y : f64 }` are each `VLT0118`, and
+`voltaic migrate` respells them. A record *literal* keeps its braces:
+`Point { x = 1.5, y = 2.5 }`.
 
 ## One keyword for both
 
@@ -69,7 +78,7 @@ place the grammar reaches a method reference.
 `Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash` are derived for every
 `data` whose fields all support them, and a derive is **not written**.
 A `data Point` with fields `x u64` and `y u64` gets all eight. A `data Named` with
-`label String` gets seven, because `String` has no `Copy`. `data Scaled { ratio f64 }` gets five,
+`label String` gets seven, because `String` has no `Copy`. A `data Scaled` with `ratio f64` gets five,
 because an `f64` has no `Eq`, `Ord` or `Hash` — an intersection over the fields
 rather than a special case for floats.
 
@@ -78,9 +87,9 @@ sometimes the contract.
 
 The direction is deliberately conservative: the emitter reads a field's type as
 **text**, so a type it has no table for gets **nothing**. That is when you write
-`@derive Debug Clone` on the line above the declaration. The `deriving (…)` clause
-and the braced `data P { x u64 }` form are refused as `VLT0118`, and
-`voltaic migrate` respells them. Voltaic adds no derive macros of its own.
+`@derive Debug Clone` on the line above the declaration. The `deriving (…)`
+clause is **removed in 3.0** (`VLT0118`), and `voltaic migrate` respells it.
+Voltaic adds no derive macros of its own.
 
 ## Deriving via a wrapper
 
@@ -97,7 +106,7 @@ to (`benchmarks/pairs/deriving_via.vlt`). `via` is a word only inside `@derive`.
 Three rules decide what qualifies, and breaking one is `VLT0151`, which names it:
 
 - the `data` has exactly one field and no type parameters;
-- each class's methods take only `&self` or `&Self` and none returns `Self`, which
+- each class's methods take only `&Self` and none returns `Self`, which
   allows `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Debug` and `Display`, and
   refuses `Clone`, `Default` and the arithmetic classes;
 - the wrapper can be built from a reference: `std::cmp::Reverse` (import it), or a
@@ -215,7 +224,7 @@ loops in a block, which a const may run; Voltaic evaluates nothing itself.
 
 A comprehension fills an array `[T; N]` of a primitive `T`, from integer ranges
 and arrays, with no guard. A fold's step is a lambda written in place. The value
-may call `const` functions and use `case` and ladders. Anything a `const fn`
+may call `const` functions and use pattern rows and ladders. Anything a `const fn`
 cannot run is `VLT0145` before rustc starts: `io`, `async` or `fail` in a
 callee's row, `?`, `mut` on anything but the const's own locals, a heap type, a
 trait method, a closure, or a call to a function not marked `const`.

@@ -1,0 +1,38 @@
+// #635. Two shapes the emitter used to write differently from rustfmt.
+//
+// A method chain of two or more links is one line only while the receiver and
+// the links together fit rustfmt's chain width of 60; otherwise it is one link
+// per line. The first chain below is 61 characters with its receiver.
+//
+// A format macro whose arguments are all plain names, paths and fields puts the
+// format string on its own line and the arguments together on the next, which
+// is what rustfmt does when they do not all fit beside the string.
+//
+// A root no longer than rustfmt's tab width keeps its first link on its line
+// when the chain starts the line, as it does for a function's tail.
+fn counted(xs: &Vec<i32>) -> usize {
+    xs.iter()
+        .filter(|x| matches!(x, &1 | &2))
+        .map(|x| x + 1)
+        .count()
+}
+
+fn main() {
+    let values = vec![1, 2, 3];
+    let kept = values
+        .iter()
+        .filter(|x| matches!(x, &1 | &2))
+        .map(|x| x + 1)
+        .count();
+    let alpha_one = 1;
+    let bravo_two = 2;
+    let charlie_three = 3;
+    let delta_four = 4;
+    let echo_five = 5;
+    let foxtrot_six = 6;
+    println!(
+        "{} {} {} {} {} {}",
+        alpha_one, bravo_two, charlie_three, delta_four, echo_five, foxtrot_six
+    );
+    println!("{kept} {}", counted(&values));
+}

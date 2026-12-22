@@ -3221,6 +3221,15 @@ fn total(p: Point) -> f64 {
 }
 === crates/voltaic-cli/tests/migrate/data_old.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/do_block.migrated.vlt
+// A `do` block is unchanged in 3.0: the retired `export` beside it is respelled and the block is kept.
+
+pub fn doubled(held: Option<u64>) -> Option<u64> {
+    let n = held?;
+    Some(n * 2)
+}
+=== crates/voltaic-cli/tests/migrate/do_block.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/export_pub.migrated.vlt
 // `export` became `pub` (#348): `voltaic migrate` respells every visibility form.
 pub fn limit() -> u32 {
@@ -3434,15 +3443,15 @@ fn summarised(old: String) -> Option<u32> {
 }
 
 fn read_scan(file: std::path::PathBuf) -> Result<u64, String> {
-    match std::fs::read_to_string(&file).map_err(|e| format!("reading {}: {e}", file.display())).and_then(|t| t.trim().parse()) {
+    match std::fs::read_to_string(&file)
+        .map_err(|e| format!("reading {}: {e}", file.display()))
+        .and_then(|t| t.trim().parse()) {
         Ok(found) => Ok(found),
         Err(e) => Err(e),
     }
 }
 === crates/voltaic-cli/tests/migrate/ladder_pipe.vlt
 !! rejected VLT0118
-=== crates/voltaic-cli/tests/migrate/manual.vlt
-!! rejected VLT0130
 === crates/voltaic-cli/tests/migrate/members.migrated.vlt
 // The receiver-equation twin of members_under_type.vlt: the same program, written
 // the long way; both emit the same Rust.
@@ -3549,6 +3558,27 @@ fn main() {
 === crates/voltaic-cli/tests/migrate/members_sum.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_unit.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/mixed_brace.migrated.vlt
+// A 2.0 file with a literal brace in a string and a retired `export`: the default pass respells both.
+pub fn braced(n: u32) -> String {
+    format!("{{ n={n} }} and #{{n}}")
+}
+=== crates/voltaic-cli/tests/migrate/mixed_brace.vlt
+!! rejected VLT0011
+=== crates/voltaic-cli/tests/migrate/mixed_hole.migrated.vlt
+// A 2.0 file with an old hole and a retired `export`: the default pass respells both.
+pub fn shown(n: u32, ratio: f64) -> String {
+    format!("n={n} ratio={ratio:.2}")
+}
+=== crates/voltaic-cli/tests/migrate/mixed_hole.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/mixed_literal.migrated.vlt
+// A 2.0 literal brace in a macro's string, beside a retired `export`: the brace stays literal.
+pub fn shout(n: u32) {
+    println!("a {{n}}");
+}
+=== crates/voltaic-cli/tests/migrate/mixed_literal.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/multi_pipe.migrated.vlt
 // A multi-line `|>` chain: `voltaic migrate` joins it upward and parenthesises it.
@@ -5716,7 +5746,10 @@ fn round(s: &Shape) -> bool {
 }
 
 fn count(shapes: &[Shape]) -> usize {
-    shapes.iter().filter(|s| matches!(*s, Shape::Square(_))).count()
+    shapes
+        .iter()
+        .filter(|s| matches!(*s, Shape::Square(_)))
+        .count()
 }
 
 fn show(__vlt_a0: bool) -> &'static str {
@@ -9203,7 +9236,8 @@ fn paired(xs: Vec<Option<u8>>, y: Option<char>) -> Vec<Option<(u8, char)>> {
 }
 
 fn same(xs: Vec<Option<(u8, char)>>, a: Option<u8>, b: Option<char>) -> bool {
-    xs.into_iter().any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
+    xs.into_iter()
+        .any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
 }
 
 fn joined(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
@@ -12504,7 +12538,8 @@ fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
 }
 
 fn same(xs: Vec<Option<(u8, char)>>, a: Option<u8>, b: Option<char>) -> bool {
-    xs.into_iter().any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
+    xs.into_iter()
+        .any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
 }
 
 fn main() {
@@ -12715,7 +12750,12 @@ pub struct Table {
 
 impl Table {
     pub fn gaps(&self) -> Vec<usize> {
-        self.rows.iter().enumerate().filter(|pair| pair.1.is_none()).map(|pair| pair.0 + 1).collect()
+        self.rows
+            .iter()
+            .enumerate()
+            .filter(|pair| pair.1.is_none())
+            .map(|pair| pair.0 + 1)
+            .collect()
     }
 }
 
@@ -12725,7 +12765,10 @@ pub fn doubled(numbers: &[u32]) -> Vec<u32> {
 }
 
 pub fn lengths(words: &[&str]) -> Vec<Option<usize>> {
-    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+    words
+        .iter()
+        .map(|w| Some(w.len().checked_sub(1)?))
+        .collect()
 }
 
 fn double(n: &u32) -> u32 {
@@ -12737,12 +12780,18 @@ pub fn by_name(numbers: &[u32]) -> Vec<u32> {
 }
 
 pub fn initials(words: &[&str]) -> String {
-    let joined: String = words.iter().map(|w| w.chars().next().unwrap_or('?')).collect();
+    let joined: String = words
+        .iter()
+        .map(|w| w.chars().next().unwrap_or('?'))
+        .collect();
     joined
 }
 === crates/voltaic-driver/tests/verifiable/closure_kept.vlt
 pub fn lengths(words: &[&str]) -> Option<Vec<usize>> {
-    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+    words
+        .iter()
+        .map(|w| Some(w.len().checked_sub(1)?))
+        .collect()
 }
 
 pub fn first_length(words: &[&str]) -> Option<usize> {
@@ -14906,6 +14955,46 @@ fn receiver_first(xs: Vec<String>, s: String, o: Option<u32>) -> usize {
     (&mut String::new()).push_str("x");
     counted + trimmed + applied + m.len() + unwrapped.count_ones() + checked.to_string().len()
 }
+=== crates/voltaic-fmt/tests/fmt/section_prefix.canonical.vlt
+// A placeholder section whose operator also opens a prefix form keeps its `_`.
+// `(_ * 2)` written as `(* 2)` is a dereference, not a section, and builds to
+// different Rust (Industrial/voltaic#633).
+
+fn doubled(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 * 2).collect()
+}
+
+fn shifted(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 - 2).collect()
+}
+
+fn masked(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 & 2).collect()
+}
+
+fn plus(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 + 2).collect()
+}
+=== crates/voltaic-fmt/tests/fmt/section_prefix.vlt
+// A placeholder section whose operator also opens a prefix form keeps its `_`.
+// `(_ * 2)` written as `(* 2)` is a dereference, not a section, and builds to
+// different Rust (Industrial/voltaic#633).
+
+fn doubled(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 * 2).collect()
+}
+
+fn shifted(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 - 2).collect()
+}
+
+fn masked(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 & 2).collect()
+}
+
+fn plus(xs: Vec<i32>) -> Vec<i32> {
+    xs.iter().map(|__vlt_1| __vlt_1 + 2).collect()
+}
 === crates/voltaic-fmt/tests/fmt/self_named_data.canonical.vlt
 // D1: a single constructor named after its type is printed headless, however
 // the source broke the line before `= Point`.
@@ -16322,7 +16411,10 @@ fn in_tuple() -> (bool, u8) {
 }
 
 fn in_lambda(names: Vec<String>) -> usize {
-    names.iter().filter(|n| std::fs::read_to_string(n).is_ok()).count()
+    names
+        .iter()
+        .filter(|n| std::fs::read_to_string(n).is_ok())
+        .count()
 }
 
 fn breaks_out(xs: Vec<u64>) -> u64 {
@@ -18027,8 +18119,7 @@ fn records(base: Point) -> Point {
 // Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
 
 fn comprehension(xs: Vec<u32>) -> Vec<u32> {
-    xs
-        .into_iter()
+    xs.into_iter()
         .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
         .collect()
 }
@@ -18680,8 +18771,7 @@ fn records(base: Point) -> Point {
 // Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
 
 fn comprehension(xs: Vec<u32>) -> Vec<u32> {
-    xs
-        .into_iter()
+    xs.into_iter()
         .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
         .collect()
 }

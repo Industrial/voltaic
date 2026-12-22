@@ -125,6 +125,8 @@ module.exports = grammar({
 		[$.equation, $._pattern],
 		[$.equation],
 		[$.label, $.lifetime],
+		[$._expression_part, $.quantity],
+		[$._expression_part, $._pattern, $.quantity],
 		[$.parenthesized_pattern, $.parenthesized],
 		[$.record_pattern, $.record_literal],
 		[$.record_pattern_field, $.record_literal_field],
@@ -559,7 +561,10 @@ module.exports = grammar({
 		// `9.81 m/s²`: a number with its unit. Above a bare number followed by a
 		// name, because the compiler reads a declared unit there first.
 		quantity: ($) =>
-			prec(1, seq(field("value", $.number), field("unit", $.unit_expression))),
+			prec.dynamic(
+				1,
+				seq(field("value", $.number), field("unit", $.unit_expression)),
+			),
 
 		user_operator: (_) =>
 			choice(

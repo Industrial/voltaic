@@ -42,6 +42,7 @@ record_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String 
 rust_hatch_text : &str -> usize -> String @ code shared, indent shared
 macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String @ name shared, open shared, body shared, indented shared, indent shared
 section_text : &Section -> usize -> &str -> String ! mut first + mut text + diverge @ section shared, indent shared, source shared
+opens_as_prefix : &BinaryOp -> bool @ op shared
 is_if : &Expr -> bool @ __vlt_a0 shared
 is_bitwise : BinaryOp -> bool @ op shared
 is_arithmetic : BinaryOp -> bool @ op shared

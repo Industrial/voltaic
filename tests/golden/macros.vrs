@@ -45,7 +45,7 @@ fn main() {
     eprintln!("to stderr: {a}");
 
     // A string literal reaching a macro is a **format string**, so a brace the
-    // author wrote prints as a brace: `{}` is literal and `#{}` is the hole.
+    // author wrote is doubled: `{{}}` prints as `{}`, and `{e}` is the hole.
     // Exactly what `print` did, and the reason the two-argument
     // `println!("{}", e)` is deliberately unspellable.
     println!("a literal {{}} brace");

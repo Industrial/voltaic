@@ -1,0 +1,4 @@
+// A 2.0 file with an old hole and a retired `export`: the default pass respells both.
+pub fn shown(n: u32, ratio: f64) -> String {
+    format!("n={n} ratio={ratio:.2}")
+}

@@ -1,7 +1,8 @@
 # Types, generics, async and traits
 
 All four are Rust's, spelled for the off-side rule. Voltaic adds no type
-system of its own and infers nothing Rust would not.
+system of its own: what it infers, it writes into the generated Rust, and
+rustc checks it.
 
 ```voltaic
 {{#include ../../../examples/generic.vlt}}
@@ -9,8 +10,14 @@ system of its own and infers nothing Rust would not.
 
 ## Type expressions
 
-Rust's type grammar: paths, references, generics, tuples, slices, `impl Trait`,
-`dyn Trait`. Written in signatures after `:` and between `->`s.
+Rust's types: paths, references, tuples, slices, `impl Trait`, `dyn Trait`.
+Type arguments are **juxtaposed**, `Vec i32` and `Result u8 String`, with
+brackets for a nested application, `Option (Vec u8)`;
+[Data declarations](data.md#type-arguments-by-juxtaposition) has the example.
+Written in signatures after `:` and between `->`s. A function type nested
+inside another type is written as Rust writes it, `impl Fn(A) -> B` or
+`Box (dyn Fn(A) -> B)`: a Voltaic arrow there, as in `Vec (u8 -> u8)`, is
+`VLT0136`.
 
 ```voltaic
 {{#include ../../../examples/ascription.vlt}}
@@ -65,10 +72,11 @@ lowercase atoms are ordinary verbatim Rust types. That is what makes the `N` in
 {{#include ../../../examples/class.vlt}}
 ```
 
-`class` is `trait`. A Voltaic class has **no `instance` header**: each member is
-an equation whose **receiver pattern** names the type, `area (self Square) = …`,
-and a member with no receiver is written the way it is called,
-`Counter::start n = …`. The same notation serves an inherent block, with an
+`class` is `trait`. A Voltaic class has **no `instance` header**: a member is
+written under its `data`, in a block headed by the class's name (`Shape`, then
+`area = side * side` indented beneath it), or as an equation whose **receiver
+pattern** names the type, `area (s Square) = …`. A member with no receiver is
+written the way it is called, `Counter::start n = …`. The same notation serves an inherent block, with an
 associated constant or type owned by its type: `const SIDES Square : u32 = 4`,
 `type Item Square = f64`. The old `instance C T` header for a Voltaic class or an
 inherent block is `VLT0118`, and `voltaic migrate --headers` removes it.
@@ -94,7 +102,7 @@ first parameter is a receiver.
 ```
 
 A class over a type constructor, `class Monad m`, is never a trait. Each
-instance says in `#[voltaic::lowering(..)]` how its bind is written in Rust:
+instance says in `@voltaic::lowering …` how its bind is written in Rust:
 `statement` makes each `do` row a `let a = row?;`, `closure` nests one
 `.and_then` or `.flat_map` per row, and `parameter` writes the instance's type as
 a function of a state it threads through every call. A function whose signature
@@ -107,6 +115,23 @@ inferring that generality would be a choice rather than a computation.
 `Iterator` and `Future` are traits, so an instance over one reads `m<x>` as
 `impl Iterator<Item = X>` or `impl Future<Output = X>`. The full design is
 `docs/103 - 105 - Specialised Classes.md`.
+
+### Resumable `do`
+
+`@voltaic::lowering resumable derives "Clone Debug"` above an instance makes the
+`do` that is the whole body of a function returning that instance's type a
+**state machine you can hold**: a `pub enum` with one variant per bind, holding
+the values live there, plus `Done`, and a `step` that runs to the next bind. A
+running block is then data. It can be stored, copied if its derives allow, and
+resumed, each state at most once. Binds may sit in the block, in a branch, or
+in a cursor loop; a bind nested in an expression is `VLT0186`, one inside a bare
+`loop` is `VLT0187`, and a borrow live across a bind is `VLT0134`.
+
+`@voltaic::lowering statement lift = <path>` is the **fused** form for an
+instance over a future: the whole `do` becomes one `async move` block handed to
+the function you name. Neither has an example in this book;
+`crates/voltaic-cli/tests/run/resumable_do.vlt` is a program that runs, and
+`docs/125 - 127 - Resumable Do.md` is the design.
 
 ## Units of measure
 
@@ -144,7 +169,38 @@ picks it instead. A literal is checked against the range where you write it, so
 `Percent::new`, which returns `None` outside the range, and `get` reads the
 value back. There are no operators on the type: do arithmetic on `get` and pass
 the result back through `new`. The design is
-`docs/111 - 113 - Ranged Integers.md`.
+`docs/111 - 113 - Ranged Integers.md`. Ranged integers are part of the
+refinement work below, and **experimental** with it.
+
+## Refinements (experimental)
+
+A refinement is a predicate written beside a type, which a solver (Z3) proves
+at each use and the compiler then **erases**:
+
+- a refined parameter, `spend b (n where n <= b) = b - n`, which every caller
+  must satisfy;
+- a postcondition on the result, `withdraw : u64 -> u64 -> u64 where result <=
+  balance`, which the body must establish and a caller then knows;
+- a refined `data` with one unnamed field, `data Port u16 where it.0 >= 1`,
+  with `@voltaic::refine check = Port::parse` above it naming the function
+  that checks a value at run time where it enters the program.
+
+A call the solver cannot prove is `VLT0803`, and a predicate outside the
+fragment it reasons about is `VLT0801`.
+
+**Refinements are experimental in 3.0.0.** The surface may change or go in a
+later release without the notice a stable feature gets, the compiler's own
+crates use none of it, and it needs a solver on the machine. Nothing a program
+emits depends on a proof: a refinement is erased, and the run-time checks (a
+refined `data`'s check function, and `@checked` on a contract) run whatever
+the solver said. The cases the suite runs
+are `tests/refine/`; the design is `docs/95 - 97 - Refinements.md`, and
+`docs/134 - The Invisible Solver.md` section 6 says what experimental means.
+
+`voltaic lean`, which printed a Lean 4 model of a file, is **removed in 3.0**:
+every theorem about the model had to be proved by hand. `voltaic build --kani`
+still exports refinements as Kani contracts
+(`docs/123 - 125 - Verifier Export.md`).
 
 ## What inference does, and what it does not
 
@@ -177,9 +233,11 @@ result compiles to the same code as passing the handler by hand. A local
 handler is lent in place, so it is still yours after the scope. A call that
 nothing handles where no handler can be passed in, such as in `main`, is
 `VLT0709`, and so is a function that needs an effect used as a value; a handler
-whose type has no effect instance is `VLT0710`. These handlers answer at once;
-handlers that suspend wait for resumable `do`. `docs/114 - 116 - User-Declared
-Effects.md` has the details.
+whose type has no effect instance is `VLT0710`. These handlers answer at once.
+An operation called with `<-` in a row of a [resumable `do`](#resumable-do)
+**suspends** instead: the block stops there as a value, and `resume` continues
+it with the answer, once. `docs/114 - 116 - User-Declared Effects.md` and
+`docs/125 - 127 - Resumable Do.md` section 9 have the details.
 
 ## Async
 

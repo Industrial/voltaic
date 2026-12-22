@@ -1,5 +1,8 @@
 pub fn lengths(words: &[&str]) -> Option<Vec<usize>> {
-    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+    words
+        .iter()
+        .map(|w| Some(w.len().checked_sub(1)?))
+        .collect()
 }
 
 pub fn first_length(words: &[&str]) -> Option<usize> {

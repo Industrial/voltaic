@@ -10,7 +10,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 |---|---|---|
 | Integer, float, bool literals | `PASSTHROUGH` | `examples/expressions.vlt` — written through unchanged, suffixes included |
 | String literals, escapes | `PASSTHROUGH` | `examples/strings.vlt` |
-| String interpolation | `SUGARED` | `examples/strings.vlt` — `#{x}` becomes `format!`'s `{}` with the expression as an argument |
+| String interpolation | `SUGARED` | `examples/strings.vlt` — `"{x}"` (`"{x \| .2}"` with a format spec; #315) becomes `format!`'s `{}` with the expression as an argument |
 | Raw strings `r"…"`, `r#"…"#` | `PASSTHROUGH` | `examples/lexical.vlt` |
 | Byte and byte-string literals | `PASSTHROUGH` | `examples/lexical.vlt` |
 | C-string literals `c"…"` | `PASSTHROUGH` | `examples/lexical.vlt` |

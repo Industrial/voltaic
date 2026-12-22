@@ -1,0 +1,4 @@
+// A 2.0 file with a literal brace in a string and a retired `export`: the default pass respells both.
+pub fn braced(n: u32) -> String {
+    format!("{{ n={n} }} and #{{n}}")
+}

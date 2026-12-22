@@ -75,3 +75,12 @@ the four that the compiler's own gate already exercises.
 It found the gap it was written for: plan 45 added `rust`, `unsafe`, `extern`
 and `union` to the grammar and to the compiler, and no highlighter coloured any
 of them.
+
+## Versions
+
+The extensions are versioned on their own, not with the language: at Voltaic
+3.0.0 the VS Code extension is 0.1.1 and the Zed extension 0.2.0. Each is a thin
+client of `voltaic-lsp` and the tree-sitter grammar, which ship with the
+`voltaic` release, so a language release changes what an extension shows without
+changing the extension. An extension's version moves when the extension itself
+changes. Decided for 3.0.0 (Industrial/voltaic#297).

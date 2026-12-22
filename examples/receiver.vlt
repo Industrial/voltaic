@@ -101,7 +101,7 @@ main =
   println! \-> "{(.current c)}"
   println! \-> "{(.plus 10 c)}"
   println! \-> "{(.minus 1 c)}"
-  -- `total : self -> u32` takes the receiver by value, so this is `c`'s last
+  -- `total : Self -> u32` takes the receiver by value, so this is `c`'s last
   -- use and rustc is the one that knows it.
   println! \-> "{(.label (&c))}"
   println! \-> "{(.total c)}"

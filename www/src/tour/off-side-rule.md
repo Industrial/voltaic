@@ -38,7 +38,7 @@ formatter — though `voltaic fmt` exists, and what it canonicalises is layout
 
 One real thing: a deeply nested expression cannot be broken across lines as
 freely as in Rust, because a continuation has to stay clear of the next
-construct's column. In practice that pushes you toward the pipeline operator
-and toward `where`, both of which flatten nesting rather than indenting it —
-see [Expressions and operators](../language/expressions.md) and
+construct's column. In practice that pushes you toward a `.` chain, one link
+per line, and toward `where`, both of which flatten nesting rather than
+indenting it. See [Expressions and operators](../language/expressions.md) and
 [Functions](../language/functions.md).

@@ -94,11 +94,13 @@ normalised text =
   mut uses : Vec String = Vec::new ()
   mut rest : Vec char   = Vec::new ()
   mut stack : Vec usize = Vec::new ()
+  mut quoted            = false
+  mut escaped           = false
   mut lines = text.lines ()
   loop
     Some line = lines.next () else break
     trimmed = line.trim ()
-    | trimmed.starts_with "use " && trimmed.ends_with ';' =
+    | !quoted && trimmed.starts_with "use " && trimmed.ends_with ';' =
       flat = (trimmed.trim_start_matches "use ").trim_end_matches ';'
       squeezed : String = (flat.chars ().filter (\c -> !c.is_whitespace ())).collect ()
       uses.extend $ use_paths $ &squeezed
@@ -106,6 +108,16 @@ normalised text =
     mut chars = trimmed.chars ()
     loop
       Some c = chars.next () else break
+      prior = rest.last ().copied ().unwrap_or ' '
+      | quoted                                                 =
+        rest.push c
+        quoted := escaped || c != '"'
+        escaped := !escaped && c == '\\'
+        continue
+      | c == '"' && prior != '\'' && prior != '\\'             =
+        quoted := true
+        rest.push c
+        continue
       | c.is_whitespace () || c == '{' || c == '}' || c == ',' =
         continue
       | c == '('                                               =
@@ -211,6 +223,13 @@ test "a spelling change with the same lowering passes"
   before = "pick : u64 -> u64\npick n = n |> .max 3\n"
   after  = "pick : u64 -> u64\npick n = .max 3 n\n"
   (gate (Path::new "probe.vlt") before after).passed ()
+
+test "the spelling the gate forgives stops at a string literal"
+  assert_eq! \-> normalised "f(a, b) {{ (x) }}" \-> normalised "f(a b) x"
+  assert! \-> normalised "println!(\"a {{{{n}}}}\");" != normalised "println!(\"a {{n}}\");" \-> "a literal brace and a hole are two programs"
+  assert! \-> normalised "say(\"a, b\");" != normalised "say(\"a b\");"
+  assert_eq! \-> normalised "g('\"', {{ 1 }})" \-> normalised "g('\"' 1)" \-> "a quote in a character literal opens no string"
+  assert_eq! \-> normalised "h(\"a \\\" {{{{\", {{ 1 }})" \-> normalised "h(\"a \\\" {{{{\" 1)" \-> "an escaped quote does not close one"
 
 test "a recorded generation-one output stands in for an original the tree cannot read"
   source   = "twice : u64 -> u64\ntwice n = n + n\n"

@@ -26,13 +26,13 @@ and a function C can call carries `extern "C"` in its signature:
 {{#include ../../../examples/extern_export.vlt}}
 ```
 
-Each has a fixture under `tests/unreachable/` that the gate asserts **still
-fails**. So closing a gap breaks the build until both the grammar document and
-this list are updated — the one mechanism that stops a reachability table
-drifting into fiction.
-
-Every one of them is reachable through the inline-Rust fence in the meantime;
-see [Calling Rust](../tour/calling-rust.md).
+What is left is **defining a macro**. `tests/unreachable/macro_def.vlt` is a
+fixture the gate asserts **still fails**, so closing the gap would break the
+build until both the grammar document and this chapter are updated: the one
+mechanism that stops a reachability table drifting into fiction. A macro is
+defined in an inline-Rust fence; see [Calling Rust](../tour/calling-rust.md).
+Invoking one has had a surface for a long time
+([Modules and metaprogramming](modules.md#macros)).
 
 ## The grading
 

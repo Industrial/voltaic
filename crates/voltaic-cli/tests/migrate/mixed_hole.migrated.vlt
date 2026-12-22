@@ -1,0 +1,3 @@
+-- A 2.0 file with an old hole and a retired `export`: the default pass respells both.
+pub shown : u32 -> f64 -> String
+shown n ratio = "n={n} ratio={ratio | .2}"

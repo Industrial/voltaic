@@ -4,7 +4,7 @@
 // expression — a pattern, an item, a DSL like `rsx!` — is reachable without
 // the inline-Rust hatch.
 //
-// Inside a body nothing is Voltaic: `--`, `~` and `#{…}` mean what Rust says
+// Inside a body nothing is Voltaic: `--`, `~` and `{…}` mean what Rust says
 // they mean, and a `//` comment is a Rust comment that reaches the `.vrs`.
 // Rust takes any of the three brackets after any macro, so `format! { … }` is as
 // good a witness for the braced form as `rsx!` would be.

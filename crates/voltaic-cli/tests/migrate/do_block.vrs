@@ -1,0 +1,6 @@
+// A `do` block is unchanged in 3.0: the retired `export` beside it is respelled and the block is kept.
+
+pub fn doubled(held: Option<u64>) -> Option<u64> {
+    let n = held?;
+    Some(n * 2)
+}

@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 fill_holes : &[Expr] -> &[String] -> Vec<Expr> ! mut taken @ args shared, params shared
-emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ recv shared, name shared, args shared, indent shared
+emit_dot : &Expr -> &Ident -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ recv shared, name shared, args shared, indent owned
+chain_link : &Expr -> usize -> Option<(String, &Expr)> ! none + diverge @ e shared, indent shared
 emit_application : &Expr -> &[Expr] -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ callee shared, args owned, indent owned
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none + diverge @ name shared
@@ -18,6 +19,8 @@ bit_term : &voltaic_ast::BitValue -> usize -> &str -> usize -> usize -> String !
 expr_list : &[Expr] -> usize -> String ! diverge @ args shared, indent shared
 field_value : &FieldInit -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ f shared, indent owned
 macro_call : &str -> &[Expr] -> usize -> String ! diverge @ name shared, args shared, indent shared
+packs_after : &[String] -> usize -> usize -> bool @ parts shared, before shared, inner shared
+simple_text : &str -> bool @ text shared
 is_print_call : &Expr -> &[Expr] -> bool @ __vlt_a0 shared, args shared
 is_string_literal : &Expr -> bool @ __vlt_a0 shared
 is_format_slot : &str -> usize -> bool @ name shared, index shared
@@ -40,6 +43,7 @@ paren : Expr -> Expr @ inner owned
 emit_with_map : &Program -> &str -> &str -> (String, SourceMap) ! diverge @ program shared, source shared, source_path owned
 emit_mode : &Expr -> &str -> usize -> String ! mut at + mut chain + mut k + mut next + mut r + mut taken + diverge @ inner shared, mode shared, indent shared
 wraps_as_receiver : &Expr -> bool @ e shared
+at_line_start : String -> usize -> String @ text owned, indent shared
 CHAIN_WIDTH : usize
 FN_CALL_WIDTH : usize
 ArityScope.previous field

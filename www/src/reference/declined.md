@@ -2,8 +2,8 @@
 
 Two different lists, and the difference matters.
 
-**Unreachable** means Voltaic has no surface for a Rust construct *yet*. Eight
-of those, each with a fixture the gate asserts still fails — see
+**Unreachable** means Voltaic has no surface for a Rust construct. One is left,
+defining a macro, with a fixture the gate asserts still fails: see
 [Rust reachability](../language/reachability.md).
 
 **Declined** means Voltaic will not grow the construct. Those are decisions,
@@ -17,9 +17,12 @@ recorded with reasoning, in `docs/DECLINED.md`.
 | `...` rest patterns | Field punning and `..` cover the uses; the spelling collided with range syntax |
 | Optional chaining (`?.`) | Shipped, then retired by plan 57 — it overlapped `??` (itself removed in 3.0) and the receiver-last method call |
 | The panic family | Shipped, then retired by plan 64 |
-| A type checker | Rust has one. Two checkers means two that can disagree |
-| A borrow checker | As above |
+| `voltaic lean` and the Lean proofs | Shipped in 2.0, removed in 3.0: the model was generated, but every theorem about it had to be stated and proved by hand |
+| Implicit cloning | When no assignment of modes satisfies every use the answer is a diagnostic, never a clone; `x@clone` is how you ask for one |
+| Converting a string literal to `String` | A plain literal is a `&str`; write `.to_string ()` or interpolate |
+| A borrow checker | Rust has one. Two checkers means two that can disagree |
 | An exhaustiveness checker | As above |
+| Deciding whether a program is well-typed | As above. Voltaic infers types to write them into the generated Rust; rustc is the one that accepts or rejects |
 | A standard library | crates.io is the standard library. No plan implements a library function |
 
 ## The one that is worth dwelling on
@@ -31,8 +34,8 @@ the right question here and "does Voltaic have a built-in for this" never is.
 
 ## Retired rather than declined
 
-Two constructs — optional chaining and the panic family — were built, shipped,
-and then removed. They are listed with the declines because the outcome is the
+Three things — optional chaining, the panic family and `voltaic lean` — were
+built, shipped, and then removed. They are listed with the declines because the outcome is the
 same for you as a user, but the distinction is recorded in the project's own
 documents: a decline is a decision made in advance, and a retirement is a
 decision corrected afterwards. Both are kept, because a document that only

@@ -11,6 +11,28 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-22
+
+**Voltaic 3.** The surface contracts to the language the 2.0 inference engine made possible, and the beautiful-surface rulings (#321) land: types are written by juxtaposition, strings interpolate, attributes are `@`, `data` is off-side, and the receiver is implicit. Beside the surface, 3.0 adds the tools around it: `voltaic ts`, `voltaic lift`, `voltaic dap`, `voltaic new`, typed holes, resumable `do`, `--json` on every command, and a Lattice that reads dependency signatures from rustdoc JSON.
+
+**Breaking:**
+
+- `|>` and receiver-last `.f x` are gone: `x.f ()`, and a chain continues on the next line with a leading `.name`.
+- 38 keywords: `try` and `self` are no longer keywords. `export` is `pub` (#348); `e catch v` and `e ?? v` are `(e else v)`; a `try` body loses its `try`.
+- Type arguments are juxtaposed: `Vec i32`, `Result i32 String`, `Option (Vec u32)` (#313).
+- Interpolation is `"{x}"` and `"{x | .2}"`; a literal brace is `{{` / `}}` (#315). A string literal with a bare `{}` now emits `format!` (#629).
+- Attributes are `@derive Debug`, `@doc "x"`, `@!allow x` (#318).
+- `data` has no braces and `deriving` is gone: one `name type` field per line, `@derive` above (#319).
+- `self` is gone: `&Self` in a signature, `it` in a body, members read fields by name (#320).
+- `.sdx` files are no longer read; `voltaic migrate` still reads them (#35).
+- `voltaic lean` and the `voltaic-lean` crate are removed (#500).
+- Refinements are **experimental** in 3.0.0 (#500): refined parameters, refined `data`, contracts and ranged integers may change in a minor release.
+- `voltaic fmt` refreshes only the sidecars that exist; `--sidecars` writes all (#598).
+
+Run `voltaic migrate` (see `docs/MIGRATION.md`, *Voltaic 2 → 3*): the default pass rewrites most of the above, `--interpolation` the string holes, and the guide names each transform or says why a change is manual.
+
+The detailed entries follow.
+
 **Rename refusals carry codes (#41 Q4).** The language server answers a refused rename with `error[VLT0713]` (not a name, or a keyword), `VLT0714` (a generated `__vlt_` name, or a specialised template whose copies' names would collide with another template's, doc 103 §3.3), `VLT0715` (already in scope) or `VLT0716` (a use it cannot reach: a verbatim macro body, a `rust` block, or a name published in the file's `.vlt.sig` that another `.vlt` imports). The cases are `crates/voltaic-lsp/tests/rename/vlt/`, which `code_coverage.rs` reads as a corpus. The book gains *The language server* (`www/src/reference/language-server.md`); doc 35 §6 is corrected in place; the VS Code and Zed descriptions and `editors/README.md` list completion, references and rename, which need no client setting.
 
 **Source-level debugging** (#43, doc 127 / row 129). `voltaic dap` is a Debug Adapter Protocol proxy in front of `lldb-dap` (or any adapter, with `--adapter` or `VOLTAIC_DAP_ADAPTER`): breakpoints set on `.vlt` lines go to the generated Rust and come back on their `.vlt` line, a line with no code moves to the next one that has some, stack frames show `.vlt` lines, step-over and step-in repeat the debugger's step until the `.vlt` line changes, and the compiler's `__vlt_` locals are hidden unless the launch sets `showGenerated`. New crate `voltaic-dap`, written in Voltaic and published as a dependency of `voltaic-cli`. New codes VLT0191 (no source map), VLT0192 (no code at or after the line) and VLT0193 (the adapter cannot start). The VS Code extension contributes a `voltaic` debug type; the book gains a Debugging page. `devenv.nix` and CI install `lldb`, and a scripted session through `lldb-dap` runs on Linux.
@@ -387,6 +409,24 @@ Refinements: a `tests/refine/` program may take an `Option` parameter; the erasu
 - **Fixed: refinements (experimental) read `len` as a length only for a slice, array, `Vec`, `str` or `String`** (Industrial/voltaic#627). A user type's `len` field or method is no longer read as a non-negative `usize`. A `len` on a value with no written collection type, such as an unannotated `xs = vec! ...`, no longer gets the non-negative fact either.
 
 - **`format! \-> "a {}" \-> x` parses and emits `format!("a {}", x)`** (Industrial/voltaic#629). An empty string hole `{}`, or one that starts with a spec (`{:?}`, `{:>3}`), is a positional placeholder filled by the later `\->` arguments. A plain `"a {}"` literal with no arguments now emits `format!("a {}")` rather than being refused with `VLT0102`, so a missing argument is reported by rustc.
+
+- **`docs/MIGRATION.md` is the 2 → 3 guide** (Industrial/voltaic#294). §3.11 has one entry per #289 wave and #321 ticket: the 2.0 spelling, the 3.0 spelling and the `voltaic migrate` pass that rewrites it, or "manual" and why, plus the 3.0.0 changes with no transform (`.sdx`, `voltaic lean`, experimental refinements and the overflow-aware proof of #612). Every example is a `{{#include}}` of a fixture `migrate.rs` runs, and the new `crates/voltaic-cli/tests/migration_guide.rs` holds the guide to that, to the flags `voltaic migrate` reads and to the paths it cites. §6.1 and §6.2 now say what shipped: `do` is kept (and the migrator still refuses a file that holds one), and nested optionals are not flattened.
+
+- **The book teaches the 3.0 surface (#295).** Every chapter under `www/src` uses the 3.0 spellings, and a removed construct appears only in a "removed in 3.0" note: `self`, `export`, `#[...]`, `#{...}`, braced `data`, `deriving`, `Vec<T>`, `|>`, `try`, `catch` and `??`. *Your first program* starts from `print` and an interpolated string. New sections cover `x is P` as a value, sections with `_` and `(.f)`, mode ascription (`x@clone`), labelled arguments, bracket-chosen containers, compound assignment, the three kinds of hole, resumable and fused `do`, literate files, `--json` and the MCP tools, and refinements, marked experimental; `voltaic lean` is listed as removed. Four examples with goldens and run expectations back the new sections: `print`, `pattern_test`, `short_lambda` and `modes`. Corrected along the way: there is no `voltaic run`, no `%w` literal, no `and`/`not` operator and no relational pattern, the keyword count is 38, one Rust construct is unreachable (not eight), and a `rust """` fence doubles its braces.
+
+- docs: the reference documents are regraded for 3.0 (#296): `DECLINED.md` gained the call-site parentheses row (`f(x, y)`, #321 proposal 12) and is final for 3.0, no `GRAMMAR.md` row cites #289 as pending, doc 89 Milestone 16 is met at the measured 38 keywords, and plans 93-99 and 102-104 carry dated closing notes.
+
+- **`voltaic migrate` takes a 2.0 file whose strings and spellings both changed, and no longer refuses a `do` block** (#632). A file with an old `#{x}` hole or a literal brace in a string *and* another retired spelling was refused by both passes. The default pass now tries the file as written and, when the gate refuses that, with its strings read by the 2.0 rules, and writes whichever the old Rust proves; `--interpolation` reports such a file as *left for the default pass* instead of refusing it. A line ending in `do` no longer makes a file `manual`: `do` is unchanged in 3.0, so the spellings beside it migrate. The non-strict gate now compares the inside of a string literal character for character — it used to drop braces, commas and whitespace there too, so a 2.0 literal `{n}` in a macro's string could pass as a 3.0 hole. The usage summary and the `--original` messages name 2 → 3 and 2.0.0, and the summary lists all thirteen flags. Fixtures: `do_block.vlt`, `mixed_hole.vlt`, `mixed_brace.vlt`, `mixed_literal.vlt`; `manual.vlt` is gone. `docs/MIGRATION.md` §3.11 and §6.1 drop both workarounds.
+
+- `voltaic fmt` no longer rewrites the placeholder sections `(_ * 2)`, `(_ - 2)` and `(_ & 2)` to `(* 2)`, `(- 2)` and `(& 2)`, which parse as a dereference, a negation and a borrow and build to different Rust (E0614). It keeps the `_` when the operator also opens a prefix form (#633).
+
+- The tree-sitter grammar parses labelled arguments after a number (`transfer from: 1 to: 2`): `1 to` was read as a quantity with the unit `to`. `examples/labels.vlt` covers it (#634).
+
+- **emit**: a method chain of two or more links longer than rustfmt's 60 columns (receiver included) is now written one link per line, and a `println!`/`format!`-style macro whose arguments are all plain names, paths or fields puts the format string on its own line and the arguments together on the next, so both are rustfmt-clean (#635).
+
+- **3.0.0 release documentation** (#297): `docs/RELEASING.md` lists the twelve published crates (with `voltaic-dap`, `voltaic-ts` and `voltaic-lift`, new in 3.0.0); the editor extensions version independently of the language (`editors/README.md`); the interpolation rows of `docs/GRAMMAR.md` spell `"{x}"`; the language-server reference says dependency members are completed once imported; the README headline no longer lists pipelines and composition.
+
+- CI: the gates job has 60 minutes; the batch 5 suite outgrew 45.
 
 
 ## [2.0.0] - 2026-12-08

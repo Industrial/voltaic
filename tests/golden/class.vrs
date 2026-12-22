@@ -65,7 +65,7 @@ impl Shape for Circle {
 }
 
 // `class` is Rust's `trait`. The superclass becomes a supertrait bound, and
-// `self` in a type marks the receiver — doc 18 §2.5, plan 67. The class
+// `Self` in a signature's first position marks the receiver — doc 18 §2.5, plan 67. The class
 // itself names no variable for the implementing type: that is `Self`.
 trait Shape {
     // A comment above an associated constant reaches the trait.

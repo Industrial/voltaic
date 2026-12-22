@@ -3,9 +3,10 @@
 Plan ID: `contraction`
 Depends on: 95, 96, 98
 Milestone: 16 — *the surface*
-Status: `in-progress` — §4 is nine waves; §10 records what has landed
+Status: `done` 2026-12-22 for 3.0.0 — §4 is nine waves; §10 records what landed
 Note (2026-12-08): `done` for 2.0.0, which ships waves 1–2, wave 3's `>>>`/`<<<`, part of wave 4 and wave 5 (41 keywords). Waves 3 (`|>`), 4's cull to 11, 6, 7, 8 and 9 moved to Voltaic 3 as #289.
 Note (2026-12-09): #289 is finished. Wave 3 `|>` deleted; wave 4 ends at 39 keywords, not 11; wave 6 `pub` and the import-free resolver (deleting `import` and `module` declined); wave 7 `else`/`.must`/`~` (`?` and `<-` kept); wave 8 inferred borrows (`&` kept); wave 9 `as`, raw borrows, `ref` and or-patterns.
+Note (2026-12-22): Voltaic 3.0 closes plan 99. All nine waves are shipped or declined for 3.0 with the deciding ruling in `docs/DECLINED.md`. The keyword count the lexer asserts is **38** (`crates/voltaic-cli/tests/keyword_usage.rs`, read from `Keyword::from_text`), not §1.4's eleven: 39 after wave 4, and #320 deleted `self`. The eleven (ten after #320) is not reached and is recorded as declined keyword by keyword, not as met. Milestone 16 is met against its amended gate (`docs/89`).
 
 ---
 

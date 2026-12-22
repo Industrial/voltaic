@@ -6,6 +6,7 @@ Milestone: 15 — *the solver*
 Status: `planned`
 Note (2026-12-08): `done` for 2.0.0. Leaf 3's surface half and leaf 7 moved with plan 99 wave 7 to #289 (Voltaic 3); leaf 4 moved to #45.
 Note (2026-12-09): #289 wave 7 finished the moved leaves: `else`, `.must` and `~` are wired, `try`, `catch` and `??` are deleted, implicit propagation is opt-in per file; `?` and `<-` are kept by decision.
+Note (2026-12-22): Voltaic 3.0 closes what #289 left pending here. Leaf 3's surface half and leaf 7 (`else`, `.must`, `~`; `try`, `catch` and `??` deleted; implicit propagation opt-in per file) are shipped, and `?` and `<-` stay by decision (`docs/DECLINED.md`). Nothing in this plan is pending on #289.
 
 ---
 
