@@ -298,6 +298,7 @@ has since put the surface in `examples/` with a refresh (#86).*
 | 132 | Little-Endian Binary Fields | A field of a binary pattern or construction may be little-endian: `len:16/le`, the size then `/le`; big-endian stays the default, so no existing program changes. Doc 130 | `done` 2026-12-21 (Industrial/voltaic#467) | 94 |
 | 135 | The Pattern Test as a Value | `scrutinee is Pattern` is a `bool` wherever a `bool` may stand, lowering to `matches!`; outside a ladder condition the pattern may not bind (`VLT0140`). Doc 133 | `done` 2026-12-21 (Industrial/voltaic#595) | 94 |
 | 136 | The Invisible Solver | `voltaic lean` and the `voltaic-lean` crate are removed; refinements are experimental in 3.0.0; automatic panic obligations were built, measured on `voltaic-lexer` and removed; a refinement proof accounts for integer overflow. Doc 134 | `done` 2026-12-21 (Industrial/voltaic#500, #612) | 97 |
+| 138 | What Sig Claims | `voltaic sig` says no more than Lattice knows: a generic record's field is read at the record's type arguments, a conflict between two scalars is the program's rather than a gap in Lattice, and a position Lattice left undecided prints as `_` with a count. Doc 136 | `done` 2026-12-22 (Industrial/voltaic#619, #620, #628) | 94 |
 
 ---
 

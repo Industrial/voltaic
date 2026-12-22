@@ -56,6 +56,11 @@ summarise obligation =
   | obligation is Obligation::Element { collection, element, .. }        = format! \-> "a draw from {collection} must be {element}"
   | obligation is Obligation::Measured { lhs, rhs, result, .. }          = format! \-> "{lhs} and {rhs} combine by their units, giving {result}"
 
+pub contradicted : &Obligation -> &crate::unify::Mismatch -> String
+contradicted obligation mismatch =
+  | obligation.is_written () = summarise obligation
+  | _                        = format! \-> "{(summarise obligation)}, which needs {mismatch.left} and {mismatch.right} to be one type"
+
 test "explaining an unknown index says so rather than panicking"
   s = Store::new ()
   assert! \-> (explain 0 $ &s).contains "no constraint"

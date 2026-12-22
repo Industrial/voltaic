@@ -1,6 +1,6 @@
-width : ?0 -> ?0 @ k shared
-count : ?6 -> ?6 @ k shared
+width : _ -> _ @ k shared
+count : _ -> _ @ k shared
 nothing : bool -> bool @ k shared
 read : ?18 -> ?21 ! io @ path owned
-there : ?22 -> ?26 @ name shared
-leading : ?27 -> ?34 @ k owned
+there : ?22 -> _ @ name shared
+leading : ?27 -> _ @ k owned

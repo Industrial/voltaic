@@ -9,7 +9,7 @@ import crate::operand::{binary_construction, braced, bracketed, byte_literal, ha
 import crate::pattern::pattern_test
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
-import crate::token::{member_name, rust_hatch, rust_string_body, unbrace}
+import crate::token::{member_name, names_given, reserved_given, rust_hatch, rust_string_body, unbrace}
 
 pub(crate) const ABOVE_AND_AND : u8 = 10
 pub(crate) const IS_POWER : u8 = 11
@@ -614,6 +614,7 @@ prefix p =
       span,
     })
   | p.peek ().kind.clone () is TokenKind::Ident _                                                  = ~macro_call p
+  | names_given p                                                                                  = Err $ reserved_given p
   | _                                                                                              = Err $ ParseError::r#with Code::ExpectedExpression "expected an expression" (p.peek_span ())
 
 pub(crate) starts_argument : &TokenKind -> bool

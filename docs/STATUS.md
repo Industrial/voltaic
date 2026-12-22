@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 2520 | 0 |
 | `voltaic-bench` | 604 | 572 |
-| `voltaic-cli` | 10792 | 26404 |
+| `voltaic-cli` | 10817 | 26422 |
 | `voltaic-dap` | 1081 | 308 |
 | `voltaic-diag` | 1378 | 176 |
-| `voltaic-driver` | 32371 | 2925 |
-| `voltaic-emit` | 6003 | 4813 |
-| `voltaic-fmt` | 3758 | 2825 |
+| `voltaic-driver` | 32408 | 2925 |
+| `voltaic-emit` | 6012 | 4813 |
+| `voltaic-fmt` | 3800 | 2852 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 17761 | 5275 |
-| `voltaic-lexer` | 2770 | 1442 |
+| `voltaic-lattice` | 18027 | 5420 |
+| `voltaic-lexer` | 2774 | 1442 |
 | `voltaic-lift` | 3219 | 515 |
 | `voltaic-lsp` | 3943 | 3088 |
 | `voltaic-mcp` | 551 | 1320 |
-| `voltaic-parser` | 11045 | 1174 |
+| `voltaic-parser` | 11066 | 1174 |
 | `voltaic-seed` | 141 | 1201 |
 | `voltaic-ts` | 910 | 289 |
-| **total** | **98920** | **52736** |
+| **total** | **99324** | **52926** |
 
 ---
 
@@ -73,10 +73,10 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt`, `*.vlt.md` | 93 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 92 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 250 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 251 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 10 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 135 | what a program prints |
-| `crates/voltaic-cli/tests/explain/*.why` | 6 | the constraint chain behind an inference |
+| `crates/voltaic-cli/tests/run/*.stdout` | 137 | what a program prints |
+| `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 6 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |

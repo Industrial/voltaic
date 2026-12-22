@@ -280,8 +280,15 @@ interpolated_string parts span units =
   mut it = parts.into_iter ()
   loop
     Some part = it.next () else break
-    | part is StrPart::Text text               = out.push (StrInterpPart::Text $ rust_string_body text)
-    | part is StrPart::Interp { tokens, spec } = out.push (StrInterpPart::Interp {
+    | part is StrPart::Text text                                     = out.push (StrInterpPart::Text $ rust_string_body text)
+    | part is StrPart::Interp { tokens, spec } && tokens.is_empty () = out.push (StrInterpPart::Interp {
+      expr = Expr::Ident (Ident {
+        text = String::new (),
+        span,
+      }),
+      spec = spec.clone (),
+    })
+    | part is StrPart::Interp { tokens, spec }                       = out.push (StrInterpPart::Interp {
       expr = expr_from_tokens tokens span units,
       spec = spec.clone (),
     })

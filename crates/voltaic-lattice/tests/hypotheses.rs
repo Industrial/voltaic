@@ -316,6 +316,7 @@ fn a_typed_parameter_is_within_its_types_range() {
   assert_eq!(
     ranges,
     [
+      "len xs >= 0",
       "len xs <= isize::MAX",
       "i >= usize::MIN",
       "i <= usize::MAX",

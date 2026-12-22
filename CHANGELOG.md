@@ -370,6 +370,23 @@ Refinements: a `tests/refine/` program may take an `Option` parameter; the erasu
 
 - **Added:** inline evaluation now offers an **Evaluate** lens on a closed argument of a call and on a closed branch (a guard's arm, a ladder's row, an `if` block, a `case` arm) inside a function body. The value is shown at the end of the expression. Lattice's `Query::type_of span` gives the type of any expression the walk visited, which is what made this possible (#157).
 
+- **Fixed: Lattice reads a generic record's field at the record's type arguments** (Industrial/voltaic#619). `op.seed` on an `Op i32` is `i32` and `op.f` is `fn(i32) -> i32`, where both used to keep the declaration's own `T`. Only records with an applied parameter (`f a`) were instantiated; every generic `data` is now, including a parameter spelled inside a type Lattice keeps as text (`fn(t) -> t`).
+
+- **Fixed: `voltaic sig` reports a conflict between two scalars as the program's** (Industrial/voltaic#620). A number, a `bool`, a `char` and a `str` are never one another, behind a reference or not, so a mismatch between two of them is a contradiction wherever it surfaces: `double flag` with `double : i32 -> i32` and `flag : bool` is an error now, where it was counted among "obligation(s) Lattice could not discharge, which is a gap in Lattice". The same rule decides `VLT1004` at build, and a contradiction at a call names both types. The note for what is left no longer assigns blame: each is "a gap in Lattice or a question for rustc". `docs/136 - What Sig Claims.md` §2.
+
+- **`voltaic sig` marks a position Lattice left undecided as `_`** (Industrial/voltaic#628), in the plain listing and in `--json`'s `type`. `shout text = text.to_uppercase ()` is `_ -> _`, where it was `?0 -> ?2`; `picked : bool -> i32` whose body returns a `&str` is `bool -> _`, where it was `bool -> &str`. A note on stderr says what `_` means and how many there are, and `--json` adds `"undecided": <count>` to each definition that has any. A free hole (`pair left right = (left, right)`) keeps its `?N`, and the `.vlt.sig` sidecar is unchanged. `docs/136 - What Sig Claims.md` §3.
+
+- **Documented, not changed: adjacent guard lines are one ladder** (Industrial/voltaic#621). Consecutive `| cond = ...` rows are one if/else; a blank line or another statement separates two. The `if`/`else` row in `docs/GRAMMAR.md`, the book's bindings chapter and the run fixture `ladder_adjacency` say so.
+
+- **Fixed: `given` as a binding or parameter name reports `VLT0114`** (Industrial/voltaic#622), the reserved-word code, with a hint, instead of a generic `VLT0102`/`VLT0103`.
+
+- **Fixed: `voltaic fmt` keeps the parentheses `clippy::precedence` needs** (Industrial/voltaic#625): around an arithmetic operand of a shift or bitwise operator, and a shift or bitwise operand of an arithmetic one, so `u128::MAX >> (128 - bits)` keeps them. Parentheses within one operator class, such as `(a * b) + c`, are still removed.
+
+- **Fixed: refinements (experimental) prove a bit-operation predicate over `usize` or `isize` at 16, 32 and 64 bits** (Industrial/voltaic#626), and it must hold at all three, instead of at a fixed 64.
+
+- **Fixed: refinements (experimental) read `len` as a length only for a slice, array, `Vec`, `str` or `String`** (Industrial/voltaic#627). A user type's `len` field or method is no longer read as a non-negative `usize`. A `len` on a value with no written collection type, such as an unannotated `xs = vec! ...`, no longer gets the non-negative fact either.
+
+- **`format! \-> "a {}" \-> x` parses and emits `format!("a {}", x)`** (Industrial/voltaic#629). An empty string hole `{}`, or one that starts with a spec (`{:?}`, `{:>3}`), is a positional placeholder filled by the later `\->` arguments. A plain `"a {}"` literal with no arguments now emits `format!("a {}")` rather than being refused with `VLT0102`, so a missing argument is reported by rustc.
 
 
 ## [2.0.0] - 2026-12-08

@@ -58,7 +58,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-emit` | 14 | 0 | 0% |
 | `voltaic-fmt` | 7 | 1 | 14% |
 | `voltaic-fuzz` | 2 | 0 | 0% |
-| `voltaic-lattice` | 46 | 1 | 2% |
+| `voltaic-lattice` | 47 | 1 | 2% |
 | `voltaic-lexer` | 9 | 0 | 0% |
 | `voltaic-lift` | 11 | 0 | 0% |
 | `voltaic-lsp` | 11 | 1 | 9% |
@@ -66,7 +66,7 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 | `voltaic-parser` | 18 | 1 | 6% |
 | `voltaic-seed` | 2 | 0 | 0% |
 | `voltaic-ts` | 5 | 1 | 20% |
-| **total** | **256** | **6** | **2%** |
+| **total** | **257** | **6** | **2%** |
 
 ---
 
@@ -74,9 +74,9 @@ Each is graded `UNREACHABLE` in `docs/GRAMMAR.md`.
 
 The table above measures what *could* be ported. 17 crates **have** been, and for them the question is settled by rustc rather than by a blocker count: `voltaic-diag` (plan 73), `voltaic-lexer` (plan 74), `voltaic-ast` (plan 68), `voltaic-parser` (plan 82), `voltaic-lattice` (plan 94), `voltaic-fmt` (plan 69), `voltaic-ts` (plan 130), `voltaic-emit` (plan 81), `voltaic-driver` (plan 80), `voltaic-lift` (plan 131), `voltaic-fuzz` (plan 75), `voltaic-bench` (plan 76), `voltaic-mcp` (plan 77), `voltaic-lsp` (plan 78), `voltaic-dap` (plan 129), `voltaic-cli` (plan 79) and `voltaic-seed` (plan 83) are written in Voltaic, their `.vlt` living in `crates/<crate>/vlt/` beside the `src/` it generates, and the generated Rust is compiled as part of the workspace.
 
-So **the compiler is now compiled from Voltaic** — 256 files of it. That corrects what this document said until plan 70: *"nothing in the build depends on `conformance/`, and the compiler is not compiled from it"*, which was true when plan 48 lifted one 45-line module out of a crate and checked it with `syn`, and stopped being true the moment a whole crate's `src/` was generated.
+So **the compiler is now compiled from Voltaic** — 257 files of it. That corrects what this document said until plan 70: *"nothing in the build depends on `conformance/`, and the compiler is not compiled from it"*, which was true when plan 48 lifted one 45-line module out of a crate and checked it with `syn`, and stopped being true the moment a whole crate's `src/` was generated.
 
-Plan 48's probe is retired with that sentence. `conformance/clause.vlt` was `clause.rs` expressed in Voltaic and checked by `syn::parse_file`, because one module lifted out of a crate cannot resolve `crate::Stmt`; the real port has no extraction to concede to, so the weaker oracle expired. Its no-escape-hatch assertion now runs over all 256 files in `port.rs`.
+Plan 48's probe is retired with that sentence. `conformance/clause.vlt` was `clause.rs` expressed in Voltaic and checked by `syn::parse_file`, because one module lifted out of a crate cannot resolve `crate::Stmt`; the real port has no extraction to concede to, so the weaker oracle expired. Its no-escape-hatch assertion now runs over all 257 files in `port.rs`.
 
 What it found still stands, and is the reason doc 02 §4.8 expected a port to be worth doing: every field doc comment was silently discarded, and `voltaic fmt` deleted them from the source, because the lexer classified a comment opening a continuation line as *trailing* the previous line and then held it for a `Newline` a continuation never produces. Plans 68 and 69 found three more of that class and two formatter defects, and plan 73 four more in the toolchain that writes the port.
 

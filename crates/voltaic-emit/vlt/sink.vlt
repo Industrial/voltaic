@@ -29,8 +29,11 @@ format_template parts indent =
   mut it = parts.into_iter ()
   loop
     Some part = it.next () else break
-    | part is StrInterpPart::Text text             = template.push_str (&double_braces text)
-    | part is StrInterpPart::Interp { expr, spec } =
+    | part is StrInterpPart::Text text                                                                                        = template.push_str (&double_braces text)
+    | part is StrInterpPart::Interp { expr, spec } && unparen expr is Expr::Ident placeholder && placeholder.text.is_empty () =
+      | spec is Some s = template.push_str (&format! \-> "{{:{s}}}")
+      | spec is None   = template.push_str "{{}}"
+    | part is StrInterpPart::Interp { expr, spec }                                                                            =
       bare    = unparen expr
       emitted = emit_expr bare indent
       named =

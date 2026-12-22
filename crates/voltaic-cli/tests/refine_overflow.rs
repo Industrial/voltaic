@@ -92,6 +92,24 @@ fn the_same_calls_under_a_guard_that_rules_overflow_out_are_proved() {
 }
 
 #[test]
+fn a_bit_proof_that_holds_only_at_64_bits_is_refused_for_usize() {
+  let (accepted, stderr) = build("pointer_width.vlt");
+  assert!(
+    !accepted && stderr.contains("VLT0803"),
+    "pointer_width.vlt should be refused, as it fails at 16 bits:\n{stderr}"
+  );
+}
+
+#[test]
+fn a_len_field_on_a_user_type_is_not_a_collection_length() {
+  let (accepted, stderr) = build("user_len.vlt");
+  assert!(
+    !accepted && stderr.contains("VLT0803"),
+    "user_len.vlt should be refused, as `b.len` is an `i32`:\n{stderr}"
+  );
+}
+
+#[test]
 fn a_checked_refinement_is_a_fact_only_where_its_arithmetic_did_not_wrap() {
   let (accepted, stderr) = build("checked_own.vlt");
   assert!(

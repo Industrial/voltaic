@@ -2,7 +2,7 @@ import std::io::{BufRead, BufReader, Write}
 import std::process::{Child, ChildStdin, ChildStdout, Command, Stdio}
 import std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel}
 
-import crate::predicate::{LEN, integer_kind}
+import crate::predicate::integer_kind
 
 pub const SOLVER_VARIABLE : &str = "VOLTAIC_SOLVER"
 pub const DEFAULT_SOLVER : &str = "z3"
@@ -196,7 +196,6 @@ query held goal =
   mut it = names.iter ()
   loop
     Some name = it.next () else break
-    | name.starts_with LEN && !kinds.iter ().any (\k -> k == "usize")                = kinds.push ("usize".to_string ())
     | bound_kind name is Some kind && !kinds.iter ().any (\k -> k.as_str () == kind) = kinds.push (kind.to_string ())
   mut out = String::new ()
   mut it = functions.iter ()
@@ -211,7 +210,6 @@ query held goal =
     | (bound_kind name).is_some () =
       continue
     out.push_str (&format! \-> "(declare-const {(symbol name)} Int)\n")
-    | name.starts_with LEN = out.push_str (&format! \-> "(assert (>= {(symbol name)} 0))\n(assert (<= {(symbol name)} |usize::MAX|))\n")
   mut it = kept.iter ()
   loop
     Some p = it.next () else break

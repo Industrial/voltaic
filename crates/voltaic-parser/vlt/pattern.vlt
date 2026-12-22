@@ -7,7 +7,7 @@ import crate::ParseError
 import crate::expr::parse_expr
 import crate::operand::{constructor_path, range_or_literal}
 import crate::signature::capture_type
-import crate::token::{token_text, unbrace}
+import crate::token::{names_given, reserved_given, token_text, unbrace}
 
 pub(crate) pattern : &mut Parser -> Result Pattern ParseError
 pattern p =
@@ -90,6 +90,7 @@ pattern p =
       text,
       span,
     })
+  | names_given p                                                                                                                                          = Err $ reserved_given p
   | _                                                                                                                                                      = Err $ ParseError::r#with voltaic_diag::Code::ExpectedName "expected a parameter name, a literal pattern, a range, `_`, `(`, `[`, or `=`" span
 
 pub(crate) starts_a_receiver : &Parser -> bool

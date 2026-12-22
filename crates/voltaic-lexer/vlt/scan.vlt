@@ -784,9 +784,11 @@ split_parts body base =
       close = bounds.1
 
       inner = (body.get (open..close)).unwrap_or ""
-      split = split_format_spec inner
-      expr  = split.0
-      spec  = split.1
+      split =
+        | inner.starts_with ':' = ("", Some $ &inner[1..inner.len ()])
+        | _                     = split_format_spec inner
+      expr = split.0
+      spec = split.1
       parts.push (StrPart::Interp {
         tokens = lex_fragment expr (base + open),
         spec = spec.map str::to_string,

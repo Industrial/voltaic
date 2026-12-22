@@ -1,0 +1,9 @@
+shout : _ -> _ @ text shared
+---
+why shout : _ -> _
+1. a dependency's method is called here
+   5:14  ?0 must have `to_uppercase` of type ?2
+1. an equation's body returns this
+   5:7  ?1 must equal ?2
+--- stderr
+note: `_` marks 2 position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type

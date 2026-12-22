@@ -195,8 +195,11 @@ narrows before after =
   false
 
 pub judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String
-judgement_of definition outcome =
-  mut shown = annotated (&definition.judged outcome) (&definition.row) $ &definition.name
+judgement_of definition outcome = judgement_as definition $ &definition.judged outcome
+
+pub judgement_as : &crate::generate::Inferred -> &Ty -> String
+judgement_as definition typed =
+  mut shown = annotated typed (&definition.row) $ &definition.name
   | !definition.row.is_empty () = shown.push_str (&format! \-> " ! {definition.row}")
 
   | !definition.needs.is_empty () = shown.push_str (&format! \-> " needs {(.join ", " (.as_slice definition.needs))}")

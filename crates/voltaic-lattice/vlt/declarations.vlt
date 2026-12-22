@@ -67,7 +67,7 @@ pub data Declarations
   pub conversions  (Vec (String, String))
   pub dependencies (Vec String)
   pub foreign      (Vec Member)
-  pub wrapped      (Vec (String, Vec String))
+  pub generics     (Vec (String, Vec String))
   pub implements   (Vec (String, String))
 
   pub alias : &str -> Option (&Ty)
@@ -87,7 +87,7 @@ pub data Declarations
     declared = (it.member owner name)?
     | !members.iter ().any (\m -> m.owner == owner && m.name == name) =
       return ~placed declared args
-    Some held = wrapped.iter ().find (\w -> w.0 == owner) else return Some $ declared.clone ()
+    Some held = generics.iter ().find (\w -> w.0 == owner) else return Some $ declared.clone ()
     | held.1.len () != args.len () =
       return Some $ declared.clone ()
     Some $ it.expand (&instantiated declared (held.1.as_slice ()) args)
@@ -160,7 +160,7 @@ Declarations::empty = Declarations {
   conversions = Vec::new (),
   dependencies = Vec::new (),
   foreign = Vec::new (),
-  wrapped = Vec::new (),
+  generics = Vec::new (),
   implements = Vec::new (),
 }
 
@@ -222,7 +222,7 @@ instantiated t generics args =
     ..
   } = t else return t.clone ()
   mapped : Vec Ty = (inner.iter ().map (\a -> instantiated a generics args)).collect ()
-  Some at = generics.iter ().position (\g -> g == name) else return Ty::applied name mapped
+  Some at = generics.iter ().position (\g -> g == name) else return Ty::applied (&respelled name generics args) mapped
   | mapped.is_empty () =
     return args[at].clone ()
 
@@ -234,6 +234,30 @@ instantiated t generics args =
   | &args[at] is Ty::Hole v =
     return Ty::apply (*v) mapped
   Ty::applied name mapped
+
+respelled : &str -> &[String] -> &[Ty] -> String
+respelled name generics args =
+  mut out    = String::new ()
+  mut word   = String::new ()
+  mut quoted = false
+  mut it = name.chars ()
+  loop
+    Some c = it.next () else break
+    | c.is_alphanumeric () || c == '_' =
+      word.push c
+      continue
+    out.push_str (&respelled_word (&word) quoted generics args)
+    word.clear ()
+    quoted := c == '\''
+    out.push c
+  out.push_str (&respelled_word (&word) quoted generics args)
+  out
+
+respelled_word : &str -> bool -> &[String] -> &[Ty] -> String
+respelled_word word quoted generics args =
+  | !quoted && generics.iter ().position (\g -> g == word) is Some at && args[at].holes ().is_empty () =
+    return args[at].to_string ()
+  word.to_string ()
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
 expand_within t known seen =
@@ -281,7 +305,7 @@ collect program =
     Some item = it.next () else break
     | item is Item::Data d         =
       found.types.push (d.name.text.clone ())
-      | !(crate::kind::wrapped_parameters d).is_empty () = found.wrapped.push (d.name.text.clone (), d.generics.clone ())
+      | !d.generics.is_empty () = found.generics.push (d.name.text.clone (), d.generics.clone ())
       mut it1 = d.constructors.iter ()
       loop
         Some constructor = it1.next () else break

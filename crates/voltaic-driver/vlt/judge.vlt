@@ -15,7 +15,7 @@ judge path source program =
       diagnostics.push (Diagnostic {
         code = DiagnosticCode::from Code::LatticeConflict,
         severity = Severity::Warning,
-        message = stated owner (&held.obligation) $ &outcome,
+        message = stated owner (&held.obligation) (&failure.mismatch) $ &outcome,
         span = boundary owner held.provenance.span,
         related = sides (&found.store) failure.at (&held.obligation) (&outcome) held.provenance.span,
         notes = inferred_signature owner $ &outcome,
@@ -45,8 +45,8 @@ boundary owner at =
     return definition.span
   at
 
-stated : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Outcome -> String
-stated owner obligation outcome =
+stated : Option (&Inferred) -> &Obligation -> &voltaic_lattice::Mismatch -> &voltaic_lattice::Outcome -> String
+stated owner obligation mismatch outcome =
   named =
     | owner is Some definition = format! \-> "`{definition.name}` "
     | _                        = String::new ()
@@ -56,7 +56,7 @@ stated owner obligation outcome =
     second = format! \-> "{(.resolved rhs outcome)}"
     | first == second = format! \-> "{named}cannot be both {(.resolved result outcome)} and {first}"
     | _               = format! \-> "{named}cannot be both {first} and {second}"
-  | _                                                             = format! \-> "{named}{(voltaic_lattice::summarise obligation)}"
+  | _                                                             = format! \-> "{named}{(voltaic_lattice::contradicted obligation mismatch)}"
 
 sides : &voltaic_lattice::Store -> usize -> &Obligation -> &voltaic_lattice::Outcome -> Span -> Vec (Span, String)
 sides store at_index obligation outcome at =

@@ -66,3 +66,25 @@ fn a_genuine_contradiction_through_a_generic_call_is_still_reported() {
     "the contradiction should be inside `wrong`, at {at:?}"
   );
 }
+
+/// Issue #620. A number, a `bool`, a `char` and a `str` are never one
+/// another, behind a reference or not, so a conflict between two of them is
+/// the program's wherever it surfaces: at a call, at an ascription whose
+/// other side is a `&str`, in arithmetic.
+#[test]
+fn a_conflict_between_two_scalars_is_the_programs_own() {
+  let (found, outcome) = solved("scalar_conflict");
+  let contradictions = outcome.contradictions(&found.store);
+  assert_eq!(contradictions.len(), 3, "{contradictions:#?}");
+  assert_eq!(outcome.failures.len(), 3, "{:#?}", outcome.failures);
+}
+
+/// The other side of the same rule: a reference to a number against the
+/// number, a `&String` against a `&str`, and a literal against the type its
+/// use asks for are none of them a contradiction.
+#[test]
+fn a_reference_or_a_coercion_is_not_a_scalar_conflict() {
+  let (found, outcome) = solved("scalar_agreement");
+  let contradictions = outcome.contradictions(&found.store);
+  assert!(contradictions.is_empty(), "{contradictions:#?}");
+}

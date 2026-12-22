@@ -602,6 +602,12 @@ typed. `--json` combines with the plain listing only; with `--why`,
 `--verify`, `--emit`, `--semver` or `--require-signatures` it is refused rather
 than silently ignored.
 
+**A position Lattice left undecided is `_` in `type`, and the definition
+carries `"undecided": <how many>`** (Industrial/voltaic#628, doc 136 §3). The
+key is absent when there are none, so a consumer that wants only settled
+judgements skips the entries that have it. A `?N` that remains is a free
+variable, not a failure.
+
 `tests/sig_json.rs` holds it two ways: each `.vlt` under `tests/sig_json/`
 beside its blessable `.json` (the shape), and the JSON rebuilt into the plain
 line and compared with `voltaic sig` on the same file (the content), so the two
