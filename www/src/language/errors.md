@@ -26,6 +26,14 @@ argument**, so where you put the parentheses changes what is propagated.
 evaluated only when taken, and the row of the value on the left decides the
 lowering, so `Option` and `Result` share one spelling.
 
+The value on the left must be one the compiler knows can fail or be absent: a
+call to a function or member declared with an `Option` or `Result` result, or a
+name whose type is written, as in `held : Option u32 = …` followed by
+`(held else 7)`. The compiler has no signatures for the standard library or for
+a Rust crate, so on a call into one (`std::env::var "HOME"`,
+`(m.get "a").copied ()`) write `.unwrap_or v` or `.unwrap_or_else (\e -> …)`,
+or bind the value with its type first; `VLT0701` and `VLT0704` say so.
+
 ```voltaic
 {{#include ../../../examples/else_must.vlt}}
 ```

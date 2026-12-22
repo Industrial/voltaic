@@ -4,7 +4,7 @@ format_template : &[StrInterpPart] -> usize -> (String, Vec<String>) ! none + mu
 inlinable : &str -> bool @ text shared
 holes : &[Expr] -> Vec<usize> ! none + mut pos + mut rest + mut seen + mut it + diverge @ args shared
 emit_inline_comment : &mut Sink<'_> -> Option<&Trivia> -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ out unique, trivia shared
-nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec<String>) ! mut pos + mut rest + mut seen + mut it + panic + diverge @ draws shared, guards shared, item shared, base owned, nested shared
+nest : &[(&str, &Expr)] -> &[String] -> &str -> usize -> bool -> (String, Vec<String>) ! mut pos + mut rest + mut seen + mut it + panic + diverge @ draws shared, guards shared, item shared, base owned, inside shared
 pad : &mut Sink<'_> -> usize -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ out unique, n shared
 pad_to : &mut String -> usize -> () ! none + mut pos + mut rest + mut seen + mut it + diverge @ out unique, n shared
 rust_escapes : &str -> String ! none + mut pos + mut rest + mut seen + mut it + diverge @ raw shared

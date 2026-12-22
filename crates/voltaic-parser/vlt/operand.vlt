@@ -274,8 +274,8 @@ field_init p =
     span = (start, p.prev_span ().1),
   })
 
-pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> Result Expr ParseError
-interpolated_string parts span units =
+pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> &mut Vec crate::label::LabelUse -> Result Expr ParseError
+interpolated_string parts span units labels =
   mut out = Vec::with_capacity $ parts.len ()
   mut it = parts.into_iter ()
   loop
@@ -289,7 +289,7 @@ interpolated_string parts span units =
       spec = spec.clone (),
     })
     | part is StrPart::Interp { tokens, spec }                       = out.push (StrInterpPart::Interp {
-      expr = expr_from_tokens tokens span units,
+      expr = expr_from_tokens tokens span units labels,
       spec = spec.clone (),
     })
   Ok (Expr::StrInterp {

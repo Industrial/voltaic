@@ -3,7 +3,7 @@
 The Voltaic compiler. `.vlt` in, `.vrs` containing ordinary Rust out.
 
 ```bash
-cargo install voltaic-cli     # installs the `voltaic` binary
+cargo install voltaic-cli voltaic-lsp voltaic-mcp   # `voltaic`, the language server, the MCP server
 voltaic build hello.vlt       # transpile to hello.vrs
 voltaic check hello.vlt       # run rustc, report against the .vlt
 voltaic fmt hello.vlt         # canonical formatting

@@ -334,11 +334,14 @@ visit e walk =
     mut it = qualifiers.iter ()
     loop
       Some qualifier = it.next () else break
-      | qualifier is Qualifier::Draw { name, source } =
+      | qualifier is Qualifier::Draw { pattern, source } =
         visit source walk
-        forget walk $ &name.text
-        walk.locals.push (name.text.clone ())
-      | qualifier is Qualifier::Guard held            = visit held walk
+        mut drawn = pattern.binders ().into_iter ()
+        loop
+          Some name = drawn.next () else break
+          forget walk $ &name
+          walk.locals.push name
+      | qualifier is Qualifier::Guard held               = visit held walk
     visit element walk
   | e is Expr::If { condition, then_block, r#otherwise, .. }                                            =
     visit_condition condition walk

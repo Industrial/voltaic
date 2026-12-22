@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-Qualifier.name field
+Qualifier.pattern field
 Qualifier.source field
 Qualifier.0 field
 Section.op field

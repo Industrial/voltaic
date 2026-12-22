@@ -33,24 +33,24 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2520 | 0 |
+| `voltaic-ast` | 2523 | 0 |
 | `voltaic-bench` | 604 | 572 |
-| `voltaic-cli` | 10854 | 26959 |
+| `voltaic-cli` | 10967 | 27530 |
 | `voltaic-dap` | 1081 | 308 |
-| `voltaic-diag` | 1378 | 176 |
-| `voltaic-driver` | 32420 | 2926 |
-| `voltaic-emit` | 6102 | 4813 |
-| `voltaic-fmt` | 3809 | 2853 |
+| `voltaic-diag` | 1381 | 176 |
+| `voltaic-driver` | 33034 | 2942 |
+| `voltaic-emit` | 6107 | 4814 |
+| `voltaic-fmt` | 3832 | 2853 |
 | `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 18027 | 5420 |
+| `voltaic-lattice` | 18512 | 5420 |
 | `voltaic-lexer` | 2774 | 1442 |
 | `voltaic-lift` | 3219 | 515 |
-| `voltaic-lsp` | 3943 | 3088 |
-| `voltaic-mcp` | 551 | 1320 |
-| `voltaic-parser` | 11074 | 1174 |
+| `voltaic-lsp` | 4010 | 3247 |
+| `voltaic-mcp` | 553 | 1333 |
+| `voltaic-parser` | 11300 | 1174 |
 | `voltaic-seed` | 141 | 1201 |
 | `voltaic-ts` | 910 | 289 |
-| **total** | **99480** | **53465** |
+| **total** | **101021** | **54225** |
 
 ---
 
@@ -73,9 +73,9 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt`, `*.vlt.md` | 99 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 98 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 251 | the diagnostic a bad program gets |
-| `crates/voltaic-cli/tests/lint/*.vlt` | 10 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 137 | what a program prints |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 260 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/lint/*.vlt` | 13 | the warning a questionable program gets |
+| `crates/voltaic-cli/tests/run/*.stdout` | 143 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 6 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |

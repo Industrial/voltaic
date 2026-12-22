@@ -59,6 +59,7 @@ fn corpus() -> Vec<String> {
         .replace('\\', "/")
     })
     .filter(|p| !(p.starts_with("crates/") && p.contains("/vlt/")))
+    .filter(|p| !p.starts_with("crates/voltaic-cli/tests/migrate/v2/"))
     .collect();
   rel.sort();
   rel

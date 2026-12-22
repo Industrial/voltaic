@@ -1,0 +1,69 @@
+// Plan 66 gave composition two operators, `>>>` forward and `<<<` backward.
+// Row 99 wave 3 deleted both (doc 87 §5.3, doc 97 §10.50): a composition is
+// a lambda that applies both functions, which is the spelling every other
+// function already uses, and `VLT0118` names it for the retired operators.
+//
+// This is plan 66's program in that spelling, and it prints what plan 66's
+// printed. Compiled and **run**, because a composition written in the wrong
+// order compiles and prints something else: wrapping a trimmed string and
+// shouting a wrapped one print differently, and that is the only check that
+// catches a swapped order.
+
+fn trimmed(s: &str) -> &str {
+    s.trim()
+}
+
+fn wrap(s: &str) -> String {
+    format!("[{s}]")
+}
+
+fn shout(s: String) -> String {
+    s.to_uppercase()
+}
+
+// A type ending in a **triple** closer. `>>>` is still one token, so
+// `capture_type` decrements its angle depth by three where `>>` decrements by
+// two; the **opening** side needs nothing, because an identifier separates the
+// angles of a nested generic and this opens as three `<` tokens. The token
+// outlived the operator for exactly this reason.
+fn wide(rows: Vec<Vec<Vec<i32>>>) -> usize {
+    rows.iter().map(|r| r.len()).sum()
+}
+
+fn deep() -> Vec<Vec<Vec<i32>>> {
+    [[[1, 2].to_vec()].to_vec()].to_vec()
+}
+
+// Two method calls in one lambda, where plan 66 composed two method
+// references. The lowering is the same method chain either way.
+fn lengths(xs: Vec<&str>) -> usize {
+    xs.iter().map(|s| s.trim().len()).sum()
+}
+
+// Plan 66's mixed chain, `.trim >>> .len <<< .to_string`, applied
+// `.to_string` first. A lambda states that order instead of deriving it from
+// associativity.
+fn best(v: Option<&str>) -> Option<usize> {
+    v.map(|s| s.to_string().trim().len())
+}
+
+fn main() {
+    let tidy = |s| wrap(trimmed(s));
+    println!("{}", tidy("  hi  "));
+
+    let forward = |s| shout(wrap(s));
+    println!("{}", forward("  hi  "));
+    println!("{}", forward("  hi  "));
+
+    let then_wrap = |s| wrap(trimmed(s));
+    let wrap_then = |s| shout(wrap(s));
+    println!("{}", then_wrap("  hi  "));
+    println!("{}", wrap_then("  hi  "));
+
+    let long = |s| shout(wrap(trimmed(s)));
+    println!("{}", long("  hi  "));
+
+    println!("{}", wide(deep()));
+    println!("{}", lengths([" a ", "bb"].to_vec()));
+    println!("{}", best(Some("  hi  ")).unwrap_or(0));
+}

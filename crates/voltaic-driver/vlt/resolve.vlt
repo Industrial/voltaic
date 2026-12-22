@@ -394,10 +394,13 @@ vlt_above from =
     | !(climbed < 8) =
       break
     here := here.parent ()? .to_path_buf ()
-    | here.file_name ().is_some_and (\n -> n == "vlt") =
+    | here.file_name ().is_some_and (\n -> n == "vlt") || cargo_src (&here) =
       return Some here
     climbed += 1
   None
+
+cargo_src : &Path -> bool
+cargo_src dir = dir.file_name ().is_some_and (\n -> n == "src") && dir.parent ().is_some_and (\above -> (above.join "Cargo.toml").is_file ())
 
 test "an import names a candidate crate unless its head is one of Rust's own roots"
   assert_eq! \-> crate_of "voltaic_ast::TypeExpr" \-> Some $ "voltaic-ast".to_string ()

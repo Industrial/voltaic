@@ -246,3 +246,16 @@ async fn an_unreadable_path_is_a_protocol_error() {
   );
   client.cancel().await.ok();
 }
+
+/// Industrial/voltaic#646: `initialize` names this server and its version, not
+/// the rmcp crate it is built on.
+#[tokio::test]
+async fn server_info_names_voltaic_mcp_and_its_own_version() {
+  let client = connected().await;
+  let info = client
+    .peer_info()
+    .expect("the handshake should have recorded the server's info");
+  let server = info.server_info.as_ref().expect("the server names itself");
+  assert_eq!(server.name, "voltaic-mcp");
+  assert_eq!(server.version, env!("CARGO_PKG_VERSION"));
+}

@@ -429,6 +429,44 @@ Refinements: a `tests/refine/` program may take an `Option` parameter; the erasu
 - CI: the gates job has 60 minutes; the batch 5 suite outgrew 45.
 
 
+- **`voltaic migrate` takes the 2.0 examples to 3.0** (#640): 54 of the 57 programs of the `v2.0.0` tag now migrate through the gate and print what they printed, up from 42, and the other three are reported `manual` with a hand migration that `docs/MIGRATION.md` §6.7 gives and a test runs. The default pass respells a retired spelling inside a string hole (`|>`, `??`, `Vec<u64>`), a lower-case type head in a signature (`m<a>`), a type application in argument position (`nickname (Option String)`), and a receiver that was not first (`minus : u32 -> &self -> u32` and its equations). It leaves the text of `given <…>` alone, keeps a guard ladder as a ladder instead of rewriting it to equations (`voltaic fmt` does that afterwards), accepts `x = x + v` becoming `x += v` against a recorded 2.0 build as it already did against the original, no longer calls an `if` inside a verbatim macro body `manual`, and `--interpolation` no longer doubles the braces of `format! { … }`. A file holding `??`, `catch` or `try` is refused as `manual` with the reason: 3.0 lowers them differently, so no respelling keeps the Rust. A gate refusal for source that does not compile now prints the diagnostics. Fixed in the compiler: a member of an `instance` block declared inside a function body that names its receiver `it` emitted `match it`, which is not Rust.
+
+- **`voltaic migrate --interpolation` is gated** (#654): it compares the rewritten file's Rust with the `.vrs` beside the file or with what `--original <binary>` builds, and refuses a difference as the default pass does. It used to write any result that parsed. A file with neither a recorded `.vrs` nor `--original` is now refused, so `voltaic migrate --interpolation src/` on a 2.0 tree needs `--original`. Running the pass over source that is already 3.0, where it would double the braces, is refused and writes nothing.
+
+- **The README teaches 3.0** (#641). Its samples were Voltaic 1 and 2 spelling (`self`, the `instance` header, `deriving`, `|>`, `case … of`, `#{name}`), most of which no longer compiled and one of which printed the wrong text. Each is now an excerpt of a program under `examples/`, and `crates/voltaic-cli/tests/readme_samples.rs` fails if a `voltaic` block stops being an excerpt of an example or a `rust` block of a golden.
+
+- A string literal with `#` right before a hole (`"hi #{name}"`, the Voltaic 2 spelling, which prints the `#`) now warns `VLT1006`, naming `{name}` and the literal escape `#{{`; `voltaic migrate --interpolation` output and raw strings are silent. `examples/parallel.vlt` had one such string and printed `#27`; it now prints `27` (#642).
+
+- `voltaic-lsp` and `voltaic-mcp` are published to crates.io: `cargo install voltaic-cli voltaic-lsp voltaic-mcp` installs the compiler, the language server and the MCP server (#643).
+
+- `voltaic-lsp` exits after `shutdown` + `exit` (code 0), and with code 1 on `exit` without a prior `shutdown`; it used to stay alive (#644).
+
+- `VLT1004` for a call whose arguments disagree now names the callee, prints no raw type variable and spans the call rather than the whole function (#645).
+
+- Every subcommand answers `--help` and `-h` with its own usage (`voltaic new --help` no longer creates a package); LSP hover on a local, parameter or argument shows that name's type and range; `voltaic explain file.vlt` explains the file; `voltaic-mcp` reports its own name and version in `serverInfo` (#646).
+
+**A member that calls a `&mut self` method of `std` on a field gets `&mut Self` (#647).** `data Stack` with `items (Vec i32)` and `push x = items.push x` was emitted with `&self`, and rustc answered `E0596`; only an assignment (`value += 1`) raised the receiver. Lattice now raises an inferred receiver when the body calls a method the standard library declares with `&mut self` on a declared field of type `Vec`, `String`, `VecDeque`, `HashMap`, `BTreeMap`, `HashSet`, `BTreeSet`, `BinaryHeap` or `Option` (`push`, `pop`, `clear`, `insert`, `sort`, `iter_mut`, `take`, …; the table is `STD_UNIQUE` in `crates/voltaic-lattice/vlt/std_receiver.vlt`), through nested fields, an index on a `Vec`, and a closure. The rule goes by the field's declared type, not by the method's name: a member that only reads (`len`, `iter`, `get`) stays `&Self`, a method of the program's own type is not touched, and a written `&Self` is still a pin. Doc 94 §10.12.
+
+**`else` reads a written type (#647).** `held : Option u32 = …` followed by `(held else 7)` was `VLT0701`; `else` now reads the type Lattice solved for the value on its left where no call gives it a row, so a binding or parameter with a written `Option` or `Result` type is enough. A call into the standard library still has no signature (`(std::env::var "X" else …)`, `((m.get "a").copied () else 9)`): `VLT0701` and `VLT0704` now say to write `.unwrap_or` / `.unwrap_or_else`, or to bind the value with its type first. Doc 93 §10.18.
+
+**A project's `src/` is its crate root (#647).** `import crate::store::{Inventory, empty}` then `mut inv = empty` emitted `let mut inv = empty;`: the driver read a crate's sibling files only under a directory named `vlt`. It now reads them under the `src/` beside a `Cargo.toml` too, so a bare imported function that takes nothing is the call it is in its own file, and a member declared in a sibling file with a sidecar has a type for `else` (`(inv.remove "gear" 3 else 0)`).
+
+- **comprehensions**: a generator may draw a pattern that matches every element, `[k + 1 | (k, _) in pairs]`, in list, set, map and `par` comprehensions; it lowers to the closure's parameter. It used to be read as a guard and **dropped**, emitting a one-element array that could compile to the wrong program when the names were in scope. A pattern that can fail (a literal, a range, an alternative) and a comprehension with no generator at all are `VLT0101` instead of a dropped qualifier (#648).
+- **`else`**: `n = e else v` with a plain-name pattern is the value `else` (`.unwrap_or`), not a let-else rustc rejects with E0308; `Some x = e else break` and every `else` followed by a line break, `return`, `break`, `continue` or a label are unchanged. A binding whose whole value is parenthesised, `a = (x else v)`, no longer emits the parentheses rustc's `unused_parens` warns about (#648).
+- **argument labels**: a label inside a string hole, `"{clamp_to low: 0 high: 10 value: 15}"`, is checked and erased like the same call outside the string. It used to be read as an ascription and emit a `let` rustc rejected. This reverses GRAMMAR's "a glued `k:` in a string hole is never a label" (#648).
+- **bound clauses**: a second `=>` in a signature, `Describe a => Describe b => …`, is `VLT0120` naming `(Describe a, Describe b) =>`, where it emitted a parameter typed `Describe<B> => &A` (#648).
+
+- `voltaic new` writes a `.gitignore` holding `/target` (#649).
+
+- Beginner mistakes now carry a hint (#649): `let n = 3` says a binding is `n = 3`, `match x` with arms under it points at pattern rows, and `xs.len` read as a field says `xs.len ()`. `voltaic new` writes a `.gitignore` holding `/target`. `VLT0601` says "the receiver" where it said `self`.
+
+- **cli**: `main` calls `run::run` once and matches on the bound outcome, instead of naming the call in two guards (#650).
+
+- **comprehensions**: nested generators over the same borrowed local, `[(a, b) | a in xs.iter (), b in xs.iter ()]`, build and run. Every closure used to be `move`, so the outermost moved `xs` away from the inner source and from the code after the comprehension (E0505). Only the inner closures are `move` now, to carry the names drawn outside them; the outermost borrows. `par` is unchanged in what it does: its worker closure never was `move` (#657).
+  Three or more generators over one borrowed local still fail: the middle closure must be `move`.
+
+
+
 ## [2.0.0] - 2026-12-08
 
 **Voltaic 2.** The language-generation turn: the compiler now infers and generates what Voltaic 1 made the author write, and the surface contracts to match.

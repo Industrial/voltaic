@@ -34,6 +34,8 @@ serve_with connection params =
       response = answer (&request) (&documents) $ &evaluations
       (connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ())
     | message is Message::Notification notification =
+      | notification.method == "exit" =
+        return Err $ "exit without a prior shutdown".to_string ()
       saved (&notification) (&mut documents) $ &mut evaluations
       | absorb (&notification) (&mut documents) is Some uri = publish connection (&uri) $ &documents
       | absorb (&notification) (&mut documents) is None     = ()
@@ -381,8 +383,11 @@ formatting source =
 pub(crate) hover : &str -> Position -> Option Hover
 hover source at =
   Ok program = voltaic_parser::parse_source source else return None
-  offset  = offset_of source at
-  found   = innermost (&program.items) offset
+  offset = offset_of source at
+  | local_hover source offset is Some shown =
+    return Some shown
+
+  found = innermost (&program.items) offset
   heading = found.0
   name    = found.1
   span    = found.2
@@ -616,3 +621,51 @@ tokens_of documents uri =
       r#data = Vec::new (),
     })
   semantic_tokens $ (documents.text uri).unwrap_or_default ()
+
+local_hover : &str -> usize -> Option Hover
+local_hover source offset =
+  Ok parsed = voltaic_parser::parse_source source else return None
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  query = voltaic_lattice::Query::of $ &program
+  local = (crate::rename::binder_of (&query) source offset)?
+  | local.site == voltaic_lattice::Site::Defined || local.site == voltaic_lattice::Site::Reference =
+    return None
+  span = (word_span source offset)?
+  | &source[span.0..span.1] != local.name.as_str () =
+    return None
+  ty = query.outcome.resolved $ &local.ty
+  | !ty.holes ().is_empty () =
+    return None
+  name = &local.name
+  Some (Hover {
+    contents = HoverContents::Markup (MarkupContent {
+      kind = MarkupKind::Markdown,
+      value = format! \-> "```voltaic\n{name} : {ty}\n```",
+    }),
+    range = Some $ to_range source span,
+  })
+
+word_span : &str -> usize -> Option (usize, usize)
+word_span source offset =
+  bytes  = source.as_bytes ()
+  mut at = offset.min $ bytes.len ()
+  | (at >= bytes.len () || !is_ident_byte bytes[at]) && at > 0 =
+    at -= 1
+
+  | at >= bytes.len () || !is_ident_byte bytes[at] =
+    return None
+  mut lo = at
+  loop
+    | !(lo > 0 && is_ident_byte bytes[lo - 1]) =
+      break
+    lo -= 1
+  mut hi = at + 1
+  loop
+    | !(hi < bytes.len () && is_ident_byte bytes[hi]) =
+      break
+    hi += 1
+  Some (lo, hi)
+
+is_ident_byte : u8 -> bool
+is_ident_byte b = b.is_ascii_alphanumeric () || b == 95

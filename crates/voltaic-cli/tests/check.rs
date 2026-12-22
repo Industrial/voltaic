@@ -765,3 +765,18 @@ fn every_check_fixture_is_used() {
     );
   }
 }
+/// #649: a method read like a field is rustc's `E0616` on `Vec`, and the remap
+/// attaches the hint a beginner needs: call it.
+#[test]
+fn a_method_read_as_a_field_gets_a_hint_to_call_it() {
+  if support::skip_without_rustc("a_method_read_as_a_field_gets_a_hint_to_call_it") {
+    return;
+  }
+  let checked = check("beginner_method_as_field");
+  assert!(!checked.success);
+  assert!(
+    checked.stderr.contains("xs.len ()"),
+    "a hint naming the call:\n{}",
+    checked.stderr
+  );
+}

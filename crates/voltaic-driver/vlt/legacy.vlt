@@ -30,6 +30,9 @@ line_end cs from =
     j += 1
   j
 
+after_spaces : &[char] -> usize -> usize
+after_spaces cs from = from + indent_from cs from
+
 indent_from : &[char] -> usize -> usize
 indent_from cs from =
   mut j = from
@@ -229,11 +232,11 @@ convert cs =
     | !(i < cs.len ()) =
       break
     c = cs[i]
-    | c == '-' && at cs (i + 1) == '-' && " \n-|!\t\0".contains (at cs $ i + 2)                     =
+    | c == '-' && at cs (i + 1) == '-' && " \n-|!\t\0".contains (at cs $ i + 2)                                            =
       j = line_end cs i
       push_range (&mut out) cs i j
       i := j
-    | c == 'r' && (i == 0 || !is_ident cs[i - 1]) && (at cs (i + 1) == '"' || at cs (i + 1) == '#') =
+    | c == 'r' && (i == 0 || !is_ident cs[i - 1]) && (at cs (i + 1) == '"' || at cs (i + 1) == '#')                        =
       mut hashes = 0
       loop
         | at cs (i + 1 + hashes) != '#' =
@@ -251,22 +254,26 @@ convert cs =
       | _                             =
         out.push c
         i += 1
-    | c == '!' && i > 0 && is_ident cs[i - 1] && "([{{".contains (at cs $ i + 1)                    =
+    | c == '!' && i > 0 && is_ident cs[i - 1] && "([{{".contains (at cs $ i + 1)                                           =
       j = group_end cs $ i + 1
       push_range (&mut out) cs i j
       i := j
-    | c == '!' && i > 0 && is_ident cs[i - 1] && at cs (i + 1) == '\n'                              =
+    | c == '!' && i > 0 && is_ident cs[i - 1] && at cs (i + 1) == ' ' && "([{{".contains (at cs $ after_spaces cs $ i + 1) =
+      j = group_end cs $ after_spaces cs $ i + 1
+      push_range (&mut out) cs i j
+      i := j
+    | c == '!' && i > 0 && is_ident cs[i - 1] && at cs (i + 1) == '\n'                                                     =
       j = indented_end cs i
       push_range (&mut out) cs i j
       i := j
-    | c == '\''                                                                                     =
+    | c == '\''                                                                                                            =
       | char_literal_end cs i is Some e =
         push_range (&mut out) cs i e
         i := e
       | _                               =
         out.push c
         i += 1
-    | c == '"'                                                                                      =
+    | c == '"'                                                                                                             =
       width = quote_width cs i
       | string_end cs i width is Some e =
         body  = &cs[i + width..e]
@@ -290,7 +297,7 @@ convert cs =
           stop := cs.len ()
         push_range (&mut out) cs i stop
         i := stop
-    | _                                                                                             =
+    | _                                                                                                                    =
       out.push c
       i += 1
   out

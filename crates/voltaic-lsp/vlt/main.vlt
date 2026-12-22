@@ -20,4 +20,5 @@ main =
   _settings : InitializeParams = (serde_json::from_value $ params.clone ()).map_err (\e -> e.to_string ())
 
   (voltaic_lsp::serve_with (&connection) (&params))?
+  drop connection
   ~threads.join ().map_err (\e -> e.to_string ())

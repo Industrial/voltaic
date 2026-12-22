@@ -16,7 +16,7 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
       span = narrow origin.span vlt_source origin.src_line shifted,
       related = Vec::new (),
       notes = Vec::new (),
-      help = None,
+      help = field_hint message vlt_source $ narrow origin.span vlt_source origin.src_line shifted,
       path = vlt_path.to_string (),
       source = vlt_source.to_string (),
     }
@@ -43,6 +43,26 @@ severity_of message =
   | message.level == "warning" =
     return voltaic_diag::Severity::Warning
   voltaic_diag::Severity::Error
+
+field_hint : &RustcMessage -> &str -> Span -> Option String
+field_hint message vlt_source at =
+  code = message.code.clone ().unwrap_or_default ()
+  | code != "E0615" && code != "E0616" =
+    return None
+  opened = (message.message.find '`')?
+  rest   = &message.message[opened + 1..message.message.len ()]
+  closed = (rest.find '`')?
+  name   = &rest[0..closed]
+  before = &vlt_source[0..at.0]
+  | !before.ends_with '.' =
+    return None
+  receiver : String = (before[0..before.len () - 1].chars ().rev ().take_while (\c -> c.is_alphanumeric () || *c == '_')).collect ()
+  shown : String    = receiver.chars ().rev ().collect ()
+  owner =
+    | shown.is_empty () = "xs".to_string ()
+    | _                 = shown
+  | code == "E0615" = Some $ format! \-> "`{name}` is a method, not a field: call it, `{owner}.{name} ()`"
+  Some $ format! \-> "if `{name}` is a method, call it: `{owner}.{name} ()`; a method is never read like a field"
 
 pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option Diagnostic
 remap_file message map vlt_path vlt_source =

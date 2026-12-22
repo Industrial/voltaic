@@ -5,7 +5,8 @@
     "Cargo.toml",
     "build.rs",
     "src/main.rs",
-    "src/app.vlt"
+    "src/app.vlt",
+    ".gitignore"
   ],
   "schema": 1
 }

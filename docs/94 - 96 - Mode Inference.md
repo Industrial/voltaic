@@ -509,3 +509,46 @@ With those two moved, every leaf of this row is built or assigned:
 | 5 | `done` 2026-12-07: `VLT0601` (#239), `@` ascription (#245) |
 | 6 | `done` 2026-11-14 |
 | 7 | `done` for `tests/modes.rs`, the `VLT0601` UI fixtures and the `@` and `'__vlt_a` run cases; `benchmarks/pairs/` moved to row 99 wave 8 |
+
+### 10.12 A `&mut self` method of `std` called on a field (Industrial/voltaic#647)
+
+`data Stack` with `items (Vec i32)` and a member `push x = items.push x` was given
+`&self`, and rustc answered `E0596`. A demand for `unique` came only from an assignment
+(`value += 1`) or from a call to another member that already needed it (§10.3). A method
+of the standard library was invisible, because Lattice has no declaration for `Vec`
+unless `sig --import --std` was run, and that sidecar carries types, not receiver modes.
+
+`crates/voltaic-lattice/vlt/std_receiver.vlt` closes it. `raise_std_receivers` runs
+before `raise_receivers`, so a member raised here raises its callers by the same fixed
+point. It raises a member's receiver to `unique` when all of these hold:
+
+1. the receiver is inferred: the member's signature does not write `&Self`, `&mut Self`
+   or `mut Self`, and is not written in full. A written receiver is still a pin;
+2. the body calls a method on a path that starts at the receiver and walks **declared
+   fields** (`items`, `inner.items`), with `[…]` allowed on a `Vec` or a `VecDeque`. The
+   body of a closure counts, since the closure captures the field;
+3. the declared type at the end of that path is one of the nine types in `STD_UNIQUE`:
+   `Vec`, `String`, `VecDeque`, `HashMap`, `BTreeMap`, `HashSet`, `BTreeSet`,
+   `BinaryHeap`, `Option`. The name must be the standard library's: written with a
+   `std::`, `alloc::` or `core::` path, imported from one, or one of the three the
+   prelude names (`Vec`, `String`, `Option`) with no import of that name. A type the
+   program or a dependency sidecar declares under the same name is not it;
+4. the method is in that type's row of `STD_UNIQUE`, which lists the methods `std`
+   declares with `&mut self` (through `Deref` to a slice, and `Extend` and
+   `Clone::clone_from`, included). `len`, `iter`, `get`, `contains_key` are not in it, so
+   a member that only reads stays `&Self`;
+5. no `instance` in the file, and no class a dependency sidecar says the type implements,
+   gives that type a member of the same name, since a trait method taken by value or by
+   `&self` is found before the inherent `&mut self` one.
+
+The table is explicit and by type, not by method name: `log.push n` on a field whose type
+is the program's own `Log` is not touched, and `crates/voltaic-cli/tests/run/
+members_std_receiver.vlt` holds that case beside the nine that are raised.
+
+What it does not see, each of which leaves the receiver as it was and so leaves rustc's
+`E0596` as the answer: a method called on a local that borrows a field (`xs = &mut items`),
+a field behind `Box`, `&mut` or a tuple, a method reached through a generic parameter, a
+type of `std` outside the nine, and a foreign crate's type. One case goes the other way: a
+Rust trait from a dependency with no sidecar, implemented for one of the nine types with a
+method of a listed name that takes `&self`, is not visible to rule 5, and the member gets
+`&mut Self`. Writing `&Self` in the signature pins it.

@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import rmcp::handler::server::wrapper::Parameters
-import rmcp::model::{CallToolResult, ServerCapabilities, ServerConfig}
+import rmcp::model::{CallToolResult, Implementation, ServerCapabilities, ServerConfig}
 import rmcp::{ErrorData, ServerHandler, tool, tool_handler, tool_router}
 import serde::Serialize
 
@@ -66,6 +66,8 @@ instance ServerHandler Server
   get_info it =
     mut config = ServerConfig::default ()
     config.capabilities := (ServerCapabilities::builder ()).enable_tools ().build ()
+    version = env! \-> "CARGO_PKG_VERSION"
+    config.server_info := Implementation::new "voltaic-mcp" version
     config.instructions := Some $ "Voltaic transpiles .vlt to .vrs containing ordinary Rust. Diagnostics are reported against the .vlt you wrote, with 1-based line and column in characters. rustc is the authority on types and borrows — Voltaic infers them and writes them down, and has no borrow checker of its own.".to_string ()
     config
 

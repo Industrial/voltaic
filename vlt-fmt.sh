@@ -28,6 +28,9 @@ cd "$(dirname "$0")"
 #
 # - `crates/voltaic-cli/tests/ui/` (48) — diagnostics fixtures. Most are
 #   *supposed* not to parse; that is what their `.stderr` records.
+# - `crates/voltaic-cli/tests/migrate/v2/` — the 57 examples of the `v2.0.0` tag, which
+#   `migrate_v2.rs` migrates (Industrial/voltaic#640). They are 2.0 source: most do
+#   not parse, and formatting the rest would delete the test.
 # - `tests/unreachable/` (5) — constructs the grammar does not reach, kept as
 #   witnesses that it does not reach them.
 # - `tests/probes/` — the heimdall probe corpus (`scripts/probes.sh`). A red
@@ -80,7 +83,7 @@ cd "$(dirname "$0")"
 # - `crates/voltaic-seed/tests/fixtures/` (a crate the seed must reject) and
 #   `crates/voltaic-cli/tests/unread_callee/vlt/` (published without sidecars on purpose, #579) and
 #   `crates/voltaic-cli/tests/lint/prefix_after_callee.vlt` (the lint is about the spelling the formatter rewrites).
-EXCLUDE='^(crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)'
+EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)'
 
 mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
 

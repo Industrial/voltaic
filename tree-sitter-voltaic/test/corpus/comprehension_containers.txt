@@ -27,3 +27,37 @@ ages = {p.name: p.age | p in people}
       (generator
         (identifier)
         (identifier)))))
+
+================================================================
+a generator that draws a pattern
+================================================================
+
+firsts = [k | (k, _) in pairs]
+named = {k: v | (k, v) in pairs}
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (comprehension
+      (identifier)
+      (generator
+        (parenthesized_pattern
+          (pattern_run
+            (identifier))
+          (pattern_run
+            (wildcard)))
+        (identifier))))
+  (equation
+    (identifier)
+    (comprehension
+      (identifier)
+      (identifier)
+      (generator
+        (parenthesized_pattern
+          (pattern_run
+            (identifier))
+          (pattern_run
+            (identifier)))
+        (identifier)))))

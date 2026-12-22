@@ -7,14 +7,18 @@ toolchain. `voltaic --help` lists its commands; the ones a first day needs are
 ## From crates.io
 
 ```bash
-cargo install voltaic-cli
+cargo install voltaic-cli voltaic-lsp voltaic-mcp
 voltaic --version
 ```
 
 The crate is `voltaic-cli` and the binary is `voltaic`. The names differ
 because the workspace's libraries are `voltaic-ast`, `voltaic-lexer`,
 `voltaic-parser` and so on — the CLI is one crate among them rather than the
-root of the set.
+root of the set. `voltaic-lsp` is the language server your editor starts and
+`voltaic-mcp` is the Model Context Protocol server; drop either from the line if
+you do not want it. Neovim and Helix also need the tree-sitter queries, which
+crates.io does not carry: clone the repository for `tree-sitter-voltaic/` (see
+`editors/neovim/README.md` and `editors/helix/README.md`).
 
 ## With Nix
 

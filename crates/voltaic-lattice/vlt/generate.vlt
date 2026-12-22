@@ -91,6 +91,7 @@ walk_with program imported =
   loop
     mut store       = built.0.clone ()
     mut definitions = built.1.clone ()
+    crate::std_receiver::raise_std_receivers (definitions.as_mut_slice ()) program (&known)
     raise_receivers (definitions.as_mut_slice ()) program
     solved = crate::driver::solve_with (&store) (&known)
     crate::broadcast::raise_panics (definitions.as_mut_slice ()) (&store) (&solved)
@@ -825,15 +826,15 @@ deeper e store env =
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, source } =
+      | q is Qualifier::Draw { pattern, source } =
         collection = expr_type source store $ &inner
         held       = store.fresh_hole ()
         store.require (Obligation::Element {
           collection,
           element = held.clone (),
-        }) name.span Reason::ElementOf
-        inner.bind name held Site::Matched store
-      | q is Qualifier::Guard held            =
+        }) (pattern.span ()) Reason::ElementOf
+        bind_pattern pattern held store (&mut inner)
+      | q is Qualifier::Guard held               =
         _ = expr_type held store $ &inner
         ()
     _ = expr_type element store $ &inner

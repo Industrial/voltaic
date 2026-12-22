@@ -3,10 +3,15 @@ name = "voltaic-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
 description = "The Voltaic driver over the Model Context Protocol, stdio only."
+keywords = ["mcp", "model-context-protocol", "voltaic", "compiler"]
+categories = ["development-tools", "compilers"]
 
-# Binary-only, for the same reason as `voltaic-lsp`.
-publish = false
+# See `crates/voltaic-diag/Cargo.toml`. `reference/**` is what `tools.vlt`
+# embeds with `include_str!`.
+include = ["src/**/*.rs", "vlt/**/*.vlt", "reference/**", "Cargo.toml"]
 
 [dependencies]
 # Plan 50 §1.1, spiked rather than assumed — doc 02 §5.5 names all three.
@@ -35,11 +40,11 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 
 # The compiler. This crate contributes no analysis — plan 50's whole shape is
 # that the tools are a projection of what these already answer.
-voltaic-diag = { path = "../voltaic-diag" }
-voltaic-driver = { path = "../voltaic-driver" }
-voltaic-emit = { path = "../voltaic-emit" }
-voltaic-fmt = { path = "../voltaic-fmt" }
-voltaic-parser = { path = "../voltaic-parser" }
+voltaic-diag.workspace = true
+voltaic-driver.workspace = true
+voltaic-emit.workspace = true
+voltaic-fmt.workspace = true
+voltaic-parser.workspace = true
 
 [dev-dependencies]
 # The session tests drive the server over an in-process duplex rather than a

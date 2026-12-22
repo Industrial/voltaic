@@ -5,7 +5,7 @@ import voltaic_diag::Code
 import voltaic_lexer::{Keyword, Span, Token, TokenKind, Trivia, TriviaKind}
 
 import crate::ParseError
-import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, settle_arm, stmt}
+import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, else_yields_a_value, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, settle_arm, stmt, value_with_else}
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
 import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
@@ -628,7 +628,10 @@ pub(crate) data Parser
         Some $ it.type_expr "expected a type after `:`"
       | _                              = None
     (it.expect (&TokenKind::Eq) "expected `=` in a binding")?
-    value    = it.value_or_ladder ()
+    valued = bound.is_irrefutable () && !it.opens_a_guard_list () && else_yields_a_value it
+    value =
+      | valued = (value_with_else it)?
+      | _      = it.value_or_ladder ()
     fallback = it.else_tail ()
     Ok $ Some $ Binding {
       pattern = bound,

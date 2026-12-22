@@ -1,0 +1,43 @@
+-- Doc 03 §12.5's `errors` declaration, kept by doc 18 §8 — the one Voltaic
+-- construct that generates more than one Rust item, and the only one whose
+-- output is "the boilerplate every Rust project either writes by hand or
+-- pulls a derive crate for".
+--
+-- Checked by compiling and running: a `Display` arm bound to the wrong field
+-- prints the wrong value, and a missing `Error` impl does not compile.
+
+errors ConfigError
+  Missing String                         "missing key: #{0}"
+  Invalid String u32                     "invalid value #{0} at line #{1}"
+  Closed                                 "closed"
+  from std::num::ParseIntError as Parse  "not a number: #{0}"
+
+-- An `errors` declaration brings its variants into scope under their own
+-- names, as `data` does and as Haskell does — plan 53 leaf 1. Before it,
+-- `errors` was the one declaration that introduced constructors and then hid
+-- them, and writing `Missing` got you `E0425` against a line that reads like
+-- ordinary Haskell.
+--
+-- Both spellings are exercised below, deliberately: `Missing` unqualified and
+-- `ConfigError::Invalid` qualified. The qualified half is not redundant — the
+-- glob must not *replace* the long form, because a program with two error
+-- types in scope needs it.
+--
+-- The generated `From` is what makes `?` work across the boundary, which is
+-- the whole reason the `from` row exists.
+retries : &str -> Result<u32, ConfigError>
+retries raw = Ok n
+  where
+    n = raw.parse ()?
+
+describe : &ConfigError -> String
+describe e = e.to_string ()
+
+main : ()
+main =
+  println! \-> "#{(describe (&Missing (String::from "retries")))}"
+  println! \-> "#{(describe (&ConfigError::Invalid (String::from "x") 7))}"
+  println! \-> "#{(describe (&ConfigError::Closed))}"
+  println! \-> "#{(.is_ok (retries "12"))}"
+  println! \-> "#{(.is_err (retries "nope"))}"
+  ()

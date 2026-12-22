@@ -306,7 +306,7 @@ is the input, `<name>.migrated.vlt` is what the pass must write, byte for byte, 
 
 ```bash
 voltaic migrate --dry-run src/                       # classify, write nothing
-voltaic migrate --interpolation src/                 # strings, in files that need nothing else
+voltaic migrate --original ~/bin/voltaic-2.0.0 --interpolation src/  # strings, in files that need nothing else
 voltaic migrate --original ~/bin/voltaic-2.0.0 src/  # the default pass: every respell
 voltaic migrate --propagate src/                     # optional: implicit propagation
 voltaic migrate --imports src/                       # optional: delete proven imports
@@ -332,9 +332,10 @@ Four things to know before the first run:
   result would still not parse. The default pass then takes that file whole: it tries
   the file as written, and when the gate refuses that, with its strings read by the
   2.0 rules, and writes whichever the old Rust proves (`mixed_hole.vlt`,
-  `mixed_brace.vlt`, `mixed_literal.vlt`). Keep the order: `--interpolation` is not
-  idempotent, so running it over a tree the default pass has already written doubles
-  the braces it wrote.
+  `mixed_brace.vlt`, `mixed_literal.vlt`). `--interpolation` is gated like the
+  default pass, against the `.vrs` beside the file or an `--original` build, and
+  refuses a file that has neither. So running it over a tree that is already 3.0,
+  where it would double the braces, is refused and writes nothing.
 - **A `do` block is no reason to refuse a file** (§6.1). `do` is unchanged in 3.0, and
   the retired spellings beside one are respelled like any others (`do_block.vlt`).
 
@@ -342,6 +343,11 @@ The gate accepts generated Rust that is equal after whitespace, parentheses, bra
 commas and import order, and says so in a note; `--strict` demands byte identity. That
 allowance stops at a string literal: inside one, every character is compared, so a
 literal `{` that became a hole is a difference and not a spelling.
+
+It also forgives a closure's `move`: `move |x|` and `|x|` compare equal. 3.0 leaves
+the keyword off the outermost closure of a comprehension where 2.0 wrote it, and rustc
+checks the capture either way, so a closure that needed the `move` fails to compile
+instead of running differently. `--strict` does not forgive it.
 
 #### The table
 
@@ -351,13 +357,13 @@ literal `{` that became a hole is a difference and not a spelling.
 | wave 4, #320 | 41 keywords | 38: `try` and `self` are no longer keywords, and `export` became `pub` | nothing to rewrite |
 | wave 6 | `export`, `export(crate)`, `export(super)`, `export(in path)` | `pub`, `pub(crate)`, `pub(super)`, `pub(in path)` | default pass (`export_pub.vlt`) |
 | wave 6 | an `import` the resolver can prove | may be deleted; an ambiguous bare name is `VLT0501` | `--imports` (`imports.vlt`); `import` itself stays |
-| wave 7 | `e catch v`, `e ?? v` | `(e else v)` | default pass (`retired_else.vlt`) |
-| wave 7 | `f x = try` over a body | the body, without `try` | default pass (`retired_try.vlt`); a `try` bound to a name is **manual** |
+| wave 7 | `e catch v`, `e ?? v` | `(e else v)` | default pass (`retired_else.vlt`), and **manual** against a 2.0 build, whose Rust differs (§6.7) |
+| wave 7 | `f x = try` over a body | the body, without `try` | default pass (`retired_try.vlt`), and **manual** against a 2.0 build (§6.7); a `try` bound to a name is **manual** |
 | wave 7 | a hand-written `?` on every fallible call | implicit under `@!voltaic::propagate`; `~e` keeps the `Result` as a value | `--propagate` (`propagate.vlt`, `propagate_chain.vlt`); opt-in, `?` stays legal |
 | wave 7 | `.unwrap ()` | `.must` is a new spelling; `.unwrap ()` still compiles | none: additive |
 | wave 8 | `&x` at a call | unchanged for a signed callee; inferred only for an unsigned, private, free function | none: nothing is refused |
 | wave 9 | a ladder of `\| x is A =` rows, `: T` ascriptions | or-patterns (`13 or 14`), `n as u8`, `ref` and `ref mut` are new | none: additive |
-| #313 | `Vec<i32>`, `Result<i32, String>`, `Option<Vec<u32>>` | `Vec i32`, `Result i32 String`, `Option (Vec u32)` | default pass (`type_arguments.vlt`, `assoc_generic.vlt`); a lowercase head is **manual** |
+| #313 | `Vec<i32>`, `Result<i32, String>`, `Option<Vec<u32>>` | `Vec i32`, `Result i32 String`, `Option (Vec u32)` | default pass (`type_arguments.vlt`, `assoc_generic.vlt`); a lowercase head is respelled in a signature and **manual** anywhere else |
 | #314 | `[n \| n in xs] : Vec i32`, a set or map built by hand | `[…]` defaults to `Vec`, `{c \| c in xs}` is a `BTreeSet`, `{k: v \| k in xs}` a `BTreeMap` | none: additive, and an ascription is never removed |
 | #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `--interpolation` (`interpolation.vlt`); beside another retired spelling, the default pass (`mixed_hole.vlt`, `mixed_brace.vlt`, `mixed_literal.vlt`) |
 | #315 | `println! \-> "…"` | `print "…"` is a new spelling; `println! \->` still compiles | none: additive |
@@ -442,13 +448,21 @@ the default pass deletes the keyword:
 {{#include ../crates/voltaic-cli/tests/migrate/retired_try.migrated.vlt}}
 ```
 
+**Against the Rust a 2.0 build generated, all three are manual.** 3.0 lowers `else`
+to the `unwrap_or` family where 2.0 wrote a `match`, and a function without its `try`
+has no closure, so the respelled file cannot generate the Rust the original did and the
+gate refuses it. The refusal says `manual` and names the construct; §6.7 is what to do.
+The two fixtures above record the Rust of their migrated form, which is why they pass.
+
 **Manual:** a `try` bound to a name, `held = try` over a body. Its `?` returned from the
 block and not from the function, so no respelling in place keeps the meaning. Write the
 body as a helper function that returns the `Option` or `Result`, and call it.
 
 **Manual:** `else` needs the type of the value on its left. On a method call Lattice
 has no signature for, `xs.first ().copied () else 0` is `VLT0704`. Call a function with
-a written or inferred result type on the left instead.
+a written or inferred result type on the left instead, bind the value with its type
+first (`held : Option u32 = xs.first ().copied ()`, then `held else 0`), or write
+`.unwrap_or 0`.
 
 `voltaic migrate --propagate` is optional. It adds `@!voltaic::propagate` to a file,
 removes each `?` the compiler now supplies and writes `~` where a `Result` or `Option`
@@ -496,8 +510,12 @@ default pass respells an upper-case head, and parenthesises a nested application
 Angle brackets stay where nothing else can say what they say: a lifetime argument
 (`Parser<'a>`, `for<'a>`), a const argument (`Foo<3>`), an associated-type binding
 (`impl Iterator<Item = X>`), a `given <…>` signature and, as above, a generic
-associated type declared in a class. **Manual:** type arguments on a lower-case head,
-which the pass does not touch; the `VLT0118` names the line.
+associated type declared in a class. The text inside `given <…>` is Rust's own and is
+never respelled. A lower-case head is respelled in a signature (`pure : a -> m<a>`
+becomes `pure : a -> m a`), and an application that is itself an argument takes
+parentheses (`nickname Option<String>` becomes `nickname (Option String)`).
+**Manual:** type arguments on a lower-case head outside a signature, which the pass
+does not touch; the `VLT0118` names the line.
 
 #### Brackets choose the comprehension's container (#314)
 
@@ -523,8 +541,9 @@ so `voltaic migrate --interpolation` carries its own copy of the old rules:
 ```
 
 Comments, raw strings, verbatim macro bodies (`format!("{}", n)`) and an unterminated
-string are left exactly as written. **Run it once, on 2.0 strings:** it is not
-idempotent, because `{x}` read under the old rules is a literal and is doubled again. A
+string are left exactly as written. **It is for 2.0 strings:** `{x}` read under the old
+rules is a literal and would be doubled, which changes the Rust, so the gate refuses a
+file whose strings are already 3.0 (`crates/voltaic-cli/tests/migrate/v2/gate/twice.vlt`). A
 file whose result parses only once the default pass has respelled the rest of it is
 left untouched for that pass, which reads its strings by the same old rules and proves
 the result against the old Rust:
@@ -568,7 +587,13 @@ operand:
 ```
 
 The generated Rust changes from `x = x + v;` to `x += v;`, and the gate accepts exactly
-that difference. `x := x + v` is not refused, so this one is a formatting change.
+that difference, against the original and against a recorded 2.0 build alike.
+`x := x + v` is not refused, so this one is a formatting change.
+
+`voltaic fmt` has one more rewrite that changes the Rust: a guard ladder of pattern rows
+on one parameter becomes equations, so an `if let` chain becomes a `match`. The default
+pass does not make it. It writes the ladder as it found it, and the last step of the
+run, `voltaic fmt src/`, is where that change happens and where you review it.
 
 #### Attributes are `@` (#318)
 
@@ -722,7 +747,8 @@ the specification rather than discovered by the tool. Composition (§6.4) and th
 `case` (§6.6) were found by the gate, and §6.5's two `if` shapes have no ladder spelling
 where they stand. The 2 → 3 constructs with no transform are marked **manual** under
 their own headings in §3.11: a `try` bound to a name, an `else` after a method call
-Lattice cannot type, type arguments on a lower-case head, and a body that already binds
+Lattice cannot type, type arguments on a lower-case head outside a signature, and a body
+that already binds
 `it`.
 
 ### 6.1 A file with a `do` block
@@ -830,6 +856,45 @@ and review it. A `case` whose arms are not two columns past it, an arm the migra
 cannot split into pattern and body, and a typed arm with a guard are refused the same way.
 
 ---
+
+### 6.7 `??`, `catch` and `try` against a 2.0 build
+
+3.0 respells all three, and lowers the result differently from 2.0:
+
+| 2.0 source | 2.0 Rust | 3.0 source | 3.0 Rust |
+|---|---|---|---|
+| `x ?? v`, `r catch v` | a `match` on `Some`/`None` or `Ok`/`Err` | `x else v` | `x.unwrap_or(v)`, or `unwrap_or_else` |
+| `r catch (\e -> f e)` | a `match` whose `Err(e)` arm is `f e` | `r else e -> f e` | `r.unwrap_or_else(\|e\| f(e))` |
+| `f x = try` over a body | the body in a closure, called at once | the body | the body |
+| `held = try` over a body | the same closure, bound | a helper function | a call |
+
+The gate compares the migrated file's Rust with what the 2.0 compiler generated, so it
+refuses every one of these, and reports the file as `manual`:
+
+```text
+refused: manual: the file holds `??`: 3.0 lowers it differently from 2.0, so the migrated
+file cannot generate the Rust the original did: make the change under 2.0 first, then
+migrate (docs/MIGRATION.md §6.7)
+```
+
+Make the change yourself, under 2.0, where your tests still run:
+
+- `x ?? v` and `r catch v` become `x.unwrap_or v` and `r.unwrap_or v`. Where `v` is
+  costly or has an effect, write `x.unwrap_or_else` over a lambda instead.
+- `r catch (\e -> f e)` becomes `r.unwrap_or_else (\e -> f e)`.
+- `f x = try` over a body loses the `try`. Its `?` then returns from the function, which
+  is the same return.
+- `held = try` over a body becomes a function of its own that returns the `Option` or
+  `Result`, and `held` calls it.
+
+Build with 2.0, run your tests, commit, and run the migrator again. Nothing is left for
+it to respell in those places, so the gate compares like with like. `else` is then yours
+to write at leisure, in 3.0.
+
+`crates/voltaic-cli/tests/migrate/v2/` holds the three 2.0 examples this applies to,
+`ascription`, `coalesce` and `fallible`, each beside a `.prepared.vlt` with exactly
+these changes made, and `crates/voltaic-cli/tests/migrate_v2.rs` migrates both: the
+first is refused as above, the second migrates and prints what the original printed.
 
 ## 7. Compile times, and what to expect
 

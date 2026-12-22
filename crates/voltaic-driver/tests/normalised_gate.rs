@@ -61,3 +61,19 @@ fn imports_lead_the_normal_form() {
   let once = normalised("use a::{B, c};\nfn f(x: u8) -> u8 { (x) }\n");
   assert!(once.starts_with("a::B\na::c\n"));
 }
+
+/// A closure's `move` is forgiven (Industrial/voltaic#640): rustc checks the capture
+/// either way, so a wrong mode fails to compile instead of running differently. A
+/// name that only ends in `move` is not the keyword, and `--strict` forgives nothing.
+#[test]
+fn a_closures_move_is_a_spelling() {
+  let with =
+    "fn f(xs: Vec<u8>) {\n    xs.into_iter().flat_map(move |x| {\n        g(x)\n    });\n}\n";
+  let without =
+    "fn f(xs: Vec<u8>) {\n    xs.into_iter().flat_map(|x| {\n        g(x)\n    });\n}\n";
+  assert!(passes(false, with, without));
+  assert!(passes(false, "let f = move || a;\n", "let f = || a;\n"));
+  assert!(!passes(true, with, without));
+  assert!(!passes(false, "let n = remove | b;\n", "let n = re | b;\n"));
+  assert!(!passes(false, "say(\"move |x|\");\n", "say(\"|x|\");\n"));
+}

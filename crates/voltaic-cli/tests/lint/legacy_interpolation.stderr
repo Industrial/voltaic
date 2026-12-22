@@ -1,0 +1,6 @@
+warning[VLT1006]: `#{name}` in a string prints a `#` before the value: in Voltaic 3 the hole is `{name}`
+  --> legacy_interpolation.vlt:8:9
+  |
+8 |   print "hello #{name}"
+  |         ^^^^^^^^^^^^^^^
+  = help: write `{name}` for the hole; if the `#` is meant, write `#{{` to print a literal `#{`, or run `voltaic migrate --interpolation`

@@ -316,6 +316,7 @@ errors_text decl indent =
 
 pub(crate) expanded_clauses : &FnDecl -> &str -> Vec Clause
 expanded_clauses decl source =
+  | crate::format::ArityScope::keeps_ladders ()                                     = decl.clauses.clone ()
   | decl.clauses.as_slice () is [only] && (ladder_equations only source).is_some () = (ladder_equations only source).unwrap_or_default ()
   | _                                                                               = decl.clauses.clone ()
 

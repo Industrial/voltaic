@@ -34,19 +34,13 @@ fn workspace_root() -> PathBuf {
 ///
 /// `voltaic-bench`, `voltaic-fuzz` and `voltaic-seed` are internal: the gates
 /// and the bootstrap are their only consumers. `voltaic-lsp` and `voltaic-mcp`
-/// are binary-only — `flake.nix` builds them and editors run them as
-/// processes, so nothing links them as libraries.
+/// are published (#643) so that an editor can have its language server from
+/// crates.io; they are no longer listed here.
 ///
 /// Listed rather than derived on purpose. A crate silently falling off
 /// crates.io is the failure this guards, so the expected set has to be written
 /// down somewhere a reviewer reads.
-const UNPUBLISHED: &[&str] = &[
-  "voltaic-bench",
-  "voltaic-fuzz",
-  "voltaic-lsp",
-  "voltaic-mcp",
-  "voltaic-seed",
-];
+const UNPUBLISHED: &[&str] = &["voltaic-bench", "voltaic-fuzz", "voltaic-seed"];
 
 /// Every directory under `crates/` that is a crate.
 fn crate_names() -> Vec<String> {

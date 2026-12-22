@@ -228,9 +228,10 @@ emit_comprehension element qualifiers container indent =
 
 pub(crate) emit_comprehension_into : &Expr -> &[Qualifier] -> &str -> usize -> String
 emit_comprehension_into element qualifiers collected indent =
-  draws : Vec (&str, &Expr) = (qualifiers.iter ().filter_map (\q ->
-    | q is Qualifier::Draw { name, source } = Some (name.text.as_str (), source)
-    | q is Qualifier::Guard _               = None)).collect ()
+  spelled : Vec (String, &Expr) = (qualifiers.iter ().filter_map (\q ->
+    | q is Qualifier::Draw { pattern, source } = Some (pattern_text pattern, source)
+    | q is Qualifier::Guard _                  = None)).collect ()
+  draws : Vec (&str, &Expr) = (spelled.iter ().map (\d -> (d.0.as_str (), d.1))).collect ()
   guards : Vec String = (qualifiers.iter ().filter_map (\q ->
     | q is Qualifier::Guard e     = Some $ emit_expr (unparen e) indent
     | q is Qualifier::Draw { .. } = None)).collect ()
@@ -238,8 +239,7 @@ emit_comprehension_into element qualifiers collected indent =
     only = emit_expr (unparen element) indent
     return format! \-> "[{only}]"
   item         = emit_expr (unparen element) indent
-  nested       = draws.len () > 1
-  built        = nest (&draws) (&guards) (&item) indent nested
+  built        = nest (&draws) (&guards) (&item) indent false
   mut segments = built.1
   segments.push (collected.to_string ())
   chain (&built.0) (&segments) indent
@@ -248,12 +248,12 @@ pub(crate) emit_parallel : &Expr -> &[Qualifier] -> usize -> String
 emit_parallel element qualifiers indent =
   Some at = qualifiers.iter ().position drawn else return emit_comprehension element qualifiers Container::Seq indent
   Qualifier::Draw {
-    name,
+    pattern,
     source,
   } = &qualifiers[at] else return emit_comprehension element qualifiers Container::Seq indent
   mut local = qualifiers.to_vec ()
   local[at] := Qualifier::Draw {
-    name = name.clone (),
+    pattern = pattern.clone (),
     source = Expr::Ident (Ident {
       text = "__vlt_part".to_string (),
       span = source.span (),
@@ -601,7 +601,7 @@ emit_stmt out stmt indent tail =
     typed =
       | annotated.0 is Some ty = format! \-> ": std::cell::LazyCell<{ty}, _>"
       | _                      = String::new ()
-    value = emit_expr annotated.1 indent
+    value = emit_expr (unparen annotated.1) indent
     out.push_str (&format! \-> "let {name}{typed} = std::cell::LazyCell::new(move || {value});")
     mut each = b.pattern.binders ().into_iter ()
     loop
@@ -616,7 +616,9 @@ emit_stmt out stmt indent tail =
       out.push_str ": "
       out.push_str (&ty)
     out.push_str " = "
-    out.push_str (&emit_expr annotated.1 indent)
+    | b.r#otherwise.is_some () = out.push_str (&emit_expr annotated.1 indent)
+    | _                        = out.push_str (&emit_expr (unparen annotated.1) indent)
+
     | &b.r#otherwise is Some fallback =
       out.push_str " else {{\n"
       emit_stmts out (&fallback.stmts) (indent + RUST_INDENT) false

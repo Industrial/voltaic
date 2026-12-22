@@ -1,0 +1,70 @@
+// Specialised classes (plan 105, doc 103): a class over a type constructor,
+// `class Monad m`, whose instances say in an attribute how their bind is
+// written in Rust, and templates that are copied once per constructor they are
+// called at. No trait, no `dyn` and no class reaches the generated Rust: every
+// `do` below is the `?` statements, closure chain or plain calls a Rust author
+// would write by hand.
+
+// Statement form: each row is `let a = row?;`.
+
+// Closure form: each row nests one `.and_then(move |a| …)`.
+
+// A trait instance: `m<x>` is `impl Iterator<Item = X>`, and `repeated` says
+// the continuation runs once per element.
+
+// Parameter form: a `Counter` value is never built; a function returning it
+// takes the state as its last parameter instead.
+
+// A template: copied as `__vlt_both_option` and `__vlt_both_result`.
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    ma.and_then(move |a| mb.and_then(move |b| Ok((a, b))))
+}
+
+fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+fn checked(x: Result<u8, String>, y: Result<u8, String>) -> Result<(u8, u8), String> {
+    __vlt_both_result(x, y)
+}
+
+// A comprehension draw takes its source's element type, so `x` is an
+// `Option<u8>` and `both x x` is the `Option` copy.
+fn doubled(xs: Vec<Option<u8>>) -> Vec<Option<(u8, u8)>> {
+    xs.into_iter().map(|x| __vlt_both_option(x, x)).collect()
+}
+
+fn pairs(n: u32) -> impl Iterator<Item = (u32, u32)> {
+    (1..n).flat_map(move |a| (0..a).flat_map(move |b| std::iter::once((a, b))))
+}
+
+fn pair_list(n: u32) -> Vec<(u32, u32)> {
+    pairs(n).collect()
+}
+
+fn tick(count: &mut u32) -> u32 {
+    *count += 1;
+    *count
+}
+
+fn twice(__vlt_state: &mut u32) -> (u32, u32) {
+    let a = tick(__vlt_state);
+    let b = tick(__vlt_state);
+    (a, b)
+}
+
+fn main() {
+    println!("{:?}", paired(Some(1), Some('x')));
+    println!("{:?}", paired(Some(1), None));
+    println!("{:?}", checked(Ok(1), Err("no".to_string())));
+    println!("{:?}", doubled(vec!(Some(1), None)));
+    println!("{:?}", pair_list(3));
+    let mut count = 0;
+    println!("{:?}", twice(&mut count));
+}

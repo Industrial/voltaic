@@ -32,6 +32,11 @@ run args =
   n = args.len ()
   rest = &args[1..n]
 
+  | command.name != "--help" && command.name != "--version" && rest.first ().is_some_and (\a -> a == "--help" || a == "-h") =
+    help = command_help command
+    print! \-> "{help}"
+    return Ok ()
+
   | command.name is "--help"      =
     help = usage ()
     print! \-> "{help}"
@@ -278,3 +283,29 @@ test "fits on one screen"
 test "names cargo as the owner of everything else"
   text = usage ()
   assert! \-> text.contains "Cargo owns"
+
+pub(crate) synopsis : &str -> &'static str
+synopsis name =
+  | name == "new"         = return "<directory> [--json]"
+  | name == "repl"        = return "[--load <file>]"
+  | name == "dap"         = return "[--adapter <path>]"
+  | name == "cargo-check" = return "[cargo arguments] [--json] [--plain]"
+  | name == "explain"     = return "<function> [<path>...] | --all <path>... [--json]"
+  | name == "eval"        = return "<expression> [--load <file>] [--session <name>] [--json]"
+  | name == "watch"       = return "<path> [--plain]"
+  "[flags] <path>..."
+
+pub(crate) command_help : &Command -> String
+command_help command =
+  name     = command.name
+  summary  = command.summary
+  synopsis = synopsis name
+  format! \-> "voltaic {name} — {summary}\n\nusage: voltaic {name} {synopsis}\n       voltaic {name} --help\n"
+
+test "every command has its own usage"
+  mut it = COMMANDS.into_iter ()
+  loop
+    Some command = it.next () else break
+    text = command_help command
+    assert! \-> text.contains "usage: voltaic" \-> "{text}"
+    assert! \-> text.contains command.name \-> "{text}"

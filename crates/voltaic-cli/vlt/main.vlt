@@ -32,8 +32,9 @@ main : ExitCode
 main =
   quiet_on_broken_pipe ()
   args : Vec String = ((std::env::args ()).skip 1).collect ()
-  | (run::run $ &args) is Ok ()       = ExitCode::SUCCESS
-  | (run::run $ &args) is Err message =
+  outcome           = run::run $ &args
+  | outcome is Ok ()       = ExitCode::SUCCESS
+  | outcome is Err message =
     | !message.is_empty () = eprintln! \-> "{message}"
     ExitCode::FAILURE
 

@@ -1,0 +1,7 @@
+warning[VLT1004]: `main` calls `add` with 2 argument(s), which needs i32 and &str to be one type
+  --> call_conflict.vlt:8:7
+  |
+8 |   x = add 1 "two"
+  |       ^^^^^^^^^^^
+  = `main`'s inferred signature is `()`
+  = help: this is called. Run `voltaic sig --why main` for the constraint chain.

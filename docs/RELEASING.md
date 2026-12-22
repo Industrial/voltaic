@@ -88,9 +88,14 @@ verifies its own ref.
 
 ## What gets published, and what does not
 
-Twelve crates, in this order: `voltaic-diag`, `voltaic-dap`, `voltaic-lexer`,
+Fourteen crates, in this order: `voltaic-diag`, `voltaic-dap`, `voltaic-lexer`,
 `voltaic-ast`, `voltaic-emit`, `voltaic-lattice`, `voltaic-parser`, `voltaic-ts`,
-`voltaic-fmt`, `voltaic-driver`, `voltaic-lift` and `voltaic-cli`. **`voltaic-lattice`
+`voltaic-fmt`, `voltaic-driver`, `voltaic-lift`, `voltaic-cli`, `voltaic-lsp` and
+`voltaic-mcp` (the exact order is derived; run `--print-order`). `voltaic-lsp` and
+`voltaic-mcp` are binary-only and published so that
+`cargo install voltaic-cli voltaic-lsp voltaic-mcp` is the one install line
+(Industrial/voltaic#643); `voltaic-mcp` carries `reference/**` in its `include`,
+because `tools.vlt` embeds it with `include_str!`. **`voltaic-lattice`
 is new in 0.2.0** — it did not exist at 0.1.1 — so that release is the one that
 creates it on crates.io. `voltaic-dap` (Industrial/voltaic#43), `voltaic-ts` (#56)
 and `voltaic-lift` (#57) are new in 3.0.0 and are published because `voltaic-cli`
@@ -104,13 +109,8 @@ The order is not written down anywhere — it is derived by topological sort of
 the intra-workspace dependencies in `scripts/validate-crate-packaging.sh`, so
 adding a crate or changing a dependency reorders it automatically.
 
-`voltaic-bench`, `voltaic-fuzz`, `voltaic-lsp`, `voltaic-mcp` and `voltaic-seed`
-carry `publish = false`. The first two and the seed are internal. The language
-server and the MCP server are binary-only and nothing links them: `flake.nix`
-builds them, and the editor clients run them as processes. If
-`cargo install voltaic-lsp` ever becomes the asked-for install path, the name is
-free on crates.io — unlike the pre-rename `redox-lsp`, which belongs to an
-unrelated project.
+`voltaic-bench`, `voltaic-fuzz` and `voltaic-seed` carry `publish = false`; all
+three are internal.
 
 Only `voltaic-cli` carries a `readme`. The eight libraries deliberately do not:
 there is one README in this repository, a per-crate copy of it would be eight

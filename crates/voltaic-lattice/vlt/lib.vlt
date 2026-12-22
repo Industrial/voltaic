@@ -35,6 +35,7 @@ module scheme
 module scope
 module solver
 module sidecar
+module std_receiver
 module store
 module substitution
 module termination

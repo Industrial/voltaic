@@ -34,7 +34,11 @@ parse_explain_args args =
     | name.is_none ()                                =
       name := Some $ arg.clone ()
     | _                                              = inputs.push (PathBuf::from arg)
-  | all && name.is_none () = name := Some $ String::new ()
+  | all && name.is_none ()                                                              = name := Some $ String::new ()
+  | !all && inputs.is_empty () && name.as_ref ().is_some_and (\n -> n.ends_with ".vlt") =
+    inputs.push (PathBuf::from $ name.clone ().unwrap_or_default ())
+    name := Some $ String::new ()
+    all := true
   Some named = name else
     help = usage ()
     return Err $ format! \-> "error: explain needs the name of a function\n\n{help}"

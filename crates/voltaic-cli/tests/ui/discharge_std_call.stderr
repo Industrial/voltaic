@@ -1,0 +1,7 @@
+error[VLT0701]: this `else` has nothing to discharge: the value on its left is not known to fail or to be absent
+  --> discharge_std_call.vlt:4:11
+  |
+4 |   home = (std::env::var "HOME" else "none".to_string ())
+  |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: `else` discharges a value that can fail or be absent, and here nothing says it can: a call to a function declared `-> Result<..>` or `-> Option<..>` does, and so does a name whose written type is one, as in `held : Option u32 = …`. Write the fallible call on the left, as in `port = parse_port text else 80`, or delete the `else`. Where the value comes from a function Lattice has no signature for, such as one of the standard library's, write `.unwrap_or 80` or `.unwrap_or_else (\e -> …)` on it (doc 93 §10.13).
+

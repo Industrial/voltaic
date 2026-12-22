@@ -12,7 +12,7 @@ fn square(n: u64) -> u64 {
 }
 
 fn label(n: u64) -> String {
-    format!("#{n}")
+    format!("{n}")
 }
 
 fn main() {
@@ -97,7 +97,7 @@ fn main() {
                 __vlt_workers.push(__vlt_scope.spawn(|| {
                     let __vlt_done: Vec<_> = __vlt_part
                         .into_iter()
-                        .flat_map(move |x| {
+                        .flat_map(|x| {
                             (1..4)
                                 .into_iter()
                                 .filter_map(move |y| if x != y { Some(x * y) } else { None })
