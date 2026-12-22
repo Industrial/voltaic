@@ -354,17 +354,31 @@ io_imports program =
   loop
     Some item = it.next () else break
     Item::Import decl = item else continue
-    mut leaves = Vec::new ()
-    expand "" (&decl.path) $ &mut leaves
-    | decl.alias.as_ref () is Some renamed && leaves.len () == 1 =
-      leaves[0].0 := renamed.text.clone ()
-    mut it1 = leaves.iter ()
+    mut it1 = (leaves_of decl).iter ()
     loop
       Some named = it1.next () else break
       mut it2 = (io_aliases (&named.0) $ &named.1).into_iter ()
       loop
         Some alias = it2.next () else break
         found.push (format! \-> "::{alias}", Row::single Effect::Performs)
+  found
+
+leaves_of : &voltaic_ast::ImportDecl -> Vec (String, String)
+leaves_of decl =
+  mut leaves = Vec::new ()
+  expand "" (&decl.path) $ &mut leaves
+  | decl.alias.as_ref () is Some renamed && leaves.len () == 1 =
+    leaves[0].0 := renamed.text.clone ()
+  leaves
+
+pub(crate) imported_leaves : &Program -> Vec (String, String)
+imported_leaves program =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    Item::Import decl = item else continue
+    found.extend (leaves_of decl)
   found
 
 expand : &str -> &str -> &mut Vec (String, String) -> ()

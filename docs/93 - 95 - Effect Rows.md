@@ -789,3 +789,32 @@ row at all. §10.13's fallback rule, *a fallback that holds `diverge` lowers to 
 kept by asking a separate question: `escape_row_with` answers with the old rules, so a
 callee's or a loop's divergence never changes how an `else` is lowered. "Rows only grow" still
 holds but for one row: the regenerated sidecars gain `diverge`, and only `docs/canonical/canonical.vlt`'s `blocks` loses it, because its `break 'outer` leaves a labelled block and never diverged.
+
+### 10.18 `else` reads a written type, and names `.unwrap_or` where it cannot read (Industrial/voltaic#647)
+
+§10.13's `else` read the row of the value on its left, and a row comes from a call: a function
+declared `-> Option<..>` or `-> Result<..>`, a member, or one of a few method names of the
+standard library. A name had no row, so `held : Option u32 = …` followed by `(held else 7)` was
+`VLT0701` *nothing to discharge*, although the type was written one line above.
+
+`discharge` now also takes the store and the outcome of the solve. Where the row of the left
+side holds nothing fallible, and where a method call has no known shape (`VLT0704`'s case), it
+asks what type Lattice solved for that expression: `Option<..>` reads as `none` and
+`Result<..>` as `fail`, and the lowering is the one §10.13 gives that row. Nothing that had a
+row before is read differently, so no program that compiled changes; the only programs that
+change are ones that were refused. A reference to an `Option` is not read as one, since
+`.unwrap_or` takes the value.
+
+Lattice still has no signature for the standard library unless `sig --import --std` was run, so
+`(std::env::var "HOME" else …)` stays `VLT0701` and `((m.get "a").copied () else 9)` stays
+`VLT0704`. Both helps now name the two ways out: `.unwrap_or v` or `.unwrap_or_else (\e -> …)`
+on the call, or a binding with a written type and `else` on the name.
+
+A member declared in a sibling file was `VLT0704` for a second reason, which was not about
+`else`: the driver looked for a crate's other files only under a directory named `vlt`, this
+repository's layout, so under a project's `src/` neither the sibling's sidecar nor its source
+was read. `vlt_above` now also accepts a `src` directory with a `Cargo.toml` beside it. That
+is what makes `(inv.remove "gear" 3 else 0)` read `remove`'s `Result` from `store.vlt.sig`, and
+what makes a bare imported `empty` the call it is in its own file (#20 Q2). With no sidecar the
+sibling's source still gives only the arity and fallibility of its top-level functions, so a
+member's type needs `voltaic sig --emit`.

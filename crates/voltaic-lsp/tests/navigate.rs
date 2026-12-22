@@ -352,3 +352,57 @@ fn rename_refuses_keywords_generated_names_non_names_and_collisions() {
     assert!(refused.contains(why), "renaming to `{to}`: {refused}");
   }
 }
+/// Industrial/voltaic#646: hover on a local, a parameter or an argument shows
+/// that name's type and the range of the name, the type the inlay hints show,
+/// and not the enclosing function.
+fn hover_at(session: &Session, at: Position) -> lsp_types::Hover {
+  let answer = session
+    .ask(
+      lsp_types::request::HoverRequest::METHOD,
+      &lsp_types::HoverParams {
+        text_document_position_params: session.here(at),
+        work_done_progress_params: WorkDoneProgressParams::default(),
+      },
+    )
+    .expect("hover answers");
+  serde_json::from_value::<Option<lsp_types::Hover>>(answer)
+    .expect("a hover response")
+    .expect("the name should hover")
+}
+
+fn hover_text(hover: &lsp_types::Hover) -> String {
+  let lsp_types::HoverContents::Markup(markup) = &hover.contents else {
+    panic!("the server replies with markup");
+  };
+  markup.value.clone()
+}
+
+#[test]
+fn hover_on_a_local_shows_its_type_and_range() {
+  let session = Session::open("locals.vlt");
+  let at = session.after("sum", 0);
+  let hover = hover_at(&session, at);
+  let text = hover_text(&hover);
+  assert!(text.contains("sum : u64"), "a local's type, got {text:?}");
+  assert!(
+    !text.contains("total : u64"),
+    "not the enclosing function, got {text:?}"
+  );
+  let range = hover.range.expect("the range of the name");
+  assert_eq!(range.end, at);
+  assert_eq!(range.start.character + 3, at.character);
+}
+
+#[test]
+fn hover_on_a_parameter_shows_its_type() {
+  let session = Session::open("locals.vlt");
+  let text = hover_text(&hover_at(&session, session.after("total a", 0)));
+  assert!(text.contains("a : u64"), "a parameter's type, got {text:?}");
+}
+
+#[test]
+fn hover_on_an_argument_shows_the_type_of_the_name() {
+  let session = Session::open("locals.vlt");
+  let text = hover_text(&hover_at(&session, session.after("sum", 1)));
+  assert!(text.contains("sum : u64"), "a use's type, got {text:?}");
+}

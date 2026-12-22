@@ -45,7 +45,7 @@ migrate_command args =
     return crate::imports_command::imports_command (&files) parsed.dry_run
 
   | parsed.interpolation =
-    return ~interpolation_files (files.as_slice ()) parsed.dry_run
+    return ~interpolation_files (files.as_slice ()) parsed.dry_run parsed.strict $ &parsed.original
 
   | parsed.propagate =
     return crate::propagate_command::propagate_command (&files) parsed.dry_run
@@ -178,11 +178,21 @@ migrate_one path source verdict strict original =
   plain = ~migrated_from path source source strict original
   moved = voltaic_driver::legacy_interpolation source
   | plain.is_ok () || moved == source =
-    return plain
+    return plain.map_err (\reason -> relowered_note source reason)
   again = ~migrated_from path source (&moved) strict original
   | again.is_ok () =
     return again
-  plain.map_err (\reason -> both_readings reason $ again.err ())
+  plain.map_err (\reason -> relowered_note source $ both_readings reason $ again.err ())
+
+pub(crate) const RELOWERED : &str = "3.0 lowers it differently from 2.0, so the migrated file cannot generate the Rust the original did: make the change under 2.0 first, then migrate (docs/MIGRATION.md §6.7)"
+
+relowered_note : &str -> String -> String
+relowered_note source reason =
+  held = voltaic_driver::relowered source
+  | held.is_empty () =
+    return reason
+  named = held.join ", "
+  format! \-> "manual: the file holds {named}: {RELOWERED}\n  {reason}"
 
 both_readings : String -> Option String -> String
 both_readings reason other =
@@ -212,10 +222,16 @@ pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
   respelled = voltaic_driver::respell source
   program   = (voltaic_parser::parse_source_legacy $ &respelled).map_err (\failure -> unreadable path (&respelled) $ &failure)
-  Ok $ voltaic_fmt::format (&program) (&respelled)
+  Ok $ voltaic_fmt::format_keeping_ladders (&program) (&respelled)
 
-interpolation_files : &[PathBuf] -> bool -> Result () String
-interpolation_files files dry_run =
+interpolation_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
+interpolation_gate path moved strict original =
+  | original.is_none () && (recorded_beside path).is_none () =
+    return Err $ String::from "no .xrs or .vrs beside it records the Rust it generated, and this compiler reads its strings by the 3.0 rules, so it cannot say what they meant; pass `--original <the voltaic binary of the release it was written for>` (2.0.0 for a 2.0 tree) to build it"
+  ~recorded_gate path moved strict original
+
+interpolation_files : &[PathBuf] -> bool -> bool -> &Option PathBuf -> Result () String
+interpolation_files files dry_run strict original =
   mut written = 0
   mut left = 0
   mut refused : Vec String = Vec::new ()
@@ -235,11 +251,19 @@ interpolation_files files dry_run =
       println! \-> "{shown}: refused: the rewritten source does not parse"
       refused.push shown
       continue
-    | dry_run                                                                                  =
+    judged = ~interpolation_gate path (&moved) strict original
+    | &judged is Err reason     =
+      println! \-> "{shown}: refused: {reason}"
+      refused.push shown
+      continue
+    | &judged is Ok (Some note) = println! \-> "{shown}: review: {note}"
+    | _                         = ()
+
+    | dry_run                             =
       println! \-> "{shown}: would rewrite"
       written += 1
       continue
-    | replace path (&moved) is Err reason                                                      =
+    | replace path (&moved) is Err reason =
       println! \-> "{shown}: refused: {reason}"
       refused.push shown
       continue
@@ -373,6 +397,11 @@ compounded_alike path original migrated =
   Ok after = voltaic_driver::transpile path migrated else return false
   compounded (&before) == compounded (&after)
 
+recorded_alike : &Path -> &str -> &str -> bool
+recorded_alike path recorded migrated =
+  Ok after = voltaic_driver::transpile path migrated else return false
+  compounded recorded == compounded (&after)
+
 compounded : &str -> String
 compounded text =
   lines : Vec String = (text.lines ().map compound_line).collect ()
@@ -421,7 +450,7 @@ uncommented text =
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
   Ok program = voltaic_parser::parse_source_accepting_self source else return reason
-  canonical = voltaic_fmt::format (&program) source
+  canonical = voltaic_fmt::format_keeping_ladders (&program) source
   | canonical == source =
     return reason
   verdict = gate path source (&canonical)
@@ -437,7 +466,7 @@ unreadable path source failure =
 
 pub(crate) judged : &Path -> &str -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 judged path original migrated strict binary =
-  | !settled migrated =
+  | !settled_keeping_ladders migrated =
     return Err $ String::from "the migrated source is not a formatter fixpoint"
   verdict = gate_with strict path original migrated
   | verdict.original_unreadable () =
@@ -456,6 +485,11 @@ spelling_note path original migrated strict =
 pub(crate) settled : &str -> bool
 settled text =
   | voltaic_parser::parse_source_accepting_self text is Ok program = voltaic_fmt::format (&program) text == text
+  | voltaic_parser::parse_source_accepting_self text is Err _      = false
+
+settled_keeping_ladders : &str -> bool
+settled_keeping_ladders text =
+  | voltaic_parser::parse_source_accepting_self text is Ok program = voltaic_fmt::format_keeping_ladders (&program) text == text
   | voltaic_parser::parse_source_accepting_self text is Err _      = false
 
 sidecar_change : &Path -> &str -> &str -> Result (Option String) String
@@ -535,7 +569,7 @@ recorded_gate path migrated strict original =
     built   = (original_record binary path)?
     named   = binary.display ().to_string ()
     verdict = gate_recorded_with strict path (&built.0) migrated
-    | verdict.passed () =
+    | verdict.passed () || recorded_alike path (&built.0) migrated =
       return ~recorded_note path migrated built.1
     explained = verdict.explain ()
     return Err $ format! \-> "against the Rust {named} builds: {explained}"
@@ -543,7 +577,7 @@ recorded_gate path migrated strict original =
   shown   = record.display ().to_string ()
   before  = (std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read {shown}: {e}")
   verdict = gate_recorded_with strict path (&before) migrated
-  | verdict.passed () =
+  | verdict.passed () || recorded_alike path (&before) migrated =
     return ~recorded_note path migrated (recorded_sidecar path)
   explained = verdict.explain ()
   Err $ format! \-> "against {shown}: {explained}"

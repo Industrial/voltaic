@@ -30,6 +30,9 @@ lint path source program =
   prefixes = (crate::prefix_argument::prefix_sites source program).into_iter ().map (\site -> warning (DiagnosticCode::from Code::PrefixAfterCallee) (crate::prefix_argument::prefix_message (&site.1) (&site.2) (&site.3)) site.0 (crate::prefix_argument::prefix_help (&site.1) (&site.2) (&site.3)))
   found.extend prefixes
 
+  hashes = (crate::hash_hole::hash_sites source).into_iter ().map (\site -> warning (DiagnosticCode::from Code::LegacyInterpolation) (crate::hash_hole::hash_message $ &site.1) site.0 (crate::hash_hole::hash_help $ &site.1))
+  found.extend hashes
+
   | program is Some tree =
     shadows = (shadow_sites tree).into_iter ().map (\pair ->
       span = pair.0

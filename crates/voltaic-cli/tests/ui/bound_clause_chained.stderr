@@ -1,0 +1,7 @@
+error[VLT0120]: a signature has one bound clause, and this `=>` begins a second
+  --> bound_clause_chained.vlt:8:33
+  |
+8 | both : Describe a => Describe b => &a -> &b -> String
+  |                                 ^^
+  = help: a bound clause lists every bound once, separated by commas: `(Describe a, Describe b) =>`
+

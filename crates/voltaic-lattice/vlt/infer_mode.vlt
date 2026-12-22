@@ -29,7 +29,14 @@ binder_of name =
   trimmed
 
 pub calls_on : &[voltaic_ast::Clause] -> Vec (String, String, voltaic_ast::Span)
-calls_on clauses =
+calls_on clauses = ((reached_on clauses).into_iter ().map (\r -> (r.0, r.1[0].clone (), r.2))).collect ()
+
+pub const INDEXED : &str = "[]"
+
+pub type Reached = (String, Vec String, voltaic_ast::Span)
+
+pub reached_on : &[voltaic_ast::Clause] -> Vec Reached
+reached_on clauses =
   mut found = Vec::new ()
   mut it = clauses.iter ()
   loop
@@ -44,7 +51,7 @@ calls_on clauses =
         collect_calls_block (&arm.body) $ &mut found
   found
 
-collect_calls_block : &Block -> &mut Vec (String, String, voltaic_ast::Span) -> ()
+collect_calls_block : &Block -> &mut Vec Reached -> ()
 collect_calls_block block found =
   mut it = block.stmts.iter ()
   loop
@@ -52,17 +59,19 @@ collect_calls_block block found =
     collect_calls (&stmt.expr) found
   ()
 
-collect_calls : &Expr -> &mut Vec (String, String, voltaic_ast::Span) -> ()
+collect_calls : &Expr -> &mut Vec Reached -> ()
 collect_calls e found =
   | e is Expr::Call { callee, args, span, .. }                                                      =
-    | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_name receiver is Some binder = found.push (name.text.clone (), binder, *span)
+    | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver && root_path receiver is Some path = found.push (name.text.clone (), path, *span)
+    | &**callee is Expr::Field { recv, name, .. } && root_path recv is Some path                                    = found.push (name.text.clone (), path, *span)
+    | _                                                                                                             = ()
     collect_calls callee found
     mut it = args.iter ()
     loop
       Some a = it.next () else break
       collect_calls a found
   | e is Expr::Dot { recv, name, args, span, .. }                                                   =
-    | root_name recv is Some binder = found.push (name.text.clone (), binder, *span)
+    | root_path recv is Some path = found.push (name.text.clone (), path, *span)
     collect_calls recv found
     mut it = args.iter ()
     loop
@@ -303,6 +312,19 @@ root_name (Expr::Field { recv, .. }) = ~root_name recv
 root_name (Expr::Index { recv, .. }) = ~root_name recv
 root_name (Expr::Paren { inner, .. }) = ~root_name inner
 root_name _ = None
+
+root_path : &Expr -> Option (Vec String)
+root_path (Expr::Ident name) = Some $ vec! \-> name.text.clone ()
+root_path (Expr::Field { recv, name, .. }) =
+  mut path = (root_path recv)?
+  path.push (name.text.clone ())
+  Some path
+root_path (Expr::Index { recv, .. }) =
+  mut path = (root_path recv)?
+  path.push (INDEXED.to_string ())
+  Some path
+root_path (Expr::Paren { inner, .. }) = ~root_path inner
+root_path _ = None
 
 test "a name that is only read wants the cheapest mode"
   demands = [Demand {

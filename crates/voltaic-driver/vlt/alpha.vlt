@@ -426,10 +426,10 @@ walk_expr scope e =
     mut it = qualifiers.iter_mut ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, source } =
+      | q is Qualifier::Draw { pattern, source } =
         walk_expr scope source
-        bind scope name false
-      | q is Qualifier::Guard held            = walk_expr scope held
+        bind_pattern scope pattern false
+      | q is Qualifier::Guard held               = walk_expr scope held
     walk_expr scope element
     leave scope
   | e is Expr::If { condition, then_block, r#otherwise, .. }                                  =

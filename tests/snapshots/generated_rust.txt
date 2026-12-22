@@ -1074,6 +1074,16 @@ fn narrow(n: i32) -> u8 {
 fn main() {
     println!("{}", narrow(300));
 }
+=== crates/voltaic-cli/tests/check/beginner_method_as_field.vlt
+// #649: `xs.len` reads a method like a field; rustc says the field is private. The hint says to call it.
+fn main() {
+    let xs = {
+        let __vlt_t: Vec<i32> = Vec::from([1, 2, 3]);
+        __vlt_t
+    };
+    let n = xs.len;
+    println!("{n}");
+}
 === crates/voltaic-cli/tests/check/borrowed_capture.vlt
 // Plan 56 criterion 3: a borrowed capture is **rustc's** error, at the
 // generated closure, reported against the line the author wrote.
@@ -1921,10 +1931,10 @@ fn main() {
     let x = 2;
 
     let y = add(x, 3);
-    let total = ({
+    let total = {
         let __vlt_t: i32 = y + x;
         __vlt_t
-    });
+    };
     let z = total * 2;
     println!("{z} {}", {
         let __vlt_t: i32 = z + 1;
@@ -2911,6 +2921,16 @@ fn narrow_by_ascription(n: i32) -> u8 {
         __vlt_t
     }
 }
+=== crates/voltaic-cli/tests/lint/call_conflict.vlt
+// #645: VLT1004 for a call whose arguments disagree names the callee, prints no
+// raw type variable, and spans the call rather than the whole function.
+fn add(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn main() {
+    let x = add(1, "two");
+}
 === crates/voltaic-cli/tests/lint/lattice_conflict.vlt
 // Plan 99 wave 1. The SOLVE stage doc 88 §1 adds to the pipeline, reporting
 // against the `.vlt` the author wrote rather than against generated Rust.
@@ -2931,6 +2951,27 @@ fn narrow_by_ascription(n: i32) -> u8 {
 
 fn wrong() -> u64 {
     true
+}
+=== crates/voltaic-cli/tests/lint/legacy_interpolation.vlt
+// #642: a Voltaic 2 hole `#{x}` still compiles under Voltaic 3, where `{x}` is the
+// hole and the `#` is text, so it prints `#` and the value. `VLT1006` warns on
+// a string whose text has `#` immediately before a hole. It is silent on `#{{`,
+// which is the literal `#{`, and on raw strings.
+fn main() {
+    let name = "ada";
+    println!("hello #{name}");
+    println!("hello #{{name}}");
+    print(r"hello #{name}");
+    println!("hello {name}");
+}
+=== crates/voltaic-cli/tests/lint/legacy_interpolation_escaped.vlt
+// #642: the 3.0 spellings are silent: a hole with no `#`, a literal `#{` written
+// `#{{`, and a raw string.
+fn main() {
+    let name = "ada";
+    println!("hello {name}");
+    println!("a literal #{{ and a hole {name}");
+    print(r"hello #{name}");
 }
 === crates/voltaic-cli/tests/lint/prefix_after_callee.vlt
 // #15 Q1, on the owner's ruling: `callee -b` and `callee *b` keep their binary
@@ -4939,6 +4980,136 @@ fn main() {
     };
     println!("{}", hashed.len());
 }
+=== crates/voltaic-cli/tests/run/comprehension_nested_borrow.vlt
+// #657. Nested generators may draw from the same borrowed local. Only the
+// inner closures are `move`, to carry the names drawn outside them; the
+// outermost borrows, so the local is still there for the inner source and
+// for whatever follows the comprehension.
+fn main() {
+    let xs = {
+        let __vlt_t: Vec<u32> = Vec::from([1, 2, 3]);
+        __vlt_t
+    };
+    let pairs: Vec<_> = xs.iter()
+        .into_iter()
+        .flat_map(|a| {
+            xs.iter()
+                .into_iter()
+                .filter_map(move |b| if a < b { Some((a, b)) } else { None })
+        })
+        .collect();
+    println!("{pairs:?}");
+    let sums: Vec<_> = pairs.iter()
+        .into_iter()
+        .flat_map(|(a, _)| xs.iter().into_iter().map(move |b| **a + *b))
+        .collect();
+    println!("{}", sums.len());
+    let seen = xs.iter()
+        .into_iter()
+        .flat_map(|a| xs.iter().into_iter().map(move |b| a * b))
+        .collect::<std::collections::BTreeSet<_>>();
+    println!("{seen:?}");
+    let spread: Vec<_> = {
+        let __vlt_items: Vec<_> = xs.clone().into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part
+                        .into_iter()
+                        .flat_map(|a| xs.iter().into_iter().map(move |b| a * 10 + b))
+                        .collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{spread:?}");
+    println!("{} {}", xs.len(), pairs.len());
+}
+=== crates/voltaic-cli/tests/run/comprehension_pattern.vlt
+// #648. A generator may destructure what it draws: in a list, a set and a
+// map comprehension, beside a guard, nested, and under `par`. The drawn
+// names shadow an outer one instead of the generator being dropped.
+fn main() {
+    let pairs = {
+        let __vlt_t: Vec<(u32, &str)> = Vec::from([(1, "one"), (2, "two"), (3, "three")]);
+        __vlt_t
+    };
+    let k = 100;
+    let listed: Vec<_> = pairs.iter().into_iter().map(|(k, _)| k + 1).collect();
+    println!("{listed:?} {k}");
+    let lengths = pairs.iter()
+        .into_iter()
+        .map(|(_, word)| word.len())
+        .collect::<std::collections::BTreeSet<_>>();
+    println!("{lengths:?}");
+    let named = pairs.iter()
+        .into_iter()
+        .map(|(k, word)| (*k, word.len()))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    println!("{named:?}");
+    let odd: Vec<_> = pairs.iter()
+        .into_iter()
+        .filter_map(|(n, word)| if n % 2 == 1 { Some(*word) } else { None })
+        .collect();
+    println!("{odd:?}");
+    let crossed: Vec<_> = [(1, 0), (2, 0)]
+        .into_iter()
+        .flat_map(|(a, _)| {
+            [(10, 0), (20, 0)]
+                .into_iter()
+                .filter_map(move |(b, _)| if a < b { Some(a * b) } else { None })
+        })
+        .collect();
+    println!("{crossed:?}");
+    let nested: Vec<_> = [((1, 2), 3), ((4, 5), 6)]
+        .into_iter()
+        .map(|((a, b), c)| a + b + c)
+        .collect();
+    println!("{nested:?}");
+    let doubled: Vec<_> = {
+        let __vlt_items: Vec<_> = pairs.clone().into_iter().collect();
+        let __vlt_threads = std::thread::available_parallelism().map_or(1, usize::from);
+        let __vlt_size = __vlt_items.len().div_ceil(__vlt_threads).max(1);
+        let mut __vlt_rest = __vlt_items.into_iter();
+        std::thread::scope(|__vlt_scope| {
+            let mut __vlt_workers = Vec::new();
+            loop {
+                let __vlt_part: Vec<_> = __vlt_rest.by_ref().take(__vlt_size).collect();
+                if __vlt_part.is_empty() {
+                    break;
+                }
+                __vlt_workers.push(__vlt_scope.spawn(|| {
+                    let __vlt_done: Vec<_> = __vlt_part.into_iter().map(|(n, _)| n * 2).collect();
+                    __vlt_done
+                }));
+            }
+            __vlt_workers
+                .into_iter()
+                .flat_map(|__vlt_worker| match __vlt_worker.join() {
+                    Ok(__vlt_done) => __vlt_done,
+                    Err(__vlt_panic) => std::panic::resume_unwind(__vlt_panic),
+                })
+                .collect()
+        })
+    };
+    println!("{doubled:?}");
+}
 === crates/voltaic-cli/tests/run/constructor_method_unit.vlt
 // Issue 586: a constructor applied to a method call with a unit argument
 // groups the call, `Some source.to_string ()` is `Some(source.to_string())`,
@@ -5253,6 +5424,63 @@ fn main() {
     println!("{} {}", parsed("12"), parsed("x"));
     let total = (port("x").unwrap_or(1)) + (first("b").unwrap_or(2));
     println!("{total}");
+}
+=== crates/voltaic-cli/tests/run/else_value_binding.vlt
+// #648. A binding whose pattern is a plain name cannot be a let-else, which
+// needs a pattern that can fail; its `else` is the value `else`. A pattern
+// that can fail keeps the let-else, and a parenthesised value `else` binds
+// without the parentheses rustc would warn about.
+fn first(text: &str) -> Option<u16> {
+    if text == "a" { Some(7) } else { None }
+}
+
+fn count(words: &[&str]) -> u16 {
+    let mut total = 0;
+    for word in words.iter() {
+        let n = first(word).unwrap_or(1);
+        total += n;
+    }
+    total
+}
+
+fn main() {
+    let absent = first("b").unwrap_or(9);
+    let present = first("a").unwrap_or(9);
+    let mut held: u16 = first("b").unwrap_or(3);
+    held += 1;
+    let wrapped = first("b").unwrap_or(5);
+    let summed = present + 1;
+    println!(
+        "{absent} {present} {held} {wrapped} {summed} {}",
+        count(&["a", "b"])
+    );
+}
+=== crates/voltaic-cli/tests/run/else_written_type.vlt
+// `else` discharges a value whose type says it can be absent or can fail, where that type is written and no fallible call is on the left (#647): a binding with a written `Option` or `Result` type, and a parameter with one. The fallback form and the handler form both read it. Inside a string's hole the name has no solved type yet, so the `else` is written outside it.
+use std::collections::HashMap;
+
+fn first_or(held: Option<u32>, fallback: u32) -> u32 {
+    held.unwrap_or(fallback)
+}
+
+fn parsed(held: Result<u32, String>) -> u32 {
+    held.unwrap_or(0)
+}
+
+fn main() {
+    let mut m: HashMap<String, u32> = HashMap::new();
+    m.insert("a".to_string(), 1);
+    let held: Option<u32> = m.get("b").copied();
+    let seen: Option<u32> = m.get("a").copied();
+    let word: Result<u32, std::num::ParseIntError> = "x".parse();
+    let total = 1 + (seen.unwrap_or(9));
+    let other = 0 + (held.unwrap_or(7));
+    let count = 0 + (word.unwrap_or_else(|e| e.to_string().len() as u32));
+    println!(
+        "{total} {other} {count} {} {}",
+        first_or(None, 3),
+        parsed(Err("no".to_string()))
+    );
 }
 === crates/voltaic-cli/tests/run/erased_comments.vlt
 // Doc 103 §3.4, run. The class, the instance and the template below emit no
@@ -5933,6 +6161,19 @@ fn main() {
     println!("{received}");
     let made = Effect::of(5);
     println!("{made}");
+}
+=== crates/voltaic-cli/tests/run/label_in_hole.vlt
+// #648. A string hole labels an argument the way any other call does: the
+// label is checked against the callee's parameter and erased.
+fn clamp_to(low: i32, high: i32, value: i32) -> i32 {
+    value.max(low).min(high)
+}
+
+fn main() {
+    let outside = clamp_to(0, 10, 15);
+    println!("{outside}");
+    println!("{}", clamp_to(0, 10, 15));
+    println!("{} and {:>4}", clamp_to(0, 10, -4), clamp_to(2, 3, 9));
 }
 === crates/voltaic-cli/tests/run/ladder_adjacency.vlt
 // #621. Consecutive `|` rows are one ladder. A blank line, or any other
@@ -6979,6 +7220,142 @@ impl Shape {
 fn main() {
     let s = Shape { w: 2.0, h: 1.75 };
     println!("{} {} {}", s.grow(0.0), s.area(), s.tag());
+}
+=== crates/voltaic-cli/tests/run/members_std_receiver.vlt
+// A member that calls a `&mut self` method of the standard library on a field needs `&mut Self`, and Lattice infers it from the field's declared type (#647). `size`, `has` and `note` only read, so they stay `&Self`: `peek` and `noted` call them through a shared reference, which rustc would refuse otherwise.
+use std::cell::Cell;
+
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Stack {
+    items: Vec<i32>,
+}
+
+impl Stack {
+    fn add(&mut self, x: i32) {
+        self.items.push(x);
+    }
+
+    fn twice(&mut self, x: i32) {
+        self.items.push(x * 2);
+    }
+
+    fn pop(&mut self) -> Option<i32> {
+        self.items.pop()
+    }
+
+    fn clear(&mut self) {
+        self.items.clear();
+    }
+
+    fn sorted(&mut self) {
+        self.items.sort();
+    }
+
+    fn size(&self) -> usize {
+        self.items.len()
+    }
+}
+
+struct Log {
+    count: Cell<u32>,
+}
+
+impl Log {
+    fn push(&self, n: u32) {
+        self.count.set(self.count.get() + n);
+    }
+}
+
+struct Shelf {
+    stock: HashMap<String, u32>,
+    label: String,
+    held: Option<u32>,
+    rows: Vec<Vec<u32>>,
+    inner: Stack,
+    log: Log,
+}
+
+impl Shelf {
+    fn put(&mut self, name: &str, n: u32) {
+        self.stock.insert(name.to_string(), n);
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.stock.contains_key(name)
+    }
+
+    fn tag(&mut self, suffix: &str) {
+        self.label.push_str(suffix);
+    }
+
+    fn claim(&mut self) -> Option<u32> {
+        self.held.take()
+    }
+
+    fn widen(&mut self, n: u32) {
+        self.rows[0].push(n);
+    }
+
+    fn deep(&mut self, x: i32) {
+        self.inner.items.push(x);
+    }
+
+    fn each(&mut self, more: &[u32]) {
+        more.iter().for_each(|n| self.rows[0].push(*n));
+    }
+
+    fn note(&self, n: u32) {
+        self.log.push(n);
+    }
+}
+
+fn peek(s: &Stack) -> usize {
+    s.size()
+}
+
+fn noted(s: &Shelf) -> bool {
+    s.note(2);
+    s.has("bolt")
+}
+
+fn main() {
+    let mut s = Stack { items: Vec::new() };
+    s.add(3);
+    s.add(1);
+    s.add(2);
+    s.twice(2);
+    s.sorted();
+    let top = s.pop();
+    println!("{top:?} {}", peek(&s));
+    s.clear();
+    println!("{}", peek(&s));
+    let mut shelf = Shelf {
+        stock: HashMap::new(),
+        label: "shelf".to_string(),
+        held: Some(7),
+        rows: vec!(Vec::new()),
+        inner: s,
+        log: Log {
+            count: Cell::new(0),
+        },
+    };
+    shelf.put("bolt", 5);
+    shelf.tag("-a");
+    shelf.widen(1);
+    shelf.deep(9);
+    shelf.each(&[2, 3]);
+    let first = shelf.claim();
+    let again = shelf.claim();
+    println!(
+        "{} {} {first:?} {again:?} {:?} {} {}",
+        noted(&shelf),
+        shelf.label,
+        shelf.rows[0],
+        peek(&shelf.inner),
+        shelf.log.count.get()
+    );
 }
 === crates/voltaic-cli/tests/run/members_sum.vlt
 // Members under a sum type (#320): after the variants, one level in. The
@@ -10701,6 +11078,86 @@ impl Percent {
 }
 === crates/voltaic-cli/tests/sig_json/undecided.vlt
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/src_project/src/app.vlt
+!! rejected VLT0704
+=== crates/voltaic-cli/tests/src_project/src/store.vlt
+// The stock: items, and what can go wrong changing them. `add` and `remove` write no receiver: both change `items` through a method of `Vec`, so both are inferred `&mut Self` (#647).
+use crate::app::money;
+
+#[derive(Debug)]
+pub enum StoreError {
+    Missing(String),
+    Short(u32, u32),
+}
+
+#[allow(unused_imports)]
+use StoreError::*;
+
+impl std::fmt::Display for StoreError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            StoreError::Missing(_0) => write!(f, "no such item: {}", _0),
+            StoreError::Short(_0, _1) => write!(f, "only {} in stock, wanted {}", _0, _1),
+        }
+    }
+}
+
+impl std::error::Error for StoreError {}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Item {
+    pub name: String,
+    pub qty: u32,
+    pub cents: u64,
+}
+
+impl Item {
+    pub fn value(&self) -> u64 {
+        self.qty as u64 * self.cents
+    }
+}
+
+pub struct Inventory {
+    pub items: Vec<Item>,
+}
+
+impl Inventory {
+    pub fn add(&mut self, name: &str, qty: u32, cents: u64) {
+        self.items.push(Item {
+            name: name.to_string(),
+            qty,
+            cents,
+        });
+    }
+    pub fn remove(&mut self, name: &str, qty: u32) -> Result<u32, StoreError> {
+        let Some(item) = self.items.iter_mut().find(|i| i.name == name) else {
+            return Err(Missing(name.to_string()));
+        };
+        if item.qty < qty {
+            return Err(Short(item.qty, qty));
+        }
+        item.qty -= qty;
+        Ok(item.qty)
+    }
+    pub fn total(&self) -> u64 {
+        {
+            let __vlt_t: u64 = self.items.iter().map(|i| i.value()).sum();
+            __vlt_t
+        }
+    }
+    pub fn report(&self) -> String {
+        let lines: Vec<String> = self
+            .items
+            .iter()
+            .map(|i| format!("{:<6} x{:<4} {}", i.name, i.qty, money(i.value())))
+            .collect();
+        lines.join("\n")
+    }
+}
+
+pub fn empty() -> Inventory {
+    Inventory { items: Vec::new() }
+}
 === crates/voltaic-cli/tests/ui/ambiguous_instance.vlt
 !! rejected VLT0130
 === crates/voltaic-cli/tests/ui/ambiguous_name.vlt
@@ -10733,6 +11190,10 @@ impl Percent {
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/bad_quote.vlt
 !! rejected VLT0013
+=== crates/voltaic-cli/tests/ui/beginner_let.vlt
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/beginner_match.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/binary_construction_literal.vlt
 !! rejected VLT0164
 === crates/voltaic-cli/tests/ui/binary_construction_little.vlt
@@ -10759,6 +11220,8 @@ impl Percent {
 !! rejected VLT0138
 === crates/voltaic-cli/tests/ui/bind_block_shape.vlt
 !! rejected VLT0103
+=== crates/voltaic-cli/tests/ui/bound_clause_chained.vlt
+!! rejected VLT0120
 === crates/voltaic-cli/tests/ui/bound_clause_shape.vlt
 !! rejected VLT0120
 === crates/voltaic-cli/tests/ui/broadcast_foreign.vlt
@@ -10793,6 +11256,14 @@ impl Percent {
 !! rejected VLT0706
 === crates/voltaic-cli/tests/ui/colourless_unawaited.vlt
 !! rejected VLT0707
+=== crates/voltaic-cli/tests/ui/comprehension_no_generator.vlt
+!! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/comprehension_pattern_without_in.vlt
+!! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/comprehension_refutable_pattern.vlt
+!! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/const_comprehension_pattern.vlt
+!! rejected VLT0145
 === crates/voltaic-cli/tests/ui/const_eval_closure.vlt
 !! rejected VLT0145
 === crates/voltaic-cli/tests/ui/const_eval_fail.vlt
@@ -10830,6 +11301,8 @@ impl Percent {
 === crates/voltaic-cli/tests/ui/discharge_handler_absent.vlt
 !! rejected VLT0703
 === crates/voltaic-cli/tests/ui/discharge_nothing.vlt
+!! rejected VLT0701
+=== crates/voltaic-cli/tests/ui/discharge_std_call.vlt
 !! rejected VLT0701
 === crates/voltaic-cli/tests/ui/discharge_two_layers.vlt
 !! rejected VLT0702
@@ -10894,6 +11367,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0129
 === crates/voltaic-cli/tests/ui/kind_undecided.vlt
 !! rejected VLT0129
+=== crates/voltaic-cli/tests/ui/label_in_hole_wrong.vlt
+!! rejected VLT0137
 === crates/voltaic-cli/tests/ui/lazy_mut.vlt
 !! rejected VLT0161
 === crates/voltaic-cli/tests/ui/lazy_parameters.vlt
@@ -11221,10 +11696,10 @@ fn main() {
     let x = 2;
 
     let y = add(x, 3);
-    let total = ({
+    let total = {
         let __vlt_t: i32 = y + x;
         __vlt_t
-    });
+    };
     let z = total * 2;
     println!("{z} {}", {
         let __vlt_t: i32 = z + 1;
@@ -13043,7 +13518,7 @@ fn evens(xs: Vec<u32>) -> usize {
         .collect();
     let pairs: Vec<_> = (&doubled)
         .into_iter()
-        .flat_map(move |a| {
+        .flat_map(|a| {
             (&doubled)
                 .into_iter()
                 .filter_map(move |b| if a < b { Some((a, b)) } else { None })
@@ -13061,7 +13536,7 @@ fn evens(xs: Vec<u32>) -> usize {
         .collect();
     let pairs: Vec<_> = (&doubled)
         .into_iter()
-        .flat_map(move |a| {
+        .flat_map(|a| {
             (&doubled)
                 .into_iter()
                 .filter_map(move |b| if a < b { Some((a, b)) } else { None })
@@ -17253,6 +17728,25 @@ fn main() {
 }
 === crates/voltaic-lsp/tests/inferred/signatures.vlt
 !! rejected VLT0128
+=== crates/voltaic-lsp/tests/navigate/locals.vlt
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    name: String,
+}
+
+fn total(a: u64, b: u64) -> u64 {
+    let sum = a + b;
+    let doubled = sum * 2;
+    let kept: u64 = doubled;
+    kept
+}
+
+fn width(p: &Point) -> f64 {
+    let across = p.x;
+    let ready = across > 0.0;
+    if ready { across } else { 0.0 }
+}
 === crates/voltaic-lsp/tests/navigate/shapes.vlt
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -18045,8 +18539,8 @@ fn expressions(xs: Vec<u32>) -> u32 {
 // Every binary operator, loosest first. Each takes one space on each side.
 
 fn binary(a: u32, b: u32) -> bool {
-    let coalesced = (a.checked_add(1).unwrap_or(b));
-    let caught = (b.checked_sub(a).unwrap_or(b));
+    let coalesced = a.checked_add(1).unwrap_or(b);
+    let caught = b.checked_sub(a).unwrap_or(b);
     let either = a > 1 || b > 1;
     let both = a > 1 && b > 1;
     let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
@@ -18697,8 +19191,8 @@ fn expressions(xs: Vec<u32>) -> u32 {
 // Every binary operator, loosest first. Each takes one space on each side.
 
 fn binary(a: u32, b: u32) -> bool {
-    let coalesced = (a.checked_add(1).unwrap_or(b));
-    let caught = (b.checked_sub(a).unwrap_or(b));
+    let coalesced = a.checked_add(1).unwrap_or(b);
+    let caught = b.checked_sub(a).unwrap_or(b);
     let either = a > 1 || b > 1;
     let both = a > 1 && b > 1;
     let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
@@ -18727,7 +19221,7 @@ fn application(n: u32) -> u32 {
     let bracketed = h.items.iter().map(|n| *n * 2).collect();
     let keyword_member = first.or(fallback);
     let tried = s.parse()?;
-    let ascribed: Result<u32, ParseIntError> = (s.parse());
+    let ascribed: Result<u32, ParseIntError> = s.parse();
     let unit_argument = consume(());
     dollar + nested
 }

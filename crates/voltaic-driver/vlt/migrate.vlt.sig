@@ -9,6 +9,7 @@ gate_recorded : &Path -> &str -> &str -> Gate ! mut current + mut depth + mut es
 gate_recorded_with : bool -> &Path -> &str -> &str -> Gate ! mut current + mut depth + mut escaped + mut i + mut quoted + diverge @ strict shared, path shared, recorded shared, migrated shared
 compare_with : bool -> &str -> &str -> Gate ! mut current + mut depth + mut escaped + mut i + mut quoted + diverge @ strict shared, before owned, after owned
 normalised : &str -> String ! mut current + mut depth + mut escaped + mut quoted + diverge @ text shared
+ends_in_move : &[char] -> bool @ rest shared
 close_paren : &mut Vec<char> -> &mut Vec<usize> -> () @ rest shared, stack shared
 use_paths : &str -> Vec<String> ! mut current + mut depth + diverge @ text shared
 split_top : &str -> Vec<String> ! mut current + mut depth @ text shared

@@ -1,17 +1,19 @@
 import voltaic_ast::Span
-import voltaic_lattice::{Lowering, Ty}
+import voltaic_lattice::{Lowering, Outcome, Store, Ty}
 
 @derive Debug PartialEq Eq
 pub data Plan
   pub known   (Vec (String, bool))
   pub methods (Vec (String, u8))
+  pub typed   (std::collections::BTreeMap Span u8)
   pub found   (RefCell (Vec (Span, Code, String)))
 
-pub(crate) discharge : &mut Program -> &Declarations -> Vec Unresolved
-discharge program declared =
+pub(crate) discharge : &mut Program -> &Declarations -> &Store -> &Outcome -> Vec Unresolved
+discharge program declared store outcome =
   plan = Plan {
     known = known_with program declared,
     methods = methods_with declared,
+    typed = typed_shapes store outcome,
     found = RefCell::new $ Vec::new (),
   }
   crate::visit::rewrite_program program (Pass::Discharge $ &plan)
@@ -42,6 +44,15 @@ CHAIN_OPTION = &["ok"]
 
 STD_ABSENT : &[&str]
 STD_ABSENT = &["pop", "first", "last", "get", "find", "position", "next", "strip_prefix", "strip_suffix", "split_once", "checked_add", "checked_sub", "checked_mul", "checked_div", "to_digit"]
+
+typed_shapes : &Store -> &Outcome -> std::collections::BTreeMap Span u8
+typed_shapes store outcome =
+  mut found = std::collections::BTreeMap::new ()
+  mut it = store.expressions ().iter ()
+  loop
+    Some held = it.next () else break
+    found.insert held.0 (shape_of $ &outcome.resolved (&held.1))
+  found
 
 shape_of : &Ty -> u8
 shape_of ty =
@@ -182,20 +193,27 @@ lower_else e plan =
     | _                                            = false
   known = rows_of $ plan.known.as_slice ()
   shape = method_shape plan $ lhs.as_ref ()
-  | shape == Some 3 =
+  typed = (plan.typed.get $ &lhs.span ()).copied ().filter (\s -> *s != 0)
+  | shape == Some 3 && typed.is_none () =
     note plan at Code::ValueUnknown $ "this method call has no type Lattice knows, so `else` cannot tell whether it fails or is absent".to_string ()
     return ()
-  subject =
+  form =
+    | handler = Discharge::Handler
+    | _       = Discharge::Fallback
+  read =
     | shape == Some 1 = Row::single $ Effect::Fails $ Ty::named "_"
     | shape == Some 2 = Row::single Effect::Absent
+    | shape == Some 3 = Row::empty ()
     | _               = voltaic_lattice::expr_row_with (lhs.as_ref ()) (known.as_slice ())
+  silent = !read.effects ().iter ().any (\f -> f.is_fallible ())
+  subject =
+    | silent && typed == Some 1 = Row::single $ Effect::Fails $ Ty::named "_"
+    | silent && typed == Some 2 = Row::single Effect::Absent
+    | _                         = read
   spoken = voltaic_lattice::escape_row_with (rhs.as_ref ()) (known.as_slice ())
   fallback =
     | rhs.as_ref () is Expr::Return { .. } = spoken.join (&Row::single Effect::Diverges)
     | _                                    = spoken
-  form =
-    | handler = Discharge::Handler
-    | _       = Discharge::Fallback
   layers = (subject.effects ().iter ().filter (\f -> form.removes f)).count ()
   fails  = subject.effects ().iter ().any (\f -> f.error_type ().is_some ())
   absent = subject.effects ().iter ().any (\f -> f.is_fallible () && f.error_type ().is_none ())

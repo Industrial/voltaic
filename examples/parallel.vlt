@@ -11,7 +11,7 @@ square : u64 -> u64
 square n = n * n
 
 label : u64 -> String
-label n = format! \-> "#{n}"
+label n = format! \-> "{n}"
 
 main : ()
 main =

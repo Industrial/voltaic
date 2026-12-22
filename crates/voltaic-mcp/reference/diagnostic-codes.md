@@ -56,6 +56,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT1003` | shadowed binding |
 | `VLT1004` | lattice conflict |
 | `VLT1005` | prefix after callee |
+| `VLT1006` | legacy interpolation |
 | `VLT0044` | return in callback tail |
 | `VLT0301` | reserved identifier |
 | `VLT0901` | stale sidecar |

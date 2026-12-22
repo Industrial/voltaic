@@ -1,12 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
-remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic ! mut at + mut offset + diverge @ message shared, map shared, vlt_path shared, vlt_source owned, vrs_path shared, vrs_source shared
+remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic ! none + mut at + mut offset + diverge @ message shared, map shared, vlt_path shared, vlt_source owned, vrs_path shared, vrs_source shared
 code_of : &RustcMessage -> DiagnosticCode @ message shared
 severity_of : &RustcMessage -> voltaic_diag::Severity @ message shared
+field_hint : &RustcMessage -> &str -> Span -> Option<String> ! none @ message shared, vlt_source shared, at shared
 remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic> ! none + mut offset @ message owned, map shared, vlt_path shared, vlt_source shared
 parsed_map : SourceMap ! panic
 map_of : SourceMap
 message_at : usize -> usize -> RustcMessage @ line owned, col owned
-run : &RustcMessage -> Diagnostic ! mut at + mut offset + diverge @ m owned
+run : &RustcMessage -> Diagnostic ! none + mut at + mut offset + diverge @ m owned
 char_offset : &str -> usize -> usize -> Option<usize> ! none + mut offset @ source shared, line shared, col shared
 generated_offset : &str -> usize -> usize -> usize ! mut offset @ source owned, line owned, col owned
 tokens : &str -> Vec<(usize, String)> ! mut at + diverge @ text shared

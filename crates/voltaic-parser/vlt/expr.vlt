@@ -450,7 +450,7 @@ prefix p =
         interpolates := true
       | _                              = ()
     | interpolates =
-      return ~interpolated_string (&parts) span (&mut p.units)
+      return ~interpolated_string (&parts) span (&mut p.units) (&mut p.labels)
 
     | raw.starts_with "\"\"\"" =
       mut joined = String::new ()

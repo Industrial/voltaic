@@ -25,11 +25,15 @@ No plugin manager, and no `nvim-treesitter`.
    })
    ```
 
-3. **Put `voltaic-lsp` on `PATH`**, from this checkout:
+3. **Put `voltaic-lsp` on `PATH`:**
 
    ```bash
-   cargo install --path crates/voltaic-lsp
+   cargo install voltaic-lsp
    ```
+
+   That installs the server only. The tree-sitter grammar and queries
+   (`tree-sitter-voltaic/`) are not on crates.io: clone this repository for
+   them, as `grammar_dir` above does.
 
 ## What `setup` wires
 

@@ -315,10 +315,10 @@ walk_expr e walk =
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, source } =
-        walk.binders.push (name.text.clone ())
+      | q is Qualifier::Draw { pattern, source } =
+        walk.binders.extend (pattern.binders ())
         walk_expr source walk
-      | q is Qualifier::Guard held            = walk_expr held walk
+      | q is Qualifier::Guard held               = walk_expr held walk
     ()
   | e is Expr::If { condition, then_block, r#otherwise, .. }                                            =
     walk_condition condition walk

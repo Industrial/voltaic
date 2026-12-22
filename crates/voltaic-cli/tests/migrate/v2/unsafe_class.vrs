@@ -1,0 +1,37 @@
+// `unsafe class` and `unsafe instance`: Rust's `unsafe trait` and
+// `unsafe impl`. Issue #44.
+//
+// Plan 45 shipped `unsafe` as a block and as a function marker, and its §6
+// said the spelling should extend to a trait and an impl. It does now, as the
+// same word in front of the declaration keyword, which is where Rust puts it.
+//
+// An `unsafe class` is a promise the compiler cannot check: here, that every
+// byte of the type may be read as plain data. An implementor makes that
+// promise with `unsafe instance`, and rustc refuses an implementation that
+// leaves the word out.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Rgb {
+    r: u8,
+    g: u8,
+    b: u8,
+}
+
+unsafe trait Plain {
+    fn width(&self) -> usize;
+}
+
+unsafe impl Plain for Rgb {
+    fn width(&self) -> usize {
+        std::mem::size_of_val(self)
+    }
+}
+
+fn main() {
+    let colour = Rgb { r: 1, g: 2, b: 3 };
+    println!(
+        "{} in {} bytes",
+        colour.r + colour.g + colour.b,
+        colour.width()
+    );
+}

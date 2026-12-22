@@ -443,10 +443,10 @@ expr_into e context scope out =
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, source } =
+      | q is Qualifier::Draw { pattern, source } =
         expr_into source context (&mut inner) $ &mut from
-        inner.values.push (name.text.clone ())
-      | q is Qualifier::Guard g               = expr_into g context (&mut inner) $ &mut from
+        inner.values.extend (pattern.binders ())
+      | q is Qualifier::Guard g                  = expr_into g context (&mut inner) $ &mut from
     loop_into "comprehension" from (nodes_of element context $ &inner) (*span) context out
   | e is Expr::Binding b                                                                                                                                                              =
     value = nodes_of (&b.value) context scope

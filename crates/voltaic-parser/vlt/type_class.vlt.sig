@@ -6,7 +6,8 @@ self_receiver : &mut SignatureHead -> () ! mut ty @ sig shared
 as_method : &mut voltaic_ast::Signature -> () @ sig shared
 sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool ! mut decl @ head shared, target shared, decl unique
 class_supers : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError + diverge @ p shared
-constraints : &mut Parser -> Result<Vec<Constraint>, ParseError> ! fail ParseError + mut scanning + diverge @ p shared
+constraints : &mut Parser -> Result<Vec<Constraint>, ParseError> ! fail ParseError + mut scanning + diverge @ p owned
+chained_bounds : &mut Parser -> &[Constraint] -> voltaic_lexer::Span -> ParseError ! diverge @ p shared, first shared, second owned
 given_clause : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut depth + diverge @ p shared
 angle_group : &mut Parser -> Option<String> ! none + mut depth + diverge @ p shared
 instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + mut decl + mut depth + mut inferred + mut scanning + mut ty + panic + diverge @ p owned, leading owned, start owned

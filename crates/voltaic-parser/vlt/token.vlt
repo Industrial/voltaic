@@ -7,8 +7,8 @@ import crate::block::block_expr
 import crate::expr::parse_expr
 import crate::item::rewritten
 
-pub(crate) expr_from_tokens : &[Token] -> Span -> &mut crate::unit::UnitTable -> Result Expr ParseError
-expr_from_tokens tokens span units =
+pub(crate) expr_from_tokens : &[Token] -> Span -> &mut crate::unit::UnitTable -> &mut Vec crate::label::LabelUse -> Result Expr ParseError
+expr_from_tokens tokens span units labels =
   mut toks = tokens.to_vec ()
   toks.push (Token {
     kind = TokenKind::Eof,
@@ -18,13 +18,11 @@ expr_from_tokens tokens span units =
     trailing = None,
   })
   mut p = Parser::new $ &toks
-  p.in_braces := true
   p.units := units.clone ()
   expr = parse_expr (&mut p) 0
   *units := p.units.clone ()
-  | p.labels.first () is Some one =
-    return Err $ ParseError::with_help voltaic_diag::Code::ArgumentLabel "an interpolation cannot label an argument" "a string hole sits inside `{{ … }}`, where a label is refused. Bind the call to a name before the string and interpolate the name" one.label.span
-  | !p.at_eof ()                  =
+  labels.append (&mut p.labels)
+  | !p.at_eof () =
     return Err $ ParseError::r#with voltaic_diag::Code::ExpectedToken "an interpolation holds one expression; `}}` was expected here" (p.peek_span ())
   Ok expr
 

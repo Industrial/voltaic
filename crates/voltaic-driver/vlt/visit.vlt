@@ -32,6 +32,7 @@ pub data Pass
   | Resume (&'a RefCell (Vec voltaic_ast::Span))
   | Resumed (&'a RefCell (Vec (String, voltaic_ast::Span)))
   | Wrapped &'a crate::wrapped::Plan
+  | LocalReceivers
 
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
@@ -307,6 +308,7 @@ apply_pass e pass =
   | pass is Pass::Resume sites        = crate::suspend::resume_site e sites
   | pass is Pass::Resumed found       = crate::suspend::resumed_site e found
   | pass is Pass::Wrapped plan        = crate::wrapped::wrapped_site e plan
+  | pass is Pass::LocalReceivers      = crate::attach::local_site e
 
 pub(crate) blank_number : &mut Expr -> ()
 blank_number e =

@@ -32,14 +32,14 @@ output *is* Rust — Voltaic's answer to "where is the `Vec`" is "crates.io".
 This is the top of `examples/guards.vlt`, below its header comment and otherwise unedited:
 
 ```voltaic
--- A ladder, with `_` as the final catch-all — the same wildcard a `case` arm and
+-- A ladder, with `_` as the final catch-all — the same wildcard a pattern row and
 -- a parameter pattern use. Row 99 wave 2 deleted `otherwise`: one spelling for
 -- one meaning, and the keyword it cost was the eleventh of fifty-eight.
 tier : u64 -> &'static str
 tier spend
   | spend > 10_000 = "platinum"
-  | spend > 1_000 = "gold"
-  | _ = "basic"
+  | spend > 1_000  = "gold"
+  | _              = "basic"
 
 -- Several equations, each with a short body on the `=` line.
 fib : u64 -> u64
@@ -48,10 +48,10 @@ fib 1 = 1
 fib n = fib (n - 1) + fib (n - 2)
 ```
 
-and this is the `.vrs` it compiles to, cut at the same place:
+and this is the `.vrs` it compiles to (`tests/golden/guards.vrs`), cut at the same place:
 
 ```rust
-// A ladder, with `_` as the final catch-all — the same wildcard a `case` arm and
+// A ladder, with `_` as the final catch-all — the same wildcard a pattern row and
 // a parameter pattern use. Row 99 wave 2 deleted `otherwise`: one spelling for
 // one meaning, and the keyword it cost was the eleventh of fifty-eight.
 fn tier(spend: u64) -> &'static str {
@@ -65,8 +65,8 @@ fn tier(spend: u64) -> &'static str {
 }
 
 // Several equations, each with a short body on the `=` line.
-fn fib(__vlt_a0: u64) -> u64 {
-    match __vlt_a0 {
+fn fib(n: u64) -> u64 {
+    match n {
         0 => 0,
         1 => 1,
         n => fib(n - 1) + fib(n - 2),
@@ -87,146 +87,126 @@ what Voltaic did.
 **Generated names are namespaced.** Anything Voltaic invents carries the `__vlt_` prefix, and your
 identifiers may not use it — so a generated binder can never shadow one of yours.
 
+Every Voltaic sample in this README is an excerpt of a program under `examples/`, and
+`crates/voltaic-cli/tests/readme_samples.rs` fails if one stops being one, so what you read here
+builds and runs.
+
 ---
 
 ## What the surface actually gives you
 
-### Methods are functions, and the receiver is last
-
-A `.name` is a method awaiting its receiver. That one decision is what makes pipelines and
-partial application share a single spelling:
+### Strings that interpolate, and `print`
 
 ```voltaic
-.trim raw                     -- raw.trim()
-.insert k v m                 -- m.insert(k, v)
-.trim _                       -- |x| x.trim()      — awaiting a receiver
-.insert k _ m                 -- |v| m.insert(k, v) — awaiting the middle one
-(.name)                       -- |x| x.name        — GHC's record dot
+greeting : &str -> String
+greeting name = "hello, {name}"
+
+main : ()
+main =
+  count = 3
+  print "hello"
+  print "{count} rows, {count * 2} cells"
+  print "{greeting "world"}"
+  ()
 ```
 
-The `_` is an **application hole**: it marks the argument a closure is still
-waiting for, in any position. That is what makes the third line mean what it
-says — the fourth row is the reason it has to. A `.name` followed by `)` is the
-*selector*, so `(.trim)` is `|x| x.trim`, a field access rustc answers with
-*"attempted to take value of method"*. This table claimed `.trim` alone was
-`|x| x.trim()` until plan 85 measured it; the hole is the spelling that is.
+A `{...}` hole holds any expression; a literal brace is `{{` or `}}`. (`examples/print.vlt`)
 
-### Pipelines, composition and sections
+### Data, members and classes
+
+`data` declares a record or a sum type, one field per line. Members sit under the type and read
+its fields by name; a block headed by a class name implements that class. `class` is Rust's
+`trait`, and `Self` in a signature's first position marks the receiver.
 
 ```voltaic
--- `|>` is reverse application: the piped value becomes the last argument.
-doubled numbers = numbers |> .iter |> .copied |> .filter (> 0) |> .map (2 *) |> .sum
+data Square
+  side f64
 
--- `>>>` composes forwards, `<<<` backwards.
-lengths xs = xs |> .iter |> .map (.trim >>> .len) |> .sum
+  pub perimeter : f64
+  perimeter = 4.0 * side
 
--- Sections: an operator with one side supplied, either side.
---   (+ 1)    |x| x + 1
---   (2 *)    |x| 2 * x
---   (> 0)    |x| x.gt(&0)      — the method form, because an adaptor hands you a reference
---   (.name)  |x| x.name        — GHC's record dot
+  Shape
+    area : f64
+    area = side * side
+
+    describe : &Self -> &'static str
+    describe = "a square"
 ```
 
-`(- 1)` is negation and `(* 2)` is a dereference — unary always wins, so those two want the left
-section (`(1 -)`, `(2 *)`) instead.
+(`examples/class.vlt`)
 
-### `$`, so the nesting goes away
+### A pattern test is a value
 
 ```voltaic
-.ok $ std::fs::read_to_string path        -- std::fs::read_to_string(path).ok()
-Ok $ Some $ Span { lo = start, hi = end } -- Ok(Some(Span { lo: start, hi: end }))
+round : &Shape -> bool
+round s = s is Shape::Circle _ or Shape::Dot
+
+squares : &[Shape] -> usize
+squares xs = (xs.iter ().filter (\s -> *s is Square _)).count ()
+
+describe : &Shape -> &'static str
+describe s =
+  | s is Shape::Circle r && *r > 2 = "a big circle"
+  | s is Shape::Circle _           = "a circle"
+  | _                              = "something else"
 ```
 
-`$` lowers to *nothing at all* — it is grouping that runs to the end of the expression, and it
-leaves no trace in the output.
+`scrutinee is Pattern` lowers to `matches!`, and inside a ladder row the pattern binds. (`examples/pattern_test.vlt`)
 
-### Data, classes and instances
+### Sections and method calls
 
 ```voltaic
-data Event
-  = Click
-  | Close
-  deriving (Debug)
-
-newtype Meters = Meters f64        -- single-field, so `#[repr(transparent)]`
-
-class Debug => Tally
-  current : &self -> u32
-  bump    : &mut self -> ()
-  start   : u32 -> Self
-
-instance Tally Counter
-  current : &self -> u32
-  current self = self.value
-  bump : &mut self -> ()
-  bump self =
-    self.value += 1
-    ()
-  start : u32 -> Self
-  start value = Counter { value }
+  rights : Vec i32 = (xs.iter ().map (+ 10)).collect ()
+  lefts : Vec i32 = (xs.iter ().map (10 -)).collect ()
+  words = vec!["a", "bb", "ccc"]
+  lens : Vec usize = (words.iter ().map (.len)).collect ()
+  texts : Vec String = (xs.iter ().map (.to_string)).collect ()
 ```
 
-`&self`, `&mut self` and `self` in a signature mean exactly what they mean in Rust. Voltaic does
-not hide the borrow — it just stops making you write `impl` blocks by hand.
+A method call is `x.f ()`, and a chain continues on the next line with a leading `.name`.
+`(+ 10)` and `(10 -)` are sections; `(.len)` calls `len` on its argument. (`examples/short_lambda.vlt`)
+
+### Comprehensions
+
+```voltaic
+  doubled = [n * 2 | n in xs]
+```
+
+The brackets choose the container: `[…]` is a `Vec`, `{c | c in xs}` a `BTreeSet`, and
+`{k: v | k in xs}` a `BTreeMap`. (`examples/comprehension.vlt`)
+
+### Errors without the ceremony
+
+```voltaic
+twice : &str -> Result i32 String
+twice a =
+  x = parse a
+  Ok $ x * 2
+```
+
+Under `@!voltaic::propagate` a fallible call whose value is used propagates without a `?`; `~e`
+keeps the `Result` as a value, and `(e else v)` supplies a fallback. `$` is grouping that runs to
+the end of the expression and lowers to nothing. (`examples/propagate.vlt`)
+
+### Labelled arguments
+
+```voltaic
+transfer : u64 -> u64 -> u64 -> u64
+transfer from to amount = from * 100 + to * 10 + amount
+```
+
+`transfer from: 1 to: 2 amount: 3` is `transfer(1, 2, 3)`: a label is checked against the
+definition and then erased. (`examples/labels.vlt`)
 
 ### Off-side rule
 
 Indentation is significant; there are no braces and no semicolons. Blocks are opened by layout,
 which is why a guard ladder and a `where` group read as outlines rather than punctuation.
 
-### Abstractions Rust does not have
-
-Three constructs with no Rust counterpart, each lowering to ordinary Rust that rustc then checks
-exactly as it would the written-out form.
-
-```voltaic
-pattern Origin = Point { x = 0, y = 0 }   -- a named pattern, with parameters
-pattern Both a b = (Some a, Some b)
-
-infixl 6 <+> = merge                      -- a spelling and a fixity for an existing function
-
-totals = do .and_then                     -- a block whose statements are bound by one method
-  first <- head xs
-  rest <- tail xs
-  Some (first + rest)
-```
-
-A **pattern synonym** is substituted at every use site, so `case p of Origin -> …` compiles to
-the written-out pattern and rustc's exhaustiveness check sees everything it would have. A
-synonym's parameters are formal: every binder is written at the use site, which is what separates
-it from a wildcard import of names.
-
-An **operator declaration** is fixity plus alias and emits no item: `a <+> b` becomes
-`merge(a, b)`. The spellings are a closed set of twelve, `<` · one character · `>`; precedence is
-0–9 and always binds looser than arithmetic, so `a <+> b + c` is `a <+> (b + c)`. A declaration
-names a function that already exists, so go-to-definition has somewhere real to go.
-
-A **bind block** reads `<-` as whatever the named method does, so one shape covers `Option`,
-`Result`, iterators and anything else with a `and_then`-like method — the comprehension Haskell
-spells `do`, without Voltaic having to know which monad it is.
-
-```voltaic
-over (.addr.zip.code) doubled target   -- target.addr.zip.code = doubled(target.addr.zip.code)
-```
-
-**`over` says a path once.** `:=` is the general assignment and reaches a name, a field, an index
-and a deref target, so the update already exists — written twice:
-`target.addr.zip.code := doubled target.addr.zip.code`. Two spellings of one path that must agree
-is the shape of a typo that type-checks, and `… := doubled target.addr.zip.town` compiles whenever
-both fields are the same type. The lowering is an assignment through the place, so nothing is moved
-and nothing is cloned; the emitted Rust is what the `:=` form emits.
-
 Every one of these lowers to ordinary Rust that rustc then checks exactly as it would the
 written-out form — which is the only reason they are admissible. Voltaic has no borrow checker and
-no exhaustiveness checker, and must never grow one.
-
-### String interpolation
-
-```voltaic
-println! \-> "hello #{name}, you are #{age} years old"
-```
-
-`\->` is a nullary lambda — it is how a macro argument is passed unevaluated.
+no exhaustiveness checker, and must never grow one. The book's
+[language chapters](https://industrial.github.io/voltaic/language/lexical.html) have the rest.
 
 ---
 
@@ -257,7 +237,7 @@ instead of rustc's `cfg(bootstrap)` or Go's version chain. `seed/SEED.md` has th
 To *use* Voltaic, install the compiler from crates.io — no clone, no bootstrap:
 
 ```bash
-cargo install voltaic-cli      # installs the `voltaic` binary
+cargo install voltaic-cli voltaic-lsp voltaic-mcp   # `voltaic`, the language server, the MCP server
 voltaic build hello.vlt        # -> hello.vrs
 ```
 

@@ -1,0 +1,5 @@
+bolt   x100  $5.00
+gear   x1    $12.50
+nut    x250  $5.00
+total $22.50
+1 gear left; Err("only 1 in stock, wanted 3"); Err("no such item: cog")

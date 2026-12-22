@@ -9,8 +9,7 @@ tree-sitter-native, so the grammar does the highlighting.
 1. **Put `voltaic-lsp` and `voltaic` on `PATH`:**
 
    ```bash
-   cargo install --path crates/voltaic-lsp
-   cargo install --path crates/voltaic-cli
+   cargo install voltaic-lsp voltaic-cli
    ```
 
    `voltaic` is only needed for debugging, and so is `lldb-dap`, which ships

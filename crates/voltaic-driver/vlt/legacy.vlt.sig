@@ -4,6 +4,7 @@ at : &[char] -> usize -> char @ cs shared, i shared
 is_ident : char -> bool @ c shared
 push_range : &mut String -> &[char] -> usize -> usize -> () ! mut k + diverge @ out shared, cs shared, start shared, end shared
 line_end : &[char] -> usize -> usize ! mut j + diverge @ cs shared, from shared
+after_spaces : &[char] -> usize -> usize ! mut j + diverge @ cs shared, from shared
 indent_from : &[char] -> usize -> usize ! mut j + diverge @ cs shared, from shared
 line_start : &[char] -> usize -> usize ! mut j + diverge @ cs shared, from shared
 skip_plain : &[char] -> usize -> usize ! mut j + diverge @ cs shared, from shared

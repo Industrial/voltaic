@@ -1,10 +1,10 @@
 # voltaic 2 signature sidecar — generated, do not edit
-serve : &Connection -> Result<(), String> ! fail String + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared
-serve_with : &Connection -> &serde_json::Value -> Result<(), String> ! fail String + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared, params shared
+serve : &Connection -> Result<(), String> ! fail String + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared
+serve_with : &Connection -> &serde_json::Value -> Result<(), String> ! fail String + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ connection shared, params shared
 absorb : &Notification -> &mut Documents -> Option<Uri> ! none @ notification shared, documents shared
 saved : &Notification -> &mut Documents -> &mut Evaluations -> () @ notification shared, documents shared, evaluations shared
 commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option<serde_json::Value> ! none @ params shared, documents shared, evaluations shared
-answer : &Request -> &Documents -> &Evaluations -> Response ! none + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ request shared, documents shared, evaluations shared
+answer : &Request -> &Documents -> &Evaluations -> Response ! none + mut at + mut best + mut hi + mut index + mut last + mut lo + mut offset + mut units + mut within + diverge @ request shared, documents shared, evaluations shared
 cast : &Request -> &str -> Result<P, ExtractError<Request>> ! fail ExtractError<Request> @ request shared, method shared
 declared : &Item -> Option<(&'static str, String)> ! none @ item shared
 definition : &str -> &Uri -> Position -> Option<GotoDefinitionResponse> ! none + mut hi + mut index + mut lo + mut offset + mut units + mut within + diverge @ source owned, uri shared, at shared
@@ -19,7 +19,7 @@ text : Documents -> &Uri -> Option<&str> ! none @ it shared, uri shared
 new : Documents
 folding : &str -> Vec<FoldingRange> ! mut last @ source shared
 formatting : &str -> Option<Vec<TextEdit>> ! none @ source owned
-hover : &str -> Position -> Option<Hover> ! none + mut best + mut offset + mut units + mut within + diverge @ source owned, at shared
+hover : &str -> Position -> Option<Hover> ! none + mut at + mut best + mut hi + mut lo + mut offset + mut units + mut within + diverge @ source owned, at shared
 innermost : &[Item] -> usize -> Option<(&'static str, String, (usize, usize))> ! none + mut best + diverge @ items shared, offset shared
 offset_of : &str -> Position -> usize ! mut offset + mut units + mut within @ source shared, at shared
 position_of : &str -> usize -> Position @ source shared, offset shared
@@ -32,6 +32,9 @@ symbols : &str -> DocumentSymbolResponse @ source shared
 symbol_of : &Item -> &str -> DocumentSymbol ! diverge @ item shared, source owned
 formatting_of : &Documents -> &Uri -> Option<Vec<TextEdit>> ! none @ documents shared, uri shared
 tokens_of : &Documents -> &Uri -> SemanticTokensResult ! mut last_line + mut last_start @ documents shared, uri shared
+local_hover : &str -> usize -> Option<Hover> ! none + mut at + mut hi + mut lo + diverge @ source owned, offset shared
+word_span : &str -> usize -> Option<(usize, usize)> ! none + mut at + mut hi + mut lo + diverge @ source shared, offset shared
+is_ident_byte : u8 -> bool @ b shared
 Documents.open field
 Documents.raw field
 Documents.set method

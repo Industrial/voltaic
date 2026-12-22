@@ -218,6 +218,7 @@ fn the_interpolation_pass_leaves_a_mixed_file_for_the_default_pass() {
     &[
       ("mixed_hole.vlt", "mixed_hole.vlt"),
       ("interpolation.vlt", "interpolation.vlt"),
+      ("interpolation.vrs", "interpolation.vrs"),
     ],
   );
   let out = voltaic(&["migrate", "--interpolation", "."], &dir);
@@ -1086,7 +1087,10 @@ fn propagate_reifies_the_results_a_function_keeps() {
 fn the_old_interpolation_spelling_is_migrated_to_braces_with_identical_rust() {
   let dir = scratch(
     "interpolation",
-    &[("interpolation.vlt", "interpolation.vlt")],
+    &[
+      ("interpolation.vlt", "interpolation.vlt"),
+      ("interpolation.vrs", "interpolation.vrs"),
+    ],
   );
   let out = voltaic(&["migrate", "--interpolation", "interpolation.vlt"], &dir);
   assert!(

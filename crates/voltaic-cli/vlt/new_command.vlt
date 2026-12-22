@@ -38,8 +38,8 @@ new_command raw =
   println! \-> "created {shown}; run it with: cd {shown} && cargo run"
   Ok ()
 
-pub(crate) template : [(&'static str, &'static str); 4]
-template = [("Cargo.toml", include_str! \-> "../template/Cargo.toml.in"), ("build.rs", include_str! \-> "../template/build.rs"), ("src/main.rs", include_str! \-> "../template/src/main.rs"), ("src/app.vlt", include_str! \-> "../template/src/app.vlt")]
+pub(crate) template : [(&'static str, &'static str); 5]
+template = [("Cargo.toml", include_str! \-> "../template/Cargo.toml.in"), ("build.rs", include_str! \-> "../template/build.rs"), ("src/main.rs", include_str! \-> "../template/src/main.rs"), ("src/app.vlt", include_str! \-> "../template/src/app.vlt"), (".gitignore", include_str! \-> "../template/gitignore")]
 
 pub(crate) occupied : &Path -> bool
 occupied root =

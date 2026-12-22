@@ -1,0 +1,6 @@
+error[VLT0101]: expected `in` after the generator's pattern
+  --> comprehension_pattern_without_in.vlt:6:20
+  |
+6 |   held = [b | Some a in pairs]
+  |                    ^
+

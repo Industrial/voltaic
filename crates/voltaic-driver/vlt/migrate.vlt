@@ -55,7 +55,8 @@ pub data Gate
       which =
         | side is Side::Original = "the original"
         | side is Side::Migrated = "the migrated source"
-      format! \-> "{which} does not compile: {(.len problems)} diagnostics"
+      shown = voltaic_diag::render (problems.as_slice ()) true
+      format! \-> "{which} does not compile: {(.len problems)} diagnostics\n{shown}"
 
 pub gate : &Path -> &str -> &str -> Gate
 gate path original migrated = gate_with true path original migrated
@@ -124,12 +125,22 @@ normalised text =
         stack.push (rest.len ())
         rest.push c
       | c == ')'                                               = close_paren (&mut rest) $ &mut stack
+      | c == '|' && ends_in_move (rest.as_slice ())            =
+        rest.truncate (rest.len () - 4)
+        rest.push c
       | _                                                      = rest.push c
   uses.sort ()
   uses.dedup ()
   head          = uses.join "\n"
   body : String = rest.into_iter ().collect ()
   format! \-> "{head}\n{body}"
+
+ends_in_move : &[char] -> bool
+ends_in_move rest =
+  n = rest.len ()
+  | n < 4 || rest[n - 4..n] != ['m', 'o', 'v', 'e'] =
+    return false
+  n == 4 || !(rest[n - 5].is_alphanumeric () || rest[n - 5] == '_')
 
 close_paren : &mut Vec char -> &mut Vec usize -> ()
 close_paren rest stack =

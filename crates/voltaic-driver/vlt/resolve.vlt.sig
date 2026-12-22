@@ -23,5 +23,6 @@ head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead> ! none @ cl
 requirement_sidecars : &Program -> &Path -> Vec<PathBuf> ! io + mut climbed + mut here + diverge @ program shared, from shared
 own_sidecar : &Path -> PathBuf @ from shared
 vlt_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
+cargo_src : &Path -> bool @ dir shared
 import_crate : &str -> Option<String> ! none @ path shared
 FOREIGN : &[&str]

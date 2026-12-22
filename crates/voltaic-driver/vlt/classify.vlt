@@ -185,7 +185,11 @@ composed source =
   found
 
 refused : &str -> Vec Finding
-refused source = ((crate::ladder::refusals source).into_iter ().map manual_finding).collect ()
+refused source = ((crate::ladder::refusals $ &blanked source is_macro_body).into_iter ().map manual_finding).collect ()
+
+is_macro_body : &TokenKind -> bool
+is_macro_body (TokenKind::MacroBody { .. }) = true
+is_macro_body _ = false
 
 manual_finding : (usize, String) -> Finding
 manual_finding refusal = Finding {
@@ -203,13 +207,16 @@ opens_an_operand (TokenKind::Ident _ or TokenKind::Dot or TokenKind::LParen or T
 opens_an_operand _ = false
 
 pub code_only : &str -> String
-code_only source =
+code_only source = blanked source is_literal
+
+blanked : &str -> (&TokenKind -> bool) -> String
+blanked source hidden =
   Ok tokens = voltaic_lexer::lex source else return source.to_string ()
   mut bytes = source.as_bytes ().to_vec ()
   mut it = tokens.iter ()
   loop
     Some token = it.next () else break
-    | !is_literal (&token.kind) =
+    | !hidden (&token.kind) =
       continue
     last  = token.span.1
     end   = last.min (bytes.len ())

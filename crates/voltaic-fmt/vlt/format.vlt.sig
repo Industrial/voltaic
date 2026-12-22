@@ -1,7 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 render : ?0 -> usize -> &str -> String @ it shared, __vlt_a1 shared, __vlt_a2 shared
-format : &Program -> &str -> String ! mut decl + mut pair + mut top + diverge @ program shared, source shared
-format_items : &[Item] -> &str -> String ! mut decl + mut pair + mut top + diverge @ items shared, source owned
+format : &Program -> &str -> String ! mut decl + mut pair + mut table + mut top + diverge @ program owned, source owned
+format_keeping_ladders : &Program -> &str -> String ! mut decl + mut pair + mut table + mut top + diverge @ program owned, source owned
+format_with : &Program -> &str -> bool -> String ! mut decl + mut pair + mut table + mut top + diverge @ program shared, source shared, kept shared
+format_items : &[Item] -> &str -> String ! mut decl + mut pair + mut table + mut top + diverge @ items shared, source owned
 trimmed_tail : String -> String ! diverge @ text owned
 merged_imports : &[Item] -> Vec<Item> ! mut decl + mut pair + mut top @ items shared
 import_run : Vec<ImportDecl> -> Vec<Item> ! mut decl + mut pair + mut top @ run shared
@@ -15,6 +17,7 @@ render : Pattern -> usize -> &str -> String @ it owned, _indent shared, _src sha
 import_group : &ImportDecl -> u8 @ decl shared
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none + diverge @ name shared
+keeps_ladders : bool
 label_of : Span -> Option<String> ! none + diverge @ span shared
 drop : ArityScope -> () @ it shared
 gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
@@ -29,10 +32,12 @@ Pattern.render method
 ArityScope.previous field
 ArityScope.enter method
 ArityScope.arity_of method
+ArityScope.keeps_ladders method
 ArityScope.label_of method
 ArityScope.drop method
 ArityTable.arities field
 ArityTable.labels field
+ArityTable.keeps_ladders field
 ArityTable.gather method
 ArityTable.arity_of method
 ArityTable.label_of method

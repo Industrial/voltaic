@@ -1787,7 +1787,17 @@ module.exports = grammar({
 			),
 
 		generator: ($) =>
-			seq(field("binder", $.identifier), "in", field("source", $._expression)),
+			// #648: a binder may be a parenthesised pattern. `(k, v) in xs` is
+			// also a well-formed expression run, so the generator reading is
+			// preferred dynamically; a static precedence cannot decide it.
+			prec.dynamic(
+				1,
+				seq(
+					field("binder", choice($.identifier, $.parenthesized_pattern)),
+					"in",
+					field("source", $._expression),
+				),
+			),
 
 		// `(> 0)`, `(0 <)`, `(.name)`. A real rule because `highlights.scm`
 		// wants the operator coloured as one, and because the parentheses are

@@ -228,7 +228,35 @@ constraints p =
       | _                                                                                                 = p.advance ()
     return Err $ ParseError::with_help Code::BoundClauseShape "a `=>` here is a bound clause, and this is not one" "doc 18 §2.2 reads a bound as a trait and the variable it bounds, each a bare name: `Ord t =>`, or `Ord t, Clone t =>`. A trait with type arguments (`Into<String> t`), a path on the left (`Clone i::IntoIter`), a `?Sized`, and a bound between two lifetimes are all out of reach — `docs/GRAMMAR.md` grades them, and inline Rust is the hatch" span
   p.advance ()
+  | reaches_a_fat_arrow p is Some second =
+    return Err $ chained_bounds p (found.as_slice ()) second
   Ok found
+
+chained_bounds : &mut Parser -> &[Constraint] -> voltaic_lexer::Span -> ParseError
+chained_bounds p first second =
+  mut listed : Vec String = (first.iter ().map (\c -> format! \-> "{c.trait_name.text} {c.var.text}")).collect ()
+  loop
+    Some _next = reaches_a_fat_arrow p else break
+    parenthesised = p.check (&TokenKind::LParen)
+    | parenthesised = p.advance ()
+    loop
+      Some trait_name = p.try_ident () else break
+      Some var = p.try_ident () else break
+      listed.push (format! \-> "{trait_name.text} {var.text}")
+      | !p.check (&TokenKind::Comma) =
+        break
+      p.advance ()
+    | parenthesised && p.check (&TokenKind::RParen) = p.advance ()
+
+    | !p.check (&TokenKind::FatArrow) =
+      break
+    p.advance ()
+  loop
+    | &p.peek ().kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+      break
+    p.advance ()
+  joined = listed.join ", "
+  ParseError::with_help Code::BoundClauseShape "a signature has one bound clause, and this `=>` begins a second" (format! \-> "a bound clause lists every bound once, separated by commas: `({joined}) =>`") second
 
 pub(crate) given_clause : &mut Parser -> Result (Option String) ParseError
 given_clause p =

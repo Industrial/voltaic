@@ -108,6 +108,7 @@ fn it_writes_every_template_file_with_the_placeholders_filled() {
       std::fs::read_to_string(template().join(&relative)).expect("should read the template file");
     let written_as = match relative.to_str() {
       Some("Cargo.toml.in") => PathBuf::from("Cargo.toml"),
+      Some("gitignore") => PathBuf::from(".gitignore"),
       _ => relative.clone(),
     };
     let written = std::fs::read_to_string(target.join(&written_as))

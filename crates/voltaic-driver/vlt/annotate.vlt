@@ -97,7 +97,7 @@ analyse_with program from refining =
   open.extend (crate::colourless::split program (found.definitions.as_slice ()))
   open.extend (crate::arrow::arrows program)
   open.extend (crate::discharge::propagate program (&found.known))
-  open.extend (crate::discharge::discharge program (&found.known))
+  open.extend (crate::discharge::discharge program (&found.known) (&found.store) (&outcome))
   assertions =
     | refining =
       upstream = crate::resolve::upstream_ensures program from
@@ -168,10 +168,13 @@ pinned_below program definitions =
     Some conflict = it.next () else break
     written  = conflict.written.emits ().trim ()
     demanded = conflict.demanded.emits ().trim ()
-    note     = format! \-> "`{conflict.binder}` is pinned {conflict.written} here"
+    label =
+      | conflict.binder == "self" = "the receiver".to_string ()
+      | _                         = format! \-> "`{conflict.binder}`"
+    note = format! \-> "{label} is pinned {conflict.written} here"
     found.push (Unresolved {
       name = conflict.name.clone (),
-      shown = format! \-> "`{conflict.name}` writes `{conflict.binder}` as `{written}` ({conflict.written}), and this use needs `{demanded}` ({conflict.demanded})",
+      shown = format! \-> "`{conflict.name}` takes {label} as `{written}` ({conflict.written}), and this use needs `{demanded}` ({conflict.demanded})",
       span = conflict.used,
       code = Code::ModeConflict,
       related = vec! \-> (conflict.pinned, note),
@@ -206,6 +209,7 @@ settle program from =
   attached = crate::attach::attach program (known.as_slice ())
   settle_items (&mut program.items) (&mut known) $ &mut Vec::new ()
   crate::attach::it_items $ &mut program.items
+  crate::visit::rewrite_program program crate::visit::Pass::LocalReceivers
   | !attached.iter ().any (\a -> a.class_name.is_some ()) =
     return retired
   declared  = voltaic_lattice::collect program
@@ -491,10 +495,10 @@ refusal_help one =
   | one.code is Code::RefinementUnanswered                                                                                                                                                                                                            = "the refinement solver is Z3 (`z3` on `PATH`, or `VOLTAIC_SOLVER`). A refinement it cannot answer within its time limit, or a solver that will not start, fails the build rather than passing it; `--no-refine` skips the stage (doc 95 §1.4).".to_string ()
   | one.code is Code::RefinementUnproved                                                                                                                                                                                                              = "guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3). A postcondition, `: u64 where result <= n`, is proved at every result the same way. `@checked` above the function turns what cannot be proved into an `assert!` at entry or exit instead (doc 95 §10.14).".to_string ()
   | one.code is Code::RefinementCheckShape                                                                                                                                                                                                            = "a refined type is a `data` with one unnamed field, its predicate written after `where` about that field as `it.0`, and `@voltaic::refine check = Type::function` above it, naming a function in the same file that returns `Option Type` or `Result Type _`. That function is the one place a value is checked at run time; everywhere else the predicate is proved (doc 95 §10.13). `@checked` on a function asserts at run time the contract the solver cannot prove, so it needs a contract to assert (doc 95 §10.14).".to_string ()
-  | one.code is Code::NothingToDischarge                                                                                                                                                                                                              = "`else` discharges a value that can fail or be absent, and here nothing says it can: a call to a function declared `-> Result<..>` or `-> Option<..>` does. Write the fallible call on the left, as in `port = parse_port text else 80`, or delete the `else` (doc 93 §10.13).".to_string ()
+  | one.code is Code::NothingToDischarge                                                                                                                                                                                                              = "`else` discharges a value that can fail or be absent, and here nothing says it can: a call to a function declared `-> Result<..>` or `-> Option<..>` does, and so does a name whose written type is one, as in `held : Option u32 = …`. Write the fallible call on the left, as in `port = parse_port text else 80`, or delete the `else`. Where the value comes from a function Lattice has no signature for, such as one of the standard library's, write `.unwrap_or 80` or `.unwrap_or_else (\\e -> …)` on it (doc 93 §10.13).".to_string ()
   | one.code is Code::TwoLayers                                                                                                                                                                                                                       = "one `else` discharges one layer, so a value that can both fail and be absent needs two: discharge the inner one first, as in `(first else x -> 0) else 1`, and keep the fallbacks apart (doc 93 §10.13).".to_string ()
   | one.code is Code::HandlerWithoutError                                                                                                                                                                                                             = "`else x -> body` binds the error, and an absent value carries none. Drop the name, as in `value else 0`, or return a `Result` so there is an error to bind (doc 93 §10.13).".to_string ()
-  | one.code is Code::ValueUnknown                                                                                                                                                                                                                    = "Lattice solves a method call from a method declared in this program or one it imports, and from a few standard ones such as `.parse`. Declare the method with a return type of `Result<..>` or `Option<..>`, or write the fallible call as a function call on the left (doc 93 §10.13).".to_string ()
+  | one.code is Code::ValueUnknown                                                                                                                                                                                                                    = "Lattice solves a method call from a method declared in this program or one it imports, and from a few standard ones such as `.parse`. For a method of the standard library or of a Rust crate, write `.unwrap_or 0` or `.unwrap_or_else (\\e -> …)` on the call, or bind it with its type first, as in `held : Option u32 = …`, and write `(held else 0)`. For a method of your own, declare it with a return type of `Result<..>` or `Option<..>` (doc 93 §10.13).".to_string ()
   | one.code is Code::EffectNotAdmitted                                                                                                                                                                                                               = "a call to a function declared `-> Result<..>` or `-> Option<..>` propagates its failure up without a `?`, but only into a function whose own return type is the same kind. Declare the enclosing function `-> Result<..>` (or `-> Option<..>`), or discharge the call with `else`, as in `parse a else 0` (doc 93 section 1.3).".to_string ()
   | one.code is Code::ModeConflict                                                                                                                                                                                                                    = "a written mode is a pin, and no use may need more than it allows. Voltaic never copies a value to make a pin hold (doc 86 §6.5), so either write the mode the use needs, or delete the signature and let inference choose it.".to_string ()
   | one.code is Code::LoweringShape && one.shown.starts_with "this row is"                                                                                                                                                                            = "each row of a `do` before the last is bound through the instance's bind, in statement form as `row?;` and in closure form as `row.method(move |_| …)`, so a row with no value is a type error in both. Write it before the `do`, or inside a row's own expression (doc 103 §10.4).".to_string ()

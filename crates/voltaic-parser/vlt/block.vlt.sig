@@ -1,4 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
+names_the_beginner_let : &Parser -> bool @ p shared
+names_the_beginner_match : &Parser -> bool @ p shared
 names_the_retired_until : &Parser -> bool @ p shared
 names_the_retired_for : &Parser -> bool @ p shared
 names_the_retired_while : &Parser -> bool @ p shared
@@ -22,7 +24,14 @@ handler_scope : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseErr
 control_flow : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut depth + mut i + mut tested + diverge @ p owned
 holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool ! mut depth + mut i + diverge @ p shared, one_operand shared, marker shared
 modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, kw shared, start owned
-qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError> ! fail ParseError + diverge @ p shared
+else_yields_a_value : &Parser -> bool ! mut depth + mut i + diverge @ p shared
+leaves : &TokenKind -> bool @ __vlt_a0 shared
+value_with_else : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut p @ p unique
+draws_a_pattern : &Parser -> bool ! mut depth + mut i + diverge @ p shared
+pattern_draw : &mut Parser -> Result<Qualifier, ParseError> ! fail ParseError + diverge @ p shared
+matches_every_element : &Pattern -> bool ! diverge @ __vlt_a0 shared
+qualifiers : &mut Parser -> Result<Vec<Qualifier>, ParseError> ! fail ParseError + mut depth + mut i + diverge @ p shared
+draws : &Qualifier -> bool @ __vlt_a0 shared
 reaches_a_draw_arrow : &Parser -> bool ! mut depth + mut i + diverge @ p shared
 reaches_a_fat_arrow : &Parser -> Option<Span> ! none + mut depth + mut i + diverge @ p shared
 return_in_tail : &Block -> Vec<ParseError> @ block shared

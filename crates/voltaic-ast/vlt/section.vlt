@@ -9,8 +9,8 @@ pub data Container
 @derive Debug Clone PartialEq Eq
 pub data Qualifier
   = Draw
-    name   Ident
-    source Expr
+    pattern crate::Pattern
+    source  Expr
   | Guard Expr
 
 @derive Debug Clone PartialEq Eq

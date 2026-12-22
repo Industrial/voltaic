@@ -10,6 +10,23 @@ import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::pattern::pattern_test
 import crate::token::{reserved_word, scan_run}
 
+names_the_beginner_let : &Parser -> bool
+names_the_beginner_let p =
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "let" = true
+    | _                                                         = false
+  named =
+    | p.peek_at 1 is Some tok && &tok.kind is TokenKind::Ident _ = true
+    | _                                                          = false
+  opens && named && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Eq || t.kind == TokenKind::Colon)
+
+names_the_beginner_match : &Parser -> bool
+names_the_beginner_match p =
+  opens =
+    | &p.peek ().kind is TokenKind::Ident text && text == "match" = true
+    | _                                                           = false
+  opens && (p.peek_at 1).is_some_and (\t -> !(t.kind == TokenKind::Eq || t.kind == TokenKind::Newline)) && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Newline) && (p.peek_at 3).is_some_and (\t -> t.kind == TokenKind::Indent)
+
 names_the_retired_until : &Parser -> bool
 names_the_retired_until p =
   | &p.peek ().kind is TokenKind::Ident text && text == "until" = true
@@ -298,6 +315,12 @@ control_flow p =
   | names_the_retired_guard p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
 
+  | names_the_beginner_let p =
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`let` is not a keyword here".to_string ()) "a binding is written `n = 3`, with no `let`; a mutable one is `mut n = 3`, and a type goes after a colon, `n : i32 = 3`" (p.peek_span ())
+
+  | names_the_beginner_match p =
+    return Err $ ParseError::with_help Code::RetiredSpelling ("`match` is not a keyword here".to_string ()) "write the arms as pattern rows under a binding or a call, each `| x is Some n = body`, and `| _ = body` for the rest; rows that all test one scrutinee lower to a Rust `match`, so rustc still checks that they are exhaustive" (p.peek_span ())
+
   | names_the_retired_until p =
     return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then the row `| c = break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" (p.peek_span ())
 
@@ -408,29 +431,116 @@ modified_block p kw start =
   })
   | _                     = unreachable! \-> "only `async` and `unsafe` modify a block"
 
+pub(crate) else_yields_a_value : &Parser -> bool
+else_yields_a_value p =
+  mut depth : i32 = 0
+  mut i           = 0
+  loop
+    Some tok = p.peek_at i else break
+    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0                                =
+      return (p.peek_at (i + 1)).is_some_and (\next -> !leaves (&next.kind))
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace              =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace              =
+      depth -= 1
+      | depth < 0 =
+        return false
+    | &tok.kind is TokenKind::Eof                                                             =
+      return false
+    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent && depth == 0 =
+      return false
+    | _                                                                                       = ()
+    i += 1
+  false
+
+leaves : &TokenKind -> bool
+leaves (TokenKind::Newline or TokenKind::Label _ or TokenKind::Kw (Keyword::Return) or TokenKind::Kw (Keyword::Break) or TokenKind::Kw (Keyword::Continue)) = true
+leaves _ = false
+
+pub(crate) value_with_else : &mut Parser -> Result Expr ParseError
+value_with_else p =
+  outer = p.bare_else
+  p.bare_else := false
+  parsed = ~parse_expr p 0
+  p.bare_else := outer
+  parsed
+
+draws_a_pattern : &Parser -> bool
+draws_a_pattern p =
+  mut depth : i32 = 0
+  mut i           = 0
+  loop
+    Some tok = p.peek_at i else break
+    | &tok.kind is TokenKind::Ident word && depth == 0 && word == "in"           =
+      return i > 0
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+      depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+      depth -= 1
+      | depth < 0 =
+        return false
+    | &tok.kind is TokenKind::Comma && depth == 0                                =
+      return false
+    | &tok.kind is TokenKind::Eof                                                =
+      return false
+    | _                                                                          = ()
+    i += 1
+  false
+
+pattern_draw : &mut Parser -> Result Qualifier ParseError
+pattern_draw p =
+  start = p.peek_span ().0
+  held  = crate::pattern::pattern p
+  | !matches_every_element (&held) =
+    return Err $ ParseError::expected "a generator's pattern must match every element; draw a name and test it in a guard instead" (start, p.prev_span ().1)
+
+  | p.peek ().kind != TokenKind::Ident ("in".to_string ()) =
+    return Err $ ParseError::expected "expected `in` after the generator's pattern" (p.peek_span ())
+  p.advance ()
+  source = parse_expr p 0
+  Ok (Qualifier::Draw {
+    pattern = held,
+    source,
+  })
+
+matches_every_element : &Pattern -> bool
+matches_every_element (Pattern::Literal { .. } or Pattern::Range { .. } or Pattern::Or _ or Pattern::Binary { .. }) = false
+matches_every_element (Pattern::Tuple { items, .. }) = items.iter ().all matches_every_element
+matches_every_element (Pattern::Apply { args, .. }) = args.iter ().all matches_every_element
+matches_every_element (Pattern::As { inner, .. }) = matches_every_element inner
+matches_every_element _ = true
+
 pub(crate) qualifiers : &mut Parser -> Result (Vec Qualifier) ParseError
 qualifiers p =
+  start     = p.peek_span ().0
   mut found = Vec::new ()
   loop
     named =
       | p.peek ().kind is TokenKind::Ident _ = true
       | _                                    = false
     is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
-    | is_draw =
+    | is_draw           =
       name = p.ident "expected a name before `in`"
       p.advance ()
       source = parse_expr p 0
       found.push (Qualifier::Draw {
-        name,
+        pattern = Pattern::Binding name,
         source,
       })
-    | _       = found.push (Qualifier::Guard $ parse_expr p 0)
+    | draws_a_pattern p = found.push (pattern_draw p)
+    | _                 = found.push (Qualifier::Guard $ parse_expr p 0)
     p.skip_layout ()
     | !p.check (&TokenKind::Comma) =
       break
     p.advance ()
     p.skip_layout ()
+  | !found.iter ().any draws =
+    return Err $ ParseError::expected "a comprehension draws from at least one source, written `name in source`" (start, p.prev_span ().1)
   Ok found
+
+draws : &Qualifier -> bool
+draws (Qualifier::Draw { .. }) = true
+draws _ = false
 
 pub(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =

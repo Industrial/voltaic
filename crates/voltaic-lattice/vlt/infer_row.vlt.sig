@@ -24,6 +24,8 @@ io_path : &str -> bool @ text shared
 under : &str -> &str -> bool @ text shared, entry shared
 imported_io : &str -> &[(String, Row)] -> bool @ text shared, known shared
 io_imports : &Program -> Vec<(String, Row)> ! mut current + mut depth + mut leaves + diverge @ program shared
+leaves_of : &voltaic_ast::ImportDecl -> Vec<(String, String)> ! mut current + mut depth + mut leaves + diverge @ decl shared
+imported_leaves : &Program -> Vec<(String, String)> ! mut current + mut depth + mut leaves + diverge @ program shared
 expand : &str -> &str -> &mut Vec<(String, String)> -> () ! mut current + mut depth + diverge @ prefix shared, text shared, found shared
 top_level_parts : &str -> Vec<String> ! mut current + mut depth @ text shared
 leaf : &str -> &str -> Option<(String, String)> ! none @ prefix owned, text shared

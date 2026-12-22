@@ -9,7 +9,7 @@ compound_assign : &mut Parser -> Option<BinaryOp> ! none @ p shared
 ident_at : &Parser -> usize -> Option<String> ! none @ p shared, n shared
 constructor_path : &mut Parser -> Option<String> ! none + mut reach + diverge @ p shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
-interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned, units owned
+interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> &mut Vec<crate::label::LabelUse> -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned, units owned, labels owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic + diverge @ p shared
 handler_head : &Parser -> bool @ p shared
 handler : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared

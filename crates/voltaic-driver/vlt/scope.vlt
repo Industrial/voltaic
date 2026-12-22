@@ -143,7 +143,7 @@ bound_site e names =
     mut it = qualifiers.iter ()
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { name, .. } = names.borrow_mut ().push (name.text.clone (), *span)
+      | q is Qualifier::Draw { pattern, .. } = scoped (pattern.binders ()) (*span) names
     ()
   | e is Expr::Ladder { rows, .. }                    =
     mut it = rows.iter ()

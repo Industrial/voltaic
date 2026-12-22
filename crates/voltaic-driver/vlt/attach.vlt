@@ -412,6 +412,11 @@ as_member decl at target =
   rename_receivers decl $ binders.as_slice ()
   ()
 
+pub local_site : &mut Expr -> ()
+local_site e =
+  | e is Expr::Item { item, .. } = it_items $ std::slice::from_mut $ item.as_mut ()
+  ()
+
 pub it_items : &mut [Item] -> ()
 it_items items =
   mut each = items.iter_mut ()

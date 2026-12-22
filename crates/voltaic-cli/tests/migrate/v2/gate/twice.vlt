@@ -1,0 +1,7 @@
+-- 3.0 source: `{n}` is a hole. `voltaic migrate --interpolation` reads a string by the
+-- 2.0 rules, where it is a literal brace, and would double it (Industrial/voltaic#654).
+main : ()
+main =
+  n = 3
+  println! \-> "{n} of {n}"
+  ()

@@ -178,7 +178,7 @@ test "a name is mentioned only as a whole word"
   assert! \-> !mentions "subtotal" "total"
   assert! \-> !mentions "totals" "total"
 
-binder_of : &Query -> &str -> usize -> Option voltaic_lattice::Local
+pub(crate) binder_of : &Query -> &str -> usize -> Option voltaic_lattice::Local
 binder_of query source offset =
   | query.binder_at offset is Some found =
     return Some found

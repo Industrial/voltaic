@@ -18,6 +18,8 @@ comprehension_reason : bool -> &Container -> &[Qualifier] -> String @ parallel s
 blocked : &Plan -> &str -> Option<String> ! none @ plan shared, name shared
 refuse : &Plan -> Span -> String -> () @ plan shared, span owned, shown owned
 is_guard : &Qualifier -> bool @ __vlt_a0 shared
+draws_a_name : &Qualifier -> bool @ __vlt_a0 shared
+destructures : &Qualifier -> bool @ q shared
 is_word : char -> bool @ ch shared
 heap_in : &str -> Option<String> ! none @ text shared
 last_segment : &str -> &str @ text owned

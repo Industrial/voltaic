@@ -21,6 +21,7 @@ chosen_class : &[Known] -> &Option<String> -> &str -> Option<String> ! none @ cl
 class_block_problems : &[Item] -> Vec<Known> -> Vec<(String, String, Span)> ! mut depth + mut piece + diverge @ items shared, known shared
 target_of : &str -> Span -> TypeApp ! mut head @ text shared, span owned
 as_member : &mut FnDecl -> usize -> &str -> () ! mut ? + mut param + mut ty @ decl shared, at shared, target shared
+local_site : &mut Expr -> () ! mut ? + mut first + mut wanted + diverge @ e shared
 it_items : &mut [Item] -> () ! mut ? + mut first + mut wanted + diverge @ items shared
 it_members : &mut [ClassMember] -> () ! mut ? + mut first + mut wanted @ members shared
 it_receiver : &mut FnDecl -> () ! mut ? + mut first + mut wanted @ decl shared

@@ -10,11 +10,13 @@ classify : &str -> Verdict ! mut worst @ source shared
 refinement_line : &str -> bool @ text shared
 classify_code : &str -> Verdict ! mut bytes + mut i + mut kept + mut worst + diverge @ source shared
 composed : &str -> Vec<Finding> @ source shared
-refused : &str -> Vec<Finding> @ source shared
+refused : &str -> Vec<Finding> ! mut bytes + mut i + diverge @ source shared
+is_macro_body : &TokenKind -> bool @ __vlt_a0 shared
 manual_finding : (usize, String) -> Finding @ refusal shared
 is_composition : &TokenKind -> bool @ __vlt_a0 shared
 opens_an_operand : &TokenKind -> bool @ __vlt_a0 shared
-code_only : &str -> String ! mut bytes + mut i + diverge @ source shared
+code_only : &str -> String ! mut bytes + mut i + diverge @ source owned
+blanked : &str -> (&TokenKind -> bool ! e) -> String ! mut bytes + mut i + diverge + e @ source shared, hidden shared
 is_literal : &TokenKind -> bool @ __vlt_a0 shared
 hits : &str -> &Marker -> bool @ text owned, marker shared
 opens_a_statement : &str -> &str -> bool @ text shared, raw shared

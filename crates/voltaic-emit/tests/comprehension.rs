@@ -66,13 +66,14 @@ fn several_guards_join_with_and() {
 }
 
 /// Two generators nest, outer first, and the inner closure takes `move`
-/// because it captures the outer binder.
+/// because it captures the outer binder. The outer one borrows (#657): a
+/// `move` there takes the inner source away from the scope iterating it.
 #[test]
 fn two_generators_nest_outer_first() {
   let out = body("r = [ x * y | x in a, y in b ]");
   assert!(out.contains("a\n"), "the receiver ends its line:\n{out}");
   assert!(
-    out.contains(".flat_map(move |x| b.into_iter().map(move |y| x * y))"),
+    out.contains(".flat_map(|x| b.into_iter().map(move |y| x * y))"),
     "{out}"
   );
 }

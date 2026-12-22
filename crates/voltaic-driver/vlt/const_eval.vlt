@@ -99,7 +99,7 @@ lower_top plan c =
     span,
   } = &c.value else return ()
   at = *span
-  | *parallel || *container != Container::Seq || qualifiers.iter ().any is_guard =
+  | *parallel || *container != Container::Seq || !qualifiers.iter ().all draws_a_name =
     return ()
   Some shape = array_type $ &c.ty.text else return ()
   Some zero = zero_of (&shape.0) at else return ()
@@ -120,7 +120,7 @@ lower_top plan c =
   mut it = qualifiers.iter ().rev ()
   loop
     Some q = it.next () else break
-    | q is Qualifier::Draw { name, source } =
+    | q is Qualifier::Draw { pattern = Pattern::Binding name, source } =
       body := draw_loop plan name source body at
   filled = Expr::ArrayRepeat {
     value = Box::new zero,
@@ -269,10 +269,11 @@ check_target plan target at =
 
 comprehension_reason : bool -> &Container -> &[Qualifier] -> String
 comprehension_reason parallel container qualifiers =
-  | parallel                        = "`par` runs a comprehension on threads, which a const cannot; drop `par`, since rustc evaluates a const once while it compiles".to_string ()
-  | *container != Container::Seq    = "a comprehension in braces collects into a set or a map on the heap; a const builds an array, written in brackets".to_string ()
-  | qualifiers.iter ().any is_guard = "a guard leaves the array's length unknown until the comprehension runs, so a const comprehension takes none; filter in a fold instead".to_string ()
-  | _                               = "a comprehension in a const is the const's whole value, and its type is an array `[T; N]` of a primitive `T`, which says the array it fills".to_string ()
+  | parallel                            = "`par` runs a comprehension on threads, which a const cannot; drop `par`, since rustc evaluates a const once while it compiles".to_string ()
+  | *container != Container::Seq        = "a comprehension in braces collects into a set or a map on the heap; a const builds an array, written in brackets".to_string ()
+  | qualifiers.iter ().any destructures = "a const comprehension draws each element by name, so that it lowers to an indexed loop; draw a name and read its parts in the element".to_string ()
+  | qualifiers.iter ().any is_guard     = "a guard leaves the array's length unknown until the comprehension runs, so a const comprehension takes none; filter in a fold instead".to_string ()
+  | _                                   = "a comprehension in a const is the const's whole value, and its type is an array `[T; N]` of a primitive `T`, which says the array it fills".to_string ()
 
 blocked : &Plan -> &str -> Option String
 blocked plan name =
@@ -294,6 +295,13 @@ refuse plan span shown =
 is_guard : &Qualifier -> bool
 is_guard (Qualifier::Guard _) = true
 is_guard _ = false
+
+draws_a_name : &Qualifier -> bool
+draws_a_name (Qualifier::Draw { pattern = Pattern::Binding _, .. }) = true
+draws_a_name _ = false
+
+destructures : &Qualifier -> bool
+destructures q = !is_guard q && !draws_a_name q
 
 is_word : char -> bool
 is_word ch = ch.is_alphanumeric () || ch == '_'

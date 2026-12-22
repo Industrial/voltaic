@@ -8,8 +8,12 @@ uses plan 41's grammar directly.
 1. **Put `voltaic-lsp` on `PATH`:**
 
    ```bash
-   cargo install --path crates/voltaic-lsp
+   cargo install voltaic-lsp
    ```
+
+   That installs the server only. The tree-sitter grammar and queries
+   (`tree-sitter-voltaic/`) are not on crates.io: clone this repository for
+   them, as steps 2 to 4 do.
 
 2. **Merge `languages.toml` into `~/.config/helix/languages.toml`.** Helix
    merges rather than replaces, so appending the stanzas to an existing file is

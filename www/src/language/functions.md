@@ -53,7 +53,13 @@ no `instance` header: `current (c Counter) = c.value` is an inherent method, and
 `Counter::start n = …` is an associated function with no receiver. Both are
 shown under [Members under their type](#members-under-their-type) and [Receiver
 patterns](#receiver-patterns) below. The receiver's mode may be left
-to inference, which writes `fn current(&self) -> u32`. A member of a *class* takes
+to inference, which writes `fn current(&self) -> u32`. It is `&mut Self` where the
+body assigns to a field, calls a member that needs `&mut Self`, or calls a method
+the standard library declares with `&mut self` (`push`, `insert`, `clear`, `sort`,
+`iter_mut`, …) on a field whose declared type is `Vec`, `String`, `VecDeque`,
+`HashMap`, `BTreeMap`, `HashSet`, `BTreeSet`, `BinaryHeap` or `Option`; a member
+that only reads stays `&Self`. For anything else that needs it, write `&mut Self`
+in the signature. A member of a *class* takes
 its signature from the class declaration; the equation is attached to the class
 by its name and receiver type, and the header that used to say so is gone
 (`VLT0118`; `voltaic migrate --headers` removes it). Where the class is in

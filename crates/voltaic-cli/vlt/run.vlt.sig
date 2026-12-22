@@ -4,6 +4,8 @@ matches : Command -> &str -> bool @ it shared, arg shared
 not_yet : Command -> Option<String> ! none @ it shared
 lookup : &str -> Option<&Command> ! none @ arg shared
 usage : String
+synopsis : &str -> &str @ name shared
+command_help : &Command -> String @ command shared
 COMMANDS : &[Command]
 Command.name field
 Command.summary field

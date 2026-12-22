@@ -4,10 +4,12 @@ checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, verdict shared, strict shared, original shared
+relowered_note : &str -> String -> String @ source shared, reason owned
 both_readings : String -> Option<String> -> String @ reason owned, other shared
 migrated_from : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, spelled shared, strict shared, original shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
-interpolation_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut left + mut written @ files shared, dry_run shared
+interpolation_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path shared, moved shared, strict shared, original shared
+interpolation_files : &[PathBuf] -> bool -> bool -> &Option<PathBuf> -> Result<(), String> ! fail String + io + mut left + mut written @ files shared, dry_run shared, strict shared, original shared
 unheader_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut written + diverge @ files shared, dry_run shared
 unheader_one : &PathBuf -> bool -> Result<bool, String> ! fail String + io + mut at + mut from + mut last + diverge @ path shared, dry_run shared
 spliced : &str -> &[voltaic_driver::Spread] -> String ! mut at + mut from + mut last + diverge @ source shared, spreads shared
@@ -16,6 +18,7 @@ comment_lines : &str -> usize @ text shared
 members_text : &voltaic_driver::Spread -> &str -> usize -> String @ spread shared, source shared, column shared
 compared : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
 compounded_alike : &Path -> &str -> &str -> bool @ path shared, original shared, migrated shared
+recorded_alike : &Path -> &str -> &str -> bool @ path shared, recorded shared, migrated shared
 compounded : &str -> String @ text shared
 compound_line : &str -> String @ line shared
 compound_with : &str -> &str -> &str -> &str -> Option<String> ! none @ indent shared, place shared, rest shared, op shared
@@ -26,6 +29,7 @@ unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path sha
 judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path owned, original owned, migrated owned, strict owned, binary shared
 spelling_note : &Path -> &str -> &str -> bool -> Option<String> ! none @ path shared, original shared, migrated shared, strict shared
 settled : &str -> bool @ text shared
+settled_keeping_ladders : &str -> bool @ text shared
 sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
 sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, was shared, migrated shared
 rendered_part : &str -> String @ text shared
@@ -43,6 +47,7 @@ is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
 parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review @ args shared
 REMOVED_IN : &str
+RELOWERED : &str
 MigrateArgs.inputs field
 MigrateArgs.dry_run field
 MigrateArgs.simplify field

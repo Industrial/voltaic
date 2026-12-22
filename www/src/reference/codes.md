@@ -13,7 +13,7 @@ Every code Voltaic can emit, by band. A code is `VLT` and four digits.
 | Rename | `VLT0713`–`VLT0716` | A rename the language server refuses: not a name, a generated name, a name in scope, a use it cannot reach (see [The language server](language-server.md)) |
 | Refinements (experimental) | `VLT0801`–`VLT0812` | A predicate outside the solver's fragment, an unanswered or unproved obligation, a refined type's check, a ranged literal, the Kani export |
 | Sidecars and bindings | `VLT0901`–`VLT0907` | A stale `.vlt.sig`, a rustdoc JSON it cannot read, `@voltaic::export` |
-| Lints | `VLT1001`–`VLT1005` | `unwrap` usage, comment-form `allow` pragmas, shadowed bindings, a provisional inference conflict, a prefix operator after a callee |
+| Lints | `VLT1001`–`VLT1006` | `unwrap` usage, comment-form `allow` pragmas, shadowed bindings, a provisional inference conflict, a prefix operator after a callee, a Voltaic 2 `#{x}` hole |
 
 `VLT0191`–`VLT0193` are the debugger's: a breakpoint `voltaic dap` cannot
 place, or a debug adapter it cannot start (see [Debugging](debugging.md)).
@@ -41,3 +41,4 @@ rather than absorbed into a green build.
 | `VLT1001` | `unwrap` used | Intended? `@voltaic::allow unwrap` on the line above, or `.must` |
 | `VLT1003` | shadowed binding | Meant to reassign? `:=` and `mut`. Meant to shadow? `@voltaic::allow shadow` |
 | `VLT1005` | a prefix `-` or `*` after a callee | `f -b`, with a space before the operator and none after, reads two ways; write `f (-b)` or `f - b` |
+| `VLT1006` | a Voltaic 2 `#{x}` hole | In a string, `{x}` is the hole and the `#` is printed. Write `{x}`, or `#{{` for a literal `#{`; `voltaic migrate --interpolation` rewrites it |

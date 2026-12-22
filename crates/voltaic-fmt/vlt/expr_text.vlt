@@ -186,8 +186,8 @@ comma_list items indent source =
 pub(crate) comprehension_text : &Expr -> &[Qualifier] -> Container -> usize -> &str -> String
 comprehension_text element qualifiers container indent source =
   printed : Vec String = (qualifiers.iter ().map (\qualifier ->
-    | qualifier is Qualifier::Draw { name, source = from } = format! \-> "{name.text} in {(expr_text from 0 indent source)}"
-    | qualifier is Qualifier::Guard r#guard                = expr_text r#guard 0 indent source)).collect ()
+    | qualifier is Qualifier::Draw { pattern, source = from } = format! \-> "{(crate::pattern_text::pattern_text pattern)} in {(expr_text from 0 indent source)}"
+    | qualifier is Qualifier::Guard r#guard                   = expr_text r#guard 0 indent source)).collect ()
   head =
     | element is Expr::Tuple { items, .. } && container is Container::Map && items.len () == 2 = format! \-> "{(expr_text (&items[0]) (above_bitor ()) indent source)}: {(expr_text (&items[1]) (above_bitor ()) indent source)}"
     | _                                                                                        = expr_text element (above_bitor ()) indent source

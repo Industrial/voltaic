@@ -25,7 +25,7 @@ work* below. The steps here are for an ordinary Cursor or VSCode install.
 2. **Put `voltaic-lsp` on `PATH`:**
 
    ```bash
-   cargo install --path crates/voltaic-lsp
+   cargo install voltaic-lsp
    ```
 
    Or set `voltaic.server.path` to wherever the binary is, which is what the Nix

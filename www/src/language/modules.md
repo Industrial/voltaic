@@ -37,6 +37,12 @@ stale; `voltaic sig --import` writes the same for a dependency, from its
 rustdoc JSON. With no sidecar, a sibling file is read from its source for
 the arity and fallibility of what it defines.
 
+The crate's files are those under its source root: the `src/` beside its
+`Cargo.toml`, which is what `voltaic new` creates. `import crate::store::empty`
+in `src/app.vlt` is read from `src/store.vlt`, so a bare `empty` there is the
+same call it is in its own file, and a member `store.vlt` declares has its type
+in `app.vlt` once `store.vlt.sig` is written.
+
 ## Attributes
 
 ```voltaic
