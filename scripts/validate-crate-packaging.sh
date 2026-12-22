@@ -157,6 +157,24 @@ for crate in "${PUBLISHABLE[@]}"; do
         failed=1
     fi
 
+    # crates.io's keyword rules: at most five, each under 20 characters, ASCII
+    # letters, digits, '_', '-' or '+', starting with a letter. It rejects the
+    # upload otherwise, after every crate before it in the order is already
+    # published — 3.0.0 stopped at voltaic-mcp on "model-context-protocol".
+    bad_keywords=$(jq -r --arg c "$crate" '
+        .packages[] | select(.name == $c) | .keywords as $k
+        | [ (if ($k | length) > 5 then "more than five keywords" else empty end),
+            ($k[] | select((length >= 20) or (test("^[A-Za-z][A-Za-z0-9_+-]*$") | not))
+                  | "\"\(.)\"") ]
+        | join(", ")
+    ' <<<"$META")
+    if [ -n "$bad_keywords" ]; then
+        echo "ERROR: $crate has keywords crates.io rejects: $bad_keywords"
+        echo "  → at most five, each under 20 characters, a letter then letters,"
+        echo "    digits, '_', '-' or '+'."
+        failed=1
+    fi
+
     # ── Checks 3 and 4 ───────────────────────────────────────────────────────
     check_dependencies "$crate"
 done
