@@ -32,6 +32,14 @@ not only as a clause body. Nothing delimits it: the dedent ends it, which is
 why a construct that needs `if`/`else`/`end` in other languages needs neither
 bracket nor keyword here.
 
+**Consecutive rows are one ladder.** Two `| condition = …` lines with nothing
+between them are a single `if`/`else if` chain, so only the first row whose
+condition holds runs, and `voltaic fmt` aligns them as one. That is the
+intended reading, not an accident to be diagnosed: a blank line, or any other
+statement, between two rows ends the first ladder and starts another, and the
+two then run independently. If two guards were meant to be separate, put a
+blank line between them (`crates/voltaic-cli/tests/run/ladder_adjacency.vlt`).
+
 ## Pattern rows
 
 ```voltaic

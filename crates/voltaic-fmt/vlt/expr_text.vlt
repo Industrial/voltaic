@@ -62,7 +62,7 @@ expr_text expr required indent source =
   | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some ()                                                                       = chain_text expr indent source
   | expr is Expr::Binary { op, lhs, rhs, .. }                                                                                                =
     power = op.power ()
-    format! \-> "{(operand lhs power indent source)} {(.voltaic_text op)} {(operand rhs (power + 1) indent source)}"
+    format! \-> "{(bit_operand (*op) lhs power indent source)} {(.voltaic_text op)} {(bit_operand (*op) rhs (power + 1) indent source)}"
   | expr is Expr::Unary { op, operand = inner, .. }                                                                                          =
     naked =
       | inner.as_ref () is Expr::Paren { inner = within, .. } = within
@@ -546,3 +546,21 @@ section_text section indent source =
 is_if : &Expr -> bool
 is_if (Expr::If { .. }) = true
 is_if _ = false
+
+is_bitwise : BinaryOp -> bool
+is_bitwise op = op == BinaryOp::BitAnd || op == BinaryOp::BitOr || op == BinaryOp::BitXor || op == BinaryOp::Shl || op == BinaryOp::Shr
+
+is_arithmetic : BinaryOp -> bool
+is_arithmetic op = op == BinaryOp::Add || op == BinaryOp::Sub || op == BinaryOp::Mul || op == BinaryOp::Div || op == BinaryOp::Rem
+
+mixes_bits : BinaryOp -> BinaryOp -> bool
+mixes_bits outer inner =
+  | is_bitwise outer    = is_arithmetic inner || is_bitwise inner && inner != outer
+  | is_arithmetic outer = is_bitwise inner
+  | _                   = false
+
+pub(crate) bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String
+bit_operand outer expr required indent source =
+  | expr is Expr::Paren { inner, .. } && unparen inner is Expr::Binary { op = inner_op, .. } && mixes_bits outer (*inner_op) =
+    return format! \-> "({(expr_text (unparen inner) 0 indent source)})"
+  operand expr required indent source

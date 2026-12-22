@@ -1,0 +1,12 @@
+bump : usize -> usize
+bump (x where x.wrapping_add 1 > x) = x + 1
+
+next : usize -> usize
+next x =
+  | x < 255 = bump x
+  | _       = x
+
+main : ()
+main =
+  println! \-> "{(next 41)} {(next 255)}"
+  ()

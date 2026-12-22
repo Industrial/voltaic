@@ -63,12 +63,17 @@ fn a_goal_the_hypotheses_do_not_imply_is_refuted() {
   );
 }
 
-/// A length is never negative, which the encoding states rather than leaving
-/// to the hypotheses.
+/// The encoding does not assume a length is non-negative: only a name whose
+/// written type is a collection is given that fact, as a hypothesis (#627), so
+/// a user type's `len` field is not read as a length.
 #[test]
-fn a_length_is_known_to_be_non_negative() {
+fn a_length_is_non_negative_only_when_a_hypothesis_says_so() {
   let goal = at_least(Term::length_of("xs"), Term::literal(0));
-  assert_eq!(Solver::discover().prove(&[], &goal), Verdict::Proved);
+  assert_eq!(Solver::discover().prove(&[], &goal), Verdict::Refuted);
+  assert_eq!(
+    Solver::discover().prove(std::slice::from_ref(&goal), &goal),
+    Verdict::Proved
+  );
 }
 
 #[test]
@@ -105,7 +110,7 @@ fn the_encoding_declares_each_name_once_and_negates_the_goal() {
     1,
     "{script}"
   );
-  assert!(script.contains("(assert (>= |len xs| 0))"), "{script}");
+  assert!(!script.contains("(assert (>= |len xs| 0))"), "{script}");
   assert!(
     script.contains("(assert (not (>= (+ (* (- 2) |i|) 3) 0)))"),
     "{script}"
@@ -444,12 +449,20 @@ fn the_pointer_width_is_a_symbol_and_not_sixty_four_bits() {
   let wide = at_least(top, Term::literal(4_294_967_295));
   assert_eq!(Solver::discover().prove(&[], &small), Verdict::Proved);
   assert_eq!(Solver::discover().prove(&[], &wide), Verdict::Refuted);
+  let bounded = Predicate::compare(
+    Term::length_of("xs"),
+    Comparison::AtMost,
+    Term::variable("isize::MAX"),
+  );
   let length = Predicate::compare(
     Term::length_of("xs"),
     Comparison::AtMost,
     Term::variable("usize::MAX"),
   );
-  assert_eq!(Solver::discover().prove(&[], &length), Verdict::Proved);
+  assert_eq!(
+    Solver::discover().prove(&[bounded], &length),
+    Verdict::Proved
+  );
 }
 
 /// The shape of the side condition is pinned: a premise on a hypothesis, a

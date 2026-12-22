@@ -351,9 +351,17 @@ width_of f goal =
       return Err RULE_WIDTH
     found := Some width
   Some width = found else return Err RULE_WIDTH
-  | !bits_fit goal width.0 width.1 =
+  | !bits_fit goal (narrowest width.0) width.1 =
     return Err RULE_WIDTH
   Ok found
+
+const POINTER : u32 = 0
+const POINTER_WIDTHS : [u32; 3] = [16, 32, 64]
+
+narrowest : u32 -> u32
+narrowest width =
+  | width == POINTER = 16
+  | _                = width
 
 integer_width : &str -> Option (u32, bool)
 integer_width text =
@@ -362,13 +370,13 @@ integer_width text =
   | text.trim () is "u32"   = Some (32, false)
   | text.trim () is "u64"   = Some (64, false)
   | text.trim () is "u128"  = Some (128, false)
-  | text.trim () is "usize" = Some (64, false)
+  | text.trim () is "usize" = Some (POINTER, false)
   | text.trim () is "i8"    = Some (8, true)
   | text.trim () is "i16"   = Some (16, true)
   | text.trim () is "i32"   = Some (32, true)
   | text.trim () is "i64"   = Some (64, true)
   | text.trim () is "i128"  = Some (128, true)
-  | text.trim () is "isize" = Some (64, true)
+  | text.trim () is "isize" = Some (POINTER, true)
   | _                       = None
 
 constructed : &Checked -> Refined
@@ -577,6 +585,21 @@ static BITS : Mutex (Option Session) = Mutex::new None
 
 bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
 bits_verdict held wanted width solver cache queries =
+  | width.0 != POINTER =
+    return bits_at held wanted width solver cache queries
+  mut last = Verdict::Proved
+  mut it = POINTER_WIDTHS.iter ()
+  loop
+    Some bits = it.next () else break
+    verdict = bits_at held wanted (*bits, width.1) solver cache queries
+    | verdict is Verdict::Refuted =
+      return verdict
+    | verdict is Verdict::Proved  = ()
+    | _                           = last := verdict
+  last
+
+bits_at : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
+bits_at held wanted width solver cache queries =
   words    = wanted.mentions ()
   mut kept = Vec::new ()
   mut it = held.iter ()

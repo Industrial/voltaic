@@ -2,8 +2,8 @@
 of_class : &ClassDecl -> Vec<Requirement> @ c shared
 alias : Declarations -> &str -> Option<&Ty> ! none @ it shared, name shared
 synonym : Declarations -> &str -> usize -> Option<&Alias> ! none @ it shared, name shared, arity shared
-field_at : Declarations -> &str -> &str -> &[Ty] -> Option<Ty> ! none + mut at + diverge @ it shared, owner shared, name shared, args shared
-expand : Declarations -> &Ty -> Ty ! diverge @ it shared, t shared
+field_at : Declarations -> &str -> &str -> &[Ty] -> Option<Ty> ! none + mut at + mut quoted + diverge @ it shared, owner shared, name shared, args shared
+expand : Declarations -> &Ty -> Ty ! mut quoted + diverge @ it shared, t shared
 is_higher_kinded : Declarations -> &str -> bool @ it shared, class_name shared
 constructors_of : Declarations -> &voltaic_ast::Signature -> Vec<String> @ it shared, sig owned
 knows : Declarations -> &str -> bool @ it shared, name shared
@@ -26,8 +26,10 @@ is_beyond : &Ty -> &[Ty] -> bool @ t shared, args shared
 hides : &str -> bool @ name shared
 is_separator : char -> bool @ c shared
 is_named : &str -> bool @ name shared
-instantiated : &Ty -> &[String] -> &[Ty] -> Ty ! diverge @ t shared, generics shared, args shared
-expand_within : &Ty -> &Declarations -> Vec<String> -> Ty ! diverge @ t shared, known owned, seen shared
+instantiated : &Ty -> &[String] -> &[Ty] -> Ty ! mut quoted + diverge @ t shared, generics shared, args shared
+respelled : &str -> &[String] -> &[Ty] -> String ! mut quoted @ name shared, generics shared, args shared
+respelled_word : &str -> bool -> &[String] -> &[Ty] -> String @ word shared, quoted shared, generics shared, args shared
+expand_within : &Ty -> &Declarations -> Vec<String> -> Ty ! mut quoted + diverge @ t shared, known owned, seen shared
 collect_with : &Program -> &Declarations -> Declarations @ program shared, imported shared
 collect : &Program -> Declarations @ program shared
 imported_probe : Declarations
@@ -55,7 +57,7 @@ Declarations.contracts field
 Declarations.conversions field
 Declarations.dependencies field
 Declarations.foreign field
-Declarations.wrapped field
+Declarations.generics field
 Declarations.implements field
 Declarations.alias method
 Declarations.synonym method

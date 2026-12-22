@@ -11,3 +11,5 @@ scan_run : &[Stmt] -> bool -> &mut Vec<ParseError> -> () ! diverge @ stmts share
 substitute_var : &mut Signature -> &str -> &str -> () ! mut ret + mut ty @ sig shared, var shared, subject shared
 token_text : &TokenKind -> String @ kind shared
 unbrace : &str -> String @ raw shared
+names_given : &Parser -> bool @ p shared
+reserved_given : &Parser -> ParseError @ p shared

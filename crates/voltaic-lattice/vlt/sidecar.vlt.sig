@@ -13,6 +13,7 @@ top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + 
 mode_rank : &str -> u8 @ __vlt_a0 shared
 narrows : &str -> &str -> bool ! diverge @ before shared, after shared
 judgement_of : &crate::generate::Inferred -> &crate::driver::Outcome -> String ! mut index + mut rest + diverge @ definition shared, outcome shared
+judgement_as : &crate::generate::Inferred -> &Ty -> String ! mut index + mut rest + diverge @ definition shared, typed shared
 shown_binder : &str -> &str @ name owned
 read_binder : &str -> String @ name shared
 read_effect : &str -> String @ text shared

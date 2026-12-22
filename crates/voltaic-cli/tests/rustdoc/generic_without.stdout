@@ -1,4 +1,4 @@
-inside : ?0 -> ?6 @ n shared
-unwrapped : ?7 -> ?13 @ n shared
-ticked : ?14 -> ?18 @ c shared
+inside : ?0 -> _ @ n shared
+unwrapped : ?7 -> _ @ n shared
+ticked : ?14 -> _ @ c shared
 stepped : ?19 -> ?19 @ k shared

@@ -76,8 +76,15 @@ ranges_at declaration at checks =
       found.push (Predicate::compare (Term::variable $ &name.text) Comparison::AtLeast (lowest kind))
       found.push (Predicate::compare (Term::variable $ &name.text) Comparison::AtMost (highest kind))
 
-    | sequence $ &written.text = found.push (Predicate::compare (Term::length_of $ &name.text) Comparison::AtMost (highest "isize"))
+    | collection $ &written.text =
+      found.push (Predicate::compare (Term::length_of $ &name.text) Comparison::AtLeast (Term::literal 0))
+      | sequence $ &written.text = found.push (Predicate::compare (Term::length_of $ &name.text) Comparison::AtMost (highest "isize"))
   found
+
+collection : &str -> bool
+collection text =
+  bare = (text.trim ().trim_start_matches '&').trim_start ()
+  bare == "str" || bare == "String" || bare.starts_with '[' || bare.starts_with "Vec " || bare.starts_with "Vec<"
 
 sequence : &str -> bool
 sequence text =
@@ -234,10 +241,11 @@ called e =
 
 after_binding : &Expr -> &mut Vec Predicate -> &[Ensured] -> ()
 after_binding e held ensured =
-  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n                        = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
-  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && built (&b.value) is Some value                     = held.push (Predicate::compare (Term::variable $ &name.text) Comparison::Same value)
-  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && promised (&b.value) (&name.text) ensured is Some p = spread p held
-  | _                                                                                                                                             = ()
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && listed (&b.value) is Some n                         = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::Same (Term::literal n))
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && built (&b.value) is Some value                      = held.push (Predicate::compare (Term::variable $ &name.text) Comparison::Same value)
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && promised (&b.value) (&name.text) ensured is Some p  = spread p held
+  | e is Expr::Binding b && b.r#otherwise.is_none () && &b.pattern is Pattern::Binding name && &b.ty is Some written && collection (&written.text) = held.push (Predicate::compare (Term::length_of $ &name.text) Comparison::AtLeast (Term::literal 0))
+  | _                                                                                                                                              = ()
   ()
 
 promised : &Expr -> &str -> &[Ensured] -> Option Predicate

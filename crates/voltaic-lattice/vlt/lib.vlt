@@ -40,6 +40,7 @@ module substitution
 module termination
 module typed_macro
 module ty
+module undecided
 module unify
 module variable
 module variant
@@ -56,7 +57,7 @@ pub import driver::{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_o
 pub import effect::{ALPHABET, Effect}
 pub import effect_variable::EffectVariable
 pub import error_union::{ErrorUnion, error_unions, open_error, union_name, variant_name}
-pub import explain::{Step, explain, rendered, steps, summarise}
+pub import explain::{Step, contradicted, explain, rendered, steps, summarise}
 pub import fragment::read as read_predicate
 pub import fragment::{RULE_ARITY, RULE_CALL, RULE_DIVISION, RULE_IMPURE, RULE_MIXED, RULE_PRODUCT, RULE_SHAPE, Refusal, bits_of, literal_of, term_of}
 pub import generate::{Inferred, Report, walk, walk_with}
@@ -76,11 +77,12 @@ pub import ranged::{Ranged, RangedLiteral, ranged_literals, ranged_type, ranged_
 pub import reason::Reason
 pub import row::Row
 pub import scheme::{Scheme, generalise, instantiate, instantiate_with}
-pub import sidecar::{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
+pub import sidecar::{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver::{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, bits_fit, encode, encode_bits, query, query_bits}
 pub import store::Store
 pub import substitution::Substitution
 pub import termination::{Cause, Witness, recurses, unbounded, witnesses}
 pub import ty::{ARROW, TUPLE, Ty, congruent}
+pub import undecided::{UNDECIDED, Undecided, blanks, marked}
 pub import unify::{Mismatch, unify, unify_all}
 pub import variable::Variable

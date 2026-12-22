@@ -307,6 +307,9 @@ keep_spine callee args result subst =
 
 pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
+  | failure.mismatch.is_scalar_conflict () =
+    return true
+
   | !failure.mismatch.is_ground_conflict () =
     return false
 

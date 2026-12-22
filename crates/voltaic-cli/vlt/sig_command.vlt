@@ -405,14 +405,18 @@ report input why =
   found   = analysed (&program) input
   outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
   lazy    = (voltaic_driver::laziness $ &program).statics
+  open    = voltaic_lattice::Undecided::of (&found.store) (&outcome)
 
+  mut blanks = 0
   mut it = found.definitions.iter ()
   loop
     Some definition = it.next () else break
     marker =
       | lazy.contains (&definition.name) && definition.owner.is_none () = "@lazy "
       | _                                                               = ""
-    println! \-> "{definition.name} : {marker}{(voltaic_lattice::judgement_of definition (&outcome))}"
+    typed = open.judgement definition (&outcome)
+    blanks += voltaic_lattice::blanks $ &typed
+    println! \-> "{definition.name} : {marker}{(voltaic_lattice::judgement_as definition (&typed))}"
   mut members = (voltaic_driver::module_listing $ &program).into_iter ()
   loop
     Some member = members.next () else break
@@ -425,7 +429,7 @@ report input why =
   | why is Some name =
     | found.find name is Some definition =
       println! \-> "---"
-      println! \-> "why {definition.name} : {(.judged (&outcome) definition)}"
+      println! \-> "why {definition.name} : {(open.judgement definition (&outcome))}"
       mut it = (touching definition $ &found.store).into_iter ()
       loop
         Some at = it.next () else break
@@ -433,15 +437,17 @@ report input why =
     | _                                  =
       return Err $ format! \-> "error: {shown} has no definition called `{name}`"
 
+  | blanks > 0 = eprintln! \-> "note: `_` marks {blanks} position(s) Lattice left undecided, where an obligation was not discharged; it is not an inferred type"
+
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
   loop
     Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
-    eprintln! \-> "error: {shown}: {(voltaic_lattice::summarise (&held.obligation))}"
+    eprintln! \-> "error: {shown}: {(voltaic_lattice::contradicted (&held.obligation) (&failure.mismatch))}"
     | why.is_none () = eprint! \-> "{(voltaic_lattice::rendered failure.at (&found.store) (&source))}"
   undischarged = outcome.failures.len () - conflicting.len ()
-  | undischarged > 0 = eprintln! \-> "note: {undischarged} obligation(s) Lattice could not discharge, which is a gap in Lattice rather than in {shown}"
+  | undischarged > 0 = eprintln! \-> "note: {undischarged} obligation(s) Lattice could not discharge; none is a conflict it can show to be {shown}'s own, so each is a gap in Lattice or a question for rustc"
 
   | conflicting.is_empty () = Ok ()
   | _                       = Err $ format! \-> "error: {shown}: {(.len conflicting)} contradiction(s)"
@@ -475,13 +481,14 @@ listed_one input =
   voltaic_driver::settle_members $ &mut program
   found       = analysed (&program) input
   outcome     = voltaic_lattice::solve_with (&found.store) (&found.known)
-  definitions = (found.definitions.iter ().map (\d -> judgement d $ &outcome)).collect () : Vec Value
+  open        = voltaic_lattice::Undecided::of (&found.store) (&outcome)
+  definitions = (found.definitions.iter ().map (\d -> judgement d (&outcome) $ &open)).collect () : Vec Value
   conflicting = outcome.contradictions (&found.store)
   mut it = conflicting.iter ()
   loop
     Some failure = it.next () else break
     held = (found.store.at failure.at).unwrap ()
-    eprintln! \-> "error: {shown}: {(voltaic_lattice::summarise (&held.obligation))}"
+    eprintln! \-> "error: {shown}: {(voltaic_lattice::contradicted (&held.obligation) (&failure.mismatch))}"
   mut file = Map::new ()
   file.insert ("file".to_string ()) (Value::String shown)
   file.insert ("definitions".to_string ()) (Value::Array definitions)
@@ -500,13 +507,18 @@ member_value member =
   held.insert ("declared".to_string ()) (Value::String $ member.2.clone ())
   Value::Object held
 
-judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> Value
-judgement definition outcome =
+judgement : &voltaic_lattice::Inferred -> &voltaic_lattice::Outcome -> &voltaic_lattice::Undecided -> Value
+judgement definition outcome open =
+  typed     = open.judgement definition outcome
+  blanks    = voltaic_lattice::blanks $ &typed
   row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec Value
   modes     = (definition.modes.iter ().map (\m -> parameter_mode (voltaic_lattice::shown_binder $ &m.0) $ &m.1)).collect () : Vec Value
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
-  entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&definition.judged outcome) (&definition.row) (&definition.name))
+  entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&typed) (&definition.row) (&definition.name))
+  | blanks > 0 =
+    _ = entry.insert ("undecided".to_string ()) (Value::from blanks)
+
   entry.insert ("row".to_string ()) (Value::Array row)
   entry.insert ("modes".to_string ()) (Value::Array modes)
   | !definition.needs.is_empty () =

@@ -6,6 +6,7 @@ kinds : &FnDecl -> &Clause -> Vec<(String, String)> @ declaration shared, clause
 clause_at : &FnDecl -> usize -> Option<&Clause> ! none @ declaration shared, at shared
 kinds_at : &FnDecl -> usize -> &[Checked] -> Vec<(String, String)> ! mut body + mut understood + diverge @ declaration shared, at shared, checks shared
 ranges_at : &FnDecl -> usize -> &[Checked] -> Vec<Predicate> ! mut body + mut understood + diverge @ declaration shared, at shared, checks shared
+collection : &str -> bool @ text shared
 sequence : &str -> bool @ text shared
 steady_names : &FnDecl -> &Clause -> &[Checked] -> Vec<String> ! mut body + mut understood + diverge @ declaration owned, clause owned, checks owned
 ranged_of : &[Checked] -> &str -> Option<&Checked> ! none @ checks shared, written shared

@@ -138,3 +138,19 @@ fn the_wider_walk_types_a_record_literal_the_same_way() {
     "{foreign}"
   );
 }
+
+/// Issue #619. A field's declared type names the record's parameters, and a
+/// read is at the record's arguments: `inner` on a `Boxed<bool>` is `bool`,
+/// where it used to be the declaration's own `T`.
+#[test]
+fn a_generic_records_field_is_read_at_the_records_arguments() {
+  let (found, outcome) = solved("generic_field");
+  assert_eq!(judged(&found, &outcome, "inner_of"), "bool -> bool");
+  assert_eq!(judged(&found, &outcome, "items_of"), "bool -> Vec<bool>");
+  assert_eq!(
+    judged(&found, &outcome, "apply_of"),
+    "bool -> fn(bool) -> bool"
+  );
+  assert_eq!(judged(&found, &outcome, "second_of"), "u8 -> char");
+  assert!(outcome.failures.is_empty(), "{:#?}", outcome.failures);
+}

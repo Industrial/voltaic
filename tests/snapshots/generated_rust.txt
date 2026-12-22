@@ -2023,6 +2023,30 @@ fn scaled(factor: u64, n: u64) -> u64 {
 fn applied(n: u64) -> u64 {
     scaled(n, 4)
 }
+=== crates/voltaic-cli/tests/explain/borrowed.vlt
+// Issue #620's other half: a `&String` passed where a `&str` is wanted is a
+// deref coercion rustc accepts, and Lattice does not model it. The obligation
+// stays undischarged and is not a contradiction; the note says Lattice cannot
+// tell whose it is, and no longer claims it for itself.
+fn measure(text: &str) -> usize {
+    text.len()
+}
+
+fn borrowed(text: &String) -> usize {
+    measure(text)
+}
+=== crates/voltaic-cli/tests/explain/called.vlt
+// Issue #620: `double` takes an `i32` and is handed a `bool`. The conflict is
+// at the call, not at an ascription, and it is the program's own: `voltaic
+// sig` reports it as a contradiction, where it used to count it among the
+// obligations that are "a gap in Lattice".
+fn double(n: i32) -> i32 {
+    n * 2
+}
+
+fn called(flag: bool) -> i32 {
+    double(flag)
+}
 === crates/voltaic-cli/tests/explain/doubled.vlt
 fn total() -> u64 {
     7
@@ -2054,6 +2078,8 @@ impl Sized for Box {
 fn measured(b: &Box) -> f64 {
     b.side
 }
+=== crates/voltaic-cli/tests/explain/shout.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/explain/wrong.vlt
 fn wrong() -> u64 {
     true
@@ -4247,6 +4273,8 @@ fn next(xs: &[u8], i: usize) -> u8 {
 }
 === crates/voltaic-cli/tests/refine_overflow/checked_own.vlt
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/pointer_width.vlt
+!! rejected VLT0803
 === crates/voltaic-cli/tests/refine_overflow/proved_own.vlt
 fn get(xs: &[u8], i: usize) -> u8 {
     xs[i]
@@ -4288,6 +4316,8 @@ fn prior(xs: &[u8], i: usize) -> u8 {
     }
 }
 === crates/voltaic-cli/tests/refine_overflow/untyped.vlt
+!! rejected VLT0803
+=== crates/voltaic-cli/tests/refine_overflow/user_len.vlt
 !! rejected VLT0803
 === crates/voltaic-cli/tests/repl/loaded.vlt
 fn triple(n: i32) -> i32 {
@@ -5220,6 +5250,19 @@ fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 fn main() {
     println!("{:?}", paired(Some(1), Some('x')));
 }
+=== crates/voltaic-cli/tests/run/format_placeholders.vlt
+// #629. A string with an empty hole is a format string, and the arguments that
+// fill it follow as further `\->` arguments: `format! \-> "a {}" \-> x` is
+// `format!("a {}", x)`. A hole with a spec (`{:?}`, `{:>4}`) is the same.
+fn main() {
+    let x = 5;
+    let pair = (1, 2);
+    let plain = format!("a {}", x);
+    let debug = format!("{:?} and {}", pair, x);
+    println!("{plain}");
+    println!("{debug}");
+    println!("{} {:>3}|", x, x);
+}
 === crates/voltaic-cli/tests/run/format_spec_colon.vlt
 // Issue 581: an interpolation of a bare name followed by a Rust-style spec
 // (`{name:?}`, `{width:>4}`) passes the spec through to the format string.
@@ -5857,6 +5900,38 @@ fn main() {
     println!("{received}");
     let made = Effect::of(5);
     println!("{made}");
+}
+=== crates/voltaic-cli/tests/run/ladder_adjacency.vlt
+// #621. Consecutive `|` rows are one ladder. A blank line, or any other
+// statement, between two rows ends the first ladder and starts another.
+//
+// `n` is 7, so both conditions in each pair hold. The adjacent pair is one
+// if / else if chain and prints only its first row; the pair with a blank
+// line between is two independent statements and prints both.
+fn main() {
+    let n = 7;
+
+    if n > 5 {
+        println!("chained: first");
+    } else if n > 6 {
+        println!("chained: second");
+    }
+
+    if n > 5 {
+        println!("separate: first");
+    }
+
+    if n > 6 {
+        println!("separate: second");
+    }
+
+    if n > 5 {
+        println!("statement between: first");
+    }
+    println!("statement between: the statement");
+    if n > 6 {
+        println!("statement between: second");
+    }
 }
 === crates/voltaic-cli/tests/run/ladder_condition_name.vlt
 use std::time::Duration;
@@ -10590,6 +10665,8 @@ impl Percent {
         }
     }
 }
+=== crates/voltaic-cli/tests/sig_json/undecided.vlt
+!! rejected VLT0128
 === crates/voltaic-cli/tests/ui/ambiguous_instance.vlt
 !! rejected VLT0130
 === crates/voltaic-cli/tests/ui/ambiguous_name.vlt
@@ -10950,6 +11027,8 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/refused_instance.vlt
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/reserved_do.vlt
+!! rejected VLT0114
+=== crates/voltaic-cli/tests/ui/reserved_given.vlt
 !! rejected VLT0114
 === crates/voltaic-cli/tests/ui/reserved_identifier.vlt
 !! rejected VLT0301
@@ -12779,6 +12858,10 @@ const LIMIT: u32 = 10;
 
 const MAX: u32 = 99;
 // A trailing comment at the end of the file.
+=== crates/voltaic-fmt/tests/fmt/bit_parens.canonical.vlt
+!! rejected VLT0128
+=== crates/voltaic-fmt/tests/fmt/bit_parens.vlt
+!! rejected VLT0128
 === crates/voltaic-fmt/tests/fmt/body_spacing.canonical.vlt
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/body_spacing.vlt
@@ -15251,6 +15334,51 @@ fn wrap<A>(x: A) -> Option<A> {
 fn wrong(n: u8) -> Option<bool> {
     wrap(n)
 }
+=== crates/voltaic-lattice/tests/generic/scalar_agreement.vlt
+// Issue #620's other half: nothing here is a conflict. A reference to a
+// number meets the number, a `String` meets a `&str` by deref, and a literal
+// takes the type its use asks for.
+fn double(n: u64) -> u64 {
+    n * 2
+}
+
+fn through(n: &u64) -> u64 {
+    double(*n)
+}
+
+fn literal() -> u64 {
+    double(21)
+}
+
+fn shown(text: &String) -> usize {
+    measured(text)
+}
+
+fn measured(text: &str) -> usize {
+    text.len()
+}
+=== crates/voltaic-lattice/tests/generic/scalar_conflict.vlt
+// Issue #620: each definition below holds one conflict that is the
+// program's own. Neither side is a type Lattice models loosely: a number, a
+// `bool`, a `char` and a `str` are never one another, with or without a
+// reference around them.
+fn double(n: i32) -> i32 {
+    n * 2
+}
+
+fn called(flag: bool) -> i32 {
+    double(flag)
+}
+
+fn picked(flag: bool) -> i32 {
+    if flag { 1 } else { "no" }
+}
+
+fn summed() -> i32 {
+    let count = 1;
+    let label = "a";
+    count + label
+}
 === crates/voltaic-lattice/tests/generic/untyped_arguments.vlt
 // A generic function's type variables are instantiated afresh at every call,
 // so an argument Lattice cannot type leaves the caller's ascription to fix
@@ -15971,6 +16099,8 @@ fn nested(count: usize) -> String {
 !! rejected VLT0128
 === crates/voltaic-lattice/tests/records/deep.vlt
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/records/generic_field.vlt
+!! rejected VLT0128
 === crates/voltaic-lattice/tests/records/literals.vlt
 !! rejected VLT0118
 === crates/voltaic-lattice/tests/records/mismatch.vlt
@@ -16436,6 +16566,8 @@ fn both(n: u32) -> (u32, u32) {
 fn wrong(n: u32) -> (u32, bool) {
     (inc(n), inc(n))
 }
+=== crates/voltaic-lattice/tests/undecided/positions.vlt
+!! rejected VLT0128
 === crates/voltaic-lexer/tests/macro_body/braced.vlt
 !! rejected VLT0106
 === crates/voltaic-lexer/tests/macro_body/indented.vlt
@@ -19545,6 +19677,18 @@ fn first_or(xs: &[i64], fallback: Option<i64>, i: usize) -> i64 {
 fn main() {
     let ys = [10, 20, 30];
     println!("{}", first_or(&ys, None, 2));
+}
+=== tests/refine/pointer_bits.vlt
+fn bump(x: usize) -> usize {
+    x + 1
+}
+
+fn next(x: usize) -> usize {
+    if x < 255 { bump(x) } else { x }
+}
+
+fn main() {
+    println!("{} {}", next(41), next(255));
 }
 === tests/refine/ranged_percent.vlt
 // Industrial/voltaic#156: a ranged integer's bounds are a hypothesis. A

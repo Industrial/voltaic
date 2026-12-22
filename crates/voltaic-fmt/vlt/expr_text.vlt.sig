@@ -43,3 +43,7 @@ rust_hatch_text : &str -> usize -> String @ code shared, indent shared
 macro_verbatim_text : &str -> char -> &str -> bool -> usize -> String @ name shared, open shared, body shared, indented shared, indent shared
 section_text : &Section -> usize -> &str -> String ! mut first + mut text + diverge @ section shared, indent shared, source shared
 is_if : &Expr -> bool @ __vlt_a0 shared
+is_bitwise : BinaryOp -> bool @ op shared
+is_arithmetic : BinaryOp -> bool @ op shared
+mixes_bits : BinaryOp -> BinaryOp -> bool @ outer shared, inner owned
+bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String ! mut first + mut text + diverge @ outer shared, expr owned, required owned, indent owned, source owned

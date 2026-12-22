@@ -1,0 +1,48 @@
+{
+  "files": [
+    {
+      "definitions": [
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "text"
+            }
+          ],
+          "name": "shout",
+          "row": [],
+          "type": "_ -> _",
+          "undecided": 2
+        },
+        {
+          "modes": [
+            {
+              "mode": "owned",
+              "parameter": "left"
+            },
+            {
+              "mode": "owned",
+              "parameter": "right"
+            }
+          ],
+          "name": "pair",
+          "row": [],
+          "type": "?3 -> ?4 -> (?3, ?4)"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "n"
+            }
+          ],
+          "name": "settled",
+          "row": [],
+          "type": "u8 -> u8"
+        }
+      ],
+      "file": "undecided.vlt"
+    }
+  ],
+  "format": "voltaic-sig/1"
+}

@@ -259,3 +259,9 @@ test "respells every operator the lexer produces"
 
 pub(crate) unbrace : &str -> String
 unbrace raw = (raw.replace "{{{{" "{{").replace "}}}}" "}}"
+
+pub(crate) names_given : &Parser -> bool
+names_given p = p.check (&TokenKind::Kw Keyword::Given)
+
+pub(crate) reserved_given : &Parser -> ParseError
+reserved_given p = ParseError::with_help Code::ReservedWord "`given` is reserved for constraint clauses and cannot be a name" "`given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`" (p.peek_span ())
