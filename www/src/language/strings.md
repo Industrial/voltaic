@@ -25,8 +25,20 @@ may hold a string of its own.
 {{#include ../../../examples/strings.vlt:46}}
 ```
 
-Source written with the old `#{x:spec}` spelling is rewritten by
-`voltaic migrate --interpolation` (see `docs/MIGRATION.md` section 3.11).
+The `#{x:spec}` spelling is **removed in 3.0**; `voltaic migrate
+--interpolation` rewrites it (see `docs/MIGRATION.md` section 3.11).
+
+## `print`
+
+```voltaic
+{{#include ../../../examples/print.vlt}}
+```
+
+`print` takes a string literal and prints it as a line. A literal with no hole
+stays a `&'static str`, a literal with a hole is a `format!`, and one passed
+straight to `print` becomes `println!` with no intermediate `String`. It is the
+short form of `println! \-> "…"`, which stays valid, and it takes a literal
+only: to print a `String` you already hold, interpolate it, `print "{line}"`.
 
 ## Literal kinds
 
@@ -39,7 +51,8 @@ them.
 The triple-quoted form used by the inline-Rust escape hatch emits its body
 **undecoded** — a `\n` inside it stays two characters rather than becoming a
 newline. That is what makes it usable for embedding Rust that itself contains
-string literals.
+string literals. A brace is still a brace: write `{{` and `}}` for the literal
+ones, as `examples/reachability.vlt` does around its function body.
 
 ## A literal is a `&str` until you say otherwise
 
@@ -58,7 +71,7 @@ whose result is one of them needs no signature.
 {{#include ../../../examples/macro_types.vlt}}
 ```
 
-## No sigils beyond `%w`
+## No string sigils
 
 Deliberate. A surface that grows a sigil per string flavour becomes
 unreadable, and every flavour Rust has is reachable by a literal kind instead.

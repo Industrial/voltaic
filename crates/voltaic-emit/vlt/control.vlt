@@ -1,7 +1,7 @@
 @!voltaic::propagate
 
 import crate::binding::{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
-import crate::expr::{chain, emit_expr, expr_list, receiver, sole_expression, unparen}
+import crate::expr::{at_line_start, chain, emit_expr, expr_list, receiver, sole_expression, unparen}
 import crate::item::{emit_body, emit_item}
 import crate::pattern::{arm_pattern_text, field_lets, pattern_text}
 import crate::sink::{RUST_INDENT, emit_inline_comment, emit_trivia, nest, pad, pad_to}
@@ -649,7 +649,7 @@ emit_stmt out stmt indent tail =
     out.push ';'
   | &stmt.expr is value                                                            =
     debug_assert! \-> !value.is_statement_form () \-> "every statement form has an arm of its own above"
-    out.push_str (&emit_expr (unparen value) indent)
+    out.push_str (&at_line_start (emit_expr (unparen value) indent) indent)
     | !tail = out.push ';'
   emit_inline_comment out (stmt.trailing.as_ref ())
   out.push '\n'

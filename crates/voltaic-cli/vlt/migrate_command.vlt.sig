@@ -1,11 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written + diverge @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written + diverge @ args shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, verdict shared, strict shared, original shared
+both_readings : String -> Option<String> -> String @ reason owned, other shared
+migrated_from : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, spelled shared, strict shared, original shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
-interpolation_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut written @ files shared, dry_run shared
+interpolation_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut left + mut written @ files shared, dry_run shared
 unheader_files : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut from + mut last + mut written + diverge @ files shared, dry_run shared
 unheader_one : &PathBuf -> bool -> Result<bool, String> ! fail String + io + mut at + mut from + mut last + diverge @ path shared, dry_run shared
 spliced : &str -> &[voltaic_driver::Spread] -> String ! mut at + mut from + mut last + diverge @ source shared, spreads shared

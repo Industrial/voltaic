@@ -10,7 +10,7 @@ match arm.
 ## Pattern rows fold into `match`
 
 The multi-arm form, shown above, is a column of **pattern rows**, `| age is
-13 or 14 or 15 =`, one per arm. `case` and `of` are deleted keywords and each
+13 or 14 or 15 =`, one per arm. `case` and `of` are removed keywords and each
 is `VLT0118`, naming the rows. The rows are indented under the binding and the
 off-side rule ends the construct — there is no closing brace and no comma
 between arms. **Two or more pattern rows on one scrutinee fold into a single
@@ -19,14 +19,18 @@ Rust `match`**, so rustc checks them for exhaustiveness. A lone row is an
 
 The same rows work **in the middle of a body**, as an arm of a ladder: see
 [Bindings and control flow](bindings.md). Multi-clause definitions are pattern
-rows on a function's parameters, and have lowered to a `match` since
-generation 1. `voltaic migrate` respells `case … of` as rows.
+rows on a function's parameters, and lower to a `match` too. `voltaic migrate`
+respells `case … of` as rows.
 
-## Relational and logical patterns
+A pattern test is also an ordinary `bool`: `ready = head is Some _ && armed`.
+See [Expressions and operators](expressions.md).
 
-A pattern may be a comparison (`> 0`) or a combination (`> 0 and < 10`), which
-removes the most common reason to write a guard. Guards remain for the cases
-that need a whole expression:
+## Guards and literal clauses
+
+A clause may match a literal, as `fib 0 = 0` does, and a `| condition =` row
+under a clause is a guard on it. `or` joins alternatives and a range is a
+pattern, so `age is 13 or 14 or 15` and `n is 0..=9` need no guard. A guard is
+for the cases that need a whole expression:
 
 ```voltaic
 {{#include ../../../examples/guards.vlt}}
@@ -158,9 +162,9 @@ bytes (#467).
 
 Voltaic does not check that a set of pattern rows covers its scrutinee, and
 will not grow a checker that does: rows on one scrutinee fold into a `match`
-and **rustc checks that `match` for exhaustiveness**. Generation 2 added an inference engine, which computes what
-the emitter writes down; deciding whether a program is *well-typed* stays
-rustc's, and so does exhaustiveness. Rust already errors on a non-exhaustive
+and **rustc checks that `match` for exhaustiveness**. Voltaic's inference
+engine computes what the emitter writes down; deciding whether a program is
+*well-typed* stays rustc's, and so does exhaustiveness. Rust already errors on a non-exhaustive
 match, against your `.vlt` through the diagnostic remap, so a second checker
 could only disagree with the first.
 

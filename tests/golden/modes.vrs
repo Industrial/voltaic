@@ -1,0 +1,35 @@
+// A mode name glued to an operand with `@` says how the operand is passed.
+// `@clone` is the only one that allocates, and the only way a `.clone()`
+// reaches the generated Rust; `@shared` and `@unique` lend the operand as `&`
+// and `&mut`; `@owned` passes it by value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    count: u32,
+}
+
+impl Tally {
+    fn bump(&mut self) {
+        self.count += 1;
+    }
+}
+
+fn total(xs: &[u32]) -> u32 {
+    xs.iter().sum()
+}
+
+fn shout(s: String) -> String {
+    s.to_uppercase()
+}
+
+fn main() {
+    let name = "voltaic".to_string();
+    let copy = name.clone();
+    println!("{name} {copy}");
+    let xs = [1, 2, 3];
+    println!("{}", total(&xs));
+    let mut t = Tally { count: 0 };
+    (&mut t).bump();
+    (&mut t).bump();
+    println!("{}", t.count);
+    println!("{}", shout(copy));
+}

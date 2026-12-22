@@ -13,6 +13,8 @@ is why they are separate documents.
 
 Each entry is permanent unless a venue is named.
 
+**The gap and decline tables are final for Voltaic 3.0 (2026-12-22).** No row cites #289 as pending: its waves are shipped, or recorded below as declined for 3.0 with the decision that declined them.
+
 ---
 
 ## Declined because it would imply a dependency
@@ -159,6 +161,7 @@ a feature of the compiler rather than of the language.
 |---|---|---|
 | Cascades | Dart, Smalltalk | method-chaining sugar with no Rust lowering of its own (doc 03 §7.5) |
 | Scope functions (`apply`, `tap`, `doto`) | Kotlin, Ruby, Clojure | the same (doc 03 §7.5) |
+| Call-site parentheses, `f(x, y)` | C, Rust, Python, most languages | owner ruling of 2026-12-09 on proposal 12 of #321. Application is juxtaposition: `f x y`, and `f (x, y)` applies `f` to a **tuple**. Juxtaposition, sections and currying are the language's identity, and #315 (interpolation in every string), #316 (short lambdas and `_`) and #320 (implicit receiver) make nested calls rare enough that it stays the more beautiful choice. One spelling per meaning: a second call form would give every call two readings. `voltaic fmt` rewrites `f(x)` to `f x` (doc 33 §3) |
 
 > **Both reasons were restated by plan 47 §1.4.** Doc 03 §22 gave them as *"duplicates
 > `with`"*, and doc 18 §7 **deleted** doc 03 §7.5's `with` blocks — reusing the keyword for doc

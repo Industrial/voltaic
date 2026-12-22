@@ -537,11 +537,15 @@ macro_verbatim_text name open body indented indent =
 
 pub(crate) section_text : &Section -> usize -> &str -> String
 section_text section indent source =
-  | section is Section::Right { op, operand } = format! \-> "({(.voltaic_text (*op))} {(expr_text operand 0 indent source)})"
-  | section is Section::Left { op, operand }  = format! \-> "({(expr_text operand 0 indent source)} {(.voltaic_text (*op))})"
-  | section is Section::Field path            =
+  | section is Section::Right { op, operand } && opens_as_prefix op = format! \-> "(_ {(.voltaic_text (*op))} {(expr_text operand 0 indent source)})"
+  | section is Section::Right { op, operand }                       = format! \-> "({(.voltaic_text (*op))} {(expr_text operand 0 indent source)})"
+  | section is Section::Left { op, operand }                        = format! \-> "({(expr_text operand 0 indent source)} {(.voltaic_text (*op))})"
+  | section is Section::Field path                                  =
     joined : Vec (&str) = (path.iter ().map (\n -> n.text.as_str ())).collect ()
     format! \-> "(.{(.join "." joined)})"
+
+opens_as_prefix : &BinaryOp -> bool
+opens_as_prefix op = *op == BinaryOp::Mul || *op == BinaryOp::Sub || *op == BinaryOp::BitAnd
 
 is_if : &Expr -> bool
 is_if (Expr::If { .. }) = true

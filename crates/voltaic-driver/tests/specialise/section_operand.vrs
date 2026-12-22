@@ -8,7 +8,8 @@ fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
 }
 
 fn same(xs: Vec<Option<(u8, char)>>, a: Option<u8>, b: Option<char>) -> bool {
-    xs.into_iter().any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
+    xs.into_iter()
+        .any(|__vlt_1| __vlt_1.eq(&__vlt_both_option(a, b)))
 }
 
 fn main() {

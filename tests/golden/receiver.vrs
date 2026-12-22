@@ -113,7 +113,7 @@ fn main() {
     println!("{}", c.current());
     println!("{}", c.plus(10));
     println!("{}", c.minus(1));
-    // `total : self -> u32` takes the receiver by value, so this is `c`'s last
+    // `total : Self -> u32` takes the receiver by value, so this is `c`'s last
     // use and rustc is the one that knows it.
     println!("{}", (&c).label());
     println!("{}", c.total());

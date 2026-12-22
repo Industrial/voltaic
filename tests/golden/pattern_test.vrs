@@ -1,0 +1,44 @@
+// `scrutinee is Pattern` is a `bool` wherever a `bool` may stand, and lowers
+// to `matches!(scrutinee, Pattern)`. Outside a ladder row the pattern binds no
+// name; inside one it does, as `describe` shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+    Dot,
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn round(s: &Shape) -> bool {
+    matches!(s, Shape::Circle(_) | Shape::Dot)
+}
+
+fn squares(xs: &[Shape]) -> usize {
+    xs.iter().filter(|s| matches!(*s, Square(_))).count()
+}
+
+fn describe(s: &Shape) -> &'static str {
+    match s {
+        Shape::Circle(r) if *r > 2 => "a big circle",
+        Shape::Circle(_) => "a circle",
+        _ => "something else",
+    }
+}
+
+fn main() {
+    let head = Some(3);
+    let shapes = [Shape::Circle(1), Shape::Square(2), Shape::Dot];
+    let small = matches!(head, Some(0..=5)) && shapes.len() == 3;
+    let either = matches!(head, None) || matches!(shapes[2], Shape::Dot);
+    let absent = !matches!(head, None);
+    let tight = matches!(1 + 2, 3);
+    println!("{small} {either} {absent} {tight}");
+    println!("{} {}", round(&shapes[0]), squares(&shapes));
+    println!(
+        "{}, {}, {}",
+        describe(&Shape::Circle(5)),
+        describe(&shapes[0]),
+        describe(&shapes[2])
+    );
+}

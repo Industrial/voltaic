@@ -1,0 +1,15 @@
+-- A placeholder section whose operator also opens a prefix form keeps its `_`.
+-- `(_ * 2)` written as `(* 2)` is a dereference, not a section, and builds to
+-- different Rust (Industrial/voltaic#633).
+
+doubled : Vec i32 -> Vec i32
+doubled xs = (xs.iter ().map (_ * 2)).collect ()
+
+shifted : Vec i32 -> Vec i32
+shifted xs = (xs.iter ().map (_ - 2)).collect ()
+
+masked : Vec i32 -> Vec i32
+masked xs = (xs.iter ().map (_ & 2)).collect ()
+
+plus : Vec i32 -> Vec i32
+plus xs = (xs.iter ().map (+ 2)).collect ()

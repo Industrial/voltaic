@@ -20,8 +20,8 @@ saying so is more useful than failing.
 
 ## Visibility and names without imports
 
-`pub` is public, `pub(crate)` crate-visible, and `pub(in path)` path-scoped;
-`export` is removed (`VLT0118`, `voltaic migrate` respells it). See
+`pub` is public, `pub(crate)` crate-visible, and `pub(in path)` path-scoped.
+`export` is **removed in 3.0** (`VLT0118`, `voltaic migrate` respells it). See
 [Data declarations](data.md) for the example.
 
 A name no `import` brought in is **resolved** against the file's crate, its
@@ -29,6 +29,13 @@ dependencies and the standard library, so `import` lines for types and
 constructors are no longer needed. When two candidates match at the same level
 the resolver does not guess: it is `VLT0501`, naming every candidate. `import`
 and `module` stay as keywords, and an explicit `import` wins.
+
+What one file knows about another's `pub` names (their types, arity and
+effects) travels in a **sidecar**, `app.vlt.sig`, beside the source.
+`voltaic sig --emit` writes it and `voltaic sig --verify` fails when it is
+stale; `voltaic sig --import` writes the same for a dependency, from its
+rustdoc JSON. With no sidecar, a sibling file is read from its source for
+the arity and fallibility of what it defines.
 
 ## Attributes
 
@@ -39,9 +46,14 @@ and `module` stay as keywords, and an explicit `import` wins.
 An attribute is a line that starts with `@`: `@derive Debug Clone` is Rust's
 `#[derive(Debug, Clone)]`, `@doc "text"` is `#[doc = "text"]`, a glued paren
 (`@cfg(test)`) is passed to Rust as written, and `@!` is the inner form
-(`#![...]`). The old `#[...]` and `#![...]` spellings are refused as `VLT0118`;
-`voltaic migrate` respells them. The exceptions to pass-through are Voltaic's
-own `@voltaic::allow ...` lint suppressions, which the compiler consumes.
+(`#![...]`). The `#[...]` and `#![...]` spellings are **removed in 3.0**
+(`VLT0118`); `voltaic migrate` respells them. The exceptions to pass-through
+are Voltaic's own `@voltaic::…` attributes, which the compiler consumes:
+`@voltaic::allow` suppresses a lint, `@!voltaic::propagate` turns on implicit
+propagation ([Errors](errors.md)), and `@voltaic::lowering` says how an
+instance's `do` is written ([Types](types.md#specialised-classes)). `@lazy`,
+`@linear`, `@states` and `@derive … via` are covered where their constructs
+are.
 
 ## Macros
 
@@ -66,7 +78,7 @@ block under it as one, emitted as `name! { … }`. The body is copied through
 as written, its bracket kind kept, and each of its lines maps back to its own
 line for diagnostics.
 
-Nothing inside is Voltaic. `--`, `~` and `#{…}` are Rust text there, a `//`
+Nothing inside is Voltaic. `--`, `~` and `{…}` are Rust text there, a `//`
 or `/* */` comment is a Rust comment that reaches the generated code, and
 brackets are balanced the way Rust balances them: a bracket inside a string,
 a raw string, a char or a comment does not count. An unclosed body is
@@ -74,9 +86,34 @@ a raw string, a char or a comment does not count. An unclosed body is
 
 ## Module-scope bindings
 
-A binding at module scope is an error (`VLT0019`-family), because Rust has no
-such thing and silently promoting one to a `static` or a `const` would be
-Voltaic deciding something that is not its to decide. Use `const`.
+An untyped binding at module scope, `PI = 3.14159`, is `VLT0106`, because Rust
+has no `let` there and silently promoting one to a `static` or a `const` would
+be Voltaic deciding something that is not its to decide. Write
+`const PI : f64 = 3.14159`, or mark a value computed once on first use with
+`@lazy` ([Bindings and control flow](bindings.md#lazy-bindings)).
+
+## Literate files
+
+`voltaic build tour.vlt.md` compiles a Markdown file: its `voltaic` blocks, in
+order, are one module, and the prose around them becomes the documentation of
+the generated Rust. A block marked `voltaic ignore` is shown and not compiled.
+Diagnostics name the Markdown line, `voltaic fmt` formats the blocks in place
+and leaves the prose alone, and the language server opens the file like any
+other. `examples/literate.vlt.md` is the example, and
+`docs/110 - 112 - Literate Source Files.md` the design.
+
+## Generated modules and other languages
+
+Two attributes and a command generate code from, or for, something outside
+the file. Each is niche and documented where it is designed:
+
+- `@voltaic::provide "app.sql"` above a `module` fills it with types read from
+  a SQL schema, migrations or a JSON Schema
+  (`docs/124 - 126 - Type Providers.md`);
+- `@voltaic::export <crate>` above a `pub` function or `data` writes its PyO3
+  binding (`CHANGELOG.md`, *Python bindings*);
+- `voltaic ts` prints TypeScript declarations for a file's `data`
+  ([TypeScript declarations](../reference/typescript.md)).
 
 ## Module organisation
 

@@ -1,0 +1,4 @@
+// A 2.0 literal brace in a macro's string, beside a retired `export`: the brace stays literal.
+pub fn shout(n: u32) {
+    println!("a {{n}}");
+}

@@ -40,7 +40,7 @@ under implicit propagation, below.
 {{#include ../../../examples/propagate.vlt}}
 ```
 
-A file that opens with `#![voltaic::propagate]` propagates a known-fallible call
+A file that opens with `@!voltaic::propagate` propagates a known-fallible call
 whose value is used, with no `?` written; `~` opts one call out. A call in
 statement position, its value discarded, is never propagated. Without the
 attribute nothing changes, and `?` stays valid in both modes.
@@ -57,16 +57,16 @@ migrate` respells them (see `docs/MIGRATION.md`).
 A `data` declaration whose variants carry a **trailing string literal** is an
 error type: the message is the literal, and the enum, its `Display` and its
 `Error` implementation all come from the shape rather than being written out.
-`Invalid String u32 "invalid value #{0} at line #{1}"` numbers its payload
+`Invalid String u32 "invalid value {0} at line {1}"` numbers its payload
 positionally. The `Error` impl is what makes the type usable as a
 `Box<dyn Error>`, and the example asserts it by compiling — a missing one does
 not coerce.
 
-Generation 1 spelled this as a dedicated `errors` declaration, the only
-construct in the language that emitted more than one Rust item. It is deleted as
-a *construct* and kept as a *shape*: identical output, one construct fewer. The
-keyword is still accepted while both forms are exercised, and
-`examples/errors.vlt` above is the older spelling of this same type.
+The older spelling is a dedicated `errors` declaration, which
+`examples/errors.vlt` at the top of this chapter uses for the same type. It
+still parses in 3.0 and builds to the same output, and it is the one form with
+a `from` row, which writes the `From` conversion `?` needs. Prefer `data` for a
+new error type.
 
 ## An unwritten error type is inferred
 

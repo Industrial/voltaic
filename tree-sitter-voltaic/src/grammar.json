@@ -1716,7 +1716,7 @@
       ]
     },
     "quantity": {
-      "type": "PREC",
+      "type": "PREC_DYNAMIC",
       "value": 1,
       "content": {
         "type": "SEQ",
@@ -7209,6 +7209,15 @@
     [
       "label",
       "lifetime"
+    ],
+    [
+      "_expression_part",
+      "quantity"
+    ],
+    [
+      "_expression_part",
+      "_pattern",
+      "quantity"
     ],
     [
       "parenthesized_pattern",

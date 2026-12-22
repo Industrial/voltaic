@@ -1,46 +1,63 @@
 # Your first program
 
 ```voltaic
-{{#include ../../../examples/hello.vlt}}
+{{#include ../../../examples/print.vlt}}
 ```
 
-Four things are happening, and three of them are the surface decisions that
+Five things are happening, and four of them are the surface decisions that
 define the language.
 
 **`main : ()`** is a type signature, written separately from the definition.
 The `:` reads "has type", and `()` is Rust's unit, so this function returns
-nothing. The signature is **optional** — `main =` on its own also compiles, and
-Voltaic infers the same `fn main()` — but writing it is how you say what you
-meant rather than what you happened to write.
+nothing. The signature is **optional**: `main =` on its own also compiles, and
+Voltaic infers the same `fn main()`. Writing it is how you say what you meant
+rather than what you happened to write.
 [Functions](../language/functions.md) covers when a signature can be dropped
 and when inference has nothing to go on.
 
 **`main =`** begins that definition. Its body is everything indented beneath
-it, which is the off-side rule; the next chapter is about that alone.
+it, which is the off-side rule; a later chapter is about that alone.
 
-**`println! \-> "hello"`** is a macro call. `println!` is Rust's own macro,
-unchanged, and `\->` introduces its arguments. Voltaic writes macro arguments
-after an arrow rather than inside parentheses because a macro takes a token
-stream rather than an expression list, and the arrow is where that change of
-grammar happens.
+**`count = 3`** binds a name. There is no `let`, and the type is inferred.
+
+**`print "{count} rows, {count * 2} cells"`** prints a line. `print` takes a
+string literal, and **every string literal interpolates**: a `{...}` hole holds
+any expression, a call included, as `{greeting "world"}` shows. `print` is not
+a library function. It lowers to Rust's `println!`, so the generated Rust is
+what you would have written by hand, and [Strings](../language/strings.md) has
+the format specifications.
 
 **`()`** on its own line is the result. A body is a sequence of statements
 whose final expression is the value, so a function returning unit ends with
-unit written out. That is not noise: it is the difference between a body whose
-tail is the `println!` and one whose tail is `()`.
+unit written out.
+
+## The same line through Rust's macro
+
+```voltaic
+{{#include ../../../examples/hello.vlt}}
+```
+
+`println! \-> "hello"` calls Rust's own macro, unchanged: `!` marks the name and
+`\->` introduces each argument. That spelling reaches every macro Rust has,
+which is why it stays, and `print` is the short form for the commonest one.
+[Modules and metaprogramming](../language/modules.md) covers macros.
 
 ## Build it
 
 ```bash
 voltaic build hello.vlt     # emit hello.vrs - ordinary, readable Rust
 voltaic check hello.vlt     # run rustc, report against hello.vlt
-voltaic run hello.vlt       # build, compile and execute
+rustc hello.vrs -o hello    # the .vrs is Rust: compile it and run ./hello
 ```
 
 `check` is the one to reach for while writing. It compiles the generated Rust
 and then **remaps every diagnostic back onto your `.vlt`**, so a borrow error
 arrives pointing at the source you wrote rather than at generated code you
-did not.
+did not. `voltaic check --watch hello.vlt` reports again on every save.
+
+There is no `voltaic run`. A program you keep is a Cargo crate, and Cargo runs
+it: the next chapter, [A project](new-project.md), makes one with
+`voltaic new`.
 
 ## Try an expression
 
@@ -56,10 +73,18 @@ printed: the type rustc chose, the effects Lattice inferred, and the value.
 Inside a Cargo project the session depends on the project, so its `pub`
 functions and its dependencies are in reach.
 
+## Reading what was inferred
+
+Voltaic infers types, borrow modes and effects, and none of them is written in
+the source. Three places show them: `voltaic sig hello.vlt` prints the judgement
+of every definition, an editor with inlay hints shows the same thing beside the
+code (see [The language server](../reference/language-server.md)), and the
+`.vrs` states every type in full.
+
 ## The `.vrs` is meant to be read
 
 `voltaic build` writes `hello.vrs`, and that file is an artifact you are
-expected to open. Comments survive into it — they are trivia, and trivia is
-never discarded — so the output reads as reviewable Rust rather than as a
+expected to open. Comments survive into it (they are trivia, and trivia is
+never discarded), so the output reads as reviewable Rust rather than as a
 compiler's scratch file. If you ever stop using Voltaic, the `.vrs` is your
 program.

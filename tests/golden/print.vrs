@@ -1,0 +1,13 @@
+// The first program most people write: `print`, and a string that
+// interpolates. `print` is an ordinary function that takes a string, and a
+// `{...}` hole holds any expression.
+fn greeting(name: &str) -> String {
+    format!("hello, {name}")
+}
+
+fn main() {
+    let count = 3;
+    println!("hello");
+    println!("{count} rows, {} cells", count * 2);
+    println!("{}", greeting("world"));
+}

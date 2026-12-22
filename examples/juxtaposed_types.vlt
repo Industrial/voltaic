@@ -2,7 +2,7 @@
 --
 -- An application is a head followed by its arguments, each a single word or
 -- a parenthesised group, so `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
--- It binds tighter than `->`, `,` and `+`. The `<…>` spelling still parses.
+-- It binds tighter than `->`, `,` and `+`. Type arguments in `<…>` are VLT0118.
 
 total : Vec i32 -> i32
 total xs = xs.iter ().sum ()

@@ -36,7 +36,7 @@ migrate_command args =
     return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
 
   | parsed.json && (parsed.simplify || parsed.imports || parsed.interpolation || parsed.propagate || parsed.respell_it || parsed.receivers || parsed.members || parsed.headers) =
-    return Err $ String::from "error: --json reports the classification and the Voltaic 1 migration; it cannot be combined with a rewrite flag"
+    return Err $ String::from "error: --json reports the classification and the default pass; it cannot be combined with a rewrite flag"
 
   | parsed.simplify =
     return crate::simplify_command::simplify_command (&files) parsed.dry_run
@@ -175,8 +175,24 @@ migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result (bo
 migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
+  plain = ~migrated_from path source source strict original
+  moved = voltaic_driver::legacy_interpolation source
+  | plain.is_ok () || moved == source =
+    return plain
+  again = ~migrated_from path source (&moved) strict original
+  | again.is_ok () =
+    return again
+  plain.map_err (\reason -> both_readings reason $ again.err ())
+
+both_readings : String -> Option String -> String
+both_readings reason other =
+  Some second = other else return reason
+  format! \-> "{reason}\n  with its strings read by the 2.0 rules (`#{{x}}` holes, literal braces), it is refused as well: {second}"
+
+migrated_from : &Path -> &str -> &str -> bool -> &Option PathBuf -> Result (bool, Option String) String
+migrated_from path source spelled strict original =
   shown    = path.display ().to_string ()
-  migrated = rewritten path source
+  migrated = rewritten path spelled
   target   = path.with_extension "vlt"
   renaming = target.as_path () != path
   | migrated == source && !renaming =
@@ -201,6 +217,7 @@ rewritten path source =
 interpolation_files : &[PathBuf] -> bool -> Result () String
 interpolation_files files dry_run =
   mut written = 0
+  mut left = 0
   mut refused : Vec String = Vec::new ()
   mut it = files.into_iter ()
   loop
@@ -208,23 +225,27 @@ interpolation_files files dry_run =
     shown  = path.display ().to_string ()
     source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
     moved  = voltaic_driver::legacy_interpolation $ &source
-    | moved == source                                   =
+    | moved == source                                                                          =
       continue
-    | (voltaic_parser::parse_source $ &moved).is_err () =
+    | (voltaic_parser::parse_source $ &moved).is_err () && (~rewritten path (&moved)).is_ok () =
+      println! \-> "{shown}: left for the default pass: it holds another retired spelling, and `voltaic migrate` respells its strings with the rest"
+      left += 1
+      continue
+    | (voltaic_parser::parse_source $ &moved).is_err ()                                        =
       println! \-> "{shown}: refused: the rewritten source does not parse"
       refused.push shown
       continue
-    | dry_run                                           =
+    | dry_run                                                                                  =
       println! \-> "{shown}: would rewrite"
       written += 1
       continue
-    | replace path (&moved) is Err reason               =
+    | replace path (&moved) is Err reason                                                      =
       println! \-> "{shown}: refused: {reason}"
       refused.push shown
       continue
     written += 1
   turned_away = refused.len ()
-  println! \-> "{written} rewritten, {turned_away} refused and left untouched"
+  println! \-> "{written} rewritten, {left} left for the default pass, {turned_away} refused and left untouched"
   | refused.is_empty () =
     return Ok ()
   Err $ format! \-> "error: not rewritten: {turned_away}"
@@ -487,7 +508,7 @@ recorded_note path migrated sidecar =
 original_record binary path =
   shown = binary.display ().to_string ()
   | !binary.is_file () =
-    return Err $ format! \-> "--original {shown} is not a file; pass the voltaic 0.3.0 binary"
+    return Err $ format! \-> "--original {shown} is not a file; pass the voltaic binary of the release the source was written for (2.0.0 for a 2.0 tree)"
   scratch = (std::env::temp_dir ()).join (format! \-> "voltaic-migrate-original-{std::process::id ()}")
   built   = built_in binary path $ &scratch
   (std::fs::remove_dir_all $ &scratch).ok ()
@@ -518,7 +539,7 @@ recorded_gate path migrated strict original =
       return ~recorded_note path migrated built.1
     explained = verdict.explain ()
     return Err $ format! \-> "against the Rust {named} builds: {explained}"
-  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the 0.3.0 voltaic binary>` to build it"
+  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (2.0.0 for a 2.0 tree) to build it"
   shown   = record.display ().to_string ()
   before  = (std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read {shown}: {e}")
   verdict = gate_recorded_with strict path (&before) migrated
@@ -657,7 +678,7 @@ parse_migrate_args args =
     return Err $ String::from "error: --review needs a path for the checklist"
 
   | wants_original =
-    return Err $ String::from "error: --original needs the path of a voltaic 0.3.0 binary"
+    return Err $ String::from "error: --original needs the path of the voltaic binary the source was written for (2.0.0 for a 2.0 tree)"
 
   | inputs.is_empty () =
     help = usage ()

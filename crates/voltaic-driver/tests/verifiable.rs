@@ -117,12 +117,13 @@ fn a_collected_chain_becomes_a_loop() {
 #[test]
 fn a_chain_it_cannot_inline_is_left_alone() {
   let text = lowered("chain_loop");
+  let squashed: String = text.split_whitespace().collect();
   assert!(
-    text.contains("words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()"),
+    squashed.contains("words.iter().map(|w|Some(w.len().checked_sub(1)?)).collect()"),
     "a closure with `?` in it must stay a closure:\n{text}"
   );
   assert!(
-    text.contains("numbers.iter().map(double).collect()"),
+    squashed.contains("numbers.iter().map(double).collect()"),
     "a function passed by name is not inlined:\n{text}"
   );
   assert!(

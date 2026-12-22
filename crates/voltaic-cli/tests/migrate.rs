@@ -8,8 +8,11 @@
 //!
 //! - `pipeline.vlt` is a Voltaic 1 file whose only change is `|>`; its expected
 //!   migration is `pipeline.migrated.vlt`, byte for byte.
-//! - `manual.vlt` holds a `do` block, which docs/MIGRATION.md §6.1 says has no
-//!   mechanical answer.
+//! - `do_block.vlt` holds a `do` block, which 3.0 kept, beside a retired `export`:
+//!   the block is no reason to refuse the file (Industrial/voltaic#632).
+//! - `mixed_hole.vlt`, `mixed_brace.vlt` and `mixed_literal.vlt` are 2.0 files whose
+//!   strings follow the old rules and which hold another retired spelling, each
+//!   beside the Rust a 2.0 build recorded; the default pass respells both (#632).
 //! - `unformatted.vlt` is not in `voltaic fmt`'s canonical form: formatting
 //!   sorts its imports, which reorders the generated `use` lines. It is the one
 //!   fixture here `vlt-fmt.sh` excludes, because being unformatted is its point.
@@ -94,18 +97,184 @@ fn a_migrated_file_migrates_to_itself() {
   );
 }
 
+/// #632: `do` is valid 3.0, so a file that holds one is not `manual`. Its retired
+/// `export` is respelled, the block is kept as written, and the gate compares the
+/// result with the recorded Rust as it does for any other file.
 #[test]
-fn a_manual_file_is_refused_with_its_construct_and_line_and_left_untouched() {
-  let dir = scratch("manual", &[("manual.vlt", "manual.vlt")]);
-  let out = voltaic(&["migrate", "manual.vlt"], &dir);
-  assert!(!out.status.success(), "a refused file fails the run");
+fn a_file_with_a_do_block_migrates_its_other_spellings() {
+  let dir = scratch(
+    "do_block",
+    &[
+      ("do_block.vlt", "do_block.vlt"),
+      ("do_block.vrs", "do_block.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "do_block.vlt"], &dir);
   let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  assert!(shown.contains("do_block.vlt: auto"), "{shown}");
+  assert!(!shown.contains("manual:"), "{shown}");
+  assert_eq!(
+    read(&dir.join("do_block.vlt")),
+    read(&fixture("do_block.migrated.vlt"))
+  );
+}
+
+/// #632: a 2.0 file with an old hole (or a literal brace) and another retired
+/// spelling was refused by both passes. The default pass now tries the file as
+/// written and, when the gate refuses that, with its strings read by the 2.0
+/// rules; the gate against the recorded Rust decides, so nothing unproven is written.
+#[test]
+fn a_file_with_old_strings_and_another_retired_spelling_migrates_in_the_default_pass() {
+  let cases = [
+    (
+      "mixed_hole",
+      "mixed_hole.vlt",
+      "mixed_hole.vrs",
+      "mixed_hole.migrated.vlt",
+    ),
+    (
+      "mixed_brace",
+      "mixed_brace.vlt",
+      "mixed_brace.vrs",
+      "mixed_brace.migrated.vlt",
+    ),
+    (
+      "mixed_literal",
+      "mixed_literal.vlt",
+      "mixed_literal.vrs",
+      "mixed_literal.migrated.vlt",
+    ),
+  ];
+  for (name, source, record, migrated) in cases {
+    let dir = scratch(name, &[(source, source), (record, record)]);
+    let out = voltaic(&["migrate", source], &dir);
+    assert!(out.status.success(), "{name}: {}", stdout(&out));
+    assert!(
+      stdout(&out).contains("1 written, 0 refused"),
+      "{name}: {}",
+      stdout(&out)
+    );
+    assert_eq!(read(&dir.join(source)), read(&fixture(migrated)), "{name}");
+    let built = voltaic(&["build", source], &dir);
+    assert!(built.status.success(), "{name}: {}", stdout(&built));
+    assert_eq!(
+      read(&dir.join(record)),
+      read(&fixture(record)),
+      "{name}: the migrated file builds to the recorded Rust"
+    );
+  }
+}
+
+/// The same under `--strict`: the string reading is chosen by the gate, not by
+/// the leniency of the comparison.
+#[test]
+fn the_string_reading_is_chosen_under_strict_as_well() {
+  let dir = scratch(
+    "mixed_strict",
+    &[
+      ("mixed_literal.vlt", "mixed_literal.vlt"),
+      ("mixed_literal.vrs", "mixed_literal.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "--strict", "mixed_literal.vlt"], &dir);
+  assert!(out.status.success(), "{}", stdout(&out));
+  assert_eq!(
+    read(&dir.join("mixed_literal.vlt")),
+    read(&fixture("mixed_literal.migrated.vlt"))
+  );
+}
+
+/// The safety property is the gate's, and it is kept: when neither reading of the
+/// strings generates the recorded Rust, the file is refused under both and left
+/// untouched. Here the record beside the file is another program's.
+#[test]
+fn a_file_neither_string_reading_proves_is_refused_and_left_untouched() {
+  let dir = scratch(
+    "mixed_refused",
+    &[
+      ("mixed_hole.vlt", "mixed_hole.vlt"),
+      ("export_pub.vrs", "mixed_hole.vrs"),
+    ],
+  );
+  let out = voltaic(&["migrate", "mixed_hole.vlt"], &dir);
+  assert!(!out.status.success());
+  let shown = stdout(&out);
+  assert!(shown.contains("the generated Rust differs"), "{shown}");
+  assert!(shown.contains("read by the 2.0 rules"), "{shown}");
+  assert_eq!(
+    read(&dir.join("mixed_hole.vlt")),
+    read(&fixture("mixed_hole.vlt"))
+  );
+}
+
+/// `--interpolation` cannot prove such a file by itself, because its result still
+/// holds the other retired spelling. It writes nothing, says which pass takes the
+/// file, and does not count it as a failure.
+#[test]
+fn the_interpolation_pass_leaves_a_mixed_file_for_the_default_pass() {
+  let dir = scratch(
+    "mixed_left",
+    &[
+      ("mixed_hole.vlt", "mixed_hole.vlt"),
+      ("interpolation.vlt", "interpolation.vlt"),
+    ],
+  );
+  let out = voltaic(&["migrate", "--interpolation", "."], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
   assert!(
-    shown.contains("manual.vlt:3: manual: a `do` block"),
+    shown.contains("mixed_hole.vlt: left for the default pass"),
     "{shown}"
   );
-  assert!(shown.contains("refused"), "{shown}");
-  assert_eq!(read(&dir.join("manual.vlt")), read(&fixture("manual.vlt")));
+  assert!(
+    shown.contains("1 rewritten, 1 left for the default pass, 0 refused"),
+    "{shown}"
+  );
+  assert_eq!(
+    read(&dir.join("mixed_hole.vlt")),
+    read(&fixture("mixed_hole.vlt"))
+  );
+  assert_eq!(
+    read(&dir.join("interpolation.vlt")),
+    read(&fixture("interpolation.migrated.vlt"))
+  );
+}
+
+/// #632: the usage summary names the generations the command moves between and
+/// every flag its argument parser reads.
+#[test]
+fn the_usage_summary_names_two_to_three_and_every_flag() {
+  let out = voltaic(&["migrate"], Path::new(env!("CARGO_MANIFEST_DIR")));
+  let shown = String::from_utf8_lossy(&out.stderr).to_string();
+  let line = shown
+    .lines()
+    .find(|line| line.trim_start().starts_with("voltaic migrate"))
+    .unwrap_or_else(|| panic!("no migrate line in the usage:\n{shown}"));
+  assert!(
+    line.contains("rewrite Voltaic 2 source as Voltaic 3"),
+    "{line}"
+  );
+  assert!(
+    !line.contains("Voltaic 1") && !line.contains("0.3.0"),
+    "{line}"
+  );
+  let parser = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("vlt/migrate_command.vlt"));
+  let flags: Vec<&str> = parser
+    .lines()
+    .filter_map(|l| l.trim().strip_prefix("| arg.as_str () is \""))
+    .filter_map(|rest| rest.split('"').next())
+    .collect();
+  assert!(
+    flags.len() >= 13,
+    "the argument parser changed shape: {flags:?}"
+  );
+  for flag in flags {
+    assert!(
+      line.contains(flag),
+      "the usage does not name `{flag}`: {line}"
+    );
+  }
 }
 
 #[test]
@@ -114,7 +283,7 @@ fn a_dry_run_classifies_a_tree_and_writes_nothing() {
     "dry",
     &[
       ("pipeline.vlt", "pipeline.vlt"),
-      ("manual.vlt", "manual.vlt"),
+      ("composition.vlt", "composition.vlt"),
     ],
   );
   let out = voltaic(&["migrate", "--dry-run", "."], &dir);
@@ -133,7 +302,10 @@ fn a_dry_run_classifies_a_tree_and_writes_nothing() {
     read(&dir.join("pipeline.vlt")),
     read(&fixture("pipeline.vlt"))
   );
-  assert_eq!(read(&dir.join("manual.vlt")), read(&fixture("manual.vlt")));
+  assert_eq!(
+    read(&dir.join("composition.vlt")),
+    read(&fixture("composition.vlt"))
+  );
 }
 
 /// The rewrite prints the canonical form, so a file `voltaic fmt` would change in

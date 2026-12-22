@@ -178,7 +178,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "migrate",
-  summary = "rewrite Voltaic 1 source as Voltaic 2, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --headers removes the `instance` header, --original <binary> reads Voltaic 1 input through a 0.3.0 compiler, --json reports it as data",
+  summary = "rewrite Voltaic 2 source as Voltaic 3, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --review <file> writes a checklist, --json reports it as data, --original <binary> builds the old Rust with the 2.0.0 compiler; one rewrite pass per run in place of the default: --interpolation, --propagate, --imports, --members, --receivers, --it, --headers, --simplify",
   state = State::Ready,
 }, Command {
   name = "new",

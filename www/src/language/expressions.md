@@ -15,9 +15,12 @@ rather than for calling.
 
 The consequence worth internalising: **an argument extends as far as it can**.
 `escaped ().len ()` reads as `escaped(().len())`, not as
-`escaped().len()`. Receiver-last method calls exist partly to remove that
-ambiguity, because there is then no stray `()` for the parser to attach
-somewhere surprising.
+`escaped().len()`. Bracket the call you mean: `(escaped ()).len ()`.
+
+`$` applies what is on its left to everything on its right, so the last
+argument needs no brackets: `twice $ show 7` is `twice (show 7)`. `voltaic fmt`
+prints `$` before the last of several arguments when that argument is itself
+an application.
 
 ## Zero-argument calls
 
@@ -36,10 +39,7 @@ syntactic separates them** — inference decides. `x.f y` needs no help, because
 field access takes no arguments and so the form is a call whatever the types
 are; `x.f` is the ambiguous one.
 
-Generation 1 could not choose, which is why `.` was made field-access-only and
-[Declined and unreachable](../reference/declined.md) recorded UFCS as *requiring
-type knowledge to choose a shape*. Inference has that knowledge, and the decline
-is lifted.
+Choosing between the two takes type knowledge, and inference has it.
 
 One limit worth knowing: this resolves for a method **declared in your
 program**. For a `std` method, write the `()` — `s.len ()` — which needs no
@@ -86,10 +86,19 @@ contextual after `&`, so it costs no keyword.
 {{#include ../../../examples/section.vlt}}
 ```
 
-`(+ 1)` is a closure adding one. `(.f)` is a **field** section — it emits
-`|x| x.f`, with no call — which is the one trap here: `.f x` is the method call
-`x.f()`, so `(.f)` and `.f` are different constructs and eta-reducing a method
-call to a field section is a type error, not a simplification.
+`(+ 1)` is a closure adding one, and `(10 -)` one subtracting from ten. The open
+side may be written `_`, as in `(10 - _)`; `voltaic fmt` prints the shorter
+form.
+
+```voltaic
+{{#include ../../../examples/short_lambda.vlt}}
+```
+
+`(.f)` is a one-argument lambda on its argument's `f`. It is a **call**,
+`|x| x.f()`, when `f` is a member the program declares or a standard method
+(`len`, `to_string`, `clone`, `is_empty`, `iter`, `trim` and the like), and a
+**field read**, `|x| x.f`, for any other name. Above, `(.area)` and `(.len)`
+call and `(.w)` reads.
 
 ## Operator declarations
 
@@ -110,11 +119,28 @@ can only group one way.
 A Haskell-style *definition* stays out of reach: no Rust function can be named
 `<+>`, and inventing one would be a fabricated API.
 
-## `is`, and chained comparison
+## `is`: a pattern test is a value
 
-`x is Pattern` tests a pattern and yields a bool, which is what lets a pattern
-appear in a condition without a `switch`. And `a < b < c` means what it reads
-as, rather than comparing a bool against `c`.
+```voltaic
+{{#include ../../../examples/pattern_test.vlt}}
+```
+
+`scrutinee is Pattern` is a `bool` wherever a `bool` may stand: bound to a
+name, passed as an argument, in a lambda, under `!`, and on either side of `&&`
+and `||`. It lowers to `matches!(scrutinee, Pattern)`. `is` binds as `==` does,
+tighter than `&&` and looser than arithmetic, so `1 + 2 is 3` tests the sum.
+
+Outside a ladder row the pattern may not bind a name, because there is nowhere
+for the name to be in scope: that is `VLT0140`, which says to make the test a
+ladder row. In a row it binds, as `describe` shows with `r`; see
+[Bindings and control flow](bindings.md).
+
+## Chained comparison
+
+`0 <= i < n` means `0 <= i && i < n`, and the generated Rust says exactly that.
+The middle operand is evaluated once. A chain runs one way: one that changes
+direction, such as `a < b > c`, or goes through `==` or `!=`, is refused as
+`VLT0125`, and the help shows the `&&` to write instead.
 
 ---
 

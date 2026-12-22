@@ -605,7 +605,7 @@ dependencies = [
 
 [[package]]
 name = "mdbook-voltaic"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "serde_json",
  "voltaic-lexer",
@@ -1370,14 +1370,14 @@ dependencies = [
 
 [[package]]
 name = "voltaic-ast"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-lexer",
 ]
 
 [[package]]
 name = "voltaic-bench"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-driver",
  "voltaic-emit",
@@ -1387,7 +1387,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-cli"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "notify",
  "rustdoc-types",
@@ -1409,7 +1409,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-dap"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "serde_json",
  "voltaic-diag",
@@ -1417,14 +1417,14 @@ dependencies = [
 
 [[package]]
 name = "voltaic-diag"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "miette",
 ]
 
 [[package]]
 name = "voltaic-driver"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "blake3",
  "voltaic-ast",
@@ -1438,7 +1438,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-emit"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-ast",
  "voltaic-diag",
@@ -1447,7 +1447,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-fmt"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-ast",
  "voltaic-lexer",
@@ -1456,7 +1456,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-fuzz"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "syn 3.0.10",
  "voltaic-driver",
@@ -1468,7 +1468,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-lattice"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-ast",
  "voltaic-diag",
@@ -1477,14 +1477,14 @@ dependencies = [
 
 [[package]]
 name = "voltaic-lexer"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-diag",
 ]
 
 [[package]]
 name = "voltaic-lift"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1497,7 +1497,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-lsp"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "crossbeam-channel",
  "lsp-server",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-mcp"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "rmcp",
  "schemars",
@@ -1532,7 +1532,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-parser"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "voltaic-ast",
  "voltaic-diag",
@@ -1541,7 +1541,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-seed"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "blake3",
  "voltaic-diag",
@@ -1550,7 +1550,7 @@ dependencies = [
 
 [[package]]
 name = "voltaic-ts"
-version = "2.0.0"
+version = "3.0.0"
 dependencies = [
  "serde",
  "serde_json",

@@ -1,7 +1,7 @@
 import std::cell::RefCell
 
 import crate::binding::{bind_block, binding_text, do_block, lazy_name, member_word, path_word}
-import crate::control::{ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_parallel, emit_unsafe_block, try_block, unlowerable}
+import crate::control::{MAX_WIDTH, ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_parallel, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
 import crate::sink::{RUST_INDENT, double_braces, emit_trailing_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
@@ -32,12 +32,35 @@ emit_dot recv name args indent =
     params : Vec String = ((0..at.len ()).map closure_param).collect ()
     body = emit_dot recv name (&fill_holes args (&params)) indent
     return closure (&params) $ &body
-  head   = receiver recv indent
   listed = expr_list args indent
+  mut links : Vec String = vec! \-> format! \-> ".{(member_word (&name.text))}({listed})"
+  mut at = unparen recv
+  loop
+    Some link = chain_link at indent else break
+    links.push link.0
+    at := link.1
+  | links.len () > 1 =
+    links.reverse ()
+    root = receiver at indent
+    | !root.contains '\n' && !links.iter ().any (\l -> l.contains '\n') =
+      return chain (&root) (&links) indent
+  head = receiver recv indent
   | head.starts_with '(' && head.ends_with "})" && head.contains '\n' =
     pad = " ".repeat indent
     return format! \-> "{head}\n{pad}.{(member_word (&name.text))}({listed})"
   format! \-> "{head}.{(member_word (&name.text))}({listed})"
+
+chain_link : &Expr -> usize -> Option (String, &Expr)
+chain_link e indent =
+  | e is Expr::Dot { recv, name, args, .. } && (holes args).is_empty () =
+    listed = expr_list args indent
+    Some (format! \-> ".{(member_word (&name.text))}({listed})", unparen recv)
+  | e is Expr::Field { recv, name, span }                               =
+    called =
+      | crate::method::MethodScope::is_method $ *span = "()"
+      | _                                             = ""
+    Some (format! \-> ".{(member_word (&name.text))}{called}", unparen recv)
+  | _                                                                   = None
 
 pub(crate) emit_application : &Expr -> &[Expr] -> usize -> String
 emit_application callee args indent =
@@ -142,7 +165,10 @@ ArityTable::from_items items =
 pub(crate) chain : &str -> &[String] -> usize -> String
 chain receiver segments base =
   joined : String = segments.concat ()
-  | joined.len () <= CHAIN_WIDTH && !joined.contains '\n' =
+  reach =
+    | segments.len () > 1 = receiver.len () + joined.len ()
+    | _                   = joined.len ()
+  | reach <= CHAIN_WIDTH && !joined.contains '\n' =
     return format! \-> "{receiver}{joined}"
   mut out = receiver.to_string ()
   mut it = segments.into_iter ()
@@ -439,8 +465,27 @@ macro_call name args indent =
   close_pad          = " ".repeat indent
   separator          = format! \-> ",\n{inner_pad}"
   parts : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) $ indent + RUST_INDENT)).collect ()
-  spread             = parts.join (&separator)
+  before             = ((0..args.len ()).find (\i -> is_format_slot name $ *i)).map (\slot -> slot + 1)
+  | before is Some n && packs_after (&parts) n (indent + RUST_INDENT) =
+    halves = parts.split_at n
+    head   = halves.0.join (&separator)
+    tail   = halves.1.join ", "
+    return format! \-> "{name}!(\n{inner_pad}{head},\n{inner_pad}{tail}\n{close_pad})"
+  spread = parts.join (&separator)
   format! \-> "{name}!(\n{inner_pad}{spread}\n{close_pad})"
+
+packs_after : &[String] -> usize -> usize -> bool
+packs_after parts before inner =
+  halves = parts.split_at before
+  rest   = halves.1
+  packed = rest.join ", "
+  !rest.is_empty () && rest.iter ().all (\p -> simple_text p) && inner + packed.len () <= MAX_WIDTH
+
+simple_text : &str -> bool
+simple_text text =
+  body        = ((text.trim_start_matches '&').trim_start_matches '*').trim_start_matches '-'
+  starts_well = body.chars ().next ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
+  starts_well && !body.contains ".." && body.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':' || c == '.')
 
 is_print_call : &Expr -> &[Expr] -> bool
 is_print_call (Expr::Ident name) args = name.text == "print" && args.len () == 1 && is_string_literal (unparen $ &args[0])
@@ -669,3 +714,12 @@ wraps_as_receiver e =
 
   | e is Expr::Binary { .. } or Expr::Unary { .. } or Expr::Ascribe { .. } or Expr::Cast { .. } or Expr::ModeAscribe { .. } or Expr::Lambda { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::MethodRef { .. } or Expr::Comprehension { .. } = true
   | _                                                                                                                                                                                                                                                                                                 = false
+
+pub(crate) at_line_start : String -> usize -> String
+at_line_start text indent =
+  marker = format! \-> "\n{(" ".repeat (indent + RUST_INDENT))}."
+  Some newline = text.find '\n' else return text
+  halves = text.split_at newline
+  | !halves.1.starts_with (&marker) || newline > RUST_INDENT =
+    return text
+  format! \-> "{halves.0}{(halves.1.trim_start ())}"

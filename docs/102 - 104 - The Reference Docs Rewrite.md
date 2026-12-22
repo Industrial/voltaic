@@ -6,6 +6,7 @@ Milestone: 17 — *the turn*
 Status: `planned`
 Note (2026-12-08): `done` for 2.0.0 after Phase B of #36; see §10.14. Rows quoting spellings that #289 will delete are graded as they stand.
 Note (2026-12-09): #289 finished and the rows were regraded in #296: no GRAMMAR row cites #289 as pending, `construct_coverage`'s `ALLOW` is empty, and the keyword count is 39.
+Note (2026-12-22): Voltaic 3.0 closes the regrade (#296). `GRAMMAR.md` carries no row that cites #289 as pending; `DECLINED.md` is final for 3.0 and gained the call-site parentheses row (#321, proposal 12); `construct_coverage`'s `ALLOW` is empty. The keyword count is **38**, not the 39 the 2026-12-09 note records: #320 deleted `self`.
 
 ---
 

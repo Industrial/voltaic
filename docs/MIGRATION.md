@@ -1,20 +1,26 @@
-# Migrating from Voltaic 1 to Voltaic 2
+# Migrating to Voltaic 3
 
-The language is still Voltaic. What changed is its generation: new file extensions, 41
-keywords (the nine control keywords `otherwise`, `until`, `when`, `guard`, `while`, `if`,
-`case`, `of` and `for` are deleted), signature lines optional, receiver patterns in place
-of the `instance` header, and `>>>`/`<<<` deleted.
+The language is still Voltaic. What changed is its generation, in two steps, and this
+guide covers both.
 
-**Voltaic 2.0.0 is the first half of the surface contraction.** What it ships is stated
-in §3. The rest (`|>` deleted, no `pub`, `else`/`.must`/`~` replacing `try`/`catch`/`?`/
-`??`/`<-`, inferred borrows, or-patterns, `as` casts and `ref`, and the cut to 11
-keywords) is **Voltaic 3** (Industrial/voltaic#289), and is collected in §3.11. Code
-written for 2.0.0 keeps compiling in the meantime, because none of those constructs is
-deleted yet.
+**Voltaic 1 → 2 (2.0.0)** is the first half of the surface contraction: new file
+extensions, the nine control keywords `otherwise`, `until`, `when`, `guard`, `while`,
+`if`, `case`, `of` and `for` deleted, signature lines optional, receiver patterns in
+place of the `instance` header, and `>>>`/`<<<` deleted. §1 to §3.10 and §6.3 to §6.6
+describe that step as 2.0.0 shipped it.
+
+**Voltaic 2 → 3 (3.0.0)** is the second half (Industrial/voltaic#289) and the beautiful
+surface (Industrial/voltaic#321): `|>` deleted, `export` to `pub`, `else`/`.must`/`~`
+in place of `try`/`catch`/`??`, type arguments by juxtaposition, `{x}` interpolation,
+`@` attributes, brace-free `data`, and `self` no longer a keyword. **§3.11 is that
+guide**, one entry per change with its `voltaic migrate` transform. A program written
+for 2.0.0 does not compile under 3.0.0 until it is migrated: each retired spelling is
+`VLT0118`, and the diagnostic names its replacement.
 
 **Most of it is mechanical.** `voltaic migrate` does the mechanical part, refuses what
-it cannot do, and proves its own work by generating byte-identical Rust. Some
-constructs have no mechanical answer and §6 is the whole list.
+it cannot do, and proves its own work against the Rust the previous generation
+generated. Some constructs have no mechanical answer: §6 lists them for the 1 → 2 step,
+and §3.11 marks each one **manual** for 2 → 3.
 
 - Normative: `docs/86 - Voltaic 2.md` (the language), `docs/87 - Voltaic 2 Surface
   Design.md` (the surface).
@@ -31,7 +37,14 @@ voltaic migrate --dry-run src/  # classify only, write nothing
 voltaic migrate --simplify src/ # pass 2: delete the signature lines inference reproduces (§1.1)
 voltaic migrate --headers src/  # remove the `instance` header (§1.2)
 voltaic migrate --review r.md src/  # write a checklist of what a person still reads
+voltaic migrate --strict src/   # demand byte-identical Rust, not Rust equal in spelling
+voltaic migrate --json src/     # the classification and the report as one JSON document
+voltaic migrate --original <binary> src/  # build the old Rust with an older voltaic (§3.11)
 ```
+
+The 2 → 3 passes are `--interpolation`, `--propagate`, `--imports`, `--members`,
+`--receivers` and `--it`, each described in §3.11. A rewrite flag selects one pass, so
+run them one at a time.
 
 The respell transforms run in the default pass: `otherwise`, `guard`, `until`, `while`,
 `if`, `case`/`of` and `for` each become the spelling 2.0.0 reads, listed under
@@ -41,7 +54,7 @@ Every file is classified, and the class determines what happens:
 
 | Class | What the migrator does |
 |---|---|
-| **auto** | rewrites it, and proves the rewrite by generating Rust byte-identical to what Voltaic 1 generated |
+| **auto** | rewrites it, and proves the rewrite by generating the Rust the previous generation generated: equal after whitespace, parentheses, braces, commas and import order, or byte-identical under `--strict` |
 | **review** | rewrites it and names it in the report — the rewrite is correct, but you want to read it |
 | **manual** | **refuses**, naming the construct and the line. §6. |
 
@@ -50,7 +63,7 @@ that was skipped, which is why the tool refuses rather than guesses.
 
 **What ships today, and what does not** (Industrial/voltaic#35, doc 86 §8.8). The
 command, its three classes, `--dry-run`, the `.sdx` → `.vlt` rename and the gate are
-built. The rewrites it carries are the `|>` collapse (§3.11; `|>` itself is still accepted) and the six wave-2
+built. The rewrites it carries are the `|>` collapse (§3.11) and the six wave-2
 deletions — `| otherwise =` to `| _ =`, `guard e is p else` to `p = e else`, a
 statement `if c` / `else if d` / `else` to the rows `| c =` / `| d =` / `| _ =`, a value
 `x = if c` to `x =` over the same rows two columns further in (a trailing comment moves
@@ -62,11 +75,12 @@ canonical form `voltaic fmt` prints. Two adjacent `else`-less `if`s need a blank
 between their ladders, and that line reaches the generated Rust, so such a file is
 refused: add the blank line, review, and migrate the rest. The same holds for a
 statement `case` beside another ladder. An `if` inside an argument, an `if` whose
-condition spans lines and a one-arm `case` are `manual` (§6.5, §6.6). The constructs of §3.11
-gain their transform in Voltaic 3 (#289), when each is deleted. Until then a file the
-compiler can no longer read is refused with the parser's diagnostic. A file holding a
+condition spans lines and a one-arm `case` are `manual` (§6.5, §6.6). The 2 → 3
+transforms are listed in §3.11. A file the compiler can no longer read, and the default
+pass cannot respell, is refused with the parser's diagnostic. A file holding a
 deleted spelling can only be gated against the Rust recorded beside it (`.xrs` or
-`.vrs`), because no current compiler reads it; without one it is refused. `--simplify` is pass 2
+`.vrs`) or the Rust `--original <binary>` builds, because no current compiler reads it;
+with neither it is refused. `--simplify` is pass 2
 (§1.1). `--review <file>` writes a checklist, one `- [ ]` line per construct a person
 still has to read, so a `review` file's read can be recorded rather than remembered.
 
@@ -76,8 +90,10 @@ explicit type is `review`, not `manual` — pass 1 keeps the type exactly as wri
 so nothing flattens — and the note is there so pass 2 leaves it alone.
 
 The gate has three parts. The rewrite must be a formatter fixpoint. Its generated Rust
-must be byte-identical to the original's, which comes from the compiler when it can
-read the original and otherwise from the `.xrs` or `.vrs` beside it. And its inferred
+must equal the original's (after whitespace, parentheses, braces, commas and import
+order by default, byte for byte under `--strict`), which comes from the compiler when it
+can read the original and otherwise from the `.xrs` or `.vrs` beside it or from
+`--original`. And its inferred
 signatures are compared with the original's: a difference does not refuse the file,
 because the Rust already proves the program unchanged, but it is printed as
 `review:` with both lines, since one of the two spellings was inferred wrongly.
@@ -97,7 +113,7 @@ byte-identity check, so a deletion that would change the program is refused.
 
 Today that means **signature lines**: each is tried on its own, kept deleted only if
 the file's generated Rust is byte-identical and still a formatter fixpoint without it,
-and an `export` on the line moves to the first equation. A signature holding a nested
+and a `pub` on the line moves to the first equation. A signature holding a nested
 optional is never tried (§6.2). The run reports how many were load-bearing, per file
 and in total; `--dry-run` reports without writing. Over Voltaic's own compiler, on
 2026-12-07, 125 of 1,732 signature lines were deletable: 93% are load-bearing.
@@ -120,7 +136,7 @@ else in the file:
 - a member that takes no `self` is defined the way it is called, `Square::unit = …`;
 - `const X : t = v` becomes `const X Square : t = v`, and `type I = t` becomes
   `type I Square = t`;
-- comments and `export` stay with each member.
+- comments and `pub` stay with each member.
 
 A header stays where nothing else can say what it says: a foreign trait such as
 `Display`, a `* -> *` class such as `Monad`, a multi-parameter class, `unsafe instance`,
@@ -162,8 +178,8 @@ Two renames reach your output rather than your source:
 ## 3. The construct table
 
 What 2.0.0 does with each Voltaic 1 construct. The **Class** column is the migrator's.
-Anything 2.0.0 does **not** change is marked *unchanged*, and the constructs that wait
-for Voltaic 3 are in §3.11, not here.
+Anything 2.0.0 does **not** change is marked *unchanged*. Much of what is *unchanged*
+here changes in 3.0.0, and §3.11 has all of it.
 
 ### 3.1 Definitions
 
@@ -272,165 +288,387 @@ Sections `(+ 1)`. Holes `_`. Pattern synonyms. `over` and `:=`. `infixl 6 <+> = 
 Attributes. `rust` blocks. Comments as trivia, preserved into the output. The off-side
 rule. Comprehensions, with `in` as the generator word.
 
-### 3.11 Voltaic 2 → 3 (#289)
+### 3.11 Voltaic 2 → 3 (#289, #321)
 
-Voltaic 3 is the second half of the surface contraction (`docs/97 - 99 - The Surface
-Contraction.md`). Each wave below gives the old spelling, the new one and what rewrites
-it. Run `voltaic migrate src/` first (the default pass respells), then the flagged passes
-in this order: `--propagate`, `--imports`, `--simplify`, `--headers`. Fixtures named
-below live in `crates/voltaic-cli/tests/migrate/` as `<name>.vlt` beside
-`<name>.migrated.vlt`, and the migrate suite gates every pair.
+Voltaic 3.0.0 is the second half of the surface contraction (`docs/97 - 99 - The Surface
+Contraction.md`, Industrial/voltaic#289) and the beautiful surface the owner ruled on
+2026-12-09 (Industrial/voltaic#321). Every retired spelling is refused as `VLT0118`, and
+the diagnostic's help names the replacement. This section gives, for each change, the
+2.0 spelling, the 3.0 spelling and the `voltaic migrate` pass that rewrites it, or
+**manual** and why.
 
-| Wave | Old (2.0) | New (3) | Rewritten by |
+Each example below is a fixture under `crates/voltaic-cli/tests/migrate/`: `<name>.vlt`
+is the input, `<name>.migrated.vlt` is what the pass must write, byte for byte, and
+`crates/voltaic-cli/tests/migrate.rs` runs the binary over every pair.
+`crates/voltaic-cli/tests/migration_guide.rs` holds this section to those files.
+
+#### Running it on a 2.0 tree
+
+```bash
+voltaic migrate --dry-run src/                       # classify, write nothing
+voltaic migrate --interpolation src/                 # strings, in files that need nothing else
+voltaic migrate --original ~/bin/voltaic-2.0.0 src/  # the default pass: every respell
+voltaic migrate --propagate src/                     # optional: implicit propagation
+voltaic migrate --imports src/                       # optional: delete proven imports
+voltaic migrate --members src/                       # optional: members under their type
+voltaic migrate --simplify src/                      # optional: delete inferred signatures
+voltaic fmt src/                                     # the 3.0 canonical form
+```
+
+Four things to know before the first run:
+
+- **Keep your 2.0.0 binary.** The 3.0 compiler cannot read a file that holds a retired
+  spelling, so the gate compares the migrated file's Rust with what the old compiler
+  generated. It takes that from the `.vrs` beside the file, when a 2.0 `voltaic build`
+  left one there, and otherwise from `--original <binary>`, which runs that binary's
+  `build` on a copy of the file. With neither, the file is refused and untouched.
+- **One pass per run.** A rewrite flag selects its pass and nothing else, so
+  `--propagate --imports` runs one of the two. Run them one at a time and commit
+  between them. Every flagged pass but `--interpolation` reads 3.0 source, so the
+  default pass goes before them.
+- **Strings first, once.** `voltaic migrate --interpolation` (below) rewrites the
+  strings of a file that needs nothing else. A file that also holds another retired
+  spelling it reports as *left for the default pass* and does not touch, because its
+  result would still not parse. The default pass then takes that file whole: it tries
+  the file as written, and when the gate refuses that, with its strings read by the
+  2.0 rules, and writes whichever the old Rust proves (`mixed_hole.vlt`,
+  `mixed_brace.vlt`, `mixed_literal.vlt`). Keep the order: `--interpolation` is not
+  idempotent, so running it over a tree the default pass has already written doubles
+  the braces it wrote.
+- **A `do` block is no reason to refuse a file** (§6.1). `do` is unchanged in 3.0, and
+  the retired spellings beside one are respelled like any others (`do_block.vlt`).
+
+The gate accepts generated Rust that is equal after whitespace, parentheses, braces,
+commas and import order, and says so in a note; `--strict` demands byte identity. That
+allowance stops at a string literal: inside one, every character is compared, so a
+literal `{` that became a hole is a difference and not a spelling.
+
+#### The table
+
+| Change | Voltaic 2.0 | Voltaic 3.0 | Rewritten by |
 |---|---|---|---|
-| 3 | `.f (.g x)`, `\|>` | `x.g ().f ()`, multi-line `.` chains | default pass |
-| 4 | 41 keywords | 39 keywords | n/a (a count) |
-| 6 | `export`, `export(crate)` | `pub`, `pub(crate)` | default pass; `--imports` |
-| 7 | `try`, `catch`, `??`, hand-written `?` | `else`, `.must`, `~` | default pass; `--propagate` |
-| 8 | `&x` on a non-receiver argument | inferred | manual |
-| 9 | `#[derive(Debug)]`, `#![allow(x)]` | `@derive Debug`, `@!allow x` (#318); the old spelling is `VLT0118` | default pass (`attributes.vlt`) |
-| #319 | `data P { x f64, y f64 }`, `deriving (Debug, Clone)` | `data P` with one `name type` field per line, `@derive Debug Clone`; the old spellings are `VLT0118` | default pass (`data_old.vlt`) |
-| #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `voltaic migrate --interpolation` |
-| #317 | `x := x + v` (same pure place both sides) | `x += v`; also `-= *= /= %= ^= &= \|= <<= >>=` | default pass (`voltaic fmt`) |
-| 9 | ladders of `\| x is A =` rows | or-patterns, `as`, `ref` | manual |
-| #320 | `area (self Square) = self.side`, `area : &self -> f64`, `{self.x}` | `area (it Square) = it.side` (or a member under its type, `area = side`), `area : &Self -> f64`, `{it.x}`; `self` is `VLT0118` | default pass (`retired_self.vlt`); `--members`, `--receivers`, `--it` |
-| #316 | none: additive. `(_ + 1)` and `(10 - _)` are new spellings of the right and left sections, and `(.f)` is now a call when `f` is a declared or std method | nothing to migrate; a field named like a std method (`len`) is the one case that changes, write the lambda out | none |
+| wave 3 | `x \|> .f`, receiver-last `.f x` | `x.f ()`; a chain continues on the next line with a leading `.name` | default pass (`pipeline.vlt`, `multi_pipe.vlt`, `ladder_pipe.vlt`) |
+| wave 4, #320 | 41 keywords | 38: `try` and `self` are no longer keywords, and `export` became `pub` | nothing to rewrite |
+| wave 6 | `export`, `export(crate)`, `export(super)`, `export(in path)` | `pub`, `pub(crate)`, `pub(super)`, `pub(in path)` | default pass (`export_pub.vlt`) |
+| wave 6 | an `import` the resolver can prove | may be deleted; an ambiguous bare name is `VLT0501` | `--imports` (`imports.vlt`); `import` itself stays |
+| wave 7 | `e catch v`, `e ?? v` | `(e else v)` | default pass (`retired_else.vlt`) |
+| wave 7 | `f x = try` over a body | the body, without `try` | default pass (`retired_try.vlt`); a `try` bound to a name is **manual** |
+| wave 7 | a hand-written `?` on every fallible call | implicit under `@!voltaic::propagate`; `~e` keeps the `Result` as a value | `--propagate` (`propagate.vlt`, `propagate_chain.vlt`); opt-in, `?` stays legal |
+| wave 7 | `.unwrap ()` | `.must` is a new spelling; `.unwrap ()` still compiles | none: additive |
+| wave 8 | `&x` at a call | unchanged for a signed callee; inferred only for an unsigned, private, free function | none: nothing is refused |
+| wave 9 | a ladder of `\| x is A =` rows, `: T` ascriptions | or-patterns (`13 or 14`), `n as u8`, `ref` and `ref mut` are new | none: additive |
+| #313 | `Vec<i32>`, `Result<i32, String>`, `Option<Vec<u32>>` | `Vec i32`, `Result i32 String`, `Option (Vec u32)` | default pass (`type_arguments.vlt`, `assoc_generic.vlt`); a lowercase head is **manual** |
+| #314 | `[n \| n in xs] : Vec i32`, a set or map built by hand | `[…]` defaults to `Vec`, `{c \| c in xs}` is a `BTreeSet`, `{k: v \| k in xs}` a `BTreeMap` | none: additive, and an ascription is never removed |
+| #315 | `"#{x}"`, `"#{x:.2}"`, a literal `{` or `}`, `\#{` | `"{x}"`, `"{x \| .2}"`, `{{` and `}}`, `#{{` | `--interpolation` (`interpolation.vlt`); beside another retired spelling, the default pass (`mixed_hole.vlt`, `mixed_brace.vlt`, `mixed_literal.vlt`) |
+| #315 | `println! \-> "…"` | `print "…"` is a new spelling; `println! \->` still compiles | none: additive |
+| #316 | `(\x -> x + 1)`, `(\c -> c.is_ascii_digit ())` | `(_ + 1)` and `(.is_ascii_digit)` are new spellings | none: additive, with one change of meaning (below) |
+| #317 | `x := x + v` | `x += v`, and `-= *= /= %= ^= &= \|= <<= >>=`; `:=` stays for plain reassignment | default pass and `voltaic fmt` (`compound.vlt`) |
+| #318 | `#[derive(Debug)]`, `#[doc = "x"]`, `#![allow(x)]` | `@derive Debug`, `@doc "x"`, `@!allow x` | default pass (`attributes.vlt`) |
+| #319 | `data P { x : f64, y : f64 }`, `deriving (Debug, Clone)` | `data P` over one `name type` field per line, `@derive Debug Clone` above it | default pass (`data_old.vlt`) |
+| #320 | `area : &self -> f64`, `area (self Square) = self.side`, `"{self.x}"` | `area : &Self -> f64`, `area (it Square) = it.side`, `"{it.x}"` | default pass (`retired_self.vlt`) |
+| #320 | a receiver equation beside its type | a member under its type, reading fields by name | `--members` (`members.vlt`), `--receivers` (`receivers.vlt`); optional |
+| #321 11c | `head (xs where xs.len > 0)` | `head (xs where len > 0)`; the old spelling still parses | `voltaic fmt` |
 
 #### Wave 3: `|>` deleted, multi-line `.` chains
 
-```
-count s = .len (.trim s)      -- 2.0
-count s = s.trim ().len ()    -- 3.0
-```
+`|>` is `VLT0118`, and a method call is written receiver-first. The default pass joins a
+chain upward, parenthesises it and gives an argument-less stage its `()`.
 
-`|>` is `VLT0118`. The default pass joins a chain upward, parenthesises it and gives an
-argument-less stage `()`. Fixtures: `pipeline`, `multi_pipe`, `ladder_pipe`.
-
-#### Wave 4: 39 keywords, not 11
-
-`try` left the keyword list (40 to 39) and `export` became `pub` (a respell, not a
-cull). The count is asserted by the lexer's keyword test. **Why not 11 is declined**:
-doc 97 M16 and `docs/DECLINED.md` record that the other construct-spelling keywords
-(`import`, `module`, `class`, `data`, `type`, `test`, `errors`, ...) each earn a position
-a name could not, so cutting them costs more than it saves. Nothing to migrate.
-
-#### Wave 6: `pub`, no `export`, imports resolved
-
-```
-export(crate) double : u32 -> u32    -- 2.0
-pub(crate) double : u32 -> u32       -- 3.0
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/multi_pipe.vlt}}
 ```
 
-`export` is `VLT0118`; the default pass respells every visibility form (fixture
-`export_pub`). `voltaic migrate --imports` then deletes each `import` the resolver
-proves redundant, and `VLT0501` reports a bare name that is ambiguous across the crate,
-its dependencies and `std` (fixture `imports`). **Manual:** deleting `import` and
-`module` themselves is declined, so about 340 import lines stay by design.
-
-#### Wave 7: `else`, `.must` and `~` replace `try`, `catch`, `??`
-
-```
-fallback s = port s catch 0         -- 2.0
-fallback s = (port s else 0)       -- 3.0
-anonymous _ = label () ?? "anon"  -- 2.0
-anonymous _ = (label () else "anon")  -- 3.0
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/multi_pipe.migrated.vlt}}
 ```
 
-The default pass respells `catch` and `??` to `else` (fixture `retired_else`) and drops
-the `try` keyword from a function-tail block; a `try` bound to a name becomes a helper
-function (fixture `retired_try`). `voltaic migrate --propagate` adds
-`#![voltaic::propagate]`, removes the `?` it can now prove redundant and writes `~` where
-a `Result` is kept as a value (fixtures `propagate`, `propagate_chain`).
-**Manual:** a `?` the finder cannot see through (foreign-type chains, `?` before `is` or
-`else`) stays, because propagation is opt-in per file and defaulting it on would change
-the meaning of unmigrated files.
+#### Wave 4: 38 keywords, not eleven
+
+Voltaic 2.0.0 had 41. `try` left the list, `self` left it with #320, and `export`
+became `pub`, which is a respell and not a cull. The lexer's keyword test asserts the
+count. Doc 97's cut to eleven construct-spelling keywords is **declined**
+(`docs/DECLINED.md`): `import`, `module`, `class`, `data`, `type`, `test` and the rest
+each hold a position a name could not. Nothing to migrate beyond the three spellings
+above, each of which has its own row.
+
+#### Wave 6: `pub`, and imports the resolver proves
+
+`export` is `VLT0118`. The default pass respells every visibility form:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/export_pub.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/export_pub.migrated.vlt}}
+```
+
+`voltaic migrate --imports` then deletes each `import` the resolver proves redundant,
+and leaves one whose name is spelled only inside a `rust` block or a macro argument. A
+bare name that is ambiguous across the crate, its dependencies and `std` is `VLT0501`.
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/imports.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/imports.migrated.vlt}}
+```
+
+**Manual, by decision:** `import` and `module` themselves are kept, so `--imports` is
+optional and an import line you want to keep visible may stay.
+
+#### Wave 7: `else`, `.must` and `~` replace `try`, `catch` and `??`
+
+`catch` and `??` are `VLT0118`. The default pass respells both to `else`:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_else.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_else.migrated.vlt}}
+```
+
+`try` over an indented body is `VLT0118`. Where the `try` is a function's whole body,
+`?` returning from the block and `?` returning from the function are the same return, so
+the default pass deletes the keyword:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_try.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_try.migrated.vlt}}
+```
+
+**Manual:** a `try` bound to a name, `held = try` over a body. Its `?` returned from the
+block and not from the function, so no respelling in place keeps the meaning. Write the
+body as a helper function that returns the `Option` or `Result`, and call it.
+
+**Manual:** `else` needs the type of the value on its left. On a method call Lattice
+has no signature for, `xs.first ().copied () else 0` is `VLT0704`. Call a function with
+a written or inferred result type on the left instead.
+
+`voltaic migrate --propagate` is optional. It adds `@!voltaic::propagate` to a file,
+removes each `?` the compiler now supplies and writes `~` where a `Result` or `Option`
+is kept as a value:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/propagate.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/propagate.migrated.vlt}}
+```
+
+`?` stays legal with or without the attribute, and `<-` stays the bind of `do`. `.must`
+is new and `.unwrap ()` still compiles; `examples/else_must.vlt` runs all four spellings.
 
 #### Wave 8: inferred borrows
 
-A non-`Copy`, non-receiver parameter takes its borrow mode from the callee's signature,
-so `.as_ref`, `.to_owned`, `.borrow` and `'a` are deleted where inferred. **Manual:**
-the rewrite needs each callee's signature in scope, so `voltaic migrate --simplify`
-deletes only signature lines and leaves borrows to be read by a person.
+Nothing is refused, so there is nothing to migrate. Lattice supplies a borrow only for an
+unsigned, private, free function; an argument to a signed function or a method that
+takes `&T` still needs its `&` written, and `&` in a type stays (`docs/DECLINED.md`).
+**Manual, and optional:** deleting a `&` that inference now supplies is a reading job,
+because it depends on the callee having no signature.
 
 #### Wave 9: or-patterns, `as`, `ref`
 
-Or-patterns (`| age is 13 or 14 =`), `n as u8` casts (`as T` ends the cast: a trailing `*` is
-`VLT0104`), `&raw const` borrows and `ref` / `ref mut` binders are new spellings that no
-2.0 program needs. **Manual:** nothing is deleted, so there is nothing to rewrite; a
-ladder, a `: T` ascription and a binding keep working.
+Or-patterns (`| age is 13 or 14 =`), `n as u8` casts, `&raw const` borrows and `ref` /
+`ref mut` binders are new spellings that no 2.0 program needs. Nothing is deleted, so
+there is no transform. `examples/or_pattern.vlt`, `examples/cast.vlt` and
+`examples/raw_borrow.vlt` run them.
 
-#### Implicit receivers: `self` is no longer a keyword (#320)
+#### Type arguments by juxtaposition (#313)
 
-```
-area : &self -> f64                    -- 2.0
-area (self Square) = self.side * self.side
+`<…>` around type arguments is `VLT0118` wherever a juxtaposed spelling exists. The
+default pass respells an upper-case head, and parenthesises a nested application:
 
-area : &Self -> f64                    -- 3.0
-area (it Square) = it.side * it.side
-
-data Square                            -- 3.0, a member under its type
-  side f64
-
-  area = side * side
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/assoc_generic.vlt}}
 ```
 
-The keyword count goes from 39 to 38 (doc 86 §9.1's list from eleven to ten). `self`
-is `VLT0118` everywhere but an `import` (`import std::fmt::{self, Write}`) and a
-`self::` path. The default pass respells it: a signature writes the receiver as its
-type (`Self`, `&Self`, `&mut Self`, `mut Self`), and an equation, a body and a string
-hole name it `it` (fixture `retired_self`). The tree still reads the old spelling when it
-migrates, so the gate compares the generated Rust of both sides, and it must be
-byte-identical. `voltaic migrate --members` then moves a receiver equation under its
-type, where fields are in scope by name; `--receivers` drops a signature's receiver and
-`--it` respells `self` alone, each with the same gate. **Manual:** a member whose body
-already binds `it` (a loop cursor, a lambda parameter) is refused by the gate, because
-`it` would then name two things; rename the local, or name the receiver
-(`looped (c Counter) = …`).
-
-#### Interpolation: `#{x:spec}` to `{x | spec}` (#315)
-
-A hole is `{expr}`, its format spec follows ` | ` (the first depth-0 pipe with whitespace
-on both sides, not `||`), a literal brace is doubled and a lone `}` stays literal. The old
-lexer cannot be undone by the new one, so `voltaic migrate --interpolation <paths>` carries
-its own copy of the old rules: it reads `#{x:spec}` and writes `{x | spec}`, doubles every
-plain `{` and `}` inside a string, turns `\#{` into `#{{`, and leaves comments, raw strings,
-verbatim macro bodies (`format!("{}", n)`) and an unterminated string exactly as written.
-A file whose result no longer parses is refused and left untouched. Run it once, on a
-2.0 tree: it is not idempotent, because `{x}` read under the old rules is a literal.
-The fixture pair is `tests/migrate/interpolation.vlt` and `interpolation.migrated.vlt`, and
-the migrated file builds to the Rust recorded in `interpolation.vrs`.
-
-#### Compound assignment: `x := x op v` to `x op= v` (#317)
-
-`=` binds a new name and `:=` mutates an existing `mut`; `:=` stays for plain
-reassignment (`x := 0`) and compound operators replace the read-modify-write.
-
-```
-count := count + 1    -- 2.0
-count += 1            -- 3.0
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/assoc_generic.migrated.vlt}}
 ```
 
-`voltaic fmt` rewrites it when the place is the same pure place on both sides (a name,
-`self` field, field chain, or an index by a name or number) and the operator is one of
-`+ - * / % ^ & | << >>`. The generated Rust changes from `x = x + v;` to `x += v;`, which
-is equivalent, and the migrate gate accepts exactly that difference. Fixture:
-`compound.vlt` beside `compound.migrated.vlt` and the recorded `compound.vrs`.
+Angle brackets stay where nothing else can say what they say: a lifetime argument
+(`Parser<'a>`, `for<'a>`), a const argument (`Foo<3>`), an associated-type binding
+(`impl Iterator<Item = X>`), a `given <…>` signature and, as above, a generic
+associated type declared in a class. **Manual:** type arguments on a lower-case head,
+which the pass does not touch; the `VLT0118` names the line.
+
+#### Brackets choose the comprehension's container (#314)
+
+Additive. `{c | c in xs}` collects into a `BTreeSet`, `{k: v | k in xs}` into a
+`BTreeMap`, and a `[n | n in xs]` bound to a name with no ascription collects into a
+`Vec` where 2.0 left rustc to ask for an annotation. An ascription still overrides the
+default. **No transform, on purpose:** `: Vec i32` also fixes the element type, so
+removing it can change the program, and `voltaic migrate` leaves every ascription as
+written. `crates/voltaic-cli/tests/run/comprehension_containers.vlt` runs the forms.
+
+#### Interpolation is `{x}`, and `print` (#315)
+
+A hole is `{expr}` in every string literal. Its format spec follows ` | `, a literal
+brace is doubled, and a lone `}` stays literal. The new lexer cannot undo the old one,
+so `voltaic migrate --interpolation` carries its own copy of the old rules:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/interpolation.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/interpolation.migrated.vlt}}
+```
+
+Comments, raw strings, verbatim macro bodies (`format!("{}", n)`) and an unterminated
+string are left exactly as written. **Run it once, on 2.0 strings:** it is not
+idempotent, because `{x}` read under the old rules is a literal and is doubled again. A
+file whose result parses only once the default pass has respelled the rest of it is
+left untouched for that pass, which reads its strings by the same old rules and proves
+the result against the old Rust:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/mixed_brace.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/mixed_brace.migrated.vlt}}
+```
+
+A file whose result parses under neither is refused and untouched.
+
+`print "…"` is a plain function over a string literal and lowers to `println!`.
+`println! \-> "…"` still compiles and nothing rewrites it.
+`crates/voltaic-cli/tests/run/print_function.vlt` runs it.
+
+#### `.f` and `_` (#316)
+
+Additive. `(_ + 1)` and `(10 - _)` are new spellings of the right and left sections, and
+`(.f)` is a call when `f` is a declared method or one in the standard method table.
+**The one change of meaning:** `(.len)` over a record with a *field* named `len` used
+to select the field and is now the method call `r.len ()`. Write the lambda,
+`(\r -> r.len)`, where the field is meant.
+
+#### Compound assignment (#317)
+
+`=` binds a new name and `:=` mutates an existing `mut`. `:=` stays for a plain
+reassignment, and the read-modify-write becomes a compound operator. The default pass
+and `voltaic fmt` both rewrite it, where the place is the same pure place on both sides
+(a name, a field chain, an index by a name or a number) and the place is the left
+operand:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/compound.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/compound.migrated.vlt}}
+```
+
+The generated Rust changes from `x = x + v;` to `x += v;`, and the gate accepts exactly
+that difference. `x := x + v` is not refused, so this one is a formatting change.
+
+#### Attributes are `@` (#318)
+
+`#[…]` and `#![…]` are `VLT0118`. `@name` takes its arguments by juxtaposition, `@!` is
+the inner form, and a glued parenthesis (`@cfg(test)`) reaches Rust as written. `#`
+inside a string or a `rust """` block is untouched. The default pass respells every
+attribute line; this fixture also holds a braced `data`, which the same pass respells:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/attributes.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/attributes.migrated.vlt}}
+```
+
+#### `data` has no braces, and `deriving` is gone (#319)
+
+A braced `data` declaration and a `deriving` clause are `VLT0118`. Fields sit one per
+line as `name type`, and the derive list is `@derive` on the line above. Record
+literals and record patterns keep their braces.
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/data_old.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/data_old.migrated.vlt}}
+```
+
+#### `self` is no longer a keyword (#320)
+
+The receiver is implicit. `self` is `VLT0118` everywhere but an `import`
+(`import std::fmt::{self, Write}`) and a `self::` path. The default pass respells it:
+a signature writes the receiver as its type (`Self`, `&Self`, `&mut Self`, `mut Self`),
+and an equation, a body and a string hole name it `it`. The word in a comment or in a
+string's text stays.
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_self.vlt}}
+```
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/retired_self.migrated.vlt}}
+```
+
+That is all 3.0 requires. Two optional passes then reach the spelling the book teaches.
+`voltaic migrate --members` moves each receiver equation under its type, where a field
+is in scope by its name:
+
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/members.migrated.vlt}}
+```
+
+`voltaic migrate --receivers` drops a borrowed receiver from a member's signature
+(`current : &Self -> u32` becomes `current : u32`) and turns a member that takes its
+receiver by value, or not first, back into a receiver equation
+(`crates/voltaic-cli/tests/migrate/receivers.migrated.vlt`). `--it` is the `self` to
+`it` respelling alone, which the default pass already includes.
+
+**Manual:** an equation whose body already binds `it` (a loop cursor, a lambda
+parameter) is refused by name, because `it` would name two things. Rename the local, or
+name the receiver: `looped (c Counter) = …`. A member whose receiver mode Lattice
+infers differently from the written one is refused by `--receivers` the same way, and
+keeps its signature.
+
+#### The implied subject of a refinement (#321 row 11c, #554)
+
+Inside a parameter's `where`, a bare lower-case name is a member of that parameter:
+`head (xs where len > 0)`. The 2.0 spelling `xs.len` still parses, and `voltaic fmt`
+prints the implied form, so formatting is the migration.
+
+#### What else 3.0.0 changes
+
+None of these is a surface respelling, and none has a transform.
+
+| Change | What to do |
+|---|---|
+| **`.sdx` is no longer read** (#35). `build`, `check` and `fmt` refuse the file and directory walks skip it | `voltaic migrate <file>.sdx` still reads it, renames it to `.vlt` and migrates it (§2) |
+| **`voltaic lean` is removed**, with the `voltaic-lean` crate and its documentation (#500) | delete the command from scripts and CI. There is no replacement: a proof that the author must write by hand is declined (`docs/DECLINED.md`) |
+| **Refinements are experimental** (#500). Refined parameters, refined `data`, contracts and ranged integers work as they did, and a refinement is erased, so no generated Rust depends on a proof | nothing to rewrite. Treat a proof as a check that may still change, not as a guarantee (§7) |
+| **A refinement proof accounts for integer overflow** (#612). `\| i + 1 < xs.len () = get xs i` no longer proves `i < xs.len`, because `i + 1` may wrap; the call is `VLT0803`, naming the arithmetic | add the guard that rules the overflow out: `\| i < xs.len () && i + 1 < xs.len () =` |
+| **`x is P` is a `bool`** wherever a `bool` may stand (#595) | additive. Outside a ladder condition the pattern may not bind a name (`VLT0140`): make the test a ladder row |
+| **Adjacent guard rows are one ladder** (#621). This was already the behaviour; it is now documented | two independent tests need a blank line or a statement between them |
+| **A bare mention of an imported function that takes no arguments is its call** (#20 Q2), as it already was for one declared in the same file | a call written `modules ()` is unchanged. Where the function itself was meant as a value, pass a lambda that calls it |
+| **An arrow nested inside a type is `VLT0136`** (#305): `Vec (u8 -> u8)`, `(u8 -> u8) -> u8` | these reached rustc as invalid Rust before. Write Rust's own spelling, `Box (dyn Fn(u8) -> u8)` |
+| **`voltaic fmt` prints a different canonical form**: parallel lines aligned (#311), blank lines between items decided (#130), `$` before the last of several arguments (#122) | run `voltaic fmt` after the migration, and commit that diff on its own |
 
 #### Kept by decision
 
 | Kept | Why |
 |---|---|
-| `?` | the spelling for a call whose fallibility the finder cannot see; deleting it would make propagation implicit everywhere |
-| `<-` | the bind of `do`; no other spelling reads as sequencing |
-| `import` | the resolver makes it optional, and a visible dependency line is cheaper than a hidden one |
-| `&` | the call-site borrow for a signed callee; inference cannot see a callee it has no signature for (wave 8d) |
-| 38 keywords | each remaining keyword names a construct no position or name could carry (wave 4; #320 removed `self`) |
-
-#### Still ahead: the surface of #321
-
-Juxtaposed type arguments (#313), bracket-chosen comprehensions (#314), `print` (#315, interpolation done above), `.f` and `_` (#316), `op=` (#317), `@` attributes (#318),
-off-side `data` (#319) and implicit receivers (#320, which deleted `self`, above) land with
-their own transforms. Until they do, 2.0 spellings still compile.
+| `?` | the spelling for a call whose fallibility the finder cannot see; propagation is opt-in per file |
+| `<-` and `do` | the bind of do-notation; no other spelling reads as sequencing (§6.1) |
+| `import`, `module` | the resolver makes an import optional, and a visible dependency line is cheaper than a hidden one |
+| `&` | the call-site borrow for a signed callee; inference cannot see a callee it has no signature for |
+| `:=` | plain reassignment of a `mut`; only the read-modify-write moved to `op=` |
+| `println! \->` | `print` is the short form, and every other macro keeps the `!` spelling |
+| `f x` | call-site parentheses, `f(x, y)`, were declined by the owner (#321 row 12) |
+| 38 keywords | each remaining keyword names a construct no position or name could carry |
 
 ---
 
@@ -442,7 +680,7 @@ What 2.0.0 gives you that Voltaic 1 could not express, and one thing Rust cannot
 |---|---|
 | **pattern rows folded into `match`** | `case` is gone, and two rows on one scrutinee are checked for exhaustiveness by rustc (§3.2) |
 | **receiver patterns** | `area (self Square) = …` attaches a method to a class or a type with no `instance` header, and a class's equations may sit in another file (§3.7) |
-| **refinements** | `head (xs [a] where xs.len > 0) = xs.0` — checked at compile time, erased at runtime, and `head []` does not compile. Rust cannot say this |
+| **refinements** (experimental in 3.0.0, §7) | `head (xs [a] where xs.len > 0) = xs.0` — checked at compile time, erased at runtime, and `head []` does not compile. Rust cannot say this |
 
 Or-patterns (`is_space ' ' \| '\t' \| '\n' = true`), `as` casts and `ref` / `ref mut`
 patterns are **Voltaic 3** (§3.11); 2.0.0 still declines them.
@@ -464,12 +702,12 @@ voltaic sig --why peek               # why `shared` and not `unique`
 ```
 
 - **`<file>.vlt.sig`** is generated by `voltaic fmt`, committed, and diffed in review.
-  A change to an `export`ed definition's inferred type is a one-line diff in your pull
+  A change to a `pub` definition's inferred type is a one-line diff in your pull
   request. It is also what downstream crates compile against — there is no cross-crate
   inference.
 - **The LSP** shows every inferred judgement as an inlay hint, `--why` on hover, and a
   code action that writes an inferred signature into the source as an ascription.
-- **`voltaic check --require-signatures`** demands a written ascription on every `export`ed
+- **`voltaic check --require-signatures`** demands a written ascription on every `pub`
   definition, checked against inference. Off by default. Voltaic's own crates turn it
   on, and that is the recommendation for a published library: infer internally, state
   your API.
@@ -478,60 +716,50 @@ voltaic sig --why peek               # why `shared` and not `unique`
 
 ## 6. The constructs with no mechanical answer
 
-These are the `manual` class. §6.1 and §6.2 are **Coming in Voltaic 3 (#289)**:
-they describe the effect-row surface (§3.11, wave 7), which 2.0.0 does not have, so in
-2.0.0 `do` and nested optionals are unchanged and the migrator refuses nothing for them.
-§6.3 is a loss recorded in the specification rather than discovered by the tool; composition (§6.4) and the one-arm `case` (§6.6) were
-found by the gate, and §6.5's two `if` shapes have no ladder spelling where they stand.
+These are the `manual` class. §6.1 is a construct the migrator used to refuse and no
+longer does, §6.2 is a note rather than a refusal, and §6.3 is a loss recorded in
+the specification rather than discovered by the tool. Composition (§6.4) and the one-arm
+`case` (§6.6) were found by the gate, and §6.5's two `if` shapes have no ladder spelling
+where they stand. The 2 → 3 constructs with no transform are marked **manual** under
+their own headings in §3.11: a `try` bound to a name, an `else` after a method call
+Lattice cannot type, type arguments on a lower-case head, and a body that already binds
+`it`.
 
-### 6.1 `do` over your own type — Coming in Voltaic 3 (#289)
+### 6.1 A file with a `do` block
 
-*Not in 2.0.0: `do .and_then` over a user type still works. The rest of this section
-describes the wave 7 surface.*
+`do` is **kept** in Voltaic 3.0.0, with `<-` as its bind (§3.11, *Kept by decision*).
+Doc 86 §5.6 planned to replace it with effect rows, whose closed alphabet cannot reach
+a user type; what shipped instead keeps both forms. `do .method` names the bind at the
+block (`examples/bind.vlt`), and a plain `do` binds through the author's own instance of
+a higher-kinded class (`crates/voltaic-cli/tests/run/specialised_option.vlt`).
 
-Voltaic 1's `do .and_then` works over **any** type with an `and_then`-shaped method.
-Voltaic 2's effect row has a closed alphabet — `fail`, `none`, `async`, `io`, `mut`,
-`panic`, `diverge` — so it cannot reach a user type.
+The migrator follows (Industrial/voltaic#632). A line ending in `do` used to make the
+whole file `manual`; it is now no finding at all, the block is kept as written, and the
+retired spellings beside it are respelled and proved by the gate like any others:
 
-Rewrite as an explicit chain:
-
-```
-# Voltaic 1
-doubled = do .and_then
-  n <- Tally { value = 5 }
-  Tally { value = n * 2 }
-
-# Voltaic 2
-doubled = (Tally { value 5 }).and_then (n -> Tally { value (n*2) })
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/do_block.vlt}}
 ```
 
-For a two-row block this is terser. **For a five-row chain, Voltaic 1 was terser**, and
-the specification says so: doc 86 §5.6 records it as a debt rather than a decision, and
-doc 93 §6 names the venue — a `with M` block modifier that names the type rather than
-the method.
-
-### 6.2 Nested optionals — Coming in Voltaic 3 (#289)
-
-*Not in 2.0.0: `Option<Option<T>>` is not flattened and `~` is not wired. The rest of
-this section describes the wave 7 surface.*
-
-Voltaic 1 deliberately does not flatten `Option<Option<T>>`. An effect cannot nest, so
-Voltaic 2 does flatten, and `~` recovers the shape:
-
-```
-# Voltaic 1: Option<&Option<String>>
-nickname_of u = try
-  profile = &(.as_ref u)? .profile
-  Some (&(.as_ref profile)? .nickname)
-
-# Voltaic 2: ?(?String)
-nickname_of u = ~u.profile.nickname
+```voltaic
+{{#include ../crates/voltaic-cli/tests/migrate/do_block.migrated.vlt}}
 ```
 
-Without the `~` you get `?String` — flattened, and silently. The migrator cannot tell
-whether you relied on the nesting, so it refuses. **Read every one of these**; the
-terser spelling is the lossy one here, which is the wrong way round and is why this is
-`manual` rather than `review`.
+A plain `do` with no instance to bind through is `VLT0130` in 3.0, which is the
+compiler's finding and not the migrator's: the gate reports it when it builds the
+migrated file.
+
+### 6.2 Nested optionals
+
+Voltaic 3.0.0 does **not** flatten `Option (Option T)`. It is emitted as written, and
+`~` does not recover a flattened shape: under `@!voltaic::propagate` it keeps a `Result`
+or `Option` as a value where the compiler would otherwise propagate it (§3.11, wave 7).
+The flattening doc 86 §5.6 describes did not ship.
+
+The migrator keeps a note from that plan. A nested optional written as an explicit type
+is classified `review`, *"a nested optional, kept as written"*, the file is migrated
+like any other, and `--simplify` never tries a signature line that holds one, so the
+written type stays where inference might have printed something else.
 
 ### 6.3 `deriving template` forwarding to a field
 
@@ -609,6 +837,12 @@ Voltaic 2 solves where Voltaic 1 only transcribed. Three of the four stages are 
 by construction — effect rows in at most 7 iterations per binding, modes in at most 2,
 types linear in program size. The fourth, refinements, is the one with a policy.
 
+**Refinements are experimental in 3.0.0** (Industrial/voltaic#500,
+`docs/134 - The Invisible Solver.md`). Everything below works as described, and one
+thing is stricter than it was in 2.0.0: a proof now accounts for integer overflow
+(#612), so a call that relied on `i + 1 < xs.len` to establish `i < xs.len` is refused
+with `VLT0803` until a guard rules the wrap out (§3.11, *What else 3.0.0 changes*).
+
 **Refinements ship in Voltaic 2** (plan 97, `docs/95 - 97 - Refinements.md`). A
 parameter may carry a predicate, `head (xs where len > 0) = xs[0]`, in which a bare member
 name is the parameter's own (#554; the older `xs.len` still parses, and `voltaic fmt` and
@@ -636,9 +870,11 @@ flag `voltaic check --no-refine`. The flag landed on `voltaic build`.*
    count before you change anything.
 2. **Commit between the two passes.** The verbose intermediate is the reviewable state.
 3. **A rejected file is untouched.** The migrator writes to a temporary path, checks
-   byte-identity of the generated Rust, and only then moves it into place.
-4. **The byte-identity gate is the proof.** If `voltaic migrate` accepted a file, the
-   Rust it now generates is byte-for-byte what Voltaic 1 generated. A behaviour change
+   the generated Rust, and only then moves it into place.
+4. **The gate is the proof.** If `voltaic migrate` accepted a file, the Rust it now
+   generates is what the previous generation generated: byte for byte under `--strict`,
+   and otherwise equal in everything but whitespace, parentheses, braces, commas and
+   import order, with a note where they differ. A behaviour change
    after an accepted migration is a migrator bug — file it, with the file.
 5. **It cannot see a deleted test.** A comparison between generated output and its
    source cannot detect something absent from both. **Count your tests before and

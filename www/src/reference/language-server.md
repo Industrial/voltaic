@@ -24,8 +24,9 @@ Completion tries the text as it is, then without the partial word, then with
 
 **Not offered:**
 
-- members of a dependency's types, until the dependency-signatures work
-  (Industrial/voltaic#45) reaches methods;
+- members of a dependency's types whose signatures have not been imported:
+  run `voltaic sig --import` (Industrial/voltaic#45), and the fields and methods
+  it writes are offered;
 - members of a type declared in another file of the same crate;
 - keywords.
 
@@ -101,4 +102,5 @@ workspace.
 
 Inside a function, a binding whose right-hand side names no local, at any depth
 and over any number of lines, gets an **Evaluate** lens too, and so does a
-closed last expression of a body. An argument or a branch does not yet.
+closed last expression of a body, a closed argument of a call, and a closed
+branch (a guard's arm).

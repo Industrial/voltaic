@@ -1,0 +1,3 @@
+-- A 2.0 file with a literal brace in a string and a retired `export`: the default pass respells both.
+export braced : u32 -> String
+braced n = "{ n=#{n} } and \#{n}"

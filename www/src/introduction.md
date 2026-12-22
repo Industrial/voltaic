@@ -25,7 +25,7 @@ second copy of it to drift.
 
 ## Where to start
 
-Not used Voltaic before? Read the **Tour** in order — four short chapters from
+Not used Voltaic before? Read the **Tour** in order — five short chapters from
 nothing to calling into Rust. Looking something up? The **language** chapters
 map one-to-one onto the sections of `docs/03 - Voltaic Surface Design.md`,
 which stays the authority on every decision recorded here. **Reference** holds

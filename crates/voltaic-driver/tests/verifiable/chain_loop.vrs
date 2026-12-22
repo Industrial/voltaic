@@ -30,7 +30,10 @@ pub fn doubled(numbers: &[u32]) -> Vec<u32> {
 }
 
 pub fn lengths(words: &[&str]) -> Vec<Option<usize>> {
-    words.iter().map(|w| Some(w.len().checked_sub(1)?)).collect()
+    words
+        .iter()
+        .map(|w| Some(w.len().checked_sub(1)?))
+        .collect()
 }
 
 fn double(n: &u32) -> u32 {
@@ -42,6 +45,9 @@ pub fn by_name(numbers: &[u32]) -> Vec<u32> {
 }
 
 pub fn initials(words: &[&str]) -> String {
-    let joined: String = words.iter().map(|w| w.chars().next().unwrap_or('?')).collect();
+    let joined: String = words
+        .iter()
+        .map(|w| w.chars().next().unwrap_or('?'))
+        .collect();
     joined
 }
