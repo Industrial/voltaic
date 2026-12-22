@@ -245,7 +245,7 @@ fn the_interpolation_pass_leaves_a_mixed_file_for_the_default_pass() {
 /// #632: the usage summary names the generations the command moves between and
 /// every flag its argument parser reads.
 #[test]
-fn the_usage_summary_names_two_to_three_and_every_flag() {
+fn the_usage_summary_names_one_and_two_to_three_and_every_flag() {
   let out = voltaic(&["migrate"], Path::new(env!("CARGO_MANIFEST_DIR")));
   let shown = String::from_utf8_lossy(&out.stderr).to_string();
   let line = shown
@@ -253,11 +253,7 @@ fn the_usage_summary_names_two_to_three_and_every_flag() {
     .find(|line| line.trim_start().starts_with("voltaic migrate"))
     .unwrap_or_else(|| panic!("no migrate line in the usage:\n{shown}"));
   assert!(
-    line.contains("rewrite Voltaic 2 source as Voltaic 3"),
-    "{line}"
-  );
-  assert!(
-    !line.contains("Voltaic 1") && !line.contains("0.3.0"),
+    line.contains("rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3"),
     "{line}"
   );
   let parser = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("vlt/migrate_command.vlt"));
@@ -1381,4 +1377,25 @@ fn a_public_receiver_equation_becomes_it() {
     read(&fixture("it_pub.migrated.vlt"))
   );
   assert!(shown.contains("2 receiver equations respelled"), "{shown}");
+}
+
+/// #664: the migrator reads a generation-1 (0.x) file directly. `generation_one.vlt`
+/// holds `if`, `for` and `case`/`of`, no 3.x compiler reads it, and the default pass
+/// still classifies each as a respell (`review`, not `manual`) and, as a dry run,
+/// writes nothing. A real run needs `--original <the 0.x binary>` to build the old
+/// Rust, which no test can assume is installed; `docs/MIGRATION.md`, "Which release you start from", has the commands.
+#[test]
+fn a_generation_one_file_is_classified_for_respelling_and_left_alone_by_a_dry_run() {
+  let dir = scratch("gen1", &[("generation_one.vlt", "generation_one.vlt")]);
+  let out = voltaic(&["migrate", "--dry-run", "generation_one.vlt"], &dir);
+  let shown = stdout(&out);
+  assert!(out.status.success(), "{shown}");
+  for construct in ["an `if` statement", "a `for` loop", "a `case` expression"] {
+    assert!(shown.contains(construct), "{shown}");
+  }
+  assert!(shown.contains("0 manual"), "{shown}");
+  assert_eq!(
+    read(&dir.join("generation_one.vlt")),
+    read(&fixture("generation_one.vlt"))
+  );
 }

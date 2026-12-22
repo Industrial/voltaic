@@ -3290,6 +3290,8 @@ pub(in crate::deep) fn quad(n: u32) -> u32 {
 }
 === crates/voltaic-cli/tests/migrate/export_pub.vlt
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate/generation_one.vlt
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.migrated.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/headers.vlt
