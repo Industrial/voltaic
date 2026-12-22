@@ -14,7 +14,7 @@ put : Store -> &blake3::Hash -> &Cached -> () ! io @ it shared, key shared, cach
 new : &Path -> Store ! io + panic @ out shared
 at : &Path -> Store @ dir shared
 new : &str -> Dir ! io + panic @ tag shared
-drop : Dir -> () ! io @ it shared
+drop : Dir -> () ! io @ it unique
 entry : Cached
 encode_warnings : &[Diagnostic] -> String @ warnings shared
 decode_warnings : &str -> &str -> &str -> Option<Vec<Diagnostic>> ! none + mut last + diverge @ text shared, path shared, source shared

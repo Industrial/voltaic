@@ -4,7 +4,7 @@ import crate::binding::{bind_block, binding_text, do_block, lazy_name, member_wo
 import crate::control::{MAX_WIDTH, ascribed_list, assert_call, catch_fallback, control_text, emit_block, emit_case, emit_comprehension, emit_parallel, emit_unsafe_block, try_block, unlowerable}
 import crate::datatype::emit_record
 import crate::item::emit_items
-import crate::sink::{RUST_INDENT, double_braces, emit_trailing_trivia, format_template, holes, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
+import crate::sink::{RUST_INDENT, double_braces, emit_trailing_trivia, format_template, holes, is_computed_hole, is_empty_hole, macro_verbatim, pad_to, rust_escapes, rust_hatch_text}
 
 pub(crate) fill_holes : &[Expr] -> &[String] -> Vec Expr
 fill_holes args params =
@@ -230,7 +230,7 @@ emit_expr e indent =
   | e is Expr::Comprehension { element, qualifiers, container, .. }               = emit_comprehension element qualifiers (*container) indent
   | e is Expr::StrLit { value, .. }                                               = rust_escapes value
   | e is Expr::StrInterp { parts, .. }                                            =
-    built = format_template parts indent
+    built = format_template parts indent false
     | built.1.is_empty () =
       return format! \-> "format!(\"{built.0}\")"
     joined = built.1.join ", "
@@ -453,19 +453,19 @@ macro_call name args indent =
     rewritten = assert_call (&args[0]) indent
     | !rewritten.starts_with "assert!" =
       return rewritten
-  supplied : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) indent)).collect ()
+  supplied  = macro_arguments name args indent
   arguments = supplied.join ", "
-  one_line = format! \-> "{name}!({arguments})"
+  one_line  = format! \-> "{name}!({arguments})"
   | !arguments.contains '\n' && arguments.len () <= FN_CALL_WIDTH =
     return one_line
 
   | supplied.last ().is_some_and (\a -> a.starts_with '{') =
     return one_line
-  inner_pad          = " ".repeat (indent + RUST_INDENT)
-  close_pad          = " ".repeat indent
-  separator          = format! \-> ",\n{inner_pad}"
-  parts : Vec String = (args.iter ().enumerate ().flat_map (\pair -> macro_argument pair.1 (is_format_slot name pair.0) $ indent + RUST_INDENT)).collect ()
-  before             = ((0..args.len ()).find (\i -> is_format_slot name $ *i)).map (\slot -> slot + 1)
+  inner_pad = " ".repeat (indent + RUST_INDENT)
+  close_pad = " ".repeat indent
+  separator = format! \-> ",\n{inner_pad}"
+  parts     = macro_arguments name args $ indent + RUST_INDENT
+  before    = ((0..args.len ()).find (\i -> is_format_slot name $ *i)).map (\slot -> slot + 1)
   | before is Some n && packs_after (&parts) n (indent + RUST_INDENT) =
     halves = parts.split_at n
     head   = halves.0.join (&separator)
@@ -507,12 +507,54 @@ is_format_slot name index =
       return false
   index == slot
 
-pub(crate) macro_argument : &Expr -> bool -> usize -> Vec String
-macro_argument arg format_slot indent =
+macro_arguments : &str -> &[Expr] -> usize -> Vec String
+macro_arguments name args indent =
+  mut supplied : Vec String = Vec::new ()
+  mut at : usize            = 0
+  loop
+    Some arg = args.get at else break
+    rest = &args[at + 1..args.len ()]
+    | woven arg rest indent is Some filled =
+      supplied.extend filled
+      at += rest.len ()
+    | _                                    = supplied.extend (macro_argument arg (is_format_slot name at) (rest.len ()) indent)
+    at += 1
+  supplied
+
+woven : &Expr -> &[Expr] -> usize -> Option (Vec String)
+woven arg rest indent =
+  Expr::StrInterp {
+    parts,
+    ..
+  } = unparen arg else return None
+  taken = (parts.iter ().filter (\part -> is_empty_hole part)).count ()
+  mixed = taken > 0 && parts.iter ().any (\part -> is_computed_hole part indent)
+  | !mixed || rest.len () > taken =
+    return None
+  built        = format_template parts indent false
+  mut computed = built.1.into_iter ()
+  mut fills    = rest.iter ()
+  mut out      = vec! \-> format! \-> "\"{built.0}\""
+  mut it = parts.iter ()
+  loop
+    Some part = it.next () else break
+    | is_empty_hole part =
+      Some fill = fills.next () else continue
+      out.extend (macro_argument fill false 0 indent)
+      continue
+
+    | is_computed_hole part indent =
+      Some value = computed.next () else continue
+      out.push value
+  Some out
+
+pub(crate) macro_argument : &Expr -> bool -> usize -> usize -> Vec String
+macro_argument arg format_slot trailing indent =
   | unparen arg is Expr::StrLit { value, .. } && format_slot = vec! \-> double_braces $ &rust_escapes value
   | unparen arg is Expr::StrLit { value, .. }                = vec! \-> rust_escapes value
   | unparen arg is Expr::StrInterp { parts, .. }             =
-    built        = format_template parts indent
+    taken        = (parts.iter ().filter (\part -> is_empty_hole part)).count ()
+    built        = format_template parts indent (trailing > taken)
     mut supplied = vec! \-> format! \-> "\"{built.0}\""
     supplied.extend built.1
     supplied

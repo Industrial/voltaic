@@ -1,6 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-declared : Inferred -> Option<Ty> ! none @ it owned
-judged : Inferred -> &crate::driver::Outcome -> Ty @ it owned, outcome shared
+declared : Inferred -> Option<Ty> ! none @ it shared
+judged : Inferred -> &crate::driver::Outcome -> Ty @ it shared, outcome shared
+inferred_receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it shared
+receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it shared
+shown_modes : Inferred -> Vec<(String, crate::mode::Mode)> ! diverge @ it shared
 self_free : &Ty -> &Inferred -> Ty @ t shared, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : Report -> &str -> Option<&Inferred> ! none + diverge @ it shared, name shared
@@ -16,7 +19,7 @@ written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, s
 one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut field + mut last + diverge @ f shared, owner shared, store shared, scope shared, under shared
 is_published : &Visibility -> bool @ __vlt_a0 shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned
-written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> @ sig shared
+written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> ! diverge @ sig shared
 signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty> ! none @ sig shared, owner shared
 clause_type : &[voltaic_ast::Clause] -> &mut Store -> &Scope -> Ty ! mut field + mut last + diverge @ clauses shared, store shared, env shared
 where_scope : &[voltaic_ast::Stmt] -> &mut Store -> &Scope -> Scope ! mut field + mut last + diverge @ wheres shared, store shared, env shared
@@ -58,6 +61,9 @@ Inferred.owner field
 Inferred.span field
 Inferred.declared method
 Inferred.judged method
+Inferred.inferred_receiver method
+Inferred.receiver method
+Inferred.shown_modes method
 Report.store field
 Report.definitions field
 Report.known field

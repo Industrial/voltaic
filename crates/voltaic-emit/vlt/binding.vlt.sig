@@ -12,15 +12,15 @@ break_valued : &Expr -> Option<&str> -> bool -> bool ! diverge @ e shared, own o
 sequenced : &Block -> Block ! mut at + mut row + diverge @ body shared
 enter : BindMode -> BindScope @ mode owned
 mode : BindMode
-drop : BindScope -> () @ it shared
+drop : BindScope -> () @ it unique
 enter : BindingTable -> BindingScope @ table shared
 kind_of : &str -> Option<BindingKind> ! none + diverge @ name shared
 current : BindingTable
 declare_lazy : &str -> () @ name shared
 shadow : &str -> () @ name shared
-drop : BindingScope -> () @ it shared
-gather : BindingTable -> &[Item] -> &[String] -> &mut Vec<String> -> () @ it shared, items shared, prefix shared, ambiguous shared
-insert : BindingTable -> String -> BindingKind -> &mut Vec<String> -> () @ it shared, key shared, kind shared, ambiguous shared
+drop : BindingScope -> () @ it unique
+gather : BindingTable -> &[Item] -> &[String] -> &mut Vec<String> -> () @ it unique, items shared, prefix shared, ambiguous shared
+insert : BindingTable -> String -> BindingKind -> &mut Vec<String> -> () @ it unique, key shared, kind shared, ambiguous shared
 kind_of : BindingTable -> &str -> Option<BindingKind> ! none + diverge @ it shared, name shared
 from_items : &[Item] -> BindingTable @ items shared
 classify : &FnDecl -> Option<BindingKind> ! none @ decl shared

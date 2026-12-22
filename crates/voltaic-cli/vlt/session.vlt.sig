@@ -7,11 +7,11 @@ source : Session -> &str -> String @ it shared, expression shared
 compile : Session -> &str -> Result<(PathBuf, String), String> ! fail String + io + mut ident @ it shared, expression shared
 run_compiler : Session -> &Path -> Result<(PathBuf, Output), String> ! fail String + io @ it shared, vrs shared
 evaluate : Session -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, expression shared
-define : Session -> &str -> Result<Vec<String>, String> ! fail String + io + mut ident @ it shared, definition owned
-bind : Session -> &str -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it shared, name shared, value shared
+define : Session -> &str -> Result<Vec<String>, String> ! fail String + io + mut ident @ it unique, definition owned
+bind : Session -> &str -> &str -> Result<Answer, String> ! fail String + io + mut ident @ it unique, name shared, value shared
 open : Option<PathBuf> -> Option<Project> -> Result<Session, String> ! fail String + io @ kept shared, project owned
 cargo_build : &Path -> &Project -> Result<(PathBuf, Output), String> ! fail String + io @ dir shared, project shared
-drop : Session -> () ! io @ it shared
+drop : Session -> () ! io @ it unique
 indented : &str -> &str -> &mut String -> () @ text shared, prefix shared, out shared
 main_row : &Program -> String @ program shared
 hide_value : &mut Program -> () ! mut ident @ program shared

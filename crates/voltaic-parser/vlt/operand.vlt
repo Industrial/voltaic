@@ -527,6 +527,9 @@ path_or_ident p =
     separator = p.peek_span ()
     | separator.0 > tight_through =
       return Err $ ParseError::r#with Code::SpacedPathSeparator "`::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path" separator
+
+    | crate::expr::refused_turbofish p is Some refused =
+      return Err refused
     p.advance ()
     next = member_name p "expected a name after `::`"
     text.push_str "::"

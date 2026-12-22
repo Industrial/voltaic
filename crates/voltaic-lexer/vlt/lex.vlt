@@ -27,6 +27,7 @@ pub(crate) data Lexer
   open_delims   (Vec (usize, usize))
   trailing      (Option Trivia)
   at_line_start bool
+  continued     bool
 
   pub(crate) run : mut Self -> Result (Vec Token) LexError
   run =
@@ -50,6 +51,7 @@ pub(crate) data Lexer
       cur.bump ()
       at_line_start := true
       | trailing_continues || it.next_line_continues () =
+        continued := true
         cur.eat_spaces ()
         return Ok ()
       it.end_of_line ()
@@ -457,10 +459,14 @@ pub(crate) data Lexer
     leading =
       | kind.is_structural () = Vec::new ()
       | _                     = std::mem::take $ &mut pending
+    fresh_line =
+      | kind.is_structural () = false
+      | _                     = std::mem::take $ &mut continued
     toks.push (Token {
       kind,
       span,
       ws_before,
+      fresh_line,
       leading,
       trailing = None,
     })
@@ -482,4 +488,5 @@ Lexer::new src = Lexer {
   open_delims = Vec::new (),
   trailing = None,
   at_line_start = true,
+  continued = false,
 }

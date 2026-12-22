@@ -29,6 +29,46 @@ and §3.11 marks each one **manual** for 2 → 3.
 
 ---
 
+## Which release you start from
+
+**3.x `voltaic migrate` takes generation-1 (Voltaic 0.x) source and generation-2 (2.0)
+source directly.** There is no first hop: one run reads the old code, respells it to 3.0,
+and proves the result against the Rust the old release generated. What the tool needs
+from you is the binary of **the release the code was written for**, passed as
+`--original`, because no 3.x compiler can read the old spelling and so cannot say what
+it meant.
+
+Install the release your project used beside the current one, each under its own root:
+
+```bash
+cargo install voltaic-cli --version 0.3.0 --root ~/voltaic-0.3   # or the 0.x you used
+cargo install voltaic-cli --version 2.0.0 --root ~/voltaic-2.0   # for a 2.0 tree
+cargo install voltaic-cli --version 3.0.1 --root ~/voltaic-3     # the migrator itself
+```
+
+Then, from the project:
+
+```bash
+# a generation-1 (0.x) tree: pass the 0.x binary it was written for
+~/voltaic-3/bin/voltaic migrate --dry-run --original ~/voltaic-0.3/bin/voltaic src/
+~/voltaic-3/bin/voltaic migrate --original ~/voltaic-0.3/bin/voltaic src/
+~/voltaic-3/bin/voltaic migrate --simplify src/
+
+# a generation-2 (2.0) tree: pass 2.0.0; the 2 → 3 passes of §3.11 follow
+~/voltaic-3/bin/voltaic migrate --original ~/voltaic-2.0/bin/voltaic src/
+~/voltaic-3/bin/voltaic migrate --original ~/voltaic-2.0/bin/voltaic --interpolation src/
+```
+
+A generation-1 file has `if`, `for`, `case`/`of` and the other deleted keywords
+respelled to 3.0 in the same run. The constructs that stay manual are listed in §6
+(1 → 2, §6.3 to §6.6) and §3.11 with §6.7 (2 → 3); a file holding one is refused and
+left untouched. `crates/voltaic-cli/tests/migrate/generation_one.vlt` is a small
+generation-1 file the tests classify. If a 3.x tool printed hundreds of `VLT0118` and
+`VLT0103` errors at your 0.x source, you ran the compiler rather than the migrator:
+run `voltaic migrate` as above.
+
+---
+
 ## 1. Run the migrator
 
 ```bash

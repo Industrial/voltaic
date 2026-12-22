@@ -552,3 +552,38 @@ type of `std` outside the nine, and a foreign crate's type. One case goes the ot
 Rust trait from a dependency with no sidecar, implemented for one of the nine types with a
 method of a listed name that takes `&self`, is not visible to rule 5, and the member gets
 `&mut Self`. Writing `&Self` in the signature pins it.
+
+### 10.13 A caller is raised by its callee's type, not its name (Industrial/voltaic#652)
+
+§10.3's call edges were names: `(callee, caller, binder)`, and both ends were looked up by
+name alone. Two types with a member of one name were therefore one member. With
+`Stack.push` inferred `&mut Self` and `Log.push` written `&Self`, a `Report.note` calling
+`it.log.push ()` was raised to `&mut Self`, and `measure : &Report -> usize` over `r.note ()`
+was `VLT0601` against a correct pin. The raise also landed on every definition with the
+caller's name, so `Stack.push`, calling `it.items.push`, raised `Log.push` too.
+
+An edge now carries two owners (`call_edges` in `raise.vlt`).
+
+- **The caller** is its name and its owner, the `instance` block it is in. `raise_in` raises
+  that one definition.
+- **The callee** is looked up by the receiver's type where the type is known
+  (`receiver_type`). The path starts at the receiver, whose type is the member's owner, or at
+  a parameter whose type is written, and walks declared fields. If it ends at a type this
+  file declares, the callee is that type's member of the name, or failing that a definition
+  with no owner (a class's default method). A member of another type is never read. Where
+  the type is not known (an unwritten parameter, a field behind an index, a type the file
+  does not declare) the edge is read by name as before, so nothing that was raised through
+  such a path changes.
+- **A written `&mut Self` on the callee counts**, where the callee was found by type. It did
+  not before: `add = it.stack.push 1` over `push : &mut Self -> u32 -> ()` was emitted
+  `&self` and rustc answered `E0596`, because the raise read only inferred modes. A written
+  receiver is not read on the by-name path, where the name may be another type's.
+
+`mode_conflicts` reads the same two functions, so `VLT0601` names a call only when the
+callee found by type needs `unique`.
+
+What changes for a program that built: a member that was raised only because another type
+had a `&mut Self` member of the same name is now `&Self`. Every caller that built still
+builds, since `&mut` access gives `&` access; the exception is such a member implementing a
+trait method declared `&mut self`, where the signature is written by the trait and was
+never inferred. Fixture: `crates/voltaic-cli/tests/run/receiver_by_type.vlt`.

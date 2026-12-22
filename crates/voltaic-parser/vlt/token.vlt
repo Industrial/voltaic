@@ -14,6 +14,7 @@ expr_from_tokens tokens span units labels =
     kind = TokenKind::Eof,
     span,
     ws_before = false,
+    fresh_line = false,
     leading = Vec::new (),
     trailing = None,
   })

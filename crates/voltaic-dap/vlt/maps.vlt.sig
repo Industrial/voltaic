@@ -2,9 +2,9 @@
 placed : Mapped -> usize -> Option<(usize, usize)> ! none + mut best @ it shared, line shared
 line_of : Mapped -> usize -> Option<usize> ! none + mut n + diverge @ it shared, generated_line shared
 lines_between : Mapped -> usize -> usize -> Vec<usize> @ it shared, first shared, last shared
-add_root : Maps -> &Path -> () ! io @ it shared, root shared
-for_source : Maps -> &Path -> Option<Mapped> ! none + io + mut best + diverge @ it shared, path shared
-for_generated : Maps -> &Path -> Option<Mapped> ! none + io @ it shared, path shared
+add_root : Maps -> &Path -> () ! io @ it unique, root shared
+for_source : Maps -> &Path -> Option<Mapped> ! none + io + mut best + diverge @ it unique, path shared
+for_generated : Maps -> &Path -> Option<Mapped> ! none + io @ it unique, path shared
 load_generated : Maps -> &Path -> Option<Mapped> ! none + io @ it shared, path shared
 resolve : Maps -> &Path -> &Path -> PathBuf ! io @ it shared, written owned, base shared
 find_source : Maps -> &Path -> Option<PathBuf> ! none + io + mut best + diverge @ it shared, wanted shared

@@ -302,7 +302,7 @@ judgements text written =
     shown_modes =
       | definition.modes.is_empty () = String::new ()
       | _                            =
-        every = (definition.modes.iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
+        every = (definition.shown_modes ().iter ().map (\m -> format! \-> "{(voltaic_lattice::shown_binder (&m.0))} {m.1}")).collect () : Vec String
         format! \-> " @ {(.join ", " (.as_slice every))}"
     out.push (format! \-> "{definition.name} : {resolved}{shown_row}{shown_modes}")
   out

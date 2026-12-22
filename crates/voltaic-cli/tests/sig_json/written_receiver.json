@@ -1,0 +1,71 @@
+{
+  "files": [
+    {
+      "definitions": [
+        {
+          "modes": [
+            {
+              "mode": "unique",
+              "parameter": "it"
+            }
+          ],
+          "name": "bump",
+          "row": [],
+          "type": "Cursor -> usize"
+        },
+        {
+          "modes": [
+            {
+              "mode": "owned",
+              "parameter": "it"
+            }
+          ],
+          "name": "take",
+          "row": [],
+          "type": "Cursor -> usize"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "it"
+            }
+          ],
+          "name": "read",
+          "row": [],
+          "type": "Cursor -> usize"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "it"
+            }
+          ],
+          "name": "size",
+          "row": [],
+          "type": "Cursor -> usize"
+        },
+        {
+          "modes": [
+            {
+              "mode": "shared",
+              "parameter": "it"
+            }
+          ],
+          "name": "peek",
+          "row": [],
+          "type": "Cursor -> usize"
+        },
+        {
+          "modes": [],
+          "name": "main",
+          "row": [],
+          "type": "()"
+        }
+      ],
+      "file": "written_receiver.vlt"
+    }
+  ],
+  "format": "voltaic-sig/1"
+}

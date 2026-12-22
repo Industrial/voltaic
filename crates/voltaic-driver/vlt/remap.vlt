@@ -9,14 +9,15 @@ remap message map vlt_path vlt_source vrs_path vrs_source =
 
   | map.origin message.line is Some origin =
     shifted = refine_col vrs_source message.line message.col vlt_source origin.src_line $ origin.map_col message.col
+    at      = narrow origin.span vlt_source origin.src_line shifted
     Diagnostic {
       code,
       severity,
       message = message.message.clone (),
-      span = narrow origin.span vlt_source origin.src_line shifted,
+      span = at,
       related = Vec::new (),
-      notes = Vec::new (),
-      help = field_hint message vlt_source $ narrow origin.span vlt_source origin.src_line shifted,
+      notes = macro_body_note vlt_source at,
+      help = (field_hint message vlt_source at).or_else (\-> macro_hint message vlt_source at),
       path = vlt_path.to_string (),
       source = vlt_source.to_string (),
     }
@@ -63,6 +64,34 @@ field_hint message vlt_source at =
     | _                 = shown
   | code == "E0615" = Some $ format! \-> "`{name}` is a method, not a field: call it, `{owner}.{name} ()`"
   Some $ format! \-> "if `{name}` is a method, call it: `{owner}.{name} ()`; a method is never read like a field"
+
+macro_body_note : &str -> Span -> Vec String
+macro_body_note vlt_source at =
+  | !vlt_source.contains '!' =
+    return Vec::new ()
+  Ok tokens = voltaic_lexer::lex vlt_source else return Vec::new ()
+  inside = tokens.iter ().any (\t -> t.kind is voltaic_lexer::TokenKind::MacroBody { .. } && t.span.0 <= at.0 && at.0 < t.span.1)
+  | !inside =
+    return Vec::new ()
+  vec! \-> "this is inside a macro body, which Voltaic copies through as Rust: write Rust there, `f(x)` and not `f x`, or pass Voltaic expressions as `\\->` arguments, as in `vec! \\-> f x \\-> g y`".to_string ()
+
+macro_hint : &RustcMessage -> &str -> Span -> Option String
+macro_hint message vlt_source at =
+  | message.code.as_deref () != Some "E0423" =
+    return None
+  marker = "found macro `"
+  opened = (message.message.find marker)? + marker.len ()
+  rest   = &message.message[opened..message.message.len ()]
+  name   = &rest[0..(rest.find '`')?]
+  | name != "print" =
+    return Some $ format! \-> "`{name}` is a macro: mark it with `!` and open each argument with `\\->`, as in `{name}! \\-> x`"
+  line    = vlt_source[at.0..vlt_source.len ()].lines ().next ().unwrap_or ""
+  written = ((line.strip_prefix "print").unwrap_or "").trim ()
+  plain   = !written.is_empty () && written.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == '.')
+  shown =
+    | plain = written
+    | _     = "…"
+  Some $ format! \-> "`print` takes a string literal and prints it as a line: write `print \"{{{shown}}}\"`"
 
 pub remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option Diagnostic
 remap_file message map vlt_path vlt_source =

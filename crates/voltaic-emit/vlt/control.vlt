@@ -238,11 +238,54 @@ emit_comprehension_into element qualifiers collected indent =
   | draws.is_empty () =
     only = emit_expr (unparen element) indent
     return format! \-> "[{only}]"
+
+  | draws.len () > 2 =
+    return comprehension_loops (&draws) (&guards) element collected indent
   item         = emit_expr (unparen element) indent
   built        = nest (&draws) (&guards) (&item) indent false
   mut segments = built.1
   segments.push (collected.to_string ())
   chain (&built.0) (&segments) indent
+
+comprehension_loops : &[(&str, &Expr)] -> &[String] -> &Expr -> &str -> usize -> String
+comprehension_loops draws guards element collected indent =
+  body      = indent + RUST_INDENT
+  mut out   = String::from "{{\n"
+  mut depth = body
+  pad_to (&mut out) depth
+  out.push_str "let mut __vlt_out = Vec::new();\n"
+  mut it = draws.iter ()
+  loop
+    Some draw = it.next () else break
+    name   = voltaic_ast::rust_word draw.0
+    source = emit_expr (unparen draw.1) depth
+    held =
+      | source.contains '{' = format! \-> "({source})"
+      | _                   = source
+    pad_to (&mut out) depth
+    out.push_str (&format! \-> "for {name} in {held} {{\n")
+    depth += RUST_INDENT
+
+  | !guards.is_empty () =
+    joined = guards.join " && "
+    pad_to (&mut out) depth
+    out.push_str (&format! \-> "if {joined} {{\n")
+    depth += RUST_INDENT
+
+  item = emit_expr (unparen element) depth
+  pad_to (&mut out) depth
+  out.push_str (&format! \-> "__vlt_out.push({item});\n")
+  loop
+    | !(depth > body) =
+      break
+    depth -= RUST_INDENT
+    pad_to (&mut out) depth
+    out.push_str "}}\n"
+  pad_to (&mut out) body
+  out.push_str (&format! \-> "__vlt_out.into_iter(){collected}\n")
+  pad_to (&mut out) indent
+  out.push '}'
+  out
 
 pub(crate) emit_parallel : &Expr -> &[Qualifier] -> usize -> String
 emit_parallel element qualifiers indent =

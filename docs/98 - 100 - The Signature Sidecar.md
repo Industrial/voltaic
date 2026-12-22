@@ -856,3 +856,24 @@ no `.`, so a reader that predates it, the g2 seed's included, skips it. `voltaic
 `check`, `predicate`, `schema`, `unmapped`), so the `voltaic-sig/1` shape of every other
 file is unchanged. Doc 95 §10.13 is the design; `crates/voltaic-cli/tests/sidecar/refined.vlt`
 and `sig_json/refined.vlt` pin both forms. `--semver` does not yet compare these lines.
+
+### 10.18 A written receiver is what the `@` column prints (Industrial/voltaic#653)
+
+The `@` column of a judgement was `Inferred::modes`: for each parameter, the mode its uses in
+the body demand. For a member whose receiver is written that is the wrong number. `bump :
+&mut Self -> usize` over a body that only reads `it.pos` demands `shared`, the listing said
+`@ it shared`, and the member is `&mut self` in the generated Rust because the signature
+says so. The pin was recorded (`written_modes`) and nothing read it.
+
+`Inferred::shown_modes` is the `@` column now: `modes`, with the receiver's entry replaced by
+the written one where the signature writes the receiver (`&Self`, `&mut Self`, `Self`). The
+plain listing and the sidecar (`judgement_as`), `sig --json`, the REPL's `:sig` and the
+mode-at-a-position query all print it. A member with no written receiver prints what was
+inferred, as before, and so does every parameter that is not the receiver: their `@` entries
+are still demands, which is what a caller's `VLT0601` is computed from.
+
+**What it does to a committed sidecar.** A member with a written `&mut Self` or `Self`
+receiver whose body demands less changes its `@` entry once, when the sidecar is next
+emitted. `sig --semver` reads a mode change as a change, so comparing a sidecar written by
+3.0 against one written by 3.1 reports those members although their Rust did not move;
+emit the baseline again with 3.1 first. Fixture: `tests/sig_json/written_receiver.vlt`.

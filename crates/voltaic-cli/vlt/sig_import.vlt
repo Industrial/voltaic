@@ -204,12 +204,13 @@ convert krate =
   version = krate.crate_version.clone ().unwrap_or_else (\-> "0.0.0".to_string ())
   mut reached : Vec (Id, String) = Vec::new ()
   visit krate krate.root "" "" 0 $ &mut reached
+  provided = provided_in krate (reached.as_slice ()) (&name) $ &[]
   mut rows : Vec String = Vec::new ()
   mut it = reached.iter ()
   loop
     Some pair = it.next () else break
     Some item = krate.index.get (&pair.0) else continue
-    rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) (&name) $ &[])
+    rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) (&name) (&[], provided.as_slice ()))
   rows.sort ()
   rows.dedup ()
   mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()
@@ -276,8 +277,9 @@ joined prefix name =
   | prefix.is_empty () = name.to_string ()
   | _                  = format! \-> "{prefix}::{name}"
 
-rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec String
-rows_of krate item path reached crate_name family =
+rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec String
+rows_of krate item path reached crate_name tables =
+  family   = tables.0
   mut rows = Vec::new ()
   nobody   = Own::default ()
   | &item.inner is ItemEnum::Function f  =
@@ -295,16 +297,18 @@ rows_of krate item path reached crate_name family =
         | map_type krate ty (own.as_slice ()) (&nobody) reached crate_name family is Some typed =
           rows.push (format! \-> "{path}.{field_name} : {typed}")
           rows.push (format! \-> "{path}.{field_name} field")
-    rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name family)
-  | &item.inner is ItemEnum::Enum e      = rows.extend (impl_rows krate item.id (e.impls.as_slice ()) path reached crate_name family)
-  | &item.inner is ItemEnum::Primitive p = rows.extend (impl_rows krate item.id (p.impls.as_slice ()) path reached crate_name family)
+    rows.extend (impl_rows krate item.id (s.impls.as_slice ()) path reached crate_name tables)
+  | &item.inner is ItemEnum::Enum e      = rows.extend (impl_rows krate item.id (e.impls.as_slice ()) path reached crate_name tables)
+  | &item.inner is ItemEnum::Primitive p = rows.extend (impl_rows krate item.id (p.impls.as_slice ()) path reached crate_name tables)
   | _                                    = ()
   rows
 
-impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec String
-impl_rows krate owner impls path reached crate_name family =
+impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec String
+impl_rows krate owner impls path reached crate_name tables =
+  family = tables.0
+  provided = tables.1
   mut rows = Vec::new ()
-  mut methods : Vec (String, Option String, bool) = Vec::new ()
+  mut methods : Vec Method = Vec::new ()
   mut it = impls.iter ()
   loop
     Some impl_id = it.next () else break
@@ -342,23 +346,92 @@ impl_rows krate owner impls path reached crate_name family =
           | (function_text krate f (outer.as_slice ()) (&scheme_own) reached crate_name family).is_none () = None
           | &f.sig.output is Some ty                                                                       = map_type krate ty (placed.as_slice ()) (&member_own) reached crate_name family
           | _                                                                                              = Some $ "()".to_string ()
-        methods.push (member_name, returned, inherent)
+        methods.push (member_name, returned, inherent, false)
         continue
 
       | inherent && function_text krate f (outer.as_slice ()) (&scheme_own) reached crate_name family is Some typed = rows.push (format! \-> "{path}::{member_name} : {typed}")
+    Some named = block.trait_.as_ref () else continue
+    Some summary = krate.paths.get (&named.id) else continue
+    key = summary.path.join "::"
+    mut it2 = block.provided_trait_methods.iter ()
+    loop
+      Some wanted = it2.next () else break
+      | block.items.iter ().any (\id -> (krate.index.get id).is_some_and (\m -> m.name.as_deref () == Some (wanted.as_str ()))) =
+        continue
+      Some template = provided.iter ().find (\p -> p.0 == key && &p.1 == wanted) else continue
+      methods.push (wanted.clone (), template.2.as_ref ().and_then (\t -> filled t $ &member_own), false, true)
   rows.extend (method_rows path $ methods.as_slice ())
   rows
 
-method_rows : &str -> &[(String, Option String, bool)] -> Vec String
+pub(crate) type Method = (String, Option String, bool, bool)
+pub(crate) type Provided = (String, String, Option String)
+
+pub(crate) const SELF_MARK : &str = "@Self@"
+
+provided_in : &Crate -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec Provided
+provided_in krate reached crate_name family =
+  mut found : Vec Provided = Vec::new ()
+  mut it = reached.iter ()
+  loop
+    Some pair = it.next () else break
+    Some item = krate.index.get (&pair.0) else continue
+    ItemEnum::Trait t = &item.inner else continue
+    Some summary = krate.paths.get (&pair.0) else continue
+    key = summary.path.join "::"
+    | found.iter ().any (\p -> p.0 == key) =
+      continue
+    mut own = Own {
+      text = Some $ SELF_MARK.to_string (),
+      assoc = Vec::new (),
+    }
+    mut it1 = t.items.iter ()
+    loop
+      Some member_id = it1.next () else break
+      Some member = krate.index.get member_id else continue
+      ItemEnum::AssocType { .. } = &member.inner else continue
+      Some name = member.name.clone () else continue
+      own.assoc.push (name.clone (), format! \-> "@Self::{name}@")
+    mut it2 = t.items.iter ()
+    loop
+      Some member_id = it2.next () else break
+      Some member = krate.index.get member_id else continue
+      ItemEnum::Function f = &member.inner else continue
+      | !f.has_body || !f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
+        continue
+      returned =
+        | (function_text krate f (&[]) (&own) reached crate_name family).is_none () = None
+        | &f.sig.output is Some ty                                                  = map_type krate ty (&[]) (&own) reached crate_name family
+        | _                                                                         = Some $ "()".to_string ()
+      found.push (key.clone (), member.name.clone ().unwrap_or_default (), returned)
+  found
+
+pub(crate) filled : &str -> &Own -> Option String
+filled template own =
+  target   = own.text.as_ref ()?
+  mut text = template.replace SELF_MARK target
+  loop
+    Some at = text.find "@Self::" else break
+    span = (text[at + 7..text.len ()].find '@')?
+    name = text[at + 7..at + 7 + span].to_string ()
+    held = (own.assoc.iter ().find (\a -> a.0 == name))?
+    head = text[0..at].to_string ()
+    tail = text[at + 8 + span..text.len ()].to_string ()
+    text := format! \-> "{head}{held.1}{tail}"
+  Some text
+
+method_rows : &str -> &[Method] -> Vec String
 method_rows path methods =
   mut rows = Vec::new ()
   mut it = methods.iter ()
   loop
     Some one = it.next () else break
-    rows.push (format! \-> "{path}.{one.0} method")
     inherent = methods.iter ().any (\m -> m.0 == one.0 && m.2)
     rivals   = (methods.iter ().filter (\m -> m.0 == one.0 && m.2 == inherent)).count ()
-    | one.2 == inherent && rivals == 1 && &one.1 is Some typed = rows.push (format! \-> "{path}.{one.0} : {typed}")
+    typed    = one.2 == inherent && rivals == 1 && one.1.is_some ()
+    | one.3 && !typed =
+      continue
+    rows.push (format! \-> "{path}.{one.0} method")
+    | typed && &one.1 is Some shown = rows.push (format! \-> "{path}.{one.0} : {shown}")
   rows
 
 positions_of : &Type -> Vec String
@@ -651,6 +724,14 @@ convert_family krates =
       Some summary = krate.paths.get (&pair.0) else continue
       family.push (summary.path.join "::", canonical_std $ &pair.1)
     reachable.push reached
+  mut provided : Vec Provided = Vec::new ()
+  mut at0 = 0
+  loop
+    | !(at0 < krates.len ()) =
+      break
+    named = ((krates[at0].index.get (&krates[at0].root)).and_then (\i -> i.name.clone ())).unwrap_or_default ()
+    provided.extend (provided_in (&krates[at0]) (reachable[at0].as_slice ()) (&named) $ family.as_slice ())
+    at0 += 1
   mut rows : Vec String = Vec::new ()
   mut at = 0
   loop
@@ -667,7 +748,7 @@ convert_family krates =
         | _                                    = canonical_std $ &pair.1
       | HIDDEN.iter ().any (\h -> shown.starts_with h) =
         continue
-      rows.extend (rows_of krate item (&shown) (reachable[at].as_slice ()) (&name) $ family.as_slice ())
+      rows.extend (rows_of krate item (&shown) (reachable[at].as_slice ()) (&name) (family.as_slice (), provided.as_slice ()))
     at += 1
   rows.sort ()
   rows.dedup ()

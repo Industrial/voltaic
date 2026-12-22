@@ -1,13 +1,13 @@
 # voltaic 2 signature sidecar — generated, do not edit
 enter : MemberTable -> MemberScope @ table shared
 is_known : &str -> bool @ name shared
-drop : MemberScope -> () @ it shared
-gather : MemberTable -> &[Item] -> () @ it shared, items shared
-gather_members : MemberTable -> &[ClassMember] -> () @ it shared, members shared
+drop : MemberScope -> () @ it unique
+gather : MemberTable -> &[Item] -> () @ it unique, items shared
+gather_members : MemberTable -> &[ClassMember] -> () @ it unique, members shared
 from_items : &[Item] -> MemberTable @ items shared
 enter : MethodTable -> MethodScope @ table shared
 is_method : Span -> bool @ at shared
-drop : MethodScope -> () @ it shared
+drop : MethodScope -> () @ it unique
 holds : MethodTable -> Span -> bool @ it shared, at shared
 len : MethodTable -> usize @ it shared
 is_empty : MethodTable -> bool @ it shared

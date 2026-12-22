@@ -1,11 +1,14 @@
 # voltaic 2 signature sidecar — generated, do not edit
-respell : &str -> String ! mut at + mut chained + mut colon + mut depth + mut dotted + mut end + mut eq + mut found + mut i + mut inside + mut j + mut k + mut limit + mut rounds + mut start + mut tested + mut text + mut typed + diverge @ source shared
+respell : &str -> String ! mut at + mut chained + mut colon + mut depth + mut dotted + mut ds + mut end + mut eq + mut found + mut i + mut inside + mut j + mut k + mut limit + mut ls + mut rounds + mut start + mut t + mut tested + mut text + mut typed + diverge @ source shared
 attributes_respelled : &str -> String ! mut inside @ source shared
 attribute_line : &str -> Option<String> ! none @ line shared
-respelled_tokens : &str -> String ! mut at + mut chained + mut colon + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested + mut typed + diverge @ source shared
-token_edits : &[Token] -> &str -> bool -> &mut Vec<(usize, usize, String)> -> () ! mut at + mut chained + mut colon + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested + mut typed + diverge @ tokens shared, source shared, hole shared, edits shared
+respelled_tokens : &str -> String ! mut at + mut chained + mut colon + mut depth + mut dotted + mut ds + mut eq + mut found + mut i + mut j + mut k + mut limit + mut ls + mut start + mut t + mut tested + mut typed + diverge @ source shared
+token_edits : &[Token] -> &str -> bool -> &mut Vec<(usize, usize, String)> -> () ! mut at + mut chained + mut colon + mut depth + mut dotted + mut ds + mut eq + mut found + mut i + mut j + mut k + mut limit + mut ls + mut start + mut t + mut tested + mut typed + diverge @ tokens shared, source shared, hole shared, edits shared
 reads_in_place : &str -> &Token -> bool @ source shared, token shared
-hole_edits : &[StrPart] -> &str -> &mut Vec<(usize, usize, String)> -> () ! mut at + mut chained + mut colon + mut depth + mut dotted + mut eq + mut found + mut i + mut j + mut k + mut limit + mut start + mut tested + mut typed + diverge @ parts shared, source shared, edits shared
+triple_of : &str -> &Token -> Option<(usize, usize)> ! none @ source shared, token shared
+hole_edits : &[StrPart] -> &str -> Option<(usize, usize)> -> &mut Vec<(usize, usize, String)> -> () ! mut at + mut chained + mut colon + mut depth + mut dotted + mut ds + mut eq + mut found + mut i + mut j + mut k + mut limit + mut ls + mut start + mut t + mut tested + mut typed + diverge @ parts shared, source shared, triple shared, edits shared
+placed_tokens : &[Token] -> &str -> Option<(usize, usize)> -> Vec<Token> ! mut ds + mut ls + mut t @ tokens shared, source shared, triple shared
+triple_offset : &str -> usize -> usize -> usize -> usize ! mut ds + mut ls @ source shared, body_start shared, body_end shared, shown shared
 closed : &[Token] -> Vec<Token> @ tokens shared
 receivers_first : &str -> String ! mut at + mut depth + mut end + mut i + mut j + mut start + diverge @ source shared
 fronted_signature : &[Token] -> &str -> usize -> Option<((usize, usize, String), (String, usize, usize))> ! none + mut depth + mut j + mut start + diverge @ tokens owned, source owned, i shared

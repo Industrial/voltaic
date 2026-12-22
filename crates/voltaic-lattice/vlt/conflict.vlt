@@ -13,18 +13,20 @@ pub data ModeConflict
 
 pub mode_conflicts : &Program -> &[Inferred] -> Vec ModeConflict
 mode_conflicts program definitions =
+  known     = crate::declarations::collect program
   mut found = Vec::new ()
   mut it = program.items.iter ()
   loop
     Some item = it.next () else break
+    owner = crate::raise::owner_in item
     mut it1 = (crate::raise::methods_of item).into_iter ()
     loop
       Some f = it1.next () else break
-      found.extend (conflicts_in f definitions)
+      found.extend (conflicts_in f (owner.as_deref ()) definitions $ &known)
   found
 
-conflicts_in : &FnDecl -> &[Inferred] -> Vec ModeConflict
-conflicts_in f definitions =
+conflicts_in : &FnDecl -> Option (&str) -> &[Inferred] -> &crate::declarations::Declarations -> Vec ModeConflict
+conflicts_in f owner definitions known =
   mut found = Vec::new ()
   mut it = f.sig.params.iter ()
   loop
@@ -33,7 +35,7 @@ conflicts_in f definitions =
     | written != Mode::Shared =
       continue
     binder = crate::infer_mode::binder_of $ &p.name.text
-    | mutated_at f binder definitions is Some used = found.push (ModeConflict {
+    | mutated_at f owner binder definitions known is Some used = found.push (ModeConflict {
       name = f.name.text.clone (),
       binder = binder.to_string (),
       written,
@@ -56,29 +58,19 @@ pin_span f p =
     return written.span
   f.name.span
 
-mutated_at : &FnDecl -> &str -> &[Inferred] -> Option Span
-mutated_at f binder definitions =
+mutated_at : &FnDecl -> Option (&str) -> &str -> &[Inferred] -> &crate::declarations::Declarations -> Option Span
+mutated_at f owner binder definitions known =
   mut it = (crate::infer_mode::demands_of $ f.clauses.as_slice ()).into_iter ()
   loop
     Some demand = it.next () else break
     | demand.name == binder && demand.mode == Mode::Unique =
       return Some demand.span
-  mut it = (crate::infer_mode::calls_on $ f.clauses.as_slice ()).into_iter ()
+  mut it = (crate::infer_mode::reached_on $ f.clauses.as_slice ()).into_iter ()
   loop
     Some call = it.next () else break
-    | call.1 == binder && ~receiver_of definitions (&call.0) == Some Mode::Unique =
+    | call.1[0] != binder =
+      continue
+    target = crate::raise::receiver_type f owner (call.1.as_slice ()) known
+    | crate::raise::receiver_mode definitions (&call.0) (target.as_deref ()) == Some Mode::Unique =
       return Some call.2
-  None
-
-receiver_of : &[Inferred] -> &str -> Option Mode
-receiver_of definitions name =
-  mut it = definitions.iter ()
-  loop
-    Some definition = it.next () else break
-    | definition.name == name =
-      mut it1 = definition.modes.iter ()
-      loop
-        Some pair = it1.next () else break
-        | pair.0 == "self" =
-          return Some pair.1
   None

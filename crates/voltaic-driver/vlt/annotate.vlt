@@ -61,7 +61,12 @@ analyse_with program from refining =
     Some t = it.next () else break
     found.known.types.push (t.clone ())
   found.known.fallible.extend (published.fallible.clone ())
-  outcome      = voltaic_lattice::solve_with (&found.store) (&found.known)
+  first   = voltaic_lattice::solve_with (&found.store) (&found.known)
+  foreign = crate::resolve::declared_elsewhere program from (&first) (&found.known)
+  found.known.types.extend (foreign.iter ().cloned ())
+  outcome =
+    | foreign.is_empty () = first
+    | _                   = voltaic_lattice::solve_with (&found.store) (&found.known)
   capabilities = voltaic_lattice::capabilities program (&found.store) (&outcome)
   reached      = crate::open_record::close program (records.0.as_slice ()) (&found.store) (&outcome) (&found.known)
   crate::unite::fallible_unions (found.unions.as_slice ()) (&mut found.known)

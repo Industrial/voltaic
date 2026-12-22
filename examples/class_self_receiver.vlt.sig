@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 total : ?0 -> u32 @ it shared
-bump : ?2 -> u32 -> () ! mut it @ it shared, __vlt_a1 shared
+bump : ?2 -> u32 -> () ! mut it @ it unique, __vlt_a1 shared
 total : Tally -> u32 @ it shared
 bump : Tally -> u32 -> () ! mut it @ it unique, k shared
 main : () ! io + mut it

@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ it shared
+finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ it owned
 classes_inside : Rewrites -> Vec<&str> @ it shared
 context_at : Rewrites -> &str -> Option<&str> ! none @ it shared, constructor shared
 shown_inside : Rewrites -> String @ it shared

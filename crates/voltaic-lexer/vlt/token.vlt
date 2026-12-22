@@ -2,11 +2,12 @@ import crate::{Span, Trivia}
 
 @derive Debug Clone PartialEq Eq
 pub data Token
-  pub kind      TokenKind
-  pub span      Span
-  pub ws_before bool
-  pub leading   (Vec Trivia)
-  pub trailing  (Option Trivia)
+  pub kind       TokenKind
+  pub span       Span
+  pub ws_before  bool
+  pub fresh_line bool
+  pub leading    (Vec Trivia)
+  pub trailing   (Option Trivia)
 
 @derive Debug Clone PartialEq Eq
 pub data TokenKind

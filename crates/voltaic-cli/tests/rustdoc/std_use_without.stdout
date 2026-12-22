@@ -4,3 +4,5 @@ nothing : bool -> bool @ k shared
 read : ?18 -> ?21 ! io @ path owned
 there : ?22 -> _ @ name shared
 leading : ?27 -> _ @ k owned
+letters : _ -> _ @ k shared
+ending : ?43 -> _ @ k owned

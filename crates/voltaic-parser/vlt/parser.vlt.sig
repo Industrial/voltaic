@@ -21,24 +21,24 @@ statements : Parser -> Result<Block, ParseError> ! fail ParseError + mut depth +
 indented_block : Parser -> Code -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic + diverge @ it unique, code shared, message shared
 statement_block : Parser -> &str -> Result<Block, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic + diverge @ it unique, message shared
 at_statement_end : Parser -> bool ! diverge @ it shared
-inline_body : Parser -> Result<Block, ParseError> ! fail ParseError + diverge @ it shared
+inline_body : Parser -> Result<Block, ParseError> ! fail ParseError + diverge @ it unique
 opens_a_guard_list : Parser -> bool ! diverge @ it shared
 guards : Parser -> Result<Vec<Guard>, ParseError> ! fail ParseError + mut it + panic + diverge @ it unique
 tests_on_equals : Parser -> bool ! mut depth + mut equals + mut i + diverge @ it shared
 is_wildcard : Parser -> bool ! diverge @ it shared
 names_the_retired_catch_all : Parser -> bool ! diverge @ it shared
 try_draw : Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut it + panic + diverge @ it unique
-try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it owned
+try_binding : Parser -> Result<Option<Binding>, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut past_eq + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it unique
 else_tail : Parser -> Result<Option<Block>, ParseError> ! fail ParseError + mut depth + mut running + mut it + mut stmts + panic + diverge @ it unique
 one_statement : Parser -> Expr -> usize -> Block @ it shared, expr owned, start owned
-value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it owned
+value_or_ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it unique
 ladder : Parser -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it unique
 ladder_from : Parser -> Vec<Trivia> -> Result<Expr, ParseError> ! fail ParseError + mut body + mut chained + mut depth + mut equals + mut fallback + mut i + mut running + mut scrutinee + mut it + mut stmts + panic + diverge @ it unique, first shared
 scrutinee_tokens : Parser -> usize -> &Option<Condition> -> Option<Vec<TokenKind>> ! none + mut depth + mut i + diverge @ it shared, from shared, cond shared
 looks_like_a_binding : Parser -> bool ! mut depth + mut i + mut past_eq + diverge @ it shared
 reaches_an_else_tail : Parser -> bool ! mut depth + mut i + mut past_eq + diverge @ it shared
 reaches_a_binding_eq : Parser -> bool ! mut depth + mut i + diverge @ it shared
-type_expr : Parser -> &str -> Result<TypeExpr, ParseError> ! fail ParseError @ it shared, message shared
+type_expr : Parser -> &str -> Result<TypeExpr, ParseError> ! fail ParseError @ it unique, message shared
 peek : Parser -> &Token ! diverge @ it shared
 peek_at : Parser -> usize -> Option<&Token> ! none @ it shared, n shared
 peek_span : Parser -> Span ! diverge @ it shared

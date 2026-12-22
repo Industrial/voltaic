@@ -149,7 +149,7 @@ pub data Query
       return None
     binder = crate::infer_mode::binder_of $ &local.name
     owner  = ((report.definitions.iter ().filter (\d -> d.span.0 <= local.span.0 && local.span.1 <= d.span.1)).min_by_key (\d -> d.span.1 - d.span.0))?
-    (owner.modes.iter ().find (\m -> m.0 == binder)).map (\m -> m.1)
+    (owner.shown_modes ().iter ().find (\m -> m.0 == binder)).map (\m -> m.1)
 
 pub Query::of : &Program -> Self
 Query::of program =

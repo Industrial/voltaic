@@ -1,0 +1,8 @@
+pub data Ledger
+  pub held (Vec u32)
+
+  pub at : &Self -> usize -> Result u32 String
+  at index = (held.get index).copied ().ok_or ("none".to_string ())
+
+  pub top : &Self -> Option u32
+  top = held.last ().copied ()

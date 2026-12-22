@@ -24,8 +24,8 @@ variable : &str -> Term @ name shared
 length_of : &str -> Term @ name shared
 application : &str -> Vec<Term> -> Term @ function shared, args owned
 fmt : Term -> &mut Formatter<'_> -> Result @ it shared, f shared
-label : Comparison -> &str @ it shared
-negated : Comparison -> Comparison ! diverge @ it shared
+label : Comparison -> &str @ it owned
+negated : Comparison -> Comparison ! diverge @ it owned
 collect_words : Bits -> &mut Vec<String> -> () @ it shared, out shared
 substituted : Bits -> &BTreeMap<String, Term> -> Bits ! mut out + diverge @ it shared, map owned
 of_term : &Term -> Bits @ term shared

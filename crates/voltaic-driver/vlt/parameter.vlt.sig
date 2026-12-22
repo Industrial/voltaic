@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-finish : Threads -> Vec<Unresolved> @ it shared
+finish : Threads -> Vec<Unresolved> @ it owned
 arity : Threads -> &str -> Option<usize> ! none @ it shared, name shared
 refuse : Threads -> String -> Span -> &str -> () @ it shared, shown owned, span owned, name shared
 threaded : Threads -> &Expr -> Expr ! none @ it shared, e shared

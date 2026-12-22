@@ -6,6 +6,7 @@ continues_line : TokenKind -> bool @ it shared
 Token.kind field
 Token.span field
 Token.ws_before field
+Token.fresh_line field
 Token.leading field
 Token.trailing field
 TokenKind.0 field

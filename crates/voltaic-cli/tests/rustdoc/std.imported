@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 # imported from rustdoc JSON: core, alloc and std 1.99.0-nightly-1a98b1e13, format 61
-# trimmed to the rows std_use.vlt, std_push.vlt and tests/run/future_instance.vlt reach; the whole file is about 20,000 lines
+# trimmed to the rows std_use.vlt, std_push.vlt and tests/run/future_instance.vlt reach; the whole file is about 40,000 lines
 std::fs::read_to_string : a -> std::io::Result<String>
 std::future::Ready implements std::future::Future
 std::future::ready : a -> std::future::Ready<a>
@@ -27,3 +27,9 @@ std::vec::IntoIter.next : Option<a>
 std::vec::IntoIter.next method
 Option.unwrap_or : a
 Option.unwrap_or method
+str.chars : std::str::Chars
+str.chars method
+std::str::Chars.count : usize
+std::str::Chars.count method
+std::str::Chars.last : Option<char>
+std::str::Chars.last method

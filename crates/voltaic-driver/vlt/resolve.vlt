@@ -77,6 +77,118 @@ unpublished_fns from =
       found.push (f.name.text.clone (), f.sig.params.len (), shape)
   found
 
+pub unpublished_members : &Path -> Vec (String, u8)
+unpublished_members from =
+  mut found : Vec (String, u8) = Vec::new ()
+  Some dir = vlt_above from else return found
+  own = from.canonicalize ().unwrap_or_else (\_ -> from.to_path_buf ())
+  mut sources : Vec PathBuf = Vec::new ()
+  gather_sources (&dir) $ &mut sources
+  sources.sort ()
+  mut it = sources.into_iter ()
+  loop
+    Some path = it.next () else break
+    | path.canonicalize ().unwrap_or_else (\_ -> path.clone ()) == own =
+      continue
+    Ok text = std::fs::read_to_string $ &path else continue
+    Ok parsed = voltaic_parser::parse_source $ &text else continue
+    mut placed = parsed
+    _          = crate::attach::attach (&mut placed) (&[])
+    declared   = voltaic_lattice::collect $ &placed
+    mut it1 = declared.members.iter ()
+    loop
+      Some m = it1.next () else break
+      | m.kind != voltaic_lattice::MemberKind::Method =
+        continue
+      shape =
+        | &m.ty is voltaic_lattice::Ty::Con { name, .. } && name == "Result" = 1
+        | &m.ty is voltaic_lattice::Ty::Con { name, .. } && name == "Option" = 2
+        | _                                                                  = 0
+      found.push (format! \-> "{m.owner}::{m.name}", shape)
+  found
+
+pub declared_elsewhere : &Program -> &Path -> &voltaic_lattice::Outcome -> &Declarations -> Vec String
+declared_elsewhere program from outcome known =
+  mut wanted : Vec String = Vec::new ()
+  mut found : Vec String  = Vec::new ()
+  | !outcome.failures.iter ().any (\f -> f.mismatch.is_ground_conflict ()) =
+    return found
+  imports = crate::dependency::imported_paths program
+  mut it = outcome.failures.iter ()
+  loop
+    Some failure = it.next () else break
+    | !failure.mismatch.is_ground_conflict () =
+      continue
+    voltaic_lattice::Ty::Con {
+      name = left,
+      ..
+    } = &failure.mismatch.left else continue
+    voltaic_lattice::Ty::Con {
+      name = right,
+      ..
+    } = &failure.mismatch.right else continue
+    | !(known.types.contains left || imports.iter ().any (\p -> &p.1 == left)) || !(known.types.contains right || imports.iter ().any (\p -> &p.1 == right)) =
+      continue
+
+    | !known.types.contains left && !wanted.contains left = wanted.push (left.clone ())
+
+    | !known.types.contains right && !wanted.contains right = wanted.push (right.clone ())
+  mut it2 = imports.into_iter ()
+  loop
+    Some pair = it2.next () else break
+    | !wanted.contains (&pair.1) || found.contains (&pair.1) =
+      continue
+    Some dir = declaring_dir (&pair.0) from else continue
+    last = (pair.0.rsplit "::").next ().unwrap_or (&pair.0)
+    | declares_data (&dir) last = found.push (pair.1.clone ())
+  found
+
+declaring_dir : &str -> &Path -> Option PathBuf
+declaring_dir path from =
+  head = (path.split "::").next ().unwrap_or ""
+  | head == "crate" || head == "super" || head == "self" =
+    return ~vlt_above from
+  root = workspace_above from
+  dir  = ((root.join "crates").join (head.replace "_" "-")).join "vlt"
+  | dir.is_dir () =
+    return Some dir
+  None
+
+declares_data : &Path -> &str -> bool
+declares_data dir name =
+  mut sources : Vec PathBuf = Vec::new ()
+  gather_all dir $ &mut sources
+  mut declared = false
+  mut it = sources.into_iter ()
+  loop
+    Some path = it.next () else break
+    Ok text = std::fs::read_to_string $ &path else continue
+    | !text.contains name =
+      continue
+    Ok program = voltaic_parser::parse_source $ &text else return false
+    mut it1 = program.items.iter ()
+    loop
+      Some item = it1.next () else break
+      | item is Item::Type a && a.name.text == name =
+        return false
+
+      | item is Item::Data d && d.name.text == name = declared := true
+  declared
+
+gather_all : &Path -> &mut Vec PathBuf -> ()
+gather_all dir into =
+  Ok entries = std::fs::read_dir dir else return ()
+  mut it = entries.flatten ()
+  loop
+    Some found = it.next () else break
+    path = found.path ()
+    | path.is_dir () =
+      gather_all (&path) into
+      continue
+
+    | path.extension ().is_some_and (\x -> x == "vlt") = into.push path
+  ()
+
 written_shape : &str -> u8
 written_shape text =
   first = (text.trim ().split ' ').next ().unwrap_or ""
@@ -181,6 +293,7 @@ upstream program from =
   loop
     Some entry = it5.next () else break
     | entry.2 != 0 = known.fallible.push (entry.0, entry.2)
+  known.fallible.extend (unpublished_members from)
   mut own : Vec String = Vec::new ()
   defined_fns (&program.items) $ &mut own
   known.fallible.retain (\k -> k.0.contains "::" || !own.contains (&k.0))

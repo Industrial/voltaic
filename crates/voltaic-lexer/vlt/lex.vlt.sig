@@ -4,17 +4,17 @@ offset_by : LexError -> usize -> LexError ! mut it @ it owned, base shared
 run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic + diverge @ it unique
 step : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic + diverge @ it unique
 scan_macro_body : Lexer -> Result<(), LexError> ! fail LexError + mut it + panic @ it unique
-scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ it shared
-scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + diverge @ it shared
+scan_token : Lexer -> Result<TokenKind, LexError> ! fail LexError + panic @ it unique
+scan_hash : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + diverge @ it unique
 in_braces : Lexer -> bool @ it shared
 scan_at : Lexer -> bool ! mut it @ it unique
 scan_dashes : Lexer -> Result<bool, LexError> ! fail LexError + mut depth + mut it + diverge @ it unique
 track_delims : Lexer -> &TokenKind -> usize -> () ! mut it + diverge @ it unique, kind shared, start owned
 line_starts_with_with : Lexer -> bool @ it shared
-next_line_continues : Lexer -> bool ! mut width + panic + diverge @ it shared
+next_line_continues : Lexer -> bool ! mut width + panic + diverge @ it unique
 end_of_line : Lexer -> () ! mut last + mut it + panic @ it unique
 start_of_line : Lexer -> Result<(), LexError> ! fail LexError + mut depth + mut it + mut t + mut width + panic + diverge @ it unique
-measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width + diverge @ it shared
+measure_indent : Lexer -> Result<usize, LexError> ! fail LexError + mut width + diverge @ it unique
 sync_indent : Lexer -> usize -> usize -> Result<(), LexError> ! fail LexError + mut it + panic + diverge @ it unique, width shared, line_start shared
 finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut it + panic + diverge @ it unique
 push : Lexer -> TokenKind -> Span -> bool -> () ! mut it @ it unique, kind owned, span owned, ws_before owned
@@ -32,6 +32,7 @@ Lexer.pending field
 Lexer.open_delims field
 Lexer.trailing field
 Lexer.at_line_start field
+Lexer.continued field
 Lexer.run method
 Lexer.step method
 Lexer.scan_macro_body method

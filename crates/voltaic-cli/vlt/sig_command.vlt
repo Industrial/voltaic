@@ -512,7 +512,7 @@ judgement definition outcome open =
   typed     = open.judgement definition outcome
   blanks    = voltaic_lattice::blanks $ &typed
   row       = (definition.row.labels ().into_iter ().map Value::String).collect () : Vec Value
-  modes     = (definition.modes.iter ().map (\m -> parameter_mode (voltaic_lattice::shown_binder $ &m.0) $ &m.1)).collect () : Vec Value
+  modes     = (definition.shown_modes ().iter ().map (\m -> parameter_mode (voltaic_lattice::shown_binder $ &m.0) $ &m.1)).collect () : Vec Value
   mut entry = Map::new ()
   entry.insert ("name".to_string ()) (Value::String $ definition.name.clone ())
   entry.insert ("type".to_string ()) (Value::String $ voltaic_lattice::annotated (&typed) (&definition.row) (&definition.name))

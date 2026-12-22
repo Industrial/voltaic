@@ -4,3 +4,5 @@ nothing : bool -> bool @ k shared
 read : ?19 -> std::io::Result<String> ! io @ path owned
 there : &?25 -> bool @ name shared
 leading : ?28 -> u8 @ k owned
+letters : usize -> usize @ k shared
+ending : ?42 -> char @ k owned

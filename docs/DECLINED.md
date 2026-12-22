@@ -499,6 +499,15 @@ writable everywhere rather than to add a second mechanism. **One way to pin a ty
 than two**, and the one that composes with the signature line is the one the language already
 has.
 
+**#637 asked again for the method form, `(…).collect::<Vec<_>> ()`, and the decline stands.** The
+juxtaposed type arguments of #313 give `::<T>` no new room: a type juxtaposed after a method name
+is already that method's first argument. What changed is the diagnostic. `::<` after a method, a
+leading-dot method or a path segment used to be `VLT0101` *"expected a line break after the
+statement"* (`VLT0103` in a path); it is now `VLT0118`, and its help spells the ascription:
+`xs : Vec u8 = (…).collect ()` for a binding, `((…).collect ()) : Vec u8` for an expression, and a
+`rust` block for the one case no ascription reaches, a call such as `size_of::<T>()` whose type
+appears in no value (`crates/voltaic-cli/tests/ui/turbofish.vlt`).
+
 **Venue if it is ever wanted:** a position where neither a signature nor an ascription can
 reach. Plan 62 §6 disclosed that such a position would overturn this, and none had been found
 when the row shipped. One candidate has since been named — a builder method whose only argument

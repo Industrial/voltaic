@@ -6,7 +6,7 @@ rerun_directives : Compiled -> Vec<String> @ it shared
 is_empty : Compiled -> bool @ it shared
 vlt_in : &Path -> Vec<PathBuf> ! io @ dir shared
 r#with : &str -> &[&str] -> Dir ! io + panic @ tag shared, names shared
-drop : Dir -> () ! io @ it shared
+drop : Dir -> () ! io @ it unique
 compile_dir_with : &Path -> &Path -> &dyn CacheReporter -> Result<Compiled, Vec<Diagnostic>> ! fail Vec<Diagnostic> + io + panic @ src shared, out shared, reporter shared
 Outcome.written field
 Outcome.was_cached field

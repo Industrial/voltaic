@@ -30,12 +30,12 @@ judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<Stri
 spelling_note : &Path -> &str -> &str -> bool -> Option<String> ! none @ path shared, original shared, migrated shared, strict shared
 settled : &str -> bool @ text shared
 settled_keeping_ladders : &str -> bool @ text shared
-sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
-sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, was shared, migrated shared
+sidecar_change : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String + io @ path shared, original shared, migrated shared
+sidecar_difference : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String + io @ path shared, was shared, migrated shared
 rendered_part : &str -> String @ text shared
 recorded_sidecar : &Path -> Option<String> ! none + io @ path shared
 staged_sidecar : &Path -> &Path -> &Path -> Option<String> ! none + io @ binary shared, path shared, staged shared
-recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String> ! fail String @ path shared, migrated shared, sidecar shared
+recorded_note : &Path -> &str -> Option<String> -> Result<Option<String>, String> ! fail String + io @ path shared, migrated shared, sidecar shared
 original_record : &Path -> &Path -> Result<(String, Option<String>), String> ! io @ binary shared, path shared
 built_in : &Path -> &Path -> &Path -> Result<(String, Option<String>), String> ! fail String + io @ binary shared, path shared, scratch shared
 recorded_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path shared, migrated shared, strict shared, original shared

@@ -10,20 +10,20 @@ import_run : Vec<ImportDecl> -> Vec<Item> ! mut decl + mut pair + mut top @ run 
 stays_on_top : &Trivia -> bool @ trivium shared
 mergeable : &ImportDecl -> Option<(String, Vec<String>)> ! none @ decl shared
 braced : &str -> Vec<String> -> String @ prefix shared, names shared
-render : Item -> usize -> &str -> String @ it owned, indent owned, src owned
-render : Stmt -> usize -> &str -> String @ it owned, indent owned, src owned
-render : Expr -> usize -> &str -> String @ it owned, indent owned, src owned
-render : Pattern -> usize -> &str -> String @ it owned, _indent shared, _src shared
+render : Item -> usize -> &str -> String @ it shared, indent owned, src owned
+render : Stmt -> usize -> &str -> String @ it shared, indent owned, src owned
+render : Expr -> usize -> &str -> String @ it shared, indent owned, src owned
+render : Pattern -> usize -> &str -> String @ it shared, _indent shared, _src shared
 import_group : &ImportDecl -> u8 @ decl shared
 enter : ArityTable -> ArityScope @ table shared
 arity_of : &str -> Option<usize> ! none + diverge @ name shared
 keeps_ladders : bool
 label_of : Span -> Option<String> ! none + diverge @ span shared
-drop : ArityScope -> () @ it shared
-gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it shared, items shared, ambiguous shared
+drop : ArityScope -> () @ it unique
+gather : ArityTable -> &[Item] -> &mut Vec<String> -> () @ it unique, items shared, ambiguous shared
 arity_of : ArityTable -> &str -> Option<usize> ! none + diverge @ it shared, name shared
 label_of : ArityTable -> Span -> Option<String> ! none + diverge @ it shared, span shared
-labelled : ArityTable -> &[ArgLabel] -> ArityTable @ it shared, found shared
+labelled : ArityTable -> &[ArgLabel] -> ArityTable @ it owned, found shared
 from_items : &[Item] -> ArityTable @ items shared
 Item.render method
 Stmt.render method

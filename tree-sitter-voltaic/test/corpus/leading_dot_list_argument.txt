@@ -16,3 +16,29 @@ h c = .args ["a", "b"] c
       (string)
       (string))
     body: (identifier)))
+
+================================================================
+a spaced list after a method on a chain line is its argument (#638)
+================================================================
+
+g s = s
+  .trim ()
+  .trim_start_matches ['&', '*']
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    parameters: (identifier)
+    body: (identifier)
+    (continuation
+      (operator)
+      (identifier)
+      (parenthesized))
+    (continuation
+      (operator)
+      (identifier)
+      (list
+        (char)
+        (char)))))

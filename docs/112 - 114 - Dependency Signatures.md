@@ -725,3 +725,66 @@ silence. Two things are needed that this change was not given:
   already under a `?`, an `else` or a `case`, is the shape that fits; whether 33 warnings
   on the compiler's own build are acceptable, or the lint is off by default, is the
   owner's call.
+
+## 13. Provided trait methods, first cut (#623, 2026-12-22)
+
+§11.6 named three missing pieces and said the first could be imported alone. This is that
+piece.
+
+**What is imported.** A trait's **provided** method (one with a body in the trait) is now a
+member row of every type that implements the trait and does not override it. The row is
+the method's return type with `Self` replaced by the implementing type, written as §11.2
+writes it, and `Self::Name` by the type the impl gives `type Name` (§11.3):
+`std::str::Chars.count : usize`, `std::str::Chars.last : Option<char>`,
+`std::str::Chars.rev : std::iter::Rev<std::str::Chars>`,
+`std::fs::File.read_to_string : std::io::Result<usize>`, `String.max : String`, and in the
+fixture crate `Countdown.pair : (u8, u8)` from `fn pair(&self) -> (Self::Reading,
+Self::Reading)`.
+
+**How.** `provided_in` (`sig_import.vlt`) walks each trait a crate reaches and keeps, for
+every provided method that takes `self`, its return type as a template in which `Self` and
+each `Self::Name` are marks. `impl_rows` fills a template from the impl's own `for` type
+and associated types (`filled`) for each name rustdoc lists in the impl's
+`provided_trait_methods`, skipping a name the impl declares itself: rustdoc lists every
+provided method there, overridden or not. The trait is keyed by its defining path, so in
+the standard library's family an impl in `alloc` or `std` finds a trait of `core`.
+
+**The rules it keeps.** They are §7.1's and §11's, unchanged.
+
+- A method row is its return type. A provided method whose result names a variable of its
+  own has no row: `map` (`Map<Self, F>`), `filter`, `collect`, `sum`, `fold`, `zip`.
+- The whole signature must have an image, as for a declared method, so a provided method
+  with an argument Lattice cannot spell has no row either.
+- A provided method competes by name like a declared trait method: with two traits giving
+  one type a method of one name, neither is typed, and an inherent method wins over both.
+  A provided method that ends with no type writes no row at all, where a declared one
+  writes its bare `method` line; nothing reads that line without a type beside it.
+- A bound on the method (`rev` wants `Self: DoubleEndedIterator`, `copied` wants
+  `Item = &T`) is not checked. A type that does not meet it gets the row, a call rustc
+  refuses is typed, and rustc refuses it: Lattice computes what the emitter writes and
+  does not decide what is well-typed.
+
+**The file.** The `std` import goes from about 20,800 lines to 39,884 (1.8 MB), and the
+import itself takes 7.4 s in a debug build. §9's filter still keeps, per file, only the
+rows whose last name is a word of the file.
+
+**What is left of #623.**
+
+- `.map`, `.filter` and `.collect`, and every provided method whose result names its own
+  variable. They need what §11.6's second and third bullets say: member rows that are
+  schemes carrying their arguments, and a projection through a conditional impl
+  (`impl<B, I: Iterator, F: FnMut(I::Item) -> B> Iterator for Map<I, F>`). The first cut
+  also stops at one adapter: `Enumerate<I>`'s `Item` is `(usize, <I as Iterator>::Item)`,
+  a projection §11.3 keeps opaque, so `.enumerate ().next ()` has no row.
+- A dependency's type that implements a trait of the standard library: `Countdown:
+  Iterator` in the fixture crate has `next` and not `count`. The trait's definition is in
+  `core`'s JSON, which a dependency's import does not read.
+- `Vec.iter` and the rest of `[T]`, reached through `Deref`. Slices have no owner name
+  (§9), and that has not changed.
+- Making the `std` import the default. Measured again with this build; §11.5's table still
+  holds and the numbers are in the ticket's report.
+
+**Gates.** `sig_import.rs`: `a_provided_trait_method_is_a_row_of_each_implementor` reads the
+rows off `probe.imported`; `provided.vlt` is inferred with the cache (`provided.stdout`);
+`std_use.vlt`'s `letters` and `ending` go through `Iterator::count` and `Iterator::last` on
+`std::str::Chars`, from rows of the real import.

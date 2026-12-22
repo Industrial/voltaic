@@ -35,7 +35,14 @@ const TICKETS: [&str; 8] = [
 ];
 
 /// Flags the guide names that belong to a command other than `migrate`.
-const OTHER_COMMANDS: [&str; 4] = ["--why", "--semver", "--require-signatures", "--no-refine"];
+const OTHER_COMMANDS: [&str; 6] = [
+  "--version",
+  "--why",
+  "--semver",
+  "--require-signatures",
+  "--no-refine",
+  "--root",
+];
 
 fn root() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
