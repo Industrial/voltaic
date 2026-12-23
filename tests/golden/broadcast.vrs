@@ -1,11 +1,13 @@
-// Broadcasting, #146: `.+ .- .* ./` apply an arithmetic operator element by
-// element. Lattice reads both operands' types and picks the lowering, and a
-// broadcast it cannot type is refused rather than guessed.
+//! # Broadcasting
+//!
+//! `.+ .- .* ./` apply an arithmetic operator element by element. Lattice reads both
+//! operands' types and picks the lowering, and a broadcast it cannot type is refused.
+//! [Doc 108](<../docs/108 - 110 - Safe Data Parallelism.md>) is the design.
+//!
+//! Two slices or `Vec`s zip. An `assert_eq!` on the lengths comes first, since `zip` alone
+//! would drop the longer side's tail, so this function's effect row says `panic`. The result
+//! is an iterator, which the caller collects or sums.
 
-// Two slices or `Vec`s zip. One `assert_eq!` on the lengths comes first,
-// because `zip` alone would silently drop the longer side's tail, so this
-// function's row says `panic`. The result is an iterator, and the caller
-// collects or sums it.
 fn revenue(prices: &[f64], quantities: &[f64]) -> f64 {
     (match (&prices, &quantities) {
         (__vlt_l, __vlt_r) => {
@@ -28,7 +30,7 @@ fn spread(highs: Vec<i64>, lows: Vec<i64>) -> Vec<i64> {
     .collect()
 }
 
-// A number on one side maps over the other, so nothing can mismatch.
+/// A number on one side maps over the other.
 fn discounted(prices: &[f64], rate: f64) -> Vec<f64> {
     (match (&prices, rate) {
         (__vlt_l, __vlt_s) => __vlt_l.iter().map(move |__vlt_x| __vlt_x * __vlt_s),
@@ -43,8 +45,8 @@ fn reciprocals(xs: &[f64]) -> Vec<f64> {
     .collect()
 }
 
-// Two arrays build an array with `std::array::from_fn`, and both must have
-// the same length: a mismatch is a rustc error reported against this file.
+/// Two arrays build an array with `std::array::from_fn`. A length mismatch is a rustc error
+/// reported against this file.
 fn summed(a: [i32; 3], b: [i32; 3]) -> [i32; 3] {
     match [&a, &b] {
         [__vlt_l, __vlt_r] => {

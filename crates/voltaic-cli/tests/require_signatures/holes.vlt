@@ -1,4 +1,0 @@
-data Point
-  x f64
-
-pub across p = p.x

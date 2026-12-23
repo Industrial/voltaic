@@ -104,6 +104,14 @@ fn it_writes_every_template_file_with_the_placeholders_filled() {
   template_files(&template(), &template(), &mut files);
   assert!(!files.is_empty(), "the template should have files");
   for relative in files {
+    // The plain program is what `--plain` writes instead of the literate one.
+    if relative.to_str() == Some("src/app.vlt") {
+      assert!(
+        !target.join(&relative).exists(),
+        "a project is literate unless `--plain` is passed"
+      );
+      continue;
+    }
     let source =
       std::fs::read_to_string(template().join(&relative)).expect("should read the template file");
     let written_as = match relative.to_str() {
@@ -115,7 +123,8 @@ fn it_writes_every_template_file_with_the_placeholders_filled() {
       .unwrap_or_else(|e| panic!("{} was not written: {e}", written_as.display()));
     let expected = source
       .replace("{{name}}", "demo")
-      .replace("{{voltaic_version}}", env!("CARGO_PKG_VERSION"));
+      .replace("{{voltaic_version}}", env!("CARGO_PKG_VERSION"))
+      .replace("{{program}}", "src/app.vlt.md");
     assert_eq!(written, expected, "{}", written_as.display());
     assert!(
       !written.contains("{{"),
@@ -146,6 +155,65 @@ fn it_refuses_a_directory_that_is_not_empty() {
     1,
     "nothing should have been written beside the marker"
   );
+}
+
+/// `--plain` writes the program as `src/app.vlt` and no page (doc 137 §3.4).
+#[test]
+fn plain_writes_a_vlt_and_no_page() {
+  let target = scratch("plain").join("demo");
+  let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("new")
+    .arg(&target)
+    .arg("--plain")
+    .output()
+    .expect("should run voltaic new");
+  assert!(
+    out.status.success(),
+    "voltaic new --plain should succeed:\n{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written =
+    std::fs::read_to_string(target.join("src/app.vlt")).expect("--plain should write src/app.vlt");
+  let source =
+    std::fs::read_to_string(template().join("src/app.vlt")).expect("should read the template");
+  assert_eq!(written, source);
+  assert!(
+    !target.join("src/app.vlt.md").exists(),
+    "a plain project holds no page, or the two would both generate app.rs"
+  );
+  let main = std::fs::read_to_string(target.join("src/main.rs")).expect("should read main.rs");
+  assert!(main.contains("`src/app.vlt`"), "{main}");
+}
+
+/// The two programs of the template are one program: the page is the plain
+/// file with prose, and they build to the same Rust outside comment lines.
+#[test]
+fn the_plain_program_and_the_page_build_to_the_same_rust() {
+  let dir = scratch("twins");
+  let mut built = Vec::new();
+  for name in ["app.vlt", "app.vlt.md"] {
+    let out = dir.join(format!("{name}.vrs"));
+    let run = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+      .arg("build")
+      .arg(template().join("src").join(name))
+      .arg("-o")
+      .arg(&out)
+      .output()
+      .expect("should run voltaic build");
+    assert!(
+      run.status.success(),
+      "{name} should build:\n{}",
+      String::from_utf8_lossy(&run.stderr)
+    );
+    let rust = std::fs::read_to_string(&out).expect("should read the Rust");
+    let code: Vec<String> = rust
+      .lines()
+      .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with("//"))
+      .map(str::to_owned)
+      .collect();
+    built.push(code);
+  }
+  assert_eq!(built[0], built[1]);
 }
 
 #[test]

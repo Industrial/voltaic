@@ -1,8 +1,0 @@
--- #137: a local `@lazy` binding is computed once and then read, so `mut` on
--- it is refused.
-main : ()
-main =
-  @lazy
-  mut count = 1 + 2
-  println! "{count}"
-  ()

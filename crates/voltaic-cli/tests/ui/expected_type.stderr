@@ -1,6 +1,6 @@
 error[VLT0104]: expected a type after `::`
-  --> expected_type.vlt:2:1
+  --> expected_type.vlt.md:7:1
   |
-2 | add a =
+7 | add a =
   | ^
 

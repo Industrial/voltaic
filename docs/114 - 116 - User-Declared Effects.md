@@ -76,7 +76,7 @@ tail rule (plan 55 §1.6) looks through it to the body's own last line.
 
 ## 3. What Lattice infers
 
-`crates/voltaic-lattice/vlt/capability.vlt`. Ruling 2 is the design constraint: a
+`crates/voltaic-lattice/vlt/capability.vlt.md`. Ruling 2 is the design constraint: a
 capability is **not** a row member. Rows are unified, and the closure of their alphabet is
 what keeps that unification decidable; a program declares a finite set of effects, so the
 set a function needs is a first-order fixed point over the file's call graph and never
@@ -109,8 +109,8 @@ breaking.
 
 ## 4. The lowering
 
-`crates/voltaic-driver/vlt/effect.vlt`, the last pass of `analyse`, after every signature is
-written. For `examples/effects.vlt`:
+`crates/voltaic-driver/vlt/effect.vlt.md`, the last pass of `analyse`, after every signature is
+written. For `examples/effects.vlt.md`:
 
 | Voltaic | Rust |
 |---|---|
@@ -181,13 +181,13 @@ caller's own Rust function.
 
 ## 9. Evidence
 
-- `examples/effects.vlt`, with `tests/golden/effects.vrs` and `examples/effects.stdout`: two
+- `examples/effects.vlt.md`, with `tests/golden/effects.vrs` and `examples/effects.stdout`: two
   effects, one stateful, a constructor handler, a record handler, a local lent in place,
   nested scopes, an inner handler winning, needs inferred through a loop.
 - `benchmarks/pairs/effect_handler` and `benchmarks/pairs/effect_state`: each compiles to
   **the same optimised LLVM IR** as the program with the capability passed by hand
   (`crates/voltaic-bench/tests/zero_cost.rs`), for a shared capability with a constructor
   handler and for a unique one lent in place. This is acceptance criterion 1.
-- `crates/voltaic-cli/tests/ui/effect_unhandled.vlt`, `effect_value.vlt`,
+- `crates/voltaic-cli/tests/ui/effect_unhandled.vlt.md`, `effect_value.vlt`,
   `effect_in_member.vlt` (`VLT0709`) and `effect_handler_shape.vlt` (`VLT0710`).
 - `tree-sitter-voltaic/test/corpus/handlers.txt`: `with h` beside the callback bind.

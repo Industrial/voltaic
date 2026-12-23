@@ -31,21 +31,27 @@ fn fixture(name: &str) -> (PathBuf, String) {
 
 fn settled(name: &str) -> Program {
   let (_, source) = fixture(name);
-  let mut program =
-    parse_source(&source).unwrap_or_else(|e| panic!("{name} should parse, got {e:?}"));
+  let mut program = parse_source(&voltaic_lexer::translate(&source))
+    .unwrap_or_else(|e| panic!("{name} should parse, got {e:?}"));
   settle_members(&mut program);
   program
 }
 
 fn rust(name: &str) -> String {
   let (path, source) = fixture(name);
-  transpile(&path, &source).unwrap_or_else(|e| panic!("{name} should transpile, got {e:?}"))
+  let text = transpile(&path, &voltaic_lexer::translate(&source))
+    .unwrap_or_else(|e| panic!("{name} should transpile, got {e:?}"));
+  text
+    .lines()
+    .filter(|line| !line.starts_with("//!") && !line.trim_start().starts_with("///"))
+    .collect::<Vec<_>>()
+    .join("\n")
 }
 
 fn without_blank_lines(text: String) -> String {
   text
     .lines()
-    .filter(|line| !line.trim().is_empty())
+    .filter(|line| !line.trim().is_empty() && !line.trim_start().starts_with("//"))
     .collect::<Vec<_>>()
     .join("\n")
 }
@@ -76,8 +82,8 @@ fn heads(program: &Program) -> Vec<(Option<&str>, &str)> {
 #[test]
 fn receiver_equations_emit_what_the_instance_headers_emit() {
   assert_eq!(
-    rust("receivers.vlt"),
-    rust("instances.vlt"),
+    rust("receivers.vlt.md"),
+    rust("instances.vlt.md"),
     "a receiver pattern changes the source and not the output (doc 96 §5.4)"
   );
 }
@@ -88,13 +94,16 @@ fn receiver_equations_emit_what_the_instance_headers_emit() {
 /// with a lifetime, `(r Reader<'a>)`.
 #[test]
 fn constants_types_and_lifetimes_emit_what_the_headers_emit() {
-  assert_eq!(rust("members_receivers.vlt"), rust("members_instances.vlt"));
+  assert_eq!(
+    rust("members_receivers.vlt.md"),
+    rust("members_instances.vlt.md")
+  );
 }
 
 #[test]
 fn equations_group_by_class_and_type_in_order_of_first_appearance() {
   assert_eq!(
-    heads(&settled("receivers.vlt")),
+    heads(&settled("receivers.vlt.md")),
     [
       (Some("Shape"), "Square"),
       (Some("Shape"), "Circle"),
@@ -106,7 +115,7 @@ fn equations_group_by_class_and_type_in_order_of_first_appearance() {
 
 #[test]
 fn no_receiver_pattern_survives_settling() {
-  let program = settled("receivers.vlt");
+  let program = settled("receivers.vlt.md");
   assert!(
     !program
       .items
@@ -119,7 +128,7 @@ fn no_receiver_pattern_survives_settling() {
 #[test]
 fn a_class_declared_after_the_equation_does_not_attach_it() {
   assert_eq!(
-    heads(&settled("class_after.vlt")),
+    heads(&settled("class_after.vlt.md")),
     [(None, "Square")],
     "the class must be read before the equation, the order `settle_members` lends in"
   );
@@ -128,7 +137,7 @@ fn a_class_declared_after_the_equation_does_not_attach_it() {
 #[test]
 fn a_nested_class_block_may_name_a_class_declared_after_the_data() {
   assert_eq!(
-    heads(&settled("class_block_after.vlt")),
+    heads(&settled("class_block_after.vlt.md")),
     [(Some("Shape"), "Square")],
     "the block header names its class, so order does not matter"
   );
@@ -137,7 +146,7 @@ fn a_nested_class_block_may_name_a_class_declared_after_the_data() {
 #[test]
 fn of_two_classes_requiring_a_name_the_later_one_takes_it() {
   assert_eq!(
-    heads(&settled("two_classes.vlt")),
+    heads(&settled("two_classes.vlt.md")),
     [(Some("Sized"), "Square")],
     "the latest earlier declaration wins, as it does for lending a signature"
   );
@@ -152,11 +161,11 @@ fn of_two_classes_requiring_a_name_the_later_one_takes_it() {
 #[test]
 fn adjacent_equations_for_different_receivers_split_into_their_impls() {
   assert_eq!(
-    without_blank_lines(rust("adjacent_receivers.vlt")),
-    without_blank_lines(rust("adjacent_instances.vlt"))
+    without_blank_lines(rust("adjacent_receivers.vlt.md")),
+    without_blank_lines(rust("adjacent_instances.vlt.md"))
   );
   assert_eq!(
-    heads(&settled("adjacent_receivers.vlt")),
+    heads(&settled("adjacent_receivers.vlt.md")),
     [
       (Some("Shape"), "Square"),
       (Some("Shape"), "Circle"),

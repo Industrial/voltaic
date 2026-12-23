@@ -1,7 +1,7 @@
 error[VLT0706]: `retry` reaches itself with its own callback, so its async copy `retry_async` would be a recursive `async fn`
-  --> colourless_recursion.vlt:9:14
-  |
-9 |     again <- retry (attempts - 1) op
-  |              ^^^^^^^^^^^^^^^^^^^^^^^
+  --> colourless_recursion.vlt.md:13:14
+   |
+13 |     again <- retry (attempts - 1) op
+   |              ^^^^^^^^^^^^^^^^^^^^^^^
   = help: a recursive `async fn` is a future that contains itself, and Rust sizes one only behind an allocation such as `Box::pin`. Voltaic inserts no allocation the author did not write, so the async copy is refused. Recurse through a loop instead, or write `retry` `async` yourself and box the recursive call with `Box::pin` (#152).
 

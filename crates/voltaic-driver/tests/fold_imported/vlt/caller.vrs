@@ -1,3 +1,7 @@
+//! # A caller of an imported function
+//!
+//! `total` calls `sum3` with constant arguments. `fold_imported.rs` checks the generated Rust has the folded value.
+
 use crate::arith::sum3;
 
 pub fn total(n: u64) -> u64 {

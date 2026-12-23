@@ -24,7 +24,9 @@ fn fixture(name: &str) -> String {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/cross_file_instance")
     .join(name);
-  std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+  std::fs::read_to_string(&path)
+    .map(|text| voltaic_lexer::voltaic_text(&path, text))
+    .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
 }
 
 fn parsed(name: &str) -> Program {
@@ -56,7 +58,7 @@ fn method<'a>(decl: &'a InstanceDecl, name: &str) -> &'a FnDecl {
 
 #[test]
 fn an_instance_whose_class_is_elsewhere_parses_with_no_error() {
-  let program = parsed("instance_only.vlt");
+  let program = parsed("instance_only.vlt.md");
   assert!(
     !program
       .items
@@ -79,7 +81,7 @@ fn an_instance_whose_class_is_elsewhere_parses_with_no_error() {
 
 #[test]
 fn its_members_come_out_unsigned_for_inference() {
-  let program = parsed("instance_only.vlt");
+  let program = parsed("instance_only.vlt.md");
   let decl = instance(&program);
   for name in ["area", "describe"] {
     let sig = &method(decl, name).sig;
@@ -96,7 +98,7 @@ fn its_members_come_out_unsigned_for_inference() {
 
 #[test]
 fn with_its_class_in_the_file_the_member_is_still_unsigned_and_the_class_keeps_the_head() {
-  let program = parsed("with_its_class.vlt");
+  let program = parsed("with_its_class.vlt.md");
   let decl = instance(&program);
   for name in ["area", "describe"] {
     let sig = &method(decl, name).sig;

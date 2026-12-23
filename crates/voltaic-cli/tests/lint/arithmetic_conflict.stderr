@@ -1,7 +1,7 @@
 warning[VLT1004]: `wrong` cannot be both bool and u64
-  --> arithmetic_conflict.vlt:4:1
+  --> arithmetic_conflict.vlt.md:7:1
   |
-4 | wrong : u64 -> bool
+7 | wrong : u64 -> bool
   | ^^^^^^^^^^^^^^^^^^^
   = `wrong`'s inferred signature is `u64 -> bool`
   = help: an equation's body returns this. Run `voltaic sig --why wrong` for the constraint chain.

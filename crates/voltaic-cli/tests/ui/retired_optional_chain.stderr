@@ -1,7 +1,7 @@
 error[VLT0117]: `?.` is retired
-  --> retired_optional_chain.vlt:25:13
+  --> retired_optional_chain.vlt.md:12:13
    |
-25 |   glued = &u?.tag
+12 |   glued = &u?.tag
    |             ^^
   = help: write the `?` run its own lowering always was — `try` with `Some (&u.as_ref ()? .profile.as_ref ()? .name)` — and keep the `&`, because a field selector moves (plan 57 §11.4). `x? .name`, with a space, is `?` and then a field
 

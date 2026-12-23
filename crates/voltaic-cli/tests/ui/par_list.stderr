@@ -1,7 +1,7 @@
 error[VLT0154]: `par` applies only to a list comprehension
-  --> par_list.vlt:5:12
+  --> par_list.vlt.md:9:12
   |
-5 |   xs = par [1, 2, 3]
+9 |   xs = par [1, 2, 3]
   |            ^
   = help: `par` is read only directly before a list comprehension, as in `par [f x | x in xs]`: it runs the body on several threads and keeps the order of the sequential comprehension (#154). A function named `par` is still a function: apply it to a list with `$`, as in `par $ [1, 2]`
 

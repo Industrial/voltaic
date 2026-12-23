@@ -1,19 +1,18 @@
-// Deriving via (#151): borrow an instance through a wrapper type.
-//
-// `@derive Ord via Reverse` above a one-field `data` writes an impl that
-// builds the wrapper around a reference to the field and asks it, so an
-// ordering such as "highest score first" is written once, as a wrapper, and
-// reused by every type that wants it. The impl is
-// `Reverse(&self.0).cmp(&Reverse(&other.0))`: a reference, so the field is
-// never moved or copied.
+//! # Deriving via a wrapper
+//!
+//! `@derive Ord via Reverse` above a one-field `data` writes an impl that builds the wrapper
+//! around a reference to the field and asks it, so an ordering such as "highest score first"
+//! is written once, as a wrapper, and reused by every type that wants it. The impl is
+//! `Reverse(&self.0).cmp(&Reverse(&other.0))`: a reference, so the field is never moved or
+//! copied.
+
 use std::cmp::Reverse;
 
 use std::fmt::Display;
 
-// Scores sort highest first. Delegating any of `PartialEq`, `Eq`,
-// `PartialOrd`, `Ord` and `Hash` takes all five out of the derives computed
-// for the type, so a derived comparison never disagrees with a delegated one;
-// `Debug`, `Clone` and `Copy` are still computed.
+/// Scores sort highest first. Delegating any of `PartialEq`, `Eq`, `PartialOrd`, `Ord` and
+/// `Hash` takes all five out of the derives computed for the type, so a derived comparison
+/// never disagrees with a delegated one; `Debug`, `Clone` and `Copy` are still computed.
 #[derive(Debug, Clone, Copy)]
 struct Score(u32);
 
@@ -37,7 +36,7 @@ impl Ord for Score {
     }
 }
 
-// A record field is reached by its name: `Reverse(&self.at)`.
+/// A record field is reached by its name: `Reverse(&self.at)`.
 #[derive(Debug, Clone, Copy)]
 struct Deadline {
     at: u64,
@@ -69,8 +68,8 @@ impl std::hash::Hash for Deadline {
     }
 }
 
-// A wrapper declared here qualifies when its one field's type is its own type
-// parameter, so it can be built around a reference.
+/// A wrapper declared in the program qualifies when its one field's type is its own type
+/// parameter, so it can be built around a reference.
 struct Shouted<A>(A);
 
 impl<A: Display> Display for Shouted<A> {

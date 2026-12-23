@@ -1,9 +1,8 @@
-// The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON.
-
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+/// The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON. The page opens with a code block, not a heading and an introduction, because `tests/roundtrip.rs` `include!`s the generated Rust and an inner doc comment cannot be included.
 pub type Pair = (u32, String);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

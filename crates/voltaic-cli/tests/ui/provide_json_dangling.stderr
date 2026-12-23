@@ -1,7 +1,7 @@
 error[VLT0183]: line 5 of `schema/dangling.json`: `buyer` refers to `customer`, which the schema does not define under `$defs`
-  --> provide_json_dangling.vlt:2:1
+  --> provide_json_dangling.vlt.md:6:1
   |
-2 | @voltaic::provide "schema/dangling.json"
+6 | @voltaic::provide "schema/dangling.json"
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: `smallint`, `integer`, `bigint`, `real`, `double precision`, `boolean`, `text`, `varchar`, `char` and `bytea` have a type in `std`, and an enum the schema declares is its generated type. Any other SQL type names a crate, which a generated file may name only when its author does, so it must be mapped on the attribute (doc 124 §4). In a JSON Schema every `type` has a type in `std`, and a `$ref` names a schema under `$defs` of the same file (doc 124 §8).
 

@@ -21,14 +21,17 @@ fn corpus() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| voltaic_lexer::is_voltaic(p))
     .collect();
   found.sort();
   found
 }
 
 fn program(path: &Path) -> voltaic_ast::Program {
-  let source = std::fs::read_to_string(path).expect("should read the program");
+  let source = voltaic_lexer::voltaic_text(
+    path,
+    std::fs::read_to_string(path).expect("should read the program"),
+  );
   voltaic_parser::parse_source(&source).expect("the program should parse")
 }
 
@@ -93,7 +96,7 @@ fn an_unanswered_query_is_never_remembered() {
 /// Doc 95 §5 criterion 4: a program with no refinements pays nothing.
 #[test]
 fn a_program_with_no_refinements_asks_nothing() {
-  let hello = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.vlt");
+  let hello = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.vlt.md");
   let solver = Solver {
     program: PathBuf::from("/nonexistent/voltaic-no-solver"),
     timeout_ms: 50,

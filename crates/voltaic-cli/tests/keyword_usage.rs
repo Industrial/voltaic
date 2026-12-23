@@ -62,8 +62,9 @@ fn workspace_root() -> PathBuf {
 /// Textual, because the lexer exports no table of them. A spelling this misses
 /// shows up as a short count, which the assertion below notices.
 fn spellings() -> BTreeMap<String, String> {
-  let text = std::fs::read_to_string(workspace_root().join("crates/voltaic-lexer/vlt/keyword.vlt"))
-    .expect("keyword.vlt should be readable");
+  let text =
+    std::fs::read_to_string(workspace_root().join("crates/voltaic-lexer/vlt/keyword.vlt.md"))
+      .expect("keyword.vlt should be readable");
   let mut found = BTreeMap::new();
   let mut lines = text.lines().map(str::trim).peekable();
   while let Some(line) = lines.next() {
@@ -131,7 +132,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -147,6 +150,7 @@ fn consumed_by_the_parser() -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(&path) else {
       continue;
     };
+    let text = voltaic_driver::voltaic_text(&path, text);
     for part in text.split("Keyword::").skip(1) {
       let name: String = part
         .chars()
@@ -209,6 +213,7 @@ fn the_corpus_says_which_keywords_are_live() {
     let Ok(text) = std::fs::read_to_string(path) else {
       continue;
     };
+    let text = voltaic_driver::voltaic_text(path, text);
     // A file the lexer rejects contributes nothing; several UI fixtures exist
     // precisely to be rejected.
     let Ok(tokens) = voltaic_lexer::lex(&text) else {

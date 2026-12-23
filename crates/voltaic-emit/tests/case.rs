@@ -66,7 +66,7 @@ fn a_case_is_an_expression() {
 /// Rust character for character, which is what made leaf 7's removal a
 /// removal of a *spelling* rather than of a form (plan 55 §10.4, §10.10). It
 /// is now `VLT0114`, and a refusal is a parse property rather than an emit
-/// one — `crates/voltaic-cli/tests/ui/reserved_do.vlt` carries it.
+/// one — `crates/voltaic-cli/tests/ui/reserved_do.vlt.md` carries it.
 #[test]
 fn an_indented_block_is_an_arm_body() {
   let out = vrs("f : u32 -> u32\nf n =\n  | n is 0 =\n    a = 1\n    a\n  | _ = n\n");

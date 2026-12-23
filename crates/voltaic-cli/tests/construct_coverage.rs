@@ -66,6 +66,7 @@
 mod corpus;
 #[path = "construct_coverage/shape.rs"]
 mod shape;
+mod support;
 
 use std::path::PathBuf;
 
@@ -770,7 +771,7 @@ const WITNESSES: &[Covers] = &[
     // `«id»` placeholder does not distinguish case, so the witness leans on
     // the *shape* — a name, a name, `=` at item level — which an ordinary
     // two-name equation head also has. That is accepted: the row is about the
-    // emitted parameter, and `examples/synonym.vlt` is where it is asserted by
+    // emitted parameter, and `examples/synonym.vlt.md` is where it is asserted by
     // running.
     spelling: "`describe Origin = \"the origin\"`",
     witness: Witness::Toks(&["«id»", "«id»", "=", "«str»"]),
@@ -830,7 +831,7 @@ const WITNESSES: &[Covers] = &[
   //
   // Each of these six was `UNREACHABLE` with a fixture under
   // `tests/unreachable/` until plan 84 leaf 1, and each is witnessed by its own
-  // signature in `examples/binder.vlt` rather than by the `given` keyword
+  // signature in `examples/binder.vlt.md` rather than by the `given` keyword
   // alone. That distinction is the lesson plan 57 §11.6 paid for from the other
   // side: a witness broad enough to be satisfied by *any* use of the construct
   // is satisfied by the file that introduces it and asserts nothing about the

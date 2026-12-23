@@ -1,7 +1,7 @@
 // The TypeScript half of the round trip (Industrial/voltaic#56, AC 2). The Rust
 // half is tests/roundtrip.rs, which explains the two carried files.
 //
-// For every value of tests/golden/contract.vlt:
+// For every value of tests/golden/contract.vlt.md:
 //
 //   1. the line serde wrote (tests/roundtrip/rust.jsonl) passes the guard and
 //      parses to the value typed below;

@@ -1,7 +1,7 @@
 error[VLT0141]: `N` is derived from `kg`, which is not a declared unit
-  --> unit_undeclared.vlt:5:6
+  --> unit_undeclared.vlt.md:8:6
   |
-5 | unit N = kg·m
+8 | unit N = kg·m
   |      ^
   = help: a unit is declared at the left margin of a file, as `unit m`, or derived from units declared there, as `unit N = kg·m/s²`
 

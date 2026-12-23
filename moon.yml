@@ -73,6 +73,7 @@ tasks:
     inputs:
       - 'vlt-fmt.sh'
       - '**/*.vlt'
+      - '**/*.vlt.md'
       - 'crates/voltaic-fmt/src/**/*'
     options:
       cache: false
@@ -84,6 +85,7 @@ tasks:
     inputs:
       - 'vlt-fmt.sh'
       - '**/*.vlt'
+      - '**/*.vlt.md'
       - 'crates/voltaic-fmt/src/**/*'
     options:
       cache: false

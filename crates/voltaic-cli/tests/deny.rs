@@ -33,7 +33,7 @@ fn deny(effects: &str, inputs: &[PathBuf]) -> Output {
 
 #[test]
 fn an_io_definition_fails_the_gate_naming_file_definition_and_row() {
-  let impure = fixtures().join("impure.vlt");
+  let impure = fixtures().join("impure.vlt.md");
   let run = deny("io", std::slice::from_ref(&impure));
   let stderr = String::from_utf8_lossy(&run.stderr);
   assert!(
@@ -43,7 +43,7 @@ fn an_io_definition_fails_the_gate_naming_file_definition_and_row() {
   let shown = impure.display().to_string();
   assert!(
     stderr.contains(&format!(
-      "{shown}:1:1: `hostname` has io, which `--deny` refuses"
+      "{shown}:6:1: `hostname` has io, which `--deny` refuses"
     )),
     "the refusal names the file, the line and the definition:\n{stderr}"
   );
@@ -67,7 +67,7 @@ fn an_io_definition_fails_the_gate_naming_file_definition_and_row() {
 
 #[test]
 fn a_pure_fixture_passes() {
-  let run = deny("io", &[fixtures().join("pure.vlt")]);
+  let run = deny("io", &[fixtures().join("pure.vlt.md")]);
   assert!(
     run.status.success(),
     "a pure file should pass:\n{}",
@@ -78,7 +78,7 @@ fn a_pure_fixture_passes() {
 
 #[test]
 fn an_effect_not_denied_does_not_fail_the_gate() {
-  let run = deny("panic,async", &[fixtures().join("impure.vlt")]);
+  let run = deny("panic,async", &[fixtures().join("impure.vlt.md")]);
   assert!(
     run.status.success(),
     "io is present but only panic and async are denied:\n{}",
@@ -92,11 +92,11 @@ fn a_directory_is_walked_for_every_vlt_below_it() {
   let stderr = String::from_utf8_lossy(&run.stderr);
   assert!(
     !run.status.success(),
-    "the directory holds impure.vlt:\n{stderr}"
+    "the directory holds impure.vlt.md:\n{stderr}"
   );
-  assert!(stderr.contains("impure.vlt:1:1: `hostname`"), "{stderr}");
+  assert!(stderr.contains("impure.vlt.md:6:1: `hostname`"), "{stderr}");
   assert!(
-    !stderr.contains("/pure.vlt:"),
+    !stderr.contains("/pure.vlt.md:"),
     "a pure file below it is not named:\n{stderr}"
   );
 }
@@ -105,7 +105,7 @@ fn a_directory_is_walked_for_every_vlt_below_it() {
 /// cursor over a collection pass it.
 #[test]
 fn structural_recursion_passes_the_totality_bound() {
-  let run = deny("diverge", &[fixtures().join("total.vlt")]);
+  let run = deny("diverge", &[fixtures().join("total.vlt.md")]);
   assert!(
     run.status.success(),
     "a structurally recursive function is total:\n{}",
@@ -119,25 +119,25 @@ fn structural_recursion_passes_the_totality_bound() {
 /// caller of a diverging definition is refused with it.
 #[test]
 fn recursion_that_is_not_structural_is_refused_naming_the_call() {
-  let partial = fixtures().join("partial.vlt");
+  let partial = fixtures().join("partial.vlt.md");
   let run = deny("diverge", std::slice::from_ref(&partial));
   let stderr = String::from_utf8_lossy(&run.stderr);
-  assert!(!run.status.success(), "partial.vlt diverges:\n{stderr}");
+  assert!(!run.status.success(), "partial.vlt.md diverges:\n{stderr}");
   let shown = partial.display().to_string();
   assert!(
     stderr.contains(&format!(
-      "{shown}:1:1: `countdown` has diverge, which `--deny` refuses"
+      "{shown}:6:1: `countdown` has diverge, which `--deny` refuses"
     )),
     "{stderr}"
   );
   assert!(
     stderr.contains(
-      "  4:14: the recursive call `countdown $ n - 1` passes no argument that is a part of the parameter in its place, so it is not structural recursion"
+      "  9:14: the recursive call `countdown $ n - 1` passes no argument that is a part of the parameter in its place, so it is not structural recursion"
     ),
     "the refusal names the call that is not structural:\n{stderr}"
   );
   assert!(
-    stderr.contains("  9:3: `loop` starts a loop"),
+    stderr.contains("  14:3: `loop` starts a loop"),
     "a loop is named:\n{stderr}"
   );
   assert!(stderr.contains("`caller` has diverge"), "{stderr}");

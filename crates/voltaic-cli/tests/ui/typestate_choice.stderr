@@ -1,7 +1,7 @@
 error[VLT0142]: a state-indexed type is one record
-  --> typestate_choice.vlt:8:1
-  |
-8 | data DoorState s => Door s
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  --> typestate_choice.vlt.md:12:1
+   |
+12 | data DoorState s => Door s
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: write its fields one per line under `data DoorState s => Door s`: a choice between constructors, or a tuple, has nowhere to carry the state (#142)
 

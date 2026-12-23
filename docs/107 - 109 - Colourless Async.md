@@ -17,7 +17,7 @@ same logic twice, `foo` and `foo_async`, and this row writes the second one.
 
 **The await mark is `<-`.** `await` is not a Voltaic keyword (`docs/GRAMMAR.md`'s raw
 identifier row); the spelling a program has for "await this" is `x <- f`, doc 30's bind, and
-`<- f` for an effect-only call, both lowered to `f.await` (`examples/async.vlt`). Ruling 2's "marking the call with `await`" is therefore `<-`, and no syntax is
+`<- f` for an effect-only call, both lowered to `f.await` (`examples/async.vlt.md`). Ruling 2's "marking the call with `await`" is therefore `<-`, and no syntax is
 added. That is also why this row lands in generation 2: the seed reads every construct it
 uses.
 
@@ -65,7 +65,7 @@ exposed so the driver can ask it of a single call.
 
 ## 3. The two copies
 
-`crates/voltaic-driver/vlt/colourless.vlt` runs after Lattice, beside plan 105's
+`crates/voltaic-driver/vlt/colourless.vlt.md` runs after Lattice, beside plan 105's
 specialiser. For each colourless function it builds both copies from the one declaration:
 
 | | sync copy | async copy |
@@ -104,7 +104,7 @@ fetched =
 
 An unmarked call whose row holds `async` is `VLT0707`, which names `<-` and names the copy:
 `block_on (retry 3 fetch)` is refused, and `block_on (retry_async 3 fetch)` holds the future
-as a value, as `examples/async.vlt` does with `double`. Inside a colourless function the same
+as a value, as `examples/async.vlt.md` does with `double`. Inside a colourless function the same
 rule covers the callback: a call of `op` that is not marked would call an `AsyncFn` without
 awaiting it in the async copy, so it is `VLT0707` too.
 
@@ -134,7 +134,7 @@ function `async` by hand and boxing the recursive call, which is then the author
 
 ## 7. Evidence
 
-- `examples/colourless.vlt` uses one `retry` with a sync and an async callback and a
+- `examples/colourless.vlt.md` uses one `retry` with a sync and an async callback and a
   colourless `doubled` that passes its callback on; `tests/golden/colourless.vrs` is the
   emitted Rust, and `examples/colourless.stdout` is the run, through a nine-line executor in
   the example itself.
@@ -146,5 +146,5 @@ function `async` by hand and boxing the recursive call, which is then the author
   `VLT0707` (a call and a callback), `VLT0706` and `VLT0708`.
 - `crates/voltaic-cli/tests/colourless.rs` asserts the generated code names nothing outside
   `core` and the program: no executor and no crate.
-- `crates/voltaic-lattice/tests/rows/colourless.vlt`: `retry` reads `e` and not `async`, an
+- `crates/voltaic-lattice/tests/rows/colourless.vlt.md`: `retry` reads `e` and not `async`, an
   awaited concrete future still reads `async`, and a caller's row is the instantiated one.

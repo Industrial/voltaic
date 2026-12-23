@@ -1,5 +1,0 @@
-@voltaic::refine check = Span::parse
-data Span u16 u16 where it.0 >= 1
-
-Span::parse : u16 -> Option Span
-Span::parse n = Some $ Span n n

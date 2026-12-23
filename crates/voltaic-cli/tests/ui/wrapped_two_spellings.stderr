@@ -1,11 +1,11 @@
 error[VLT0166]: `User Option` and `User option::Option` would both be the struct `UserOption`, and Rust takes one type of a name
-  --> wrapped_two_spellings.vlt:12:10
+  --> wrapped_two_spellings.vlt.md:15:10
    |
-12 | second : User option::Option -> Option String
+15 | second : User option::Option -> Option String
    |          ^^^^^^^^^^^^^^^^^^^
-  --> wrapped_two_spellings.vlt:9:9
-  |
-9 | first : User Option -> Option String
-  |         ^^^^^^^^^^^ `UserOption` is first made here
+  --> wrapped_two_spellings.vlt.md:12:9
+   |
+12 | first : User Option -> Option String
+   |         ^^^^^^^^^^^ `UserOption` is first made here
   = help: a data type over a type constructor is copied once per wrapper it is used at, and each copy is named by joining the two names, as `User Option` is `UserOption`, so that name must be free. Rename the type that holds it, or the data type (doc 115 §5.2).
 

@@ -1,7 +1,7 @@
 error[VLT0137]: `clamp_to` has no parameter `top`: this argument is `high`
-  --> label_in_hole_wrong.vlt:7:27
-  |
-7 |   print "{clamp_to low: 0 top: 10 value: 15}"
-  |                           ^^^^
+  --> label_in_hole_wrong.vlt.md:11:27
+   |
+11 |   print "{clamp_to low: 0 top: 10 value: 15}"
+   |                           ^^^^
   = help: a label is checked against the name `clamp_to` binds at that position and then erased. Write `high:`, or drop the label
 

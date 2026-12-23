@@ -20,7 +20,9 @@ fn fixture(name: &str) -> String {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/do_block")
     .join(name);
-  std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+  std::fs::read_to_string(&path)
+    .map(|text| voltaic_lexer::voltaic_text(&path, text))
+    .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
 }
 
 fn body(program: &Program) -> &Block {
@@ -82,7 +84,7 @@ fn last_row(src: &str, indent: usize) -> &str {
 
 #[test]
 fn a_plain_do_is_one_expression_over_its_rows() {
-  let src = fixture("plain.vlt");
+  let src = fixture("plain.vlt.md");
   let program = parse_source(&src).expect("should parse");
   let block = body(&program);
   assert_eq!(
@@ -113,7 +115,7 @@ fn a_plain_do_is_one_expression_over_its_rows() {
 
 #[test]
 fn a_single_row_do_still_parses_as_a_do() {
-  let src = fixture("single_row.vlt");
+  let src = fixture("single_row.vlt.md");
   let program = parse_source(&src).expect("should parse");
   let found = dos(body(&program));
   assert_eq!(found.len(), 1);
@@ -125,7 +127,7 @@ fn a_single_row_do_still_parses_as_a_do() {
 
 #[test]
 fn a_do_nests_inside_another_and_each_has_its_own_span() {
-  let src = fixture("nested.vlt");
+  let src = fixture("nested.vlt.md");
   let program = parse_source(&src).expect("should parse");
   let found = dos(body(&program));
   assert_eq!(

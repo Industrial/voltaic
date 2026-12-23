@@ -24,7 +24,7 @@ fn voltaic(args: &[&str]) -> std::process::Output {
 
 #[test]
 fn it_prints_the_golden_text_to_standard_output() {
-  let source = golden("shapes.vlt");
+  let source = golden("shapes.vlt.md");
   let out = voltaic(&["ts", source.to_str().expect("utf-8 path")]);
   assert!(
     out.status.success(),
@@ -43,7 +43,7 @@ fn it_writes_to_out_and_lists_what_it_left_out() {
   let dir = std::env::temp_dir().join(format!("voltaic-ts-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should make a scratch directory");
   let target = dir.join("declined.ts");
-  let source = golden("declined.vlt");
+  let source = golden("declined.vlt.md");
   let out = voltaic(&[
     "ts",
     source.to_str().expect("utf-8 path"),
@@ -68,14 +68,14 @@ fn it_writes_to_out_and_lists_what_it_left_out() {
 }
 
 /// `crates/voltaic-ts/tests/roundtrip.rs` includes `contract.vrs` and encodes with
-/// serde, so the file has to be what `voltaic build` writes for `contract.vlt`
+/// serde, so the file has to be what `voltaic build` writes for `contract.vlt.md`
 /// today. `VOLTAIC_UPDATE=1` rewrites it and then fails.
 #[test]
 fn the_round_trip_contract_is_the_rust_build_emits() {
   let dir = std::env::temp_dir().join(format!("voltaic-ts-contract-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should make a scratch directory");
-  let source = dir.join("contract.vlt");
-  std::fs::copy(golden("contract.vlt"), &source).expect("should copy the fixture");
+  let source = dir.join("contract.vlt.md");
+  std::fs::copy(golden("contract.vlt.md"), &source).expect("should copy the fixture");
   let out = voltaic(&["build", source.to_str().expect("utf-8 path")]);
   assert!(
     out.status.success(),
@@ -93,7 +93,7 @@ fn the_round_trip_contract_is_the_rust_build_emits() {
     );
   }
   let expected = std::fs::read_to_string(&expected_path).expect("the golden should read");
-  assert_eq!(built, expected, "contract.vlt's Rust changed");
+  assert_eq!(built, expected, "contract.vlt.md's Rust changed");
 }
 
 #[test]

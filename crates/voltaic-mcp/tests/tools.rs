@@ -47,7 +47,7 @@ fn check_reports_a_rustc_error_against_the_vlt() {
   assert!(
     first["path"]
       .as_str()
-      .is_some_and(|p| p.ends_with("type_error.vlt")),
+      .is_some_and(|p| p.ends_with("type_error.vlt.md")),
     "reported against the .vlt the user wrote, not the generated .vrs: {json:#}"
   );
   // The mismatched argument is on the last line of the fixture.
@@ -192,7 +192,7 @@ fn format_returns_the_canonical_text_and_writes_nothing() {
   // Idempotence, through this interface: formatting the canonical text again
   // changes nothing. Plan 34 leaf 5's property, asserted here because an MCP
   // caller will round-trip.
-  let canonical = case.sibling("canonical.vlt");
+  let canonical = case.sibling("canonical.vlt.md");
   std::fs::write(&canonical, formatted).expect("should write");
   let again = voltaic_mcp::format(&voltaic_mcp::FormatRequest {
     path: canonical.display().to_string(),
@@ -275,7 +275,7 @@ fn source_map_resolves_a_generated_line_to_its_vlt_line() {
     response
       .source
       .as_ref()
-      .is_some_and(|p| p.ends_with("clean.vlt")),
+      .is_some_and(|p| p.ends_with("clean.vlt.md")),
     "and name the .vlt it is about: {json:#}"
   );
 }

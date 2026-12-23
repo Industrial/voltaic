@@ -1,11 +1,11 @@
 error[VLT0602]: `tx`, a linear `Transaction`, is still held at the end of `log`, which drops it
-  --> linear_dropped.vlt:21:3
+  --> linear_dropped.vlt.md:25:3
    |
-21 |   audit (&tx)
+25 |   audit (&tx)
    |   ^^^^^^^^^^^
-  --> linear_dropped.vlt:18:3
+  --> linear_dropped.vlt.md:22:3
    |
-18 |   tx = Transaction {
+22 |   tx = Transaction {
    |   ^^ `tx` is bound here
   = help: a value of a `@linear` type must be consumed on every path before the path leaves its scope: passed by value to a function that takes it, returned, or destructured by a pattern. Consume it on this path too, or return it so the caller takes the obligation over (#144).
 

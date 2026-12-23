@@ -17,7 +17,7 @@ hole, naming its type, so a hole never reaches rustc.
 
 ## 2. The surface
 
-`crates/voltaic-parser/vlt/expr.vlt`. A `?` immediately followed by a name, with no space
+`crates/voltaic-parser/vlt/expr.vlt.md`. A `?` immediately followed by a name, with no space
 between them, is a hole when it stands where an expression starts: at the start of an
 operand (`fee + ?amount`) or as an argument (`label ?value`). It parses as an identifier
 spelled with its `?`, so no `Expr` variant is added and every pass that walks names walks a
@@ -27,7 +27,7 @@ postfix `?` followed by an argument and is now an argument hole; nothing in the 
 that.
 
 Lattice types a hole as it types any name it cannot resolve: a fresh variable, which the
-surrounding expression then solves. `crates/voltaic-driver/vlt/typed_hole.vlt` reads that
+surrounding expression then solves. `crates/voltaic-driver/vlt/typed_hole.vlt.md` reads that
 solution back and refuses the hole as `VLT0726`:
 
 ```
@@ -35,11 +35,11 @@ error[VLT0726]: `?amount` is a hole of type `u64`: the language server offers wh
 and a build refuses it
 ```
 
-(`crates/voltaic-cli/tests/ui/hole_unfilled.vlt`.)
+(`crates/voltaic-cli/tests/ui/hole_unfilled.vlt.md`.)
 
 ## 3. The search
 
-`crates/voltaic-lsp/vlt/fill.vlt`. The document is parsed, its members settled and one
+`crates/voltaic-lsp/vlt/fill.vlt.md`. The document is parsed, its members settled and one
 `Query` built over the file **and its dependencies' imported signatures**
 (`Query::importing`, fed by `voltaic_driver::dependency_signatures`); the hole's type is
 `type_at` its offset, and the in-file candidates are `scope_at` it.
@@ -73,7 +73,7 @@ The search loop stops at **50 ms** (`BUDGET_MS`), after the parse and solve it s
 every other request.
 
 Measured (`the_search_on_the_largest_file_is_measured`, 2026-12-21, debug build): the
-largest `.vlt` in the workspace, `crates/voltaic-driver/vlt/specialise.vlt` (39,764 bytes
+largest `.vlt` in the workspace, `crates/voltaic-driver/vlt/specialise.vlt.md` (39,764 bytes
 with the probe appended), parsed, solved and searched in **84 ms** with depth 2 and the
 dependency tier in, against 81 ms before them; nearly all of it is the parse and solve.
 

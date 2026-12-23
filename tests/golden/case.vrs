@@ -1,11 +1,9 @@
-// Rust's `match`, written as pattern rows on one scrutinee (doc 87 §5.7) and
-// checked by running the generated Rust: an arm lowered to the wrong pattern
-// prints the wrong word. Doc 18 §2.3 spelled it `case … of` until plan 99 wave 2
-// deleted the keywords; the parser folds the rows into the same `match`.
-//
-// Constructor alternation — `Teen or PreTeen` in §2.3's own example — needs
-// §2.4's `data` to have constructors to alternate, so the alternation here is
-// over literals. The lowering is the same `|`.
+//! # Pattern rows
+//!
+//! A run of `| pattern = body` rows on one scrutinee is Rust's `match`. `or` between patterns
+//! is Rust's `|`. The program prints a word per case, so an arm lowered to the wrong pattern
+//! prints the wrong word. [Doc 87 §5.7](<../docs/87 - Voltaic 2 Surface Design.md>) is the
+//! design.
 
 fn label(age: u32) -> &'static str {
     // A comment and an attribute above an arm, and a comment after one, all
@@ -20,7 +18,7 @@ fn label(age: u32) -> &'static str {
     }
 }
 
-// A `match` is an expression, so its rows are a binding's value with no second form.
+/// A `match` is an expression, so its rows can be a binding's value.
 fn describe(c: char) -> &'static str {
     let kind = match c {
         'a' | 'e' | 'i' | 'o' | 'u' => "vowel",
@@ -29,10 +27,8 @@ fn describe(c: char) -> &'static str {
     kind
 }
 
-// Plan 55 leaf 3: an arm body is an expression, and an **indented block** is
-// one — so an arm with statements in it needs no marker. The one-expression
-// arms below it stay on one line, because that is what rustfmt does to each,
-// and a block arm takes no trailing comma for the same reason.
+/// An arm body is an expression, and an indented block is one, so an arm with statements in
+/// it needs no marker.
 fn grade(score: u32) -> &'static str {
     match score {
         0 => {
@@ -46,11 +42,8 @@ fn grade(score: u32) -> &'static str {
     }
 }
 
-// An arm body is an expression, and plan 54's assignment is one, so a
-// compound assignment is a legal arm body — `VLT0101` before leaf 3, because
-// `parse_expr` stops at the `+=` and only a statement read what followed.
-// Every arm here is `()`, which is rustc's requirement on a `match` and not
-// Voltaic's.
+/// A compound assignment is an expression too, so it is an arm body. Every arm here is `()`,
+/// as rustc requires.
 fn evens(limit: u32) -> u32 {
     let mut count = 0;
     for n in 1..limit {

@@ -1,0 +1,70 @@
+# The sources that stay plain `.vlt`: doc 137 §5.3. One regular expression a
+# line, matched against the path from the repository root.
+# `tools/literate/convert.sh` skips them when it walks a directory.
+
+# Inputs and outputs of `voltaic migrate`, most in a retired spelling.
+^crates/voltaic-cli/tests/migrate/
+# The formatter's input and expected text, byte for byte.
+^crates/voltaic-fmt/tests/fmt/
+^docs/canonical/
+^crates/voltaic-cli/tests/fmt_check/
+^crates/voltaic-cli/tests/fmt_sidecar/
+# Content hashes over a file's bytes, and the pairs across the two suffixes.
+^crates/voltaic-cli/tests/hash/
+# The `.vlt.sig` name and format.
+^crates/voltaic-cli/tests/sidecar/
+# Read by the lexer alone, or pinned to a column of a file that does not parse.
+^crates/voltaic-lexer/tests/macro_body/
+^examples/lexical\.vlt$
+^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$
+# What `voltaic lift` writes.
+^crates/voltaic-lift/tests/
+^crates/voltaic-cli/tests/lift/
+# A crate the seed must reject.
+^crates/voltaic-seed/tests/fixtures/
+# What `voltaic new --plain` writes; the page beside it is the default.
+^crates/voltaic-cli/template/
+# Comments are what the test is about: prose would replace them.
+^crates/voltaic-cli/tests/run/erased_comments.vlt$
+# Comments are what the test is about: prose would replace them.
+^crates/voltaic-cli/tests/run/head_comments.vlt$
+# Comments are what the test is about: prose would replace them.
+^crates/voltaic-cli/tests/run/trailing_doc_comment.vlt$
+# The injected use lands before the module's //! header once it has one (emitter bug to report).
+^crates/voltaic-cli/tests/run/ladder_condition_name.vlt$
+# The spelling the test is about is one the formatter rewrites.
+^crates/voltaic-cli/tests/run/dot_chain_lines.vlt$
+# The spelling the test is about is one the formatter rewrites.
+^crates/voltaic-cli/tests/run/or_pattern.vlt$
+# The spelling the test is about is one the formatter rewrites.
+^crates/voltaic-cli/tests/run/leading_dot_list_argument.vlt$
+# A comment in the body is what the test is about, and its error position is pinned.
+^crates/voltaic-cli/tests/check/comment_in_body.vlt$
+# A comment is what the test is about.
+^crates/voltaic-cli/tests/lint/unwrap_allow_comment.vlt$
+# Its test pastes signatures into the file's text, which a page has no single place for.
+^crates/voltaic-cli/tests/require_signatures/suggested.vlt$
+# Copied in as a crate's lib.vlt, which the driver finds only under that plain name.
+^crates/voltaic-cli/tests/resolve/shape.vlt$
+# Loaded by the eval and REPL commands, which read a plain .vlt.
+^crates/voltaic-cli/tests/eval/definitions.vlt$
+# Loaded by the eval and REPL commands, which read a plain .vlt.
+^crates/voltaic-cli/tests/repl/loaded.vlt$
+# The test compares its Rust byte for byte with its twin's, and a page's heading would differ.
+^crates/voltaic-cli/tests/resolve/std_bare.vlt$
+# The test compares its Rust byte for byte with its twin's, and a page's heading would differ.
+^crates/voltaic-cli/tests/resolve/std_with_import.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/caps.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/mixed.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/aliased.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/sibling_without_sidecar/ledger.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/sibling_without_sidecar/reader.vlt$
+# Read by construct_coverage as plain text; comments and strings are the point.
+^crates/voltaic-cli/tests/construct_coverage/decoy.vlt$
+# The DAP proxy test sets breakpoints by line against a committed source map built from it.
+^crates/voltaic-dap/tests/proxy/sample\.vlt$

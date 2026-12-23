@@ -67,7 +67,9 @@ fn rows(text: &str) -> Vec<Row> {
       .join("|")
       .split('`')
       .map(str::trim)
-      .filter(|s| s.contains('/') && (s.ends_with(".vlt") || s.ends_with(".rs")))
+      .filter(|s| {
+        s.contains('/') && (s.ends_with(".vlt") || s.ends_with(".vlt.md") || s.ends_with(".rs"))
+      })
       .map(str::to_owned)
       .collect();
     out.push(Row {

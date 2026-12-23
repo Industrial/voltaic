@@ -11,7 +11,13 @@ categories = ["development-tools", "compilers"]
 
 # See `crates/voltaic-diag/Cargo.toml`. `reference/**` is what `tools.vlt`
 # embeds with `include_str!`.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "reference/**", "Cargo.toml"]
+include = [
+  "src/**/*.rs",
+  "vlt/**/*.vlt",
+  "vlt/**/*.vlt.md",
+  "reference/**",
+  "Cargo.toml",
+]
 
 [dependencies]
 # Plan 50 §1.1, spiked rather than assumed — doc 02 §5.5 names all three.

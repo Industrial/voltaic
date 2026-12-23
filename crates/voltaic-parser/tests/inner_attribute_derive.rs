@@ -12,6 +12,7 @@ fn data_name(name: &str) -> String {
     .join(name);
   let source = std::fs::read_to_string(&path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  let source = voltaic_lexer::voltaic_text(&path, source);
   let program = voltaic_parser::parse_source(&source)
     .unwrap_or_else(|e| panic!("{} should parse: {e:?}", path.display()));
   program
@@ -26,15 +27,15 @@ fn data_name(name: &str) -> String {
 
 #[test]
 fn an_export_attribute_then_a_blank_line_then_derive_parses() {
-  assert_eq!(data_name("export_blank_derive.vlt"), "P");
+  assert_eq!(data_name("export_blank_derive.vlt.md"), "P");
 }
 
 #[test]
 fn a_propagate_attribute_then_a_blank_line_then_derive_parses() {
-  assert_eq!(data_name("propagate_blank_derive.vlt"), "Q");
+  assert_eq!(data_name("propagate_blank_derive.vlt.md"), "Q");
 }
 
 #[test]
 fn two_blank_lines_before_a_public_data_parse() {
-  assert_eq!(data_name("two_blank_lines.vlt"), "R");
+  assert_eq!(data_name("two_blank_lines.vlt.md"), "R");
 }

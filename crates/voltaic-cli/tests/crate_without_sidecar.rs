@@ -2,7 +2,7 @@
 //! that has no `.vlt.sig` is still known to be fallible
 //! (Industrial/voltaic#579).
 //!
-//! `tests/crate_without_sidecar/app.vlt` calls into `kin.vlt`, which is copied
+//! `tests/crate_without_sidecar/app.vlt.md` calls into `kin.vlt.md`, which is copied
 //! into a scratch workspace as the crate `kin` with no sidecar beside it. The
 //! driver reads `kin`'s written return types instead, so `kin::port text` and the
 //! imported `first text` each get their `?`. `app.vrs` is the build. The sibling
@@ -41,8 +41,8 @@ fn workspace(label: &str) -> PathBuf {
     let dir = root.join("crates").join(name).join("vlt");
     std::fs::create_dir_all(&dir).expect("should create the crate");
     std::fs::copy(
-      corpus().join(format!("{name}.vlt")),
-      dir.join(format!("{name}.vlt")),
+      corpus().join(format!("{name}.vlt.md")),
+      dir.join(format!("{name}.vlt.md")),
     )
     .expect("should copy a fixture");
   }
@@ -55,7 +55,7 @@ fn built(root: &Path) -> String {
   let out = root.join("app.vrs");
   let run = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
-    .arg(root.join("crates/app/vlt/app.vlt"))
+    .arg(root.join("crates/app/vlt/app.vlt.md"))
     .arg("-o")
     .arg(&out)
     .output()
@@ -86,11 +86,11 @@ fn the_build_is_the_same_once_the_crate_has_its_sidecar() {
   let root = workspace("published");
   let emitted = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .args(["sig", "--emit"])
-    .arg(root.join("crates/kin/vlt/kin.vlt"))
+    .arg(root.join("crates/kin/vlt/kin.vlt.md"))
     .output()
     .expect("should run voltaic");
   assert!(
-    emitted.status.success() && root.join("crates/kin/vlt/kin.vlt.sig").is_file(),
+    emitted.status.success() && root.join("crates/kin/vlt/kin.vlt.md.sig").is_file(),
     "the sidecar should be written: {}",
     String::from_utf8_lossy(&emitted.stderr)
   );

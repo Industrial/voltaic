@@ -67,7 +67,7 @@ impl Scratch {
   }
 
   fn uri(&self) -> Uri {
-    Uri::from_str(&format!("file://{}/document.vlt", self.0.display()))
+    Uri::from_str(&format!("file://{}/document.vlt.md", self.0.display()))
       .expect("a scratch path is a URI")
   }
 }
@@ -343,7 +343,7 @@ fn lensed(lens: &CodeLens) -> String {
 fn a_pure_binding_shows_its_value_after_save() {
   let scratch = Scratch::new("pure");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("bindings.vlt");
+  let source = fixture("bindings.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   assert!(
@@ -374,7 +374,7 @@ fn a_pure_binding_shows_its_value_after_save() {
 fn an_io_binding_is_never_evaluated_automatically() {
   let scratch = Scratch::new("io");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("bindings.vlt");
+  let source = fixture("bindings.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   session.save(&uri);
@@ -426,7 +426,7 @@ fn an_io_binding_is_never_evaluated_automatically() {
 fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
   let scratch = Scratch::new("inner");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("inner.vlt");
+  let source = fixture("inner.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
 
@@ -434,7 +434,7 @@ fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
   let offered: Vec<String> = lenses.iter().map(lensed).collect();
   assert_eq!(
     offered,
-    ["evaluated_6"],
+    ["evaluated_11"],
     "only `answer = base + 2` is closed"
   );
 
@@ -452,7 +452,7 @@ fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
     },
   );
   session.refreshed(PATIENCE);
-  assert_eq!(scratch.asked(), ["evaluated_6"]);
+  assert_eq!(scratch.asked(), ["evaluated_11"]);
   assert_eq!(session.values(&uri, &source), ["answer ⇒ 42"]);
 }
 
@@ -465,7 +465,7 @@ fn a_closed_binding_inside_a_body_is_evaluated_from_its_lens() {
 fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
   let scratch = Scratch::new("shapes");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("inner_shapes.vlt");
+  let source = fixture("inner_shapes.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
 
@@ -474,7 +474,7 @@ fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
   offered.sort();
   assert_eq!(
     offered,
-    ["evaluated_11", "evaluated_14", "evaluated_23"],
+    ["evaluated_16", "evaluated_19", "evaluated_28"],
     "the nested binding, the multi-line record and the tail are closed"
   );
   for lens in lenses {
@@ -502,7 +502,7 @@ fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
 fn closed_arguments_and_branches_are_evaluated_from_their_lenses() {
   let scratch = Scratch::new("parts");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("inner_parts.vlt");
+  let source = fixture("inner_parts.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
 
@@ -511,7 +511,7 @@ fn closed_arguments_and_branches_are_evaluated_from_their_lenses() {
   offered.sort();
   assert_eq!(
     offered,
-    ["evaluated_11_17", "evaluated_15_13", "evaluated_21_15"],
+    ["evaluated_16_17", "evaluated_20_13", "evaluated_26_15"],
     "the argument `double base`, the guard's `double base` and the row's `add base 2`"
   );
   for lens in lenses {
@@ -538,7 +538,7 @@ fn closed_arguments_and_branches_are_evaluated_from_their_lenses() {
     .collect();
   assert_eq!(
     hints,
-    [(10, 28), (14, 23), (20, 24)],
+    [(15, 28), (19, 23), (25, 24)],
     "each value sits at the end of its expression, not of its line"
   );
 }
@@ -549,7 +549,7 @@ fn closed_arguments_and_branches_are_evaluated_from_their_lenses() {
 fn a_long_evaluation_times_out_without_blocking_the_server() {
   let scratch = Scratch::new("timeout");
   let session = Session::start(params(&scratch, 1_000, true));
-  let source = fixture("slow.vlt");
+  let source = fixture("slow.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
 
@@ -576,7 +576,7 @@ fn a_new_save_cancels_the_running_batch() {
   let scratch = Scratch::new("cancel");
   let session = Session::start(params(&scratch, 60_000, true));
   let uri = scratch.uri();
-  session.open(&uri, &fixture("slow.vlt"));
+  session.open(&uri, &fixture("slow.vlt.md"));
   session.save(&uri);
   let started = Instant::now();
   while !scratch.asked().contains(&"slow".to_string()) {
@@ -584,7 +584,7 @@ fn a_new_save_cancels_the_running_batch() {
     std::thread::sleep(Duration::from_millis(20));
   }
 
-  let quick = fixture("quick.vlt");
+  let quick = fixture("quick.vlt.md");
   session.change(&uri, &quick);
   session.save(&uri);
   session.refreshed(PATIENCE);
@@ -602,7 +602,7 @@ fn a_new_save_cancels_the_running_batch() {
 fn a_save_reruns_only_what_changed() {
   let scratch = Scratch::new("cache");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("bindings.vlt");
+  let source = fixture("bindings.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   session.save(&uri);
@@ -615,7 +615,7 @@ fn a_save_reruns_only_what_changed() {
   assert_eq!(scratch.asked().len(), first, "nothing changed, nothing ran");
 
   // The same document with `first`'s list changed and nothing else.
-  let edited = fixture("bindings_edited.vlt");
+  let edited = fixture("bindings_edited.vlt.md");
   session.change(&uri, &edited);
   session.save(&uri);
   session.refreshed(PATIENCE);
@@ -636,7 +636,7 @@ fn a_save_reruns_only_what_changed() {
 fn hover_shows_the_whole_value() {
   let scratch = Scratch::new("hover");
   let session = Session::start(params(&scratch, 10_000, true));
-  let source = fixture("bindings.vlt");
+  let source = fixture("bindings.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   session.save(&uri);
@@ -674,7 +674,7 @@ fn hover_shows_the_whole_value() {
 fn an_untrusted_workspace_evaluates_nothing() {
   let scratch = Scratch::new("untrusted");
   let session = Session::start(params(&scratch, 10_000, false));
-  let source = fixture("bindings.vlt");
+  let source = fixture("bindings.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   session.save(&uri);
@@ -705,7 +705,7 @@ fn the_real_evaluator_answers_a_pure_binding() {
       "command": [voltaic.display().to_string()],
     } },
   }));
-  let source = fixture("quick.vlt");
+  let source = fixture("quick.vlt.md");
   let uri = scratch.uri();
   session.open(&uri, &source);
   session.save(&uri);

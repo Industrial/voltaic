@@ -108,7 +108,7 @@ fn settle() -> i32 {
 
 // A `loop` whose first statement leaves on a negated condition is Rust's
 // `while`: the emitter folds `if !(c)` and `break` into the loop's head, so the
-// golden reads `while n > 0`. `examples/draw_condition.vlt` has the other fold,
+// golden reads `while n > 0`. `examples/draw_condition.vlt.md` has the other fold,
 // `p = e else break` into `while let`.
 fn countdown(start: i32) -> i32 {
     let mut n = start;
@@ -289,7 +289,7 @@ fn masked() -> i32 {
 //
 // Nothing in the corpus shadowed anything before this function.
 // `docs/GRAMMAR.md` graded shadowing `PASSTHROUGH` against
-// `examples/expressions.vlt`, which holds exactly one binding; the nearest
+// `examples/expressions.vlt.md`, which holds exactly one binding; the nearest
 // candidate elsewhere was two bindings of `a` in two *different* functions.
 // A construct graded reachable and witnessed by nothing is what plan 51's
 // `construct_coverage` exists to catch, and this is one it would have caught.

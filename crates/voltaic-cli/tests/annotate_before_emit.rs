@@ -8,10 +8,10 @@
 //! `self` works, so an unsigned definition reaching the emitter unannotated
 //! does not fail: it produces *wrong Rust*, silently.
 //!
-//! That is not hypothetical. `crates/voltaic-fuzz/vlt/target.vlt` emitted
+//! That is not hypothetical. `crates/voltaic-fuzz/vlt/target.vlt.md` emitted
 //! without annotating, and `the_generated_rust_always_parses` went red the
-//! moment `examples/inferred.vlt` entered the fuzz corpus. And this gate then
-//! found a *fifth* site nobody had looked at — `voltaic-mcp/vlt/tools.vlt` —
+//! moment `examples/inferred.vlt.md` entered the fuzz corpus. And this gate then
+//! found a *fifth* site nobody had looked at — `voltaic-mcp/vlt/tools.vlt.md` —
 //! which is the whole argument for writing it down instead of remembering it.
 //!
 //! # What this checks, and what it cannot
@@ -35,7 +35,7 @@ const EMIT_CALLS: &[&str] = &["voltaic_emit::emit_with_map", "voltaic_emit::emit
 
 /// Files that emit without annotating, and why that is right.
 const EXEMPT: &[(&str, &str)] = &[(
-  "crates/voltaic-bench/vlt/throughput.vlt",
+  "crates/voltaic-bench/vlt/throughput.vlt.md",
   "measures the emitter's throughput in isolation; annotating would time the \
      solver instead of the thing under test",
 )];
@@ -70,10 +70,13 @@ fn collect(dir: &Path, into: &mut Vec<(String, String)>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|ext| ext == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       let Ok(text) = std::fs::read_to_string(&path) else {
         continue;
       };
+      let text = voltaic_driver::voltaic_text(&path, text);
       let shown = path
         .strip_prefix(repo_root())
         .unwrap_or(&path)

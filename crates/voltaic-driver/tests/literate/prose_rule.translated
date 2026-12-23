@@ -15,12 +15,12 @@ import std::fmt
 import std::io
 
 
+
+
+
+
 -- | This documents `area`. The blank line between this run and the block is not a
 -- | documentation line.
-
-
-
-
 
 area : u32 -> u32
 area side = side * side

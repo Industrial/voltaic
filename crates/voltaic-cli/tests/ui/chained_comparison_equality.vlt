@@ -1,3 +1,0 @@
--- #147: `==` and `!=` do not chain. Only `<`/`<=` or `>`/`>=` run together.
-same : u32 -> u32 -> u32 -> bool
-same a b c = a == b == c

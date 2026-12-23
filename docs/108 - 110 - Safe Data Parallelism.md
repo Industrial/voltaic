@@ -19,7 +19,7 @@ Rayon's `par_iter().map(…).collect()`, cut down to what `std` alone can lower.
 
 ## 2. The lowering
 
-`crates/voltaic-emit/vlt/control.vlt`'s `emit_parallel` writes, for
+`crates/voltaic-emit/vlt/control.vlt.md`'s `emit_parallel` writes, for
 `par [square n | n in xs]`:
 
 ```rust
@@ -60,7 +60,7 @@ Rayon's `par_iter().map(…).collect()`, cut down to what `std` alone can lower.
   replaced by `__vlt_part`. Guards and later generators run on the worker, as they would run
   per element. Two or more generators nest inside each chunk of the first.
 - **Order** is the chunks' order, joined in turn and flattened: the result equals the
-  sequential comprehension's. `examples/parallel.vlt` prints `true` for that comparison.
+  sequential comprehension's. `examples/parallel.vlt.md` prints `true` for that comparison.
 - **The spawned closure is not `move`.** It takes `__vlt_part` by value because
   `into_iter` consumes it, and borrows everything else the body names, which outlives the
   scope. A `move` closure would move a captured `Vec` into the first worker and fail on the
@@ -72,13 +72,13 @@ Rayon's `par_iter().map(…).collect()`, cut down to what `std` alone can lower.
 - **A panic** in a worker is caught by `join`, and `resume_unwind` re-raises the worker's own
   payload, so the message and a `catch_unwind` downcast see what the body panicked with.
   `.join ().unwrap ()` would panic a second time with *"called `Result::unwrap ()` on an
-  `Err` value"*. `crates/voltaic-cli/tests/run/par_panic.vlt` prints each panic the hook
+  `Err` value"*. `crates/voltaic-cli/tests/run/par_panic.vlt.md` prints each panic the hook
   sees, and sees one. If the re-raise leaves other workers running, `std::thread::scope`
   joins them before the unwind leaves the scope.
 
 ## 3. Admission
 
-`crates/voltaic-driver/vlt/parallel.vlt` checks every `par` after Lattice has raised rows. The
+`crates/voltaic-driver/vlt/parallel.vlt.md` checks every `par` after Lattice has raised rows. The
 body's row is `voltaic_lattice::parallel_body_row`: the element's, every guard's and every
 generator source's after the first, with the table `raise_rows` uses (every definition's
 row, the file's io imports, and the enclosing function's effect parameters). Anything other
@@ -96,7 +96,7 @@ than `panic` is `VLT0154`, which names the effects:
 Two consequences of using Lattice's rows as they are, both conservative:
 
 - A function whose own body assigns to a local has `mut <local>` in its row, so a call to it
-  is refused although the local is not shared. `crates/voltaic-cli/tests/ui/par_mut.vlt` is
+  is refused although the local is not shared. `crates/voltaic-cli/tests/ui/par_mut.vlt.md` is
   that case.
 - Since #153 a numeric recursion such as `halve (n / 2)` is not structural, so it diverges
   and is refused (`par_diverge.vlt`).
@@ -106,7 +106,7 @@ reported by `voltaic sig --deny panic`.
 
 ## 4. The surface
 
-`opens_a_par` in `crates/voltaic-parser/vlt/operand.vlt` reads `par` as the construct only when
+`opens_a_par` in `crates/voltaic-parser/vlt/operand.vlt.md` reads `par` as the construct only when
 the next token is `[`. Then a bracket form follows: a list comprehension sets
 `Expr::Comprehension`'s new `parallel` field; a list literal, an array repeat, or a
 comprehension with no generator is `VLT0154` at parse time. A function named `par` is still a
@@ -132,7 +132,7 @@ beside a comprehension with no `ERROR`, and a `"par"` literal would turn every o
 
 ## 6. Gates
 
-`examples/parallel.vlt` (golden and `.stdout`), five `tests/ui/par_*.vlt` refusals,
+`examples/parallel.vlt.md` (golden and `.stdout`), five `tests/ui/par_*.vlt` refusals,
 `tests/run/par_panic.vlt`, the tree-sitter corpus case
 `tree-sitter-voltaic/test/corpus/parallel_comprehension.txt`, and the GRAMMAR row's witness in
 `construct_coverage.rs`.

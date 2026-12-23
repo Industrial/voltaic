@@ -1,8 +1,0 @@
-grow : f64 -> ()
-grow k j =
-  ()
-
-main : ()
-main =
-  grow 1.0
-  ()

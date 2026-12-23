@@ -1,36 +1,16 @@
-// Plan 87's **pattern synonyms**: a pattern given a name and reused.
-//
-// Rust has no pattern abstraction at all. A pattern cannot be named, reused or
-// parameterised, and `macro_rules!` does not reach the ergonomics — which is
-// why the RFC has stood unaccepted for years. This is the largest piece of
-// expressiveness in milestone 11 that costs **no type knowledge whatsoever**.
-//
-// The lowering is textual substitution at emit time, so rustc performs every
-// check it would have performed on the written-out form: exhaustiveness, field
-// names, types, binding modes. Doc 03 §2's corollary holds in both directions
-// — Voltaic checks nothing new, and rustc checks nothing less.
-//
-// `pattern` is Voltaic's **second contextual keyword**, after `from`. Reserving
-// it was tried and reverted: it is a *field name* in four of this compiler's
-// own declarations, so `Keyword::PatternKw` made `voltaic-ast` stop transpiling
-// with `VLT0103` on its own source. Two tokens settle the reading instead — the
-// word, then an **upper-case** name, because a use site has to read as a
-// constructor.
+//! # Pattern synonyms
+//!
+//! `pattern Name params = pattern` gives a pattern a name. A use is replaced by the pattern
+//! when the Rust is emitted, so rustc checks the written-out form as it would any other:
+//! exhaustiveness, field names, types and binding modes. `pattern` is a keyword only when an
+//! upper-case name follows it, so it can still be a field name.
+//! [Doc 81](<../docs/81 - 87 - Pattern Abstraction.md>) is the design.
+//!
+//! `Origin` has no parameters. `Both a b` has formal parameters: a use writes its own binders
+//! and they are substituted by position, so no name appears that the author did not write.
 
-// The **nullary** form. A name for a pattern, with no parameters.
-
-// The **parameterised** form. `a` and `b` are *formal* parameters: a use site
-// writes its own binders and they are substituted positionally, so no name is
-// introduced that the author did not write. That is the one property
-// distinguishing this from `docs/DECLINED.md`'s refusal of `RecordWildCards`,
-// which is declined for "introducing names absent from the source".
-
-// A synonym in an **equation head**. The parameter takes a generated name,
-// because an upper-case `Binding` is a constructor and not a binder — which
-// plan 87 found by writing this line: before it, `describe Origin = …` emitted
-// `fn describe(Origin: (i32, i32))`, a refutable pattern in argument position
-// that rustc answers with `E0005`. Pre-existing, and nothing in the corpus had
-// a bare constructor as a clause's whole pattern.
+/// A synonym as an equation's pattern. The parameter takes a generated name, since an
+/// upper-case name is a constructor, not a binder.
 fn describe(__vlt_a0: (i32, i32)) -> &'static str {
     match __vlt_a0 {
         (0, 0) => "the origin",
@@ -38,9 +18,8 @@ fn describe(__vlt_a0: (i32, i32)) -> &'static str {
     }
 }
 
-// A synonym in a **pattern row**, which is the other position it has to reach.
-// `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving
-// `(Some(l), Some(r))` — and `l` and `r` are bound here, at the use site.
+/// `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving `(Some(l), Some(r))`,
+/// and binds them here.
 fn added(__vlt_a0: (Option<i32>, Option<i32>)) -> i32 {
     match __vlt_a0 {
         (Some(l), Some(r)) => l + r,
@@ -48,8 +27,7 @@ fn added(__vlt_a0: (Option<i32>, Option<i32>)) -> i32 {
     }
 }
 
-// A synonym **nested inside another pattern**, so the expansion has to be
-// recursive rather than top-level only.
+/// A synonym nested inside another pattern.
 fn holds_origin(__vlt_a0: Option<(i32, i32)>) -> bool {
     match __vlt_a0 {
         Some((0, 0)) => true,

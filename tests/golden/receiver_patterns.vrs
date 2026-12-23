@@ -1,3 +1,12 @@
+//! # Receiver equations
+//!
+//! A member can be written outside its type as a receiver equation: `area (s Square) = …`
+//! names the type in a parenthesised pattern on the first parameter and binds the receiver to
+//! `s`. An equation whose name a class requires implements that class for the type, here
+//! `Shape` for `Square`; any other is an inherent method, such as `perimeter`. `Circle`
+//! implements `Shape` with members under its declaration, and both forms lower to the same
+//! `impl` blocks. [Doc 96](<../docs/96 - 98 - Structural Classes.md>) is the design.
+
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
     side: f64,
@@ -29,12 +38,13 @@ trait Shape {
 }
 
 impl Shape for Square {
-    // The square's area.
+    /// `Square`'s area is its side squared.
     fn area(&self) -> f64 {
-        // The square's area.
         self.side * self.side
     }
 
+    /// `Square`'s `describe` overrides the class's default, and `shadowed` shows that the
+    /// receiver's name can be rebound inside the body like any other.
     fn describe(&self) -> &'static str {
         "a square"
     }

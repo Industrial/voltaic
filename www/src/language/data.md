@@ -1,14 +1,10 @@
 # Data declarations
 
-```voltaic
-{{#include ../../../examples/data.vlt}}
-```
+{{#include ../../../examples/data.vlt.md:2:}}
 
 ## Type arguments by juxtaposition
 
-```voltaic
-{{#include ../../../examples/juxtaposed_types.vlt}}
-```
+{{#include ../../../examples/juxtaposed_types.vlt.md:2:}}
 
 `Vec i32` is `Vec<i32>`, and `Map String (Vec u8)` is `Map<String, Vec<u8>>`:
 a head followed by its arguments, each a single word or a bracketed group.
@@ -22,9 +18,7 @@ const argument, an associated-type binding (`Iterator<Item = X>`), and the
 
 ## Fields are `name Type`
 
-```voltaic
-{{#include ../../../examples/juxtaposed.vlt}}
-```
+{{#include ../../../examples/juxtaposed.vlt.md:2:}}
 
 A record is `data Point` with one field per line indented beneath it, and a
 field is `name Type`, juxtaposed, with no `:`. There are no braces and no
@@ -52,9 +46,7 @@ cannot share a module.** `TokenKind::Or` and `Keyword::Or` in one file is
 
 ## Records
 
-```voltaic
-{{#include ../../../examples/record.vlt}}
-```
+{{#include ../../../examples/record.vlt.md:2:}}
 
 Field punning in initialisation as well as in patterns: a field whose value is
 a variable of the same name needs naming only once.
@@ -65,15 +57,11 @@ a variable of the same name needs naming only once.
 construct that replaces a chain of intermediate bindings. It is also the only
 place the grammar reaches a method reference.
 
-```voltaic
-{{#include ../../../examples/optic.vlt}}
-```
+{{#include ../../../examples/optic.vlt.md:2:}}
 
 ## Derives are computed
 
-```voltaic
-{{#include ../../../examples/derives.vlt}}
-```
+{{#include ../../../examples/derives.vlt.md:2:}}
 
 `Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash` are derived for every
 `data` whose fields all support them, and a derive is **not written**.
@@ -93,15 +81,13 @@ Voltaic adds no derive macros of its own.
 
 ## Deriving via a wrapper
 
-```voltaic
-{{#include ../../../examples/deriving_via.vlt}}
-```
+{{#include ../../../examples/deriving_via.vlt.md:2:}}
 
 `@derive PartialOrd Ord via Reverse` above a one-field `data` writes each named
 class as an impl that builds the wrapper around a **reference** to the field and
 asks it: `Reverse(&self.0).cmp(&Reverse(&other.0))`. Nothing is moved or copied,
 and the optimised code is what the reversed comparison written by hand compiles
-to (`benchmarks/pairs/deriving_via.vlt`). `via` is a word only inside `@derive`.
+to (`benchmarks/pairs/deriving_via.vlt.md`). `via` is a word only inside `@derive`.
 
 Three rules decide what qualifies, and breaking one is `VLT0151`, which names it:
 
@@ -119,9 +105,7 @@ never disagrees with a delegated one: write every one of them you want after the
 
 ## Visibility
 
-```voltaic
-{{#include ../../../examples/visibility.vlt}}
-```
+{{#include ../../../examples/visibility.vlt.md:2:}}
 
 `pub` is public; `pub(crate)` is crate-visible. Default is private, and
 private means *visible in the defining module and its descendants* — the same
@@ -130,9 +114,7 @@ from the code that used it.
 
 ## Typestate
 
-```voltaic
-{{#include ../../../examples/typestate.vlt}}
-```
+{{#include ../../../examples/typestate.vlt.md:2:}}
 
 `@states` makes each constructor a zero-sized struct and the declaration a
 sealed trait over them. `data DoorState s => Door s` is then a record whose
@@ -144,9 +126,7 @@ the compiler fills in, and every state shares the record's fields.
 
 ## Open records
 
-```voltaic
-{{#include ../../../examples/open_record.vlt}}
-```
+{{#include ../../../examples/open_record.vlt.md:2:}}
 
 `{ name String .. }` is the type of a parameter that takes any record with a
 `name` field of type `String`: the fields the function reads, each written as in
@@ -160,9 +140,7 @@ record.
 
 ## Records over a type constructor
 
-```voltaic
-{{#include ../../../examples/wrapped_data.vlt}}
-```
+{{#include ../../../examples/wrapped_data.vlt.md:2:}}
 
 A record whose fields apply a parameter, `name (f String)`, is written once and
 used at several wrappers. Rust has no type over a type constructor, so each use
@@ -176,9 +154,7 @@ record whose wrapper nothing fixes is `VLT0167`.
 
 ## Linear types
 
-```voltaic
-{{#include ../../../examples/linear.vlt}}
-```
+{{#include ../../../examples/linear.vlt.md:2:}}
 
 `@linear` above a `data` makes every value of the type one that must be
 *consumed* on every path: passed by value to a function that takes it,
@@ -208,9 +184,7 @@ checked in the file that declares it.
 
 ## Constants, aliases, unit and tuple structs
 
-```voltaic
-{{#include ../../../examples/constants.vlt}}
-```
+{{#include ../../../examples/constants.vlt.md:2:}}
 
 ## Computed constants
 
@@ -218,9 +192,7 @@ A `const` is evaluated by rustc while it compiles, so a lookup table needs no
 build script. A comprehension or a fold in a const's value is written as index
 loops in a block, which a const may run; Voltaic evaluates nothing itself.
 
-```voltaic
-{{#include ../../../examples/const_eval.vlt}}
-```
+{{#include ../../../examples/const_eval.vlt.md:2:}}
 
 A comprehension fills an array `[T; N]` of a primitive `T`, from integer ranges
 and arrays, with no guard. A fold's step is a lambda written in place. The value

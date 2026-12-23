@@ -193,7 +193,7 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
 /// is required to extend.
 ///
 /// The crates above are all generation 1 today, so they exercise none of
-/// generation 2's additions — `examples/ladder.vlt` and `examples/else_tail.vlt`
+/// generation 2's additions — `examples/ladder.vlt.md` and `examples/else_tail.vlt.md`
 /// are the only `.vlt` in the repository that do. Without this the test above
 /// would pass with a blob that had never seen a ladder.
 ///
@@ -221,18 +221,21 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
   let mut count = 0;
   for entry in std::fs::read_dir(root.join("examples")).expect("should read examples/") {
     let path = entry.expect("should read an examples/ entry").path();
-    if path.extension().is_none_or(|e| e != "vlt") {
-      continue;
-    }
-    let stem = path
-      .file_stem()
-      .expect("a .vlt has a stem")
+    let name = path
+      .file_name()
+      .expect("an entry has a name")
       .to_string_lossy()
       .to_string();
+    let Some(stem) = name
+      .strip_suffix(".vlt.md")
+      .or_else(|| name.strip_suffix(".vlt"))
+    else {
+      continue;
+    };
     if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
       continue;
     }
-    std::fs::copy(&path, staged.join(format!("{stem}.vlt"))).expect("should stage an example");
+    std::fs::copy(&path, staged.join(&name)).expect("should stage an example");
     count += 1;
   }
   assert!(
@@ -242,8 +245,9 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
   );
   for witness in ["ladder", "else_tail"] {
     assert!(
-      staged.join(format!("{witness}.vlt")).exists(),
-      "examples/{witness}.vlt is the only thing in the repository exercising one of \
+      staged.join(format!("{witness}.vlt")).exists()
+        || staged.join(format!("{witness}.vlt.md")).exists(),
+      "examples/{witness}.vlt.md is the only thing in the repository exercising one of \
        generation 2's additions, and it is not in the staged corpus — so this test \
        would pass with a blob that had never seen it"
     );

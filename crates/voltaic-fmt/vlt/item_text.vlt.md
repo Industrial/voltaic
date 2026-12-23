@@ -1,0 +1,529 @@
+# Declarations and equations
+
+`item_text` prints one item and `item_text_led` the same with its comments above it,
+dispatching on the item's kind.
+
+```voltaic
+import voltaic_ast::ConstructorFields
+import voltaic_lexer::{Trivia, TriviaKind}
+
+import crate::expr_text::expr_text
+import crate::format::merged_imports
+import crate::instance_text::{continues_its_line, instance_text, items_text, leading_lines, members_text, owned_signature, same_line, signature_line, visibility_text}
+import crate::pattern_text::{pattern_argument, pattern_text}
+import crate::stmt_text::{block_text, column_targets, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
+import crate::type_text::{field_type, written_type}
+
+pub item_text : &Item -> usize -> &str -> String
+item_text item indent source = item_text_led item (voltaic_ast::leading item) indent source
+
+pub(crate) item_text_led : &Item -> &[Trivia] -> usize -> &str -> String
+item_text_led item lead indent source =
+  | item is Item::Data decl && !decl.derives.is_empty () =
+    names : Vec (&str) = (decl.derives.iter ().map (\d -> d.text.as_str ())).collect ()
+    mut moved          = decl.clone ()
+    moved.derives := Vec::new ()
+    mut led = lead.to_vec ()
+    led.push (Trivia {
+      kind = TriviaKind::Attribute,
+      text = format! \-> "derive({(.join ", " names)})",
+      span = (0, 0),
+    })
+    return item_text_led (&Item::Data moved) (led.as_slice ()) indent source
+  mut out = leading_lines lead indent
+  out.push_str (&indent_text indent)
+  body =
+    | item is Item::Fn decl             = fn_text decl indent source
+    | item is Item::Data decl           = data_text decl indent source
+    | item is Item::Type decl           =
+      generics =
+        | &decl.generics is Some written && !written.starts_with '<' = format! \-> " {written}"
+        | _                                                          = decl.generics.clone ().unwrap_or_default ()
+      owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
+      format! \-> "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
+    | item is Item::Class decl          = class_text decl indent source
+    | item is Item::Instance decl       = instance_text decl indent source
+    | item is Item::Errors decl         = errors_text decl indent
+    | item is Item::Test decl           = format! \-> "test {decl.description}\n{(block_text (&decl.body) (indent + 1) source)}"
+    | item is Item::Import decl         =
+      alias = decl.alias.as_ref ().map_or (String::new ()) (\name -> format! \-> " as {name.text}")
+      format! \-> "{(visibility_text (&decl.visibility))}import {decl.path}{alias}"
+    | item is Item::Module decl         =
+      header = format! \-> "{(visibility_text (&decl.visibility))}module {decl.name.text}"
+      | &decl.items is None       = header
+      | &decl.items is Some items =
+        merged = merged_imports items
+        format! \-> "{header}\n{(items_text (&merged) (indent + 1) source)}"
+    | item is Item::Const decl          = const_text decl source
+    | item is Item::InlineRust decl     =
+      body : String = (decl.code.lines ().map (\line ->
+        | line.trim ().is_empty () = String::from "\n"
+        | _                        = format! \-> "{(indent_text (indent + 1))}{((line.replace "{{" "{{{{").replace "}}" "}}}}")}\n")).collect ()
+      format! \-> "rust \"\"\"\n{body}{(indent_text indent)}\"\"\""
+    | item is Item::Extern decl         =
+      body : String = (decl.decls.iter ().map (\d -> format! \-> "{(indent_text (indent + 1))}{(.trim source[d.span.0..d.span.1])}\n")).collect ()
+      format! \-> "extern {decl.abi}\n{(.trim_end body)}"
+    | item is Item::PatternSynonym decl =
+      params : Vec String = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
+      spelled =
+        | params.is_empty () = decl.name.text.clone ()
+        | _                  = format! \-> "{decl.name.text} {(.join " " params)}"
+      format! \-> "pattern {spelled} = {(pattern_text (&decl.body))}"
+    | item is Item::OperatorDecl decl   = format! \-> "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
+    | item is Item::UnitDecl decl       =
+      head = format! \-> "{(visibility_text (&decl.visibility))}unit {decl.name.text}"
+      | &decl.definition is Some unit = format! \-> "{head} = {unit.text}"
+      | _                             = head
+  out.push_str (&body)
+  out
+```
+
+`class_text` prints a `class`. `clause_head` prints an equation's name and parameters,
+with a refinement on a parameter in its implied form, and `clause_text` the whole equation:
+`=` and a body on the same line when it fits, or guard rows below.
+
+```voltaic
+pub(crate) class_text : &ClassDecl -> usize -> &str -> String
+class_text decl indent source =
+  supers =
+    | decl.supers.is_empty () = String::new ()
+    | _                       =
+      names : Vec (&str) = (decl.supers.iter ().map (\s -> s.text.as_str ())).collect ()
+      format! \-> "{(.join ", " names)} => "
+  params : String = (decl.params.iter ().map (\p -> format! \-> " {p.text}")).collect ()
+  vis             = visibility_text $ &decl.visibility
+  marker =
+    | decl.is_unsafe = "unsafe "
+    | _              = ""
+  header = format! \-> "{vis}{marker}class {supers}{decl.name.text}{params}"
+  | decl.members.is_empty () =
+    return header
+  format! \-> "{header}\n{(members_text (&decl.members) (indent + 1) source)}"
+
+pub(crate) clause_head : &Clause -> &str -> usize -> &str -> String
+clause_head clause name indent source =
+  mut head = name.to_string ()
+  mut it = clause.patterns.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    head.push ' '
+    | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined = head.push_str (&format! \-> "({refined.name.text} where {(expr_text (&implied refined clause) 0 indent source)})")
+    | _                                                                         = head.push_str (&pattern_argument pair.1)
+  head
+
+implied : &Refinement -> &Clause -> Expr
+implied refined clause =
+  bound : Vec String = (clause.patterns.iter ().flat_map Pattern::binders).collect ()
+  mut predicate      = refined.predicate.clone ()
+  voltaic_ast::elide_subject (&refined.name) (bound.as_slice ()) (&mut predicate)
+  predicate
+
+pub(crate) clause_text : &Clause -> &str -> bool -> usize -> usize -> &str -> String
+clause_text clause name signed width indent source =
+  head    = clause_head clause name indent source
+  gap     = " ".repeat (width.saturating_sub (head.chars ().count ()))
+  comment = (comment_text $ &clause.trailing).map_or (String::new ()) (\c -> format! \-> "  {c}")
+  body =
+    | &clause.body is ClauseBody::Guarded guards                                    = format! \-> "\n{(guards_text guards indent source)}"
+    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed = format! \-> "{gap} = {(inline_body block indent source)}{comment}"
+    | &clause.body is ClauseBody::Plain block                                       = format! \-> " ={comment}\n{(block_text block (indent + 1) source)}"
+  wheres =
+    | clause.wheres.is_empty () = String::new ()
+    | _                         = format! \-> "\n{(indent_text (indent + 1))}where\n{(stmts_text (&clause.wheres) (indent + 2) source)}"
+  format! \-> "{head}{body}{wheres}"
+```
+
+`on_the_eq_line` decides whether a body stays on the `=` line, `guards_text` prints guard
+rows, aligned, with `guard_row` and `guard_arm` for one row, and `inline_body` a body
+written after the `=`.
+
+```voltaic
+pub(crate) on_the_eq_line : &Block -> &Clause -> bool -> bool
+on_the_eq_line block clause signed =
+  | !signed && clause.patterns.is_empty () = false
+  | block.stmts.as_slice () is [only]      =
+    commented = only.trailing.is_some () && clause.trailing.is_some ()
+    only.leading.is_empty () && !commented && !only.expr.is_statement_form () && !opens_a_block (&only.expr)
+  | _                                      = false
+
+pub(crate) opens_a_block : &Expr -> bool
+opens_a_block (Expr::Block { label = None, .. } or Expr::Ladder { .. } or Expr::Case { .. }) = true
+opens_a_block _ = false
+
+pub(crate) guards_text : &[Guard] -> usize -> &str -> String
+guards_text guards indent source =
+  pad = indent_text $ indent + 1
+  tests : Vec String = (guards.iter ().map (\r#guard ->
+    | &r#guard.condition is Some condition = condition_text condition (indent + 1) source
+    | &r#guard.condition is None           = String::from "_")).collect ()
+  width = (tests.iter ().map (\t -> last_width t)).max ().unwrap_or 0
+  printed : Vec String = ((tests.iter ().zip guards).map (\row ->
+    gap = " ".repeat (width - last_width row.0)
+    format! \-> "{pad}| {row.0}{gap}{(guard_row (&row.1.body) (indent + 1) source)}")).collect ()
+  printed.join "\n"
+
+pub(crate) guard_row : &Block -> usize -> &str -> String
+guard_row body indent source =
+  | bare_block body is Some inner = format! \-> " =\n{(block_text inner (indent + 1) source)}"
+  | bare_block body is None       = format! \-> " = {(inline_body body indent source)}"
+
+pub(crate) guard_arm : &Block -> usize -> &str -> String
+guard_arm body indent source =
+  | bare_block body is Some inner                                    = format! \-> " =\n{(block_text inner (indent + 1) source)}"
+  | bare_block body is None && continues_its_line source body.span.0 = format! \-> " = {(inline_body body indent source)}"
+  | bare_block body is None                                          = format! \-> " =\n{(block_text body (indent + 1) source)}"
+
+pub(crate) bare_block : &Block -> Option (&Block)
+bare_block block =
+  | block.stmts.as_slice () is [only] =
+    | &only.expr is Expr::Block { label = None, body, .. } && body.handler ().is_none () = Some body
+    | _                                                                                  = None
+  | _                                 = None
+
+pub(crate) inline_body : &Block -> usize -> &str -> String
+inline_body block indent source =
+  pad = indent_text indent
+  parts : Vec String = (block.stmts.iter ().map (\stmt ->
+    text = stmt_text stmt indent source
+    ((text.strip_prefix (&pad)).unwrap_or (&text)).to_string ())).collect ()
+  parts.join "\n"
+```
+
+`const_text` prints a `const` or `static`, `constructor_text` and its helpers one
+constructor, with `record_lines` for a record's fields one per line.
+
+```voltaic
+pub(crate) const_text : &ConstDecl -> &str -> String
+const_text decl source =
+  keyword =
+    | decl.is_static = "static"
+    | _              = "const"
+  value = expr_text (&decl.value) 0 0 source
+  gap =
+    | value.starts_with "  |" = "\n"
+    | _                       = " "
+  vis   = visibility_text $ &decl.visibility
+  owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
+  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(written_type (&decl.ty) source)} ={gap}{value}"
+
+pub(crate) constructor_text : &Constructor -> usize -> &str -> String
+constructor_text constructor indent source =
+  head = constructor_head constructor indent source
+  | &constructor.message is Some shown = format! \-> "{head} {shown}"
+  | &constructor.message is None       = head
+
+pub(crate) constructor_head : &Constructor -> usize -> &str -> String
+constructor_head constructor indent source =
+  | &constructor.fields is ConstructorFields::Unit          = constructor.name.text.clone ()
+  | &constructor.fields is ConstructorFields::Tuple types   =
+    mut out = constructor.name.text.clone ()
+    mut it = types.iter ().enumerate ()
+    loop
+      Some pair = it.next () else break
+      out.push ' '
+      vis = (constructor.field_visibility.get pair.0).map_or (String::new ()) visibility_text
+      ty  = field_type pair.1 source
+      | vis.is_empty () = out.push_str (&ty)
+      | _               = out.push_str (&format! \-> "({vis}{ty})")
+    out
+  | &constructor.fields is ConstructorFields::Record fields =
+    | fields.is_empty () =
+      return format! \-> "{constructor.name.text} {{}}"
+    format! \-> "{constructor.name.text}\n{(record_lines constructor indent source)}"
+
+pub(crate) record_lines : &Constructor -> usize -> &str -> String
+record_lines constructor indent source =
+  | &constructor.fields is ConstructorFields::Record fields =
+    pad = indent_text $ indent + 1
+    mut lines : Vec String = Vec::new ()
+    names : Vec String = (fields.iter ().map (\f -> format! \-> "{(visibility_text (&f.visibility))}{f.name.text}")).collect ()
+    heads : Vec (Option usize) = ((fields.iter ().zip (&names)).map (\row ->
+      | row.0.leading.is_empty () = Some $ row.1.chars ().count ()
+      | _                         = None)).collect ()
+    targets = column_targets $ &heads
+    mut it = fields.iter ().enumerate ()
+    loop
+      Some entry = it.next () else break
+      field = entry.1
+      mut it1 = (&field.leading).into_iter ()
+      loop
+        Some trivium = it1.next () else break
+        lines.push (trivia_text trivium (indent + 1))
+      gap = " ".repeat (targets[entry.0].saturating_sub (names[entry.0].chars ().count ()))
+      lines.push (format! \-> "{pad}{names[entry.0]}{gap} {(field_type (&field.ty) source)}")
+    lines.join "\n"
+  | _                                                       = String::new ()
+
+pub(crate) headless_text : &Constructor -> usize -> &str -> String
+headless_text constructor indent source =
+  whole = constructor_text constructor indent source
+  ((whole.strip_prefix (constructor.name.text.as_str ())).unwrap_or (&whole)).trim_start ().to_string ()
+```
+
+`data_text` prints a `data` declaration, its constructors after `=` or, for a record, its
+fields indented below. `errors_text` prints an `errors` block.
+
+```voltaic
+pub(crate) data_text : &DataDecl -> usize -> &str -> String
+data_text decl indent source =
+  | &decl.range is Some found =
+    width = found.repr.as_ref ().map_or (String::new ()) (\r -> format! \-> " {r.text}")
+    return format! \-> "{(visibility_text (&decl.visibility))}data {decl.name.text} = {found.low}..={found.high}{width}"
+  body = data_body decl indent source
+  Some refined = &decl.refinement else return body
+  predicate = expr_text (&refined.predicate) 0 indent source
+  | body.split_once '\n' is Some halves =
+    return format! \-> "{halves.0} where {predicate}\n{halves.1}"
+  format! \-> "{body} where {predicate}"
+
+data_body : &DataDecl -> usize -> &str -> String
+data_body decl indent source =
+  keyword =
+    | decl.is_union   = "union"
+    | decl.is_newtype = "newtype"
+    | _               = "data"
+  pad = indent_text $ indent + 1
+  marker =
+    | decl.no_copy = "!Copy "
+    | _            = ""
+  bounds : Vec String = (decl.bounds.iter ().map (\c -> format! \-> "{c.trait_name.text} {c.var.text}")).collect ()
+  context =
+    | bounds.is_empty () = String::new ()
+    | _                  = format! \-> "{(.join ", " bounds)} => "
+  params : String = (decl.params.iter ().map (\v -> format! \-> " {v.text}")).collect ()
+  header          = format! \-> "{(visibility_text (&decl.visibility))}{keyword} {marker}{context}{decl.name.text}{params}"
+  | decl.constructors.as_slice () is [only] && headless only decl && &only.fields is ConstructorFields::Record fields && !fields.is_empty () = format! \-> "{header}\n{(record_lines only indent source)}"
+  | decl.constructors.as_slice () is [only] && headless only decl                                                                            = format! \-> "{header} {(headless_text only indent source)}"
+  | decl.constructors.as_slice () is [only] && same_line source decl.span.0 only.span.0                                                      = format! \-> "{header} = {(constructor_text only indent source)}"
+  | decl.constructors.as_slice () is many                                                                                                    =
+    printed : Vec String = (many.iter ().enumerate ().map (\pair ->
+      i           = pair.0
+      constructor = pair.1
+      lead =
+        | i == 0 = '='
+        | _      = '|'
+      mut head = String::new ()
+      mut it = (&constructor.leading).into_iter ()
+      loop
+        Some trivium = it.next () else break
+        head.push_str (&trivia_text trivium (indent + 1))
+        head.push '\n'
+      format! \-> "{head}{pad}{lead} {(constructor_text constructor (indent + 1) source)}")).collect ()
+    format! \-> "{header}\n{(.join "\n" printed)}"
+
+pub(crate) headless : &Constructor -> &DataDecl -> bool
+headless only decl =
+  commented = only.leading.iter ().any (\t -> t.kind != TriviaKind::BlankLines)
+  only.name.text == decl.name.text && (decl.params.is_empty () || !decl.bounds.is_empty ()) && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
+
+pub(crate) errors_text : &ErrorsDecl -> usize -> String
+errors_text decl indent =
+  pad    = indent_text $ indent + 1
+  header = format! \-> "{(visibility_text (&decl.visibility))}errors {decl.name.text}"
+  | decl.variants.is_empty () =
+    return header
+  heads : Vec String = (decl.variants.iter ().map (\variant ->
+    mut head =
+      | variant.from =
+        path = variant.fields.first ().map_or (String::new ()) (\ty -> ty.text.clone ())
+        format! \-> "from {path} as {variant.name.text}"
+      | _            = variant.name.text.clone ()
+    | !variant.from =
+      mut it = (&variant.fields).into_iter ()
+      loop
+        Some ty = it.next () else break
+        head.push ' '
+        head.push_str (&ty.text)
+    head)).collect ()
+  width = (heads.iter ().map String::len).max ().unwrap_or 0
+  rows : Vec String = ((heads.iter ().zip (&decl.variants)).map (\row ->
+    head    = row.0
+    variant = row.1
+    gap     = " ".repeat (width - head.len ())
+    format! \-> "{pad}{head}{gap}  {variant.message}")).collect ()
+  format! \-> "{header}\n{(.join "\n" rows)}"
+```
+
+`expanded_clauses` gives the equations to print. A single equation whose body is a ladder
+of rows that each test a parameter against a pattern is printed as one equation per row,
+which `ladder_equations` builds, unless the caller asked to keep ladders. The helpers
+between check that each row is a plain pattern test and that the rewrite loses no binding.
+
+```voltaic
+pub(crate) expanded_clauses : &FnDecl -> &str -> Vec Clause
+expanded_clauses decl source =
+  | crate::format::ArityScope::keeps_ladders ()                                     = decl.clauses.clone ()
+  | decl.clauses.as_slice () is [only] && (ladder_equations only source).is_some () = (ladder_equations only source).unwrap_or_default ()
+  | _                                                                               = decl.clauses.clone ()
+
+pub(crate) test_of : &Guard -> Option (String, Pattern)
+test_of row =
+  Some condition = &row.condition else return None
+  | condition.operands.as_slice () is [ConditionOperand::Pattern { pattern, source }] = named_test pattern source
+  | _                                                                                 = None
+
+pub(crate) named_test : &Pattern -> &Expr -> Option (String, Pattern)
+named_test pattern (Expr::Ident ident) = Some (ident.text.clone (), pattern.clone ())
+named_test _ _ = None
+
+is_path_binding : &Pattern -> bool
+is_path_binding (Pattern::Binding ident) = ident.text.contains "::"
+is_path_binding _ = false
+
+has_record : &Pattern -> bool
+has_record pattern =
+  | pattern is Pattern::Record { .. }                                                                                                   = true
+  | pattern is Pattern::Apply { args = items, .. } or Pattern::Tuple { items, .. } or Pattern::Slice { items, .. } or Pattern::Or items = items.iter ().any has_record
+  | pattern is Pattern::As { inner, .. }                                                                                                = has_record inner
+  | _                                                                                                                                   = false
+
+pub(crate) binds : &Pattern -> &str -> bool
+binds (Pattern::Binding ident) name = ident.text == name
+binds _ _ = false
+
+pub(crate) words : &str -> Vec String
+words text =
+  spaced : String    = (text.chars ().map word_char).collect ()
+  parts : Vec String = (spaced.split_whitespace ().map (\w -> w.to_string ())).collect ()
+  parts
+
+pub(crate) word_char : char -> char
+word_char c =
+  | c.is_alphanumeric () || c == '_' = c
+  | _                                = ' '
+
+pub(crate) mentions : &str -> &str -> bool
+mentions text name = (words text).iter ().any (\w -> w.as_str () == name)
+
+pub(crate) unused_binding : &Pattern -> &str -> bool
+unused_binding (Pattern::Binding ident) text = !mentions text (&ident.text)
+unused_binding _ _ = false
+
+pub(crate) is_wildcard : &Pattern -> bool
+is_wildcard (Pattern::Wildcard _) = true
+is_wildcard _ = false
+
+is_binary : &Pattern -> bool
+is_binary (Pattern::Binary { .. }) = true
+is_binary _ = false
+
+pub(crate) is_ident : &Expr -> bool
+is_ident (Expr::Ident _) = true
+is_ident _ = false
+
+pub(crate) clause_rows : &Clause -> Option (Vec Guard)
+clause_rows clause =
+  | &clause.body is ClauseBody::Guarded rows = Some $ rows.clone ()
+  | &clause.body is ClauseBody::Plain block  =
+    | block.stmts.as_slice () is [only] =
+      | &only.expr is Expr::Ladder { rows, .. } && only.leading.is_empty () && only.trailing.is_none ()                                = Some $ rows.clone ()
+      | &only.expr is Expr::Case { scrutinee, arms, .. } && only.leading.is_empty () && only.trailing.is_none () && is_ident scrutinee =
+        mut rows : Vec Guard = Vec::new ()
+        mut it = arms.iter ().enumerate ()
+        loop
+          Some pair = it.next () else break
+          arm = pair.1
+          | arm.ty.is_some () || arm.r#guard.is_some () || !arm.leading.is_empty () || arm.trailing.is_some () =
+            return None
+          wildcard = is_wildcard (&arm.pattern) && pair.0 > 0 && pair.0 + 1 == arms.len ()
+          shown =
+            | wildcard = None
+            | _        = Some (Condition {
+              operands = vec! \-> ConditionOperand::Pattern {
+                pattern = arm.pattern.clone (),
+                source = (**scrutinee).clone (),
+              },
+            })
+          at = arm.body.span ()
+          rows.push (Guard {
+            condition = shown,
+            body = Block {
+              stmts = vec! \-> Stmt {
+                expr = arm.body.clone (),
+                span = at,
+                leading = Vec::new (),
+                trailing = None,
+              },
+              span = at,
+            },
+            span = arm.span,
+          })
+        Some rows
+      | _                                                                                                                              = None
+    | _                                 = None
+
+pub(crate) ladder_equations : &Clause -> &str -> Option (Vec Clause)
+ladder_equations clause source =
+  rows = (clause_rows clause)?
+  | !clause.wheres.is_empty () || !clause.refinements.is_empty () || rows.len () < 2 =
+    return None
+  first = (test_of $ &rows[0])?
+  at = (clause.patterns.iter ().position (\p -> binds p $ &first.0))?
+  last = rows.len () - 1
+  mut others : Vec String = Vec::new ()
+  mut it0 = clause.patterns.iter ().enumerate ()
+  loop
+    Some pair = it0.next () else break
+    | pair.0 != at = others.extend (words $ &pattern_text pair.1)
+  mut out : Vec Clause = Vec::new ()
+  mut it = rows.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    row = pair.1
+    | (block_text (&row.body) 0 source).contains '\n' || mentions (&block_text (&row.body) 0 source) (&first.0) =
+      return None
+    mut next = clause.clone ()
+    | pair.0 > 0 =
+      next.leading := Vec::new ()
+      next.trailing := None
+    next.body := ClauseBody::Plain $ row.body.clone ()
+    | pair.0 == last && row.condition.is_some () =
+      return None
+    | pair.0 == last                             =
+      next.patterns[at] := Pattern::Wildcard row.span
+    | _                                          =
+      found = (test_of row)?
+      | found.0 != first.0 || is_binary (&found.1) || is_path_binding (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+        return None
+      next.patterns[at] := found.1
+    body_text = block_text (&row.body) 0 source
+    mut jt = clause.patterns.iter ().enumerate ()
+    loop
+      Some q = jt.next () else break
+      | q.0 != at && unused_binding q.1 (&body_text) =
+        next.patterns[q.0] := Pattern::Wildcard row.span
+    out.push next
+  Some out
+```
+
+`fn_text` prints a function: its signature line, then each equation.
+
+```voltaic
+pub(crate) fn_text : &FnDecl -> usize -> &str -> String
+fn_text decl indent source =
+  clauses = expanded_clauses decl source
+  pad = indent_text indent
+  mut lines : Vec String = Vec::new ()
+  mut vis = visibility_text $ &decl.visibility
+  | signature_line decl source is Some signature =
+    lines.push (owned_signature decl signature)
+    vis := String::new ()
+  named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "{o.text}::{decl.name.text}")
+  signed = (signature_line decl source).is_some ()
+  heads : Vec (Option usize) = (clauses.iter ().map (\clause ->
+    | !clause.leading.is_empty ()                                                   = None
+    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed = Some $ (clause_head clause (&named) indent source).chars ().count ()
+    | _                                                                             = None)).collect ()
+  targets = column_targets $ &heads
+  mut it = clauses.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    clause = pair.1
+    mut it1 = (&clause.leading).into_iter ()
+    loop
+      Some trivium = it1.next () else break
+      lines.push (trivia_text trivium 0)
+    lines.push (format! \-> "{vis}{(clause_text clause (&named) signed targets[pair.0] indent source)}")
+    vis := String::new ()
+  lines.join (&format! \-> "\n{pad}")
+```

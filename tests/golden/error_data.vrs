@@ -1,13 +1,9 @@
-// Doc 86 §4.4: error types are `data`.
-//
-// Generation 1's `errors` declaration — its only construct emitting more than
-// one Rust item — is deleted as a *construct* and kept as a *shape*. A `data`
-// whose variants carry a trailing string literal is an error type, and the
-// emitter it goes through is the same one `errors` used: enum, `Display`,
-// `Error`. One construct fewer, identical output.
-//
-// `examples/errors.vlt` is the generation-1 spelling of this same type, kept so
-// both forms are exercised until row 99 wave 4 deletes the keyword.
+//! # Error types as `data`
+//!
+//! A `data` whose variants each end in a string literal is an error type: the emitter writes
+//! the enum, a `Display` impl that formats each variant's message, and an `Error` impl. `{0}`
+//! and `{1}` in a message name the variant's fields.
+//! [Doc 86 §4.4](<../docs/86 - Voltaic 2.md>) is the design.
 
 #[derive(Debug)]
 enum ConfigError {
@@ -33,23 +29,18 @@ impl std::fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
-// A variant with no payload still carries its message, so the `Display` arm is
-// a bare `write!` — which is what makes `Closed` cheaper to write here than the
-// hand-rolled `impl` it replaces.
+/// A variant with no payload still has its message.
 fn shown(e: &ConfigError) -> String {
     format!("{e}")
 }
 
-// The `Error` impl is what makes this usable as a `Box<dyn Error>`, and it is
-// derived from the shape rather than written. Asserted by compiling: a missing
-// `Error` impl does not coerce.
+/// The `Error` impl lets the type coerce to a `Box<dyn Error>`.
 fn boxed(e: ConfigError) -> Box<dyn std::error::Error> {
     Box::new(e)
 }
 
-// A `deriving` clause on an error type is merged with the `Debug` the `Error`
-// impl needs, not dropped: before #15 this emitted `#[derive(Debug)]` alone, and
-// `.clone` and `==` below were rustc errors far from the clause.
+/// A derive list on an error type is merged with the `Debug` the `Error` impl needs, so
+/// `.clone` and `==` work below.
 #[derive(Debug, Clone, PartialEq)]
 enum FetchError {
     Timeout(u32),
@@ -74,11 +65,8 @@ fn retried(e: &FetchError) -> bool {
     e.clone() == Timeout(5)
 }
 
-// What has **no** `data` form, stated so the parity claim is exact: generation
-// 1's `from std::num::ParseIntError as Parse` variant. §4.4 is explicit that
-// `From` conversions "are derived from the effect row rather than declared", so
-// that half is row 95's effect row and not a gap here. A `data` error type
-// reaches `errors`' parity minus the `from` variants.
+/// A variant converting from another error has no `data` form: those conversions come from
+/// the effect row.
 fn main() {
     println!("{}", shown(&Missing(String::from("root"))));
     println!("{}", shown(&Invalid(String::from("x"), 12)));

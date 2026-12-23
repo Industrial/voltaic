@@ -64,7 +64,7 @@ fn example_programs() -> Vec<PathBuf> {
     .expect("examples/ should be readable")
     .filter_map(Result::ok)
     .map(|entry| entry.path())
-    .filter(|path| path.extension().is_some_and(|ext| ext == "vlt"))
+    .filter(|path| support::is_source(path))
     .filter(|path| path.file_name().is_some_and(|name| name != NOT_A_PROGRAM))
     .collect();
   found.sort();
@@ -90,7 +90,7 @@ fn collect_vlt(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect_vlt(&path, into);
-    } else if path.extension().is_some_and(|ext| ext == "vlt") {
+    } else if support::is_source(&path) {
       into.push(path);
     }
   }
@@ -111,7 +111,7 @@ struct Disagreement {
 /// generality would be a choice rather than a computation, so wave 1 can never
 /// delete it and there is nothing for the inferred judgement to agree with:
 /// inference without the bound leaves `m` an open variable. The first example
-/// with a template is `examples/specialised.vlt` (#86).
+/// with a template is `examples/specialised.vlt.md` (#86).
 ///
 /// The members of a higher-kinded class's instances are compared, not skipped:
 /// since #282 `settle_members` lends them the class's requirement at the
@@ -147,7 +147,10 @@ fn templates(program: &voltaic_ast::Program) -> Vec<String> {
 
 /// `(checked, disagreements)` over one file.
 fn verify(path: &Path) -> (usize, Vec<Disagreement>) {
-  let source = std::fs::read_to_string(path).expect("a listed file should be readable");
+  let source = voltaic_driver::voltaic_text(
+    path,
+    std::fs::read_to_string(path).expect("a listed file should be readable"),
+  );
   let shown = path
     .strip_prefix(repo_root())
     .unwrap_or(path)
@@ -276,7 +279,10 @@ fn the_compared_set_has_not_shrunk() {
 fn the_only_definitions_skipped_are_the_specialised_examples() {
   let mut skipped = Vec::new();
   for path in example_programs().iter().chain(compiler_sources().iter()) {
-    let source = std::fs::read_to_string(path).expect("a listed file should be readable");
+    let source = voltaic_driver::voltaic_text(
+      path,
+      std::fs::read_to_string(path).expect("a listed file should be readable"),
+    );
     let Ok(program) = parse_source(&source) else {
       continue;
     };
@@ -289,7 +295,7 @@ fn the_only_definitions_skipped_are_the_specialised_examples() {
       skipped.push(format!("{shown}: {name}"));
     }
   }
-  assert_eq!(skipped, ["examples/specialised.vlt: both"]);
+  assert_eq!(skipped, ["examples/specialised.vlt.md: both"]);
 }
 
 /// The exclusion is justified by the file, not by this list.
@@ -310,7 +316,7 @@ fn both_corpora_are_the_size_the_tree_says_they_are() {
   let listed = std::fs::read_dir(repo_root().join("examples"))
     .expect("examples/ should be readable")
     .filter_map(Result::ok)
-    .filter(|e| e.path().extension().is_some_and(|ext| ext == "vlt"))
+    .filter(|e| support::is_source(&e.path()))
     .count();
   assert_eq!(
     examples + 1,

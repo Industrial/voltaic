@@ -81,7 +81,7 @@
     # and never put on PATH: the build stays on the stable channel above. The
     # date must be one the locked rust-overlay knows, and moves together with
     # `rustdoc-types` in crates/voltaic-cli/Cargo.toml and RUSTDOC_FORMAT in
-    # crates/voltaic-driver/vlt/dependency.vlt.
+    # crates/voltaic-driver/vlt/dependency.vlt.md.
     #
     # 45f adds the `rust-docs-json` component: `voltaic sig --import --std`
     # reads share/doc/rust/json/{core,alloc,std}.json from it (doc 112 §9).

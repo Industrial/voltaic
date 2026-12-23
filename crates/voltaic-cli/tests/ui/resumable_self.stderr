@@ -1,7 +1,7 @@
 error[VLT0186]: `countdown` is the function whose `do` this is, and a state that held its own enum would have no size: a resumable `do` draws from another resumable function, never from itself
-  --> resumable_self.vlt:17:3
+  --> resumable_self.vlt.md:20:3
    |
-17 |   rest <- countdown $ n - 1
+20 |   rest <- countdown $ n - 1
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: a resumable `do` lowers to an enum and a `step` method, so it is the whole body of the one function that returns its instance's type, and its binds sit in the block, an `if` branch or a `for` body (#54, doc 125 §3).
 

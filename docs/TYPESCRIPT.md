@@ -125,7 +125,7 @@ nixpkgs revision in `devenv.lock`. It fails when tsc or node is missing; it does
 
 ## The round trip
 
-`crates/voltaic-ts/tests/golden/contract.vlt` is one contract compiled both ways. It
+`crates/voltaic-ts/tests/golden/contract.vlt.md` is one contract compiled both ways. It
 derives `Serialize` and `Deserialize`, as a user's contract would.
 
 - `voltaic build` writes `contract.vrs`. `tests/roundtrip.rs` includes that file and

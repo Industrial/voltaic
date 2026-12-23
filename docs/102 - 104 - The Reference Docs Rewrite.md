@@ -450,7 +450,7 @@ consequence of the solver, where the table claimed two.
   **gated** rather than only written down.
 - **`ref` / `ref mut`.** The capability is reachable — `case p of (a, _) -> *a += 1`
   on a `&mut (u32, u32)` compiles and emits `match p { (a, _) => … }` — but by
-  **match ergonomics**, which `examples/destructuring.vlt:54` says generation 1
+  **match ergonomics**, which `examples/destructuring.vlt.md:54` says generation 1
   already had. The solver adds nothing. What is unreachable is the `ref` spelling,
   for a lexical reason: `ref` is not a reserved word, so `ref a` lexes as two
   identifiers.
@@ -472,7 +472,7 @@ today's diagnostics beside it:
 
 | Row | Diagnostic today | Blocked on |
 |---|---|---|
-| `\|` or-patterns | `E0308` — `1 \| 2` parses as a **guard**, meaning `1` guarded by `2` | wave **2**. `examples/case.vlt:10` still writes `n \| n > 65`, so `\|` is not free |
+| `\|` or-patterns | `E0308` — `1 \| 2` parses as a **guard**, meaning `1` guarded by `2` | wave **2**. `examples/case.vlt.md:9` still writes `n \| n > 65`, so `\|` is not free |
 | `as` casts | `VLT0101` on `n as u8` | wave **6**, which deletes `import … as` and frees the word — and that closes the *spelling* only, per the measurement above |
 | `ref` / `ref mut` | `VLT0101` then `VLT0103` — `ref a` is two identifiers | wave **4**. Reserving `ref` is *"what the keyword cull decides"*, and the fixture argues against reserving it at all |
 
@@ -536,13 +536,13 @@ parser facts, and the bracket an argument-carrying link needs.
 
 #### The row cited the wrong examples, and a witness already existed
 
-It cited `examples/comprehension.vlt` and `examples/application.vlt`. **Neither
+It cited `examples/comprehension.vlt.md` and `examples/application.vlt.md`. **Neither
 contains a receiver-first dot** — the spelling row 103 wrote the entire compiler
 in, 8,479 call sites.
 
 **A first attempt at this section said the construct was witnessed by nothing and
 added an example for it. That was wrong**, and the way it was wrong is worth more
-than the row: `examples/receiver_first.vlt` has existed since row 99 wave 3's
+than the row: `examples/receiver_first.vlt.md` has existed since row 99 wave 3's
 argument half and witnesses the form extensively. The row's *citation* was stale;
 the corpus was not short a witness. So the fix is one path in one cell, not a new
 file.
@@ -560,7 +560,7 @@ different answer.
 
 #### I overwrote a tracked example, and the near-miss is the lesson
 
-The new file was written to `examples/receiver.vlt`, which **already existed** —
+The new file was written to `examples/receiver.vlt.md`, which **already existed** —
 plan 67's marked-receiver example, the sole witness for four graded rows
 (*Generic traits*, *Two impls of one trait for one type*, *The receiver, marked
 in a type*, *Associated functions*). It was destroyed and restored from `HEAD`
@@ -647,9 +647,9 @@ largely sound. **Four Rust constructs had no row at all:**
 
 | Construct | Grade | Evidence |
 |---|---|---|
-| Visibility modifiers | `SUGARED` | `examples/visibility.vlt` |
-| Turbofish `x.parse::<T>()` | `SUGARED` | `examples/hole.vlt` |
-| `let … else` | `SUGARED` | `examples/else_tail.vlt` |
+| Visibility modifiers | `SUGARED` | `examples/visibility.vlt.md` |
+| Turbofish `x.parse::<T>()` | `SUGARED` | `examples/hole.vlt.md` |
+| `let … else` | `SUGARED` | `examples/else_tail.vlt.md` |
 | Raw borrows `&raw const` | `UNREACHABLE` | `tests/unreachable/raw_borrow.vlt` |
 
 Three were **reachable and exampled for a whole generation** and simply
@@ -702,7 +702,7 @@ correction was needed at all: doc 35–40 was right when written and went stale
 because nothing read the code it described. A dated sentence in `STATUS.md`
 saying *"hover and definition exist"* would go stale the same way as soon as a
 capability is added. `status.rs` reads the `*_provider` fields out of
-`crates/voltaic-lsp/vlt/capabilities.vlt` instead, so adding or removing one
+`crates/voltaic-lsp/vlt/capabilities.vlt.md` instead, so adding or removing one
 changes the generated document.
 
 **What is left of this row** is leaf 1's final regrade, which waits on row 99's
@@ -720,7 +720,7 @@ ones that had not been touched, and one construct with no row at all:
 
 | Row | Was | Now |
 |---|---|---|
-| Functions | *"a signature line and one or more equations"* | the signature is optional since wave 1, witnessed by `examples/inferred.vlt` |
+| Functions | *"a signature line and one or more equations"* | the signature is optional since wave 1, witnessed by `examples/inferred.vlt.md` |
 | Impls, inherent and trait | `instance` | receiver patterns for Voltaic classes and inherent impls; the header kept for foreign, multi-parameter, `* -> *`, `unsafe`, constrained and attributed blocks |
 | Blanket impls | the header form only | `(s impl Display)` beside it |
 | Associated types and constants | defined in an `instance` | `type Item Square = f64`, `const SIDES Square : u32 = 4` |
@@ -728,7 +728,7 @@ ones that had not been touched, and one construct with no row at all:
 | Guards | *"`\|` in an arm"* | a clause's ladder and `&& g` after a row's pattern test |
 | `\|` or-patterns | *"`1 \| 2 ->` parses as a guard"* | measured: `\| n is 1 \| 2 = true` is `VLT0101` at the second bar, because `\|` opens a row |
 | MoonScript `if`/`while`, `class` | kept as expressions; `class`/`instance` | the ladder and `loop`; `class` and receiver patterns |
-| Refined parameters | no row | `SUGARED`, `tests/refine/refined_caller.vlt`: erased, a proof obligation on callers, `VLT0801`–`VLT0803`; `construct_coverage` gained its witness, `( name where` |
+| Refined parameters | no row | `SUGARED`, `tests/refine/refined_caller.vlt.md`: erased, a proof obligation on callers, `VLT0801`–`VLT0803`; `construct_coverage` gained its witness, `( name where` |
 
 No existing grade moved: every row was `SUGARED` before and after, and the
 six `UNREACHABLE` rows still are, with their fixtures failing. The

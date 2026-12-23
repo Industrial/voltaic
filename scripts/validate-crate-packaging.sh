@@ -308,7 +308,7 @@ for crate in "${ORDER[@]}"; do
         echo "ERROR: $archive contains no src/**/*.rs — the published crate would not build"
         echo "  → crates/$crate/src/ is generated and .gitignore'd, so cargo's git file"
         echo "    listing skips it. The manifest needs:"
-        echo "      include = [\"src/**/*.rs\", \"vlt/**/*.vlt\", \"Cargo.toml\"]"
+        echo "      include = [\"src/**/*.rs\", \"vlt/**/*.vlt\", \"vlt/**/*.vlt.md\", \"Cargo.toml\"]"
         echo "  → See the header of this script, and docs/RELEASING.md."
         failed=1
         continue

@@ -45,7 +45,7 @@ fn listed(dir: &Path) -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -68,7 +68,7 @@ fn every_refined_program_builds_under_the_flag_and_exports_only_what_is_public()
   let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
   let mut exported = 0;
   for source in refine_corpus() {
-    let stem = source.file_stem().expect("a stem").to_str().expect("UTF-8");
+    let stem = support::stem(&source);
     let plain = support::transpile_path(&source);
     let kani = support::transpile_path_kani(&source);
     let golden = kani_dir().join(format!("{stem}.vrs"));
@@ -105,7 +105,7 @@ fn every_refined_program_builds_under_the_flag_and_exports_only_what_is_public()
       source.display()
     );
     let printed = kani.run();
-    let stdout = std::fs::read_to_string(source.with_extension("stdout")).expect("a .stdout");
+    let stdout = std::fs::read_to_string(support::beside(&source, "stdout")).expect("a .stdout");
     assert_eq!(
       printed,
       stdout,
@@ -140,7 +140,8 @@ fn every_refined_program_builds_under_the_flag_and_exports_only_what_is_public()
 
 #[test]
 fn the_bound_is_the_length_the_harness_names() {
-  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/exported_shapes.vlt");
+  let source =
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/exported_shapes.vlt.md");
   let out = std::env::temp_dir().join(format!("voltaic-kani-bound-{}.vrs", std::process::id()));
   let built = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
@@ -201,7 +202,7 @@ fn a_false_refinement_is_refused_by_the_solver_and_exported_only_unproved() {
       "{} should export its contract",
       source.display()
     );
-    let golden = source.with_extension("vrs");
+    let golden = support::beside(source, "vrs");
     if updating {
       std::fs::write(&golden, &unproved.rust).expect("should write the golden");
       continue;
@@ -249,7 +250,7 @@ fn every_refusal_prints_its_expectation() {
   );
   for source in &cases {
     let actual = stderr_of(source);
-    let expected_path = source.with_extension("stderr");
+    let expected_path = support::beside(source, "stderr");
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       continue;

@@ -114,11 +114,11 @@ measured type over a fresh number hole. A file with no units takes the old path 
 
 The mismatch is rustc's, as AGENTS.md requires: `speed (9.58 s) (100.0 m)` passes an `S` where
 an `M` is wanted, which is `E0308` on the `.vlt` line
-(`crates/voltaic-cli/tests/check/unit_mismatch.vlt`). Adding metres to seconds is `E0308` too,
+(`crates/voltaic-cli/tests/check/unit_mismatch.vlt.md`). Adding metres to seconds is `E0308` too,
 because `Add` is implemented only for a dimension with itself. Voltaic grows no unit checker
 of its own.
 
-`benchmarks/pairs/units.vlt` is the zero-cost evidence: `speed d t = d / t * 2.0 - 1.0 m/s`
+`benchmarks/pairs/units.vlt.md` is the zero-cost evidence: `speed d t = d / t * 2.0 - 1.0 m/s`
 compiles to the same optimised IR as `d / t * 2.0 - 1.0` over `f64`.
 
 ## 6. Formatting

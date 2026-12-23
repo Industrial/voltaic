@@ -1,6 +1,8 @@
-// Issue #87: a template called in the function `over` applies. Lattice now
-// walks `over`, and gives the lambda's parameter the selected field's type,
-// so `x : Option<u8>` alone fixes the constructor.
+//! # over_field
+//!
+//! Issue #87: a template called in the function `over` applies. Lattice now
+//! walks `over`, and gives the lambda's parameter the selected field's type,
+//! so `x : Option<u8>` alone fixes the constructor.
 
 #[derive(Debug)]
 struct Slot {

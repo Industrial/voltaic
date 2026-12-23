@@ -19,7 +19,7 @@ fully known. A lifetime is left alone.
 
 Calling a value of a function-pointer type is still an undischarged
 obligation: `fn(i32)` is a name, not a parameter list.
-`examples/function_pointer.vlt` reports three.
+`examples/function_pointer.vlt.md` reports three.
 
 ## 2. Whose conflict it is (#620)
 
@@ -81,7 +81,7 @@ Both are `_` now, in the plain listing and in `--json`'s `type`, with one
 note on stderr saying what `_` means and how many there are. `--json` adds
 `"undecided": <count>` to each definition that has any (doc 98 §10.10).
 
-`Undecided::of` in `crates/voltaic-lattice/vlt/undecided.vlt` finds the
+`Undecided::of` in `crates/voltaic-lattice/vlt/undecided.vlt.md` finds the
 positions, from four sources:
 
 | source | marks |

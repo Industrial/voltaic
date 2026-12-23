@@ -1,8 +1,0 @@
-count : usize -> usize -> usize
-count i n =
-  mut j = i
-  | j < n =
-    loop
-      probe j
-      j += 1
-  j

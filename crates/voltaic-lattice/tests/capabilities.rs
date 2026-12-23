@@ -9,8 +9,8 @@ use voltaic_lattice::{ALPHABET, Judgement, judgement_of, narrows, solve_with, wa
 use voltaic_parser::parse_source;
 
 fn fixture() -> String {
-  let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/capabilities/effects.vlt");
-  std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+  let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/capabilities/effects.vlt.md");
+  read_page(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
 /// Each definition's `needs`, by name.
@@ -81,4 +81,10 @@ fn gaining_a_need_narrows_a_judgement() {
     "String -> () needs Log @ name shared",
     "String -> () @ name shared"
   ));
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

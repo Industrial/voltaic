@@ -1,6 +1,6 @@
 error[VLT0102]: expected an expression
-  --> missing_expression.vlt:6:3
-  |
-6 |   + 1
-  |   ^
+  --> missing_expression.vlt.md:10:3
+   |
+10 |   + 1
+   |   ^
 

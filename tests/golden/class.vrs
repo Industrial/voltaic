@@ -1,12 +1,9 @@
-// Doc 18 §2.5's `class` and `instance`, checked by compiling and running the
-// generated Rust: a receiver derived wrongly does not compile, and a default
-// method that did not reach the trait would make the output print the wrong
-// word.
-//
-// An instance method **restates its signature**, which doc 18 §2.5's own
-// example does not. Rust's `impl` restates it too, and Voltaic has no name
-// resolution to copy one from the class — AGENTS.md forbids growing any.
-// Doc 18 §2.5 records the deviation.
+//! # Classes
+//!
+//! `class` is Rust's `trait`. A type implements one by listing the class under its `data`
+//! declaration with the members' equations, and the program prints from each, so a receiver
+//! derived wrongly fails to compile and a default method that did not reach the trait prints
+//! the wrong word. [Doc 96](<../docs/96 - 98 - Structural Classes.md>) is the design.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
@@ -18,11 +15,8 @@ impl Square {
         4.0 * self.side
     }
 
-    // A member no class requires goes to the inherent impl, so no `for`. The receiver
-    // pattern is the same here, which is what makes one notation serve both forms.
-    // An associated constant keeps its `pub` and its attributes, the way a
-    // method does.
-    /// How many corners a square has.
+    /// How many corners a square has. A member no class requires goes to the inherent `impl`,
+    /// and keeps its `pub` and its attributes.
     #[doc(alias = "vertices")]
     pub const CORNERS: u32 = 4;
 }
@@ -46,7 +40,6 @@ impl Container for Square {
 
     /// A square holds its side.
     type Item = f64;
-
     type Pair<T> = (T, T);
 }
 
@@ -60,13 +53,12 @@ impl Shape for Circle {
         3.0 * self.radius * self.radius
     }
 
-    // No `describe`, so the class's default is used.
+    /// `Circle` writes no `describe`, so it uses the class's default.
     const SIDES: u32 = 0;
 }
 
-// `class` is Rust's `trait`. The superclass becomes a supertrait bound, and
-// `Self` in a signature's first position marks the receiver — doc 18 §2.5, plan 67. The class
-// itself names no variable for the implementing type: that is `Self`.
+/// A superclass becomes a supertrait bound, and `Self` in a signature's first position marks
+/// the receiver. The class names no variable for the implementing type; that is `Self`.
 trait Shape {
     // A comment above an associated constant reaches the trait.
     const SIDES: u32;
@@ -80,9 +72,9 @@ trait Shape {
     }
 }
 
-// A class can leave a type for its instances to choose, and a type chooses
-// it with `type Name Square = <a Rust type>`, written verbatim. A generic
-// associated type carries its parameters the way Rust spells them.
+/// A class can leave a type for its instances to choose, and a type chooses it with
+/// `type Name Square = <a Rust type>`, written as Rust. A generic associated type carries its
+/// parameters as Rust spells them.
 trait Container {
     /// What the container holds.
     type Item;
@@ -92,7 +84,7 @@ trait Container {
     fn first(&self) -> Self::Item;
 }
 
-// A trait named by path needs no import: the class head takes `::`.
+/// A trait named by path needs no import.
 impl std::fmt::Display for Square {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "square of {}", self.side)

@@ -15,7 +15,7 @@ pub struct Case {
 }
 
 impl Case {
-  /// Copy `tests/fixtures/<name>.vlt` into a fresh scratch directory.
+  /// Copy `tests/fixtures/<name>.vlt.md` into a fresh scratch directory.
   ///
   /// `temp_dir()` rather than the repository tree, for `examples.rs`'s reason:
   /// the repository's own tooling config applies inside it.
@@ -28,8 +28,8 @@ impl Case {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("should create a scratch directory");
 
-    let from = fixtures().join(format!("{name}.vlt"));
-    let vlt = dir.join(format!("{name}.vlt"));
+    let from = fixtures().join(format!("{name}.vlt.md"));
+    let vlt = dir.join(format!("{name}.vlt.md"));
     std::fs::copy(&from, &vlt).unwrap_or_else(|e| panic!("should copy {}: {e}", from.display()));
     Self { dir, vlt }
   }

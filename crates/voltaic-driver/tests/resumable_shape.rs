@@ -16,8 +16,8 @@ use voltaic_parser::parse_source;
 fn shape(name: &str) -> String {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/resumable_shape")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let mut program = parse_source(&source).expect("the fixture should parse");
   let analysis = voltaic_driver::analyse(&mut program);
   assert!(
@@ -68,4 +68,10 @@ fn a_renamed_local_leaves_the_shape_alone() {
     shape("renamed"),
     "the hash is of the normalised definition, in which a local's name does not appear"
   );
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

@@ -1,7 +1,7 @@
-// Rust's or-pattern spelling: `1 | 2` in a pattern. A `|` that follows a
-// pattern on the same line joins alternatives, so it never meets the `|` that
-// opens a ladder row at the start of a line. `or` keeps working and the two
-// mix.
+//! # Or-patterns
+//!
+//! `1 or 2` in a pattern matches either alternative, and lowers to Rust's `1 | 2`. An
+//! or-pattern nests inside a tuple pattern as any other pattern does.
 
 fn small(__vlt_a0: i32) -> bool {
     match __vlt_a0 {

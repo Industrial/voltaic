@@ -1,3 +1,7 @@
+//! # A chain in a method and a function
+//!
+//! Iterator chains collected into a `Vec`, in a `gaps` method and in `doubled`, among chains the lowering must leave alone. `verifiable.rs` checks that the collected ones become a loop pushing into `__vlt_out` and the others are kept as written.
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Table {
     rows: Vec<Option<u32>>,

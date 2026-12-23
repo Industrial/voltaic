@@ -9,16 +9,16 @@ generated Rust.
 ## Getting one
 
 ```text
-$ voltaic explain main tests/skeleton/shapes.vlt
-tests/skeleton/shapes.vlt: main  29:1
-  bind let scaled  31:3
+$ voltaic explain main tests/skeleton/shapes.vlt.md
+tests/skeleton/shapes.vlt.md: main  32:1
+  bind let scaled  34:3
     value:
-      call twice (direct, resolved)  31:12
-  bind let shown  32:3
+      call twice (direct, resolved)  34:12
+  bind let shown  35:3
     value:
-      closure \v  32:12
+      closure \v  35:12
         body:
-          call double (direct, resolved)  32:18
+          call double (direct, resolved)  35:18
 …
 $ voltaic explain main src/app.vlt --json
 $ voltaic explain --all src/ --json

@@ -331,7 +331,7 @@ generation 1's own source while that source still states the answers.
 
 ### 10.4 Leaf 4: path constraints, and why a missing hypothesis is the safe error
 
-`crates/voltaic-lattice/vlt/hypothesis.vlt` exports `hypotheses`, which takes a function
+`crates/voltaic-lattice/vlt/hypothesis.vlt.md` exports `hypotheses`, which takes a function
 and a byte offset and returns the predicates that hold there, outermost first, and
 `admitted`, which reads a condition into the fragment (`read` plus `!`, which negates
 through `Comparison` and De Morgan, so there is still no `Not` node). Where they come
@@ -393,7 +393,7 @@ solver a diagnostic) and this leaf made the second. `docs/COMPILER.md` §6 has t
 the CI sha and the numbers: **9.7 ms of startup in a 10.8 ms query**, so the cache of
 leaf 3 is sufficient and incremental solving is not needed.
 
-`crates/voltaic-lattice/vlt/solver.vlt` is the whole boundary. `encode` writes one
+`crates/voltaic-lattice/vlt/solver.vlt.md` is the whole boundary. `encode` writes one
 `declare-const` per name a hypothesis or the goal mentions, `(>= |len xs| 0)` for every
 length (a length is never negative, and `head []`'s refutation needs nothing else), each
 hypothesis, and **the negated goal**; `Solver::prove` runs it and maps the answer:
@@ -418,7 +418,7 @@ three-row instance takes 53 ms. Tests: `crates/voltaic-lattice/tests/solver.rs`,
 **The spelling is `(name where predicate)` in an equation head**, doc 87 §9's form without
 the type: generation 2 has no `(name Type)` parameter form, so the type stays on the
 signature line (`head : &[i64] -> i64` above `head (xs where xs.len > 0) = xs[0]`). The
-parser (`head_patterns`, `crates/voltaic-parser/vlt/pattern.vlt`) reads it only where a
+parser (`head_patterns`, `crates/voltaic-parser/vlt/pattern.vlt.md`) reads it only where a
 parenthesis opens on a name followed by `where`, binds the parameter as a plain name, and
 records a `Refinement { param, name, predicate, span }` on the `Clause`. The formatter
 prints it back. §10.3's claim that the spelling was row 99's was wrong: row 99's plan never
@@ -429,7 +429,7 @@ mentions refinements, and leaf 1 here names the parse.
 §1.1's venue), so no seed refresh was needed; the compiler's own `.vlt` does not use it.
 The owner's decision on #32/#36 makes a later promotion into `examples/` legal.
 
-**The stage** is `crates/voltaic-driver/vlt/refine.vlt`, run by `analyse_with` after
+**The stage** is `crates/voltaic-driver/vlt/refine.vlt.md`, run by `analyse_with` after
 specialisation, so `build`, `check`, `gen` and the directory compile all see it.
 `voltaic build --no-refine` skips it. For every top-level function with a refinement it
 reads each predicate into the fragment (`VLT0801` names the subterm and the rule, before
@@ -540,7 +540,7 @@ the fragment is kept the same way when its body never rebinds it, because a rang
 integers yields integers. Everything else is forgotten as before: an unannotated
 parameter, a `&mut`, an owned value, a field path, and any name a construct the walk does
 not know might touch. `second` and `for i in 0..xs.len ()` with `get xs i` in the body
-(§10.10) are now accepted; `tests/refine/shared_argument.vlt` runs both, and
+(§10.10) are now accepted; `tests/refine/shared_argument.vlt.md` runs both, and
 `crates/voltaic-lattice/tests/hypotheses/passed_*.vlt` and `for_range_{passed,rebound}.vlt`
 pin each side of the rule.
 
@@ -640,7 +640,7 @@ twice:
 | the `Some` / `Ok` branch of a call to `Port::parse` | `hypotheses_checked` adds the predicate with `it.0` replaced by `p.0`, at a ladder row `\| Port::parse s is Some p =` and after a binding `(Some p) = Port::parse s else …`. A refined function such as `listen (port where port.0 >= 1)` is proved there without a second check |
 
 So the check the author writes is proved to establish the predicate, the values inside
-the program are proved to satisfy it, and nothing is emitted: `tests/refine/checked_port.vlt`
+the program are proved to satisfy it, and nothing is emitted: `tests/refine/checked_port.vlt.md`
 builds to byte-identical Rust with the type's `where` and its attribute cut away, which
 `refine.rs` asserts as it does for parameters. Only its search for `Option<` is skipped for
 such a program, because the `Option` is the author's.
@@ -678,8 +678,8 @@ solver script still declares `(set-logic QF_LIA)`, and the type-level predicate 
 construct to it.
 
 Tests: `crates/voltaic-lattice/tests/contract.rs` (the reading, the refusals, the granted
-hypotheses and the schema, over `tests/contract/`), `tests/refine/checked_port.vlt` (runs,
-and rejects `0` and `50000` at decode), `crates/voltaic-cli/tests/ui/refinement_construction.vlt`
+hypotheses and the schema, over `tests/contract/`), `tests/refine/checked_port.vlt.md` (runs,
+and rejects `0` and `50000` at decode), `crates/voltaic-cli/tests/ui/refinement_construction.vlt.md`
 (`VLT0803`), `refinement_check_shape.vlt` and `refinement_unchecked_type.vlt` (`VLT0804`),
 `crates/voltaic-cli/tests/sidecar/refined.vlt` and `sig_json/refined.vlt`.
 
@@ -705,7 +705,7 @@ accepting all six triage recommendations) are this section's design:
 
    The signature line's `where` already carried Rust's own predicates verbatim (plan 84);
    a `where` followed by `result` and anything but `:` is a postcondition instead
-   (`ensures_clause`, `crates/voltaic-parser/vlt/where_clause.vlt`). It is stored as
+   (`ensures_clause`, `crates/voltaic-parser/vlt/where_clause.vlt.md`). It is stored as
    `Signature::ensures`, a `Refinement` like a parameter's, and read into the same
    fragment by the same `read`.
 3. **No pre-state.** A postcondition may mention `result` and the function's parameters,
@@ -755,7 +755,7 @@ precondition at entry and the postcondition at every result.
 is the written expression with `result` renamed and a field `.len` read as the method
 `.len ()`, so rustc types it like any other expression. An entry check is an `assert!`
 before the clause's body; a guarded clause's rows become a ladder after it.
-`tests/refine/checked_contract.vlt` shows both, and that a result the solver did prove
+`tests/refine/checked_contract.vlt.md` shows both, and that a result the solver did prove
 gets nothing.
 
 **The sidecar** gains one line kind per conjunct, after the refinement lines:
@@ -779,9 +779,9 @@ substituted into the postcondition at the binding, which is §10.11's open step 
 with no written type; it is the obvious next leaf. (Done by #555: §10.19.) A method in an `instance` cannot
 carry a postcondition, as it cannot carry a refinement (`VLT0801`).
 
-Tests: `tests/refine/withdraw.vlt` (proved, erased: `refine.rs`'s identity holds with the
-`where result …` cut away), `tests/refine/checked_contract.vlt` (asserted at one exit and
-at one entry, and run), `crates/voltaic-cli/tests/ui/contract_unproved.vlt` (`VLT0803`),
+Tests: `tests/refine/withdraw.vlt.md` (proved, erased: `refine.rs`'s identity holds with the
+`where result …` cut away), `tests/refine/checked_contract.vlt.md` (asserted at one exit and
+at one entry, and run), `crates/voltaic-cli/tests/ui/contract_unproved.vlt.md` (`VLT0803`),
 `contract_mutable.vlt` (`VLT0801`), `contract_checked_nothing.vlt` (`VLT0804`, a
 `@checked` with no contract), `crates/voltaic-cli/tests/sidecar/contracts.vlt`, and
 `crates/voltaic-cli/tests/semver/{requires,ensures}_{strengthened,weakened}.vlt`.
@@ -828,7 +828,7 @@ that integer except through `len` and the functions applied to it, and any real
 counterexample maps into the integers. The solver is told nothing about the body. It knows
 congruence and nothing else: `x == y` and `capacity x > 0` give `capacity y > 0`, and
 `capacity ys` with `ys` of length two is still unknown, which
-`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt` pins as `VLT0803`.
+`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt.md` pins as `VLT0803`.
 
 **Termination.** The logic is now `(set-logic QF_UFLIA)`, sent once per Z3 process as
 before. QF_UF is decided by congruence closure, QF_LIA by the solver's integer procedure,
@@ -861,8 +861,8 @@ other builds while this was taken, so the spread is load, not the logic.
 Tests: `crates/voltaic-lattice/tests/fragment.rs` (the reading and the refusal of a path
 call), `tests/solver.rs` (congruence proved, a different argument refuted, the declaration),
 `tests/hypotheses.rs` (a call in a condition is now a hypothesis),
-`tests/refine/uninterpreted.vlt` (proved, erased, runs), and
-`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt` (`VLT0803`) and
+`tests/refine/uninterpreted.vlt.md` (proved, erased, runs), and
+`crates/voltaic-cli/tests/ui/refinement_uninterpreted_unproved.vlt.md` (`VLT0803`) and
 `refinement_impure_function.vlt` (`VLT0801`).
 
 ### 10.16 Measures: structural recursion without a quantifier (#134)
@@ -894,7 +894,7 @@ term of the fragment over the fields the pattern binds, in which the measure may
 only to one of those fields, a direct sub-term. A `bool` measure's equations are `true` or
 `false`. The refinement stage then requires the measure's effect row to be empty, as for any
 function in a predicate (§10.15). Anything else is `VLT0801` naming the rule, as
-`crates/voltaic-cli/tests/ui/refinement_measure_not_structural.vlt` shows. The mark is
+`crates/voltaic-cli/tests/ui/refinement_measure_not_structural.vlt.md` shows. The mark is
 required rather than inferred from shape (ruling 3). Otherwise editing a function could
 silently change what a predicate means, and the surface gains no keyword.
 
@@ -933,7 +933,7 @@ hypotheses of §10.13. Distinct constructors are not known to differ, so `s == E
 
 **Admission evidence (ruling 6).** As for §10.15: the compiler's `.vlt` has no refined
 parameter, and before this slice nothing in `tests/refine/` could name a measure. The new
-program `tests/refine/measured.vlt` is the corpus's first.
+program `tests/refine/measured.vlt.md` is the corpus's first.
 
 Solve time, measured 2026-12-15 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1,
 over the ten programs of `tests/refine/` (eighteen queries, three of them with measure
@@ -973,7 +973,7 @@ next x =
 (written in any radix), or one of those operations. When a predicate holds such a
 comparison, every comparison in it is read over bit-vectors (`x < 255` beside `(x & 1) == 0`
 is `bvult`). Anything that cannot be read that way is `VLT0801` (`RULE_MIXED`), as
-`crates/voltaic-cli/tests/ui/refinement_bits_mixed.vlt` shows: integer `+`, `.len`, or a
+`crates/voltaic-cli/tests/ui/refinement_bits_mixed.vlt.md` shows: integer `+`, `.len`, or a
 function. Integer `+` is not the same operation as `wrapping_add`, and the solver is slow
 and incomplete on a mix through `bv2nat`. That is why the ruling makes a mix a diagnostic
 in v1.
@@ -1006,9 +1006,9 @@ on overflow they panic rather than wrap.
 
 **Admission evidence (ruling 6).** The compiler's `.vlt` has no refined parameter, and before
 this slice nothing in `tests/refine/` could state a bit-level property: the only route was
-refused. `tests/refine/bitwise.vlt` is the first program that does. It covers two nibbles
+refused. `tests/refine/bitwise.vlt.md` is the first program that does. It covers two nibbles
 packed into a byte, and an increment proved not to wrap. Its refuted twin is
-`crates/voltaic-cli/tests/ui/refinement_bits_unproved.vlt`.
+`crates/voltaic-cli/tests/ui/refinement_bits_unproved.vlt.md`.
 
 Solve time, measured 2026-12-15 with `cargo run -p voltaic-bench`, debug build, Z3 5.4.1,
 over the eleven programs of `tests/refine/`, five runs with a load average near 20. There
@@ -1050,9 +1050,9 @@ That is the "first" of the ruling: a name that could be a member is one, ahead o
 top-level binding of the same name. A function the author means to name bare has to be
 applied, which a predicate does anyway, since §10.15 admits only full applications.
 
-**Where it happens.** `head_patterns` (`crates/voltaic-parser/vlt/pattern.vlt`) rewrites
+**Where it happens.** `head_patterns` (`crates/voltaic-parser/vlt/pattern.vlt.md`) rewrites
 each refinement once the whole head is read, through `voltaic_ast::imply_subject`
-(`crates/voltaic-ast/vlt/subject.vlt`). Every later stage (the fragment reader, the
+(`crates/voltaic-ast/vlt/subject.vlt.md`). Every later stage (the fragment reader, the
 hypotheses, the `@checked` assertion, the sidecar, the Lean model's refusal) sees only the
 spelled-out tree, so none of them changed. `crates/voltaic-parser/tests/implied_subject.rs`
 asserts that the two spellings parse to the same predicates, spans aside.
@@ -1076,8 +1076,8 @@ erased, so the generated Rust cannot change.
 - **Lambdas, blocks and other expressions** in a predicate are not entered. They are outside
   the fragment anyway (`VLT0801`), and the refusal names them as written.
 
-Tests: `tests/refine/implied_subject.vlt` (both spellings, proved, erased, run),
-`crates/voltaic-cli/tests/ui/refinement_implied_unproved.vlt` (`VLT0803` for the implied
+Tests: `tests/refine/implied_subject.vlt.md` (both spellings, proved, erased, run),
+`crates/voltaic-cli/tests/ui/refinement_implied_unproved.vlt.md` (`VLT0803` for the implied
 form, whose message names `len xs`), the parser and formatter tests above, and the
 tree-sitter corpus case `tree-sitter-voltaic/test/corpus/refinement.txt`. The grammar had
 no rule for a refined parameter at all before this: `tests/refine/` is not part of the
@@ -1107,7 +1107,7 @@ states (`after_binding`: a list literal's length, a constructor term). A binding
 `x = f a₁ … aₙ` whose value is a direct call, with every argument written, to a function
 with a postcondition now adds that postcondition, with `result` replaced by `x` and each
 parameter it names by that position's argument (`Ensured::at_call`,
-`crates/voltaic-lattice/vlt/promise.vlt`). `len result` and `len p` follow, so a predicate
+`crates/voltaic-lattice/vlt/promise.vlt.md`). `len result` and `len p` follow, so a predicate
 about a length carries over too.
 
 **Only what the solver can model is added.** The substitution must be total, or nothing is
@@ -1115,7 +1115,7 @@ added:
 
 - every argument the postcondition names must be a name (a path, with `&` and parentheses
   looked through) or an integer literal. `withdraw (total + 1) cost` teaches nothing
-  (`crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt`);
+  (`crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt.md`);
 - every name in the postcondition must be `result`, a parameter or the length of one. A
   field of a parameter (`p.0`) is not substituted, so it is not added;
 - the binder may not appear among the arguments: `x = withdraw x a` would turn
@@ -1136,7 +1136,7 @@ correctness: a function that never returns has no result to break the promise.
 
 **The function's own postcondition** is proved with the same hypotheses (`prove_exits` now
 takes the program's postconditions), so `capped amount = left` after
-`left = withdraw 100 amount` proves `result <= 100` (`tests/refine/caller_learns.vlt`).
+`left = withdraw 100 amount` proves `result <= 100` (`tests/refine/caller_learns.vlt.md`).
 
 **Cross-file.** A function in another file publishes its postcondition as
 `withdraw ensures result <= balance` lines in its `.vlt.sig` (§10.14). The driver reads the
@@ -1151,12 +1151,12 @@ publish is dropped. `crates/voltaic-cli/tests/cross_file_contract.rs` builds a c
 and without the callee's sidecar.
 
 **Erasure is unchanged.** A hypothesis reaches only the solver. `refine.rs`'s identity holds
-for `tests/refine/caller_learns.vlt`, so the generated Rust is byte-identical with every
+for `tests/refine/caller_learns.vlt.md`, so the generated Rust is byte-identical with every
 refinement and postcondition cut away.
 
 Tests: `crates/voltaic-lattice/tests/ensured.rs` (the positions, the substitution, the
 refusal of a compound argument, `read_linear` against `Display`, the sidecar reading),
-`tests/refine/caller_learns.vlt`, `crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt`
+`tests/refine/caller_learns.vlt.md`, `crates/voltaic-cli/tests/ui/contract_caller_unmodelled.vlt.md`
 and `crates/voltaic-cli/tests/cross_file_contract.rs`.
 
 ### 10.20 Experimental since 2026-12-21 (#500)

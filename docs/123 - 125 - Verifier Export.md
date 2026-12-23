@@ -23,7 +23,7 @@ update on #58.
 
 ## 2. What the flag writes
 
-For `tests/refine/exported.vlt`:
+For `tests/refine/exported.vlt.md`:
 
 ```
 pub clamp : u64 -> u64 -> u64 where result <= limit
@@ -69,7 +69,7 @@ mod __vlt_kani {
 
 ### 2.1 Parameters that are not scalars
 
-Added 2026-12-21. `tests/refine/exported_shapes.vlt` and its golden,
+Added 2026-12-21. `tests/refine/exported_shapes.vlt.md` and its golden,
 `crates/voltaic-cli/tests/kani/exported_shapes.vrs`, hold a function for each row but the
 `Option` one.
 
@@ -104,7 +104,7 @@ Added 2026-12-21. `tests/refine/exported_shapes.vlt` and its golden,
   refined `data`, and a type from another file or crate, whose derive this file cannot
   write.
 
-The pass is `crates/voltaic-driver/vlt/kani.vlt`, run by `build` after analysis, so only a
+The pass is `crates/voltaic-driver/vlt/kani.vlt.md`, run by `build` after analysis, so only a
 program whose refinements the solver accepted is exported. `check` refuses the flag, as it
 does `--verifiable`.
 
@@ -122,7 +122,7 @@ flag. Cases are under `crates/voltaic-cli/tests/kani/`, with their `.stderr`, an
 ## 4. One printer
 
 A refinement is spelled in Rust in one place: `assertion::runtime` in
-`crates/voltaic-driver/vlt/assertion.vlt`, which `@checked` (#155) already used for its
+`crates/voltaic-driver/vlt/assertion.vlt.md`, which `@checked` (#155) already used for its
 `assert!`s. It reads `.len` as `.len()` and maps `result` to the result's Rust name. The
 plan split it into `runtime_with`, taking that name as an expression, so `@checked` passes
 the `let`-bound `__vlt_result` and the export passes `(*__vlt_result)`. The text is then

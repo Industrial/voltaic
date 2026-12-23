@@ -48,7 +48,7 @@ fn body(src: &str) -> String {
 /// rustfmt would do with the width, not from the author having written a
 /// one-line conditional. So the retirement cost this lowering nothing.
 ///
-/// The `if` stays on the `=` line, which is `examples/control.vlt`'s
+/// The `if` stays on the `=` line, which is `examples/control.vlt.md`'s
 /// `labelled`. Pushing it to the next line is **also** legal and means the
 /// same thing — leaf 7 made a bare indented block an expression, so the value
 /// becomes a block holding one `if` and Rust gets a redundant `{ … }` that
@@ -148,7 +148,7 @@ fn while_is_refused_with_its_replacement_named() {
 /// a silently wrong one.
 ///
 /// The construct is gone, so the lowering is gone, and the trap is now the
-/// author's to see rather than the compiler's to hide — `examples/control.vlt`
+/// author's to see rather than the compiler's to hide — `examples/control.vlt.md`
 /// carries it as a comment beside the `loop` it now spells out. What is
 /// left to assert is that the keyword is **refused**, with the replacement
 /// named, rather than silently reparsed as a call to a function called `until`.

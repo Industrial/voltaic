@@ -86,8 +86,8 @@ fn satisfaction_of_a_class_nobody_declared_is_false_rather_than_vacuously_true()
 #[test]
 fn a_defaulted_requirement_is_never_missing() {
   let path =
-    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/declarations/defaults.vlt");
-  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/declarations/defaults.vlt.md");
+  let source = read_page(&path).expect("should read the fixture");
   let found = known(&source);
   let defaulted: Vec<(&str, bool)> = found
     .requires("Shape")
@@ -182,4 +182,10 @@ fn an_empty_environment_knows_nothing_and_claims_nothing() {
   assert!(!found.knows("Anything"));
   assert_eq!(found.member("Anything", "at_all"), None);
   assert!(found.requires("AnyClass").is_empty());
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

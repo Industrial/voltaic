@@ -35,7 +35,7 @@ first_word s = do .and_then
 
 -- `flat_map` over a range — the case that needs `move` on the inner closure
 -- and does not compile without it. The comprehension in
--- `examples/comprehension.vlt` reaches this one shape too; `do` reaches every
+-- `examples/comprehension.vlt.md` reaches this one shape too; `do` reaches every
 -- other method as well, which is §1.6's argument for keeping both.
 grid : Vec<(u64, u64)>
 grid = pairs
@@ -64,7 +64,7 @@ data Tally {
 --   four tokens by `tree-sitter parse` on a four-line file.
 --
 -- Unparenthesised and unexported is the corpus's form;
--- `examples/bindings.vlt`'s `twice : impl Fn() -> u32 -> u32` is the
+-- `examples/bindings.vlt.md`'s `twice : impl Fn() -> u32 -> u32` is the
 -- precedent, and `and_then` needs no visibility because its only caller is
 -- in this file.
 and_then : self -> impl Fn(u64) -> Tally -> Tally

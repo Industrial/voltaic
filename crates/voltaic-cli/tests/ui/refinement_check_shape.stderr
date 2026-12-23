@@ -1,7 +1,7 @@
 error[VLT0804]: `Port::clamp` must return `Option Port` or `Result Port _`, so that a value it refuses never becomes a `Port`
-  --> refinement_check_shape.vlt:6:7
-  |
-6 | Port::clamp : u16 -> Port
-  |       ^^^^^
+  --> refinement_check_shape.vlt.md:10:7
+   |
+10 | Port::clamp : u16 -> Port
+   |       ^^^^^
   = help: a refined type is a `data` with one unnamed field, its predicate written after `where` about that field as `it.0`, and `@voltaic::refine check = Type::function` above it, naming a function in the same file that returns `Option Type` or `Result Type _`. That function is the one place a value is checked at run time; everywhere else the predicate is proved (doc 95 §10.13). `@checked` on a function asserts at run time the contract the solver cannot prove, so it needs a contract to assert (doc 95 §10.14).
 

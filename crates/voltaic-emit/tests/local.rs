@@ -6,7 +6,7 @@
 //! and became `VLT0102`. Plan 55 §1.4 said Rust's acceptance made the
 //! construct reachable; it made it *lowerable*, which is not the same claim.
 //!
-//! `examples/local.vlt` is the running witness, compiled and executed with
+//! `examples/local.vlt.md` is the running witness, compiled and executed with
 //! zero rustc output. These are the unit assertions underneath it.
 
 use voltaic_emit::emit;

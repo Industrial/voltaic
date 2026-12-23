@@ -1800,8 +1800,8 @@ its captures by value, cannot be the body of a closure the framework calls. `asy
 on anything but an indented block is a parse error that names `async move`. This is in
 tension with doc 87 §6, which lists `async` as a block modifier among the constructs
 generation 2 deletes; if that deletion lands, `async move` goes with it, and the reason
-written here is the one generation 2 has to answer. `tests/probes/id_effect/async_move_block.vlt`
-is the running case; an example joins `examples/async.vlt` with the next seed refresh.
+written here is the one generation 2 has to answer. `tests/probes/id_effect/async_move_block.vlt.md`
+is the running case; an example joins `examples/async.vlt.md` with the next seed refresh.
 
 ### 14.4 Traits and implementations
 

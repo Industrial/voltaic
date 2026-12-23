@@ -3,7 +3,7 @@
 //!
 //! Plan 56 (`docs/50 - 56 - Currying.md`) criteria 1, 2, 5, 6 and 7.
 //! `tests/golden/currying.vrs` already pins every byte of
-//! `examples/currying.vlt`, so none of this is about whether the text is
+//! `examples/currying.vlt.md`, so none of this is about whether the text is
 //! right — `examples.rs` says that, and `run.rs` says the program prints the
 //! right numbers.
 //!
@@ -21,7 +21,7 @@
 
 mod support;
 
-/// The generated Rust for `examples/currying.vlt`, transpiled once per test.
+/// The generated Rust for `examples/currying.vlt.md`, transpiled once per test.
 fn generated() -> String {
   support::transpile("currying.vlt").rust.clone()
 }

@@ -1,11 +1,11 @@
 error[VLT0189]: `state` is resumed a second time, and a suspended frame is resumed exactly once: a second `resume` would need a copy of the frame, which is an implicit clone, so multi-shot handlers stay declined (`docs/DECLINED.md`, *Effect handlers (resumable), multi-shot*)
-  --> resume_twice.vlt:34:11
+  --> resume_twice.vlt.md:37:11
    |
-34 |   twice = resume state 3
+37 |   twice = resume state 3
    |           ^^^^^^^^^^^^^^
-  --> resume_twice.vlt:33:11
+  --> resume_twice.vlt.md:36:11
    |
-33 |   once  = resume state 2
+36 |   once  = resume state 2
    |           ^^^^^^^^^^^^^^ the first `resume` consumed the frame here
   = help: `resume` moves the suspended frame into the computation and returns the frame of its next suspension, so the frame it was given is spent: bind what it returns and resume that, `state := resume state answer`. Resuming one frame twice is a multi-shot handler, which copies the frame (#549, doc 125 §9).
 

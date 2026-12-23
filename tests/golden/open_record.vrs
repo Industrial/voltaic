@@ -1,7 +1,10 @@
-// Open records (#143): a function over any record that has the fields it names.
-// `{ name String .. }` is a parameter's type: the fields the function reads, each
-// with its type, then `..` for every field it does not. Each field type is an
-// atom, as in a `data` declaration, so a compound one takes parentheses.
+//! # Open records
+//!
+//! `{ name String .. }` is a parameter's type that accepts any record with the fields it
+//! names: the fields the function reads, each with its type, then `..` for every field it
+//! does not. Each field type is an atom, as in a `data` declaration, so a compound one takes
+//! parentheses.
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct User {
     name: String,
@@ -14,9 +17,9 @@ struct Company {
     staff: u32,
 }
 
-// A borrowed record lowers to one generated field-access trait, with one impl per
-// record this file calls it with, so `greet` is written once and compiled for
-// each record by rustc's own monomorphisation. No `dyn`, no lookup at run time.
+/// A borrowed record lowers to one generated field-access trait, with one impl per record the
+/// file calls it with, so `greet` is written once and compiled for each record by rustc's
+/// monomorphisation, with no `dyn` and no lookup at run time.
 fn greet<R>(r: &R) -> String
 where
     R: __vlt_record_name,
@@ -41,8 +44,7 @@ impl __vlt_record_name for Company {
     }
 }
 
-// A record taken by value whose body only reads `Copy` fields still goes
-// through the trait.
+/// A record taken by value whose body only reads `Copy` fields goes through the trait too.
 fn adult<R>(r: R) -> bool
 where
     R: __vlt_record_age,
@@ -61,9 +63,9 @@ impl __vlt_record_age for User {
     }
 }
 
-// A body that moves a field out of a record it owns cannot go through a `&self`
-// accessor, so `into_name` is copied once per record instead:
-// `__vlt_into_name_user` and `__vlt_into_name_company`.
+/// A body that moves a field out of a record it owns cannot go through a `&self` accessor, so
+/// `into_name` is copied once per record instead: `__vlt_into_name_user` and
+/// `__vlt_into_name_company`.
 fn __vlt_into_name_user(r: User) -> String {
     r.name
 }

@@ -40,12 +40,12 @@ impl Checking {
       std::env::temp_dir().join(format!("voltaic-check-watch-{tag}-{}", std::process::id()));
     std::fs::remove_dir_all(&dir).ok();
     std::fs::create_dir_all(&dir).expect("should create the scratch directory");
-    std::fs::write(dir.join("main.vlt"), fixture(initial)).expect("should write the source");
+    std::fs::write(dir.join("main.vlt.md"), fixture(initial)).expect("should write the source");
     let log = std::fs::File::create(dir.join("stderr.log")).expect("should create the log");
     let child = Command::new(env!("CARGO_BIN_EXE_voltaic"))
       .arg("check")
       .arg("--watch")
-      .arg(dir.join("main.vlt"))
+      .arg(dir.join("main.vlt.md"))
       .arg("--plain")
       .env("VOLTAIC_CHECK_DEBOUNCE_MS", debounce_ms.to_string())
       .stdout(Stdio::null())
@@ -56,7 +56,7 @@ impl Checking {
   }
 
   fn save(&self, name: &str) {
-    std::fs::write(self.dir.join("main.vlt"), fixture(name)).expect("should rewrite the source");
+    std::fs::write(self.dir.join("main.vlt.md"), fixture(name)).expect("should rewrite the source");
   }
 
   fn log(&self) -> String {
@@ -85,7 +85,7 @@ fn lattice_answers_first_and_rustc_confirms_after() {
   if support::skip_without_rustc("lattice_answers_first_and_rustc_confirms_after") {
     return;
   }
-  let checking = Checking::start("order", "conflict.vlt", 300);
+  let checking = Checking::start("order", "conflict.vlt.md", 300);
   let log = checking.verdicts(1);
   let lattice = log
     .find("lattice: 1 finding(s), provisional")
@@ -116,13 +116,13 @@ fn a_save_before_rustc_runs_cancels_that_pass() {
   if support::skip_without_rustc("a_save_before_rustc_runs_cancels_that_pass") {
     return;
   }
-  let checking = Checking::start("cancel", "clean.vlt", 1500);
+  let checking = Checking::start("cancel", "clean.vlt.md", 1500);
   checking.verdicts(1);
   let before = checking.log().len();
 
-  checking.save("conflict.vlt");
+  checking.save("conflict.vlt.md");
   std::thread::sleep(Duration::from_millis(300));
-  checking.save("clean.vlt");
+  checking.save("clean.vlt.md");
 
   let log = checking.verdicts(2);
   let since = &log[before..];

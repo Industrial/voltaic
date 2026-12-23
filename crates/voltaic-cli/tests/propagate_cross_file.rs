@@ -3,8 +3,8 @@
 //! is known to be fallible from that file's `.vlt.sig`, so its use as a value
 //! propagates (doc 95 section 1.3). `~` keeps the Result.
 //!
-//! The fixtures are `tests/propagate_cross_file/`: `lib.vlt` declares the
-//! functions, `near.vlt` calls them from the same crate and `far.vlt` from
+//! The fixtures are `tests/propagate_cross_file/`: `lib.vlt.md` declares the
+//! functions, `near.vlt.md` calls them from the same crate and `far.vlt.md` from
 //! another. They are copied into a scratch workspace, because the sidecar has
 //! to be written.
 
@@ -28,9 +28,9 @@ fn workspace(label: &str) -> PathBuf {
   }
   std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the manifest");
   for (name, dir) in [
-    ("lib.vlt", "crates/geo/vlt"),
-    ("near.vlt", "crates/geo/vlt"),
-    ("far.vlt", "crates/user/vlt"),
+    ("lib.vlt.md", "crates/geo/vlt"),
+    ("near.vlt.md", "crates/geo/vlt"),
+    ("far.vlt.md", "crates/user/vlt"),
   ] {
     std::fs::copy(fixture(name), root.join(dir).join(name)).expect("should copy a fixture");
   }
@@ -54,7 +54,7 @@ fn built(root: &Path, source: &str) -> String {
     voltaic(&[
       Path::new("fmt"),
       Path::new("--sidecars"),
-      &root.join("crates/geo/vlt/lib.vlt")
+      &root.join("crates/geo/vlt/lib.vlt.md")
     ]),
     "`voltaic fmt` should write the sidecar"
   );
@@ -74,7 +74,7 @@ fn built(root: &Path, source: &str) -> String {
 #[test]
 fn a_result_function_of_another_file_propagates() {
   let root = workspace("near");
-  let rust = built(&root, "crates/geo/vlt/near.vlt");
+  let rust = built(&root, "crates/geo/vlt/near.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(rust.contains("parse_num(a)?"), "{rust}");
   assert!(rust.contains("first_char(a)?"), "{rust}");
@@ -84,7 +84,7 @@ fn a_result_function_of_another_file_propagates() {
 #[test]
 fn a_tilde_keeps_the_result_of_another_file() {
   let root = workspace("kept");
-  let rust = built(&root, "crates/geo/vlt/near.vlt");
+  let rust = built(&root, "crates/geo/vlt/near.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("let r = parse_num(a);"),
@@ -95,7 +95,7 @@ fn a_tilde_keeps_the_result_of_another_file() {
 #[test]
 fn a_result_function_of_another_crate_propagates() {
   let root = workspace("far");
-  let rust = built(&root, "crates/user/vlt/far.vlt");
+  let rust = built(&root, "crates/user/vlt/far.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(rust.contains("parse_num(a)?"), "{rust}");
 }

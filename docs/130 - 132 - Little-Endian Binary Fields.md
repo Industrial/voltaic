@@ -37,9 +37,9 @@ codes the shape of the pattern or construction already uses:
 
 | | Code | Fixture |
 |---|---|---|
-| pattern | `VLT0138` | `crates/voltaic-cli/tests/ui/binary_pattern_little.vlt` |
-| construction | `VLT0163` | `crates/voltaic-cli/tests/ui/binary_construction_little.vlt` |
-| an order other than `le` or `be` | `VLT0138` / `VLT0163` | `crates/voltaic-cli/tests/ui/binary_pattern_order.vlt` |
+| pattern | `VLT0138` | `crates/voltaic-cli/tests/ui/binary_pattern_little.vlt.md` |
+| construction | `VLT0163` | `crates/voltaic-cli/tests/ui/binary_construction_little.vlt.md` |
+| an order other than `le` or `be` | `VLT0138` / `VLT0163` | `crates/voltaic-cli/tests/ui/binary_pattern_order.vlt.md` |
 
 No code is added. The rule also keeps #145's runs intact: a run ends wherever the widths so
 far sum to whole bytes, so a field that is whole bytes on a boundary is always a run of its
@@ -62,7 +62,7 @@ pattern's lowering and the construction's check.
   the low bytes, `to_le_bytes()[..3]`.
 - A one-byte field has one reading, so `n:8/le` emits what `n:8` emits.
 
-`examples/binary_little_endian.vlt` reads and builds a BMP header and a frame that mixes
+`examples/binary_little_endian.vlt.md` reads and builds a BMP header and a frame that mixes
 both orders, and its golden is the text above.
 
 ## 5. Tooling

@@ -187,9 +187,9 @@ fn gen_mirrors_a_three_level_tree_that_rustc_compiles() {
     assert!(
       root
         .join("tree")
-        .join(format!("{source}.vlt.sig"))
+        .join(format!("{source}.vlt.md.sig"))
         .is_file(),
-      "gen should write a sidecar beside {source}.vlt"
+      "gen should write a sidecar beside {source}.vlt.md"
     );
   }
   assert!(
@@ -283,8 +283,8 @@ fn check_is_clean_when_fresh_and_fails_after_an_edit() {
   );
 
   std::fs::copy(
-    fixtures().join("edited/deepest.vlt"),
-    root.join("tree/outer/inner/deepest.vlt"),
+    fixtures().join("edited/deepest.vlt.md"),
+    root.join("tree/outer/inner/deepest.vlt.md"),
   )
   .expect("should edit the source");
   let before = files(&root.join("out"));
@@ -305,7 +305,7 @@ fn check_is_clean_when_fresh_and_fails_after_an_edit() {
 fn deleting_a_source_sweeps_its_outputs_and_the_empty_directory() {
   let root = tree("check-delete");
   assert!(succeeded(&gen_tree(&root, &[])));
-  std::fs::remove_file(root.join("tree/outer/inner/deepest.vlt")).expect("should delete");
+  std::fs::remove_file(root.join("tree/outer/inner/deepest.vlt.md")).expect("should delete");
 
   let orphaned = gen_tree(&root, &["--check"]);
   assert_eq!(orphaned.status.code(), Some(1));
@@ -325,7 +325,7 @@ fn deleting_a_source_sweeps_its_outputs_and_the_empty_directory() {
     !root.join("out/outer/inner").exists(),
     "the emptied directory goes too"
   );
-  assert!(!root.join("tree/outer/inner/deepest.vlt.sig").exists());
+  assert!(!root.join("tree/outer/inner/deepest.vlt.md.sig").exists());
   assert_eq!(names(&root.join("out")), &GEN_MIRRORED[..9]);
   assert!(succeeded(&gen_tree(&root, &["--check"])));
 }
@@ -353,7 +353,7 @@ fn workspace_mode_maps_every_crate_and_its_tests() {
   assert!(root.join("crates/upcrate/src/point.rs.map").is_file());
   assert!(root.join("crates/downcrate/tests/probe.rs").is_file());
   assert!(root.join("crates/downcrate/tests/probe.rs.map").is_file());
-  let sidecar = std::fs::read_to_string(root.join("crates/upcrate/vlt/point.vlt.sig"))
+  let sidecar = std::fs::read_to_string(root.join("crates/upcrate/vlt/point.vlt.md.sig"))
     .expect("gen should write the upstream sidecar");
   assert!(sidecar.contains("Point.depth method"), "{sidecar}");
 
@@ -377,7 +377,7 @@ fn workspace_mode_maps_every_crate_and_its_tests() {
 fn workspace_mode_refuses_to_overwrite_a_hand_written_test() {
   let root = workspace("collision");
   let tests = root.join("crates/downcrate/tests");
-  std::fs::copy(tests.join("probe.vlt"), tests.join("hand.vlt")).expect("should collide");
+  std::fs::copy(tests.join("probe.vlt.md"), tests.join("hand.vlt.md")).expect("should collide");
   let out = voltaic(&["gen", "--workspace"], &root);
   assert!(!succeeded(&out));
   assert!(
@@ -429,7 +429,7 @@ fn rustfmt_keeps_the_map_pointing_at_the_source() {
     .expect("the call is emitted")
     + 1;
   let source =
-    std::fs::read_to_string(root.join("crates/downcrate/vlt/consumer.vlt")).expect("the source");
+    std::fs::read_to_string(root.join("crates/downcrate/vlt/consumer.vlt.md")).expect("the source");
   let expected = source
     .lines()
     .position(|l| l.contains("p.depth"))
@@ -484,7 +484,7 @@ fn gen_reuses_the_cache_and_replays_its_warnings() {
     .expect("gen should write the skeleton beside the Rust (#50)");
   let parsed: serde_json::Value = serde_json::from_str(&skeleton).expect("the skeleton is JSON");
   assert_eq!(parsed["skeleton"], 1);
-  assert_eq!(parsed["file"], "tree/main.vlt");
+  assert_eq!(parsed["file"], "tree/main.vlt.md");
   std::fs::remove_dir_all(root.join("out")).expect("should clear the output");
 
   let second = run();

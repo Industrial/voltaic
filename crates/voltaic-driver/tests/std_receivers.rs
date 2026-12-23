@@ -121,6 +121,7 @@ fn the_corpus_ceiling_on_a_std_catalogue() {
     let Ok(text) = std::fs::read_to_string(path) else {
       continue;
     };
+    let text = voltaic_driver::voltaic_text(path, text);
     let Ok(program) = voltaic_parser::parse_source(&text) else {
       continue;
     };
@@ -160,7 +161,9 @@ fn collect_vlt(dir: &std::path::Path, into: &mut Vec<std::path::PathBuf>) {
     let path = found.path();
     if path.is_dir() {
       collect_vlt(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }

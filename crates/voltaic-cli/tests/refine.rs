@@ -48,7 +48,7 @@ fn corpus() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -132,7 +132,7 @@ fn every_refined_program_is_accepted_and_prints_its_expectation() {
   for source in corpus() {
     let case = support::transpile_path(&source);
     let printed = case.run();
-    let expected_path = source.with_extension("stdout");
+    let expected_path = support::beside(&source, "stdout");
     if std::env::var_os("VOLTAIC_UPDATE").is_some() {
       std::fs::write(&expected_path, &printed).expect("should write the expectation");
       continue;
@@ -181,10 +181,10 @@ fn a_parameter_used_only_in_a_refinement_does_not_warn() {
     return;
   }
   let source =
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/refinement_only_param.vlt");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/refine/refinement_only_param.vlt.md");
   let dir = std::env::temp_dir().join(format!("voltaic-refine-unused-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let vlt = dir.join("refinement_only_param.vlt");
+  let vlt = dir.join("refinement_only_param.vlt.md");
   std::fs::copy(&source, &vlt).expect("should copy the fixture");
   let out = std::process::Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("check")
@@ -202,7 +202,7 @@ fn a_parameter_used_only_in_a_refinement_does_not_warn() {
 #[test]
 fn a_refinement_is_erased_from_the_generated_rust() {
   for source in corpus() {
-    let text = std::fs::read_to_string(&source).expect("should read the program");
+    let text = support::source_text(&source);
     if checks_at_run_time(&text) {
       let refined = support::transpile_path(&source);
       assert!(
@@ -212,7 +212,7 @@ fn a_refinement_is_erased_from_the_generated_rust() {
       );
       continue;
     }
-    let stem = source.file_stem().expect("a stem").to_str().expect("UTF-8");
+    let stem = support::stem(&source);
     let plain_dir = std::env::temp_dir().join(format!("voltaic-unrefined-{}", std::process::id()));
     std::fs::create_dir_all(&plain_dir).expect("should create a scratch directory");
     let plain = plain_dir.join(format!("{stem}.vlt"));

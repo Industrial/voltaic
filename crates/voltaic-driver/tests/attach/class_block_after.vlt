@@ -1,9 +1,0 @@
-data Square
-  side f64
-
-  Shape
-    area : f64
-    area = side * side
-
-class Shape
-  area : &Self -> f64

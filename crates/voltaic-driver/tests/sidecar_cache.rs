@@ -77,12 +77,12 @@ fn an_unchanged_crate_is_served_from_the_cache() {
   let workspace = Workspace::new("unchanged");
   let first = workspace.compile();
   assert!(
-    !hit(&first, "caller.vlt") && !hit(&first, "callee.vlt"),
+    !hit(&first, "caller.vlt.md") && !hit(&first, "callee.vlt.md"),
     "a cold cache misses: {first:?}"
   );
   let second = workspace.compile();
   assert!(
-    hit(&second, "caller.vlt") && hit(&second, "callee.vlt"),
+    hit(&second, "caller.vlt.md") && hit(&second, "callee.vlt.md"),
     "nothing changed: {second:?}"
   );
 }
@@ -91,18 +91,18 @@ fn an_unchanged_crate_is_served_from_the_cache() {
 fn a_changed_sidecar_invalidates_its_dependants() {
   let workspace = Workspace::new("changed");
   workspace.compile();
-  let sidecar = workspace.src().join("callee.vlt.sig");
+  let sidecar = workspace.src().join("callee.vlt.md.sig");
   let mut text = std::fs::read_to_string(&sidecar).expect("should read the sidecar");
   text = text.replace("u64 -> u64", "u32 -> u32");
   std::fs::write(&sidecar, text).expect("should rewrite the sidecar");
 
   let after = workspace.compile();
   assert!(
-    !hit(&after, "caller.vlt"),
+    !hit(&after, "caller.vlt.md"),
     "the file that imports the changed sidecar recompiles: {after:?}"
   );
   assert!(
-    hit(&after, "callee.vlt"),
+    hit(&after, "callee.vlt.md"),
     "a file's own sidecar is not its upstream: {after:?}"
   );
 }

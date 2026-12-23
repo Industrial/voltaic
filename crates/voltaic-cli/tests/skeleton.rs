@@ -1,10 +1,10 @@
 //! Industrial/voltaic#50: the function skeleton (`docs/120 - 122 - Program
 //! Skeleton.md`).
 //!
-//! - `tests/skeleton/shapes.vlt` has one function per node kind. `shapes.json`
+//! - `tests/skeleton/shapes.vlt.md` has one function per node kind. `shapes.json`
 //!   is the `shapes.skel.json` that `voltaic build` writes beside the generated
 //!   Rust, and `shapes.txt` is `voltaic explain main`.
-//! - `specialised.txt` is `voltaic explain both examples/specialised.vlt`: a
+//! - `specialised.txt` is `voltaic explain both examples/specialised.vlt.md`: a
 //!   template is explained through the copies specialisation made of it.
 //! - Every function in `examples/` has a skeleton, every node is one of the six
 //!   kinds and carries a span, and the document names its version.
@@ -64,7 +64,7 @@ fn build_writes_the_skeleton_beside_the_generated_rust() {
   let output = output.to_str().expect("a UTF-8 path");
   stdout_of(&voltaic(&[
     "build",
-    "tests/skeleton/shapes.vlt",
+    "tests/skeleton/shapes.vlt.md",
     "-o",
     output,
   ]));
@@ -72,7 +72,7 @@ fn build_writes_the_skeleton_beside_the_generated_rust() {
     std::fs::read_to_string(dir.join("shapes.skel.json")).expect("should write the skeleton");
   stdout_of(&voltaic(&[
     "build",
-    "tests/skeleton/shapes.vlt",
+    "tests/skeleton/shapes.vlt.md",
     "-o",
     output,
   ]));
@@ -86,7 +86,11 @@ fn build_writes_the_skeleton_beside_the_generated_rust() {
 fn explain_prints_one_functions_skeleton() {
   expect(
     "shapes.txt",
-    &stdout_of(&voltaic(&["explain", "main", "tests/skeleton/shapes.vlt"])),
+    &stdout_of(&voltaic(&[
+      "explain",
+      "main",
+      "tests/skeleton/shapes.vlt.md",
+    ])),
   );
 }
 
@@ -94,13 +98,17 @@ fn explain_prints_one_functions_skeleton() {
 fn a_template_is_explained_through_its_copies() {
   expect(
     "specialised.txt",
-    &stdout_of(&voltaic(&["explain", "both", "examples/specialised.vlt"])),
+    &stdout_of(&voltaic(&[
+      "explain",
+      "both",
+      "examples/specialised.vlt.md",
+    ])),
   );
 }
 
 #[test]
 fn an_unknown_function_is_refused() {
-  let out = voltaic(&["explain", "nowhere", "tests/skeleton/shapes.vlt"]);
+  let out = voltaic(&["explain", "nowhere", "tests/skeleton/shapes.vlt.md"]);
   assert!(!out.status.success());
   assert!(String::from_utf8_lossy(&out.stderr).contains("no function called `nowhere`"));
 }

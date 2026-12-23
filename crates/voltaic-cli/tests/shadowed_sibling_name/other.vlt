@@ -1,2 +1,0 @@
-pub argument : &str -> Result usize String
-argument s = Ok $ s.len ()

@@ -1472,6 +1472,7 @@ version = "3.0.1"
 dependencies = [
  "voltaic-ast",
  "voltaic-diag",
+ "voltaic-lexer",
  "voltaic-parser",
 ]
 

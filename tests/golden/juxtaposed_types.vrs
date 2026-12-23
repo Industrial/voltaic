@@ -1,8 +1,8 @@
-// Type arguments by juxtaposition (#313): `Vec i32` is `Vec<i32>`.
-//
-// An application is a head followed by its arguments, each a single word or
-// a parenthesised group, so `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
-// It binds tighter than `->`, `,` and `+`. Type arguments in `<…>` are VLT0118.
+//! # Type arguments by juxtaposition
+//!
+//! `Vec i32` is `Vec<i32>`. A type application is a head followed by its arguments, each a
+//! single word or a parenthesised group, so `Map String (Vec u8)` is `Map<String, Vec<u8>>`.
+//! It binds tighter than `->`, `,` and `+`. Type arguments in `<…>` are `VLT0118`.
 
 fn total(xs: Vec<i32>) -> i32 {
     xs.iter().sum()

@@ -1,0 +1,390 @@
+# References and rename
+
+`references` and `rename` both start from `uses_at`, which finds the binder of the name
+under the cursor and every place it is used. A rename that would miss a use, or change
+what a name means, is refused with a coded reason instead of applied in part. The rules
+and the codes are [doc 109 §8](<../../../docs/109 - 111 - The Query Layer.md#8-completion-references-and-rename-41>).
+
+```voltaic
+import std::path::{Path, PathBuf}
+
+import lsp_server::{RequestId, Response, ResponseError}
+import lsp_types::{Location, Position, TextEdit, Uri, WorkspaceEdit}
+import voltaic_ast::{Item, Program, Span}
+import voltaic_diag::Code
+import voltaic_lattice::{Query, Site}
+import voltaic_lexer::TokenKind
+
+import crate::serve::{offset_of, range_of, word_at}
+```
+
+Names beginning `__vlt_` are the compiler's own and are never renamed.
+
+```voltaic
+pub(crate) const GENERATED : &str = "__vlt_"
+```
+
+`Uses` is what a rename needs to know about a name: the spans that declare it and the
+spans that use it, the names in scope at its binder, the spans where the name is
+written but Lattice does not follow it, the specialised templates of the file, and the
+other file that imports it, if any.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub(crate) data Uses
+  pub(crate) name      String
+  pub(crate) declared  (Vec Span)
+  pub(crate) used      (Vec Span)
+  pub(crate) scope     (Vec String)
+  pub(crate) unseen    (Vec Span)
+  pub(crate) templates (Vec String)
+  pub(crate) elsewhere (Option String)
+```
+
+`uses_at` analyses the document as completion does, finds the binder, and gathers the
+spans. A top-level definition's declarations include the head of each of its
+equations. Every span is kept only where the source spells the name.
+
+```voltaic
+pub(crate) uses_at : &str -> &Uri -> Position -> Option Uses
+uses_at source uri at =
+  offset = offset_of source at
+  analysed = (crate::complete::analyse source offset offset uri)?
+  program = analysed.0
+  query = analysed.1
+  binder = (binder_of (&query) source offset)?
+  mut declared : Vec Span = vec! \-> binder.span
+  | binder.site == Site::Defined = declared.extend (heads (&program) source $ &binder.name)
+  name = binder.name.clone ()
+  mut used : Vec Span = ((query.uses_of (&binder)).into_iter ().filter (\s -> !declared.contains s && spelled source s (&name))).collect ()
+  used.sort ()
+  used.dedup ()
+  declared.retain (\s -> spelled source s $ &name)
+  declared.sort ()
+  declared.dedup ()
+  scope = ((query.scope_at binder.span.1).into_iter ().map (\n -> n.name)).collect ()
+  recorded : Vec Span = ((query.report.store.locals ().iter ().filter (\l -> l.name == name)).map (\l -> l.span)).collect ()
+  unseen = unfollowed source (&name) (recorded.as_slice ()) $ declared.as_slice ()
+  templates = templates_of $ &program
+  elsewhere =
+    | binder.site == Site::Defined = used_elsewhere (&crate::serve::path_of uri) $ &name
+    | _                            = None
+  Some (Uses {
+    name,
+    declared,
+    used,
+    scope,
+    unseen,
+    templates,
+    elsewhere,
+  })
+```
+
+`templates_of` lists the top-level functions with a class bound, the ones that are
+specialised into copies.
+
+```voltaic
+templates_of : &Program -> Vec String
+templates_of program =
+  mut found : Vec String = Vec::new ()
+  mut items = program.items.iter ()
+  loop
+    Some declared = items.next () else break
+    Item::Fn f = declared else continue
+    | f.owner.is_none () && !f.sig.bounds.is_empty () = found.push (f.name.text.clone ())
+  found
+```
+
+`used_elsewhere` answers the file that imports a definition, when the definition is
+published in this file's sidecar. It looks through the other sources in this file's
+directory and in the directories of the sidecars this file reads, and reports the first
+that imports the name.
+
+```voltaic
+used_elsewhere : &Path -> &str -> Option String
+used_elsewhere path name =
+  sidecar = PathBuf::from $ format! \-> "{(path.display ())}.sig"
+  Ok published = std::fs::read_to_string $ &sidecar else return None
+  head = format! \-> "{name} :"
+  | !published.lines ().any (\l -> l.starts_with (head.as_str ())) =
+    return None
+  own = path.canonicalize ().unwrap_or_else (\_ -> path.to_path_buf ())
+  mut dirs : Vec PathBuf = (own.parent ().map (\p -> p.to_path_buf ())).into_iter ().collect ()
+  mut sidecars = (voltaic_driver::upstream_sidecars path).into_iter ()
+  loop
+    Some other = sidecars.next () else break
+    | other.parent () is Some dir && !dirs.iter ().any (\d -> d == dir) = dirs.push (dir.to_path_buf ())
+  mut each = dirs.iter ()
+  loop
+    Some dir = each.next () else break
+    Ok entries = std::fs::read_dir dir else continue
+    mut files : Vec PathBuf = (entries.flatten ().map (\e -> e.path ())).collect ()
+    files.sort ()
+    mut it = files.iter ()
+    loop
+      Some source = it.next () else break
+      | source == &own || !voltaic_driver::is_voltaic source =
+        continue
+      Ok raw = std::fs::read_to_string source else continue
+      text = voltaic_driver::voltaic_text source raw
+      | imports (&text) name =
+        return Some $ source.file_name ().map_or (String::new ()) (\n -> n.to_string_lossy ().to_string ())
+  None
+```
+
+`imports` is true when a line is an `import` naming the name, or a path ending in it.
+
+```voltaic
+imports : &str -> &str -> bool
+imports text name =
+  mut lines = text.lines ()
+  loop
+    Some line = lines.next () else break
+    | line.trim_start ().starts_with "import " && mentions line name || (mentioned_at line name).iter ().any (\at -> line[0..*at].ends_with "::") =
+      return true
+  false
+```
+
+`unfollowed` lexes the document and collects the places Lattice does not see: the name
+as a token that is neither a recorded local nor a declaration, the name inside an
+interpolation hole of a string, and the name anywhere in a `rust` block or a verbatim
+macro body.
+
+```voltaic
+unfollowed : &str -> &str -> &[Span] -> &[Span] -> Vec Span
+unfollowed source name recorded declared =
+  Ok tokens = voltaic_lexer::lex source else return Vec::new ()
+  mut found : Vec Span = Vec::new ()
+  mut dotted           = false
+  mut each = tokens.iter ()
+  loop
+    Some token = each.next () else break
+    after_dot = dotted
+    dotted := token.kind == TokenKind::Dot
+    | ident_of (&token.kind) == Some name =
+      | !after_dot && !recorded.contains (&token.span) && !declared.contains (&token.span) = found.push token.span
+      continue
+
+    text = (source.get (token.span.0..token.span.1)).unwrap_or ""
+    | is_text $ &token.kind                         =
+      mut held = (mentioned_at text name).into_iter ()
+      loop
+        Some at = held.next () else break
+        span = (token.span.0 + at, token.span.0 + at + name.len ())
+        | in_hole text at && !recorded.contains (&span) = found.push span
+    | is_opaque (&token.kind) && mentions text name = found.push token.span
+  found
+```
+
+`is_text` and `is_opaque` classify those tokens. `mentioned_at` finds the name as a
+whole word in a text, and `in_hole` is true when an offset sits inside `{…}` and not
+inside a doubled `{{`.
+
+```voltaic
+is_text : &TokenKind -> bool
+is_text (TokenKind::Str { .. } or TokenKind::RawStr { .. }) = true
+is_text _ = false
+
+is_opaque : &TokenKind -> bool
+is_opaque (TokenKind::RustBlock _ or TokenKind::MacroBody { .. }) = true
+is_opaque _ = false
+
+mentions : &str -> &str -> bool
+mentions text name = !(mentioned_at text name).is_empty ()
+
+mentioned_at : &str -> &str -> Vec usize
+mentioned_at text name =
+  bytes     = text.as_bytes ()
+  word      = \b : u8 -> b.is_ascii_alphanumeric () || b == b'_'
+  mut found = Vec::new ()
+  mut each = text.match_indices name
+  loop
+    Some pair = each.next () else break
+    start = pair.0
+    end   = start + name.len ()
+    | (start == 0 || !word bytes[start - 1]) && (end >= bytes.len () || !word bytes[end]) = found.push start
+  found
+
+in_hole : &str -> usize -> bool
+in_hole text at =
+  bytes             = text.as_bytes ()
+  mut depth : usize = 0
+  mut i             = 0
+  loop
+    | i >= at                                                                        =
+      break
+    | bytes[i] == b'{' && depth == 0 && i + 1 < bytes.len () && bytes[i + 1] == b'{' =
+      i += 2
+      continue
+    | bytes[i] == b'{'                                                               =
+      depth += 1
+    | bytes[i] == b'}' && depth > 0                                                  =
+      depth -= 1
+    i += 1
+  depth > 0
+
+test "a name is mentioned only inside an interpolation hole"
+  assert! \-> in_hole "a {{total}} b" 3
+  assert! \-> !in_hole "total {{x}}" 0
+  assert! \-> !in_hole "{{{{total}}}}" 2
+
+test "a name is mentioned only as a whole word"
+  assert! \-> mentions "(total x)" "total"
+  assert! \-> !mentions "subtotal" "total"
+  assert! \-> !mentions "totals" "total"
+```
+
+`binder_of` finds the binder at an offset, or one byte before it, or the definition of
+the word there.
+
+```voltaic
+pub(crate) binder_of : &Query -> &str -> usize -> Option voltaic_lattice::Local
+binder_of query source offset =
+  | query.binder_at offset is Some found =
+    return Some found
+
+  | offset > 0 && query.binder_at (offset - 1) is Some found =
+    return Some found
+  word    = (word_at source offset)?
+  defined = (query.definition_of (&word))?
+  query.binder_at defined.0
+```
+
+`heads` finds where each equation of a top-level function spells its name.
+
+```voltaic
+heads : &Program -> &str -> &str -> Vec Span
+heads program source name =
+  mut found : Vec Span = Vec::new ()
+  mut items = program.items.iter ()
+  loop
+    Some declared = items.next () else break
+    Item::Fn f = declared else continue
+    | f.name.text != name || f.owner.is_some () =
+      continue
+    found.push f.name.span
+    mut clauses = f.clauses.iter ()
+    loop
+      Some clause = clauses.next () else break
+      before = (source.get (0..clause.span.0)).unwrap_or ""
+      line   = (before.rfind '\n').map_or 0 (+ 1)
+      start  = line + ((source.get (line..clause.span.0)).unwrap_or "").len () - ((source.get (line..clause.span.0)).unwrap_or "").trim_start ().len ()
+      end    = start + name.len ()
+      | source.get (start..end) == Some name && !(source.get (end..end + 1)).is_some_and (\c -> c.chars ().all (\ch -> ch.is_ascii_alphanumeric () || ch == '_')) = found.push (start, end)
+  found
+```
+
+`references` answers the uses, with the declarations when the client asks for them,
+as locations in the document.
+
+```voltaic
+pub(crate) references : &str -> &Uri -> Position -> bool -> Vec Location
+references source uri at declaration =
+  Some found = uses_at source uri at else return Vec::new ()
+  mut spans = found.used
+  | declaration = spans.extend found.declared
+  spans.sort ()
+  (spans.into_iter ().map (\s -> Location {
+    uri = uri.clone (),
+    range = range_of source s,
+  })).collect ()
+```
+
+`rename` refuses with the first reason that applies, or answers one edit per use and
+declaration.
+
+```voltaic
+@allow clippy::mutable_key_type reason "lsp_types' WorkspaceEdit keys its changes by Uri"
+pub(crate) rename : &str -> &Uri -> Position -> &str -> Result WorkspaceEdit String
+rename source uri at wanted =
+  Some found = uses_at source uri at else return Err $ "there is no name to rename here".to_string ()
+  | refusal (&found) wanted is Some held =
+    return Err $ refused held.0 $ &held.1
+  mut spans = found.used.clone ()
+  spans.extend (found.declared.iter ().copied ())
+  spans.sort ()
+  edits : Vec TextEdit = (spans.into_iter ().map (\s -> TextEdit {
+    range = range_of source s,
+    new_text = wanted.to_string (),
+  })).collect ()
+  mut changes = HashMap::new ()
+  changes.insert (uri.clone ()) edits
+  Ok $ WorkspaceEdit::new changes
+```
+
+`refusal` checks, in order: a generated name, a new name that is a keyword or not a
+name at all, a new name already in scope, a specialised template whose copies' names
+would meet another template's, a use Lattice does not follow, and an import from
+another file. `copies_meet` is the test for the template case.
+
+```voltaic
+pub(crate) refusal : &Uses -> &str -> Option (Code, String)
+refusal found wanted =
+  | found.name.starts_with GENERATED || wanted.starts_with GENERATED =
+    return Some (Code::RenameGenerated, format! \-> "names beginning `{GENERATED}` are generated by the compiler and cannot be renamed to or from")
+  lexed = (voltaic_lexer::lex wanted).ok ().unwrap_or_default ()
+  words : Vec (&TokenKind) = ((lexed.iter ().map (\t -> &t.kind)).filter (\k -> is_word k)).collect ()
+  | words.len () == 1 && is_keyword words[0]                            =
+    return Some (Code::RenameName, format! \-> "`{wanted}` is a keyword")
+  | words.len () != 1 || ident_of words[0] != Some wanted               =
+    return Some (Code::RenameName, format! \-> "`{wanted}` is not a name")
+  | wanted != found.name && found.scope.iter ().any (\n -> n == wanted) =
+    return Some (Code::RenameCollision, format! \-> "`{wanted}` is already in scope here")
+
+  | found.templates.contains (&found.name) && found.templates.iter ().any (\t -> t != &found.name && copies_meet t wanted) =
+    return Some (Code::RenameGenerated, format! \-> "`{found.name}` is specialised, and its copies would be named `{GENERATED}{wanted}_…`, which another template's copies can also spell (doc 103 §3.3)")
+
+  | !found.unseen.is_empty () =
+    return Some (Code::RenameUnreachable, format! \-> "`{found.name}` is also written where Lattice does not follow names (a verbatim macro body, a `rust` block or a format string it cannot read), so renaming it here would miss a use")
+
+  | found.elsewhere.as_ref () is Some other =
+    return Some (Code::RenameUnreachable, format! \-> "`{found.name}` is published in this file's `.vlt.sig` and imported by `{other}`, which this rename cannot edit")
+  None
+
+copies_meet : &str -> &str -> bool
+copies_meet other wanted = wanted.starts_with (&format! \-> "{other}_") || other.starts_with (&format! \-> "{wanted}_")
+```
+
+`refused` formats a refusal with its code. The four helpers after it classify tokens
+for `refusal` and `unfollowed`, and `spelled` compares a span's text with a name.
+
+```voltaic
+pub(crate) refused : Code -> &str -> String
+refused code reason = format! \-> "error[{(code.text ())}]: {reason}"
+
+is_word : &TokenKind -> bool
+is_word (TokenKind::Newline or TokenKind::Eof or TokenKind::Indent or TokenKind::Dedent) = false
+is_word _ = true
+
+is_keyword : &TokenKind -> bool
+is_keyword (TokenKind::Kw _) = true
+is_keyword _ = false
+
+ident_of : &TokenKind -> Option (&str)
+ident_of (TokenKind::Ident text) = Some $ text.as_str ()
+ident_of _ = None
+
+spelled : &str -> &Span -> &str -> bool
+spelled source span name = source.get (span.0..span.1) == Some name
+```
+
+A refusal is answered as a failed request, with the reason as its message.
+
+```voltaic
+pub(crate) const REQUEST_FAILED : i32 = -32803
+
+pub(crate) answered : RequestId -> Result WorkspaceEdit String -> Response
+answered id result =
+  | result is Ok edit       = Response {
+    id,
+    response_result = Ok $ (serde_json::to_value edit).unwrap_or serde_json::Value::Null,
+  }
+  | result is Err complaint = Response {
+    id,
+    response_result = Err (ResponseError {
+      code = REQUEST_FAILED,
+      message = complaint,
+      r#data = None,
+    }),
+  }
+```

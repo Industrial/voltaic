@@ -1,0 +1,13 @@
+# For range
+
+A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: for range. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
+
+```voltaic
+walk : i64 -> i64
+walk n =
+  mut it = (0..n).into_iter ()
+  loop
+    Some i = it.next () else break
+    probe i
+  0
+```

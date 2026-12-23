@@ -1,7 +1,7 @@
 error[VLT0726]: `?amount` is a hole of type `u64`: the language server offers what fits it, and a build refuses it
-  --> hole_unfilled.vlt:17:16
+  --> hole_unfilled.vlt.md:21:16
    |
-17 |   label (fee + ?amount)
+21 |   label (fee + ?amount)
    |                ^^^^^^^
   = help: a `?name` hole asks the language server what fits there: its code action lists the names in scope, then functions that return the type, ranked, and inserts one. A build has nothing to write for it, so replace the hole with an expression (#53, doc 126).
 

@@ -1,6 +1,8 @@
-// Doc 103 §4.2: a `closure` instance names its bind method, and a copy's
-// `do` becomes the `do .and_then` block, so its Rust is the same
-// `.and_then(move |a| …)` chain `tests/golden/bind.vrs` holds.
+//! # closure_form
+//!
+//! Doc 103 §4.2: a `closure` instance names its bind method, and a copy's
+//! `do` becomes the `do .and_then` block, so its Rust is the same
+//! `.and_then(move |a| …)` chain `tests/golden/bind.vrs` holds.
 
 struct Parser<A> {
     value: Option<A>,

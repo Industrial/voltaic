@@ -18,6 +18,7 @@ fn parsed(name: &str) -> Program {
     .join(name);
   let source = std::fs::read_to_string(&path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  let source = voltaic_lexer::voltaic_text(&path, source);
   voltaic_parser::parse_source(&source)
     .unwrap_or_else(|e| panic!("{} should parse: {e:?}", path.display()))
 }
@@ -57,8 +58,8 @@ fn without_spans(e: &Expr) -> String {
 
 #[test]
 fn both_spellings_parse_to_the_same_predicates() {
-  let implied = parsed("implied.vlt");
-  let named = parsed("named.vlt");
+  let implied = parsed("implied.vlt.md");
+  let named = parsed("named.vlt.md");
   let left: Vec<String> = predicates(&implied)
     .into_iter()
     .map(without_spans)
@@ -73,7 +74,7 @@ fn both_spellings_parse_to_the_same_predicates() {
 /// rewritten.
 #[test]
 fn a_parameter_a_callee_and_a_constant_are_not_members() {
-  let implied = parsed("implied.vlt");
+  let implied = parsed("implied.vlt.md");
   let fill = without_spans(predicates(&implied)[0]);
   assert!(!fill.contains("Field"), "{fill}");
 }

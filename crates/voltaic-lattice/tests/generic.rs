@@ -19,8 +19,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> Program {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/generic")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   parse_source(&source).expect("the fixture should parse")
 }
 
@@ -87,4 +87,10 @@ fn a_reference_or_a_coercion_is_not_a_scalar_conflict() {
   let (found, outcome) = solved("scalar_agreement");
   let contradictions = outcome.contradictions(&found.store);
   assert!(contradictions.is_empty(), "{contradictions:#?}");
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

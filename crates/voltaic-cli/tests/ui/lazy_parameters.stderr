@@ -1,7 +1,7 @@
 error[VLT0161]: a `@lazy` binding takes no parameters
-  --> lazy_parameters.vlt:3:1
+  --> lazy_parameters.vlt.md:7:1
   |
-3 | @lazy
+7 | @lazy
   | ^^^^^
   = help: a module-scope `@lazy` binding becomes `static name: LazyLock<T> = LazyLock::new(|| e)`, so it takes no parameters, has one equation and a signature naming `T`, and is not generic, `const`, `async`, `unsafe` or `extern` (#137, doc 116).
 

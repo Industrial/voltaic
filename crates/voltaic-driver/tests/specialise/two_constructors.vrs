@@ -1,7 +1,9 @@
-// Doc 103 §10.4, #91: a template with two constructor variables is copied
-// once per pair of constructors, named for both in the order its bounds name
-// them. `paired` at `Option` and `Result` is `__vlt_paired_option_result`; the
-// `do`s and `both` calls inside it resolve each at its own constructor.
+//! # two_constructors
+//!
+//! Doc 103 §10.4, #91: a template with two constructor variables is copied
+//! once per pair of constructors, named for both in the order its bounds name
+//! them. `paired` at `Option` and `Result` is `__vlt_paired_option_result`; the
+//! `do`s and `both` calls inside it resolve each at its own constructor.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

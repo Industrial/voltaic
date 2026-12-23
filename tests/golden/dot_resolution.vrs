@@ -1,12 +1,9 @@
-// Doc 87 §2.2: "Field access is `.` too, and a bare field reference is `(.name)`
-// — resolved by the solver, which knows whether `name` is a field or a method."
-//
-// This is §1.2's inversion in the half that *needs* the solver. `x.f y` is a
-// call whatever the types are, because a field access takes no arguments; `x.f`
-// is a field read or a nullary method call and nothing syntactic separates them.
-// Generation 1 could not choose, which is why plan 57 §1.1 made `.` field access
-// and nothing else and `docs/DECLINED.md` recorded UFCS as "requires type
-// knowledge to choose a shape". Lattice has the type knowledge.
+//! # Fields and methods behind one dot
+//!
+//! `x.f` is a field read or a nullary method call, and nothing in the syntax separates them;
+//! Lattice knows the receiver's type and chooses. `x.f y` is always a call, since a field
+//! takes no arguments. [Doc 87 §2.2](<../docs/87 - Voltaic 2 Surface Design.md>) is the
+//! design.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Cursor {
@@ -22,41 +19,27 @@ impl Cursor {
     }
 }
 
-// `pos` is a declared field of `Cursor`, so this emits `c.pos` — a read.
+/// `pos` is a declared field of `Cursor`, so `c.pos` emits a read.
 fn held(c: &Cursor) -> usize {
     c.pos
 }
 
-// `depth` is an instance method of `Cursor`, so this emits `c.depth()` — a call.
-// Same syntax, different lowering, and the solver is what decides which.
+/// `depth` is a method of `Cursor`, so `c.depth` emits the call `c.depth()`.
 fn reached(c: &Cursor) -> usize {
     c.depth()
 }
 
-// Both in one expression, so the decision is per access and not per file.
+/// Both in one expression: the choice is made per access.
 fn summed(c: &Cursor) -> usize {
     c.pos + c.doubled()
 }
 
-// The default is **field**, and that is a deliberate restriction rather than an
-// oversight. Outside a resolved scope — a caller that never ran the solver — every
-// `.name` stays exactly what generation 1 emitted, so a missing answer degrades
-// instead of turning every field read into a call that does not exist. It is the
-// same rule the SOLVE-stage judge follows: speak only where sure.
-//
-// **A `self` receiver is not resolved either**, and that is the sharper limit.
-// `self.depth` inside an `instance Cursor` method emits `self.depth` — a field
-// read — because the solver does not bind `self` to the enclosing instance's
-// target, so `receiver_owner` has nothing to answer with. A method calling a
-// sibling method therefore still needs the receiver-last `.depth self`. Doc 97
-// §10.36 records it with the test that pins it.
-//
-// **What the `std` boundary costs, stated precisely.** The declaration environment knows the
-// fields and methods of types declared *here*, and nothing about `std`. So a
-// receiver-first `v.len` on a `Vec` is not resolved to a method and emits `v.len`,
-// which is `E0615`. Receiver-last `.len v` is unaffected — it was never a
-// `Field` — so this line is the form that works today, and `v.len` is the form
-// that waits on `std` reaching the environment. Doc 101 §10.8 records it.
+/// Where the compiler has no answer, `.name` stays a field read. That covers a `self`
+/// receiver inside a member and every type from `std`, whose methods the compiler does not
+/// know, so a method on a `Vec` is called with its arguments, `v.len ()`, or receiver last,
+/// `.len v`. [Doc 97 §10.36](<../docs/97 - 99 - The Surface Contraction.md>) and
+/// [doc 101 §10.8](<../docs/101 - 103 - The Generation Migrator.md>) record the two
+/// limits.
 fn counted(v: &Vec<u64>) -> usize {
     v.len()
 }

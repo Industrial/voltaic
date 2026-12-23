@@ -1,7 +1,7 @@
 error[VLT0142]: a field under `Door Open` would exist in one state only, and a state-indexed type's fields exist in every state
-  --> typestate_field.vlt:12:5
+  --> typestate_field.vlt.md:16:5
    |
-12 |     draught u8
+16 |     draught u8
    |     ^^^^^^^
   = help: declare the field with the others, above the state blocks: a field that exists only in some states is not supported (#142)
 

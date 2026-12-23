@@ -61,7 +61,7 @@ of one the project's load-bearing constraint.
 > written, because choosing between `Ok`, `Some` and `iter::once` would be the
 > inference the clause forbids.
 >
-> `examples/bind.vlt` is the witness, `docs/GRAMMAR.md` grades it, and the
+> `examples/bind.vlt.md` is the witness, `docs/GRAMMAR.md` grades it, and the
 > *Reopenable* table below is down to one entry.
 
 > **Lifted 2026-11-11 by plan 90: custom operator declaration.** The row read
@@ -79,7 +79,7 @@ of one the project's load-bearing constraint.
 > be named `<+>`, so the emitter would have to invent one, which is the
 > fabricated API doc 03 §8.7 refuses for default arguments.
 >
-> `examples/operator.vlt` is the witness, `docs/GRAMMAR.md` grades it, and plan
+> `examples/operator.vlt.md` is the witness, `docs/GRAMMAR.md` grades it, and plan
 > 90 §1.1 has the correction in full. This is the third row in this document
 > whose *reason* was replaced rather than whose verdict was reversed on new
 > evidence — plan 47 §1.4 restated two that cited a deleted section, and the
@@ -110,7 +110,7 @@ of one the project's load-bearing constraint.
 >
 > What plan 87 did ship is pattern **synonyms**, which lower by textual
 > substitution and so leave the `match` intact — `docs/GRAMMAR.md` grades them
-> and `examples/synonym.vlt` is the witness.
+> and `examples/synonym.vlt.md` is the witness.
 
 ## Declined because Rust has no target for it
 
@@ -153,7 +153,7 @@ a feature of the compiler rather than of the language.
 > trait method or a closure. The limits are v1's: comprehensions over integer
 > ranges and arrays filling an array of a primitive type, folds whose step is a
 > lambda written in place, `case` and ladders, and calls to `const fn`
-> (`examples/const_eval.vlt`).
+> (`examples/const_eval.vlt.md`).
 
 ## Declined because it duplicates something Voltaic already has
 
@@ -382,7 +382,7 @@ admitting a construct at all, not a quality to aim for.
 | Implicit cloning | — | non-negotiable: doc 01 §25.1 and doc 86 §6.5. Mode inference chooses `&`, `&mut` or by-value and **never** inserts a `.clone()` to make a program compile |
 | Inheritance / `extends` | Java | Rust has no inheritance, so there is nothing to lower to; classes plus composition are the answer (doc 87 §22.4) |
 | Declaration reflection (`Fields`, `FieldNames` beyond a derive template) | — | a construct that enumerates a declaration's shape is a macro system with no `macro` keyword. **Venue: the `macro` construct, which is `UNREACHABLE` rather than declined** — the `rust` block reaches it, and a Voltaic surface for macro definition is a generation of its own (doc 87 §22.4, row 98 §6) |
-| Deriving templates — one `instance` stamped onto every declaration naming it (`Forward`, `Zeroed`), and `Fields` / `FieldNames` | plan 89 (Voltaic's own) | **deleted 2026-12-07 by plan 98** (Industrial/voltaic#31, owner decision Q9). Structural classes subsume the template's *blanket* use: `describe (s impl Display) = …` is one `impl<S: Display> Describe for S` over every type satisfying the constraint (doc 96 §10.12). What nothing replaces is the *per-declaration* use: an impl written once and specialised to each type's own fields, such as `Forward` (`Display` through `Field0`) or `Zeroed` (`Target $ Default::default ()`). That is substitution over a declaration's shape, the same reflection the row above declines, and Rust's venue for it is a derive macro in its own crate. The loss is accepted rather than redesigned: the nearest form is the impl written per type with receiver equations, `fmt (m Meters) f = Display::fmt (&m.0) f`. `tests/unreachable/template.vlt` asserts the old example still fails. **Limited lift, 2026-12-12** (Industrial/voltaic#151, owner's ruling): delegation through **one** named wrapper type, on a single-field `data` only, as `@derive Ord via Reverse` (`examples/deriving_via.vlt`). It needs only `Field0`, never a declaration's shape, and the class's methods must take `&self`/`&Self` and return no `Self`. `Fields` / `FieldNames` reflection and every other per-declaration template stay declined |
+| Deriving templates — one `instance` stamped onto every declaration naming it (`Forward`, `Zeroed`), and `Fields` / `FieldNames` | plan 89 (Voltaic's own) | **deleted 2026-12-07 by plan 98** (Industrial/voltaic#31, owner decision Q9). Structural classes subsume the template's *blanket* use: `describe (s impl Display) = …` is one `impl<S: Display> Describe for S` over every type satisfying the constraint (doc 96 §10.12). What nothing replaces is the *per-declaration* use: an impl written once and specialised to each type's own fields, such as `Forward` (`Display` through `Field0`) or `Zeroed` (`Target $ Default::default ()`). That is substitution over a declaration's shape, the same reflection the row above declines, and Rust's venue for it is a derive macro in its own crate. The loss is accepted rather than redesigned: the nearest form is the impl written per type with receiver equations, `fmt (m Meters) f = Display::fmt (&m.0) f`. `tests/unreachable/template.vlt.md` asserts the old example still fails. **Limited lift, 2026-12-12** (Industrial/voltaic#151, owner's ruling): delegation through **one** named wrapper type, on a single-field `data` only, as `@derive Ord via Reverse` (`examples/deriving_via.vlt.md`). It needs only `Field0`, never a declaration's shape, and the class's methods must take `&self`/`&Self` and return no `Self`. `Fields` / `FieldNames` reflection and every other per-declaration template stay declined |
 
 > **`Implicit cloning` survived the charter reversal, and that is worth saying
 > plainly.** Generation 2 infers modes — it decides `&`, `&mut` or by-value from
@@ -506,7 +506,7 @@ leading-dot method or a path segment used to be `VLT0101` *"expected a line brea
 statement"* (`VLT0103` in a path); it is now `VLT0118`, and its help spells the ascription:
 `xs : Vec u8 = (…).collect ()` for a binding, `((…).collect ()) : Vec u8` for an expression, and a
 `rust` block for the one case no ascription reaches, a call such as `size_of::<T>()` whose type
-appears in no value (`crates/voltaic-cli/tests/ui/turbofish.vlt`).
+appears in no value (`crates/voltaic-cli/tests/ui/turbofish.vlt.md`).
 
 **Venue if it is ever wanted:** a position where neither a signature nor an ascription can
 reach. Plan 62 §6 disclosed that such a position would overturn this, and none had been found
@@ -521,7 +521,7 @@ Worth stating, because the difference is the whole point of this document being 
 
 - **Macro invocation** was `UNREACHABLE`, not declined. Doc 18 §7 retired `!` as a suffix and
   nothing replaced it as a spelling until plan 64's `name! \-> e`; it is `SUGARED` in
-  `docs/GRAMMAR.md` (`examples/macros.vlt`). *Corrected 2026-12-07 (#36): this bullet
+  `docs/GRAMMAR.md` (`examples/macros.vlt.md`). *Corrected 2026-12-07 (#36): this bullet
   still called it unreachable, and cited `tests/unreachable/macro_call.vlt`, a fixture no
   commit in this repository's history has ever contained.*
 - **Macro definition** is `UNREACHABLE`, **not declined**, agreeing with the `macro`

@@ -1,4 +1,0 @@
-import crate::arith::sum3
-
-pub total : u64 -> u64
-total n = sum3 n 1 $ n * 2

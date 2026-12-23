@@ -107,7 +107,7 @@ against a corpus before it is trusted with an emitter.
 ## 3. Concrete proof this plan targets
 
 ```
-voltaic sig crates/voltaic-lexer/vlt/cursor.vlt
+voltaic sig crates/voltaic-lexer/vlt/cursor.vlt.md
 ```
 
 printing, for the generation-1 source of `cursor.vlt`, the judgement generation 1's
@@ -126,7 +126,7 @@ whole point is partially applied functions.
 ### Leaf 1 — the constraint store
 
 The store, provenance, and the union-find for type variables. No solving yet; the
-deliverable is that a traversal of `examples/hello.vlt` produces a store whose every
+deliverable is that a traversal of `examples/hello.vlt.md` produces a store whose every
 constraint names its span and reason.
 
 ### Leaf 2 — the fixed-point driver
@@ -153,7 +153,7 @@ The corpus. One `.vlt` and one `.sig` expectation per program; blessable with
 `VOLTAIC_UPDATE=1`, and blessing rewrites and then **fails**, per the standing
 convention.
 
-The initial set is every `examples/*.vlt` plus `crates/voltaic-lexer/vlt/cursor.vlt`,
+The initial set is every `examples/*.vlt` plus `crates/voltaic-lexer/vlt/cursor.vlt.md`,
 and the expectation is checked against the **hand-written signature lines already in
 those files** for as long as generation 1's surface still has them. That is a free
 oracle and it disappears at row 99, which is why this corpus is built now.
@@ -289,7 +289,7 @@ Recorded because rows 95–101 are written in the same surface and will hit them
 
 ### 10.5 Or-patterns are not a generation-2 feature, and two documents said they were
 
-Reading `crates/voltaic-ast/vlt/expr.vlt` for the AST's shape turned up line 85: one
+Reading `crates/voltaic-ast/vlt/expr.vlt.md` for the AST's shape turned up line 85: one
 `case` arm whose body serves forty-odd patterns joined by **`or`**, lowering to Rust's
 `|` or-pattern. So generation 1 has or-patterns; what it lacks is the `|` *spelling*.
 
@@ -411,7 +411,7 @@ check.
 
 ### 10.11 `voltaic sig` is the seventh subcommand, and the surface gate priced it
 
-Run on `examples/guards.vlt`, with nothing in the file read but its code:
+Run on `examples/guards.vlt.md`, with nothing in the file read but its code:
 
 ```
 tier : u64 -> &<str>
@@ -492,9 +492,9 @@ a new code; a function with a hole stays monomorphic.
   (`Code::HoleUnsolved`), not `VLT0128`: the message names the function and the most
   Lattice could say (`?1 -> u32`), and the help says to write the type in the `_`'s place.
 
-Fixtures: `crates/voltaic-cli/tests/run/signature_holes.vlt` (holes in a result, in a
+Fixtures: `crates/voltaic-cli/tests/run/signature_holes.vlt.md` (holes in a result, in a
 parameter and inside a tuple, and the Rust they become) and
-`crates/voltaic-cli/tests/ui/hole_unsolved.vlt`. Lattice's `annotation.vlt` tests hold the
+`crates/voltaic-cli/tests/ui/hole_unsolved.vlt.md`. Lattice's `annotation.vlt` tests hold the
 reading and the solving.
 
 Splits C and D of #46 are §12.
@@ -513,9 +513,9 @@ three-parameter type declared in the fixture, and no line of the compiler names 
 - **Equal parameters.** `both : u32 -> Eff u32 _ _` over `and_then (load n) save`, where both
   effects are `Eff u32 String Db`, is solved by ordinary unification, and the same body with
   no signature infers the same type. The generated Rust states `Eff<u32, String, Db>`.
-  `crates/voltaic-cli/tests/run/effect_holes.vlt`.
+  `crates/voltaic-cli/tests/run/effect_holes.vlt.md`.
 - **What `sig` prints.** The full type, as the 2026-12-12 ruling on Q3 asked:
-  `both : u32 -> Eff<u32, String, Db>`. `crates/voltaic-cli/tests/sig_json/effect_holes.vlt`.
+  `both : u32 -> Eff<u32, String, Db>`. `crates/voltaic-cli/tests/sig_json/effect_holes.vlt.md`.
 - **Different requirements.** `and_then (load n) tick`, with `load` needing `Db` and `tick`
   needing `Clock`, used to stop the call's unification at the conflict, before the call's
   result was reached. Both holes stayed open and the function was `VLT0168`, whose message
@@ -524,10 +524,10 @@ three-parameter type declared in the fixture, and no line of the compiler names 
   unifies each remaining parameter with its argument, and the result, on their own. The
   holes take what does unify (`String`, and the first effect's `Db`), the emitter writes
   `Eff<u32, String, Db>`, and rustc reports `E0271` at `tick` with both types.
-  `crates/voltaic-cli/tests/check/effect_requirements.vlt`.
+  `crates/voltaic-cli/tests/check/effect_requirements.vlt.md`.
 
 **Why the rule is that narrow.** Continuing past *every* mismatch was built first and
-measured: it broke `examples/function_pointer.vlt`. A field of a generic record is read
+measured: it broke `examples/function_pointer.vlt.md`. A field of a generic record is read
 uninstantiated (`op.f` on an `Op i32` is `fn(T) -> T`), so the call through it fails on `T`
 against `i32`, and carrying on bound the result to `T` and raised a false `VLT1004` against
 a correct written signature. That mismatch is a gap in Lattice, and stopping at it is what
@@ -592,7 +592,7 @@ only written at the top level. A definition that does not solve reports
 `?4294967293` in `VLT0128`'s help where a top-level one shows how far Lattice got.
 
 Fixtures: `crates/voltaic-lattice/tests/modules.rs` over `tests/modules/nested.vlt`, and
-`crates/voltaic-cli/tests/run/inline_module_inferred.vlt`.
+`crates/voltaic-cli/tests/run/inline_module_inferred.vlt.md`.
 
 ## 14. Constructor and vector results (Industrial/voltaic#585, 2026-12-21)
 

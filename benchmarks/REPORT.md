@@ -155,7 +155,7 @@ Industrial/voltaic#39 slice 2: `voltaic check --watch` runs Lattice at once on e
 
 | File | Lines | Lattice, provisional | rustc's verdict | First Lattice pass |
 |---|---:|---:|---:|---:|
-| `examples/control.vlt`, the largest example | 351 | 23–24 ms | 334–358 ms (clean) | 63 ms |
-| `crates/voltaic-parser/vlt/parser.vlt`, the compiler's largest file | 1,135 | 232–238 ms | 434–484 ms | 235 ms |
+| `examples/control.vlt.md`, the largest example | 351 | 23–24 ms | 334–358 ms (clean) | 63 ms |
+| `crates/voltaic-parser/vlt/parser.vlt.md`, the compiler's largest file | 1,135 | 232–238 ms | 434–484 ms | 235 ms |
 
 **The debounce is most of the verdict for a small file**: rustc's metadata pass on `control.vlt` takes about 45 ms once started, and the other 300 are the wait for a second save. On `parser.vlt` Lattice is slower than the debounce, so rustc starts when Lattice ends, not 300 ms after the save, and its pass takes about 200 ms. `parser.vlt` is one module of a crate, so rustc's verdict there is a failure on its `crate::` imports; the time is still the time a lone-file check takes. A crate-wide `cargo check` was not measured, because the loop does not run one (doc 109 §5.4).

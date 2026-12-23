@@ -1,4 +1,0 @@
-import crate::callee::double
-
-pub quadruple : u64 -> u64
-quadruple n = double $ double n

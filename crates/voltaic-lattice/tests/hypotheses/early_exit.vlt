@@ -1,5 +1,0 @@
-first : i64 -> i64 -> i64
-first i n =
-  | i >= n =
-    return 0
-  probe i

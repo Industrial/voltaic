@@ -1,8 +1,10 @@
-// Doc 103 §6.3: a `parameter, mut` instance never reaches the Rust as a type.
-// Each function whose declared return type is `State<…>` takes the state as
-// its last parameter and returns the element; a `do` that is such a
-// function's whole body becomes `let` rows passing the state on; and a body
-// that is a lambda over one name takes that name as the state parameter.
+//! # parameter_form
+//!
+//! Doc 103 §6.3: a `parameter, mut` instance never reaches the Rust as a type.
+//! Each function whose declared return type is `State<…>` takes the state as
+//! its last parameter and returns the element; a `do` that is such a
+//! function's whole body becomes `let` rows passing the state on; and a body
+//! that is a lambda over one name takes that name as the state parameter.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Counter {

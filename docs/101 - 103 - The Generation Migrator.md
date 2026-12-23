@@ -303,7 +303,7 @@ Leaf 1's own sentence is the reason it comes first:
 > Run over all 122 files before any migration happens, so the `manual` count is
 > known at the start rather than discovered at file 97.
 
-`crates/voltaic-driver/vlt/classify.vlt` is the classifier and
+`crates/voltaic-driver/vlt/classify.vlt.md` is the classifier and
 `crates/voltaic-cli/tests/classify_corpus.rs` runs it over the whole corpus. The
 count is reported by the gate rather than asserted, because the point is that it
 is *known*, and a test is where this tree reports numbers.
@@ -446,7 +446,7 @@ built to catch `^error|E0[0-9]+` showed nothing and the silence read as success.
 
 ### 10.7 Leaf 3: the identity gate, and it needs no wasm
 
-`crates/voltaic-driver/vlt/migrate.vlt` and
+`crates/voltaic-driver/vlt/migrate.vlt.md` and
 `crates/voltaic-driver/tests/identity_gate.rs`. `gate` transpiles both sides and
 compares the generated Rust line by line; `apply` writes **only** on
 `Gate::Identical`, and `Gate` is one of `Identical`, `Differs { line, was, now }`
@@ -484,7 +484,7 @@ tool that cannot be run twice.
 
 ### 10.9 Leaf 2: the visitor, and the first transform it carries
 
-`crates/voltaic-driver/vlt/visit.vlt` traverses a `Program` and applies a pass to
+`crates/voltaic-driver/vlt/visit.vlt.md` traverses a `Program` and applies a pass to
 every expression, bottom-up. It reaches all 51 `Expr` variants plus `Block`,
 `Stmt`, `Condition`, `ConditionOperand`, `CaseArm`, `FieldInit`, `Guard`,
 `Qualifier`, `Section`, `StrInterpPart`, `Binding` and nested `Item`s.
@@ -1029,7 +1029,7 @@ tree cannot read the original; ship a partial `migrate` now; name the `.sdx`
 removal release; count `manual` from the pass that reads code; run nixos-dotfiles
 as a `--dry-run` acceptance corpus.
 
-**What shipped.** `crates/voltaic-cli/vlt/migrate_command.vlt`, doc 86 §8.8 and
+**What shipped.** `crates/voltaic-cli/vlt/migrate_command.vlt.md`, doc 86 §8.8 and
 `docs/MIGRATION.md` §1. Every `.vlt` and `.sdx` under the paths is classified,
 each non-`auto` finding printed with its line — leaf 5's *"report and stop"* and
 the report half of leaf 4. `--dry-run` writes nothing. Otherwise a `manual` file is
@@ -1105,7 +1105,7 @@ Two findings, both refusals in the safe direction.
 2026-12-07, Industrial/voltaic#35. Row 99 had already deleted three spellings by
 the time `migrate` shipped, each now a `VLT0118` that names its replacement, so a
 user's file holding one is unreadable to the tree and was refused by §10.16's
-tool. `crates/voltaic-driver/vlt/respell.vlt` carries each to its replacement on
+tool. `crates/voltaic-driver/vlt/respell.vlt.md` carries each to its replacement on
 the **token stream**, before the parse, because the parser can no longer build a
 tree for them:
 
@@ -1142,7 +1142,7 @@ generation-1 program used them, and a culled word only becomes legal as a name.
 2026-12-07, after #235 deleted `>>>` and `<<<` (row 99 wave 3). Its replacement is a
 lambda applying both functions, and that is the same program in different bytes:
 Voltaic 1 lowered `f >>> g` to `|__vlt_1| g(f(__vlt_1))`, a lambda names its own
-binder, and #235's own golden for `examples/compose.vlt` *"differs only in closure
+binder, and #235's own golden for `examples/compose.vlt.md` *"differs only in closure
 binder names"*. The binder cannot be spelled `__vlt_1` to close the gap, because the
 prefix is reserved (`VLT0301`, #237). So no rewrite can pass the identity gate, and
 §1.3's rule decides it: *"the classes are determined by construct"*, and a construct
@@ -1194,7 +1194,7 @@ binding, which is a re-indent rather than a respelling; it is left for the parse
 
 2026-12-07, after #281 deleted `case` and `of`. Both remaining transforms move lines
 rather than respell tokens, so they are line passes in
-`crates/voltaic-driver/vlt/ladder.vlt` around §10.17's token pass: the value `if`
+`crates/voltaic-driver/vlt/ladder.vlt.md` around §10.17's token pass: the value `if`
 first (its `else` lines sit at the binding's indentation, where the token pass would
 take them for a statement `else`), then the token pass, then `case`. Each pass runs
 bottom-up, so a nested construct is rewritten before the one that holds it.
@@ -1238,7 +1238,7 @@ refused as unreadable, which was safe and said less.
 ### 10.20 Leaf 7, pass 2, and leaf 4's mark
 
 2026-12-07. **Pass 2** is `voltaic migrate --simplify`
-(`crates/voltaic-cli/vlt/simplify_command.vlt`). It works on signature lines, the
+(`crates/voltaic-cli/vlt/simplify_command.vlt.md`). It works on signature lines, the
 ascription generation 1 wrote most: each one is tried alone, and stays deleted only if
 the file's generated Rust is byte-identical to the original's and the text is still a
 formatter fixpoint. An `export` on the deleted line moves to the first equation, which
@@ -1291,7 +1291,7 @@ in-file marker would make every `review` file fail byte-identity.
 
 *This section said, until leaf 6 was recorded, that leaf 3's identity gate was
 not built because a gate with nothing to gate invites being weakened. Leaf 3 is
-built — `gate` and `apply` in `crates/voltaic-driver/vlt/migrate.vlt`,
+built — `gate` and `apply` in `crates/voltaic-driver/vlt/migrate.vlt.md`,
 `crates/voltaic-driver/tests/identity_gate.rs`, `214699e`, §10.7 — and leaf 6 is
 the migration it gated (§10.15).*
 
@@ -1323,7 +1323,7 @@ with the reason.*
 §10.16 and doc 91 §10.10 promised a removal in **2.1.0**. The workspace went from
 2.0.0 to 3.0.0 and a 2.1.0 was never going to ship, so the owner ruled that
 **3.0.0** is the release that stops reading `.sdx`. `REMOVED_IN` in
-`crates/voltaic-cli/vlt/migrate_command.vlt` says `3.0.0`; `build`, `check` and `fmt`
+`crates/voltaic-cli/vlt/migrate_command.vlt.md` says `3.0.0`; `build`, `check` and `fmt`
 refuse a `.sdx` with a pointer to `voltaic migrate`, and directory walks (`build`
 of a directory, `watch`) skip it. `voltaic migrate` still reads `.sdx`, because it is
 what moves a file off it. The header above said `in-progress` while row 103 said

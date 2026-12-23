@@ -1,14 +1,10 @@
 # Functions
 
-```voltaic
-{{#include ../../../examples/application.vlt}}
-```
+{{#include ../../../examples/application.vlt.md:2:}}
 
 ## Signature, then definition — and the signature is optional
 
-```voltaic
-{{#include ../../../examples/inferred.vlt}}
-```
+{{#include ../../../examples/inferred.vlt.md:2:}}
 
 `name : A -> B` then `name a =`. The signature is **optional**: omit it and the
 judgement is inferred, which `voltaic sig` prints back to you —
@@ -74,9 +70,7 @@ case plus its step.
 
 ## `where` — local definitions
 
-```voltaic
-{{#include ../../../examples/wheres.vlt}}
-```
+{{#include ../../../examples/wheres.vlt.md:2:}}
 
 `where` after a body introduces definitions local to that body. This is the
 construct that flattens nesting: a helper used twice goes below the thing that
@@ -90,9 +84,7 @@ collide.
 
 ## Method calls
 
-```voltaic
-{{#include ../../../examples/receiver_first.vlt}}
-```
+{{#include ../../../examples/receiver_first.vlt.md:2:}}
 
 `x.f y` is `x.f(y)`, **the receiver first**, so a chain reads left to right
 and needs no pipeline operator (`|>`, `>>>` and `<<<` are removed in 3.0 and
@@ -117,9 +109,7 @@ under that type. In a `data` block a member names the fields as bare names and
 the **receiver is implicit**: there is nothing to write for it, and a member
 that assigns a field (`value += 1`) takes `&mut self` in the Rust.
 
-```voltaic
-{{#include ../../../examples/members_under_type.vlt}}
-```
+{{#include ../../../examples/members_under_type.vlt.md:2:}}
 
 `self` is **removed in 3.0**. It is `VLT0118` everywhere but an `import`
 (`import std::fmt::{self, Write}`) and a `self::` path, and `voltaic migrate`
@@ -129,17 +119,13 @@ a receiver equation under its type. The file below is what that pass wrote from
 the receiver-equation twin of the program above, and the two build to the same
 Rust:
 
-```voltaic
-{{#include ../../../examples/members_receiver_twin.vlt}}
-```
+{{#include ../../../examples/members_receiver_twin.vlt.md:2:}}
 
 A library names its own members, so a member may be named after a Voltaic
 keyword: after `.` and after `::` only a name can stand, and any keyword is
 read as one there.
 
-```voltaic
-{{#include ../../../examples/keyword_members.vlt}}
-```
+{{#include ../../../examples/keyword_members.vlt.md:2:}}
 
 A member or path segment that Rust reserves is written as Rust's raw
 identifier, so `e.type ()` reaches rustc as `e.r#type()`. So is every name a
@@ -150,9 +136,7 @@ reaches rustc as `r#match`, `r#ref` or `r#struct`. A Voltaic keyword as a
 
 ## The receiver in a signature
 
-```voltaic
-{{#include ../../../examples/receiver.vlt}}
-```
+{{#include ../../../examples/receiver.vlt.md:2:}}
 
 In a signature the receiver is written as its **type**, in the first position:
 `Self`, `&Self`, `&mut Self` or `mut Self`, which become Rust's `self`, `&self`,
@@ -163,9 +147,7 @@ block the receiver may be left out of the signature altogether
 
 ## Receiver patterns
 
-```voltaic
-{{#include ../../../examples/receiver_patterns.vlt}}
-```
+{{#include ../../../examples/receiver_patterns.vlt.md:2:}}
 
 A method may also be an equation whose first parameter is a receiver pattern,
 `area (s Square) = …`, attached to a class by its name and receiver type, or
@@ -175,9 +157,7 @@ receiver. Called as `s.area ()`, or as `.area s` with the receiver last.
 
 ## Inferred borrows
 
-```voltaic
-{{#include ../../../examples/borrows.vlt}}
-```
+{{#include ../../../examples/borrows.vlt.md:2:}}
 
 An unsigned private function takes `&T` for a parameter it only reads, and its
 call sites borrow; a parameter that moves into a callee stays owned. You write
@@ -187,9 +167,7 @@ needed at a call of a function inference has no signature for.
 
 ## Saying the mode at a use
 
-```voltaic
-{{#include ../../../examples/modes.vlt}}
-```
+{{#include ../../../examples/modes.vlt.md:2:}}
 
 A mode name glued to an operand with `@` states how that one use passes it:
 `a@shared` is `&a`, `a@unique` is `&mut a`, `a@owned` passes `a` by value, and
@@ -199,9 +177,7 @@ use the answer is a diagnostic. A spaced `x @ p` is still a binding pattern.
 
 ## Currying
 
-```voltaic
-{{#include ../../../examples/currying.vlt}}
-```
+{{#include ../../../examples/currying.vlt.md:2:}}
 
 An under-applied call is a closure, and the signature's arrows state the arity:
 `add 1` is one argument short of two, so it lowers to a closure of the rest.
@@ -238,9 +214,7 @@ same way. A label that names the wrong parameter, comes out of order, or labels
 a function Voltaic cannot see (a method, a macro, a path, or a function from
 another file) is `VLT0137`. The spaced `e : T` is still a type ascription.
 
-```voltaic
-{{#include ../../../examples/labels.vlt}}
-```
+{{#include ../../../examples/labels.vlt.md:2:}}
 
 ## Default arguments remain declined
 

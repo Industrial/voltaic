@@ -2,9 +2,7 @@
 
 Voltaic has one spelling for each thing, and `voltaic fmt` produces it.
 
-```voltaic
-{{#include ../../../examples/draw_condition.vlt}}
-```
+{{#include ../../../examples/draw_condition.vlt.md:2:}}
 
 ## What canonical means here
 
@@ -46,15 +44,11 @@ The `.vrs` is laid out the way rustfmt would lay it out, and
 link per line, and a format macro's plain arguments share a line after the format
 string:
 
-```voltaic
-{{#include ../../../examples/rustfmt_shapes.vlt}}
-```
+{{#include ../../../examples/rustfmt_shapes.vlt.md:2:}}
 
 ## A larger worked example
 
-```voltaic
-{{#include ../../../examples/phase1.vlt}}
-```
+{{#include ../../../examples/phase1.vlt.md:2:}}
 
 That file is the repository's phase-one example and has a recorded `.stdout`
 beside it, so what it prints is asserted rather than described.

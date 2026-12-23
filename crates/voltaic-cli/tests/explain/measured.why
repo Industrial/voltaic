@@ -4,10 +4,10 @@ measured : &Box -> f64 @ b shared
 ---
 why measured : &Box -> f64
 1. pinned by an ascription
-   11:10  ?5 must equal &Box
+   16:10  ?5 must equal &Box
 1. a field is read here
-   11:14  ?5 must have `side` of type ?7
+   16:14  ?5 must have `side` of type ?7
 1. an equation's body returns this
-   11:10  ?6 must equal ?7
+   16:10  ?6 must equal ?7
 1. pinned by an ascription
-   11:1  ?6 must equal f64
+   16:1  ?6 must equal f64

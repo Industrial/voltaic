@@ -1,0 +1,218 @@
+# A `?` that needs a `From`
+
+`?` converts the error it raises into the error the function declares, through `From`.
+When that instance does not exist, rustc's message is about a trait bound in generated
+code. This check finds the case first and reports it at the `?`, naming both types.
+
+`check` marks every `?` in the program. For each function with a written return type
+whose error is a declared type, it compares that error with the error Lattice inferred
+at each `?` directly inside the function, and refuses the site when the two differ and
+no conversion is known.
+
+```voltaic
+import voltaic_ast::{ClassMember, Expr, FnDecl, Item, Program, Span, Visibility}
+import voltaic_diag::Code
+import voltaic_lattice::{Declarations, Obligation, Outcome, Store, Ty}
+
+import crate::annotate::Unresolved
+
+const STANDARD : &[&str] = &["std", "core", "alloc"]
+
+pub(crate) check : &mut Program -> &Store -> &Outcome -> &Declarations -> Vec Unresolved
+check program store outcome known =
+  marks = RefCell::new $ Vec::new ()
+  crate::visit::rewrite_program program (crate::visit::Pass::Joins $ &marks)
+  sites     = marks.into_inner ()
+  imports   = crate::dependency::imported_paths program
+  local     = local_conversions program $ imports.as_slice ()
+  closed    = !program.items.iter ().any is_module
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    mut it1 = (functions_of item).into_iter ()
+    loop
+      Some f = it1.next () else break
+      Some written = &f.sig.ret else continue
+      Some declared = declared_error (&voltaic_lattice::read written) known else continue
+      wanted = canonical (&declared) $ imports.as_slice ()
+      mut it2 = sites.iter ()
+      loop
+        Some site = it2.next () else break
+        | !site.1 || !within f.span site.0 || sites.iter ().any (\b -> !b.1 && within f.span b.0 && within b.0 site.0) =
+          continue
+        Some raised = raised_error store outcome known site.0 else continue
+        source = canonical (&raised) $ imports.as_slice ()
+        | source == wanted || !lacks_from program known (local.as_slice ()) closed (imports.as_slice ()) (&wanted) (&source) =
+          continue
+        found.push (Unresolved {
+          name = f.name.text.clone (),
+          shown = format! \-> "`?` raises `{raised}` here, and `{f.name.text}` declares its error as `{declared}`, which has no `From<{raised}>`",
+          span = site.0,
+          code = Code::FromlessJoin,
+          related = vec! \-> (written.span, format! \-> "`{declared}` is declared as the error type here"),
+        })
+  found
+```
+
+`mark_site` records a `?` and, separately, each closure or block that bounds one, so a
+`?` inside a closure is not charged to the enclosing function.
+
+```voltaic
+pub(crate) mark_site : &mut Expr -> &RefCell (Vec (Span, bool)) -> ()
+mark_site e marks =
+  | e is Expr::Try { span, .. }                                                                                          = marks.borrow_mut ().push (*span, true)
+  | e is Expr::Lambda { .. } or Expr::AsyncBlock { .. } or Expr::TryBlock { .. } or Expr::Item { .. } or Expr::Do { .. } = marks.borrow_mut ().push (e.span (), false)
+  | _                                                                                                                    = ()
+  ()
+
+within : Span -> Span -> bool
+within outer inner = outer.0 <= inner.0 && inner.1 <= outer.1
+
+is_module : &Item -> bool
+is_module (Item::Module _) = true
+is_module _ = false
+
+functions_of : &Item -> Vec (&FnDecl)
+functions_of item =
+  mut found = Vec::new ()
+  | item is Item::Fn f           = found.push f
+  | item is Item::Instance block =
+    mut it = block.members.iter ()
+    loop
+      Some member = it.next () else break
+      | member is ClassMember::Method f = found.push f
+  | _                            = ()
+  found
+```
+
+`declared_error` reads the error type out of a written `Result`, and `raised_error`
+finds the type Lattice gave the operand of a `?`.
+
+```voltaic
+declared_error : &Ty -> &Declarations -> Option String
+declared_error written known =
+  Ty::Con {
+    name,
+    args,
+  } = known.expand written else return None
+  | name != "Result" || args.len () != 2 =
+    return None
+  nominal $ &args[1]
+
+raised_error : &Store -> &Outcome -> &Declarations -> Span -> Option String
+raised_error store outcome known at =
+  mut it = store.all ().iter ()
+  loop
+    Some c = it.next () else break
+    | c.provenance.span != at =
+      continue
+    Obligation::Payload {
+      recv,
+      shape,
+      ..
+    } = &c.obligation else continue
+    | !is_result shape =
+      continue
+    Ty::Con {
+      name,
+      args,
+    } = known.expand (&outcome.resolved recv) else return None
+    | name != "Result" || args.len () != 2 =
+      return None
+    return nominal $ &args[1]
+  None
+```
+
+`canonical` spells a type by its imported path so the two sides compare.
+`local_conversions` lists the `From` instances this file declares.
+
+```voltaic
+nominal : &Ty -> Option String
+nominal t =
+  Ty::Con {
+    name,
+    args,
+  } = t else return None
+  last = (name.rsplit "::").next ()?
+  | !args.is_empty () || !last.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) =
+    return None
+  Some $ name.clone ()
+
+canonical : &str -> &[(String, String)] -> String
+canonical text imports =
+  | text.contains "::"                                          = text.to_string ()
+  | imports.iter ().find (\pair -> pair.1 == text) is Some pair = pair.0.clone ()
+  | _                                                           = text.to_string ()
+
+local_conversions : &Program -> &[(String, String)] -> Vec (String, String)
+local_conversions program imports =
+  mut found = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Instance block && &block.r#class is Some named && named.head.text == "From" =
+      source =
+        | named.args.len () == 1 && named.args[0].text.chars ().next ().is_some_and (\c -> c.is_ascii_uppercase ()) = canonical (&named.args[0].text) imports
+        | _                                                                                                         = "*".to_string ()
+      found.push (block.target.head.text.clone (), source)
+    | item is Item::Errors e                                                                    =
+      mut it1 = e.variants.iter ()
+      loop
+        Some v = it1.next () else break
+        | v.from && v.fields.len () == 1 = found.push (e.name.text.clone (), canonical (&v.fields[0].text) imports)
+        | v.from                         = found.push (e.name.text.clone (), "*".to_string ())
+    | _                                                                                         = ()
+  found
+```
+
+`lacks_from` decides whether to refuse, and it does so only where the instance would
+have to be visible. One case is a declared error that is a private type of this file,
+in a file with no nested modules: the instance must be local. The other is a declared
+error from a dependency raised from a type of the same crate or of the standard
+library: the instance must be in that dependency's sidecar. Everywhere else the check
+stays silent and leaves the question to rustc.
+
+```voltaic
+lacks_from : &Program -> &Declarations -> &[(String, String)] -> bool -> &[(String, String)] -> &str -> &str -> bool
+lacks_from program known local closed imports wanted source =
+  | private_here program wanted                                                                                                              = closed && !local.iter ().any (\c -> c.0 == wanted && (c.1 == source || c.1 == "*"))
+  | !declares program wanted && from_dependency known wanted && !declares program source && (same_crate wanted source || is_standard source) = !known.conversions.iter ().any (\c -> canonical (&c.0) imports == wanted && (c.1 == "*" || canonical (&c.1) imports == source))
+  | _                                                                                                                                        = false
+
+private_here : &Program -> &str -> bool
+private_here program name = program.items.iter ().any (\item -> is_private_type item name)
+
+is_private_type : &Item -> &str -> bool
+is_private_type (Item::Data d) name = d.name.text == name && d.visibility == Visibility::Private
+is_private_type (Item::Errors e) name = e.name.text == name && e.visibility == Visibility::Private
+is_private_type _ _ = false
+
+declares : &Program -> &str -> bool
+declares program name = program.items.iter ().any (\item -> declared_name item == Some name)
+
+declared_name : &Item -> Option (&str)
+declared_name (Item::Data d) = Some $ d.name.text.as_str ()
+declared_name (Item::Errors e) = Some $ e.name.text.as_str ()
+declared_name (Item::Type t) = Some $ t.name.text.as_str ()
+declared_name _ = None
+
+from_dependency : &Declarations -> &str -> bool
+from_dependency known name =
+  Some head = (name.split_once "::").map (\pair -> pair.0) else return false
+  known.dependencies.iter ().any (\d -> d == head)
+
+same_crate : &str -> &str -> bool
+same_crate wanted source =
+  Some head = (wanted.split_once "::").map (\pair -> pair.0) else return false
+  (source.split_once "::").is_some_and (\pair -> pair.0 == head)
+
+is_standard : &str -> bool
+is_standard name =
+  | name == "String" = true
+  | _                = (name.split_once "::").is_some_and (\pair -> STANDARD.contains (&pair.0))
+
+is_result : &Ty -> bool
+is_result (Ty::Con { name, .. }) = name == "Result"
+is_result _ = false
+```

@@ -1,5 +1,7 @@
-// Rust's `as` cast, spelled as a contextual postfix: `n as u8`.
-// It binds tighter than binary operators, looser than unary ones.
+//! # Casts
+//!
+//! Rust's `as` cast is a postfix: `n as u8`. It binds tighter than binary operators and
+//! looser than unary ones.
 
 fn narrow(n: i32) -> u8 {
     n as u8

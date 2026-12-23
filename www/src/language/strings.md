@@ -1,8 +1,6 @@
 # Strings
 
-```voltaic
-{{#include ../../../examples/strings.vlt}}
-```
+{{#include ../../../examples/strings.vlt.md:2:}}
 
 ## Interpolation
 
@@ -12,17 +10,17 @@ the expression after a ` | ` (a pipe with whitespace on both sides), so
 rather than a second one invented here.
 
 ```voltaic
-{{#include ../../../examples/strings.vlt:20}}
-{{#include ../../../examples/strings.vlt:30}}
-{{#include ../../../examples/strings.vlt:35}}
+{{#include ../../../examples/strings.vlt.md:15}}
+{{#include ../../../examples/strings.vlt.md:23}}
+{{#include ../../../examples/strings.vlt.md:30}}
 ```
 
 A literal brace is written doubled, `{{` and `}}`; a lone `}` is literal. A hole
 may hold a string of its own.
 
 ```voltaic
-{{#include ../../../examples/strings.vlt:41}}
-{{#include ../../../examples/strings.vlt:46}}
+{{#include ../../../examples/strings.vlt.md:37}}
+{{#include ../../../examples/strings.vlt.md:44}}
 ```
 
 The `#{x:spec}` spelling is **removed in 3.0**; `voltaic migrate
@@ -30,9 +28,7 @@ The `#{x:spec}` spelling is **removed in 3.0**; `voltaic migrate
 
 ## `print`
 
-```voltaic
-{{#include ../../../examples/print.vlt}}
-```
+{{#include ../../../examples/print.vlt.md:2:}}
 
 `print` takes a string literal and prints it as a line. A literal with no hole
 stays a `&'static str`, a literal with a hole is a `format!`, and one passed
@@ -52,7 +48,7 @@ The triple-quoted form used by the inline-Rust escape hatch emits its body
 **undecoded** — a `\n` inside it stays two characters rather than becoming a
 newline. That is what makes it usable for embedding Rust that itself contains
 string literals. A brace is still a brace: write `{{` and `}}` for the literal
-ones, as `examples/reachability.vlt` does around its function body.
+ones, as `examples/reachability.vlt.md` does around its function body.
 
 ## A literal is a `&str` until you say otherwise
 
@@ -67,9 +63,7 @@ literal is not converted to `String`*.
 `format!` is a `String`, and `concat!` and `stringify!` are `&'static str`, so a function
 whose result is one of them needs no signature.
 
-```voltaic
-{{#include ../../../examples/macro_types.vlt}}
-```
+{{#include ../../../examples/macro_types.vlt.md:2:}}
 
 ## No string sigils
 

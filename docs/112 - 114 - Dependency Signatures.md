@@ -25,9 +25,9 @@ The import is optional. Without it, everything behaves as before.
 ## 2. The baseline, and the boundary
 
 **Before this plan** (main at `da39088f`), every path into a dependency was a fresh hole.
-`lookup` in `crates/voltaic-lattice/vlt/generate.vlt` searches the local values, the generic
+`lookup` in `crates/voltaic-lattice/vlt/generate.vlt.md` searches the local values, the generic
 functions and the crate's own schemes, and otherwise returns `store.fresh_hole ()`. The
-fixture is `crates/voltaic-cli/tests/rustdoc/use.vlt`, and `use_without.stdout` records what
+fixture is `crates/voltaic-cli/tests/rustdoc/use.vlt.md`, and `use_without.stdout` records what
 `voltaic sig` prints for it with no import:
 
 ```
@@ -166,8 +166,8 @@ how to regenerate the file. `the_pinned_crate_reads_the_format_the_driver_names`
 crate and the constant drift apart. The nightly, the crate and the constant move together.
 
 **Where each part lives.** The import, and with it `rustdoc-types`, is in `voltaic-cli`
-(`crates/voltaic-cli/vlt/sig_import.vlt`). The driver
-(`crates/voltaic-driver/vlt/dependency.vlt`) reads `Cargo.lock` and the cached files, and
+(`crates/voltaic-cli/vlt/sig_import.vlt.md`). The driver
+(`crates/voltaic-driver/vlt/dependency.vlt.md`) reads `Cargo.lock` and the cached files, and
 Lattice (`walk_with` and `Declarations::external`) receives the result. Neither of them
 parses JSON, so `voltaic-seed`, which compiles the driver, gains no dependency.
 
@@ -293,7 +293,7 @@ dependency methods and does not change how a crate's own programs infer. Before 
 forms were a fresh hole with the receiver unwalked; the receiver is now walked in the
 plain walk too, which is what gives the call its owner.
 
-`crates/voltaic-cli/tests/rustdoc/methods.vlt` is the fixture: `methods.stdout` with the
+`crates/voltaic-cli/tests/rustdoc/methods.vlt.md` is the fixture: `methods.stdout` with the
 cache, `methods_without.stdout` without it, and `methods.vrs` the build.
 
 ### 7.2 What is left
@@ -317,7 +317,7 @@ cache, `methods_without.stdout` without it, and `methods.vrs` the build.
 Plan 95 leaf 4, moved here by the 2026-12-07 ruling on #28. `?` lowers to
 `Err(From::from(e))`, so a function declared `-> Result T D` whose body raises an `E`
 with `?` compiles only if `From<E> for D` exists. Without one, rustc reports E0277 at the
-generated `?`. `crates/voltaic-driver/vlt/conversion.vlt` reports it first, at the `.vlt`:
+generated `?`. `crates/voltaic-driver/vlt/conversion.vlt.md` reports it first, at the `.vlt`:
 
 ```
 error[VLT0711]: `?` raises `probe::Shape` here, and `refused` declares its error as
@@ -355,8 +355,8 @@ Rows are compared by full path. Each side is read through the file's `import`s, 
 `Refused` after `import probe::Refused` and `probe::Refused` are the same type.
 
 Over the repository's 1,183 `.vlt` files (the crates, `examples/` and `tests/`), the check
-fires only on its own fixture. Fixtures: `crates/voltaic-cli/tests/ui/from_join.vlt` for
-the local case, and `crates/voltaic-cli/tests/rustdoc/from_join.vlt` with `probe`'s
+fires only on its own fixture. Fixtures: `crates/voltaic-cli/tests/ui/from_join.vlt.md` for
+the local case, and `crates/voltaic-cli/tests/rustdoc/from_join.vlt.md` with `probe`'s
 signatures for the foreign one (`a_question_mark_into_a_dependency_error_with_no_from_is_vlt0711`,
 and `without_the_import_no_from_is_known_missing` for its silence without them).
 
@@ -475,7 +475,7 @@ the file imports it (as every imported type is, §5), the trait as written. From
 file a program keeps only the rows whose trait's last name is a word it contains, as §9
 does for the other rows.
 
-**Resolving through it.** `crates/voltaic-driver/vlt/implemented.vlt`'s `through` runs over
+**Resolving through it.** `crates/voltaic-driver/vlt/implemented.vlt.md`'s `through` runs over
 the constructors Lattice found at each site, before specialisation reads them. A constructor
 the program declares an instance for is left alone. Any other is replaced by the constructor
 of a declared instance when the rows say the type implements **exactly one** of the

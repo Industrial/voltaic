@@ -5,7 +5,7 @@
 //! `voltaic-cli/tests/code_coverage.rs` reads the expectations here as a corpus
 //! and VLT0713–VLT0716 are reached like every other code.
 //!
-//! Each case is `tests/rename/vlt/<case>.vlt`, opened under its real path so
+//! Each case is `tests/rename/vlt/<case>.vlt.md`, opened under its real path so
 //! the server can find its sidecar and its siblings, with `<case>.rename` (the
 //! text the cursor sits after, then the new name) and `<case>.stderr` (the
 //! refusal). `VOLTAIC_UPDATE=1` rewrites the expectations and fails the run.
@@ -117,9 +117,10 @@ fn every_rename_refusal_matches_its_expectation() {
     let mut lines = spec.lines();
     let needle = lines.next().expect("the text the cursor follows");
     let to = lines.next().expect("the new name");
-    let source_path = case.with_extension("vlt");
+    let source_path = case.with_extension("vlt.md");
     let source = std::fs::read_to_string(&source_path).expect("should read the case");
-    let got = refusal(&source_path, position_after(&source, needle), to)
+    let code = voltaic_lexer::voltaic_text(&source_path, source.clone());
+    let got = refusal(&source_path, position_after(&code, needle), to)
       .unwrap_or_else(|| "(not refused)".to_string());
     let got = format!("{got}\n");
     let expected_path = case.with_extension("stderr");

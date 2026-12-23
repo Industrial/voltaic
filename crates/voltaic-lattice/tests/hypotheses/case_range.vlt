@@ -1,4 +1,0 @@
-grade : i64 -> i64
-grade n =
-  | n is 1..=9 = probe n
-  | _          = other n

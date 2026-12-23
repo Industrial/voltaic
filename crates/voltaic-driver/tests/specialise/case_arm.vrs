@@ -1,7 +1,9 @@
-// Plan 105 leaf-sites: a template called in a `case` arm, and a plain `do`
-// in another `case` arm. The `do`'s rows say nothing Lattice can read, so its
-// constructor comes from the declared return through the arms, and because it
-// is not the body's tail it lowers to a `try` block.
+//! # case_arm
+//!
+//! Plan 105 leaf-sites: a template called in a `case` arm, and a plain `do`
+//! in another `case` arm. The `do`'s rows say nothing Lattice can read, so its
+//! constructor comes from the declared return through the arms, and because it
+//! is not the body's tail it lowers to a `try` block.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

@@ -2,7 +2,7 @@
 -- receiver, wherever in the signature it is written, and the borrow prefix on
 -- the marker chooses between Rust's three forms.
 --
--- `examples/class.vlt` is the ordinary shape: one class, one argument per
+-- `examples/class.vlt.md` is the ordinary shape: one class, one argument per
 -- method. This file is the three shapes the corpus never had, each of which
 -- the old positional rule either could not express or expressed wrongly —
 -- plan 67 §1.3 counted the gap.

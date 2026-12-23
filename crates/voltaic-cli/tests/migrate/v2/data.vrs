@@ -4,7 +4,7 @@
 //
 // What this corpus can hold is bounded by its own strictness — it requires
 // rustc to emit **nothing**, so every declared thing has to be used. The
-// record struct therefore lives in `examples/record.vlt`, which constructs
+// record struct therefore lives in `examples/record.vlt.md`, which constructs
 // one; and a tuple *variant*'s field needs a constructor pattern with a
 // binder — `Key c -> …` — which is doc 04's plan 33, the full pattern
 // grammar, so an unread field would be a `dead_code` warning.

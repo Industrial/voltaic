@@ -277,7 +277,7 @@ fn no_generated_rust_contains_a_token_kind_name() {
     let Ok(text) = std::fs::read_to_string(path) else {
       continue;
     };
-    // Comments are skipped, and `examples/binder.vlt` is why: comments are
+    // Comments are skipped, and `examples/binder.vlt.md` is why: comments are
     // trivia that reach the `.vrs` (doc 02 §10.1), and that example's own prose
     // explains the defect by naming the leaked token — so the first version of
     // this test failed on the file documenting what it checks for. A leak is

@@ -76,7 +76,7 @@ Discharge forms, and doc 86 §5.3 closes this set too:
 
 | Form | Discharges | Lowers to |
 |---|---|---|
-| `e else v` | `fail`, `none` | `unwrap_or`, or a `match` where the arity needs one |
+| `e else v` | `fail`, `none` | `unwrap_or` for a literal, a path or a plain name, `unwrap_or_else` for any other fallback, so it is evaluated only when the value is missing, or a `match` where the arity needs one |
 | `e else x -> body` | `fail` | `unwrap_or_else`, or a `match` |
 | `e.must` | `fail`, `none` | `unwrap`; adds `panic`; lint-flagged |
 | `~e` | `fail`, `none` | nothing — **reifies** the row into a `Result`/`Option` value |
@@ -137,7 +137,7 @@ different function from `map` over a pure one.
 
 ## 3. Concrete proof this plan targets
 
-`examples/fallible.vlt`, ported, compiling, and **running with identical output** to
+`examples/fallible.vlt.md`, ported, compiling, and **running with identical output** to
 generation 1's `examples/fallible.stdout`. Eleven printed lines, and generation 1's
 own file documents what each one catches.
 
@@ -196,7 +196,7 @@ range with no fixtures is not shipped (doc 88 §6.1).
 
 ## 5. Acceptance criteria
 
-1. `examples/fallible.vlt` runs with output byte-identical to generation 1's
+1. `examples/fallible.vlt.md` runs with output byte-identical to generation 1's
    `.stdout`, including the `"reached"` case.
 2. The iteration bound is asserted and holds on the fuzz target.
 3. `else` picks all three lowerings, one test each, and the zero-cost gate passes on
@@ -260,7 +260,7 @@ and modes — row 96, even though a discharge creates mode constraints.
 
 ## 7. Gate
 
-Standing gate, plus `examples/fallible.vlt`'s run expectation, plus the bound
+Standing gate, plus `examples/fallible.vlt.md`'s run expectation, plus the bound
 assertion, plus the zero-cost gate on each `else` lowering.
 
 ---
@@ -299,12 +299,12 @@ in the crate plus 14 in the row corpus. Clippy clean; gate green at 14 tasks.
 `voltaic sig` on this repository's own examples, reading nothing but their code:
 
 ```
-$ voltaic sig examples/errors.vlt
+$ voltaic sig examples/errors.vlt.md
 retries : &str -> Result<u32, ConfigError> ! fail ConfigError
 describe : &ConfigError -> String
 main : () ! io
 
-$ voltaic sig examples/async.vlt
+$ voltaic sig examples/async.vlt.md
 double : i32 -> i32 ! async
 announce : () ! async + io
 main : () ! io
@@ -365,7 +365,7 @@ non-fixed-point implementation gets wrong, and it is in the corpus.
 
 ### 10.8 Measured on the corpus
 
-`examples/async.vlt`, which has a two-step async chain:
+`examples/async.vlt.md`, which has a two-step async chain:
 
 ```
 double : i32 -> i32 ! async @ n shared
@@ -455,7 +455,7 @@ that read a file printed an empty row: `reads = std::fs::read_to_string …` was
 `reads : String`. Leaf 2's propagation was right; its *source* of `io` was too
 narrow for a row anyone could rely on as a purity fence.
 
-`IO_PATHS` in `crates/voltaic-lattice/vlt/infer_row.vlt` is a closed table beside
+`IO_PATHS` in `crates/voltaic-lattice/vlt/infer_row.vlt.md` is a closed table beside
 `IO_MACROS`: `std::fs`, `std::net`, `std::process::{Command, Child}`, the
 environment readers and writers in `std::env`, `std::io::{stdin, stdout, stderr}`,
 `std::time::{SystemTime, Instant}::now`, `std::thread::sleep`, and the `tokio`
@@ -544,7 +544,7 @@ call path from the definition that produces it, and the shortest such path visit
 definition twice — at most `definitions - 1` hops, one round each. One more round
 changes nothing and ends the loop. Rows only grow (`join_into` joins), so the loop
 cannot oscillate; it still stops at the first unchanged round, so a shallow program
-costs what it did. `crates/voltaic-lattice/tests/rows/deep_chain.vlt` is the twelve-deep
+costs what it did. `crates/voltaic-lattice/tests/rows/deep_chain.vlt.md` is the twelve-deep
 chain, and `an_io_row_propagates_up_a_chain_deeper_than_eight_calls` asserts `io` on
 every level.
 
@@ -562,9 +562,9 @@ wave 9's note).
 | Leaf | Decision | Where it lands |
 |---|---|---|
 | 3 — discharge | in generation 2, delivered with row 99 wave 7 | the row operations for the four forms and the choice of lowering live in `voltaic-lattice` (this row). The spelling, and deleting `try`/`catch`/`?`/`??`, are wave 7's (#32) |
-| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it went back to the owner. **Answered 2026-12-07: deferred to #45** (§10.15) |
+| 4 — `From` on join | with wave 7, because a join diagnostic before `.map_err` is deleted would flag correct code (`crates/voltaic-lexer/vlt/scan.vlt.md.sig`'s `decode : … ! fail LexError + fail String`) | Q3's policy for types the file does not declare had no written recommendation, so it went back to the owner. **Answered 2026-12-07: deferred to #45** (§10.15) |
 | 5 — effect variables | analysis-only: Lattice instantiates the variable at each call site, and lowering is left to #152 and #140 | Q4's printed spelling had no written recommendation, so it went back to the owner. **Answered 2026-12-07: `! e`, like a type variable** (§10.15) |
-| 6 — `async` without an executor | closed as satisfied by §10.6 and §10.8: `async` is inferred across the call graph, and the emitted Rust names no executor | no implicit await. `examples/async.vlt`'s `block_on (double 21)` holds a future as a value, and `~` reifies only `fail` and `none` |
+| 6 — `async` without an executor | closed as satisfied by §10.6 and §10.8: `async` is inferred across the call graph, and the emitted Rust names no executor | no implicit await. `examples/async.vlt.md`'s `block_on (double 21)` holds a future as a value, and `~` reifies only `fail` and `none` |
 | 7 — corpora | follows leaves 3 and 4 | a `VLT07xx` fixture for each diagnostic those leaves add |
 
 **The row bound (#131)** is `voltaic sig --deny <effect>… <paths>`: a CI gate with no
@@ -578,10 +578,10 @@ The owner chose the gate over a declared row (2026-12-07). The gate needs no
 surface change and no seed refresh. A declared row would have needed both.
 
 ```
-$ voltaic sig --deny io crates/voltaic-cli/tests/deny/impure.vlt
-crates/voltaic-cli/tests/deny/impure.vlt:1:1: `hostname` has io, which `--deny` refuses
+$ voltaic sig --deny io crates/voltaic-cli/tests/deny/impure.vlt.md
+crates/voltaic-cli/tests/deny/impure.vlt.md:6:1: `hostname` has io, which `--deny` refuses
   row  hostname ! io
-crates/voltaic-cli/tests/deny/impure.vlt:5:1: `greeting` has io, which `--deny` refuses
+crates/voltaic-cli/tests/deny/impure.vlt.md:9:1: `greeting` has io, which `--deny` refuses
   row  greeting ! io
 error: 2 definition(s) carry an effect `--deny io` refuses
 ```
@@ -619,7 +619,7 @@ own effects would let it through.
 
 ### 10.13 Leaf 3's row half: `Discharge` and `Lowering` (2026-12-07)
 
-`crates/voltaic-lattice/vlt/discharge.vlt` is the engine side of §1.3's table, so row
+`crates/voltaic-lattice/vlt/discharge.vlt.md` is the engine side of §1.3's table, so row
 99 wave 7 can wire the spelling to answers that already exist. It is not reachable
 from the surface yet. Nothing in the parser produces an `else`, a `.must` or a `~`,
 and the existing `try`/`catch`/`??` arms keep `discharge_fallible`.
@@ -637,7 +637,7 @@ variant. Each form answers two questions:
 
 | Case | Lowering | Why |
 |---|---|---|
-| one fallible layer, a pure fallback | `UnwrapOr` | the cheapest correct form |
+| one fallible layer, a pure fallback | `UnwrapOr` | the cheapest correct form. The driver keeps it only where the fallback is a literal, a path or a plain name, and writes `UnwrapOrElse` for every other one (Industrial/voltaic#670): a row says what a fallback does, not what it costs, and a call Lattice reads as pure can still be slow, or count its calls in a `Cell` |
 | one layer, a fallback with effects (`else` only) | `UnwrapOrElse` | `unwrap_or` evaluates its argument eagerly, so the fallback's `io` would run on success too |
 | a handler on one error type | `UnwrapOrElse` | the closure binds the error |
 | two or more fallible layers (`fail` + `none`, or two error types) | `Match` | no single method discharges both. Doc 03 §12.1's arity problem, decided here by the row |
@@ -703,7 +703,7 @@ Two over-reports are now visible, and both were already in the engine:
   joins the receiver's row, and only the `PANICKING` names change it. Most of the
   95 `none`s are this pattern. The same arm already did it outside a `case`.
 
-`crates/voltaic-lattice/tests/rows/inside_bodies.vlt` has one definition per
+`crates/voltaic-lattice/tests/rows/inside_bodies.vlt.md` has one definition per
 form. Every one of them read `pure` on `origin/main`. Three tests in `rows.rs`
 assert `io` for each, `pure` for a loop that breaks, and `pure` for the lambda.
 
@@ -764,7 +764,7 @@ lexer's other rows. Most of the compiler's closures go to std's iterator methods
 which are outside the file and so outside the table, exactly as for `io` (§10.9,
 blind spot 6).
 
-`crates/voltaic-lattice/tests/rows/effect_variables.vlt` is the fixture. Four
+`crates/voltaic-lattice/tests/rows/effect_variables.vlt.md` is the fixture. Four
 tests in `rows.rs` cover it:
 
 - `map_all` is `e`, `both` is `e + e2`, and `checked` is `io + e`;

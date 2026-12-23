@@ -1,6 +1,6 @@
 //! Industrial/voltaic#43: a scripted debugger session through `voltaic dap`.
 //!
-//! The test builds `tests/dap/stepping.vlt` with `voltaic build`, compiles the
+//! The test builds `tests/dap/stepping.vlt.md` with `voltaic build`, compiles the
 //! `.vrs` with `rustc -g`, and drives `voltaic dap` over the Debug Adapter
 //! Protocol with `lldb-dap` behind it. It asserts the four things the ticket's
 //! acceptance criteria name: a breakpoint set on a `.vlt` line stops there,
@@ -8,7 +8,7 @@
 //! `__vlt_` ones hidden, and a breakpoint on a line with no code moves to the
 //! next line that has some.
 //!
-//! A second fixture, `tests/dap/binders.vlt`, stops inside a closure the
+//! A second fixture, `tests/dap/binders.vlt.md`, stops inside a closure the
 //! compiler wrote, where a `__vlt_1` really is in scope: it is absent by
 //! default and present, marked `virtual`, under `showGenerated`.
 //!
@@ -37,7 +37,7 @@ const WAIT: Duration = Duration::from_secs(60);
 fn fixture(name: &str) -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR"))
     .join("tests/dap")
-    .join(format!("{name}.vlt"))
+    .join(format!("{name}.vlt.md"))
 }
 
 /// The recorded session: what the client sent and what `voltaic dap` answered,
@@ -79,10 +79,10 @@ fn skip(test: &str) -> Option<String> {
 fn compiled(name: &str) -> (PathBuf, PathBuf, PathBuf) {
   let dir = std::env::temp_dir().join(format!("voltaic-dap-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let source = dir.join(format!("{name}.vlt"));
+  let source = dir.join(format!("{name}.vlt.md"));
   std::fs::copy(fixture(name), &source).expect("should copy the fixture");
   let built = Command::new(env!("CARGO_BIN_EXE_voltaic"))
-    .args(["build", &format!("{name}.vlt")])
+    .args(["build", &format!("{name}.vlt.md")])
     .current_dir(&dir)
     .output()
     .expect("voltaic should run");
@@ -436,22 +436,22 @@ fn read(reader: &mut impl BufRead) -> Option<Value> {
   serde_json::from_slice(&body).ok()
 }
 
-/// Breakpoints, stepping and locals over `stepping.vlt`.
+/// Breakpoints, stepping and locals over `stepping.vlt.md`.
 fn stepping_session(adapter: &str) -> Vec<String> {
   let (dir, source, program) = compiled("stepping");
   let shown = source.display().to_string();
   let mut session = Session::start(adapter, &dir, &source);
   session.launch(&program, &dir, &[]);
 
-  // Line 12 is blank, so the breakpoint moves to line 13; line 18 is the
+  // Line 15 is blank, so the breakpoint moves to line 16; line 21 is the
   // body's `()`, which emits no Rust, and nothing after it does either.
-  let set = session.breakpoints(&[12, 18]);
+  let set = session.breakpoints(&[15, 21]);
   let placed = set["body"]["breakpoints"].as_array().expect("breakpoints");
   assert_eq!(placed.len(), 2, "{set:#}");
   assert_eq!(placed[0]["verified"], true, "{set:#}");
   assert_eq!(
-    placed[0]["line"], 13,
-    "the blank line's breakpoint should move to 13: {set:#}"
+    placed[0]["line"], 16,
+    "the blank line's breakpoint should move to 16: {set:#}"
   );
   assert_eq!(placed[0]["source"]["path"], shown.as_str(), "{set:#}");
   assert_eq!(placed[1]["verified"], false, "{set:#}");
@@ -468,7 +468,7 @@ fn stepping_session(adapter: &str) -> Vec<String> {
   let top = &stop.frames;
   assert_eq!(
     (top[0].0.as_str(), top[0].1),
-    (shown.as_str(), 13),
+    (shown.as_str(), 16),
     "{top:?}"
   );
 
@@ -478,13 +478,13 @@ fn stepping_session(adapter: &str) -> Vec<String> {
   let top = &stop.frames;
   assert_eq!(
     (top[0].0.as_str(), top[0].1),
-    (shown.as_str(), 6),
+    (shown.as_str(), 9),
     "{top:?}"
   );
   assert!(top[0].2.contains("add"), "{top:?}");
   assert_eq!(
     (top[1].0.as_str(), top[1].1),
-    (shown.as_str(), 13),
+    (shown.as_str(), 16),
     "{top:?}"
   );
 
@@ -493,7 +493,7 @@ fn stepping_session(adapter: &str) -> Vec<String> {
   // holding a `__vlt_t`, and lldb's line table steps through three of them
   // (19, 20, then 18 for the call), so the one step-over from 16 to 17 is
   // three Rust-level `next`s the proxy repeats on the client's behalf.
-  for expected in [7, 13, 14, 15, 16, 17] {
+  for expected in [10, 16, 17, 18, 19, 20] {
     session.resume("next", &stop.thread);
     stop = session.stopped();
     let top = &stop.frames;
@@ -522,9 +522,9 @@ fn stepping_session(adapter: &str) -> Vec<String> {
   std::mem::take(&mut session.transcript)
 }
 
-/// The compiler's own binders over `binders.vlt`, hidden or shown.
+/// The compiler's own binders over `binders.vlt.md`, hidden or shown.
 ///
-/// `stepping.vlt` cannot show this: its `__vlt_t` lives inside one `.vlt`
+/// `stepping.vlt.md` cannot show this: its `__vlt_t` lives inside one `.vlt`
 /// line, and a stop is always at the start of one, so no stop there has a
 /// generated binder in scope and "none is listed" would hold with no proxy at
 /// all. Here the breakpoint's line is a closure over `__vlt_1`, and the stop
@@ -539,9 +539,9 @@ fn binders_session(adapter: &str, show: bool) -> Vec<String> {
   };
   session.launch(&program, &dir, &options);
 
-  let set = session.breakpoints(&[11]);
+  let set = session.breakpoints(&[14]);
   assert_eq!(set["body"]["breakpoints"][0]["verified"], true, "{set:#}");
-  assert_eq!(set["body"]["breakpoints"][0]["line"], 11, "{set:#}");
+  assert_eq!(set["body"]["breakpoints"][0]["line"], 14, "{set:#}");
 
   session.note("> configurationDone");
   session.request("configurationDone", json!({}));
@@ -549,7 +549,7 @@ fn binders_session(adapter: &str, show: bool) -> Vec<String> {
   let top = &stop.frames;
   assert_eq!(
     (top[0].0.as_str(), top[0].1),
-    (shown.as_str(), 11),
+    (shown.as_str(), 14),
     "{top:?}"
   );
   assert!(

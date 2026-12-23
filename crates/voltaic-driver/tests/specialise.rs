@@ -63,12 +63,12 @@ const DEEPER: &[&str] = &[
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/specialise")
-    .join(format!("{name}.vlt"))
+    .join(format!("{name}.vlt.md"))
 }
 
 fn emitted(name: &str) -> (String, String) {
   let path = fixture(name);
-  match emit_file(&path, &format!("{name}.vlt")) {
+  match emit_file(&path, &format!("{name}.vlt.md")) {
     Ok(out) => (out.rust, out.map),
     Err(diagnostics) => panic!("{} should build: {diagnostics:#?}", path.display()),
   }
@@ -94,14 +94,14 @@ fn each_fixture_emits_its_expectation() {
   let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
   let mut changed = Vec::new();
   for name in FIXTURES {
-    let expected_path = fixture(name).with_extension("vrs");
+    let expected_path = voltaic_lexer::replace_suffix(&fixture(name), "vrs");
     let actual = rust(name);
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       changed.push(expected_path.display().to_string());
       continue;
     }
-    let expected = std::fs::read_to_string(&expected_path)
+    let expected = read_page(&expected_path)
       .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
     assert_eq!(actual, expected, "{name}: the specialised Rust changed");
   }
@@ -139,7 +139,7 @@ fn no_class_trait_gat_or_dyn_reaches_the_rust() {
 fn rustc_accepts_every_specialised_program() {
   for name in FIXTURES {
     let path = fixture(name);
-    let source = std::fs::read_to_string(&path).expect("should read the fixture");
+    let source = read_page(&path).expect("should read the fixture");
     let outcome = check(&path, &source).expect("voltaic check should run");
     assert!(
       !outcome.failed,
@@ -403,7 +403,7 @@ fn a_member_call_outside_the_locals_scope_is_lowered() {
 
 /// A program with no higher-kinded class is returned untouched: `==` on the
 /// `Program`, over the fixture and over every example that declares none.
-/// `examples/specialised.vlt` declares one since #86, so it is skipped here and
+/// `examples/specialised.vlt.md` declares one since #86, so it is skipped here and
 /// checked by its golden instead.
 #[test]
 fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
@@ -412,17 +412,17 @@ fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&examples)
     .expect("examples/ should exist")
     .map(|e| e.expect("an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| voltaic_lexer::is_voltaic(p))
     .collect();
   found.sort();
   paths.extend(found);
   let mut seen = 0;
   for path in paths {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source = read_page(&path).expect("should read");
     let Ok(program) = parse_source(&source) else {
       continue;
     };
-    if path.ends_with("examples/specialised.vlt") {
+    if path.ends_with("examples/specialised.vlt.md") {
       let kinded = program.items.iter().any(|item| {
         matches!(item, voltaic_ast::Item::Class(declared) if voltaic_lattice::is_higher_kinded(declared))
       });
@@ -454,8 +454,8 @@ fn a_program_with_no_higher_kinded_class_is_returned_untouched() {
 fn refused(name: &str) -> Vec<voltaic_driver::Unresolved> {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/specialise/refused")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("should read the fixture");
   let mut program = parse_source(&source).expect("the fixture should parse");
   analyse(&mut program).open
 }
@@ -481,7 +481,7 @@ fn a_template_needing_pure_at_an_instance_without_one_is_refused() {
 #[test]
 fn no_fixture_is_refused() {
   for name in FIXTURES {
-    let source = std::fs::read_to_string(fixture(name)).expect("should read");
+    let source = read_page(fixture(name)).expect("should read");
     let mut program = parse_source(&source).expect("the fixture should parse");
     let analysis = analyse(&mut program);
     assert!(analysis.open.is_empty(), "{name}: {:#?}", analysis.open);
@@ -491,7 +491,7 @@ fn no_fixture_is_refused() {
 /// The `VLT1004` warnings `voltaic build` prints for a program: Lattice's
 /// judgement of the specialised tree, as `build_command` lints it.
 fn lattice_warnings(path: &Path) -> Vec<voltaic_diag::Diagnostic> {
-  let source = std::fs::read_to_string(path).expect("should read");
+  let source = read_page(path).expect("should read");
   let mut program = parse_source(&source).expect("the fixture should parse");
   let analysis = analyse(&mut program);
   assert!(
@@ -523,7 +523,7 @@ fn no_fixture_raises_a_lattice_conflict() {
 #[test]
 fn a_genuine_conflict_through_a_copy_still_warns() {
   let path =
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/specialise/conflict/error_type.vlt");
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/specialise/conflict/error_type.vlt.md");
   let found = lattice_warnings(&path);
   assert_eq!(found.len(), 1, "{found:#?}");
   assert!(
@@ -539,7 +539,7 @@ fn a_genuine_conflict_through_a_copy_still_warns() {
 #[test]
 fn the_source_map_points_a_copy_at_its_template() {
   let name = "one_copy_per_constructor";
-  let source = std::fs::read_to_string(fixture(name)).expect("should read");
+  let source = read_page(fixture(name)).expect("should read");
   let first = 1
     + source
       .lines()
@@ -626,4 +626,10 @@ fn a_parameter_instance_appends_the_state_and_threads_it_through_the_rows() {
     !text.contains("State"),
     "no `State` reaches the Rust:\n{text}"
   );
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

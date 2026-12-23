@@ -1,7 +1,7 @@
 error[VLT0160]: `@lazy` is on a statement that is not a binding
-  --> lazy_placement.vlt:5:3
+  --> lazy_placement.vlt.md:9:3
   |
-5 |   @lazy
+9 |   @lazy
   |   ^^^^^
   = help: `@lazy` marks a binding whose value is computed once, on its first use: a parameterless module-scope binding, which becomes a `static` holding a `std::sync::LazyLock`, or a local `name = e`, which becomes a `std::cell::LazyCell` (#137, doc 116).
 

@@ -1,5 +1,0 @@
-data Counter
-  n u64
-
-pub peek : &Counter -> u64
-peek c = c.n

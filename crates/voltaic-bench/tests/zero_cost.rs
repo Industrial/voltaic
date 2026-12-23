@@ -79,8 +79,9 @@ const STEPPED: &[&str] = &["resumable_do"];
 /// and its `do` are resolved by the driver's `specialise` pass, inside
 /// `analyse_at`, and reach the emitter unresolved without it.
 fn generated(pair: &Pair) -> String {
-  let source = std::fs::read_to_string(&pair.vlt)
+  let text = std::fs::read_to_string(&pair.vlt)
     .unwrap_or_else(|e| panic!("should read {}: {e}", pair.vlt.display()));
+  let source = voltaic_driver::voltaic_text(&pair.vlt, text);
   let mut program = voltaic_parser::parse_source(&source)
     .unwrap_or_else(|e| panic!("{} should parse: {e:?}", pair.vlt.display()));
   let analysis = voltaic_driver::analyse_at(&mut program, &pair.vlt);

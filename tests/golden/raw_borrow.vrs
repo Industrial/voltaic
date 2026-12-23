@@ -1,7 +1,9 @@
-// Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no
-// intermediate reference. `raw` is contextual after `&` and costs no keyword;
-// `&raw` followed by anything but `const` or `mut` still reads as `&` applied
-// to the name `raw`.
+//! # Raw borrows
+//!
+//! Rust's raw borrow, `&raw const` and `&raw mut`: a pointer to a place with no intermediate
+//! reference. `raw` is contextual after `&` and costs no keyword; `&raw` followed by anything
+//! but `const` or `mut` still reads as `&` applied to the name `raw`. Reading through the
+//! pointer is `unsafe`.
 
 fn read_back(n: u64) -> u64 {
     let p = &raw const n;

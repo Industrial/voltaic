@@ -1,9 +1,11 @@
-// Industrial/voltaic#58: `voltaic build --kani` writes a harness argument for
-// a parameter that is not a scalar. A plain `data` gains
-// `#[cfg_attr(kani, derive(kani::Arbitrary))]`; a slice is a non-deterministic
-// slice of an arbitrary array of the bound's length, and a `Vec` is
-// `kani::vec::any_vec` of at most that length; a `&mut` parameter is named in
-// `kani::modifies`. The bound is 4 unless `--kani-bound` says otherwise.
+//! # Kani harness arguments for non-scalars
+//!
+//! `voltaic build --kani` writes a harness argument for a parameter that is not a scalar. A
+//! plain `data` gains `#[cfg_attr(kani, derive(kani::Arbitrary))]`; a slice is a
+//! non-deterministic slice of an arbitrary array of the bound's length, and a `Vec` is
+//! `kani::vec::any_vec` of at most that length; a `&mut` parameter is named in
+//! `kani::modifies`. The bound is 4 unless `--kani-bound` says otherwise.
+
 #[derive(Debug, Clone)]
 #[cfg_attr(kani, derive(kani::Arbitrary))]
 pub struct Account {

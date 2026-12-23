@@ -119,7 +119,7 @@ load : &str -> Result<u16, LoadError> ! fail ParseError + fail RangeError + fail
 
 A new failure source grows the row, and `voltaic sig --semver` already reports a grown row
 as `narrowed`, so it is breaking although the type text is unchanged
-(`crates/voltaic-cli/tests/semver/union_member.vlt`).
+(`crates/voltaic-cli/tests/semver/union_member.vlt.md`).
 
 ## 6. Not in this row
 
@@ -136,7 +136,7 @@ as `narrowed`, so it is breaking although the type text is unchanged
 
 ## 7. Evidence
 
-- `examples/error_union.vlt`, its golden `tests/golden/error_union.vrs` and `.stdout`: three
+- `examples/error_union.vlt.md`, its golden `tests/golden/error_union.vrs` and `.stdout`: three
   failures, one union with three variants, a single-member function and a nested union,
   compiled and run.
 - `crates/voltaic-cli/tests/error_union.rs`: the example's generated Rust against the

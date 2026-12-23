@@ -517,7 +517,7 @@ is kept as a value:
 ```
 
 `?` stays legal with or without the attribute, and `<-` stays the bind of `do`. `.must`
-is new and `.unwrap ()` still compiles; `examples/else_must.vlt` runs all four spellings.
+is new and `.unwrap ()` still compiles; `examples/else_must.vlt.md` runs all four spellings.
 
 #### Wave 8: inferred borrows
 
@@ -531,8 +531,8 @@ because it depends on the callee having no signature.
 
 Or-patterns (`| age is 13 or 14 =`), `n as u8` casts, `&raw const` borrows and `ref` /
 `ref mut` binders are new spellings that no 2.0 program needs. Nothing is deleted, so
-there is no transform. `examples/or_pattern.vlt`, `examples/cast.vlt` and
-`examples/raw_borrow.vlt` run them.
+there is no transform. `examples/or_pattern.vlt.md`, `examples/cast.vlt.md` and
+`examples/raw_borrow.vlt.md` run them.
 
 #### Type arguments by juxtaposition (#313)
 
@@ -564,7 +564,7 @@ Additive. `{c | c in xs}` collects into a `BTreeSet`, `{k: v | k in xs}` into a
 `Vec` where 2.0 left rustc to ask for an annotation. An ascription still overrides the
 default. **No transform, on purpose:** `: Vec i32` also fixes the element type, so
 removing it can change the program, and `voltaic migrate` leaves every ascription as
-written. `crates/voltaic-cli/tests/run/comprehension_containers.vlt` runs the forms.
+written. `crates/voltaic-cli/tests/run/comprehension_containers.vlt.md` runs the forms.
 
 #### Interpolation is `{x}`, and `print` (#315)
 
@@ -600,7 +600,7 @@ A file whose result parses under neither is refused and untouched.
 
 `print "…"` is a plain function over a string literal and lowers to `println!`.
 `println! \-> "…"` still compiles and nothing rewrites it.
-`crates/voltaic-cli/tests/run/print_function.vlt` runs it.
+`crates/voltaic-cli/tests/run/print_function.vlt.md` runs it.
 
 #### `.f` and `_` (#316)
 
@@ -796,8 +796,8 @@ that already binds
 `do` is **kept** in Voltaic 3.0.0, with `<-` as its bind (§3.11, *Kept by decision*).
 Doc 86 §5.6 planned to replace it with effect rows, whose closed alphabet cannot reach
 a user type; what shipped instead keeps both forms. `do .method` names the bind at the
-block (`examples/bind.vlt`), and a plain `do` binds through the author's own instance of
-a higher-kinded class (`crates/voltaic-cli/tests/run/specialised_option.vlt`).
+block (`examples/bind.vlt.md`), and a plain `do` binds through the author's own instance of
+a higher-kinded class (`crates/voltaic-cli/tests/run/specialised_option.vlt.md`).
 
 The migrator follows (Industrial/voltaic#632). A line ending in `do` used to make the
 whole file `manual`; it is now no finding at all, the block is kept as written, and the
@@ -903,7 +903,7 @@ cannot split into pattern and body, and a typed arm with a guard are refused the
 
 | 2.0 source | 2.0 Rust | 3.0 source | 3.0 Rust |
 |---|---|---|---|
-| `x ?? v`, `r catch v` | a `match` on `Some`/`None` or `Ok`/`Err` | `x else v` | `x.unwrap_or(v)`, or `unwrap_or_else` |
+| `x ?? v`, `r catch v` | a `match` on `Some`/`None` or `Ok`/`Err` | `x else v` | `x.unwrap_or(v)` where `v` is a literal, a path or a plain name, `x.unwrap_or_else(\|\| v)` for any other |
 | `r catch (\e -> f e)` | a `match` whose `Err(e)` arm is `f e` | `r else e -> f e` | `r.unwrap_or_else(\|e\| f(e))` |
 | `f x = try` over a body | the body in a closure, called at once | the body | the body |
 | `held = try` over a body | the same closure, bound | a helper function | a call |

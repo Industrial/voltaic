@@ -1,7 +1,7 @@
 error[VLT0182]: line 5 of `schema/combinator.json`: `oneOf` in `shape` is outside the subset the JSON Schema provider reads
-  --> provide_json_combinator.vlt:3:1
+  --> provide_json_combinator.vlt.md:7:1
   |
-3 | @voltaic::provide "schema/combinator.json"
+7 | @voltaic::provide "schema/combinator.json"
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: the SQL provider reads a PostgreSQL DDL subset: `CREATE TABLE` with columns, `NOT NULL`, `NULL` and `PRIMARY KEY`, and `CREATE TYPE … AS ENUM`, then `ALTER TABLE` (one of `ADD COLUMN`, `DROP COLUMN`, `ALTER COLUMN`, `RENAME`), `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE` over what an earlier statement created. A JSON Schema is read as objects and string `enum`s under `$defs`, and a titled root object. Anything else is refused at its line rather than guessed at (doc 124 §3, §8).
 

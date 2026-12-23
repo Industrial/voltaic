@@ -1,5 +1,8 @@
-// The receiver-equation twin of members_under_type.vlt: the same program, written
-// the long way; both emit the same Rust.
+//! # Members as receiver equations
+//!
+//! The same program as `members_under_type.vlt.md`, with each member written as a receiver
+//! equation; both emit the same Rust.
+
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
     side: f64,

@@ -1,9 +1,10 @@
-// Lattice types the std macros whose result type is fixed: `format!` is a
-// `String`, and `concat!` and `stringify!` are `&'static str`.
-// A function that returns one needs no signature (`vec!` is typed too, but rustfmt
-// rewrites its emitted `vec!(..)`, so it is pinned in the lattice crate instead).
-// Each one below reaches a written type through `scaled`, as `inferred.vlt`
-// explains, and the macro supplies the result.
+//! # Typed macro results
+//!
+//! Lattice knows the result type of the standard macros whose result is fixed: `format!` is a
+//! `String`, and `concat!` and `stringify!` are `&'static str`. A function that returns one
+//! needs no signature. Each one below reaches a written type through `scaled`, as
+//! `inferred.vlt.md` shows, and the macro supplies the result.
+
 fn scaled(n: i32) -> i32 {
     n * 2
 }

@@ -1,7 +1,0 @@
-grow : Vec i64 -> usize -> i64
-grow xs i =
-  mut ys = xs
-  | i < ys.len =
-    ys.clear ()
-    probe ys i
-  | _          = 0

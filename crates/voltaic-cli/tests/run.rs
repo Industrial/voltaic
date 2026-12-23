@@ -7,7 +7,7 @@
 //! A run expectation lives **beside its program**, under the same stem:
 //!
 //! ```text
-//! examples/phase1.vlt         examples/phase1.stdout
+//! examples/phase1.vlt.md         examples/phase1.stdout
 //! tests/run/strings.vlt       tests/run/strings.stdout
 //! ```
 //!
@@ -16,7 +16,7 @@
 //! today — and `tests/run/` holds cases too narrow to earn a place there, like
 //! one lexical hazard per line. Putting the expectation beside the program
 //! rather than in a parallel tree is what keeps the two from drifting, and is
-//! why `examples/expressions.vlt` is not duplicated here: it already *is* the
+//! why `examples/expressions.vlt.md` is not duplicated here: it already *is* the
 //! precedence case.
 //!
 //! Every case is compiled by **real rustc** and executed. Doc 02 §8.1–8.2 is
@@ -211,7 +211,7 @@ fn the_corpus_holds_only_cases_and_expectations() {
     let path = entry.expect("should read an entry").path();
     let ext = path.extension().and_then(|x| x.to_str());
     assert!(
-      matches!(ext, Some("vlt" | "stdout")) || is_build_product(&path),
+      matches!(ext, Some("vlt" | "md" | "stdout")) || is_build_product(&path),
       "{} is neither a case nor an expectation",
       path.display()
     );
@@ -223,10 +223,13 @@ fn is_build_product(path: &Path) -> bool {
     .file_name()
     .and_then(|n| n.to_str())
     .unwrap_or_default();
-  [".vrs.map", ".skel.json", ".vlt.sig", ".vrs"]
+  [".vrs.map", ".skel.json", ".vlt.md.sig", ".vlt.sig", ".vrs"]
     .iter()
     .find_map(|suffix| name.strip_suffix(suffix))
-    .is_some_and(|stem| path.with_file_name(format!("{stem}.vlt")).is_file())
+    .is_some_and(|stem| {
+      path.with_file_name(format!("{stem}.vlt")).is_file()
+        || path.with_file_name(format!("{stem}.vlt.md")).is_file()
+    })
 }
 
 /// Criterion 4: each case explains itself in the program, and the explanation
@@ -274,7 +277,7 @@ fn a_closure_instance_writes_the_named_bind_chain() {
     golden.contains(chain),
     "tests/golden/bind.vrs no longer writes `{chain}`, so this test compares against nothing"
   );
-  let case = support::transpile_path(&corpus().join("specialised_closure.vlt"));
+  let case = support::transpile_path(&corpus().join("specialised_closure.vlt.md"));
   assert!(
     case.rust.contains(chain),
     "specialised_closure's copy should be the `{chain}` chain `do .and_then` emits, got:\n{}",
@@ -291,7 +294,7 @@ fn a_closure_instance_writes_the_named_bind_chain() {
 /// `pure x` row is the block's value, and any other final row is awaited.
 #[test]
 fn a_lift_instance_writes_one_async_block_per_do() {
-  let case = support::transpile_path(&corpus().join("lift_instance.vlt"));
+  let case = support::transpile_path(&corpus().join("lift_instance.vlt.md"));
   let rust = case.rust.replace(char::is_whitespace, "");
   for shape in [
     "fnpaired(x:Task<u32>,y:Task<u32>)->Task<(u32,u32)>{Task::from_future(asyncmove{leta=x.await;letb=y.await;(a,b)})}",

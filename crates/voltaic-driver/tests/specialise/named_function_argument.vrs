@@ -1,6 +1,8 @@
-// #109: a named function passed straight to a template parameter typed
-// `impl Fn(u8) -> m<u8>` fixes the constructor through its own signature,
-// as a closure or a value of type `m<_>` already did.
+//! # named_function_argument
+//!
+//! #109: a named function passed straight to a template parameter typed
+//! `impl Fn(u8) -> m<u8>` fixes the constructor through its own signature,
+//! as a closure or a value of type `m<_>` already did.
 
 fn __vlt_left_bound_option(a: u8, f: impl Fn(u8) -> Option<u8>) -> Option<u8> {
     Some(a).and_then(move |x| f(x))

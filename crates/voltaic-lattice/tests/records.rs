@@ -18,8 +18,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> Program {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/records")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   parse_source(&source).expect("the fixture should parse")
 }
 
@@ -56,7 +56,7 @@ fn a_record_literal_has_its_declared_type_and_types_a_punned_field() {
 }
 
 /// An instance method's ascription names `Self`, and the literal names the
-/// type: the walk reads `Self` as the owner, or `examples/receiver.vlt`'s
+/// type: the walk reads `Self` as the owner, or `examples/receiver.vlt.md`'s
 /// `start : u32 -> Self` would be a false `VLT1004`.
 #[test]
 fn a_record_literal_meets_self_in_an_instance_method() {
@@ -153,4 +153,10 @@ fn a_generic_records_field_is_read_at_the_records_arguments() {
   );
   assert_eq!(judged(&found, &outcome, "second_of"), "u8 -> char");
   assert!(outcome.failures.is_empty(), "{:#?}", outcome.failures);
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

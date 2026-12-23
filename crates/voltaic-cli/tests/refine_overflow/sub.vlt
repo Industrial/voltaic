@@ -1,7 +1,0 @@
-get : &[u8] -> usize -> u8
-get (xs where i < len) i = xs[i]
-
-prior : &[u8] -> usize -> u8
-prior xs i =
-  | i < xs.len () = get xs $ i - 1
-  | _             = 0

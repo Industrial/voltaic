@@ -135,7 +135,7 @@ pub(crate) fn corpus() -> Vec<Source> {
       .unwrap_or_else(|e| panic!("should read the corpus at {}: {e}", dir.display()));
     for entry in entries {
       let path = entry.expect("should read a corpus entry").path();
-      if path.extension().is_some_and(|ext| ext == "vlt") {
+      if crate::support::is_source(&path) {
         paths.push(path);
       }
     }
@@ -156,7 +156,7 @@ pub(crate) fn corpus() -> Vec<Source> {
         .unwrap_or(&path)
         .to_string_lossy()
         .to_string();
-      let text = std::fs::read_to_string(&path).expect("should read a corpus file");
+      let text = crate::support::source_text(&path);
       Source::new(name, text)
     })
     .collect()

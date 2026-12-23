@@ -79,7 +79,7 @@ fn a_std_name_with_its_import_deleted_builds_the_same() {
 fn a_dependency_name_resolves_without_an_import() {
   let root = workspace("dependency", &[("app", &["geo"]), ("geo", &[])]);
   place(&root, "shape.vlt", "crates/geo/vlt/lib.vlt");
-  let user = place(&root, "use_shape.vlt", "crates/app/vlt/user.vlt");
+  let user = place(&root, "use_shape.vlt.md", "crates/app/vlt/user.vlt.md");
   let rust = built(&user);
   std::fs::remove_dir_all(&root).ok();
   assert!(
@@ -96,7 +96,7 @@ fn a_name_two_dependencies_export_is_ambiguous() {
   );
   place(&root, "shape.vlt", "crates/geo/vlt/lib.vlt");
   place(&root, "shape.vlt", "crates/geo-two/vlt/lib.vlt");
-  let user = place(&root, "use_shape.vlt", "crates/app/vlt/user.vlt");
+  let user = place(&root, "use_shape.vlt.md", "crates/app/vlt/user.vlt.md");
   let output = build(&user);
   std::fs::remove_dir_all(&root).ok();
   let stderr = String::from_utf8_lossy(&output.stderr);

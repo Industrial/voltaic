@@ -129,7 +129,7 @@ fn ts_prints_the_text_when_no_file_is_named() {
   let out = voltaic(&[
     "ts",
     "--json",
-    "crates/voltaic-ts/tests/golden/contract.vlt",
+    "crates/voltaic-ts/tests/golden/contract.vlt.md",
   ]);
   assert!(out.status.success());
   let found = recorded("ts", &out);

@@ -1,5 +1,7 @@
-// Issue #87: a template called in a section's operand. Lattice now walks
-// the section, so the call has a site, and `a` and `b` fix the constructor.
+//! # section_operand
+//!
+//! Issue #87: a template called in a section's operand. Lattice now walks
+//! the section, so the call has a site, and `a` and `b` fix the constructor.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

@@ -1,5 +1,5 @@
 error[VLT0118]: `deriving template` was deleted by plan 98
-  --> deriving_template_retired.vlt:6:1
+  --> deriving_template_retired.vlt.md:6:1
   |
 6 | deriving template Forward
   | ^^^^^^^^

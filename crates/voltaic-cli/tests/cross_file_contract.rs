@@ -1,8 +1,8 @@
 //! A caller in another file learns a function's postcondition from the
 //! callee's `.vlt.sig` (Industrial/voltaic#555, doc 95 §10.19).
 //!
-//! `tests/cross_file_contract/bank.vlt` publishes
-//! `withdraw ensures result <= balance`; `teller.vlt` imports `withdraw`,
+//! `tests/cross_file_contract/bank.vlt.md` publishes
+//! `withdraw ensures result <= balance`; `teller.vlt.md` imports `withdraw`,
 //! binds `left = withdraw total cost` and passes `left` to a function that
 //! requires `n <= b`. With the sidecar the call is proved; without it nothing
 //! is known about `left`, and the same call is `VLT0803`.
@@ -28,7 +28,7 @@ fn workspace(label: &str) -> PathBuf {
   std::fs::remove_dir_all(&root).ok();
   std::fs::create_dir_all(root.join("crates/bank/vlt")).expect("should create the workspace");
   std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the manifest");
-  for name in ["bank.vlt", "teller.vlt"] {
+  for name in ["bank.vlt.md", "teller.vlt.md"] {
     std::fs::copy(fixture(name), root.join("crates/bank/vlt").join(name))
       .expect("should copy a fixture");
   }
@@ -46,7 +46,7 @@ fn voltaic(args: &[&Path]) -> Output {
 fn build_teller(root: &Path) -> Output {
   voltaic(&[
     Path::new("build"),
-    &root.join("crates/bank/vlt/teller.vlt"),
+    &root.join("crates/bank/vlt/teller.vlt.md"),
     Path::new("-o"),
     &root.join("teller.vrs"),
   ])
@@ -58,10 +58,10 @@ fn the_sidecar_publishes_the_postcondition() {
   let sig = voltaic(&[
     Path::new("sig"),
     Path::new("--emit"),
-    &root.join("crates/bank/vlt/bank.vlt"),
+    &root.join("crates/bank/vlt/bank.vlt.md"),
   ]);
   assert!(sig.status.success(), "{sig:?}");
-  let sidecar = std::fs::read_to_string(root.join("crates/bank/vlt/bank.vlt.sig"))
+  let sidecar = std::fs::read_to_string(root.join("crates/bank/vlt/bank.vlt.md.sig"))
     .expect("the sidecar should exist");
   std::fs::remove_dir_all(&root).ok();
   assert!(
@@ -76,7 +76,7 @@ fn a_caller_in_another_file_learns_the_postcondition() {
   let sig = voltaic(&[
     Path::new("sig"),
     Path::new("--emit"),
-    &root.join("crates/bank/vlt/bank.vlt"),
+    &root.join("crates/bank/vlt/bank.vlt.md"),
   ]);
   assert!(sig.status.success(), "{sig:?}");
   let built = build_teller(&root);

@@ -56,7 +56,7 @@ main : ()
 main =
   println! \-> "#{(.len (zeros ()))}"
   -- Bound rather than interpolated so the `) [ «int» ]` run stays visible to
-  -- `construct_coverage` — see the note in `examples/expressions.vlt`.
+  -- `construct_coverage` — see the note in `examples/expressions.vlt.md`.
   first = (row ())[0]
   println! \-> "#{first}"
   println! \-> "#{(.len (growable ()))}"

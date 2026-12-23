@@ -1,6 +1,6 @@
 error[VLT0009]: unknown escape sequence `\q`
-  --> unknown_escape.vlt:3:19
+  --> unknown_escape.vlt.md:8:19
   |
-3 |   println! \-> "a \q b"
+8 |   println! \-> "a \q b"
   |                   ^^
 

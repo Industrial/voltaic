@@ -1,7 +1,7 @@
 error[VLT0163]: expected `:` and the field's width in bits, as in `version:4`
-  --> binary_construction_tail.vlt:5:32
+  --> binary_construction_tail.vlt.md:9:32
   |
-5 | framed kind payload = <<payload, kind:8>>
+9 | framed kind payload = <<payload, kind:8>>
   |                                ^
   = help: a field's value is a name, a literal, a field or a bracketed expression, so an application or an operator needs brackets, as in `(len xs):16`; only the last element of a construction goes without a width, and it is the tail
 

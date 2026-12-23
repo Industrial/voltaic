@@ -16,7 +16,7 @@ fn every_example_the_report_times_transpiles() {
     .expect("examples/ is readable")
     .filter_map(Result::ok)
     .map(|entry| entry.path())
-    .filter(|path| path.extension().is_some_and(|x| x == "vlt"))
+    .filter(|path| voltaic_driver::is_voltaic(path))
     .filter(|path| path.file_name().is_some_and(|n| n != "lexical.vlt"))
     .collect();
   paths.sort();
@@ -28,7 +28,10 @@ fn every_example_the_report_times_transpiles() {
   let failed: Vec<String> = paths
     .iter()
     .filter(|path| {
-      let source = std::fs::read_to_string(path).expect("an example is readable");
+      let source = voltaic_driver::voltaic_text(
+        path,
+        std::fs::read_to_string(path).expect("an example is readable"),
+      );
       transpile(&source).is_none()
     })
     .map(|path| path.display().to_string())

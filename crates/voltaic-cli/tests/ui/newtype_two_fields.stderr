@@ -1,6 +1,6 @@
 error[VLT0111]: a `newtype` wraps exactly one field, and this declaration wraps 2 — write `data` for a constructor with more than one field
-  --> newtype_two_fields.vlt:9:27
+  --> newtype_two_fields.vlt.md:8:27
   |
-9 | newtype Span = Span usize usize
+8 | newtype Span = Span usize usize
   |                           ^^^^^
 

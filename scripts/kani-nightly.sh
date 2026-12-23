@@ -38,8 +38,9 @@ EOF
 
 checked=0
 failed=()
-for source in tests/refine/*.vlt; do
-    stem=$(basename "$source" .vlt)
+for source in tests/refine/*.vlt tests/refine/*.vlt.md; do
+    [ -e "$source" ] || continue
+    stem=$(basename "${source%.md}" .vlt)
     crate="$scratch/$stem"
     mkdir -p "$crate/src"
     "$voltaic" build "$source" --plain --kani -o "$crate/src/main.rs"
@@ -57,8 +58,9 @@ done
 
 # The negative cases: a false refinement, exported with the solver off, which
 # Kani must refute. One that verifies is a failure of this job.
-for source in crates/voltaic-cli/tests/kani/refuted/*.vlt; do
-    stem=$(basename "$source" .vlt)
+for source in crates/voltaic-cli/tests/kani/refuted/*.vlt crates/voltaic-cli/tests/kani/refuted/*.vlt.md; do
+    [ -e "$source" ] || continue
+    stem=$(basename "${source%.md}" .vlt)
     crate="$scratch/refuted_$stem"
     mkdir -p "$crate/src"
     "$voltaic" build "$source" --plain --no-refine --kani -o "$crate/src/main.rs"

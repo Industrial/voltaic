@@ -1,3 +1,0 @@
-data Holder
-  run (u8 -> u8)
-

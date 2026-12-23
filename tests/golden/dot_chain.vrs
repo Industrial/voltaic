@@ -1,5 +1,9 @@
-// #289 wave 3, run. A line that begins with `.` and is indented deeper than the
-// statement above continues that expression, so a chain can break across lines.
+//! # Method chains across lines
+//!
+//! A line that begins with `.` and is indented deeper than the statement above continues that
+//! expression, so a method chain can break across lines. The formatter joins a chain that
+//! fits back onto one line, as in `shout` and `count` here.
+
 fn shout(s: &str) -> String {
     s.trim().to_uppercase()
 }

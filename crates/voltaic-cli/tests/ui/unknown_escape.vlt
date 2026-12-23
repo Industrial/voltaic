@@ -1,3 +1,0 @@
-main : ()
-main =
-  println! \-> "a \q b"

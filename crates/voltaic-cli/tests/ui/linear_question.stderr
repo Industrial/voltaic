@@ -1,11 +1,11 @@
 error[VLT0602]: `tx`, a linear `Transaction`, is still held at this `?`, so the path that propagates a failure here drops it
-  --> linear_question.vlt:23:12
+  --> linear_question.vlt.md:27:12
    |
-23 |   amount = (parse text)?
+27 |   amount = (parse text)?
    |            ^^^^^^^^^^^^^
-  --> linear_question.vlt:20:3
+  --> linear_question.vlt.md:24:3
    |
-20 |   tx = Transaction {
+24 |   tx = Transaction {
    |   ^^ `tx` is bound here
   = help: a value of a `@linear` type must be consumed on every path before the path leaves its scope: passed by value to a function that takes it, returned, or destructured by a pattern. Consume it on this path too, or return it so the caller takes the obligation over (#144).
 

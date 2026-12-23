@@ -1,2 +1,0 @@
-paired : u64 -> Vec u64
-paired n = vec![n, n]

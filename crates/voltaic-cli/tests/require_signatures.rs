@@ -14,7 +14,7 @@
 //!
 //! Doc 98 §10.4.2 is the reason: a gate keyed on a predicate narrows silently when
 //! the predicate gets it wrong, and that gate was green the whole time. So the
-//! flag is first shown refusing `require_signatures/unsigned.vlt` — one signed
+//! flag is first shown refusing `require_signatures/unsigned.vlt.md` — one signed
 //! and one unsigned published method — and naming exactly the unsigned one. A
 //! flag that stopped seeing unsigned definitions would pass the compiler sweep
 //! and fail here.
@@ -56,7 +56,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -73,7 +75,7 @@ fn require(inputs: &[PathBuf]) -> Output {
 
 #[test]
 fn the_flag_refuses_an_unsigned_published_definition() {
-  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt");
+  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt.md");
   let run = require(&[fixture]);
   let stderr = String::from_utf8_lossy(&run.stderr);
   assert!(
@@ -96,7 +98,7 @@ fn the_flag_refuses_an_unsigned_published_definition() {
 
 #[test]
 fn a_receiverless_signature_counts_as_written() {
-  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/receiverless.vlt");
+  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/receiverless.vlt.md");
   let run = require(&[fixture]);
   let stderr = String::from_utf8_lossy(&run.stderr);
   assert!(
@@ -107,7 +109,7 @@ fn a_receiverless_signature_counts_as_written() {
 
 #[test]
 fn the_refusal_suggests_the_type_and_not_the_judgement() {
-  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt");
+  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/unsigned.vlt.md");
   let stderr = String::from_utf8_lossy(&require(&[fixture]).stderr).into_owned();
   assert!(
     stderr.contains("  write  depth : &Self -> f64\n"),
@@ -121,7 +123,7 @@ fn the_refusal_suggests_the_type_and_not_the_judgement() {
 
 #[test]
 fn a_type_with_holes_gets_no_suggestion() {
-  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/holes.vlt");
+  let fixture = repo_root().join("crates/voltaic-cli/tests/require_signatures/holes.vlt.md");
   let run = require(&[fixture]);
   let stderr = String::from_utf8_lossy(&run.stderr);
   assert!(
@@ -253,7 +255,7 @@ fn the_suggested_signature_pasted_in_builds_to_the_same_rust() {
 /// and asserts its code action inserts exactly these lines; this test keeps the
 /// file equal to what `sig --require-signatures` actually prints, so the two
 /// cannot drift apart behind a stale copy.
-const LSP_FIXTURE: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt";
+const LSP_FIXTURE: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt.md";
 const LSP_SUGGESTED: &str = "crates/voltaic-lsp/tests/inferred/methods.suggested";
 
 #[test]

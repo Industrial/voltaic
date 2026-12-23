@@ -123,10 +123,10 @@ equation either binds that same name in that position or never mentions it.** Th
 condition is what stops an arm reading a name it did not bind: lending `count` to the
 parameter would let `pick 0 n = n + count` silently read the scrutinee, so instead the
 parameter falls back to `__vlt_aN` and rustc reports the stray `count` as `E0425`
-(`crates/voltaic-cli/tests/check/clause_scope.vlt`). The check is a token scan over each
+(`crates/voltaic-cli/tests/check/clause_scope.vlt.md`). The check is a token scan over each
 equation, so it is conservative: any mention at all, even a field named `count`, keeps
 the generated name. A name bound in two different positions is lent to neither, which
-also rules out `E0415` (`pick` in `examples/guards.vlt`).
+also rules out `E0415` (`pick` in `examples/guards.vlt.md`).
 
 A **required class member** has a signature and no equation, so it has no source names
 at all, and its parameters stay `__vlt_a0`, `__vlt_a1`, … — renumbered so the receiver is
@@ -151,7 +151,7 @@ starting a guard are unambiguous.
 
 > **Corrected 2026-11-14, during plan 94 leaf 1.** This section read as though
 > or-patterns were a generation-2 *addition*. They are not. **Generation 1 already has
-> them, spelled `or`** — `crates/voltaic-ast/vlt/expr.vlt` line 85 is a single `case`
+> them, spelled `or`** — `crates/voltaic-ast/vlt/expr.vlt.md` line 85 is a single `case`
 > arm whose body serves forty-odd patterns joined by `or`, and it lowers to Rust's `|`
 > or-pattern with one body. `or` is in generation 1's keyword list for exactly this.
 >
@@ -707,7 +707,7 @@ the same place is kept the same way.
 An attribute also decides one classification: a parameterless binding with an
 attribute is **always a function**, never the `const` an all-caps name with a literal
 body would otherwise become, because attributes such as `#[component]` and `#[inline]`
-are written for functions (`BANNER` in `examples/bindings.vlt`). The use site is still
+are written for functions (`BANNER` in `examples/bindings.vlt.md`). The use site is still
 the bare name, which emits a call — so a function *item* passed as a value, such as
 `dioxus::launch App`, emits `launch(App())` and still needs the nullary lambda `\ -> App` or an explicit
 path.

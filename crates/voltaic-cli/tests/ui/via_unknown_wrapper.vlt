@@ -1,9 +1,0 @@
--- #151: a wrapper that is not declared in the file, and is not
--- `std::cmp::Reverse`, cannot be seen to have a reference form.
-@derive PartialEq via Elsewhere
-data Score u32
-
-main : ()
-main =
-  println! \-> "{(Score 1).0}"
-  ()

@@ -1,2 +1,0 @@
-class Trifunctor p
-  trimap : (a -> b) -> p a a a -> p b b b

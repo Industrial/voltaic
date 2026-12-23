@@ -1,7 +1,7 @@
 error[VLT0811]: the parameter `text` of `repeated` is a `&str`, for which `--kani` has no arbitrary value, so it cannot write the harness that checks the contract: a parameter is an integer, `bool`, `char`, a tuple, `Option`, array or plain `data` of those, a `Vec` or slice of them, or a reference to one
-  --> text_parameter.vlt:4:5
+  --> text_parameter.vlt.md:8:5
   |
-4 | pub repeated : &str -> usize -> usize
+8 | pub repeated : &str -> usize -> usize
   |     ^^^^^^^^
   = help: `--kani` writes a harness per exported function that calls it with `kani::any()` for every parameter, so each parameter needs a value Kani can make up: an integer, `bool`, `char`, a tuple, `Option`, array or plain `data` of those, a `Vec` or slice of them (bounded by `--kani-bound`), or a reference to one. Leave the function private to keep it out of the export (doc 123 §3).
 

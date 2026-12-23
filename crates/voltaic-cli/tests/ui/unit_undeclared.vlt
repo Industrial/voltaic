@@ -1,5 +1,0 @@
--- VLT0141: a derived unit built from a unit nobody declared (#141). The
--- middle dot marks the line as a unit, so it is not read as an equation.
-
-unit m
-unit N = kg·m

@@ -247,7 +247,7 @@ handing the `06xx`–`09xx` codes and their suggestions to the rows that wire th
 
 ### 10.1 What shipped
 
-`crates/voltaic-driver/vlt/judge.vlt` runs `walk` then `solve_with` over a parsed
+`crates/voltaic-driver/vlt/judge.vlt.md` runs `walk` then `solve_with` over a parsed
 program and turns each reported contradiction into a `Diagnostic`. It is called from
 `lint`, not `check` — `code_coverage.rs` records that a UI case must fail to build and
 a lint case must succeed, and a judgement is a **warning**, so it has no home in
@@ -257,7 +257,7 @@ The severity is not a detail. Doc 86 §2's first corollary makes rustc the autho
 types, so Lattice **advises**: a judgement that turned out to be wrong must not be able
 to stop a build that rustc would have accepted.
 
-`crates/voltaic-cli/tests/lint/lattice_conflict.vlt` is the anchor fixture, blessed to:
+`crates/voltaic-cli/tests/lint/lattice_conflict.vlt.md` is the anchor fixture, blessed to:
 
 ```
 warning[VLT1004]: bool cannot also be u64

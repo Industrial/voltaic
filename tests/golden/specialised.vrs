@@ -1,21 +1,19 @@
-// Specialised classes (plan 105, doc 103): a class over a type constructor,
-// `class Monad m`, whose instances say in an attribute how their bind is
-// written in Rust, and templates that are copied once per constructor they are
-// called at. No trait, no `dyn` and no class reaches the generated Rust: every
-// `do` below is the `?` statements, closure chain or plain calls a Rust author
-// would write by hand.
+//! # Specialised classes
+//!
+//! A class over a type constructor, `class Monad m`, whose instances say in an attribute how
+//! their bind is written in Rust, and templates that are copied once per constructor they are
+//! called at. No trait, no `dyn` and no class reaches the generated Rust: every `do` below is
+//! the `?` statements, closure chain or plain calls a Rust author would write by hand.
+//! [Doc 103](<../docs/103 - 105 - Specialised Classes.md>) is the design.
+//!
+//! The four instances choose four lowerings. `@voltaic::lowering statement` makes each row
+//! `let a = row?;`. `closure` nests one `.and_then(move |a| …)` per row. On `Iterator`,
+//! `m<x>` is `impl Iterator<Item = X>`, and `repeated` says the continuation runs once per
+//! element. `parameter` never builds a `Counter` value: a function returning one takes the
+//! state as its last parameter instead.
 
-// Statement form: each row is `let a = row?;`.
-
-// Closure form: each row nests one `.and_then(move |a| …)`.
-
-// A trait instance: `m<x>` is `impl Iterator<Item = X>`, and `repeated` says
-// the continuation runs once per element.
-
-// Parameter form: a `Counter` value is never built; a function returning it
-// takes the state as its last parameter instead.
-
-// A template: copied as `__vlt_both_option` and `__vlt_both_result`.
+// A template: it is copied as `__vlt_both_option` and `__vlt_both_result`, one per
+// constructor it is called at.
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;
     let b = mb?;
@@ -34,8 +32,8 @@ fn checked(x: Result<u8, String>, y: Result<u8, String>) -> Result<(u8, u8), Str
     __vlt_both_result(x, y)
 }
 
-// A comprehension draw takes its source's element type, so `x` is an
-// `Option<u8>` and `both x x` is the `Option` copy.
+/// A comprehension's generator takes its source's element type, so `x` is an `Option u8` and
+/// `both x x` is the `Option` copy.
 fn doubled(xs: Vec<Option<u8>>) -> Vec<Option<(u8, u8)>> {
     xs.into_iter().map(|x| __vlt_both_option(x, x)).collect()
 }

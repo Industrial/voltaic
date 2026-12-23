@@ -1,15 +1,15 @@
 warning[VLT1004]: `wrong` cannot be both bool and u64
-  --> lattice_conflict.vlt:18:1
+  --> lattice_conflict.vlt.md:21:1
    |
-18 | wrong : u64
+21 | wrong : u64
    | ^^^^^^^^^^^
-  --> lattice_conflict.vlt:19:1
+  --> lattice_conflict.vlt.md:22:1
    |
-19 | wrong = true
+22 | wrong = true
    | ^^^^^ required u64 here
-  --> lattice_conflict.vlt:19:7
+  --> lattice_conflict.vlt.md:22:7
    |
-19 | wrong = true
+22 | wrong = true
    |       ^^^^^^ inferred bool here, an equation's body returns this
   = `wrong`'s inferred signature is `bool`
   = help: pinned by an ascription. Either change `u64` in the ascription to `bool`, or change the expression it pins to a value of type `u64`. Run `voltaic sig --why wrong` for the constraint chain.

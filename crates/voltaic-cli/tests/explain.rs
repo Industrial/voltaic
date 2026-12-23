@@ -31,6 +31,8 @@
 //! to keep in sync. A case whose stem is not a definition fails loudly rather
 //! than silently explaining nothing.
 
+mod support;
+
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -41,7 +43,7 @@ fn cases() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -49,11 +51,7 @@ fn cases() -> Vec<PathBuf> {
 
 /// The definition `--why` is asked about: the file stem.
 fn subject(source: &Path) -> String {
-  source
-    .file_stem()
-    .expect("a case has a stem")
-    .to_string_lossy()
-    .to_string()
+  support::stem(source)
 }
 
 /// Run `voltaic sig --why <stem>` on one case and return what it printed.
@@ -97,7 +95,7 @@ fn every_explain_case_matches_its_expectation() {
 
   for source in &cases {
     let actual = explanation_of(source);
-    let expected_path = source.with_extension("why");
+    let expected_path = support::beside(source, "why");
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       continue;
@@ -132,7 +130,7 @@ fn every_expectation_has_a_program() {
     let path = entry.expect("should read an entry").path();
     if path.extension().is_some_and(|x| x == "why") {
       assert!(
-        path.with_extension("vlt").exists(),
+        support::has_source(&path),
         "{} has no program beside it",
         path.display()
       );
@@ -186,7 +184,7 @@ const NEVER_PRODUCED: &[&str] = &[
 fn every_expectation() -> String {
   let all: String = cases()
     .iter()
-    .filter_map(|c| std::fs::read_to_string(c.with_extension("why")).ok())
+    .filter_map(|c| std::fs::read_to_string(support::beside(c, "why")).ok())
     .collect();
   assert!(
     !all.is_empty(),

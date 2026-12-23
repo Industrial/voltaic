@@ -126,6 +126,87 @@ pub fn beside(path: &Path, ext: &str) -> PathBuf {
   }
 }
 
+/// A source's stem: `tour` for `tour.vlt` and for `tour.vlt.md`, where
+/// `Path::file_stem` answers `tour.vlt`.
+pub fn stem(path: &Path) -> String {
+  let name = path.file_name().expect("a name").to_string_lossy();
+  match name.strip_suffix(".vlt.md") {
+    Some(stem) => stem.to_string(),
+    None => path
+      .file_stem()
+      .expect("a stem")
+      .to_string_lossy()
+      .to_string(),
+  }
+}
+
+/// Every Voltaic source directly in `dir`, plain and literate, sorted.
+pub fn sources_in(dir: &Path) -> Vec<PathBuf> {
+  let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
+    .map(|entry| entry.expect("should read an entry").path())
+    .filter(|path| is_source(path))
+    .collect();
+  found.sort();
+  found
+}
+
+/// Every Voltaic source under `dir`, at any depth, sorted. Hidden directories
+/// and `target` are not entered.
+pub fn sources_under(dir: &Path) -> Vec<PathBuf> {
+  fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+      return;
+    };
+    for entry in entries.flatten() {
+      let path = entry.path();
+      let name = entry.file_name().to_string_lossy().to_string();
+      if path.is_dir() {
+        if name != "target" && !name.starts_with('.') {
+          walk(&path, out);
+        }
+      } else if is_source(&path) {
+        out.push(path);
+      }
+    }
+  }
+  let mut found = Vec::new();
+  walk(dir, &mut found);
+  found.sort();
+  found
+}
+
+/// A source's text as the compiler reads it: a `.vlt` as written, a literate
+/// page translated line for line, so a line number means the same in both.
+pub fn source_text(path: &Path) -> String {
+  let raw =
+    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  voltaic_driver::voltaic_text(path, raw)
+}
+
+/// A `.vlt` to hand a tool that reads only Voltaic, such as `tree-sitter parse`
+/// or an editor: the file itself, or for a literate page its translation,
+/// written to a scratch directory under the page's own stem (doc 137 §3.3).
+pub fn plain(path: &Path) -> PathBuf {
+  if !is_literate(path) {
+    return path.to_path_buf();
+  }
+  let parent: String = path
+    .parent()
+    .map(|p| p.display().to_string())
+    .unwrap_or_default()
+    .chars()
+    .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+    .collect();
+  let dir = std::env::temp_dir()
+    .join(format!("voltaic-plain-{}", std::process::id()))
+    .join(parent);
+  std::fs::create_dir_all(&dir).expect("should create the scratch directory");
+  let copy = dir.join(beside(Path::new(path.file_name().expect("a name")), "vlt"));
+  std::fs::write(&copy, source_text(path)).expect("should write the translation");
+  copy
+}
+
 /// Whether a `.vlt` or a `.vlt.md` sits at `path` with its extension replaced:
 /// the reverse of [`beside`], for the checks that an expectation has a source.
 pub fn has_source(expectation: &Path) -> bool {
@@ -332,9 +413,18 @@ fn scratch(tag: &str) -> PathBuf {
   dir
 }
 
-/// Transpile an `examples/` fixture.
+/// Transpile an `examples/` fixture, named `x.vlt` whether it is that or the
+/// literate `x.vlt.md`.
 pub fn transpile(example: &str) -> Case {
-  transpile_path(&workspace_root().join("examples").join(example))
+  let plain = workspace_root().join("examples").join(example);
+  let source = if plain.is_file() {
+    plain
+  } else {
+    workspace_root()
+      .join("examples")
+      .join(format!("{example}.md"))
+  };
+  transpile_path(&source)
 }
 
 /// Transpile the `.vlt` at `source`, wherever it lives.
@@ -505,7 +595,7 @@ fn build_with(source: &Path, tag: &str, flags: &[&str]) -> Case {
   // because until `VLT1001` every Voltaic diagnostic was fatal and
   // `status.success()` covered them all.
   //
-  // A warning broke that: `examples/fallible.vlt` emitted three `VLT1001`s
+  // A warning broke that: `examples/fallible.vlt.md` emitted three `VLT1001`s
   // that nothing noticed. An example is exemplary code, so a lint firing on
   // one is either a bug in the example or a deliberate exception that should
   // say so with the pragma. Plan 38 §10 records it.

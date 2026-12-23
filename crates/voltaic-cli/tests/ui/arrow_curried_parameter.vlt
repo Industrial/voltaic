@@ -1,2 +1,0 @@
-fold_with : (u8 -> u8 -> u8) -> u8
-fold_with f = 1

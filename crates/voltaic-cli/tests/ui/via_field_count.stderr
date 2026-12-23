@@ -1,7 +1,7 @@
 error[VLT0151]: `@derive … via` needs a `data` with exactly one field, and `Span` has 2 fields
-  --> via_field_count.vlt:5:1
+  --> via_field_count.vlt.md:9:1
   |
-5 | @derive PartialEq Eq PartialOrd Ord via Reverse
+9 | @derive PartialEq Eq PartialOrd Ord via Reverse
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: a via-derive builds the wrapper around a reference to the declaration's one field, as in `Reverse(&self.0)`, so only a `data` with exactly one field and no type parameters qualifies (#151).
 

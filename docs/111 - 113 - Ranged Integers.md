@@ -86,7 +86,7 @@ where #52's Q5 asked for it to be shared (§5).
 
 Lattice records every numeric literal's type variable (`Store::literal_hole`). After solving,
 `voltaic_lattice::ranged_literals` lists those that resolved to a ranged type declared in the
-file, and the driver (`crates/voltaic-driver/vlt/ranged.vlt`) compares each with the bounds and
+file, and the driver (`crates/voltaic-driver/vlt/ranged.vlt.md`) compares each with the bounds and
 rewrites it to
 
 ```rust
@@ -116,7 +116,7 @@ one entry does four things through #52's path:
 - the sidecar publishes `Percent refines it.0 >= 0 and it.0 <= 100 by Percent::new`.
 
 The fragment reads `p.get ()` as `p.0`, so `scaled (p.get ())` against `scaled (n where n <= 100)`
-is proved (`tests/refine/ranged_percent.vlt`). A bound outside `i64` is left out of the
+is proved (`tests/refine/ranged_percent.vlt.md`). A bound outside `i64` is left out of the
 predicate; the solver then knows less, never something false.
 
 The `new` is generated, so the `@voltaic::refine check` hook and the shape check `VLT0804` do not
@@ -135,8 +135,8 @@ apply to a ranged declaration.
 
 ## 7. Evidence
 
-- `examples/ranged.vlt` and its golden: `new` returns `None` outside the range.
-- `crates/voltaic-cli/tests/ui/ranged_literal_outside.vlt` (`VLT0805`), `ranged_empty.vlt` and
+- `examples/ranged.vlt.md` and its golden: `new` returns `None` outside the range.
+- `crates/voltaic-cli/tests/ui/ranged_literal_outside.vlt.md` (`VLT0805`), `ranged_empty.vlt` and
   `ranged_narrow.vlt` (`VLT0156`).
-- `tests/refine/ranged_percent.vlt`: the parameter and `Some`-branch hypotheses.
-- `benchmarks/pairs/ranged.vlt`: a `Percent` and a literal compile to the same IR as `u8`.
+- `tests/refine/ranged_percent.vlt.md`: the parameter and `Some`-branch hypotheses.
+- `benchmarks/pairs/ranged.vlt.md`: a `Percent` and a literal compile to the same IR as `u8`.

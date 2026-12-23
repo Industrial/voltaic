@@ -44,7 +44,7 @@ data Rooted {
 -- table could know — a proc-macro derive from a dependency, a user's own trait.
 -- A declaration carrying one has said what it derives, so nothing is computed on
 -- top: doing that is `E0119`, *conflicting implementations*, and
--- `examples/attributes.vlt` is where the first attempt at this found out.
+-- `examples/attributes.vlt.md` is where the first attempt at this found out.
 #[derive(Debug, Clone)]
 data Tagged {
   id u64,

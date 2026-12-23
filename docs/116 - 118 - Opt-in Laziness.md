@@ -39,7 +39,7 @@ as the attribute's argument. The attribute therefore sits on its own line, like 
 `@derive`. Changing that would mean an attribute whose extent depends on its name, which is what
 §13.2 of doc 03 designed attributes to avoid.
 
-`Trivia::is_lazy` (`crates/voltaic-lexer/vlt/trivia.vlt`) is the one predicate the emitter, the
+`Trivia::is_lazy` (`crates/voltaic-lexer/vlt/trivia.vlt.md`) is the one predicate the emitter, the
 driver and the tools share. The emitter drops the attribute in `emit_trivia`, beside
 `voltaic::opaque`, so `#[lazy]` never reaches rustc.
 
@@ -75,7 +75,7 @@ type, which has no name; `LazyCell<T>` alone would default it to `fn() -> T`, an
 captures cannot coerce to that. `move` is the ruling's: the cell owns what it captures, so it can
 outlive the statement that made it.
 
-`BindingTable` (`crates/voltaic-emit/vlt/binding.vlt`) gains a third kind, `Lazy`, beside
+`BindingTable` (`crates/voltaic-emit/vlt/binding.vlt.md`) gains a third kind, `Lazy`, beside
 `Shared` and `Called`. A module-scope binding gets it from `classify`, and a local from
 `BindingScope::declare_lazy` as its `let` is written. A later binding of the same name, lazy or
 not, takes it out of the table (`BindingScope::shadow`), and every function and test body starts
@@ -116,7 +116,7 @@ no venue.
 
 ## 7. Diagnostics, examples and the corpus
 
-The driver's `lazy` pass (`crates/voltaic-driver/vlt/lazy.vlt`) checks the attribute's place and
+The driver's `lazy` pass (`crates/voltaic-driver/vlt/lazy.vlt.md`) checks the attribute's place and
 the binding's shape before emission:
 
 | Code | When |
@@ -126,11 +126,11 @@ the binding's shape before emission:
 
 `VLT0162` is reserved and unused.
 
-- `examples/lazy.vlt`, its golden and `examples/lazy.stdout`: `computing 7 squared` is printed
+- `examples/lazy.vlt.md`, its golden and `examples/lazy.stdout`: `computing 7 squared` is printed
   once, after `nothing computed yet` and before three uses that all read its value.
-- `examples/lazy_static.vlt`, its golden and `.stdout`: `sieving` is printed once, though two
+- `examples/lazy_static.vlt.md`, its golden and `.stdout`: `sieving` is printed once, though two
   functions read the table.
-- `crates/voltaic-cli/tests/ui/lazy_placement.vlt`, `lazy_placement_item.vlt`,
+- `crates/voltaic-cli/tests/ui/lazy_placement.vlt.md`, `lazy_placement_item.vlt`,
   `lazy_parameters.vlt` and `lazy_mut.vlt` cover the two codes.
 - `crates/voltaic-lsp/tests/session.rs`, `inlay_hints_mark_a_lazy_binding`, covers the hint.
 

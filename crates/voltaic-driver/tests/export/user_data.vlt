@@ -1,9 +1,0 @@
-@!voltaic::export pyo3 module = scorer
-
-data Point
-  x f64
-  y f64
-
-@voltaic::export pyo3
-pub shift : Point -> f64
-shift p = p.x

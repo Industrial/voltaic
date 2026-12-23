@@ -6,7 +6,7 @@
 // emitter it goes through is the same one `errors` used: enum, `Display`,
 // `Error`. One construct fewer, identical output.
 //
-// `examples/errors.vlt` is the generation-1 spelling of this same type, kept so
+// `examples/errors.vlt.md` is the generation-1 spelling of this same type, kept so
 // both forms are exercised until row 99 wave 4 deletes the keyword.
 
 #[derive(Debug)]

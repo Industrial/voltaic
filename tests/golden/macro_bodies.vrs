@@ -1,13 +1,11 @@
-// Verbatim macro bodies: `name! { … }`, `name!( … )`, `name![ … ]`, and an
-// indented block under a bare `name!` at the end of a line. The body is Rust,
-// copied through as one token, so a macro whose input is not a Voltaic
-// expression — a pattern, an item, a DSL like `rsx!` — is reachable without
-// the inline-Rust hatch.
-//
-// Inside a body nothing is Voltaic: `--`, `~` and `{…}` mean what Rust says
-// they mean, and a `//` comment is a Rust comment that reaches the `.vrs`.
-// Rust takes any of the three brackets after any macro, so `format! { … }` is as
-// good a witness for the braced form as `rsx!` would be.
+//! # Macro bodies in Rust
+//!
+//! `name! { … }`, `name!( … )`, `name![ … ]`, and an indented block under a bare `name!` at
+//! the end of a line, pass their body through as Rust. A macro whose input is not a Voltaic
+//! expression, such as a pattern, an item or a DSL like `rsx!`, is reachable this way without
+//! the inline-Rust hatch. Inside a body nothing is Voltaic: `--`, `~` and `{…}` mean what
+//! Rust says they mean, and a `//` comment is a Rust comment that reaches the `.vrs`.
+
 fn main() {
     // The bracket kind is preserved: `vec![…]`, `matches!(…)`, `format! {…}`.
     let sizes = vec![1, 2, 3];

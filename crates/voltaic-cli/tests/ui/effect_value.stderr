@@ -1,7 +1,7 @@
 error[VLT0709]: `greet` needs `Log`, so it must be called here, not used as a value
-  --> effect_value.vlt:15:31
+  --> effect_value.vlt.md:19:31
    |
-15 |   names.into_iter ().for_each greet
+19 |   names.into_iter ().for_each greet
    |                               ^^^^^
   = help: a capability is passed at a call, so a function that needs one is called, never passed as a value. Wrap it in a lambda that calls it, as in `\x -> greet x`: the lambda's call is threaded like any other (#135).
 

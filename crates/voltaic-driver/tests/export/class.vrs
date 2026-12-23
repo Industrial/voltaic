@@ -1,3 +1,7 @@
+//! # An exported class and a result
+//!
+//! A `Point` class with an error type `Fault` beside it. `export.rs` checks that the glue comes out as exact text ([doc 119](<../../../../docs/119 - 121 - Python Bindings.md>)).
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Fault {
     message: String,

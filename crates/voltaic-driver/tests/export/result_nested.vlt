@@ -1,8 +1,0 @@
-@!voltaic::export pyo3 module = scorer
-
-data Fault
-  message String
-
-@voltaic::export pyo3
-pub parse : &str -> Option (Result i64 Fault)
-parse text = None

@@ -1,11 +1,8 @@
-// Units of measure (#141). A quantity is written the way physics writes it,
-// and a type puts the unit after its number type. Each unit lowers to a
-// `#[repr(transparent)]` newtype, so adding metres to seconds is a rustc
-// error against this file, and the machine code is plain `f64` arithmetic.
-//
-// `units.vlt` and `units_ascii.vlt` are one program in two spellings:
-// superscripts and the middle dot in the first, `^` and `*` in the second.
-// Their goldens are the same Rust.
+//! # Units of measure in ASCII
+//!
+//! The program of `units.vlt.md`, with `^` for a power and `*` for a product: `9.81 m/s^2`.
+//! The two files emit the same Rust.
+//! [Doc 104](<../docs/104 - 106 - Units of Measure.md>) is the design.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd, Default)]
 #[repr(transparent)]

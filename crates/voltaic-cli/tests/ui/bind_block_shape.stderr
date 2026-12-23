@@ -1,6 +1,6 @@
 error[VLT0103]: expected a method name after `do .`
-  --> bind_block_shape.vlt:21:1
+  --> bind_block_shape.vlt.md:13:1
    |
-21 |   ()
+13 |   ()
    | ^
 

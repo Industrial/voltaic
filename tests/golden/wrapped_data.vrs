@@ -1,7 +1,10 @@
-// A data type over a type constructor (#136, doc 115 §5). `f` is applied to
-// one argument in every field, so `User` has kind `(* -> *) -> *`, and each
-// use of it is a plain struct named by joining the two names: `User Option`
-// is `UserOption`, `User Vec` is `UserVec`. Rust never sees a higher kind.
+//! # A data type over a type constructor
+//!
+//! `f` is applied to one argument in every field, so `User` has kind `(* -> *) -> *`, and each
+//! use of it is a plain struct named by joining the two names: `User Option` is `UserOption`
+//! and `User Vec` is `UserVec`. Rust never sees a higher kind.
+//! [Doc 115 §5](<../docs/115 - 117 - Kinds Beyond One Argument.md>) is the design.
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct UserOption {
     name: Option<String>,
@@ -20,10 +23,10 @@ struct UserVec {
     email: Vec<String>,
 }
 
-// There is no built-in identity wrapper. A synonym stands in for one, and
-// `User Id` is `UserId`, whose fields are plain `String`s.
+// There is no built-in identity wrapper. A synonym stands in for one, and `User Id` is
+// `UserId`, whose fields are plain `String`s.
 
-// The draft has every field optional; the final record has every field set.
+/// The draft has every field optional; the final record has every field set.
 fn finalise(draft: UserOption) -> Option<UserId> {
     match draft.name.clone() {
         Some(name) if let Some(email) = draft.email.clone() => Some(UserId { name, email }),
@@ -31,7 +34,7 @@ fn finalise(draft: UserOption) -> Option<UserId> {
     }
 }
 
-// The same fields, collected.
+/// The same fields, collected.
 fn entries(many: UserVec) -> usize {
     many.name.len() + many.email.len()
 }

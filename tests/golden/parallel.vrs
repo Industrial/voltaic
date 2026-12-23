@@ -1,11 +1,12 @@
-// `par` before a list comprehension runs its body on several threads and
-// keeps the order the sequential comprehension would give (#154). It lowers
-// to `std::thread::scope` over one chunk per available core, so the
-// generated Rust names nothing outside `std` and needs no runtime.
-//
-// The body's row may hold only `panic`, and `square` and `label` are pure, so
-// both are admitted. A body that performs io, writes through `mut`,
-// suspends, fails or may diverge is refused with `VLT0154`.
+//! # Parallel comprehensions
+//!
+//! `par` before a list comprehension runs its body on several threads and keeps the order the
+//! sequential comprehension would give. It lowers to `std::thread::scope` over one chunk per
+//! available core, so the generated Rust names nothing outside `std` and needs no runtime.
+//! The body's effect row may hold only `panic`, and `square` and `label` are pure, so both are
+//! admitted. A body that performs io, writes through `mut`, suspends, fails or may diverge is
+//! refused with `VLT0154`.
+//! [Doc 108](<../docs/108 - 110 - Safe Data Parallelism.md>) is the design.
 
 fn square(n: u64) -> u64 {
     n * n

@@ -14,8 +14,8 @@ use voltaic_lattice::{Outcome, Report, solve_with, walk};
 use voltaic_parser::parse_source;
 
 fn solved() -> (Report, Outcome) {
-  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/modules/nested.vlt");
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/modules/nested.vlt.md");
+  let source = read_page(&path).expect("the fixture should be readable");
   let found = walk(&parse_source(&source).expect("the fixture should parse"));
   let outcome = solve_with(&found.store, &found.known);
   (found, outcome)
@@ -63,4 +63,10 @@ fn an_unresolved_module_function_stays_unresolved() {
   let (found, outcome) = solved();
   let shout = found.find("open::shout").expect("the definition");
   assert!(!shout.judged(&outcome).holes().is_empty());
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

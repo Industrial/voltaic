@@ -7,7 +7,7 @@
 //! its primary span through the `.rs.map` beside the generated file.
 //!
 //! The fixture under `tests/cargo_check/` is a two-crate workspace: `beta`
-//! imports `alpha`, and `beta/vlt/lib.vlt` carries two deliberate `E0308`s —
+//! imports `alpha`, and `beta/vlt/lib.vlt.md` carries two deliberate `E0308`s —
 //! one in ordinary Voltaic (line 7), one inside a `rust """` hatch whose lines
 //! all map to the hatch's first line (line 9). Its manifests are stored as
 //! `workspace.toml` and `crate.toml` so nothing scanning this repository takes
@@ -103,8 +103,8 @@ fn errors_are_reported_against_the_vlt_with_cargos_exit_code() {
 
   assert_eq!(out.status.code(), Some(101), "cargo's exit code:\n{text}");
   assert!(
-    text.contains("crates/beta/vlt/lib.vlt:7:"),
-    "the ordinary error should be on .vlt line 7:\n{text}"
+    text.contains("crates/beta/vlt/lib.vlt.md:12:"),
+    "the ordinary error should be on .vlt line 12:\n{text}"
   );
   assert!(
     text.contains("E0308"),
@@ -126,8 +126,8 @@ fn an_error_inside_a_hatch_is_reported_at_the_hatch() {
   let out = voltaic(&["cargo-check", "--plain", "-p", "beta"], &root);
   let text = stderr(&out);
   assert!(
-    text.contains("crates/beta/vlt/lib.vlt:9:"),
-    "the hatch error should be on the hatch's line 9:\n{text}"
+    text.contains("crates/beta/vlt/lib.vlt.md:14:"),
+    "the hatch error should be on the hatch's line 14:\n{text}"
   );
 }
 

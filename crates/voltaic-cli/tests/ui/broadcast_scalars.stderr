@@ -1,7 +1,7 @@
 error[VLT0139]: both operands of `.*` are numbers, so there is nothing to broadcast over
-  --> broadcast_scalars.vlt:4:12
+  --> broadcast_scalars.vlt.md:8:12
   |
-4 | area w h = w .* h
+8 | area w h = w .* h
   |            ^^^^^^
   = help: write `*`, as in `a * b`
 

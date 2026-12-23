@@ -1,6 +1,6 @@
 error[VLT0044]: `return` here returns from the closure `with` generates, not from the enclosing function — doc 03 §7.6. Use `?` to propagate, or restructure so the value is the callback's
-  --> return_in_callback_tail.vlt:15:3
+  --> return_in_callback_tail.vlt.md:18:3
    |
-15 |   return Err Error::Bad
+18 |   return Err Error::Bad
    |   ^^^^^^^^^^^^^^^^^^^^^
 

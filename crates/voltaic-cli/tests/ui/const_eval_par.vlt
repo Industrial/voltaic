@@ -1,8 +1,0 @@
--- #150: `par` runs a comprehension on threads, and a const is evaluated by
--- rustc while it compiles, where there are none.
-const SQUARES : [u32; 4] = par [i * i | i in 0..4]
-
-main : ()
-main =
-  println! \-> "{SQUARES | ?}"
-  ()

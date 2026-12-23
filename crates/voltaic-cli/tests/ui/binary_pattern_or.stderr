@@ -1,7 +1,7 @@
 error[VLT0138]: a binary pattern cannot be one alternative of an `or`
-  --> binary_pattern_or.vlt:5:31
+  --> binary_pattern_or.vlt.md:9:31
   |
-5 |   | bytes is <<0:4, n:4, ..>> or <<1:4, n:4, ..>> =
+9 |   | bytes is <<0:4, n:4, ..>> or <<1:4, n:4, ..>> =
   |                               ^^
   = help: write each layout as its own row: the alternatives would bind their fields differently, and an `or` pattern binds one set of names
 

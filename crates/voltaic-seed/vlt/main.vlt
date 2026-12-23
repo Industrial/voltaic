@@ -1,4 +1,0 @@
-module run
-
-main : ()
-main = std::process::exit $ run::run ()

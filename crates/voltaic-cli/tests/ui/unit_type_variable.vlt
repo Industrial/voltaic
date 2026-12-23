@@ -1,9 +1,0 @@
--- VLT0141: one name as both a unit and a type variable (#141, ruling 4).
---
--- After `f64` a declared unit wins, so the first `m` is metres. The second and
--- third stand where a type variable would, and one name has one meaning.
-
-unit m
-
-keep : f64 m -> m -> m
-keep x y = y

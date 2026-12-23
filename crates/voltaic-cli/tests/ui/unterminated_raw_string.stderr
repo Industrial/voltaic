@@ -1,6 +1,6 @@
 error[VLT0004]: unterminated raw string; expected closing `"`
-  --> unterminated_raw_string.vlt:5:7
+  --> unterminated_raw_string.vlt.md:9:7
   |
-5 |   s = r"hello
+9 |   s = r"hello
   |       ^^^^^^^
 

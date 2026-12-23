@@ -1,7 +1,7 @@
 error[VLT0118]: `#[...]` is no longer an attribute spelling
-  --> retired_hash_attribute.vlt:4:1
+  --> retired_hash_attribute.vlt.md:9:1
   |
-4 | #[derive(Clone)]
+9 | #[derive(Clone)]
   | ^^^^^^^^^^^^^^^^
   = help: write `@...` for `#[...]` and `@!...` for `#![...]`: `@derive Debug` is `#[derive(Debug)]`, and `voltaic migrate` respells it
 

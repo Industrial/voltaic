@@ -1,4 +1,0 @@
-@!voltaic::propagate
-
-@derive Debug Clone
-data Q u8

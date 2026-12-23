@@ -1,7 +1,7 @@
 error[VLT0145]: `par` runs a comprehension on threads, which a const cannot; drop `par`, since rustc evaluates a const once while it compiles
-  --> const_eval_par.vlt:3:28
+  --> const_eval_par.vlt.md:7:28
   |
-3 | const SQUARES : [u32; 4] = par [i * i | i in 0..4]
+7 | const SQUARES : [u32; 4] = par [i * i | i in 0..4]
   |                            ^^^^^^^^^^^^^^^^^^^^^^^
   = help: a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150).
 

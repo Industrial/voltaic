@@ -1,7 +1,7 @@
 error[VLT0804]: `@checked` lets a contract the solver cannot prove be checked at run time instead, and `doubled` states none: refine a parameter, `(n where n > 0)`, or its result, `: u64 where result <= n`, or remove the attribute
-  --> contract_checked_nothing.vlt:5:1
+  --> contract_checked_nothing.vlt.md:8:1
   |
-5 | doubled : u64 -> u64
+8 | doubled : u64 -> u64
   | ^^^^^^^
   = help: a refined type is a `data` with one unnamed field, its predicate written after `where` about that field as `it.0`, and `@voltaic::refine check = Type::function` above it, naming a function in the same file that returns `Option Type` or `Result Type _`. That function is the one place a value is checked at run time; everywhere else the predicate is proved (doc 95 §10.13). `@checked` on a function asserts at run time the contract the solver cannot prove, so it needs a contract to assert (doc 95 §10.14).
 

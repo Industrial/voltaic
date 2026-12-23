@@ -1,3 +1,7 @@
+//! # A question mark inside a closure
+//!
+//! `lengths` uses `?` inside a closure passed to `map`, and `first_length` uses it at the function level. `verifiable.rs` checks that the closure's `?` is left alone and the function's becomes a `match`.
+
 pub fn lengths(words: &[&str]) -> Option<Vec<usize>> {
     words
         .iter()

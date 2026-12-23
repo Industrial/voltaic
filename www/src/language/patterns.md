@@ -3,9 +3,7 @@
 Rust's patterns, plus the forms that let a pattern be used where Rust needs a
 match arm.
 
-```voltaic
-{{#include ../../../examples/case.vlt}}
-```
+{{#include ../../../examples/case.vlt.md:2:}}
 
 ## Pattern rows fold into `match`
 
@@ -32,15 +30,11 @@ under a clause is a guard on it. `or` joins alternatives and a range is a
 pattern, so `age is 13 or 14 or 15` and `n is 0..=9` need no guard. A guard is
 for the cases that need a whole expression:
 
-```voltaic
-{{#include ../../../examples/guards.vlt}}
-```
+{{#include ../../../examples/guards.vlt.md:2:}}
 
 ## Record patterns and destructuring
 
-```voltaic
-{{#include ../../../examples/destructuring.vlt}}
-```
+{{#include ../../../examples/destructuring.vlt.md:2:}}
 
 Field punning works: naming a field binds it to a variable of the same name.
 The `...` rest pattern is **declined** — see
@@ -48,9 +42,7 @@ The `...` rest pattern is **declined** — see
 
 ## Or-patterns
 
-```voltaic
-{{#include ../../../examples/or_pattern.vlt}}
-```
+{{#include ../../../examples/or_pattern.vlt.md:2:}}
 
 `1 | 2` joins alternatives, at the top of a pattern or inside a tuple. A `|`
 that follows a pattern on the same line never meets the `|` that opens a ladder
@@ -58,18 +50,14 @@ row, and `or` keeps working beside it.
 
 ## `ref` and `ref mut`
 
-```voltaic
-{{#include ../../../examples/ref_pattern.vlt}}
-```
+{{#include ../../../examples/ref_pattern.vlt.md:2:}}
 
 `ref a` and `ref mut a` bind by reference, as in Rust. `ref` is not reserved: it
 is a binder marker only where a pattern starts with it.
 
 ## Pattern synonyms
 
-```voltaic
-{{#include ../../../examples/synonym.vlt}}
-```
+{{#include ../../../examples/synonym.vlt.md:2:}}
 
 A pattern given a name and reused. Rust has no pattern abstraction at all — a
 pattern cannot be named, reused or parameterised, and `macro_rules!` does not
@@ -80,9 +68,7 @@ written-out pattern.
 
 ## Binary patterns
 
-```voltaic
-{{#include ../../../examples/binary_pattern.vlt}}
-```
+{{#include ../../../examples/binary_pattern.vlt.md:2:}}
 
 Erlang's bit syntax, over a `&[u8]`. `<<version:4, ihl:4, rest @ ..>>` names
 each field and its width in bits, and lowers to a Rust **slice pattern** with
@@ -105,15 +91,11 @@ part of a larger pattern.
 A pattern of eight or nine bytes lowers to a slice pattern wider than rustfmt's
 `array_width`, so the emitter puts one element per line, as rustfmt does:
 
-```voltaic
-{{#include ../../../examples/binary_pattern_wide.vlt}}
-```
+{{#include ../../../examples/binary_pattern_wide.vlt.md:2:}}
 
 ## Binary construction
 
-```voltaic
-{{#include ../../../examples/binary_construction.vlt}}
-```
+{{#include ../../../examples/binary_construction.vlt.md:2:}}
 
 The same spelling in **expression** position builds bytes instead of reading
 them (#466): `<<version:4, ihl:4, tos:8, total_len:16, rest>>`. The fields are
@@ -154,9 +136,7 @@ required). A little-endian field is whole bytes on a byte boundary, so it is its
 run, read with `from_le_bytes` or written with `to_le_bytes` over exactly its own
 bytes (#467).
 
-```voltaic
-{{#include ../../../examples/binary_little_endian.vlt}}
-```
+{{#include ../../../examples/binary_little_endian.vlt.md:2:}}
 
 ## Exhaustiveness is rustc's
 

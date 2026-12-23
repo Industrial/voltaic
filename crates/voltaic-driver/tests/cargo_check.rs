@@ -62,7 +62,10 @@ fn set(key: &str, value: impl AsRef<std::ffi::OsStr>) {
 }
 
 fn run(source: &Path) -> Result<voltaic_driver::CheckOutcome, String> {
-  let text = std::fs::read_to_string(source).expect("should read the source");
+  let text = voltaic_lexer::voltaic_text(
+    source,
+    std::fs::read_to_string(source).expect("should read the source"),
+  );
   let mut pass = RustcPass::start_warm(provisional(source, &text))?;
   assert!(pass.is_cargo(), "a build-script crate gets the cargo pass");
   assert_eq!(pass.label(), "cargo check");
@@ -73,7 +76,7 @@ fn run(source: &Path) -> Result<voltaic_driver::CheckOutcome, String> {
 fn a_build_script_crate_is_checked_by_cargo_and_keeps_only_its_own_messages() {
   let scratch = project("own");
   let root = &scratch.0;
-  let source = root.join("src/app.vlt");
+  let source = root.join("src/app.vlt.md");
   compile_dir(&root.join("src"), &root.join("out")).expect("the fixture should compile");
   assert_eq!(cargo_project(&source).as_deref(), Some(root.as_path()));
 
@@ -82,10 +85,16 @@ fn a_build_script_crate_is_checked_by_cargo_and_keeps_only_its_own_messages() {
   set("FAKE_CARGO_LOG", &log);
 
   let generated = root.join("out/app.rs");
+  let body_line = 1
+    + std::fs::read_to_string(&generated)
+      .expect("the fixture should have been generated")
+      .lines()
+      .position(|l| l.contains("x * 2"))
+      .expect("the generated body");
   set(
     "FAKE_CARGO_STDERR",
     format!(
-      "{}:2:5: error[E0308]: mismatched types\nsrc/main.rs:1:1: warning: unused import",
+      "{}:{body_line}:5: error[E0308]: mismatched types\nsrc/main.rs:1:1: warning: unused import",
       generated.display()
     ),
   );
@@ -143,7 +152,7 @@ fn a_build_script_crate_is_checked_by_cargo_and_keeps_only_its_own_messages() {
   set("VOLTAIC_CHECK_CARGO", "1");
 
   let lone = std::env::temp_dir().join(format!(
-    "voltaic-cargo-check-lone-{}.vlt",
+    "voltaic-cargo-check-lone-{}.vlt.md",
     std::process::id()
   ));
   std::fs::copy(&source, &lone).expect("should copy the source");

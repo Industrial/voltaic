@@ -67,7 +67,9 @@ fn sources() -> Vec<PathBuf> {
     for entry in entries {
       let path = entry.expect("should read an entry").path();
       let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-      if path.extension().is_some_and(|x| x == "vlt") && !NOT_PARSEABLE.contains(&name) {
+      if (path.extension().is_some_and(|x| x == "vlt") || name.ends_with(".vlt.md"))
+        && !NOT_PARSEABLE.contains(&name)
+      {
         found.push(path);
       }
     }
@@ -269,7 +271,8 @@ fn each_normalisation_reaches_its_canonical_form() {
 #[test]
 fn printing_is_idempotent() {
   for path in sources() {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(program) = voltaic_parser::parse_source(&source) else {
       continue;
     };
@@ -300,7 +303,8 @@ fn printing_is_idempotent() {
 fn printing_preserves_meaning() {
   let mut checked = 0;
   for path in sources() {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(program) = voltaic_parser::parse_source(&source) else {
       continue;
     };
@@ -346,7 +350,7 @@ fn reparse(text: &str, context: &str) -> Option<(Expr, String)> {
   // Plan 90: the probe is a **different file**, and an operator's scope is the
   // file it was declared in — so `a <+> b` re-parsed alone is `VLT0123` and
   // this helper returned `None` for every expression in
-  // `examples/operator.vlt`. Carrying the declarations across is what makes the
+  // `examples/operator.vlt.md`. Carrying the declarations across is what makes the
   // probe the same file in the one respect that matters.
   //
   // Only the declarations, not the functions they alias: parsing never resolves

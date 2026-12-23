@@ -4,9 +4,7 @@ Voltaic has no braces and no semicolons. Indentation *is* the block structure,
 which is what "off-side rule" means: a construct's body is everything indented
 past the column where the construct began.
 
-```voltaic
-{{#include ../../../examples/control.vlt}}
-```
+{{#include ../../../examples/control.vlt.md:2:}}
 
 ## Three rules, and that is all of them
 

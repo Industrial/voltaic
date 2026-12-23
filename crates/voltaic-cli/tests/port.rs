@@ -107,10 +107,10 @@ fn pairs_of(crate_name: &str) -> Vec<(PathBuf, PathBuf)> {
   found
     .into_iter()
     .map(|vlt| {
-      let rel = vlt
-        .strip_prefix(&from)
-        .expect("under the crate's vlt/")
-        .with_extension("rs");
+      let rel = support::beside(
+        vlt.strip_prefix(&from).expect("under the crate's vlt/"),
+        "rs",
+      );
       (vlt.clone(), into.join(rel))
     })
     .collect()
@@ -124,7 +124,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -143,7 +145,7 @@ fn generate(vlt: &Path) -> String {
     vlt.display(),
     String::from_utf8_lossy(&out.stdout)
   );
-  let vrs = vlt.with_extension("vrs");
+  let vrs = support::beside(vlt, "vrs");
   let rust = std::fs::read_to_string(&vrs).expect("should read the generated .vrs");
   support::rustfmt_in_place(&rust)
 }
@@ -253,7 +255,7 @@ fn the_vlt_tree_mirrors_the_rust_tree() {
         .strip_prefix(&src)
         .expect("under src")
         .with_extension("vlt");
-      if !vlt_root(crate_name).join(&rel).exists() {
+      if !support::has_source(&vlt_root(crate_name).join(&rel)) {
         unported.push(format!("  {} has no .vlt source", path.display()));
       }
     }
@@ -389,7 +391,7 @@ fn the_port_regenerates_the_committed_rust() {
 /// number in a generated document is harder to forget than a list in a test.
 const HATCH_ALLOWED: &[(&str, &str)] = &[
   (
-    "crates/voltaic-emit/vlt/expr.vlt",
+    "crates/voltaic-emit/vlt/expr.vlt.md",
     "`thread_local!`'s body is a `static` declaration, and a Voltaic macro \
      argument is an *expression* (plan 64 §6). The table must be \
      thread-local — the suite's parallel tests must not see each other's \
@@ -397,19 +399,19 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      `Sync`. This one is the arity table",
   ),
   (
-    "crates/voltaic-emit/vlt/method.vlt",
+    "crates/voltaic-emit/vlt/method.vlt.md",
     "the same `thread_local!` again, for the same reason, over the set of spans \
      the solver resolved to method calls. Doc 87 §2.2 makes that the solver's \
      answer and the emitter's question, and an ambient scope is how this \
      emitter already receives an answer it cannot thread",
   ),
   (
-    "crates/voltaic-emit/vlt/binding.vlt",
+    "crates/voltaic-emit/vlt/binding.vlt.md",
     "the same `thread_local!`, for the same reason, twice: over \
      `BindingTable` and over a `Cell<BindMode>`",
   ),
   (
-    "crates/voltaic-emit/vlt/pattern.vlt",
+    "crates/voltaic-emit/vlt/pattern.vlt.md",
     "the same `thread_local!`, for the same reason, over a \
      `RefCell<SynonymTable>` — plan 87's pattern synonyms. **Every table \
      here has one shape.** That is the finding rather than separate \
@@ -420,7 +422,7 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      (Industrial/voltaic#31)",
   ),
   (
-    "crates/voltaic-fmt/vlt/format.vlt",
+    "crates/voltaic-fmt/vlt/format.vlt.md",
     "the emitter's arity table again, for the same reason. The formatter \
      prints `f a (g x)` as `f a $ g x` only where the emitter folds the \
      second spelling back into one call, which is a function whose arity \
@@ -452,7 +454,10 @@ fn the_port_uses_no_undeclared_escape_hatch() {
     if HATCH_ALLOWED.iter().any(|(f, _)| shown.ends_with(f)) {
       continue;
     }
-    let text = std::fs::read_to_string(&vlt).expect("should read the port source");
+    let text = voltaic_driver::voltaic_text(
+      &vlt,
+      std::fs::read_to_string(&vlt).expect("should read the port source"),
+    );
     for (n, line) in text.lines().enumerate() {
       let code = line.split("--").next().unwrap_or("");
       if code.split_whitespace().any(|w| w == "rust") && code.contains("\"\"\"") {

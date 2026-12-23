@@ -1,8 +1,8 @@
-examples/specialised.vlt: __vlt_both_option  42:1
+examples/specialised.vlt.md: __vlt_both_option  49:1
   a copy of both at option, from local
-  bind arrow a  44:3
-  bind arrow b  45:3
-examples/specialised.vlt: __vlt_both_result  42:1
+  bind arrow a  51:3
+  bind arrow b  52:3
+examples/specialised.vlt.md: __vlt_both_result  49:1
   a copy of both at result, from local
-  bind arrow a through and_then  44:3
-  bind arrow b through and_then  45:3
+  bind arrow a through and_then  51:3
+  bind arrow b through and_then  52:3

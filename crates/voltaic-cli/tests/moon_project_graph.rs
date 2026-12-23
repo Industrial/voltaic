@@ -220,7 +220,7 @@ fn every_dependency_contributes_its_sidecars() {
       // Either the sidecar glob itself, or a `vlt/**/*` wildcard that already
       // subsumes it — `voltaic-lattice` uses the latter, and asserting one
       // spelling would demand a redundant line rather than the property.
-      let specific = format!("- '/crates/{dep}/vlt/**/*.vlt.sig'");
+      let specific = format!("- '/crates/{dep}/vlt/**/*.sig'");
       let wildcard = format!("- '/crates/{dep}/vlt/**/*'");
       if !moon_yml.contains(&specific) && !moon_yml.contains(&wildcard) {
         missing.push(format!("{name}/moon.yml covers no sidecars for {dep}"));

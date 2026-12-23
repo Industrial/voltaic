@@ -1,4 +1,0 @@
--- leaf: v9
--- gap: G7
--- A public field on a tuple newtype.
-pub newtype Qid = Qid (pub u64)

@@ -37,12 +37,21 @@ fn blocks(text: &str, lang: &str) -> Vec<(usize, Vec<String>)> {
   found
 }
 
-/// The lines of every file under `dir` with extension `ext`.
+/// The lines of every file under `dir` with extension `ext`, or `ext` then
+/// `.md` for a literate page.
 fn corpus(dir: &Path, ext: &str) -> Vec<(PathBuf, Vec<String>)> {
+  let plain = format!(".{ext}");
+  let page = format!(".{ext}.md");
   let mut files: Vec<_> = fs::read_dir(dir)
     .unwrap_or_else(|e| panic!("reading {}: {e}", dir.display()))
     .map(|entry| entry.expect("a directory entry").path())
-    .filter(|path| path.extension().is_some_and(|e| e == ext))
+    .filter(|path| {
+      let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+      name.ends_with(&plain) || name.ends_with(&page)
+    })
     .collect();
   files.sort();
   files

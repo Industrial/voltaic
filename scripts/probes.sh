@@ -65,10 +65,11 @@ lines_match() {
 green=0
 red=0
 rows=()
-mapfile -t probes < <(find tests/probes -name '*.vlt' | sort)
+mapfile -t probes < <(find tests/probes \( -name '*.vlt' -o -name '*.vlt.md' \) | sort)
 for vlt in "${probes[@]}"; do
     [ -n "$filter" ] && [[ "$vlt" != *"$filter"* ]] && continue
-    base="${vlt%.vlt}"
+    base="${vlt%.md}"
+    base="${base%.vlt}"
     name="${base#tests/probes/}"
     leaf="$(sed -n 's/^-- leaf: *//p' "$vlt" | head -1)"
     gap="$(sed -n 's/^-- gap: *//p' "$vlt" | head -1)"
@@ -99,7 +100,9 @@ for vlt in "${probes[@]}"; do
             fi
         fi
         if [ -z "$reason" ] && [ -f "$base.fmt" ]; then
-            copy="$work/${name//\//__}.fmt.vlt"
+            suffix=.vlt
+            [[ "$vlt" == *.vlt.md ]] && suffix=.vlt.md
+            copy="$work/${name//\//__}.fmt$suffix"
             cp "$vlt" "$copy"
             if ! "$voltaic" fmt "$copy" >/dev/null 2>&1; then
                 reason="voltaic fmt failed"

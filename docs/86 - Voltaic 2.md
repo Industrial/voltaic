@@ -403,7 +403,7 @@ monomorphic `__vlt_` function per constructor, and a plain `do` that resolves to
 author's own instance. Every copy is monomorphic, so §3's rank-1 inference is not
 widened. The `with M` sketch above was not taken, for two reasons. `with` is already
 spent: `with v = e` is doc 30 §3.3's callback bind (`try_draw` in
-`crates/voltaic-parser/vlt/parser.vlt`), so `with M` would have been a second meaning
+`crates/voltaic-parser/vlt/parser.vlt.md`), so `with M` would have been a second meaning
 for one keyword, told apart by the token after it. And `with M` had the solver choose
 among `and_then`, `flat_map` and `bind`, where an instance lets the author say which —
 its `bind` member and its `#[voltaic::lowering(..)]` attribute are the lowering. So
@@ -584,7 +584,7 @@ answer it, and together they are the condition on which clause 1 was reversed.
 ### 8.1 Every solver choice is printable
 
 ```
-voltaic sig crates/voltaic-lexer/vlt/cursor.vlt
+voltaic sig crates/voltaic-lexer/vlt/cursor.vlt.md
 voltaic sig --why peek          # why `shared` and not `unique`
 ```
 
@@ -956,7 +956,7 @@ and gated by plan 104:
 > **Corrected 2026-11-14, during plan 94 leaf 1, and the correction removes a row
 > from this table.** The first row below claimed or-patterns become *reachable* in
 > generation 2. **They are already reachable in generation 1, spelled `or`**:
-> `crates/voltaic-ast/vlt/expr.vlt` line 85 is a single `case` arm whose body serves
+> `crates/voltaic-ast/vlt/expr.vlt.md` line 85 is a single `case` arm whose body serves
 > forty-odd patterns joined by `or`, and it lowers to Rust's `|` or-pattern with one
 > body. What generation 1 cannot do is spell it `|`, because `|` is the guard token in
 > that position.
@@ -1034,7 +1034,7 @@ bump p = case p of
 ```
 
 compiles, and emits `match p { (a, _) => { *a += 1; } }` — rustc's match ergonomics
-bind `a` as `&mut u32`. But **generation 1 had that too**: `examples/destructuring.vlt`
+bind `a` as `&mut u32`. But **generation 1 had that too**: `examples/destructuring.vlt.md`
 is built on it and says so at line 54, *"Rust's match ergonomics, unchanged here"*.
 The solver adds nothing to this row.
 

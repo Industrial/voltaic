@@ -10,7 +10,7 @@ use std::path::Path;
 #[test]
 fn the_root_module_gathers_the_exports_of_a_sibling_file() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/export_across/vlt");
-  let emitted = voltaic_driver::emit_file(&dir.join("lib.vlt"), "lib.vlt")
+  let emitted = voltaic_driver::emit_file(&dir.join("lib.vlt.md"), "lib.vlt.md")
     .unwrap_or_else(|e| panic!("lib.vlt should compile: {e:?}"));
   let expected_path = dir.join("lib.vrs");
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {
@@ -26,7 +26,8 @@ fn the_root_module_gathers_the_exports_of_a_sibling_file() {
 #[test]
 fn the_sibling_sidecar_names_its_exports() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/export_across/vlt");
-  let text = std::fs::read_to_string(dir.join("shapes.vlt.sig")).expect("should read the sidecar");
+  let text =
+    std::fs::read_to_string(dir.join("shapes.vlt.md.sig")).expect("should read the sidecar");
   assert!(text.lines().any(|l| l == "@export pyo3 Point"), "{text}");
   assert!(text.lines().any(|l| l == "@export pyo3 norm"), "{text}");
 }

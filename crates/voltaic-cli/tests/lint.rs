@@ -22,6 +22,8 @@
 //!
 //! To accept a deliberate change, run with `VOLTAIC_UPDATE=1`.
 
+mod support;
+
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -32,7 +34,7 @@ fn cases() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -79,7 +81,7 @@ fn every_lint_case_matches_its_expectation() {
   let mut updated = Vec::new();
   for source in &cases {
     let actual = stderr_of(source);
-    let expected_path = source.with_extension("stderr");
+    let expected_path = support::beside(source, "stderr");
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       updated.push(expected_path.clone());
@@ -115,7 +117,7 @@ fn every_expectation_has_a_case() {
     let path = entry.expect("should read an entry").path();
     if path.extension().is_some_and(|x| x == "stderr") {
       assert!(
-        path.with_extension("vlt").exists(),
+        support::has_source(&path),
         "{} has no case beside it",
         path.display()
       );

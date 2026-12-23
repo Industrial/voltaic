@@ -214,7 +214,7 @@ impl Drop for Session {
 }
 
 fn uri() -> Uri {
-  Uri::from_str("file:///navigate-probe.vlt").expect("a literal URI should parse")
+  Uri::from_str("file:///navigate-probe.vlt.md").expect("a literal URI should parse")
 }
 
 fn labels(items: &[(String, Option<CompletionItemKind>)]) -> Vec<&str> {
@@ -223,7 +223,7 @@ fn labels(items: &[(String, Option<CompletionItemKind>)]) -> Vec<&str> {
 
 #[test]
 fn completion_after_a_workspace_receiver_offers_its_fields_methods_and_class_members() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let (incomplete, items) = session.complete(session.after("doubled = sq.", 0));
   let offered = labels(&items);
   assert!(
@@ -248,7 +248,7 @@ fn completion_after_a_workspace_receiver_offers_its_fields_methods_and_class_mem
 
 #[test]
 fn completion_after_a_std_receiver_offers_the_partial_std_table() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let (incomplete, items) = session.complete(session.after("counted xs = xs.", 0));
   let offered = labels(&items);
   assert!(incomplete, "the std table is partial, and says so");
@@ -258,7 +258,7 @@ fn completion_after_a_std_receiver_offers_the_partial_std_table() {
 
 #[test]
 fn completion_of_a_name_offers_what_is_in_scope() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let (_, items) = session.complete(session.after("  doubled + ", 0));
   let offered = labels(&items);
   for wanted in ["doubled", "sq", "total", "counted", "main", "Square"] {
@@ -275,7 +275,7 @@ fn completion_of_a_name_offers_what_is_in_scope() {
 
 #[test]
 fn references_follow_the_binder() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let at = session.after("  doubled + ", 0);
   let at = Position {
     character: at.character - 4,
@@ -290,7 +290,7 @@ fn references_follow_the_binder() {
 
 #[test]
 fn rename_of_a_definition_edits_its_signature_equations_and_calls() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let edited = session
     .rename(session.after("= total", 0), "sum_of")
     .expect("a rename");
@@ -309,7 +309,7 @@ fn rename_of_a_definition_edits_its_signature_equations_and_calls() {
 /// argument, so rename reaches it and edits it with the others.
 #[test]
 fn rename_edits_a_use_inside_an_interpolation() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let edited = session
     .rename(session.after("counted", 0), "tallied")
     .expect("an interpolated use is followed");
@@ -329,7 +329,7 @@ fn rename_edits_a_use_inside_an_interpolation() {
 /// one has a use no edit would reach. Rename refuses rather than half-renames.
 #[test]
 fn rename_refuses_a_name_used_where_lattice_cannot_follow_it() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let refused = session
     .rename(session.after("paired n", 0), "m")
     .expect_err("a use in a verbatim macro body");
@@ -338,7 +338,7 @@ fn rename_refuses_a_name_used_where_lattice_cannot_follow_it() {
 
 #[test]
 fn rename_refuses_keywords_generated_names_non_names_and_collisions() {
-  let session = Session::open("shapes.vlt");
+  let session = Session::open("shapes.vlt.md");
   let at = session.after("= total", 0);
   for (to, why) in [
     ("data", "is a keyword"),
@@ -379,7 +379,7 @@ fn hover_text(hover: &lsp_types::Hover) -> String {
 
 #[test]
 fn hover_on_a_local_shows_its_type_and_range() {
-  let session = Session::open("locals.vlt");
+  let session = Session::open("locals.vlt.md");
   let at = session.after("sum", 0);
   let hover = hover_at(&session, at);
   let text = hover_text(&hover);
@@ -395,14 +395,14 @@ fn hover_on_a_local_shows_its_type_and_range() {
 
 #[test]
 fn hover_on_a_parameter_shows_its_type() {
-  let session = Session::open("locals.vlt");
+  let session = Session::open("locals.vlt.md");
   let text = hover_text(&hover_at(&session, session.after("total a", 0)));
   assert!(text.contains("a : u64"), "a parameter's type, got {text:?}");
 }
 
 #[test]
 fn hover_on_an_argument_shows_the_type_of_the_name() {
-  let session = Session::open("locals.vlt");
+  let session = Session::open("locals.vlt.md");
   let text = hover_text(&hover_at(&session, session.after("sum", 1)));
   assert!(text.contains("sum : u64"), "a use's type, got {text:?}");
 }

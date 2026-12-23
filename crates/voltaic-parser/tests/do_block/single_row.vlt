@@ -1,3 +1,0 @@
-lifted : Option u8 -> Option u8
-lifted ma = do
-  ma

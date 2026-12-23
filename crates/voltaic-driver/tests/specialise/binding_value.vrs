@@ -1,6 +1,8 @@
-// Plan 105 leaf-sites: a template called in a plain binding value, and again
-// over the name that binding introduces. Both calls are at `Option`, so they
-// share one copy.
+//! # binding_value
+//!
+//! Plan 105 leaf-sites: a template called in a plain binding value, and again
+//! over the name that binding introduces. Both calls are at `Option`, so they
+//! share one copy.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

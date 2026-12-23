@@ -25,7 +25,7 @@
 //! The agreement check walks the whole repository for `*.vlt.sig`, so a test
 //! fixture's sidecar is held to the same rule as a published crate's.
 //! Industrial/voltaic#218: it used to walk only the `seed/GENERATION` crates'
-//! `vlt/`, and `crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.sig`
+//! `vlt/`, and `crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.md.sig`
 //! sat on `main` predating #109's parenthesised arrow — rewritten by every
 //! `voltaic sig --emit` over the tree and reverted by hand each time, with no
 //! gate to say which side was right. No fixture sidecar is meant to be frozen;
@@ -79,7 +79,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -110,7 +112,7 @@ fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
         continue;
       }
       walk_sidecars(&path, into);
-    } else if name.ends_with(".vlt.sig") {
+    } else if name.ends_with(".vlt.sig") || name.ends_with(".vlt.md.sig") {
       into.push(path);
     }
   }

@@ -40,7 +40,8 @@ fn sources() -> Vec<PathBuf> {
     };
     for entry in entries {
       let path = entry.expect("should read an entry").path();
-      if path.extension().is_some_and(|x| x == "vlt") {
+      if path.extension().is_some_and(|x| x == "vlt") || path.to_string_lossy().ends_with(".vlt.md")
+      {
         found.push(path);
       }
     }
@@ -126,7 +127,7 @@ fn opens_its_line(source: &str, offset: usize) -> bool {
 /// the second line is token depth 0 at text width 2, against the width 0 that
 /// every other top-level line in the file records for depth 0. It passed for
 /// as long as it did only because no corpus file had an indented
-/// continuation; `examples/application.vlt` added the first and this
+/// continuation; `examples/application.vlt.md` added the first and this
 /// assertion failed on it, naming a byte inside the `filter` call. The
 /// property is sound — the sampling was wider than the sentence above it.
 ///
@@ -146,7 +147,7 @@ fn opens_its_line(source: &str, offset: usize) -> bool {
 /// No corpus file has that shape, and none can: `voltaic fmt` normalises a
 /// spread list onto one line, so `every_example_is_already_canonical` rejects
 /// the layout before this property ever sees it. Measured — adding one to
-/// `examples/arrays.vlt` failed that test, this one, and the tree-sitter
+/// `examples/arrays.vlt.md` failed that test, this one, and the tree-sitter
 /// grammar together. So the witness for the alignment case lives in
 /// `continuation.rs` as a direct `lex` call, and if a corpus file ever gains
 /// the shape, **this property is what needs the carve-out** rather than the
@@ -154,7 +155,8 @@ fn opens_its_line(source: &str, offset: usize) -> bool {
 #[test]
 fn token_depth_tracks_the_texts_indentation() {
   for path in sources() {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(tokens) = lex(&source) else {
       // A file that does not lex is `VLT0002`'s business, asserted separately.
       continue;

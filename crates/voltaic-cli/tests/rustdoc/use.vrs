@@ -1,6 +1,9 @@
-// Every definition here is unsigned, and its only typed anchor is a call into
-// the `probe` dependency (#45). With probe-0.1.0-61.vlt.sig in the cache each
-// one is inferred from the imported signature; without it each stays a hole.
+//! # use
+//!
+//! Every definition here is unsigned, and its only typed anchor is a call into
+//! the `probe` dependency (#45). With probe-0.1.0-61.vlt.sig in the cache each
+//! one is inferred from the imported signature; without it each stays a hole.
+
 use probe::Point;
 
 fn read(s: &str) -> Option<u64> {

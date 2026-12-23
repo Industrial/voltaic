@@ -1,5 +1,0 @@
-@!voltaic::export pyo3 module = scorer
-
-@voltaic::export pyo3
-pub first : Vec t -> Option t
-first items = None

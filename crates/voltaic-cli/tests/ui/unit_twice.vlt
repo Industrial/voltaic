@@ -1,5 +1,0 @@
--- VLT0141: a unit declared twice (#141). The second would be a second newtype
--- with the first one's name.
-
-unit m
-unit m

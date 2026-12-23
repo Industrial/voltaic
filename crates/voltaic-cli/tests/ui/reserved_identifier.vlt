@@ -1,6 +1,0 @@
-total : i32 -> i32
-total __vlt_x = __vlt_x + 1
-
-main : ()
-main =
-  println! \-> "{total 1}"

@@ -41,7 +41,7 @@
           "type": "u8 -> u8"
         }
       ],
-      "file": "undecided.vlt"
+      "file": "undecided.vlt.md"
     }
   ],
   "format": "voltaic-sig/1"

@@ -29,7 +29,7 @@ fn scratch(label: &str) -> PathBuf {
   ));
   std::fs::remove_dir_all(&root).ok();
   std::fs::create_dir_all(&root).expect("should create the scratch crate");
-  for name in ["monad.vlt", "user.vlt"] {
+  for name in ["monad.vlt.md", "user.vlt.md"] {
     std::fs::copy(fixture(name), root.join(name)).expect("should copy a fixture");
   }
   root
@@ -49,7 +49,7 @@ fn a_template_imported_from_a_sibling_file_is_copied_in_the_caller() {
   let out = root.join("user.vrs");
   let run = voltaic(&[
     Path::new("build"),
-    &root.join("user.vlt"),
+    &root.join("user.vlt.md"),
     Path::new("-o"),
     &out,
   ]);
@@ -81,9 +81,9 @@ fn the_sidecar_publishes_the_classes_instances_and_templates_verbatim() {
   let run = voltaic(&[
     Path::new("sig"),
     Path::new("--emit"),
-    &root.join("monad.vlt"),
+    &root.join("monad.vlt.md"),
   ]);
-  let sidecar = std::fs::read_to_string(root.join("monad.vlt.sig")).unwrap_or_default();
+  let sidecar = std::fs::read_to_string(root.join("monad.vlt.md.sig")).unwrap_or_default();
   std::fs::remove_dir_all(&root).ok();
   assert!(
     run.status.success(),
@@ -106,10 +106,10 @@ fn the_sidecar_publishes_the_classes_instances_and_templates_verbatim() {
 #[test]
 fn without_the_import_the_template_is_not_copied() {
   let root = scratch("unimported");
-  let user = root.join("user.vlt");
-  let text = std::fs::read_to_string(&user).expect("should read user.vlt");
+  let user = root.join("user.vlt.md");
+  let text = std::fs::read_to_string(&user).expect("should read user.vlt.md");
   std::fs::write(&user, text.replace("import crate::monad::both\n", ""))
-    .expect("should rewrite user.vlt");
+    .expect("should rewrite user.vlt.md");
   let out = root.join("user.vrs");
   voltaic(&[Path::new("build"), &user, Path::new("-o"), &out]);
   let rust = std::fs::read_to_string(&out).unwrap_or_default();

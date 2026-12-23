@@ -27,7 +27,7 @@ The owner accepted all seven recommendations of the 2026-12-06 triage comment on
 
 Measured on this machine, 2026-12-20, with LLDB 21.1.8.
 
-The program was `crates/voltaic-cli/tests/dap/stepping.vlt`, built with `voltaic build`
+The program was `crates/voltaic-cli/tests/dap/stepping.vlt.md`, built with `voltaic build`
 and compiled with `rustc -g` from the `.vrs`. Two questions decided the route.
 
 **Does the generated Rust carry usable line tables?** Yes, with nothing added. `rustc`

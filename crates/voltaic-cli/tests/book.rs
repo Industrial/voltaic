@@ -10,7 +10,10 @@
 //! - inline `voltaic` blocks, with no `ignore` in the info string, are the
 //!   page's code and are built together as one module, exactly as a
 //!   `.vlt.md` would be;
-//! - a block marked `voltaic ignore` is prose, as in a literate file.
+//! - a block marked `voltaic ignore` is prose, as in a literate file;
+//! - an example that is itself literate (`examples/<name>.vlt.md`, doc 137 §5)
+//!   is included whole, outside any fence, as `{{#include ….vlt.md:2:}}`, and is
+//!   held to the same three conditions as a fenced include.
 //!
 //! A broken book example therefore fails here rather than shipping.
 
@@ -84,6 +87,35 @@ fn include_targets(body: &[String]) -> Option<Vec<String>> {
     .collect()
 }
 
+/// The literate examples a page includes whole: a `{{#include ….vlt.md:2:}}`
+/// line outside every fence (doc 137 §5). The example brings its own prose and
+/// its own `voltaic` blocks, and `:2:` leaves its heading behind.
+fn literate_includes(text: &str) -> Vec<String> {
+  let mut found = Vec::new();
+  let mut fenced = false;
+  for line in text.lines() {
+    if line.starts_with("```") {
+      fenced = !fenced;
+      continue;
+    }
+    if fenced {
+      continue;
+    }
+    let Some(inner) = line
+      .trim()
+      .strip_prefix("{{#include ")
+      .and_then(|rest| rest.strip_suffix("}}"))
+    else {
+      continue;
+    };
+    let target = inner.split(':').next().unwrap_or("");
+    if target.ends_with(".vlt.md") {
+      found.push(target.to_string());
+    }
+  }
+  found
+}
+
 fn build(source: &Path, out: &Path) {
   let result = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
@@ -105,13 +137,11 @@ fn every_include_in_a_language_page_names_a_built_example() {
   let mut examples = BTreeSet::new();
   for page in pages() {
     let text = std::fs::read_to_string(&page).expect("should read the page");
-    for block in blocks(&text) {
-      if !counts_as_code(&block.info) {
-        continue;
-      }
-      let Some(targets) = include_targets(&block.body) else {
-        continue;
-      };
+    let fenced = blocks(&text)
+      .into_iter()
+      .filter(|block| counts_as_code(&block.info))
+      .filter_map(|block| include_targets(&block.body));
+    for targets in fenced.chain(std::iter::once(literate_includes(&text))) {
       for target in targets {
         let resolved = page.parent().expect("a parent").join(&target);
         assert!(

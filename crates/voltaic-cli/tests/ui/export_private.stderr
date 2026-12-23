@@ -1,7 +1,7 @@
 error[VLT0905]: `score` is exported to Python, so it must be `pub`: the module is a child, and the macro's error would point at generated code
-  --> export_private.vlt:4:1
-  |
-4 | score : u32 -> u32
-  | ^^^^^^^^^^^^^^^^^^
+  --> export_private.vlt.md:10:1
+   |
+10 | score : u32 -> u32
+   | ^^^^^^^^^^^^^^^^^^
   = help: an exported function or class is `pub`, a free function or a `data`, and the one `pymodule` is written in the crate's root file, which gathers the exports of its sibling files from their `.vlt.sig` (doc 119 §4).
 

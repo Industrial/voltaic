@@ -37,10 +37,10 @@ fn workspace(label: &str) -> PathBuf {
   }
   std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the manifest");
   for (name, dir) in [
-    ("monad.vlt", "crates/monads/vlt"),
-    ("tagged.vlt", "crates/monads/vlt"),
-    ("user.vlt", "crates/user/vlt"),
-    ("tagging.vlt", "crates/user/vlt"),
+    ("monad.vlt.md", "crates/monads/vlt"),
+    ("tagged.vlt.md", "crates/monads/vlt"),
+    ("user.vlt.md", "crates/user/vlt"),
+    ("tagging.vlt.md", "crates/user/vlt"),
   ] {
     std::fs::copy(fixture(name), root.join(dir).join(name)).expect("should copy a fixture");
   }
@@ -83,8 +83,8 @@ fn build(root: &Path, source: &str) -> (std::process::Output, String) {
 #[test]
 fn a_template_is_copied_from_another_crates_sidecar() {
   let root = workspace("copied");
-  let sidecar = publish(&root.join("crates/monads/vlt/monad.vlt"));
-  let (run, rust) = build(&root, "crates/user/vlt/user.vlt");
+  let sidecar = publish(&root.join("crates/monads/vlt/monad.vlt.md"));
+  let (run, rust) = build(&root, "crates/user/vlt/user.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     sidecar.contains("| pub both : Monad m => m a -> m b -> m (a, b)"),
@@ -113,7 +113,7 @@ fn a_template_is_copied_from_another_crates_sidecar() {
 #[test]
 fn without_the_sidecar_the_upstream_source_is_not_read() {
   let root = workspace("unpublished");
-  let (_, rust) = build(&root, "crates/user/vlt/user.vlt");
+  let (_, rust) = build(&root, "crates/user/vlt/user.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     !rust.contains("__vlt_both_option"),
@@ -124,8 +124,8 @@ fn without_the_sidecar_the_upstream_source_is_not_read() {
 #[test]
 fn an_escape_is_recorded_in_the_sidecar_and_refused_at_the_import() {
   let root = workspace("escaped");
-  let sidecar = publish(&root.join("crates/monads/vlt/tagged.vlt"));
-  let (run, _) = build(&root, "crates/user/vlt/tagging.vlt");
+  let sidecar = publish(&root.join("crates/monads/vlt/tagged.vlt.md"));
+  let (run, _) = build(&root, "crates/user/vlt/tagging.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     sidecar.contains("\n|! tagged names tag\n"),

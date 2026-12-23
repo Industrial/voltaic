@@ -8,7 +8,7 @@ homepage.workspace = true
 description = "Rust source emitter for the Voltaic compiler: AST in, .vrs out."
 
 # Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+include = ["src/**/*.rs", "vlt/**/*.vlt", "vlt/**/*.vlt.md", "Cargo.toml"]
 
 [dependencies]
 voltaic-ast.workspace = true

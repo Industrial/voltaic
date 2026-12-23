@@ -1,19 +1,19 @@
 error[VLT0118]: Voltaic has no turbofish `::<…>`
-  --> turbofish.vlt:9:46
+  --> turbofish.vlt.md:9:46
   |
 9 |   ys = (xs.iter ().map (\x -> x + 1)).collect::<Vec<_>> ()
   |                                              ^^^
   = help: ascribe the type and rustc infers the argument: write the binding as `xs : Vec u8 = (…).collect ()`, or ascribe the expression, as in `((…).collect ()) : Vec u8`. Where no value carries the type, as in `size_of::<T>()`, write the call in a `rust` block. `docs/DECLINED.md` records the decline
 
 error[VLT0118]: Voltaic has no turbofish `::<…>`
-  --> turbofish.vlt:14:13
+  --> turbofish.vlt.md:14:13
    |
 14 |   n = .parse::<u32> s
    |             ^^^
   = help: ascribe the type and rustc infers the argument: write the binding as `xs : Vec u8 = (…).collect ()`, or ascribe the expression, as in `((…).collect ()) : Vec u8`. Where no value carries the type, as in `size_of::<T>()`, write the call in a `rust` block. `docs/DECLINED.md` records the decline
 
 error[VLT0118]: Voltaic has no turbofish `::<…>`
-  --> turbofish.vlt:19:27
+  --> turbofish.vlt.md:19:27
    |
 19 |   size = std::mem::size_of::<u64> ()
    |                           ^^^

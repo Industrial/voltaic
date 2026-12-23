@@ -69,11 +69,11 @@ fn repo_root() -> PathBuf {
 /// is the thing that makes a future exemption look like the compromise it is.
 const EXCLUDED: &[(&str, &str)] = &[
   (
-    "crates/voltaic-lift/vlt/item.vlt",
+    "crates/voltaic-lift/vlt/item.vlt.md",
     "names `syn::Fields`, the Rust parser's own type, and not a derive template; the crate is written in the current surface and has nothing to migrate",
   ),
   (
-    "crates/voltaic-lift/vlt/idiom.vlt",
+    "crates/voltaic-lift/vlt/idiom.vlt.md",
     "the lift's idiom pass names Rust's own `if`, `for` and `match` forms as strings; the crate is written in the current surface and has nothing to migrate",
   ),
 ];
@@ -108,7 +108,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|ext| ext == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -121,7 +123,10 @@ fn survey() -> (usize, usize, usize, Vec<String>) {
   let mut manual = 0;
   let mut blocking = Vec::new();
   for path in compiler_sources() {
-    let source = std::fs::read_to_string(&path).expect("a listed file should be readable");
+    let source = voltaic_driver::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("a listed file should be readable"),
+    );
     let verdict = classify(&source);
     match verdict.kind {
       Class::Auto => auto += 1,
@@ -235,7 +240,10 @@ fn every_wave_two_construct_is_in_the_marker_table() {
 fn no_file_holding_control_flow_classifies_auto() {
   let mut wrong = Vec::new();
   for path in compiler_sources() {
-    let source = std::fs::read_to_string(&path).expect("a listed file should be readable");
+    let source = voltaic_driver::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("a listed file should be readable"),
+    );
     let holds = source.lines().any(|line| {
       let body = line.trim_start();
       if body.starts_with("--") {
@@ -274,7 +282,10 @@ fn no_file_holding_control_flow_classifies_auto() {
 fn the_code_pass_finds_no_manual_file_in_the_compiler() {
   let mut manual = Vec::new();
   for path in compiler_sources() {
-    let source = std::fs::read_to_string(&path).expect("a listed file should be readable");
+    let source = voltaic_driver::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("a listed file should be readable"),
+    );
     let verdict = voltaic_driver::classify_code(&source);
     if verdict.kind == Class::Manual {
       for f in verdict.of_class(Class::Manual) {

@@ -96,13 +96,13 @@ The honest accounting is in §6.
 
 - Row 94 `done`. Resolution and the type engine; a receiver pattern is attached by
   type, so this row cannot exist before inference.
-- `examples/class.vlt` renamed by row 93 and green under generation 1.
+- `examples/class.vlt.md` renamed by row 93 and green under generation 1.
 
 ---
 
 ## 3. Concrete proof this plan targets
 
-`examples/class.vlt`, ported, running with output byte-identical to generation 1's
+`examples/class.vlt.md`, ported, running with output byte-identical to generation 1's
 `examples/class.stdout`. Seven printed lines: two areas, two `describe`s — one
 overridden, one defaulted — a `perimeter` from an inherent member, and two associated
 constants reached through the type.
@@ -154,7 +154,7 @@ and this leaf defers to it rather than inventing a second syntax.
 
 ## 5. Acceptance criteria
 
-1. `examples/class.vlt` runs with output byte-identical to generation 1's `.stdout`,
+1. `examples/class.vlt.md` runs with output byte-identical to generation 1's `.stdout`,
    the defaulted `describe` included.
 2. An equation and its class in different files work, with a fixture.
 3. `class_heads` is gone from `voltaic-parser`, and `RDX0101`-on-every-name is no
@@ -210,7 +210,7 @@ rustc does not have on stable.
 
 ## 7. Gate
 
-Standing gate, plus `examples/class.vlt`'s run expectation, plus the cross-file
+Standing gate, plus `examples/class.vlt.md`'s run expectation, plus the cross-file
 fixture, plus §5.4's identical-output assertion.
 
 ---
@@ -309,7 +309,7 @@ A `class` declaration's own requirement signatures correctly keep their hole: th
 | 3 — satisfaction | `done` 2026-12-07: the predicate's caller is leaf 2's `VLT0310`, which closes §5.5 for a receiver-attached implementation (§10.10) |
 | 4 — class constraints as receiver patterns | `done` 2026-12-07 (§10.12): `(s impl Display)` is the blanket `impl<S: Display> K for S` (#31 Q9); `deriving template` deleted with it (§10.13) |
 | 5 — remove `class_heads` from the parser | `done` 2026-12-07: same-file half #187 (§10.8); cross-file half #33 (doc 98 §10.16) for the header and #31 for receiver patterns (§10.11) |
-| 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt`), via `class_supers`; §10.6 |
+| 6 — supertraits | `done` in meaning — `class Debug => Tally` (`examples/receiver.vlt.md`), via `class_supers`; §10.6 |
 
 §6's open question is **answered** by the tree, §10.7: `examples/template.vlt` uses
 both `FieldNames` and `Fields`, so criterion §5.6 resolves to "moved to
@@ -348,13 +348,13 @@ this.
 ### 10.6 Leaf 3 is a predicate with no caller, and leaf 6 is done in meaning
 
 Leaf 3's §10.4 row said `done`, which overstated it. `Declarations::satisfies`
-(`crates/voltaic-lattice/vlt/declarations.vlt`) is tested in
+(`crates/voltaic-lattice/vlt/declarations.vlt.md`) is tested in
 `crates/voltaic-lattice/tests/declarations.rs` and called nowhere else: `impl Shape for
 Square` still comes from the `instance` header, and no diagnostic for a missing member
 exists, so criterion §5.5 is unmet.
 
 Leaf 6 was recorded as deferred to row 99's constraint-list spelling. The meaning
-shipped anyway: `class Debug => Tally` in `examples/receiver.vlt` parses through
+shipped anyway: `class Debug => Tally` in `examples/receiver.vlt.md` parses through
 `class_supers` and emits a supertrait bound. Only the spelling is row 99's.
 
 ### 10.7 §6's answer: `examples/template.vlt` does not port
@@ -399,7 +399,7 @@ fields that drove them. What replaced them, end to end:
 **Identity.** `voltaic-seed`'s `across_the_turn` passes: the g2 seed, which still has
 `class_heads`, and the tree agree byte for byte on all fourteen crates and every
 example. It is a live check of this path and not a vacuous one: with `sign_member`
-short-circuited, both of its tests fail — `crates/voltaic-fmt/vlt/format.vlt`'s
+short-circuited, both of its tests fail — `crates/voltaic-fmt/vlt/format.vlt.md`'s
 `render` and the turn corpus's `unsafe_class.vlt` `width` go unsigned and raise
 `VLT0128`. `crates/voltaic-driver/tests/settle_members.rs` pins the rule (a requirement
 carries its head; settling signs the member and makes `&self` the receiver; a class in
@@ -441,7 +441,7 @@ export perimeter (s Square) = 4.0 * s.side
 - **The parser** reads `(s Square)` in a parameter position as `Pattern::Receiver
   { binder, ty, span }` — a lowercase name (or `self`) followed by a capitalised type in
   parentheses, which no pattern could mean before, so nothing that parsed changes reading.
-- **The driver's `attach`** (`crates/voltaic-driver/vlt/attach.vlt`), which
+- **The driver's `attach`** (`crates/voltaic-driver/vlt/attach.vlt.md`), which
   `settle_members` now runs first, turns each top-level equation carrying one into a
   member of an `instance` block: the receiver slot becomes `self`, the binder is renamed
   to `self` everywhere it is not shadowed (the scopes come from the same `bound_in_fn`
@@ -455,7 +455,7 @@ export perimeter (s Square) = 4.0 * s.side
   `crates/voltaic-driver/tests/attach.rs` holds that byte for byte —
   `tests/attach/receivers.vlt` and `tests/attach/instances.vlt` transpile to the same
   Rust — and pins the grouping, the above-only rule and the two-class tie.
-  `crates/voltaic-cli/tests/run/receiver_patterns.vlt` runs it.
+  `crates/voltaic-cli/tests/run/receiver_patterns.vlt.md` runs it.
 
 **Deliberately not yet**, each a later part of this leaf or of the migration that deletes
 the header for ordinary classes:
@@ -479,7 +479,7 @@ row 101's bands, which #231 admitted. It is `VLT0310`, in `03xx`, name resolutio
 When `attach` puts a receiver equation into a class's block, the driver then asks
 `Declarations::missing` which of the class's requirements the type lacks, and refuses the
 program with the list: *"`Square` is missing `scaled`, which `Shape` requires"*
-(`crates/voltaic-cli/tests/ui/missing_member.vlt`). A block written with an `instance`
+(`crates/voltaic-cli/tests/ui/missing_member.vlt.md`). A block written with an `instance`
 header is not checked: rustc's E0046 already names the same members there, and Q4 is
 explicit that the diagnostic earns its place only where the header is gone.
 
@@ -545,7 +545,7 @@ Done at #31 (2026-12-07), from the owner's decisions Q7–Q9:
   parameter is the binder, capitalised (`s` gives `S`), which is the owner's own spelling
   and keeps rustc's `non_camel_case_types` lint quiet; a `__vlt_` name would trip it. It is
   the same impl `instance given <T: Display> Describe T` writes
-  (`crates/voltaic-cli/tests/run/receiver_blanket.vlt`). A blanket block is not checked by
+  (`crates/voltaic-cli/tests/run/receiver_blanket.vlt.md`). A blanket block is not checked by
   `VLT0310`; rustc's E0046 reports a missing member there.
 
 `crates/voltaic-driver/tests/attach.rs`'s `constants_types_and_lifetimes_emit_what_the_headers_emit`
@@ -580,10 +580,10 @@ What went:
   the construct;
 - `template` from `grammar.js`, every highlighter and `COLOURED_BUT_NOT_A_KEYWORD`;
 - `examples/template.vlt`, its golden and its `.stdout`. The example is now
-  `tests/unreachable/template.vlt`, asserted to keep failing, as §6 said it would be.
+  `tests/unreachable/template.vlt.md`, asserted to keep failing, as §6 said it would be.
 
 An item-position `deriving` is `VLT0118` now, the retired-spelling code, and the
-diagnostic names both replacements (`crates/voltaic-cli/tests/ui/deriving_template_retired.vlt`).
+diagnostic names both replacements (`crates/voltaic-cli/tests/ui/deriving_template_retired.vlt.md`).
 `docs/GRAMMAR.md` regrades the row `UNREACHABLE` and adds *Receiver patterns*, which no row
 graded until now.
 
@@ -635,14 +635,14 @@ one `impl` (`voltaic-ast/vlt/pattern.vlt`, `voltaic-lattice/vlt/sidecar.vlt`).
 Q2), a multi-parameter class (`Convert f64 Meters`), `unsafe instance`, a constrained or
 `given` instance (`instance given <T: Display> Describe T`), a block over a type
 variable, and a block carrying an attribute (`#[cfg(test)]`, `#[tool_router]`), which
-has no other place to go. `examples/local.vlt`'s instance inside a function body is not
+has no other place to go. `examples/local.vlt.md`'s instance inside a function body is not
 an item the rewriter reaches.
 
 **Two fixes the rewrite needed.** Adjacent equations of one name parse as one group, so
 `render … (self Item)` directly above `render … (self Stmt)` became one two-clause
 function in the first impl; `attach` now splits a group where the receiver type changes,
 each part with its own parameter names. And a receiver may name a primitive type,
-`(self u8)`, which `examples/class.vlt`-style fixtures over `u8` needed.
+`(self u8)`, which `examples/class.vlt.md`-style fixtures over `u8` needed.
 
 **The refusal.** A header the rewriter would remove is `VLT0118`, the retired-spelling
 code, pointing at `instance` and naming the rewrite. `migrate`'s own gate still compiles

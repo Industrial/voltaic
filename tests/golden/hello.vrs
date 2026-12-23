@@ -1,4 +1,7 @@
-// The smallest Voltaic program.
+//! # Hello
+//!
+//! The smallest Voltaic program: a signature, an equation, and one line of output.
+
 fn main() {
     println!("hello");
 }

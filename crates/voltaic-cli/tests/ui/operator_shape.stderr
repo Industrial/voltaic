@@ -1,7 +1,7 @@
 error[VLT0126]: expected a function for this operator to stand for
-  --> operator_shape.vlt:7:10
-  |
-7 | infixl 6 <+> =
-  |          ^^^
+  --> operator_shape.vlt.md:10:10
+   |
+10 | infixl 6 <+> =
+   |          ^^^
   = help: a declaration is an **alias**: `infixl 6 <+> = Set::union` makes `a <+> b` emit `Set::union(a, b)`. It declares no function of its own, because no Rust function can be named `<+>`
 

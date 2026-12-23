@@ -1,19 +1,14 @@
+//! # Declared operators
+//!
+//! `infixl 6 <+> = merge` gives a spelling and a fixity to a function that already exists. It
+//! emits no item: `a <+> b` becomes `merge(a, b)`, so nothing is declared or renamed. `infixl`
+//! and `infixr` associate left and right, and `infix` does not chain at all, so
+//! `a <=> b <=> c` is `VLT0125`. Every declared operator binds more loosely than arithmetic.
+//! [Doc 84](<../docs/84 - 90 - Operator Declaration.md>) is the design.
+//!
+//! `merge` extends one set with another. `union` is a Voltaic keyword, so the method is not
+//! called by that name.
 use std::collections::BTreeSet;
-
-// A declaration gives a spelling and a fixity to a function that already
-// exists — plan 90, `docs/84 - 90 - Operator Declaration.md`.
-//
-// It emits **no item**. `a <+> b` becomes `merge(a, b)`: nothing is declared,
-// nothing is renamed, and go-to-definition on the operator has somewhere real
-// to go. That is what keeps it admissible where a Haskell-style *definition*
-// would not be — no Rust function can be named `<+>`, so a definition would
-// have to invent a name, and doc 03 §8.7 refuses fabricated API.
-//
-// `docs/DECLINED.md` refused this construct under *"Rust has no mechanism for
-// it, so there is no lowering target"*. The first clause is true; the second
-// does not follow — the surface already carries six operators Rust has no
-// counterpart for, and every one lowers to an ordinary expression. Plan 90
-// §1.1 makes the correction.
 
 fn merge(a: BTreeSet<u32>, b: BTreeSet<u32>) -> BTreeSet<u32> {
     // Written out rather than piped through `.union`, because `union` is a Voltaic
@@ -31,16 +26,15 @@ fn set(xs: &[u32]) -> BTreeSet<u32> {
     xs.iter().copied().collect()
 }
 
-// Left-associative at 6, so `a <+> b <+> c` is `(a <+> b) <+> c` — visible in
-// the generated Rust as `merge(merge(a, b), c)`.
+/// `<+>` is `merge`, left-associative at precedence 6.
 
-// Right-associative at 2. `diff` is not associative, so the two readings give
-// different numbers and the *output* tells them apart — which is what plan 90
-// criterion 2 asks for.
+/// `<->` is `diff`, right-associative at precedence 2.
 
-// Declared `infix`, so it does not chain at all: `a <=> b <=> c` is VLT0125,
-// and `tests/ui/non_associative_operator.vlt` is the fixture.
+/// `<=>` is `u32::max`, and does not chain.
 
+/// `a <+> b <+> c` left-associates to `merge(merge(a, b), c)`. `diff` is not associative, so
+/// `9 <-> 4 <-> 2` prints 7 for the right-associative reading where the left would print 3.
+/// `9 <-> 2 + 3` is `diff 9 (2 + 3)`.
 pub fn main() {
     let a = set(&[1, 2]);
     let b = set(&[2, 3]);

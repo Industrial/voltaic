@@ -48,7 +48,7 @@ fn fixtures() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(corpus())
     .expect("should read tests/laws")
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   assert!(
@@ -155,7 +155,7 @@ fn the_laws_run_against_the_specialised_copies() {
 fn the_corpus_covers_both_lowering_forms() {
   let mut forms = BTreeSet::new();
   for source in fixtures() {
-    let text = std::fs::read_to_string(&source).expect("should read the fixture");
+    let text = support::source_text(&source);
     for form in ["statement", "closure"] {
       if text.contains(&format!("#[voltaic::lowering({form})]"))
         || text.contains(&format!("@voltaic::lowering {form}\n"))
@@ -172,7 +172,7 @@ fn the_corpus_covers_both_lowering_forms() {
   for entry in std::fs::read_dir(corpus()).expect("should read tests/laws") {
     let path = entry.expect("should read an entry").path();
     assert!(
-      path.extension().is_some_and(|x| x == "vlt"),
+      support::is_source(&path),
       "{} is not a law fixture",
       path.display()
     );
