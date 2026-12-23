@@ -62,6 +62,8 @@
 //! and this file keeps the index, the witness table and the assertions — the
 //! three things a reader comparing it to `docs/GRAMMAR.md` needs side by side.
 
+#[path = "construct_coverage/census.rs"]
+mod census;
 #[path = "construct_coverage/corpus.rs"]
 mod corpus;
 #[path = "construct_coverage/shape.rs"]
