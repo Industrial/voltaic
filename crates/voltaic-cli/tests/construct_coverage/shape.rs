@@ -298,14 +298,14 @@ pub(crate) fn has_shadowing(file: &Source) -> bool {
 /// Whether any declaration keyword begins a line inside a **function body**.
 ///
 /// Plan 55 leaf 5's witness, and it took three tries, each hollow in a
-/// different way and each proved so by moving `examples/local.vlt` aside and
+/// different way and each proved so by moving `examples/local.vlt.md` aside and
 /// watching this gate stay green:
 ///
 /// 1. `Toks(["import", "«id»"])` — matched a **module-scope** `import`.
 /// 2. "a declaration keyword at depth above zero" — matched an inline
 ///    `module`'s items, which the inventory grades as *Modules, inline and
 ///    nested*.
-/// 3. the same, excluding `module` bodies — matched `examples/class.vlt`'s
+/// 3. the same, excluding `module` bodies — matched `examples/class.vlt.md`'s
 ///    `const SIDES : u32`, an **associated constant**, graded as *Associated
 ///    types and constants*.
 ///

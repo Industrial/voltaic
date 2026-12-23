@@ -8,7 +8,7 @@ homepage.workspace = true
 description = "Lifts Rust source into Voltaic, keeping what it cannot express in `rust` blocks."
 
 # Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+include = ["src/**/*.rs", "vlt/**/*.vlt", "vlt/**/*.vlt.md", "Cargo.toml"]
 
 [dependencies]
 # Industrial/voltaic#57, decision 1: the Rust front end is `syn`, already in the

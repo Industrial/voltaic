@@ -1,10 +1,15 @@
-// Doc 03 §12.5's `errors` declaration, kept by doc 18 §8 — the one Voltaic
-// construct that generates more than one Rust item, and the only one whose
-// output is "the boilerplate every Rust project either writes by hand or
-// pulls a derive crate for".
-//
-// Checked by compiling and running: a `Display` arm bound to the wrong field
-// prints the wrong value, and a missing `Error` impl does not compile.
+//! # The `errors` declaration
+//!
+//! `errors` declares an error type in one place: the emitter writes the enum, a `Display`
+//! impl that formats each variant's message, an `Error` impl, and a `From` impl for each
+//! `from` row, which is what lets a parse error convert where it is propagated. `{0}` and
+//! `{1}` in a message name the variant's fields. The program prints each message, so a
+//! `Display` arm bound to the wrong field prints the wrong value. `error_data.vlt.md` writes
+//! the same shape as a `data`. [Doc 03 §12.5](<../docs/03 - Voltaic Surface Design.md>) is
+//! the design.
+//!
+//! The file opens with `@!voltaic::propagate`, so a call to a fallible function whose value
+//! is used propagates its failure with no `?` written.
 
 #[derive(Debug)]
 enum ConfigError {
@@ -36,19 +41,9 @@ impl From<std::num::ParseIntError> for ConfigError {
     }
 }
 
-// An `errors` declaration brings its variants into scope under their own
-// names, as `data` does and as Haskell does — plan 53 leaf 1. Before it,
-// `errors` was the one declaration that introduced constructors and then hid
-// them, and writing `Missing` got you `E0425` against a line that reads like
-// ordinary Haskell.
-//
-// Both spellings are exercised below, deliberately: `Missing` unqualified and
-// `ConfigError::Invalid` qualified. The qualified half is not redundant — the
-// glob must not *replace* the long form, because a program with two error
-// types in scope needs it.
-//
-// The generated `From` is what makes `?` work across the boundary, which is
-// the whole reason the `from` row exists.
+/// The variants are in scope under their own names, as a `data`'s constructors are, and the
+/// qualified form `ConfigError::Invalid` still works. `raw.parse ()` propagates its
+/// `ParseIntError`, which the generated `From` turns into `Parse`.
 fn retries(raw: &str) -> Result<u32, ConfigError> {
     let n = raw.parse()?;
     Ok(n)

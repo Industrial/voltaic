@@ -15,7 +15,7 @@ comprehensions, optional signatures, and a `where` that holds local
 definitions.
 
 ```voltaic
-{{#include ../../examples/hello.vlt}}
+{{#include ../../examples/hello.vlt.md}}
 ```
 
 Every sample in this book is included from `examples/` in the repository, and

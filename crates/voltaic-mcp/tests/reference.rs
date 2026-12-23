@@ -110,7 +110,10 @@ fn cells(line: &str) -> Vec<String> {
 fn first_example(cell: &str) -> Option<String> {
   let start = cell.find("examples/")?;
   let rest = &cell[start..];
-  let end = rest.find(".vlt")? + ".vlt".len();
+  let mut end = rest.find(".vlt")? + ".vlt".len();
+  if rest[end..].starts_with(".md") {
+    end += ".md".len();
+  }
   let path = &rest[..end];
   path
     .chars()
@@ -262,8 +265,9 @@ fn render_section(root: &Path, section: &Section) -> String {
     out.push_str("\n## Examples\n\nOne program per construct, as cited by the rows above first.\n");
   }
   for example in &section.examples {
-    let source = std::fs::read_to_string(root.join(example))
+    let text = std::fs::read_to_string(root.join(example))
       .unwrap_or_else(|e| panic!("{example} is cited by docs/GRAMMAR.md and should read: {e}"));
+    let source = voltaic_driver::voltaic_text(&root.join(example), text);
     out.push_str(&format!(
       "\n### `{example}`\n\n```voltaic\n{}\n```\n",
       stripped(&source)
@@ -386,7 +390,7 @@ fn the_tool_serves_every_committed_section() {
   let names: Vec<&str> = found.iter().map(|s| s.0.as_str()).collect();
   assert_eq!(
     served, names,
-    "`SECTIONS` in crates/voltaic-mcp/vlt/tools.vlt should name every file in reference/"
+    "`SECTIONS` in crates/voltaic-mcp/vlt/tools.vlt.md should name every file in reference/"
   );
   for (name, text) in &found {
     let response = voltaic_mcp::reference(&request(Some(name)))

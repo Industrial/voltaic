@@ -1,21 +1,21 @@
 error[VLT0140]: this pattern test binds `n`, and a test used as a value cannot bind
-  --> pattern_test_binds.vlt:7:19
-  |
-7 |   bound = head is Some n && true
-  |                   ^^^^^^
+  --> pattern_test_binds.vlt.md:10:19
+   |
+10 |   bound = head is Some n && true
+   |                   ^^^^^^
   = help: a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place
 
 error[VLT0140]: this pattern test binds `m`, and a test used as a value cannot bind
-  --> pattern_test_binds.vlt:8:21
-  |
-8 |   under = !(head is Some m)
-  |                     ^^^^^^
+  --> pattern_test_binds.vlt.md:11:21
+   |
+11 |   under = !(head is Some m)
+   |                     ^^^^^^
   = help: a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place
 
 error[VLT0140]: this pattern test binds `whole`, and a test used as a value cannot bind
-  --> pattern_test_binds.vlt:9:19
-  |
-9 |   as_is = head is whole @ Some _
-  |                   ^^^^^^^^^^^^^^
+  --> pattern_test_binds.vlt.md:12:19
+   |
+12 |   as_is = head is whole @ Some _
+   |                   ^^^^^^^^^^^^^^
   = help: a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place
 

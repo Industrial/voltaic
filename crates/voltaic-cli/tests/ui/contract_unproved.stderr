@@ -1,14 +1,14 @@
 error[VLT0803]: this result does not establish `result < balance`, which `withdraw` promises: what is known here does not rule out `-1*amount + balance >= balance`
-  --> contract_unproved.vlt:7:25
-  |
-7 |   | amount <= balance = balance - amount
-  |                         ^^^^^^^^^^^^^^^^
+  --> contract_unproved.vlt.md:10:25
+   |
+10 |   | amount <= balance = balance - amount
+   |                         ^^^^^^^^^^^^^^^^
   = help: guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3). A postcondition, `: u64 where result <= n`, is proved at every result the same way. `@checked` above the function turns what cannot be proved into an `assert!` at entry or exit instead (doc 95 §10.14).
 
 error[VLT0803]: this result does not establish `result < balance`, which `withdraw` promises: what is known here does not rule out `balance >= balance`
-  --> contract_unproved.vlt:8:25
-  |
-8 |   | _                 = balance
-  |                         ^^^^^^^
+  --> contract_unproved.vlt.md:11:25
+   |
+11 |   | _                 = balance
+   |                         ^^^^^^^
   = help: guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3). A postcondition, `: u64 where result <= n`, is proved at every result the same way. `@checked` above the function turns what cannot be proved into an `assert!` at entry or exit instead (doc 95 §10.14).
 

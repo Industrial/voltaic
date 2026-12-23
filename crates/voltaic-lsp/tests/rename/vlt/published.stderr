@@ -1,1 +1,1 @@
-error[VLT0716]: `total` is published in this file's `.vlt.sig` and imported by `importer.vlt`, which this rename cannot edit
+error[VLT0716]: `total` is published in this file's `.vlt.sig` and imported by `importer.vlt.md`, which this rename cannot edit

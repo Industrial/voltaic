@@ -1,8 +1,6 @@
 # Your first program
 
-```voltaic
-{{#include ../../../examples/print.vlt}}
-```
+{{#include ../../../examples/print.vlt.md:2:}}
 
 Five things are happening, and four of them are the surface decisions that
 define the language.
@@ -33,9 +31,7 @@ unit written out.
 
 ## The same line through Rust's macro
 
-```voltaic
-{{#include ../../../examples/hello.vlt}}
-```
+{{#include ../../../examples/hello.vlt.md:2:}}
 
 `println! \-> "hello"` calls Rust's own macro, unchanged: `!` marks the name and
 `\->` introduces each argument. That spelling reaches every macro Rust has,

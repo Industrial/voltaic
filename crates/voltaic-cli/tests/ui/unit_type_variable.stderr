@@ -1,7 +1,7 @@
 error[VLT0141]: `m` is declared as a unit, so it cannot also be a type variable
-  --> unit_type_variable.vlt:8:17
-  |
-8 | keep : f64 m -> m -> m
-  |                 ^
+  --> unit_type_variable.vlt.md:11:17
+   |
+11 | keep : f64 m -> m -> m
+   |                 ^
   = help: a unit is written after a numeric type, as in `f64 m`. Rename the type variable: one name has one meaning
 

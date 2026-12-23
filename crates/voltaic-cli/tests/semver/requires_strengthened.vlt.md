@@ -1,0 +1,9 @@
+# requires_strengthened
+
+#155: a precondition that grows a conjunct asks more of every caller, so
+it is breaking. `requires_strengthened.before` is the version without `i > 0`.
+
+```voltaic
+pub get : &[i64] -> usize -> i64
+get xs (i where i < xs.len && i > 0) = xs[i]
+```

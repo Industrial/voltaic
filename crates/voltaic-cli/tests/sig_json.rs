@@ -18,6 +18,8 @@
 //!    apart — a definition the JSON dropped or a mode it misreported fails here
 //!    even after an update run blessed the `.json`.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -27,7 +29,7 @@ fn cases() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -66,7 +68,7 @@ fn every_case_matches_its_expected_json() {
 
   for source in &cases {
     let actual = listing_of(source);
-    let expected_path = source.with_extension("json");
+    let expected_path = support::beside(source, "json");
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       continue;
@@ -160,7 +162,7 @@ fn every_expectation_has_a_program() {
     let path = entry.expect("should read an entry").path();
     if path.extension().is_some_and(|x| x == "json") {
       assert!(
-        path.with_extension("vlt").exists(),
+        support::has_source(&path),
         "{} has no program beside it",
         path.display()
       );

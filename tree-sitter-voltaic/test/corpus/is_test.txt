@@ -91,3 +91,32 @@ pick o
         (identifier))
       (guard
         (number)))))
+
+================================================================
+a bare pattern test after a plain condition is the row's body
+================================================================
+
+ready n o
+  | n > 1 = o is Some _
+  | _ = false
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (guard_ladder
+      (guard
+        (condition
+          (identifier)
+          (operator)
+          (number))
+        (identifier)
+        (is_test
+          (pattern_run
+            (type_identifier)
+            (wildcard))))
+      (guard
+        (identifier)))))

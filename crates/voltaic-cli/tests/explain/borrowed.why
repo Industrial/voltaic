@@ -3,12 +3,12 @@ borrowed : &String -> usize @ text owned
 ---
 why borrowed : &String -> usize
 1. pinned by an ascription
-   9:10  ?3 must equal &String
+   13:10  ?3 must equal &String
 1. this is called
-   9:17  &str -> usize must be callable with 1 argument(s), returning ?5
+   13:17  &str -> usize must be callable with 1 argument(s), returning ?5
 1. an equation's body returns this
-   9:10  ?4 must equal ?5
+   13:10  ?4 must equal ?5
 1. pinned by an ascription
-   9:1  ?4 must equal usize
+   13:1  ?4 must equal usize
 --- stderr
-note: 1 obligation(s) Lattice could not discharge; none is a conflict it can show to be borrowed.vlt's own, so each is a gap in Lattice or a question for rustc
+note: 1 obligation(s) Lattice could not discharge; none is a conflict it can show to be borrowed.vlt.md's own, so each is a gap in Lattice or a question for rustc

@@ -1,7 +1,7 @@
 error[VLT0145]: `String` lives on the heap, and a const cannot allocate
-  --> const_eval_heap.vlt:2:24
+  --> const_eval_heap.vlt.md:6:24
   |
-2 | const EMPTY : usize = (String::new ()).len ()
+6 | const EMPTY : usize = (String::new ()).len ()
   |                        ^^^^^^^^^^^
   = help: a `const` is evaluated by rustc while it compiles, so its value may use only what a `const fn` allows: arithmetic, arrays, `case` and ladders, calls to `const` functions, and comprehensions and folds over ranges and arrays, which Voltaic writes as index loops. No heap types, closures, trait methods, `io`, `async` or `fail`, and `mut` only on the const's own locals (#150).
 

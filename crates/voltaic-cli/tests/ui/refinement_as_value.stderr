@@ -1,7 +1,7 @@
 error[VLT0803]: `head` refines a parameter, so it must be called directly with all 1 of its arguments: used any other way its refinement could not be checked
-  --> refinement_as_value.vlt:8:10
-  |
-8 |   pick = head
-  |          ^^^^
+  --> refinement_as_value.vlt.md:12:10
+   |
+12 |   pick = head
+   |          ^^^^
   = help: guard the call with a condition that implies the refinement, such as the ladder row `| xs.len > 0 =`, or refine the caller's own parameter so its callers carry the obligation (doc 95 §3). A postcondition, `: u64 where result <= n`, is proved at every result the same way. `@checked` above the function turns what cannot be proved into an `assert!` at entry or exit instead (doc 95 §10.14).
 

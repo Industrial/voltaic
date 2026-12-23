@@ -1,0 +1,11 @@
+# ensures_strengthened
+
+#155: a postcondition that grows a conjunct promises more to every caller,
+so it is not breaking. `ensures_strengthened.before` promised only `result <= n`.
+
+```voltaic
+pub clamp : u64 -> u64 -> u64 where result <= n && result <= limit
+clamp n limit =
+  | n <= limit = n
+  | _          = limit
+```

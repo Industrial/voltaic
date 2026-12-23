@@ -23,7 +23,7 @@ fn main() {
     // spell: with only right sections, subtracting *from* a value had no
     // section form at all.
     // Bound rather than interpolated so the `( «int» - )` run stays visible
-    // to `construct_coverage` — see the note in `examples/expressions.vlt`.
+    // to `construct_coverage` — see the note in `examples/expressions.vlt.md`.
     let flipped: i32 = (1..4).map(|__vlt_1| 10 - __vlt_1).sum();
     println!("{flipped}");
 

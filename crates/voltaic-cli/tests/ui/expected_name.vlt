@@ -1,8 +1,0 @@
-main : ()
-main =
-  println! \-> "{1}"
-  ()
-
-"x" : ()
-"x" =
-  println! \-> "{2}"

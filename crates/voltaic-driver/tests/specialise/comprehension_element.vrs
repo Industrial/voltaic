@@ -1,6 +1,8 @@
-// Issue #87: a template called in a comprehension's element. Lattice now
-// walks the comprehension, so the call has a site; the drawn `x` is unknown,
-// and the captured `y : Option<char>` is what fixes the constructor.
+//! # comprehension_element
+//!
+//! Issue #87: a template called in a comprehension's element. Lattice now
+//! walks the comprehension, so the call has a site; the drawn `x` is unknown,
+//! and the captured `y : Option<char>` is what fixes the constructor.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

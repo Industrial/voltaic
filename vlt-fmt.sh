@@ -57,7 +57,7 @@ cd "$(dirname "$0")"
 # Three more files were excluded until Industrial/voltaic#18 was fixed, because
 # `voltaic fmt` printed a `data` field's type variable as the Rust generic
 # (`Option<a>` as `Option<A>`): `field_escape_rejected.vlt`, `closure_form.vlt`
-# and `benchmarks/pairs/specialised_closure.vlt`. They are formatted again.
+# and `benchmarks/pairs/specialised_closure.vlt.md`. They are formatted again.
 #
 # `crates/voltaic-cli/tests/migrate/unformatted.vlt` is excluded because
 # `voltaic migrate` must refuse it for not being canonical (Industrial/voltaic#35);
@@ -82,10 +82,14 @@ cd "$(dirname "$0")"
 #   corpus above.
 # - `crates/voltaic-seed/tests/fixtures/` (a crate the seed must reject) and
 #   `crates/voltaic-cli/tests/unread_callee/vlt/` (published without sidecars on purpose, #579) and
-#   `crates/voltaic-cli/tests/lint/prefix_after_callee.vlt` (the lint is about the spelling the formatter rewrites).
-EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|generation_one|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|retired_self_triple|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)'
+#   `crates/voltaic-cli/tests/lint/prefix_after_callee.vlt.md` (the lint is about the spelling the formatter rewrites).
+# - The literate fixtures under `crates/voltaic-cli/tests/fmt_literate/`,
+#   `crates/voltaic-driver/tests/literate/` and `crates/voltaic-lsp/tests/literate/`:
+#   a page `fmt` must change, the translation's rule cases, and a broken buffer.
+#   Every other tracked `.vlt.md` is held to the formatter here (doc 137 §3).
+EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/fmt_literate|crates/voltaic-driver/tests/literate|crates/voltaic-lsp/tests/literate|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-cli/tests/check/literate\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt(\.md)?$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|generation_one|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|retired_self_triple|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)'
 
-mapfile -t FILES < <(git ls-files '*.vlt' | grep -vE "$EXCLUDE")
+mapfile -t FILES < <(git ls-files '*.vlt' '*.vlt.md' | grep -vE "$EXCLUDE")
 
 if [ "${#FILES[@]}" -eq 0 ]; then
     echo "error: no .vlt files matched; the exclusion pattern or the corpus moved." >&2

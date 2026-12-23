@@ -1,6 +1,6 @@
 error[VLT0011]: unexpected character '§'
-  --> unexpected_character.vlt:3:21
+  --> unexpected_character.vlt.md:8:21
   |
-3 |   println! \-> "{(1 § 2)}"
+8 |   println! \-> "{(1 § 2)}"
   |                     ^
 

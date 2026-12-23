@@ -1,8 +1,6 @@
 # Modules and metaprogramming
 
-```voltaic
-{{#include ../../../examples/module.vlt}}
-```
+{{#include ../../../examples/module.vlt.md:2:}}
 
 ## `module` and `import`
 
@@ -45,9 +43,7 @@ in `app.vlt` once `store.vlt.sig` is written.
 
 ## Attributes
 
-```voltaic
-{{#include ../../../examples/attributes.vlt}}
-```
+{{#include ../../../examples/attributes.vlt.md:2:}}
 
 An attribute is a line that starts with `@`: `@derive Debug Clone` is Rust's
 `#[derive(Debug, Clone)]`, `@doc "text"` is `#[doc = "text"]`, a glued paren
@@ -63,18 +59,14 @@ are.
 
 ## Macros
 
-```voltaic
-{{#include ../../../examples/macros.vlt}}
-```
+{{#include ../../../examples/macros.vlt.md:2:}}
 
 Macro *invocation* uses `\->` to introduce a token stream. Macro *definition*
 has no Voltaic surface and is reached through the inline-Rust fence.
 
 ### Verbatim bodies
 
-```voltaic
-{{#include ../../../examples/macro_bodies.vlt}}
-```
+{{#include ../../../examples/macro_bodies.vlt.md:2:}}
 
 When a macro's input is not a Voltaic expression — a pattern, an item, a
 DSL like `rsx!` — write its body in Rust. A bracket right after `name!`

@@ -1,8 +1,0 @@
-import crate::shape::Shape
-
-data Square
-  side f64
-
-  area = side * side
-
-  describe = "a square"

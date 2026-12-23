@@ -40,7 +40,7 @@ fn corpus() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(corpus_dir())
     .expect("should read tests/provide")
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+    .filter(|p| support::is_source(p))
     .collect();
   found.sort();
   found
@@ -53,8 +53,8 @@ fn every_provided_program_matches_its_golden_and_runs() {
   assert!(!cases.is_empty(), "tests/provide/ should hold a program");
   for source in cases {
     let case = support::transpile_path(&source);
-    let golden = source.with_extension("vrs");
-    let stdout = source.with_extension("stdout");
+    let golden = support::beside(&source, "vrs");
+    let stdout = support::beside(&source, "stdout");
     if updating {
       std::fs::write(&golden, &case.rust).expect("should write the golden");
       std::fs::write(&stdout, case.run()).expect("should write the expectation");
@@ -90,7 +90,7 @@ impl CacheReporter for Collect {
   }
 }
 
-/// A scratch repository holding a copy of `tests/provide/app.vlt` and its
+/// A scratch repository holding a copy of `tests/provide/app.vlt.md` and its
 /// schema, removed on drop.
 struct Scratch {
   root: PathBuf,
@@ -104,7 +104,7 @@ impl Scratch {
     std::fs::create_dir_all(root.join("src")).expect("should create src");
     std::fs::create_dir_all(root.join("out")).expect("should create out");
     let made = Self { root };
-    made.take("app.vlt");
+    made.take("app.vlt.md");
     made.take("app.sql");
     made
   }
@@ -113,7 +113,8 @@ impl Scratch {
   /// files it provides from.
   fn holding(tag: &str, program: &str, schemas: &[&str]) -> Self {
     let made = Self::new(tag);
-    std::fs::remove_file(made.root.join("src/app.vlt")).expect("should drop the default program");
+    std::fs::remove_file(made.root.join("src/app.vlt.md"))
+      .expect("should drop the default program");
     made.take(program);
     for schema in schemas {
       made.take(schema);
@@ -185,8 +186,8 @@ fn a_path_out_of_the_repository_is_refused() {
   let scratch = Scratch::new("escape");
   let inner = scratch.root.join("repo");
   std::fs::create_dir_all(inner.join(".git")).expect("should create an inner repository");
-  let program = std::fs::read_to_string(scratch.root.join("src/app.vlt")).expect("should read");
-  let source = inner.join("app.vlt");
+  let program = std::fs::read_to_string(scratch.root.join("src/app.vlt.md")).expect("should read");
+  let source = inner.join("app.vlt.md");
   std::fs::write(
     &source,
     program.replace("\"app.sql\"", "\"../src/app.sql\""),
@@ -212,7 +213,7 @@ fn a_path_out_of_the_repository_is_refused() {
 fn a_new_migration_misses_the_cache_and_is_an_input() {
   let scratch = Scratch::holding(
     "migrations",
-    "ledger.vlt",
+    "ledger.vlt.md",
     &[
       "ledger/001_init.sql",
       "ledger/002_widen.sql",
@@ -252,7 +253,7 @@ fn a_new_migration_misses_the_cache_and_is_an_input() {
 
 #[test]
 fn editing_a_json_schema_alone_misses_the_cache() {
-  let scratch = Scratch::holding("json", "events.vlt", &["events.json"]);
+  let scratch = Scratch::holding("json", "events.vlt.md", &["events.json"]);
   let first = scratch.compile();
   assert_eq!(
     scratch.compile().1,
@@ -289,13 +290,13 @@ fn editing_a_json_schema_alone_misses_the_cache() {
 #[cfg(unix)]
 #[test]
 fn a_migration_linked_from_outside_its_directory_is_refused() {
-  let scratch = Scratch::holding("link", "ledger.vlt", &["ledger/001_init.sql"]);
+  let scratch = Scratch::holding("link", "ledger.vlt.md", &["ledger/001_init.sql"]);
   let outside = scratch.root.join("elsewhere.sql");
   std::fs::copy(corpus_dir().join("ledger/002_widen.sql"), &outside)
     .expect("should write a file outside the directory");
   std::os::unix::fs::symlink(&outside, scratch.root.join("src/ledger/002_widen.sql"))
     .expect("should link it in");
-  let source = scratch.root.join("src/ledger.vlt");
+  let source = scratch.root.join("src/ledger.vlt.md");
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
     .arg(&source)
@@ -329,7 +330,7 @@ fn sig_lists_what_the_provider_generated() {
       String::from_utf8_lossy(&out.stderr)
     );
     let listed = String::from_utf8_lossy(&out.stdout).to_string();
-    let expectation = source.with_extension("members");
+    let expectation = support::beside(&source, "members");
     if updating {
       std::fs::write(&expectation, &listed).expect("should write the expectation");
       continue;

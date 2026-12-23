@@ -1,14 +1,14 @@
 error[VLT0165]: `_` skips bits when a pattern reads them, and a construction writes every bit
-  --> binary_construction_pattern.vlt:5:25
+  --> binary_construction_pattern.vlt.md:8:25
   |
-5 | framed kind payload = <<_:4, kind:4, payload @ ..>>
+8 | framed kind payload = <<_:4, kind:4, payload @ ..>>
   |                         ^
   = help: write the value the bits should hold: `0:4` for four bits of zero padding
 
 error[VLT0165]: `@ ..` binds a binary pattern's rest, and a construction's tail is the value itself
-  --> binary_construction_pattern.vlt:5:46
+  --> binary_construction_pattern.vlt.md:8:46
   |
-5 | framed kind payload = <<_:4, kind:4, payload @ ..>>
+8 | framed kind payload = <<_:4, kind:4, payload @ ..>>
   |                                              ^
   = help: drop the `@ ..`: `<<kind:8, payload>>` appends the bytes of `payload`
 

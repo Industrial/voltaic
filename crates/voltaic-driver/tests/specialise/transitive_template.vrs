@@ -1,6 +1,8 @@
-// Doc 103 §3.1 step 3: a copy is solved again, so a template it calls is
-// copied at the same constructor. Only `triple` is called from ordinary code;
-// `__vlt_both_option` exists because `__vlt_triple_option` calls it.
+//! # transitive_template
+//!
+//! Doc 103 §3.1 step 3: a copy is solved again, so a template it calls is
+//! copied at the same constructor. Only `triple` is called from ordinary code;
+//! `__vlt_both_option` exists because `__vlt_triple_option` calls it.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

@@ -1,7 +1,9 @@
-// A local named like a class member is the local. `pure` below is bound in
-// `apply`'s body, so `pure x` calls that closure and is not the class's
-// `pure`: the specialiser leaves it alone rather than refusing it as a member
-// call it cannot resolve, and the `do` in `both` still lowers.
+//! # shadowed_member
+//!
+//! A local named like a class member is the local. `pure` below is bound in
+//! `apply`'s body, so `pure x` calls that closure and is not the class's
+//! `pure`: the specialiser leaves it alone rather than refusing it as a member
+//! call it cannot resolve, and the `do` in `both` still lowers.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

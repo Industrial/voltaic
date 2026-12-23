@@ -146,10 +146,10 @@ fn every_sample_comes_from_the_gated_example_corpus() {
          template — the book's samples must come from a corpus CI compiles and runs",
         page.display()
       );
-      assert_eq!(
-        resolved.extension().and_then(|e| e.to_str()),
-        Some("vlt"),
-        "{} includes {target}, which is not a .vlt source",
+      assert!(
+        resolved.extension().is_some_and(|e| e == "vlt")
+          || resolved.to_string_lossy().ends_with(".vlt.md"),
+        "{} includes {target}, which is not a .vlt or a .vlt.md source",
         page.display()
       );
       seen += 1;
@@ -558,7 +558,7 @@ fn the_samples_are_highlighted_by_the_lexers_own_classes() {
   // The off-side rule means indentation *is* structure, and the highlighter
   // reassembles from spans. A sample whose leading spaces were lost would
   // still look plausible, so it is asserted rather than eyeballed.
-  let hello = std::fs::read_to_string(root().join("examples/hello.vlt")).expect("hello.vlt");
+  let hello = std::fs::read_to_string(root().join("examples/hello.vlt.md")).expect("hello.vlt");
   let indented = hello.lines().filter(|l| l.starts_with("  ")).count();
   assert!(
     indented > 0,

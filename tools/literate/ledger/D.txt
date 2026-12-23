@@ -1,0 +1,5 @@
+crates/voltaic-cli/tests/run/row_body_pattern_test.vlt
+crates/voltaic-cli/tests/same_name_siblings/one.vlt
+crates/voltaic-cli/tests/same_name_siblings/two.vlt
+crates/voltaic-cli/tests/same_name_siblings/top_one.vlt
+crates/voltaic-cli/tests/same_name_siblings/top_two.vlt

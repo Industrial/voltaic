@@ -1,7 +1,10 @@
-// A mode name glued to an operand with `@` says how the operand is passed.
-// `@clone` is the only one that allocates, and the only way a `.clone()`
-// reaches the generated Rust; `@shared` and `@unique` lend the operand as `&`
-// and `&mut`; `@owned` passes it by value.
+//! # Passing modes
+//!
+//! A mode name glued to an operand with `@` says how the operand is passed. `@clone` is the
+//! only one that allocates, and the only way a `.clone()` reaches the generated Rust;
+//! `@shared` and `@unique` lend the operand as `&` and `&mut`; `@owned` passes it by value.
+//! [Doc 94](<../docs/94 - 96 - Mode Inference.md>) is the design.
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tally {
     count: u32,

@@ -12,7 +12,7 @@ categories = ["development-tools", "compilers"]
 # `src/` is generated from `vlt/` and is `.gitignore`d, so `include` is what puts
 # the Rust in the archive. See `crates/voltaic-diag/Cargo.toml` and
 # `docs/RELEASING.md`.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+include = ["src/**/*.rs", "vlt/**/*.vlt", "vlt/**/*.vlt.md", "Cargo.toml"]
 
 [dependencies]
 # Plan 40 §1.1, verified with `cargo search` rather than assumed. Doc 02 §5.5

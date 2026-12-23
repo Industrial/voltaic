@@ -1,6 +1,6 @@
 error[VLT0110]: `::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path
-  --> spaced_path_separator.vlt:4:9
-  |
-4 |   y = x :: u64
-  |         ^^
+  --> spaced_path_separator.vlt.md:10:9
+   |
+10 |   y = x :: u64
+   |         ^^
 

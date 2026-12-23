@@ -109,7 +109,7 @@ magnitude faster than cargo on an incremental edit.
 ```bash
 blaze check          # the fast inner-loop verdict while editing
 blaze test           # unit, integration and doctests in one command
-blaze run -p voltaic-cli -- build examples/hello.vlt
+blaze run -p voltaic-cli -- build examples/hello.vlt.md
 ```
 
 **Moon does not invoke it, and neither does CI.** That split is deliberate and
@@ -288,6 +288,20 @@ see the first bullet under *Conventions that are load-bearing* and
   messages, which is where it can be dated and corrected; a comment beside code is a
   claim with no gate on it. This is about the compiler's *source* and not about what the
   compiler *does* — see the next bullet, which is the opposite rule for user code.
+
+  **In a literate `.vlt.md` the rule is about the code blocks**, by the owner's ruling of
+  2026-12-22 (#488): no `--` line inside a `voltaic` block. The prose around the blocks
+  says what the code does and how its pieces fit, and **links to `docs/` for the
+  reasoning instead of restating it**; `crates/voltaic-cli/tests/prose.rs` fails on a link
+  that does not resolve. `docs/137 - 139 - Literate Everything.md` §4 is the standard and
+  `crates/voltaic-dap/vlt/` the worked example.
+- **The tree is mixed while #488 converts it.** A source is a `.vlt` or a `.vlt.md`, a
+  literate file's sidecar is `<file>.vlt.md.sig`, and the bootstrap chain and the gates over
+  the compiler's own source read both. Convert with
+  `tools/literate/convert.sh --verify target/debug/voltaic <file>`, which refuses a page
+  whose Rust differs outside comments, and a crate whole in one commit. The translation
+  is `voltaic_lexer::translate`, so a test in any crate can read a page; doc 137 §8.3 is
+  the procedure, and `tools/literate/stay.txt` names the files that stay plain.
 - **Comments are trivia, never discarded.** They must reach the generated `.vrs` — the
   `.vrs` is a human-facing artifact. Doc 02 §10.1 corrects doc 01 §4.1 on this.
 - **Every AST node carries a byte span.** Emerald found a whole node type with no span at
@@ -336,7 +350,7 @@ see the first bullet under *Conventions that are load-bearing* and
   value of a `@linear` type is *consumed* on every path, because that is a check rustc
   **cannot** make — Rust is affine, so it lets any value drop. The check answers *consumed or
   not* and nothing else: no lifetimes, no aliasing, no borrows, all of which stay rustc's.
-  `crates/voltaic-driver/vlt/linear.vlt` is the whole of it, and doc 90–92 §11 records the
+  `crates/voltaic-driver/vlt/linear.vlt.md` is the whole of it, and doc 90–92 §11 records the
   ruling and its limits. It is not a borrow checker, and it is not a licence to grow one.
 - **No plan implements a library function.** Voltaic has crates.io. Emerald spent 112 of its
   203 plans building a standard library; that is the cost this rule avoids.
@@ -346,8 +360,8 @@ see the first bullet under *Conventions that are load-bearing* and
 ### Working on the compiler
 
 ```bash
-cargo run -p voltaic-cli -- build examples/hello.vlt   # transpile to examples/hello.vrs
-cargo run -p voltaic-cli -- check examples/hello.vlt   # run rustc, report against the .vlt
+cargo run -p voltaic-cli -- build examples/hello.vlt.md   # transpile to examples/hello.vrs
+cargo run -p voltaic-cli -- check examples/hello.vlt.md   # run rustc, report against the .vlt
 ```
 
 **Three updatable corpora**, each asserting a different thing about a program. There is no
@@ -368,7 +382,7 @@ A fourth, `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test generated_snapshot`
 crates' own `vlt/` (those are `tests/golden/` and `port.rs`). A diff there is a change to the
 emitter's output and is reviewed as one (#42).
 
-A run expectation lives **beside its program**: `examples/phase1.vlt` has
+A run expectation lives **beside its program**: `examples/phase1.vlt.md` has
 `examples/phase1.stdout`, and `tests/run/` holds cases too narrow to be an example. Never
 write an expectation as a string literal in a Rust test — `no_literal_expectations.rs`
 fails if you do, and plan 08 §10.2 records the two places it had already happened.
@@ -642,7 +656,7 @@ result, which is why they are written down rather than rediscovered.
 
 - **`(.f)` is a method call only when `f` is a known method (#316).** `f` is known when
   the program declares a member of that name or it is in `STD_METHODS`
-  (`crates/voltaic-emit/vlt/method.vlt`); then it emits `|__vlt_1| __vlt_1.f()`. Any other
+  (`crates/voltaic-emit/vlt/method.vlt.md`); then it emits `|__vlt_1| __vlt_1.f()`. Any other
   name is still a field read. Lattice is not consulted. `_` in a section (`(_ + 1)`,
   `(10 - _)`) lowers to the existing right and left sections. What follows was true
   before #316 and still holds for names that are not known methods:

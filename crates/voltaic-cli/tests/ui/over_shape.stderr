@@ -1,7 +1,7 @@
 error[VLT0127]: expected a field selector after `over`
-  --> over_shape.vlt:19:8
+  --> over_shape.vlt.md:22:8
    |
-19 |   over (.cmp 0) bump local
+22 |   over (.cmp 0) bump local
    |        ^
   = help: `over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`
 

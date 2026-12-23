@@ -1,7 +1,7 @@
 # A project
 
 `voltaic build` turns one file into Rust. A program you keep is a Cargo crate, and
-`voltaic new` writes one whose sources are `.vlt`:
+`voltaic new` writes one whose sources are Voltaic:
 
 ```bash
 voltaic new demo
@@ -26,21 +26,21 @@ everything: there is no `voltaic test` and no `voltaic run` for a project, becau
 ```text
 demo/
   Cargo.toml     the package, with voltaic-driver and voltaic-diag as build dependencies
-  build.rs       compiles src/*.vlt into OUT_DIR
+  build.rs       compiles the sources under src/ into OUT_DIR
   src/main.rs    includes the Rust that build.rs generated
-  src/app.vlt    the program
+  src/app.vlt.md the program
 ```
 
-`src/app.vlt` is the only file you edit:
+`src/app.vlt.md` is the only file you edit. It is a literate source: Markdown whose
+`voltaic` blocks are the program, with the prose between them kept as the generated
+Rust's documentation. This is the whole of it, below its heading:
 
-```voltaic
-{{#include ../../../crates/voltaic-cli/template/src/app.vlt}}
-```
+{{#include ../../../crates/voltaic-cli/template/src/app.vlt.md:2:}}
 
-`respond` is the handler, a request path in and a response body out. It is `pub`
-because `main.rs` calls it from outside the module. The two `test` blocks become
-ordinary `#[test]` functions, which is why `cargo test` ran them with nothing else
-configured; [Testing](../language/testing.md) has the rest.
+[Testing](../language/testing.md) has the rest about `test`.
+
+`voltaic new demo --plain` writes the same program as `src/app.vlt`, with no prose
+around it. A project may hold both kinds of file, but not two with one stem.
 
 ## How it builds
 

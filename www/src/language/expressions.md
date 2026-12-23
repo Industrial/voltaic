@@ -4,9 +4,7 @@ The chapter with the most surface in it, and one idea underneath: application
 should be cheap to write and cheap to read, so parentheses are for grouping
 rather than for calling.
 
-```voltaic
-{{#include ../../../examples/expressions.vlt}}
-```
+{{#include ../../../examples/expressions.vlt.md:2:}}
 
 ## Parenless calls are canonical everywhere
 
@@ -30,9 +28,7 @@ different thing — and is the mistake to expect if you come from Rust.
 
 ## A bare `.name` is resolved by the solver
 
-```voltaic
-{{#include ../../../examples/dot_resolution.vlt}}
-```
+{{#include ../../../examples/dot_resolution.vlt.md:2:}}
 
 `c.pos` is a field read and `c.depth` is a nullary method call, and **nothing
 syntactic separates them** — inference decides. `x.f y` needs no help, because a
@@ -47,9 +43,7 @@ solver at all.
 
 ## Chains, and composition as a lambda
 
-```voltaic
-{{#include ../../../examples/dot_chain.vlt}}
-```
+{{#include ../../../examples/dot_chain.vlt.md:2:}}
 
 A line that begins with `.` and is indented deeper than the line above
 continues that expression, so a chain breaks across lines and reads top to
@@ -57,15 +51,11 @@ bottom. This replaces the pipeline operator `|>`, which is **removed in 3.0**,
 as are the composition operators `>>>` and `<<<` (each `VLT0118`): a
 composition is a lambda that applies both functions.
 
-```voltaic
-{{#include ../../../examples/compose.vlt}}
-```
+{{#include ../../../examples/compose.vlt.md:2:}}
 
 ## Casts
 
-```voltaic
-{{#include ../../../examples/cast.vlt}}
-```
+{{#include ../../../examples/cast.vlt.md:2:}}
 
 `n as u8` is Rust's `as`. It binds tighter than every binary operator and looser
 than unary operators and application. An ascription (`n : u8`) never converts;
@@ -73,26 +63,20 @@ a cast is the only place a truncating conversion is written.
 
 ## Raw borrows
 
-```voltaic
-{{#include ../../../examples/raw_borrow.vlt}}
-```
+{{#include ../../../examples/raw_borrow.vlt.md:2:}}
 
 `&raw const place` and `&raw mut place` are Rust's raw borrows. `raw` is
 contextual after `&`, so it costs no keyword.
 
 ## Operator sections
 
-```voltaic
-{{#include ../../../examples/section.vlt}}
-```
+{{#include ../../../examples/section.vlt.md:2:}}
 
 `(+ 1)` is a closure adding one, and `(10 -)` one subtracting from ten. The open
 side may be written `_`, as in `(10 - _)`; `voltaic fmt` prints the shorter
 form.
 
-```voltaic
-{{#include ../../../examples/short_lambda.vlt}}
-```
+{{#include ../../../examples/short_lambda.vlt.md:2:}}
 
 `(.f)` is a one-argument lambda on its argument's `f`. It is a **call**,
 `|x| x.f()`, when `f` is a member the program declares or a standard method
@@ -102,9 +86,7 @@ call and `(.w)` reads.
 
 ## Operator declarations
 
-```voltaic
-{{#include ../../../examples/operator.vlt}}
-```
+{{#include ../../../examples/operator.vlt.md:2:}}
 
 `infixl 6 <+> = merge` gives an **existing** function a spelling and a fixity,
 so `a <+> b` is `merge(a, b)`. Nothing is declared and nothing is renamed — no
@@ -121,9 +103,7 @@ A Haskell-style *definition* stays out of reach: no Rust function can be named
 
 ## `is`: a pattern test is a value
 
-```voltaic
-{{#include ../../../examples/pattern_test.vlt}}
-```
+{{#include ../../../examples/pattern_test.vlt.md:2:}}
 
 `scrutinee is Pattern` is a `bool` wherever a `bool` may stand: bound to a
 name, passed as an argument, in a lambda, under `!`, and on either side of `&&`

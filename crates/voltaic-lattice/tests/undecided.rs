@@ -18,8 +18,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> Program {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/undecided")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   parse_source(&source).expect("the fixture should parse")
 }
 
@@ -90,4 +90,10 @@ fn the_marks_are_counted() {
   assert_eq!(blanks(&shout), 2);
   let double = open.judgement(found.find("double").expect("the definition"), &outcome);
   assert_eq!(blanks(&double), 0);
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

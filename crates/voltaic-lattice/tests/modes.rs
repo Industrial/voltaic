@@ -7,7 +7,7 @@
 //!
 //! # The answer key
 //!
-//! `crates/voltaic-lexer/vlt/cursor.vlt` is plan 96 §3's proof target and it is
+//! `crates/voltaic-lexer/vlt/cursor.vlt.md` is plan 96 §3's proof target and it is
 //! a good one: twelve members plus two constructors, every receiver
 //! hand-annotated, and the annotations are **not uniform** — four mutate and
 //! eight do not. So there are fourteen independent answers to check against, and
@@ -40,7 +40,7 @@ use voltaic_parser::parse_source;
 /// spelling is the driver's concern and `cursor_modes.rs` covers it there.
 fn report_of(path: &str) -> voltaic_lattice::Report {
   let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-  let source = std::fs::read_to_string(root.join(path)).expect("should read the corpus file");
+  let source = read_page(root.join(path)).expect("should read the corpus file");
   let program =
     voltaic_parser::parse_source_accepting_self(&source).expect("the corpus should parse");
   walk(&program)
@@ -80,7 +80,7 @@ fn a_parameter_that_is_assigned_through_infers_unique() {
 /// binding's value must not raise a binder that is only read there.
 #[test]
 fn a_use_inside_a_statement_raises_the_receiver() {
-  let report = report_of("crates/voltaic-lattice/tests/modes/statement_forms.vlt");
+  let report = report_of("crates/voltaic-lattice/tests/modes/statement_forms.vlt.md");
   let receiver = |name: &str| {
     report
       .find(name)
@@ -117,7 +117,7 @@ fn a_use_inside_a_statement_raises_the_receiver() {
 /// shared.
 #[test]
 fn a_record_literal_walks_every_field() {
-  let report = report_of("crates/voltaic-lattice/tests/modes/record_fields.vlt");
+  let report = report_of("crates/voltaic-lattice/tests/modes/record_fields.vlt.md");
   let mode = |definition: &str, binder: &str| {
     report
       .find(definition)
@@ -259,4 +259,10 @@ fn a_receiver_first_call_infers_the_modes_the_callee_declares() {
     "receiver-last must infer what receiver-first does, or `voltaic fmt` \
      rewrites published modes when it moves the receiver"
   );
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

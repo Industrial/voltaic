@@ -20,12 +20,12 @@ const FIXTURES: &[&str] = &["option_chain", "result_chain", "closure_kept", "cha
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/verifiable")
-    .join(format!("{name}.vlt"))
+    .join(format!("{name}.vlt.md"))
 }
 
 fn lowered(name: &str) -> String {
   let path = fixture(name);
-  match emit_file_with(&path, &format!("{name}.vlt"), true) {
+  match emit_file_with(&path, &format!("{name}.vlt.md"), true) {
     Ok(out) => out.rust,
     Err(diagnostics) => panic!("{} should build: {diagnostics:#?}", path.display()),
   }
@@ -33,7 +33,7 @@ fn lowered(name: &str) -> String {
 
 fn plain(name: &str) -> String {
   let path = fixture(name);
-  match emit_file(&path, &format!("{name}.vlt")) {
+  match emit_file(&path, &format!("{name}.vlt.md")) {
     Ok(out) => out.rust,
     Err(diagnostics) => panic!("{} should build: {diagnostics:#?}", path.display()),
   }
@@ -44,14 +44,14 @@ fn each_fixture_emits_its_expectation() {
   let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
   let mut changed = Vec::new();
   for name in FIXTURES {
-    let expected_path = fixture(name).with_extension("vrs");
+    let expected_path = voltaic_lexer::replace_suffix(&fixture(name), "vrs");
     let actual = lowered(name);
     if updating {
       std::fs::write(&expected_path, &actual).expect("should write the expectation");
       changed.push(expected_path.display().to_string());
       continue;
     }
-    let expected = std::fs::read_to_string(&expected_path)
+    let expected = read_page(&expected_path)
       .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
     assert_eq!(actual, expected, "{name}: the verifier lowering changed");
   }
@@ -194,4 +194,10 @@ fn rustc_accepts_every_lowered_fixture() {
       String::from_utf8_lossy(&out.stderr)
     );
   }
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

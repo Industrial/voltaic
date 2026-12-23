@@ -1,6 +1,6 @@
 //! The round trip between the two outputs of one `.vlt` (Industrial/voltaic#56, AC 2).
 //!
-//! `tests/golden/contract.vlt` is compiled twice: `voltaic build` writes
+//! `tests/golden/contract.vlt.md` is compiled twice: `voltaic build` writes
 //! `contract.vrs`, the Rust included below, and `voltaic ts` writes
 //! `contract.ts`. serde and serde_json are dev-dependencies of this crate only;
 //! the emitted Rust names them because the fixture imports them, as a user's

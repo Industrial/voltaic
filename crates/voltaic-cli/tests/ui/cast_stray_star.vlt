@@ -1,2 +1,0 @@
-double : u8 -> u8
-double n = n as u8*

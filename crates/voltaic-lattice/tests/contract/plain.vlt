@@ -1,4 +1,0 @@
-data Port u16
-
-Port::parse : u16 -> Option Port
-Port::parse n = Some $ Port n

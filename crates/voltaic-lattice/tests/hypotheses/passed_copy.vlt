@@ -1,4 +1,0 @@
-scan : i64 -> i64 -> i64
-scan i n =
-  | i < n && f i = probe i
-  | _            = 0

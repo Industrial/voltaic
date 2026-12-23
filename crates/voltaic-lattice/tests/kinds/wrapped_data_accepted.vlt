@@ -1,4 +1,0 @@
-data User
-  name  (f String)
-  email (f String)
-  age   u8

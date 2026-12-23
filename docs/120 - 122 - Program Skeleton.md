@@ -27,7 +27,7 @@ change (Q7).
 ## 2. The schema
 
 ```json
-{ "skeleton": 1, "file": "tests/skeleton/shapes.vlt", "functions": [
+{ "skeleton": 1, "file": "tests/skeleton/shapes.vlt.md", "functions": [
   { "name": "main", "file": "…", "span": {…}, "origin": {…}?, "body": [ node, … ] } ] }
 ```
 
@@ -157,7 +157,7 @@ one document and stderr nothing:
 The fields are `voltaic-mcp`'s `Diagnostic` (code, severity, message, path, line, column,
 help) plus the end of the span and the notes, so the two front ends agree and a consumer
 refuses an unknown `schema`; new fields only add. Lines and columns are 1-based, columns
-count characters. `crates/voltaic-cli/vlt/diagnostics_json.vlt` builds it from
+count characters. `crates/voltaic-cli/vlt/diagnostics_json.vlt.md` builds it from
 `voltaic_diag::Diagnostic` in the CLI, because `serde_json` is the CLI's and the seed must
 not take it. A command that fails still prints the document and exits non-zero; an I/O error
 (an unreadable file) stays a text message on stderr.
@@ -201,7 +201,7 @@ function with no `unknown` node and no call whose callee is `null`.
 `crates/voltaic-cli/tests/skeleton.rs`:
 
 - `build` writes `shapes.skel.json`, identical across two builds, equal to `shapes.json`;
-- `explain main` prints `shapes.txt`; `explain both examples/specialised.vlt` prints
+- `explain main` prints `shapes.txt`; `explain both examples/specialised.vlt.md` prints
   `specialised.txt`; an unknown name is refused;
 - every function in `examples/` has a span and a body, every node is one of the six kinds
   with a span, and every call names `callee` and `via`.

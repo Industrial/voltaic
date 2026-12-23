@@ -1,7 +1,7 @@
 error[VLT0168]: `loose` has a `_` in its signature that nothing in its body fills: the most Lattice can say is `?1 -> u32`
-  --> hole_unsolved.vlt:4:1
+  --> hole_unsolved.vlt.md:8:1
   |
-4 | loose : _ -> u32
+8 | loose : _ -> u32
   | ^^^^^^^^^^^^^^^^
   = help: a `_` in a written signature is a hole Lattice fills from the body, and rustc refuses a `_` in a function signature (E0121), so every hole must be solved. Write the type in place of the `_` (Industrial/voltaic#46)
 

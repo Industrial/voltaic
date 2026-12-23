@@ -1,12 +1,10 @@
-// `extern "C"` on a function: the FFI **export** direction. Issue #44.
-//
-// Plan 45 leaf 3 shipped the import direction, an `extern` block of foreign
-// declarations. This is the other half, a Voltaic function C can call. The
-// ABI is a marker in the signature, after `const`, `async` and `unsafe`,
-// which is the order Rust's function qualifiers take.
-//
-// `#[unsafe(no_mangle)]` keeps the symbol's name, so a C caller can find it;
-// attributes pass through verbatim, as for any other item.
+//! # Exporting a function to C
+//!
+//! `extern "C"` in a function's signature gives it the C ABI, so C can call it. The ABI is a
+//! marker after the `:`, after `const`, `async` and `unsafe`, in the order Rust's function
+//! qualifiers take. `@unsafe no_mangle` keeps the symbol's name so a C caller can find it;
+//! attributes pass through as for any other item. An `extern` block is the other direction,
+//! foreign functions declared for Voltaic to call.
 
 #[unsafe(no_mangle)]
 pub extern "C" fn voltaic_increment(n: i32) -> i32 {

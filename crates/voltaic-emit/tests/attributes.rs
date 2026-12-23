@@ -138,7 +138,7 @@ fn an_unterminated_attribute_is_a_lexer_error() {
 ///
 /// and `generated_rust_is_rustfmt_clean` — which runs over `examples/` and
 /// not over this file — would go red. Criterion 4 asked for the order to be
-/// "asserted by the golden"; `examples/attributes.vlt` pins the
+/// "asserted by the golden"; `examples/attributes.vlt.md` pins the
 /// `deriving`-plus-`repr` half there and this test pins the native half here,
 /// with the amendment recorded in both places.
 ///

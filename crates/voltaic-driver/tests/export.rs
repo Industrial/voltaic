@@ -15,7 +15,7 @@ use voltaic_driver::emit_file;
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/export")
-    .join(format!("{name}.vlt"))
+    .join(format!("{name}.vlt.md"))
 }
 
 fn label(path: &Path) -> String {
@@ -50,7 +50,7 @@ fn refused(name: &str, code: &str, phrase: &str) {
 #[test]
 fn the_glue_matches_its_expectation() {
   let source = fixture("scorer");
-  let expected_path = source.with_extension("vrs");
+  let expected_path = voltaic_lexer::replace_suffix(&source, "vrs");
   let actual = match emit_file(&source, &label(&source)) {
     Ok(out) => out.rust,
     Err(diagnostics) => panic!("scorer should build: {diagnostics:#?}"),
@@ -62,7 +62,7 @@ fn the_glue_matches_its_expectation() {
       expected_path.display()
     );
   }
-  let expected = std::fs::read_to_string(&expected_path)
+  let expected = read_page(&expected_path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
   assert_eq!(actual, expected, "the exported module's Rust changed");
 }
@@ -128,7 +128,7 @@ fn a_module_declared_outside_the_root_file_is_refused() {
 #[test]
 fn a_class_and_a_result_come_out_as_exact_text() {
   let source = fixture("class");
-  let expected_path = source.with_extension("vrs");
+  let expected_path = voltaic_lexer::replace_suffix(&source, "vrs");
   let actual = match emit_file(&source, &label(&source)) {
     Ok(out) => out.rust,
     Err(diagnostics) => panic!("class should build: {diagnostics:#?}"),
@@ -140,7 +140,7 @@ fn a_class_and_a_result_come_out_as_exact_text() {
       expected_path.display()
     );
   }
-  let expected = std::fs::read_to_string(&expected_path)
+  let expected = read_page(&expected_path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
   assert_eq!(actual, expected, "the class module's Rust changed");
   assert!(actual.contains("#[pyo3::pyclass(get_all, set_all)]"));
@@ -164,4 +164,10 @@ fn a_class_field_python_cannot_hold_is_refused() {
 #[test]
 fn a_result_inside_another_type_is_refused() {
   refused("result_nested", "VLT0903", "nested inside another type");
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

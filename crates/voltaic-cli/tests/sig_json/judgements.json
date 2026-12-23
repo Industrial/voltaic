@@ -82,7 +82,7 @@
           "type": "&str -> Result<u64, String>"
         }
       ],
-      "file": "judgements.vlt"
+      "file": "judgements.vlt.md"
     }
   ],
   "format": "voltaic-sig/1"

@@ -127,7 +127,7 @@ fn the_build_script_writes_rust_and_a_map_into_out_dir() {
       voltaic_diag::parse_map(&std::fs::read_to_string(&map).expect("should read the map"))
         .expect("the map should parse");
     assert!(
-      parsed.source_path.ends_with("greeting.vlt"),
+      parsed.source_path.ends_with("greeting.vlt.md"),
       "the map should name the .vlt it came from, got {}",
       parsed.source_path
     );
@@ -149,8 +149,8 @@ fn the_build_script_asks_cargo_to_watch_the_vlt() {
 
   let directives = compiled.rerun_directives();
   assert!(
-    directives.iter().any(|d| d.ends_with("greeting.vlt")),
-    "Cargo must be told to watch greeting.vlt, or editing it would not \
+    directives.iter().any(|d| d.ends_with("greeting.vlt.md")),
+    "Cargo must be told to watch greeting.vlt.md, or editing it would not \
      rebuild and the user would run stale code: {directives:?}"
   );
   assert!(

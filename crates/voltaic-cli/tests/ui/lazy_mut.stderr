@@ -1,7 +1,7 @@
 error[VLT0161]: a `@lazy` binding is not `mut`: its value is computed once and then read
-  --> lazy_mut.vlt:5:3
+  --> lazy_mut.vlt.md:8:3
   |
-5 |   @lazy
+8 |   @lazy
   |   ^^^^^
   = help: a local `@lazy` binding becomes `let x = LazyCell::new(move || e)`, so it binds one name, is not `mut` and has no `else` fallback (#137, doc 116).
 

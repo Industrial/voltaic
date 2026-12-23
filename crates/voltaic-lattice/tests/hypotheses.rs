@@ -28,8 +28,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/hypotheses")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   (source, program)
 }
@@ -50,11 +50,11 @@ fn at(name: &str, marker: &str) -> Vec<String> {
   let (source, program) = fixture(name);
   let point = source
     .find(&format!("{marker} "))
-    .unwrap_or_else(|| panic!("{name}.vlt has no `{marker}` marker"));
+    .unwrap_or_else(|| panic!("{name}.vlt.md has no `{marker}` marker"));
   assert_eq!(
     source.matches(&format!("{marker} ")).count(),
     1,
-    "{name}.vlt marks `{marker}` more than once"
+    "{name}.vlt.md marks `{marker}` more than once"
   );
   hypotheses(only_function(&program), point)
     .iter()
@@ -324,4 +324,10 @@ fn a_typed_parameter_is_within_its_types_range() {
       "n <= i32::MAX"
     ]
   );
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

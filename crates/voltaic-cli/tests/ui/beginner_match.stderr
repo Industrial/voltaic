@@ -1,13 +1,13 @@
 error[VLT0118]: `match` is not a keyword here
-  --> beginner_match.vlt:5:3
+  --> beginner_match.vlt.md:9:3
   |
-5 |   match x
+9 |   match x
   |   ^^^^^
   = help: write the arms as pattern rows under a binding or a call, each `| x is Some n = body`, and `| _ = body` for the rest; rows that all test one scrutinee lower to a Rust `match`, so rustc still checks that they are exhaustive
 
 error[VLT0102]: expected an expression
-  --> beginner_match.vlt:6:5
-  |
-6 |     Some n -> print "{n}"
-  |     ^
+  --> beginner_match.vlt.md:10:5
+   |
+10 |     Some n -> print "{n}"
+   |     ^
 

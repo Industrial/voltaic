@@ -1,12 +1,12 @@
 error[VLT0101]: expected the declaration to end
-  --> dollar_in_type.vlt:2:8
+  --> dollar_in_type.vlt.md:8:8
   |
-2 |   name $str
+8 |   name $str
   |        ^
 
 error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
-  --> dollar_in_type.vlt:3:1
+  --> dollar_in_type.vlt.md:9:1
   |
-2 |   name $str
+8 |   name $str
   |            ^
 

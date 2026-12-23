@@ -3,9 +3,7 @@
 What a Voltaic token is. Most of it is Rust's, and the differences are few
 enough to list.
 
-```voltaic
-{{#include ../../../examples/comments.vlt}}
-```
+{{#include ../../../examples/comments.vlt.md:2:}}
 
 ## Comments are trivia, and trivia survives
 

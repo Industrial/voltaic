@@ -1,6 +1,6 @@
 error[VLT0003]: unterminated string literal: a single-quoted string may not span lines — use """ for a multi-line string
-  --> unterminated_string.vlt:11:7
-   |
-11 |   s = "hello
-   |       ^^^^^^
+  --> unterminated_string.vlt.md:9:7
+  |
+9 |   s = "hello
+  |       ^^^^^^
 

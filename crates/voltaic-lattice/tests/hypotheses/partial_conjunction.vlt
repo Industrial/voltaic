@@ -1,4 +1,0 @@
-scan : i64 -> i64 -> i64 -> i64
-scan i n k =
-  | i < n && k.is_odd () = probe i
-  | _                    = other i

@@ -1,15 +1,15 @@
 {
-  "file": "tests/skeleton/shapes.vlt",
+  "file": "tests/skeleton/shapes.vlt.md",
   "functions": [
     {
       "body": [],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "double",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 7,
-        "line": 5
+        "end_line": 10,
+        "line": 8
       }
     },
     {
@@ -25,10 +25,10 @@
                 "kind": "call",
                 "resolved": false,
                 "span": {
-                  "column": 16,
-                  "end_column": 19,
-                  "end_line": 9,
-                  "line": 9
+                  "column": 17,
+                  "end_column": 20,
+                  "end_line": 12,
+                  "line": 12
                 },
                 "through": "f",
                 "via": "argument"
@@ -41,20 +41,20 @@
           "span": {
             "column": 13,
             "end_column": 20,
-            "end_line": 9,
-            "line": 9
+            "end_line": 12,
+            "line": 12
           },
           "through": "f",
           "via": "argument"
         }
       ],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "twice",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 10,
-        "line": 8
+        "end_line": 13,
+        "line": 11
       }
     },
     {
@@ -73,8 +73,8 @@
                   "span": {
                     "column": 14,
                     "end_column": 22,
-                    "end_line": 13,
-                    "line": 13
+                    "end_line": 16,
+                    "line": 16
                   },
                   "via": "direct"
                 }
@@ -82,8 +82,8 @@
               "span": {
                 "column": 3,
                 "end_column": 22,
-                "end_line": 13,
-                "line": 13
+                "end_line": 16,
+                "line": 16
               }
             },
             {
@@ -98,8 +98,8 @@
                   "span": {
                     "column": 14,
                     "end_column": 22,
-                    "end_line": 14,
-                    "line": 14
+                    "end_line": 17,
+                    "line": 17
                   },
                   "via": "direct"
                 }
@@ -107,8 +107,8 @@
               "span": {
                 "column": 3,
                 "end_column": 22,
-                "end_line": 14,
-                "line": 14
+                "end_line": 17,
+                "line": 17
               }
             }
           ],
@@ -117,18 +117,18 @@
           "span": {
             "column": 3,
             "end_column": 22,
-            "end_line": 14,
-            "line": 13
+            "end_line": 17,
+            "line": 16
           }
         }
       ],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "classify",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 16,
-        "line": 11
+        "end_line": 19,
+        "line": 14
       }
     },
     {
@@ -142,8 +142,8 @@
           "span": {
             "column": 3,
             "end_column": 14,
-            "end_line": 18,
-            "line": 18
+            "end_line": 21,
+            "line": 21
           },
           "value": []
         },
@@ -159,8 +159,8 @@
               "span": {
                 "column": 12,
                 "end_column": 20,
-                "end_line": 22,
-                "line": 22
+                "end_line": 25,
+                "line": 25
               },
               "via": "direct"
             }
@@ -171,18 +171,18 @@
           "span": {
             "column": 3,
             "end_column": 3,
-            "end_line": 23,
-            "line": 19
+            "end_line": 26,
+            "line": 22
           }
         }
       ],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "total",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 25,
-        "line": 16
+        "end_line": 28,
+        "line": 19
       }
     },
     {
@@ -193,18 +193,18 @@
           "span": {
             "column": 11,
             "end_column": 50,
-            "end_line": 27,
-            "line": 26
+            "end_line": 30,
+            "line": 29
           }
         }
       ],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "hatched",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 28,
-        "line": 25
+        "end_line": 31,
+        "line": 28
       }
     },
     {
@@ -218,8 +218,8 @@
           "span": {
             "column": 3,
             "end_column": 26,
-            "end_line": 31,
-            "line": 31
+            "end_line": 34,
+            "line": 34
           },
           "value": [
             {
@@ -233,8 +233,8 @@
               "span": {
                 "column": 12,
                 "end_column": 26,
-                "end_line": 31,
-                "line": 31
+                "end_line": 34,
+                "line": 34
               },
               "via": "direct"
             }
@@ -249,8 +249,8 @@
           "span": {
             "column": 3,
             "end_column": 26,
-            "end_line": 32,
-            "line": 32
+            "end_line": 35,
+            "line": 35
           },
           "value": [
             {
@@ -265,8 +265,8 @@
                   "span": {
                     "column": 18,
                     "end_column": 26,
-                    "end_line": 32,
-                    "line": 32
+                    "end_line": 35,
+                    "line": 35
                   },
                   "via": "direct"
                 }
@@ -278,8 +278,8 @@
               "span": {
                 "column": 12,
                 "end_column": 26,
-                "end_line": 32,
-                "line": 32
+                "end_line": 35,
+                "line": 35
               }
             }
           ]
@@ -293,8 +293,8 @@
           "span": {
             "column": 3,
             "end_column": 3,
-            "end_line": 36,
-            "line": 33
+            "end_line": 39,
+            "line": 36
           },
           "value": [
             {
@@ -311,8 +311,8 @@
                       "span": {
                         "column": 21,
                         "end_column": 36,
-                        "end_line": 34,
-                        "line": 34
+                        "end_line": 37,
+                        "line": 37
                       },
                       "via": "direct"
                     }
@@ -320,8 +320,8 @@
                   "span": {
                     "column": 21,
                     "end_column": 36,
-                    "end_line": 34,
-                    "line": 34
+                    "end_line": 37,
+                    "line": 37
                   }
                 },
                 {
@@ -336,8 +336,8 @@
                       "span": {
                         "column": 21,
                         "end_column": 33,
-                        "end_line": 35,
-                        "line": 35
+                        "end_line": 38,
+                        "line": 38
                       },
                       "through": "shown",
                       "via": "value"
@@ -346,8 +346,8 @@
                   "span": {
                     "column": 21,
                     "end_column": 33,
-                    "end_line": 35,
-                    "line": 35
+                    "end_line": 38,
+                    "line": 38
                   }
                 }
               ],
@@ -356,8 +356,8 @@
               "span": {
                 "column": 5,
                 "end_column": 33,
-                "end_line": 35,
-                "line": 34
+                "end_line": 38,
+                "line": 37
               }
             }
           ]
@@ -379,8 +379,8 @@
                       "span": {
                         "column": 26,
                         "end_column": 53,
-                        "end_line": 36,
-                        "line": 36
+                        "end_line": 39,
+                        "line": 39
                       },
                       "via": "direct"
                     }
@@ -392,8 +392,8 @@
                 "span": {
                   "column": 19,
                   "end_column": 54,
-                  "end_line": 36,
-                  "line": 36
+                  "end_line": 39,
+                  "line": 39
                 },
                 "via": "direct"
               }
@@ -405,19 +405,19 @@
           "span": {
             "column": 3,
             "end_column": 57,
-            "end_line": 36,
-            "line": 36
+            "end_line": 39,
+            "line": 39
           },
           "via": "direct"
         }
       ],
-      "file": "tests/skeleton/shapes.vlt",
+      "file": "tests/skeleton/shapes.vlt.md",
       "name": "main",
       "span": {
         "column": 1,
         "end_column": 1,
-        "end_line": 38,
-        "line": 29
+        "end_line": 42,
+        "line": 32
       }
     }
   ],

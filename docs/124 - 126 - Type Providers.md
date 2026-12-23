@@ -15,9 +15,9 @@ module db
   label u = u.name.clone ()
 ```
 
-`crates/voltaic-cli/tests/provide/app.vlt` is that program, with `app.sql` beside it and
-`app.vrs` its golden. The pass is `crates/voltaic-driver/vlt/provide.vlt`, and the DDL
-reader `crates/voltaic-driver/vlt/schema.vlt`.
+`crates/voltaic-cli/tests/provide/app.vlt.md` is that program, with `app.sql` beside it and
+`app.vrs` its golden. The pass is `crates/voltaic-driver/vlt/provide.vlt.md`, and the DDL
+reader `crates/voltaic-driver/vlt/schema.vlt.md`.
 
 Since 2026-12-21 the table of formats has three rows (§8 to §10): a `.sql` file, a
 directory of `.sql` migrations, and a JSON Schema `.json` file.
@@ -162,8 +162,8 @@ its own ruling because the subset is closed on purpose (§3):
 `@voltaic::provide "migrations"` names a **directory**. Every `.sql` file directly in it is
 read, in the order of its file name as bytes (`002_x.sql` before `010_y.sql`, and `10_y.sql`
 before `2_x.sql`, so pad the numbers), and applied to one schema; the types are those of
-the schema after the last file. `crates/voltaic-cli/tests/provide/ledger.vlt` and its
-`ledger/` are the example, and the reader is `crates/voltaic-driver/vlt/migration.vlt`.
+the schema after the last file. `crates/voltaic-cli/tests/provide/ledger.vlt.md` and its
+`ledger/` are the example, and the reader is `crates/voltaic-driver/vlt/migration.vlt.md`.
 
 A hidden file and a file with another extension are ignored. A directory with no `.sql`
 file is `VLT0181`. So is a migration that is a symbolic link out of the directory: §5's
@@ -196,8 +196,8 @@ a database.
 ## 9. JSON Schema
 
 `@voltaic::provide "events.json"` reads a JSON Schema document.
-`crates/voltaic-cli/tests/provide/events.vlt` is the example, and the reader is
-`crates/voltaic-driver/vlt/json_schema.vlt`. It holds its own JSON reader, under two hundred
+`crates/voltaic-cli/tests/provide/events.vlt.md` is the example, and the reader is
+`crates/voltaic-driver/vlt/json_schema.vlt.md`. It holds its own JSON reader, under two hundred
 lines of `.vlt`, for ruling 4's reason: `serde_json` in `voltaic-driver` would be compiled
 into the seed.
 

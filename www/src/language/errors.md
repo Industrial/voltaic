@@ -3,24 +3,18 @@
 Rust's `Result` and `Option`, with the few operators that remove the
 boilerplate around them.
 
-```voltaic
-{{#include ../../../examples/errors.vlt}}
-```
+{{#include ../../../examples/errors.vlt.md:2:}}
 
 ## `?` propagates
 
-```voltaic
-{{#include ../../../examples/fallible.vlt}}
-```
+{{#include ../../../examples/fallible.vlt.md:2:}}
 
 As Rust's. One trap, found the hard way: **`?` binds inside a parenthesised
 argument**, so where you put the parentheses changes what is propagated.
 
 ## `else`, `.must` and `~`
 
-```voltaic
-{{#include ../../../examples/coalesce.vlt}}
-```
+{{#include ../../../examples/coalesce.vlt.md:2:}}
 
 `e else v` is `e`'s value, or `v` when `e` is `None` or `Err`. The fallback is
 evaluated only when taken, and the row of the value on the left decides the
@@ -34,9 +28,7 @@ a Rust crate, so on a call into one (`std::env::var "HOME"`,
 `(m.get "a").copied ()`) write `.unwrap_or v` or `.unwrap_or_else (\e -> …)`,
 or bind the value with its type first; `VLT0701` and `VLT0704` say so.
 
-```voltaic
-{{#include ../../../examples/else_must.vlt}}
-```
+{{#include ../../../examples/else_must.vlt.md:2:}}
 
 `e else x -> body` also binds the error. `.must` unwraps and panics on failure.
 `~e` keeps a fallible value as a value instead of propagating it, which matters
@@ -44,9 +36,7 @@ under implicit propagation, below.
 
 ## Implicit propagation
 
-```voltaic
-{{#include ../../../examples/propagate.vlt}}
-```
+{{#include ../../../examples/propagate.vlt.md:2:}}
 
 A file that opens with `@!voltaic::propagate` propagates a known-fallible call
 whose value is used, with no `?` written; `~` opts one call out. A call in
@@ -58,9 +48,7 @@ migrate` respells them (see `docs/MIGRATION.md`).
 
 ## Typed domain errors are `data`
 
-```voltaic
-{{#include ../../../examples/error_data.vlt}}
-```
+{{#include ../../../examples/error_data.vlt.md:2:}}
 
 A `data` declaration whose variants carry a **trailing string literal** is an
 error type: the message is the literal, and the enum, its `Display` and its
@@ -71,16 +59,14 @@ positionally. The `Error` impl is what makes the type usable as a
 not coerce.
 
 The older spelling is a dedicated `errors` declaration, which
-`examples/errors.vlt` at the top of this chapter uses for the same type. It
+`examples/errors.vlt.md` at the top of this chapter uses for the same type. It
 still parses in 3.0 and builds to the same output, and it is the one form with
 a `from` row, which writes the `From` conversion `?` needs. Prefer `data` for a
 new error type.
 
 ## An unwritten error type is inferred
 
-```voltaic
-{{#include ../../../examples/error_union.vlt}}
-```
+{{#include ../../../examples/error_union.vlt.md:2:}}
 
 A function with no written signature whose `?` sites raise several error types
 gets one generated enum, named after it: `load` above returns

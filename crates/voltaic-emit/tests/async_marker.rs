@@ -3,7 +3,7 @@
 //! Await is doc 30's `x <- f`, already shipped. This row supplies the two
 //! things that let one be written: `async` on a signature and `async` as a
 //! block expression. Doc 03 §14.3 provides no executor, so the running proof
-//! is `examples/async.vlt`, which brings its own in nine lines.
+//! is `examples/async.vlt.md`, which brings its own in nine lines.
 
 use voltaic_emit::emit;
 use voltaic_parser::parse_source;

@@ -21,7 +21,7 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> PathBuf {
   PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/erasure")
-    .join(format!("{name}.vlt"))
+    .join(format!("{name}.vlt.md"))
 }
 
 fn emitted(path: &Path) -> String {
@@ -38,7 +38,7 @@ fn emitted(path: &Path) -> String {
 #[test]
 fn the_emitted_rust_matches_its_expectation() {
   let source = fixture("commented_instance");
-  let expected_path = source.with_extension("vrs");
+  let expected_path = voltaic_lexer::replace_suffix(&source, "vrs");
   let actual = emitted(&source);
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {
     std::fs::write(&expected_path, &actual).expect("should write the expectation");
@@ -47,7 +47,7 @@ fn the_emitted_rust_matches_its_expectation() {
       expected_path.display()
     );
   }
-  let expected = std::fs::read_to_string(&expected_path)
+  let expected = read_page(&expected_path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
   assert_eq!(actual, expected, "the erased program's Rust changed");
 }
@@ -66,7 +66,7 @@ fn no_trait_or_impl_reaches_the_rust() {
 #[test]
 fn every_comment_above_an_erased_item_survives() {
   let path = fixture("commented_instance");
-  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+  let source = read_page(&path).expect("should read the fixture");
   let rust = emitted(&path);
   for line in source.lines().filter_map(|l| l.strip_prefix("-- ")) {
     assert!(
@@ -79,7 +79,7 @@ fn every_comment_above_an_erased_item_survives() {
 #[test]
 fn the_erased_program_compiles() {
   let path = fixture("commented_instance");
-  let source = std::fs::read_to_string(&path).expect("should read the fixture");
+  let source = read_page(&path).expect("should read the fixture");
   let outcome = check(&path, &source).expect("voltaic check should run");
   assert!(
     !outcome.failed,
@@ -92,7 +92,7 @@ fn the_erased_program_compiles() {
 /// by constructor, with its lowering, its `pure` and its remaining arguments.
 #[test]
 fn each_instance_is_read_into_the_table() {
-  let source = std::fs::read_to_string(fixture("commented_instance")).expect("should read");
+  let source = read_page(fixture("commented_instance")).expect("should read");
   let mut program = parse_source(&source).expect("the fixture should parse");
   let analysis = analyse(&mut program);
   assert!(
@@ -129,10 +129,16 @@ fn each_instance_is_read_into_the_table() {
 /// leaves the program it is in exactly as it was.
 #[test]
 fn an_ordinary_class_is_not_erased() {
-  let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/receiver.vlt");
-  let source = std::fs::read_to_string(&path).expect("should read examples/receiver.vlt");
+  let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/receiver.vlt.md");
+  let source = read_page(&path).expect("should read examples/receiver.vlt.md");
   let program = parse_source(&source).expect("the example should parse");
   let mut erased = program.clone();
   erase(&mut erased);
   assert_eq!(erased, program);
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

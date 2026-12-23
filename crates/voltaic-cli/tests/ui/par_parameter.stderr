@@ -1,7 +1,7 @@
 error[VLT0154]: the body of this `par` calls a function parameter, whose row is its caller's and not known here
-  --> par_parameter.vlt:4:15
+  --> par_parameter.vlt.md:8:15
   |
-4 | mapped f xs = par [f x | x in xs]
+8 | mapped f xs = par [f x | x in xs]
   |               ^^^^^^^^^^^^^^^^^^^
   = help: `par` runs its body on several threads at once, so the body's row may hold only `panic`. A function passed in as a parameter carries its caller's row, which is not known where the `par` is written, so a body that calls one is refused. Call a named function instead, or write the sequential `[…]` (#154).
 

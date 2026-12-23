@@ -1,6 +1,6 @@
 error[VLT0103]: expected a name to begin a declaration
-  --> expected_name.vlt:6:1
-  |
-6 | "x" : ()
-  | ^^^
+  --> expected_name.vlt.md:11:1
+   |
+11 | "x" : ()
+   | ^^^
 

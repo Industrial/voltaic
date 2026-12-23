@@ -26,8 +26,11 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/kinds")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = voltaic_lexer::voltaic_text(
+    &path,
+    std::fs::read_to_string(&path).expect("the fixture should be readable"),
+  );
   let program = parse_source(&source).expect("the fixture should parse");
   (source, program)
 }
@@ -47,6 +50,7 @@ fn table(name: &str) -> (String, Vec<Instantiation>) {
 fn nth(source: &str, needle: &str, n: usize) -> usize {
   source
     .match_indices(needle)
+    .filter(|(at, _)| !in_comment(source, *at))
     .nth(n)
     .unwrap_or_else(|| panic!("the fixture has no occurrence {n} of {needle:?}"))
     .0
@@ -188,6 +192,7 @@ fn a_plain_do_does_not_suspend() {
 fn calls(source: &str, needle: &str, callee: &str) -> Vec<(usize, usize)> {
   source
     .match_indices(needle)
+    .filter(|(at, _)| !in_comment(source, *at))
     .map(|(at, _)| (at, at + callee.len()))
     .collect()
 }
@@ -309,7 +314,7 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       vlt_files(&path, out);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if voltaic_lexer::is_voltaic(&path) {
       out.push(path);
     }
   }
@@ -318,7 +323,7 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// The example that shows specialised classes (#86, doc 103 §6.2): the one
 /// program in the corpus written with a higher-kinded class, so the one the
 /// invariant below does not cover. Its golden is its byte-level witness.
-const PROMOTED: &str = "examples/specialised.vlt";
+const PROMOTED: &str = "examples/specialised.vlt.md";
 
 /// The hard invariant of leaf-instantiate: a program with no higher-kinded
 /// class has no template and no `do`, so it records no site at all and its
@@ -336,12 +341,10 @@ fn no_program_in_the_existing_corpus_records_an_instantiation() {
     .flatten()
   {
     let path = entry.path();
-    let Some(stem) = path.file_stem().map(|s| s.to_string_lossy().to_string()) else {
+    let Some(stem) = voltaic_lexer::source_stem(&path) else {
       continue;
     };
-    if path.extension().is_some_and(|e| e == "vlt")
-      && root.join(format!("tests/golden/{stem}.vrs")).exists()
-    {
+    if voltaic_lexer::is_voltaic(&path) && root.join(format!("tests/golden/{stem}.vrs")).exists() {
       files.push(path);
     }
   }
@@ -363,7 +366,8 @@ fn no_program_in_the_existing_corpus_records_an_instantiation() {
   );
   let mut solved_count = 0;
   for path in &files {
-    let source = std::fs::read_to_string(path).expect("readable");
+    let source =
+      voltaic_lexer::voltaic_text(path, std::fs::read_to_string(path).expect("readable"));
     let Ok(program) = parse_source(&source) else {
       continue;
     };
@@ -392,4 +396,11 @@ fn no_program_in_the_existing_corpus_records_an_instantiation() {
     solved_count += 1;
   }
   assert!(solved_count > examples, "only {solved_count} files parsed");
+}
+
+/// Whether `at` is on a comment line: a literate page's prose arrives as
+/// `-- |` lines, and a search for code must not land in it.
+fn in_comment(source: &str, at: usize) -> bool {
+  let start = source[..at].rfind('\n').map_or(0, |n| n + 1);
+  source[start..].trim_start().starts_with("--")
 }

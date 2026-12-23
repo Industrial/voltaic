@@ -1,8 +1,8 @@
 //! A sibling module with no `.vlt.sig` is still read (Industrial/voltaic#578,
 //! #579).
 //!
-//! `tests/sibling_without_sidecar/top.vlt` imports `shape` and `risky` from
-//! `sib.vlt`, which has no sidecar. `shape (&a) $ &b` is one call and a call to
+//! `tests/sibling_without_sidecar/top.vlt.md` imports `shape` and `risky` from
+//! `sib.vlt.md`, which has no sidecar. `shape (&a) $ &b` is one call and a call to
 //! `risky` under `@!voltaic::propagate` gets its `?`. The fixtures are copied
 //! into a scratch workspace so that no sidecar sits beside them.
 
@@ -23,14 +23,14 @@ fn generated(label: &str) -> String {
   std::fs::remove_dir_all(&root).ok();
   std::fs::create_dir_all(root.join("crates/sib/vlt")).expect("should create the workspace");
   std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the manifest");
-  for name in ["sib.vlt", "top.vlt"] {
+  for name in ["sib.vlt.md", "top.vlt.md"] {
     std::fs::copy(fixture(name), root.join("crates/sib/vlt").join(name))
       .expect("should copy a fixture");
   }
   let out = root.join("top.vrs");
   let run = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .arg("build")
-    .arg(root.join("crates/sib/vlt/top.vlt"))
+    .arg(root.join("crates/sib/vlt/top.vlt.md"))
     .arg("-o")
     .arg(&out)
     .output()

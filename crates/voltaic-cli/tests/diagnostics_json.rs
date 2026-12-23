@@ -74,7 +74,7 @@ fn a_clean_build_prints_an_empty_document() {
   let out = dir.join("clean.vrs");
   let result = voltaic(&[
     "build",
-    "crates/voltaic-cli/tests/check/clean.vlt",
+    "crates/voltaic-cli/tests/check/clean.vlt.md",
     "--json",
     "-o",
     out.to_str().expect("utf-8 path"),
@@ -115,8 +115,8 @@ fn gen_check_lists_what_is_out_of_date() {
   let src = dir.join("src");
   std::fs::create_dir_all(&src).expect("should make src");
   std::fs::copy(
-    root().join("crates/voltaic-cli/tests/check/clean.vlt"),
-    src.join("clean.vlt"),
+    root().join("crates/voltaic-cli/tests/check/clean.vlt.md"),
+    src.join("clean.vlt.md"),
   )
   .expect("should copy the fixture");
   let out = dir.join("out");

@@ -1,7 +1,7 @@
 error[VLT0131]: an explicit `bind` is lowered only when it is given both its arguments, `bind m f`: apply it to both, or write a `do` instead
-  --> explicit_bind_arity.vlt:19:10
+  --> explicit_bind_arity.vlt.md:22:10
    |
-19 |   step = bind m
+22 |   step = bind m
    |          ^^^^
   = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, `#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
 

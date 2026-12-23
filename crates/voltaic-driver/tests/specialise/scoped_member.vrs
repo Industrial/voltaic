@@ -1,10 +1,12 @@
-// A local named like a class member is the local only where it is in scope.
-// In `before`, the `pure x` on the first line is written before the local
-// `pure` is bound, so it is the class's `pure` and is inlined; the `pure`
-// after the binding is the closure. In `outside`, `bind` and `pure` are
-// parameters of the lambda `twice`, and the calls outside that lambda are
-// the class's: `bind` becomes `.and_then` and `pure` is inlined. In `armed`,
-// the first arm binds `pure` and the second arm's `pure 0` is the class's.
+//! # scoped_member
+//!
+//! A local named like a class member is the local only where it is in scope.
+//! In `before`, the `pure x` on the first line is written before the local
+//! `pure` is bound, so it is the class's `pure` and is inlined; the `pure`
+//! after the binding is the closure. In `outside`, `bind` and `pure` are
+//! parameters of the lambda `twice`, and the calls outside that lambda are
+//! the class's: `bind` becomes `.and_then` and `pure` is inlined. In `armed`,
+//! the first arm binds `pure` and the second arm's `pure 0` is the class's.
 
 fn before(x: u8) -> Option<u8> {
     let lifted: Option<u8> = Some(x);

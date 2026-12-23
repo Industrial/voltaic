@@ -33,24 +33,24 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2523 | 0 |
-| `voltaic-bench` | 604 | 572 |
-| `voltaic-cli` | 11099 | 27905 |
-| `voltaic-dap` | 1081 | 308 |
-| `voltaic-diag` | 1381 | 176 |
-| `voltaic-driver` | 33333 | 2942 |
-| `voltaic-emit` | 6267 | 4814 |
-| `voltaic-fmt` | 3832 | 2853 |
-| `voltaic-fuzz` | 73 | 409 |
-| `voltaic-lattice` | 18632 | 5420 |
-| `voltaic-lexer` | 2784 | 1442 |
-| `voltaic-lift` | 3219 | 515 |
-| `voltaic-lsp` | 4010 | 3247 |
-| `voltaic-mcp` | 553 | 1333 |
-| `voltaic-parser` | 11388 | 1174 |
-| `voltaic-seed` | 141 | 1201 |
-| `voltaic-ts` | 910 | 289 |
-| **total** | **101830** | **54600** |
+| `voltaic-ast` | 2700 | 0 |
+| `voltaic-bench` | 754 | 576 |
+| `voltaic-cli` | 11837 | 28755 |
+| `voltaic-dap` | 1225 | 308 |
+| `voltaic-diag` | 1494 | 176 |
+| `voltaic-driver` | 35026 | 3006 |
+| `voltaic-emit` | 6497 | 4841 |
+| `voltaic-fmt` | 3997 | 2883 |
+| `voltaic-fuzz` | 107 | 464 |
+| `voltaic-lattice` | 20177 | 5539 |
+| `voltaic-lexer` | 3422 | 1444 |
+| `voltaic-lift` | 3361 | 515 |
+| `voltaic-lsp` | 4417 | 3273 |
+| `voltaic-mcp` | 650 | 1337 |
+| `voltaic-parser` | 11772 | 1180 |
+| `voltaic-seed` | 178 | 1205 |
+| `voltaic-ts` | 982 | 313 |
+| **total** | **108596** | **55815** |
 
 ---
 
@@ -71,17 +71,17 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt`, `*.vlt.md` | 99 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 98 | the generated Rust, as exact text |
+| `examples/*.vlt`, `*.vlt.md` | 100 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 99 | the generated Rust, as exact text |
 | `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 262 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 13 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 150 | what a program prints |
+| `crates/voltaic-cli/tests/run/*.stdout` | 152 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 6 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 
-**99 examples and 98 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "99 examples, all green" would be rounding up by exactly one file.
+**100 examples and 99 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "100 examples, all green" would be rounding up by exactly one file.
 
 ---
 
@@ -91,8 +91,8 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Construct | Fixture |
 |---|---|
-| Macro definitions | `tests/unreachable/macro_def.vlt` |
-| deriving templates | `tests/unreachable/template.vlt` |
+| Macro definitions | `tests/unreachable/macro_def.vlt.md` |
+| deriving templates | `tests/unreachable/template.vlt.md` |
 
 Full grading, with the nearest working alternative for each: `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in `docs/DECLINED.md`.
 
@@ -104,7 +104,7 @@ Docs 01–85 are generation 1's record and are not edited (doc 04 rule 3, row 10
 
 | Document | Corrected | What the tree says instead |
 |---|---|---|
-| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt` advertises 13 providers beside text sync: `code_action`, `code_lens`, `completion`, `definition`, `document_formatting`, `document_symbol`, `execute_command`, `folding_range`, `hover`, `inlay_hint`, `references`, `rename`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
+| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, and name `capabilities_are_exactly_the_four_implemented`. `crates/voltaic-lsp/vlt/capabilities.vlt.md` advertises 13 providers beside text sync: `code_action`, `code_lens`, `completion`, `definition`, `document_formatting`, `document_symbol`, `execute_command`, `folding_range`, `hover`, `inlay_hint`, `references`, `rename`, `semantic_tokens`, and `crates/voltaic-lsp/tests/session.rs` asserts the set |
 
 ---
 

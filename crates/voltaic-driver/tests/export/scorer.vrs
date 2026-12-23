@@ -1,5 +1,7 @@
-// A scorer exported to Python: signed and unsigned functions, and the
-// composite types a Python caller can pass.
+//! # scorer
+//!
+//! A scorer exported to Python: signed and unsigned functions, and the
+//! composite types a Python caller can pass.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Point {

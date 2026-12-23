@@ -1,8 +1,6 @@
 # Testing
 
-```voltaic
-{{#include ../../../examples/testing.vlt}}
-```
+{{#include ../../../examples/testing.vlt.md:2:}}
 
 ## `test` is a declaration
 

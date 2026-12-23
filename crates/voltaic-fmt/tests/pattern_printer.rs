@@ -38,7 +38,9 @@ fn sources() -> Vec<PathBuf> {
     for entry in entries {
       let path = entry.expect("should read an entry").path();
       let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-      if path.extension().is_some_and(|x| x == "vlt") && !NOT_PARSEABLE.contains(&name) {
+      if (path.extension().is_some_and(|x| x == "vlt") || name.ends_with(".vlt.md"))
+        && !NOT_PARSEABLE.contains(&name)
+      {
         found.push(path);
       }
     }
@@ -186,7 +188,8 @@ fn printing_preserves_the_pattern() {
   let mut paths = sources();
   paths.push(fixtures().join("patterns.vlt"));
   for path in paths {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(program) = voltaic_parser::parse_source(&source) else {
       continue;
     };

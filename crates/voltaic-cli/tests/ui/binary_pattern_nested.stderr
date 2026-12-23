@@ -1,7 +1,7 @@
 error[VLT0138]: a binary pattern stands alone
-  --> binary_pattern_nested.vlt:5:14
+  --> binary_pattern_nested.vlt.md:9:14
   |
-5 |   | pair is (<<a:8, ..>>, _) =
+9 |   | pair is (<<a:8, ..>>, _) =
   |              ^^
   = help: write `<<…>>` as the whole pattern of a row's `is` test, of a binding, or of a `pattern` synonym: its fields become `let`s beside the slice pattern, and there is nowhere to put them inside another pattern
 

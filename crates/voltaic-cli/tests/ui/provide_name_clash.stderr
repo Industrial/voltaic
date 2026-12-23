@@ -1,7 +1,7 @@
 error[VLT0184]: `schema/users.sql` declares `Users`, and `module db` already has an item of that name
-  --> provide_name_clash.vlt:2:1
+  --> provide_name_clash.vlt.md:6:1
   |
-2 | @voltaic::provide "schema/users.sql"
+6 | @voltaic::provide "schema/users.sql"
   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: a table or enum becomes a type named in PascalCase, with no singularising, so `users` is `Users`, and a label becomes a variant the same way. Two names that become one, or one that clashes with an item already in the module, are refused rather than renamed (doc 124 §4).
 

@@ -1,7 +1,0 @@
-present : Option u8 -> Option u8 -> bool
-present ma mb =
-  found = do
-    a <- ma
-    b <- mb
-    Some (a, b)
-  found.is_some ()

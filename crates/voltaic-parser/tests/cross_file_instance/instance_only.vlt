@@ -1,9 +1,0 @@
-data Square
-  side f64
-
-instance Shape Square
-  const SIDES : u32 = 4
-
-  area it = it.side * it.side
-
-  describe it = "a square"

@@ -8,9 +8,7 @@ normal case. There are three levels, and you will almost always want the first.
 Rust paths, types, traits and macros are available as themselves. `import`
 brings a path into scope exactly as `use` does.
 
-```voltaic
-{{#include ../../../examples/reachability.vlt}}
-```
+{{#include ../../../examples/reachability.vlt.md:2:}}
 
 That example is the repository's own map of what a Voltaic program can reach,
 and it is in CI, so it is the honest answer rather than an aspiration.
@@ -37,7 +35,7 @@ program declares or one of the common standard methods (`len`, `to_string`,
 When a construct has no Voltaic spelling, write Rust directly:
 
 ```voltaic
-{{#include ../../../examples/reachability.vlt:67:71}}
+{{#include ../../../examples/reachability.vlt.md:67:71}}
 ```
 
 The body is emitted **verbatim and undecoded**: the `\n` above stays two

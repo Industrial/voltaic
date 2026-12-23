@@ -1,26 +1,24 @@
-// #145's **binary patterns**: Erlang's bit syntax, over a byte slice.
-//
-// `<<version:4, ihl:4, rest @ ..>>` matches a `&[u8]` and binds bit fields.
-// It lowers to a Rust **slice pattern**, one element per byte, and the fields
-// become `let`s that shift and mask those bytes. So the `match` stays a real
-// `match`, and rustc still checks that the rows cover every slice.
-//
-// Fields are grouped into **runs** whose widths add up to whole bytes. A run is
-// read big-endian into the smallest unsigned integer that holds it, and each
-// field is shifted and masked out of that, so a field may cross a byte
-// boundary: IPv4's 3-bit flags and 13-bit fragment offset share two bytes. A
-// field binds the smallest unsigned type that holds its width, and the tail
-// binds the rest of the slice.
-//
-// A **literal** field is a pattern, never a guard: `4:4` is the range
-// `0x40..=0x4F` on the first byte, so the row tests the version without hiding
-// the test from rustc's coverage check.
+//! # Binary patterns
+//!
+//! `<<version:4, ihl:4, rest @ ..>>` matches a `&[u8]` and binds bit fields, as Erlang's bit
+//! syntax does. It lowers to a Rust slice pattern, one element per byte, and the fields
+//! become `let`s that shift and mask those bytes, so the `match` stays a real `match` and
+//! rustc checks that the rows cover every slice.
+//!
+//! Fields are grouped into runs whose widths add up to whole bytes. A run is read big-endian
+//! into the smallest unsigned integer that holds it, and each field is shifted and masked out
+//! of that, so a field may cross a byte boundary: IPv4's 3-bit flags and 13-bit fragment
+//! offset share two bytes. A field binds the smallest unsigned type that holds its width, and
+//! the tail binds the rest of the slice.
+//!
+//! A literal field is a pattern, never a guard: `4:4` is the range `0x40..=0x4F` on the first
+//! byte, so the row tests the version inside rustc's coverage check.
+//!
+//! `Ipv6` is a pattern synonym, which names a layout: the version nibble is a literal, and the
+//! traffic class crosses from the first byte into the second.
 
-// A **pattern synonym** names a layout. The version nibble is a literal, and
-// the traffic class crosses from the first byte into the second.
-
-// The whole IPv4 header in one pattern: twenty bytes, and the options after
-// them.
+/// `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
+/// them. Its second row uses `Ipv6`.
 fn show(bytes: &[u8]) {
     match bytes {
         [

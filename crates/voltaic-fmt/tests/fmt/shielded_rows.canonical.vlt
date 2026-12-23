@@ -1,0 +1,57 @@
+-- A row body that is a bare pattern test, which is how the printer writes
+-- `| cond = (x is P)`, parses and prints back unchanged: the parser's look-ahead
+-- for `is` stops at the row's `=`, so it cannot run from a plain last operand
+-- into the body and take the condition for a pattern test
+-- (Industrial/voltaic#675). Before that, the printed row was a VLT0101 (#672,
+-- found in `discharge`'s `cheap`, whose rows test one scrutinee and so print
+-- as a `match`). The rows cover a plain, an `||`, an `&&`-first, a bracketed
+-- and a pattern-test-last condition, a `match` and an equation guard.
+
+cheap : Option u32 -> bool -> bool
+cheap found negative =
+  | found is Some _ && negative = found is Some 0
+  | negative                    = found is None
+  | _                           = false
+
+either : bool -> bool -> Option u32 -> bool
+either a b found =
+  | a || b = found is Some _
+  | _      = false
+
+joined : bool -> bool -> Option u32 -> bool
+joined a b found =
+  | a && b = a && found is Some _
+  | a      = found is Some _ && a
+  | _      = false
+
+nested : bool -> Option u32 -> bool
+nested a found =
+  | a = f (found is Some _)
+  | _ = false
+
+f : bool -> bool
+f x = x
+
+tested : Option u32 -> bool
+tested found =
+  | found is Some _ = found is Some 1
+  | _               = false
+
+main : ()
+main =
+  shown =
+    | cheap (Some 1) true = Some 2 is Some _
+    | _                   = false
+  println! \-> "{shown} {(either true false None)} {(joined true false None)} {(nested true None)} {(tested None)} {(guarded true None)} {(bound None None)}"
+  ()
+
+guarded : bool -> Option u32 -> bool
+guarded a found
+  | a = found is Some 3
+  | _ = false
+
+bound : Option u32 -> Option u32 -> bool
+bound found other =
+  | found is Some n && n > 1 = other is Some _
+  | found is None            = other is None
+  | _                        = false

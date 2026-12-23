@@ -1,8 +1,6 @@
 # Bindings and control flow
 
-```voltaic
-{{#include ../../../examples/bindings.vlt}}
-```
+{{#include ../../../examples/bindings.vlt.md:2:}}
 
 ## Binding, and rebinding
 
@@ -24,9 +22,7 @@ precondition. `voltaic migrate` respells `guard` for you.
 
 ## The guard ladder
 
-```voltaic
-{{#include ../../../examples/ladder.vlt}}
-```
+{{#include ../../../examples/ladder.vlt.md:2:}}
 
 A multi-branch conditional is a **guard ladder** — `| condition = value` rows
 with `| _ =` as the catch-all — and it is admissible **wherever a value is**,
@@ -40,13 +36,11 @@ condition holds runs, and `voltaic fmt` aligns them as one. That is the
 intended reading, not an accident to be diagnosed: a blank line, or any other
 statement, between two rows ends the first ladder and starts another, and the
 two then run independently. If two guards were meant to be separate, put a
-blank line between them (`crates/voltaic-cli/tests/run/ladder_adjacency.vlt`).
+blank line between them (`crates/voltaic-cli/tests/run/ladder_adjacency.vlt.md`).
 
 ## Pattern rows
 
-```voltaic
-{{#include ../../../examples/rows.vlt}}
-```
+{{#include ../../../examples/rows.vlt.md:2:}}
 
 A ladder arm may be a **pattern row** — `| held is Some _n = "some"` — which is
 what an inline `case … of` was for (`case` and `of` are removed, each `VLT0118`).
@@ -56,9 +50,7 @@ middle of a body, where multi-clause dispatch cannot reach.
 
 ## A binding with an `else` tail
 
-```voltaic
-{{#include ../../../examples/else_tail.vlt}}
-```
+{{#include ../../../examples/else_tail.vlt.md:2:}}
 
 `Some v = .pop (&mut rest) else break` is Rust's let-else, stated explicitly
 like everything else Voltaic emits. The tail takes any diverging statement, and
@@ -82,9 +74,7 @@ instead, as [Functions](functions.md) shows.
 
 ## Named bind — callback flattening
 
-```voltaic
-{{#include ../../../examples/bind.vlt}}
-```
+{{#include ../../../examples/bind.vlt.md:2:}}
 
 `do .method` is a block modifier, and `<-` inside it binds through the method
 the modifier names — so a pyramid of callbacks becomes a sequence of steps.
@@ -102,9 +92,7 @@ that can be stored and stepped. Both are in
 
 ## Blocks, labels and loops
 
-```voltaic
-{{#include ../../../examples/local.vlt}}
-```
+{{#include ../../../examples/local.vlt.md:2:}}
 
 Block expressions have values. Labels name a loop or block so a `break` can
 leave a specific one, carrying a value out if it has one.
@@ -114,16 +102,12 @@ leave a specific one, carrying a value out if it has one.
 `@lazy` above a binding computes its value once, on its first use. A local
 becomes a `LazyCell`, and every use reads it as the value it holds.
 
-```voltaic
-{{#include ../../../examples/lazy.vlt}}
-```
+{{#include ../../../examples/lazy.vlt.md:2:}}
 
 At module scope a parameterless binding marked `@lazy` becomes a `static`
 holding a `LazyLock`, keeping the name its author wrote.
 
-```voltaic
-{{#include ../../../examples/lazy_static.vlt}}
-```
+{{#include ../../../examples/lazy_static.vlt.md:2:}}
 
 ---
 

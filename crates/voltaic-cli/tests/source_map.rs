@@ -21,9 +21,10 @@ const EXAMPLES: &[&str] = &["hello", "phase1", "expressions", "comments", "macro
 fn emit(example: &str) -> (String, String, SourceMap) {
   let path = Path::new(env!("CARGO_MANIFEST_DIR"))
     .join("../../examples")
-    .join(format!("{example}.vlt"));
-  let source = std::fs::read_to_string(&path)
+    .join(format!("{example}.vlt.md"));
+  let text = std::fs::read_to_string(&path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  let source = voltaic_driver::voltaic_text(&path, text);
   let program =
     voltaic_parser::parse_source(&source).unwrap_or_else(|_| panic!("{example}.vlt should parse"));
   let (rust, map) = voltaic_emit::emit_with_map(&program, &source, &format!("{example}.vlt"));
@@ -106,7 +107,7 @@ fn a_resolved_position_agrees_with_the_source_text() {
 }
 
 /// Criterion 3: one claim written out in full, so a reader can check it
-/// against `examples/phase1.vlt` without running anything.
+/// against `examples/phase1.vlt.md` without running anything.
 ///
 /// ```text
 /// phase1.vlt                      phase1.vrs
@@ -117,9 +118,10 @@ fn a_resolved_position_agrees_with_the_source_text() {
 ///                             5  }
 /// ```
 ///
-/// Generated line 4 is `    a + b` at column 5; source line **4** is
-/// `add a b = a + b`, with the `a + b` at column 11. The equation head and its
-/// one-expression body share a source line (Industrial/voltaic#119) that the
+/// Generated line 6 is `    a + b` at column 5; source line **7** of the page is
+/// `add a b = a + b`, with the `a + b` at column 11. The page's heading and
+/// introduction moved both down when it became literate. The equation head and
+/// its one-expression body share a source line (Industrial/voltaic#119) that the
 /// generated code splits between the `fn` header and the body, which is why the
 /// columns differ at all — and why the map exists.
 ///
@@ -132,11 +134,11 @@ fn a_resolved_position_agrees_with_the_source_text() {
 fn phase1_tail_expression_maps_to_its_source_line() {
   let (_, rust, map) = emit("phase1");
   assert_eq!(
-    rust.lines().nth(3).map(str::trim),
+    rust.lines().nth(5).map(str::trim),
     Some("a + b"),
-    "the premise of this test is that generated line 4 is the tail expression"
+    "the premise of this test is that generated line 6 is the tail expression"
   );
-  assert_eq!(map.resolve(4, 5), Some((4, 11)));
+  assert_eq!(map.resolve(6, 5), Some((7, 11)));
 }
 
 /// A verbatim macro body maps **line by line**, not to the line its head is on.
@@ -147,10 +149,10 @@ fn phase1_tail_expression_maps_to_its_source_line() {
 /// body line carries its own `.vlt` offset to the sink.
 ///
 /// ```text
-/// macro_bodies.vlt                              macro_bodies.vrs
-/// 27  indented = format!                    26      let indented = format! {
-/// 28    // a Rust comment inside the body   27          // a Rust comment …
-/// 29    "{}-{}",                            28          "{}-{}",
+/// macro_bodies.vlt.md                           macro_bodies.vrs
+/// 26  indented = format!                    24      let indented = format! {
+/// 27    // a Rust comment inside the body   25          // a Rust comment …
+/// 28    "{}-{}",                            26          "{}-{}",
 /// ```
 #[test]
 fn each_line_of_a_macro_body_maps_to_its_own_source_line() {
@@ -187,7 +189,7 @@ fn each_line_of_a_macro_body_maps_to_its_own_source_line() {
     body.len(),
     "every body line was found in the output"
   );
-  assert_eq!(map.resolve(27, 9), Some((28, 5)));
+  assert_eq!(map.resolve(25, 9), Some((27, 5)));
 }
 
 /// Criterion 4: the sidecar round-trips.
@@ -238,7 +240,7 @@ fn build_writes_a_parseable_sidecar() {
     "the sidecar covers every line of the `.vrs` beside it"
   );
   assert!(
-    map.source_path.ends_with("phase1.vlt"),
+    map.source_path.ends_with("phase1.vlt.md"),
     "the header names the input: {}",
     map.source_path
   );

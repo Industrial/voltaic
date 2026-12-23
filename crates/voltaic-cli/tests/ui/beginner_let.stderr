@@ -1,7 +1,7 @@
 error[VLT0118]: `let` is not a keyword here
-  --> beginner_let.vlt:4:3
+  --> beginner_let.vlt.md:8:3
   |
-4 |   let n = 3
+8 |   let n = 3
   |   ^^^
   = help: a binding is written `n = 3`, with no `let`; a mutable one is `mut n = 3`, and a type goes after a colon, `n : i32 = 3`
 

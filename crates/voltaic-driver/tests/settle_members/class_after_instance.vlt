@@ -1,8 +1,0 @@
-data Square
-  side f64
-
-instance Shape Square
-  area it = it.side * it.side
-
-class Shape
-  area : &Self -> f64

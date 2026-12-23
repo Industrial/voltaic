@@ -16,7 +16,7 @@
           "type": "u8 -> Option<Percent>"
         }
       ],
-      "file": "refined.vlt",
+      "file": "refined.vlt.md",
       "refinements": [
         {
           "check": "Percent::parse",

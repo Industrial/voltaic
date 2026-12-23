@@ -31,7 +31,14 @@ fn scratch(tag: &str) -> PathBuf {
 
 /// Transpile `example`, returning the generated Rust and the `.vrs` path.
 fn transpile(example: &str, dir: &Path) -> (String, PathBuf) {
-  let source = workspace_root().join("examples").join(example);
+  let plain = workspace_root().join("examples").join(example);
+  let source = if plain.is_file() {
+    plain
+  } else {
+    workspace_root()
+      .join("examples")
+      .join(format!("{example}.md"))
+  };
   let vrs = dir.join(Path::new(example).with_extension("vrs"));
 
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
@@ -159,8 +166,8 @@ fn comments_survive_into_the_generated_rust() {
   let (rust, vrs) = transpile("comments.vlt", &dir);
 
   assert!(
-    rust.contains("// Trivia must survive"),
-    "a leading comment should survive:\n{rust}"
+    rust.starts_with("//! # Comments"),
+    "the page's introduction should survive as the module's documentation:\n{rust}"
   );
   assert!(
     rust.contains("println!(\"one\"); // an inline comment"),

@@ -35,7 +35,7 @@ mod __vlt_python {
 }
 ```
 
-Both attributes are read the way `@voltaic::lowering` is, from attribute trivia, and are dropped from the output. The pass is `crates/voltaic-driver/vlt/python.vlt`, run at the end of the analysis.
+Both attributes are read the way `@voltaic::lowering` is, from attribute trivia, and are dropped from the output. The pass is `crates/voltaic-driver/vlt/python.vlt.md`, run at the end of the analysis.
 
 ## 3. Decision table (owner's rulings of 2026-12-12, all accepted)
 
@@ -92,7 +92,7 @@ impl Point {
 }
 ```
 
-and lists the type in the module (`#[pymodule_export] use super::Point;`). The compiler holds the macro names `pyclass` and `pymethods` and the helper `new`, as it does for `pyfunction`; the binding crate is the author's. Every field must be a type Python can hold (§3 row 2, or another exported class of the file), checked on the written field type. A class must be `Clone` (the derive `data` already writes) to be taken by value, which rustc checks. A shape that cannot be a class is `VLT0906`. Fixtures: `crates/voltaic-driver/tests/export/class.vlt` and its `.vrs`, `class_generic.vlt`, `class_field.vlt`.
+and lists the type in the module (`#[pymodule_export] use super::Point;`). The compiler holds the macro names `pyclass` and `pymethods` and the helper `new`, as it does for `pyfunction`; the binding crate is the author's. Every field must be a type Python can hold (§3 row 2, or another exported class of the file), checked on the written field type. A class must be `Clone` (the derive `data` already writes) to be taken by value, which rustc checks. A shape that cannot be a class is `VLT0906`. Fixtures: `crates/voltaic-driver/tests/export/class.vlt.md` and its `.vrs`, `class_generic.vlt`, `class_field.vlt`.
 
 ### 7.2 `Result` and `PyErr` (#573)
 

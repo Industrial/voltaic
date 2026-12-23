@@ -1,14 +1,14 @@
 error[VLT0134]: `label` is a borrow, `&str`, live across a bind of this resumable `do`, and a stored state cannot hold a borrow: Voltaic never clones one, so own the value, or finish with it before the bind
-  --> suspend_borrow.vlt:29:3
+  --> suspend_borrow.vlt.md:33:3
    |
-29 |   label : &str = text.as_str ()
+33 |   label : &str = text.as_str ()
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: a resumable `do` is an enum with one variant per bind, and each variant stores the values live there, so a stored value must own what it holds: a borrow cannot outlive the step that made it. Voltaic never clones one (#54, doc 125 §4).
 
 error[VLT0134]: the request of this suspension is a borrow, `&str`, and the suspended frame of a resumable `do` stores it until `resume`: a stored state cannot hold a borrow, and Voltaic never clones one, so pass an owned request
-  --> suspend_borrow.vlt:35:3
+  --> suspend_borrow.vlt.md:39:3
    |
-35 |   years <- hint "age"
+39 |   years <- hint "age"
    |   ^^^^^^^^^^^^^^^^^^^
   = help: a resumable `do` is an enum with one variant per bind, and each variant stores the values live there, so a stored value must own what it holds: a borrow cannot outlive the step that made it. Voltaic never clones one (#54, doc 125 §4).
 

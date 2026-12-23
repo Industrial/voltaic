@@ -1,5 +1,0 @@
-@!voltaic::export pyo3 module = scorer
-
-@voltaic::export pyo3
-pub apply : (i64 -> i64) -> i64
-apply f = f 1_i64

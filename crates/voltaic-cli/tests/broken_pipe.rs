@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 fn fixture() -> PathBuf {
-  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.vlt")
+  PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/hello.vlt.md")
 }
 
 #[test]

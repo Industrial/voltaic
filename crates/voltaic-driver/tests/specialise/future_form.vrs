@@ -1,6 +1,9 @@
-// Doc 103 §6.7: an instance over the `Future` trait. The tail `do` makes its
-// function `async`, a copy is an `async fn`, and a non-tail `do` is an
-// `async move` block.
+//! # future_form
+//!
+//! Doc 103 §6.7: an instance over the `Future` trait. The tail `do` makes its
+//! function `async`, a copy is an `async fn`, and a non-tail `do` is an
+//! `async move` block.
+
 use core::future::Future;
 
 use core::task::{Context, Poll, Waker};

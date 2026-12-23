@@ -1,10 +1,13 @@
-// Doc 18 §4's sections, checked by running the generated Rust: a section
-// lowered with its operands the wrong way round prints the wrong number, and
-// a comparison lowered to the operator form would not compile at all.
-//
-// The collections here are a range and an `Option`, because an array literal
-// is not parsed yet. That is enough: a section's lowering does not depend on
-// what it is mapped over.
+//! # Sections
+//!
+//! A section is an operator with one operand supplied: `(+ 1)` supplies the right operand and
+//! `(10 -)` the left. `(.name)` with a `)` right after the name selects a field. The program
+//! prints a sum or a count per case, so a section with its operands the wrong way round
+//! prints the wrong number. [Doc 18 §4](<../docs/18 - Haskell.md>) specifies sections.
+//!
+//! A comparison section lowers to the method form, `|x| x.gt(&1)`, because an adaptor hands
+//! its closure a reference and `&i32 > 1` does not compile. `(- 1)` is negation, never a
+//! section.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct User {
@@ -23,7 +26,7 @@ fn main() {
     // spell: with only right sections, subtracting *from* a value had no
     // section form at all.
     // Bound rather than interpolated so the `( «int» - )` run stays visible
-    // to `construct_coverage` — see the note in `examples/expressions.vlt`.
+    // to `construct_coverage` — see the note in `examples/expressions.vlt.md`.
     let flipped: i32 = (1..4).map(|__vlt_1| 10 - __vlt_1).sum();
     println!("{flipped}");
 

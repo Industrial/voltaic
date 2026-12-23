@@ -1,6 +1,6 @@
 //! Industrial/voltaic#53, doc 126: type-directed hole filling.
 //!
-//! Each `tests/holes/<name>.vlt` holds one `?name` hole, and `<name>.expected`
+//! Each `tests/holes/<name>.vlt.md` holds one `?name` hole, and `<name>.expected`
 //! the expression that must be among the first five candidates. Every
 //! candidate offered is inserted in place of the hole, and the program must
 //! then analyse with nothing refused but the holes a function candidate leaves.
@@ -18,7 +18,7 @@ fn cases() -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(corpus())
     .expect("the hole corpus should exist")
     .map(|entry| entry.expect("a directory entry").path())
-    .filter(|path| path.extension().is_some_and(|e| e == "vlt"))
+    .filter(|path| voltaic_lexer::is_voltaic(path))
     .collect();
   found.sort();
   found
@@ -33,8 +33,11 @@ fn hole_of(source: &str) -> voltaic_lsp::Hole {
 #[test]
 fn the_expected_expression_is_among_the_first_five_candidates() {
   for path in cases() {
-    let source = std::fs::read_to_string(&path).expect("the case should read");
-    let expected = std::fs::read_to_string(path.with_extension("expected"))
+    let source = voltaic_lexer::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("the case should read"),
+    );
+    let expected = std::fs::read_to_string(voltaic_lexer::replace_suffix(&path, "expected"))
       .expect("every case has its expectation")
       .trim()
       .to_string();
@@ -55,7 +58,10 @@ fn the_expected_expression_is_among_the_first_five_candidates() {
 #[test]
 fn every_candidate_analyses_when_inserted() {
   for path in cases() {
-    let source = std::fs::read_to_string(&path).expect("the case should read");
+    let source = voltaic_lexer::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("the case should read"),
+    );
     let hole = hole_of(&source);
     for candidate in voltaic_lsp::candidates(&source, hole.span.0) {
       let filled = format!(
@@ -87,8 +93,11 @@ fn every_candidate_analyses_when_inserted() {
 #[test]
 fn the_search_on_the_largest_file_is_measured() {
   let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-  let largest = root.join("voltaic-driver/vlt/specialise.vlt");
-  let mut source = std::fs::read_to_string(&largest).expect("the largest file should read");
+  let largest = root.join("voltaic-driver/vlt/specialise.vlt.md");
+  let mut source = voltaic_lexer::voltaic_text(
+    &largest,
+    std::fs::read_to_string(&largest).expect("the largest file should read"),
+  );
   source.push_str("\nzz_probe : usize -> usize\nzz_probe n = n + ?fill\n");
   let hole = hole_of(&source);
   let started = Instant::now();
@@ -133,13 +142,15 @@ fn dependency_project() -> PathBuf {
 fn a_dependency_item_is_offered_and_analyses_when_inserted() {
   let root = dependency_project();
   let corpus = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/holes_dependency");
-  let source = std::fs::read_to_string(corpus.join("read.vlt")).expect("the case should read");
+  let read = corpus.join("read.vlt.md");
+  let page = std::fs::read_to_string(&read).expect("the case should read");
+  let source = voltaic_lexer::voltaic_text(&read, page.clone());
   let expected = std::fs::read_to_string(corpus.join("read.expected"))
     .expect("the case has its expectation")
     .trim()
     .to_string();
-  let path = root.join("read.vlt");
-  std::fs::write(&path, &source).expect("should place the case in the project");
+  let path = root.join("read.vlt.md");
+  std::fs::write(&path, &page).expect("should place the case in the project");
 
   let mut holes = voltaic_lsp::holes_in_at(&source, &path);
   assert_eq!(holes.len(), 1, "the case holds exactly one hole");

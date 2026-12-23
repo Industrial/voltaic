@@ -1,7 +1,7 @@
 error[VLT0805]: `150` is outside `Percent`, whose values are `0..=100`
-  --> ranged_literal_outside.vlt:11:16
+  --> ranged_literal_outside.vlt.md:14:16
    |
-11 |   shown = show 150
+14 |   shown = show 150
    |                ^^^
   = help: a literal becomes a `Percent` only inside its range, which Lattice checks where it is written; a value known only at run time enters through `Percent::new`, which returns `None` outside it
 

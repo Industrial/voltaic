@@ -1,20 +1,12 @@
-// Declarations in a body position — plan 55 leaf 5.
-//
-// Rust lets a `fn` body hold items, and doc 03 §8.3 presumed it. Voltaic could
-// not express one: there was no AST carrier, `Parser::stmt` never called
-// `item`, and a declaration keyword in a body reached the expression parser
-// and became `VLT0102`. Plan 55 §1.4 said Rust's acceptance made this
-// reachable; it made it *lowerable*, which is not the same thing.
-//
-// Checked by compiling and **running** with zero rustc output, because the
-// shapes that break here are the ones a golden cannot see: a local `class`
-// whose `impl` lands outside the function, or a glob that reaches the wrong
-// scope, is still valid-looking Rust.
-//
-// Every declaration keyword a block may hold is here. `test` is **not** —
-// `VLT0112` refuses it, because rustc does not collect a nested `#[test]` and
-// a local one would compile and silently never run. `module` is absent too: a
-// bodiless `module` loads a file, which a block cannot do.
+//! # Declarations in a body
+//!
+//! A function body can hold declarations, as a Rust `fn` body can hold items: an `import`,
+//! a `data`, an `errors`, a `class` with an instance, a `const` and a `type`. Each is scoped
+//! to the function. The program compiles with no rustc output, which shows that the
+//! instance's `impl` and the constructor glob land inside the function with the type. `test`
+//! is refused in a body with `VLT0112`, since rustc does not collect a nested `#[test]`, and a
+//! bodiless `module` loads a file, which a block cannot do.
+
 fn describe(n: i32) -> String {
     // A local `import` scopes the name to this function, which is the one thing
     // a module-scope `import` cannot do.

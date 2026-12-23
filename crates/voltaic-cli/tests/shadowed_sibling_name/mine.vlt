@@ -1,9 +1,0 @@
-@!voltaic::propagate
-
-argument : &str -> usize
-argument s = s.len ()
-
-width : &str -> Result usize String
-width s =
-  n = argument s
-  Ok n

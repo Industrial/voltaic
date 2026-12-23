@@ -1,2 +1,0 @@
-pub double : u32 -> u32
-double x = x * 2

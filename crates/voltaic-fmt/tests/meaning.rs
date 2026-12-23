@@ -1,6 +1,6 @@
 //! Constructs `voltaic fmt` rewrote into a different program, or into one that
-//! no longer parsed: two from Industrial/voltaic#18, one from #21 and one from
-//! #170.
+//! no longer parsed: two from Industrial/voltaic#18, one from #21, one from
+//! #170 and one from #672.
 //!
 //! 1. **A `data` field's type variable.** The parser stores the Rust generic in
 //!    a field's text (`t` becomes `T`, and the declaration gains `<T>`), and the
@@ -21,18 +21,27 @@
 //!    copies from the source. An unsigned one has no such line, so the marker
 //!    was dropped and `pub fn` became `fn`. The printer now writes the
 //!    visibility before the first equation when there is no signature line.
+//! 5. **A row body that is a pattern test** (Industrial/voltaic#672). The
+//!    printer dropped the parentheses of `| cond = (x is P)`, and the parser's
+//!    look-ahead for `is` then ran from the plain condition into the body and
+//!    refused the row (`VLT0101`). #672 had the printer keep them wherever that
+//!    look-ahead would reach the body's `is`; #675 stopped the look-ahead at the
+//!    row's `=`, so the bare body parses and the printer drops them everywhere.
+//!    The fixture is written bare, as the printer writes it, because a dropped
+//!    `Paren` is a difference in the tree this test compares.
 //!
 //! Each fixture is checked three ways: it reaches its `.canonical.vlt`, the
 //! output re-parses to the same program, and a second run changes nothing.
 
 use std::path::PathBuf;
 
-const FIXTURES: [&str; 6] = [
+const FIXTURES: [&str; 7] = [
   "assoc_generic",
   "generic_fields",
   "guard_blocks",
   "lambda_params",
   "section_prefix",
+  "shielded_rows",
   "unsigned_exports",
 ];
 

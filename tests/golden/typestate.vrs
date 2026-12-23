@@ -1,6 +1,9 @@
-// Typestate (#142): a type indexed by a declared set of states. `@states` turns a
-// `data` of nullary constructors into one zero-sized struct per state and a sealed
-// trait over them, so no other crate can add a state.
+//! # Typestate
+//!
+//! A type indexed by a declared set of states. `@states` turns a `data` of nullary
+//! constructors into one zero-sized struct per state and a sealed trait over them, so no
+//! other crate can add a state.
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Open;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -16,10 +19,11 @@ trait DoorState: __vlt_door_state::Sealed {}
 impl DoorState for Open {}
 impl DoorState for Closed {}
 
-// `DoorState s =>` bounds the state parameter, which no field mentions: the
-// struct carries it as a `PhantomData` marker, and every literal fills it in.
-// Each `Door Closed` block below is one `impl Door<Closed>`, so calling `close`
-// on a closed door is rustc's E0599, reported against this file.
+/// `DoorState s =>` bounds the state parameter, which no field mentions: the struct carries
+/// it as a `PhantomData` marker, and every literal fills it in. A member outside a state
+/// block is generic over the state, `impl<S: DoorState> Door<S>`. Each `Door Closed` block is
+/// one `impl Door<Closed>`, so calling `close` on a closed door is rustc's `E0599`, reported
+/// against this file.
 #[derive(Debug)]
 struct Door<S: DoorState> {
     name: String,
@@ -63,7 +67,7 @@ fn shut(name: String) -> Door<Closed> {
     }
 }
 
-// A record pattern needs no `..` for the marker: the emitter adds it.
+/// A record pattern needs no `..` for the marker: the emitter adds it.
 fn times<S>(__vlt_a0: &Door<S>) -> u32
 where
     S: DoorState,

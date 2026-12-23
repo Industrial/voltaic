@@ -1,8 +1,11 @@
-// Doc 115 §3: `p` is applied to two arguments, so `Bifunctor` is a class
-// over `* -> * -> *` constructors. Its instances are copied rather than read:
-// `bimap` is copied once per constructor it is called at, after the instance
-// it came from, and the template `swapped` is copied as any template is.
-// `Keyed k`'s remaining argument stays a generic of each copy.
+//! # bifunctor
+//!
+//! Doc 115 §3: `p` is applied to two arguments, so `Bifunctor` is a class
+//! over `* -> * -> *` constructors. Its instances are copied rather than read:
+//! `bimap` is copied once per constructor it is called at, after the instance
+//! it came from, and the template `swapped` is copied as any template is.
+//! `Keyed k`'s remaining argument stays a generic of each copy.
+
 enum Keyed<A, B, K> {
     Found(A),
     Missing(B),

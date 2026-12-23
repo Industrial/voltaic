@@ -1,11 +1,12 @@
-// Doc 18 §3.2's comprehension, with doc 30 §3.2's generator word: `in`, not
-// `<-`. Doc 30 §4.2 records this as the conversion's real aesthetic loss —
-// `[ x | x <- xs ]` was the one position where doc 18's borrowing of `<-` was
-// faithful to Haskell, and it is given up to free the token for `await`.
-//
-// The comprehension and the list literal it shares its brackets
-// with, checked by running the generated Rust: a guard applied to the wrong
-// binder, or a generator nested the wrong way round, prints the wrong count.
+//! # Comprehensions
+//!
+//! `[e | x in xs, guard]` builds a collection from generators and guards, and shares its
+//! brackets with the list literal. Square brackets collect into a `Vec` and braces into a
+//! `BTreeSet`, and an ascription chooses another container. A generator reads `in`, since
+//! `<-` is the bind arrow. The program prints counts, so a guard applied to the wrong binder,
+//! or generators nested the wrong way round, prints the wrong number.
+//! [Doc 18 §3.2](<../docs/18 - Haskell.md>) specifies comprehensions, and
+//! [doc 30](<../docs/30 - Bind.md>) the generator word.
 
 fn main() {
     // A list literal is Rust's array literal, unchanged.

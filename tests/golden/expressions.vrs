@@ -1,13 +1,10 @@
-// Precedence is checked by arithmetic: a wrong tree is a wrong number.
-//
-// **Every operand is bound rather than interpolated, and that is plan 64 leaf
-// 6's finding rather than a style choice.** `print e` became
-// `println! \-> "#{e}"`, and an interpolation is **one token** — so an
-// expression inside `#{…}` is invisible to `construct_coverage`, which scans
-// token runs. This file is the whole precedence row's witness, and after the
-// migration it witnessed nothing: the gate named `+ «int» *`, `1 == 1` and
-// `<<` as missing from a corpus that still had all three in plain sight. A
-// binding puts the tokens back on the line, and reads better besides.
+//! # Operator precedence
+//!
+//! Each binding in `main` is an arithmetic or logical expression whose value depends on how
+//! it groups, and the comment above it gives the grouping. A wrong tree prints a wrong
+//! number. Each operand is bound to a name before it is printed, so the operators stand on
+//! the line rather than inside an interpolation.
+
 fn main() {
     // 2 + (3 * 4) = 14, not (2 + 3) * 4 = 20
     let precedence = 2 + 3 * 4;

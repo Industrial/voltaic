@@ -18,8 +18,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/measures")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   (source, program)
 }
@@ -176,4 +176,10 @@ fn a_binding_to_a_constructor_is_a_hypothesis() {
     shown(&hypotheses(function(&program, "built"), at)),
     ["s == Push 1 Empty"]
   );
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

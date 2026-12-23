@@ -1,7 +1,7 @@
 error[VLT0131]: this instance of the higher-kinded class `Monad` has no `#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust
-  --> lowering_missing.vlt:9:16
-  |
-9 | instance Monad Option
-  |                ^^^^^^
+  --> lowering_missing.vlt.md:13:16
+   |
+13 | instance Monad Option
+   |                ^^^^^^
   = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, `#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
 

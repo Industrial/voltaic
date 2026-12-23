@@ -4,9 +4,7 @@ All four are Rust's, spelled for the off-side rule. Voltaic adds no type
 system of its own: what it infers, it writes into the generated Rust, and
 rustc checks it.
 
-```voltaic
-{{#include ../../../examples/generic.vlt}}
-```
+{{#include ../../../examples/generic.vlt.md:2:}}
 
 ## Type expressions
 
@@ -19,9 +17,7 @@ inside another type is written as Rust writes it, `impl Fn(A) -> B` or
 `Box (dyn Fn(A) -> B)`: a Voltaic arrow there, as in `Vec (u8 -> u8)`, is
 `VLT0136`.
 
-```voltaic
-{{#include ../../../examples/ascription.vlt}}
-```
+{{#include ../../../examples/ascription.vlt.md:2:}}
 
 Ascription pins a type at an expression. The parenthesis in
 `(Box::new h) : T` is load-bearing in the *source* — it ascribes the call
@@ -34,9 +30,7 @@ record field or a constructor's argument it needs no parentheses, and a field
 holding one is called by bracketing the field: `(op.f) x`. Unbracketed,
 `op.f x` is the method call `op.f(x)`.
 
-```voltaic
-{{#include ../../../examples/function_pointer.vlt}}
-```
+{{#include ../../../examples/function_pointer.vlt.md:2:}}
 
 ## `where`, in its other role
 
@@ -47,9 +41,7 @@ appear in the same place.
 
 ## `given` — the verbatim generic list
 
-```voltaic
-{{#include ../../../examples/binder.vlt}}
-```
+{{#include ../../../examples/binder.vlt.md:2:}}
 
 Normally the generic list is **synthesised**: a lowercase type name is a type
 variable, and the list is the order of first appearance. That covers every
@@ -68,9 +60,7 @@ lowercase atoms are ordinary verbatim Rust types. That is what makes the `N` in
 
 ## Classes and instances
 
-```voltaic
-{{#include ../../../examples/class.vlt}}
-```
+{{#include ../../../examples/class.vlt.md:2:}}
 
 `class` is `trait`. A Voltaic class has **no `instance` header**: a member is
 written under its `data`, in a block headed by the class's name (`Shape`, then
@@ -91,15 +81,11 @@ In a class declaration a method's receiver is written as its type, `Self`,
 `&Self` or `&mut Self`, which lower to `self`, `&self` and `&mut self`. Only the
 first parameter is a receiver.
 
-```voltaic
-{{#include ../../../examples/class_self_receiver.vlt}}
-```
+{{#include ../../../examples/class_self_receiver.vlt.md:2:}}
 
 ## Specialised classes
 
-```voltaic
-{{#include ../../../examples/specialised.vlt}}
-```
+{{#include ../../../examples/specialised.vlt.md:2:}}
 
 A class over a type constructor, `class Monad m`, is never a trait. Each
 instance says in `@voltaic::lowering …` how its bind is written in Rust:
@@ -130,14 +116,12 @@ in a cursor loop; a bind nested in an expression is `VLT0186`, one inside a bare
 `@voltaic::lowering statement lift = <path>` is the **fused** form for an
 instance over a future: the whole `do` becomes one `async move` block handed to
 the function you name. Neither has an example in this book;
-`crates/voltaic-cli/tests/run/resumable_do.vlt` is a program that runs, and
+`crates/voltaic-cli/tests/run/resumable_do.vlt.md` is a program that runs, and
 `docs/125 - 127 - Resumable Do.md` is the design.
 
 ## Units of measure
 
-```voltaic
-{{#include ../../../examples/units.vlt}}
-```
+{{#include ../../../examples/units.vlt.md:2:}}
 
 `unit m` declares a unit and `unit N = kg·m/s²` derives one. A quantity is a
 number and its unit, `9.81 m/s²`, and a type puts the unit after its number
@@ -149,18 +133,14 @@ your line, and the compiled code is plain `f64` arithmetic.
 The same program in ASCII, which means the same thing and generates the same
 Rust:
 
-```voltaic
-{{#include ../../../examples/units_ascii.vlt}}
-```
+{{#include ../../../examples/units_ascii.vlt.md:2:}}
 
 `voltaic fmt` keeps whichever spelling you wrote. The design, including how a
 unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
 
 ## Ranged integers
 
-```voltaic
-{{#include ../../../examples/ranged.vlt}}
-```
+{{#include ../../../examples/ranged.vlt.md:2:}}
 
 `data Percent = 0..=100` is a newtype over the smallest integer that holds the
 range, here `u8`; a type after the range, as in `data Port = 1..=65535 u16`,
@@ -221,9 +201,7 @@ members are its operations, and code calls them by their bare names, with no
 receiver. A handler is any value of a type with an instance of the class, and
 `with h`, then the code indented below it, runs that code under the handler.
 
-```voltaic
-{{#include ../../../examples/effects.vlt}}
-```
+{{#include ../../../examples/effects.vlt.md:2:}}
 
 `voltaic sig` prints what each function needs beside its row, as in
 `greet : String -> () ! io needs Log`; a need is never a member of the row. The
@@ -241,9 +219,7 @@ it with the answer, once. `docs/114 - 116 - User-Declared Effects.md` and
 
 ## Async
 
-```voltaic
-{{#include ../../../examples/async.vlt}}
-```
+{{#include ../../../examples/async.vlt.md:2:}}
 
 `async` and `await` as Rust's, with no executor supplied. Pick one from
 crates.io — the same answer Voltaic gives for every library question.
@@ -258,9 +234,7 @@ and `async fn retry_async`, which takes an `impl AsyncFn` and keeps it as
 that reaches the async copy is marked with `<-` too, because Voltaic inserts no
 await you did not write.
 
-```voltaic
-{{#include ../../../examples/colourless.vlt}}
-```
+{{#include ../../../examples/colourless.vlt.md:2:}}
 
 A function that calls itself with its own callback is refused (`VLT0706`): its
 async copy would be a recursive `async fn`, which Rust builds only behind

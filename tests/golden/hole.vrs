@@ -1,44 +1,39 @@
+//! # The application hole
+//!
+//! `_` in an argument position is a closure parameter: `add _ 1` is `|x| add(x, 1)`. The
+//! hole works whatever the callee, so it reaches what partial application cannot: a Rust path,
+//! a method, a `where` local, a lambda parameter and an imported name all have no known arity,
+//! and `n` holes make an `n`-parameter closure without asking. A hole can stand in any
+//! position, not only a suffix. [Doc 79](<../docs/79 - 85 - The Application Hole.md>) is the
+//! design.
+//!
+//! `_` has four jobs, and position decides between them: in an argument it is a hole, in a
+//! pattern a wildcard, in a type Rust's inferred type, and as the target of `:=` Rust's
+//! discard. `main` writes three of them.
+
 use std::cmp::max;
 
 use std::collections::HashMap;
 
-// Plan 85's **application hole**: `_` in an argument position is a closure
-// parameter, so arity becomes call-site syntactic and partial application stops
-// depending on the callee.
-//
-// Plan 56 shipped currying, and §11.1 of that row proved its boundary is not
-// movable by effort: arity is knowable **only** for a bare name whose signature
-// is in the file being compiled. Every Rust path, every method, every `where`
-// local, every lambda parameter and every imported bare name is unknown-arity
-// and emits as a plain call. A hole reaches all of them, because *n* holes make
-// an *n*-parameter closure and the callee is never consulted.
-//
-// It is also strictly stronger than currying rather than a workaround for it.
-// Currying abstracts over a **suffix**; a hole abstracts over **any** position.
-//
-// `_` now has four jobs and position decides between them, which is the rule
-// plan 57 already established for `.`: an argument of an application is a hole,
-// a pattern's `_` is a wildcard, a type's `_` is Rust's inferred type, and the
-// target of `:=` is Rust's discard. `main` below writes three of the four.
-
-// An ordinary two-argument function, for the holes to be taken out of.
+/// An ordinary two-argument function, for the holes to be taken out of.
 fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-// A function whose first parameter is a function, so the nesting case below has
-// somewhere to put the closure a hole makes.
+/// A function whose first parameter is a function, for the nested case.
 fn twice(f: impl Fn(i32) -> i32, x: i32) -> i32 {
     f(f(x))
 }
 
-// The wildcard **parameter**, unchanged by this row: a `_` in a pattern row is
-// a binder that discards, and its generated name begins with an underscore so
-// rustc's unused-variable lint stays silent.
+/// A `_` in a parameter pattern discards, and its generated name begins with an underscore.
 fn pick(a: i32, __vlt_a1: i32) -> i32 {
     a
 }
 
+/// `main` takes holes out of a Rust path, `String::from _`; a method awaiting its receiver,
+/// `.trim _`; a method's middle argument, `.insert "a" _ (&mut counts)`; two positions at
+/// once, numbered left to right; an inner application, where the hole belongs to the nearest
+/// callee on its left; and an imported name, `max _ 0`.
 fn main() {
     // 1. **A Rust path.** `String::from` has no Voltaic signature, so plan 56 §1.5
     // records it as *"passable, not curryable"* — and §6 of that row flags the

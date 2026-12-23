@@ -23,6 +23,8 @@
 //! So a missing tool prints a line naming what was skipped and why, and the
 //! test returns.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -686,7 +688,7 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
   /// `from` is the interesting one: it is Voltaic's **only contextual keyword**.
   /// `error_variant.rs` reads it as `TokenKind::Ident(text) if text == "from"`,
   /// so the lexer hands it over as an identifier and position is what makes it
-  /// syntax — `examples/errors.vlt` has `from std::num::ParseIntError as
+  /// syntax — `examples/errors.vlt.md` has `from std::num::ParseIntError as
   /// Parse`. It is in no `Keyword` table and in no `grammar.js` literal, which
   /// is why neither direction of this cross-check finds it on its own.
   ///
@@ -1315,11 +1317,8 @@ fn every_assignable_operator_is_in_the_grammar() {
 
 /// Every `.vlt` in a directory, sorted.
 fn sources(dir: &Path) -> Vec<PathBuf> {
-  let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
-    .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
-    .map(|entry| entry.expect("should read an entry").path())
-    .filter(|path| path.extension().is_some_and(|x| x == "vlt"))
-    .collect();
-  found.sort();
-  found
+  support::sources_in(dir)
+    .iter()
+    .map(|path| support::plain(path))
+    .collect()
 }

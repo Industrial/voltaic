@@ -1,32 +1,24 @@
-// Doc 87 §4.1: `name Type` rather than `name : Type`.
-//
-// Two reasons, and the second is the one that pays. It removes one token per
-// field — measured over generation 1's corpus, field and payload `:` tokens are
-// the largest single repeated-token class after signature lines. And it frees `:`
-// for **ascription**, which generation 2 needs everywhere a type is stated
-// against an expression rather than declared beside a name.
-//
-// The braced `:` form, `data Point = Point { x : f64, y : f64 }`, was the
-// generation-1 spelling of the same type. It is VLT0118 since #319, and
-// `voltaic migrate` respells it.
+//! # Fields by juxtaposition
+//!
+//! A field is declared as `name Type`, with no `:`, one per line under the `data` head, which
+//! leaves `:` free for ascription. The braced form with `:` is `VLT0118`, and
+//! `voltaic migrate` respells it.
+//! [Doc 87 §4.1](<../docs/87 - Voltaic 2 Surface Design.md>) is the design.
+//!
+//! `Point` is a record with no constructor head and no braces. Its constructor takes the
+//! type's own name.
 
-// A record with no constructor head and no braces: one field per line. The
-// constructor takes the type's own name, because that is what the `= Point`
-// form already meant.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Point {
     x: f64,
     y: f64,
 }
 
-// A single unnamed field is `newtype`'s shape, so the keyword is deleted rather
-// than respelled. `newtype Tag = Tag String` was generation 1's.
+/// A single unnamed field is a tuple struct.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tag(String);
 
-// Payload juxtaposition, which generation 1 already had — `= Circle f64` never
-// wrote a `:`. Worth showing beside the others so the change reads as *one* rule
-// reaching the record form rather than a new rule for records.
+/// A constructor's payload is juxtaposed the same way: `Circle f64`.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 enum Shape {
     Circle(f64),
@@ -35,7 +27,7 @@ enum Shape {
 #[allow(unused_imports)]
 use Shape::*;
 
-// Field punning, kept from generation 1 (§4.2): a bare name is `src: src`.
+/// A bare name in a literal is a field pun: `src` is `src = src`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Cursor {
     src: String,

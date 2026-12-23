@@ -1,11 +1,12 @@
-// Opt-in laziness at module scope, #137 and doc 116. A parameterless binding
-// marked `@lazy` becomes a `static` holding a `std::sync::LazyLock`, keeping
-// the name its author wrote: a lower-case name earns
-// `#[allow(non_upper_case_globals)]` rather than a rename. A `static` must be
-// `Sync`, which is why module scope takes `LazyLock` and a local `LazyCell`.
-//
-// Checked by running: `sieving` is printed once, on the first read, however
-// many functions read the table afterwards.
+//! # A lazy value at module scope
+//!
+//! A parameterless binding marked `@lazy` becomes a `static` holding a
+//! `std::sync::LazyLock`, and keeps the name its author wrote: a lower-case name gets
+//! `#[allow(non_upper_case_globals)]` rather than a rename. A `static` must be `Sync`, which
+//! is why module scope takes `LazyLock` and a local binding `LazyCell`. `sieving` is printed
+//! once, on the first read, however many functions read the table afterwards.
+//! [Doc 116](<../docs/116 - 118 - Opt-in Laziness.md>) is the design.
+
 fn is_prime(n: u32) -> bool {
     (2..n).all(|d| n % d != 0)
 }

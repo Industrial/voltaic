@@ -3,9 +3,7 @@
 Every diagnostic is reported against the `.vlt` you wrote, at the line and
 column of your source.
 
-```voltaic
-{{#include ../../../examples/hole.vlt}}
-```
+{{#include ../../../examples/hole.vlt.md:2:}}
 
 ## Codes
 

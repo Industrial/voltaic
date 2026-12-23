@@ -1,4 +1,0 @@
-sum_of : Vec u64 -> usize
-sum_of xs = xs.len ()
-
-pub total xs = sum_of xs

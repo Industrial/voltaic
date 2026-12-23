@@ -1,6 +1,8 @@
-// Rust's `ref` and `ref mut` pattern binders. `ref` is not reserved: it is a
-// binder marker only where a pattern starts with `ref` followed by a name (or
-// `mut` and a name), so a variable called `ref` elsewhere is unaffected.
+//! # `ref` binders
+//!
+//! Rust's `ref` and `ref mut` pattern binders. `ref` is not reserved: it is a binder marker
+//! only where a pattern starts with `ref` followed by a name, or `ref mut` and a name, so a
+//! variable called `ref` elsewhere is unaffected.
 
 fn len_of(pair: (String, u32)) -> usize {
     let (ref a, _) = pair;

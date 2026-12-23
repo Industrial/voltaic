@@ -1,26 +1,15 @@
-// Doc 18 §2.2's signature line doing the two things it carries that Rust
-// makes you repeat: the **generic list**, synthesised from the types, and the
-// **bound clause**, read off `=>`. Plus `where` locals, which are §2.2's
-// other half.
-//
-// Checked by compiling and running: a generic list in the wrong order is a
-// rustc error, and a `where` local emitted after its use **was** too, until
-// plan 61: a `where` group is now emitted in dependency order, so the author
-// writes them in whatever order reads best. `examples/wheres.vlt` is that
-// row's witness; the locals here are left in dependency order deliberately,
-// because a group that was already ordered must emit byte for byte the same.
+//! # Generic signatures
+//!
+//! A signature writes its type variables in lowercase and declares none of them: the generic
+//! list is synthesised from the types, in order of first appearance, and the bound clause is
+//! read off `=>`. A lowercase primitive such as `i32` is not a variable. `where` locals
+//! follow the expression that uses them and are emitted before it, in dependency order. The
+//! program prints from each function; a generic list in the wrong order is a rustc error.
+//! [Doc 18 §2.2](<../docs/18 - Haskell.md>) specifies signatures.
+//!
+//! `largest` is generic over `t`, bounded by `Ord`. Its `.unwrap ()` is what `VLT1001`
+//! warns about, and `@voltaic::allow unwrap` allows it here.
 
-// `t` is a type variable because it is lowercase (§5.3), and it is declared
-// nowhere. `i32` is lowercase too and is *not* a variable — doc 18 §5.3 taken
-// literally would make it one, and a closed list of Rust's primitives is the
-// correction.
-// Written over an `Option` rather than a slice because an array literal is
-// not parsed yet, and this corpus requires the program to *run*.
-// `.unwrap` became **visible to `VLT1001`** when plan 58 marked it as a
-// method: a bare `unwrap` at the end of a pipeline was a method name the lint
-// could not see, and the same program now reads as the unwrap it always was.
-// A true positive, suppressed rather than hidden — the `Option` is this
-// function's whole subject.
 fn largest<T>(xs: Option<T>) -> T
 where
     T: Ord,
@@ -29,60 +18,52 @@ where
     best
 }
 
-// Two variables, in order of first appearance. The second argument is
-// discarded with `_`, whose generated parameter name begins with an
-// underscore — so rustc's unused-variable lint is silent without the emitter
-// knowing the lint exists.
+/// Two variables, in order of first appearance. The second argument is discarded with `_`,
+/// whose generated parameter name begins with an underscore, so rustc's unused-variable lint
+/// is silent.
 fn pick<T, U>(a: T, __vlt_a1: U) -> T {
     a
 }
 
-// A lifetime is a generic parameter too, and comes first in the list —
-// rustc's requirement, not a style.
+/// A lifetime is a generic parameter too, and comes first in the list, as rustc requires.
 fn first<'a>(s: &'a str) -> &'a str {
     s
 }
 
-// No variables at all, so no generic list: this is the Rust it emitted before
-// any of §2.2 existed.
+/// No variables at all, so no generic list.
 fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-// Several `where` locals. Haskell writes them after the expression that uses
-// them and Rust needs them before it, so moving them up is half of doc 03
-// §8.3's lowering; plan 61 added the other half, which is sorting them into
-// dependency order. This comment used to say that moving them was *the whole*
-// of it — one of five copies of a sentence that was true when it was written.
 macro_rules! pair {
     ($t:ty) => {
         ($t, $t)
     };
 }
 
-// A lowercase name directly followed by `!` is a macro in type position, not
-// a type variable: `pair![u8]` must not become a generic `PAIR`.
+/// An inline `rust` block declares a macro, and a lowercase name directly followed by `!` is
+/// a macro in type position, not a type variable.
 fn summed(p: pair![u8]) -> u8 {
     p.0 + p.1
 }
 
-// `impl Trait` on the way out, and the `move` closure that makes it possible:
-// the closure outlives the call that built it, so it has to own `n` rather
-// than borrow it. Without `move` this is rustc's E0373 against this line.
+/// `impl Trait` in the result, with a `move` closure that owns `n`, since it outlives the
+/// call that built it. Without `move` this is rustc's `E0373`.
 fn adder(n: i32) -> impl Fn(i32) -> i32 {
     move |x| x + n
 }
 
-// `impl Trait` on the way in: one generic parameter, unnamed.
+/// `impl Trait` in a parameter: one unnamed generic parameter.
 fn apply(f: impl Fn(i32) -> i32, x: i32) -> i32 {
     f(x)
 }
 
-// A trait object: the same call through a vtable rather than a generic.
+/// A trait object: the same call through a vtable.
 fn shown(d: &dyn std::fmt::Display) -> String {
     d.to_string()
 }
 
+/// Several `where` locals, which Rust needs before the expression that uses them.
 fn area(w: f64, h: f64) -> f64 {
     let base = w * h;
     let scaled = base * 2.0;

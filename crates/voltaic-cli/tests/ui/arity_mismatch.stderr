@@ -1,6 +1,6 @@
 error[VLT0103]: the signature and the equation disagree about arity: the signature takes 2, but this equation binds 1
-  --> arity_mismatch.vlt:2:1
+  --> arity_mismatch.vlt.md:8:1
   |
-2 | add a =
+8 | add a =
   | ^^^^^
 

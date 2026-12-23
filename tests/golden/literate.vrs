@@ -17,7 +17,6 @@ use std::fmt::Write as _;
 ///
 /// That fence has no language, so it stays an illustration and never becomes a
 /// doctest.
-
 fn triangle(n: u64) -> u64 {
     n * (n + 1) / 2
 }
@@ -31,7 +30,6 @@ fn triangle(n: u64) -> u64 {
 /// ## A table of them
 ///
 /// Builds one line per number, so the output is easy to check by eye.
-
 fn table(count: u64) -> String {
     let mut out = String::new();
     let mut n = 1;
@@ -47,7 +45,6 @@ fn table(count: u64) -> String {
 }
 
 /// The entry point prints the first five.
-
 fn main() {
     print!("{}", table(5));
 }

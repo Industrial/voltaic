@@ -18,8 +18,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> (String, Query) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/query")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   (source, Query::of(&program))
 }
@@ -28,6 +28,7 @@ fn fixture(name: &str) -> (String, Query) {
 fn at(source: &str, needle: &str, nth: usize) -> usize {
   source
     .match_indices(needle)
+    .filter(|(at, _)| !in_comment(source, *at))
     .nth(nth)
     .unwrap_or_else(|| panic!("`{needle}` occurs fewer than {} times", nth + 1))
     .0
@@ -301,4 +302,17 @@ fn a_branch_has_the_type_it_solved_to() {
 fn a_span_that_is_not_an_expression_has_no_type() {
   let (source, query) = fixture("expressions");
   assert!(query.type_of(spanned(&source, "(double base) n")).is_none());
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
+}
+
+/// Whether `at` is on a comment line: a literate page's prose arrives as
+/// `-- |` lines, and a search for code must not land in it.
+fn in_comment(source: &str, at: usize) -> bool {
+  let start = source[..at].rfind('\n').map_or(0, |n| n + 1);
+  source[start..].trim_start().starts_with("--")
 }

@@ -18,6 +18,7 @@ categories = ["development-tools", "compilers", "command-line-utilities"]
 include = [
   "src/**/*.rs",
   "vlt/**/*.vlt",
+  "vlt/**/*.vlt.md",
   "template/**",
   "scaffold/**",
   "README.md",

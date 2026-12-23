@@ -8,24 +8,24 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 | Construct | Grade | Evidence and note |
 |---|---|---|
-| Integer, float, bool literals | `PASSTHROUGH` | `examples/expressions.vlt` — written through unchanged, suffixes included |
-| String literals, escapes | `PASSTHROUGH` | `examples/strings.vlt` |
-| String interpolation | `SUGARED` | `examples/strings.vlt` — `"{x}"` (`"{x \| .2}"` with a format spec; #315) becomes `format!`'s `{}` with the expression as an argument. An empty hole `{}` or `{:?}` is a positional placeholder filled by the later `\->` arguments (#629). A hole holding a bare integer, `{0}` or `{1:>3}`, is Rust's indexed placeholder when the format string is followed by more `\->` arguments than its `{}` holes take, the case rustc rejected as *argument never used*; otherwise it is still the expression, so `println! \-> "{1}"` prints `1` (#636, `crates/voltaic-cli/tests/run/format_positional.vlt`). The two kinds mix: the arguments reach Rust in the order the holes are written, so `"{} {x + 1}" \-> a` is `"{} {}", a, x + 1` (#666, `crates/voltaic-cli/tests/run/format_hole_order.vlt`); it used to group the computed holes first and print the values swapped |
+| Integer, float, bool literals | `PASSTHROUGH` | `examples/expressions.vlt.md` — written through unchanged, suffixes included |
+| String literals, escapes | `PASSTHROUGH` | `examples/strings.vlt.md` |
+| String interpolation | `SUGARED` | `examples/strings.vlt.md` — `"{x}"` (`"{x \| .2}"` with a format spec; #315) becomes `format!`'s `{}` with the expression as an argument. An empty hole `{}` or `{:?}` is a positional placeholder filled by the later `\->` arguments (#629). A hole holding a bare integer, `{0}` or `{1:>3}`, is Rust's indexed placeholder when the format string is followed by more `\->` arguments than its `{}` holes take, the case rustc rejected as *argument never used*; otherwise it is still the expression, so `println! \-> "{1}"` prints `1` (#636, `crates/voltaic-cli/tests/run/format_positional.vlt.md`). The two kinds mix: the arguments reach Rust in the order the holes are written, so `"{} {x + 1}" \-> a` is `"{} {}", a, x + 1` (#666, `crates/voltaic-cli/tests/run/format_hole_order.vlt.md`); it used to group the computed holes first and print the values swapped |
 | Raw strings `r"…"`, `r#"…"#` | `PASSTHROUGH` | `examples/lexical.vlt` |
 | Byte and byte-string literals | `PASSTHROUGH` | `examples/lexical.vlt` |
 | C-string literals `c"…"` | `PASSTHROUGH` | `examples/lexical.vlt` |
 | Char literals | `PASSTHROUGH` | `examples/lexical.vlt` |
-| Multi-line strings `"""…"""` | `SUGARED` | `examples/strings.vlt` — no Rust equivalent; dedented per doc 01 §7.2 and emitted as one literal |
-| Identifiers | `PASSTHROUGH` | `examples/hello.vlt` |
-| Raw identifiers `r#type` | `PASSTHROUGH` | `examples/reachability.vlt` — plan 45 leaf 4; the `r#` spelling was already taken by raw strings. **The emitter also writes `r#` itself**: any name a program binds, reads or defines that Rust reserves and Voltaic does not — a binder, a member, a path segment, and since Industrial/voltaic#183 a function, parameter, field, method, constructor or type — reaches rustc as a raw identifier (`crates/voltaic-cli/tests/run/keyword_definitions.vlt`, doc 97 §10.47–§10.48). That is what let `struct`, `enum`, `trait` and `await` stop being Voltaic keywords |
-| Line and block comments | `SUGARED` | `examples/comments.vlt` — `--` and `{- -}`, emitted as `//` and `/* */`; comments are trivia and reach the `.vrs` (doc 02 §10.1) |
-| Doc comments | `SUGARED` | `examples/comments.vlt` — `---` becomes `///` |
+| Multi-line strings `"""…"""` | `SUGARED` | `examples/strings.vlt.md` — no Rust equivalent; dedented per doc 01 §7.2 and emitted as one literal |
+| Identifiers | `PASSTHROUGH` | `examples/hello.vlt.md` |
+| Raw identifiers `r#type` | `PASSTHROUGH` | `examples/reachability.vlt.md` — plan 45 leaf 4; the `r#` spelling was already taken by raw strings. **The emitter also writes `r#` itself**: any name a program binds, reads or defines that Rust reserves and Voltaic does not — a binder, a member, a path segment, and since Industrial/voltaic#183 a function, parameter, field, method, constructor or type — reaches rustc as a raw identifier (`crates/voltaic-cli/tests/run/keyword_definitions.vlt.md`, doc 97 §10.47–§10.48). That is what let `struct`, `enum`, `trait` and `await` stop being Voltaic keywords |
+| Line and block comments | `SUGARED` | `examples/comments.vlt.md` — `--` and `{- -}`, emitted as `//` and `/* */`; comments are trivia and reach the `.vrs` (doc 02 §10.1) |
+| Doc comments | `SUGARED` | `examples/comments.vlt.md` — `---` becomes `///` |
 
 ## Examples
 
 One program per construct, as cited by the rows above first.
 
-### `examples/expressions.vlt`
+### `examples/expressions.vlt.md`
 
 ```voltaic
 main : ()
@@ -51,7 +51,7 @@ main =
   ()
 ```
 
-### `examples/strings.vlt`
+### `examples/strings.vlt.md`
 
 ```voltaic
 sum_line : i32 -> i32 -> String
@@ -148,7 +148,7 @@ main =
   method_ref = .name
 ```
 
-### `examples/hello.vlt`
+### `examples/hello.vlt.md`
 
 ```voltaic
 main : ()
@@ -157,7 +157,7 @@ main =
   ()
 ```
 
-### `examples/reachability.vlt`
+### `examples/reachability.vlt.md`
 
 ```voltaic
 extern "C"
@@ -210,7 +210,7 @@ main =
   ()
 ```
 
-### `examples/comments.vlt`
+### `examples/comments.vlt.md`
 
 ```voltaic
 main : ()

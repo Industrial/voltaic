@@ -4,7 +4,7 @@
 //! the unmarked program only by `#[must_use]`*. The check lives entirely in Voltaic,
 //! because rustc cannot make it, so the Rust it hands rustc must be the program the
 //! author would have written without the mark. This test builds
-//! `examples/linear.vlt` twice — as written, and with its `@linear` lines removed —
+//! `examples/linear.vlt.md` twice — as written, and with its `@linear` lines removed —
 //! and compares the two outputs with every `#[must_use]` line taken out of the first.
 //!
 //! The diagnostics side is the `tests/ui/linear_*.vlt` corpus.
@@ -27,8 +27,9 @@ fn without(text: &str, line: &str) -> String {
 
 #[test]
 fn the_mark_adds_must_use_and_nothing_else() {
-  let path = workspace_root().join("examples").join("linear.vlt");
-  let source = std::fs::read_to_string(&path).expect("should read examples/linear.vlt");
+  let path = workspace_root().join("examples").join("linear.vlt.md");
+  let text = std::fs::read_to_string(&path).expect("should read examples/linear.vlt.md");
+  let source = voltaic_driver::voltaic_text(&path, text);
   let unmarked = without(&source, "@linear");
   assert_ne!(unmarked, source, "the example should carry `@linear`");
 

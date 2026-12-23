@@ -10,11 +10,11 @@
 //!   here reads it rather than running rustdoc.
 //! - `probe.imported` is what the import writes from it, as `probe-0.1.0-61.vlt.sig`
 //!   (not committed under that name: `sidecars_current.rs` reads every `.vlt.sig`).
-//! - `use.vlt` calls into `probe`, `app.lock` is the lock file of a project that
+//! - `use.vlt.md` calls into `probe`, `app.lock` is the lock file of a project that
 //!   depends on it, and `use.stdout` / `use_without.stdout` / `use.vrs` are what
 //!   `sig` prints and `build` writes with and without the imported signatures.
 //! - `old_format.json` and `.stderr`: a format this voltaic does not read.
-//! - `wired.vlt` is leaf 45e: `wired.emitted` is the sidecar `sig --emit` writes
+//! - `wired.vlt.md` is leaf 45e: `wired.emitted` is the sidecar `sig --emit` writes
 //!   with the cache, and `wired_require.stderr` / `wired_require_without.stderr`
 //!   what `--require-signatures` says with and without it.
 //!
@@ -59,19 +59,19 @@ fn expect(name: &str, actual: &str) {
   assert_eq!(actual, expected, "{name} differs");
 }
 
-/// A project that depends on `probe`: its lock file and `use.vlt`, and the
+/// A project that depends on `probe`: its lock file and `use.vlt.md`, and the
 /// imported signatures in the cache when `cached` says so.
 fn project(tag: &str, cached: bool) -> PathBuf {
   let root = scratch(tag);
   std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
   for source in [
-    "use.vlt",
-    "methods.vlt",
-    "from_join.vlt",
-    "wired.vlt",
-    "generic.vlt",
-    "propagate.vlt",
-    "provided.vlt",
+    "use.vlt.md",
+    "methods.vlt.md",
+    "from_join.vlt.md",
+    "wired.vlt.md",
+    "generic.vlt.md",
+    "propagate.vlt.md",
+    "provided.vlt.md",
   ] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
@@ -204,14 +204,14 @@ fn every_from_impl_is_listed_and_one_without_a_path_is_a_wildcard() {
 #[test]
 fn a_method_of_a_dependency_type_is_inferred_from_its_imported_signature() {
   let root = project("methods", true);
-  let out = voltaic(&root, &["sig", "methods.vlt"]);
+  let out = voltaic(&root, &["sig", "methods.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
     String::from_utf8_lossy(&out.stderr)
   );
   expect("methods.stdout", &String::from_utf8_lossy(&out.stdout));
-  let out = voltaic(&root, &["build", "methods.vlt"]);
+  let out = voltaic(&root, &["build", "methods.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -228,7 +228,7 @@ fn a_method_of_a_dependency_type_is_inferred_from_its_imported_signature() {
 #[test]
 fn a_generic_member_an_associated_type_and_a_closure_argument_are_inferred() {
   let root = project("generic", true);
-  let out = voltaic(&root, &["sig", "generic.vlt"]);
+  let out = voltaic(&root, &["sig", "generic.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -240,7 +240,7 @@ fn a_generic_member_an_associated_type_and_a_closure_argument_are_inferred() {
 #[test]
 fn the_build_writes_the_types_a_generic_member_gave() {
   let root = project("generic-build", true);
-  let out = voltaic(&root, &["build", "generic.vlt"]);
+  let out = voltaic(&root, &["build", "generic.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -254,7 +254,7 @@ fn the_build_writes_the_types_a_generic_member_gave() {
 #[test]
 fn without_the_import_a_generic_member_stays_a_hole() {
   let root = project("generic-without", false);
-  let out = voltaic(&root, &["sig", "generic.vlt"]);
+  let out = voltaic(&root, &["sig", "generic.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -269,7 +269,7 @@ fn without_the_import_a_generic_member_stays_a_hole() {
 #[test]
 fn without_the_import_a_method_call_stays_a_hole() {
   let root = project("methods-without", false);
-  let out = voltaic(&root, &["sig", "methods.vlt"]);
+  let out = voltaic(&root, &["sig", "methods.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -284,7 +284,7 @@ fn without_the_import_a_method_call_stays_a_hole() {
 #[test]
 fn a_question_mark_into_a_dependency_error_with_no_from_is_vlt0711() {
   let root = project("from-join", true);
-  let out = voltaic(&root, &["build", "--plain", "from_join.vlt"]);
+  let out = voltaic(&root, &["build", "--plain", "from_join.vlt.md"]);
   assert!(!out.status.success(), "`refused` has no `From<Shape>`");
   expect("from_join.stderr", &String::from_utf8_lossy(&out.stderr));
 }
@@ -292,7 +292,7 @@ fn a_question_mark_into_a_dependency_error_with_no_from_is_vlt0711() {
 #[test]
 fn without_the_import_no_from_is_known_missing() {
   let root = project("from-join-without", false);
-  let out = voltaic(&root, &["build", "--plain", "from_join.vlt"]);
+  let out = voltaic(&root, &["build", "--plain", "from_join.vlt.md"]);
   assert!(
     out.status.success(),
     "with no signatures nothing says the `From` is missing: {}",
@@ -324,7 +324,7 @@ fn another_format_is_refused_with_vlt0902() {
 #[test]
 fn a_call_into_a_dependency_is_inferred_from_its_imported_signature() {
   let root = project("with", true);
-  let out = voltaic(&root, &["sig", "use.vlt"]);
+  let out = voltaic(&root, &["sig", "use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -336,7 +336,7 @@ fn a_call_into_a_dependency_is_inferred_from_its_imported_signature() {
 #[test]
 fn without_the_import_a_call_into_a_dependency_stays_a_hole() {
   let root = project("without", false);
-  let out = voltaic(&root, &["sig", "use.vlt"]);
+  let out = voltaic(&root, &["sig", "use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -348,7 +348,7 @@ fn without_the_import_a_call_into_a_dependency_stays_a_hole() {
 #[test]
 fn the_build_writes_the_types_the_imported_signatures_gave() {
   let root = project("build", true);
-  let out = voltaic(&root, &["build", "use.vlt"]);
+  let out = voltaic(&root, &["build", "use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -381,28 +381,28 @@ fn stderr_of(root: &Path, args: &[&str]) -> String {
 #[test]
 fn the_sidecar_is_emitted_from_the_imported_signatures_and_fmt_agrees() {
   let root = project("wired-emit", true);
-  let out = voltaic(&root, &["sig", "--emit", "wired.vlt"]);
+  let out = voltaic(&root, &["sig", "--emit", "wired.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
     String::from_utf8_lossy(&out.stderr)
   );
   let sidecar =
-    std::fs::read_to_string(root.join("wired.vlt.sig")).expect("should write wired.vlt.sig");
+    std::fs::read_to_string(root.join("wired.vlt.md.sig")).expect("should write wired.vlt.md.sig");
   expect("wired.emitted", &sidecar);
-  let out = voltaic(&root, &["fmt", "--check", "wired.vlt"]);
+  let out = voltaic(&root, &["fmt", "--check", "wired.vlt.md"]);
   assert!(
     out.status.success(),
     "fmt --check judges the sidecar with the same signatures: {}",
     String::from_utf8_lossy(&out.stderr)
   );
-  let out = voltaic(&root, &["sig", "--verify", "wired.vlt"]);
+  let out = voltaic(&root, &["sig", "--verify", "wired.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
     String::from_utf8_lossy(&out.stderr)
   );
-  let out = voltaic(&root, &["sig", "--deny", "io", "wired.vlt"]);
+  let out = voltaic(&root, &["sig", "--deny", "io", "wired.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -415,7 +415,7 @@ fn require_signatures_suggests_the_type_the_imported_signatures_give() {
   let root = project("wired-require", true);
   expect(
     "wired_require.stderr",
-    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt"]),
+    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt.md"]),
   );
 }
 
@@ -424,7 +424,7 @@ fn without_the_import_require_signatures_has_no_signature_to_suggest() {
   let root = project("wired-require-without", false);
   expect(
     "wired_require_without.stderr",
-    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt"]),
+    &stderr_of(&root, &["sig", "--require-signatures", "wired.vlt.md"]),
   );
 }
 
@@ -473,7 +473,7 @@ fn a_path_dependency_is_imported_unless_it_publishes_its_own_sidecars() {
 #[test]
 fn a_fallible_call_into_a_dependency_is_propagated_from_its_imported_signature() {
   let root = project("propagate", true);
-  let out = voltaic(&root, &["build", "propagate.vlt"]);
+  let out = voltaic(&root, &["build", "propagate.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -489,7 +489,7 @@ fn a_fallible_call_into_a_dependency_is_propagated_from_its_imported_signature()
 #[test]
 fn without_the_import_a_call_into_a_dependency_is_not_propagated() {
   let root = project("propagate-without", false);
-  let out = voltaic(&root, &["build", "propagate.vlt"]);
+  let out = voltaic(&root, &["build", "propagate.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -502,11 +502,11 @@ fn without_the_import_a_call_into_a_dependency_is_not_propagated() {
 
 /// 45f: a project with the standard library's signatures in its cache.
 /// `std.imported` is the real import (`sig --import --std`) trimmed to the rows
-/// `std_use.vlt` reaches, under the name the import gives it.
+/// `std_use.vlt.md` reaches, under the name the import gives it.
 fn std_project(tag: &str, cached: bool) -> PathBuf {
   let root = scratch(tag);
   std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
-  for source in ["std_use.vlt", "std_push.vlt"] {
+  for source in ["std_use.vlt.md", "std_push.vlt.md"] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
   if cached {
@@ -524,7 +524,7 @@ fn std_project(tag: &str, cached: bool) -> PathBuf {
 #[test]
 fn a_standard_library_call_is_inferred_from_its_imported_signature() {
   let root = std_project("std", true);
-  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  let out = voltaic(&root, &["sig", "std_use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -537,7 +537,7 @@ fn a_standard_library_call_is_inferred_from_its_imported_signature() {
 #[test]
 fn a_standard_library_method_applied_with_a_dollar_is_one_call() {
   let root = std_project("std-push", true);
-  let out = voltaic(&root, &["build", "std_push.vlt"]);
+  let out = voltaic(&root, &["build", "std_push.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -551,7 +551,7 @@ fn a_standard_library_method_applied_with_a_dollar_is_one_call() {
 #[test]
 fn without_the_standard_library_import_its_calls_stay_holes() {
   let root = std_project("std-without", false);
-  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  let out = voltaic(&root, &["sig", "std_use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -569,12 +569,12 @@ fn without_the_standard_library_import_its_calls_stay_holes() {
 /// same with the import as without it.
 #[test]
 fn an_instance_over_a_trait_answers_for_an_imported_type_that_implements_it() {
-  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/run/future_instance.vlt");
+  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/run/future_instance.vlt.md");
   let mut built = Vec::new();
   for (tag, cached) in [("std-trait", true), ("std-trait-without", false)] {
     let root = std_project(tag, cached);
-    std::fs::copy(&source, root.join("future_instance.vlt")).expect("should copy the source");
-    let out = voltaic(&root, &["build", "future_instance.vlt"]);
+    std::fs::copy(&source, root.join("future_instance.vlt.md")).expect("should copy the source");
+    let out = voltaic(&root, &["build", "future_instance.vlt.md"]);
     assert!(
       out.status.success(),
       "{}",
@@ -598,7 +598,7 @@ fn two_standard_library_files_are_one_too_many_and_neither_is_read() {
     root.join("target/voltaic/sigs/std-1.98.0-61.vlt.sig"),
   )
   .expect("should copy a second file");
-  let out = voltaic(&root, &["sig", "std_use.vlt"]);
+  let out = voltaic(&root, &["sig", "std_use.vlt.md"]);
   assert!(
     out.status.success(),
     "{}",
@@ -715,6 +715,6 @@ fn a_provided_trait_method_is_a_row_of_each_implementor() {
 #[test]
 fn a_provided_trait_method_is_inferred_from_its_imported_row() {
   let root = project("provided", true);
-  let out = voltaic(&root, &["sig", "provided.vlt"]);
+  let out = voltaic(&root, &["sig", "provided.vlt.md"]);
   expect("provided.stdout", &String::from_utf8_lossy(&out.stdout));
 }

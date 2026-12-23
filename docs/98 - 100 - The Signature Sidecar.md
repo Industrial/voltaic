@@ -108,7 +108,7 @@ use rather than an argument.
 
 Three demonstrations:
 
-1. `crates/voltaic-lexer/vlt/cursor.vlt.sig` matching generation 1's twelve
+1. `crates/voltaic-lexer/vlt/cursor.vlt.md.sig` matching generation 1's twelve
    hand-written signatures, modulo the generation's spelling.
 2. A deliberate narrowing — changing a `pub` function's body so its inferred parameter
    mode moves from `shared` to `unique` — producing a **one-line sidecar diff** and a
@@ -294,7 +294,7 @@ eat : &str -> Cursor -> bool @ s shared, self unique
 eat_while : impl Fn(char) -> bool -> Cursor -> Span @ pred shared, self unique
 ```
 
-That is `crates/voltaic-lexer/vlt/cursor.vlt` in full, generated, 14 published
+That is `crates/voltaic-lexer/vlt/cursor.vlt.md` in full, generated, 14 published
 definitions. `adding_a_long_name_does_not_reflow_the_other_lines` is the
 assertion that keeps the format this way, and it exists because the padded
 version is the one a future reader will find in this plan and reasonably try to
@@ -309,7 +309,7 @@ the edit overwrote it. An inferred one can, because the previous one is a file.
 Measured against the real `cursor.vlt`, with its recorded sidecar hand-altered:
 
 ```
-$ voltaic sig crates/voltaic-lexer/vlt/cursor.vlt --semver old.sig
+$ voltaic sig crates/voltaic-lexer/vlt/cursor.vlt.md --semver old.sig
 altered  eat
   was &str -> Cursor -> bool @ s shared, self shared
   now &str -> Cursor -> bool @ s shared, self unique
@@ -482,7 +482,7 @@ resolver, with five consumers.
 
 ### 10.7 Leaf 2: cross-crate resolution, and the chain closes
 
-`crates/voltaic-driver/vlt/resolve.vlt`. For each `import` naming a crate, it
+`crates/voltaic-driver/vlt/resolve.vlt.md`. For each `import` naming a crate, it
 finds that crate's `vlt/` directory under the workspace and merges every
 `*.vlt.sig`'s members into the local environment. `analyse_at` takes the file
 being analysed so the workspace can be found above it; `annotate` and `analyse`
@@ -714,7 +714,7 @@ the sidecar (§10.7), and not to a Rust one, which never reads it.
 - **The attribute is consumed.** `Trivia::is_opaque` (`voltaic-lexer`) is the
   one test of the spelling; `emit_trivia` drops the trivium as it already drops
   `#[voltaic::allow(…)]`, because rustc refuses an attribute in a tool namespace
-  it does not know. `examples/attributes.vlt` carries one, so the examples
+  it does not know. `examples/attributes.vlt.md` carries one, so the examples
   sweep's *"rustc emits nothing"* is the check that it never reaches rustc.
 - **The judgement is withheld.** `Inferred.opaque` is read from the
   definition's leading trivia, and `of_report` skips it. Every other

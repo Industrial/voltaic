@@ -24,10 +24,10 @@ The 2026-12-12 triage was accepted as written, with one clarification on Q5.
 Doc 103 §2.1 made a kind an **arity**: a class parameter applied as `m<a>` is `* -> *`. Lattice's
 `Ty::Apply { head, args }` and `unify_applied` never assumed the arity was one — unifying
 `Apply { p, [a, c] }` with `Con { Result, [b0, b1, rest…] }` binds `p ↦ Con { Result, rest }`,
-`a ~ b0` and `c ~ b1` (`crates/voltaic-lattice/vlt/unify.vlt`, `unify_applied`). The applied
+`a ~ b0` and `c ~ b1` (`crates/voltaic-lattice/vlt/unify.vlt.md`, `unify_applied`). The applied
 arguments fill the constructor's **first** type arguments, in order, which is doc 103 §2.1's
 convention extended by one. So the one place arity one was enforced was the kind check,
-`crates/voltaic-lattice/vlt/kind.vlt`, and that is the place this plan changes.
+`crates/voltaic-lattice/vlt/kind.vlt.md`, and that is the place this plan changes.
 
 **A class's kind is the number of arguments its members apply its parameter to.** `kind::class_arity`
 collects every applied use of the parameter across the members' written signatures:
@@ -187,7 +187,7 @@ records the amended row and the lift.
 
 `bimap` over `Result` and over a user type with a remaining argument, called directly and
 through a template that calls a template, runs and prints what the hand-written Rust prints
-(`crates/voltaic-cli/tests/run/specialised_bifunctor.vlt`). The bench pair holds at the IR and
+(`crates/voltaic-cli/tests/run/specialised_bifunctor.vlt.md`). The bench pair holds at the IR and
 machine-code levels. A class whose members disagree on its parameter's arity, a parameter
 applied to three arguments, and a template whose variable is bounded by classes of two kinds are
 each `VLT0129` with the new messages (`tests/ui/kind_undecided`, `tests/ui/kind_beyond`), and
@@ -212,10 +212,10 @@ Two limits found along the way, neither new and neither fixed here:
 
 ## 9. Result of slice 2
 
-`examples/wrapped_data.vlt` is the draft/final case: `data User` with `name (f String)` fields,
+`examples/wrapped_data.vlt.md` is the draft/final case: `data User` with `name (f String)` fields,
 `finalise : User Option -> Option (User Id)` and `entries : User Vec -> usize`. It emits three
 plain structs, `UserOption`, `UserId` and `UserVec`, and no trait, no generic over a
-constructor and no `Id` (`tests/golden/wrapped_data.vrs`). `crates/voltaic-cli/tests/run/wrapped_data_positions.vlt`
+constructor and no `Id` (`tests/golden/wrapped_data.vrs`). `crates/voltaic-cli/tests/run/wrapped_data_positions.vlt.md`
 adds a data type that keeps a second parameter (`Row Vec u8` is `RowVec<u8>`), a synonym whose
 body wraps its parameter (`type Twice a = (a, a)`), and a record built as a call's argument and
 as a return value.

@@ -121,7 +121,7 @@ this row's primary corpus, ahead of `tests/solve/`.
 
 ## 3. Concrete proof this plan targets
 
-`crates/voltaic-lexer/vlt/cursor.vlt` with every `&self`, `&mut self` and `&'a str`
+`crates/voltaic-lexer/vlt/cursor.vlt.md` with every `&self`, `&mut self` and `&'a str`
 deleted from the source, generating a `.vrs` whose borrows are **byte-identical** to
 generation 1's `cursor.xrs`.
 
@@ -247,7 +247,7 @@ at 28 tasks.
 
 ### 10.1 Criterion 1 is met: all fourteen receivers agree
 
-§3's proof target is `crates/voltaic-lexer/vlt/cursor.vlt` — twelve members plus two
+§3's proof target is `crates/voltaic-lexer/vlt/cursor.vlt.md` — twelve members plus two
 constructors, every receiver hand-annotated, four `&mut self` and eight `&self`. With
 every annotation deleted from consideration, inference produces:
 
@@ -353,7 +353,7 @@ because each caller is visited before the callee below it has risen. So a chain 
 *k* calls needs *k* rounds, and with the cap at four, the fifth call was dropped
 without a word.
 
-Measured rather than argued: `crates/voltaic-cli/tests/run/deep_receiver_chain.vlt`
+Measured rather than argued: `crates/voltaic-cli/tests/run/deep_receiver_chain.vlt.md`
 has six unsigned members, `first` calling `second` down to `sixth`, and only `sixth`
 mutates. At four rounds the emitter wrote `fn first(&self)` over a body calling the
 `&mut self` `second`, which rustc rejects as E0596. The mode was under-inferred, so
@@ -394,10 +394,10 @@ missing at `cb14603`:
 
 | Leaf / criterion | What is missing | Was blocked on |
 |---|---|---|
-| 4 — inferred parameter borrows | Only an unsigned member's **receiver** takes its inferred mode (`crates/voltaic-driver/vlt/annotate.vlt` `fill`); every other parameter gets its type and drops its mode. Borrowing a parameter needs `Copy` knowledge (§10.4: a `Copy` parameter infers `shared`, and `&usize` fails the zero-cost gate) and a `&` at every call site, and any changed `examples/` output breaks `the_g2_blob_and_the_tree_agree_on_the_examples` with no legal seed refresh | #29 question 1, and with it row 99 wave 8 (#32) |
+| 4 — inferred parameter borrows | Only an unsigned member's **receiver** takes its inferred mode (`crates/voltaic-driver/vlt/annotate.vlt.md` `fill`); every other parameter gets its type and drops its mode. Borrowing a parameter needs `Copy` knowledge (§10.4: a `Copy` parameter infers `shared`, and `&usize` fails the zero-cost gate) and a `&` at every call site, and any changed `examples/` output breaks `the_g2_blob_and_the_tree_agree_on_the_examples` with no legal seed refresh | #29 question 1, and with it row 99 wave 8 (#32) |
 | 4 — `'__vlt_a` where elision fails | Nothing writes a lifetime: `'__vlt` appears only in docs. Distinct `'__vlt_a`, `'__vlt_b` per parameter (§1.3) needs to know which input the return borrows from, which §6 puts out of scope | #29 question 2 |
 | 5 — `@` ascription | `a@clone` does not parse: a bare `@name` is already `Expr::SelfField`, and a spaced `x @ p` is a binding pattern. Adding it is an **additive** surface change, which row 99 wave 9's note shows has no legal seed refresh at generation 2 if the compiler's own `.vlt` ever uses it | #29 question 3 |
-| 5 — `VLT0601` | No `06xx` code exists; `crates/voltaic-diag/vlt/code.vlt`'s range test admits only 1–39, 40–199 and 1000+, and row 101 leaf 1 (#34) owns the bands. A least fixed point with no upper bound satisfies every program, so the diagnostic only means something once a written pin exists | #29 question 4 (and #34's ranges) |
+| 5 — `VLT0601` | No `06xx` code exists; `crates/voltaic-diag/vlt/code.vlt.md`'s range test admits only 1–39, 40–199 and 1000+, and row 101 leaf 1 (#34) owns the bands. A least fixed point with no upper bound satisfies every program, so the diagnostic only means something once a written pin exists | #29 question 4 (and #34's ranges) |
 | 7 — `benchmarks/pairs/` with modes inferred, `VLT06xx` fixtures | All 13 pairs are signed; nothing emits an inferred non-receiver borrow to compare, and no program can raise a `06xx` code | leaves 4 and 5 |
 | 1 — `cursor.vlt` with its annotations deleted | Inference agrees 14/14 (§10.1); deleting the compiler's own signatures needs a seed refresh, legal since the owner's decision | the refresh |
 
@@ -406,10 +406,10 @@ is gated on this row.
 
 ### 10.8 `VLT0601`: a written pin below a `unique` demand (leaf 5, first half)
 
-`crates/voltaic-lattice/vlt/conflict.vlt` compares each written mode with what the
+`crates/voltaic-lattice/vlt/conflict.vlt.md` compares each written mode with what the
 body needs. A written mode is `&self` / `&mut self` on a receiver, or `&T` /
 `&mut T` as a parameter's type. When the pin is `shared` and the body needs
-`unique`, `crates/voltaic-driver/vlt/annotate.vlt` refuses the file with
+`unique`, `crates/voltaic-driver/vlt/annotate.vlt.md` refuses the file with
 `VLT0601`. The primary span is the use and the related span is the signature.
 The body needs `unique` when it assigns through the binder, or calls a member
 whose inferred receiver is `&mut self`. In the second case the call's span is
@@ -429,7 +429,7 @@ crates still compile themselves (the `port` gate). `examples/`, `tests/run/`,
 `tests/check/`, `tests/lint/` and `tests/explain/` pass unchanged. It fires only
 on the two new fixtures.
 
-`VLT0601` opens the `06xx` band in `crates/voltaic-diag/vlt/code.vlt`, owner
+`VLT0601` opens the `06xx` band in `crates/voltaic-diag/vlt/code.vlt.md`, owner
 decision 4 on #29. Row 101 leaf 1 (#34) owns the band layout as a whole.
 
 ### 10.9 `@` mode ascription (leaf 5, second half)
@@ -518,7 +518,7 @@ With those two moved, every leaf of this row is built or assigned:
 of the standard library was invisible, because Lattice has no declaration for `Vec`
 unless `sig --import --std` was run, and that sidecar carries types, not receiver modes.
 
-`crates/voltaic-lattice/vlt/std_receiver.vlt` closes it. `raise_std_receivers` runs
+`crates/voltaic-lattice/vlt/std_receiver.vlt.md` closes it. `raise_std_receivers` runs
 before `raise_receivers`, so a member raised here raises its callers by the same fixed
 point. It raises a member's receiver to `unique` when all of these hold:
 
@@ -586,4 +586,4 @@ What changes for a program that built: a member that was raised only because ano
 had a `&mut Self` member of the same name is now `&Self`. Every caller that built still
 builds, since `&mut` access gives `&` access; the exception is such a member implementing a
 trait method declared `&mut self`, where the signature is written by the trait and was
-never inferred. Fixture: `crates/voltaic-cli/tests/run/receiver_by_type.vlt`.
+never inferred. Fixture: `crates/voltaic-cli/tests/run/receiver_by_type.vlt.md`.

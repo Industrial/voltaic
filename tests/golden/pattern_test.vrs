@@ -1,6 +1,10 @@
-// `scrutinee is Pattern` is a `bool` wherever a `bool` may stand, and lowers
-// to `matches!(scrutinee, Pattern)`. Outside a ladder row the pattern binds no
-// name; inside one it does, as `describe` shows.
+//! # The pattern test as a value
+//!
+//! `scrutinee is Pattern` is a `bool` wherever a `bool` may stand, and lowers to
+//! `matches!(scrutinee, Pattern)`. Outside a ladder row the pattern binds no name; inside one
+//! it does, as `describe` shows.
+//! [Doc 133](<../docs/133 - 135 - The Pattern Test as a Value.md>) is the design.
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 enum Shape {
     Circle(u32),

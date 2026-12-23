@@ -54,7 +54,9 @@ fn sources() -> Vec<PathBuf> {
     for entry in entries {
       let path = entry.expect("should read an entry").path();
       let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-      if path.extension().is_some_and(|x| x == "vlt") && !NOT_PARSEABLE.contains(&name) {
+      if (path.extension().is_some_and(|x| x == "vlt") || name.ends_with(".vlt.md"))
+        && !NOT_PARSEABLE.contains(&name)
+      {
         found.push(path);
       }
     }
@@ -205,7 +207,7 @@ fn matching_brace(text: &str, open: usize) -> Option<usize> {
 /// `then`, but only in expression position. At the start of an indented
 /// statement the parser commits to the statement form and the `then` is a
 /// syntax error. So `if n > 9 then "big" else "small"` — real, from
-/// `examples/control.vlt` — re-parses as a tail and not as a statement.
+/// `examples/control.vlt.md` — re-parses as a tail and not as a statement.
 ///
 /// **This is a constraint on leaf 2**, recorded in §10: an equation whose body
 /// is a single expression must stay on the equation line. Moving it to an
@@ -301,7 +303,8 @@ fn printing_preserves_the_statement() {
   let mut paths = sources();
   paths.push(fixtures().join("statements.vlt"));
   for path in paths {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(program) = voltaic_parser::parse_source(&source) else {
       continue;
     };
@@ -340,7 +343,8 @@ fn printing_preserves_the_statement() {
 #[test]
 fn printing_loses_no_comment_or_attribute() {
   for path in sources() {
-    let source = std::fs::read_to_string(&path).expect("should read");
+    let source =
+      voltaic_lexer::voltaic_text(&path, std::fs::read_to_string(&path).expect("should read"));
     let Ok(program) = voltaic_parser::parse_source(&source) else {
       continue;
     };

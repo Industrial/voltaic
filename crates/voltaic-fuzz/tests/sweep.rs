@@ -41,11 +41,16 @@ fn corpus() -> Vec<(String, Vec<u8>)> {
     };
     let mut paths: Vec<PathBuf> = entries
       .map(|entry| entry.expect("should read an entry").path())
-      .filter(|path| path.extension().is_some_and(|x| x == "vlt"))
+      .filter(|path| voltaic_lexer::is_voltaic(path))
       .collect();
     paths.sort();
     for path in paths {
-      let bytes = std::fs::read(&path).expect("should read a corpus file");
+      let raw = std::fs::read(&path).expect("should read a corpus file");
+      let bytes = if voltaic_lexer::is_literate(&path) {
+        voltaic_lexer::translate(&String::from_utf8_lossy(&raw)).into_bytes()
+      } else {
+        raw
+      };
       found.push((path.display().to_string(), bytes));
     }
   }
@@ -100,6 +105,32 @@ fn deep_nesting(depth: usize) -> Vec<u8> {
   text.push_str(&")".repeat(depth));
   text.push('\n');
   text.into_bytes()
+}
+
+/// Whether `rust` has a `//!` line after its first line of code, which only a
+/// source with a module doc comment below an item produces.
+fn inner_doc_after_an_item(rust: &str) -> bool {
+  let mut lines = rust.lines().map(str::trim_start);
+  lines
+    .by_ref()
+    .find(|line| !line.is_empty() && !line.starts_with("//!") && !line.starts_with("#!["));
+  lines.any(|line| line.starts_with("//!"))
+}
+
+/// Whether `rust` has a `where` clause with a predicate that has no `:`, which
+/// only a verbatim signature predicate the author mistyped produces.
+fn verbatim_predicate_without_a_bound(rust: &str) -> bool {
+  let mut inside = false;
+  for line in rust.lines().map(str::trim) {
+    if line == "where" {
+      inside = true;
+    } else if inside && line.starts_with('{') {
+      inside = false;
+    } else if inside && !line.contains(':') {
+      return true;
+    }
+  }
+  false
 }
 
 /// One mutation of `seed`, chosen by `index` and by nothing else.
@@ -272,7 +303,7 @@ fn no_target_panics() {
 ///
 /// **An inline `rust """` fence is outside this oracle, and that is a design
 /// boundary rather than a gap.** Doc 01 23.1 escape hatch emits its body
-/// verbatim and undecoded - `examples/reachability.vlt` says so in its own
+/// verbatim and undecoded - `examples/reachability.vlt.md` says so in its own
 /// comment - so the bytes inside a fence are rustc to judge and not
 /// Voltaic, and `voltaic check` is what reports rustc verdict on them
 /// against the `.vlt`. A mutation that corrupts a fence therefore produces
@@ -287,6 +318,23 @@ fn no_target_panics() {
 /// *"unexpected character"* - verified directly - so the lexer is doing its
 /// job and only the fence passes it through. The corpus is right here and the
 /// oracle was overclaiming; the dangling-`///` case above was the reverse.
+///
+/// **A module doc comment below an item is the same kind of false positive**,
+/// found when the corpus became literate (#488). A page's introduction
+/// translates to `-- !` lines, and a mutation that duplicates the tail of the
+/// file from inside the introduction puts a second run of them after the items.
+/// The emitter writes them faithfully as `//!`, which rustc refuses (E0753) and
+/// `voltaic check` reports against the source; `syn` rejects the file too. Such
+/// an emission is skipped, by [`inner_doc_after_an_item`].
+///
+/// **So is a signature `where` that is neither a refinement nor a bound**, found
+/// the same day. A signature-position `where` that does not open with `result`
+/// is a projection predicate, carried into the Rust verbatim (`docs/GRAMMAR.md`'s
+/// row for it); a bit flip that turns `where result <= limit` into
+/// `where reqult <= limit` therefore emits `reqult <= limit` as a Rust
+/// predicate, faithfully, and rustc refuses it as it would refuse it written by
+/// hand. Every Rust predicate has a `:`, so one without is skipped, by
+/// [`verbatim_predicate_without_a_bound`].
 #[test]
 fn the_generated_rust_always_parses() {
   let mut checked = 0;
@@ -303,6 +351,9 @@ fn the_generated_rust_always_parses() {
     let Some(rust) = voltaic_fuzz::roundtrip(&bytes) else {
       continue;
     };
+    if inner_doc_after_an_item(&rust) || verbatim_predicate_without_a_bound(&rust) {
+      continue;
+    }
     if let Err(error) = syn::parse_file(&rust) {
       panic!(
         "{name}: the parser accepted the input and the emitter produced Rust \
@@ -320,8 +371,8 @@ fn the_generated_rust_always_parses() {
     "only {checked} inputs reached the emitter, which is too few to mean \
      anything"
   );
-  // The three fence-carrying corpus files contribute nine inputs each, and most of
-  // those 27 still hold the introducer: in the rest the mutation ate it, so the
+  // The four fence-carrying corpus files contribute nine inputs each, and most of
+  // those 36 still hold the introducer: in the rest the mutation ate it, so the
   // body is lexed as ordinary source and is judged normally. That is the skip's
   // own safety argument, as a number — asserted so that a corpus losing its
   // inline Rust, or a skip that silently widened, shows up here rather than as a
@@ -330,7 +381,7 @@ fn the_generated_rust_always_parses() {
   // **A range, and both ends are structural.** This was `assert_eq!(fenced, 15)`,
   // and 18 before that — the assertion caught the 18, which was the case for
   // having it. It then caught 15 → **14**, and that one was *not* a defect: row
-  // 99 wave 5 reformatted `examples/bind.vlt` to doc 87 §4.1's juxtaposed fields,
+  // 99 wave 5 reformatted `examples/bind.vlt.md` to doc 87 §4.1's juxtaposed fields,
   // which shifted every later byte, so a mutation that used to land beside the
   // fence introducer now lands on it.
   //
@@ -338,15 +389,19 @@ fn the_generated_rust_always_parses() {
   // draw** — and an exact count turns every reformatting into a false failure
   // here. The bounds keep both signals an exact count had: fewer than 12 means
   // the corpus lost its inline Rust or the traversal stopped reaching it, and
-  // more than 27 is impossible unless the skip widened past the fence-carrying
-  // inputs, since 3 files × 9 mutations is all there are. The third file is
-  // `examples/generic.vlt`, whose `pair!` hatch is G15's type-position macro.
+  // more than 36 is impossible unless the skip widened past the fence-carrying
+  // inputs, since 4 files × 9 mutations is all there are. The files are
+  // `examples/macros.vlt.md`, `examples/reachability.vlt.md`,
+  // `examples/generic.vlt.md`, whose `pair!` hatch is G15's type-position macro,
+  // and `crates/voltaic-cli/tests/ui/lift_template.vlt.md`. The bound said three
+  // files and 27 until the literate conversion (#488) shifted the draw to 28 and
+  // showed that the fourth had been carrying a fence all along.
   assert!(
-    (12..=27).contains(&fenced),
-    "expected 12 to 27 fence-carrying inputs to be skipped, not {fenced}. Below \
+    (12..=36).contains(&fenced),
+    "expected 12 to 36 fence-carrying inputs to be skipped, not {fenced}. Below \
      12 the corpus has lost its inline Rust or the sweep stopped reaching it; \
-     above 27 the skip is excusing something that carries no fence, because 27 \
-     is every input the three fence-carrying files produce."
+     above 36 the skip is excusing something that carries no fence, because 36 \
+     is every input the four fence-carrying files produce."
   );
 }
 

@@ -144,6 +144,10 @@ impl Drop for Session {
   }
 }
 
+fn page() -> Uri {
+  Uri::from_str("file:///probe.vlt.md").expect("a literal URI should parse")
+}
+
 fn uri() -> Uri {
   Uri::from_str("file:///probe.vlt").expect("a literal URI should parse")
 }
@@ -153,6 +157,15 @@ fn fixture(name: &str) -> String {
     .join("../..")
     .join(name);
   std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+/// A literate corpus page's code, for a test that opens it under [`uri`]'s plain
+/// `.vlt` name. The translation keeps every line where it was.
+fn code(name: &str) -> String {
+  let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("../..")
+    .join(name);
+  voltaic_driver::voltaic_text(&path, fixture(name))
 }
 
 /// Criterion 1: the advertised list is exactly what is implemented.
@@ -347,7 +360,7 @@ fn the_unwrap_lint_is_a_warning_and_the_pragma_silences_it() {
 #[test]
 fn document_symbols_are_the_items() {
   let session = Session::start();
-  let source = fixture("examples/class.vlt");
+  let source = code("examples/class.vlt.md");
   session.open(&uri(), &source);
 
   let value = session.request(
@@ -398,7 +411,7 @@ fn formatting_edits_only_what_is_not_canonical() {
   );
 
   let canonical = Session::start();
-  canonical.open(&uri(), &fixture("examples/hello.vlt"));
+  canonical.open(&uri(), &fixture("examples/hello.vlt.md"));
   assert!(
     formatting_of(&canonical, 2).is_empty(),
     "an example is already canonical, so there is nothing to edit"
@@ -579,7 +592,7 @@ fn an_unknown_method_is_answered_with_null() {
 #[test]
 fn hover_names_the_declaration_under_the_cursor() {
   let session = Session::start();
-  let source = fixture("examples/operator.vlt");
+  let source = code("examples/operator.vlt.md");
   session.open(&uri(), &source);
 
   let at = position_of(&source, "merge a b =");
@@ -657,7 +670,7 @@ fn hover_outside_a_declaration_is_none() {
 #[test]
 fn definition_finds_the_declaration_in_this_file() {
   let session = Session::start();
-  let source = fixture("examples/operator.vlt");
+  let source = code("examples/operator.vlt.md");
   session.open(&uri(), &source);
 
   // The `merge` on the `infixl` line is a **use**; the declaration is above it.
@@ -731,7 +744,7 @@ fn definition_of_a_name_this_file_does_not_declare_is_none() {
 #[test]
 fn folding_ranges_are_the_indented_blocks() {
   let session = Session::start();
-  let source = fixture("examples/operator.vlt");
+  let source = code("examples/operator.vlt.md");
   session.open(&uri(), &source);
 
   let value = session.request(
@@ -807,7 +820,7 @@ fn position_of(source: &str, needle: &str) -> Position {
 }
 
 /// Plan 100 leaf 7's fixture: signed and unsigned definitions side by side.
-const INFERRED: &str = "crates/voltaic-lsp/tests/inferred/signatures.vlt";
+const INFERRED: &str = "crates/voltaic-lsp/tests/inferred/signatures.vlt.md";
 
 /// What `voltaic sig` prints for [`INFERRED`], captured beside it. The hints
 /// must show these judgements and no others, so the server cannot drift from
@@ -848,7 +861,7 @@ fn actions_at(session: &Session, id: i32, at: Position) -> Vec<lsp_types::CodeAc
     id,
     lsp_types::request::CodeActionRequest::METHOD,
     &lsp_types::CodeActionParams {
-      text_document: TextDocumentIdentifier { uri: uri() },
+      text_document: TextDocumentIdentifier { uri: page() },
       range: lsp_types::Range { start: at, end: at },
       context: lsp_types::CodeActionContext::default(),
       work_done_progress_params: WorkDoneProgressParams::default(),
@@ -898,7 +911,7 @@ fn applied(source: &str, action: &lsp_types::CodeActionOrCommand) -> String {
     .edit
     .as_ref()
     .and_then(|edit| edit.changes.as_ref())
-    .and_then(|changes| changes.get(&uri()))
+    .and_then(|changes| changes.get(&page()))
     .expect("the action carries an edit to this document");
   let mut text = source.to_string();
   let mut ordered = edits.clone();
@@ -939,9 +952,9 @@ fn listed(name: &str) -> String {
 fn inlay_hints_show_each_unsigned_definitions_judgement() {
   let session = Session::start();
   let source = fixture(INFERRED);
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
 
-  let hints = hints_of(&session, 1, &uri(), &source);
+  let hints = hints_of(&session, 1, &page(), &source);
   let listing = fixture(LISTING);
   let mut named = Vec::new();
   for hint in &hints {
@@ -978,7 +991,7 @@ fn the_code_action_writes_the_inferred_type_as_a_signature() {
     ("pub(crate) doubled n", "pub(crate) ", "doubled"),
   ] {
     let session = Session::start();
-    session.open(&uri(), &source);
+    session.open(&page(), &source);
     let found = actions_at(&session, 1, position_of(&source, equation));
     assert_eq!(found.len(), 1, "one action at `{equation}`, got {found:?}");
     let edited = applied(&source, &found[0]);
@@ -992,11 +1005,11 @@ fn the_code_action_writes_the_inferred_type_as_a_signature() {
       "the action should write `{name} : {written}` above the equation:\n{edited}"
     );
     assert!(
-      voltaic_parser::parse_source(&edited).is_ok(),
+      voltaic_parser::parse_source(&voltaic_lexer::translate(&edited)).is_ok(),
       "the edited document should parse:\n{edited}"
     );
 
-    let signed = Uri::from_str("file:///signed.vlt").expect("a literal URI should parse");
+    let signed = Uri::from_str("file:///signed.vlt.md").expect("a literal URI should parse");
     session.open(&signed, &edited);
     let after = hints_of(&session, 2, &signed, &edited);
     assert!(
@@ -1016,7 +1029,7 @@ fn the_code_action_writes_the_inferred_type_as_a_signature() {
 fn no_code_action_on_a_signed_or_unfinished_definition() {
   let session = Session::start();
   let source = fixture(INFERRED);
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
   assert!(
     listed("loose").contains('?'),
     "the fixture's `loose` should still have a hole"
@@ -1028,7 +1041,7 @@ fn no_code_action_on_a_signed_or_unfinished_definition() {
 }
 
 /// #226's fixture: unsigned published methods beside unsigned free functions.
-const METHODS: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt";
+const METHODS: &str = "crates/voltaic-lsp/tests/inferred/methods.vlt.md";
 
 /// What `voltaic sig --require-signatures` prints for [`METHODS`], committed
 /// beside it. `crates/voltaic-cli/tests/require_signatures.rs` keeps it equal to
@@ -1078,7 +1091,7 @@ fn inserted(action: &lsp_types::CodeActionOrCommand) -> lsp_types::TextEdit {
     .edit
     .as_ref()
     .and_then(|edit| edit.changes.as_ref())
-    .and_then(|changes| changes.get(&uri()))
+    .and_then(|changes| changes.get(&page()))
     .expect("the action carries an edit to this document");
   assert_eq!(edits.len(), 1, "one insertion per action");
   edits[0].clone()
@@ -1102,7 +1115,7 @@ fn indent_at(source: &str, at: Position) -> String {
 fn the_code_action_writes_a_methods_signature_with_its_receiver() {
   let source = fixture(METHODS);
   let session = Session::start();
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
   let (at, name, ty) = suggestions()
     .into_iter()
     .find(|s| s.1 == "depth")
@@ -1121,11 +1134,11 @@ fn the_code_action_writes_a_methods_signature_with_its_receiver() {
     "the action should write `{name} : {ty}` above the member:\n{edited}"
   );
   assert!(
-    voltaic_parser::parse_source(&edited).is_ok(),
+    voltaic_parser::parse_source(&voltaic_lexer::translate(&edited)).is_ok(),
     "the edited document should parse:\n{edited}"
   );
 
-  let signed = Uri::from_str("file:///signed.vlt").expect("a literal URI should parse");
+  let signed = Uri::from_str("file:///signed.vlt.md").expect("a literal URI should parse");
   session.open(&signed, &edited);
   let after = hints_of(&session, 2, &signed, &edited);
   assert!(
@@ -1144,7 +1157,7 @@ fn the_code_action_writes_a_methods_signature_with_its_receiver() {
 fn every_code_action_inserts_what_sig_suggests() {
   let source = fixture(METHODS);
   let session = Session::start();
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
   let suggested = suggestions();
   assert_eq!(
     suggested.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(),
@@ -1170,12 +1183,12 @@ fn every_code_action_inserts_what_sig_suggests() {
 fn the_written_signatures_build_to_the_same_rust() {
   let source = fixture(METHODS);
   let session = Session::start();
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
   let value = session.request(
     1,
     lsp_types::request::CodeActionRequest::METHOD,
     &lsp_types::CodeActionParams {
-      text_document: TextDocumentIdentifier { uri: uri() },
+      text_document: TextDocumentIdentifier { uri: page() },
       range: everything(&source),
       context: lsp_types::CodeActionContext::default(),
       work_done_progress_params: WorkDoneProgressParams::default(),
@@ -1199,7 +1212,7 @@ fn the_written_signatures_build_to_the_same_rust() {
     edited.replace_range(start..end, &edit.new_text);
   }
 
-  let mut program = voltaic_parser::parse_source(&edited)
+  let mut program = voltaic_parser::parse_source(&voltaic_lexer::translate(&edited))
     .unwrap_or_else(|e| panic!("the edited document should parse: {e:?}\n{edited}"));
   voltaic_driver::settle_members(&mut program);
   let walked = voltaic_lattice::walk(&program);
@@ -1212,13 +1225,14 @@ fn the_written_signatures_build_to_the_same_rust() {
 
   let scratch = std::env::temp_dir().join(format!("voltaic-lsp-written-{}", std::process::id()));
   std::fs::create_dir_all(&scratch).expect("should make a scratch directory");
-  let before = scratch.join("before.vlt");
-  let after = scratch.join("after.vlt");
+  let before = scratch.join("before.vlt.md");
+  let after = scratch.join("after.vlt.md");
   std::fs::write(&before, &source).expect("should copy the fixture");
   std::fs::write(&after, &edited).expect("should write the edited document");
-  let rust_before = voltaic_driver::emit_file(&before, "methods.vlt").map(|e| e.rust);
-  let rust_after = voltaic_driver::emit_file(&after, "methods.vlt").map(|e| e.rust);
-  let checked = voltaic_driver::rustc_path().map(|_| voltaic_driver::check(&after, &edited));
+  let rust_before = voltaic_driver::emit_file(&before, "methods.vlt.md").map(|e| e.rust);
+  let rust_after = voltaic_driver::emit_file(&after, "methods.vlt.md").map(|e| e.rust);
+  let checked = voltaic_driver::rustc_path()
+    .map(|_| voltaic_driver::check(&after, &voltaic_lexer::translate(&edited)));
   std::fs::remove_dir_all(&scratch).ok();
 
   assert_eq!(
@@ -1243,7 +1257,7 @@ fn the_written_signatures_build_to_the_same_rust() {
 /// #220, after the owner's ruling of 2026-12-09 (#321, proposal 13): a binding
 /// written with no ascription shows the type Lattice inferred for it, so the
 /// type the surface lets a reader leave out is still on the screen.
-const LOCALS: &str = "crates/voltaic-lsp/tests/inferred/locals.vlt";
+const LOCALS: &str = "crates/voltaic-lsp/tests/inferred/locals.vlt.md";
 
 /// The hints [`LOCALS`] should get, one `name : type` per line, in order.
 const LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/locals.hints";
@@ -1255,9 +1269,9 @@ const LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/locals.hints";
 fn inlay_hints_show_the_inferred_type_of_each_unascribed_binding() {
   let session = Session::start();
   let source = fixture(LOCALS);
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
 
-  let mut hints = hints_of(&session, 1, &uri(), &source);
+  let mut hints = hints_of(&session, 1, &page(), &source);
   hints.sort_by_key(|hint| (hint.position.line, hint.position.character));
   let shown: Vec<String> = hints
     .iter()
@@ -1384,7 +1398,7 @@ fn a_literate_document_hovers_and_hints_inside_its_code_blocks() {
 }
 
 /// A local `@lazy` binding, Industrial/voltaic#137.
-const LAZY_LOCALS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.vlt";
+const LAZY_LOCALS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.vlt.md";
 
 /// The hints [`LAZY_LOCALS`] should get, one `name : type` per line, in order.
 const LAZY_LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.hints";
@@ -1396,9 +1410,9 @@ const LAZY_LOCAL_HINTS: &str = "crates/voltaic-lsp/tests/inferred/lazy_locals.hi
 fn inlay_hints_mark_a_lazy_binding() {
   let session = Session::start();
   let source = fixture(LAZY_LOCALS);
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
 
-  let mut hints = hints_of(&session, 1, &uri(), &source);
+  let mut hints = hints_of(&session, 1, &page(), &source);
   hints.sort_by_key(|hint| (hint.position.line, hint.position.character));
   let shown: Vec<String> = hints
     .iter()
@@ -1422,9 +1436,9 @@ fn inlay_hints_mark_a_lazy_binding() {
 /// the hole, apply the first one's edit, and the hole is gone.
 #[test]
 fn the_code_action_fills_a_hole_over_the_wire() {
-  let source = fixture("crates/voltaic-lsp/tests/holes/function.vlt");
+  let source = fixture("crates/voltaic-lsp/tests/holes/function.vlt.md");
   let session = Session::start();
-  session.open(&uri(), &source);
+  session.open(&page(), &source);
   let _ = session.diagnostics();
 
   let at = position_of(&source, "?cost");

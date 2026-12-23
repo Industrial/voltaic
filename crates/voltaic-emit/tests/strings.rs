@@ -52,7 +52,7 @@ fn an_interpolation_becomes_a_format_hole() {
 /// `#{if a then 1 else 2}` was the fifth case and is gone with plan 55 leaf
 /// 7: an interpolation is scanned inside **one string token**, so there is no
 /// line for an indented branch to go on and a conditional cannot be written
-/// here at all. `examples/control.vlt`'s `bracketed` records the cost and
+/// here at all. `examples/control.vlt.md`'s `bracketed` records the cost and
 /// calls one instead — the only position where the retirement took a
 /// spelling away rather than moving it.
 #[test]

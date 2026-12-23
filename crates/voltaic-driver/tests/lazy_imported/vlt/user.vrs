@@ -1,3 +1,7 @@
+//! # Users of an imported lazy binding
+//!
+//! `count` and `below` use `primes` from [`table`](table.vlt.md). `lazy_imported.rs` checks they use it as a lazy value, with no call.
+
 use crate::table::primes;
 
 pub fn count() -> usize {

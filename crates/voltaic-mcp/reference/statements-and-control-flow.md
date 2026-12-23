@@ -8,28 +8,28 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 | Construct | Grade | Evidence and note |
 |---|---|---|
-| `let` bindings, `let mut` | `SUGARED` | `examples/expressions.vlt` — `x = e` and `mut x = e` |
-| Assignment | `SUGARED` | `examples/control.vlt` — `x := e`, because `=` is a binding (plan 54). Covers a name, a field, an index, a deref target and Rust's destructuring assignment, the target being a general expression |
-| Compound assignment | `SUGARED` | `examples/control.vlt` — all ten of `+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `&=`, `\|=`, `<<=`, `>>=`. Shipped in plan 20 and graded here for the first time; the five bitwise forms by issue #20, whose `b ^= 1` was `VLT0102`. `\|=` cannot be read as a guard bar, because a guard's `\|` is followed by its condition and never by `=` |
-| Shadowing | `PASSTHROUGH` | `examples/control.vlt` — an inner `n = 1` inside a nested block over an outer `n`, which is the contrast that makes `:=` necessary. Cited `examples/expressions.vlt` until plan 54; that file holds exactly one binding, and nothing in the corpus shadowed anything |
-| `if` / `else` | `SUGARED` | `examples/ladder.vlt`, `examples/control.vlt` — a **ladder**: `\| c = …` rows, each `else if` a further row, and `\| _ = …` the `else` (doc 87 §5.7). It is an expression wherever a value is, and a statement too, where a blank line ends a ladder with no `\| _` row. **Consecutive rows are one ladder; a blank line or another statement separates two** (#621, intended and not diagnosed: `crates/voltaic-cli/tests/run/ladder_adjacency.vlt`). Row 99 wave 2 deleted `if` (#32, doc 97 §10.53), regraded 2026-12-07: `if c` is `VLT0118`, whose help spells the ladder. The rows fold into the same node `if` built, so the Rust is an `if`/`else if`/`else` chain. A conditional in argument position is written indented inside the brackets (plan 65); inside a `#{…}` interpolation it cannot be written at all, and `bracketed` calls one instead |
-| `if let` | `SUGARED` | `examples/draw_condition.vlt` — a ladder row whose condition is a pattern test, `\| e is P = …`. Plan 60 spelled it `if e is P`, moving the test onto `is` with the scrutinee first, and row 99 wave 2 moved `is` into a row when it deleted `if` (#32, regraded 2026-12-07). A single row on a scrutinee is `if let`; two or more on one scrutinee are a `match` (the row below) |
-| `let` chains | `SUGARED` | `examples/draw_condition.vlt` — the draw arrow in a condition (doc 30) |
-| `while`, `while let` | `SUGARED` | `examples/control.vlt` (`countdown`) and `examples/draw_condition.vlt` (`total`). Written as a `loop` whose first statement leaves, either `if !(c)` then `break` or `p = e else break`, which the emitter folds back into `while c` and `while let p = e`. Row 99 wave 2 deleted the keyword (#191), and the old spelling is `VLT0118` |
-| `loop` | `SUGARED` | `examples/control.vlt` |
-| `for` | `SUGARED` | `examples/control.vlt` (`count_up`, `nested`) — a `mut` cursor, then a `loop` whose first statement is `Some x = it.next () else break`, which the parser folds into `for x in xs`, dropping a trailing `.into_iter ()`. `for x in xs` spelled it until row 99 wave 2 deleted the keyword (#32); it is `VLT0118`, and `in` is contextual |
-| `break`, `continue`, with value | `PASSTHROUGH` | `examples/control.vlt` |
-| Labelled loops and blocks | `SUGARED` | `examples/control.vlt` — `'outer loop`, `'label` on a bare block, `break 'label v`. The label is the one capability `do` carried that nothing else provides (plan 55 §1.7), so it outlived the keyword |
-| `match` | `SUGARED` | `examples/case.vlt` — two or more pattern rows on one scrutinee, `\| e is P = …` then `\| _ = …`, with guards (`\| e is P && g =`). `case … of` spelled it until row 99 wave 2 deleted the keywords (#32); the parser folds the rows into the same node, so rustc still checks exhaustiveness. `case … of` is `VLT0118` |
-| Guards | `SUGARED` | `examples/guards.vlt`, `examples/case.vlt` — a clause's ladder, `tier spend \| spend > 10_000 = …`, and `&& g` after a row's pattern test, `\| age is n && n > 65 =`, which is a `match` arm's `if` guard. The `\|` that opens each row is what keeps Rust's or-pattern punctuation unspellable (the row *`\|` or-patterns*) |
-| `let … else` | `SUGARED` | `examples/else_tail.vlt` — **added 2026-11-14**, row 104 leaf 1; no row existed, though doc 87 §5.6's `else` tail shipped with row 99 wave 2. `Some n = held else` followed by an indented diverging body is `let Some(n) = held else { … };`. The pattern must be **refutable** for the `else` to be reachable at all, which is why §5.6's own example was corrected from a plain binder: `x = held else` compiles with an unreachable tail, and that is a worse document than no example. **#648:** a plain binder followed by `else` and a value on the same line, `n = first word else 1`, is therefore the **value** `else` (`.unwrap_or`) and not a let-else, where it used to be `let n = … else { 1 };` and E0308; `else` followed by a line break, `return`, `break`, `continue` or a label is still the tail (`crates/voltaic-cli/tests/run/else_value_binding.vlt`) |
-| `return` | `PASSTHROUGH` | `examples/control.vlt` — `first_divisor`, returning out of a cursor loop (Rust's `for`). Regraded at plan 55 leaf 8: `return` is an **early exit** and nothing else. It used to be the only way a branch could produce a value, which plan 55 §1.2 measured at fourteen non-tail uses against two conditional expressions in the same corpus; every body position is an expression now, so `examples/draw_condition.vlt`'s `describe` dropped its three |
+| `let` bindings, `let mut` | `SUGARED` | `examples/expressions.vlt.md` — `x = e` and `mut x = e` |
+| Assignment | `SUGARED` | `examples/control.vlt.md` — `x := e`, because `=` is a binding (plan 54). Covers a name, a field, an index, a deref target and Rust's destructuring assignment, the target being a general expression |
+| Compound assignment | `SUGARED` | `examples/control.vlt.md` — all ten of `+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `&=`, `\|=`, `<<=`, `>>=`. Shipped in plan 20 and graded here for the first time; the five bitwise forms by issue #20, whose `b ^= 1` was `VLT0102`. `\|=` cannot be read as a guard bar, because a guard's `\|` is followed by its condition and never by `=` |
+| Shadowing | `PASSTHROUGH` | `examples/control.vlt.md` — an inner `n = 1` inside a nested block over an outer `n`, which is the contrast that makes `:=` necessary. Cited `examples/expressions.vlt.md` until plan 54; that file holds exactly one binding, and nothing in the corpus shadowed anything |
+| `if` / `else` | `SUGARED` | `examples/ladder.vlt.md`, `examples/control.vlt.md` — a **ladder**: `\| c = …` rows, each `else if` a further row, and `\| _ = …` the `else` (doc 87 §5.7). It is an expression wherever a value is, and a statement too, where a blank line ends a ladder with no `\| _` row. **Consecutive rows are one ladder; a blank line or another statement separates two** (#621, intended and not diagnosed: `crates/voltaic-cli/tests/run/ladder_adjacency.vlt.md`). Row 99 wave 2 deleted `if` (#32, doc 97 §10.53), regraded 2026-12-07: `if c` is `VLT0118`, whose help spells the ladder. The rows fold into the same node `if` built, so the Rust is an `if`/`else if`/`else` chain. A conditional in argument position is written indented inside the brackets (plan 65); inside a `#{…}` interpolation it cannot be written at all, and `bracketed` calls one instead |
+| `if let` | `SUGARED` | `examples/draw_condition.vlt.md` — a ladder row whose condition is a pattern test, `\| e is P = …`. Plan 60 spelled it `if e is P`, moving the test onto `is` with the scrutinee first, and row 99 wave 2 moved `is` into a row when it deleted `if` (#32, regraded 2026-12-07). A single row on a scrutinee is `if let`; two or more on one scrutinee are a `match` (the row below) |
+| `let` chains | `SUGARED` | `examples/draw_condition.vlt.md` — the draw arrow in a condition (doc 30) |
+| `while`, `while let` | `SUGARED` | `examples/control.vlt.md` (`countdown`) and `examples/draw_condition.vlt.md` (`total`). Written as a `loop` whose first statement leaves, either `if !(c)` then `break` or `p = e else break`, which the emitter folds back into `while c` and `while let p = e`. Row 99 wave 2 deleted the keyword (#191), and the old spelling is `VLT0118` |
+| `loop` | `SUGARED` | `examples/control.vlt.md` |
+| `for` | `SUGARED` | `examples/control.vlt.md` (`count_up`, `nested`) — a `mut` cursor, then a `loop` whose first statement is `Some x = it.next () else break`, which the parser folds into `for x in xs`, dropping a trailing `.into_iter ()`. `for x in xs` spelled it until row 99 wave 2 deleted the keyword (#32); it is `VLT0118`, and `in` is contextual |
+| `break`, `continue`, with value | `PASSTHROUGH` | `examples/control.vlt.md` |
+| Labelled loops and blocks | `SUGARED` | `examples/control.vlt.md` — `'outer loop`, `'label` on a bare block, `break 'label v`. The label is the one capability `do` carried that nothing else provides (plan 55 §1.7), so it outlived the keyword |
+| `match` | `SUGARED` | `examples/case.vlt.md` — two or more pattern rows on one scrutinee, `\| e is P = …` then `\| _ = …`, with guards (`\| e is P && g =`). `case … of` spelled it until row 99 wave 2 deleted the keywords (#32); the parser folds the rows into the same node, so rustc still checks exhaustiveness. `case … of` is `VLT0118` |
+| Guards | `SUGARED` | `examples/guards.vlt.md`, `examples/case.vlt.md` — a clause's ladder, `tier spend \| spend > 10_000 = …`, and `&& g` after a row's pattern test, `\| age is n && n > 65 =`, which is a `match` arm's `if` guard. The `\|` that opens each row is what keeps Rust's or-pattern punctuation unspellable (the row *`\|` or-patterns*) |
+| `let … else` | `SUGARED` | `examples/else_tail.vlt.md` — **added 2026-11-14**, row 104 leaf 1; no row existed, though doc 87 §5.6's `else` tail shipped with row 99 wave 2. `Some n = held else` followed by an indented diverging body is `let Some(n) = held else { … };`. The pattern must be **refutable** for the `else` to be reachable at all, which is why §5.6's own example was corrected from a plain binder: `x = held else` compiles with an unreachable tail, and that is a worse document than no example. **#648:** a plain binder followed by `else` and a value on the same line, `n = first word else 1`, is therefore the **value** `else` (`.unwrap_or`) and not a let-else, where it used to be `let n = … else { 1 };` and E0308; `else` followed by a line break, `return`, `break`, `continue` or a label is still the tail (`crates/voltaic-cli/tests/run/else_value_binding.vlt.md`) |
+| `return` | `PASSTHROUGH` | `examples/control.vlt.md` — `first_divisor`, returning out of a cursor loop (Rust's `for`). Regraded at plan 55 leaf 8: `return` is an **early exit** and nothing else. It used to be the only way a branch could produce a value, which plan 55 §1.2 measured at fourteen non-tail uses against two conditional expressions in the same corpus; every body position is an expression now, so `examples/draw_condition.vlt.md`'s `describe` dropped its three |
 
 ## Examples
 
 One program per construct, as cited by the rows above first.
 
-### `examples/ladder.vlt`
+### `examples/ladder.vlt.md`
 
 ```voltaic
 tier : u64 -> &'static str
@@ -82,7 +82,7 @@ main =
   ()
 ```
 
-### `examples/draw_condition.vlt`
+### `examples/draw_condition.vlt.md`
 
 ```voltaic
 first_or : Option i32 -> i32 -> i32
@@ -145,7 +145,7 @@ main =
   ()
 ```
 
-### `examples/else_tail.vlt`
+### `examples/else_tail.vlt.md`
 
 ```voltaic
 summed : Vec u64 -> u64
@@ -187,4 +187,4 @@ main =
   ()
 ```
 
-Also cited above, and shown in the section that cites it first: `examples/expressions.vlt` (section `lexical-structure`), `examples/control.vlt` (section `expressions`), `examples/case.vlt` (section `patterns`), `examples/guards.vlt` (section `patterns`).
+Also cited above, and shown in the section that cites it first: `examples/expressions.vlt.md` (section `lexical-structure`), `examples/control.vlt.md` (section `expressions`), `examples/case.vlt.md` (section `patterns`), `examples/guards.vlt.md` (section `patterns`).

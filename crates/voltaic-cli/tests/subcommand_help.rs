@@ -74,7 +74,7 @@ fn new_help_creates_nothing() {
 #[test]
 fn explain_of_a_file_explains_the_file() {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-  let out = voltaic(root, &["explain", "tests/explain/across.vlt"]);
+  let out = voltaic(root, &["explain", "tests/explain/across.vlt.md"]);
   let stdout = String::from_utf8_lossy(&out.stdout);
   assert!(
     out.status.success(),

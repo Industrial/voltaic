@@ -24,6 +24,8 @@
 //! The CLI is pinned in `devenv.nix` by leaf 1, which is what makes a test
 //! that shells out to it reproducible.
 
+mod support;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -58,13 +60,10 @@ fn parses_cleanly(path: &Path) -> bool {
 
 /// Every `.vlt` in a directory, sorted.
 fn sources(dir: &Path) -> Vec<PathBuf> {
-  let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
-    .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
-    .map(|entry| entry.expect("should read an entry").path())
-    .filter(|path| path.extension().is_some_and(|x| x == "vlt"))
-    .collect();
-  found.sort();
-  found
+  support::sources_in(dir)
+    .iter()
+    .map(|path| support::plain(path))
+    .collect()
 }
 
 /// Criterion 3: every example parses with no `ERROR`, `lexical.vlt` included.
@@ -230,7 +229,7 @@ fn the_highlight_query_loads_and_matches() {
     .current_dir(grammar_dir())
     .arg("query")
     .arg("queries/highlights.scm")
-    .arg(root().join("examples/hello.vlt"))
+    .arg(root().join("examples/hello.vlt.md"))
     .output()
     .expect("tree-sitter should be on PATH");
   assert!(

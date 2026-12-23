@@ -1,11 +1,10 @@
-// A macro of our own, defined in Rust, invoked from Voltaic below. Macro
-// *definition* stays declined — doc 03 §23 item 3 — and the inline-Rust hatch
-// is the answer, which is what makes this the honest witness: Voltaic knows
-// nothing about `loud!` and passes its argument through.
-//
-// It is **first in the file** because `macro_rules!` is textually scoped:
-// defining it below `main` earned *"cannot find macro `loud` in this scope"*
-// from rustc, reported against this `.vlt` through plan 06's source map.
+//! # Calling macros
+//!
+//! The program defines a macro of its own in an inline `rust` block, since a macro is defined
+//! in Rust, and calls it from Voltaic. The block comes first because `macro_rules!` is
+//! textually scoped. Voltaic knows nothing about `loud!` and passes its argument through.
+//! [Doc 58](<../docs/58 - 64 - Macro Invocation.md>) is the design.
+
 macro_rules! loud {
     ($e:expr) => {{
         let __v = $e;
@@ -13,22 +12,12 @@ macro_rules! loud {
     }};
 }
 
-// Plan 64: macros are callable. `name! \-> e` — `!` marks the name, a nullary
-// lambda opens each argument, and layout closes a multi-line one. No bracket
-// of any kind appears.
-//
-// This closes the largest reachability gap the language had. Plan 48 ported
-// the compiler's own source to Voltaic and measured what blocked it:
-// `docs/CONFORMANCE.md` carries the figure, and macro invocation was almost
-// all of it. `effect!`, `caps!`, `hlist!`, `vec!`, `json!`, `bail!`, `info!`,
-// `query!` and every proc-macro were unreachable in a language whose premise
-// is "Voltaic has crates.io".
-//
-// Doc 18 §7 retired `!` as the zero-argument-call suffix and left it meaning
-// negation; this row takes it back for macros, told apart by **adjacency** —
-// `foo!` is a macro head and `! foo` is negation. §6 discloses that this is
-// the rule plan 52 struck from `::`, and that a small token budget is why it
-// comes back.
+/// `name! \-> e` calls a macro: `!` glued to the name marks it, a nullary lambda opens each
+/// argument, and layout closes a multi-line one. `foo!` is a macro and `! foo` negation, told
+/// apart by adjacency. A string literal passed to a macro is a format string, with Voltaic's
+/// interpolation spliced into it, and `assert!` on a comparison becomes `assert_eq!`. A
+/// `rust` expression with an indented body is the hatch for input that is not a Voltaic
+/// expression at all.
 fn main() {
     let a = 1;
     let b = 2;

@@ -1,10 +1,13 @@
-// Doc 18 §2.3. Equations, pattern rows and the `|` guard ladder, checked by
-// running the generated Rust: a ladder lowered to the wrong chain prints the
-// wrong word.
+//! # Equations and guards
+//!
+//! A function can be several equations, each matching its parameters against patterns, and
+//! an equation can end in a ladder of `|` guards. They lower to one `match`. The program
+//! prints a word per case, so a ladder lowered to the wrong chain prints the wrong word.
+//! [Doc 18 §2.3](<../docs/18 - Haskell.md>) specifies them.
+//!
+//! `tier` is a ladder, with `_` as the final catch-all, the same wildcard a pattern row and a
+//! parameter pattern use.
 
-// A ladder, with `_` as the final catch-all — the same wildcard a pattern row and
-// a parameter pattern use. Row 99 wave 2 deleted `otherwise`: one spelling for
-// one meaning, and the keyword it cost was the eleventh of fifty-eight.
 fn tier(spend: u64) -> &'static str {
     if spend > 10_000 {
         "platinum"
@@ -15,7 +18,7 @@ fn tier(spend: u64) -> &'static str {
     }
 }
 
-// Several equations, each with a short body on the `=` line.
+/// Several equations, each with a short body on the `=` line.
 fn fib(n: u64) -> u64 {
     match n {
         0 => 0,
@@ -24,12 +27,11 @@ fn fib(n: u64) -> u64 {
     }
 }
 
-// A pattern row and a ladder on the same function: the ladder lands inside
-// the clause's `match` arm.
+/// A pattern equation and a ladder on the same function: the ladder lands inside the
+/// equation's `match` arm. A comment or an attribute above a later equation lands on its arm.
 fn step(n: u64) -> u64 {
     match n {
         0 => 0,
-        // A comment or an attribute above a later equation lands on its arm.
         #[allow(unused_variables)]
         n => {
             if n > 100 {
@@ -41,8 +43,7 @@ fn step(n: u64) -> u64 {
     }
 }
 
-// Equations bind `a` in different positions, so neither parameter takes the
-// name: two Rust parameters cannot share it.
+/// The equations bind `a` in different positions, so neither Rust parameter takes the name.
 fn pick(__vlt_a0: u64, __vlt_a1: u64) -> u64 {
     match (__vlt_a0, __vlt_a1) {
         (a, 0) => a,

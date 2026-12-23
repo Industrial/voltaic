@@ -150,7 +150,7 @@ impl Drop for Session {
 }
 
 fn uri() -> Uri {
-  Uri::from_str("file:///check-probe.vlt").expect("a literal URI should parse")
+  Uri::from_str("file:///check-probe.vlt.md").expect("a literal URI should parse")
 }
 
 fn fixture(name: &str) -> String {
@@ -178,7 +178,7 @@ fn lattice_is_published_first_and_rustc_after() {
     return;
   }
   let session = Session::start(300);
-  session.open(&fixture("conflict.vlt"));
+  session.open(&fixture("conflict.vlt.md"));
 
   let provisional = session.published();
   assert!(
@@ -207,7 +207,7 @@ fn a_clean_document_is_clean_only_once_rustc_says_so() {
     return;
   }
   let session = Session::start(300);
-  session.open(&fixture("clean.vlt"));
+  session.open(&fixture("clean.vlt.md"));
   assert_eq!(session.published(), Vec::new(), "Lattice finds nothing");
   assert_eq!(session.published(), Vec::new(), "and rustc confirms it");
 }
@@ -218,11 +218,11 @@ fn an_edit_before_rustc_runs_cancels_its_pass() {
     return;
   }
   let session = Session::start(1500);
-  session.open(&fixture("conflict.vlt"));
+  session.open(&fixture("conflict.vlt.md"));
   let opened = session.published();
   assert!(has(&opened, "voltaic-lattice", "VLT1004"), "{opened:?}");
 
-  let clean = fixture("clean.vlt");
+  let clean = fixture("clean.vlt.md");
   session.change(&clean);
   assert_eq!(session.published(), Vec::new(), "the change's Lattice pass");
   session.save(&clean);

@@ -1,6 +1,9 @@
-// A class declaration writes a method's receiver as its type: `Self`,
-// `&Self` or `&mut Self`, which lower to `self`, `&self` and `&mut self`
-// in the trait (#320). Only the first parameter is a receiver.
+//! # Receivers in a class
+//!
+//! A class declaration writes a method's receiver as its type: `Self`, `&Self` or
+//! `&mut Self`, which lower to `self`, `&self` and `&mut self` in the trait. Only the first
+//! parameter is a receiver.
+
 trait Counter {
     fn total(&self) -> u32;
     fn bump(&mut self, __vlt_a1: u32);

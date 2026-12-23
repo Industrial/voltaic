@@ -5,6 +5,8 @@ one : u32
 one = 1
 
 
+
+
 -- | An unlabelled fence is an illustration, marked `text` so it is never a doctest:
 -- |
 -- | ```text
@@ -34,14 +36,12 @@ one = 1
 -- | ```vlt,ignore
 -- | also ignored
 -- | ```
-
-
 two : u32
 two = 2
 
 
+
+
 -- | An unclosed block runs to the end of the file.
-
-
 three : u32
 three = 3

@@ -1,8 +1,12 @@
-// Linear types (#144): a value that must be consumed. `@linear` above a `data`
-// makes every value of the type an obligation: on every path, it is passed by
-// value to a function that takes it, returned, or destructured by a pattern.
-// Voltaic checks that, since rustc cannot (Rust is affine), and the Rust it
-// writes is the unmarked program's plus `#[must_use]` on the type.
+//! # Linear types
+//!
+//! `@linear` above a `data` makes every value of the type an obligation: on every path it is
+//! passed by value to a function that takes it, returned, or destructured by a pattern.
+//! Voltaic checks that, since rustc cannot (Rust lets any value drop), and the Rust it writes
+//! is the unmarked program's plus `#[must_use]` on the type. The type's own members `commit`
+//! and `rollback` end the obligation by destructuring the value.
+//! [Doc 90 §11](<../docs/90 - 92 - The Charter Reversal.md>) records the ruling.
+
 #[must_use]
 #[derive(Debug)]
 struct Transaction {
@@ -23,12 +27,12 @@ impl Transaction {
     }
 }
 
-// A borrow does not consume: `peek` takes `&Transaction`.
+/// A borrow does not consume: `peek` takes `&Transaction`.
 fn peek(tx: &Transaction) -> u32 {
     tx.id
 }
 
-// Returning the value hands the obligation to the caller.
+/// Returning the value hands the obligation to the caller.
 fn opened(id: u32) -> Result<Transaction, String> {
     if id == 0 {
         Err("no account 0".to_string())
@@ -37,9 +41,8 @@ fn opened(id: u32) -> Result<Transaction, String> {
     }
 }
 
-// Every exit comes after the transaction is consumed: the `?` comes before
-// the transaction exists, the early `return` follows `rollback`, and the tail
-// hands it to `commit`.
+/// Every exit comes after the transaction is consumed: the `?` comes before the transaction
+/// exists, the early `return` follows `rollback`, and the tail hands it to `commit`.
 fn transfer(id: u32, amount: u32) -> Result<u32, String> {
     let tx = opened(id)?;
     if amount > 100 {

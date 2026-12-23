@@ -1,14 +1,14 @@
 error[VLT0710]: `Silent` has an instance of no effect, so this `with` handles nothing
-  --> effect_handler_shape.vlt:17:3
+  --> effect_handler_shape.vlt.md:21:3
    |
-17 |   with Silent
+21 |   with Silent
    |   ^^^^
   = help: an effect is a `class` whose members take `&Self` or `&mut Self`, and a handler is a value of a type with an instance of one. Write the instance for `Silent`, as in `log (h Silent) message = …` (#135).
 
 error[VLT0709]: `greet` needs `Log`, and nothing here handles it
-  --> effect_handler_shape.vlt:18:5
+  --> effect_handler_shape.vlt.md:22:5
    |
-18 |     greet $ "ada".to_string ()
+22 |     greet $ "ada".to_string ()
    |     ^^^^^
   = help: `main` takes no parameters, so no capability can be passed to it. Run this code under a handler: `with h`, then the code indented below it, where `h` is a value of a type with a `Log` instance (#135).
 

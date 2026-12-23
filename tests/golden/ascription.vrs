@@ -1,8 +1,9 @@
-// Doc 18 §6's ascription, and §5.2's spaced-versus-tight `::` rule, in the
-// example corpus — which is where plan 04's "the output is already
-// rustfmt-clean" guarantee is actually measured. The lowering spans three
-// lines, and until this file existed nothing checked that it spanned them at
-// the right column.
+//! # Type ascription
+//!
+//! `e : T` states the type of an expression where nothing else does, and lowers to a typed
+//! `let` or a turbofish as Rust needs. The lowering spans several lines, and the example's
+//! golden checks that it is rustfmt-clean.
+//! [Doc 56](<../docs/56 - 62 - Ascription Completion.md>) is the design.
 
 #[derive(Debug)]
 enum Oops {
@@ -22,18 +23,9 @@ impl std::fmt::Display for Oops {
 
 impl std::error::Error for Oops {}
 
-// Plan 62 leaf 3's **pattern ascription**: the error type is pinned in the row
-// that handles it, which is where an author knows it.
-//
-// rustc takes a type in a pattern in exactly three places — `let PAT: T = e`,
-// let-else, and a function or closure parameter — and a `match` arm is not one
-// of them. So the row's body opens with a typed binding, which annotates the
-// binder the pattern introduced. Plan 62 §11.3 measured both halves of the
-// alternative and refuted them: annotating the **scrutinee** cannot express
-// this at all, because it would need the `Ok` type named too. `case`'s arm
-// once spelled this `Err e : Oops ->` and lowered it to the same `let`; plan 99
-// wave 2 deleted `case`, and a row's pattern takes no type, for the reason a
-// typed binding's pattern does not: `e : T = …` reads it through the same path.
+/// A row's pattern takes no type, so the error type is pinned by a typed binding that opens
+/// the row's body: `e : Oops = …` annotates the binder the pattern introduced, in the row
+/// that handles it.
 fn explain(parsed: Result<i32, Oops>) -> String {
     match parsed {
         Ok(v) => format!("ok {v}"),
@@ -48,14 +40,8 @@ fn parse_one(raw: &str) -> Result<usize, Oops> {
     Ok(raw.len())
 }
 
-// Plan 62 leaf 4. A `try` whose `?`s widen through `From` has an ambiguous
-// error type and rustc says so — `E0282: type annotations needed`. The
-// ascription **at the binding** is what pins it, and §11.1 measured that the
-// remedy already shipped: what this adds is the assertion that it does.
-//
-// Statement-level, because that is where a typed binding lives: module scope
-// takes a signature and an equation, so `name : T = value` is not a thing an
-// item can be.
+/// A `try` whose `?`s widen through `From` leaves its error type open, which rustc reports as
+/// `E0282`. A typed binding at the statement pins it.
 fn widened_outcome() -> Result<usize, Oops> {
     let n = parse_one("ok")?;
     Ok(n + 1)

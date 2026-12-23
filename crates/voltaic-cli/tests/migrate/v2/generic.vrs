@@ -6,7 +6,7 @@
 // Checked by compiling and running: a generic list in the wrong order is a
 // rustc error, and a `where` local emitted after its use **was** too, until
 // plan 61: a `where` group is now emitted in dependency order, so the author
-// writes them in whatever order reads best. `examples/wheres.vlt` is that
+// writes them in whatever order reads best. `examples/wheres.vlt.md` is that
 // row's witness; the locals here are left in dependency order deliberately,
 // because a group that was already ordered must emit byte for byte the same.
 

@@ -108,6 +108,14 @@ not.
 The one thing that did **not** change: a *user's* comments are still trivia that reach their
 generated `.xrs`. Doc 02 §10.1 is intact. This rule is about the compiler's own source.
 
+**Amended by doc 137 §4** (Industrial/voltaic#488, the owner's ruling of 2026-12-22). A
+crate's source may be literate, a `.vlt.md` whose `voltaic` blocks are the module, and
+there the rule is about the blocks: no `--` line inside one. The prose around them says
+what the code does and how its pieces fit. It does not bring the reasoning back beside
+the code: that stays in the plan records, and the prose links to the section, with a gate
+(`prose.rs`) on every link resolving. So what plan 91 gave up is recovered in part: the
+explanation is beside the code again, and the argument is one checked link away.
+
 ---
 
 ## 2. Directory structure

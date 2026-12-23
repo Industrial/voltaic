@@ -26,6 +26,7 @@ fn parsed(name: &str) -> Program {
     .join(name);
   let source = std::fs::read_to_string(&path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  let source = voltaic_lexer::translate(&source);
   parse_source(&source).unwrap_or_else(|e| panic!("{name} should parse, got {e:?}"))
 }
 
@@ -63,7 +64,7 @@ fn returns(f: &FnDecl) -> Option<&str> {
 
 #[test]
 fn a_class_requirement_carries_the_members_head() {
-  let declared = voltaic_lattice::collect(&parsed("with_its_class.vlt"));
+  let declared = voltaic_lattice::collect(&parsed("with_its_class.vlt.md"));
   let shape = declared.requires("Shape");
   let heads: Vec<(&str, Option<usize>)> = shape
     .iter()
@@ -78,10 +79,10 @@ fn a_class_requirement_carries_the_members_head() {
 
 #[test]
 fn the_parser_leaves_the_member_unsigned_and_settling_signs_it() {
-  let before = parsed("with_its_class.vlt");
+  let before = parsed("with_its_class.vlt.md");
   assert_eq!(returns(method(&before, "area")), None);
 
-  let after = settled("with_its_class.vlt");
+  let after = settled("with_its_class.vlt.md");
   let area = method(&after, "area");
   assert_eq!(returns(area), Some("f64"));
   assert_eq!(
@@ -99,7 +100,7 @@ fn the_parser_leaves_the_member_unsigned_and_settling_signs_it() {
 
 #[test]
 fn a_member_with_no_class_in_the_file_stays_unsigned() {
-  let after = settled("instance_only.vlt");
+  let after = settled("instance_only.vlt.md");
   assert_eq!(
     returns(method(&after, "area")),
     None,
@@ -109,7 +110,7 @@ fn a_member_with_no_class_in_the_file_stays_unsigned() {
 
 #[test]
 fn a_class_declared_after_its_instance_lends_nothing() {
-  let after = settled("class_after_instance.vlt");
+  let after = settled("class_after_instance.vlt.md");
   assert_eq!(
     returns(method(&after, "area")),
     None,
@@ -153,7 +154,7 @@ fn lent(program: &Program) -> Vec<String> {
 #[test]
 fn a_higher_kinded_instance_is_lent_the_requirement_at_its_constructor() {
   assert_eq!(
-    lent(&settled("higher_kinded.vlt")),
+    lent(&settled("higher_kinded.vlt.md")),
     [
       "pure : A -> Option<A> <A>",
       "bind : Option<A> , A -> Option<B> -> Option<B> <A, B>",
@@ -173,7 +174,7 @@ fn a_higher_kinded_instance_is_lent_the_requirement_at_its_constructor() {
 
 #[test]
 fn settling_twice_changes_nothing() {
-  let once = settled("with_its_class.vlt");
+  let once = settled("with_its_class.vlt.md");
   let mut twice = once.clone();
   settle_members(&mut twice);
   assert_eq!(once, twice, "a signed member is never signed again");

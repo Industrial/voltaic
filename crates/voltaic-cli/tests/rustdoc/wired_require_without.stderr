@@ -1,4 +1,4 @@
-wired.vlt:7:1: `read` is published with no written signature
+wired.vlt.md:11:1: `read` is published with no written signature
   inferred  read : ?0 -> ?3 @ s owned
   no signature to suggest: the type still has holes, which have no Rust spelling
 error: 1 published definition(s) have no written signature

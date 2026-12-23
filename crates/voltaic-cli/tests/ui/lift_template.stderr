@@ -1,7 +1,7 @@
 error[VLT0131]: `both` is a template, and a template is not copied at `Task`: its `lift` instance passes an `async` block to a function whose bounds on the copy's generics nothing writes. Call it with a concrete `Task` written out, or write the `do` here
-  --> lift_template.vlt:49:10
+  --> lift_template.vlt.md:53:10
    |
-49 | paired = both (ready_task 1) $ ready_task 2
+53 | paired = both (ready_task 1) $ ready_task 2
    |          ^^^^
   = help: a higher-kinded instance says how its bind is written in Rust: `#[voltaic::lowering(statement)]` with `bind m f = f m?`, `#[voltaic::lowering(closure)]` with `bind m f = m.method f`, or `#[voltaic::lowering(parameter, mut)]` (or `ref`) with `bind m f = f m`, and a `pure a` that uses `a` exactly once (doc 103 §4).
 

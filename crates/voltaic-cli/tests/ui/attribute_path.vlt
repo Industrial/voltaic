@@ -1,3 +1,0 @@
-@voltaic:8export pyo3
-pub data P
-  x i32

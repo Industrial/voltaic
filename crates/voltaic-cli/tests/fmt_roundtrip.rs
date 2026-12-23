@@ -36,7 +36,10 @@ const ROOTS: [&str; 5] = [
   "examples",
 ];
 
-const EXCLUDED_DIRS: [&str; 8] = [
+const EXCLUDED_DIRS: [&str; 11] = [
+  "crates/voltaic-cli/tests/fmt_literate/",
+  "crates/voltaic-driver/tests/literate/",
+  "crates/voltaic-lsp/tests/literate/",
   "crates/voltaic-cli/tests/migrate/v2/",
   "crates/voltaic-cli/tests/hash/",
   "crates/voltaic-cli/tests/ui/",
@@ -53,7 +56,7 @@ const EXCLUDED_FILES: [&str; 22] = [
   "crates/voltaic-cli/tests/check/syntax.vlt",
   "crates/voltaic-cli/tests/check/column_in_line.vlt",
   "crates/voltaic-cli/tests/run/dot_chain_lines.vlt",
-  "crates/voltaic-cli/tests/run/short_lambdas.vlt",
+  "crates/voltaic-cli/tests/run/short_lambdas.vlt.md",
   "crates/voltaic-cli/tests/run/or_pattern.vlt",
   "crates/voltaic-cli/tests/migrate/attributes.vlt",
   "crates/voltaic-cli/tests/migrate/unformatted.vlt",
@@ -87,7 +90,9 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
       if name != "target" && !name.starts_with('.') {
         collect(&path, out);
       }
-    } else if path.extension().is_some_and(|x| x == "vlt") {
+    } else if path.extension().is_some_and(|x| x == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       out.push(path);
     }
   }

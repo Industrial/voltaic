@@ -1,4 +1,4 @@
-//! The hand-written twin of `examples/error_union.vlt` (#140): the Rust a
+//! The hand-written twin of `examples/error_union.vlt.md` (#140): the Rust a
 //! programmer writes for the same program, wrapper enums and `From` impls by
 //! hand. `tests/error_union.rs` asserts the transpiled example is this code.
 #[derive(Debug)]

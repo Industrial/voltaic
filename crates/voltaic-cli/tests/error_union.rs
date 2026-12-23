@@ -1,6 +1,6 @@
 //! Inferred error unions (#140, `docs/105 - 107 - Inferred Error Unions.md`).
 //!
-//! `examples/error_union.vlt` writes no error type for `load` or `total`, and
+//! `examples/error_union.vlt.md` writes no error type for `load` or `total`, and
 //! its generated Rust must be exactly what a programmer writes by hand for the
 //! same program: `tests/error_union/twin.rs`. Comments and whitespace are not
 //! compared, so the twin can be formatted by the repository's own rustfmt.
@@ -22,7 +22,7 @@ fn code(text: &str) -> String {
 #[test]
 fn an_inferred_union_is_the_hand_written_wrapper_enum() {
   let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-  let generated = support::transpile_path(&here.join("../../examples/error_union.vlt"))
+  let generated = support::transpile_path(&here.join("../../examples/error_union.vlt.md"))
     .rust
     .clone();
   let twin = std::fs::read_to_string(here.join("tests/error_union/twin.rs"))
@@ -33,7 +33,7 @@ fn an_inferred_union_is_the_hand_written_wrapper_enum() {
 #[test]
 fn the_union_names_nothing_outside_std() {
   let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-  let generated = support::transpile_path(&here.join("../../examples/error_union.vlt"))
+  let generated = support::transpile_path(&here.join("../../examples/error_union.vlt.md"))
     .rust
     .clone();
   for line in generated.lines().filter(|l| l.contains("::")) {

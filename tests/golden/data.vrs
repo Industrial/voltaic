@@ -1,22 +1,15 @@
-// Doc 18 §2.4's `data`, `newtype` and `type`, checked by compiling and
-// running the generated Rust: a declaration lowered to the wrong Rust shape
-// does not compile at all.
-//
-// What this corpus can hold is bounded by its own strictness — it requires
-// rustc to emit **nothing**, so every declared thing has to be used. The
-// record struct therefore lives in `examples/record.vlt`, which constructs
-// one; and a tuple *variant*'s field needs a constructor pattern with a
-// binder — `Key c -> …` — which is doc 04's plan 33, the full pattern
-// grammar, so an unread field would be a `dead_code` warning.
-//
-// `crates/voltaic-emit/tests/data.rs` covers the record variant. This file
-// covers what runs: unit variants, a constructor in scope under its own name,
-// a tuple struct whose field *is* read — one spelled `newtype` and one
-// spelled `data`, which is plan 53's distinction — an alias, and `deriving`.
+//! # Data declarations
+//!
+//! `data` declares a struct or an enum, `newtype` a single-field tuple struct, and `type` an
+//! alias. A constructor is in scope under its own name and applied by juxtaposition. Every
+//! declared thing is used, because the program must compile with no rustc output, and a
+//! declaration lowered to the wrong Rust shape does not compile at all.
+//! [Doc 18 §2.4](<../docs/18 - Haskell.md>) specifies them; `record.vlt.md` has the record
+//! struct.
+//!
+//! `Event` has several constructors, so it is an `enum`, and the constructors are in scope
+//! by name, which keeps the rows of `describe` a match.
 
-// Several constructors make an `enum`, and a constructor is in scope under
-// its own name as it is in Haskell — which is what keeps the pattern rows
-// below a match rather than an irrefutable binding.
 #[derive(Debug)]
 enum Event {
     Click,
@@ -25,16 +18,9 @@ enum Event {
 #[allow(unused_imports)]
 use Event::*;
 
-// A single-field tuple struct, twice, because the two keywords no longer
-// agree — plan 53 leaf 3. `newtype` is the single-field case, so it carries
-// `#[repr(transparent)]`; `data` promises nothing about layout and does not.
-//
-// This comment used to say they "lower identically here, because Rust has one
-// such form and not two". The second half is true and the first was the
-// reason to stop: a keyword that means exactly what another keyword means is
-// a keyword with nothing to say, and three further doc comments described the
-// distinction as meaningful while the emitter ignored it. `tests/golden/data.vrs`
-// is where the difference is now visible.
+/// A single-field tuple struct, written both ways. `newtype` carries `#[repr(transparent)]`;
+/// `data` promises nothing about layout and does not.
+/// [Doc 47](<../docs/47 - 53 - Declaration Hygiene.md>) is the distinction.
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 #[repr(transparent)]
 struct Meters(f64);
@@ -42,16 +28,15 @@ struct Meters(f64);
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Celsius(f64);
 
-// A unit struct: one constructor, named for the type, with no fields. That is
-// a different Rust shape from `Click` above, which is a unit *variant* of an
-// enum, and the constructor is a value under its own name all the same.
+/// A unit struct: one constructor, named for the type, with no fields. It is a different Rust
+/// shape from `Click`, a unit variant of an enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Marker;
 
-// The one declaration form that is already Rust.
+/// An alias is already Rust.
 type Depth = f64;
 
-// A constructor is applied by juxtaposition, like any other function.
+/// A function matches on constructors by name.
 fn describe(__vlt_a0: Event) -> &'static str {
     match __vlt_a0 {
         Close => "close",
@@ -63,14 +48,12 @@ fn depth(m: Meters) -> Depth {
     m.0
 }
 
-// The `data` half of the contrast. Its field is read for the same reason
-// every other declared thing here is used: this corpus requires rustc to emit
-// nothing, so an unread field is a `dead_code` warning and a red gate.
+/// The `data` struct's field is read by index, as the `newtype`'s is.
 fn warmer(c: Celsius) -> f64 {
     c.0 + 1.0
 }
 
-// The marker has nothing to read, so it is used by being taken.
+/// The marker has nothing to read, so it is used by being taken.
 fn label(__vlt_a0: Marker) -> &'static str {
     "marker"
 }

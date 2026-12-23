@@ -40,7 +40,9 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
       if name != "target" && !name.starts_with('.') {
         collect(&path, out);
       }
-    } else if path.extension().is_some_and(|x| x == "vlt") {
+    } else if path.extension().is_some_and(|x| x == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       out.push(path);
     }
   }

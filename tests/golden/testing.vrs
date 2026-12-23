@@ -1,9 +1,9 @@
-// Doc 03 §15's `test` block and §12.6's assertion and panic spellings, kept
-// by doc 18 §8.
-//
-// Checked by compiling *and running the generated tests*: a slug that
-// collided would not compile, and an assertion lowered to the wrong macro
-// would pass when it should fail.
+//! # Tests
+//!
+//! `test "description"` declares a test, and its body is a run of assertions. The description
+//! becomes the test's name as a slug. The tests are compiled and run, so an assertion lowered
+//! to the wrong macro would pass where it should fail.
+//! [Doc 03 §15](<../docs/03 - Voltaic Surface Design.md>) is the design.
 
 fn add(a: i32, b: i32) -> i32 {
     a + b
@@ -22,9 +22,8 @@ fn main() {
 mod __vlt_tests {
     use super::*;
 
-    // `==` becomes `assert_eq!`, which prints both values when they differ.
-    // `assert!` prints only the expression's text, which tells the author
-    // nothing they did not type.
+    // `assert!` on an `==` becomes `assert_eq!`, which prints both values when they differ.
+
     #[test]
     fn adds_two_numbers() {
         assert_eq!(add(1, 2), 3);
@@ -35,8 +34,9 @@ mod __vlt_tests {
         assert!(halve(3).is_none());
     }
 
-    // Two descriptions that differ only in punctuation slug to the same name, so
-    // the second takes an index — doc 03 §15's collision rule.
+    // Two descriptions that differ only in punctuation make the same slug, so the second takes an
+    // index.
+
     #[test]
     fn halves_evenly() {
         assert_eq!(halve(4), Some(2));

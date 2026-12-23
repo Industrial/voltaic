@@ -22,8 +22,11 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/kinds")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = voltaic_lexer::voltaic_text(
+    &path,
+    std::fs::read_to_string(&path).expect("the fixture should be readable"),
+  );
   let program = parse_source(&source).expect("the fixture should parse");
   (source, program)
 }
@@ -315,7 +318,7 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       vlt_files(&path, out);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if voltaic_lexer::is_voltaic(&path) {
       out.push(path);
     }
   }
@@ -324,7 +327,7 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// The example that shows specialised classes (#86, doc 103 §6.2). It is the
 /// one file in the corpus written to declare a higher-kinded class, so it is
 /// the one exemption below, and the test asserts it still declares one.
-const PROMOTED: &str = "examples/specialised.vlt";
+const PROMOTED: &str = "examples/specialised.vlt.md";
 
 /// The invariant that keeps inference byte-identical: the test for
 /// higher-kindedness is syntactic, and no existing class — in the examples or
@@ -343,7 +346,8 @@ fn no_class_in_the_existing_corpus_is_higher_kinded() {
   assert!(files.len() > 100, "found only {} files", files.len());
   let mut classes = 0;
   for path in &files {
-    let source = std::fs::read_to_string(path).expect("readable");
+    let source =
+      voltaic_lexer::voltaic_text(path, std::fs::read_to_string(path).expect("readable"));
     let Ok(program) = parse_source(&source) else {
       continue;
     };

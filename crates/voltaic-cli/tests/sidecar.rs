@@ -252,7 +252,7 @@ fn every_change_kind_has_a_fixture_and_its_verdict() {
   let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
   let mut seen = Vec::new();
   for kind in ["added", "removed", "widened", "narrowed"] {
-    let source = dir.join(format!("{kind}.vlt"));
+    let source = dir.join(format!("{kind}.vlt.md"));
     let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
       .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
     let (ok, said) = semver(kind, &source, &recorded);
@@ -292,7 +292,7 @@ fn a_new_member_of_an_inferred_error_union_is_breaking() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
   let recorded = std::fs::read_to_string(dir.join("union_member.before"))
     .expect("union_member.before should exist");
-  let (ok, said) = semver("union_member", &dir.join("union_member.vlt"), &recorded);
+  let (ok, said) = semver("union_member", &dir.join("union_member.vlt.md"), &recorded);
   let actual = format!(
     "{}\n{said}",
     if ok { "exit: success" } else { "exit: failure" }
@@ -325,7 +325,7 @@ fn a_contract_breaks_when_it_asks_more_or_promises_less() {
   ] {
     let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
       .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
-    let (ok, said) = semver(kind, &dir.join(format!("{kind}.vlt")), &recorded);
+    let (ok, said) = semver(kind, &dir.join(format!("{kind}.vlt.md")), &recorded);
     let verdict = if ok { "exit: success" } else { "exit: failure" };
     let actual = format!("{verdict}\n{said}");
     let expected_path = dir.join(format!("{kind}.semver"));

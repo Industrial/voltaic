@@ -1,8 +1,0 @@
--- #648. A generator's pattern is a closure parameter, so it must match every
--- element; one that can fail is refused rather than dropped.
-main : ()
-main =
-  pairs = [(1, 2), (3, 4)]
-  ones = [b | (1, b) in pairs]
-  print "{ones | ?}"
-  ()

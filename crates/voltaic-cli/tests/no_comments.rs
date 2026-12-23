@@ -1,5 +1,10 @@
 //! Plan 91 criterion 1: the rewritten crates carry no comments at all.
 //!
+//! doc 137 §4 (Industrial/voltaic#488) keeps the rule and narrows where it
+//! looks: in a literate `.vlt.md` it is the `voltaic` blocks that hold no `--`
+//! line. The prose between them is the file's explanation, and `prose.rs`
+//! holds that to its own standard.
+//!
 //! # Incremental, because the rewrite is thirteen waves
 //!
 //! A single end-state assertion would be red for the whole rewrite, so the
@@ -61,7 +66,9 @@ fn vlt_files(dir: &Path, out: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       vlt_files(&path, out);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       out.push(path);
     }
   }
@@ -85,9 +92,17 @@ fn comment_lines(crate_name: &str) -> Vec<String> {
     let Ok(text) = std::fs::read_to_string(&path) else {
       continue;
     };
-    for (n, line) in text.lines().enumerate() {
-      if line.trim_start().starts_with("--") {
-        found.push(format!("{}:{}", path.display(), n + 1));
+    let lines: Vec<&str> = text.split('\n').collect();
+    let code = if support::is_literate(&path) {
+      voltaic_driver::code_blocks(&text)
+    } else {
+      vec![(0, lines.len())]
+    };
+    for (start, end) in code {
+      for (n, line) in lines.iter().enumerate().take(end).skip(start) {
+        if line.trim_start().starts_with("--") {
+          found.push(format!("{}:{}", path.display(), n + 1));
+        }
       }
     }
   }
@@ -109,7 +124,8 @@ fn every_rewritten_crate_is_comment_free() {
   }
   assert!(
     offenders.is_empty(),
-    "plan 91 criterion 1: a rewritten crate must hold no comment lines:\n{}",
+    "plan 91 criterion 1, as doc 137 §4 restates it: a crate's code holds no comment \
+     lines. In a `.vlt.md` the prose around the blocks is where an explanation goes:\n{}",
     offenders.join("\n")
   );
 }

@@ -18,8 +18,8 @@ use voltaic_parser::parse_source;
 fn read(name: &str) -> (Vec<Oracle>, Vec<Unresolved>) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/lowering")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   oracles(&program)
 }
@@ -160,4 +160,10 @@ fn an_instance_with_no_pure_is_read() {
   assert_eq!(found.len(), 1);
   assert!(found[0].pure.is_none());
   assert!(matches!(&found[0].lowering, Lowering::Closure(m) if m.text == "and_then"));
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

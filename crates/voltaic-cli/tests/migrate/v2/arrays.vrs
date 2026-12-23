@@ -67,7 +67,7 @@ fn drained(v: Vec<u32>) -> Vec<u32> {
 fn main() {
     println!("{}", zeros().len());
     // Bound rather than interpolated so the `) [ «int» ]` run stays visible to
-    // `construct_coverage` — see the note in `examples/expressions.vlt`.
+    // `construct_coverage` — see the note in `examples/expressions.vlt.md`.
     let first = row()[0];
     println!("{first}");
     println!("{}", growable().len());

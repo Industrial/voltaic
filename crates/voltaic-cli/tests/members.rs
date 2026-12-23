@@ -7,11 +7,18 @@ use std::path::Path;
 
 fn code(name: &str) -> String {
   let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-  let run = here.join("tests/run").join(name);
-  let path = if run.exists() {
-    run
-  } else {
-    here.join("../../examples").join(name)
+  let literate = format!("{name}.md");
+  let run = [name, literate.as_str()]
+    .iter()
+    .map(|n| here.join("tests/run").join(n))
+    .find(|p| p.exists());
+  let path = match run {
+    Some(run) => run,
+    None => [name, literate.as_str()]
+      .iter()
+      .map(|n| here.join("../../examples").join(n))
+      .find(|p| p.exists())
+      .unwrap_or_else(|| here.join("../../examples").join(name)),
   };
   support::transpile_path(&path)
     .rust

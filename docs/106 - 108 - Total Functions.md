@@ -20,7 +20,7 @@ patterns.
 
 ## 2. Structural recursion on one argument
 
-`crates/voltaic-lattice/vlt/termination.vlt` walks every function once, before rows are
+`crates/voltaic-lattice/vlt/termination.vlt.md` walks every function once, before rows are
 raised. For each parameter position it tracks which local names are **the argument itself**
 and which are **a strict part of it**:
 
@@ -48,7 +48,7 @@ back into this one, found by reachability over the file's call graph, is `Cause:
 recursion through more than one function is not checked for structure in v1.
 
 Every witness except a loop's makes the function's row hold `diverge`
-(`crates/voltaic-lattice/vlt/raise.vlt`). A caller then gets `diverge` through the row it
+(`crates/voltaic-lattice/vlt/raise.vlt.md`). A caller then gets `diverge` through the row it
 reads from its callee, as it gets every other effect, so totality is transitive.
 
 ## 3. Loops

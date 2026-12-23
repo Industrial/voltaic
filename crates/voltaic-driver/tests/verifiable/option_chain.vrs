@@ -1,3 +1,7 @@
+//! # The try operator over an option
+//!
+//! `cell` and `doubled` chain the try operator on `Option` values. `verifiable.rs` checks each use is written as a `match` with an early `return`, and that no question mark is left in the lowered text, so this page names none.
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Table {
     rows: Vec<Option<u32>>,

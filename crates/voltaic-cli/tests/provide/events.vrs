@@ -1,9 +1,12 @@
-// Industrial/voltaic#149: the second format. `@voltaic::provide` reads a JSON
-// Schema file: each schema under `$defs` and the titled root object become a
-// type. A property outside `required`, or one whose `type` admits `null`, is
-// an `Option`; an array is a `Vec`; a `$ref` is the type it names; and the
-// attribute maps a string `format`, here `date-time` written `date_time`, to a type of the
-// author's choosing.
+//! # events
+//!
+//! Industrial/voltaic#149: the second format. `@voltaic::provide` reads a JSON
+//! Schema file: each schema under `$defs` and the titled root object become a
+//! type. A property outside `required`, or one whose `type` admits `null`, is
+//! an `Option`; an array is a `Vec`; a `$ref` is the type it names; and the
+//! attribute maps a string `format`, here `date-time` written `date_time`, to a type of the
+//! author's choosing.
+
 mod wire {
     #[derive(Debug, Clone, PartialEq)]
     pub enum EventKind {

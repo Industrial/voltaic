@@ -1,17 +1,11 @@
-// Row 99 wave 2: a guard ladder arm may be a **pattern row**.
-//
-// §4 says `case` collapses into "the guard ladder and pattern rows", and two
-// thirds of that already existed. Multi-clause dispatch *is* pattern rows —
-// `describe (Some n) = …` has lowered to a `match` since generation 1, and
-// `examples/case.vlt` witnesses the `case` form. What had no replacement was
-// `case` used as an expression in the middle of a body, because multi-clause
-// dispatch only dispatches on parameters.
-//
-// The arm's type was the only thing in the way: it held an expression while
-// `if` already took a condition, which models `x is Some y`. So the machinery
-// was built for `if` and the change was the type.
+//! # Pattern rows in a ladder
+//!
+//! A ladder's row can be a pattern test, so a ladder and a run of pattern rows are one
+//! construct. Equations dispatch on parameters; a ladder brings the same rows into the middle
+//! of a body. [Doc 87 §5.7](<../docs/87 - Voltaic 2 Surface Design.md>) is the design.
+//!
+//! `describe` is a pattern equation and a catch-all.
 
-// A pattern row and a catch-all, which is the shape an inline `case` had.
 fn describe(__vlt_a0: Option<u64>) -> &'static str {
     match __vlt_a0 {
         Some(_n) => "some",
@@ -19,8 +13,8 @@ fn describe(__vlt_a0: Option<u64>) -> &'static str {
     }
 }
 
-// Rows chain, so the second is `else if let`. And a pattern row sits beside an
-// ordinary condition in the same ladder: the arm kinds do not have to agree.
+/// Rows chain, so the second is `else if let`, and a pattern test sits beside an ordinary
+/// condition in the same ladder.
 fn classify(held: Result<u64, u64>, floor: u64) -> &'static str {
     if let Ok(_n) = held {
         "ok"
@@ -33,7 +27,7 @@ fn classify(held: Result<u64, u64>, floor: u64) -> &'static str {
     }
 }
 
-// A pattern row binds, and the binding reaches the body.
+/// A pattern binds, and the binding reaches the body.
 fn doubled(__vlt_a0: Option<u64>) -> u64 {
     match __vlt_a0 {
         Some(n) => n * 2,

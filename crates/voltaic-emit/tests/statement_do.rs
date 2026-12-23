@@ -25,9 +25,10 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn parsed(name: &str) -> Program {
-  let path = fixture(&format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path)
+  let path = fixture(&format!("{name}.vlt.md"));
+  let text = std::fs::read_to_string(&path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", path.display()));
+  let source = code_of(&text);
   parse_source(&source).expect("the fixture should parse")
 }
 
@@ -49,7 +50,7 @@ fn specialised(name: &str) -> Program {
       }
     }
   }
-  assert!(marked > 0, "{name}.vlt has no `do` at a clause's tail");
+  assert!(marked > 0, "{name}.vlt.md has no `do` at a clause's tail");
   program
 }
 
@@ -65,7 +66,10 @@ fn matches_expectation(name: &str) -> String {
   }
   let expected = std::fs::read_to_string(&expected_path)
     .unwrap_or_else(|e| panic!("should read {}: {e}", expected_path.display()));
-  assert_eq!(actual, expected, "{name}.vlt's statement-form Rust changed");
+  assert_eq!(
+    actual, expected,
+    "{name}.vlt.md's statement-form Rust changed"
+  );
   actual
 }
 
@@ -143,4 +147,27 @@ fn the_question_mode_ends_with_the_do() {
 #[should_panic(expected = "unresolved `do`")]
 fn an_unresolved_do_panics() {
   let _ = emit(&parsed("both"));
+}
+
+/// The code of a page: its `voltaic` blocks, every other line blank so line
+/// numbers stay those of the page.
+fn code_of(page: &str) -> String {
+  let mut inside = false;
+  page
+    .lines()
+    .map(|line| {
+      if line.starts_with("```voltaic") {
+        inside = true;
+        ""
+      } else if inside && line.starts_with("```") {
+        inside = false;
+        ""
+      } else if inside {
+        line
+      } else {
+        ""
+      }
+    })
+    .collect::<Vec<_>>()
+    .join("\n")
 }

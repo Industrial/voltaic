@@ -17,8 +17,8 @@ use voltaic_parser::parse_source;
 fn fixture(name: &str) -> Program {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/tuples")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   parse_source(&source).expect("the fixture should parse")
 }
 
@@ -202,4 +202,10 @@ fn a_reference_to_a_tuple_reads_and_binds_as_rust_does() {
   assert!(outcome.is_solved());
   assert_eq!(outcome.resolved(&read).to_string(), "bool");
   assert_eq!(outcome.resolved(&bound).to_string(), "&u32");
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

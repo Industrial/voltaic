@@ -78,7 +78,7 @@ The third is the only one under which "the guard accepts it" means "it decoded c
 - `crates/voltaic-ts/moon.yml` with its `dependency_sources`; `crates/voltaic-cli/moon.yml`
   gains voltaic-ts's. `moon_project_graph.rs`, `directory_structure.rs` and `port.rs` read
   these and pass; `no_comments.rs` lists the crate.
-- `voltaic ts` in `crates/voltaic-cli/vlt/ts_command.vlt`, the seventeenth command
+- `voltaic ts` in `crates/voltaic-cli/vlt/ts_command.vlt.md`, the seventeenth command
   (`run.vlt`'s count test and `cli_surface.rs`'s `SURFACE`).
 - `scripts/ts-check.sh`, `moon run :ts-check`, the push gate (`devenv.nix`
   `prePushTargets`), `pkgs.typescript` in `devenv.nix`, and CI's `ts` job, which builds

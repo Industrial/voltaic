@@ -1,16 +1,16 @@
-// #135: user-declared effects with tail-resumptive handlers.
-//
-// An effect is a `class` whose members take `&Self` or `&mut Self`: those
-// members are its operations, and code calls them by their bare names, with no
-// receiver. A handler is any value of a type with an instance of the class, and
-// `with h` runs the code indented below it under that handler.
-//
-// Lattice infers which effects each function needs (`voltaic sig` prints
-// `needs Log, Tally` beside the row), and the driver threads each one as a
-// generic parameter, `&impl Log` or, when an operation takes `&mut Self`,
-// `&mut impl Tally`. Nothing is boxed and nothing is dispatched dynamically:
-// `benchmarks/pairs/effect_handler` and `effect_state` compile to the same
-// optimised IR as passing the capability by hand.
+//! # User-declared effects
+//!
+//! An effect is a `class` whose members take `&Self` or `&mut Self`: those members are its
+//! operations, and code calls them by their bare names, with no receiver. A handler is any
+//! value of a type with an instance of the class, and `with h` runs the code indented below
+//! it under that handler.
+//! [Doc 114](<../docs/114 - 116 - User-Declared Effects.md>) is the design.
+//!
+//! Lattice infers which effects each function needs (`voltaic sig` prints `needs Log, Tally`
+//! beside the row), and the driver threads each one as a generic parameter, `&impl Log`, or
+//! `&mut impl Tally` when an operation takes `&mut Self`. Nothing is boxed and nothing is
+//! dispatched dynamically: `benchmarks/pairs/effect_handler` and `effect_state` compile to
+//! the same optimised code as passing the capability by hand.
 
 trait Log {
     fn log(&self, __vlt_a1: String);
@@ -51,27 +51,27 @@ impl Tally for Counter {
     }
 }
 
-// Needs `Log` only.
+/// `greet` needs `Log` only.
 fn greet(name: String, __vlt_log: &impl Log) {
     __vlt_log.log(format!("hello {name}"));
 }
 
-// Needs `Log` through `greet`, and `Tally` directly.
+/// `visit` needs `Log` through `greet`, and `Tally` directly.
 fn visit(name: String, __vlt_log: &impl Log, __vlt_tally: &mut impl Tally) {
     greet(name.clone(), __vlt_log);
     __vlt_tally.bump(1);
     __vlt_log.log(format!("bye {name}"));
 }
 
-// The needs reach through a loop as well.
+/// The needs reach through a loop as well.
 fn visits(names: &[String], __vlt_log: &impl Log, __vlt_tally: &mut impl Tally) {
     for name in names.iter() {
         visit(name.clone(), __vlt_log, &mut *__vlt_tally);
     }
 }
 
-// A function that handles `Log` itself needs nothing: an inner handler wins
-// over any outer one.
+/// A function that handles `Log` itself needs nothing: an inner handler wins over any outer
+/// one.
 fn shout(name: String) {
     {
         let __vlt_with_0 = Prefixed {

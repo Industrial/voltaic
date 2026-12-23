@@ -1,2 +1,0 @@
-pub area : i32 -> i32 -> i32
-area w h = units::double (w * h) / 2

@@ -11,7 +11,7 @@ use std::path::Path;
 #[test]
 fn an_imported_lazy_binding_is_read_through_its_cell() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lazy_imported/vlt");
-  let emitted = voltaic_driver::emit_file(&dir.join("user.vlt"), "user.vlt")
+  let emitted = voltaic_driver::emit_file(&dir.join("user.vlt.md"), "user.vlt.md")
     .unwrap_or_else(|e| panic!("user.vlt should compile: {e:?}"));
   let expected_path = dir.join("user.vrs");
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {
@@ -25,6 +25,7 @@ fn an_imported_lazy_binding_is_read_through_its_cell() {
 #[test]
 fn the_sidecar_names_the_lazy_binding() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lazy_imported/vlt");
-  let text = std::fs::read_to_string(dir.join("table.vlt.sig")).expect("should read the sidecar");
+  let text =
+    std::fs::read_to_string(dir.join("table.vlt.md.sig")).expect("should read the sidecar");
   assert!(text.lines().any(|l| l == "@lazy primes"), "{text}");
 }

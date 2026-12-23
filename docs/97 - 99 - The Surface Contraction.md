@@ -273,7 +273,7 @@ lands in row 103, not here.
 ### Wave 7 — effects on the surface
 
 `try`/`catch`/`?`/`??`/`async`/`await`/`do` deleted; `else`, `.must`, `~` wired to row
-95's engine. `examples/fallible.vlt` and `examples/bind.vlt` are this wave's targets,
+95's engine. `examples/fallible.vlt.md` and `examples/bind.vlt.md` are this wave's targets,
 and `bind.vlt` is the one that cannot fully port — doc 86 §5.6.
 
 > **Wave 7 is done, 2026-12-09 (Industrial/voltaic#332).** `catch`, `??`, `.must` and `else` landed earlier; this closes it with `try` retired (VLT0118, #332 PR 3): a block in which `?` returns from the block is a function that returns the `Option` or `Result`. `voltaic migrate` drops the keyword from a function-tail `try`; a `try` bound to a name becomes a helper function. `?` stays legal: it is the spelling for a call whose fallibility the finder cannot see (foreign-type chains, `?` before `is`/`else`), and deleting it is declined for 3.0. Propagation stays opt-in per file (`#![voltaic::propagate]`), because defaulting it on would change the meaning of unmigrated files. `<-` stays as `do`'s bind. The `try_block` benchmark pair measured only the keyword's closure lowering and is dropped with it.
@@ -368,7 +368,7 @@ regraded by row 104, not here.
 - **The seed.** Row 102.
 - **`GRAMMAR.md`, `DECLINED.md`, `CONFORMANCE.md`, `STATUS.md`.** Row 104, because a
   gated reference document cannot be written ahead of the code it grades.
-- **`examples/bind.vlt` cannot fully port.** Its `Tally` case is a user monad and doc
+- **`examples/bind.vlt.md` cannot fully port.** Its `Tally` case is a user monad and doc
   86 §5.6 records the loss. The example is ported to the explicit `.and_then` chain
   and its three `do`-only functions are deleted, with a note in §10 naming them. This
   row will therefore reduce the example corpus's demonstrated expressiveness in one
@@ -446,7 +446,7 @@ real reason.
 
 ### 10.5 Wave 1 is complete: the signature is optional and the emitter writes it
 
-`examples/inferred.vlt` is the proof, and it is in the CI-checked corpus:
+`examples/inferred.vlt.md` is the proof, and it is in the CI-checked corpus:
 
 ```
 scaled : u64 -> u64
@@ -483,8 +483,8 @@ slot.
 declaration always has a return type. And the rule *"annotate before you emit"*
 needed a gate rather than a convention, which the evidence settled twice over:
 
-- `crates/voltaic-fuzz/vlt/target.vlt` emitted without annotating, and
-  `the_generated_rust_always_parses` went red the moment `examples/inferred.vlt`
+- `crates/voltaic-fuzz/vlt/target.vlt.md` emitted without annotating, and
+  `the_generated_rust_always_parses` went red the moment `examples/inferred.vlt.md`
   entered the fuzz corpus. Four call sites, one missed.
 - `crates/voltaic-cli/tests/annotate_before_emit.rs`, written in response, then
   found a **fifth** site nobody had looked at — `voltaic-mcp/vlt/tools.vlt`.
@@ -605,7 +605,7 @@ One arm body serving several patterns **is** spelled, as `or`:
 13 or 14 or 15 -> "young"
 ```
 
-That is `examples/case.vlt:12`, witnessed and green, emitting
+That is `examples/case.vlt.md:11`, witnessed and green, emitting
 `13 | 14 | 15 => "young"`. The capability was never missing; the *punctuation*
 was, and the punctuation is a strictly smaller gap.
 
@@ -652,7 +652,7 @@ for this class of problem.
 > `if`/`else if`/`match`/`case`/`cond`/`switch`/`when`/`iff`/`unless`/`guard`/`then`
 > collapse into the guard ladder and pattern rows.
 
-Measured against `crates/voltaic-lexer/vlt/keyword.vlt`, **six of those eleven are
+Measured against `crates/voltaic-lexer/vlt/keyword.vlt.md`, **six of those eleven are
 not keywords and never were**: `match`, `cond`, `switch`, `iff`, `unless`, `then`.
 Five are: `if`, `else`, `case`, `when`, `guard`.
 
@@ -674,8 +674,8 @@ The first of wave 2's real deletions. A guard ladder's catch-all arm is spelled
 `_`, which is the wildcard it already is in a `case` arm, a parameter pattern and
 a binding. One spelling for one meaning; the keyword set drops from 58 to 57.
 
-The surface corpus was **three lines** — `examples/guards.vlt` twice and
-`examples/testing.vlt` once — so this did not need wave 1's two-step
+The surface corpus was **three lines** — `examples/guards.vlt.md` twice and
+`examples/testing.vlt.md` once — so this did not need wave 1's two-step
 accept-then-reject. A deprecation window that exists for nobody is a second
 spelling to carry.
 
@@ -738,7 +738,7 @@ is what turns an unrelated rustc error into an instruction.
 
 `until c` was `while !(c)` and nothing else — `Expr::While` carried a `negated`
 flag because that is exactly how it lowered. One surface use in the whole tree,
-`examples/control.vlt`.
+`examples/control.vlt.md`.
 
 What makes it a clean deletion rather than a judgement call is `VLT0107`.
 `until` **declined a pattern test**, because `while !(let Some(v) = x)` is not
@@ -758,7 +758,7 @@ than tidying after it:
 - **The parenthesisation tests became one refusal test.** They were plan 55's
   whole point: `until a && b` is `while !(a && b)`, not `while !a && b`, and
   nothing but the parentheses distinguished a correct lowering from a silently
-  wrong one. The trap is now the author's to see — `examples/control.vlt` carries
+  wrong one. The trap is now the author's to see — `examples/control.vlt.md` carries
   it as a comment beside the `while !(…)` it spells out — which is strictly more
   visible than a lowering that hid it.
 - **`tests/ui/pattern_until.vlt` was re-pointed, not re-blessed.** §2.3 warns
@@ -793,7 +793,7 @@ describe (Some n) = "some"
 describe None     = "none"
 ```
 
-lowers to a `match` and has since generation 1. `examples/case.vlt` witnesses the
+lowers to a `match` and has since generation 1. `examples/case.vlt.md` witnesses the
 `case` form. What had **no** replacement was `case` used as an *expression* in
 the middle of a body, because multi-clause dispatch only dispatches on
 parameters.
@@ -813,7 +813,7 @@ describe held
 
 `emit_condition` already lowered a pattern test to `let Some(n) = x`, which is
 exactly what `if` / `else if` wants, so a pattern row chains as `else if let`
-with no new machinery. `examples/rows.vlt` witnesses three shapes: a row with a
+with no new machinery. `examples/rows.vlt.md` witnesses three shapes: a row with a
 catch-all, rows chained with an ordinary condition *between* them, and a binding
 reaching the body. **Additive**, so nothing is deleted and no gate that parses
 the compiler's own source is disturbed.
@@ -865,7 +865,7 @@ compiler breaks. That is `inferred.rs`, `no_comments.rs`, `port.rs`,
 `grammar_inventory.rs` and `classify_corpus.rs` — the count grew by two over this
 row's own work.
 
-**`crates/voltaic-lexer/vlt/generation.vlt` holds `ACCEPTS`**, the generation the
+**`crates/voltaic-lexer/vlt/generation.vlt.md` holds `ACCEPTS`**, the generation the
 compiler accepts, and `support::mid_turn()` is
 
 > `ACCEPTS != "g1"` **and** some crate in `seed/GENERATION` is still marked `g1`
@@ -1140,7 +1140,7 @@ The blocker §10.28 named is closed. Doc 87 gained **§5.7 Conditionals**, and
 `Expr::Ladder` is implemented against it: `voltaic-ast`, `value_or_ladder` in the
 parser, `emit_ladder` in the emitter, the formatter's printer and precedence arm,
 `ladder_expression` in `grammar.js` with three corpus cases, and
-`examples/ladder.vlt` with its golden and `.stdout`.
+`examples/ladder.vlt.md` with its golden and `.stdout`.
 
 **The premise that had this deferred was wrong, and that is the finding.** §10.24
 declined to invent the construct, correctly. §10.28 then treated the specification
@@ -1157,7 +1157,7 @@ once and right once. Nesting is where it went wrong:
 
 1. *A ladder nested inside an arm, indented past it.* Written from the shape of
    the construct. An arm's body is `inline_body` — one expression on one line —
-   so this does not parse, and `examples/ladder.vlt` said so on the first run.
+   so this does not parse, and `examples/ladder.vlt.md` said so on the first run.
 2. *A ladder in a `where` group attached to the guarded clause.* Written from
    §2.2's shape, which does have a `where`. It does not parse either, and the
    reason is worth keeping: **a `where` group cannot follow a guard list at any
@@ -1182,7 +1182,7 @@ for this — *"for anything involving precedence, conflicts, or a flat `repeat1`
 run the input"* — and the general form is wider than grammars: **a specification
 can be wrong about the language it specifies, and the cheapest check is to write
 the program.** A doc 87 subsection costs nothing to write and nothing to be wrong
-in; `examples/ladder.vlt` is what made it answerable.
+in; `examples/ladder.vlt.md` is what made it answerable.
 
 The asymmetry found in draft 2 is real and is **not** fixed here. A guarded
 equation having no `where` is a gap in §2.2, not in §5.7 — closing it means
@@ -1197,7 +1197,7 @@ tail"*, pointing at §5.6. That construct did not exist either, so the deletion
 §5.7 unblocked was still blocked one keyword further on. It exists now:
 `Binding` carries `r#otherwise : Option<Block>`, `else_tail` parses it,
 `control.vlt` lowers it to Rust's `let … else`, `else_tail` is in `grammar.js`
-with two corpus cases, and `examples/else_tail.vlt` witnesses four shapes.
+with two corpus cases, and `examples/else_tail.vlt.md` witnesses four shapes.
 
 Three things it needed beyond the obvious, each found by running a program:
 
@@ -1239,8 +1239,8 @@ The general rule, which §10.30 stated for grammars and which is wider than that
 **a specification is a claim about a language, and the cheapest way to check a
 claim is to run it.** Both subsections were written in the same sitting, by the
 same reading, and both were wrong about the construct they introduced. What
-separated them was not care — it was `examples/ladder.vlt` and
-`examples/else_tail.vlt`.
+separated them was not care — it was `examples/ladder.vlt.md` and
+`examples/else_tail.vlt.md`.
 
 ### 10.32 Doc 87 cited a section of itself that does not exist, twice
 
@@ -1294,7 +1294,7 @@ so check it the way §10.30 and §10.31 say to check the others — by looking.
 Doc 87 §1.2's inversion, in the half that needs no solver. `Expr::Dot
 { recv, name, args }`; `application` builds it where it used to return
 `VLT0115`; the emitter writes `recv.name(args)`; the formatter prints
-`recv.name args`. `examples/receiver_first.vlt` witnesses one argument, two
+`recv.name args`. `examples/receiver_first.vlt.md` witnesses one argument, two
 arguments, a parenthesised argument, a chain and a hole.
 
 **Arguments settle field-versus-method without types, which is why this half
@@ -1415,7 +1415,7 @@ make it in passing.
 
 `c.pos` emits `c.pos`; `c.depth` emits `c.depth()`. Doc 87 §2.2's *"resolved by
 the solver, which knows whether `name` is a field or a method"*, working.
-`examples/dot_resolution.vlt` witnesses a field, a method, both in one
+`examples/dot_resolution.vlt.md` witnesses a field, a method, both in one
 expression, and the two boundaries below.
 
 **The emitter asks an ambient scope, and the default is `field`.**
@@ -1512,7 +1512,7 @@ drops the head because `Point` there carries no information.
 ### 10.38 `formatting_preserves_meaning` was wrong about its own normaliser, again
 
 The round-trip reported that formatting **changed the program** in
-`examples/data.vlt`, naming a `CaseArm` sixty lines from anything this wave
+`examples/data.vlt.md`, naming a `CaseArm` sixty lines from anything this wave
 touched. It had not changed. `Pattern::Wildcard(Span)` carries its span
 *positionally*, so it prints as `Wildcard((2132, 2133))` and the normaliser's scan
 for `span: (` walks straight past it — and shortening
@@ -1561,7 +1561,7 @@ for every `data` whose fields all support them, `deriving (…)` never written,
 `data !Copy` to opt out. Generation 1 wrote `deriving` on **109 of its 128**
 declarations, every one restating what the fields already imply.
 
-Six cases, all in `examples/derives.vlt`: all eight for `u64` fields, seven for a
+Six cases, all in `examples/derives.vlt.md`: all eight for `u64` fields, seven for a
 `String` (no `Copy`), five for an `f64` (no `Eq`, `Ord` or `Hash` — the
 intersection doing the work rather than a float special case), seven for
 `!Copy`, and **nothing** twice.
@@ -1576,7 +1576,7 @@ derive.
 **An explicit `#[derive(…)]` attribute suppresses computation, and the example
 written to document that hatch is what proved it.** §4.3 says a trait no table
 could know is "written where it always was, as an attribute". The first attempt
-computed on top of one, and `examples/attributes.vlt` — which exists to witness
+computed on top of one, and `examples/attributes.vlt.md` — which exists to witness
 exactly that escape — failed with `E0119`, *conflicting implementations of trait
 `Debug` for type `Point`*. A declaration carrying `#[derive(…)]` has said what it
 derives.
@@ -1622,8 +1622,8 @@ that a defect found in g2 still leaves something able to rebuild the repository.
 
 Doc 86 §4.4. A `data` whose variants carry a trailing string literal **is** an
 error type, and the emitter it reaches is the one `errors` already had — enum,
-`#[derive(Debug)]`, `Display`, `Error`. `examples/error_data.vlt` is the
-generation-2 spelling of `examples/errors.vlt`'s type, and both are kept until
+`#[derive(Debug)]`, `Display`, `Error`. `examples/error_data.vlt.md` is the
+generation-2 spelling of `examples/errors.vlt.md`'s type, and both are kept until
 wave 4 deletes the keyword.
 
 **Delegation, not reimplementation.** `is_error_type` asks whether any
@@ -1637,7 +1637,7 @@ describe.
 `from std::num::ParseIntError as Parse` variant has no `data` form, because §4.4
 says `From` conversions "are derived from the effect row rather than declared" —
 row 95's work, not a hole here. A `data` error type reaches `errors`' parity minus
-the `from` variants, and `examples/error_data.vlt` says so in a comment rather
+the `from` variants, and `examples/error_data.vlt.md` says so in a comment rather
 than leaving a reader to notice.
 
 ### 10.43 The formatter dropped a new AST field three times in one wave
@@ -1869,7 +1869,7 @@ nothing stopped it, and rustc rejected the output with Voltaic's own help text,
 *"this is on a line Voltaic generated, so it has no place in your source"*. A
 program Voltaic accepts and rustc rejects is what the charter forbids.
 
-`voltaic_ast::rust_word` (`crates/voltaic-ast/vlt/rust_word.vlt`) is the fix: a
+`voltaic_ast::rust_word` (`crates/voltaic-ast/vlt/rust_word.vlt.md`) is the fix: a
 Rust keyword becomes `r#name`, anything else is untouched, and the match is on
 the whole word (`reference` stays `reference`). `crate`, `self`, `Self` and
 `super` are listed apart as `UNESCAPABLE` and returned unchanged, because `r#`
@@ -1881,7 +1881,7 @@ rule.
 
 Later, 11a8832 (2026-11-21) extended the escaping to member names after `.` and
 path segments after `::`, through `member_word` and `path_word` in
-`crates/voltaic-emit/vlt/binding.vlt` (`union` stays bare there, because Rust
+`crates/voltaic-emit/vlt/binding.vlt.md` (`union` stays bare there, because Rust
 reserves it only contextually).
 
 **What it does not cover.** Definition sites still write the name verbatim: a
@@ -1907,7 +1907,7 @@ comprehension's generator, a field section's path, and an `as`/named-rest
 pattern's name. Fields, methods and member paths go through `member_word`, so
 `union` stays bare there as it does after `.`; everything else is `rust_word`.
 
-`crates/voltaic-cli/tests/run/keyword_definitions.vlt` is the proof, compiled by
+`crates/voltaic-cli/tests/run/keyword_definitions.vlt.md` is the proof, compiled by
 rustc and run: a record with fields `ref`, `box` and `enum`, a class method
 `yield`, an inherent method `trait`, a function `match` whose parameters are
 `struct` and `await`, a lambda over `gen` and a loop over `let`. Each reaches
@@ -1940,8 +1940,8 @@ question for `crate`, `self`, `Self` and `super` (#32 Q4).
 
 Industrial/voltaic#189, 2026-12-06. Wave 2's fourth deletion, and the first that
 needed a migration of the compiler's own source: **130 statements**, 128 of them
-in `crates/*/vlt`, one in `examples/draw_condition.vlt` and one in
-`benchmarks/pairs/guard.vlt`. `guard e is p else …` and the binding's `else` tail
+in `crates/*/vlt`, one in `examples/draw_condition.vlt.md` and one in
+`benchmarks/pairs/guard.vlt.md`. `guard e is p else …` and the binding's `else` tail
 `p = e else …` (doc 87 §5.6, e4ed1cc, §10.31) lower to the same Rust let-else and
 differ only in word order, so the keyword was a second spelling to carry. **48 → 47.**
 
@@ -2016,7 +2016,7 @@ the AST variant, the parser's precedence arm, the emitter's lowering and the
 formatter's printer. So the generated Rust of every crate is unchanged by
 construction, and `across_the_turn` holds without a seed refresh (the blob still
 accepts both operators, but nothing it is asked to build spells them). The
-corpus that did use them was `examples/compose.vlt`, rewritten with lambdas
+corpus that did use them was `examples/compose.vlt.md`, rewritten with lambdas
 (`tidy = \s -> wrap $ trimmed s`). Its `.stdout` is byte-identical. Its golden
 differs only in closure binder names (`|s|` where the operator lowering wrote
 `|__vlt_1|`) and in the two composed sections, which become plain lambdas.
@@ -2044,7 +2044,7 @@ either token. `tests/ui/retired_composition.vlt` pins it, beside a
 `Vec<Vec<Vec<i32>>>` signature that must still report nothing.
 
 `|>` is the other operator in §5.3 and is **not** deleted here. 32 files outside
-the compiler still pipe across lines (`examples/application.vlt` and others),
+the compiler still pipe across lines (`examples/application.vlt.md` and others),
 and a one-line `.` chain cannot carry them: a bare `.` leads no continuation
 (§1.3). That needs multi-line `.` chains, an addition, which the owner's answer
 to #32 Q1 has now made legal at g2 with a seed refresh.
@@ -2107,7 +2107,7 @@ output, so the order was **fold, refresh, migrate**:
    builds it, and rebuilding from the tree that blob bootstraps gives the same
    bytes (sha256 identical), which is the fixpoint.
 3. **Migrate.** 110 statements: 103 in 38 compiler files, and the rest in
-   `examples/control.vlt`, `examples/draw_condition.vlt` and the formatter and
+   `examples/control.vlt.md`, `examples/draw_condition.vlt.md` and the formatter and
    Lattice fixtures. A single pattern test became `p = e else break`, everything
    else became `if !(c)` + `break`, and then `voltaic fmt` ran. One condition
    spanning lines, in `operand.vlt`, was rewritten by hand. #191's triage had
@@ -2119,10 +2119,10 @@ except for the files edited to delete the keyword. One file changed that the
 migration did not touch: `voltaic-driver`'s `unchain.vlt` already had a
 `loop` opening with `Some inner = method_call current else break`, and it now
 emits as `while let`, which is the fold doing its job on code written that way
-by hand. `examples/else_tail.vlt` is the same case, and its golden moved for
+by hand. `examples/else_tail.vlt.md` is the same case, and its golden moved for
 the same reason.
 
-`examples/control.vlt`'s `settle` no longer folds. Its `while !(n > 5 && …)` is
+`examples/control.vlt.md`'s `settle` no longer folds. Its `while !(n > 5 && …)` is
 now the plain exit `if n > 5 && n % 2 == 0` / `break`, because that is what the
 example was about (§10.17's parenthesisation trap) and the `loop` states it with
 nothing to negate. A new `countdown` witnesses the fold, and `construct_coverage`
@@ -2207,7 +2207,7 @@ cannot parse a statement ladder, so the chain gained a link (`seed/SEED.md`):
 1. The parser's addition alone, with the tree still written with `if`, bootstrapped
    by the previous blob, built an intermediate blob.
 2. Every `if` was migrated by a script: 2,433 rewrites in 175 files, 1 of them by hand
-   (`examples/control.vlt`'s parenthesised argument, below), and 2 compiler conditions
+   (`examples/control.vlt.md`'s parenthesised argument, below), and 2 compiler conditions
    that held a multi-line `case` or `if` became `matches!`. `voltaic fmt` then ran
    over the migrated files.
 3. The intermediate blob bootstrapped the migrated tree, whose blob is the one
@@ -2221,7 +2221,7 @@ into the Rust as trivia. `diff -B` over all fifteen crates is empty.
 
 **What could not move.** An `if` in argument position (plan 65's parenthesised
 conditional) has no ladder spelling: doc 87 §5.7 nests a ladder through a binding. So
-`examples/control.vlt`'s `bracketed_block` binds it, and its golden moved. The
+`examples/control.vlt.md`'s `bracketed_block` binds it, and its golden moved. The
 tree-sitter grammar reads `f x = 'label` followed by a loop whose body opens with
 anything but a keyword as a lifetime expression. That gap predates this change (main's
 grammar fails the same way on a body of `x = c`), and `if` stepped around it, so
@@ -2301,9 +2301,9 @@ whose tests embed source, and `specialise.rs`'s `_ => ()` arm.
 **What went with `case`.** Plan 62 leaf 3's pattern ascription, `Err e : Oops ->`, was
 only ever read in an arm, and a row's pattern takes no type for the reason a typed
 binding's pattern does not. It lowered to a `let` at the top of the arm, so
-`examples/ascription.vlt` now writes that `let` (`e : Oops = e`) and its golden moved
+`examples/ascription.vlt.md` now writes that `let` (`e : Oops = e`) and its golden moved
 only in comments. `CaseArm.ty` and `Expr::Ladder` are no longer constructed; removing
-them is mechanical and left for its own change. In `examples/case.vlt` the comment
+them is mechanical and left for its own change. In `examples/case.vlt.md` the comment
 above the first arm of a statement ladder now leads the `match` rather than its first
 arm, because a statement's leading trivia is the statement's.
 
@@ -2398,7 +2398,7 @@ binding named `for`); the label message no longer offers `while`, `until` or `fo
 highlighters and both `locals.scm` follow; `construct_coverage`'s `for` row
 witnesses the step, `keyword_usage.rs`, `editors.rs`, `GRAMMAR.md`'s row, the emit
 tests (rewritten as fold tests, with one that a cursor read after the loop is not
-folded), and `examples/control.vlt`'s comments. **43 → 41 keywords.**
+folded), and `examples/control.vlt.md`'s comments. **43 → 41 keywords.**
 `classify.vlt` keeps recognising `for`, because it classifies generation-1 sources,
 and `RUST_KEYWORDS` keeps `for` and `in`, because they are Rust keywords.
 

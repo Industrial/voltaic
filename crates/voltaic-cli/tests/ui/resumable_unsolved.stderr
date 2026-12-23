@@ -1,7 +1,7 @@
 error[VLT0188]: `seen` is live across a bind of this resumable `do`, so the state stores it, and Lattice did not solve its type: write it, `seen : T = …`
-  --> resumable_unsolved.vlt:19:3
+  --> resumable_unsolved.vlt.md:23:3
    |
-19 |   seen = Vec::new ()
+23 |   seen = Vec::new ()
    |   ^^^^^^^^^^^^^^^^^^
   = help: every value live across a bind becomes a field of the state enum, and a field's type is written in the Rust, so Lattice must solve it: ascribe the binding (#54, doc 125 §4).
 

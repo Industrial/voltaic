@@ -1,7 +1,7 @@
 error[VLT0812]: `step` has 2 clauses, and Kani's contract is one per function: write it as one clause with a guard ladder to export it with `--kani`
-  --> two_clauses.vlt:3:5
+  --> two_clauses.vlt.md:7:5
   |
-3 | pub step : u32 -> u32 -> u32
+7 | pub step : u32 -> u32 -> u32
   |     ^^^^
   = help: `--kani` exports each `pub` function with a refinement as one Kani contract, `requires` from its refined parameters and `ensures` from `where result`, so it must be a top-level function with one clause whose parameters are names (doc 123 §2).
 

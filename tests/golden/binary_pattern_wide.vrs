@@ -1,7 +1,9 @@
-// #562. A binary pattern of eight or nine bytes lowers to a slice pattern whose
-// elements are wider than rustfmt's `array_width` of sixty characters. rustfmt
-// puts such a pattern one element per line even when it would fit the line, so
-// the emitter does the same and the output is rustfmt-clean.
+//! # A wide binary pattern
+//!
+//! A binary pattern of eight or nine bytes lowers to a slice pattern whose elements are wider
+//! than rustfmt's `array_width` of sixty characters. rustfmt writes such a pattern one
+//! element per line even when it would fit, so the emitter does the same and the output is
+//! rustfmt-clean.
 
 fn wide(bytes: &[u8]) -> u32 {
     match bytes {

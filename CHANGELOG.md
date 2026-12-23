@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**The repository's own source is now literate Voltaic** (#488). The compiler's fourteen crates, the examples and the fixture corpora are `.vlt.md` pages: Markdown prose around `voltaic` code blocks, which build to the same Rust with the prose as doc comments. The files that stay plain `.vlt` are the ones whose plainness is what a test is about, and `tools/literate/stay.txt` lists them. **A 3.0 user who writes plain `.vlt` is not affected:** the language, the plain suffix and every command are unchanged, and a mixed project builds. The one visible difference is that `voltaic new` scaffolds a literate `src/app.vlt.md`; `voltaic new --plain` writes `src/app.vlt` as before. `docs/137 - 139 - Literate Everything.md` is the plan.
+
 **Upgrading from 3.0.x:** `voltaic sig` and committed `.vlt.sig` sidecars now print a written receiver mode (#653), so re-emit sidecars with `voltaic sig --emit` after upgrading, or `VLT0901` reports them stale. `voltaic_lexer::Token` gains a public field, `fresh_line` (#667).
 
 - **A hole holding a bare integer is Rust's indexed placeholder when the format string has arguments left over for it** (Industrial/voltaic#636). `format! \-> "{1}-{0}" \-> a \-> b` emits `format!("{1}-{0}", a, b)`, and a spec rides along (`{0:>3}`, `{1:?}`). The rule is: the string is a macro argument followed by more `\->` arguments than its `{}` holes take. That program was a rustc error before (*argument never used*), so nothing that built changes: with no such argument the hole is still the expression, and `println! \-> "{1}"` prints `1`. Computed holes in the same string keep working (`"{x + 1} {0}" \-> a`).
@@ -42,6 +44,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `voltaic migrate`: a non-strict gate refusal now names the first difference that survives normalisation, not a forgiven blank-line difference (#655).
 
 - `voltaic migrate`: retired spellings inside `{…}` holes of triple-quoted strings are respelled, and the sidecar `review:` note no longer fires on a pure `self` to `it` rename; its messages name 0.x as well as 2.0.0 for `--original` (#656, #664).
+
+- **`else` evaluates its fallback only when the value is missing** (Industrial/voltaic#670). `found else expensive ()` emitted `found.unwrap_or(expensive())`, which calls `expensive` whether or not `found` holds a value: Lattice chose `unwrap_or` for every fallback whose effect row is empty, and a row says what a fallback does, not what it costs. A fallback that is not a literal, a path or a plain name now lowers to `unwrap_or_else(|| …)` for an `Option` and `unwrap_or_else(|_| …)` for a `Result`, which is what the book and doc 03 §12.1 describe and what 2.0's `??` and `catch` did. `else 0`, `else "anonymous"`, `else SPARE` and `else spare` are still `unwrap_or`; `else e -> …` and a fallback with an effect were already lazy, and one that returns, breaks or continues is still a `match`. **This changes the generated Rust of every `else` whose fallback is a call or another computed expression**, and what such a program does only where the fallback has a cost or a side effect Lattice does not track (a `Cell`, an atomic, a call into Rust). One corpus entry changed, `tests/golden/coalesce.vrs`, and it prints what it printed. `voltaic migrate` is unchanged: a 2.0 `??` or `catch` built a `match`, so the gate still reports the file `manual` (docs/MIGRATION.md §6.7).
+
+- **The `$` fold resolves an imported callee through the module its import names** (#671). With `import crate::wrapped::copied`, two sibling files defining `copied` with different arities no longer cancel each other out or fold with the wrong arity; the crate-wide lookup by name is only the fallback.
+
+- **A ladder, equation-guard or `match` row whose last condition operand is plain may have a bare pattern test for its body** (#675, superseding #672). `| n > 1 = x is P` parses and builds as written. The parser's look-ahead for `is` used to run past the row's `=` into the body, take the condition for a pattern test and refuse the row with `VLT0101`; it now stops at the `=`. `voltaic fmt` therefore no longer needs to keep parentheses around such a body, and drops them in every row.
+
+- **Literate files** (#488, #673, #674):
+  - a `.vlt.md` resolves the names it does not import. `resolve_names` lexed the Markdown instead of its translation, so no unimported name was found and `VLT0501` (an ambiguous name) could not be raised in a literate file;
+  - a literate file is seen by its siblings and by other crates: its `<file>.vlt.md.sig` sidecar is read by cross-file resolution, template imports, fallibility lookup and the LSP's rename check, and a crate whose root is `lib.vlt.md` or `main.vlt.md` contributes its names;
+  - `voltaic sig --require-signatures`, `--deny`, `--why`, `--json` and `--verify`, `voltaic ts`, and the MCP tools `voltaic_build`, `voltaic_check` and `voltaic_source_map` read a `.vlt.md`. `voltaic_build` writes `tour.vrs` for `tour.vlt.md`, where it wrote `tour.vlt.vrs`. `voltaic sig <directory>` gathers `.vlt.md` files;
+  - `voltaic dap` treats a breakpoint in a `.vlt.md` file as a Voltaic breakpoint and finds its source map;
+  - a project built by `voltaic_driver::compile_dir` may hold a literate source, or a `.vlt` that opens with `-- !`: the module documentation is written as plain comments in the file a build script includes, where `//!` is refused by rustc (E0753);
+  - compiler-inferred `use` lines are placed after a page's `//!` module doc and inner attributes, not above them (E0753) (#673);
+  - an item that emits no Rust (a pattern synonym, an operator declaration) no longer leaves an extra blank line, prose above a class-member receiver equation is written once, and a bare carriage return in prose no longer reaches a doc comment (#674).
+
+- **`voltaic_driver::compile_included_with`** compiles a directory for `include!` with a cache reporter, as `compile_dir` does without one. `compile_dir_with` compiles each file as a module of its own, so a build script that reported its cache through it and included a literate page got the page's introduction as `//!` and rustc's E0753; `examples/cargo-project/build.rs` now calls the new function (#488).
+
+- **`voltaic new` writes a literate `src/app.vlt.md`**; `voltaic new <dir> --plain` writes `src/app.vlt` (#488).
+
+- The literate translation is `voltaic_lexer::translate`, with `voltaic_driver` forwarding to it, so a test in any crate can read a page. Nine of the compiler's source files near the 1,500-line cap are split in two, and `tools/literate/convert.sh` converts a file (#488).
 
 
 ## [3.0.1] - 2026-12-22

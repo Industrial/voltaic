@@ -1,8 +1,0 @@
-data Point
-  x f64
-  y f64
-
-  pub depth = y
-
-  pub across : f64
-  across = x

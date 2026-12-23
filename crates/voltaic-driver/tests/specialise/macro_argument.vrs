@@ -1,5 +1,7 @@
-// Plan 105 leaf-sites: a template called inside a macro's arguments, one of
-// them an interpolated part of `println!`'s string.
+//! # macro_argument
+//!
+//! Plan 105 leaf-sites: a template called inside a macro's arguments, one of
+//! them an interpolated part of `println!`'s string.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

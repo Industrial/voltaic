@@ -1,8 +1,7 @@
-// #579: implicit propagation into a Rust dependency. `probe::classify` and
-// `checked` return a `Result`, which only probe-0.1.0-61.vlt.sig says: with it
-// in the cache each call gets its `?`, and without it neither does, because
-// nothing says they can fail. `probe::parse` returns an `Option`, which this
-// `Result` function does not carry, so it is left as the value it is.
+//! # propagate
+//!
+//! Implicit propagation into a Rust dependency. `probe::classify` and `checked` return a `Result`, which only the dependency's sidecar says: with it in the cache each call gets its `?`, and without it neither does, because nothing says they can fail. `probe::parse` returns an `Option`, which this `Result` function does not carry, so it is left as the value it is. See [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>).
+
 use probe::{ProbeError, checked};
 
 fn sized(n: u8) -> Result<u8, probe::Shape> {

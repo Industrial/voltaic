@@ -1,7 +1,9 @@
-// Doc 80-86 §1.5: a `do` row with no `<-` that is not the last is `>>`. In a
-// `statement` instance it becomes `g?;`, both where the `do` is spliced into a
-// copy's body and where it is a `try` block, so a `None` there ends the block
-// exactly as the closure form's `g.and_then(move |_| …)` does.
+//! # bare_row
+//!
+//! Doc 80-86 §1.5: a `do` row with no `<-` that is not the last is `>>`. In a
+//! `statement` instance it becomes `g?;`, both where the `do` is spliced into a
+//! copy's body and where it is a `try` block, so a `None` there ends the block
+//! exactly as the closure form's `g.and_then(move |_| …)` does.
 
 fn __vlt_gate_option<B, A>(g: Option<B>, ma: Option<A>) -> Option<A> {
     g?;

@@ -334,8 +334,8 @@ fn a_field_read_keeps_its_receivers_effects() {
 fn rows_of_fixture(name: &str) -> Vec<(String, String)> {
   let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/rows")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   walk(&program)
     .definitions
@@ -514,8 +514,8 @@ fn a_loop_and_an_endless_cursor_diverge() {
 #[test]
 fn the_witnesses_name_each_call_that_is_not_structural() {
   let path =
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/termination.vlt");
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/termination.vlt.md");
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   let found = voltaic_lattice::witnesses(&program);
   let named = |function: &str| -> Vec<(String, voltaic_lattice::Cause)> {
@@ -570,8 +570,8 @@ fn a_lambda_body_is_not_the_enclosing_row() {
 fn judgements_of_fixture(name: &str) -> Vec<(String, String)> {
   let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/rows")
-    .join(format!("{name}.vlt"));
-  let source = std::fs::read_to_string(&path).expect("the fixture should be readable");
+    .join(format!("{name}.vlt.md"));
+  let source = read_page(&path).expect("the fixture should be readable");
   let program = parse_source(&source).expect("the fixture should parse");
   let report = walk(&program);
   let outcome = voltaic_lattice::solve_with(&report.store, &report.known);
@@ -681,8 +681,8 @@ fn an_unwritten_error_becomes_the_union_or_the_single_member() {
     "{total}"
   );
 
-  let source = std::fs::read_to_string(
-    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/error_unions.vlt"),
+  let source = read_page(
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/error_unions.vlt.md"),
   )
   .expect("the fixture should be readable");
   let report = walk(&parse_source(&source).expect("the fixture should parse"));
@@ -782,4 +782,10 @@ fn a_consumed_fallible_value_adds_nothing_to_the_row() {
     );
   }
   assert_eq!(row_in(&rows, "forwarded"), "none");
+}
+
+fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+  let path = path.as_ref();
+  let text = std::fs::read_to_string(path)?;
+  Ok(voltaic_lexer::voltaic_text(path, text))
 }

@@ -1,7 +1,0 @@
-main : ()
-main =
-  println! \-> "{1}"
-  ()
-
-empty : ()
-empty =

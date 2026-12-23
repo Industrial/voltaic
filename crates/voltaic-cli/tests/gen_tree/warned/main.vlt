@@ -1,6 +1,0 @@
-main : ()
-main =
-  n : Option u8 = Some 1
-  x             = n.unwrap ()
-  println! \-> "{x}"
-  ()

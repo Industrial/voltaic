@@ -3,13 +3,13 @@ called : bool -> i32 @ flag owned
 ---
 why called : bool -> i32
 1. pinned by an ascription
-   9:8  ?4 must equal bool
+   13:8  ?4 must equal bool
 1. this is called
-   9:15  i32 -> i32 must be callable with 1 argument(s), returning ?6
+   13:15  i32 -> i32 must be callable with 1 argument(s), returning ?6
 1. an equation's body returns this
-   9:8  ?5 must equal ?6
+   13:8  ?5 must equal ?6
 1. pinned by an ascription
-   9:1  ?5 must equal i32
+   13:1  ?5 must equal i32
 --- stderr
-error: called.vlt: i32 -> i32 must be callable with 1 argument(s), returning ?6, which needs i32 and bool to be one type
-error: called.vlt: 1 contradiction(s)
+error: called.vlt.md: i32 -> i32 must be callable with 1 argument(s), returning ?6, which needs i32 and bool to be one type
+error: called.vlt.md: 1 contradiction(s)

@@ -1,7 +1,7 @@
 error[VLT0137]: `transfer` has no parameter `from_account`: this argument is `from`
-  --> argument_label_wrong.vlt:8:18
-  |
-8 |   sum = transfer from_account: 1 to: 2
-  |                  ^^^^^^^^^^^^^
+  --> argument_label_wrong.vlt.md:12:18
+   |
+12 |   sum = transfer from_account: 1 to: 2
+   |                  ^^^^^^^^^^^^^
   = help: a label is checked against the name `transfer` binds at that position and then erased. Write `from:`, or drop the label
 

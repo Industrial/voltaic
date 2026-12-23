@@ -6,42 +6,42 @@
 ## Breakpoints, stepping and locals
 
 > launch stepping
-> setBreakpoints stepping.vlt: 12, 18
-< line 12: verified at stepping.vlt:13
-< line 18: refused, error[VLT0192]: line 18 of `stepping.vlt` has no generated code, and neither has any line after it
+> setBreakpoints stepping.vlt.md: 15, 21
+< line 15: verified at stepping.vlt.md:16
+< line 21: refused, error[VLT0192]: line 21 of `stepping.vlt.md` has no generated code, and neither has any line after it
 > configurationDone
 < stopped (breakpoint)
-    at stepping.vlt:13 in main
+    at stepping.vlt.md:16 in main
     locals: x = 2
 > stepIn
 < stopped (step)
-    at stepping.vlt:6 in add
-    at stepping.vlt:13 in main
+    at stepping.vlt.md:9 in add
+    at stepping.vlt.md:16 in main
     locals: a = 2, b = 3
 > next
 < stopped (step)
-    at stepping.vlt:7 in add
-    at stepping.vlt:13 in main
+    at stepping.vlt.md:10 in add
+    at stepping.vlt.md:16 in main
     locals: a = 2, b = 3
 > next
 < stopped (step)
-    at stepping.vlt:13 in main
+    at stepping.vlt.md:16 in main
     locals: x = 2
 > next
 < stopped (step)
-    at stepping.vlt:14 in main
+    at stepping.vlt.md:17 in main
     locals: x = 2, y = 5
 > next
 < stopped (step)
-    at stepping.vlt:15 in main
+    at stepping.vlt.md:18 in main
     locals: total = 7, x = 2, y = 5
 > next
 < stopped (step)
-    at stepping.vlt:16 in main
+    at stepping.vlt.md:19 in main
     locals: total = 7, x = 2, y = 5, z = 14
 > next
 < stopped (step)
-    at stepping.vlt:17 in main
+    at stepping.vlt.md:20 in main
     locals: total = 7, x = 2, y = 5, z = 14
 > continue
 < exited
@@ -49,12 +49,12 @@
 ## The compiler's binders, hidden by default
 
 > launch binders
-> setBreakpoints binders.vlt: 11
-< line 11: verified at binders.vlt:11
+> setBreakpoints binders.vlt.md: 14
+< line 14: verified at binders.vlt.md:14
 > configurationDone
 < stopped (breakpoint)
-    at binders.vlt:11 in main::{closure#0}
-    at binders.vlt:12 in main
+    at binders.vlt.md:14 in main::{closure#0}
+    at binders.vlt.md:15 in main
     locals: none
 > continue
 < exited
@@ -62,12 +62,12 @@
 ## The compiler's binders, shown and marked
 
 > launch binders showGenerated=true
-> setBreakpoints binders.vlt: 11
-< line 11: verified at binders.vlt:11
+> setBreakpoints binders.vlt.md: 14
+< line 14: verified at binders.vlt.md:14
 > configurationDone
 < stopped (breakpoint)
-    at binders.vlt:11 in main::{closure#0}
-    at binders.vlt:12 in main
+    at binders.vlt.md:14 in main::{closure#0}
+    at binders.vlt.md:15 in main
     locals: __vlt_1 = 5 (virtual)
 > continue
 < exited

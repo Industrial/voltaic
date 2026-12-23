@@ -1,6 +1,11 @@
-// Doc 18 §2.4's record literal: construction, punning and update, checked by
-// running the generated Rust — an update lowered to the wrong order prints
-// the wrong number.
+//! # Record literals
+//!
+//! A record is built with `Point { x = 10, y = 20 }`, a bare field name puns a binding of the
+//! same name, `p { x = 99 }` updates a copy of `p`, and `...q` as the last entry takes the
+//! remaining fields from `q`, as Rust's `..q`. An update lowers to a block, since Rust's
+//! `Point { x: 99, ..p }` needs the type's name and the source gives only the value's. The
+//! program prints each field, so an update in the wrong order prints the wrong number.
+//! [Doc 18 §2.4](<../docs/18 - Haskell.md>) specifies records.
 
 #[derive(Debug, Clone, PartialEq)]
 struct Point {

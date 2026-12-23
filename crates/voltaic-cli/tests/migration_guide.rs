@@ -184,7 +184,7 @@ fn table_rows(text: &str) -> Vec<Vec<String>> {
 
 /// The flags `voltaic migrate` reads, from its own argument parser.
 fn migrate_flags() -> BTreeSet<String> {
-  let source = read("crates/voltaic-cli/vlt/migrate_command.vlt");
+  let source = read("crates/voltaic-cli/vlt/migrate_command.vlt.md");
   let found: BTreeSet<String> = source
     .lines()
     .filter_map(|line| line.trim().strip_prefix("| arg.as_str () is \"--"))

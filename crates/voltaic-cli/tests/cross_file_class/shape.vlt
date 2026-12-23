@@ -1,3 +1,0 @@
-pub class Shape
-  area : &Self -> f64
-  describe : &Self -> &'static str

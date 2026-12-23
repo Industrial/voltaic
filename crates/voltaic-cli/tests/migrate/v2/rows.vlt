@@ -3,7 +3,7 @@
 -- §4 says `case` collapses into "the guard ladder and pattern rows", and two
 -- thirds of that already existed. Multi-clause dispatch *is* pattern rows —
 -- `describe (Some n) = …` has lowered to a `match` since generation 1, and
--- `examples/case.vlt` witnesses the `case` form. What had no replacement was
+-- `examples/case.vlt.md` witnesses the `case` form. What had no replacement was
 -- `case` used as an expression in the middle of a body, because multi-clause
 -- dispatch only dispatches on parameters.
 --

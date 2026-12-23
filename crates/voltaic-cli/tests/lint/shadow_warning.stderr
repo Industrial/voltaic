@@ -1,20 +1,20 @@
 warning[VLT1003]: `cursor` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)
-  --> shadow_warning.vlt:17:3
+  --> shadow_warning.vlt.md:21:3
    |
-17 |   cursor     = 7
+21 |   cursor     = 7
    |   ^^^^^^
   = help: to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`
 
 warning[VLT1003]: `step` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)
-  --> shadow_warning.vlt:43:3
+  --> shadow_warning.vlt.md:47:3
    |
-43 |   step = 2
+47 |   step = 2
    |   ^^^^
   = help: to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`
 
 warning[VLT1003]: `step` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)
-  --> shadow_warning.vlt:44:3
+  --> shadow_warning.vlt.md:48:3
    |
-44 |   step = 3
+48 |   step = 3
    |   ^^^^
   = help: to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`

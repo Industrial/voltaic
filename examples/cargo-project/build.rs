@@ -24,7 +24,9 @@ impl voltaic_driver::CacheReporter for Report {
 fn main() {
   let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR for a build script");
 
-  match voltaic_driver::compile_dir_with("src".as_ref(), out.as_ref(), &Report) {
+  // `compile_included_with` because `src/main.rs` brings the output in with
+  // `include!`, where a literate page's module documentation cannot be `//!`.
+  match voltaic_driver::compile_included_with("src".as_ref(), out.as_ref(), &Report) {
     Ok(compiled) => {
       // Without these, Cargo reruns this script only when the crate's own
       // files change — so editing a `.vlt` would not rebuild, and you would

@@ -63,7 +63,9 @@ fn collect(dir: &Path, into: &mut Vec<PathBuf>) {
     let path = entry.path();
     if path.is_dir() {
       collect(&path, into);
-    } else if path.extension().is_some_and(|e| e == "vlt") {
+    } else if path.extension().is_some_and(|e| e == "vlt")
+      || path.to_string_lossy().ends_with(".vlt.md")
+    {
       into.push(path);
     }
   }
@@ -191,7 +193,11 @@ fn every_removable_signature_is_measured() {
   let mut written = Vec::new();
 
   for path in sources() {
-    let original = std::fs::read_to_string(&path).expect("a listed source should be readable");
+    let original = voltaic_driver::voltaic_text(
+      &path,
+      std::fs::read_to_string(&path).expect("a listed source should be readable"),
+    );
+    let path = support::beside(&path, "vlt");
     let here = signature_lines(&original).len();
     if here == 0 {
       continue;

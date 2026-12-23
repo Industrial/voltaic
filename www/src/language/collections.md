@@ -1,14 +1,10 @@
 # Collections
 
-```voltaic
-{{#include ../../../examples/arrays.vlt}}
-```
+{{#include ../../../examples/arrays.vlt.md:2:}}
 
 ## Comprehensions, at two levels
 
-```voltaic
-{{#include ../../../examples/comprehension.vlt}}
-```
+{{#include ../../../examples/comprehension.vlt.md:2:}}
 
 A comprehension builds a collection from an expression, one or more generators
 (`x in xs`) and optional filters, separated by commas. Several generators nest,
@@ -23,9 +19,7 @@ the comprehension, or call the constructor.
 
 ## Parallel comprehensions
 
-```voltaic
-{{#include ../../../examples/parallel.vlt}}
-```
+{{#include ../../../examples/parallel.vlt.md:2:}}
 
 `par` before a list comprehension runs its body on several threads and keeps
 the order the sequential comprehension gives. The source is cut into one chunk
@@ -38,9 +32,7 @@ need a runtime. A panic in a worker reaches the caller with its own message.
 
 ## Broadcasting
 
-```voltaic
-{{#include ../../../examples/broadcast.vlt}}
-```
+{{#include ../../../examples/broadcast.vlt.md:2:}}
 
 An operation applied to a collection distributes over its elements, which
 removes the most common one-line `map`. `.+ .- .* ./` are the element-wise

@@ -1,4 +1,4 @@
-//! Compile `src/*.vlt` into `OUT_DIR`; `src/main.rs` brings each in with `include!`.
+//! Compile the Voltaic sources under `src/` into `OUT_DIR`; `src/main.rs` brings each in with `include!`.
 
 fn main() {
   let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR for a build script");

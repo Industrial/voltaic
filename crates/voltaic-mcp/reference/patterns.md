@@ -8,26 +8,26 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 | Construct | Grade | Evidence and note |
 |---|---|---|
-| Literal and wildcard patterns | `PASSTHROUGH` | `examples/case.vlt` |
-| Identifier and binding patterns | `SUGARED` | `examples/destructuring.vlt` |
-| `@` bindings | `PASSTHROUGH` | `examples/case.vlt` |
-| Pattern synonyms | `SUGARED` | `examples/synonym.vlt` — plan 87. **Rust has no pattern abstraction at all**: a pattern cannot be named, reused or parameterised, and `macro_rules!` does not reach the ergonomics, which is why the RFC has stood unaccepted for years. The lowering is **textual substitution at emit time**, so rustc performs every check it would have on the written-out form — exhaustiveness, field names, types, binding modes — and doc 03 §2's corollary holds both ways. Reaches an equation head, a pattern row and a position **nested inside another pattern**. Parameters are *formal*, so every binder is written at the use site, which is the one property separating this from `docs/DECLINED.md`'s refusal of `RecordWildCards`; `VLT0121` refuses a body that binds anything else. `pattern` is Voltaic's **second contextual keyword** after `from` — reserving it was tried and reverted, because it is a field name in four of this compiler's own declarations |
-| A bare constructor as a clause's whole pattern | `SUGARED` | `examples/synonym.vlt`'s `describe` — `describe Origin = …`. Graded 2026-11-11 by plan 87, which **fixed it**: an upper-case `Binding` is a constructor and not a binder, and `signature_from` was lending its name to the parameter — so `pick None = 0` emitted `fn pick(None: Option<i32>)`, a refutable pattern in argument position that rustc answers with `E0005`. Pre-existing, and no corpus file had one, because every existing clause pattern is an `Apply` or a `Record`. The parameter now takes `__vlt_a0` and the constructor moves into the `match` |
-| Parameter names of a multi-equation function | `SUGARED` | `examples/guards.vlt` — leaf v5 (gap G4). Position *i* takes the first lower-case binder from **any** equation, so `fib 0 = 0; fib n = …` is `fn fib(n: u64)`, but only when every other equation binds that name in that position or never mentions it; otherwise, and for a name bound in two positions (`pick`), it is `__vlt_aN`. `crates/voltaic-cli/tests/check/clause_scope.vlt` is the program that proves an arm cannot read a name it did not bind. A required class member has no equation and keeps `__vlt_aN` by design. Doc 87 §2.2 |
-| Struct and record patterns | `SUGARED` | `examples/destructuring.vlt` |
-| Tuple patterns | `PASSTHROUGH` | `examples/destructuring.vlt` |
-| Slice patterns, with `..` | `PASSTHROUGH` | `examples/destructuring.vlt` |
-| Binary patterns | `SUGARED` | `examples/binary_pattern.vlt` — #145, Erlang's bit syntax over a `&[u8]`, pattern position only. Lowers to a **slice pattern** with one element per byte, so rows on one slice still fold into a `match` and rustc checks its coverage; each field becomes a `let` that shifts and masks the bytes it covers. Fields are read in **runs** whose widths sum to whole bytes, each run big-endian into the smallest unsigned integer that holds it (up to `u128`), so a field may cross a byte boundary and the whole IPv4 header is one pattern. A field is 1 to 64 bits and binds the smallest of `u8`/`u16`/`u32`/`u64` holding it; the tail `rest @ ..` binds `&[u8]`, and with no tail the length is exact. A **literal** field lowers only to a pattern — whole bytes to byte literals, the high bits of a byte to a range (`4:4` is `0x40..=0x4F`) — and never to a guard, which is what kept view patterns declined. Big-endian is the default; `length:16/le` is a **little-endian** field (#467, `examples/binary_little_endian.vlt`, doc 130), read with `from_le_bytes` over its own bytes, so it is whole bytes on a byte boundary, and `/be` is accepted and never required. A little-endian literal is the same byte literals in file order (`0x4D42:16/le` is `0x42, 0x4D`). The whole pattern of an `is` test (folded into a `match` or left as an `if let` chain), a binding with an `else` tail, or a `pattern` synonym (`examples/binary_pattern.vlt`'s `Ipv6`), and never nested inside another pattern or an `or`. A run ending inside a byte, a literal needing a guard, a field bound twice, a nested pattern, an `or` alternative, a little-endian field that is not whole bytes on a byte boundary and a byte order other than `le` or `be` are each `VLT0138` (`crates/voltaic-cli/tests/ui/binary_pattern_unaligned.vlt` and its `binary_pattern_` neighbours, `binary_pattern_little.vlt` and `binary_pattern_order.vlt` among them); the other positions are `crates/voltaic-cli/tests/run/binary_pattern_positions.vlt` |
-| Binary construction | `SUGARED` | `examples/binary_construction.vlt` — #466, the inverse of #145's binary patterns: `<<version:4, ihl:4, total:16, rest>>` in **expression** position builds bytes from fields. The fields are packed in the same **runs** a binary pattern reads (`voltaic_ast::bit_runs`, shared): widths summing to whole bytes, each run big-endian, a field 1 to 64 bits and a run at most 128. It lowers to a block that fills a zeroed `[u8; N]` — `__vlt_out[i] = …` and `|=` for a one-byte run, and `copy_from_slice(&run.to_be_bytes())` through the smallest unsigned integer holding a wider run — so every field is evaluated once, left to right. With no tail the result is `[u8; N]` (every width is a literal, so `N` is known); a last element with no width is the **tail**, appended with `extend_from_slice`, and the result is `Vec<u8>`. A **computed** value is cast to the run's integer and **masked** to its width, as the reading side masks; a **literal** too wide for its field is refused (`VLT0164`). A field written `n:16/le` (#467) is packed **little-endian**, with `to_le_bytes`, under the pattern's rule: whole bytes on a byte boundary, else `VLT0163` (`crates/voltaic-cli/tests/ui/binary_construction_little.vlt`). A field's value is an operand — a name, a literal, a field or a bracketed expression — since `>>` closes the construction; `<<` opens one only where an operand is expected, so `x << 2` is still a shift, and `(<<a:8>>)` is a construction rather than a section because a `:` follows its first operand. A run ending inside a byte, a width out of range, a missing width before the last element and an empty construction are `VLT0163` (`crates/voltaic-cli/tests/ui/binary_construction_unaligned.vlt`, `binary_construction_tail.vlt`); a pattern spelling — `_`, `..` or `rest @ ..` — is `VLT0165` (`binary_construction_pattern.vlt`); the run shapes are `crates/voltaic-cli/tests/run/binary_construction_runs.vlt`, and `benchmarks/pairs/binary_construction` compiles to the same optimised IR as a hand-written `to_be_bytes` builder |
-| Range patterns | `PASSTHROUGH` | `examples/case.vlt` |
-| `ref` and `ref mut` | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/ref_pattern.vlt` — Industrial/voltaic#289 wave 9 (shipped in 3.0). `ref` stays an ordinary word: a pattern that starts with `ref` followed by a name (or `mut` and a name) is a `ref` binder, as in `(ref a, _) = pair` and `(ref mut a, _) = t`, and `ref in` and a lone `ref` read as before. Emitted verbatim. Additive: no existing program changes its generated Rust |
+| Literal and wildcard patterns | `PASSTHROUGH` | `examples/case.vlt.md` |
+| Identifier and binding patterns | `SUGARED` | `examples/destructuring.vlt.md` |
+| `@` bindings | `PASSTHROUGH` | `examples/case.vlt.md` |
+| Pattern synonyms | `SUGARED` | `examples/synonym.vlt.md` — plan 87. **Rust has no pattern abstraction at all**: a pattern cannot be named, reused or parameterised, and `macro_rules!` does not reach the ergonomics, which is why the RFC has stood unaccepted for years. The lowering is **textual substitution at emit time**, so rustc performs every check it would have on the written-out form — exhaustiveness, field names, types, binding modes — and doc 03 §2's corollary holds both ways. Reaches an equation head, a pattern row and a position **nested inside another pattern**. Parameters are *formal*, so every binder is written at the use site, which is the one property separating this from `docs/DECLINED.md`'s refusal of `RecordWildCards`; `VLT0121` refuses a body that binds anything else. `pattern` is Voltaic's **second contextual keyword** after `from` — reserving it was tried and reverted, because it is a field name in four of this compiler's own declarations |
+| A bare constructor as a clause's whole pattern | `SUGARED` | `examples/synonym.vlt.md`'s `describe` — `describe Origin = …`. Graded 2026-11-11 by plan 87, which **fixed it**: an upper-case `Binding` is a constructor and not a binder, and `signature_from` was lending its name to the parameter — so `pick None = 0` emitted `fn pick(None: Option<i32>)`, a refutable pattern in argument position that rustc answers with `E0005`. Pre-existing, and no corpus file had one, because every existing clause pattern is an `Apply` or a `Record`. The parameter now takes `__vlt_a0` and the constructor moves into the `match` |
+| Parameter names of a multi-equation function | `SUGARED` | `examples/guards.vlt.md` — leaf v5 (gap G4). Position *i* takes the first lower-case binder from **any** equation, so `fib 0 = 0; fib n = …` is `fn fib(n: u64)`, but only when every other equation binds that name in that position or never mentions it; otherwise, and for a name bound in two positions (`pick`), it is `__vlt_aN`. `crates/voltaic-cli/tests/check/clause_scope.vlt.md` is the program that proves an arm cannot read a name it did not bind. A required class member has no equation and keeps `__vlt_aN` by design. Doc 87 §2.2 |
+| Struct and record patterns | `SUGARED` | `examples/destructuring.vlt.md` |
+| Tuple patterns | `PASSTHROUGH` | `examples/destructuring.vlt.md` |
+| Slice patterns, with `..` | `PASSTHROUGH` | `examples/destructuring.vlt.md` |
+| Binary patterns | `SUGARED` | `examples/binary_pattern.vlt.md` — #145, Erlang's bit syntax over a `&[u8]`, pattern position only. Lowers to a **slice pattern** with one element per byte, so rows on one slice still fold into a `match` and rustc checks its coverage; each field becomes a `let` that shifts and masks the bytes it covers. Fields are read in **runs** whose widths sum to whole bytes, each run big-endian into the smallest unsigned integer that holds it (up to `u128`), so a field may cross a byte boundary and the whole IPv4 header is one pattern. A field is 1 to 64 bits and binds the smallest of `u8`/`u16`/`u32`/`u64` holding it; the tail `rest @ ..` binds `&[u8]`, and with no tail the length is exact. A **literal** field lowers only to a pattern — whole bytes to byte literals, the high bits of a byte to a range (`4:4` is `0x40..=0x4F`) — and never to a guard, which is what kept view patterns declined. Big-endian is the default; `length:16/le` is a **little-endian** field (#467, `examples/binary_little_endian.vlt.md`, doc 130), read with `from_le_bytes` over its own bytes, so it is whole bytes on a byte boundary, and `/be` is accepted and never required. A little-endian literal is the same byte literals in file order (`0x4D42:16/le` is `0x42, 0x4D`). The whole pattern of an `is` test (folded into a `match` or left as an `if let` chain), a binding with an `else` tail, or a `pattern` synonym (`examples/binary_pattern.vlt.md`'s `Ipv6`), and never nested inside another pattern or an `or`. A run ending inside a byte, a literal needing a guard, a field bound twice, a nested pattern, an `or` alternative, a little-endian field that is not whole bytes on a byte boundary and a byte order other than `le` or `be` are each `VLT0138` (`crates/voltaic-cli/tests/ui/binary_pattern_unaligned.vlt.md` and its `binary_pattern_` neighbours, `binary_pattern_little.vlt` and `binary_pattern_order.vlt` among them); the other positions are `crates/voltaic-cli/tests/run/binary_pattern_positions.vlt.md` |
+| Binary construction | `SUGARED` | `examples/binary_construction.vlt.md` — #466, the inverse of #145's binary patterns: `<<version:4, ihl:4, total:16, rest>>` in **expression** position builds bytes from fields. The fields are packed in the same **runs** a binary pattern reads (`voltaic_ast::bit_runs`, shared): widths summing to whole bytes, each run big-endian, a field 1 to 64 bits and a run at most 128. It lowers to a block that fills a zeroed `[u8; N]` — `__vlt_out[i] = …` and `|=` for a one-byte run, and `copy_from_slice(&run.to_be_bytes())` through the smallest unsigned integer holding a wider run — so every field is evaluated once, left to right. With no tail the result is `[u8; N]` (every width is a literal, so `N` is known); a last element with no width is the **tail**, appended with `extend_from_slice`, and the result is `Vec<u8>`. A **computed** value is cast to the run's integer and **masked** to its width, as the reading side masks; a **literal** too wide for its field is refused (`VLT0164`). A field written `n:16/le` (#467) is packed **little-endian**, with `to_le_bytes`, under the pattern's rule: whole bytes on a byte boundary, else `VLT0163` (`crates/voltaic-cli/tests/ui/binary_construction_little.vlt.md`). A field's value is an operand — a name, a literal, a field or a bracketed expression — since `>>` closes the construction; `<<` opens one only where an operand is expected, so `x << 2` is still a shift, and `(<<a:8>>)` is a construction rather than a section because a `:` follows its first operand. A run ending inside a byte, a width out of range, a missing width before the last element and an empty construction are `VLT0163` (`crates/voltaic-cli/tests/ui/binary_construction_unaligned.vlt.md`, `binary_construction_tail.vlt`); a pattern spelling — `_`, `..` or `rest @ ..` — is `VLT0165` (`binary_construction_pattern.vlt`); the run shapes are `crates/voltaic-cli/tests/run/binary_construction_runs.vlt.md`, and `benchmarks/pairs/binary_construction` compiles to the same optimised IR as a hand-written `to_be_bytes` builder |
+| Range patterns | `PASSTHROUGH` | `examples/case.vlt.md` |
+| `ref` and `ref mut` | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/ref_pattern.vlt.md` — Industrial/voltaic#289 wave 9 (shipped in 3.0). `ref` stays an ordinary word: a pattern that starts with `ref` followed by a name (or `mut` and a name) is a `ref` binder, as in `(ref a, _) = pair` and `(ref mut a, _) = t`, and `ref in` and a lone `ref` read as before. Emitted verbatim. Additive: no existing program changes its generated Rust |
 | `\|` or-patterns | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/or_pattern.vlt` — Industrial/voltaic#289 wave 9 (shipped in 3.0). A `|` that follows a pattern on the same line joins alternatives (`| n is 1 \| 2 \| 3 = true`, `(1 \| 2, _)`); a `|` at the start of a line still opens a ladder row, so the two never meet. `or` keeps working and the spellings mix. Lowers to Rust's `|`. Additive: no existing program changes its generated Rust |
 
 ## Examples
 
 One program per construct, as cited by the rows above first.
 
-### `examples/case.vlt`
+### `examples/case.vlt.md`
 
 ```voltaic
 label : u32 -> &'static str
@@ -81,7 +81,7 @@ main =
   ()
 ```
 
-### `examples/synonym.vlt`
+### `examples/synonym.vlt.md`
 
 ```voltaic
 pattern Origin = (0, 0)
@@ -110,7 +110,7 @@ main =
   ()
 ```
 
-### `examples/guards.vlt`
+### `examples/guards.vlt.md`
 
 ```voltaic
 tier : u64 -> &'static str
@@ -150,7 +150,7 @@ main =
   ()
 ```
 
-### `examples/binary_pattern.vlt`
+### `examples/binary_pattern.vlt.md`
 
 ```voltaic
 pattern Ipv6 traffic = <<6:4, traffic:8, _:4, ..>>
@@ -185,7 +185,7 @@ main =
   ()
 ```
 
-### `examples/binary_construction.vlt`
+### `examples/binary_construction.vlt.md`
 
 ```voltaic
 header : u8 -> u16 -> u16 -> [u8; 8]
@@ -214,4 +214,4 @@ main =
   ()
 ```
 
-Also cited above, and shown in the section that cites it first: `examples/destructuring.vlt` (section `types`).
+Also cited above, and shown in the section that cites it first: `examples/destructuring.vlt.md` (section `types`).

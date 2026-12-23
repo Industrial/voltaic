@@ -1,6 +1,6 @@
 error[VLT0101]: a comprehension draws from at least one source, written `name in source`
-  --> comprehension_no_generator.vlt:6:15
-  |
-6 |   kept = [n | n > 2]
-  |               ^^^^^
+  --> comprehension_no_generator.vlt.md:10:15
+   |
+10 |   kept = [n | n > 2]
+   |               ^^^^^
 

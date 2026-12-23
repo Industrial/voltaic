@@ -1,4 +1,0 @@
-scan : &[i64] -> usize -> usize
-scan xs i =
-  | i < xs.len () && f xs && g i = probe i
-  | _                            = 0

@@ -1,7 +1,7 @@
 error[VLT0907]: the error of `parse` has type `&str`, which cannot be named as a raised exception: it is a function, a tuple or a reference, and not a named type
-  --> export_result_str.vlt:4:1
-  |
-4 | pub parse : &str -> Result i64 &str
-  | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  --> export_result_str.vlt.md:10:1
+   |
+10 | pub parse : &str -> Result i64 &str
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: a `Result` returned to Python raises its error as an exception, so the error is a named type for which the author has written `From<E> for PyErr` (or is `PyErr` itself); the compiler names no crate and rustc checks the conversion (doc 119 §3).
 

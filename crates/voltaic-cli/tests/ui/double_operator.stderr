@@ -1,6 +1,6 @@
 error[VLT0102]: expected an expression
-  --> double_operator.vlt:3:23
+  --> double_operator.vlt.md:9:23
   |
-3 |   println! \-> "{(1 + + 2)}"
+9 |   println! \-> "{(1 + + 2)}"
   |                       ^
 

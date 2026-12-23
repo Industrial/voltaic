@@ -90,6 +90,20 @@ fn section<'a>(manifest: &'a str, header: &str) -> Vec<&'a str> {
   lines
 }
 
+/// The `include` array as one line: the whole array, which treefmt wraps one
+/// entry per line once it is long.
+fn include_of(lines: &[&str]) -> Option<String> {
+  lines
+    .iter()
+    .position(|line| line.starts_with("include"))
+    .map(|start| {
+      let end = (start..lines.len())
+        .find(|&i| lines[i].contains(']'))
+        .unwrap_or(start);
+      lines[start..=end].join(" ")
+    })
+}
+
 /// The value of `key = "..."` in a section, unquoted.
 fn string_value(lines: &[&str], key: &str) -> Option<String> {
   lines
@@ -157,18 +171,7 @@ fn every_published_crate_includes_its_generated_rust() {
   let mut broken = Vec::new();
   for name in crate_names().into_iter().filter(|n| is_published(n)) {
     let manifest = manifest_of(&name);
-    // The whole array, which treefmt wraps one entry per line once it is long.
-    let lines = section(&manifest, "[package]");
-    let include = lines
-      .iter()
-      .position(|line| line.starts_with("include"))
-      .map(|start| {
-        let end = (start..lines.len())
-          .find(|&i| lines[i].contains(']'))
-          .unwrap_or(start);
-        lines[start..=end].join(" ")
-      });
-    match include {
+    match include_of(&section(&manifest, "[package]")) {
       Some(line) if line.contains("\"src/**/*.rs\"") => {}
       Some(line) => broken.push(format!("{name}: include does not list src/**/*.rs: {line}")),
       None => broken.push(format!("{name}: no include key at all")),
@@ -196,9 +199,8 @@ fn a_crate_with_a_build_script_includes_it() {
       continue;
     }
     let manifest = manifest_of(&name);
-    let includes_it = section(&manifest, "[package]")
-      .into_iter()
-      .any(|line| line.starts_with("include") && line.contains("\"build.rs\""));
+    let includes_it = include_of(&section(&manifest, "[package]"))
+      .is_some_and(|line| line.contains("\"build.rs\""));
     if !includes_it {
       broken.push(name);
     }

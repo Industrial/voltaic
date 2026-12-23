@@ -29,7 +29,13 @@ fn files(dir: &Path, extension: &str) -> Vec<PathBuf> {
   let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
     .unwrap_or_else(|e| panic!("should read {}: {e}", dir.display()))
     .map(|e| e.expect("should read an entry").path())
-    .filter(|p| p.extension().is_some_and(|x| x == extension))
+    .filter(|p| {
+      let name = p
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+      name.ends_with(&format!(".{extension}")) || name.ends_with(&format!(".{extension}.md"))
+    })
     .collect();
   found.sort();
   found

@@ -12,7 +12,7 @@ use std::path::Path;
 #[test]
 fn a_bare_mention_of_an_imported_nullary_function_is_a_call() {
   let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/nullary_imported/vlt");
-  let emitted = voltaic_driver::emit_file(&dir.join("caller.vlt"), "caller.vlt")
+  let emitted = voltaic_driver::emit_file(&dir.join("caller.vlt.md"), "caller.vlt.md")
     .unwrap_or_else(|e| panic!("caller.vlt should compile: {e:?}"));
   let expected_path = dir.join("caller.vrs");
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {

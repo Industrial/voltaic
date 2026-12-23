@@ -1,6 +1,9 @@
-// A section may leave one side of an operator open, `(.f)` reads `f` off its
-// argument, and it is a call when `f` is a standard method or a member the
-// program declares and a field read otherwise.
+//! # Short lambdas
+//!
+//! A section may leave either side of an operator open, and `(.f)` reads `f` off its
+//! argument: it is a call when `f` is a standard method or a member the program declares, and
+//! a field read otherwise. So `(.len)` and `(.area)` call and `(.w)` reads.
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Rect {
     w: i32,

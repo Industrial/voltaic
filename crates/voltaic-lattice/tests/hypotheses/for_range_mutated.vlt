@@ -1,9 +1,0 @@
-walk : i64 -> i64
-walk n =
-  mut m = n
-  mut it = (0..m).into_iter ()
-  loop
-    Some i = it.next () else break
-    probe i
-    m -= 1
-  0

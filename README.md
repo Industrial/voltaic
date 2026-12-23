@@ -29,42 +29,20 @@ output *is* Rust — Voltaic's answer to "where is the `Vec`" is "crates.io".
 
 ## The language, in one file
 
-This is the top of `examples/guards.vlt`, below its header comment and otherwise unedited:
+This is `fib` from `examples/guards.vlt.md`, unedited. On the page, the line "Several
+equations, each with a short body on the `=` line." is the prose above it:
 
 ```voltaic
--- A ladder, with `_` as the final catch-all — the same wildcard a pattern row and
--- a parameter pattern use. Row 99 wave 2 deleted `otherwise`: one spelling for
--- one meaning, and the keyword it cost was the eleventh of fifty-eight.
-tier : u64 -> &'static str
-tier spend
-  | spend > 10_000 = "platinum"
-  | spend > 1_000  = "gold"
-  | _              = "basic"
-
--- Several equations, each with a short body on the `=` line.
 fib : u64 -> u64
 fib 0 = 0
 fib 1 = 1
 fib n = fib (n - 1) + fib (n - 2)
 ```
 
-and this is the `.vrs` it compiles to (`tests/golden/guards.vrs`), cut at the same place:
+and this is the `.vrs` it compiles to (`tests/golden/guards.vrs`):
 
 ```rust
-// A ladder, with `_` as the final catch-all — the same wildcard a pattern row and
-// a parameter pattern use. Row 99 wave 2 deleted `otherwise`: one spelling for
-// one meaning, and the keyword it cost was the eleventh of fifty-eight.
-fn tier(spend: u64) -> &'static str {
-    if spend > 10_000 {
-        "platinum"
-    } else if spend > 1_000 {
-        "gold"
-    } else {
-        "basic"
-    }
-}
-
-// Several equations, each with a short body on the `=` line.
+/// Several equations, each with a short body on the `=` line.
 fn fib(n: u64) -> u64 {
     match n {
         0 => 0,
@@ -76,9 +54,9 @@ fn fib(n: u64) -> u64 {
 
 Three things in that output are deliberate and load-bearing.
 
-**The comments survived.** Comments are trivia, never discarded — the `.vrs` is a human-facing
-artifact, not an intermediate you are supposed to ignore. You can read it, review it, and step
-through it in a debugger.
+**The prose survived.** A page's prose becomes doc comments, and comments are trivia, never
+discarded — the `.vrs` is a human-facing artifact, not an intermediate you are supposed to
+ignore. You can read it, review it, and step through it in a debugger.
 
 **It is boring Rust.** No trait objects you did not ask for, no `Box`, no runtime shim. A guard
 ladder is an `if`/`else` chain; pattern rows are a `match`. If you can read Rust, you can audit
@@ -110,7 +88,7 @@ main =
   ()
 ```
 
-A `{...}` hole holds any expression; a literal brace is `{{` or `}}`. (`examples/print.vlt`)
+A `{...}` hole holds any expression; a literal brace is `{{` or `}}`. (`examples/print.vlt.md`)
 
 ### Data, members and classes
 
@@ -133,7 +111,7 @@ data Square
     describe = "a square"
 ```
 
-(`examples/class.vlt`)
+(`examples/class.vlt.md`)
 
 ### A pattern test is a value
 
@@ -151,7 +129,7 @@ describe s =
   | _                              = "something else"
 ```
 
-`scrutinee is Pattern` lowers to `matches!`, and inside a ladder row the pattern binds. (`examples/pattern_test.vlt`)
+`scrutinee is Pattern` lowers to `matches!`, and inside a ladder row the pattern binds. (`examples/pattern_test.vlt.md`)
 
 ### Sections and method calls
 
@@ -164,7 +142,7 @@ describe s =
 ```
 
 A method call is `x.f ()`, and a chain continues on the next line with a leading `.name`.
-`(+ 10)` and `(10 -)` are sections; `(.len)` calls `len` on its argument. (`examples/short_lambda.vlt`)
+`(+ 10)` and `(10 -)` are sections; `(.len)` calls `len` on its argument. (`examples/short_lambda.vlt.md`)
 
 ### Comprehensions
 
@@ -173,7 +151,7 @@ A method call is `x.f ()`, and a chain continues on the next line with a leading
 ```
 
 The brackets choose the container: `[…]` is a `Vec`, `{c | c in xs}` a `BTreeSet`, and
-`{k: v | k in xs}` a `BTreeMap`. (`examples/comprehension.vlt`)
+`{k: v | k in xs}` a `BTreeMap`. (`examples/comprehension.vlt.md`)
 
 ### Errors without the ceremony
 
@@ -186,7 +164,7 @@ twice a =
 
 Under `@!voltaic::propagate` a fallible call whose value is used propagates without a `?`; `~e`
 keeps the `Result` as a value, and `(e else v)` supplies a fallback. `$` is grouping that runs to
-the end of the expression and lowers to nothing. (`examples/propagate.vlt`)
+the end of the expression and lowers to nothing. (`examples/propagate.vlt.md`)
 
 ### Labelled arguments
 
@@ -196,7 +174,7 @@ transfer from to amount = from * 100 + to * 10 + amount
 ```
 
 `transfer from: 1 to: 2 amount: 3` is `transfer(1, 2, 3)`: a label is checked against the
-definition and then erased. (`examples/labels.vlt`)
+definition and then erased. (`examples/labels.vlt.md`)
 
 ### Off-side rule
 
@@ -213,8 +191,8 @@ no exhaustiveness checker, and must never grow one. The book's
 ## It compiles itself
 
 **All seventeen crates under `crates/` are written in Voltaic.** The compiler's lexer, parser,
-emitter, formatter, diagnostics, driver, CLI, LSP server and MCP server are `.vlt` files;
-27,600 lines of them. The Rust under each crate's `src/` is *generated*, `.gitignore`d, and not
+emitter, formatter, diagnostics, driver, CLI, LSP server and MCP server are Voltaic sources,
+27,600 lines of code, most of it in literate `.vlt.md` pages whose prose explains it. The Rust under each crate's `src/` is *generated*, `.gitignore`d, and not
 in the index.
 
 So a clean clone has no Rust in it at all. What bridges the gap is `seed/voltaic-g2.wasm` — a
@@ -257,16 +235,16 @@ cargo build
 Then:
 
 ```bash
-cargo run -p voltaic-cli -- build examples/hello.vlt   # -> examples/hello.vrs
-cargo run -p voltaic-cli -- check examples/hello.vlt   # run rustc, report against the .vlt
-cargo run -p voltaic-cli -- fmt   examples/hello.vlt   # the canonical formatter
+cargo run -p voltaic-cli -- build examples/hello.vlt.md   # -> examples/hello.vrs
+cargo run -p voltaic-cli -- check examples/hello.vlt.md   # run rustc, report against the .vlt
+cargo run -p voltaic-cli -- fmt   examples/hello.vlt.md   # the canonical formatter
 cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspace, --check
 ```
 
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/*.vlt` is the CI-checked source of truth for what works today: 98 programs, each one
+`examples/` is the CI-checked source of truth for what works today: 100 programs, each one
 compiled, run, and compared against its expected output.
 
 ---
@@ -316,7 +294,7 @@ moon run :format         # treefmt: Rust, Nix, shell, JS/TS, YAML, TOML
 The Rust targets are **per-crate and cached**, defined once in `.moon/tasks/tag-crate.yml`. A
 one-line edit re-checks one crate, not all seventeen crates.
 
-**Edit the `.vlt`, never the `.rs`.** After a change, regenerate with:
+**Edit the `.vlt` or `.vlt.md`, never the `.rs`.** After a change, regenerate with:
 
 ```bash
 VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test port

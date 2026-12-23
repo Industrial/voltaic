@@ -1,3 +1,7 @@
+//! # The try operator over a result
+//!
+//! `parse_pair` and `described` chain the try operator on `Result` values, one through `map_err`. `verifiable.rs` checks that each is lowered with the error conversion rustc inferred, and that the lowered text holds no question mark, so this page names none.
+
 pub fn parse_pair(a: &str, b: &str) -> Result<(u32, u32), std::num::ParseIntError> {
     let left: u32 = match a.parse() {
         Ok(__vlt_held) => __vlt_held,

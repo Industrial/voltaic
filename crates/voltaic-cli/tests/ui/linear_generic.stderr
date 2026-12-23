@@ -1,11 +1,11 @@
 error[VLT0602]: `tx`, a linear `Transaction`, is passed to `keep`'s parameter `item`, whose type is generic, so it cannot promise to consume it
-  --> linear_generic.vlt:15:8
+  --> linear_generic.vlt.md:19:8
    |
-15 |   keep tx
+19 |   keep tx
    |        ^^
-  --> linear_generic.vlt:12:3
+  --> linear_generic.vlt.md:16:3
    |
-12 |   tx = Transaction {
+16 |   tx = Transaction {
    |   ^^ `tx` is bound here
   = help: a generic parameter, a closure or a collection cannot promise to consume what it receives, so a `@linear` value is never handed to one. Pass it to a function whose parameter is the type itself (#144).
 

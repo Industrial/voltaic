@@ -18,8 +18,8 @@
 //!
 //! # The three cases
 //!
-//! The fixtures are `tests/cross_file_class/`: `shape.vlt` declares the class,
-//! `square.vlt` instances it from the same crate and `circle.vlt` from another.
+//! The fixtures are `tests/cross_file_class/`: `shape.vlt.md` declares the class,
+//! `square.vlt.md` instances it from the same crate and `circle.vlt.md` from another.
 //! They are copied into a scratch workspace, because a sidecar has to be written
 //! and deleted for the negative case.
 
@@ -46,10 +46,10 @@ fn workspace(label: &str) -> PathBuf {
   }
   std::fs::write(root.join("Cargo.toml"), "[workspace]\n").expect("should write the manifest");
   for (name, dir) in [
-    ("shape.vlt", "crates/geo/vlt"),
-    ("square.vlt", "crates/geo/vlt"),
-    ("hexagon.vlt", "crates/geo/vlt"),
-    ("circle.vlt", "crates/user/vlt"),
+    ("shape.vlt.md", "crates/geo/vlt"),
+    ("square.vlt.md", "crates/geo/vlt"),
+    ("hexagon.vlt.md", "crates/geo/vlt"),
+    ("circle.vlt.md", "crates/user/vlt"),
   ] {
     std::fs::copy(fixture(name), root.join(dir).join(name)).expect("should copy a fixture");
   }
@@ -87,7 +87,7 @@ fn publish(root: &Path) {
     voltaic(&[
       Path::new("fmt"),
       Path::new("--sidecars"),
-      &root.join("crates/geo/vlt/shape.vlt")
+      &root.join("crates/geo/vlt/shape.vlt.md")
     ]),
     "`voltaic fmt` should write the class's sidecar"
   );
@@ -97,7 +97,7 @@ fn publish(root: &Path) {
 fn the_sidecar_publishes_each_requirement_with_its_signature() {
   let root = workspace("published");
   publish(&root);
-  let sidecar = std::fs::read_to_string(root.join("crates/geo/vlt/shape.vlt.sig"))
+  let sidecar = std::fs::read_to_string(root.join("crates/geo/vlt/shape.vlt.md.sig"))
     .expect("the sidecar should exist");
   std::fs::remove_dir_all(&root).ok();
   assert!(
@@ -114,7 +114,7 @@ fn the_sidecar_publishes_each_requirement_with_its_signature() {
 fn an_instance_in_another_file_of_the_crate_takes_the_class_signature() {
   let root = workspace("same-crate");
   publish(&root);
-  let rust = built(&root, "crates/geo/vlt/square.vlt");
+  let rust = built(&root, "crates/geo/vlt/square.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("fn describe(&self) -> &'static str"),
@@ -126,7 +126,7 @@ fn an_instance_in_another_file_of_the_crate_takes_the_class_signature() {
 fn an_instance_in_another_crate_takes_the_class_signature() {
   let root = workspace("other-crate");
   publish(&root);
-  let rust = built(&root, "crates/user/vlt/circle.vlt");
+  let rust = built(&root, "crates/user/vlt/circle.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("fn describe(&self) -> &'static str"),
@@ -134,8 +134,8 @@ fn an_instance_in_another_crate_takes_the_class_signature() {
   );
 }
 
-/// Plan 98 §5.2 with no header at all (#31): `hexagon.vlt`'s equations name
-/// their receiver, `(h Hexagon)`, and the class is in `shape.vlt`. The
+/// Plan 98 §5.2 with no header at all (#31): `hexagon.vlt.md`'s equations name
+/// their receiver, `(h Hexagon)`, and the class is in `shape.vlt.md`. The
 /// published requirements are what tell `attach` that `area` and `describe`
 /// are `Shape`'s, so the equations land in `impl Shape for Hexagon`, signed
 /// from the class.
@@ -143,7 +143,7 @@ fn an_instance_in_another_crate_takes_the_class_signature() {
 fn a_receiver_equation_attaches_to_a_class_in_another_file() {
   let root = workspace("receiver");
   publish(&root);
-  let rust = built(&root, "crates/geo/vlt/hexagon.vlt");
+  let rust = built(&root, "crates/geo/vlt/hexagon.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("impl Shape for Hexagon"),
@@ -161,7 +161,7 @@ fn a_receiver_equation_attaches_to_a_class_in_another_file() {
 #[test]
 fn without_the_sidecar_a_receiver_equation_is_inherent() {
   let root = workspace("receiver-unpublished");
-  let rust = built(&root, "crates/geo/vlt/hexagon.vlt");
+  let rust = built(&root, "crates/geo/vlt/hexagon.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("impl Hexagon {") && !rust.contains("impl Shape for Hexagon"),
@@ -175,8 +175,8 @@ fn without_the_sidecar_a_receiver_equation_is_inherent() {
 #[test]
 fn without_the_sidecar_the_member_is_inferred_alone() {
   let root = workspace("unpublished");
-  assert!(!root.join("crates/geo/vlt/shape.vlt.sig").exists());
-  let rust = built(&root, "crates/geo/vlt/square.vlt");
+  assert!(!root.join("crates/geo/vlt/shape.vlt.md.sig").exists());
+  let rust = built(&root, "crates/geo/vlt/square.vlt.md");
   std::fs::remove_dir_all(&root).ok();
   assert!(
     rust.contains("fn describe(&self) -> &str") && !rust.contains("&'static str"),

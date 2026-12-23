@@ -28,7 +28,9 @@ The owner accepted all ten recommendations of the triage comment on #158 on 2026
 
 ## 2. The translation
 
-`crates/voltaic-driver/vlt/literate.vlt` holds `translate : &str -> String`. It splits the
+`crates/voltaic-lexer/vlt/literate.vlt.md` holds `translate : &str -> String`. (It was
+in `voltaic-driver` until doc 137 §8 moved it down, so that a test in any crate can read a
+page; the driver's `literate.vlt` forwards to it.) It splits the
 Markdown on `\n` and writes exactly one line for each line it reads, so line *n* of the
 translation is line *n* of the Markdown. Inside a counted block a line is copied as it is,
 indentation included, so its columns do not move either.
@@ -67,7 +69,15 @@ where the prose sat.
 
 Blank lines inside a run are copied as an empty doc line, so the prose stays readable
 Markdown in rustdoc. The blank lines at either end of a run become empty lines rather than
-doc lines. A plain-comment line that starts with `|` or `!` is written `--  |`, with two
+doc lines.
+
+**A `-- |` run is written flush against its item** (doc 137 §2.5). The blank lines that end
+the run, and the fence line after them, are written *above* the run instead of below it,
+so its last line is the line before the block's first. The line count is unchanged and no
+code line moves; only the prose lines sit lower than they do in the Markdown. Left where
+they were, the fence line is an empty line between a `///` and its item, which is
+clippy's `empty_line_after_doc_comments`, and under `-D warnings` no crate written this way
+would lint. A plain-comment line that starts with `|` or `!` is written `--  |`, with two
 spaces, because `-- |` is the doc-comment marker and a Markdown table after the last block
 would otherwise become a dangling `///`.
 

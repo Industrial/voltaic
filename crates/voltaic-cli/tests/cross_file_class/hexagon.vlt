@@ -1,8 +1,0 @@
-import crate::shape::Shape
-
-data Hexagon
-  side f64
-
-  area = 2.6 * side * side
-
-  describe = "a hexagon"

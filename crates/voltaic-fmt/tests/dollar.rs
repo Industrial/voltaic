@@ -7,7 +7,7 @@
 //! them apart, and none needs to.
 //!
 //! The formatter is the exception, and it got this wrong: printing
-//! `examples/application.vlt` turned every `$` in the file back into the
+//! `examples/application.vlt.md` turned every `$` in the file back into the
 //! parenthesis `$` exists to avoid, which makes the construct unusable in any
 //! codebase that runs `voltaic fmt`. `Expr::Call`'s `is_dollar` is the memory
 //! that fixes it, and this file is what reads the bit back out.

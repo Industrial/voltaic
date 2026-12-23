@@ -11,7 +11,7 @@ description = "Lattice: the inference engine for the Voltaic compiler — types,
 # listing packages no Rust at all and the published crate is an empty shell.
 # An `include` switches cargo to a filesystem walk, which does pick the
 # generated tree up. See `docs/RELEASING.md`.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "Cargo.toml"]
+include = ["src/**/*.rs", "vlt/**/*.vlt", "vlt/**/*.vlt.md", "Cargo.toml"]
 
 [dependencies]
 voltaic-ast.workspace = true
@@ -28,6 +28,7 @@ voltaic-diag.workspace = true
 # it.
 [dev-dependencies]
 voltaic-parser = { path = "../voltaic-parser" }
+voltaic-lexer = { path = "../voltaic-lexer" }
 
 # The five surface-fact allows — see the root manifest.
 [lints]

@@ -1,0 +1,11 @@
+# A statement that opens with an operator
+
+`print (1 +)` was this case until doc 18 §4 made it a **left section**, which parses. A
+statement that begins with a binary operator has nowhere left to go: `+` is not a prefix
+operator in any reading.
+
+```voltaic
+main : ()
+main =
+  + 1
+```

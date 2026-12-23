@@ -29,8 +29,8 @@ unchanged: a command that fails still prints its document and exits non-zero.
 
 The type is `voltaic_diag::Wire`, built by `voltaic_diag::wire` from a `Diagnostic`, with
 the version in `voltaic_diag::WIRE_SCHEMA` and the field names in `WIRE_FIELDS`. The CLI
-(`crates/voltaic-cli/vlt/diagnostics_json.vlt`) and the MCP server
-(`crates/voltaic-mcp/vlt/diagnostic.vlt`) both build their output from it, so
+(`crates/voltaic-cli/vlt/diagnostics_json.vlt.md`) and the MCP server
+(`crates/voltaic-mcp/vlt/diagnostic.vlt.md`) both build their output from it, so
 `voltaic_build`, `voltaic_check` and `voltaic_fmt` return the same `schema` and the same
 `diagnostics` entries as the commands do, beside their own `ok`, `output`, `map`,
 `formatted` and `changed`.

@@ -100,7 +100,7 @@ other leaf, `leaf-charter-amendments`; this document is what they cite.
 ### 2.1 Kinds are arity, and only `* -> *` is admitted
 
 Lattice's `Ty` is `Hole | Con { name, args } | Nil`
-(`crates/voltaic-lattice/vlt/ty.vlt:8-15`), and constructors unify by same name and same
+(`crates/voltaic-lattice/vlt/ty.vlt.md:23-30`), and constructors unify by same name and same
 arity (`unify.vlt:57-65`). This plan adds one variant:
 
 ```
@@ -131,7 +131,7 @@ reads the declaration and nothing else.
 
 That is what keeps every existing class meaning what it meant. A class parameter in
 generation 2 is a trait parameter and the implementing type is `Self`
-(`examples/receiver.vlt:65-83`, `class Scale t` becoming `impl Scale<f64> for Meters`); no
+(`examples/receiver.vlt.md:68-86`, `class Scale t` becoming `impl Scale<f64> for Meters`); no
 existing class applies its parameter, so none can become higher-kinded by accident.
 `class Scale t` is a fixture of `leaf-kinds` precisely to assert that it does not.
 
@@ -150,7 +150,7 @@ signatureless function that uses a plain `do` is not a template; it gets a monom
 instance from its context (§5).
 
 Lattice's globals stay monomorphic. `Scheme` and `instantiate` exist in
-`crates/voltaic-lattice/vlt/scheme.vlt:25-40` and have never been called — `lib.vlt` only
+`crates/voltaic-lattice/vlt/scheme.vlt.md:49-64` and have never been called — `lib.vlt` only
 re-exports them — and `lookup` returns the stored type unchanged
 (`generate.vlt:442-447`). This plan instantiates **only template schemes and higher-kinded
 class members**; every other global keeps `written_globals`' path (`generate.vlt:138-144`).
@@ -176,7 +176,7 @@ That narrowness is what keeps every existing `.vlt.sig` sidecar and every existi
 | An import of a template that names an unpublished item of its home file (§6.6, after 0.4.0) | `VLT0135 TemplateEscape` | its copy in the caller would resolve that name differently |
 
 The four codes continue the error band after `VLT0128 SignatureNotInferred`
-(`crates/voltaic-diag/vlt/code.vlt:41,91`); lints live in the 1000s
+(`crates/voltaic-diag/vlt/code.vlt.md:55,91`); lints live in the 1000s
 (`LatticeConflict = 1004`, `:95`). Each is added by the leaf that first raises it, with its
 `tests/ui` case in the same commit, because `crates/voltaic-cli/tests/code_coverage.rs`
 fails on a code no `.stderr` contains and its `NOT_YET_REACHABLE` list (`:26`) is empty and
@@ -220,11 +220,11 @@ runs inside `analyse_at` after annotation:
 The emitter receives an ordinary monomorphic `Program` plus one new form,
 `Expr::Do { form = Statement }`.
 
-`analyse_at` (`crates/voltaic-driver/vlt/annotate.vlt:45`) is the one wiring point because
+`analyse_at` (`crates/voltaic-driver/vlt/annotate.vlt.md:98`) is the one wiring point because
 every emitting path goes through it: `compile_tree.vlt:19`, `compile_dir.vlt:30`,
-`check.vlt:22` and `migrate.vlt:8` in the driver, `crates/voltaic-cli/vlt/build_command.vlt:14`,
-and `crates/voltaic-mcp/vlt/tools.vlt:21`. The call-site and `do` rewrites are new `Pass`
-variants in `crates/voltaic-driver/vlt/visit.vlt:18-98`, the existing rewriter, rather than
+`check.vlt:22` and `migrate.vlt:8` in the driver, `crates/voltaic-cli/vlt/build_command.vlt.md:24`,
+and `crates/voltaic-mcp/vlt/tools.vlt.md:41`. The call-site and `do` rewrites are new `Pass`
+variants in `crates/voltaic-driver/vlt/visit.vlt.md:33-113`, the existing rewriter, rather than
 a second walker.
 
 ### 3.2 Two rejected alternatives
@@ -264,10 +264,10 @@ oracles (§4), and a template is replaced by its copies. All three are removed f
 
 Comments do. Doc 02 §10.1 makes comments trivia that must reach the generated `.vrs`, and
 today `emit_class` and `emit_instance` write an item's leading trivia before the item
-(`crates/voltaic-emit/vlt/datatype.vlt:27-49,354-376`). An erased item's leading comment
+(`crates/voltaic-emit/vlt/datatype.vlt.md:32-54,354-376`). An erased item's leading comment
 trivia therefore **moves to the next emitted item**. The one thing dropped is the
 `voltaic::lowering` attribute, which is consumed exactly as `voltaic::allow` is
-(`crates/voltaic-emit/vlt/sink.vlt:448-450`; `docs/GRAMMAR.md:83` records that exception
+(`crates/voltaic-emit/vlt/sink.vlt.md:490-492`; `docs/GRAMMAR.md:83` records that exception
 and gains this one beside it) — an unconsumed `voltaic::` attribute is rustc's `E0433`.
 
 ---
@@ -282,13 +282,13 @@ forms already exist in the emitter, which is why neither needs a new lowering.
 
 The only accepted `bind` body in milestone 1. The `?` statement form is already in the
 emitter: `BindMode { Await, Question }` is a thread-local and `emit_bind` writes
-`let p = e?;` under `Question` (`crates/voltaic-emit/vlt/binding.vlt:54-85,205-216`),
-entered for a `try` block at `crates/voltaic-emit/vlt/expr.vlt:280-289`.
+`let p = e?;` under `Question` (`crates/voltaic-emit/vlt/binding.vlt.md:61-92,205-216`),
+entered for a `try` block at `crates/voltaic-emit/vlt/expr.vlt.md:307-316`.
 
 - **At a function-body tail whose declared return head is the constructor**, the `do`
   becomes `Expr::Do { form = Statement }` and its rows are spliced into the function body as
   `let p = e?;` statements. That is `leaf-emit-statement`, in `emit_body`
-  (`crates/voltaic-emit/vlt/item.vlt:56`).
+  (`crates/voltaic-emit/vlt/item.vlt.md:69`).
 - **Anywhere else** the `do` is rewritten to the existing `Expr::TryBlock`, which lowers to
   an immediately-invoked closure. `benchmarks/pairs/try_block.vlt` and `.rs` already prove
   that closure free at `-O`.
@@ -300,7 +300,7 @@ zero-cost proof.
 ### 4.2 `#[voltaic::lowering(closure)]` — `bind m f = .method f m`
 
 `method` becomes `Expr::BindBlock { method }`, the node `do .method` already parses to
-(`crates/voltaic-parser/vlt/block.vlt:41-54`) and the emitter right-folds into
+(`crates/voltaic-parser/vlt/block.vlt.md:49-62`) and the emitter right-folds into
 `recv.method(move |x| rest)` (`binding.vlt:33-52`, dispatched at `expr.vlt:290`). The emitted
 text is therefore **exactly** `do .method`'s, by construction rather than by test — and
 `tests/golden/bind.vrs`'s `doubled` (`:70-72`) is the witness `leaf-corpus-grammar`
@@ -344,8 +344,8 @@ The order puts what the author **wrote** before what Lattice **inferred**, which
 inferred one is only consulted when nothing was written.
 
 Plain `do` is reserved today: `bind_block` raises `VLT0114 ReservedWord` when `do` is not
-followed by `.` (`crates/voltaic-parser/vlt/block.vlt:43-45`), and
-`crates/voltaic-cli/tests/ui/reserved_do.vlt` pins it. `leaf-surface-do` spends that
+followed by `.` (`crates/voltaic-parser/vlt/block.vlt.md:51-53`), and
+`crates/voltaic-cli/tests/ui/reserved_do.vlt.md` pins it. `leaf-surface-do` spends that
 reservation: `do` with no `.` parses to `Expr::Do { form = Unresolved }`, and `do` used as
 an identifier is still `VLT0114`. Until `leaf-specialise` lands, every `Expr::Do` reaching
 `analyse_at` is refused as `VLT0130`, so the surface is never accepted and then emitted
@@ -361,12 +361,12 @@ accepted cases, beside `crates/voltaic-driver/tests/specialise/refused/` for the
 ones. The paragraph above is kept as the state between the two leaves.
 
 `do .method` is untouched: it keeps its own node and its own path, so no program that is
-valid today can start raising `VLT0130`. `examples/bind.vlt` and its golden are the witness.
+valid today can start raising `VLT0130`. `examples/bind.vlt.md` and its golden are the witness.
 
 `Expr::BindBlock` is matched at nine places in six files —
-`crates/voltaic-ast/vlt/expr.vlt:86,264,287`, `crates/voltaic-driver/vlt/visit.vlt:151`,
-`crates/voltaic-emit/vlt/expr.vlt:290`, `crates/voltaic-fmt/vlt/expr_text.vlt:120,294`,
-`crates/voltaic-lattice/vlt/infer_row.vlt:92` and `crates/voltaic-parser/vlt/block.vlt:50` —
+`crates/voltaic-ast/vlt/expr.vlt.md:103,281,316`, `crates/voltaic-driver/vlt/visit.vlt.md:183`,
+`crates/voltaic-emit/vlt/expr.vlt.md:317`, `crates/voltaic-fmt/vlt/expr_text.vlt.md:126,317`,
+`crates/voltaic-lattice/vlt/infer_row.vlt.md:128` and `crates/voltaic-parser/vlt/block.vlt.md:58` —
 and `Expr::Do` is added at the same nine.
 
 ---
@@ -423,7 +423,7 @@ refresh of the g2 seed from the g2 tree legal, as a chain (`seed/SEED.md`), so p
 longer waits for a generation 3. Once every other milestone-2 child had merged, #86 made one
 refresh in its own PR: the previous blob bootstrapped the tree at `ae344cf`, that tree built
 the new blob, and the new blob regenerated all 149 generated files byte-identically and
-rebuilt itself to the same bytes. The next PR added `examples/specialised.vlt`, with
+rebuilt itself to the same bytes. The next PR added `examples/specialised.vlt.md`, with
 `tests/golden/specialised.vrs` and `examples/specialised.stdout`: an `Option` instance in
 statement form, a `Result` instance in closure form, an `Iterator` instance (`repeated`), a
 `parameter` instance threading a counter, the `both` template copied at `Option` and
@@ -492,8 +492,8 @@ becomes `fn tick(c: &mut Counter) -> u32`, and `fn twice(__vlt_state: &mut Count
   it. Borrowing the state across rows (`a <- get` then `put …` while `a` is live) is
   rustc's borrow error, never a clone.
 
-Fixtures: `crates/voltaic-cli/tests/run/parameter_state.vlt`,
-`parameter_reader_writer.vlt`, `crates/voltaic-driver/tests/specialise/parameter_form.vlt`,
+Fixtures: `crates/voltaic-cli/tests/run/parameter_state.vlt.md`,
+`parameter_reader_writer.vlt`, `crates/voltaic-driver/tests/specialise/parameter_form.vlt.md`,
 and `tests/ui/parameter_position.vlt`, `parameter_do_position.vlt`, `parameter_access.vlt`.
 
 **The one admitted stack** (5(a), the ticket's second PR): a parameter layer over a
@@ -502,7 +502,7 @@ access, the instance's `bind` is the base's statement shape `bind m f = f m?`, a
 `pure` the base's (`pure a = Ok a`). The instance's type carries the element, the state, and
 then the base's other arguments, so `Parse<char, Input, String>` is
 `fn(…, &mut Input) -> Result<char, String>`, and each row is `let a = next(__vlt_state)?;`
-(`crates/voltaic-cli/tests/run/parameter_stack.vlt`). Every other stack is `VLT0131`: a base
+(`crates/voltaic-cli/tests/run/parameter_stack.vlt.md`). Every other stack is `VLT0131`: a base
 in closure form (a closure-shaped `bind` under a named base,
 `tests/ui/parameter_stack_shape.vlt`) and a base that is itself a `parameter` instance's type; a
 statement layer over anything has no spelling at all.
@@ -527,10 +527,10 @@ pairs n = do
 becomes `(1..n).flat_map(move |a| (0..a).flat_map(move |b| std::iter::once((a, b))))`.
 
 - **A trait is a special case of the constructor** (1(a)). `Iterator` has no name to apply,
-  so `TRAITS` in `crates/voltaic-driver/vlt/lowering.vlt` lists it with its associated type,
+  so `TRAITS` in `crates/voltaic-driver/vlt/lowering.vlt.md` lists it with its associated type,
   and a copy's `m<x>` is written `impl Iterator<Item = X>` (`__vlt_flatten_iterator`). Lattice
   reads `impl Trait<Assoc = X>` as the trait applied to `X` and prints it back as written
-  (`crates/voltaic-lattice/vlt/annotation.vlt`), so a `do` or a template call whose
+  (`crates/voltaic-lattice/vlt/annotation.vlt.md`), so a `do` or a template call whose
   constructor is fixed by such a type resolves to the instance. An instance over a listed
   trait takes no further arguments (`VLT0131`). That table is a rule for spelling a type,
   not an instance: the instance is still the author's.
@@ -577,7 +577,7 @@ instance Monad (Effect e)
 - Tested against a local stand-in with id_effect's `flat_map` shape
   (`given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> self -> F -> Effect<B, E>`),
   because this repository has no id_effect dependency (doc 53-59 §11.5):
-  `crates/voltaic-cli/tests/run/effect_instance.vlt`, `crates/voltaic-driver/tests/specialise/effect_form.vlt`,
+  `crates/voltaic-cli/tests/run/effect_instance.vlt.md`, `crates/voltaic-driver/tests/specialise/effect_form.vlt.md`,
   `tests/ui/static_borrow.vlt`, `tests/ui/static_template.vlt`.
 
 ### 6.7 `Future`, in statement form over `.await` (#76)
@@ -609,8 +609,8 @@ instance Monad Future
   `impl Future` cannot be written on a `let` in Rust, so such a `do` is passed straight to the
   function that takes it.
 - Voltaic ships no executor (doc 03 §14.3); the run fixture brings the nine-line one from
-  `examples/async.vlt` (`crates/voltaic-cli/tests/run/future_instance.vlt`,
-  `crates/voltaic-driver/tests/specialise/future_form.vlt`).
+  `examples/async.vlt.md` (`crates/voltaic-cli/tests/run/future_instance.vlt.md`,
+  `crates/voltaic-driver/tests/specialise/future_form.vlt.md`).
 
 ### 6.6 Cross-file templates (#79)
 
@@ -620,7 +620,7 @@ instance-in-its-class's-file rule kept; cross-crate as its own ticket).
 
 A file's **published source** is the verbatim text of its higher-kinded classes, their
 instances (with the `voltaic::lowering` attribute, without comments) and its exported
-templates (`crates/voltaic-driver/vlt/publish.vlt`, `published_source`). It is written into
+templates (`crates/voltaic-driver/vlt/publish.vlt.md`, `published_source`). It is written into
 the file's `.vlt.sig` as `| `-prefixed lines after the judgements, so `voltaic sig --emit`,
 `voltaic gen` and `VLT0901`'s freshness check all see it. The reader skips `|` lines, and no
 compiler crate publishes any, so the g2 seed never meets one.
@@ -676,7 +676,7 @@ something; and the fixtures name no library.
 
 #### 6.8.1 Wave 1: the measurement
 
-`benchmarks/pairs/closure_chain.vlt` is a `closure` instance over `Task`, a stand-in effect type
+`benchmarks/pairs/closure_chain.vlt.md` is a `closure` instance over `Task`, a stand-in effect type
 that is a boxed future (`Pin<Box<dyn Future<Output = A>>>`, the shape of an effect built from
 one), defined in the fixture's own `rust """` block. Its `do` of two binds and a `pure` lowers
 to `x.flat_map(move |a| y.flat_map(move |b| Task::from_future(ready((a, b)))))`.
@@ -731,14 +731,14 @@ instance Monad Task
 The ruling's spelling has a comma after `statement`; `voltaic fmt` writes the attribute
 without it, as it does `parameter mut`, and both are read the same.
 
-- **Read** (`crates/voltaic-driver/vlt/lowering.vlt`): `lift = <path>` is the one modifier
+- **Read** (`crates/voltaic-driver/vlt/lowering.vlt.md`): `lift = <path>` is the one modifier
   `statement` takes, once, with a path of names and `::`. Its `bind` must be the awaited
   shape, `f m.await`, which is §6.7's `Lowering::Awaited`; the oracle carries the path
   beside it. A `lift` whose `bind` is `f m?`, a `lift` with no path, and a `lift` on a
   trait instance such as `Future` (whose `do` is already an `async` block) are `VLT0131`.
   `Oracle::lift` is a field of its own rather than another word in `modifiers`, so #54's
   `resumable` can be a further modifier of the same attribute without a new form.
-- **Lowered** (`crates/voltaic-driver/vlt/awaited.vlt`, `lifted`): every `do` at the type,
+- **Lowered** (`crates/voltaic-driver/vlt/awaited.vlt.md`, `lifted`): every `do` at the type,
   a function's body included, becomes `<path>(async move { … })`, with the same
   `let p = e.await;` rows §6.7 writes. A function whose body it is keeps its declared
   return type and is not made `async`, because its value is the lifted block, not the
@@ -753,7 +753,7 @@ without it, as it does `parameter mut`, and both are read the same.
   element types generic, and the bounds the author's `lift` places on what the block holds
   (`'static` for `Task::from_future`, `Send + 'static` for an effect library's) are
   written nowhere. A template call there is `VLT0131`
-  (`crates/voltaic-cli/tests/ui/lift_template.vlt`); a `do` at a concrete type needs no
+  (`crates/voltaic-cli/tests/ui/lift_template.vlt.md`); a `do` at a concrete type needs no
   copy. An explicit `bind` call is `VLT0131` as at `Future`.
 - **The compiler names no library.** The path is the author's text, emitted as written.
 
@@ -762,7 +762,7 @@ Verified by `benchmarks/pairs/fused_do`, whose generated Rust is the hand-writte
 optimised IR is identical to it over the **whole module** (`WHOLE_MODULE` in
 `zero_cost.rs`), with the panic-location constants `@alloc_…` renamed in order, since they
 encode source positions that differ between the two files. Also
-`crates/voltaic-cli/tests/run/lift_instance.vlt`, which runs a body `do`, a `do` passed to a
+`crates/voltaic-cli/tests/run/lift_instance.vlt.md`, which runs a body `do`, a `do` passed to a
 function, a final non-`pure` row and a `pure` in a middle row, and
 `crates/voltaic-driver/tests/lowering/lift*.vlt` for the refusals. `do .method` and the
 `statement`, `closure` and `parameter` forms emit what they did before: every golden,
@@ -770,7 +770,7 @@ snapshot and specialisation fixture is unchanged.
 
 To fit the change under the 1,500-line cap, the type-text rewriting `specialise.vlt`'s
 copies use (`applied`, `applied_trait`, `unwrapped` and their helpers) moved, unchanged, to
-`crates/voltaic-driver/vlt/applied.vlt`.
+`crates/voltaic-driver/vlt/applied.vlt.md`.
 
 #### 6.8.3 Recorded, not answered here: typed errors, interruption and `R`
 
@@ -932,8 +932,8 @@ multi-clause function merge into one `match` that is the body's last expression,
 clause's tail is a tail of the function, and `emit_arm` already wrote a statement-form `do`
 there through `emit_body`. Only `mark_tail` stopped short: it returned at once unless the
 function had one clause with irrefutable patterns. It now marks the tail `do` of every
-clause whose body is plain (`crates/voltaic-driver/tests/specialise/statement_multi_clause.vlt`,
-`crates/voltaic-cli/tests/run/statement_multi_clause.vlt`). A guarded clause's rows are still
+clause whose body is plain (`crates/voltaic-driver/tests/specialise/statement_multi_clause.vlt.md`,
+`crates/voltaic-cli/tests/run/statement_multi_clause.vlt.md`). A guarded clause's rows are still
 written as a `try` block, since `emit_guards` has no statement-form path.
 
 **A template with two constructor variables: fixed after 0.4.0 (#91).** `templates_of` took
@@ -947,9 +947,9 @@ template call resolves through the class bound at the constructor it is at; when
 variables are fixed to one constructor under different classes, the use is resolved as
 outside a template. Two instances whose remaining arguments share a name — `Result` for both
 variables makes one copy with a single `E` for two error types — is `VLT0129`, by the same
-no-silent-renaming rule as §3.3 (`crates/voltaic-cli/tests/run/specialised_two_constructors.vlt`,
-`crates/voltaic-cli/tests/ui/shared_instance_argument.vlt`,
-`crates/voltaic-driver/tests/specialise/two_constructors.vlt`).
+no-silent-renaming rule as §3.3 (`crates/voltaic-cli/tests/run/specialised_two_constructors.vlt.md`,
+`crates/voltaic-cli/tests/ui/shared_instance_argument.vlt.md`,
+`crates/voltaic-driver/tests/specialise/two_constructors.vlt.md`).
 One limit is carried: a use inside the copy is matched to a variable by its constructor
 alone, so `Monad m, Seq n` called at `Option` for both has two classes at one constructor,
 and every `do`, `pure` or `bind` in that copy is `VLT0130` naming both, though the signature
@@ -969,16 +969,16 @@ enclosing function's binders, though Rust's nested `fn` cannot see them, so a me
 call there that shares a name with an outer local is left alone as before.
 
 **Comprehensions, `over`, sections and local functions: fixed after 0.4.0 (#87).** Lattice's
-deep walk (`deeper` in `crates/voltaic-lattice/vlt/generate.vlt`) had no arm for
+deep walk (`deeper` in `crates/voltaic-lattice/vlt/generate.vlt.md`) had no arm for
 `Expr::Comprehension`, `Expr::Over` or `Expr::Section`, and `statement_type` none for a
 `where` function's `Expr::Item`, so a template call inside one was never looked up and had no
 site. Each is walked now: a comprehension binds its draws and walks its guards and element, a
 section walks its operand, a `where` function with no type parameters is typed from its own
 signature and its name bound for the calls after it, and the lambda `over` applies is walked
 with its parameter bound to the selected field's type, through one `Member` obligation per
-selector name (`crates/voltaic-driver/tests/specialise/comprehension_element.vlt`,
+selector name (`crates/voltaic-driver/tests/specialise/comprehension_element.vlt.md`,
 `section_operand.vlt`, `local_function.vlt`, `over_field.vlt`,
-`crates/voltaic-cli/tests/run/specialised_sites.vlt`). The `.map` case is not: Lattice types
+`crates/voltaic-cli/tests/run/specialised_sites.vlt.md`). The `.map` case is not: Lattice types
 no `std` method, so `.map (\x -> both x x)` over a `Vec` of `Option`s, and a comprehension
 whose draw alone would fix the constructor, still refuse as `VLT0130`. Typing an iterator's
 element needs a decision on how Lattice learns `std`'s signatures, and is #106.
@@ -986,7 +986,7 @@ element needs a decision on how Lattice learns `std`'s signatures, and is #106.
 `.map` to #45).** A draw `x in xs` now carries an `Element` obligation: once `xs` resolves to
 `Vec<T>`, `VecDeque<T>`, `HashSet<T>`, `BTreeSet<T>` or `Option<T>`, `x` is `T` (a reference
 to one gives `&T`), so `[ both x x | x in xs ]` with `xs : Vec<Option<u8>>` copies `both` at
-`Option` (`crates/voltaic-cli/tests/run/specialised_comprehension_draw.vlt`). The table is the
+`Option` (`crates/voltaic-cli/tests/run/specialised_comprehension_draw.vlt.md`). The table is the
 comprehension's own lowering (`xs.into_iter()`), not a `std` catalogue for Lattice; any
 other source stays a fresh hole, and `.map` stays `VLT0130` until #45 reads `std`'s
 signatures. Like the rest of the deep walk, it runs only in a program that declares a
@@ -1001,7 +1001,7 @@ Lattice now types `Some`, `None`, `Ok` and `Err` (unless the file declares a con
 that name), and `ground_name` grounds on the constructor's name alone, since that is all a
 copy is named and lowered by: `Ok 5` resolves to `Result` with its error type open, and the
 copy keeps `E` generic as §3.3 already does
-(`crates/voltaic-cli/tests/run/specialised_open_element.vlt`).
+(`crates/voltaic-cli/tests/run/specialised_open_element.vlt.md`).
 
 An explicit `bind m f` was lowered only through a `closure` instance, as `.method f m`;
 under a `statement` instance it was `VLT0131`. **Fixed after 0.4.0 (#80).** It is now
@@ -1012,9 +1012,9 @@ parameter, `let n = m?;` followed by its body, which is what `do { n <- m; … }
 because rustc cannot infer a closure literal's parameter from the call it is applied in
 (`E0282`); at a tail that is a block expression. A `bind` given one argument, or three, is
 still `VLT0131`: `bind m` is a function waiting for its `f`, and `?` has nothing to apply to
-until it gets one (`crates/voltaic-driver/tests/specialise/explicit_bind.vlt`,
-`crates/voltaic-cli/tests/run/statement_explicit_bind.vlt`,
-`crates/voltaic-cli/tests/ui/explicit_bind_arity.vlt`).
+until it gets one (`crates/voltaic-driver/tests/specialise/explicit_bind.vlt.md`,
+`crates/voltaic-cli/tests/run/statement_explicit_bind.vlt.md`,
+`crates/voltaic-cli/tests/ui/explicit_bind_arity.vlt.md`).
 
 A `do` row must be monadic in both forms. A unit-valued row — `println!`, an `if` whose
 branches are unit — is written `…?;` under statement form and rustc rejects it (`E0277`),
@@ -1024,8 +1024,8 @@ program.
 **Kept a rejection, and made Voltaic's (#89, owner decision 2026-12-07):** a row before the
 last that certainly has no value (a `print`/`println`/`eprint`/`eprintln`/`assert`-family
 macro, `()`, or an `if` whose branches both end in one) is `VLT0131` at the row, in both
-forms, instead of rustc's error in generated code (`crates/voltaic-driver/vlt/unit_row.vlt`,
-`crates/voltaic-cli/tests/ui/unit_do_row.vlt`). Any other macro is left to rustc, because its
+forms, instead of rustc's error in generated code (`crates/voltaic-driver/vlt/unit_row.vlt.md`,
+`crates/voltaic-cli/tests/ui/unit_do_row.vlt.md`). Any other macro is left to rustc, because its
 result type is not syntactic.
 
 A `loop { break g }` row was the one shape found where the forms differed: the closure form
@@ -1034,8 +1034,8 @@ rejected it (`E0308`). **Fixed after 0.4.0 (#88).** `sequenced` now classifies a
 `break` carries a value — unlabelled and not inside an inner `while`, `for` or `loop`, or
 labelled with the loop's own label — as a bind, and `emit_bind` parenthesises it, so the row
 is written `(loop { … })?;`. A `loop` with no valued `break` has no value to bind and stays an
-ordinary statement (`crates/voltaic-cli/tests/run/statement_loop_row.vlt`,
-`crates/voltaic-emit/tests/statement_do/loop_row.vlt`).
+ordinary statement (`crates/voltaic-cli/tests/run/statement_loop_row.vlt.md`,
+`crates/voltaic-emit/tests/statement_do/loop_row.vlt.md`).
 
 ### 10.5 Review findings, fixed before release
 

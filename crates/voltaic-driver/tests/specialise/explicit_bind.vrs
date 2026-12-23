@@ -1,9 +1,11 @@
-// Doc 103 §4.1: under a `statement` instance an explicit `bind m f` is
-// `f m?`. At a function body's tail, where the declared return is the
-// constructor, it is written there as `f(m?)`. Anywhere else it is a `try`
-// block around the same call, as a non-tail `do` is. A lambda `f` is
-// applied by binding its parameter, `let n = m?;`, as `do { n <- m; … }`
-// would be, since rustc cannot infer a closure's parameter from a call.
+//! # explicit_bind
+//!
+//! Doc 103 §4.1: under a `statement` instance an explicit `bind m f` is
+//! `f m?`. At a function body's tail, where the declared return is the
+//! constructor, it is written there as `f(m?)`. Anywhere else it is a `try`
+//! block around the same call, as a non-tail `do` is. A lambda `f` is
+//! applied by binding its parameter, `let n = m?;`, as `do { n <- m; … }`
+//! would be, since rustc cannot infer a closure's parameter from a call.
 
 fn lowered(n: u8) -> Option<u8> {
     n.checked_sub(1)

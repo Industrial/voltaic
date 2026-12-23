@@ -1,6 +1,6 @@
 error[VLT0111]: a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload
-  --> newtype_no_field.vlt:9:16
+  --> newtype_no_field.vlt.md:8:16
   |
-9 | newtype Zero = Zero
+8 | newtype Zero = Zero
   |                ^^^^
 

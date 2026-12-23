@@ -1,11 +1,12 @@
-// Inferred error unions (#140): a function with no written error type that
-// fails in several ways gets one generated error `enum`, named after it.
-//
-// `load` below writes no signature at all. Its `fail` row is the union of what
-// its `?` sites can raise, `fail ParseError + fail RangeError + fail
-// ParseIntError`, so it becomes `fn load(..) -> Result<u16, LoadError>` with
-// one variant per member, a `From` impl per member so each `?` converts
-// unchanged, and `Display` and `std::error::Error`. Nothing outside `std`.
+//! # Inferred error unions
+//!
+//! A function with no written error type that fails in several ways gets one generated error
+//! `enum`, named after it. `load` writes no signature at all. Its `fail` row is the union of
+//! what its `?` sites can raise, `fail ParseError + fail RangeError + fail ParseIntError`, so
+//! it becomes `fn load(..) -> Result<u16, LoadError>` with one variant per member, a `From`
+//! impl per member so each `?` converts unchanged, and `Display` and `std::error::Error`.
+//! Nothing outside `std` is used.
+//! [Doc 105](<../docs/105 - 107 - Inferred Error Unions.md>) is the design.
 
 #[derive(Debug)]
 enum ParseError {
@@ -96,7 +97,7 @@ impl From<std::num::ParseIntError> for LoadError {
     }
 }
 
-// Three ways to fail, and no error type written.
+/// `load` can fail three ways, and no error type is written.
 fn load(text: &str) -> Result<u16, LoadError> {
     let present = nonblank(text)?;
     let n = number(&present)?;
@@ -104,7 +105,7 @@ fn load(text: &str) -> Result<u16, LoadError> {
     Ok(m * 2)
 }
 
-// One way to fail: the error is that member's own type, and no enum is made.
+/// With one way to fail, the error is that member's own type, and no enum is made.
 fn checked(n: u16) -> Result<u16, RangeError> {
     Ok(bounded(n)? + 1)
 }
@@ -138,8 +139,8 @@ impl From<RangeError> for TotalError {
     }
 }
 
-// A caller's union holds a callee's union as one member, `Load(LoadError)`,
-// rather than flattening it, so a new failure in `load` does not reorder it.
+/// A caller's union holds a callee's union as one member, `Load(LoadError)`, rather than
+/// flattening it, so a new failure in `load` does not reorder it.
 fn total(text: &str, n: u16) -> Result<u16, TotalError> {
     let a = load(text)?;
     let b = bounded(n)?;

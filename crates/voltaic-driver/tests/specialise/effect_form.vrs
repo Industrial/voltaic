@@ -1,5 +1,7 @@
-// Doc 103 §6.5: a `static` closure instance over a stand-in `Effect` lowers a
-// `do` at a concrete `Effect` to the `.flat_map(move |a| …)` chain.
+//! # effect_form
+//!
+//! Doc 103 §6.5: a `static` closure instance over a stand-in `Effect` lowers a
+//! `do` at a concrete `Effect` to the `.flat_map(move |a| …)` chain.
 
 struct Effect<A, E> {
     value: Result<A, E>,

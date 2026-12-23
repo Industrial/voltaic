@@ -64,7 +64,7 @@
           "type": "()"
         }
       ],
-      "file": "written_receiver.vlt"
+      "file": "written_receiver.vlt.md"
     }
   ],
   "format": "voltaic-sig/1"

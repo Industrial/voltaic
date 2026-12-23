@@ -1,6 +1,6 @@
 error[VLT0101]: a generator's pattern must match every element; draw a name and test it in a guard instead
-  --> comprehension_refutable_pattern.vlt:6:15
-  |
-6 |   ones = [b | (1, b) in pairs]
-  |               ^^^^^^
+  --> comprehension_refutable_pattern.vlt.md:10:15
+   |
+10 |   ones = [b | (1, b) in pairs]
+   |               ^^^^^^
 

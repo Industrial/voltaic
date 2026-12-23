@@ -1,3 +1,0 @@
-class Shape p
-  single : a -> p a
-  double : a -> c -> p a c

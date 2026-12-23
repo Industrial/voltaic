@@ -58,8 +58,8 @@ fn fixtures() -> Vec<PathBuf> {
     let dir = crate_dir.join(corpus);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
       let path = entry.expect("should read an entry").path();
-      if path.extension().is_some_and(|x| x == "vlt") {
-        let text = std::fs::read_to_string(&path).expect("should read the fixture");
+      if support::is_source(&path) {
+        let text = support::source_text(&path);
         if !templates(&text).is_empty() {
           found.push(path);
         }
@@ -247,7 +247,7 @@ fn render() -> String {
   let (mut n_templates, mut n_copies, mut vlt_total, mut rs_lines, mut rs_bytes) = (0, 0, 0, 0, 0);
 
   for source in fixtures() {
-    let text = std::fs::read_to_string(&source).expect("should read the fixture");
+    let text = support::source_text(&source);
     let declared = templates(&text);
     let built = copies(&support::transpile_path(&source).rust);
     let shown = source
@@ -519,11 +519,11 @@ fn wrapped_data_section() -> String {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
       .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
       .map(|e| e.expect("should read an entry").path())
-      .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+      .filter(|p| support::is_source(p))
       .collect();
     paths.sort();
     for source in paths {
-      let text = std::fs::read_to_string(&source).expect("should read the fixture");
+      let text = support::source_text(&source);
       let declared = wrapped_data(&text);
       if declared.is_empty() {
         continue;
@@ -709,11 +709,11 @@ fn open_record_section() -> String {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(&dir)
       .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
       .map(|e| e.expect("should read an entry").path())
-      .filter(|p| p.extension().is_some_and(|x| x == "vlt"))
+      .filter(|p| support::is_source(p))
       .collect();
     paths.sort();
     for source in paths {
-      let text = std::fs::read_to_string(&source).expect("should read the fixture");
+      let text = support::source_text(&source);
       let declared = open_records(&text);
       if declared.is_empty() {
         continue;

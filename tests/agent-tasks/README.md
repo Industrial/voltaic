@@ -12,7 +12,7 @@ recorded answers are `.vlt.txt` and not `.vlt`.
 
 1. Start two fresh sessions of the same model. Neither may read the repository, run a
    command or use the web; each writes one program per task, one attempt, uncompiled.
-2. Both are given the one-line description of the language and `examples/hello.vlt`.
+2. Both are given the one-line description of the language and `examples/hello.vlt.md`.
 3. **Before** gets nothing else. **After** may also read the nine sections of
    `crates/voltaic-mcp/reference/`, which is what the `voltaic_reference` MCP tool serves.
 4. Score each program with `voltaic check --json` (the count of `error` entries in

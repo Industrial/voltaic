@@ -53,7 +53,7 @@ becomes:
 - the function itself, now returning `Checkout`: the first state, holding its parameters.
 
 A driver is the author's: `| state is Checkout::Done v = …`, `state := state.step ()`.
-`crates/voltaic-cli/tests/run/resumable_do.vlt` stops after every step, copies the state out
+`crates/voltaic-cli/tests/run/resumable_do.vlt.md` stops after every step, copies the state out
 as bytes and back, and resumes the copy; every stop gives the same answer as running
 straight through. The type is written `Checkout` bare anywhere but the function's own
 signature, since only that one carries the element.
@@ -64,7 +64,7 @@ is `VLT0186`. A `do` at the instance anywhere else, or an explicit `bind` at it,
 
 ## 3. States and control flow
 
-`crates/voltaic-driver/vlt/resumable.vlt` is the whole lowering. Before Lattice runs,
+`crates/voltaic-driver/vlt/resumable.vlt.md` is the whole lowering. Before Lattice runs,
 `prepare` rewrites each row `x <- e` of such a `do` (at the block, in an `if` branch or a
 loop body) into the binding `x = e`, and records its span as a checkpoint. Lattice then
 solves `x` as it solves any binding, which is where a state field's type comes from (§4).
@@ -99,7 +99,7 @@ program.
 ### 3.1 A row that draws from another resumable function
 
 `first <- quote count`, where `quote` is itself a function whose `do` is resumable, is
-nested (`crates/voltaic-driver/vlt/nested.vlt` finds the row, `Machine::nest` lowers it).
+nested (`crates/voltaic-driver/vlt/nested.vlt.md` finds the row, `Machine::nest` lowers it).
 The row gets a *holder* state whose fields are what the rows after it need plus
 `__vlt_inner_<N>`, the inner function's own enum. Entering the row constructs the inner
 block's first state; each outer `step` then takes one inner `step`, and when the inner
@@ -114,7 +114,7 @@ Order::__vlt_at7 { extras, __vlt_inner_7 } => match __vlt_inner_7 {
 
 So one outer step is always one bind of work, wherever the bind is written, and a stored
 outer state carries a half-run inner block inside it as plain data.
-`crates/voltaic-cli/tests/run/resumable_nested.vlt` stops after each of its 21 steps,
+`crates/voltaic-cli/tests/run/resumable_nested.vlt.md` stops after each of its 21 steps,
 with an inner block mid-run at most of them and one drawn inside a loop, copies the state
 through bytes and resumes the copy.
 
@@ -248,13 +248,13 @@ A suspension is a checkpoint of §3 with one more field. For the block above the
 - `pub fn pending(&self) -> Option<&String>`.
 
 `step` returns a waiting state as it is, so a driver steps while nothing is pending and
-resumes when something is: `crates/voltaic-cli/tests/run/one_shot_effect.vlt` puts every
+resumes when something is: `crates/voltaic-cli/tests/run/one_shot_effect.vlt.md` puts every
 suspended frame on a shelf, takes it back off and resumes it. Nothing is boxed, and no
 executor or crate is named. A class used only for its operations' signatures carries
 `#[allow(dead_code)]`. The two existing lowerings and a resumable `do` with no suspension
 emit the text they did before.
 
-`crates/voltaic-driver/vlt/suspend.vlt` is the addition: `prepare` recognises the rows
+`crates/voltaic-driver/vlt/suspend.vlt.md` is the addition: `prepare` recognises the rows
 (before Lattice runs, rewriting each to a binding ascribed with the answer's type, so the
 row's name has a written type for its field), `lower` gives each a waiting state, and
 `double_resumes` is §9.3.
@@ -271,7 +271,7 @@ cannot refuse it when the state enum derives `Copy`: the second `resume` then ru
 silent copy of the frame, which is exactly the multi-shot handler `docs/DECLINED.md`
 declines, an implicit clone. So Voltaic reports it itself: a name given to `resume` twice
 with no rebinding between is `VLT0189`, naming the decline
-(`crates/voltaic-cli/tests/ui/resume_twice.vlt`).
+(`crates/voltaic-cli/tests/ui/resume_twice.vlt.md`).
 
 The check is a walk of each function in order, in `suspend.vlt`: `resume name answer` marks
 `name` spent, a binding or an assignment of the name clears it, the branches of an `if`, a
@@ -290,7 +290,7 @@ is §4's, unchanged: a suspension is a bind, so a value live across it is a fiel
 frame, and a field whose written or solved type is a reference is `VLT0134`. Leaving it to
 rustc would report a missing lifetime on a generated enum the author never wrote. One case
 is new: the **request** is stored in the frame until `resume`, so an operation whose
-argument is a reference is `VLT0134` too. `crates/voltaic-cli/tests/ui/suspend_borrow.vlt`
+argument is a reference is `VLT0134` too. `crates/voltaic-cli/tests/ui/suspend_borrow.vlt.md`
 pins both.
 
 ### 9.5 What is not in this slice

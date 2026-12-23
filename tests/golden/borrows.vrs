@@ -1,9 +1,10 @@
-// An unsigned private function takes `&T` for a read-only non-Copy parameter,
-// and its call sites borrow. A borrowed parameter used as a value in a
-// comparison is read through (`*l == Ledger { .. }`); method calls and field
-// reads already auto-deref. A parameter that moves into a callee stays owned.
-//
-// Industrial/voltaic#289 wave 8a.
+//! # Borrowed parameters
+//!
+//! An unsigned private function takes `&T` for a parameter it only reads and that is not
+//! `Copy`, and its call sites borrow. A borrowed parameter used as a value in a comparison is
+//! read through (`*l == Ledger { .. }`); method calls and field reads auto-deref already. A
+//! parameter that moves into a callee stays owned.
+//! [Doc 94](<../docs/94 - 96 - Mode Inference.md>) is the design.
 
 #[derive(Debug, PartialEq, Eq)]
 struct Ledger {

@@ -1,5 +1,0 @@
-@!voltaic::export pyo3 module = other
-
-@voltaic::export pyo3
-pub score : u32 -> u32
-score n = n

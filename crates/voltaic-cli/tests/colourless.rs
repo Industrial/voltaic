@@ -1,6 +1,6 @@
 //! Colourless async (#152, `docs/107 - 109 - Colourless Async.md`).
 //!
-//! `examples/colourless.vlt` writes `retry` once and uses it with a sync and an
+//! `examples/colourless.vlt.md` writes `retry` once and uses it with a sync and an
 //! async callback. That both copies compile and run is `examples.rs`'s and
 //! `run.rs`'s job, and that each is the hand-written twin's IR is
 //! `voltaic-bench`'s `zero_cost.rs`. This file asserts what those cannot see:
@@ -13,7 +13,7 @@ use std::path::Path;
 
 fn generated() -> String {
   let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-  support::transpile_path(&here.join("../../examples/colourless.vlt"))
+  support::transpile_path(&here.join("../../examples/colourless.vlt.md"))
     .rust
     .clone()
 }

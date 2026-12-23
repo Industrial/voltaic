@@ -1,6 +1,10 @@
-// Members under their type (#320): a line with a top-level = inside a data block
-// is a member, and the type's fields are in scope as bare names. Lowers to the
-// receiver equations of members_receiver_twin.vlt, which must emit the same Rust.
+//! # Members under their type
+//!
+//! A line with a top-level `=` inside a `data` block is a member, and the type's fields are in
+//! scope in it as bare names: `area = side * side`. Members lower to the receiver equations
+//! of `members_receiver_twin.vlt.md`, which emits the same Rust.
+//! [Doc 96](<../docs/96 - 98 - Structural Classes.md>) is the design.
+
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 struct Square {
     side: f64,

@@ -1,0 +1,486 @@
+# Items
+
+`Members` is what an `impl` block lifts to: the members written beside their type, and
+those that stay Rust. `visibility` lifts a visibility, and `lift_attrs` the attributes into
+the `@` spelling.
+
+```voltaic
+import quote::ToTokens
+import syn::spanned::Spanned
+import syn::{AttrStyle, Fields, FnArg, ImplItem, Item, Meta, Pat, ReceiverKind, ReturnType, Safety, Type, UseTree, Visibility}
+
+import crate::expr::lift_expr
+import crate::pat::lift_pat
+import crate::stmt::lift_block
+import crate::text::{Forced, Hatch, has_comment, slice}
+import crate::ty::{atom, lift_type, type_path}
+
+@derive Debug Clone PartialEq Eq
+pub data Members
+  pub ty    String
+  pub under (Vec String)
+  pub top   (Vec String)
+
+pub visibility : &syn::Visibility -> Result String String
+visibility vis =
+  | vis is Visibility::Inherited    = Ok $ String::new ()
+  | vis is Visibility::Public _     = Ok $ String::from "pub "
+  | vis is Visibility::Restricted r =
+    shown = r.path.to_token_stream ().to_string ().replace " " ""
+    | r.in_token.is_some () = Ok $ format! \-> "pub(in {shown}) "
+    | _                     = Ok $ format! \-> "pub({shown}) "
+
+pub lift_attrs : &str -> &[syn::Attribute] -> usize -> Result (Vec String) String
+lift_attrs source attrs indent =
+  pad = " ".repeat indent
+  mut out : Vec String = Vec::new ()
+  mut it = attrs.iter ()
+  loop
+    Some attr = it.next () else break
+    | &attr.style is AttrStyle::Inner _ =
+      return Err $ String::from "an inner attribute has no lifted form yet"
+    range = attr.span ().byte_range ()
+    text  = slice source range.start range.end
+    | text.starts_with "///" =
+      rest = (text.get (3..text.len ())).unwrap_or ""
+      out.push (format! \-> "{pad}-- |{(rest.trim_end ())}")
+      continue
+
+    | text.starts_with "/" || attr.path ().is_ident "doc" =
+      return Err $ String::from "a doc attribute not written as `///` has no lifted form yet"
+    | &attr.meta is Meta::Path p                          =
+      shown = (type_path p)?
+      out.push (format! \-> "{pad}@{shown}")
+    | &attr.meta is Meta::List l                          =
+      shown = (type_path $ &l.path)?
+      inner = l.tokens.to_string ()
+      mut words : Vec String = Vec::new ()
+      mut each = inner.split ','
+      loop
+        Some word = each.next () else break
+        held = word.trim ().replace " " ""
+        | held.is_empty ()                                                        = continue
+        | !held.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == ':') =
+          return Err $ format! \-> "the attribute `{text}` has no lifted form yet"
+        words.push held
+      out.push (format! \-> "{pad}@{shown} {(words.join " ")}")
+    | _                                                   =
+      return Err $ format! \-> "the attribute `{text}` has no lifted form yet"
+  Ok out
+```
+
+The helpers below read a function's signature: `no_generics` refuses what the fragment
+cannot write, `signature_markers` reads `const`, `async` and `unsafe`, `returned` the
+result type, and `params` the parameters with their patterns and types.
+
+```voltaic
+pub has_derive : &[syn::Attribute] -> bool
+has_derive attrs = attrs.iter ().any (\a -> a.path ().is_ident "derive")
+
+pub attrs_end : &[syn::Attribute] -> usize -> usize
+attrs_end attrs start =
+  | attrs.last () is Some a = a.span ().byte_range ().end
+  | _                       = start
+
+no_generics : &syn::Generics -> Result () String
+no_generics generics =
+  | !generics.params.is_empty () || generics.where_clause.is_some () =
+    return Err $ String::from "a generic item has no lifted form yet"
+  Ok ()
+
+signature_markers : &syn::Signature -> Result String String
+signature_markers sig =
+  | sig.abi.is_some () || sig.variadic.is_some () =
+    return Err $ String::from "an `extern` or variadic function has no lifted form yet"
+  mut out = String::new ()
+  | sig.constness.is_some () = out.push_str "const "
+
+  | sig.asyncness.is_some () = out.push_str "async "
+
+  | &sig.safety is Safety::Unsafe _ = out.push_str "unsafe "
+  | !default_safety (&sig.safety)   =
+    return Err $ String::from "a `safe` function has no lifted form yet"
+  Ok out
+
+pub returned : &syn::ReturnType -> Result (String, bool) String
+returned output =
+  | output is ReturnType::Type _ ty =
+    | is_unit ty = Ok (String::from "()", true)
+    | _          =
+      shown = (lift_type ty)?
+      Ok (shown, false)
+  | _                               = Ok (String::from "()", true)
+
+is_unit : &syn::Type -> bool
+is_unit (Type::Tuple t) = t.elems.is_empty ()
+is_unit _ = false
+
+inherited : &syn::Visibility -> bool
+inherited (Visibility::Inherited) = true
+inherited _ = false
+
+default_safety : &syn::Safety -> bool
+default_safety (Safety::Default) = true
+default_safety _ = false
+
+@derive Debug Clone PartialEq Eq
+data Params
+  types    (Vec String)
+  names    (Vec String)
+  receiver (Option String)
+
+params : &syn::Signature -> Result Params String
+params sig =
+  mut types : Vec String       = Vec::new ()
+  mut names : Vec String       = Vec::new ()
+  mut receiver : Option String = None
+  mut it = sig.inputs.iter ()
+  loop
+    Some arg = it.next () else break
+    | arg is FnArg::Receiver r =
+      | !r.attrs.is_empty () =
+        return Err $ String::from "an attributed receiver has no lifted form yet"
+      mode =
+        | &r.kind is ReceiverKind::Value && r.mutability.is_some () = String::from "mut Self"
+        | &r.kind is ReceiverKind::Value                            = String::from "Self"
+        | &r.kind is ReceiverKind::Reference _ None None            = String::from "&Self"
+        | &r.kind is ReceiverKind::Reference _ None (Some _)        = String::from "&mut Self"
+        | _                                                         =
+          return Err $ String::from "a receiver with a lifetime or a written type has no lifted form yet"
+      receiver := Some mode
+    | arg is FnArg::Typed t    =
+      | !t.attrs.is_empty ()                                       =
+        return Err $ String::from "an attributed parameter has no lifted form yet"
+      | t.pat.as_ref () is Pat::Ident p && p.mutability.is_some () =
+        return Err $ String::from "a `mut` parameter has no lifted form yet"
+      bound = (lift_pat $ &t.pat)?
+      shown = (lift_type $ &t.ty)?
+      names.push (atom $ &bound)
+      types.push shown
+  Ok (Params {
+    types,
+    names,
+    receiver,
+  })
+```
+
+`lift_fn` lifts a function to a signature line and one equation, its body lifted as a
+block or, under `--idiomatic`, rewritten by [`binds`](idiom.vlt.md).
+
+```voltaic
+pub lift_fn : &str -> &Forced -> &syn::ItemFn -> String -> usize -> bool -> &mut Vec Hatch -> Result (Vec String) String
+lift_fn source forced f name indent member hatches =
+  attrs = f.attrs.as_slice ()
+  vis   = &f.vis
+  sig   = &f.sig
+  block = f.block.as_ref ()
+  | name.contains "__vlt_" =
+    return Err $ String::from crate::text::RESERVED
+  markers = (signature_markers sig)?
+  bound   = (crate::impls::binder source $ &sig.generics)?
+  wheres  = (crate::impls::where_text source $ &sig.generics)?
+  start   = attrs_end attrs (sig.span ().byte_range ().start)
+  head    = block.brace_token.span.open ().byte_range ().start
+  | has_comment $ &slice source start head =
+    return Err $ String::from "a comment inside a signature has nowhere to go in the lifted form"
+  pad = " ".repeat indent
+  mut out = (lift_attrs source attrs indent)?
+  shown_vis = (visibility vis)?
+  found = (params sig)?
+  result = (returned $ &sig.output)?
+  mut arrows : Vec String = Vec::new ()
+  | &found.receiver is Some mode && member = arrows.push (mode.clone ())
+
+  | found.receiver.is_some () && !member =
+    return Err $ String::from "a receiver outside an `impl` has no lifted form"
+  arrows.extend (found.types.iter ().map (\t -> crate::ty::spine t))
+  arrows.push (crate::ty::spine $ &result.0)
+  spelled = arrows.join " -> "
+  out.push (format! \-> "{pad}{shown_vis}{name} : {bound}{markers}{spelled}{wheres}")
+  mut heading = name.clone ()
+  | !found.types.is_empty () =
+    heading.push ' '
+    heading.push_str (&found.names.join " ")
+
+  | crate::idiom::binds source forced sig block (indent + 2) hatches is Some rows =
+    out.push (format! \-> "{pad}{heading} = do")
+    out.extend rows
+    return Ok out
+  body = lift_block source forced block (indent + 2) result.1 hatches
+
+  single = body.len () == 1 && !body[0].trim_start ().starts_with '|' && !body[0].trim_start ().starts_with "rust" && !body[0].trim_start ().starts_with "loop" && !body[0].trim_start ().starts_with "--"
+  | single && !result.1 = out.push (format! \-> "{pad}{heading} = {(body[0].trim ())}")
+  | _                   =
+    out.push (format! \-> "{pad}{heading} =")
+    out.extend body
+  Ok out
+```
+
+`lift_data` lifts a `struct` or `enum` to a `data` declaration, with its members after it.
+`data_struct`, `data_enum` and `variant_fields` do each shape.
+
+```voltaic
+pub lift_data : &str -> &syn::Item -> Option (&Members) -> Result (Vec String) String
+lift_data source item members =
+  head =
+    | item is Item::Struct s = (data_struct source s)?
+    | item is Item::Enum e   = (data_enum source e)?
+    | _                      =
+      return Err $ String::from "not a type"
+  mut out = head
+  | members is Some held =
+    | !held.under.is_empty () =
+      out.push (String::new ())
+      out.extend (held.under.iter ().cloned ())
+
+    | !held.top.is_empty () =
+      out.push (String::new ())
+      out.extend (held.top.iter ().cloned ())
+
+  Ok out
+
+data_struct : &str -> &syn::ItemStruct -> Result (Vec String) String
+data_struct source s =
+  vars = (crate::impls::type_vars $ &s.generics)?
+  | !has_derive (&s.attrs) =
+    return Err $ String::from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
+  start = attrs_end (&s.attrs) (s.span ().byte_range ().start)
+  | has_comment $ &slice source start (s.span ().byte_range ().end) =
+    return Err $ String::from "a comment inside a type has nowhere to go in the lifted form"
+  mut out   = (lift_attrs source (&s.attrs) 0)?
+  shown_vis = (visibility $ &s.vis)?
+  name      = s.ident.to_string ()
+  | &s.fields is Fields::Unit      =
+    out.push (format! \-> "{shown_vis}data {name} = {name}")
+    Ok out
+  | &s.fields is Fields::Unnamed u =
+    mut parts : Vec String = Vec::new ()
+    mut it = u.unnamed.iter ()
+    loop
+      Some field = it.next () else break
+      | !field.attrs.is_empty () || !inherited (&field.vis) =
+        return Err $ String::from "a tuple field with an attribute or a visibility has no lifted form yet"
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) $ &vars
+      parts.push (atom $ &shown)
+    out.push (format! \-> "{shown_vis}data {name} {(parts.join " ")}")
+    Ok out
+  | &s.fields is Fields::Named n   =
+    out.push (format! \-> "{shown_vis}data {name}")
+    mut it = n.named.iter ()
+    loop
+      Some field = it.next () else break
+      | !field.attrs.is_empty () =
+        return Err $ String::from "a field with an attribute has no lifted form yet"
+      field_vis = (visibility $ &field.vis)?
+      Some ident = &field.ident else return Err $ String::from "a named field with no name"
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) $ &vars
+      out.push (format! \-> "  {field_vis}{ident} {(atom (&shown))}")
+    Ok out
+
+data_enum : &str -> &syn::ItemEnum -> Result (Vec String) String
+data_enum source e =
+  vars = (crate::impls::type_vars $ &e.generics)?
+  | !has_derive (&e.attrs) =
+    return Err $ String::from "Voltaic computes the derives of a `data` with none written, so a type that derives nothing has no `data` spelling"
+  start = attrs_end (&e.attrs) (e.span ().byte_range ().start)
+  | has_comment $ &slice source start (e.span ().byte_range ().end) =
+    return Err $ String::from "a comment inside a type has nowhere to go in the lifted form"
+  | e.variants.is_empty ()                                          =
+    return Err $ String::from "an enum with no variants has no lifted form yet"
+  mut out   = (lift_attrs source (&e.attrs) 0)?
+  shown_vis = (visibility $ &e.vis)?
+  out.push (format! \-> "{shown_vis}data {e.ident}")
+  mut it = e.variants.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    variant = pair.1
+    | !variant.attrs.is_empty () || variant.discriminant.is_some () =
+      return Err $ String::from "a variant with an attribute or a discriminant has no lifted form yet"
+    lead =
+      | pair.0 == 0 = "="
+      | _           = "|"
+    fields = (variant_fields (&variant.fields) $ &vars)?
+    out.push (format! \-> "  {lead} {variant.ident}{fields}")
+  Ok out
+
+variant_fields : &syn::Fields -> &[(String, String)] -> Result String String
+variant_fields fields vars =
+  | fields is Fields::Unit      = Ok $ String::new ()
+  | fields is Fields::Unnamed u =
+    mut out = String::new ()
+    mut it = u.unnamed.iter ()
+    loop
+      Some field = it.next () else break
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) vars
+      out.push ' '
+      out.push_str (&atom (&shown))
+    Ok out
+  | fields is Fields::Named n   =
+    mut parts : Vec String = Vec::new ()
+    mut it = n.named.iter ()
+    loop
+      Some field = it.next () else break
+      Some ident = &field.ident else return Err $ String::from "a named field with no name"
+      raw   = (lift_type $ &field.ty)?
+      shown = crate::impls::rename_vars (&raw) vars
+      parts.push (format! \-> "{ident} : {shown}")
+    Ok $ format! \-> " {{ {(parts.join ", ")} }}"
+```
+
+`impl_type` names the type an inherent `impl` belongs to, and `lift_impl` lifts its
+members, writing each method's receiver the way Voltaic does.
+
+```voltaic
+pub impl_type : &syn::ItemImpl -> Option String
+impl_type i =
+  | i.trait_.is_some () || !i.generics.params.is_empty () || i.generics.where_clause.is_some () || i.unsafety.is_some ()                 = None
+  | i.self_ty.as_ref () is Type::Path p && p.qself.is_none () && p.path.segments.len () == 1 && p.path.segments[0].arguments.is_empty () = Some $ p.path.segments[0].ident.to_string ()
+  | _                                                                                                                                    = None
+
+pub lift_impl : &str -> &Forced -> &syn::ItemImpl -> &mut Vec Hatch -> Result Members String
+lift_impl source forced i hatches =
+  Some ty = impl_type i else return Err $ String::from "a trait impl or a generic impl has no lifted form yet"
+  | !i.attrs.is_empty () || i.modifiers.defaultness.is_some () =
+    return Err $ String::from "an attributed impl has no lifted form yet"
+  open = i.brace_token.span.open ().byte_range ().end
+  mut from = open
+  mut methods : Vec (&syn::ImplItemFn) = Vec::new ()
+  mut it = i.items.iter ()
+  loop
+    Some held = it.next () else break
+    Some f = method held else return Err $ String::from "an impl holding a constant, a type or a macro has no lifted form yet"
+    range = f.span ().byte_range ()
+    | has_comment $ &slice source from range.start =
+      return Err $ String::from "a comment between members has nowhere to go in the lifted form"
+    from := range.end
+    methods.push f
+  | has_comment $ &slice source from (i.brace_token.span.close ().byte_range ().start) =
+    return Err $ String::from "a comment between members has nowhere to go in the lifted form"
+  receivers = (methods.iter ().filter (\f -> f.sig.receiver ().is_some ())).count ()
+  leading = (methods.iter ().take_while (\f -> f.sig.receiver ().is_some ())).count ()
+  under_type = receivers == leading
+  mut under : Vec String = Vec::new ()
+  mut top : Vec String = Vec::new ()
+  mut each = methods.into_iter ()
+  loop
+    Some f = each.next () else break
+    | f.modifiers.defaultness.is_some () =
+      return Err $ String::from "a `default` member has no lifted form yet"
+    named = f.sig.ident.to_string ()
+    | f.sig.receiver ().is_some () && under_type =
+      lines = (lift_fn source forced (&as_item f) named 2 true hatches)?
+      | !under.is_empty () = under.push (String::new ())
+      under.extend lines
+    | f.sig.receiver ().is_some ()               =
+      lines = (lift_fn source forced (&as_item f) named 0 true hatches)?
+      | !top.is_empty () = top.push (String::new ())
+      top.extend (receiver_form lines $ &ty)
+    | _                                          =
+      lines = (lift_fn source forced (&as_item f) (format! \-> "{ty}::{named}") 0 false hatches)?
+      | !top.is_empty () = top.push (String::new ())
+      top.extend lines
+  Ok (Members {
+    ty,
+    under,
+    top,
+  })
+
+method : &syn::ImplItem -> Option (&syn::ImplItemFn)
+method (ImplItem::Fn f) = Some f
+method _ = None
+
+receiver_form : Vec String -> &str -> Vec String
+receiver_form lines ty =
+  mut out : Vec String = Vec::new ()
+  mut seen_signature   = false
+  mut done             = false
+  mut it = lines.into_iter ()
+  loop
+    Some line = it.next () else break
+    | done || line.starts_with ' ' || line.starts_with '-' || line.starts_with '@' =
+      out.push line
+      continue
+
+    | !seen_signature =
+      seen_signature := true
+      out.push line
+      continue
+
+    Some space = line.find ' ' else
+      out.push line
+      continue
+    name = (line.get (0..space)).unwrap_or ""
+    rest = (line.get (space..line.len ())).unwrap_or ""
+    out.push (format! \-> "{name} (it {ty}){rest}")
+    done := true
+  out
+```
+
+`lift_use` lifts a `use` to an `import`, `lift_const` a `const` or `static`, and
+`lift_alias` a `type`. `as_item` treats a method as a free function for lifting.
+
+```voltaic
+pub lift_use : &syn::ItemUse -> Result (Vec String) String
+lift_use u =
+  | !u.attrs.is_empty () =
+    return Err $ String::from "an attributed `use` has no lifted form yet"
+  shown_vis = (visibility $ &u.vis)?
+  lead =
+    | u.leading_colon.is_some () = "::"
+    | _                          = ""
+  tree = (use_tree $ &u.tree)?
+  Ok $ vec! \-> format! \-> "{shown_vis}import {lead}{tree}"
+
+use_tree : &syn::UseTree -> Result String String
+use_tree tree =
+  | tree is UseTree::Path p   =
+    rest = (use_tree $ &p.tree)?
+    Ok $ format! \-> "{p.ident}::{rest}"
+  | tree is UseTree::Name n   = Ok $ n.ident.to_string ()
+  | tree is UseTree::Rename r = Ok $ format! \-> "{r.ident} as {r.rename}"
+  | tree is UseTree::Glob _   = Ok $ String::from "*"
+  | tree is UseTree::Group g  =
+    mut parts : Vec String = Vec::new ()
+    mut it = g.items.iter ()
+    loop
+      Some one = it.next () else break
+      shown = (use_tree one)?
+      parts.push shown
+    Ok $ format! \-> "{{{(parts.join ", ")}}}"
+
+pub lift_const : &str -> &syn::ItemConst -> Result (Vec String) String
+lift_const source c =
+  (no_generics $ &c.generics)?
+  | has_comment $ &slice source (attrs_end (&c.attrs) (c.span ().byte_range ().start)) (c.span ().byte_range ().end) =
+    return Err $ String::from "a comment inside a constant has nowhere to go in the lifted form"
+  mut out   = (lift_attrs source (&c.attrs) 0)?
+  shown_vis = (visibility $ &c.vis)?
+  shown_ty  = (lift_type $ &c.ty)?
+  value     = (lift_expr $ &c.expr)?
+  out.push (format! \-> "{shown_vis}const {c.ident} : {shown_ty} = {value}")
+  Ok out
+
+pub lift_alias : &str -> &syn::ItemType -> Result (Vec String) String
+lift_alias source t =
+  vars = (crate::impls::type_vars $ &t.generics)?
+  mut out = (lift_attrs source (&t.attrs) 0)?
+  shown_vis = (visibility $ &t.vis)?
+  raw = (lift_type $ &t.ty)?
+  shown_ty = crate::impls::rename_vars (&raw) $ &vars
+  names : Vec String = (vars.iter ().map (\v -> format! \-> " {v.1}")).collect ()
+  spelled = names.concat ()
+  out.push (format! \-> "{shown_vis}type {t.ident}{spelled} = {shown_ty}")
+  Ok out
+
+pub as_item : &syn::ImplItemFn -> syn::ItemFn
+as_item f = syn::ItemFn {
+  attrs = f.attrs.clone (),
+  vis = f.vis.clone (),
+  modifiers = f.modifiers.clone (),
+  sig = f.sig.clone (),
+  block = Box::new $ f.block.clone (),
+}
+```

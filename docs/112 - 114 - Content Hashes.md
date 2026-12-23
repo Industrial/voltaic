@@ -27,7 +27,7 @@ translates to, so editing its prose does not change a definition's hash (§2.6).
 
 ## 2. What normalisation does
 
-`crates/voltaic-driver/vlt/hash.vlt` holds the pipeline and `alpha.vlt` the binder pass. A
+`crates/voltaic-driver/vlt/hash.vlt.md` holds the pipeline and `alpha.vlt` the binder pass. A
 file goes through six steps before anything is hashed, and each step is one of the ruling's
 clauses.
 

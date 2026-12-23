@@ -407,7 +407,7 @@ else:
 | Use after a move | rustc's `E0382`, unchanged. The check assumes the program moves a value once. |
 | Exhaustiveness | rustc's, unchanged. |
 
-It lives in one file, `crates/voltaic-driver/vlt/linear.vlt`, runs after Lattice, and reads
+It lives in one file, `crates/voltaic-driver/vlt/linear.vlt.md`, runs after Lattice, and reads
 the program and the declared signatures in it; it computes no types of its own.
 
 **Limits of v1, each chosen as the conservative side of a ruling:**

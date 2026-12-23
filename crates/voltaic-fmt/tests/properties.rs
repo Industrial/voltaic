@@ -41,9 +41,9 @@ const NOT_PARSEABLE: [&str; 1] = ["lexical.vlt"];
 const FORMERLY_CHANGED: [&str; 5] = [
   "crates/voltaic-fmt/tests/fmt/generic_fields.vlt",
   "crates/voltaic-fmt/tests/fmt/guard_blocks.vlt",
-  "crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt",
-  "crates/voltaic-driver/tests/specialise/closure_form.vlt",
-  "benchmarks/pairs/specialised_closure.vlt",
+  "crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.md",
+  "crates/voltaic-driver/tests/specialise/closure_form.vlt.md",
+  "benchmarks/pairs/specialised_closure.vlt.md",
 ];
 
 fn root() -> PathBuf {
@@ -71,7 +71,8 @@ fn sources() -> Vec<PathBuf> {
     };
     for entry in entries {
       let path = entry.expect("should read an entry").path();
-      if path.extension().is_some_and(|x| x == "vlt")
+      if (path.extension().is_some_and(|x| x == "vlt")
+        || path.to_string_lossy().ends_with(".vlt.md"))
         && !NOT_PARSEABLE.contains(&path.file_name().unwrap().to_str().unwrap())
       {
         found.push(path);
@@ -88,7 +89,10 @@ fn sources() -> Vec<PathBuf> {
 /// Format one file, or `None` if it does not parse — which is not a failure
 /// here: `tests/ui/` is full of programs that must not.
 fn formatted(path: &Path) -> Option<(String, String)> {
-  let source = std::fs::read_to_string(path).expect("should read the case");
+  let source = voltaic_lexer::voltaic_text(
+    path,
+    std::fs::read_to_string(path).expect("should read the case"),
+  );
   let program = voltaic_parser::parse_source(&source).ok()?;
   let once = voltaic_fmt::format(&program, &source);
   Some((source, once))
@@ -163,7 +167,7 @@ fn formatting_preserves_meaning() {
 /// carries one *positionally*, so it prints as `Wildcard((2132, 2133))` and a
 /// scan for `span: (` walks straight past it. Row 99 wave 5 changed
 /// `data Celsius = Celsius f64` to `data Celsius f64`, which shifted every
-/// later byte offset in `examples/data.vlt` by ten — and this test reported that
+/// later byte offset in `examples/data.vlt.md` by ten — and this test reported that
 /// the formatting *changed the program*, naming a `CaseArm` sixty lines away.
 ///
 /// So the normaliser blanks two things: a labelled span, and **any bare
@@ -298,6 +302,12 @@ fn every_example_is_already_canonical() {
   let mut unformatted = Vec::new();
   for path in sources() {
     if !path.to_string_lossy().contains("/examples/") {
+      continue;
+    }
+    // A page is formatted block by block, and its translation is not what the
+    // formatter prints: the fences are blank lines in it. `fmt_literate.rs` in
+    // `voltaic-cli` holds every literate example to `voltaic fmt` instead.
+    if voltaic_lexer::is_literate(&path) {
       continue;
     }
     let Some((source, once)) = formatted(&path) else {

@@ -1,7 +1,7 @@
 error[VLT0904]: this crate exports to Python and never says what the module is called
-  --> export_module.vlt:2:1
+  --> export_module.vlt.md:8:1
   |
-2 | pub score : u32 -> u32
+8 | pub score : u32 -> u32
   | ^^^^^^^^^^^^^^^^^^^^^^
   = help: an export is written `@voltaic::export <crate>` above one function or `data`, naming the crate that provides `pyfunction`, `pyclass` and `pymodule`, and `@!voltaic::export <crate> module = <name>` once in the crate's root file, which names the Python module (doc 119 §2).
 

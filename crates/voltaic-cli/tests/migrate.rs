@@ -256,7 +256,7 @@ fn the_usage_summary_names_one_and_two_to_three_and_every_flag() {
     line.contains("rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3"),
     "{line}"
   );
-  let parser = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("vlt/migrate_command.vlt"));
+  let parser = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("vlt/migrate_command.vlt.md"));
   let flags: Vec<&str> = parser
     .lines()
     .filter_map(|l| l.trim().strip_prefix("| arg.as_str () is \""))

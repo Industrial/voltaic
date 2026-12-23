@@ -872,7 +872,7 @@ module.exports = grammar({
 					// the `=` and the `?` respectively.
 					//
 					// Worth recording how nearly that was missed. The first check was
-					// `tree-sitter parse examples/binder.vlt` run from inside
+					// `tree-sitter parse examples/binder.vlt.md` run from inside
 					// `tree-sitter-voltaic/`, where that path does not exist — the
 					// command failed, a grep for `ERROR` found none, and it read as a
 					// clean parse. `AGENTS.md` says to run the input; it does not say
@@ -958,7 +958,7 @@ module.exports = grammar({
 						optional($.where_clause),
 					),
 					// The receiver on the `=` line and the pipeline's stages indented
-					// beneath it — `examples/application.vlt`'s multi-line `.` chain,
+					// beneath it — `examples/application.vlt.md`'s multi-line `.` chain,
 					// and the one layout it says parses.
 					//
 					// A **pre-existing** gap, found by this row's sweep and not caused
@@ -995,7 +995,7 @@ module.exports = grammar({
 		guard_ladder: ($) => repeat1($.guard),
 
 		// A row's body is inline, or an indented statement list as an equation's
-		// is (`examples/guards.vlt`'s blocks; Industrial/voltaic#194). The list
+		// is (`examples/guards.vlt.md`'s blocks; Industrial/voltaic#194). The list
 		// ends on its own `_dedent`, so the next row follows with no newline.
 		guard: ($) =>
 			seq(
@@ -1103,7 +1103,7 @@ module.exports = grammar({
 						seq($._expression, $._newline),
 						$._block_expression,
 						// The one position a bare block stands in — plan 55 leaf 7, and
-						// `examples/control.vlt`'s `shadowed` and `first_square_over`.
+						// `examples/control.vlt.md`'s `shadowed` and `first_square_over`.
 						// See `_block_expression`'s note for why it is named here and
 						// not there.
 						$.block_expression,
@@ -1176,7 +1176,7 @@ module.exports = grammar({
 				// is a `wildcard` *pattern*, so `_ := pick 1 2` parsed as a binding
 				// of a wildcard and then reported the `:=` as an `ERROR`.
 				//
-				// Pre-existing, and `examples/hole.vlt` is the first corpus file to
+				// Pre-existing, and `examples/hole.vlt.md` is the first corpus file to
 				// write the construct — which is how plan 85 found it. The
 				// `docs/GRAMMAR.md` assignment row lists *"a name, a field, an index,
 				// a deref target and Rust's destructuring assignment"* and did not
@@ -1313,7 +1313,7 @@ module.exports = grammar({
 				$.wildcard,
 				$.identifier,
 				// `Poll::Ready v` — a constructor reached through a module is a path,
-				// and `examples/async.vlt` writes one in a condition.
+				// and `examples/async.vlt.md` writes one in a condition.
 				$.path,
 				$.type_identifier,
 				$.number,
@@ -1556,7 +1556,7 @@ module.exports = grammar({
 		// `block_expression`'s reason and not a new one: `_block_expression` is
 		// reached from `equation` too, where an `_indent`-initial rule is ambiguous
 		// with the statement-list branch. Tried the other way first and it broke
-		// `first_square_over` in `examples/control.vlt` — the very example the note
+		// `first_square_over` in `examples/control.vlt.md` — the very example the note
 		// on that branch cites.
 		ladder_expression: ($) =>
 			prec.dynamic(1, seq($._indent, $.guard_ladder, $._dedent)),
@@ -1730,7 +1730,7 @@ module.exports = grammar({
 					// reachable in the surface and was an `ERROR` node here,
 					// invisibly, because it appeared in no corpus file. Plan 59
 					// §11.10 gave it a job — a factory is a nullary lambda over
-					// the binding's name — and `examples/bindings.vlt` is the
+					// the binding's name — and `examples/bindings.vlt.md` is the
 					// first file to write one.
 					field(
 						"parameters",
@@ -1900,7 +1900,7 @@ module.exports = grammar({
 				1,
 				seq(
 					// A plain variable too: `r = p { x = 99 }` is the functional-update
-					// form over a binding, which `examples/record.vlt` writes.
+					// form over a binding, which `examples/record.vlt.md` writes.
 					field("path", choice($.type_identifier, $.path, $.identifier)),
 					"{",
 					// Doc 03 §9.1's spread entry, `...base`, is last when present.

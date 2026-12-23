@@ -1,5 +1,0 @@
--- The smallest Voltaic program.
-main : ()
-main =
-  println! \-> "hello"
-  ()

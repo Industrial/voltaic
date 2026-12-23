@@ -1,30 +1,20 @@
-// Plan 61: `where` bindings stop caring about the order they are written in,
-// and may be mutually recursive.
-//
-// **This row supersedes a published specification section.** Doc 03 §8.3
-// said a forward reference between value definitions is an error *"because
-// Rust `let` bindings are ordered and synthesising a correct order would
-// require dependency analysis this surface does not admit"*. §1.2 is the
-// argument that it refused the wrong thing: the analysis §8.3 declines is the
-// one that asks *what does this name mean*, and this asks only *which of
-// these names appears in that body*, over a set known in advance. No scope,
-// no types, no inference.
-//
-// Checked by compiling and **running**: a wrong order is `E0425` against
-// generated code, and a wrong *sort* is a different number from the same
-// program, which only running can see.
+//! # `where` bindings
+//!
+//! A function's `where` bindings may be written in any order: the emitter sorts them into
+//! dependency order before the body, since Rust's `let`s are ordered. A `where` entry may
+//! also be a function, and functions may call each other. The program prints from each case;
+//! a wrong order is a rustc error, and a wrong sort a different number.
+//! [Doc 55](<../docs/55 - 61 - Where Independence.md>) is the design.
+//!
+//! `area` writes its two bindings in the order Rust cannot take.
 
-// Two bindings, written in the order Rust cannot take. Doc 03 §8.3's own
-// failing example, now the example that works.
 fn area(w: f64) -> f64 {
     let base = w * w;
     let scaled = base * 2.0;
     scaled
 }
 
-// A three-binding chain, written backwards. §3 case 1, and the case that
-// tells a topological sort from a single-pass "move it earlier" heuristic:
-// the heuristic passes the two-binding case above and fails this one.
+/// A three-binding chain, written backwards.
 fn chain(n: u64) -> u64 {
     let a = n * 2;
     let b = a + 1;
@@ -32,19 +22,8 @@ fn chain(n: u64) -> u64 {
     c
 }
 
-// **A `where` entry may be a function**, declared exactly as at module scope:
-// a signature line, then one or more equation rows. This is leaf 0, and the
-// prerequisite the row's first draft missed — without it leaf 3 has no
-// surface to lower.
-//
-// Nothing was invented for the spelling. A signature line is `Ident` then `:`
-// with no depth-zero `=`, which is plan 52's `reaches_a_binding_eq` asked the
-// other way round; an equation is a name, a pattern row and an `=`. And the
-// signature is **required**, which is already true at module scope and is
-// precisely what makes a nested `fn`'s types available without inference.
-//
-// `Parser::function` is reused wholesale, so multi-equation bodies, guard
-// ladders and generics arrive without being written again.
+/// A `where` entry can be a function, declared as at module scope with a signature line and
+/// equations. Its signature is required. `even` and `odd` call each other.
 fn parity(n: u64) -> bool {
     fn even(k: u64) -> bool {
         match k {
@@ -61,15 +40,9 @@ fn parity(n: u64) -> bool {
     even(n)
 }
 
-// Mutual recursion needs no ordering at all, which is what made leaf 3 free:
-// `even` calls `odd` and `odd` calls `even`, and Rust accepts nested `fn`
-// items in either definition order. So the sort orders **bindings** among
-// themselves and leaves functions where they are — simpler than sorting a
-// mixed group.
-//
-// A group holding both is the proof: `half` is a function, `doubled` and
-// `trebled` are bindings in reverse dependency order, and the function stays
-// in the middle where it was written.
+/// Functions need no ordering, since Rust accepts nested `fn` items in either order, so the
+/// sort orders bindings and leaves functions where they are: `half` stays between `doubled`
+/// and `trebled`.
 fn mixed(n: u64) -> u64 {
     let doubled = half(n) * 2;
     fn half(k: u64) -> u64 {
@@ -79,10 +52,7 @@ fn mixed(n: u64) -> u64 {
     trebled
 }
 
-// A reference to a **parameter** or to a module-scope name is not an edge,
-// which is free rather than a check: a name not in the group's own bound set
-// is simply not in the map. §3 case 4 — asserted because a scan treating
-// every identifier as an edge would produce spurious cycles here.
+/// A reference to a parameter or to a module-scope name is not a dependency.
 const OFFSET: u64 = 10;
 
 fn offsets(n: u64) -> u64 {
@@ -91,9 +61,8 @@ fn offsets(n: u64) -> u64 {
     total
 }
 
-// A `where` after a **multi-line** body, at the body's own indentation. The
-// bindings are strict and emitted first, so nothing here may depend on the
-// statements above it having run.
+/// A `where` after a multi-line body, at the body's indentation. The bindings are emitted
+/// first, so none may depend on the statements above them.
 fn clamped(n: u64) -> u64 {
     let ceiling = 100;
     let margin = 1;

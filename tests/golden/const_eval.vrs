@@ -1,12 +1,13 @@
-// #150: compile-time evaluation through rustc's const evaluator. There is no
-// `comptime` word: a `const` is already evaluated while rustc compiles, so the
-// whole feature is that a comprehension or a fold in a const's value is written
-// as index loops in a block, which is what a const may run. Voltaic evaluates
-// nothing itself; it checks the value stays inside what a `const fn` allows and
-// refuses the rest with VLT0145 before rustc runs.
+//! # Compile-time evaluation
+//!
+//! A `const` is evaluated by rustc while it compiles, so a comprehension or a fold in a
+//! const's value runs at compile time: Voltaic writes it as index loops in a block, which is
+//! what a const may run. Voltaic evaluates nothing itself; it checks that the value stays
+//! inside what a `const fn` allows and refuses the rest with `VLT0145` before rustc runs.
+//!
+//! `step` is one step of the reflected CRC-32 polynomial. A ladder is an `if`, which a
+//! `const fn` may run.
 
-// One step of the reflected CRC-32 polynomial. A ladder is an `if`, which a
-// `const fn` may run.
 const fn step(c: u32) -> u32 {
     if c & 1 == 1 {
         0xEDB88320 ^ c >> 1
@@ -15,8 +16,8 @@ const fn step(c: u32) -> u32 {
     }
 }
 
-// The table every CRC-32 implementation carries, computed by rustc: a
-// comprehension over a range, each element a fold of eight steps.
+/// `CRC_TABLE` is the table every CRC-32 implementation carries, computed by rustc: a
+/// comprehension over a range, each element a fold of eight steps.
 const CRC_TABLE: [u32; 256] = {
     let mut __vlt_out2: [u32; 256] = [0; 256];
     let mut __vlt_at2 = 0;
@@ -43,7 +44,7 @@ const CRC_TABLE: [u32; 256] = {
 
 const MESSAGE: &[u8; 9] = b"123456789";
 
-// A fold over an array, reading the table above: the check value of CRC-32.
+/// `CHECK` folds over an array, reading the table, to the check value of CRC-32.
 const CHECK: u32 = {
     let mut __vlt_acc4 = 0xFFFFFFFF;
     let __vlt_src5 = MESSAGE;
@@ -59,7 +60,7 @@ const CHECK: u32 = {
 
 const PRIMES: [u32; 5] = [2, 3, 5, 7, 11];
 
-// A comprehension over an array.
+/// A comprehension over an array.
 const SQUARES: [u32; 5] = {
     let mut __vlt_out6: [u32; 5] = [0; 5];
     let mut __vlt_at6 = 0;
@@ -77,7 +78,7 @@ const SQUARES: [u32; 5] = {
     __vlt_out6
 };
 
-// Two generators fill the array row by row.
+/// Two generators fill the array row by row.
 const GRID: [u32; 6] = {
     let mut __vlt_out8: [u32; 6] = [0; 6];
     let mut __vlt_at8 = 0;
@@ -98,7 +99,7 @@ const GRID: [u32; 6] = {
     __vlt_out8
 };
 
-// An inclusive range, folded.
+/// An inclusive range, folded.
 const TRIANGLE: u32 = {
     let mut __vlt_acc11 = 0;
     let mut __vlt_i12 = 1;
@@ -115,7 +116,7 @@ const TRIANGLE: u32 = {
     __vlt_acc11
 };
 
-// A `case` in a `const fn`, called from a comprehension.
+/// Pattern rows in a `const fn`, called from a comprehension.
 const fn parity(n: u32) -> u8 {
     match n % 2 {
         0 => 0,

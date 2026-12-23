@@ -121,14 +121,14 @@ fn gaps(root: &Path) -> Vec<(String, String)> {
 }
 
 /// The capabilities the language server advertises, read from the
-/// `*_provider` fields `crates/voltaic-lsp/vlt/capabilities.vlt` sets.
+/// `*_provider` fields `crates/voltaic-lsp/vlt/capabilities.vlt.md` sets.
 ///
 /// #36 Q3: doc 35–40 is frozen and says the server has no hover and no
 /// go-to-definition. The correction lives in `STATUS.md`, and this list is what
 /// keeps it a measurement: a capability added or removed changes the generated
 /// document, so the correction cannot go stale the way the plan did.
 fn lsp_providers(root: &Path) -> Vec<String> {
-  let text = std::fs::read_to_string(root.join("crates/voltaic-lsp/vlt/capabilities.vlt"))
+  let text = std::fs::read_to_string(root.join("crates/voltaic-lsp/vlt/capabilities.vlt.md"))
     .expect("should read capabilities.vlt");
   let mut out: Vec<String> = text
     .lines()
@@ -377,11 +377,14 @@ fn render(root: &Path) -> String {
   let golden = count(&root.join("tests/golden"), ".vrs");
   let ui = count(&root.join("crates/voltaic-cli/tests/ui"), ".vlt")
     + count(&root.join("crates/voltaic-cli/tests/ui"), ".vlt.md");
-  let unreachable = count(&root.join("tests/unreachable"), ".vlt");
-  let pairs = count(&root.join("benchmarks/pairs"), ".vlt");
+  let unreachable = count(&root.join("tests/unreachable"), ".vlt")
+    + count(&root.join("tests/unreachable"), ".vlt.md");
+  let pairs = count(&root.join("benchmarks/pairs"), ".vlt")
+    + count(&root.join("benchmarks/pairs"), ".vlt.md");
   let explain = count(&root.join("crates/voltaic-cli/tests/explain"), ".why");
   let sidecar = count(&root.join("crates/voltaic-cli/tests/sidecar"), ".sig");
-  let lint = count(&root.join("crates/voltaic-cli/tests/lint"), ".vlt");
+  let lint = count(&root.join("crates/voltaic-cli/tests/lint"), ".vlt")
+    + count(&root.join("crates/voltaic-cli/tests/lint"), ".vlt.md");
   let run = count(&root.join("crates/voltaic-cli/tests/run"), ".stdout");
   let _ = writeln!(
     out,
@@ -437,7 +440,7 @@ fn render(root: &Path) -> String {
     "| `docs/35 - 40 - LSP.md` | 2026-12-07, Industrial/voltaic#36 Q3 | §6 (out of scope, and \
      decision 4) and §10.7 say the server answers no completion, hover or go-to-definition, \
      and name `capabilities_are_exactly_the_four_implemented`. \
-     `crates/voltaic-lsp/vlt/capabilities.vlt` advertises {} providers beside text sync: {}, \
+     `crates/voltaic-lsp/vlt/capabilities.vlt.md` advertises {} providers beside text sync: {}, \
      and `crates/voltaic-lsp/tests/session.rs` asserts the set |",
     providers.len(),
     listed.join(", ")
@@ -633,7 +636,7 @@ fn the_readme_quotes_the_tree() {
   let root = workspace_root();
   let text = std::fs::read_to_string(root.join("README.md")).expect("should read README.md");
 
-  let examples = count(&root.join("examples"), ".vlt");
+  let examples = count(&root.join("examples"), ".vlt") + count(&root.join("examples"), ".vlt.md");
   let quoted = readme_counts(&text, "programs");
   assert!(
     !quoted.is_empty(),
@@ -642,7 +645,7 @@ fn the_readme_quotes_the_tree() {
   for (line, n) in quoted {
     assert_eq!(
       n, examples,
-      "README.md:{line} says {n} programs; examples/ holds {examples} `.vlt` files"
+      "README.md:{line} says {n} programs; examples/ holds {examples} `.vlt` and `.vlt.md` files"
     );
   }
 

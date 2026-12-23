@@ -1,4 +1,0 @@
-import crate::published::total
-
-pub twice : u64 -> u64
-twice n = total $ total n

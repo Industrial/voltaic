@@ -3,7 +3,7 @@
 //!
 //! Under `@!voltaic::propagate` a call into a sibling module is lifted with `?`
 //! only when the callee's row is known, and the row comes from a `.vlt.sig`
-//! beside it. `tests/unread_callee/vlt/helper.vlt` has no sidecar and `fetch`
+//! beside it. `tests/unread_callee/vlt/helper.vlt.md` has no sidecar and `fetch`
 //! has no written signature to read in its place, so `load` calls a callee
 //! that cannot be read. `known` has one, so it is not listed.
 
@@ -42,13 +42,13 @@ fn check(name: &str, actual: String) {
 
 #[test]
 fn sig_lists_the_call_whose_callee_row_cannot_be_read() {
-  let out = voltaic(&["sig", "caller.vlt"]);
+  let out = voltaic(&["sig", "caller.vlt.md"]);
   check("caller.sig.notes", notes(&out));
 }
 
 #[test]
 fn explain_lists_it_too() {
-  let out = voltaic(&["explain", "load", "caller.vlt"]);
+  let out = voltaic(&["explain", "load", "caller.vlt.md"]);
   check("caller.explain.notes", notes(&out));
 }
 
@@ -56,7 +56,7 @@ fn explain_lists_it_too() {
 fn the_build_stays_quiet_about_it() {
   let out = voltaic(&[
     "build",
-    "caller.vlt",
+    "caller.vlt.md",
     "-o",
     "/tmp/voltaic-unread-callee.vrs",
   ]);

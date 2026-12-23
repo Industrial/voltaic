@@ -2,9 +2,7 @@
 
 What a Voltaic program can express, stated as a map rather than a promise.
 
-```voltaic
-{{#include ../../../examples/reachability.vlt}}
-```
+{{#include ../../../examples/reachability.vlt.md:2:}}
 
 That file is the map, it is in CI, and it is the honest answer.
 
@@ -16,17 +14,13 @@ and [Patterns](patterns.md)).
 
 `unsafe trait` and `unsafe impl` are `unsafe class` and `unsafe instance`:
 
-```voltaic
-{{#include ../../../examples/unsafe_class.vlt}}
-```
+{{#include ../../../examples/unsafe_class.vlt.md:2:}}
 
 and a function C can call carries `extern "C"` in its signature:
 
-```voltaic
-{{#include ../../../examples/extern_export.vlt}}
-```
+{{#include ../../../examples/extern_export.vlt.md:2:}}
 
-What is left is **defining a macro**. `tests/unreachable/macro_def.vlt` is a
+What is left is **defining a macro**. `tests/unreachable/macro_def.vlt.md` is a
 fixture the gate asserts **still fails**, so closing the gap would break the
 build until both the grammar document and this chapter are updated: the one
 mechanism that stops a reachability table drifting into fiction. A macro is

@@ -1,7 +1,7 @@
 error[VLT0602]: `_` discards a linear `Transaction` without consuming it
-  --> linear_discarded.vlt:14:3
+  --> linear_discarded.vlt.md:18:3
    |
-14 |   _ = begin 1
+18 |   _ = begin 1
    |   ^
   = help: a value of a `@linear` type must be consumed on every path before the path leaves its scope: passed by value to a function that takes it, returned, or destructured by a pattern. Consume it on this path too, or return it so the caller takes the obligation over (#144).
 

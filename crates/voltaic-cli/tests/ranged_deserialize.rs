@@ -1,7 +1,7 @@
 //! A ranged `data` that derives `Deserialize` decodes through its checked
 //! constructor (Industrial/voltaic#600), and one that does not is unchanged.
 //!
-//! `tests/ranged_deserialize/percent.vlt` declares both. The generated Rust
+//! `tests/ranged_deserialize/percent.vlt.md` declares both. The generated Rust
 //! names nothing beyond what the program derives: `try_from` is serde's own
 //! attribute, and the error is a `String`.
 
@@ -10,7 +10,8 @@ mod support;
 use std::path::Path;
 
 fn generated() -> String {
-  let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/ranged_deserialize/percent.vlt");
+  let source =
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/ranged_deserialize/percent.vlt.md");
   support::transpile_path(&source).rust.clone()
 }
 

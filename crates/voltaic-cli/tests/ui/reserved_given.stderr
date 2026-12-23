@@ -1,21 +1,21 @@
 error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt:4:6
+  --> reserved_given.vlt.md:8:6
   |
-4 | pick given = given
+8 | pick given = given
   |      ^^^^^
   = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
 
 error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt:8:3
-  |
-8 |   given = 2
-  |   ^^^^^
+  --> reserved_given.vlt.md:12:3
+   |
+12 |   given = 2
+   |   ^^^^^
   = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
 
 error[VLT0114]: `given` is reserved for constraint clauses and cannot be a name
-  --> reserved_given.vlt:9:18
-  |
-9 |   println! \-> "{given}"
-  |                  ^^^^^
+  --> reserved_given.vlt.md:13:18
+   |
+13 |   println! \-> "{given}"
+   |                  ^^^^^
   = help: `given` introduces the constraints of a signature or an instance (`f : a -> a given Show a`), so it cannot name a binding, a parameter or a function. Pick another name, such as `given_value` or `granted`
 

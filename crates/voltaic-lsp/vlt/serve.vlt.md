@@ -1,0 +1,797 @@
+# Serving requests
+
+`serve` is the server's loop. It keeps the open documents, starts the two background
+workers, [`checks`](checks.vlt.md) for the rustc pass and
+[`evaluations`](evaluations.vlt.md) for inline evaluation, and answers each message in
+turn until the client asks it to shut down. The request handlers for the simpler
+features live here too: symbols, formatting, semantic tokens, hover, go-to-definition
+and folding; the others are in their own modules and are dispatched from `answer`. How
+the protocol features were chosen is [doc 35](<../../../docs/35 - 40 - LSP.md>).
+
+```voltaic
+@!voltaic::propagate
+
+import std::str::FromStr
+
+import lsp_server::{Connection, ExtractError, Message, Notification, Request, RequestId, Response}
+import lsp_types::notification::Notification as NotificationTrait
+import lsp_types::notification::{DidChangeTextDocument, DidCloseTextDocument, DidOpenTextDocument, DidSaveTextDocument, PublishDiagnostics}
+import lsp_types::request::Request as RequestTrait
+import lsp_types::request::{CodeActionRequest, CodeLensRequest, Completion, DocumentSymbolRequest, ExecuteCommand, FoldingRangeRequest, Formatting, GotoDefinition, HoverRequest, InlayHintRequest, References, Rename, SemanticTokensFullRequest}
+import lsp_types::{CodeActionParams, CodeLensParams, CompletionParams, Diagnostic, DiagnosticSeverity, DidSaveTextDocumentParams, DocumentFormattingParams, DocumentSymbol, DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeKind, FoldingRangeParams, GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverContents, HoverParams, InlayHintParams, Location, MarkupContent, MarkupKind, NumberOrString, Position, PublishDiagnosticsParams, Range, ReferenceParams, RenameParams, SemanticToken, SemanticTokens, SemanticTokensParams, SemanticTokensResult, SymbolKind, TextEdit, Uri}
+import serde::Serialize
+import serde::de::DeserializeOwned
+
+import crate::checks::{Checks, checked}
+import crate::evaluations::{COMMAND, Evaluations, Settings}
+import crate::serve::position_of as to_position
+import crate::serve::range_of as to_range
+```
+
+`serve` runs with no client options, and `serve_with` reads them from the
+`initialize` parameters. A request is answered by `answer`, except `shutdown`, which
+ends the loop. A notification first updates the documents: a save goes to inline
+evaluation, an open or a change republishes the provisional diagnostics, and every
+notification is passed to the rustc pass. An `exit` before `shutdown` is an error.
+
+```voltaic
+pub serve : &Connection -> Result () String
+serve connection = serve_with connection $ &serde_json::Value::Null
+
+pub serve_with : &Connection -> &serde_json::Value -> Result () String
+serve_with connection params =
+  mut documents   = Documents::new ()
+  mut evaluations = Evaluations::start (connection.sender.clone ()) (Settings::read params)
+  checks          = Checks::start (connection.sender.clone ()) (Checks::debounce params)
+  mut it = (&connection.receiver).into_iter ()
+  loop
+    Some message = it.next () else break
+    | message is Message::Request request           =
+      stopping = (connection.handle_shutdown (&request)).map_err (\e -> e.to_string ())
+      | stopping =
+        return Ok ()
+      response = answer (&request) (&documents) $ &evaluations
+      (connection.sender.send (Message::Response response)).map_err (\e -> e.to_string ())
+    | message is Message::Notification notification =
+      | notification.method == "exit" =
+        return Err $ "exit without a prior shutdown".to_string ()
+      saved (&notification) (&mut documents) $ &mut evaluations
+      | absorb (&notification) (&mut documents) is Some uri = publish connection (&uri) $ &documents
+      | absorb (&notification) (&mut documents) is None     = ()
+      checked (&notification) (&documents) (&checks) connection
+    | message is Message::Response _                = ()
+  Ok ()
+```
+
+`absorb` applies an open, a change or a close to the documents, and names the document
+whose diagnostics should be republished.
+
+```voltaic
+pub(crate) absorb : &Notification -> &mut Documents -> Option Uri
+absorb notification documents =
+  method = notification.method.as_str ()
+  | method == DidOpenTextDocument::METHOD =
+    params : lsp_types::DidOpenTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
+    uri = params.text_document.uri.clone ()
+    documents.set (uri.clone ()) params.text_document.text
+    return Some uri
+
+  | method == DidChangeTextDocument::METHOD =
+    params : lsp_types::DidChangeTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
+    last_change = params.content_changes.into_iter ().last ()
+    uri = params.text_document.uri.clone ()
+    documents.set (uri.clone ()) last_change.text
+    return Some uri
+
+  | method == DidCloseTextDocument::METHOD =
+    params : lsp_types::DidCloseTextDocumentParams = (serde_json::from_value $ notification.params.clone ()).ok ()
+    documents.close (&params.text_document.uri)
+    return None
+
+  None
+```
+
+`saved` stores the text a save carries and hands the document to inline evaluation.
+
+```voltaic
+pub(crate) saved : &Notification -> &mut Documents -> &mut Evaluations -> ()
+saved notification documents evaluations =
+  | notification.method != DidSaveTextDocument::METHOD =
+    return ()
+  got : Result DidSaveTextDocumentParams serde_json::Error = serde_json::from_value $ notification.params.clone ()
+  Ok params = got else return ()
+  uri = params.text_document.uri.clone ()
+  | &params.text is Some text = documents.set (uri.clone ()) (text.clone ())
+  source = (documents.text (&uri)).unwrap_or_default ().to_string ()
+  evaluations.saved (&uri) (&source)
+  ()
+```
+
+`commanded` runs the `voltaic.evaluate` command a code lens sends, with the document
+and binding name it carries.
+
+```voltaic
+pub(crate) commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option serde_json::Value
+commanded params documents evaluations =
+  | params.command != COMMAND =
+    return None
+  written = (params.arguments.first ().and_then serde_json::Value::as_str)?
+  Ok uri = Uri::from_str written else return None
+  name = ((params.arguments.get 1).and_then serde_json::Value::as_str)?
+  evaluations.commanded (&uri) ((documents.text (&uri)).unwrap_or_default ()) name
+  None
+```
+
+`answer` dispatches a request on its method. A request whose parameters do not parse,
+or whose method the server does not answer, gets a `null` result. Hover is annotated
+with any evaluated value, inlay hints and code actions merge two sources each, and a
+rename answers its own response, because a refused rename is an error.
+
+```voltaic
+pub(crate) answer : &Request -> &Documents -> &Evaluations -> Response
+answer request documents evaluations =
+  id     = request.id.clone ()
+  method = request.method.as_str ()
+
+  | method == DocumentSymbolRequest::METHOD =
+    got : Result DocumentSymbolParams (ExtractError Request) = cast request DocumentSymbolRequest::METHOD
+    return reply id got $ \params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default ()
+
+  | method == Formatting::METHOD =
+    got : Result DocumentFormattingParams (ExtractError Request) = cast request Formatting::METHOD
+    return reply id got $ \params -> formatting_of documents $ &params.text_document.uri
+
+  | method == SemanticTokensFullRequest::METHOD =
+    got : Result SemanticTokensParams (ExtractError Request) = cast request SemanticTokensFullRequest::METHOD
+    return reply id got $ \params -> tokens_of documents $ &params.text_document.uri
+
+  | method == HoverRequest::METHOD =
+    got : Result HoverParams (ExtractError Request) = cast request HoverRequest::METHOD
+    return reply id got (\params ->
+      uri  = &params.text_document_position_params.text_document.uri
+      text = (documents.text uri).unwrap_or_default ()
+      at   = params.text_document_position_params.position
+      evaluations.annotated (hover text at) text uri at)
+
+  | method == GotoDefinition::METHOD =
+    got : Result GotoDefinitionParams (ExtractError Request) = cast request GotoDefinition::METHOD
+    return reply id got (\params ->
+      uri  = params.text_document_position_params.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      definition text (&uri) params.text_document_position_params.position)
+
+  | method == FoldingRangeRequest::METHOD =
+    got : Result FoldingRangeParams (ExtractError Request) = cast request FoldingRangeRequest::METHOD
+    return reply id got (\params ->
+      text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
+      folding text)
+
+  | method == InlayHintRequest::METHOD =
+    got : Result InlayHintParams (ExtractError Request) = cast request InlayHintRequest::METHOD
+    return reply id got (\params ->
+      text      = (documents.text (&params.text_document.uri)).unwrap_or_default ()
+      mut found = crate::inferred::hints text params.range
+      found.extend (evaluations.hints text (&params.text_document.uri) params.range)
+      found)
+
+  | method == CodeLensRequest::METHOD =
+    got : Result CodeLensParams (ExtractError Request) = cast request CodeLensRequest::METHOD
+    return reply id got (\params ->
+      text = (documents.text (&params.text_document.uri)).unwrap_or_default ()
+      evaluations.lenses text (&params.text_document.uri))
+
+  | method == ExecuteCommand::METHOD =
+    got : Result ExecuteCommandParams (ExtractError Request) = cast request ExecuteCommand::METHOD
+    return reply id got $ \params -> commanded (&params) documents evaluations
+
+  | method == Completion::METHOD =
+    got : Result CompletionParams (ExtractError Request) = cast request Completion::METHOD
+    return reply id got (\params ->
+      uri  = params.text_document_position.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      crate::complete::completion text (&uri) params.text_document_position.position)
+
+  | method == References::METHOD =
+    got : Result ReferenceParams (ExtractError Request) = cast request References::METHOD
+    return reply id got (\params ->
+      uri  = params.text_document_position.text_document.uri.clone ()
+      text = (documents.text (&uri)).unwrap_or_default ()
+      crate::rename::references text (&uri) params.text_document_position.position params.context.include_declaration)
+
+  | method == Rename::METHOD =
+    got : Result RenameParams (ExtractError Request) = cast request Rename::METHOD
+    Ok params = got else return reply id got $ \_ -> serde_json::Value::Null
+    uri  = params.text_document_position.text_document.uri.clone ()
+    text = (documents.text (&uri)).unwrap_or_default ()
+    return crate::rename::answered id (crate::rename::rename text (&uri) params.text_document_position.position (&params.new_name))
+
+  | method == CodeActionRequest::METHOD =
+    got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest::METHOD
+    return reply id got (\params ->
+      uri       = params.text_document.uri.clone ()
+      text      = (documents.text (&uri)).unwrap_or_default ()
+      mut found = crate::inferred::actions text (&uri) params.range
+      found.extend (crate::fill::actions text (&uri) params.range)
+      found)
+
+  Response {
+    id,
+    response_result = Ok serde_json::Value::Null,
+  }
+```
+
+`cast` reads a request's parameters as the type its method expects.
+
+```voltaic
+pub(crate) cast : DeserializeOwned p => &Request -> &str -> Result p (ExtractError Request)
+cast request method =
+  extracted = request.clone ().extract method
+  extracted.map (\pair -> pair.1)
+```
+
+`declared` names a top-level item with the keyword that declares it. Hover shows the
+pair, and `definition` jumps to the item whose name is the word under the cursor.
+
+```voltaic
+pub(crate) declared : &Item -> Option (&'static str, String)
+declared item =
+  | item is Item::Fn decl                                                              = Some ("fn", decl.name.text.clone ())
+  | item is Item::Data decl                                                            =
+    keyword =
+      | decl.is_newtype = "newtype"
+      | decl.is_union   = "union"
+      | _               = "data"
+    Some (keyword, decl.name.text.clone ())
+  | item is Item::Type decl                                                            = Some ("type", decl.name.text.clone ())
+  | item is Item::Class decl                                                           = Some ("class", decl.name.text.clone ())
+  | item is Item::Errors decl                                                          = Some ("errors", decl.name.text.clone ())
+  | item is Item::Const decl                                                           = Some ("const", decl.name.text.clone ())
+  | item is Item::Module decl                                                          = Some ("module", decl.name.text.clone ())
+  | item is Item::Test decl                                                            = Some ("test", decl.description.clone ())
+  | item is Item::PatternSynonym decl                                                  = Some ("pattern", decl.name.text.clone ())
+  | item is Item::OperatorDecl decl                                                    = Some ("infix", decl.spelling.text.clone ())
+  | item is Item::UnitDecl decl                                                        = Some ("unit", decl.name.text.clone ())
+  | item is Item::Import _ or Item::Instance _ or Item::InlineRust _ or Item::Extern _ = None
+
+pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionResponse
+definition source uri at =
+  Ok program = voltaic_parser::parse_source source else return None
+  offset = offset_of source at
+  wanted = word_at source offset
+  mut it = (&program.items).into_iter ()
+  loop
+    Some item = it.next () else break
+    | declared item is Some pair && pair.1 == wanted =
+      at_item = item.span ()
+      return Some $ GotoDefinitionResponse::Scalar (Location {
+        uri = uri.clone (),
+        range = to_range source at_item,
+      })
+  None
+```
+
+`word_at` is the identifier at or just before an offset, with the lexer's idea of an
+identifier, and never a number.
+
+```voltaic
+pub(crate) word_at : &str -> usize -> Option String
+word_at source offset =
+  chars : Vec (usize, char) = source.char_indices ().collect ()
+  is_word : fn(char) -> bool = \ch -> ch.is_ascii_alphanumeric () || ch == '_'
+  mut index = chars.len ()
+  mut it = chars.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    entry = pair.1
+    | entry.0 >= offset =
+      index := pair.0
+      break
+  | index >= chars.len () || !is_word chars[index].1 =
+    index := index.checked_sub 1
+
+  | index >= chars.len () || !is_word chars[index].1 =
+    return None
+  mut lo = index
+  loop
+    | !(lo > 0 && is_word chars[lo - 1].1) =
+      break
+    lo -= 1
+  mut hi = index
+  loop
+    | !(hi + 1 < chars.len () && is_word chars[hi + 1].1) =
+      break
+    hi += 1
+  | chars[lo].1.is_ascii_digit () =
+    return None
+  start = chars[lo].0
+  end   = chars[hi].0 + chars[hi].1.len_utf8 ()
+  (source.get (start..end)).map (\text -> text.to_string ())
+
+test "the word boundary matches the lexer"
+  source = "a_b1 + c"
+  assert_eq! \-> word_at source 2 \-> Some $ "a_b1".to_string ()
+  @voltaic::allow unwrap
+  toks = (voltaic_lexer::lex source).expect "the probe should lex"
+  first = &toks[0]
+  assert_eq! \-> first.span \-> (0, 4) \-> "`a_b1` should be one Ident token"
+  assert_eq! \-> word_at source 5 \-> None
+
+test "a cursor just past a word still reads it"
+  assert_eq! \-> word_at "merge a" 5 \-> Some $ "merge".to_string ()
+
+test "a number is not an identifier"
+  assert_eq! \-> word_at "x = 42" 5 \-> None
+
+test "a path reads its last segment"
+  assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some $ "union".to_string ()
+```
+
+`diagnostics` is the provisional pass over a document. `labelled` turns a compiler
+diagnostic into a protocol one, with its notes and help appended to the message, an
+error or a warning by its severity, its code, and the given source label.
+
+```voltaic
+pub(crate) diagnostics : &Uri -> &str -> Vec Diagnostic
+diagnostics uri source =
+  pass = voltaic_driver::provisional (&path_of uri) source
+  (pass.diagnostics.iter ().map (\d -> labelled d source $ crate::checks::source_of d)).collect ()
+
+pub(crate) labelled : &voltaic_diag::Diagnostic -> &str -> &str -> Diagnostic
+labelled diagnostic source label =
+  mut message = diagnostic.message.clone ()
+  mut it = diagnostic.notes.iter ()
+  loop
+    Some note = it.next () else break
+    message.push_str (&format! \-> "\n{note}")
+  | &diagnostic.help is Some help = message.push_str (&format! \-> "\nhelp: {help}")
+  severity =
+    | diagnostic.severity.is_fatal () = DiagnosticSeverity::ERROR
+    | _                               = DiagnosticSeverity::WARNING
+  Diagnostic {
+    range = range_of source diagnostic.span,
+    severity = Some severity,
+    code = Some $ NumberOrString::String $ diagnostic.code.text (),
+    code_description = None,
+    source = Some $ label.to_string (),
+    message,
+    related_information = None,
+    tags = None,
+    r#data = None,
+  }
+```
+
+`path_of` turns a `file://` URI into a path.
+
+```voltaic
+pub(crate) path_of : &Uri -> std::path::PathBuf
+path_of uri =
+  text = uri.as_str ()
+  (Path::new $ .unwrap_or text $ text.strip_prefix "file://").to_path_buf ()
+```
+
+`Documents` holds the text of every open document. A literate `.vlt.md` is stored
+twice: as written, and as the Voltaic text its code blocks translate to, which is what
+every feature reads. `in_prose` is true for a line outside the code blocks, so a
+diagnostic there is not shown. The translation is
+[doc 110 §2](<../../../docs/110 - 112 - Literate Source Files.md#2-the-translation>).
+
+```voltaic
+@derive Debug Default
+pub(crate) data Documents
+  open (HashMap Uri String)
+  raw  (HashMap Uri String)
+
+  pub(crate) set : &mut Self -> Uri -> String -> ()
+  set uri text =
+    | voltaic_driver::is_literate $ &path_of (&uri) =
+      raw.insert (uri.clone ()) (text.clone ())
+      shown = voltaic_driver::voltaic_text (&path_of (&uri)) text
+      open.insert uri shown
+      return ()
+    open.insert uri text
+    ()
+
+  pub(crate) close : &mut Self -> &Uri -> ()
+  close uri =
+    open.remove uri
+    raw.remove uri
+    ()
+
+  pub(crate) in_prose : &Self -> &Uri -> u32 -> bool
+  in_prose uri line =
+    Some text = raw.get uri else return false
+    blocks = voltaic_driver::code_blocks $ text.as_str ()
+    !blocks.iter ().any (\b -> (u32::try_from b.0).ok ().unwrap_or u32::MAX <= line && line < (u32::try_from b.1).ok ().unwrap_or u32::MAX)
+
+  pub(crate) text : &Uri -> Option (&str)
+  text uri = (open.get uri).map String::as_str
+
+pub(crate) Documents::new : Self
+Documents::new = Documents::default ()
+```
+
+`folding` makes a region of every indented run, from the line before its `Indent`
+token to the last line before its `Dedent`.
+
+```voltaic
+pub(crate) folding : &str -> Vec FoldingRange
+folding source =
+  Ok toks = voltaic_lexer::lex source else return Vec::new ()
+  mut found          = Vec::new ()
+  mut open : Vec u32 = Vec::new ()
+  mut last           = 0 : u32
+  mut it = (&toks).into_iter ()
+  loop
+    Some tok = it.next () else break
+    line = (position_of source tok.span.0).line
+    | &tok.kind is TokenKind::Indent                    = open.push last
+    | &tok.kind is TokenKind::Dedent                    =
+      | open.pop () is Some start && last > start = found.push (FoldingRange {
+        start_line = start,
+        start_character = None,
+        end_line = last,
+        end_character = None,
+        kind = Some FoldingRangeKind::Region,
+        collapsed_text = None,
+      })
+    | &tok.kind is TokenKind::Newline or TokenKind::Eof = ()
+    | _                                                 =
+      last := line
+  found
+```
+
+`formatting` replaces the whole document with `voltaic fmt`'s output, or answers no
+edits when the document is already canonical.
+
+```voltaic
+pub(crate) formatting : &str -> Option (Vec TextEdit)
+formatting source =
+  program   = (voltaic_parser::parse_source source).ok ()
+  formatted = voltaic_fmt::format (&program) source
+  | formatted == source =
+    return Some $ Vec::new ()
+  edit = TextEdit {
+    range = Range {
+      start = Position {
+        line = 0,
+        character = 0,
+      },
+      end = to_position source (source.len ()),
+    },
+    new_text = formatted,
+  }
+  Some $ vec! \-> edit
+```
+
+`hover` shows a local's inferred type when the cursor is on one, and otherwise the
+innermost declaration around the cursor, by keyword and name with its first line.
+`innermost` looks inside inline modules.
+
+```voltaic
+pub(crate) hover : &str -> Position -> Option Hover
+hover source at =
+  Ok program = voltaic_parser::parse_source source else return None
+  offset = offset_of source at
+  | local_hover source offset is Some shown =
+    return Some shown
+
+  found = innermost (&program.items) offset
+  heading = found.0
+  name    = found.1
+  span    = found.2
+  first   = (((source.get (span.0..source.len ())).unwrap_or "").lines ().next ().unwrap_or "").trim ()
+  body =
+    | first.is_empty () = format! \-> "```voltaic\n{heading} {name}\n```"
+    | _                 = format! \-> "```voltaic\n{heading} {name}\n```\n\n```voltaic\n{first}\n```"
+  Some (Hover {
+    contents = HoverContents::Markup (MarkupContent {
+      kind = MarkupKind::Markdown,
+      value = body,
+    }),
+    range = Some $ to_range source span,
+  })
+
+pub(crate) innermost : &[Item] -> usize -> Option (&'static str, String, (usize, usize))
+innermost items offset =
+  mut best : Option (&'static str, String, (usize, usize)) = None
+  mut it = items.into_iter ()
+  loop
+    Some item = it.next () else break
+    span = item.span ()
+    | offset < span.0 || offset > span.1 =
+      continue
+
+    | item is Item::Module decl && decl.items.as_ref () is Some inner && innermost inner offset is Some deeper =
+      return Some deeper
+
+    | declared item is Some pair =
+      best := Some (pair.0, pair.1, span)
+  best
+```
+
+`offset_of`, `position_of` and `range_of` convert between byte offsets and protocol
+positions, which count UTF-16 units within a line.
+
+```voltaic
+pub(crate) offset_of : &str -> Position -> usize
+offset_of source at =
+  wanted_line = at.line : u32
+  mut offset  = 0 : usize
+  mut it = (source.split_inclusive '\n').enumerate ()
+  loop
+    Some pair = it.next () else break
+    line : u32 = (u32::try_from pair.0).ok ().unwrap_or u32::MAX
+    text       = pair.1
+    | line == wanted_line =
+      mut units  = 0 : u32
+      mut within = 0 : usize
+      mut it1 = text.chars ()
+      loop
+        Some ch = it1.next () else break
+        | units >= at.character =
+          break
+
+        | ch == '\n' =
+          break
+        units += (u32::try_from $ char::len_utf16 ch).ok ().unwrap_or u32::MAX
+        within += ch.len_utf8 ()
+      return offset + within
+    offset += text.len ()
+  source.len ()
+
+pub(crate) position_of : &str -> usize -> Position
+position_of source offset =
+  at = offset.min (source.len ())
+  before = (source.get (0..at)).unwrap_or ""
+  line = (before.matches '\n').count ()
+  line_start = (before.rfind '\n').map_or 0 (+ 1)
+  character : usize = (((source.get (line_start..at)).unwrap_or "").chars ().map char::len_utf16).sum ()
+  Position {
+    line = (u32::try_from line).ok ().unwrap_or u32::MAX,
+    character = (u32::try_from character).ok ().unwrap_or u32::MAX,
+  }
+
+pub(crate) range_of : &str -> (usize, usize) -> Range
+range_of source span = Range {
+  start = position_of source span.0,
+  end = position_of source span.1,
+}
+```
+
+`publish` sends the provisional diagnostics of a document, without those in prose.
+
+```voltaic
+pub(crate) publish : &Connection -> &Uri -> &Documents -> Result () String
+publish connection uri documents =
+  source = (documents.text uri).unwrap_or_default ()
+  kept : Vec Diagnostic = ((diagnostics uri source).into_iter ().filter (\d -> !documents.in_prose uri d.range.start.line)).collect ()
+  params = PublishDiagnosticsParams {
+    uri = uri.clone (),
+    diagnostics = kept,
+    version = None,
+  }
+  encoded = (serde_json::to_value params).map_err (\e -> e.to_string ())
+  message = Message::Notification (Notification {
+    method = PublishDiagnostics::METHOD.to_string (),
+    params = encoded,
+  })
+  ~(connection.sender.send message).map_err (\e -> e.to_string ())
+```
+
+`reply` answers a request with its handler's result, or `null` when its parameters did
+not parse.
+
+```voltaic
+pub(crate) reply : Serialize t => RequestId -> Result p (ExtractError Request) -> (impl FnOnce(p) -> t) -> Response
+reply id params handle =
+  | params is Ok got = Response {
+    id,
+    response_result = Ok $ (serde_json::to_value $ handle got).unwrap_or serde_json::Value::Null,
+  }
+  | params is Err _  = Response {
+    id,
+    response_result = Ok serde_json::Value::Null,
+  }
+```
+
+`semantic_tokens` encodes the lexer's tokens relative to the one before, skipping a
+token that spans lines, which the encoding cannot express
+([doc 35 §10.6](<../../../docs/35 - 40 - LSP.md#106-a-multi-line-token-cannot-be-delta-encoded-so-it-is-skipped>)).
+`token_index` maps a token kind to its place in the legend
+[`capabilities`](capabilities.vlt.md) advertises.
+
+```voltaic
+pub(crate) semantic_tokens : &str -> SemanticTokensResult
+semantic_tokens source =
+  tokens =
+    | voltaic_lexer::lex source is Ok lexed = lexed
+    | voltaic_lexer::lex source is Err _    =
+      return SemanticTokensResult::Tokens (SemanticTokens {
+        result_id = None,
+        r#data = Vec::new (),
+      })
+
+  mut collected : Vec SemanticToken = Vec::new ()
+  mut last_line : u32  = 0
+  mut last_start : u32 = 0
+  mut it = (&tokens).into_iter ()
+  loop
+    Some token = it.next () else break
+    kind =
+      | (token_index $ &token.kind) is Some index = index
+      | (token_index $ &token.kind) is None       =
+        continue
+    start = to_position source token.span.0
+    end   = to_position source token.span.1
+    | end.line != start.line =
+      continue
+    delta_line = start.line - last_line
+    delta_start =
+      | delta_line == 0 = start.character - last_start
+      | _               = start.character
+    collected.push (SemanticToken {
+      delta_line,
+      delta_start,
+      length = end.character - start.character,
+      token_type = kind,
+      token_modifiers_bitset = 0,
+    })
+    last_line := start.line
+    last_start := start.character
+
+  SemanticTokensResult::Tokens (SemanticTokens {
+    result_id = None,
+    r#data = collected,
+  })
+
+pub(crate) token_index : &TokenKind -> Option u32
+token_index (TokenKind::Kw _) = Some 0
+token_index (TokenKind::Label _) = Some 1
+token_index (TokenKind::Ident _) = Some 3
+token_index (TokenKind::Int _ or TokenKind::Float _ or TokenKind::Byte _) = Some 4
+token_index (TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _) = Some 5
+token_index (TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof) = None
+token_index _ = Some 6
+```
+
+`symbols` is the document outline, one symbol per top-level item, with the members of
+an inline module and an `extern` block nested under it.
+
+```voltaic
+pub(crate) symbols : &str -> DocumentSymbolResponse
+symbols source =
+  program =
+    | voltaic_parser::parse_source source is Ok parsed = parsed
+    | voltaic_parser::parse_source source is Err _     =
+      return DocumentSymbolResponse::Nested $ Vec::new ()
+  found : Vec DocumentSymbol = (program.items.iter ().map (\item -> symbol_of item source)).collect ()
+  DocumentSymbolResponse::Nested found
+
+@allow deprecated reason "the field is required by the struct literal"
+pub(crate) symbol_of : &Item -> &str -> DocumentSymbol
+symbol_of item source =
+  range = to_range source (item.span ())
+  described =
+    | item is Item::Fn decl             = (decl.name.text.clone (), SymbolKind::FUNCTION, None)
+    | item is Item::Data decl           =
+      kind =
+        | decl.constructors.len () > 1 = SymbolKind::ENUM
+        | _                            = SymbolKind::STRUCT
+      (decl.name.text.clone (), kind, None)
+    | item is Item::Type decl           = (decl.name.text.clone (), SymbolKind::TYPE_PARAMETER, None)
+    | item is Item::Class decl          = (decl.name.text.clone (), SymbolKind::INTERFACE, None)
+    | item is Item::Instance decl       =
+      name =
+        | &decl.r#class is Some implemented = format! \-> "{implemented.head.text} {decl.target.head.text}"
+        | &decl.r#class is None             = decl.target.head.text.clone ()
+      (name, SymbolKind::OBJECT, None)
+    | item is Item::Errors decl         = (decl.name.text.clone (), SymbolKind::ENUM, None)
+    | item is Item::Test decl           = (decl.description.clone (), SymbolKind::FUNCTION, None)
+    | item is Item::Import decl         = (decl.path.clone (), SymbolKind::NAMESPACE, None)
+    | item is Item::Module decl         =
+      nested : Option (Vec DocumentSymbol) = decl.items.as_ref ().map (\items -> (items.iter ().map (\inner -> symbol_of inner source)).collect ())
+      (decl.name.text.clone (), SymbolKind::MODULE, nested)
+    | item is Item::Const decl          = (decl.name.text.clone (), SymbolKind::CONSTANT, None)
+    | item is Item::InlineRust _        = ("rust".to_string (), SymbolKind::OBJECT, None)
+    | item is Item::Extern decl         =
+      declared : Vec DocumentSymbol = (decl.decls.iter ().map (\d -> DocumentSymbol {
+        name = d.name.text.clone (),
+        detail = None,
+        kind = SymbolKind::FUNCTION,
+        tags = None,
+        deprecated = None,
+        range = to_range source d.span,
+        selection_range = to_range source d.span,
+        children = None,
+      })).collect ()
+      (format! \-> "extern {decl.abi}", SymbolKind::NAMESPACE, Some declared)
+    | item is Item::PatternSynonym decl = (decl.name.text.clone (), SymbolKind::CONSTANT, None)
+    | item is Item::OperatorDecl decl   = (decl.spelling.text.clone (), SymbolKind::OPERATOR, None)
+    | item is Item::UnitDecl decl       = (decl.name.text.clone (), SymbolKind::STRUCT, None)
+  name     = described.0
+  kind     = described.1
+  children = described.2
+  DocumentSymbol {
+    name,
+    detail = None,
+    kind,
+    tags = None,
+    deprecated = None,
+    range,
+    selection_range = range,
+    children,
+  }
+```
+
+Formatting and semantic tokens are not answered for a literate page, whose text on
+screen is not the Voltaic the features read.
+
+```voltaic
+pub(crate) formatting_of : &Documents -> &Uri -> Option (Vec TextEdit)
+formatting_of documents uri =
+  | voltaic_driver::is_literate $ &path_of uri =
+    return None
+  formatting $ (documents.text uri).unwrap_or_default ()
+
+pub(crate) tokens_of : &Documents -> &Uri -> SemanticTokensResult
+tokens_of documents uri =
+  | voltaic_driver::is_literate $ &path_of uri =
+    return SemanticTokensResult::Tokens (SemanticTokens {
+      result_id = None,
+      r#data = Vec::new (),
+    })
+  semantic_tokens $ (documents.text uri).unwrap_or_default ()
+```
+
+`local_hover` shows `name : type` for a local or parameter under the cursor, once its
+type has no holes left. `word_span` is the identifier around an offset.
+
+```voltaic
+local_hover : &str -> usize -> Option Hover
+local_hover source offset =
+  Ok parsed = voltaic_parser::parse_source source else return None
+  mut program = parsed
+  voltaic_driver::settle_members $ &mut program
+  query = voltaic_lattice::Query::of $ &program
+  local = (crate::rename::binder_of (&query) source offset)?
+  | local.site == voltaic_lattice::Site::Defined || local.site == voltaic_lattice::Site::Reference =
+    return None
+  span = (word_span source offset)?
+  | &source[span.0..span.1] != local.name.as_str () =
+    return None
+  ty = query.outcome.resolved $ &local.ty
+  | !ty.holes ().is_empty () =
+    return None
+  name = &local.name
+  Some (Hover {
+    contents = HoverContents::Markup (MarkupContent {
+      kind = MarkupKind::Markdown,
+      value = format! \-> "```voltaic\n{name} : {ty}\n```",
+    }),
+    range = Some $ to_range source span,
+  })
+
+word_span : &str -> usize -> Option (usize, usize)
+word_span source offset =
+  bytes  = source.as_bytes ()
+  mut at = offset.min $ bytes.len ()
+  | (at >= bytes.len () || !is_ident_byte bytes[at]) && at > 0 =
+    at -= 1
+
+  | at >= bytes.len () || !is_ident_byte bytes[at] =
+    return None
+  mut lo = at
+  loop
+    | !(lo > 0 && is_ident_byte bytes[lo - 1]) =
+      break
+    lo -= 1
+  mut hi = at + 1
+  loop
+    | !(hi < bytes.len () && is_ident_byte bytes[hi]) =
+      break
+    hi += 1
+  Some (lo, hi)
+
+is_ident_byte : u8 -> bool
+is_ident_byte b = b.is_ascii_alphanumeric () || b == 95
+```

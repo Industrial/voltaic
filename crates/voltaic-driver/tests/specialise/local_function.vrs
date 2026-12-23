@@ -1,6 +1,8 @@
-// Issue #87: a template called in a `where` function. Lattice now walks a
-// local function with its own signature, so `a` and `b` are typed and fix
-// the constructor.
+//! # local_function
+//!
+//! Issue #87: a template called in a `where` function. Lattice now walks a
+//! local function with its own signature, so `a` and `b` are typed and fix
+//! the constructor.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
     let a = ma?;

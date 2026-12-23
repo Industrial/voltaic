@@ -74,7 +74,7 @@ fn check(name: &str) -> Checked {
 /// Criteria 1 and 2: rustc's message and code, against the `.vlt`, on the
 /// right line.
 ///
-/// `tests/check/verbatim.vlt` has the mistake on **line 5**, at the `+` in
+/// `tests/check/verbatim.vlt.md` has the mistake on **line 9**, at the `+` in
 /// column 13 of `add a b = a + "x"`.
 #[test]
 fn a_type_error_is_reported_against_the_vlt() {
@@ -97,8 +97,8 @@ fn a_type_error_is_reported_against_the_vlt() {
   );
 
   assert!(
-    checked.stderr.contains("verbatim.vlt:5:13"),
-    "should point at verbatim.vlt line 5 column 13:\n{}",
+    checked.stderr.contains("verbatim.vlt.md:9:13"),
+    "should point at verbatim.vlt.md line 9 column 13:\n{}",
     checked.stderr
   );
   assert!(
@@ -113,7 +113,7 @@ fn a_type_error_is_reported_against_the_vlt() {
 ///
 /// `tests/check/literate.vlt.md` has `add a b = a + "x"` on **line 8** of the
 /// Markdown, inside its first `voltaic` block; the `+` is at column 13, the
-/// same column it has in `verbatim.vlt`, because a code line is copied as it is.
+/// same column it has in `verbatim.vlt.md`, because a code line is copied as it is.
 #[test]
 fn a_rustc_error_in_a_literate_file_lands_on_its_markdown_line() {
   if support::skip_without_rustc("a_rustc_error_in_a_literate_file_lands_on_its_markdown_line") {
@@ -140,7 +140,7 @@ fn a_rustc_error_in_a_literate_file_lands_on_its_markdown_line() {
 
 /// Criterion 3: on a verbatim line the column is exact.
 ///
-/// Source line 5 is `add a b = a + "x"`; its `+` is at column 13. rustc
+/// Source line 9 is `add a b = a + "x"`; its `+` is at column 13. rustc
 /// reported column 7 of `    a + "x"`, which is the same `+`. The shift is the
 /// difference in where the expression starts on its line and nothing more: a
 /// one-expression body sits on the `=` line (Industrial/voltaic#119).
@@ -151,7 +151,7 @@ fn the_column_is_exact_on_a_verbatim_line() {
   }
   let checked = check("verbatim");
   assert!(
-    checked.stderr.contains("verbatim.vlt:5:13"),
+    checked.stderr.contains("verbatim.vlt.md:9:13"),
     "{}",
     checked.stderr
   );
@@ -213,7 +213,7 @@ fn a_column_after_a_restructured_prefix_lands_on_the_token() {
 /// Criterion 4: on a restructured line the statement is underlined, not a
 /// clamped column.
 ///
-/// `tests/check/restructured.vlt` line 11 is `  print add("x", 2)` — 19
+/// `tests/check/restructured.vlt.md` line 11 is `  print add("x", 2)` — 19
 /// characters, 17 of them the statement. It becomes
 /// `    println!("{}", add("x", 2));`, and rustc reports column 24. Shifting
 /// that gives column 22, past the end of the source line, so the whole
@@ -232,7 +232,7 @@ fn a_restructured_line_underlines_the_statement() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("restructured.vlt:16:11"),
+    checked.stderr.contains("restructured.vlt.md:20:11"),
     "should point at the `+` on line 16 (#496 matches the token across the rewrite):\n{}",
     checked.stderr
   );
@@ -273,7 +273,7 @@ fn assigning_to_an_immutable_binding_is_rustcs_error() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("immutable_assignment.vlt:19:3"),
+    checked.stderr.contains("immutable_assignment.vlt.md:23:3"),
     "reported against the `:=` on line 19 of the .vlt:\n{}",
     checked.stderr
   );
@@ -302,7 +302,9 @@ fn unequal_arrays_under_a_broadcast_are_rustcs_error() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("broadcast_unequal_arrays.vlt:7:14"),
+    checked
+      .stderr
+      .contains("broadcast_unequal_arrays.vlt.md:11:14"),
     "reported against the `.+` on line 7 of the .vlt:\n{}",
     checked.stderr
   );
@@ -330,7 +332,7 @@ fn an_ascription_never_inserts_a_conversion() {
   assert!(
     checked
       .stderr
-      .contains("ascription_does_not_convert.vlt:9:"),
+      .contains("ascription_does_not_convert.vlt.md:13:"),
     "reported against the ascription on line 9 of the .vlt:\n{}",
     checked.stderr
   );
@@ -351,7 +353,7 @@ fn a_unit_mismatch_is_rustcs_error_against_the_vlt() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("unit_mismatch.vlt:12:"),
+    checked.stderr.contains("unit_mismatch.vlt.md:15:"),
     "reported against the call on line 12 of the .vlt:\n{}",
     checked.stderr
   );
@@ -381,7 +383,7 @@ fn an_equation_cannot_see_a_name_another_equation_binds() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("clause_scope.vlt:15:20"),
+    checked.stderr.contains("clause_scope.vlt.md:19:20"),
     "reported against the equation that mentions `count` on line 15:\n{}",
     checked.stderr
   );
@@ -412,7 +414,7 @@ fn an_equation_cannot_see_a_name_another_equation_binds() {
 /// build`, which never invokes rustc, so the warning does not exist there.
 /// `tests/check/` is the corpus that runs real rustc and remaps its spans.
 ///
-/// `tests/check/discarded_result.vlt` discards on **lines 34 and 35**, both at
+/// `tests/check/discarded_result.vlt.md` discards on **lines 34 and 35**, both at
 /// column 3.
 #[test]
 fn a_discarded_result_is_reported_against_the_vlt() {
@@ -437,12 +439,12 @@ fn a_discarded_result_is_reported_against_the_vlt() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("discarded_result.vlt:34:3"),
+    checked.stderr.contains("discarded_result.vlt.md:38:3"),
     "the locally-declared `Result`, on line 34:\n{}",
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("discarded_result.vlt:35:3"),
+    checked.stderr.contains("discarded_result.vlt.md:39:3"),
     "the `std` one a lexical lint could not see, on line 35:\n{}",
     checked.stderr
   );
@@ -473,7 +475,7 @@ fn a_discarded_result_is_reported_against_the_vlt() {
 /// than on the program. Two plans have now named `tests/ui/` for a rustc
 /// error; the corpus that runs real rustc and remaps its spans is this one.
 ///
-/// `tests/check/borrowed_capture.vlt` under-applies on **line 20**, at the
+/// `tests/check/borrowed_capture.vlt.md` under-applies on **line 20**, at the
 /// argument paren in column 26 of
 /// `make_prefixer = Box::new (prefix (s.as_str ()))`.
 #[test]
@@ -501,7 +503,7 @@ fn a_borrowed_capture_is_rustcs_error_at_the_generated_closure() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("borrowed_capture.vlt:20:26"),
+    checked.stderr.contains("borrowed_capture.vlt.md:23:26"),
     "reported against the under-applied call on line 20 of the .vlt:\n{}",
     checked.stderr
   );
@@ -518,12 +520,12 @@ fn a_borrowed_capture_is_rustcs_error_at_the_generated_closure() {
 /// `?.` was deleted on §1.4's argument that the chain *"is expressible in the
 /// ordinary combinator vocabulary"*. Probed, it is not — `(.tag)` lowers to
 /// `|__vlt_1| __vlt_1.tag` with no `&`, so `map (.tag)` over a shared
-/// reference is `E0507`, and the replacement in `examples/fallible.vlt`
+/// reference is `E0507`, and the replacement in `examples/fallible.vlt.md`
 /// therefore writes every `&` by hand. This is the test that says so, and the
 /// third plan in a row to need `tests/check/` rather than `tests/ui/` for a
 /// rustc error — `ui.rs` runs `voltaic build`, which never invokes rustc.
 ///
-/// `Tag` is deliberately not `Clone`, exactly as `examples/fallible.vlt`
+/// `Tag` is deliberately not `Clone`, exactly as `examples/fallible.vlt.md`
 /// makes it, so a lowering that cloned would compile here instead.
 #[test]
 fn a_field_selector_moves_and_rustc_says_so() {
@@ -552,7 +554,7 @@ fn a_field_selector_moves_and_rustc_says_so() {
   // lowers to, so the error lands on the statement — `tags ps = ps`, line 25 —
   // with the pipeline underlined, rather than on the `(.tag)` stage itself.
   assert!(
-    checked.stderr.contains("moved_selector.vlt:25:35"),
+    checked.stderr.contains("moved_selector.vlt.md:28:35"),
     "reported against the selector on line 25 of the .vlt:\n{}",
     checked.stderr
   );
@@ -652,7 +654,7 @@ fn check_leaves_no_artefacts_behind() {
   }
   let dir = std::env::temp_dir().join(format!("voltaic-check-tidy-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create");
-  let vlt = dir.join("trivial.vlt");
+  let vlt = dir.join("trivial.vlt.md");
   std::fs::copy(fixture("trivial"), &vlt).expect("should copy the fixture");
 
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
@@ -677,7 +679,7 @@ fn check_leaves_no_artefacts_behind() {
 /// #142: a call in the wrong state is rustc's E0599, on the `.vlt` line of the
 /// call, with help naming the state block the member is written under.
 ///
-/// `tests/check/wrong_state.vlt` calls `close` on a `Door Closed` on line 27,
+/// `tests/check/wrong_state.vlt.md` calls `close` on a `Door Closed` on line 27,
 /// and `close` is written under `Door Open`.
 #[test]
 fn a_call_in_the_wrong_state_names_the_state_it_needs() {
@@ -692,7 +694,7 @@ fn a_call_in_the_wrong_state_names_the_state_it_needs() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("wrong_state.vlt:27:"),
+    checked.stderr.contains("wrong_state.vlt.md:31:"),
     "should point at the call on line 27:\n{}",
     checked.stderr
   );
@@ -711,7 +713,7 @@ fn a_call_in_the_wrong_state_names_the_state_it_needs() {
 /// so the verdict is rustc's `E0271` at the second effect, and not `VLT0168`
 /// claiming nothing filled the holes.
 ///
-/// `tests/check/effect_requirements.vlt` composes them on **line 26**, and the
+/// `tests/check/effect_requirements.vlt.md` composes them on **line 26**, and the
 /// effect with the other requirement is at column 29.
 #[test]
 fn differing_requirements_are_left_to_rustc() {
@@ -740,7 +742,7 @@ fn differing_requirements_are_left_to_rustc() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("effect_requirements.vlt:26:29"),
+    checked.stderr.contains("effect_requirements.vlt.md:29:29"),
     "at the effect whose requirement differs:\n{}",
     checked.stderr
   );
@@ -793,7 +795,7 @@ fn an_error_inside_a_macro_body_notes_that_the_body_is_rust() {
   assert!(
     checked
       .stderr
-      .contains("macro_body_voltaic_syntax.vlt:9:20"),
+      .contains("macro_body_voltaic_syntax.vlt.md:13:20"),
     "the error lands on the token inside the body:\n{}",
     checked.stderr
   );

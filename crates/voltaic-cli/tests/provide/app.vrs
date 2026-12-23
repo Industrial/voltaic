@@ -1,8 +1,11 @@
-// Industrial/voltaic#149: `@voltaic::provide` fills `module db` with a type per
-// table and enum of `app.sql`, before Lattice runs, so `label` below is
-// typed like any other function. `users` becomes `Users` with no singularising,
-// a nullable column becomes `Option`, the column `type` keeps its name, and the
-// module's `@derive` applies to every generated type.
+//! # app
+//!
+//! Industrial/voltaic#149: `@voltaic::provide` fills `module db` with a type per
+//! table and enum of `app.sql`, before Lattice runs, so `label` below is
+//! typed like any other function. `users` becomes `Users` with no singularising,
+//! a nullable column becomes `Option`, the column `type` keeps its name, and the
+//! module's `@derive` applies to every generated type.
+
 mod db {
     #[derive(Debug, Clone, PartialEq)]
     pub enum AccountStatus {

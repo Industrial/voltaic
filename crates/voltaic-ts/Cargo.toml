@@ -9,7 +9,13 @@ description = "Emits TypeScript types and guards for the data declarations of a 
 
 # Why `include` is not optional here — see `crates/voltaic-diag/Cargo.toml`.
 # The guard prelude is copied into every emitted file, so it ships too.
-include = ["src/**/*.rs", "vlt/**/*.vlt", "prelude/**/*.ts", "Cargo.toml"]
+include = [
+  "src/**/*.rs",
+  "vlt/**/*.vlt",
+  "vlt/**/*.vlt.md",
+  "prelude/**/*.ts",
+  "Cargo.toml",
+]
 
 [dependencies]
 # Industrial/voltaic#56: the declarations are printed from the syntax tree the parser
