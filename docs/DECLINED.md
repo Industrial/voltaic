@@ -551,3 +551,37 @@ Type arguments in <…> (#313): refused as VLT0118 wherever a juxtaposed spellin
 ## A plain string literal is not converted to `String` (#15)
 
 `Err "fixed text"` in a function returning `Result _ String` emits `Err("fixed text")`, and rustc rejects it: `&str` is not `String`. Voltaic does not insert `String::from` where Lattice knows the expected type is `String`. Doc 86 §10.1 rules that an ascription pins a type and inserts no conversion, and doc 01 §25.1 declines implicit clones; a conversion that allocates is the same kind of thing. Write `Err "fixed text".to_string ()`, or an interpolated literal (`Err "fixed {name}"`), which emits `format!` and is already a `String`. The owner ruled this on #15 Q4; rustc's message stays the diagnostic.
+
+## Voltaic 4: rulings of the design session (#503, #517)
+
+Recorded for Industrial/voltaic#517 from the owner's design session behind #503 (2026-12-15)
+and the two rulings of 2026-12-23 that accepted every recommendation in `docs/138 - Voltaic 4
+Plan of Plans.md` §6 and the open-question sections of docs 139–141. A row here changes only
+by a later owner ruling.
+
+| Construct | From | Reason |
+|---|---|---|
+| `@field` for receiver fields | — | **Declined 2026-12-15 (owner, #503 ruling 13).** Fields stay bare names and `@` stays the attribute sigil, so a sigil never means two things. What replaces it is the shadowing rule (#516): a local or parameter in a member may not reuse a field's name, so a bare name is never ambiguous between a field and a local |
+| Implicit `par` | — | **Declined 2026-12-15 (owner, #503, implicit rulings).** The compiler can prove a comprehension is pure and safe to run in parallel, not that it is faster, and a thread spawn can cost more than the work. `par` stays a word the author writes; the compiler offers a hint and an editor code action instead (#528, doc 141 §8): eligibility is a fact Lattice already has, nothing inserts `par`, and a hint is withheld wherever rustc would refuse the result |
+| Always-`move` closures | — | **Declined 2026-12-23 (owner, doc 140 Q16).** It changes which captures the caller may still use, which the implicitness principle forbids. A closure is never written `move`; the emitter writes it only where the closure must own what it captures, and `x@owned` on a capture is the escape hatch (#519) |
+| `const fn` on a published function, and `#[must_use]` | — | **Declined 2026-12-23 (owner, doc 140 Q15).** `const` is inferred only for private items, because a published `const fn` is an API promise. `#[must_use]` is not emitted: it adds warnings to every program that ignores a pure result, and the compiler's own lint gate is `-D warnings` (#521) |
+| Field punning in record construction | — | **Declined for 4.0 2026-12-23 (owner, doc 141 §13 Q3).** `Point x: x` is written out and the emitter writes Rust's shorthand; the compiler's own source is mostly puns in *patterns*, where the braces already mark the binders, so a pun mark would be needed on nearly every field. It can be added later, as `Point x: y:`, without breaking a program |
+
+### Recorded exceptions
+
+An exception is not a decline: the construct ships, against a stated principle, and this is
+where the principle is told so.
+
+| Construct | Principle | Ruling |
+|---|---|---|
+| `<<<` reads right to left | #321 principle 1 (code reads left to right) | **Kept 2026-12-15 (owner, #503 ruling 8; recorded here under #517).** All four wiring operators stay, `\|>`, `$`, `>>>` and `<<<`. `<<<` is `Control.Category`'s spelling (doc 18, plan 66) and composes right to left; `>>>` and `\|>` read left to right and are what an author writes who wants that. This is the one place the surface reads against principle 1, and it is an exception, not a precedent |
+
+The research question on #517 (does this belong here or beside the principle?) is answered
+here: principle 1 lives in the body of #321, which is an issue and not a file, so the only
+document a reader of the repository will open is this one.
+
+### Lifted by the same rulings
+
+| Lifted | By | On |
+|---|---|---|
+| Deleting the expression-level `&x` / `&mut x` operator (the row under *Declined because it contradicts a published rule*) | owner, 2026-12-23, #503 ruling 11 | **Not yet edited above.** #514 owns the text: it strikes that row through with its limits when the borrow fallback ships (doc 140 §6 gives the wording). Recorded here so the row's later edit is read as a ruling and not a drift |
