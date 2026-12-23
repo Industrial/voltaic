@@ -11,6 +11,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-23
+
+**Voltaic 3.1.** The first release after 3.0, built from what using 3.0 turned up:
+the parser, emitter, Lattice and `voltaic migrate` fixes found by the 3.0.0
+acceptance check and by equilibrium carrying 3.0.1 to its downstream projects,
+and the repository rewritten as literate Voltaic. No 3.0 program changes meaning;
+see *Upgrading from 3.0.x* below for the two things to re-run.
+
 **The repository's own source is now literate Voltaic** (#488). The compiler's fourteen crates, the examples and the fixture corpora are `.vlt.md` pages: Markdown prose around `voltaic` code blocks, which build to the same Rust with the prose as doc comments. The files that stay plain `.vlt` are the ones whose plainness is what a test is about, and `tools/literate/stay.txt` lists them. **A 3.0 user who writes plain `.vlt` is not affected:** the language, the plain suffix and every command are unchanged, and a mixed project builds. The one visible difference is that `voltaic new` scaffolds a literate `src/app.vlt.md`; `voltaic new --plain` writes `src/app.vlt` as before. `docs/137 - 139 - Literate Everything.md` is the plan.
 
 **Upgrading from 3.0.x:** `voltaic sig` and committed `.vlt.sig` sidecars now print a written receiver mode (#653), so re-emit sidecars with `voltaic sig --emit` after upgrading, or `VLT0901` reports them stale. `voltaic_lexer::Token` gains a public field, `fresh_line` (#667).
