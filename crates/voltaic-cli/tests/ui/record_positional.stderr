@@ -1,0 +1,7 @@
+error[VLT0146]: `Point` is built with labels, so every field is written `name: value`
+  --> record_positional.vlt.md:17:27
+   |
+17 |   p = Point x: 1 y: twice 2
+   |                           ^
+  = help: a construction names each field: `Point x: 1 y: 2`. On one line a field's value is one operand, so a call or an operator in it takes brackets, `x: (f a)`; or write one field per line beneath `Point`, where a value runs to the end of its line
+

@@ -8,7 +8,7 @@ lambdas, macros, sections, constructions and the receiver. `assign_tail` reads `
 @!voltaic::propagate
 
 import voltaic_ast::{BitValue, Container, Ident, Qualifier}
-import voltaic_lexer::{Span, TokenKind}
+import voltaic_lexer::{Span, Token, TokenKind}
 
 import crate::ParseError
 import crate::block::{qualifiers, reaches_a_draw_arrow}
@@ -295,7 +295,15 @@ field_init p =
 ```
 
 `interpolated_string` parses each interpolation of a string into an expression.
-`lambda` reads `\x -> body`, and `handler` a handler literal.
+`lambda` reads `x -> body`, with or without the 3.x backslash
+([doc 139 §4.1](<../../../docs/139 - Voltaic 4 Tokens.md#41-the-40-spelling-the-admission-rule-and-the-ambiguity-table>)),
+and `handler` a handler literal. A bare lambda is found by `bare_lambda_arrow`, the slot
+scan: from the start of a slot it steps over names and bracketed groups, and the slot
+holds a lambda exactly when the first other token is `->`. It answers the arrow's index,
+so the token pre-pass over a member's body can use it as well as the parser. A bare
+lambda's parameter is a name, `_`, `()`, a bracketed tuple or a bracketed typed name
+`(c : char)`; a constructor is refused with `VLT0171`, because a lambda's parameter cannot
+fail to match. `bracketed_parameter` reads the typed form.
 
 ```voltaic
 pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> &mut Vec crate::label::LabelUse -> Result Expr ParseError
@@ -325,13 +333,22 @@ pub(crate) lambda : &mut Parser -> Result Expr ParseError
 lambda p =
   start   = p.peek_span ().0
   is_move = p.eat_keyword Keyword::Move
-  (p.expect (&TokenKind::Backslash) "expected `\\` to open a lambda")?
+  bare    = !p.check (&TokenKind::Backslash)
+  | bare && (bare_lambda_arrow $ p.rest ()).is_none () =
+    return Err $ ParseError::r#with Code::ExpectedToken "expected `\\` or a parameter list and `->` to open a lambda" (p.peek_span ())
+  | !bare                                              = p.advance ()
   mut params = Vec::new ()
   loop
     | !(!p.check (&TokenKind::Arrow) && !p.at_eof ()) =
       break
     unit  = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::RParen)
+    typed = p.check (&TokenKind::LParen) && (p.peek_at 1).is_some_and (\t -> &t.kind is TokenKind::Ident _) && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Colon)
     tuple = p.check (&TokenKind::LParen)
+    | bare && &p.peek ().kind is TokenKind::Ident text && text.chars ().next ().is_some_and char::is_uppercase =
+      return Err $ ParseError::with_help Code::LambdaShape (format! \-> "`{text}` cannot be a lambda's parameter") "a lambda's parameter is a name, `_`, `()`, a bracketed tuple or a bracketed typed name, because it cannot fail to match. To take a constructor apart, bind a name and test it in a ladder row inside a function: `| o is Some x = x`" (p.peek_span ())
+    | typed                                                                                                    =
+      params.push (bracketed_parameter p)
+      continue
     name =
       | unit  =
         opened = p.peek_span ().0
@@ -372,6 +389,37 @@ lambda p =
     span,
   })
 
+bracketed_parameter : &mut Parser -> Result Param ParseError
+bracketed_parameter p =
+  opened = p.peek_span ().0
+  p.advance ()
+  name = p.ident "expected a lambda parameter name"
+  p.advance ()
+  ty = capture_type p "expected a type after `:`" TypeStop::Greedy
+  (p.expect (&TokenKind::RParen) "expected `)` to close the typed parameter")?
+  Ok (Param {
+    name,
+    ty = Some ty,
+    span = (opened, p.prev_span ().1),
+  })
+
+pub(crate) bare_lambda_arrow : &[Token] -> Option usize
+bare_lambda_arrow toks =
+  mut depth : usize = 0
+  mut at            = 0
+  loop
+    t = (toks.get at)?
+    | depth == 0 && t.kind == TokenKind::Arrow                                   =
+      return Some at
+    | t.kind == TokenKind::LParen                                                =
+      depth += 1
+    | t.kind == TokenKind::RParen && depth > 0                                   =
+      depth -= 1
+    | t.kind == TokenKind::Eof || depth == 0 && !(&t.kind is TokenKind::Ident _) =
+      return None
+    | _                                                                          = ()
+    at += 1
+
 pub(crate) handler_head : &Parser -> bool
 handler_head p =
   | &p.peek ().kind is TokenKind::Ident _ = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Arrow)
@@ -403,7 +451,11 @@ lambda_ladder body =
 ```
 
 `macro_call` reads `name!` with its arguments, either Voltaic expressions after `\->` or a
-verbatim body. `method_call_syntax` refuses `x.f ()` written as a method call where Voltaic
+verbatim body. A name with no `!` is read as a name; the five retired constructs are refused
+only where nothing is applied to them, by juxtaposition or `$`, since `panic "boom"` and
+`assert (a < b)` are
+[doc 139 §7.1](<../../../docs/139 - Voltaic 4 Tokens.md#71-the-40-spelling-and-the-recognition-rule>)'s
+macro calls, which the driver recognises. `method_call_syntax` refuses `x.f ()` written as a method call where Voltaic
 writes `.f x`, and `MethodContext` maps the type variables of a class or instance to the Rust generic
 names their members use.
 
@@ -412,7 +464,8 @@ pub(crate) macro_call : &mut Parser -> Result Expr ParseError
 macro_call p =
   head = path_or_ident p
   | !p.check (&TokenKind::Bang) || p.peek ().ws_before =
-    | &head is Expr::Ident name && retired_spelling name is Some retired =
+    applied = crate::expr::starts_argument (&p.peek ().kind) || p.check (&TokenKind::Dollar)
+    | &head is Expr::Ident name && !applied && retired_spelling name is Some retired =
       return Err retired
     return Ok head
   p.advance ()
@@ -845,8 +898,10 @@ try_await p =
   }
 ```
 
-`ungrouped` drops redundant parentheses around a type, and `unit_tail` checks that a
-function returning `()` ends with `()`.
+`ungrouped` drops redundant parentheses around a type. A function returning `()` no longer
+has to end with a `()` line: a body whose last line is a statement is `()`
+([doc 139 §5.1](<../../../docs/139 - Voltaic 4 Tokens.md#51-the-40-spelling-and-the-tail-rule>)),
+so the check that asked for one, `VLT0113`, is retired.
 
 ```voltaic
 pub(crate) ungrouped : &str -> String
@@ -899,20 +954,6 @@ test "two groups are not one"
 test "an unparenthesised type is untouched"
   assert_eq! \-> ungrouped "Vec<Vec<u8>>" \-> "Vec<Vec<u8>>"
   assert_eq! \-> ungrouped "&'a str" \-> "&'a str"
-
-pub(crate) unit_tail : &Ident -> &Block -> Result () ParseError
-unit_tail name block =
-  Some last = block.stmts.last () else return Ok ()
-  | &last.expr is Expr::Block { body, .. } && body.handler ().is_some () =
-    return unit_tail name body
-  spells_unit =
-    | last.expr is Expr::Unit { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::Continue { .. } = true
-    | last.expr is Expr::Case { .. } && block.stmts.len () == 1                                            = true
-    | _                                                                                                    = false
-  | spells_unit =
-    return Ok ()
-  message = format! \-> "`{name.text}` returns `()`, so its body must end with `()`"
-  Err $ ParseError::with_help Code::UnitTail message "write `()` as the body's last line — plan 55 §1.6 spells a unit value rather than implying it, so a body ending in a loop, a binding or an assignment cannot become `()` by arriving last" last.span
 
 guard_swallowed : &Expr -> bool
 guard_swallowed (Expr::Ident i) = i.text == "if"

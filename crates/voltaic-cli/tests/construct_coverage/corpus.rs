@@ -219,3 +219,48 @@ pub(crate) struct Covers {
   pub(crate) spelling: &'static str,
   pub(crate) witness: Witness,
 }
+
+/// The scan is lexical, and this is the file that proves it.
+///
+/// Plan 51 §5 criterion 6 and §9 decision 2: `|>` inside a comment is not
+/// coverage. `tests/construct_coverage/decoy.vlt` contains nine constructs as
+/// text and none as tokens, so a substring search finds every one of them and
+/// the token stream finds none — which is the difference between this gate and
+/// the one it would have been easy to write.
+#[test]
+fn a_construct_inside_a_comment_or_a_string_does_not_count() {
+  let path =
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/construct_coverage/decoy.vlt");
+  let text = std::fs::read_to_string(&path).expect("the decoy fixture should exist");
+  let decoy = Source::new("decoy.vlt".to_owned(), text).expect("the decoy should lex");
+
+  let decoys: &[(&str, &[&str])] = &[
+    ("case … of", &["case", "«any»", "of"]),
+    ("|>", &["|>"]),
+    ("$", &["$"]),
+    ("dyn", &["dyn"]),
+    ("move", &["move"]),
+    ("ref", &["ref", "«id»"]),
+    ("*const", &["*", "const"]),
+    ("a lambda", &["\\", "«id»", "->"]),
+    ("@name", &["@", "«id»"]),
+  ];
+
+  for (name, pattern) in decoys {
+    assert!(
+      decoy.text.contains(
+        pattern
+          .iter()
+          .find(|part| !part.starts_with('«'))
+          .expect("each decoy has a literal part")
+      ),
+      "the decoy fixture should contain {name} as text, or it proves nothing"
+    );
+    assert!(
+      !decoy.has(pattern),
+      "{name} appears only in a comment or a string in {}, so the scan must not see it — \
+       a substring search would, which is the whole reason this is a token scan",
+      decoy.name
+    );
+  }
+}

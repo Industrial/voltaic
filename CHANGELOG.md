@@ -22,10 +22,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `AlphaIdentical`; `NamedDifference`; `ItemSet`; `BoundsHoisted`; `Tests`), and every
   shape but `Tests` also requires the sidecar unchanged and the result a formatter
   fixpoint. `--only <rewrite>` and `--until <rewrite>` run a slice of the registry. The
-  default pass holds one rewrite so far, `shadow_rename` (#516, below); the rest arrive
-  with their tickets. The `AlphaIdentical` gate reads the Rust's code alone, so a new name
-  in a comment or a string does not count as a capture, aligns a record shorthand with its
-  long form, and ignores the emitter's line wrapping.
+  default pass holds seven rewrites so far, in doc 142 §3.1's order: `shadow_rename`
+  (#516), `macro_call`, `words`, `lambda`, `bang_call`, `unit_tail` and `record` (#510,
+  #506, #507, #509, #508, #515, all below); the rest arrive with their tickets. The
+  `AlphaIdentical` gate reads the Rust's code alone, so a new name in a comment or a
+  string does not count as a capture, aligns a record shorthand with its long form, and
+  ignores the emitter's line wrapping.
 - **Imported signatures type iterator chains and `Deref` (#623).** A dependency's or `std`'s
   method whose result names a variable of its own (`.map`, `.filter`, `.fold`, `Option.map`,
   `Result.map_err`) is imported as a member scheme, its whole type with the receiver first,
@@ -53,6 +55,58 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   such a binder for you: `shadow_rename` is the first rewrite of the 4.0 pass, gated by
   alpha-identity with `VLT0302` admitted on the side before it. `voltaic fmt` refuses the
   shape with `VLT0302` rather than formatting it.
+- **Macros are called like functions** (#510, doc 139 §7). `print "{a} {b}"`,
+  `assert_eq (a + 1) b`, `vec 1 2 3`, `write f "…"`: a call whose name is a `macro_rules!`
+  of the file, an import marked `@voltaic::macro`, or one of Rust's standard macros
+  becomes the macro call, unless a local, parameter, function, constant or plain import of
+  the file names it. `print` lowers to `println!` at every arity; Rust's `print!` is
+  `std::print`. The standard macros are one table (`voltaic_ast::STD_MACROS`), which the
+  four lists that used to repeat it (`const_eval`, `unit_row`, Lattice's `infer_row`, the
+  emitter's format slots) now read. A name that is both a function and a `macro_rules!` of
+  the file is the new `VLT0174` (`MacroAmbiguous`). `panic "x"` and `assert (c)` are no
+  longer `VLT0118`; the bare names still are. `name! \->` keeps working in the window, and
+  `voltaic migrate --only macro_call` respells it.
+- **`!` calls with no arguments** (#509, doc 139 §6). `c.bump!`, `xs.iter!.copied!.sum!`,
+  `String::new!`, `answer!`, `(s.on_click)!`, `counts.borrow_mut![at]`: a `!` glued after a
+  name, a path, a `.member` or a closing `)` is the call `f ()` makes, and ends it, so
+  `assert_eq c.count! 3` passes two arguments. A `!` glued to a `.member` no longer opens a
+  verbatim macro body. `f! x` at the head of an application is the new `VLT0172`
+  (`ApplyAfterCall`). `f ()` keeps working in the window, and
+  `voltaic migrate --only bang_call` respells it.
+- **`and`, `or` and `not` spell Rust's `&&`, `||` and `!`** (#506, doc 139 §3). They sit at
+  the symbols' rungs and build the same nodes, so the Rust is byte-identical; `not` binds as
+  `!` does and is also bitwise not, and a ladder row splits on `and` where it split on `&&`.
+  After `is`, `or` continues the pattern; alternatives that run on into a value are
+  `VLT0170` *OrAfterIs*, and `VLT0140`'s help says how to bracket the test. In the window
+  `and` and `not` stay names wherever 3.x used them: each is an operator only when an
+  operand follows it. The `migrate4/words` rewrite respells a file,
+  bracketing a test before `||`, and refuses a name `and`/`not` as manual.
+- **Lambdas drop the backslash** (#507, doc 139 §4). `x -> body` at the start of an
+  expression slot is a lambda — found by a slot scan over names and bracketed groups to the
+  `->` — and a typed parameter is bracketed, `(c : char) -> …`. Both spellings parse in the
+  window and build the same `Expr::Lambda`. A lambda as a juxtaposed argument, a typed
+  parameter without brackets and a constructor parameter are `VLT0171` *LambdaShape*. The
+  `migrate4/lambda` rewrite deletes the backslashes after
+  `migrate4/macro_call` has run.
+- **A record is built like a labelled call** (#515, doc 141 §2). `Point x: 10 y: 20` on one
+  line, or the constructor alone with one `label: value` per indented line beneath it,
+  with `...base` last; `x: x` is the shorthand and stays Rust's `Point { x }`. It is the
+  same `Expr::Record` as the braced form, so the Rust is unchanged, and the braced form
+  still builds in the window. A positional value in a construction, labels on a tuple
+  constructor and a construction passed unbracketed as an argument are `VLT0146`
+  *ConstructionShape*. A member of a `data` block no longer reads a glued `field:` label
+  as a read of the receiver's field. The `migrate4/record` rewrite
+  relabels a file and refuses the value-only update `p { x = 99 }`
+  as manual; the emitter drops brackets around a spread, which Rust never needs.
+- **A body that ends in a statement returns `()`** (#508, doc 139 §5). The closing `()`
+  line a unit function needed and the signature `main : ()` are both optional: Lattice
+  types a block whose last line is a binding, a nested item, or a `loop` left by a plain
+  `break` as `()`, and `print`/`println!`/`eprint!`/`eprintln!` as `()`, so a
+  signature-free `main` ending in either reaches `fn main()` where 3.1.0 reported
+  `VLT0128`. A tail that is a value is still returned, and rustc says so for `main`.
+  `VLT0113` *UnitTail* is retired and its number is never reused. The `migrate4/unit_tail`
+  rewrite deletes each `()` tail and each
+  top-level `: ()` signature whose deletion leaves the generated Rust byte-identical.
 
 ## [3.1.0] - 2026-12-23
 

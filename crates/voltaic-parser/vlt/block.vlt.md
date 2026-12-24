@@ -12,7 +12,7 @@ import voltaic_diag::Code
 import voltaic_lexer::{Span, Trivia}
 
 import crate::ParseError
-import crate::expr::{ABOVE_AND_AND, parse_expr}
+import crate::expr::{ABOVE_AND_AND, parse_expr, starts_an_operand, word_ahead}
 import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
 import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
 import crate::pattern::pattern_test
@@ -239,7 +239,7 @@ retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is 
 ```
 
 `check_callback_tails` walks every item for a `return` in a callback tail. `ladder_condition`
-reads a row's condition, operands joined by `&&`, and `condition_operand` one operand, an
+reads a row's condition, operands joined by `&&` or `and`, and `condition_operand` one operand, an
 expression or a pattern test.
 
 ```voltaic
@@ -258,11 +258,11 @@ ladder_condition p =
     return Ok $ Condition::plain $ parse_expr p 0
   mut operands = vec! \-> condition_operand p
   loop
-    | !p.check (&TokenKind::AndAnd) =
+    | !p.check (&TokenKind::AndAnd) && !word_ahead p "and" =
       break
     p.advance ()
     operands.push (condition_operand p)
-  | p.check (&TokenKind::OrOr) =
+  | p.check (&TokenKind::OrOr) || p.check (&TokenKind::Kw Keyword::Or) =
     return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" (p.peek_span ())
   Ok $ Condition {
     operands,
@@ -419,7 +419,9 @@ control_flow p =
 `holds_a_pattern_test` looks ahead for `is` before the end of a condition: a line end, an
 unbalanced closing bracket, or an unbracketed `else`, `->` or `=`. The `=` is what ends a
 ladder row's, guard's or `match` row's condition, so a bare pattern-test body,
-`| n > 1 = x is P`, is not mistaken for the condition's (#675).
+`| n > 1 = x is P`, is not mistaken for the condition's (#675). For one operand it also stops at
+`&&`, `||`, `or`, and an `and` with an operand after it, which `joins_a_condition` recognises:
+the words join conditions as the symbols do ([doc 139 §3.1](<../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>)).
 
 `modified_block` reads `async`, `unsafe` and `try` blocks, and `value_with_else` a value
 followed by an `else` fallback.
@@ -441,6 +443,8 @@ holds_a_pattern_test p one_operand marker =
         return false
     | &tok.kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0 && one_operand              =
       return false
+    | depth == 0 && one_operand && joins_a_condition p i                                          =
+      return false
     | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0                                    =
       return false
     | &tok.kind is TokenKind::Arrow or TokenKind::Eq && depth == 0                                =
@@ -450,6 +454,14 @@ holds_a_pattern_test p one_operand marker =
     | _                                                                                           = ()
     i += 1
   false
+
+joins_a_condition : &Parser -> usize -> bool
+joins_a_condition p at =
+  Some tok = p.peek_at at else return false
+  | at > 0 && (p.peek_at (at - 1)).is_some_and (\t -> t.kind == TokenKind::Dot) = false
+  | &tok.kind is TokenKind::Kw (Keyword::Or)                                    = true
+  | &tok.kind is TokenKind::Ident word && word == "and"                         = (p.peek_at (at + 1)).is_some_and (\t -> starts_an_operand $ &t.kind)
+  | _                                                                           = false
 
 pub(crate) modified_block : &mut Parser -> Keyword -> usize -> Result Expr ParseError
 modified_block p kw start =

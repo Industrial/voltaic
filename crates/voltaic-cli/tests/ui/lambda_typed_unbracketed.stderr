@@ -1,0 +1,7 @@
+error[VLT0171]: a typed lambda parameter is bracketed
+  --> lambda_typed_unbracketed.vlt.md:10:28
+   |
+10 |   ok = "abc".chars ().all (c : char -> c.is_ascii ())
+   |                            ^^^^^^^^
+  = help: write `((c : char) -> …)`: without the brackets, `c : char -> …` reads as `c` ascribed the arrow type `char -> …`
+

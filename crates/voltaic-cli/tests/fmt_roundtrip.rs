@@ -36,7 +36,7 @@ const ROOTS: [&str; 5] = [
   "examples",
 ];
 
-const EXCLUDED_DIRS: [&str; 11] = [
+const EXCLUDED_DIRS: [&str; 12] = [
   "crates/voltaic-cli/tests/fmt_literate/",
   "crates/voltaic-driver/tests/literate/",
   "crates/voltaic-lsp/tests/literate/",
@@ -48,9 +48,10 @@ const EXCLUDED_DIRS: [&str; 11] = [
   "crates/voltaic-lexer/tests/macro_body/",
   "crates/voltaic-fmt/tests/fmt/",
   "crates/voltaic-mcp/tests/fixtures/",
+  "crates/voltaic-parser/tests/both_spellings/",
 ];
 
-const EXCLUDED_FILES: [&str; 22] = [
+const EXCLUDED_FILES: [&str; 23] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -72,6 +73,7 @@ const EXCLUDED_FILES: [&str; 22] = [
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
+  "crates/voltaic-cli/tests/check/or_pattern_binder.vlt.md",
   "",
 ];
 

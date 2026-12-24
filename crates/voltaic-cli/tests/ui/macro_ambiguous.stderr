@@ -1,0 +1,7 @@
+error[VLT0174]: `width` is both a function here and a `macro_rules!` in this file
+  --> macro_ambiguous.vlt.md:21:7
+   |
+21 |   n = width "abc"
+   |       ^^^^^
+  = help: rename one: Rust keeps macros and functions apart, and Voltaic calls both the same way
+

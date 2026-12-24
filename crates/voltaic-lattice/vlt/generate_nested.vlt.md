@@ -187,7 +187,7 @@ deep_block block store env =
   loop
     Some stmt = it.next () else break
     last := statement_type (&stmt.expr) store $ &mut inner
-  last
+  crate::generate::tail_type block last
 
 pub(crate) statement_type : &Expr -> &mut Store -> &mut Scope -> Ty
 statement_type e store env =

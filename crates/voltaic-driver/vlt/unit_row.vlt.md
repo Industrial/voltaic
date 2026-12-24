@@ -8,7 +8,8 @@ has none. `unit_rows` finds such rows and refuses each with the explanation, and
 ```voltaic
 import voltaic_ast::Block
 
-pub const UNIT_MACROS : &[&str] = &["print", "println", "eprint", "eprintln", "assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne"]
+pub has_no_value : &str -> bool
+has_no_value name = (voltaic_ast::std_macro name).is_some_and (\row -> row.unit)
 
 pub unit_rows : &Block -> Vec Unresolved
 unit_rows body =
@@ -34,7 +35,7 @@ unit_name : &Expr -> Option String
 unit_name e =
   | e is Expr::MacroCall { name, .. } or Expr::MacroVerbatim { name, .. }                                   =
     bare = name.trim_end_matches '!'
-    | UNIT_MACROS.contains (&bare) =
+    | has_no_value bare =
       return Some $ format! \-> "`{bare}!`"
     None
   | e is Expr::Unit { .. }                                                                                  = Some $ "`()`".to_string ()
@@ -47,6 +48,6 @@ unit_block body =
   | body.stmts.last () is None      = true
 
 test "the printing and asserting macros are the unit ones this knows"
-  assert! \-> UNIT_MACROS.contains (&"println")
-  assert! \-> !UNIT_MACROS.contains (&"vec")
+  assert! \-> has_no_value "println"
+  assert! \-> !has_no_value "vec"
 ```

@@ -23,6 +23,7 @@ opens_a_handler : &Parser -> bool @ p shared
 handler_scope : &mut Parser -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, start owned
 control_flow : &mut Parser -> Result<Option<Expr>, ParseError> ! fail ParseError + mut depth + mut i + mut tested + diverge @ p owned
 holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool ! mut depth + mut i + diverge @ p shared, one_operand shared, marker shared
+joins_a_condition : &Parser -> usize -> bool @ p shared, at shared
 modified_block : &mut Parser -> Keyword -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, kw shared, start owned
 else_yields_a_value : &Parser -> bool ! mut depth + mut i + diverge @ p shared
 leaves : &TokenKind -> bool @ __vlt_a0 shared

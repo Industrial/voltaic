@@ -1473,6 +1473,25 @@ fn main() {
     let xs = vec![double 1, double 2];
     println!("{xs:?}");
 }
+=== crates/voltaic-cli/tests/check/main_returns_value.vlt.md
+//! # `main` ending in a value returns it
+//!
+//! The tail rule of [doc 139 §5.1](<../../../../docs/139 - Voltaic 4 Tokens.md#51-the-40-spelling-and-the-tail-rule>)
+//! returns the value of a body's last line when that line is an expression, with no
+//! exception for `main`. `found x` gives back an `Option`, so this `main` returns one, and
+//! it is rustc that refuses it (`E0277`, `main` must return a type that implements
+//! `Termination`), reported against `main`. Writing `_ = found x` makes the last line a
+//! statement. The design's example is `map.insert k v`; a function of this file's own
+//! stands in for it so the case needs no standard-library signatures.
+
+fn found(n: i32) -> Option<i32> {
+    Some(n)
+}
+
+fn main() -> Option<i32> {
+    let x = 1;
+    found(x)
+}
 === crates/voltaic-cli/tests/check/moved_selector.vlt.md
 //! # moved_selector
 //!
@@ -1512,6 +1531,24 @@ fn main() {
         __vlt_t
     };
     println!("{}", tags(&ps).len());
+}
+=== crates/voltaic-cli/tests/check/or_pattern_binder.vlt.md
+//! # `or` after `is` in a ladder row that binds
+//!
+//! #506: in a ladder row a test may bind, so `| x is Some 0 or b =` reads `b` as a second
+//! alternative that binds a name the first does not. That reaches rustc as `Some(0) | b`, which
+//! is `E0408` (*variable not bound in all patterns*): rustc's check, mapped back onto this line
+//! ([doc 139 §3.1](<../../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>)).
+
+fn pick(x: Option<u8>) -> u8 {
+    match x {
+        Some(0) | b => 1,
+        _ => 0,
+    }
+}
+
+fn main() {
+    println!("{}", pick(Some(0)));
 }
 === crates/voltaic-cli/tests/check/print_without_string.vlt.md
 //! # print_without_string
@@ -4441,6 +4478,216 @@ fn count(s: &str) -> usize {
 }
 === crates/voltaic-cli/tests/migrate/unspellable.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/migrate4/bang_call/calls.migrated.vlt.md
+//! # No-argument calls in the 3.x spelling
+//!
+//! What `migrate4/bang_call` respells: a method, a chain, an associated function, a bare
+//! function, a field's closure and a call inside a hole. `pair v.len () 3` is not one of them:
+//! its `()` is a unit argument, `pair(v.len, (), 3)`, so it is left as it is.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count += 1;
+    }
+
+    fn current(&self) -> u64 {
+        self.count
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Sized {
+    len: u64,
+}
+
+struct Button {
+    on_click: fn() -> u64,
+}
+
+fn pair(a: u64, _unit: (), b: u64) -> u64 {
+    a + b
+}
+
+fn answer() -> u64 {
+    42
+}
+
+fn main() {
+    let mut c = Counter { count: 0 };
+    c.bump();
+    let squared = c.current().pow(2);
+    let xs = vec!(1, 2);
+    let total: u64 = xs.iter().copied().sum();
+    let v = Sized { len: 3 };
+    let kept = pair(v.len, (), 3);
+    let s = Button { on_click: || 7 };
+    let clicked = (s.on_click)();
+    let empty = String::new();
+    let n = answer();
+    println!(
+        "{squared} {total} {kept} {clicked} {empty} {n} {}",
+        c.current()
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/calls.vlt.md
+//! # No-argument calls in the 3.x spelling
+//!
+//! What `migrate4/bang_call` respells: a method, a chain, an associated function, a bare
+//! function, a field's closure and a call inside a hole. `pair v.len () 3` is not one of them:
+//! its `()` is a unit argument, `pair(v.len, (), 3)`, so it is left as it is.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count += 1;
+    }
+
+    fn current(&self) -> u64 {
+        self.count
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Sized {
+    len: u64,
+}
+
+struct Button {
+    on_click: fn() -> u64,
+}
+
+fn pair(a: u64, _unit: (), b: u64) -> u64 {
+    a + b
+}
+
+fn answer() -> u64 {
+    42
+}
+
+fn main() {
+    let mut c = Counter { count: 0 };
+    c.bump();
+    let squared = c.current().pow(2);
+    let xs = vec!(1, 2);
+    let total: u64 = xs.iter().copied().sum();
+    let v = Sized { len: 3 };
+    let kept = pair(v.len, (), 3);
+    let s = Button { on_click: || 7 };
+    let clicked = (s.on_click)();
+    let empty = String::new();
+    let n = answer();
+    println!(
+        "{squared} {total} {kept} {clicked} {empty} {n} {}",
+        c.current()
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/effects.migrated.vlt.md
+//! # A clock read as a no-argument call
+//!
+//! `std::time::Instant::now ()` performs `io`, and so does `std::time::Instant::now!`: the
+//! function's inferred effect row, and with it the sidecar, must not change when
+//! `migrate4/bang_call` respells it.
+
+fn elapsed() -> u128 {
+    let start = std::time::Instant::now();
+    start.elapsed().as_nanos()
+}
+
+fn main() {
+    println!("{}", elapsed() > 0);
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/effects.vlt.md
+//! # A clock read as a no-argument call
+//!
+//! `std::time::Instant::now ()` performs `io`, and so does `std::time::Instant::now!`: the
+//! function's inferred effect row, and with it the sidecar, must not change when
+//! `migrate4/bang_call` respells it.
+
+fn elapsed() -> u128 {
+    let start = std::time::Instant::now();
+    start.elapsed().as_nanos()
+}
+
+fn main() {
+    println!("{}", elapsed() > 0);
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/ladder.migrated.vlt.md
+//! # A ladder whose rows test one call
+//!
+//! The parser folds rows that test the same scrutinee into one `match`, and keeps only the
+//! first row's spelling in the tree, so `migrate4/bang_call` must respell every row, or the
+//! rows no longer agree and the `match` is lost.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Op {
+    Plus,
+    Other,
+}
+#[allow(unused_imports)]
+use Op::*;
+
+impl Op {
+    fn rust_text(self) -> Option<&'static str> {
+        match self {
+            Plus => Some("+"),
+            _ => None,
+        }
+    }
+
+    fn shown(self) -> &'static str {
+        match self.rust_text() {
+            Some(text) => text,
+            None => "?",
+        }
+    }
+}
+
+fn main() {
+    println!("{} {}", Plus.shown(), Other.shown());
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/ladder.vlt.md
+//! # A ladder whose rows test one call
+//!
+//! The parser folds rows that test the same scrutinee into one `match`, and keeps only the
+//! first row's spelling in the tree, so `migrate4/bang_call` must respell every row, or the
+//! rows no longer agree and the `match` is lost.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Op {
+    Plus,
+    Other,
+}
+#[allow(unused_imports)]
+use Op::*;
+
+impl Op {
+    fn rust_text(self) -> Option<&'static str> {
+        match self {
+            Plus => Some("+"),
+            _ => None,
+        }
+    }
+
+    fn shown(self) -> &'static str {
+        match self.rust_text() {
+            Some(text) => text,
+            None => "?",
+        }
+    }
+}
+
+fn main() {
+    println!("{} {}", Plus.shown(), Other.shown());
+}
 === crates/voltaic-cli/tests/migrate4/bounds.vlt.md
 //! # A bound, for the bounds gate
 //!
@@ -4471,6 +4718,289 @@ pub fn twice(n: u64) -> u64 {
 
 pub fn thrice(n: u64) -> u64 {
     n + n + n
+}
+=== crates/voltaic-cli/tests/migrate4/lambda/macro_first.vlt.md
+//! # A macro call still spelled with `\->`
+//!
+//! A 3.x macro's arguments open with `\->`, which is not a lambda. `macro_call` rewrites
+//! them first (doc 139 §2.2), so the `lambda` rewrite refuses a file that still holds one: run
+//! in the wrong order, this fixture fails rather than producing `name! -> a`.
+
+fn main() {
+    let xs: Vec<u32> = [1u32, 2].iter().map(|x| x + 1).collect();
+    println!("{xs:?}");
+}
+=== crates/voltaic-cli/tests/migrate4/lambda/plain.migrated.vlt.md
+//! # Backslashes deleted
+//!
+//! The `lambda` rewrite deletes the backslash of every lambda: a plain one, a nullary one, a
+//! curried one, a `move` one and one inside an interpolation. A typed parameter is bracketed
+//! with its type. The Rust is byte-identical.
+
+fn main() {
+    let xs = [1u32, 2, 3];
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let factory = || 42u32;
+    let curried = |a| |b| a + b;
+    let n = 5u32;
+    let moved = move |x| x + n;
+    let ascii = "abc".chars().all(|c: char| c.is_ascii());
+    println!(
+        "{doubled:?} {} {} {} {ascii} {}",
+        factory(),
+        curried(1u32)(2),
+        moved(1),
+        xs.iter().any(|x| *x > 2)
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/lambda/plain.vlt.md
+//! # Backslashes deleted
+//!
+//! The `lambda` rewrite deletes the backslash of every lambda: a plain one, a nullary one, a
+//! curried one, a `move` one and one inside an interpolation. A typed parameter is bracketed
+//! with its type. The Rust is byte-identical.
+
+fn main() {
+    let xs = [1u32, 2, 3];
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let factory = || 42u32;
+    let curried = |a| |b| a + b;
+    let n = 5u32;
+    let moved = move |x| x + n;
+    let ascii = "abc".chars().all(|c: char| c.is_ascii());
+    println!(
+        "{doubled:?} {} {} {} {ascii} {}",
+        factory(),
+        curried(1u32)(2),
+        moved(1),
+        xs.iter().any(|x| *x > 2)
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/calls.migrated.vlt.md
+//! # Macro calls in the 3.x spelling
+//!
+//! What `migrate4/macro_call` respells: an argument that gains brackets, `println!` written
+//! `print`, a nested macro, and a lambda inside an argument. A multi-line argument keeps its
+//! 3.x spelling, which the window still reads.
+
+macro_rules! loud {
+    ($e:expr) => {{
+        $e + 1
+    }};
+}
+
+fn main() {
+    let a = 1;
+    let b = 2;
+    println!("{a} {b}");
+    assert_eq!(a + 1, b);
+    assert!(a < b);
+    let xs = vec!(vec!(true));
+    let ys = vec!(1, 2);
+    assert!(ys.iter().all(|y| *y > 0));
+    assert_eq!(ys, [1, 2]);
+    let n = loud!(a);
+    let sum = loud!({
+        let first = a * 10;
+        first + b
+    });
+    eprintln!("{xs:?} {n} {sum}");
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/calls.vlt.md
+//! # Macro calls in the 3.x spelling
+//!
+//! What `migrate4/macro_call` respells: an argument that gains brackets, `println!` written
+//! `print`, a nested macro, and a lambda inside an argument. A multi-line argument keeps its
+//! 3.x spelling, which the window still reads.
+
+macro_rules! loud {
+    ($e:expr) => {{
+        $e + 1
+    }};
+}
+
+fn main() {
+    let a = 1;
+    let b = 2;
+    println!("{a} {b}");
+    assert_eq!(a + 1, b);
+    assert!(a < b);
+    let xs = vec!(vec!(true));
+    let ys = vec!(1, 2);
+    assert!(ys.iter().all(|y| *y > 0));
+    assert_eq!(ys, [1, 2]);
+    let n = loud!(a);
+    let sum = loud!({
+        let first = a * 10;
+        first + b
+    });
+    eprintln!("{xs:?} {n} {sum}");
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/effects.migrated.vlt.md
+//! # A printing macro inside a function
+//!
+//! `println! \-> …` and `print …` are the same call, so the function's inferred effect row,
+//! `io`, and with it the sidecar, must not change when `migrate4/macro_call` respells it.
+
+fn greet(name: &str) {
+    println!("hello {name}");
+}
+
+fn main() {
+    greet("ada");
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/effects.vlt.md
+//! # A printing macro inside a function
+//!
+//! `println! \-> …` and `print …` are the same call, so the function's inferred effect row,
+//! `io`, and with it the sidecar, must not change when `migrate4/macro_call` respells it.
+
+fn greet(name: &str) {
+    println!("hello {name}");
+}
+
+fn main() {
+    greet("ada");
+}
+=== crates/voltaic-cli/tests/migrate4/record/constructions.migrated.vlt.md
+//! # Braced constructions the `record` rewrite relabels
+//!
+//! Each construction below is spelled with braces, as 3.x wrote it. The rewrite gives each
+//! the labelled form of [doc 141 §2](<../../../../../docs/141 - Names, Records and Declarations.md#2-515--a-record-is-built-like-a-labelled-call>),
+//! and the Rust it emits does not change.
+
+#[derive(Debug, Clone, Copy)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+#[derive(Debug)]
+struct Line {
+    from: Point,
+    to: Point,
+}
+
+#[derive(Debug)]
+enum Shape {
+    Circle { radius: f64 },
+    Square { side: f64 },
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn twice(n: i32) -> i32 {
+    n * 2
+}
+
+fn length(l: Line) -> i32 {
+    l.to.x - l.from.x
+}
+
+fn span(p: &Point) -> i32 {
+    p.x + p.y
+}
+
+fn main() {
+    let x = 3;
+    let y = 4;
+    let p = Point { x: 10, y: 20 };
+    let q = Point { x, y };
+    let s = Point { y: 7, ..q };
+    let near = Line {
+        from: Point { x: 0, y: 0 },
+        to: Point { x: 1, y: 1 },
+    };
+    let far = Line {
+        from: Point { x: twice(5), y: 6 },
+        to: Point { x: 8, y: p.y },
+    };
+    let n = length(Line { from: p, to: q });
+    let c = Shape::Circle { radius: 2.5 };
+    let w = span(&Point { x: 2, y: 3 });
+    let maybe = Some(Point { x: 1, y: 2 });
+    println!("{p:?} {s:?} {near:?} {far:?} {n} {c:?} {w} {maybe:?}");
+}
+=== crates/voltaic-cli/tests/migrate4/record/constructions.vlt.md
+//! # Braced constructions the `record` rewrite relabels
+//!
+//! Each construction below is spelled with braces, as 3.x wrote it. The rewrite gives each
+//! the labelled form of [doc 141 §2](<../../../../../docs/141 - Names, Records and Declarations.md#2-515--a-record-is-built-like-a-labelled-call>),
+//! and the Rust it emits does not change.
+
+#[derive(Debug, Clone, Copy)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+#[derive(Debug)]
+struct Line {
+    from: Point,
+    to: Point,
+}
+
+#[derive(Debug)]
+enum Shape {
+    Circle { radius: f64 },
+    Square { side: f64 },
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn twice(n: i32) -> i32 {
+    n * 2
+}
+
+fn length(l: Line) -> i32 {
+    l.to.x - l.from.x
+}
+
+fn span(p: &Point) -> i32 {
+    p.x + p.y
+}
+
+fn main() {
+    let x = 3;
+    let y = 4;
+    let p = Point { x: 10, y: 20 };
+    let q = Point { x, y };
+    let s = Point { y: 7, ..q };
+    let near = Line {
+        from: Point { x: 0, y: 0 },
+        to: Point { x: 1, y: 1 },
+    };
+    let far = Line {
+        from: Point { x: twice(5), y: 6 },
+        to: Point { x: 8, y: p.y },
+    };
+    let n = length(Line { from: p, to: q });
+    let c = Shape::Circle { radius: 2.5 };
+    let w = span(&Point { x: 2, y: 3 });
+    let maybe = Some(Point { x: 1, y: 2 });
+    println!("{p:?} {s:?} {near:?} {far:?} {n} {c:?} {w} {maybe:?}");
+}
+=== crates/voltaic-cli/tests/migrate4/record/value_update.vlt.md
+//! # A value-only update the `record` rewrite cannot write
+//!
+//! `p { x = 99 }` names no type, and both 4.0 spellings need one or two statements
+//! ([doc 141 §2.5](<../../../../../docs/141 - Names, Records and Declarations.md#25-the-migrator-rewrite>)),
+//! so the rewrite refuses the file and names the two spellings in its reason.
+
+#[derive(Debug, Clone, Copy)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn main() {
+    let p = Point { x: 1, y: 2 };
+    let r = {
+        let mut __vlt_r = p;
+        __vlt_r.x = 99;
+        __vlt_r
+    };
+    println!("{r:?}");
 }
 === crates/voltaic-cli/tests/migrate4/shadow_comment.migrated.vlt.md
 //! # A receiver's name reused, beside a comment and a string that spell its new name
@@ -4616,6 +5146,165 @@ mod __vlt_tests {
 }
 
 // And this one has no item after it at all.
+=== crates/voltaic-cli/tests/migrate4/unit_tail/tails.migrated.vlt.md
+//! # `()` tails the `unit_tail` rewrite deletes, and a signature it keeps
+//!
+//! [Doc 139 §5.4](<../../../../../docs/139 - Voltaic 4 Tokens.md#54-the-migrator-rewrite-migrate4unit_tail>):
+//! the `()` after a binding, after `print` and after a call in a function that returns `()`
+//! go, and so do the `: ()` signatures above equations with no parameters. `fill : ()` stays:
+//! `fill` ends in `counts.insert`, which returns the `Option` it displaced, so without the
+//! signature `fill` would return that `Option` and its Rust would change.
+
+use std::collections::HashMap;
+
+fn remember(counts: &mut HashMap<&str, i32>) {
+    counts.insert("a", 1);
+}
+
+fn fill() {
+    let mut counts: HashMap<&str, i32> = HashMap::new();
+    counts.insert("b", 2);
+}
+
+fn quiet() {
+    let x = 1;
+}
+
+fn main() {
+    let mut counts: HashMap<&str, i32> = HashMap::new();
+    remember(&mut counts);
+    fill();
+    quiet();
+    println!("{}", counts.len());
+}
+=== crates/voltaic-cli/tests/migrate4/unit_tail/tails.vlt.md
+//! # `()` tails the `unit_tail` rewrite deletes, and a signature it keeps
+//!
+//! [Doc 139 §5.4](<../../../../../docs/139 - Voltaic 4 Tokens.md#54-the-migrator-rewrite-migrate4unit_tail>):
+//! the `()` after a binding, after `print` and after a call in a function that returns `()`
+//! go, and so do the `: ()` signatures above equations with no parameters. `fill : ()` stays:
+//! `fill` ends in `counts.insert`, which returns the `Option` it displaced, so without the
+//! signature `fill` would return that `Option` and its Rust would change.
+
+use std::collections::HashMap;
+
+fn remember(counts: &mut HashMap<&str, i32>) {
+    counts.insert("a", 1);
+}
+
+fn fill() {
+    let mut counts: HashMap<&str, i32> = HashMap::new();
+    counts.insert("b", 2);
+}
+
+fn quiet() {
+    let x = 1;
+}
+
+fn main() {
+    let mut counts: HashMap<&str, i32> = HashMap::new();
+    remember(&mut counts);
+    fill();
+    quiet();
+    println!("{}", counts.len());
+}
+=== crates/voltaic-cli/tests/migrate4/words/named_not.vlt.md
+//! # A name spelled `not`
+//!
+//! Step 1 of the `words` rewrite: 4.0 reserves `and` and `not`, and a renamed `r#not` reaches
+//! the Rust as `r#not`, so no rename is byte-identical. The rewrite refuses the file, naming
+//! the line, and the rename is manual.
+
+fn main() {
+    let not = true;
+    println!("{not}");
+}
+=== crates/voltaic-cli/tests/migrate4/words/symbols.migrated.vlt.md
+//! # Boolean symbols become words
+//!
+//! Step 3 of the `words` rewrite: `&&`, `||` and prefix `!` are written `and`, `or` and `not`,
+//! token for token, so the Rust is byte-identical. `!!x` gains a space in each `not`, and an
+//! interpolation is rewritten in place.
+
+fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        _ => 0,
+    }
+}
+
+fn main() {
+    let yes = true;
+    let no = false;
+    println!(
+        "{} {} {} {}",
+        ready(yes, no, no),
+        !!yes,
+        !(yes && no),
+        bucket(Some(7))
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/words/symbols.vlt.md
+//! # Boolean symbols become words
+//!
+//! Step 3 of the `words` rewrite: `&&`, `||` and prefix `!` are written `and`, `or` and `not`,
+//! token for token, so the Rust is byte-identical. `!!x` gains a space in each `not`, and an
+//! interpolation is rewritten in place.
+
+fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        _ => 0,
+    }
+}
+
+fn main() {
+    let yes = true;
+    let no = false;
+    println!(
+        "{} {} {} {}",
+        ready(yes, no, no),
+        !!yes,
+        !(yes && no),
+        bucket(Some(7))
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/words/test_before_or.migrated.vlt.md
+//! # A pattern test before `||` is bracketed
+//!
+//! Step 2 of the `words` rewrite: after `is`, `or` continues the pattern, so a test on the
+//! left of `||` is bracketed before the `||` becomes `or`. The emitter unwraps a bracketed
+//! test, so the Rust is byte-identical. A test after `&&` is the only part bracketed.
+
+fn main() {
+    let head: Option<u8> = None;
+    let s = 3;
+    let either = matches!(head, None) || s > 2;
+    let later = s > 1 && matches!(head, Some(0)) || s == 3;
+    println!("{either} {later}");
+}
+=== crates/voltaic-cli/tests/migrate4/words/test_before_or.vlt.md
+//! # A pattern test before `||` is bracketed
+//!
+//! Step 2 of the `words` rewrite: after `is`, `or` continues the pattern, so a test on the
+//! left of `||` is bracketed before the `||` becomes `or`. The emitter unwraps a bracketed
+//! test, so the Rust is byte-identical. A test after `&&` is the only part bracketed.
+
+fn main() {
+    let head: Option<u8> = None;
+    let s = 3;
+    let either = matches!(head, None) || s > 2;
+    let later = s > 1 && matches!(head, Some(0)) || s == 3;
+    println!("{either} {later}");
+}
 === crates/voltaic-cli/tests/propagate_cross_file/far.vlt.md
 //! # far
 //!
@@ -5210,6 +5899,119 @@ fn main() {
     println!("{}", s.side);
     (&mut s).grow(2);
     println!("{}", s.side);
+}
+=== crates/voltaic-cli/tests/run/bang_call.vlt.md
+//! # bang_call
+//!
+//! #509, run. A `!` glued after a name, a path, a `.member` or a closing `)` is a call with
+//! no arguments: [doc 139 §6.1](<../../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>).
+//! It ends the call, so `assert_eq c.count! 3` passes two arguments, which `c.count ()` in
+//! that place could not say. A field holding a closure is called through brackets,
+//! `(s.on_click)!`, an index after a `.member`'s call needs none, and a bare function's call
+//! is indexed through brackets.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count += 1;
+    }
+
+    fn current(&self) -> u64 {
+        self.count
+    }
+}
+
+struct Button {
+    on_click: fn() -> u64,
+}
+
+fn answer() -> u64 {
+    42
+}
+
+fn items() -> Vec<u64> {
+    vec!(5, 6, 7)
+}
+
+fn main() {
+    let mut c = Counter { count: 0 };
+    c.bump();
+    c.bump();
+    assert_eq!(c.current(), 2);
+    println!("count {}", c.current());
+    let xs = vec!(1, 2, 3);
+    let total: u64 = xs.iter().copied().sum();
+    println!("{total}");
+    let s = Button { on_click: || 7 };
+    println!("{}", (s.on_click)());
+    println!("{}", answer());
+    let empty = String::new();
+    println!("{}", empty.len());
+    let first = items()[0];
+    println!("{first}");
+    let cells = std::cell::RefCell::new(vec!(1, 2));
+    cells.borrow_mut()[0] = 9;
+    println!("{}", cells.borrow()[0]);
+}
+=== crates/voltaic-cli/tests/run/bare_lambda_positions.vlt.md
+//! # Lambdas without the backslash, in every position
+//!
+//! #507: a lambda is written `x -> body` at the start of an expression slot, after `(`, `[`,
+//! `,`, `=`, `$`, `->`, `else` or `move`, and a typed parameter is bracketed. Each binding
+//! below is one accepted row of
+//! [doc 139 §4.1](<../../../../docs/139 - Voltaic 4 Tokens.md#41-the-40-spelling-the-admission-rule-and-the-ambiguity-table>)'s
+//! ambiguity table, numbered as there; the refused rows 9, 16 and 17 are `ui/lambda_*` cases.
+//! Row 18, the arrow in a signature, is `twice`'s own signature. Row 8, an ascription to an arrow
+//! type, is pinned by `voltaic-parser`'s `both_spellings` test instead, because Lattice reads `fn(u32) -> u32`
+//! and `u32 -> u32` as two types (`VLT1004`), which has nothing to do with the lambda. Row 19, a
+//! lambda after an argument label, is a bracketed argument like row 1.
+
+fn twice(x: u32) -> u32 {
+    x * 2
+}
+
+fn parsed(text: &str) -> u32 {
+    text.parse().unwrap_or_else(|_| 0)
+}
+
+fn main() {
+    let xs = [1u32, 2, 3];
+    let row1: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let row2 = xs.iter().fold(0, |acc, x| acc + x);
+    let pairs = [(1u32, 2u32), (3, 4)];
+    let row3: Vec<u32> = pairs.iter().map(|(l, r)| l + r).collect();
+    let row4 = |_| 0u32;
+    let row5 = |()| 1u32;
+    let row6 = || 42u32;
+    let row7 = "abc".chars().all(|c: char| c.is_ascii());
+    let row10 = |a| move |b| a + b;
+    let n = 5u32;
+    let row11 = move |x| x + n;
+    let row12 = parsed("x");
+    let row13 = (|x| x + 1)(3);
+    let row14: Vec<u32> = xs.iter().map(|x| {
+        let doubled = x * 2;
+        doubled + 1
+    }).collect();
+    let row15: [fn(u32) -> u32; 2] = [|x| x + 1, |y| y * 3];
+    println!(
+        "{row1:?} {row2} {row3:?} {} {} {} {row7}",
+        row4(7),
+        row5(()),
+        row6()
+    );
+    println!(
+        "{} {} {row12} {row13} {row14:?} {} {} {}",
+        row10(1u32)(2),
+        row11(1),
+        row15[0](1),
+        row15[1](2),
+        twice(4)
+    );
 }
 === crates/voltaic-cli/tests/run/binary_construction_runs.vlt.md
 //! # binary_construction_runs
@@ -7023,10 +7825,10 @@ fn main() {
     let shapes = [Shape::Circle(1), Shape::Square(2), Shape::Dot];
     let small = matches!(head, Some(0..=5)) && shapes.len() == 3;
     let either = matches!(head, None) || matches!(shapes[2], Shape::Dot);
-    let not = !matches!(head, None);
+    let negated = !matches!(head, None);
     let same = matches!(head, Some(3)) == matches!(shapes[2], Shape::Dot);
     let tight = matches!(1 + 2, 3);
-    println!("{small} {either} {not} {same} {tight}");
+    println!("{small} {either} {negated} {same} {tight}");
     println!(
         "{} {} {}",
         show(matches!(shapes[1], Shape::Square(2))),
@@ -7423,6 +8225,67 @@ fn main() {
     println!("{}", 0b1010); // binary
     println!("{}", 2.5e-3); // a float with an exponent
     println!("{}", 42u8); // a type suffix, passed straight through
+}
+=== crates/voltaic-cli/tests/run/macro_as_function.vlt.md
+//! # macro_as_function
+//!
+//! #510, run. A macro is called the way a function is, by juxtaposition, and the compiler
+//! writes the `!`: [doc 139 §7.1](<../../../../docs/139 - Voltaic 4 Tokens.md#71-the-40-spelling-and-the-recognition-rule>).
+//! `print` lowers to `println!` at every arity, so `print "{} {}" a b` ends its line where
+//! Rust's own `print!`, reached as `std::print`, does not. `assert` on a comparison still
+//! becomes `assert_eq!`, a `macro_rules!` from a `rust` block is called like any other name,
+//! `unreachable!` is the no-argument call, and a local named `format` is a function, not the
+//! macro, because a Voltaic binding wins.
+
+macro_rules! loud {
+    ($e:expr) => {{
+        $e + 1
+    }};
+}
+
+use std::fmt::Write;
+
+fn shout(s: String) -> String {
+    let format = |t| t + "!";
+    format(s)
+}
+
+fn main() {
+    let a = 1;
+    let b = 2;
+    println!("{a} {b}");
+    println!("{} {}", a, b);
+    std::print!("no newline, ");
+    println!("then one");
+    assert_eq!(a + 1, b);
+    assert!(a < b);
+    assert_eq!(a + 1, b);
+    let joined = format!("{a}-{b}");
+    println!("{joined}");
+    let mut text = String::new();
+    let _written = write!(&mut text, "square of {b}");
+    println!("{text}");
+    let xs = vec!(1, 2, 3);
+    println!("{xs:?}");
+    let guarded = if a > b { unreachable!() } else { a + b };
+    println!("{guarded}");
+    println!("{}", loud!(a));
+    println!("{}", shout("hey".to_string()));
+    eprintln!("to stderr: {a}");
+}
+=== crates/voltaic-cli/tests/run/macro_import_function.vlt.md
+//! # macro_import_function
+//!
+//! #510, run. `write` is a standard macro, but a Voltaic binding wins: once
+//! `import std::fs::write` names it, `write path data` calls the function, rule 1 of
+//! [doc 139 §7.1](<../../../../docs/139 - Voltaic 4 Tokens.md#71-the-40-spelling-and-the-recognition-rule>).
+
+use std::fs::write;
+
+fn main() {
+    let path = std::env::temp_dir().join("voltaic_macro_import_function.txt");
+    let written = write(&path, "data");
+    println!("{}", written.is_ok());
 }
 === crates/voltaic-cli/tests/run/macro_value_braces.vlt.md
 //! # macro_value_braces
@@ -8758,6 +9621,47 @@ fn main() {
     println!("{}", keep("  padded  ", "abcd"));
     println!("{}", answer(5));
 }
+=== crates/voltaic-cli/tests/run/not_precedence.vlt.md
+//! # `not` binds as Rust's `!` does
+//!
+//! #506: `not` is a prefix operator, tighter than every binary operator, so `not a == b` is
+//! `(not a) == b`, and on an integer `not` is bitwise not, as `!` is in Rust
+//! ([doc 139 §3.1](<../../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>)).
+//! A negated pattern test brackets the test, `not (x is Some _)`, and the brackets do not
+//! reach the Rust. `and` and `or` are `&&` and `||` at their rungs, and a ladder row splits
+//! on `and` where it splits on `&&`.
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        Some(0) if true || false => 2,
+        _ => 0,
+    }
+}
+
+fn main() {
+    let a: u8 = 5;
+    let b: u8 = 250;
+    let yes = true;
+    let no = false;
+    let head = Some(3);
+    let mask: u8 = 0b1010;
+    let bits: u8 = 0b0110;
+    println!(
+        "{} {} {} {}",
+        !a == b,
+        !yes == no,
+        !matches!(head, Some(_)),
+        (!mask) & bits
+    );
+    println!(
+        "{} {} {}",
+        yes && !no || no,
+        !!yes,
+        matches!(head, None | Some(3))
+    );
+    println!("{} {} {}", bucket(Some(7)), bucket(Some(0)), bucket(None));
+}
 === crates/voltaic-cli/tests/run/one_shot_effect.vlt.md
 //! # one_shot_effect
 //!
@@ -9957,6 +10861,104 @@ fn main() {
     let mut c = Counter { value: 1 };
     println!("{}", (&mut c).in_record());
     println!("{}", (&mut c).in_record());
+}
+=== crates/voltaic-cli/tests/run/record_labelled.vlt.md
+//! # A record built like a labelled call
+//!
+//! [Doc 141 §2](<../../../../docs/141 - Names, Records and Declarations.md#2-515--a-record-is-built-like-a-labelled-call>)
+//! spells a construction as the constructor followed by `label: value` for every field. On
+//! one line each value is one operand; beneath the constructor each line is one field, and
+//! a value that is itself a construction may open a block of its own. Fields may come in any
+//! order and are evaluated in the order written, which `noted` proves by printing as it
+//! goes. The spread `...base` is last, and a variant is built the same way. `x: x` is the
+//! shorthand, and the Rust keeps it as Rust's own `Point { x, y }`.
+
+#[derive(Debug, Clone, Copy)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+#[derive(Debug)]
+struct Line {
+    from: Point,
+    to: Point,
+}
+
+#[derive(Debug)]
+enum Shape {
+    Circle { radius: f64 },
+    Square { side: f64 },
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: &Shape) -> f64 {
+    match s {
+        Circle { radius } => radius * radius,
+        Square { side } => side * side,
+    }
+}
+
+fn noted(name: &str, v: i32) -> i32 {
+    println!("{name} = {v}");
+    v
+}
+
+fn main() {
+    let p = Point { x: 10, y: 20 };
+    let x = 3;
+    let y = 4;
+    let q = Point { x, y };
+    let r = Point {
+        y: noted("y", 2),
+        x: noted("x", 1),
+    };
+    let s = Point { y: 7, ..q };
+    let near = Line {
+        from: Point { x: 0, y: 0 },
+        to: Point { x: 1, y: 1 },
+    };
+    let far = Line {
+        from: Point { x: 5, y: p.y + 1 },
+        to: Point { x: 8, y: 9 },
+    };
+    let c = Shape::Circle { radius: 2.5 };
+    let d = Square { side: 1.5 };
+    println!("{p:?} {q:?} {r:?} {s:?}");
+    println!("{near:?}");
+    println!("{far:?}");
+    println!("{c:?} {d:?}");
+    println!("{} {} {} {}", p.x, near.from.x, area(&c), area(&d));
+    println!("{}", far.to.y);
+}
+=== crates/voltaic-cli/tests/run/record_patterns.vlt.md
+//! # A braced pattern beside a labelled construction
+//!
+//! A construction is a call and a pattern is a shape
+//! ([doc 141 §2.1](<../../../../docs/141 - Names, Records and Declarations.md#21-the-40-spelling>)):
+//! the record is built with labels, and taken apart with the braces it always had, where
+//! the names inside are binders.
+
+#[derive(Debug, Clone, Copy)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn describe(p: Point) -> String {
+    match p {
+        Point { x: 0, y } => format!("on the y axis at {y}"),
+        Point { x, y: 0 } => format!("on the x axis at {x}"),
+        _ => "elsewhere".to_string(),
+    }
+}
+
+fn main() {
+    println!("{}", describe(Point { x: 0, y: 5 }));
+    println!("{}", describe(Point { x: 4, y: 0 }));
+    let Point { x, y } = Point { y: 2, x: 1 };
+    println!("{x} {y}");
 }
 === crates/voltaic-cli/tests/run/ref_pattern.vlt.md
 //! # ref_pattern
@@ -11401,6 +12403,49 @@ fn main() {
     println!("{}", (&mut c).twice());
     println!("{}", (&mut c).over_three());
 }
+=== crates/voltaic-cli/tests/run/statement_tail.vlt.md
+//! # A body that ends in a statement returns `()`
+//!
+//! [Doc 139 §5.1](<../../../../docs/139 - Voltaic 4 Tokens.md#51-the-40-spelling-and-the-tail-rule>)'s
+//! tail rule: a body whose last line is a statement returns `()`, and one whose last line is
+//! an expression returns its value. So `main` needs no signature and no closing `()` line,
+//! and neither does a function ending in a binding, an assignment or a call that gives `()`.
+//! `main` itself ends in a `loop` left by `break`, which is `()` too. A function ending in a
+//! value still returns it.
+
+fn show(text: &str) {
+    println!("{text}");
+}
+
+fn bound(n: i32) {
+    let _doubled = n * 2;
+}
+
+fn counted(n: &mut i32) {
+    *n += 1;
+}
+
+fn total(a: i32, b: i32) -> i32 {
+    let sum = a + b;
+    sum
+}
+
+fn main() {
+    show("shown");
+    bound(3);
+    let mut n = 1;
+    counted(&mut n);
+    println!("counted {n}");
+    let t = total(2, 3);
+    println!("total {t}");
+    loop {
+        if n == 0 {
+            break;
+        }
+        println!("at {n}");
+        n -= 1;
+    }
+}
 === crates/voltaic-cli/tests/run/static_member_return.vlt.md
 //! # static_member_return
 //!
@@ -12808,6 +13853,8 @@ pub fn empty() -> Inventory {
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/bad_quote.vlt.md
 !! rejected VLT0013
+=== crates/voltaic-cli/tests/ui/bang_apply.vlt.md
+!! rejected VLT0172
 === crates/voltaic-cli/tests/ui/beginner_let.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/beginner_match.vlt.md
@@ -12999,6 +14046,12 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0129
 === crates/voltaic-cli/tests/ui/label_in_hole_wrong.vlt.md
 !! rejected VLT0137
+=== crates/voltaic-cli/tests/ui/lambda_bare_argument.vlt.md
+!! rejected VLT0171
+=== crates/voltaic-cli/tests/ui/lambda_constructor_parameter.vlt.md
+!! rejected VLT0171
+=== crates/voltaic-cli/tests/ui/lambda_typed_unbracketed.vlt.md
+!! rejected VLT0171
 === crates/voltaic-cli/tests/ui/lazy_mut.vlt.md
 !! rejected VLT0161
 === crates/voltaic-cli/tests/ui/lazy_parameters.vlt.md
@@ -13030,13 +14083,15 @@ fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/linear_return.vlt.md
 !! rejected VLT0602
 === crates/voltaic-cli/tests/ui/literate.vlt.md
-!! rejected VLT0113
+!! rejected VLT0137
 === crates/voltaic-cli/tests/ui/local_test.vlt.md
 !! rejected VLT0112
 === crates/voltaic-cli/tests/ui/lowering_missing.vlt.md
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/lowering_shape.vlt.md
 !! rejected VLT0131
+=== crates/voltaic-cli/tests/ui/macro_ambiguous.vlt.md
+!! rejected VLT0174
 === crates/voltaic-cli/tests/ui/macro_body_mismatched.vlt.md
 !! rejected VLT0012
 === crates/voltaic-cli/tests/ui/matches_lambda_guard.vlt.md
@@ -13075,6 +14130,10 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0124
 === crates/voltaic-cli/tests/ui/operator_shape.vlt.md
 !! rejected VLT0126
+=== crates/voltaic-cli/tests/ui/or_after_is.vlt.md
+!! rejected VLT0170
+=== crates/voltaic-cli/tests/ui/or_after_is_binder.vlt.md
+!! rejected VLT0140
 === crates/voltaic-cli/tests/ui/over_shape.vlt.md
 !! rejected VLT0127
 === crates/voltaic-cli/tests/ui/over_value.vlt.md
@@ -13139,6 +14198,12 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0302
 === crates/voltaic-cli/tests/ui/receiverless_toplevel.vlt.md
 !! rejected VLT0103
+=== crates/voltaic-cli/tests/ui/record_positional.vlt.md
+!! rejected VLT0146
+=== crates/voltaic-cli/tests/ui/record_tuple_labels.vlt.md
+!! rejected VLT0146
+=== crates/voltaic-cli/tests/ui/record_unparenthesised_argument.vlt.md
+!! rejected VLT0146
 === crates/voltaic-cli/tests/ui/refinement_as_value.vlt.md
 !! rejected VLT0803
 === crates/voltaic-cli/tests/ui/refinement_bits_mixed.vlt.md
@@ -13275,8 +14340,6 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0131
 === crates/voltaic-cli/tests/ui/unit_receiver.vlt.md
 !! rejected VLT0115
-=== crates/voltaic-cli/tests/ui/unit_tail.vlt.md
-!! rejected VLT0113
 === crates/voltaic-cli/tests/ui/unit_twice.vlt.md
 !! rejected VLT0141
 === crates/voltaic-cli/tests/ui/unit_type_variable.vlt.md
@@ -15188,13 +16251,135 @@ pub fn described(text: &str) -> Result<String, String> {
 === crates/voltaic-emit/tests/statement_do/then_await.vlt.md
 !! rejected VLT0130
 === crates/voltaic-fmt/tests/fmt/alignment.canonical.vlt
-!! rejected VLT0128
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Reading {
+    id: u32,
+    label: String,
+    mut_flag: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marked {
+    first: u32,
+    second: u32,
+
+    third: u8,
+    fourth_name_is_long: u8,
+}
+
+fn describe(n: u8) -> &str {
+    match n {
+        0 => "none",
+        1 => "one",
+        n => "many",
+    }
+}
+
+fn describe_all(other_numbers: u8) -> &str {
+    match other_numbers {
+        0 => "none",
+        1 => "one",
+        other_numbers => "many",
+    }
+}
+
+fn tier(spend: u32) -> &str {
+    if spend > 10_000 {
+        "platinum"
+    } else if spend > 1_000 {
+        "gold"
+    } else {
+        "basic"
+    }
+}
+
+fn main() {
+    let a = 1;
+    let total = 2;
+    let mut third = 3;
+    println!("one");
+    let b = 4;
+
+    let longer_name = 5;
+    let c = 6;
+}
 === crates/voltaic-fmt/tests/fmt/alignment.vlt
-!! rejected VLT0128
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Reading {
+    id: u32,
+    label: String,
+    mut_flag: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marked {
+    first: u32,
+    second: u32,
+
+    third: u8,
+    fourth_name_is_long: u8,
+}
+
+fn describe(n: u8) -> &str {
+    match n {
+        0 => "none",
+        1 => "one",
+        n => "many",
+    }
+}
+
+fn describe_all(other_numbers: u8) -> &str {
+    match other_numbers {
+        0 => "none",
+        1 => "one",
+        other_numbers => "many",
+    }
+}
+
+fn tier(spend: u32) -> &str {
+    if spend > 10_000 {
+        "platinum"
+    } else if spend > 1_000 {
+        "gold"
+    } else {
+        "basic"
+    }
+}
+
+fn main() {
+    let a = 1;
+    let total = 2;
+    let mut third = 3;
+    println!("one");
+    let b = 4;
+
+    let longer_name = 5;
+    let c = 6;
+}
 === crates/voltaic-fmt/tests/fmt/alignment_cap.canonical.vlt
-!! rejected VLT0128
+fn far(a_very_long_parameter_name_here: u8) -> u8 {
+    match a_very_long_parameter_name_here {
+        0 => 1,
+        a_very_long_parameter_name_here => 2,
+    }
+}
+
+fn main() {
+    let a = 1;
+    let a_binding_with_an_extremely_long_name = 2;
+}
 === crates/voltaic-fmt/tests/fmt/alignment_cap.vlt
-!! rejected VLT0128
+fn far(a_very_long_parameter_name_here: u8) -> u8 {
+    match a_very_long_parameter_name_here {
+        0 => 1,
+        a_very_long_parameter_name_here => 2,
+    }
+}
+
+fn main() {
+    let a = 1;
+    let a_binding_with_an_extremely_long_name = 2;
+}
 === crates/voltaic-fmt/tests/fmt/assoc_generic.canonical.vlt
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/assoc_generic.vlt
@@ -20263,6 +21448,108 @@ fn main() {
 
 fn main() {
     println!("{}", 1);
+}
+=== crates/voltaic-parser/tests/both_spellings/lambda_3x.vlt.md
+//! # One program, two spellings
+//!
+//! One of a pair: `lambda_3x` and `lambda_40` spell the same program in 3.x and in 4.0, and
+//! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
+
+fn twice(x: u32) -> u32 {
+    x * 2
+}
+
+fn shapes(xs: Vec<u32>) -> u32 {
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let summed = xs.iter().fold(0, |acc, x| acc + x);
+    let paired = |(l, r)| l + r;
+    let wild = |_| 0u32;
+    let unit = |()| 1u32;
+    let factory = || 42u32;
+    let typed = |c: char| c.is_ascii();
+    let curried = |a| |b| a + b;
+    let moved = move |x| x + summed;
+    let pointer = {
+        let __vlt_t: fn(u32) -> u32 = twice;
+        __vlt_t
+    };
+    summed
+}
+=== crates/voltaic-parser/tests/both_spellings/lambda_40.vlt.md
+//! # One program, two spellings
+//!
+//! One of a pair: `lambda_3x` and `lambda_40` spell the same program in 3.x and in 4.0, and
+//! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
+
+fn twice(x: u32) -> u32 {
+    x * 2
+}
+
+fn shapes(xs: Vec<u32>) -> u32 {
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let summed = xs.iter().fold(0, |acc, x| acc + x);
+    let paired = |(l, r)| l + r;
+    let wild = |_| 0u32;
+    let unit = |()| 1u32;
+    let factory = || 42u32;
+    let typed = |c: char| c.is_ascii();
+    let curried = |a| |b| a + b;
+    let moved = move |x| x + summed;
+    let pointer = {
+        let __vlt_t: fn(u32) -> u32 = twice;
+        __vlt_t
+    };
+    summed
+}
+=== crates/voltaic-parser/tests/both_spellings/words_3x.vlt.md
+//! # One program, two spellings
+//!
+//! One of a pair: `words_3x` and `words_40` spell the same program in 3.x and in 4.0, and
+//! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
+
+fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+fn bits(mask: u8, flags: u8) -> u8 {
+    (!mask) & flags
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        Some(0) if true || false => 2,
+        _ => 0,
+    }
+}
+
+fn tight(head: Option<u8>) -> bool {
+    matches!(head, None | Some(0))
+}
+=== crates/voltaic-parser/tests/both_spellings/words_40.vlt.md
+//! # One program, two spellings
+//!
+//! One of a pair: `words_3x` and `words_40` spell the same program in 3.x and in 4.0, and
+//! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
+
+fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+fn bits(mask: u8, flags: u8) -> u8 {
+    (!mask) & flags
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        Some(0) if true || false => 2,
+        _ => 0,
+    }
+}
+
+fn tight(head: Option<u8>) -> bool {
+    matches!(head, None | Some(0))
 }
 === crates/voltaic-parser/tests/cross_file_instance/instance_only.vlt.md
 //! # An instance without its class

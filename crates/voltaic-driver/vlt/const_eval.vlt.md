@@ -22,7 +22,6 @@ const HELP : &str = "a `const` is evaluated by rustc while it compiles, so its v
 const HEAP_TYPES : &[&str] = &["Vec", "String", "Box", "Rc", "Arc", "HashMap", "HashSet", "BTreeMap", "BTreeSet", "VecDeque", "BinaryHeap", "LinkedList", "Cow"]
 const TRAIT_METHODS : &[&str] = &["clone", "default", "from", "into", "try_from", "try_into", "to_string", "to_owned", "as_ref", "as_mut", "borrow", "borrow_mut", "deref", "deref_mut", "eq", "ne", "cmp", "partial_cmp", "lt", "le", "gt", "ge", "max", "min", "clamp", "add", "sub", "mul", "div", "rem", "neg", "not", "hash", "fmt", "iter", "iter_mut", "into_iter", "next", "map", "filter", "filter_map", "flat_map", "collect", "sum", "product", "zip", "enumerate", "rev", "take", "skip", "chain", "count", "any", "all", "find", "position", "for_each", "push", "insert", "extend"]
 const UNFILLED : &str = "\"a comprehension in a const fills its whole array\""
-const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
 const CONST_MACROS : &[&str] = &["panic", "assert", "unreachable", "todo", "unimplemented", "matches", "concat", "stringify", "include_bytes", "include_str", "env", "option_env", "line", "column", "file", "module_path", "cfg"]
 
 @derive Debug PartialEq Eq
@@ -261,8 +260,8 @@ check_site e plan =
 
 check_macro : &Plan -> &str -> Span -> ()
 check_macro plan name at =
-  | IO_MACROS.contains (&name)     = refuse plan at $ format! \-> "`{name}!` carries `io`, which a const cannot"
-  | !CONST_MACROS.contains (&name) = refuse plan at $ format! \-> "`{name}!` cannot run in a const"
+  | (voltaic_ast::std_macro name).is_some_and (\row -> row.io) = refuse plan at $ format! \-> "`{name}!` carries `io`, which a const cannot"
+  | !CONST_MACROS.contains (&name)                             = refuse plan at $ format! \-> "`{name}!` cannot run in a const"
   ()
 
 check_method : &Plan -> &str -> Span -> ()

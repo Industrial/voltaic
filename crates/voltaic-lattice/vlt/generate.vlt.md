@@ -497,6 +497,15 @@ where_scope wheres store env =
 `plain_statement` binds a binding and types anything else, and `expr_type` records the type
 of every expression's span after `expr_shape` computes it.
 
+`tail_type` is the tail rule of [doc 139 §5.1](<../../../docs/139 - Voltaic 4 Tokens.md#51-the-40-spelling-and-the-tail-rule>):
+a block whose last line is a statement is `()`, as a Rust block ending in `let` or an item
+is. A binding and a nested item are the statements whose type was otherwise a fresh hole,
+which is what left a signature-free `main` ending in a binding at `VLT0128`; an assignment,
+a `for` and an `over` already type as `()`. A `loop` is `()` only when it is left by a plain
+`break` and by no `break` carrying a value, since a loop no `break` leaves never ends and
+may stand where any type is expected. `return`, `break` and `continue` keep their hole for
+the same reason.
+
 ```voltaic
 pub(crate) block_type : &Block -> &mut Store -> &Scope -> Ty
 block_type block store env =
@@ -508,7 +517,67 @@ block_type block store env =
   loop
     Some stmt = it.next () else break
     last := plain_statement (&stmt.expr) store $ &mut inner
-  last
+  tail_type block last
+
+pub(crate) tail_type : &Block -> Ty -> Ty
+tail_type block last =
+  | block.stmts.last () is Some stmt && ends_as_statement (&stmt.expr) = Ty::unit ()
+  | _                                                                  = last
+
+ends_as_statement : &Expr -> bool
+ends_as_statement e =
+  | e is Expr::Binding _ or Expr::Item { .. } = true
+  | e is Expr::Loop { body, .. }              =
+    found = loop_exits body
+    found.0 && !found.1
+  | _                                         = false
+
+loop_exits : &Block -> (bool, bool)
+loop_exits block =
+  mut plain  = false
+  mut valued = false
+  mut it = block.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
+    found = exits_of $ &stmt.expr
+    plain := plain || found.0
+    valued := valued || found.1
+  (plain, valued)
+
+exits_of : &Expr -> (bool, bool)
+exits_of e =
+  | e is Expr::Break { label, value, .. }         = (value.is_none () && label.is_none (), value.is_some () || label.is_some ())
+  | e is Expr::Binding b                          =
+    | &b.r#otherwise is Some other = loop_exits other
+    | _                            = (false, false)
+  | e is Expr::Block { body, .. }                 = loop_exits body
+  | e is Expr::If { then_block, r#otherwise, .. } =
+    first = loop_exits then_block
+    | r#otherwise is Some other =
+      second = loop_exits other
+      (first.0 || second.0, first.1 || second.1)
+    | _                         = first
+  | e is Expr::Ladder { rows, .. }                =
+    mut plain  = false
+    mut valued = false
+    mut it = rows.iter ()
+    loop
+      Some row = it.next () else break
+      found = loop_exits $ &row.body
+      plain := plain || found.0
+      valued := valued || found.1
+    (plain, valued)
+  | e is Expr::Case { arms, .. }                  =
+    mut plain  = false
+    mut valued = false
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
+      found = exits_of $ &arm.body
+      plain := plain || found.0
+      valued := valued || found.1
+    (plain, valued)
+  | _                                             = (false, false)
 
 pub(crate) plain_statement : &Expr -> &mut Store -> &mut Scope -> Ty
 plain_statement e store env =
@@ -587,6 +656,10 @@ expr_shape e store env =
     typed = arguments (args.as_slice ()) false store env
     called_method (&name.text) recv typed (*span) store env
   | e is Expr::Dot { recv, name, span, .. }                                                      = called_method (&name.text) recv (Vec::new ()) (*span) store env
+  | e is Expr::Call { callee, args, .. } && crate::typed_macro::is_print_call callee args        =
+    _ = expr_type callee store env
+    _ = expr_type (&args[0]) store env
+    Ty::unit ()
   | e is Expr::Call { callee, args, span, .. }                                                   =
     head     = expr_type callee store env
     mut seen = Vec::new ()
@@ -628,6 +701,9 @@ expr_shape e store env =
   | e is Expr::MacroCall { name, args, .. } && name == "vec"                                     =
     crate::scope::mention e store env
     crate::typed_macro::macro_type name (args.as_slice ()) store env
+  | e is Expr::MacroCall { name, .. } && crate::typed_macro::is_io_macro name                    =
+    crate::scope::mention e store env
+    Ty::unit ()
   | e is Expr::MacroCall { .. }                                                                  =
     crate::scope::mention e store env
     crate::ranged::negated e store

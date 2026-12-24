@@ -28,7 +28,6 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0110` | spaced path separator |
 | `VLT0111` | newtype shape |
 | `VLT0112` | local test |
-| `VLT0113` | unit tail |
 | `VLT0114` | reserved word |
 | `VLT0115` | method call syntax |
 | `VLT0116` | pipeline section |
@@ -129,3 +128,8 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0198` | lift unverified |
 | `VLT0199` | lift input |
 | `VLT0302` | field shadow |
+| `VLT0172` | apply after call |
+| `VLT0174` | macro ambiguous |
+| `VLT0170` | or after is |
+| `VLT0171` | lambda shape |
+| `VLT0146` | construction shape |

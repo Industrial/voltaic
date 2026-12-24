@@ -567,6 +567,21 @@ pub(crate) fn has_two_impls_for_one_type(file: &Source) -> bool {
     .any(|(at, head)| heads[at + 1..].contains(head))
 }
 
+/// A **`main` with no signature** — #508, doc 139 §5: a block whose last line
+/// is a statement is `()`, so `main =` stands alone.
+///
+/// A line that starts `main =`, in a file with no line that starts `main :`.
+pub(crate) fn has_a_main_without_a_signature(file: &Source) -> bool {
+  let starts_line =
+    |index: usize| index == 0 || matches!(file.spellings[index - 1].as_str(), "«nl»" | "«dedent»");
+  let headed = |next: &str| {
+    (0..file.spellings.len().saturating_sub(1)).any(|index| {
+      starts_line(index) && file.spellings[index] == "main" && file.spellings[index + 1] == next
+    })
+  };
+  headed("=") && !headed(":")
+}
+
 /// A **refutable binding with an `else` tail** — doc 87 §5.6, Rust's
 /// `let … else`.
 ///

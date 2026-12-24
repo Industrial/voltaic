@@ -13,7 +13,7 @@ import voltaic_lexer::{TokenKind, Trivia, TriviaKind}
 
 import crate::ParseError
 import crate::juxtapose::juxtapose
-import crate::operand::{ungrouped, unit_tail}
+import crate::operand::ungrouped
 import crate::token::{is_word, token_text}
 import crate::where_clause::{where_body, where_locals}
 
@@ -160,7 +160,7 @@ one-line bodies.
 
 ```voltaic
 pub(super) clause : Vec Pattern -> &Ident -> bool -> &mut Parser -> Result Clause ParseError
-clause row name returns_unit p =
+clause row _name _returns_unit p =
   start = row.first ().map_or (p.peek_span ().0) (\first -> first.span ().0)
   | p.opens_a_guard_list () =
     p.advance ()
@@ -193,11 +193,9 @@ clause row name returns_unit p =
     })
   after = p.newline_with_trailing "expected a line break after `=`"
   (p.expect_with Code::EmptyBody (&TokenKind::Indent) "expected an indented body")?
-  reported = p.r#errors.len ()
   settled  = settle_comment (p.statements ()) after
   block    = settled.0
   trailing = settled.1
-  | returns_unit && p.r#errors.len () == reported = unit_tail name (&block)
   wheres =
     | p.check (&TokenKind::Kw Keyword::Where) = where_body (&row) p
     | _                                       = where_locals (&row) p

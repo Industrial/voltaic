@@ -1,4 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
+performs_io : &str -> bool @ name shared
 clause_row : &[voltaic_ast::Clause] -> Row ! mut found + diverge @ clauses owned
 clause_row_with : &[voltaic_ast::Clause] -> &[(String, Row)] -> Row ! mut found + diverge @ clauses shared, known shared
 block_row : &Block -> Row ! mut found + diverge @ block owned
@@ -34,7 +35,6 @@ last_segment : &str -> String @ path shared
 io_aliases : &str -> &str -> Vec<String> @ local shared, full shared
 root_of : &Expr -> String @ __vlt_a0 shared
 fail_of : &Ty -> Option<Effect> ! none @ declared shared
-IO_MACROS : &[&str]
 IO_PATHS : &[&str]
 PANICKING : &[&str]
 TRIED : &str

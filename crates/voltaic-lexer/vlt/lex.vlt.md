@@ -42,7 +42,11 @@ thing: a newline, which either ends the line or, when the line ends on an operat
 next line starts with `>>>`, `<<<` or a deeper `.method`, continues it; a comment or an
 attribute, which becomes trivia; or a token, scanned by `scan_token`. After a `rust` keyword
 or a macro's `!`, the indented body that follows is taken whole as one `RustBlock` or
-`MacroBody` token.
+`MacroBody` token. A `!` glued to a `.member` never opens a body: Rust has no method
+macros, so `x.f!` is the no-argument call of
+[doc 139 §6.1](<../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>),
+and a bracket glued after it, `counts.borrow_mut![at]`, is an index. `after_a_member`
+is that test.
 
 `start_of_line` skips blank lines, which become blank-line trivia, and comment and attribute
 lines, then compares the indentation with the stack in `sync_indent`: a deeper line pushes
@@ -109,7 +113,7 @@ pub(crate) data Lexer
     start = cur.pos ()
     kind = it.scan_token ()
     opens_a_rust_block = kind == TokenKind::Kw Keyword::Rust
-    opens_a_macro_body = kind == TokenKind::Bang && !ws && toks.last ().is_some_and (\t -> t.kind.is_ident () && t.span.1 == start)
+    opens_a_macro_body = kind == TokenKind::Bang && !ws && toks.last ().is_some_and (\t -> t.kind.is_ident () && t.span.1 == start) && !after_a_member (&toks)
     it.track_delims (&kind) start
     it.push kind (start, cur.pos ()) ws
 
@@ -532,4 +536,14 @@ Lexer::new src = Lexer {
   at_line_start = true,
   continued = false,
 }
+```
+
+`after_a_member` asks whether the name just pushed was reached through a `.`, which is what
+keeps `x.f!` a call: the token before the name is the `.`.
+
+```voltaic
+after_a_member : &[Token] -> bool
+after_a_member toks =
+  n = toks.len ()
+  n >= 2 && toks[n - 2].kind == TokenKind::Dot
 ```

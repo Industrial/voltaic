@@ -1,0 +1,7 @@
+error[VLT0170]: after `is`, `or` continues the pattern
+  --> or_after_is.vlt.md:13:19
+   |
+13 |   t             = x is None or y > 0
+   |                   ^^^^^^^^^^^^^^^^
+  = help: so the alternatives here ran on into a value, and the token after them cannot follow a pattern. To test and then take a disjunction, bracket the test: `(x is A) or y > 0`
+

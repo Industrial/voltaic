@@ -97,12 +97,18 @@ fn a_binding_is_not_an_await() {
   assert_eq!(body("  (a, b) = p\n"), "let (a, b) = p;");
 }
 
-/// Postfix `.await` is **deleted**. Asserted as a parse failure, because the
-/// spelling worked for fifteen plans and a reader may still try it.
+/// Postfix `.await` is **deleted**: it is no await. It reads as a field named
+/// `await`, written `r#await`, which rustc refuses.
+///
+/// Until #508 this asserted a parse failure, and the failure was `VLT0113`'s,
+/// not the deletion's: the body ended in a binding with no `()` line. With the
+/// unit-tail rule retired (doc 139 §5) that body parses, so the test now says
+/// what the spelling actually lowers to.
 #[test]
-fn postfix_await_no_longer_parses() {
-  assert!(
-    parse_source("main : ()\nmain =\n  r = (fetch id).await\n").is_err(),
+fn postfix_await_is_not_an_await() {
+  let lowered = body("  r = (fetch id).await\n");
+  assert_eq!(
+    lowered, "let r = fetch(id).r#await;",
     "doc 30 deletes postfix `.await`: every await binds"
   );
 }

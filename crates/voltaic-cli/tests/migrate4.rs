@@ -315,6 +315,25 @@ fn shadow_rename_is_first_in_the_default_pass() {
   );
 }
 
+/// Doc 142 §3.1: rows 1, 3 to 7 and 9, in that order, as batch 3 registered them.
+#[test]
+fn the_default_pass_follows_doc_142s_order() {
+  let pass = selected(None, None).expect("the default pass");
+  let names: Vec<&str> = pass.iter().map(|rewrite| rewrite.name).collect();
+  assert_eq!(
+    names,
+    [
+      "shadow_rename",
+      "macro_call",
+      "words",
+      "lambda",
+      "bang_call",
+      "unit_tail",
+      "record"
+    ]
+  );
+}
+
 #[test]
 fn the_alpha_gate_ignores_the_new_name_in_a_comment_or_a_string() {
   shadow_renamed("shadow_comment.vlt.md");
@@ -549,4 +568,86 @@ fn migrate_refuses_an_unknown_rewrite() {
   assert!(!out.status.success());
   assert!(String::from_utf8_lossy(&out.stderr).contains("no 4.0 rewrite is named"));
   std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A token rewrite of batch 3 over its fixture: it passes its gate, and the page
+/// becomes its expected text with the prose untouched.
+fn respelled_by(rewrite: &str, name: &str) {
+  let (page, outcome) = run_over(name, &registered(rewrite));
+  assert_eq!(outcome.stopped, None, "{name}");
+  assert_eq!(outcome.applied, vec![rewrite], "{name}");
+  let expected = name.replace(".vlt.md", ".migrated.vlt.md");
+  assert_eq!(outcome.text, read(&fixture(&expected)), "{name}");
+  assert_eq!(
+    prose_of(&fixture(name), &outcome.text),
+    prose_of(&fixture(name), &page),
+    "{name}: the prose is untouched"
+  );
+}
+
+/// #510 (doc 139 §7.4): `name! \-> a \-> b` becomes `name a b`, bracketing an
+/// argument that is not an atom; `println!` becomes `print`; a multi-line
+/// argument keeps its 3.x spelling.
+#[test]
+fn macro_call_respells_macro_calls_as_function_calls() {
+  respelled_by("macro_call", "macro_call/calls.vlt.md");
+}
+
+/// #509 (doc 139 §6.4): a call whose only argument is a spaced `()` becomes a `!`
+/// call, and `pair v.len () 3`, whose `()` is a unit argument, is left alone.
+#[test]
+fn bang_call_respells_no_argument_calls_and_leaves_unit_arguments() {
+  respelled_by("bang_call", "bang_call/calls.vlt.md");
+}
+
+/// The migrated texts are fixpoints: each rewrite, run again over its own output,
+/// changes nothing.
+#[test]
+fn the_token_rewrites_are_idempotent() {
+  for (rewrite, name) in [
+    ("macro_call", "macro_call/calls.migrated.vlt.md"),
+    ("bang_call", "bang_call/calls.migrated.vlt.md"),
+  ] {
+    let (page, outcome) = run_over(name, &registered(rewrite));
+    assert_eq!(outcome.stopped, None, "{name}");
+    assert_eq!(outcome.text, page, "{name}");
+  }
+}
+
+/// The three shapes batch 3's dry run found the 4.0 spelling reading
+/// differently: a printing macro and a clock read inside a function, whose
+/// effect row the sidecar records, and a ladder whose rows test one call.
+#[test]
+fn the_token_rewrites_keep_effects_and_ladders() {
+  respelled_by("macro_call", "macro_call/effects.vlt.md");
+  respelled_by("bang_call", "bang_call/effects.vlt.md");
+  respelled_by("bang_call", "bang_call/ladder.vlt.md");
+}
+
+/// The binary runs each token rewrite over its fixtures with the real sidecar
+/// gate, which the library tests above leave out: the respelled file must keep
+/// its inferred signatures, effect rows included.
+#[test]
+fn the_token_rewrites_keep_the_sidecar() {
+  for (rewrite, name) in [
+    ("macro_call", "calls"),
+    ("macro_call", "effects"),
+    ("bang_call", "calls"),
+    ("bang_call", "effects"),
+    ("bang_call", "ladder"),
+  ] {
+    let dir = scratch(&format!("{rewrite}-{name}"));
+    let page = format!("{name}.vlt.md");
+    let from = fixture(&format!("{rewrite}/{page}"));
+    std::fs::copy(&from, dir.join(&page)).expect("should copy the fixture");
+    let out = voltaic(&["migrate", "--only", rewrite, &page], &dir);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{rewrite} {name}: {stdout}");
+    assert_eq!(
+      read(&dir.join(&page)),
+      read(&fixture(&format!("{rewrite}/{name}.migrated.vlt.md"))),
+      "{rewrite} {name}"
+    );
+    std::fs::remove_dir_all(&dir).ok();
+  }
 }

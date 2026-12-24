@@ -2,7 +2,7 @@
 can_end_a_type : &TokenKind -> bool @ __vlt_a0 shared
 capture_type : &mut Parser -> &str -> TypeStop -> Result<TypeExpr, ParseError> ! fail ParseError + mut closed_a_named_group + mut depth + mut group_followed_a_name + mut prev_kind + mut prev_was_a_name + mut shown + panic + diverge @ p shared, message owned, stop shared
 open_record : &mut Parser -> Result<String, ParseError> ! fail ParseError + mut closed_a_named_group + mut depth + mut group_followed_a_name + mut prev_kind + mut prev_was_a_name + mut shown + panic + diverge @ p shared
-clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError> ! fail ParseError + panic @ row owned, name shared, returns_unit shared, p shared
+clause : Vec<Pattern> -> &Ident -> bool -> &mut Parser -> Result<Clause, ParseError> ! fail ParseError + panic @ row owned, _name shared, _returns_unit shared, p shared
 settle_rung : Guard -> Guard @ rung owned
 lone_expression : &Block -> Option<Block> ! none @ block shared
 settle_comment : Block -> Option<Trivia> -> (Block, Option<Trivia>) @ block owned, trailing owned

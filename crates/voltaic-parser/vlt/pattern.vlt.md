@@ -10,7 +10,7 @@ import voltaic_ast::binary_lowering
 import voltaic_lexer::TokenKind
 
 import crate::ParseError
-import crate::expr::parse_expr
+import crate::expr::{parse_expr, word_ahead}
 import crate::operand::{constructor_path, range_or_literal}
 import crate::signature::capture_type
 import crate::token::{names_given, reserved_given, token_text, unbrace}
@@ -329,7 +329,9 @@ pattern_series p close =
 ```
 
 `head_patterns` reads the parameters of an equation, with any refinements written on them.
-`record_pattern` reads `Name { field = pattern, .. }`.
+`record_pattern` reads `Name { field = pattern, .. }`. `starts_a_pattern_argument` decides whether a
+constructor takes another argument pattern; it stops at an `and` with an operand after it, which
+joins a ladder condition ([doc 139 §3.3](<../../../docs/139 - Voltaic 4 Tokens.md#33-both-spellings-in-the-window>)), so `o is Some n and n > 5` binds `n` only.
 
 ```voltaic
 pub(crate) head_patterns : &mut Parser -> Result (Vec Pattern, Vec Refinement) ParseError
@@ -420,6 +422,7 @@ record_pattern p head start =
 
 pub(crate) starts_a_pattern_argument : &Parser -> bool
 starts_a_pattern_argument p =
+  | word_ahead p "and"                                                                                                                                                      = false
   | &p.peek ().kind is TokenKind::Ident _ or TokenKind::Int _ or TokenKind::Float _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Str { .. } or TokenKind::LParen = true
   | &p.peek ().kind is TokenKind::Kw (Keyword::True) or TokenKind::Kw (Keyword::False) or TokenKind::Kw (Keyword::SelfValue)                                                = true
   | _                                                                                                                                                                       = false

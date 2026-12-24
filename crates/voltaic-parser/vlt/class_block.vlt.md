@@ -13,6 +13,8 @@ import voltaic_lexer::Span
 
 import crate::ParseError
 import crate::datatype::{lowercase_name, member_line, split_visibility, upper_name, vis_width}
+import crate::expr::starts_an_operand
+import crate::operand::bare_lambda_arrow
 import crate::signature::type_vars
 import crate::typestate::{owner_args, refuse_state_field, state_args}
 
@@ -193,9 +195,14 @@ owner_type owner args span =
 ```
 
 `member_tokens` is the rewrite: it adds the owner type to the signature, binds the
-receiver, and turns a bare field name in the body into a read of the receiver's field. The
+receiver, and turns a bare field name in the body into a read of the receiver's field, except
+where it labels: a field of a braced record, `name = …`, or a glued `name:`, which names a
+field of a construction or a parameter of a call ([doc 141 §2](<../../../docs/141 - Names, Records and Declarations.md#2-515--a-record-is-built-like-a-labelled-call>)). The
 helpers after it handle `it`, names a local binding hides, and fields named inside string
-interpolations.
+interpolations. A lambda's parameters hide a field whether it is written `\x ->` or, in the
+4.0 spelling, `x ->` at the start of a slot (`opens_a_slot`, then the parser's own slot scan);
+and a pattern's binders end at an `and` that joins a condition as they do at `&&`
+(`joins_with_and`), per [doc 139 §3–§4](<../../../docs/139 - Voltaic 4 Tokens.md>).
 
 ```voltaic
 member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> Result (Vec Token) ParseError
@@ -249,7 +256,7 @@ member_tokens taken owner args fields slot =
 
     named = match_field (&t.kind) fields
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
-    labelled  = braces > 0 && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq)
+    labelled  = braces > 0 && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq) || (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Colon && !n.ws_before)
     covered   = skips.contains (&index) || hides (&hidden) (&t.kind) index
     | t.kind == TokenKind::Eq                              =
       in_head := false
@@ -349,10 +356,21 @@ binder_at taken index fields =
   before = (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Dot || n.kind == TokenKind::ColonColon)
   named && !after && !before
 
+opens_a_slot : &[Token] -> usize -> bool
+opens_a_slot taken index =
+  | index == 0 = false
+  | _          = (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::LParen || q.kind == TokenKind::LBracket || q.kind == TokenKind::Comma || q.kind == TokenKind::Eq || q.kind == TokenKind::Dollar || q.kind == TokenKind::Arrow || q.kind == TokenKind::Kw Keyword::Move)
+
+joins_with_and : &[Token] -> usize -> bool
+joins_with_and taken at =
+  | at > 0 && taken[at - 1].kind == TokenKind::Dot                                     = false
+  | (taken.get at).is_some_and (\t -> t.kind == TokenKind::Ident ("and".to_string ())) = (taken.get (at + 1)).is_some_and (\n -> starts_an_operand $ &n.kind)
+  | _                                                                                  = false
+
 binders : &[Token] -> usize -> bool -> &[FieldDecl] -> Vec (usize, usize, usize)
 binders taken index starts fields =
   Some first = taken.get index else return Vec::new ()
-  | first.kind == TokenKind::Backslash =
+  | first.kind == TokenKind::Backslash                                                       =
     mut found : Vec (usize, usize, usize) = Vec::new ()
     mut at = index + 1
     loop
@@ -368,9 +386,19 @@ binders taken index starts fields =
       Some f = found.get (spread.len ()) else break
       spread.push $ (f.0, at, 1)
     return spread
-  | !starts                            =
+  | opens_a_slot taken index && (bare_lambda_arrow $ (taken.split_at index).1) is Some arrow =
+    stop = index + arrow
+    mut spread : Vec (usize, usize, usize) = Vec::new ()
+    mut at = index
+    loop
+      | !(at < stop)              =
+        break
+      | binder_at taken at fields = spread.push $ (at, stop, 1)
+      at += 1
+    return spread
+  | !starts                                                                                  =
     return Vec::new ()
-  | first.kind == TokenKind::Or        =
+  | first.kind == TokenKind::Or                                                              =
     mut found : Vec (usize, usize, usize) = Vec::new ()
     mut in_pattern = false
     mut inner : usize = 0
@@ -385,7 +413,7 @@ binders taken index starts fields =
         break
       | t.kind == TokenKind::Kw Keyword::Is                                                                                                 =
         in_pattern := true
-      | (t.kind == TokenKind::AndAnd || t.kind == TokenKind::OrOr) && inner == 0                                                            =
+      | (t.kind == TokenKind::AndAnd || t.kind == TokenKind::OrOr || joins_with_and taken at) && inner == 0                                 =
         in_pattern := false
       | in_pattern && binder_at taken at fields && !(inner > 0 && (taken.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Eq))         = found.push $ (at, at, 1)
       at += 1

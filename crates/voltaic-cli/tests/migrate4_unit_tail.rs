@@ -1,0 +1,54 @@
+//! The `unit_tail` rewrite, #508 (doc 139 §5.4): every `()` line closing a
+//! block, and every signature whose whole type is `()`, is deleted one at a
+//! time and kept deleted only when the generated Rust is unchanged.
+//!
+//! `migrate4/unit_tail/tails.vlt.md` has a `()` after a binding, one after
+//! `print`, one after a call in a `-> ()` function, and three `: ()`
+//! signatures, one of which stays: `fill` ends in `counts.insert`, and
+//! without its signature it would return the `Option` that gives back.
+//! `tails.migrated.vlt.md` is the expected text; `VOLTAIC_UPDATE=1` rewrites
+//! it and then fails.
+
+use std::path::{Path, PathBuf};
+
+use voltaic_driver::{migrate_text, prose_of, selected};
+
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate4/unit_tail")
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
+  Ok(String::new())
+}
+
+#[test]
+fn redundant_unit_tails_go_and_a_meaningful_signature_stays() {
+  let path = fixture("tails.vlt.md");
+  let page = read(&path);
+  let rewrites = selected(Some("unit_tail"), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert_eq!(outcome.applied, vec!["unit_tail"]);
+  assert_eq!(
+    prose_of(&path, &outcome.text),
+    prose_of(&path, &page),
+    "the prose is untouched"
+  );
+  let expected = fixture("tails.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let again = migrate_text(&path, &outcome.text, &rewrites, no_sidecar);
+  assert!(
+    again.applied.is_empty(),
+    "a migrated file is unchanged by a second run"
+  );
+}

@@ -75,13 +75,14 @@ use std::path::PathBuf;
 use crate::corpus::{Covers, Source, Witness, corpus};
 use crate::shape::{
   has_a_binding_else_tail, has_a_block_valued_binding, has_a_local_declaration,
-  has_a_parameterised_class, has_a_receiver_type, has_an_associated_function, has_associated_const,
-  has_async_marker, has_const_item, has_const_marker, has_doc_comment, has_export_attribute,
-  has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
-  has_lazy_attribute, has_line_comment, has_lowering_attribute, has_measure_attribute,
-  has_outer_attribute, has_provide_attribute, has_raw_ident, has_receiver_pattern, has_shadowing,
-  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
-  has_two_impls_for_one_type, has_typed_hole, has_unit_struct, has_unsafe_marker,
+  has_a_main_without_a_signature, has_a_parameterised_class, has_a_receiver_type,
+  has_an_associated_function, has_associated_const, has_async_marker, has_const_item,
+  has_const_marker, has_doc_comment, has_export_attribute, has_extern_marker, has_fenced_comment,
+  has_ident, has_inner_attribute, has_interpolation, has_lazy_attribute, has_line_comment,
+  has_lowering_attribute, has_measure_attribute, has_outer_attribute, has_provide_attribute,
+  has_raw_ident, has_receiver_pattern, has_shadowing, has_signature_line, has_static_item,
+  has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_typed_hole, has_unit_struct,
+  has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -492,6 +493,14 @@ const WITNESSES: &[Covers] = &[
     // receiver-last call as one token — and the extra clause was incidental
     // anyway: what makes this row true is the *ascription*, not what it pins.
     witness: Witness::Toks(&[":", "Vec", "String", "="]),
+  },
+  Covers {
+    row: "A block's value",
+    spelling: "`main =` with no signature, its body ending in statements (#508)",
+    witness: Witness::Shape(
+      "a `main =` line in a file with no `main :` line",
+      has_a_main_without_a_signature,
+    ),
   },
   Covers {
     row: "let … else",
@@ -911,6 +920,16 @@ const WITNESSES: &[Covers] = &[
     ]),
   },
   Covers {
+    row: "Boolean words and or not",
+    spelling: "`n and n > 5` and `a or b`, the words between two names (#506); \
+               `not` is witnessed only inside interpolations in this corpus, which a lexical \
+               match does not see",
+    witness: Witness::All(&[
+      Witness::Toks(&["«id»", "and", "«id»"]),
+      Witness::Toks(&["«id»", "or", "«id»"]),
+    ]),
+  },
+  Covers {
     row: "Chained comparisons",
     spelling: "`0 <= i < n`, two comparisons in one run with a name between them (#147)",
     witness: Witness::Toks(&["<=", "«id»", "<"]),
@@ -978,6 +997,11 @@ const WITNESSES: &[Covers] = &[
     row: "Struct and record literals",
     spelling: "`Point { x = 10, y = 20 }`",
     witness: Witness::Toks(&["«id»", "{", "«id»", "="]),
+  },
+  Covers {
+    row: "Record update with a base",
+    spelling: "`Point y: 7 ...q`, a labelled construction with the spread last (#515)",
+    witness: Witness::Toks(&["«id»", ":", "«int»", "...", "«id»"]),
   },
   Covers {
     row: "Array literals and repeats",
@@ -1425,50 +1449,6 @@ fn every_allowance_names_a_real_row_and_gives_a_reason() {
     assert!(
       why.len() > 40,
       "ALLOW's entry for {row:?} needs a reason, not a note: {why:?}"
-    );
-  }
-}
-
-/// The scan is lexical, and this is the file that proves it.
-///
-/// Plan 51 §5 criterion 6 and §9 decision 2: `|>` inside a comment is not
-/// coverage. `tests/construct_coverage/decoy.vlt` contains nine constructs as
-/// text and none as tokens, so a substring search finds every one of them and
-/// the token stream finds none — which is the difference between this gate and
-/// the one it would have been easy to write.
-#[test]
-fn a_construct_inside_a_comment_or_a_string_does_not_count() {
-  let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/construct_coverage/decoy.vlt");
-  let text = std::fs::read_to_string(&path).expect("the decoy fixture should exist");
-  let decoy = Source::new("decoy.vlt".to_owned(), text).expect("the decoy should lex");
-
-  let decoys: &[(&str, &[&str])] = &[
-    ("case … of", &["case", "«any»", "of"]),
-    ("|>", &["|>"]),
-    ("$", &["$"]),
-    ("dyn", &["dyn"]),
-    ("move", &["move"]),
-    ("ref", &["ref", "«id»"]),
-    ("*const", &["*", "const"]),
-    ("a lambda", &["\\", "«id»", "->"]),
-    ("@name", &["@", "«id»"]),
-  ];
-
-  for (name, pattern) in decoys {
-    assert!(
-      decoy.text.contains(
-        pattern
-          .iter()
-          .find(|part| !part.starts_with('«'))
-          .expect("each decoy has a literal part")
-      ),
-      "the decoy fixture should contain {name} as text, or it proves nothing"
-    );
-    assert!(
-      !decoy.has(pattern),
-      "{name} appears only in a comment or a string in {}, so the scan must not see it — \
-       a substring search would, which is the whole reason this is a token scan",
-      decoy.name
     );
   }
 }

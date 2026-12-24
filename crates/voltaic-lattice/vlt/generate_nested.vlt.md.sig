@@ -6,7 +6,7 @@ constructor_path : &Expr -> Option<&str> ! none @ head shared
 tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty @ items shared, store shared, env shared
 holds_do : &Expr -> bool @ __vlt_a0 shared
 do_type : &Block -> Span -> &mut Store -> &Scope -> Ty @ body shared, span shared, store shared, env shared
-deep_block : &Block -> &mut Store -> &Scope -> Ty ! mut last @ block shared, store shared, env shared
+deep_block : &Block -> &mut Store -> &Scope -> Ty ! mut last @ block owned, store shared, env shared
 statement_type : &Expr -> &mut Store -> &mut Scope -> Ty @ e owned, store owned, env owned
 bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty @ b shared, store shared, env shared
 condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> () @ condition shared, store shared, env shared
