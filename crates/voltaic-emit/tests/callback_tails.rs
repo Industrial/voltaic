@@ -20,9 +20,9 @@ fn vrs(src: &str) -> String {
 /// `main`'s body, with a draw arrow at the top so everything after it is a
 /// tail.
 fn tail(src: &str) -> String {
-  // The second `()` is plan 55 §1.6's unit tail, which `main` now needs — and
-  // `VLT0113` is deliberately exempt where `src` ends in a `return`, so the
-  // rejection cases below still report exactly `VLT0044`.
+  // The second `()` is plan 55 §1.6's unit tail. `main` no longer needs it
+  // since #508 retired `VLT0113` (doc 139 §5), and it is kept so the bodies
+  // these tests compare stay the ones they were written against.
   format!("main : ()\nmain =\n  with conn = pool.with_connection\n  ()\n{src}  ()\n")
 }
 

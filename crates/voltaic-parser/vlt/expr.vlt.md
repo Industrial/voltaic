@@ -11,8 +11,8 @@ import voltaic_lexer::Span
 
 import crate::ParseError
 import crate::block::{bind_block, block_expr, modified_block, names_the_retired_case, retired_case}
-import crate::label::{argument_label, record_labels}
-import crate::operand::{binary_construction, braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
+import crate::label::{argument_label, labelled_record, opens_a_labelled_record, record_labels}
+import crate::operand::{bare_lambda_arrow, binary_construction, braced, bracketed, byte_literal, handler, handler_head, interpolated_string, lambda, macro_call, method_call_syntax, opens_a_par, opens_an_over, optional_chaining, parallel, record_literal, section}
 import crate::pattern::pattern_test
 import crate::signature::capture_type
 import crate::support::{PREFIX_POWER, binary_power}
@@ -27,16 +27,22 @@ application p =
   | opens_an_over p =
     return Err $ ParseError::with_help Code::OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" (p.peek_span ())
   mut head = atom p
+  | opens_a_labelled_record p (&head)                                   =
+    return labelled_record p head
+  | is_bang_call (&head) && !p.just_dedented () && starts_an_argument p =
+    return Err $ ParseError::with_help Code::ApplyAfterCall "a `!` call takes no arguments" "`(f!) x` applies its result; `f x` passes `x`" (p.peek_span ())
   loop
-    | !(!p.just_dedented () && (starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p || opens_a_list_argument p (&head))) =
+    | !(!p.just_dedented () && (starts_an_argument p || opens_a_hole p || opens_a_borrow p || opens_a_list_argument p (&head))) =
       break
     mut args = Vec::new ()
     mut labelled : Vec (usize, Ident, Span) = Vec::new ()
     loop
-      | !(starts_argument (&p.peek ().kind) || opens_a_hole p || opens_a_borrow p || args.is_empty () && opens_a_list_argument p (&head)) =
+      | !(starts_an_argument p || opens_a_hole p || opens_a_borrow p || args.is_empty () && opens_a_list_argument p (&head)) =
         break
-      | retired_catch p is Some retired                                                                                                   =
+      | retired_catch p is Some retired                                                                                      =
         return Err retired
+      | (bare_lambda_arrow $ p.rest ()).is_some ()                                                                           =
+        return Err $ ParseError::with_help Code::LambdaShape "a lambda cannot be a juxtaposed argument" "bracket it, as every argument that is more than one operand is: `xs.map (x -> x * 2)`. A lambda stands unbracketed only at the start of a slot, after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`" (p.peek_span ())
       label     = argument_label p
       at_borrow = opens_a_borrow p
       borrow_at = p.peek_span ().0
@@ -147,7 +153,7 @@ argument p =
 
 pub(crate) binary_op : &mut Parser -> Option BinaryOp
 binary_op p =
-  found = binary_power $ &p.peek ().kind
+  found = word_power p
   p.advance ()
   Some found.0
 
@@ -223,6 +229,22 @@ retired_catch p =
   | &p.peek ().kind is TokenKind::Ident named && named.as_str () == "catch" = Some $ ParseError::with_help Code::RetiredSpelling ("`catch` is no longer an operator".to_string ()) "write `else`: `x catch v` is `x else v`, and `x catch e -> body` is `x else e -> body`. `voltaic migrate` respells both" (p.peek ().span)
   | _                                                                       = None
 
+unbracketed_typed_parameter : &Expr -> &str -> &TokenKind -> bool
+unbracketed_typed_parameter lhs ty next =
+  Expr::Ident name = lhs else return false
+  | next is TokenKind::Arrow =
+    return true
+  Some arrow = ty.rfind "->" else return false
+  result   = (ty.split_at (arrow + 2)).1
+  mentions = (result.split (\c : char -> !c.is_alphanumeric () && c != '_')).any (\word -> word == name.text)
+  ends     = next is TokenKind::RParen or TokenKind::RBracket or TokenKind::Comma or TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Eq or TokenKind::ColonEq or TokenKind::Kw (Keyword::Else)
+  mentions || !ends
+
+ends_a_pattern_run : &Parser -> bool
+ends_a_pattern_run p =
+  | p.check (&TokenKind::Kw Keyword::Is) = true
+  | _                                    = (binary_power $ &p.peek ().kind).is_some_and (\rung -> rung.1 > BinaryOp::And.power ())
+
 names_a_binder : &str -> bool
 names_a_binder name = !name.contains "::" && name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
 ```
@@ -230,7 +252,13 @@ names_a_binder name = !name.contains "::" && name.chars ().next ().is_some_and (
 `parse_expr` is the climb: it reads an application, then a type ascription `: T`, a cast
 `as T`, a pattern test `is P`, an `else` fallback, or a binary operator whose left power is
 at least `min`, recursing for the right side. Declared operators take part through
-`user_rung`. `parse_spine` reads a signature's types.
+`user_rung`. `parse_spine` reads a signature's types. After `is`, `or` continues the pattern (Q8,
+[doc 139 §3.1](<../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>)); when alternatives run on into a
+token no pattern can be followed by, which `ends_a_pattern_run` recognises, the test is
+`VLT0170` and its help brackets the test. An ascription of a lone name to an arrow type that
+mentions the name after its arrow, or that `->` or anything but a closer follows, is the 3.x
+typed parameter written without its backslash: `unbracketed_typed_parameter` refuses it with
+`VLT0171` (§4.1 row 9).
 
 ```voltaic
 pub(crate) parse_expr : &mut Parser -> u8 -> Result Expr ParseError
@@ -241,6 +269,8 @@ parse_expr p min =
       p.advance ()
       ty = capture_type p "expected a type after `:`" TypeStop::Greedy
       at = (lhs.span ().0, ty.span.1)
+      | unbracketed_typed_parameter (&lhs) (&ty.text) (&p.peek ().kind) =
+        return Err $ ParseError::with_help Code::LambdaShape "a typed lambda parameter is bracketed" "write `((c : char) -> …)`: without the brackets, `c : char -> …` reads as `c` ascribed the arrow type `char -> …`" at
       lhs := Expr::Ascribe {
         inner = Box::new lhs,
         ty,
@@ -303,11 +333,17 @@ parse_expr p min =
       | IS_POWER < min =
         return Ok lhs
       p.advance ()
-      pattern = pattern_test p
-      at = pattern.span ()
+      pattern      = pattern_test p
+      at           = pattern.span ()
+      alternatives = pattern is Pattern::Or _
+      | alternatives && ends_a_pattern_run p =
+        return Err $ ParseError::with_help Code::OrAfterIs "after `is`, `or` continues the pattern" "so the alternatives here ran on into a value, and the token after them cannot follow a pattern. To test and then take a disjunction, bracket the test: `(x is A) or y > 0`" (lhs.span ().0, p.peek_span ().1)
       bound : Vec String = (pattern.binders ().into_iter ().filter (\name -> names_a_binder name)).collect ()
-      listed = bound.join "`, `"
-      | !bound.is_empty () = p.r#errors.push (ParseError::with_help Code::PatternTestBinds (format! \-> "this pattern test binds `{listed}`, and a test used as a value cannot bind") "a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place" at)
+      listed             = bound.join "`, `"
+      after_or =
+        | alternatives = ". If the `or` was meant as a disjunction, bracket the test: `(x is A) or y`, since after `is` an `or` continues the pattern"
+        | _            = ""
+      | !bound.is_empty () = p.r#errors.push (ParseError::with_help Code::PatternTestBinds (format! \-> "this pattern test binds `{listed}`, and a test used as a value cannot bind") (format! \-> "a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place{after_or}") at)
       span = (lhs.span ().0, at.1)
       lhs := Expr::Is {
         inner = Box::new lhs,
@@ -315,7 +351,7 @@ parse_expr p min =
         span,
       }
       continue
-    Some rung = binary_power $ &p.peek ().kind else
+    Some rung = word_power p else
       | retired_composition p is Some retired =
         return Err retired
 
@@ -405,6 +441,11 @@ postfix p lhs =
       span = (start, p.prev_span ().1),
     })
 
+  | p.check (&TokenKind::Bang) && !p.peek ().ws_before && takes_a_bang (&lhs) =
+    bang = p.peek_span ()
+    p.advance ()
+    return Ok $ Ok $ bang_call lhs (start, bang.1) bang
+
   | p.check (&TokenKind::LBracket) =
     p.advance ()
     p.skip_layout ()
@@ -458,6 +499,50 @@ postfix p lhs =
   Ok $ Err lhs
 ```
 
+A `!` glued after a `.member` or a closing `)` is the no-argument call of
+[doc 139 §6.1](<../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>):
+`takes_a_bang` is where it may stand, and `bang_call` builds the node `x.f ()` and `(e) ()`
+build, so nothing after the parser can tell the two spellings apart
+([§6.2](<../../../docs/139 - Voltaic 4 Tokens.md#62-lowering>)). The unit argument
+spans the `!` itself, one byte where `()` is two, which is how `is_bang_call` knows a
+call ended in `!`: such a call takes no arguments, so one juxtaposed after it at the head
+of an application is `VLT0172`. A bare `name!` is not here; `macro_call` reads it, and the
+driver decides whether it names a macro or a function.
+
+```voltaic
+takes_a_bang : &Expr -> bool
+takes_a_bang (Expr::Field { .. } or Expr::Paren { .. }) = true
+takes_a_bang _ = false
+
+bang_call : Expr -> Span -> Span -> Expr
+bang_call lhs span bang =
+  | lhs is Expr::Field { recv, name, .. } = Expr::Dot {
+    recv,
+    name,
+    args = vec! \-> Expr::Unit {
+      span = bang,
+    },
+    span,
+  }
+  | lhs is other                          = Expr::Call {
+    callee = Box::new other,
+    args = vec! \-> Expr::Unit {
+      span = bang,
+    },
+    is_dollar = false,
+    span,
+  }
+
+is_bang_call : &Expr -> bool
+is_bang_call e =
+  args =
+    | e is Expr::Dot { args, .. } or Expr::Call { args, .. } = args
+    | _                                                      =
+      return false
+  | args.as_slice () is [Expr::Unit { span }] = span.1 == span.0 + 1
+  | _                                         = false
+```
+
 `MODE_NAMES` are the mode ascriptions a value may carry, and `glued_mode` reads one.
 `prefix` reads an operand that starts with a prefix operator, a literal, a bracket, a
 lambda, a block form or a name.
@@ -491,6 +576,9 @@ prefix p =
       operand = Box::new operand,
       span,
     })
+
+  | opens_a_bare_lambda p =
+    return lambda p
 
   | p.peek ().kind.clone () is TokenKind::Int text or TokenKind::Float text                        =
     span = p.peek_span ()
@@ -684,7 +772,44 @@ application. `unary_op` reads a prefix operator, `user_rung` a declared operator
 fixity, and `group` a parenthesised expression or tuple. The functions after it recognise a
 borrow, a typed hole `_` and a list argument.
 
+`and`, `or` and `not` are the 4.0 spellings of `&&`, `||` and `!`, at the same rungs and
+building the same nodes ([doc 139 §3](<../../../docs/139 - Voltaic 4 Tokens.md#3-506--and-or-not>)).
+`or` is a keyword, so it is an operator wherever a binary operator can stand. `and` and `not`
+are still names in the window (§3.3): `word_ahead` reads one as the operator only when an
+operand follows it, `starts_an_operand` says what can, and `starts_an_argument` keeps such
+a word out of an application's arguments. `word_power` is the precedence lookup with the
+words in it. `opens_a_bare_lambda` is the slot scan at the start of an operand
+([§4.1](<../../../docs/139 - Voltaic 4 Tokens.md#41-the-40-spelling-the-admission-rule-and-the-ambiguity-table>)):
+an operand position reached from a slot holds a lambda when the scan meets `->`, and an
+argument position refuses one with `VLT0171`.
+
 ```voltaic
+pub(crate) opens_a_bare_lambda : &Parser -> bool
+opens_a_bare_lambda p =
+  | &p.peek ().kind is TokenKind::Ident _ or TokenKind::LParen or TokenKind::Arrow = (bare_lambda_arrow $ p.rest ()).is_some ()
+  | _                                                                              = false
+
+pub(crate) starts_an_argument : &Parser -> bool
+starts_an_argument p = starts_argument (&p.peek ().kind) && !word_ahead p "and" && !word_ahead p "not"
+
+pub(crate) word_ahead : &Parser -> &str -> bool
+word_ahead p word =
+  | &p.peek ().kind is TokenKind::Ident text && text == word = (p.peek_at 1).is_some_and (\t -> starts_an_operand $ &t.kind)
+  | _                                                        = false
+
+pub(crate) starts_an_operand : &TokenKind -> bool
+starts_an_operand kind =
+  | starts_argument kind                                                                                                                                                     = true
+  | kind is TokenKind::Bang or TokenKind::Minus or TokenKind::Star or TokenKind::Amp or TokenKind::AndAnd or TokenKind::Tilde or TokenKind::LBracket or TokenKind::Backslash = true
+  | kind is TokenKind::Kw (Keyword::Move or Keyword::Async or Keyword::Unsafe)                                                                                               = true
+  | _                                                                                                                                                                        = false
+
+pub(crate) word_power : &Parser -> Option (BinaryOp, u8, u8)
+word_power p =
+  | word_ahead p "and"                   = binary_power $ &TokenKind::AndAnd
+  | p.check (&TokenKind::Kw Keyword::Or) = binary_power $ &TokenKind::OrOr
+  | _                                    = binary_power $ &p.peek ().kind
+
 pub(crate) starts_argument : &TokenKind -> bool
 starts_argument (TokenKind::Int _ or TokenKind::Float _ or TokenKind::Str { .. } or TokenKind::RawStr { .. } or TokenKind::ByteStr _ or TokenKind::CStr _ or TokenKind::Char _ or TokenKind::Byte _ or TokenKind::Ident _ or TokenKind::LParen or TokenKind::At or TokenKind::AtAt) = true
 starts_argument (TokenKind::Kw (Keyword::True or Keyword::False or Keyword::SelfValue or Keyword::SelfType)) = true
@@ -695,6 +820,7 @@ unary_op p =
   op =
     | p.peek ().kind is TokenKind::Minus = UnaryOp::Neg
     | p.peek ().kind is TokenKind::Bang  = UnaryOp::Not
+    | word_ahead p "not"                 = UnaryOp::Not
     | p.peek ().kind is TokenKind::Star  = UnaryOp::Deref
     | p.peek ().kind is TokenKind::Tilde = UnaryOp::Reify
     | p.peek ().kind is TokenKind::Amp   =

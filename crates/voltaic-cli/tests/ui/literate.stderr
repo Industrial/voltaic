@@ -1,7 +1,7 @@
-error[VLT0113]: `main` returns `()`, so its body must end with `()`
-  --> literate.vlt.md:9:3
+error[VLT0137]: `max` is not defined in this file, so the label `v1:` cannot be checked
+  --> literate.vlt.md:8:16
   |
-9 |   println! "hi"
-  |   ^^^^^^^^^^^^^
-  = help: write `()` as the body's last line — plan 55 §1.6 spells a unit value rather than implying it, so a body ending in a loop, a binding or an assignment cannot become `()` by arriving last
+8 |   bigger = max v1: 2 3
+  |                ^^^
+  = help: a label is checked against the callee's parameter names and then erased, and Voltaic sees those names only for one function of that name defined in the same file. A label it cannot check would be a silent claim, so drop it
 

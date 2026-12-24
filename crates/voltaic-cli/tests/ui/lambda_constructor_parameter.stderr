@@ -1,0 +1,7 @@
+error[VLT0171]: `Some` cannot be a lambda's parameter
+  --> lambda_constructor_parameter.vlt.md:11:11
+   |
+11 |   pick = (Some x -> x)
+   |           ^^^^
+  = help: a lambda's parameter is a name, `_`, `()`, a bracketed tuple or a bracketed typed name, because it cannot fail to match. To take a constructor apart, bind a name and test it in a ladder row inside a function: `| o is Some x = x`
+

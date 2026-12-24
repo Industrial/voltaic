@@ -38,7 +38,6 @@ pub data Code
   | SpacedPathSeparator
   | NewtypeShape
   | LocalTest
-  | UnitTail
   | ReservedWord
   | MethodCallSyntax
   | PipelineSection
@@ -139,6 +138,11 @@ pub data Code
   | LiftUnverified
   | LiftInput
   | FieldShadow
+  | ApplyAfterCall
+  | MacroAmbiguous
+  | OrAfterIs
+  | LambdaShape
+  | ConstructionShape
 
   pub number : Self -> u16
   number =
@@ -166,7 +170,6 @@ pub data Code
     | it is Code::SpacedPathSeparator       = 110
     | it is Code::NewtypeShape              = 111
     | it is Code::LocalTest                 = 112
-    | it is Code::UnitTail                  = 113
     | it is Code::ReservedWord              = 114
     | it is Code::MethodCallSyntax          = 115
     | it is Code::PipelineSection           = 116
@@ -208,6 +211,11 @@ pub data Code
     | it is Code::LiftUnverified            = 198
     | it is Code::LiftInput                 = 199
     | it is Code::FieldShadow               = 302
+    | it is Code::ApplyAfterCall            = 172
+    | it is Code::MacroAmbiguous            = 174
+    | it is Code::OrAfterIs                 = 170
+    | it is Code::LambdaShape               = 171
+    | it is Code::ConstructionShape         = 146
     | it is Code::ParallelShape             = 154
     | it is Code::BinaryConstructionShape   = 163
     | it is Code::BitValueTooWide           = 164
@@ -281,7 +289,7 @@ tests below are what catch a variant added to `Code` and forgotten here.
 
 ```voltaic
 pub Code::all : &'static [Code]
-Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::UnitTail, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::PrefixAfterCallee, Code::LegacyInterpolation, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::RustdocFormat, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::KaniParameter, Code::KaniShape, Code::ProvideShape, Code::ProvidePath, Code::SchemaSyntax, Code::SchemaType, Code::SchemaName, Code::RangeLiteral, Code::RangeShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape, Code::PatternTestBinds, Code::BroadcastShape, Code::UnitShape, Code::StateShape, Code::RecordShape, Code::MissingField, Code::LinearValue, Code::ViaShape, Code::AsyncRecursion, Code::UnawaitedCopy, Code::CopyNameCollision, Code::UnhandledEffect, Code::HandlerShape, Code::FromlessJoin, Code::RenameName, Code::RenameGenerated, Code::RenameCollision, Code::RenameUnreachable, Code::DebugMapMissing, Code::DebugLineUnmapped, Code::DebugAdapterMissing, Code::ParallelShape, Code::ConstIneligible, Code::BinaryConstructionShape, Code::BitValueTooWide, Code::BinaryConstructionPattern, Code::DataNameClash, Code::WrapperUnresolved, Code::LazyPlacement, Code::LazyShape, Code::ExportType, Code::ExportShape, Code::ExportSite, Code::ExportClass, Code::ExportError, Code::HoleUnsolved, Code::ResumableShape, Code::ResumableLoop, Code::ResumableUnsolved, Code::DoubleResume, Code::HoleUnfilled, Code::LiftKept, Code::LiftUnverified, Code::LiftInput, Code::FieldShadow]
+Code::all = &[Code::TabIndent, Code::InconsistentDedent, Code::UnterminatedString, Code::UnterminatedRawString, Code::UnterminatedInterpolation, Code::UnterminatedFence, Code::UnterminatedAttribute, Code::UnterminatedByteLiteral, Code::UnknownEscape, Code::MalformedNumber, Code::UnexpectedCharacter, Code::UnbalancedDelimiter, Code::BadQuote, Code::ExpectedToken, Code::ExpectedExpression, Code::ExpectedName, Code::ExpectedType, Code::EmptyBody, Code::ModuleScopeBinding, Code::EllipsisRestPattern, Code::NestingTooDeep, Code::SpacedPathSeparator, Code::NewtypeShape, Code::LocalTest, Code::ReservedWord, Code::MethodCallSyntax, Code::PipelineSection, Code::OptionalChaining, Code::RetiredSpelling, Code::WhereGroupShape, Code::BoundClauseShape, Code::PatternSynonymShape, Code::UndeclaredOperator, Code::OperatorPrecedence, Code::NonAssociativeOperator, Code::OperatorShape, Code::OverShape, Code::SignatureNotInferred, Code::KindShape, Code::InstanceUnresolved, Code::LoweringShape, Code::SpecialisationDiverges, Code::ParameterPosition, Code::ArrowPosition, Code::ContinuationCapture, Code::TemplateEscape, Code::UnwrapUsed, Code::CommentAllowPragma, Code::ShadowedBinding, Code::LatticeConflict, Code::PrefixAfterCallee, Code::LegacyInterpolation, Code::ReturnInCallbackTail, Code::ReservedIdentifier, Code::StaleSidecar, Code::RustdocFormat, Code::ModeConflict, Code::RefinementOutsideFragment, Code::RefinementUnanswered, Code::RefinementUnproved, Code::RefinementCheckShape, Code::KaniParameter, Code::KaniShape, Code::ProvideShape, Code::ProvidePath, Code::SchemaSyntax, Code::SchemaType, Code::SchemaName, Code::RangeLiteral, Code::RangeShape, Code::AmbiguousName, Code::MissingMember, Code::NothingToDischarge, Code::TwoLayers, Code::HandlerWithoutError, Code::ValueUnknown, Code::EffectNotAdmitted, Code::ArgumentLabel, Code::BinaryPatternShape, Code::PatternTestBinds, Code::BroadcastShape, Code::UnitShape, Code::StateShape, Code::RecordShape, Code::MissingField, Code::LinearValue, Code::ViaShape, Code::AsyncRecursion, Code::UnawaitedCopy, Code::CopyNameCollision, Code::UnhandledEffect, Code::HandlerShape, Code::FromlessJoin, Code::RenameName, Code::RenameGenerated, Code::RenameCollision, Code::RenameUnreachable, Code::DebugMapMissing, Code::DebugLineUnmapped, Code::DebugAdapterMissing, Code::ParallelShape, Code::ConstIneligible, Code::BinaryConstructionShape, Code::BitValueTooWide, Code::BinaryConstructionPattern, Code::DataNameClash, Code::WrapperUnresolved, Code::LazyPlacement, Code::LazyShape, Code::ExportType, Code::ExportShape, Code::ExportSite, Code::ExportClass, Code::ExportError, Code::HoleUnsolved, Code::ResumableShape, Code::ResumableLoop, Code::ResumableUnsolved, Code::DoubleResume, Code::HoleUnfilled, Code::LiftKept, Code::LiftUnverified, Code::LiftInput, Code::FieldShadow, Code::ApplyAfterCall, Code::MacroAmbiguous, Code::OrAfterIs, Code::LambdaShape, Code::ConstructionShape]
 ```
 
 `DiagnosticCode` is the code a `Diagnostic` actually carries: one of Voltaic's own, or a

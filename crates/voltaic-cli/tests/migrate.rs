@@ -81,10 +81,16 @@ fn an_auto_file_is_rewritten_to_the_expected_migration() {
   );
 }
 
+/// A 3.x file now takes the 4.0 default pass (doc 142 §2.4), whose token
+/// rewrites respell it on purpose; `--until shadow_rename` stops before them,
+/// so this still asks only whether the 2 → 3 passes leave their output alone.
 #[test]
 fn a_migrated_file_migrates_to_itself() {
   let dir = scratch("again", &[("pipeline.migrated.vlt", "pipeline.vlt")]);
-  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--until", "shadow_rename", "pipeline.vlt"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("pipeline.vlt")),

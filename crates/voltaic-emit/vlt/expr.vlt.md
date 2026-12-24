@@ -541,13 +541,7 @@ is_string_literal _ = false
 pub(crate) is_format_slot : &str -> usize -> bool
 is_format_slot name index =
   short = (name.rsplit "::").next ().unwrap_or name
-  slot =
-    | ["println", "print", "eprintln", "eprint", "format", "format_args", "panic", "unreachable", "todo", "unimplemented"].contains (&short) = 0
-    | ["write", "writeln", "assert", "debug_assert"].contains (&short)                                                                       = 1
-    | ["assert_eq", "assert_ne", "debug_assert_eq", "debug_assert_ne"].contains (&short)                                                     = 2
-    | _                                                                                                                                      =
-      return false
-  index == slot
+  (voltaic_ast::std_macro short).and_then (\row -> row.format_slot) == Some index
 
 macro_arguments : &str -> &[Expr] -> usize -> Vec String
 macro_arguments name args indent =

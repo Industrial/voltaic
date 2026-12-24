@@ -516,7 +516,9 @@ emit_member out m indent =
   ()
 ```
 
-`emit_record` writes a record literal, on one line when it is short.
+`emit_record` writes a record literal, on one line when it is short. Brackets around the
+spread are dropped, as Rust needs none after `..`: the labelled form brackets a spread that
+is not one operand, `Point x: 1 ...(base ())`, and the Rust is the braced form's.
 
 ```voltaic
 pub(crate) names_a_constructor : &Expr -> bool
@@ -555,7 +557,7 @@ emit_record head fields rest indent =
     return head_text
   mut texts : Vec String = (fields.iter ().map (\f -> one_field f indent)).collect ()
   texts.extend (markers.iter ().cloned ())
-  | rest is Some spread = texts.push (format! \-> "..{(emit_expr spread indent)}")
+  | rest is Some spread = texts.push (format! \-> "..{(emit_expr (unparen spread) indent)}")
   joined = texts.join ", "
   | joined.len () <= STRUCT_LIT_WIDTH && !joined.contains '\n' =
     return format! \-> "{head_text} {{ {joined} }}"
@@ -569,7 +571,7 @@ emit_record head fields rest indent =
   loop
     Some m = each.next () else break
     text.push_str (&format! \-> "{inner_pad}{m},\n")
-  | rest is Some spread = text.push_str (&format! \-> "{inner_pad}..{(emit_expr spread (indent + RUST_INDENT))}\n")
+  | rest is Some spread = text.push_str (&format! \-> "{inner_pad}..{(emit_expr (unparen spread) (indent + RUST_INDENT))}\n")
   text.push_str (&format! \-> "{close_pad}}}")
   text
 

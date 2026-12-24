@@ -1,0 +1,7 @@
+error[VLT0140]: this pattern test binds `b`, and a test used as a value cannot bind
+  --> or_after_is_binder.vlt.md:13:24
+   |
+13 |   t             = x is None or b
+   |                        ^^^^^^^^^
+  = help: a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place. If the `or` was meant as a disjunction, bracket the test: `(x is A) or y`, since after `is` an `or` continues the pattern
+

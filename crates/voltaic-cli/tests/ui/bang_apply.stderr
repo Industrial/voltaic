@@ -1,0 +1,7 @@
+error[VLT0172]: a `!` call takes no arguments
+  --> bang_apply.vlt.md:17:15
+   |
+17 |   n = c.make! 3
+   |               ^
+  = help: `(f!) x` applies its result; `f x` passes `x`
+

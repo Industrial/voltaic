@@ -1,0 +1,7 @@
+error[VLT0146]: `w:` labels an argument of `area`, not a field of `Rect`
+  --> record_unparenthesised_argument.vlt.md:18:17
+   |
+18 |   a = area Rect w: 3 h: 4
+   |                 ^^
+  = help: a label belongs to the head of its application, so an unbracketed construction gives its labels to the call around it. Bracket the construction: `area (Rect w: …)`
+

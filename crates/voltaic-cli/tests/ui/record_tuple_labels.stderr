@@ -1,0 +1,7 @@
+error[VLT0146]: `Meters` has positional fields, so it takes no labels
+  --> record_tuple_labels.vlt.md:11:14
+   |
+11 |   m = Meters value: 3.0
+   |              ^^^^^^
+  = help: labels name the fields of a record constructor. `Meters` is a tuple constructor, whose fields have no names: pass its fields by position, with no labels
+

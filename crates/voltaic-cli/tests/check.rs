@@ -748,6 +748,33 @@ fn differing_requirements_are_left_to_rustc() {
   );
 }
 
+/// #506 (doc 139 §3.1): after `is`, `or` continues the pattern, so in a ladder
+/// row `| x is Some 0 or b =` is the alternative `Some(0) | b`, and the name
+/// bound in one alternative only is rustc's `E0408`, reported on the `.vlt`.
+#[test]
+fn an_or_after_is_that_binds_in_one_alternative_is_rustcs_error() {
+  if support::skip_without_rustc("an_or_after_is_that_binds_in_one_alternative_is_rustcs_error") {
+    return;
+  }
+  let checked = check("or_pattern_binder");
+  assert!(!checked.success, "the alternative binds `b` alone");
+  assert!(
+    checked.stderr.contains("error[E0408]"),
+    "rustc's variable-not-bound-in-all-patterns error:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("or_pattern_binder.vlt.md:"),
+    "reported against the .vlt:\n{}",
+    checked.stderr
+  );
+  assert!(
+    !checked.stderr.contains(".vrs"),
+    "never against the generated Rust:\n{}",
+    checked.stderr
+  );
+}
+
 /// Every fixture is referenced by a test above, and every test's fixture
 /// exists. A fixture nothing reads is dead weight that still looks like
 /// coverage.
@@ -823,6 +850,31 @@ fn print_without_a_string_gets_a_hint_to_interpolate() {
   assert!(
     checked.stderr.contains("print \"{line}\""),
     "a hint naming the interpolation:\n{}",
+    checked.stderr
+  );
+}
+
+/// #508, doc 139 §5.1: a signature-free `main` whose last line is a value
+/// returns it, and rustc refuses the non-`Termination` result, reported
+/// against `main` in `tests/check/main_returns_value.vlt.md`, line 15.
+#[test]
+fn main_ending_in_a_value_is_refused_by_rustc() {
+  if support::skip_without_rustc("main_ending_in_a_value_is_refused_by_rustc") {
+    return;
+  }
+  let checked = check("main_returns_value");
+  assert!(
+    !checked.success,
+    "main returning an Option must fail the check"
+  );
+  assert!(
+    checked.stderr.contains("error[E0277]") && checked.stderr.contains("Termination"),
+    "rustc's own code and wording should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("main_returns_value.vlt.md:15:1"),
+    "should point at `main` on line 15:\n{}",
     checked.stderr
   );
 }

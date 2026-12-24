@@ -741,6 +741,159 @@ None of these is a surface respelling, and none has a transform.
 | `f x` | call-site parentheses, `f(x, y)`, were declined by the owner (#321 row 12) |
 | 38 keywords | each remaining keyword names a construct no position or name could carry |
 
+### 3.12 Voltaic 3 → 4 (in progress)
+
+Voltaic 4.0.0 is being built in batches (`docs/138 - Voltaic 4 Plan of Plans.md`). Through
+the additive window (batches 3 to 6) every 4.0 spelling below is accepted **beside** its
+3.x spelling, which keeps building unchanged; batch 10 refuses the 3.x one. `voltaic
+migrate` with no pass flag runs the 4.0 default pass (doc 142 §3.1) over a 3.x file or a
+literate page, each rewrite gated, and writes the prefix that passed. `--only <rewrite>`
+runs one. Each subsection names the `migrate4/<rewrite>` page that respells it, or
+**manual** and why.
+
+#### Macros called like functions (#510)
+
+A macro is called the way a function is: its name, then its arguments by juxtaposition,
+each an atom (bracket anything larger). The compiler writes the `!`. A macro that takes no
+arguments is a `!` call (#509), so `unreachable!` and `todo!` are spelled as before.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `println! \-> "{a} {b}"` | `print "{a} {b}"` (lowers to `println!` at every arity) | `migrate4/macro_call` |
+| `assert_eq! \-> a + 1 \-> b` | `assert_eq (a + 1) b` | `migrate4/macro_call` |
+| `assert! \-> a < b` | `assert (a < b)` | `migrate4/macro_call` |
+| `vec! \-> vec! \-> true` | `vec (vec true)` | `migrate4/macro_call` |
+| `loud! \-> a` (a `macro_rules!` in a `rust` block) | `loud a` | `migrate4/macro_call` |
+| `print! \-> "x"` (Rust's newline-less `print!`) | `std::print "x"` | **manual**: the path changes the Rust |
+| `loud! \->` over an indented block | unchanged in the window | **manual** until `$` over a block is settled (doc 139 §7.1) |
+| `name! {…}` spaced, or an indented body | the glued body `name!{…}`, `name![…]`, `name!(…)` | **manual** (not yet rewritten) |
+| a crate macro with no interface | `@voltaic::macro` on its import, then `name a b` | **manual** |
+
+A name in callee position is a macro when nothing nearer binds it (a local, a parameter, a
+function, constant or plain import of the file), and it is a `macro_rules!` of the file, a
+name imported under `@voltaic::macro`, or one of Rust's standard macros, alone or after
+`std::`, `core::` or `alloc::`. A local named `format` is therefore called, not the macro.
+A name that is both a function of the file and a `macro_rules!` in it is `VLT0174`.
+
+Fixture: `crates/voltaic-cli/tests/migrate4/macro_call/calls.vlt.md` and its
+`.migrated.vlt.md`.
+
+#### `!` on every no-argument call (#509)
+
+A `!` glued after a name, a path, a `.member` or a closing `)` is a call with no
+arguments. It ends the call, so `assert_eq c.count! 3` passes two arguments; in 3.x,
+`pair v.len () 3` was `pair(v.len, (), 3)`, and the `!` spelling has one reading.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `c.bump ()` | `c.bump!` | `migrate4/bang_call` |
+| `xs.iter ().copied ().sum ()` | `xs.iter!.copied!.sum!` | `migrate4/bang_call` |
+| `String::new ()`, `answer ()` | `String::new!`, `answer!` | `migrate4/bang_call` |
+| `(s.on_click) ()` | `(s.on_click)!` | `migrate4/bang_call` |
+| `counts.borrow_mut ()[at]` | `counts.borrow_mut![at]` (an index after a `.member`) | `migrate4/bang_call` |
+| `pair v.len () 3` | unchanged: the `()` is a unit argument | not rewritten |
+| a bare `f ()` whose `f` the file does not define | unchanged in the window | **manual**: `f!` keeps the 3.x macro reading until refusal |
+
+`f! x` at the head of an application is `VLT0172`: write `(f!) x` to apply the result, or
+`f x` to pass `x`. A unit variant takes no `!` (`None!` is rustc's `E0618`).
+
+Fixture: `crates/voltaic-cli/tests/migrate4/bang_call/calls.vlt.md` and its
+`.migrated.vlt.md`.
+
+#### `and`, `or`, `not` (#506)
+
+Rust's boolean operators are spelled as words, at the same rungs: `and` is `&&`, `or` is
+`||`, and `not` is prefix `!`, including bitwise not on an integer. `not` binds as `!` does,
+tighter than every binary operator, so `not a == b` is `(not a) == b`; a negated pattern
+test is written `not (x is Some _)`. After `is`, `or` continues the pattern (Q8), so a
+disjunction whose left operand is a test brackets the test.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `loaded && !stale \|\| forced` | `loaded and not stale or forced` | `migrate4/words` |
+| `!!x`, `!(a && b)` | `not not x`, `not (a and b)` | `migrate4/words` |
+| `head is None \|\| s > 2` | `(head is None) or s > 2` | `migrate4/words` (the brackets do not reach the Rust) |
+| `\| o is Some n && n > 5 =` | `\| o is Some n and n > 5 =` | `migrate4/words` |
+| a binding or function named `and` or `not` | a new name | **manual**: a raw `r#not` reaches the Rust as `r#not`, so no rename is byte-identical |
+
+`x is A or y > 0` is `VLT0170`: the `or` took `y` as a pattern and `>` cannot follow one;
+write `(x is A) or y > 0`. `@!` attributes, `data !Copy` and `!=` are not negations and do
+not change.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/words/symbols.vlt.md` and
+`test_before_or.vlt.md`, each with its `.migrated.vlt.md`; `named_not.vlt.md` is the
+manual case.
+
+#### Lambdas without the backslash (#507)
+
+A lambda is `x -> body`. It stands unbracketed only at the start of an expression slot —
+after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`, or at the start of a line — so a
+lambda passed as an argument is bracketed, as every 3.x program already wrote it. A typed
+parameter is bracketed with its type.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `xs.map (\x -> x * 2)` | `xs.map (x -> x * 2)` | `migrate4/lambda` |
+| `(\-> 42)`, `spawn $ \-> work 1` | `(-> 42)`, `spawn $ -> work 1` | `migrate4/lambda` |
+| `\a -> \b -> a + b` | `a -> b -> a + b` | `migrate4/lambda` |
+| `move \x -> x + n` | `move x -> x + n` | `migrate4/lambda` |
+| `\c : char -> c.is_ascii ()` | `(c : char) -> c.is_ascii ()` | `migrate4/lambda` |
+
+`xs.map x -> x * 2` (a lambda as a juxtaposed argument), `(c : char -> …)` (a typed
+parameter without brackets) and `(Some x -> x)` (a constructor as a parameter) are each
+`VLT0171`. The rewrite runs after `migrate4/macro_call`, because a 3.x macro's `\->`
+arguments are not lambdas; on a file that still has one it refuses.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/lambda/plain.vlt.md` and its
+`.migrated.vlt.md`; `macro_first.vlt.md` is the refused order.
+
+#### A record is built with labels (#515)
+
+A construction is the constructor followed by `label: value` for every field. On one line
+each value is one operand (a name, literal, path, bracketed expression, list or `!` call);
+beneath the constructor each line is one field and its value runs to the end of the line,
+so a value that is itself a construction opens a block of its own. The spread `...base`
+comes last. Fields may come in any order and are evaluated in the order written. Patterns
+keep their braces.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `Point { x = 10, y = 20 }` | `Point x: 10 y: 20` | `migrate4/record` |
+| `Point { x, y }` | `Point x: x y: y` | `migrate4/record` (the Rust keeps `Point { x, y }`) |
+| `Point { y = 7, ...q }` | `Point y: 7 ...q` | `migrate4/record` |
+| `Shape::Circle { radius = 2 }` | `Shape::Circle radius: 2` | `migrate4/record` |
+| `area &Rect { w = 3, h = 4 }` | `area (&Rect w: 3 h: 4)` | `migrate4/record` |
+| a construction too long for a line, or with a value that is not one operand | the constructor, then one `label: value` per line | `migrate4/record` |
+| `p { x = 99 }` | `Point x: 99 ...p`, or `r = p` then `r.x = 99` | **manual**: the source does not name `p`'s type |
+
+`Point 1 y: 2` (a positional value), `Meters value: 3.0` (labels on a tuple constructor)
+and `area Rect w: 3 h: 4` (the labels go to `area`; bracket the construction) are each
+`VLT0146`. A missing, unknown or repeated field is rustc's error, reported at the label.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/record/constructions.vlt.md` and its
+`.migrated.vlt.md`; `value_update.vlt.md` is the manual case.
+
+#### No closing `()` line, no `: ()` signature (#508)
+
+A body whose last line is a statement (a binding, an assignment, a `loop`, a nested item)
+returns `()`, and so does one whose last line is a call that gives `()`. A body whose last
+line is a value returns it. So `main` needs neither `main : ()` nor a closing `()`. An
+arrow signature keeps its `-> ()`: `grow : f64 -> ()` stays as written.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `main : ()` above `main =` | `main =` | `migrate4/unit_tail` |
+| a `()` line closing a body after a statement or a unit call | deleted | `migrate4/unit_tail` |
+| `fill : ()` above a body ending in `map.insert k v` | kept: without it `fill` returns the `Option` | `migrate4/unit_tail` keeps it |
+
+The rewrite deletes one candidate at a time and keeps a deletion only when the generated
+Rust is byte-identical, so a `()` or a `: ()` that changes what a function returns stays.
+A member's `: ()` signature, indented under its type, is left as written. `main` ending in
+a value, such as `map.insert k v`, is rustc's `E0277`; write `_ = map.insert k v`.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/unit_tail/tails.vlt.md` and its
+`.migrated.vlt.md`.
+
 ---
 
 ## 4. What you gain

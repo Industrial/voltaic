@@ -1,0 +1,7 @@
+error[VLT0171]: a lambda cannot be a juxtaposed argument
+  --> lambda_bare_argument.vlt.md:11:34
+   |
+11 |   ys : Vec u32 = (xs.iter ().map x -> x * 2).collect ()
+   |                                  ^
+  = help: bracket it, as every argument that is more than one operand is: `xs.map (x -> x * 2)`. A lambda stands unbracketed only at the start of a slot, after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`
+

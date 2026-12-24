@@ -11,13 +11,17 @@ the walk over the call graph to a fixed point
 import crate::ty::Ty
 ```
 
-The tables the walk reads. `IO_MACROS` are the printing macros and `IO_PATHS` the paths of
+The tables the walk reads. `performs_io` asks the parser's
+[standard macro table](../../voltaic-ast/vlt/std_macro.vlt.md) whether a macro prints,
+which is the one list of them the compiler keeps, and `IO_PATHS` lists the paths of
 `std` and `tokio` whose use performs `io`; `PANICKING` are the methods that panic.
 `TRIED` and `ESCAPES` are marker entries a caller pushes into the known table to change
 what the walk counts, and `NO_CALLEES` is the empty table.
 
 ```voltaic
-pub const IO_MACROS : &[&str] = &["println", "print", "eprintln", "eprint"]
+pub performs_io : &str -> bool
+performs_io name = (voltaic_ast::std_macro name).is_some_and (\row -> row.io)
+
 pub const IO_PATHS : &[&str] = &["std::fs", "std::net", "std::process::Command", "std::process::Child", "std::env::args", "std::env::args_os", "std::env::current_dir", "std::env::current_exe", "std::env::home_dir", "std::env::remove_var", "std::env::set_current_dir", "std::env::set_var", "std::env::temp_dir", "std::env::var", "std::env::var_os", "std::env::vars", "std::env::vars_os", "std::io::stdin", "std::io::stdout", "std::io::stderr", "std::thread::sleep", "std::time::Instant::now", "std::time::SystemTime::now", "tokio::fs", "tokio::net", "tokio::process", "tokio::io::stdin", "tokio::io::stdout", "tokio::io::stderr", "tokio::time::sleep", "tokio::time::Instant::now"]
 pub const PANICKING : &[&str] = &["unwrap", "expect", "unwrap_err", "must"]
 pub const TRIED : &str = "?"
@@ -95,10 +99,10 @@ expr_row_with e known =
     loop
       Some a = it.next () else break
       found := found.join (&consumed (expr_row_with a known) known)
-    | IO_MACROS.contains (&name.as_str ()) =
+    | performs_io $ name.as_str () =
       found := found.join (&Row::single Effect::Performs)
     found
-  | e is Expr::MacroVerbatim { name, .. } && IO_MACROS.contains (&name.as_str ())                   = Row::single Effect::Performs
+  | e is Expr::MacroVerbatim { name, .. } && performs_io (name.as_str ())                           = Row::single Effect::Performs
   | e is Expr::Assign { target, value, .. }                                                         =
     region = root_of target
     ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
@@ -576,9 +580,9 @@ test "an ordinary type carries no effect"
   assert_eq! \-> fail_of $ &Ty::applied "Vec" (vec! \-> Ty::named "u8") \-> None
 
 test "the io macros are the four printing ones"
-  assert_eq! \-> IO_MACROS.len () \-> 4
-  assert! \-> IO_MACROS.contains (&"println")
-  assert! \-> !IO_MACROS.contains (&"format") \-> "format! performs no io"
+  assert! \-> performs_io "println"
+  assert! \-> !performs_io "std::println"
+  assert! \-> !performs_io "format" \-> "format! performs no io"
 
 test "a mention of a name with no known row contributes nothing"
   mentioned = Expr::Ident (voltaic_ast::Ident {

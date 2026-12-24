@@ -20,6 +20,7 @@ finish : Lexer -> Result<(), LexError> ! fail LexError + mut last + mut it + pan
 push : Lexer -> TokenKind -> Span -> bool -> () ! mut it @ it unique, kind owned, span owned, ws_before owned
 push_blank : Lexer -> usize -> usize -> () ! mut it + mut t @ it unique, start owned, end owned
 new : &str -> Lexer @ src owned
+after_a_member : &[Token] -> bool @ toks shared
 LexError.code field
 LexError.message field
 LexError.span field

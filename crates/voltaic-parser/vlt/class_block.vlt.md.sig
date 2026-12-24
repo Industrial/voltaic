@@ -18,6 +18,8 @@ it_parts : &[StrPart] -> Vec<StrPart> ! mut index + mut shown + diverge @ parts 
 hides : &[(String, usize, usize, usize)] -> &TokenKind -> usize -> bool @ hidden shared, __vlt_a1 shared, index shared
 visible : &[FieldDecl] -> &[(String, usize, usize, usize)] -> usize -> Vec<FieldDecl> @ fields shared, hidden shared, index shared
 binder_at : &[Token] -> usize -> &[FieldDecl] -> bool @ taken shared, index shared, fields shared
+opens_a_slot : &[Token] -> usize -> bool @ taken shared, index shared
+joins_with_and : &[Token] -> usize -> bool @ taken shared, at shared
 binders : &[Token] -> usize -> bool -> &[FieldDecl] -> Vec<(usize, usize, usize)> ! mut at + mut in_pattern + mut inner + mut typed + diverge @ taken shared, index shared, starts shared, fields shared
 hole_parts : &[StrPart] -> &[FieldDecl] -> Vec<StrPart> ! mut index + mut shown + diverge @ parts shared, fields owned
 hole_tokens : &[Token] -> &[FieldDecl] -> Vec<Token> ! mut index + mut shown + diverge @ taken shared, fields owned

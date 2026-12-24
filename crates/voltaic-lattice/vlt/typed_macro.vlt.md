@@ -31,10 +31,25 @@ text_macro_type name =
   str_ref ()
 ```
 
+`println!`, `print!`, `eprintln!` and `eprint!` print and give `()`, and so does `print`
+with one string, which the emitter writes as `println!`. A body ending in one is `()`
+whether or not a signature says so, which is what lets `main = print "hello"` stand with
+no signature ([doc 139 §5.2](<../../../docs/139 - Voltaic 4 Tokens.md#52-lowering>)).
+
+```voltaic
+pub(crate) is_io_macro : &str -> bool
+is_io_macro name = crate::infer_row::performs_io name
+
+pub(crate) is_print_call : &Expr -> &[Expr] -> bool
+is_print_call callee args =
+  | callee is Expr::Ident named && named.text == "print" && args.len () == 1 = args[0] is Expr::StrLit { .. } or Expr::StrInterp { .. }
+  | _                                                                        = false
+```
+
 `macro_type` generates the type of each argument first. A text macro then answers its
-text type. A `vec!` takes a fresh hole for the element, requires every argument's type
-to unify with it, and answers `Vec` of that hole. Any other macro answers a fresh hole,
-which the rest of the program may settle.
+text type and a printing macro `()`. A `vec!` takes a fresh hole for the element,
+requires every argument's type to unify with it, and answers `Vec` of that hole. Any other
+macro answers a fresh hole, which the rest of the program may settle.
 
 ```voltaic
 pub(crate) macro_type : &str -> &[Expr] -> &mut Store -> &Scope -> Ty
@@ -45,6 +60,7 @@ macro_type name args store env =
     Some a = it.next () else break
     seen.push (expr_type a store env, a.span ())
   | is_text_macro name = return text_macro_type name
+  | is_io_macro name   = return Ty::unit ()
   | name == "vec"      =
     element = store.fresh_hole ()
     mut each_seen = seen.into_iter ()

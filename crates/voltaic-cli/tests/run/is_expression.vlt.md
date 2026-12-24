@@ -27,14 +27,14 @@ describe s =
 
 main : ()
 main =
-  head   = Some 3
-  shapes = [Shape::Circle 1, Shape::Square 2, Shape::Dot]
-  small  = head is Some (0..=5) && shapes.len () == 3
-  either = head is None || shapes[2] is Shape::Dot
-  not    = !(head is None)
-  same   = head is Some 3 == (shapes[2] is Shape::Dot)
-  tight  = 1 + 2 is 3
-  println! \-> "{small} {either} {not} {same} {tight}"
+  head    = Some 3
+  shapes  = [Shape::Circle 1, Shape::Square 2, Shape::Dot]
+  small   = head is Some (0..=5) && shapes.len () == 3
+  either  = head is None || shapes[2] is Shape::Dot
+  negated = !(head is None)
+  same    = head is Some 3 == (shapes[2] is Shape::Dot)
+  tight   = 1 + 2 is 3
+  println! \-> "{small} {either} {negated} {same} {tight}"
   println! \-> "{(show (shapes[1] is Shape::Square 2))} {(show (round (&shapes[0])))} {(count (&shapes))}"
   println! \-> "{(describe (&Shape::Circle 5))}, {(describe (&shapes[0]))}, {(describe (&shapes[2]))}"
   ()

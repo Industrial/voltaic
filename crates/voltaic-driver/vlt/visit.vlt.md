@@ -25,6 +25,7 @@ pub data Pass
   | Receiver &'a crate::attach::Rename
   | Uses (&'a RefCell (Vec crate::refine::Use))
   | Mentions (&'a RefCell (Vec (String, voltaic_ast::Span)))
+  | Constructions (&'a RefCell (Vec Expr))
   | Arrows (&'a RefCell (Vec (voltaic_ast::Span, String, bool)))
   | Discharge &'a crate::discharge::Plan
   | Propagate &'a crate::discharge::Propagation
@@ -49,6 +50,8 @@ pub data Pass
   | Resumed (&'a RefCell (Vec (String, voltaic_ast::Span)))
   | Wrapped &'a crate::wrapped::Plan
   | LocalReceivers
+  | Macros &'a crate::macro_names::MacroScope
+  | Calls (&'a RefCell (Vec Expr))
 ```
 
 The traversal over declarations. `rewrite_item` enters functions, the methods of
@@ -323,6 +326,7 @@ apply_pass e pass =
   | pass is Pass::Receiver rename     = crate::attach::rename_site e rename
   | pass is Pass::Uses found          = crate::refine::record e found
   | pass is Pass::Mentions names      = crate::capture::mention_site e names
+  | pass is Pass::Constructions found = crate::migrate4::record::construction_site e found
   | pass is Pass::Arrows found        = crate::arrow::arrow_site e found
   | pass is Pass::Discharge plan      = crate::discharge::discharge_site e plan
   | pass is Pass::Propagate plan      = crate::discharge::propagate_site e plan
@@ -347,6 +351,8 @@ apply_pass e pass =
   | pass is Pass::Resumed found       = crate::suspend::resumed_site e found
   | pass is Pass::Wrapped plan        = crate::wrapped::wrapped_site e plan
   | pass is Pass::LocalReceivers      = crate::attach::local_site e
+  | pass is Pass::Macros known        = crate::macro_names::macro_site e known
+  | pass is Pass::Calls found         = crate::macro_names::call_site e found
 ```
 
 `blank_number` is the one hook that lives here: it replaces a numeric literal's text,

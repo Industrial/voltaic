@@ -8,7 +8,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 | Construct | Grade | Evidence and note |
 |---|---|---|
-| Functions | `SUGARED` | `examples/hello.vlt.md`, `examples/inferred.vlt.md` — one or more equations, not `fn name(a: T)`. The signature line above them is **optional** since row 99 wave 1: without one, Lattice infers the signature and the emitter writes it into the Rust (`examples/inferred.vlt.md`); with one, it pins what is written |
+| Functions | `SUGARED` | `examples/hello.vlt.md`, `examples/inferred.vlt.md` — one or more equations, not `fn name(a: T)`. The signature line above them is **optional** since row 99 wave 1: without one, Lattice infers the signature and the emitter writes it into the Rust (`examples/inferred.vlt.md`); with one, it pins what is written. A `main` (or any function) whose body ends in a statement needs no signature and no closing `()` line: the block is `()` (#508, doc 139 §5; `crates/voltaic-cli/tests/run/statement_tail.vlt.md`) |
 | `const fn` | `SUGARED` | `examples/constants.vlt.md` — marker inside the `::` run |
 | `async fn` | `SUGARED` | `examples/async.vlt.md` — likewise; plan 39 |
 | `unsafe fn` | `SUGARED` | `examples/reachability.vlt.md` — likewise; plan 45 leaf 2 |
