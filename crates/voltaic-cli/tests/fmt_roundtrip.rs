@@ -74,7 +74,7 @@ const EXCLUDED_FILES: [&str; 23] = [
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
   "crates/voltaic-cli/tests/check/or_pattern_binder.vlt.md",
-  "",
+  "crates/voltaic-cli/tests/run/dotted_paths.vlt.md",
 ];
 
 fn workspace_root() -> PathBuf {

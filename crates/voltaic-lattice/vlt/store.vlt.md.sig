@@ -3,7 +3,7 @@ push : Store -> Obligation -> Provenance -> usize ! none @ it unique, obligation
 require : Store -> Obligation -> Span -> Reason -> usize ! none @ it unique, obligation owned, span owned, reason owned
 require_from : Store -> usize -> Obligation -> Span -> Reason -> usize ! none @ it unique, parent owned, obligation owned, span owned, reason owned
 at : Store -> usize -> Option<&Constraint> ! none @ it shared, index shared
-site : Store -> Span -> Ty -> () ! none @ it unique, span owned, constructor owned
+site : Store -> Span -> Ty -> () ! none @ it unique, span shared, constructor shared
 bind : Store -> &str -> Span -> Ty -> crate::query::Site -> Span -> () ! none @ it unique, name shared, span owned, held owned, site owned, visible owned
 let_bound : Store -> &Binding -> () ! mut found @ it unique, binding shared
 chain : Store -> usize -> Vec<Provenance> ! none + mut cursor + diverge @ it shared, index shared
@@ -16,7 +16,7 @@ variables : Store -> u32 @ it shared
 all : Store -> &[Constraint] @ it shared
 sites : Store -> &[crate::instantiation::Instantiation] @ it shared
 locals : Store -> &[crate::query::Local] @ it shared
-broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it unique, found owned
+broadcast : Store -> crate::broadcast::Broadcast -> () ! none @ it unique, found shared
 broadcasts : Store -> &[crate::broadcast::Broadcast] @ it shared
 literal_hole : Store -> Span -> Ty ! none + mut it @ it unique, span owned
 literals : Store -> &[(Span, Ty)] @ it shared

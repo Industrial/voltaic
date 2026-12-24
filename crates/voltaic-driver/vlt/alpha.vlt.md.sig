@@ -22,7 +22,7 @@ walk_binding : &mut Scope -> &mut Binding -> bool -> () ! mut ? + mut at + mut d
 walk_fn : &mut Scope -> &mut FnDecl -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope shared, f shared
 is_receiver : &Pattern -> bool @ __vlt_a0 shared
 walk_clause : &mut Scope -> &mut Clause -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope shared, clause shared
-walk_where : &mut Scope -> &mut Expr -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope owned, e owned
+walk_where : &mut Scope -> &mut Expr -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope shared, e shared
 walk_exprs : &mut Scope -> &mut [Expr] -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope shared, items shared
 walk_expr : &mut Scope -> &mut Expr -> () ! mut ? + mut at + mut depth + mut field + mut first + mut gap + mut ident + mut param + mut scope + mut ty + diverge @ scope shared, e shared
 canonical_call : &mut Expr -> () ! mut ? + diverge @ e shared

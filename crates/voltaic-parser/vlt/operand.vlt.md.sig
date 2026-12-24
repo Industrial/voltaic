@@ -7,7 +7,8 @@ bracketed : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic + 
 byte_literal : u8 -> String @ value shared
 compound_assign : &mut Parser -> Option<BinaryOp> ! none @ p shared
 ident_at : &Parser -> usize -> Option<String> ! none @ p shared, n shared
-constructor_path : &mut Parser -> Option<String> ! none + mut reach + diverge @ p shared
+constructor_path : &mut Parser -> Option<String> ! none + mut reach + mut taken + diverge @ p shared
+separates_a_path : &Token -> bool @ t shared
 field_init : &mut Parser -> Result<FieldInit, ParseError> ! fail ParseError @ p shared
 interpolated_string : &[StrPart] -> Span -> &mut crate::unit::UnitTable -> &mut Vec<crate::label::LabelUse> -> Result<Expr, ParseError> ! fail ParseError @ parts shared, span owned, units owned, labels owned
 lambda : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut at + mut depth + panic + diverge @ p shared

@@ -1,8 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
-annotate : &mut Program -> Vec<Unresolved> ! mut cursor + mut f + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared
-analyse : &mut Program -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared
-analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program owned, from owned
-analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared, from shared, refining shared
+annotate : &mut Program -> Vec<Unresolved> ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared
+analyse : &mut Program -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared
+analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program owned, from owned
+analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared, from shared, refining shared
+rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program shared, from shared, published shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () ! diverge @ program shared
 settle_members_at : &mut Program -> &Path -> () ! diverge @ program shared, from shared

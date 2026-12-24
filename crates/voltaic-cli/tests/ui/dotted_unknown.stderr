@@ -1,0 +1,7 @@
+error[VLT0503]: `serde_jsn` is not a local, a module of this crate, or a dependency in `Cargo.toml`
+  --> dotted_unknown.vlt.md:9:13
+  |
+9 |   n : u32 = serde_jsn.from_str "1"
+  |             ^^^^^^^^^
+  = help: a dotted path starts at a module this crate knows: `crate`, `std`, a `module` or `import` of this file, a sibling module, or a dependency in `Cargo.toml`
+

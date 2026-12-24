@@ -458,7 +458,7 @@ fn shifted(xs: Vec<i32>) -> i32 {
     }
 }
 
-fn sub(a: i32, b: i32) -> i32 {
+const fn sub(a: i32, b: i32) -> i32 {
     a - b
 }
 === benchmarks/pairs/open_record.vlt.md
@@ -569,7 +569,7 @@ fn mix(p: Percent) -> u32 {
 //! equal: `the_resumable_step_allocates_nothing` asserts what differs. [Doc 125
 //! §6](<../../docs/125 - 127 - Resumable Do.md>) is the design.
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
@@ -1112,6 +1112,35 @@ mod __vlt_tests {
         assert_eq!(respond("/elsewhere"), "not found");
     }
 }
+=== crates/voltaic-cli/tests/borrow_inferred_sibling/shapes.vlt.md
+//! # shapes
+//!
+//! The sibling whose signatures `top.vlt.md` borrows from (#514, doc 141 §6.6): its sidecar
+//! publishes `head : &[i64] -> i64` and `grow : &mut Vec i64 -> ()`, which is all the caller
+//! reads.
+
+pub fn head(ys: &[i64]) -> i64 {
+    ys[0]
+}
+
+pub fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+=== crates/voltaic-cli/tests/borrow_inferred_sibling/top.vlt.md
+//! # top
+//!
+//! #514 across files (doc 141 §6.6): `head` and `grow` are `shapes.vlt.md`'s, and their
+//! parameter types reach this file only through its sidecar. The bare `xs` is borrowed as
+//! it is for a callee of this file, `grow(&mut xs)` and `head(&xs)`, and `xs` is inferred
+//! `mut` from the `&mut` it is lent (#518).
+
+use crate::shapes::{grow, head};
+
+pub fn first() -> i64 {
+    let xs = vec![3, 4];
+    grow(xs);
+    head(xs)
+}
 === crates/voltaic-cli/tests/check/ascription_does_not_convert.vlt.md
 //! # ascription_does_not_convert
 //!
@@ -1145,6 +1174,37 @@ fn main() {
         __vlt_t
     };
     let n = xs.len();
+    println!("{n}");
+}
+=== crates/voltaic-cli/tests/check/borrow_moved_then_used.vlt.md
+//! # borrow_moved_then_used
+//!
+//! #514's no-clone rule (doc 141 §6.2): `consume` takes its `Vec` by value, so `consume xs`
+//! moves `xs` and the later `xs.len ()` is rustc's `E0382`. Voltaic does not track moves and
+//! never inserts a clone; the help names the call that took the value, and the two ways to
+//! keep it: a borrow, if the callee can take one, or `@clone`.
+
+fn consume(ys: Vec<i64>) -> usize {
+    ys.len()
+}
+
+fn main() {
+    let xs: Vec<i64> = vec![3, 4];
+    let n = consume(xs);
+    println!("{n} {}", xs.len());
+}
+=== crates/voltaic-cli/tests/check/borrow_unknown_callee.vlt.md
+//! # borrow_unknown_callee
+//!
+//! #514's fallback (doc 141 §6.5): `measure` is defined in a `rust` block, so Voltaic cannot
+//! see that its parameter is `&Vec<i64>`, and the bare `xs` is passed as written. The verdict
+//! is rustc's `E0308`, on the argument, with a help that names the borrow to write.
+
+fn measure(ys: &Vec<i64>) -> usize { ys.len() }
+
+fn main() {
+    let xs: Vec<i64> = vec![3, 4];
+    let n = measure(xs);
     println!("{n}");
 }
 === crates/voltaic-cli/tests/check/borrowed_capture.vlt.md
@@ -1232,7 +1292,7 @@ fn main() {
 //!
 //! A program rustc accepts. `voltaic check` must print nothing and exit zero.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -1248,7 +1308,7 @@ fn add(a: i32, b: i32) -> i32 {
     total
 }
 
-fn negate(n: i32) -> i32 {
+const fn negate(n: i32) -> i32 {
     0 - n
 }
 
@@ -1309,6 +1369,20 @@ fn main() {
     save(1);
     u8::try_from(300);
     println!("done");
+}
+=== crates/voltaic-cli/tests/check/dotted_column.vlt.md
+//! # dotted_column
+//!
+//! #512: a rustc error on the third segment of a dotted path is reported at that segment's
+//! column in the `.vlt`, though the generated Rust spells the path with `::`.
+
+fn read(path: &str) -> String {
+    std::fs::read_to_strin(path).unwrap_or_default()
+}
+
+fn main() {
+    let shown = read("x");
+    println!("{shown}");
 }
 === crates/voltaic-cli/tests/check/effect_requirements.vlt.md
 //! # effect_requirements
@@ -1420,30 +1494,6 @@ fn main() {
         }).value()
     );
 }
-=== crates/voltaic-cli/tests/check/immutable_assignment.vlt.md
-//! # immutable_assignment
-//!
-//! Plan 54 criterion 3: `:=` against a binding that is not `mut`.
-//!
-//! The point of the fixture is what Voltaic does **not** do. `is_mut` is set only
-//! by the literal `mut` keyword and the emitter writes `mut` only when it is
-//! set, so Voltaic has no mechanism to make this compile and never silently adds
-//! one. rustc answers `E0384`, and `voltaic check` maps it back onto this file —
-//! which is `every check rustc can make, rustc makes` working on the one
-//! construct where a compiler might be tempted to be helpful instead.
-//!
-//! `tests/ui/` cannot hold this case: that harness runs `voltaic build`, which
-//! never invokes rustc, so a program whose only fault is a borrow-checker
-//! error builds clean there and the harness fails on its own assertion. Plan
-//! 54 criterion 3 named `tests/ui/`; §11.1 is the correction.
-//!
-//! The assignment is on line 19, column 3.
-
-fn main() {
-    let total = 1;
-    total = 2;
-    println!("{total}");
-}
 === crates/voltaic-cli/tests/check/literate.vlt.md
 //! # Adding a string
 //!
@@ -1465,7 +1515,7 @@ fn main() {
 //! `double 1` inside it is rustc's error, not Voltaic's. The remap says where
 //! the error is: in a macro body, which takes Rust or `\->` arguments.
 
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
@@ -1491,6 +1541,20 @@ fn found(n: i32) -> Option<i32> {
 fn main() -> Option<i32> {
     let x = 1;
     found(x)
+}
+=== crates/voltaic-cli/tests/check/move_unknown_callee.vlt.md
+//! # move_unknown_callee
+//!
+//! #519's fallback (doc 141 §8.2): `keep` is defined in a `rust` block, so Voltaic cannot see
+//! that it keeps its closure for `'static`, and the closure is not made `move`. It borrows
+//! `k`, which rustc refuses as `E0373`; the help names the callee and the `@owned` that makes
+//! the closure own `k`.
+
+fn keep(f: impl Fn() -> i32 + 'static) -> i32 { f() }
+
+fn main() {
+    let k = 3;
+    println!("{}", keep(|| k + 1));
 }
 === crates/voltaic-cli/tests/check/moved_selector.vlt.md
 //! # moved_selector
@@ -1531,6 +1595,22 @@ fn main() {
         __vlt_t
     };
     println!("{}", tags(&ps).len());
+}
+=== crates/voltaic-cli/tests/check/mut_unknown_receiver.vlt.md
+//! # mut_unknown_receiver
+//!
+//! #518's fallback (doc 141 §4.2): `bump` is a method of a type defined in a `rust` block, so
+//! Voltaic cannot see that it takes `&mut self`, and `c` is not made `mut`. rustc's `E0596`
+//! is the verdict, on the call, with a help naming `@unique` and the method's signature.
+
+struct Counter { n: u32 }
+impl Counter { fn bump(&mut self) { self.n += 1; } fn get(&self) -> u32 { self.n } }
+fn counter() -> Counter { Counter { n: 0 } }
+
+fn main() {
+    let c = counter();
+    c.bump();
+    println!("{}", c.get());
 }
 === crates/voltaic-cli/tests/check/or_pattern_binder.vlt.md
 //! # `or` after `is` in a ladder row that binds
@@ -1922,7 +2002,7 @@ fn main() {
 //!
 //! A program rustc rejects: `f` is declared to return `bool` but its body is `n + 1`, a `u64`. The watch test swaps it in for `clean.vlt.md` and expects the diagnostic to name this file.
 
-fn f(n: u64) -> bool {
+const fn f(n: u64) -> bool {
     n + 1
 }
 
@@ -1994,7 +2074,7 @@ pub fn length(text: &str) -> usize {
 //! is not published with it. Its sidecar records that, because the crate that
 //! imports it sees only the sidecar.
 
-fn tag(n: u8) -> u8 {
+const fn tag(n: u8) -> u8 {
     n + 1
 }
 === crates/voltaic-cli/tests/cross_crate_template/tagging.vlt.md
@@ -2005,7 +2085,7 @@ fn tag(n: u8) -> u8 {
 
 use monads::tagged::tagged;
 
-fn tag(n: u8) -> u8 {
+const fn tag(n: u8) -> u8 {
     n * 100
 }
 
@@ -2145,7 +2225,7 @@ pub fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
 //! breakpoint on that line stops inside the closure, where `__vlt_1` is the
 //! only local. The test names these lines by number.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -2160,7 +2240,7 @@ fn main() {
 //! The program `tests/dap.rs` debugs. The test names these lines by number, so
 //! moving a line moves the test with it.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     let sum = a + b;
     sum
 }
@@ -2193,7 +2273,7 @@ fn greeting() -> String {
     hostname()
 }
 
-fn twice(n: u64) -> u64 {
+const fn twice(n: u64) -> u64 {
     n + n
 }
 === crates/voltaic-cli/tests/deny/partial.vlt.md
@@ -2224,15 +2304,15 @@ fn caller(n: u64) -> u64 {
 //!
 //! Three pure, total functions, `twice`, `square` and `both`, which no policy refuses.
 
-fn twice(n: u64) -> u64 {
+const fn twice(n: u64) -> u64 {
     n + n
 }
 
-fn square(n: u64) -> u64 {
+const fn square(n: u64) -> u64 {
     n * n
 }
 
-fn both(n: u64) -> u64 {
+const fn both(n: u64) -> u64 {
     square(twice(n))
 }
 === crates/voltaic-cli/tests/deny/total.vlt.md
@@ -2262,7 +2342,7 @@ fn sums(xs: Vec<u64>) -> u64 {
     found
 }
 === crates/voltaic-cli/tests/eval/definitions.vlt
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
@@ -2288,11 +2368,11 @@ fn across(p: &Point) -> f64 {
 //!
 //! `applied` calls `scaled` with its own argument and a literal. `voltaic explain` follows the call to show where each type was learned.
 
-fn scaled(factor: u64, n: u64) -> u64 {
+const fn scaled(factor: u64, n: u64) -> u64 {
     factor * n
 }
 
-fn applied(n: u64) -> u64 {
+const fn applied(n: u64) -> u64 {
     scaled(n, 4)
 }
 === crates/voltaic-cli/tests/explain/borrowed.vlt.md
@@ -2318,11 +2398,11 @@ fn borrowed(text: &String) -> usize {
 //! sig` reports it as a contradiction, where it used to count it among the
 //! obligations that are "a gap in Lattice".
 
-fn double(n: i32) -> i32 {
+const fn double(n: i32) -> i32 {
     n * 2
 }
 
-fn called(flag: bool) -> i32 {
+const fn called(flag: bool) -> i32 {
     double(flag)
 }
 === crates/voltaic-cli/tests/explain/doubled.vlt.md
@@ -2330,11 +2410,11 @@ fn called(flag: bool) -> i32 {
 //!
 //! `doubled` adds `total` to itself; `voltaic explain` shows both uses of the constant.
 
-fn total() -> u64 {
+const fn total() -> u64 {
     7
 }
 
-fn doubled() -> u64 {
+const fn doubled() -> u64 {
     total() + total()
 }
 === crates/voltaic-cli/tests/explain/graded.vlt.md
@@ -2342,7 +2422,7 @@ fn doubled() -> u64 {
 //!
 //! `graded` is a two-row ladder returning `1` or `0`; `voltaic explain` reports how each row's literal was typed.
 
-fn graded(n: u64) -> u64 {
+const fn graded(n: u64) -> u64 {
     if n > 9 { 1 } else { 0 }
 }
 === crates/voltaic-cli/tests/explain/measured.vlt.md
@@ -2375,7 +2455,7 @@ fn measured(b: &Box) -> f64 {
 //!
 //! `wrong` is declared `u64` and bound to `true`. `voltaic explain` reports the conflict with the declaration's span.
 
-fn wrong() -> u64 {
+const fn wrong() -> u64 {
     true
 }
 === crates/voltaic-cli/tests/fmt_check/missing.vlt
@@ -2396,7 +2476,7 @@ pub fn scaled(n: u64) -> u64 {
 //! `voltaic fmt` formats the code in each `voltaic` block and leaves   this prose,
 //! its    spacing and its    line breaks exactly as they are.
 
-fn area(side: u32) -> u32 {
+const fn area(side: u32) -> u32 {
     side * side
 }
 
@@ -2467,7 +2547,7 @@ fn main() {
 //!
 //! A source under a crate's `tests/`, which the generation walk must include with the crate's other sources: `probe` is the constant `1`.
 
-fn probe() -> u32 {
+const fn probe() -> u32 {
     1
 }
 === crates/voltaic-cli/tests/hash/differ/ladder_split/a.vlt
@@ -2493,11 +2573,11 @@ fn bump(n: u64) -> u64 {
     total
 }
 === crates/voltaic-cli/tests/hash/differ/literal/a.vlt
-fn answer() -> u64 {
+const fn answer() -> u64 {
     41
 }
 
-fn doubled() -> u64 {
+const fn doubled() -> u64 {
     answer() * 2
 }
 
@@ -2505,15 +2585,15 @@ fn reported() -> String {
     format!("{}", doubled())
 }
 
-fn unrelated() -> u64 {
+const fn unrelated() -> u64 {
     7
 }
 === crates/voltaic-cli/tests/hash/differ/literal/b.vlt
-fn answer() -> u64 {
+const fn answer() -> u64 {
     42
 }
 
-fn doubled() -> u64 {
+const fn doubled() -> u64 {
     answer() * 2
 }
 
@@ -2521,7 +2601,7 @@ fn reported() -> String {
     format!("{}", doubled())
 }
 
-fn unrelated() -> u64 {
+const fn unrelated() -> u64 {
     7
 }
 === crates/voltaic-cli/tests/hash/differ/method/a.vlt
@@ -2540,7 +2620,7 @@ fn next(c: Counter) -> u64 {
     c.bumped()
 }
 
-fn plain() -> u64 {
+const fn plain() -> u64 {
     3
 }
 === crates/voltaic-cli/tests/hash/differ/method/b.vlt
@@ -2559,7 +2639,7 @@ fn next(c: Counter) -> u64 {
     c.bumped()
 }
 
-fn plain() -> u64 {
+const fn plain() -> u64 {
     3
 }
 === crates/voltaic-cli/tests/hash/differ/mutual/a.vlt
@@ -2575,7 +2655,7 @@ fn caller() -> bool {
     is_even(10)
 }
 
-fn alone() -> bool {
+const fn alone() -> bool {
     true
 }
 === crates/voltaic-cli/tests/hash/differ/mutual/b.vlt
@@ -2591,7 +2671,7 @@ fn caller() -> bool {
     is_even(10)
 }
 
-fn alone() -> bool {
+const fn alone() -> bool {
     true
 }
 === crates/voltaic-cli/tests/hash/differ/outside_path/a.vlt
@@ -2599,7 +2679,7 @@ fn larger(a: u64, b: u64) -> u64 {
     std::cmp::max(a, b)
 }
 
-fn kept(n: u64) -> u64 {
+const fn kept(n: u64) -> u64 {
     n
 }
 === crates/voltaic-cli/tests/hash/differ/outside_path/b.vlt
@@ -2607,49 +2687,49 @@ fn larger(a: u64, b: u64) -> u64 {
     std::cmp::min(a, b)
 }
 
-fn kept(n: u64) -> u64 {
+const fn kept(n: u64) -> u64 {
     n
 }
 === crates/voltaic-cli/tests/hash/differ/rename_top/a.vlt
-fn step(n: u64) -> u64 {
+const fn step(n: u64) -> u64 {
     n + 1
 }
 
-fn walk(n: u64) -> u64 {
+const fn walk(n: u64) -> u64 {
     step(step(n))
 }
 
-fn other(n: u64) -> u64 {
+const fn other(n: u64) -> u64 {
     n * 3
 }
 === crates/voltaic-cli/tests/hash/differ/rename_top/b.vlt
-fn advance(n: u64) -> u64 {
+const fn advance(n: u64) -> u64 {
     n + 1
 }
 
-fn walk(n: u64) -> u64 {
+const fn walk(n: u64) -> u64 {
     advance(advance(n))
 }
 
-fn other(n: u64) -> u64 {
+const fn other(n: u64) -> u64 {
     n * 3
 }
 === crates/voltaic-cli/tests/hash/same/comments/a.vlt
-fn answer() -> u64 {
+const fn answer() -> u64 {
     42
 }
 
-fn scaled(factor: u64) -> u64 {
+const fn scaled(factor: u64) -> u64 {
     factor * answer()
 }
 === crates/voltaic-cli/tests/hash/same/comments/b.vlt
 // The answer, as everyone knows.
-fn answer() -> u64 { // trailing note
+const fn answer() -> u64 { // trailing note
     42
 }
 
 /// Multiplies by the answer.
-fn scaled(factor: u64) -> u64 {
+const fn scaled(factor: u64) -> u64 {
     // one line, and a comment above it
     factor * answer()
 }
@@ -2727,19 +2807,19 @@ fn loud() -> String {
     greeting().to_uppercase()
 }
 === crates/voltaic-cli/tests/hash/same/order/a.vlt
-fn base() -> u64 {
+const fn base() -> u64 {
     7
 }
 
-fn offset(n: u64) -> u64 {
+const fn offset(n: u64) -> u64 {
     n + base()
 }
 === crates/voltaic-cli/tests/hash/same/order/b.vlt
-fn offset(n: u64) -> u64 {
+const fn offset(n: u64) -> u64 {
     n + base()
 }
 
-fn base() -> u64 {
+const fn base() -> u64 {
     7
 }
 === crates/voltaic-cli/tests/hash/same/receiver/a.vlt
@@ -2775,7 +2855,7 @@ fn manhattan(a: Point, b: Point) -> i64 {
     (a.x - b.x).abs() + (a.y - b.y).abs()
 }
 
-fn clamp(low: i64, high: i64, value: i64) -> i64 {
+const fn clamp(low: i64, high: i64, value: i64) -> i64 {
     if value < low {
         low
     } else if value > high {
@@ -2795,7 +2875,7 @@ fn manhattan(a: Point, b: Point) -> i64 {
     (a.x - b.x).abs() + (a.y - b.y).abs()
 }
 
-fn clamp(low: i64, high: i64, value: i64) -> i64 {
+const fn clamp(low: i64, high: i64, value: i64) -> i64 {
     if value < low {
         low
     } else if value > high {
@@ -3250,7 +3330,7 @@ fn main() {
 //! #560: an arithmetic conflict names the two types that disagree, here the
 //! sum's `u64` and the signature's `bool`, rather than `u64` twice.
 
-fn wrong(n: u64) -> bool {
+const fn wrong(n: u64) -> bool {
     n + 1
 }
 === crates/voltaic-cli/tests/lint/ascription_is_not_a_cast.vlt.md
@@ -3294,7 +3374,7 @@ fn narrow_by_ascription(n: i32) -> u8 {
 //! #645: VLT1004 for a call whose arguments disagree names the callee, prints no
 //! raw type variable, and spans the call rather than the whole function.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -3321,7 +3401,7 @@ fn main() {
 //! `code_coverage.rs` records that the two corpora assert opposite things, and a
 //! warning has no home in the one that requires rejection.
 
-fn wrong() -> u64 {
+const fn wrong() -> u64 {
     true
 }
 === crates/voltaic-cli/tests/lint/legacy_interpolation.vlt.md
@@ -3362,11 +3442,11 @@ fn main() {
 //! silent cases are the ones that are plainly arithmetic: a space on both sides,
 //! a parenthesised argument, and a name that is not a function.
 
-fn scale(a: i32, b: i32) -> i32 {
+const fn scale(a: i32, b: i32) -> i32 {
     a * b
 }
 
-fn negated(b: i32) -> i32 {
+const fn negated(b: i32) -> i32 {
     scale - b
 }
 
@@ -3379,16 +3459,45 @@ fn larger(x: i32, z: i32) -> i32 {
     x.max() - z
 }
 
-fn spaced(b: i32) -> i32 {
+const fn spaced(b: i32) -> i32 {
     scale - b
 }
 
-fn passed(b: i32) -> i32 {
+const fn passed(b: i32) -> i32 {
     |__vlt_1| scale(-b, __vlt_1)
 }
 
-fn plain(n: i32, m: i32) -> i32 {
+const fn plain(n: i32, m: i32) -> i32 {
     n - m
+}
+=== crates/voltaic-cli/tests/lint/propagate_ambiguous.vlt.md
+//! # propagate_ambiguous
+//!
+//! #513 (doc 140 §7.1, §7.3): a propagated call whose value goes where either the `Result` or
+//! its payload would fit is `VLT0717`, a warning in the window. `n` is used only in a `{n:?}`
+//! hole, and `parse a` is passed straight to `assert_eq!`; 3.x propagates both, and so does
+//! this file, but the flip will refuse them. `shown` uses its value as the payload and is
+//! silent.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn show(a: &str) -> Result<(), String> {
+    let n = parse(a)?;
+    println!("{n:?}");
+    assert_eq!(parse(a)?, 1);
+    let shown = parse(a)?;
+    println!("{shown}");
+    Ok(())
+}
+
+fn main() {
+    println!("{}", show("1").is_ok());
 }
 === crates/voltaic-cli/tests/lint/shadow_allow_comment.vlt.md
 //! # shadow_allow_comment
@@ -3407,7 +3516,7 @@ fn plain(n: i32, m: i32) -> i32 {
 //! where an `unwrap` call site is inside an expression and needed plan 38's
 //! line rule.
 
-fn advance() -> u64 {
+const fn advance() -> u64 {
     let mut cursor = 0;
     let cursor = 7; // voltaic: allow shadow
     cursor
@@ -3434,7 +3543,7 @@ fn advance() -> u64 {
 //! clause. The attribute is **consumed** by the emitter either way, so neither
 //! reaches the `.vrs`; one that did would be `error[E0433]`.
 
-fn narrow() -> u64 {
+const fn narrow() -> u64 {
     let mut cursor = 0;
     let cursor = 7;
     cursor
@@ -3462,7 +3571,7 @@ fn widen() -> u64 {
 //! meant (doc 03 §1.4 keeps `=` binding on purpose), so this is a warning —
 //! the same distinction plan 38 §10 recorded discovering.
 
-fn advance() -> u64 {
+const fn advance() -> u64 {
     let mut cursor = 0;
     let cursor = 7;
     cursor
@@ -3589,7 +3698,7 @@ fn main() {
 //! where it is used and `<+>` becomes a call. With no comment above them they leave no text,
 //! so the generated file must not keep a blank line for each (#674).
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -4329,7 +4438,7 @@ fn sized(r: Result<String, String>) -> usize {
     n
 }
 
-fn clamp(n: i64) -> i64 {
+const fn clamp(n: i64) -> i64 {
     let bounded = if n > 100 {
         // too big
         100
@@ -4478,6 +4587,98 @@ fn count(s: &str) -> usize {
 }
 === crates/voltaic-cli/tests/migrate/unspellable.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/migrate4/async/markers.migrated.vlt.md
+//! # Written async markers
+//!
+//! `double` awaits nothing, so its marker becomes `@async`; `quadruple` awaits `double`, so
+//! its marker goes. `work = async` becomes `@async` above `work =`.
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+async fn quadruple(n: i32) -> i32 {
+    let once = double(n).await;
+    let twice = double(once).await;
+    twice
+}
+
+async fn deferred() -> i32 {
+    let work = async {
+        let n = double(7).await;
+        n + 1
+    };
+    let n = work.await;
+    n
+}
+
+fn main() {
+    println!("{} {}", block_on(quadruple(5)), block_on(deferred()));
+}
+=== crates/voltaic-cli/tests/migrate4/async/markers.vlt.md
+//! # Written async markers
+//!
+//! `double` awaits nothing, so its marker becomes `@async`; `quadruple` awaits `double`, so
+//! its marker goes. `work = async` becomes `@async` above `work =`.
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+async fn quadruple(n: i32) -> i32 {
+    let once = double(n).await;
+    let twice = double(once).await;
+    twice
+}
+
+async fn deferred() -> i32 {
+    let work = async {
+        let n = double(7).await;
+        n + 1
+    };
+    let n = work.await;
+    n
+}
+
+fn main() {
+    println!("{} {}", block_on(quadruple(5)), block_on(deferred()));
+}
 === crates/voltaic-cli/tests/migrate4/bang_call/calls.migrated.vlt.md
 //! # No-argument calls in the 3.x spelling
 //!
@@ -4513,7 +4714,7 @@ fn pair(a: u64, _unit: (), b: u64) -> u64 {
     a + b
 }
 
-fn answer() -> u64 {
+const fn answer() -> u64 {
     42
 }
 
@@ -4569,7 +4770,7 @@ fn pair(a: u64, _unit: (), b: u64) -> u64 {
     a + b
 }
 
-fn answer() -> u64 {
+const fn answer() -> u64 {
     42
 }
 
@@ -4688,6 +4889,58 @@ impl Op {
 fn main() {
     println!("{} {}", Plus.shown(), Other.shown());
 }
+=== crates/voltaic-cli/tests/migrate4/borrow/written.migrated.vlt.md
+//! # `&` the `borrow` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §6.4](<../../../../../docs/140 - 141 - What Is Implicit.md#64-the-migrator>): the
+//! `&` and `&mut` written before arguments to parameters of this file typed `&[i64]` and
+//! `&mut Vec i64` go, with the parentheses they leave redundant, because #514 infers each from
+//! the parameter type. `size (&ys)` keeps its `&`: `size` takes a type variable, which the
+//! inference never borrows for.
+
+fn head(ys: &[i64]) -> i64 {
+    ys[0]
+}
+
+fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+
+fn size<A>(__vlt_a0: &A) -> usize {
+    1
+}
+
+fn main() {
+    let mut ys: Vec<i64> = Vec::new();
+    grow(&mut ys);
+    println!("{} {}", head(&ys), size(&ys));
+}
+=== crates/voltaic-cli/tests/migrate4/borrow/written.vlt.md
+//! # `&` the `borrow` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §6.4](<../../../../../docs/140 - 141 - What Is Implicit.md#64-the-migrator>): the
+//! `&` and `&mut` written before arguments to parameters of this file typed `&[i64]` and
+//! `&mut Vec i64` go, with the parentheses they leave redundant, because #514 infers each from
+//! the parameter type. `size (&ys)` keeps its `&`: `size` takes a type variable, which the
+//! inference never borrows for.
+
+fn head(ys: &[i64]) -> i64 {
+    ys[0]
+}
+
+fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+
+fn size<A>(__vlt_a0: &A) -> usize {
+    1
+}
+
+fn main() {
+    let mut ys: Vec<i64> = Vec::new();
+    grow(&mut ys);
+    println!("{} {}", head(&ys), size(&ys));
+}
 === crates/voltaic-cli/tests/migrate4/bounds.vlt.md
 //! # A bound, for the bounds gate
 //!
@@ -4705,6 +4958,162 @@ pub fn shown<T: std::fmt::Display>(x: T) -> String {
 pub fn pick(n: u64, probe_renamed: u64) -> u64 {
     let probe_local = n + 1;
     probe_local * probe_renamed
+}
+=== crates/voltaic-cli/tests/migrate4/const/markers.migrated.vlt.md
+//! # Written const markers
+//!
+//! `square` is private, pure and total, so its `const` is what inference gives and goes;
+//! `digits` calls a method, so inference would not give it `const`, and its marker stays.
+//! `const AREA : u32 = square 4` becomes `AREA : u32 = square 4`, which is the same `const`.
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+const fn digits(n: u32) -> u32 {
+    n.wrapping_mul(1)
+}
+
+const AREA: u32 = square(4);
+
+fn main() {
+    println!("{AREA} {}", digits(3));
+}
+=== crates/voltaic-cli/tests/migrate4/const/markers.vlt.md
+//! # Written const markers
+//!
+//! `square` is private, pure and total, so its `const` is what inference gives and goes;
+//! `digits` calls a method, so inference would not give it `const`, and its marker stays.
+//! `const AREA : u32 = square 4` becomes `AREA : u32 = square 4`, which is the same `const`.
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+const fn digits(n: u32) -> u32 {
+    n.wrapping_mul(1)
+}
+
+const AREA: u32 = square(4);
+
+fn main() {
+    println!("{AREA} {}", digits(3));
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/collision.vlt.md
+//! # A local named like a module the file imports
+//!
+//! The manual case of `migrate4/dotted`: `fmt` is a local and also the module
+//! `import std::fmt::{self}` brings in. Respelled, `fmt::Error` would be `fmt.Error`, whose
+//! head is the local, so the rewrite refuses the file with `VLT0502` and leaves it as it is.
+
+use std::fmt::{self};
+
+fn main() {
+    let fmt = 2;
+    let e = fmt::Error;
+    println!("{fmt} {e:?}");
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/paths.migrated.vlt.md
+//! # Paths in the 3.x spelling
+//!
+//! What `migrate4/dotted` respells: an import with a group, a module chain inside a string
+//! hole, an associated function call, a variant in a pattern, a type in a
+//! signature, a standard library path through modules and a type, and an associated
+//! constant. The `::` inside the `rust` block and the one in the string's text are Rust or
+//! prose, and stay.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+mod inner {
+    pub mod deeper {
+        pub fn deep() -> u32 {
+            7
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: Shape) -> u32 {
+    match s {
+        Shape::Circle(r) => r * r * 3,
+        Shape::Square(n) => n * n,
+    }
+}
+
+fn named(p: &std::path::Path) -> usize {
+    p.as_os_str().len()
+}
+
+fn helper() -> u32 { std::cmp::max(1, 2) }
+
+fn main() {
+    println!("{} and std::fs in prose", inner::deeper::deep());
+    let c = String::from("three");
+    println!("{c} {}", area(Shape::Circle(2)));
+    let m: BTreeMap<u32, u32> = BTreeMap::new();
+    let s: BTreeSet<u32> = BTreeSet::new();
+    println!("{} {} {}", m.len(), s.len(), u8::MAX);
+    let lock = std::sync::Mutex::new(5);
+    let p = std::path::Path::new("x");
+    println!("{} {} {}", lock.lock().is_ok(), named(p), helper());
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/paths.vlt.md
+//! # Paths in the 3.x spelling
+//!
+//! What `migrate4/dotted` respells: an import with a group, a module chain inside a string
+//! hole, an associated function call, a variant in a pattern, a type in a
+//! signature, a standard library path through modules and a type, and an associated
+//! constant. The `::` inside the `rust` block and the one in the string's text are Rust or
+//! prose, and stay.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+mod inner {
+    pub mod deeper {
+        pub fn deep() -> u32 {
+            7
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: Shape) -> u32 {
+    match s {
+        Shape::Circle(r) => r * r * 3,
+        Shape::Square(n) => n * n,
+    }
+}
+
+fn named(p: &std::path::Path) -> usize {
+    p.as_os_str().len()
+}
+
+fn helper() -> u32 { std::cmp::max(1, 2) }
+
+fn main() {
+    println!("{} and std::fs in prose", inner::deeper::deep());
+    let c = String::from("three");
+    println!("{c} {}", area(Shape::Circle(2)));
+    let m: BTreeMap<u32, u32> = BTreeMap::new();
+    let s: BTreeSet<u32> = BTreeSet::new();
+    println!("{} {} {}", m.len(), s.len(), u8::MAX);
+    let lock = std::sync::Mutex::new(5);
+    let p = std::path::Path::new("x");
+    println!("{} {} {}", lock.lock().is_ok(), named(p), helper());
 }
 === crates/voltaic-cli/tests/migrate4/items.vlt.md
 //! # Two functions, for the gate shapes
@@ -4862,6 +5271,154 @@ fn greet(name: &str) {
 fn main() {
     greet("ada");
 }
+=== crates/voltaic-cli/tests/migrate4/move/written.migrated.vlt.md
+//! # `move` the `move` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §8.4](<../../../../../docs/140 - 141 - What Is Implicit.md#84-the-migrator>): the
+//! `move` written on the closure `adder` returns goes, because #519 infers it: the closure
+//! escapes as an `impl Fn` and only reads `n`. The `move` on the closure handed to `keep`
+//! stays: `keep` is defined in a `rust` block, so Voltaic cannot see that it keeps the
+//! closure, and deleting the `move` would change the Rust.
+
+fn keep(f: impl Fn() -> i32 + 'static) -> i32 { f() }
+
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + n
+}
+
+fn main() {
+    let k = 3;
+    println!("{} {}", adder(2)(3), keep(move || k + 1));
+}
+=== crates/voltaic-cli/tests/migrate4/move/written.vlt.md
+//! # `move` the `move` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §8.4](<../../../../../docs/140 - 141 - What Is Implicit.md#84-the-migrator>): the
+//! `move` written on the closure `adder` returns goes, because #519 infers it: the closure
+//! escapes as an `impl Fn` and only reads `n`. The `move` on the closure handed to `keep`
+//! stays: `keep` is defined in a `rust` block, so Voltaic cannot see that it keeps the
+//! closure, and deleting the `move` would change the Rust.
+
+fn keep(f: impl Fn() -> i32 + 'static) -> i32 { f() }
+
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + n
+}
+
+fn main() {
+    let k = 3;
+    println!("{} {}", adder(2)(3), keep(move || k + 1));
+}
+=== crates/voltaic-cli/tests/migrate4/mut/written.migrated.vlt.md
+//! # `mut` the `mut` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §4.4](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>): the
+//! `mut` on a count raised by `+=` and on a vector pushed to go, because #518 infers each of
+//! them from its use. `mut spare` stays: nothing mutates it, so the inference would not write
+//! it, and deleting it would change the Rust. `mut it` stays too, though the compiler infers it
+//! from `Iterator::next`: the migrator's own inference does not see the cursor's type, a gap
+//! this fixture pins until it is closed.
+
+fn count_words(text: &str) -> usize {
+    let mut n = 0;
+
+    for _ in text.split_whitespace() {
+        n += 1;
+    }
+    n
+}
+
+fn main() {
+    let mut xs = Vec::new();
+    xs.push(3);
+    let mut spare = 1;
+    println!("{} {} {spare}", count_words("a b"), xs.len());
+}
+=== crates/voltaic-cli/tests/migrate4/mut/written.vlt.md
+//! # `mut` the `mut` rewrite deletes, and one it keeps
+//!
+//! [Doc 141 §4.4](<../../../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>): the
+//! `mut` on a count raised by `+=` and on a vector pushed to go, because #518 infers each of
+//! them from its use. `mut spare` stays: nothing mutates it, so the inference would not write
+//! it, and deleting it would change the Rust. `mut it` stays too, though the compiler infers it
+//! from `Iterator::next`: the migrator's own inference does not see the cursor's type, a gap
+//! this fixture pins until it is closed.
+
+fn count_words(text: &str) -> usize {
+    let mut n = 0;
+
+    for _ in text.split_whitespace() {
+        n += 1;
+    }
+    n
+}
+
+fn main() {
+    let mut xs = Vec::new();
+    xs.push(3);
+    let mut spare = 1;
+    println!("{} {} {spare}", count_words("a b"), xs.len());
+}
+=== crates/voltaic-cli/tests/migrate4/propagate/calls.migrated.vlt.md
+//! # Propagation turned on
+//!
+//! A 3.x file that writes its `?`. `twice` propagates `parse a` by hand, and `kept` binds the
+//! `Result` and tests it, so once the file propagates by default that call needs `~`.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate/calls.vlt.md
+//! # Propagation turned on
+//!
+//! A 3.x file that writes its `?`. `twice` propagates `parse a` by hand, and `kept` binds the
+//! `Result` and tests it, so once the file propagates by default that call needs `~`.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
 === crates/voltaic-cli/tests/migrate4/record/constructions.migrated.vlt.md
 //! # Braced constructions the `record` rewrite relabels
 //!
@@ -4889,7 +5446,7 @@ enum Shape {
 #[allow(unused_imports)]
 use Shape::*;
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -4948,7 +5505,7 @@ enum Shape {
 #[allow(unused_imports)]
 use Shape::*;
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -5062,6 +5619,48 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.vlt.md
 !! rejected VLT0302
+=== crates/voltaic-cli/tests/migrate4/shapes.armed.vlt.md
+//! # Every shape a page holds
+//!
+//! The input `migrate4.rs` runs the 4.0 framework over, with each Markdown shape a page can
+//! hold, by [doc 142 §2.6](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#26-tests-batch-2-a-adds>).
+//! The probe rewrite renames `probe_local` on code lines only, so this prose keeps the name.
+//!
+//! `twice` doubles its argument through a local, and this paragraph documents it.
+
+pub fn twice(n: u64) -> u64 {
+    let probe_local = n + n;
+    probe_local
+}
+
+/// A Rust sample, which is prose to the migrator:
+///
+/// ```rust
+/// let probe_local = 1;
+/// ```
+///
+/// A block the compiler does not read:
+///
+/// ```voltaic ignore
+/// probe_local = 2
+/// ```
+pub fn fence() -> &'static str {
+    "```"
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    // This paragraph sits above a test, which takes no documentation.
+
+    #[test]
+    fn twice_doubles() {
+        twice(2) == 4;
+    }
+}
+
+// And this one has no item after it at all.
 === crates/voltaic-cli/tests/migrate4/shapes.migrated.vlt.md
 //! # Every shape a page holds
 //!
@@ -5226,7 +5825,7 @@ fn main() {
 //! token for token, so the Rust is byte-identical. `!!x` gains a space in each `not`, and an
 //! interpolation is rewritten in place.
 
-fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
     loaded && !stale || forced
 }
 
@@ -5255,7 +5854,7 @@ fn main() {
 //! token for token, so the Rust is byte-identical. `!!x` gains a space in each `not`, and an
 //! interpolation is rewritten in place.
 
-fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
     loaded && !stale || forced
 }
 
@@ -5670,11 +6269,11 @@ fn third(xs: &[u8]) -> u8 {
 //!
 //! The guarded form of `signed.vlt.md`: the row also requires `n < 1000`, so `n + 1` cannot overflow and the call is discharged.
 
-fn positive(n: i32) -> i32 {
+const fn positive(n: i32) -> i32 {
     n
 }
 
-fn bump(n: i32) -> i32 {
+const fn bump(n: i32) -> i32 {
     if n > 0 && n < 1000 {
         positive(n + 1)
     } else {
@@ -5704,7 +6303,7 @@ fn prior(xs: &[u8], i: usize) -> u8 {
 === crates/voltaic-cli/tests/refine_overflow/user_len.vlt.md
 !! rejected VLT0803
 === crates/voltaic-cli/tests/repl/loaded.vlt
-fn triple(n: i32) -> i32 {
+const fn triple(n: i32) -> i32 {
     n * 3
 }
 === crates/voltaic-cli/tests/require_signatures/holes.vlt.md
@@ -5749,7 +6348,7 @@ pub fn shown(p: &Point) -> f64 {
     label(p)
 }
 
-fn scaled(n: u64) -> u64 {
+const fn scaled(n: u64) -> u64 {
     n * 2
 }
 
@@ -5822,11 +6421,11 @@ fn probe(n: u64) -> u64 {
     n
 }
 
-fn transfer(from: u64, to: u64, amount: u64) -> u64 {
+const fn transfer(from: u64, to: u64, amount: u64) -> u64 {
     from * 100 + to * 10 + amount
 }
 
-fn scaled(factor: u64, n: u64) -> u64 {
+const fn scaled(factor: u64, n: u64) -> u64 {
     factor * n
 }
 
@@ -5853,7 +6452,7 @@ fn twice(f: impl Fn(u8) -> u8, x: u8) -> u8 {
     f(f(x))
 }
 
-fn bump(n: u8) -> u8 {
+const fn bump(n: u8) -> u8 {
     n + 1
 }
 
@@ -5900,6 +6499,97 @@ fn main() {
     (&mut s).grow(2);
     println!("{}", s.side);
 }
+=== crates/voltaic-cli/tests/run/async_block_deferred.vlt.md
+//! # async_block_deferred
+//!
+//! #520 (doc 140 §9.1): a block that is a future value takes `@async` above its binding.
+//! `work` is not evaluated where it stands; it is awaited later, and `deferred`, which
+//! awaits it, is inferred `async`.
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+async fn deferred() -> i32 {
+    let work = async {
+        let n = double(7).await;
+        n + 1
+    };
+    println!("before");
+    let n = work.await;
+    n
+}
+
+fn main() {
+    println!("{}", block_on(deferred()));
+}
+=== crates/voltaic-cli/tests/run/async_inferred.vlt.md
+//! # async_inferred
+//!
+//! #520 (doc 140 §9.1): `async` is inferred from what a function awaits. `double` awaits
+//! nothing and must still be async, so it takes `@async`; `quadruple` awaits `double` and
+//! `combined` awaits `quadruple`, and neither writes the marker.
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+async fn quadruple(n: i32) -> i32 {
+    let once = double(n).await;
+    let twice = double(once).await;
+    twice
+}
+
+async fn combined() -> i32 {
+    let a = double(3).await;
+    let b = quadruple(5).await;
+    a + b
+}
+
+fn main() {
+    println!(
+        "{} {} {}",
+        block_on(double(21)),
+        block_on(quadruple(5)),
+        block_on(combined())
+    );
+}
 === crates/voltaic-cli/tests/run/bang_call.vlt.md
 //! # bang_call
 //!
@@ -5929,7 +6619,7 @@ struct Button {
     on_click: fn() -> u64,
 }
 
-fn answer() -> u64 {
+const fn answer() -> u64 {
     42
 }
 
@@ -5970,7 +6660,7 @@ fn main() {
 //! and `u32 -> u32` as two types (`VLT1004`), which has nothing to do with the lambda. Row 19, a
 //! lambda after an argument label, is a bracketed argument like row 1.
 
-fn twice(x: u32) -> u32 {
+const fn twice(x: u32) -> u32 {
     x * 2
 }
 
@@ -6228,6 +6918,94 @@ fn main() {
     let m = len_of(&x);
     println!("{n} {m} {x}");
 }
+=== crates/voltaic-cli/tests/run/borrow_inferred_deref.vlt.md
+//! # borrow_inferred_deref
+//!
+//! #514, run (doc 141 §6.2's coercion row). A `String` passed bare to a `&str` parameter is
+//! borrowed, and rustc's deref coercion takes `&String` to `&str`.
+
+fn shout(s: &str) -> usize {
+    s.len()
+}
+
+fn main() {
+    let name: String = "voltaic".to_string();
+    println!("{}", shout(&name));
+}
+=== crates/voltaic-cli/tests/run/borrow_inferred_method.vlt.md
+//! # borrow_inferred_method
+//!
+//! #514, run (doc 141 §6.2). A method call's arguments are borrowed from the method's
+//! parameter types like a function's: `Tally::add` is this file's, written `&Vec u32`, so
+//! `t.add xs` is `t.add(&xs)` and `xs` is still the caller's afterwards. The receiver is not
+//! an argument here; Rust borrows it itself.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Tally {
+    total: u32,
+}
+
+impl Tally {
+    fn add(&mut self, xs: &Vec<u32>) {
+        self.total += xs.len() as u32;
+    }
+}
+
+fn main() {
+    let mut t = Tally { total: 0 };
+    let xs = vec![3, 4, 5];
+    t.add(&xs);
+    t.add(&xs);
+    println!("{} {}", t.total, xs.len());
+}
+=== crates/voltaic-cli/tests/run/borrow_inferred_same_file.vlt.md
+//! # borrow_inferred_same_file
+//!
+//! #514, run (doc 141 §6.2). An argument written bare to a parameter of this file typed `&T`
+//! or `&mut T` is borrowed from the parameter type: `head(&ys)`, `grow(&mut ys)`, and `ys`
+//! becomes `let mut` from the borrow it is lent (#518). The bindings are typed, which is what
+//! settles their type before the call does.
+
+fn head(ys: &[i64]) -> i64 {
+    ys[0]
+}
+
+fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+
+fn main() {
+    let mut ys: Vec<i64> = Vec::new();
+    grow(&mut ys);
+    println!("{} {}", head(&ys), ys.len());
+}
+=== crates/voltaic-cli/tests/run/borrow_inferred_untyped.vlt.md
+//! # borrow_inferred_untyped
+//!
+//! #514, run (doc 141 §6.1's example). The bindings carry no written type: `xs` is a `vec!`, so
+//! Lattice knows it is a value before any call reads it, and a bare argument to a `&T` or
+//! `&mut T` parameter is unified with the parameter's referent rather than with the reference.
+//! `grow(&mut xs)` makes `xs` `let mut` (#518), `head(&xs)` reaches `&[i64]` by deref
+//! coercion, and the call inside the interpolation is borrowed like any other.
+
+fn head(ys: &[i64]) -> i64 {
+    ys[0]
+}
+
+fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+
+fn total(ys: &Vec<i64>) -> i64 {
+    ys.iter().sum()
+}
+
+fn main() {
+    let mut xs = vec![3, 4];
+    grow(&mut xs);
+    let first = head(&xs);
+    println!("{first} {} {}", total(&xs), xs.len());
+}
 === crates/voltaic-cli/tests/run/borrowed_arithmetic.vlt.md
 //! # borrowed_arithmetic
 //!
@@ -6356,31 +7134,31 @@ fn main() {
 //! `f x as u8` is `(f x) as u8`. A cast is the only place a conversion that
 //! truncates is written; an ascription (`n : u8`) never converts.
 
-fn narrow(n: i32) -> u8 {
+const fn narrow(n: i32) -> u8 {
     n as u8
 }
 
-fn widen(n: u8) -> u64 {
+const fn widen(n: u8) -> u64 {
     n as u32 as u64
 }
 
-fn double(n: i32) -> i32 {
+const fn double(n: i32) -> i32 {
     n + n
 }
 
-fn sum(a: i32, b: i32) -> u64 {
+const fn sum(a: i32, b: i32) -> u64 {
     a as u64 + b as u64
 }
 
-fn after_call(n: i32) -> u8 {
+const fn after_call(n: i32) -> u8 {
     double(n) as u8
 }
 
-fn negated(n: i32) -> u8 {
+const fn negated(n: i32) -> u8 {
     -n as u8
 }
 
-fn compared(a: i32, b: i32) -> bool {
+const fn compared(a: i32, b: i32) -> bool {
     (a as i64) < b as i64
 }
 
@@ -6697,6 +7475,84 @@ fn main() {
     println!("{grid:?}");
     println!("{} {}", xs.len(), names.len());
 }
+=== crates/voltaic-cli/tests/run/const_fn_ineligible.vlt.md
+//! # const_fn_ineligible
+//!
+//! #521 (doc 140 §10.1): a function whose body leaves the const-safe list stays a plain
+//! `fn`, silently. `digits` calls a method, `noisy` prints, and `countdown` calls itself;
+//! none is `const`, and nothing is reported.
+
+fn digits(n: u32) -> usize {
+    n.to_string().len()
+}
+
+fn noisy(n: u32) -> u32 {
+    println!("computing");
+    n + 1
+}
+
+fn countdown(n: u32) -> u32 {
+    if n == 0 { 0 } else { countdown(n - 1) }
+}
+
+fn main() {
+    println!("{} {} {}", digits(1234), noisy(1), countdown(3));
+}
+=== crates/voltaic-cli/tests/run/const_fn_inferred.vlt.md
+//! # const_fn_inferred
+//!
+//! #521 (doc 140 §10.1): a private function that is pure, total and built only from the
+//! const-safe list is emitted `const fn`. `square` and `area` are, and `SCALED` proves it:
+//! a `const` may only call a `const fn`, so rustc builds this file only if both were inferred.
+//! `area` calls `square`, which the fixed point chose first.
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+const fn area(w: u32, h: u32) -> u32 {
+    if w == h { square(w) } else { w * h }
+}
+
+const SCALED: u32 = area(4, 4);
+
+fn main() {
+    println!("{SCALED} {}", area(2, 3));
+}
+=== crates/voltaic-cli/tests/run/const_fn_published.vlt.md
+//! # const_fn_published
+//!
+//! #521 (doc 140 §10.1, Q15): a published function never gets `const fn`, however pure, so
+//! making it one later is not a semver promise taken silently. `twice` is `pub` and stays a
+//! plain `fn`; the generated snapshot pins its spelling.
+
+pub fn twice(n: u32) -> u32 {
+    n * 2
+}
+
+fn main() {
+    println!("{}", twice(21));
+}
+=== crates/voltaic-cli/tests/run/const_value.vlt.md
+//! # const_value
+//!
+//! #521 (doc 140 §10.1): a module-scope value is written with its type and value on one line
+//! and no `const`, and is emitted `const`. `LIMIT` is published and stays `pub const`;
+//! `SCALED` calls `square`, which is itself inferred `const fn`.
+
+const MAX: usize = 1024;
+
+pub const LIMIT: usize = 8;
+
+const SCALED: u32 = square(4);
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+fn main() {
+    println!("{MAX} {LIMIT} {SCALED}");
+}
 === crates/voltaic-cli/tests/run/constructor_method_unit.vlt.md
 //! # constructor_method_unit
 //!
@@ -6725,7 +7581,7 @@ struct Boxed<A>(A);
 #[derive(Debug)]
 struct Pair<A, B>(A, B);
 
-fn double(x: u32) -> u32 {
+const fn double(x: u32) -> u32 {
     x * 2
 }
 
@@ -6870,6 +7726,80 @@ fn main() {
     let mut w = v.clone();
     w.sort();
     println!("{} {} {}", shout(" hi "), count(" abc "), w.len());
+}
+=== crates/voltaic-cli/tests/run/dotted_paths.vlt.md
+//! # dotted_paths
+//!
+//! #512, run. `.` reaches modules, types and associated items as well as fields and methods
+//! ([doc 141 §1](<../../../../docs/141 - Names, Records and Declarations.md#1-512--dotted-paths>)):
+//! a chain of modules, a type's associated function and constant, a variant in a pattern, a
+//! standard library path through modules and a type, and a unit struct whose associated
+//! function and method are told apart by whether the member takes a receiver.
+
+use std::collections::BTreeMap as Sorted;
+
+mod inner {
+    pub mod deeper {
+        pub fn deep() -> u32 {
+            7
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Counter {
+    fn start(n: u32) -> Self {
+        Counter { value: n }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: Shape) -> u32 {
+    match s {
+        Shape::Circle(r) => r * r * 3,
+        Shape::Square(n) => n * n,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marker;
+
+impl Marker {
+    fn make() -> Self {
+        Marker
+    }
+
+    fn describe(&self) -> &str {
+        "a marker"
+    }
+}
+
+fn main() {
+    println!("{}", inner::deeper::deep());
+    let c = Counter::start(3);
+    println!("{}", c.value);
+    println!("{} {}", area(Shape::Circle(2)), area(Shape::Square(3)));
+    let mut m: Sorted<String, u32> = Sorted::new();
+    m.insert("one".to_string(), 1);
+    println!("{}", m.len());
+    println!("{}", u8::MAX);
+    let v: Vec<u32> = Vec::new();
+    println!("{}", v.is_empty());
+    let lock = std::sync::Mutex::new(5);
+    println!("{}", lock.lock().is_ok());
+    println!("{} and {}", Marker::make().describe(), Marker.describe());
+    println!("{}", std::cmp::max(2, 9));
 }
 === crates/voltaic-cli/tests/run/effect_holes.vlt.md
 //! # effect_holes
@@ -7428,7 +8358,7 @@ fn main() {
 //! block was VLT0101. Each branch prints, so a row lowered to the wrong arm
 //! prints the wrong number.
 
-fn classify(n: u32) -> u32 {
+const fn classify(n: u32) -> u32 {
     if n > 100 {
         {
             let m = n - 100;
@@ -7444,7 +8374,7 @@ fn classify(n: u32) -> u32 {
     }
 }
 
-fn grade(n: u32) -> u32 {
+const fn grade(n: u32) -> u32 {
     let r = if n > 100 {
         let m = n - 100;
         m * 2
@@ -7939,7 +8869,7 @@ trait Producer {
     fn r#yield(&self) -> u32;
 }
 
-fn r#match(r#struct: u32, r#await: u32) -> u32 {
+const fn r#match(r#struct: u32, r#await: u32) -> u32 {
     r#struct * 10 + r#await
 }
 
@@ -9544,6 +10474,243 @@ fn main() {
     println!("{}", t.count);
     println!("{}", shout(copy));
 }
+=== crates/voltaic-cli/tests/run/move_adaptor.vlt.md
+//! # move_adaptor
+//!
+//! #519, run (doc 141 §8.2). An iterator chain returned as an `impl Iterator` carries its
+//! closure out of the function, and the closure reads `k`, so it is written `move`; the
+//! vector it filters is consumed by `into_iter` and needs nothing.
+
+fn above(xs: Vec<i32>, k: i32) -> impl Iterator<Item = i32> {
+    xs.into_iter().filter(move |x| *x > k)
+}
+
+fn main() {
+    let kept: Vec<i32> = above(vec![1, 5, 3, 8], 2).collect();
+    println!("{kept:?}");
+}
+=== crates/voltaic-cli/tests/run/move_not_needed.vlt.md
+//! # move_not_needed
+//!
+//! #519, run (doc 141 §8.2). A closure handed to `map` and used in place does not escape, so
+//! it is not `move`, and `k` is still the caller's afterwards.
+
+fn main() {
+    let k = 10;
+    let xs: Vec<i32> = vec![1, 2];
+    let ys: Vec<i32> = xs.iter().map(|x| x + k).collect();
+    println!("{ys:?} {k}");
+}
+=== crates/voltaic-cli/tests/run/move_owned_capture.vlt.md
+//! # move_owned_capture
+//!
+//! #519, run (doc 141 §8.2). `name@owned` on a capture makes the closure `move` even where it
+//! does not escape: the closure owns `name`, and the program says so where the capture is
+//! written.
+
+fn main() {
+    let name = "voltaic".to_string();
+    let shout = move || (name).to_uppercase();
+    println!("{}", shout());
+}
+=== crates/voltaic-cli/tests/run/move_returned.vlt.md
+//! # move_returned
+//!
+//! #519, run (doc 141 §8.2). A closure returned as an `impl Fn` escapes the call that built
+//! it, and it only reads `n`, an `i32` it would otherwise take by reference, so the emitter
+//! writes `move |x| x + n`. Nothing here is written `move`.
+
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + n
+}
+
+fn main() {
+    let add2 = adder(2);
+    println!("{}", add2(3));
+}
+=== crates/voltaic-cli/tests/run/move_thread.vlt.md
+//! # move_thread
+//!
+//! #519, run (doc 141 §8.2). A closure passed to `std::thread::spawn` must be `'static`, and
+//! it only reads `n` and `label`, so it is written `move` and owns them both. Nothing here is
+//! written `move`.
+
+fn main() {
+    let n = 21;
+    let label = "answer".to_string();
+    let handle = std::thread::spawn(move || format!("{label} {}", n * 2));
+    println!("{}", handle.join().unwrap());
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_assign.vlt.md
+//! # mut_inferred_assign
+//!
+//! #518, run (doc 141 §4.2 source 1). `:=` against a binding written without `mut`.
+//!
+//! Until #518 this was `tests/check/immutable_assignment.vlt.md`, and its point was that
+//! Voltaic never adds a `mut`: rustc answered `E0384`, mapped back onto the `.vlt`.
+//! *Corrected 2026-12-24:* `mut` is now inferred from use, so the assignment is the mutating
+//! use that makes the binding `let mut`, and the program runs. The assignment stays `:=`
+//! until #511 respells it.
+
+fn main() {
+    let mut total = 1;
+    println!("{total}");
+    total = 2;
+    println!("{total}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_borrow.vlt.md
+//! # mut_inferred_borrow
+//!
+//! #518, run (doc 141 §4.2 source 4). A `&mut` the binding is lent is a mutating use, whether
+//! written or inferred from the callee's parameter type (#514): `xs` is lent to `grow` bare,
+//! and `ys` is written `ys@unique`, and both become `let mut`.
+
+fn grow(zs: &mut Vec<i32>) {
+    zs.push(9);
+}
+
+fn main() {
+    let mut xs: Vec<i32> = Vec::new();
+    grow(&mut xs);
+    let mut ys: Vec<i32> = Vec::new();
+    grow(&mut ys);
+    println!("{xs:?} {ys:?}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_capture.vlt.md
+//! # mut_inferred_capture
+//!
+//! #518, run (doc 141 §4.2 source 6). A capture mutated inside a closure makes the binding it
+//! captures `let mut`. The closure is bound, then handed to `for_each` by value, so the
+//! binding `add` is never called through and needs no `mut` of its own.
+
+fn main() {
+    let mut total = 0;
+    let add = |x| {
+        total += x;
+    };
+    [1, 2, 3].into_iter().for_each(add);
+    println!("{total}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_closure.vlt.md
+//! # mut_inferred_closure
+//!
+//! #518, run (doc 141 §4.2 source 6). A closure that mutates a capture is `FnMut`, and a
+//! binding holding one that is called needs `mut`: `total` is made `let mut` by the `+=` in
+//! the closure, and `add` by being called.
+
+fn main() {
+    let mut total = 0;
+    let mut add = |x| {
+        total += x;
+        ()
+    };
+    add(2);
+    add(3);
+    println!("{total}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_compound.vlt.md
+//! # mut_inferred_compound
+//!
+//! #518, run (doc 141 §4.2 source 2). A compound assignment, at any depth, makes its binding
+//! `let mut`; here inside a loop, where the count is the binding a 3.x program wrote `mut`.
+
+fn main() {
+    let mut n = 0;
+    let mut i = 0;
+    loop {
+        n += 2;
+        i += 1;
+        if i == 3 {
+            break;
+        }
+    }
+    println!("{n}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_method.vlt.md
+//! # mut_inferred_method
+//!
+//! #518, run (doc 141 §4.2 source 5). A method that takes `&mut self` makes its receiver's
+//! binding `let mut`: `Vec::push` from the collections' table, and `Iterator::next` from the
+//! std trait rows of #681, through a cursor a 3.x program wrote `mut it = …`.
+
+fn count_words(text: &str) -> usize {
+    let mut n = 0;
+    let mut it = text.split_whitespace();
+    while let Some(_) = it.next() {
+        n += 1;
+    }
+    n
+}
+
+fn main() {
+    let mut xs = Vec::new();
+    xs.push(3);
+    xs.push(4);
+    println!("{} {}", count_words("a b c"), xs.len());
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_parameter.vlt.md
+//! # mut_inferred_parameter
+//!
+//! #518, run (doc 141 §4.2). A parameter with a mutating use is emitted `mut name: T`: `xs`
+//! holds its `Vec` and has `push` called on it, and `n` is counted down by a compound
+//! assignment. Nothing here is written `mut`.
+
+fn padded(mut xs: Vec<i32>, mut n: usize) -> Vec<i32> {
+    loop {
+        if n == 0 {
+            break;
+        }
+        xs.push(0);
+        n -= 1;
+    }
+    xs
+}
+
+fn main() {
+    let ys = padded(vec![7], 2);
+    println!("{ys:?}");
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_pattern.vlt.md
+//! # mut_inferred_pattern
+//!
+//! #518, run (doc 141 §4.2). A pattern binder with a mutating use is emitted `mut` in the
+//! pattern: `Some v` binds the vector the ladder row then pushes to, so the arm is written
+//! `Some(mut v)`.
+
+fn grown(held: Option<Vec<i32>>) -> usize {
+    match held {
+        Some(mut v) => {
+            v.push(1);
+            v.len()
+        }
+        _ => 0,
+    }
+}
+
+fn main() {
+    println!("{} {}", grown(Some(vec![1, 2])), grown(None));
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_place.vlt.md
+//! # mut_inferred_place
+//!
+//! #518, run (doc 141 §4.2 source 3). An assignment through a field of a binding that holds
+//! its value makes the binding `let mut`; one through a `&mut` reference does not, because the
+//! reference is not what changes.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn main() {
+    let mut p = Point { x: 1, y: 2 };
+    p.x = 10;
+    p.y += 5;
+    let q = &mut p;
+    q.x += 1;
+    println!("{} {}", p.x, p.y);
+}
 === crates/voltaic-cli/tests/run/mut_it_scrutinee.vlt.md
 //! # mut_it_scrutinee
 //!
@@ -10393,7 +11560,7 @@ fn parse(text: &str) -> Result<i32, String> {
     }
 }
 
-fn plus_one(n: i32) -> i32 {
+const fn plus_one(n: i32) -> i32 {
     n + 1
 }
 
@@ -10445,6 +11612,43 @@ fn main() {
         doubled(3, "1").unwrap_or(0),
         doubled(3, "x").unwrap_or(0)
     );
+}
+=== crates/voltaic-cli/tests/run/propagate_kept_value.vlt.md
+//! # propagate_kept_value
+//!
+//! #513 (doc 140 §7.1): under `@!voltaic::propagate` a call whose value goes where a `Result`
+//! is expected keeps the `Result`. `describe (parse a)` passes it to a parameter typed
+//! `Result i32 String`, `held : Result i32 String = parse a` ascribes it, and
+//! `parse a is Ok _` tests it; none of the three is propagated. `n = parse a` is a fresh
+//! binding used as the payload, and is.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn describe(__vlt_a0: Result<i32, String>) -> String {
+    match __vlt_a0 {
+        Ok(n) => format!("ok {n}"),
+        _ => "err".to_string(),
+    }
+}
+
+fn both(a: &str) -> Result<String, String> {
+    let shown = describe(parse(a));
+    let held: Result<i32, String> = parse(a);
+    let tested = matches!(parse(a), Ok(_));
+    let n = parse(a)?;
+    Ok(format!("{shown} {} {tested} {n}", held.is_ok()))
+}
+
+fn main() {
+    println!("{}", describe(parse("x")));
+    println!("{}", both("1").unwrap_or_else(|_| "no".to_string()));
+    println!("{}", both("x").unwrap_or_else(|_| "no".to_string()));
 }
 === crates/voltaic-cli/tests/run/propagate_opt_out.vlt.md
 //! # propagate_opt_out
@@ -10554,6 +11758,99 @@ fn main() {
         chosen("any", "x").unwrap_or(0),
         either(false, "x").unwrap_or(0)
     );
+}
+=== crates/voltaic-cli/tests/run/propagate_union.vlt.md
+//! # propagate_union
+//!
+//! #513 (doc 140 §7.2, doc 105 §6): in a file that propagates by default, an unsigned function
+//! gets its inferred error union. `twice` propagates one failure, so its error is `String`;
+//! `load` propagates two, so its error is the generated `LoadError`. Each propagated call's
+//! value is its payload, and its failure joins the function's `fail` row.
+
+#[derive(Debug)]
+enum RangeError {
+    TooLarge(u16),
+}
+
+#[allow(unused_imports)]
+use RangeError::*;
+
+impl std::fmt::Display for RangeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RangeError::TooLarge(_0) => write!(f, "{} is out of range", _0),
+        }
+    }
+}
+
+impl std::error::Error for RangeError {}
+
+fn parse(text: &str) -> Result<u16, String> {
+    if text == "1" {
+        Ok(1)
+    } else if text == "900" {
+        Ok(900)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn bounded(n: u16) -> Result<u16, RangeError> {
+    if n > 500 { Err(TooLarge(n)) } else { Ok(n) }
+}
+
+fn twice(a: &str) -> Result<u16, String> {
+    let n = parse(a)?;
+    Ok(n * 2)
+}
+
+#[derive(Debug)]
+enum LoadError {
+    Range(RangeError),
+    String(String),
+}
+
+impl std::fmt::Display for LoadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            LoadError::Range(_0) => write!(f, "{}", _0),
+            LoadError::String(_0) => write!(f, "{}", _0),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {}
+
+impl From<RangeError> for LoadError {
+    fn from(e: RangeError) -> Self {
+        LoadError::Range(e)
+    }
+}
+
+impl From<String> for LoadError {
+    fn from(e: String) -> Self {
+        LoadError::String(e)
+    }
+}
+
+fn load(text: &str) -> Result<u16, LoadError> {
+    let n = parse(text)?;
+    let m = bounded(n)?;
+    Ok(m + 1)
+}
+
+fn shown(r: Result<u16, LoadError>) -> String {
+    match r {
+        Ok(v) => v.to_string(),
+        Err(e) => e.to_string(),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), twice("x").unwrap_or(0));
+    println!("{}", shown(load("1")));
+    println!("{}", shown(load("x")));
+    println!("{}", shown(load("900")));
 }
 === crates/voltaic-cli/tests/run/qualified_constructor_test.vlt.md
 //! # qualified_constructor_test
@@ -11000,11 +12297,11 @@ fn through_bytes<T: Copy>(value: &T) -> T {
     unsafe { std::ptr::read_unaligned(bytes.as_ptr() as *const T) }
 }
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
-fn taxed(n: u64) -> u64 {
+const fn taxed(n: u64) -> u64 {
     n + n / 10
 }
 
@@ -11186,7 +12483,7 @@ fn through_bytes<T: Copy>(value: &T) -> T {
     unsafe { std::ptr::read_unaligned(bytes.as_ptr() as *const T) }
 }
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
@@ -12425,7 +13722,7 @@ fn counted(n: &mut i32) {
     *n += 1;
 }
 
-fn total(a: i32, b: i32) -> i32 {
+const fn total(a: i32, b: i32) -> i32 {
     let sum = a + b;
     sum
 }
@@ -12557,7 +13854,7 @@ fn main() {
 //! local names and walks `case`, so it is what reaches the patterns. Field
 //! access needs no such help.
 
-fn inc(n: u32) -> u32 {
+const fn inc(n: u32) -> u32 {
     n + 1
 }
 
@@ -13167,6 +14464,28 @@ fn main() {
     let found = table.first().map(|row| row.id);
     println!("{found:?} {:?}", Table::Empty.first());
 }
+=== crates/voltaic-cli/tests/rustdoc/borrow_inferred.vlt.md
+//! # borrow_inferred
+//!
+//! #514 against a dependency (doc 141 §6.6): `probe::total` takes `&[u8]` and `probe::parse`
+//! takes `&str`, which only the dependency's imported signatures say. With them in the cache
+//! the bare `bytes` and `text` are borrowed, `total(&bytes, …)` and `parse(&text)`, by deref
+//! coercion from the `Vec` and the `String`; without them nothing says the parameters are
+//! references, and the arguments are passed as written.
+
+use probe::{parse, total};
+
+fn counted(bytes: Vec<u8>) -> usize {
+    total(bytes, [0, 0, 0, 0])
+}
+
+fn named(text: String) -> bool {
+    parse(text).is_some()
+}
+
+fn pathed(text: String) -> bool {
+    probe::parse(text).is_some()
+}
 === crates/voltaic-cli/tests/rustdoc/from_join.vlt.md
 //! # from_join
 //!
@@ -13603,8 +14922,24 @@ fn depth(p: &Point) -> Depth {
     p.y
 }
 
-fn scaled(factor: u64, n: u64) -> u64 {
+const fn scaled(factor: u64, n: u64) -> u64 {
     factor * n
+}
+=== crates/voltaic-cli/tests/sidecar/unit_tail_modes.vlt
+pub fn consume(s: &String) {
+    println!("{s}");
+}
+
+pub fn last_line(text: &String) {
+    consume(text);
+}
+
+pub fn followed_by_unit(text: &String) {
+    consume(text);
+}
+
+pub fn kept(text: String) -> String {
+    text
 }
 === crates/voltaic-cli/tests/sig_json/effect_holes.vlt.md
 //! # effect_holes
@@ -13973,6 +15308,10 @@ pub fn empty() -> Inventory {
 !! rejected VLT0704
 === crates/voltaic-cli/tests/ui/dollar_in_type.vlt.md
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/ui/dotted_ambiguous.vlt.md
+!! rejected VLT0502
+=== crates/voltaic-cli/tests/ui/dotted_unknown.vlt.md
+!! rejected VLT0503
 === crates/voltaic-cli/tests/ui/double_operator.vlt.md
 !! rejected VLT0102
 === crates/voltaic-cli/tests/ui/effect_handler_shape.vlt.md
@@ -13995,7 +15334,7 @@ pub fn empty() -> Inventory {
 //! The home of `tagged`, a template that calls `tag`, a helper beside it that is not
 //! published with it. `template_escape.vlt.md` imports it.
 
-fn tag(n: u8) -> u8 {
+const fn tag(n: u8) -> u8 {
     n + 1
 }
 === crates/voltaic-cli/tests/ui/expected_name.vlt.md
@@ -14108,6 +15447,10 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0601
 === crates/voltaic-cli/tests/ui/module_scope_binding.vlt.md
 !! rejected VLT0106
+=== crates/voltaic-cli/tests/ui/module_value_interior.vlt.md
+!! rejected VLT0150
+=== crates/voltaic-cli/tests/ui/module_value_not_const.vlt.md
+!! rejected VLT0150
 === crates/voltaic-cli/tests/ui/nesting_too_deep.vlt.md
 !! rejected VLT0109
 === crates/voltaic-cli/tests/ui/newtype_no_field.vlt.md
@@ -14388,7 +15731,7 @@ fn tag(n: u8) -> u8 {
 // The program behind the source map `tests/proxy.rs` translates through. The
 // tests name these lines by number, so moving a line moves them too.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     let sum = a + b;
     sum
 }
@@ -14689,7 +16032,7 @@ pub fn double(x: u32) -> u32 {
 
 // Result binds through `.and_then`, and keeps `e` as the copy's generic.
 
-fn doubled(n: u32) -> u32 {
+const fn doubled(n: u32) -> u32 {
     n * 2
 }
 
@@ -14788,7 +16131,7 @@ struct Point {
     y: f64,
 }
 
-fn norm(a: f64, b: f64) -> f64 {
+const fn norm(a: f64, b: f64) -> f64 {
     a * a + b * b
 }
 
@@ -14833,10 +16176,38 @@ mod __vlt_python {
 }
 === crates/voltaic-driver/tests/export/user_data.vlt.md
 !! rejected VLT0903
+=== crates/voltaic-driver/tests/implicit_marks/marks.vlt.md
+//! # marks
+//!
+//! What the language server's inlay hints show (doc 141 §2), one of each: `grow` borrows `xs`
+//! `&mut` and `head` borrows it `&` (#514), `xs` and `n` are made `mut` (#518), and the closure
+//! `adder` returns is made `move` (#519). `kept` is written `mut` and gets no hint.
+
+fn head(ys: &Vec<i32>) -> i32 {
+    ys[0]
+}
+
+fn grow(ys: &mut Vec<i32>) {
+    ys.push(1);
+}
+
+fn adder(k: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + k
+}
+
+fn main() {
+    let mut xs: Vec<i32> = Vec::new();
+    grow(&mut xs);
+    let mut n = head(&xs);
+    n += 1;
+    let mut kept = 0;
+    kept += 1;
+    println!("{n} {kept}");
+}
 === crates/voltaic-driver/tests/literate/fences.vlt.md
 //! Only `voltaic` and `vlt` fences count; tildes count too.
 
-fn one() -> u32 {
+const fn one() -> u32 {
     1
 }
 
@@ -14869,12 +16240,12 @@ fn one() -> u32 {
 /// ```vlt,ignore
 /// also ignored
 /// ```
-fn two() -> u32 {
+const fn two() -> u32 {
     2
 }
 
 /// An unclosed block runs to the end of the file.
-fn three() -> u32 {
+const fn three() -> u32 {
     3
 }
 === crates/voltaic-driver/tests/literate/no_blocks.vlt.md
@@ -14898,7 +16269,7 @@ use std::io;
 /// This documents `area`. The blank line between this run and the block is not a
 /// documentation line.
 
-fn area(side: u32) -> u32 {
+const fn area(side: u32) -> u32 {
     side * side
 }
 
@@ -14962,11 +16333,11 @@ mod __vlt_tests {
 //!
 //! Doc 125 §5: the block every other fixture here is compared against.
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
-fn spare(n: u64) -> u64 {
+const fn spare(n: u64) -> u64 {
     n + 1
 }
 
@@ -15011,11 +16382,11 @@ impl Checkout {
 //!
 //! Doc 125 §5: `base.vlt` with the body of a function the block calls changed.
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 4
 }
 
-fn spare(n: u64) -> u64 {
+const fn spare(n: u64) -> u64 {
     n + 1
 }
 
@@ -15060,11 +16431,11 @@ impl Checkout {
 //!
 //! Doc 125 §5: `base.vlt` with a value of the block renamed.
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
-fn spare(n: u64) -> u64 {
+const fn spare(n: u64) -> u64 {
     n + 1
 }
 
@@ -15109,11 +16480,11 @@ impl Checkout {
 //!
 //! Doc 125 §5: `base.vlt` with a function the block does not call changed.
 
-fn price(n: u64) -> u64 {
+const fn price(n: u64) -> u64 {
     n * 3
 }
 
-fn spare(n: u64) -> u64 {
+const fn spare(n: u64) -> u64 {
     n + 2
 }
 
@@ -15772,7 +17143,7 @@ fn first_word(s: &str) -> Option<&str> {
     Some(s.trim()).and_then(move |t| t.split_whitespace().next().and_then(move |w| Some(w)))
 }
 
-fn doubled(n: u32) -> u32 {
+const fn doubled(n: u32) -> u32 {
     n * 2
 }
 
@@ -16390,18 +17761,18 @@ fn main() {
 use std::fmt::Write;
 
 // A comment directly above an item belongs to it.
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
 /// Subtracts, saturating.
-fn sub(a: u32, b: u32) -> u32 {
+const fn sub(a: u32, b: u32) -> u32 {
     a - b
 }
 
 // A detached section comment keeps a blank line on both sides.
 
-fn mul(a: u32, b: u32) -> u32 {
+const fn mul(a: u32, b: u32) -> u32 {
     a * b
 }
 
@@ -16417,18 +17788,18 @@ const MAX: u32 = 99;
 use std::fmt::Write;
 
 // A comment directly above an item belongs to it.
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
 /// Subtracts, saturating.
-fn sub(a: u32, b: u32) -> u32 {
+const fn sub(a: u32, b: u32) -> u32 {
     a - b
 }
 
 // A detached section comment keeps a blank line on both sides.
 
-fn mul(a: u32, b: u32) -> u32 {
+const fn mul(a: u32, b: u32) -> u32 {
     a * b
 }
 
@@ -16669,7 +18040,7 @@ fn twice(s: String) -> String {
     format!("{s}{s}")
 }
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -16735,7 +18106,7 @@ fn twice(s: String) -> String {
     format!("{s}{s}")
 }
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -16814,7 +18185,7 @@ fn classify(n: i32) -> &'static str {
     }
 }
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     let answer = if n > 0 {
         1
     } else if n < 0 {
@@ -16839,7 +18210,7 @@ fn classify(n: i32) -> &'static str {
     }
 }
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     let answer = if n > 0 {
         1
     } else if n < 0 {
@@ -16864,7 +18235,7 @@ fn sign(n: i32) -> i32 {
 // longer parsed (Industrial/voltaic#18). A block row may be followed by more
 // rows, which used to be VLT0101 (Industrial/voltaic#194).
 
-fn visit(i: u32) -> u32 {
+const fn visit(i: u32) -> u32 {
     if i == 2 {
         0
     } else {
@@ -16875,7 +18246,7 @@ fn visit(i: u32) -> u32 {
     }
 }
 
-fn pick(i: u32) -> u32 {
+const fn pick(i: u32) -> u32 {
     let r = if i == 2 {
         0
     } else {
@@ -16885,7 +18256,7 @@ fn pick(i: u32) -> u32 {
     r
 }
 
-fn walk(i: u32) -> u32 {
+const fn walk(i: u32) -> u32 {
     if i == 2 {
         {
             let j = i + 1;
@@ -16898,7 +18269,7 @@ fn walk(i: u32) -> u32 {
     }
 }
 
-fn choose(i: u32) -> u32 {
+const fn choose(i: u32) -> u32 {
     let r = if i == 2 {
         let j = i + 1;
         j
@@ -16914,7 +18285,7 @@ fn choose(i: u32) -> u32 {
 // longer parsed (Industrial/voltaic#18). A block row may be followed by more
 // rows, which used to be VLT0101 (Industrial/voltaic#194).
 
-fn visit(i: u32) -> u32 {
+const fn visit(i: u32) -> u32 {
     if i == 2 {
         0
     } else {
@@ -16925,7 +18296,7 @@ fn visit(i: u32) -> u32 {
     }
 }
 
-fn pick(i: u32) -> u32 {
+const fn pick(i: u32) -> u32 {
     let r = if i == 2 {
         0
     } else {
@@ -16935,7 +18306,7 @@ fn pick(i: u32) -> u32 {
     r
 }
 
-fn walk(i: u32) -> u32 {
+const fn walk(i: u32) -> u32 {
     if i == 2 {
         {
             let j = i + 1;
@@ -16948,7 +18319,7 @@ fn walk(i: u32) -> u32 {
     }
 }
 
-fn choose(i: u32) -> u32 {
+const fn choose(i: u32) -> u32 {
     let r = if i == 2 {
         let j = i + 1;
         j
@@ -16962,7 +18333,7 @@ fn choose(i: u32) -> u32 {
 // list are right-aligned to one column. A block body stays indented under its
 // row.
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     if n > 0 {
         1
     } else if n < 0 {
@@ -16972,7 +18343,7 @@ fn sign(n: i32) -> i32 {
     }
 }
 
-fn clamp(n: u32) -> u32 {
+const fn clamp(n: u32) -> u32 {
     if n > 1_000 {
         1_000
     } else {
@@ -16987,7 +18358,7 @@ fn clamp(n: u32) -> u32 {
 // list are right-aligned to one column. A block body stays indented under its
 // row.
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     if n > 0 {
         1
     } else if n < 0 {
@@ -16997,7 +18368,7 @@ fn sign(n: i32) -> i32 {
     }
 }
 
-fn clamp(n: u32) -> u32 {
+const fn clamp(n: u32) -> u32 {
     if n > 1_000 {
         1_000
     } else {
@@ -17171,15 +18542,15 @@ pub const OPEN: u32 = 1;
 
 const AFTER: u32 = 2;
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
-fn sub(a: u32, b: u32) -> u32 {
+const fn sub(a: u32, b: u32) -> u32 {
     a - b
 }
 
-fn mul(a: u32, b: u32) -> u32 {
+const fn mul(a: u32, b: u32) -> u32 {
     a * b
 }
 
@@ -17214,15 +18585,15 @@ pub const OPEN: u32 = 1;
 
 const AFTER: u32 = 2;
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
-fn sub(a: u32, b: u32) -> u32 {
+const fn sub(a: u32, b: u32) -> u32 {
     a - b
 }
 
-fn mul(a: u32, b: u32) -> u32 {
+const fn mul(a: u32, b: u32) -> u32 {
     a * b
 }
 
@@ -17249,7 +18620,7 @@ fn main() {
 // last row whose body carries a comment keeps the body indented, because the
 // comment after an inline last row belongs to the statement, not the row.
 
-fn classify(n: i32) -> i32 {
+const fn classify(n: i32) -> i32 {
     let sign = if n > 0 {
         1
     } else if n < 0 {
@@ -17268,7 +18639,7 @@ fn pick(o: Option<u32>) -> u32 {
     v
 }
 
-fn kept(n: u32) -> u32 {
+const fn kept(n: u32) -> u32 {
     let w = if n > 1_000 {
         1_000
     } else {
@@ -17283,7 +18654,7 @@ fn kept(n: u32) -> u32 {
     w + x
 }
 
-fn statement(n: u32) -> u32 {
+const fn statement(n: u32) -> u32 {
     if n > 1 { n + 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/ladder_rows.vlt
@@ -17293,7 +18664,7 @@ fn statement(n: u32) -> u32 {
 // last row whose body carries a comment keeps the body indented, because the
 // comment after an inline last row belongs to the statement, not the row.
 
-fn classify(n: i32) -> i32 {
+const fn classify(n: i32) -> i32 {
     let sign = if n > 0 {
         1
     } else if n < 0 {
@@ -17312,7 +18683,7 @@ fn pick(o: Option<u32>) -> u32 {
     v
 }
 
-fn kept(n: u32) -> u32 {
+const fn kept(n: u32) -> u32 {
     let w = if n > 1_000 {
         1_000
     } else {
@@ -17327,7 +18698,7 @@ fn kept(n: u32) -> u32 {
     w + x
 }
 
-fn statement(n: u32) -> u32 {
+const fn statement(n: u32) -> u32 {
     if n > 1 { n + 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/lambda_params.canonical.vlt
@@ -17455,7 +18826,7 @@ fn later(name: String) -> Element {
 // broke the line. A body of more than one statement stays indented, and so does
 // a body that is one statement such as `if` or a binding.
 
-fn double(n: u32) -> u32 {
+const fn double(n: u32) -> u32 {
     n * 2
 }
 
@@ -17463,7 +18834,7 @@ fn describe(n: u32) -> &'static str {
     if n > 9 { "many" } else { "some" }
 }
 
-fn noted(n: u32) -> u32 { // the comment travels to the `=` line
+const fn noted(n: u32) -> u32 { // the comment travels to the `=` line
     n + 1
 }
 
@@ -17475,11 +18846,11 @@ fn sum_to(n: u32) -> u32 {
     total
 }
 
-fn pick(b: bool) -> u32 {
+const fn pick(b: bool) -> u32 {
     if b { 1 } else { 0 }
 }
 
-fn inline(n: u32) -> u32 {
+const fn inline(n: u32) -> u32 {
     n - 1
 }
 
@@ -17494,7 +18865,7 @@ fn greeting<'__vlt_a>() -> &'__vlt_a str {
 // broke the line. A body of more than one statement stays indented, and so does
 // a body that is one statement such as `if` or a binding.
 
-fn double(n: u32) -> u32 {
+const fn double(n: u32) -> u32 {
     n * 2
 }
 
@@ -17502,7 +18873,7 @@ fn describe(n: u32) -> &'static str {
     if n > 9 { "many" } else { "some" }
 }
 
-fn noted(n: u32) -> u32 { // the comment travels to the `=` line
+const fn noted(n: u32) -> u32 { // the comment travels to the `=` line
     n + 1
 }
 
@@ -17514,11 +18885,11 @@ fn sum_to(n: u32) -> u32 {
     total
 }
 
-fn pick(b: bool) -> u32 {
+const fn pick(b: bool) -> u32 {
     if b { 1 } else { 0 }
 }
 
-fn inline(n: u32) -> u32 {
+const fn inline(n: u32) -> u32 {
     n - 1
 }
 
@@ -17955,7 +19326,7 @@ fn total(n: u64) -> u64 {
 // argument a closure, and it stays bracketed so the closure's extent is the
 // one the author wrote.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -17967,7 +19338,7 @@ fn dollar_hole(xs: Vec<i32>) -> Option<fn(i32) -> i32> {
 // argument a closure, and it stays bracketed so the closure's extent is the
 // one the author wrote.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
@@ -17977,7 +19348,7 @@ fn dollar_hole(xs: Vec<i32>) -> Option<fn(i32) -> i32> {
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_interpolation.canonical.vlt
 // F5 does not reach inside `#{…}`: an interpolation is printed as written.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -17987,7 +19358,7 @@ fn dollar_interpolation(n: i32) -> String {
 === crates/voltaic-fmt/tests/fmt/rewrites/dollar_interpolation.vlt
 // F5 does not reach inside `#{…}`: an interpolation is printed as written.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -17999,7 +19370,7 @@ fn dollar_interpolation(n: i32) -> String {
 // repeat. The parser reads that element above `|`, where `$` is not an
 // operator, so `[twice $ n, 1]` would not parse.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18014,7 +19385,7 @@ fn dollar_list_head(xs: Vec<i32>, n: i32) -> usize {
 // repeat. The parser reads that element above `|`, where `$` is not an
 // operator, so `[twice $ n, 1]` would not parse.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18046,11 +19417,11 @@ fn dollar_macro_argument(n: i32) -> Vec<Option<String>> {
 // F5 does not reach an operand: `a + g (h x)` keeps its parentheses, since
 // `a + g $ h x` would apply `a + g` to `h x`.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
-fn dollar_operand(n: i32) -> bool {
+const fn dollar_operand(n: i32) -> bool {
     let added = n + twice(twice(n));
     let compared = twice(n + 1) == 4;
     let negated = -twice(twice(n));
@@ -18060,11 +19431,11 @@ fn dollar_operand(n: i32) -> bool {
 // F5 does not reach an operand: `a + g (h x)` keeps its parentheses, since
 // `a + g $ h x` would apply `a + g` to `h x`.
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
-fn dollar_operand(n: i32) -> bool {
+const fn dollar_operand(n: i32) -> bool {
     let added = n + twice(twice(n));
     let compared = twice(n + 1) == 4;
     let negated = -twice(twice(n));
@@ -18127,11 +19498,11 @@ fn dollar_pattern_test(n: i32) -> i32 {
 // `i32::max` is not declared here, so its call keeps its parentheses, and so
 // does an operand of a tighter operator.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18148,11 +19519,11 @@ fn dollar_several_arguments(n: i32) -> i32 {
 // `i32::max` is not declared here, so its call keeps its parentheses, and so
 // does an operand of a tighter operator.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18170,7 +19541,7 @@ struct Holder {
     f: fn(i32) -> i32,
 }
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18194,7 +19565,7 @@ struct Holder {
     f: fn(i32) -> i32,
 }
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
@@ -18302,11 +19673,11 @@ fn doubled(held: Option<u64>) -> u64 {
     }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/ladder_plain_condition.canonical.vlt
-fn sign(x: i64) -> i64 {
+const fn sign(x: i64) -> i64 {
     if x > 0 { 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/ladder_plain_condition.vlt
-fn sign(x: i64) -> i64 {
+const fn sign(x: i64) -> i64 {
     if x > 0 { 1 } else { 0 }
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/list_argument.canonical.vlt
@@ -18643,7 +20014,7 @@ fn nested(a: bool, found: Option<u32>) -> bool {
     }
 }
 
-fn f(x: bool) -> bool {
+const fn f(x: bool) -> bool {
     x
 }
 
@@ -18730,7 +20101,7 @@ fn nested(a: bool, found: Option<u32>) -> bool {
     }
 }
 
-fn f(x: bool) -> bool {
+const fn f(x: bool) -> bool {
     x
 }
 
@@ -18774,7 +20145,7 @@ fn bound(found: Option<u32>, other: Option<u32>) -> bool {
 // the name's `:`, every `->` and every `=>` have one space each side. A bound
 // inside `given <…>` keeps its spelling, and so does a type's case.
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
@@ -18797,7 +20168,7 @@ fn apply(f: fn(u32) -> u32, xs: Vec<Option<u32>>) -> Vec<u32> {
 // the name's `:`, every `->` and every `=>` have one space each side. A bound
 // inside `given <…>` keeps its spelling, and so does a type's case.
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
@@ -18958,7 +20329,7 @@ struct Holder {
     pair: (u32, u32),
 }
 
-fn same(x: u32) -> u32 {
+const fn same(x: u32) -> u32 {
     x
 }
 
@@ -18987,7 +20358,7 @@ struct Holder {
     pair: (u32 ,u32),
 }
 
-fn same(x: u32) -> u32 {
+const fn same(x: u32) -> u32 {
     x
 }
 
@@ -19115,7 +20486,7 @@ impl Port {
 //!
 //! A program for `ensured.rs`, which solves it with Lattice and checks the case its name gives: withdraw. The test concerns how an ensured postcondition reaches the solver.
 
-fn withdraw(balance: u64, amount: u64) -> u64 {
+const fn withdraw(balance: u64, amount: u64) -> u64 {
     if amount <= balance {
         balance - amount
     } else {
@@ -19123,7 +20494,7 @@ fn withdraw(balance: u64, amount: u64) -> u64 {
     }
 }
 
-fn rest(total: u64, cost: u64) -> u64 {
+const fn rest(total: u64, cost: u64) -> u64 {
     let left = withdraw(total, cost);
     let above = withdraw(total + 1, cost);
     total - left
@@ -19147,7 +20518,7 @@ fn wrong(n: u8) -> Option<bool> {
 //! number meets the number, a `String` meets a `&str` by deref, and a literal
 //! takes the type its use asks for.
 
-fn double(n: u64) -> u64 {
+const fn double(n: u64) -> u64 {
     n * 2
 }
 
@@ -19155,7 +20526,7 @@ fn through(n: &u64) -> u64 {
     double(*n)
 }
 
-fn literal() -> u64 {
+const fn literal() -> u64 {
     double(21)
 }
 
@@ -19174,11 +20545,11 @@ fn measured(text: &str) -> usize {
 //! `bool`, a `char` and a `str` are never one another, with or without a
 //! reference around them.
 
-fn double(n: i32) -> i32 {
+const fn double(n: i32) -> i32 {
     n * 2
 }
 
-fn called(flag: bool) -> i32 {
+const fn called(flag: bool) -> i32 {
     double(flag)
 }
 
@@ -19976,7 +21347,7 @@ fn lambda_bound(name: &str) -> &str {
 
 mod typed;
 
-fn scaled(n: i32) -> i32 {
+const fn scaled(n: i32) -> i32 {
     n * 2
 }
 
@@ -20058,27 +21429,27 @@ fn built() -> i64 {
 //!
 //! A program for `query.rs`, which solves it with Lattice and checks the case its name gives: expressions. The test concerns the query layer over Lattice's solved judgements ([doc 109](<../../../../docs/109 - 111 - The Query Layer.md>)).
 
-fn base() -> i32 {
+const fn base() -> i32 {
     40
 }
 
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-fn argued(n: i32) -> i32 {
+const fn argued(n: i32) -> i32 {
     add(double(base()), n)
 }
 
-fn branched(n: i32) -> i32 {
+const fn branched(n: i32) -> i32 {
     if n > 0 { double(base()) } else { n }
 }
 
-fn laddered(n: i32) -> i32 {
+const fn laddered(n: i32) -> i32 {
     let out = if n > 0 { add(base(), 2) } else { double(n) };
     out
 }
@@ -20161,7 +21532,7 @@ fn direct() -> Result<u64, String> {
     retry(3, flaky)
 }
 
-fn concrete(op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
+async fn concrete(op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String> {
     let got = fetch(1).await;
     op(2)
 }
@@ -20274,7 +21645,7 @@ fn shout(n: u64) -> u64 {
     n
 }
 
-fn quiet(n: u64) -> u64 {
+const fn quiet(n: u64) -> u64 {
     n + 1
 }
 
@@ -20462,7 +21833,7 @@ fn hostname() -> String {
     reads()
 }
 
-fn twice(n: u64) -> u64 {
+const fn twice(n: u64) -> u64 {
     n + n
 }
 
@@ -20571,7 +21942,7 @@ fn through(n: u32) -> bool {
 //!
 //! A program for `tuples.rs`, which solves it with Lattice and checks the case its name gives: pair. The test concerns how a tuple expression and a written tuple type meet.
 
-fn inc(n: u32) -> u32 {
+const fn inc(n: u32) -> u32 {
     n + 1
 }
 
@@ -20591,7 +21962,7 @@ fn main() {
 //!
 //! A program for `tuples.rs`, which solves it with Lattice and checks the case its name gives: pair kinded. The test concerns how a tuple expression and a written tuple type meet.
 
-fn inc(n: u32) -> u32 {
+const fn inc(n: u32) -> u32 {
     n + 1
 }
 
@@ -20631,7 +22002,7 @@ fn wrong(n: u32) -> u32 {
 //!
 //! A program for `tuples.rs`, which solves it with Lattice and checks the case its name gives: written. The test concerns how a tuple expression and a written tuple type meet.
 
-fn inc(n: u32) -> u32 {
+const fn inc(n: u32) -> u32 {
     n + 1
 }
 
@@ -21015,7 +22386,7 @@ fn main() {
 //!
 //! `f` is declared to return `bool` but its body is `n + 1`. `check.rs` checks that Lattice publishes its conflict `VLT1004` first and that rustc's `E0308` follows, with the conflict still standing.
 
-fn f(n: u64) -> bool {
+const fn f(n: u64) -> bool {
     n + 1
 }
 
@@ -21056,7 +22427,7 @@ fn rolled() -> u8 {
     random()
 }
 
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
@@ -21097,7 +22468,7 @@ fn rolled() -> u8 {
     random()
 }
 
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
@@ -21109,11 +22480,11 @@ fn main() {
 //!
 //! `scaled` binds two locals before its result, under a constant `base`. `evaluate.rs` asks for the inner values of those locals, and checks that the server evaluates the function with probe arguments and shows each local's value on its line.
 
-fn base() -> i32 {
+const fn base() -> i32 {
     40
 }
 
-fn scaled(n: i32) -> i32 {
+const fn scaled(n: i32) -> i32 {
     let answer = base() + 2;
     let shifted = answer + n;
     shifted * 2
@@ -21127,27 +22498,27 @@ fn main() {
 //!
 //! A set of small functions (`argued`, `branched`, `laddered`) whose bodies hold a call with arguments, a branch and a ladder. `evaluate.rs` checks the parts of each body the server can show a value for.
 
-fn base() -> i32 {
+const fn base() -> i32 {
     40
 }
 
-fn double(x: i32) -> i32 {
+const fn double(x: i32) -> i32 {
     x * 2
 }
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
-fn argued(n: i32) -> i32 {
+const fn argued(n: i32) -> i32 {
     add(double(base()), n)
 }
 
-fn branched(n: i32) -> i32 {
+const fn branched(n: i32) -> i32 {
     if n > 0 { double(base()) } else { n }
 }
 
-fn laddered(n: i32) -> i32 {
+const fn laddered(n: i32) -> i32 {
     let out = if n > 0 { add(base(), 2) } else { double(n) };
     out
 }
@@ -21156,7 +22527,7 @@ fn laddered(n: i32) -> i32 {
 //!
 //! Functions whose bodies are a branch with locals, a record literal spread over lines, and a tail expression. `evaluate.rs` checks that the server finds a value line for each shape.
 
-fn base() -> i32 {
+const fn base() -> i32 {
     40
 }
 
@@ -21179,7 +22550,7 @@ fn shaped(n: i32) -> i32 {
     }
 }
 
-fn tailed(n: i32) -> i32 {
+const fn tailed(n: i32) -> i32 {
     let ignored = n;
     base() + 2
 }
@@ -21196,7 +22567,7 @@ fn total() -> i32 {
 //!
 //! `slow` is a constant. The fake evaluator in `evaluate/voltaic.sh` sleeps when asked for it, so `evaluate.rs` can check that a batch past its wall clock is cancelled and that a new save replaces a running one.
 
-fn slow() -> i32 {
+const fn slow() -> i32 {
     1
 }
 === crates/voltaic-lsp/tests/fields/member.vlt.md
@@ -21236,7 +22607,7 @@ fn main() {
 //!
 //! `total` marks `sum` with `@lazy`. `session.rs` checks that inlay hints still show the inferred type of each local, the lazy one included.
 
-fn total(a: u64, b: u64) -> u64 {
+const fn total(a: u64, b: u64) -> u64 {
     let sum = std::cell::LazyCell::new(move || a + b);
     let doubled = *sum * 2;
     doubled
@@ -21252,7 +22623,7 @@ struct Point {
     name: String,
 }
 
-fn total(a: u64, b: u64) -> u64 {
+const fn total(a: u64, b: u64) -> u64 {
     let sum = a + b;
     let doubled = sum * 2;
     let kept: u64 = doubled;
@@ -21293,7 +22664,7 @@ pub fn shown(p: &Point) -> f64 {
     label(p)
 }
 
-fn scaled(n: u64) -> u64 {
+const fn scaled(n: u64) -> u64 {
     n * 2
 }
 
@@ -21320,7 +22691,7 @@ struct Point {
     name: String,
 }
 
-fn scaled(n: u64) -> u64 {
+const fn scaled(n: u64) -> u64 {
     n * 2
 }
 
@@ -21333,6 +22704,28 @@ fn loose(p: u64) -> u64 {
 // ```rust
 // fn not_voltaic() {}
 // ```
+=== crates/voltaic-lsp/tests/navigate/dotted.vlt.md
+//! # Dotted paths for hover and go-to-definition
+//!
+//! Each segment of `inner.deeper.deep` names something in this file, and each segment of
+//! `std.fs.read_to_string` names a path outside it (#512).
+
+mod inner {
+    pub mod deeper {
+        pub fn deep() -> u32 {
+            1
+        }
+    }
+}
+
+fn read(path: &std::path::Path) -> String {
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+fn main() {
+    let p = std::path::Path::new("x");
+    println!("{} {}", inner::deeper::deep(), read(p).len());
+}
 === crates/voltaic-lsp/tests/navigate/locals.vlt.md
 //! # Locals for navigation
 //!
@@ -21344,7 +22737,7 @@ struct Point {
     name: String,
 }
 
-fn total(a: u64, b: u64) -> u64 {
+const fn total(a: u64, b: u64) -> u64 {
     let sum = a + b;
     let doubled = sum * 2;
     let kept: u64 = doubled;
@@ -21434,7 +22827,7 @@ fn main() {
 //! The first attempt did exactly that. `let n : u32 = "not a number"` came back
 //! `VLT0101`, Voltaic's own, which looked like a type error and was not one.
 
-fn double(n: u32) -> u32 {
+const fn double(n: u32) -> u32 {
     n * 2
 }
 
@@ -21455,7 +22848,7 @@ fn main() {
 //! One of a pair: `lambda_3x` and `lambda_40` spell the same program in 3.x and in 4.0, and
 //! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
 
-fn twice(x: u32) -> u32 {
+const fn twice(x: u32) -> u32 {
     x * 2
 }
 
@@ -21481,7 +22874,7 @@ fn shapes(xs: Vec<u32>) -> u32 {
 //! One of a pair: `lambda_3x` and `lambda_40` spell the same program in 3.x and in 4.0, and
 //! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
 
-fn twice(x: u32) -> u32 {
+const fn twice(x: u32) -> u32 {
     x * 2
 }
 
@@ -21507,11 +22900,11 @@ fn shapes(xs: Vec<u32>) -> u32 {
 //! One of a pair: `words_3x` and `words_40` spell the same program in 3.x and in 4.0, and
 //! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
 
-fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
     loaded && !stale || forced
 }
 
-fn bits(mask: u8, flags: u8) -> u8 {
+const fn bits(mask: u8, flags: u8) -> u8 {
     (!mask) & flags
 }
 
@@ -21532,11 +22925,11 @@ fn tight(head: Option<u8>) -> bool {
 //! One of a pair: `words_3x` and `words_40` spell the same program in 3.x and in 4.0, and
 //! must parse to the same tree ([doc 139 §3.2 and §4.2](<../../../../docs/139 - Voltaic 4 Tokens.md>)).
 
-fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
     loaded && !stale || forced
 }
 
-fn bits(mask: u8, flags: u8) -> u8 {
+const fn bits(mask: u8, flags: u8) -> u8 {
     (!mask) & flags
 }
 
@@ -21962,11 +23355,11 @@ pub(in crate::shapes) fn to_path(n: u32) -> u32 {
 // the same line when it is one expression, and is indented under it when it
 // is a block.
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
-fn increment(n: u32) -> u32 {
+const fn increment(n: u32) -> u32 {
     let next = n + 1;
     next
 }
@@ -22017,7 +23410,7 @@ fn fib(n: u64) -> u64 {
 
 // Guards: one `|` row per line, indented once under the head.
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     if n > 0 {
         1
     } else if n < 0 {
@@ -22550,7 +23943,7 @@ fn box_area(p: &Point) -> f64 {
 }
 
 // Ladders as values
-fn clamp(n: i32) -> i32 {
+const fn clamp(n: i32) -> i32 {
     let capped = if n > 100 { 100 } else { n };
     capped
 }
@@ -22609,11 +24002,11 @@ pub(in crate::shapes) fn to_path(n: u32) -> u32 {
 // the same line when it is one expression, and is indented under it when it
 // is a block.
 
-fn add(a: u32, b: u32) -> u32 {
+const fn add(a: u32, b: u32) -> u32 {
     a + b
 }
 
-fn increment(n: u32) -> u32 {
+const fn increment(n: u32) -> u32 {
     let next = n + 1;
     next
 }
@@ -22664,7 +24057,7 @@ fn fib(n: u64) -> u64 {
 
 // Guards: one `|` row per line, indented once under the head.
 
-fn sign(n: i32) -> i32 {
+const fn sign(n: i32) -> i32 {
     if n > 0 {
         1
     } else if n < 0 {
@@ -23197,7 +24590,7 @@ fn box_area(p: &Point) -> f64 {
 }
 
 // Ladders as values
-fn clamp(n: i32) -> i32 {
+const fn clamp(n: i32) -> i32 {
     let capped = if n > 100 { 100 } else { n };
     capped
 }
@@ -23750,11 +25143,11 @@ mod __vlt_python {
 //! `packed` states. `bump` needs `x + 1` not to wrap, and over eight bits `x < 255` says
 //! exactly that.
 
-fn pack(high: u8, low: u8) -> u8 {
+const fn pack(high: u8, low: u8) -> u8 {
     high << 4 | low
 }
 
-fn packed(high: u8, low: u8) -> u8 {
+const fn packed(high: u8, low: u8) -> u8 {
     if high & 0xF0 == 0 && low & 0xF0 == 0 {
         pack(high, low)
     } else {
@@ -23762,11 +25155,11 @@ fn packed(high: u8, low: u8) -> u8 {
     }
 }
 
-fn bump(x: u8) -> u8 {
+const fn bump(x: u8) -> u8 {
     x + 1
 }
 
-fn next(x: u8) -> u8 {
+const fn next(x: u8) -> u8 {
     if x < 255 { bump(x) } else { x }
 }
 
@@ -23781,7 +25174,7 @@ fn main() {
 //! so the call to `spend` is proved. `rest` is the same through names rather than literals,
 //! and `capped` proves its own postcondition from the one `withdraw` gives it.
 
-fn withdraw(balance: u64, amount: u64) -> u64 {
+const fn withdraw(balance: u64, amount: u64) -> u64 {
     if amount <= balance {
         balance - amount
     } else {
@@ -23789,16 +25182,16 @@ fn withdraw(balance: u64, amount: u64) -> u64 {
     }
 }
 
-fn spend(b: u64, n: u64) -> u64 {
+const fn spend(b: u64, n: u64) -> u64 {
     b - n
 }
 
-fn capped(amount: u64) -> u64 {
+const fn capped(amount: u64) -> u64 {
     let left = withdraw(100, amount);
     left
 }
 
-fn rest(total: u64, cost: u64) -> u64 {
+const fn rest(total: u64, cost: u64) -> u64 {
     let left = withdraw(total, cost);
     spend(total, left)
 }
@@ -23812,7 +25205,7 @@ fn main() {
 //!
 //! A skipped literal arm says the scrutinee is not that literal.
 
-fn share(total: i64, parts: i64) -> i64 {
+const fn share(total: i64, parts: i64) -> i64 {
     total / parts
 }
 
@@ -24137,11 +25530,11 @@ fn main() {
 //! target's pointer width. `bump` needs `x.wrapping_add 1 > x`, that adding one does not
 //! wrap, and the guard `x < 255` in `next` is enough to prove it.
 
-fn bump(x: usize) -> usize {
+const fn bump(x: usize) -> usize {
     x + 1
 }
 
-fn next(x: usize) -> usize {
+const fn next(x: usize) -> usize {
     if x < 255 { bump(x) } else { x }
 }
 
@@ -24298,7 +25691,7 @@ fn main() {
 //! `amount <= balance`, and that `amount`, a `u64` the function never changes, is not
 //! negative. Proved, it is erased like any refinement, so the generated Rust holds no check.
 
-fn withdraw(balance: u64, amount: u64) -> u64 {
+const fn withdraw(balance: u64, amount: u64) -> u64 {
     if amount <= balance {
         balance - amount
     } else {
@@ -24316,7 +25709,7 @@ fn main() {
 //! this file, and `shapes.txt` is what `voltaic explain` prints for `main`. [Doc
 //! 120](<../../docs/120 - 122 - Program Skeleton.md>) is the design.
 
-fn double(n: u32) -> u32 {
+const fn double(n: u32) -> u32 {
     n * 2
 }
 
@@ -24355,5 +25748,7 @@ fn main() {
 }
 === tests/unreachable/macro_def.vlt.md
 !! rejected VLT0101
+=== tests/unreachable/qualified_path.vlt.md
+!! rejected VLT0102
 === tests/unreachable/template.vlt.md
 !! rejected VLT0118

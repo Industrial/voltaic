@@ -178,7 +178,7 @@ Recorded for row 99 wave 8 (Industrial/voltaic#289), by the orchestrator decisio
 | Construct | From | Reason |
 |---|---|---|
 | Deleting `cursor.vlt`'s written `&self` | — | `require_signatures` (#170) refuses an unsigned published compiler definition, and a written `self` is by value. Inference already agrees with every written mode, 14 of 14 (doc 94 §10.11) |
-| Deleting the expression-level `&x` / `&mut x` operator | — | inference supplies a borrow only for an unsigned, private, free function (#342). Every argument to a signed function or method taking `&T` still needs the `&` written, and nothing infers it. No corpus call site is redundant. `&` in types stays too: signed published code must spell a reference type |
+| ~~Deleting the expression-level `&x` / `&mut x` operator~~ | — | **Lifted 2026-12-23 (owner, #503 ruling 11; #514).** A borrow is inferred at a call from the callee's parameter type wherever Lattice knows it: the same file, a sibling's sidecar, a dependency's imported signatures (#45) and `std` (#623). **Limits:** a generic, `impl Trait` or unknown parameter gets the argument as written, and rustc's error names `&x`; an explicit `&x` stays legal; `&` stays in types; `&mut` has no call-site mark, only an inlay hint; no clone is ever inserted. |
 
 > The `&` operator stays for signed callees. One wart is recorded, not fixed: a borrowed
 > parameter passed on to another inferred-borrow function is emitted `f(&s)` on an `&String`,
@@ -584,4 +584,4 @@ document a reader of the repository will open is this one.
 
 | Lifted | By | On |
 |---|---|---|
-| Deleting the expression-level `&x` / `&mut x` operator (the row under *Declined because it contradicts a published rule*) | owner, 2026-12-23, #503 ruling 11 | **Not yet edited above.** #514 owns the text: it strikes that row through with its limits when the borrow fallback ships (doc 140 §6 gives the wording). Recorded here so the row's later edit is read as a ruling and not a drift |
+| Deleting the expression-level `&x` / `&mut x` operator (the row under *Declined because it contradicts a published rule*) | owner, 2026-12-23, #503 ruling 11 | **Edited above by #514**, with doc 140 §6's wording, once the borrow fallback shipped: struck through, with its limits. Recorded here so the row's edit is read as a ruling and not a drift |

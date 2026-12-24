@@ -1,0 +1,11 @@
+error[VLT0502]: `fmt` is both a value in scope here and a module or type this file claims; `fmt.…` reads the value's field
+  --> dotted_ambiguous.vlt.md:12:7
+   |
+12 |   e = fmt.Error
+   |       ^^^
+  --> dotted_ambiguous.vlt.md:8:1
+  |
+8 | import std.fmt.{self}
+  | ^^^^^^^^^^^^^^^^^^^^^ `fmt` is claimed here
+  = help: rename the local, or alias the import: `import std.fmt as format` makes `format.Result` the module's
+

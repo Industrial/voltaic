@@ -37,6 +37,7 @@ module conversion
 module python
 module annotate
 module dependency
+module dotted
 module applied
 module arrow
 module assertion
@@ -74,6 +75,7 @@ module parallel
 module members
 module migrate
 module migrate4
+module mode_help
 module parameter
 module publish
 module ranged
@@ -103,6 +105,7 @@ module visit
 module wrapped
 
 pub import annotate::{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
+pub import borrow::implicit_marks
 pub import cache::{CacheReporter, Fingerprint, Silent}
 pub import check::{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, cargo_project, check, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}
 pub import classify::{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
@@ -121,8 +124,14 @@ pub import lint::lint
 pub import literate::{code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members::{Moved, members, members_among}
+pub import migrate4::async_inferred::ASYNC_INFERRED
+pub import migrate4::borrow::BORROW
+pub import migrate4::const_inferred::CONST_INFERRED
 pub import migrate4::lambda::LAMBDA
+pub import migrate4::moving::MOVE
+pub import migrate4::mutable::MUT
 pub import migrate4::page::{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step}
+pub import migrate4::propagate::PROPAGATE
 pub import migrate4::words::WORDS
 pub import migrate4::{DEFAULT_PASS, OUTSIDE_THE_PASS}
 pub import migrate::{Gate, Side, alpha_identical, alpha_renamed, apply, bounds_hoisted, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}

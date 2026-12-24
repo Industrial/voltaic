@@ -8,10 +8,13 @@ one editor feature each:
 - [`capabilities`](capabilities.vlt.md) is what the server tells the client it can do;
 - [`checks`](checks.vlt.md) runs the rustc pass in the background after a save;
 - [`complete`](complete.vlt.md) answers completion;
+- [`dotted`](dotted.vlt.md) follows a dotted path under the cursor for hover and
+  go-to-definition;
 - [`rename`](rename.vlt.md) answers references and rename, and refuses a rename it
   cannot make whole;
 - [`inferred`](inferred.vlt.md) shows inferred types as inlay hints and offers to write
-  an inferred signature;
+  an inferred signature, and [`implicit`](implicit.vlt.md) the borrows, `mut` and `move`
+  the emitter infers (#514, #518, #519);
 - [`fill`](fill.vlt.md) finds typed holes and ranks what could fill them;
 - [`evaluate`](evaluate.vlt.md) chooses the expressions worth evaluating and
   [`evaluations`](evaluations.vlt.md) runs them and shows the values.
@@ -23,10 +26,12 @@ editor integrations call directly. How the server came to be written in Voltaic 
 ```voltaic
 module capabilities
 module complete
+module dotted
 module checks
 module evaluate
 module evaluations
 module fill
+module implicit
 module inferred
 module rename
 module serve

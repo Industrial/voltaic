@@ -8,6 +8,7 @@ bare_use : &[Token] -> usize -> Option<String> ! none @ tokens shared, at shared
 is_equals : &TokenKind -> bool @ __vlt_a0 shared
 after_step : &TokenKind -> bool @ __vlt_a0 shared
 hits_for : String -> &[(String, String, String)] -> &[(String, String, String)] -> Vec<(String, String)> @ name shared, inside shared, outside shared
+std_path : &str -> Option<&str> ! none @ name shared
 taken_names : &Program -> &str -> Vec<String> @ program shared, source shared
 imported_names : &str -> Vec<String> @ path shared
 declared_in : &str -> Vec<String> @ source shared

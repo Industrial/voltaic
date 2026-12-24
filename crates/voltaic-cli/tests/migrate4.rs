@@ -315,7 +315,8 @@ fn shadow_rename_is_first_in_the_default_pass() {
   );
 }
 
-/// Doc 142 §3.1: rows 1, 3 to 7 and 9, in that order, as batch 3 registered them.
+/// Doc 142 §3.1: rows 1, 3 to 9 and 16 to 21, in that order, as batches 3 and 4
+/// registered them.
 #[test]
 fn the_default_pass_follows_doc_142s_order() {
   let pass = selected(None, None).expect("the default pass");
@@ -329,7 +330,14 @@ fn the_default_pass_follows_doc_142s_order() {
       "lambda",
       "bang_call",
       "unit_tail",
-      "record"
+      "dotted",
+      "record",
+      "propagate",
+      "borrow",
+      "mut",
+      "move",
+      "async",
+      "const"
     ]
   );
 }
@@ -529,7 +537,10 @@ fn migrate_runs_the_probe_over_a_page_and_writes_its_code_alone() {
 }
 
 #[test]
-fn migrate_with_no_flag_leaves_a_page_no_rewrite_in_the_default_pass_changes() {
+/// Since batch 4 registered `propagate` (doc 142 §3.1 row 16), the default pass arms
+/// every file it reaches with `@!voltaic::propagate`, so a page no other rewrite touches
+/// gains that one line and nothing else.
+fn migrate_with_no_flag_only_arms_a_page_no_other_rewrite_changes() {
   let dir = scratch("default");
   let page = copied(&dir, "shapes.vlt.md");
   let out = voltaic(&["migrate", "."], &dir);
@@ -538,7 +549,7 @@ fn migrate_with_no_flag_leaves_a_page_no_rewrite_in_the_default_pass_changes() {
     "{}",
     String::from_utf8_lossy(&out.stdout)
   );
-  assert_eq!(read(&page), read(&fixture("shapes.vlt.md")));
+  assert_eq!(read(&page), read(&fixture("shapes.armed.vlt.md")));
   std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -650,4 +661,48 @@ fn the_token_rewrites_keep_the_sidecar() {
     );
     std::fs::remove_dir_all(&dir).ok();
   }
+}
+
+/// #512 (doc 141 §1.7): every `::` outside a `rust` block, a macro body and a
+/// string's text becomes `.`, and nothing else changes; the gate holds the Rust
+/// byte-identical.
+#[test]
+fn dotted_respells_every_path_separator() {
+  respelled_by("dotted", "dotted/paths.vlt.md");
+  let (page, outcome) = run_over("dotted/paths.migrated.vlt.md", &registered("dotted"));
+  assert_eq!(outcome.stopped, None);
+  assert_eq!(outcome.text, page, "the respelled page is a fixpoint");
+}
+
+/// The manual case of doc 141 §1.7: a respelled head that is a local and also a
+/// module the file claims would be `VLT0502`, so the file is refused by name and
+/// left as it was.
+#[test]
+fn dotted_refuses_a_head_that_would_collide() {
+  let (page, outcome) = run_over("dotted/collision.vlt.md", &registered("dotted"));
+  let stopped = outcome.stopped.expect("the collision is refused");
+  assert_eq!(stopped.rewrite, "dotted");
+  assert!(
+    stopped.refusal.reason.contains("VLT0502"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert_eq!(outcome.text, page);
+}
+
+/// The binary runs `dotted` with the real sidecar gate: the respelled page keeps
+/// its inferred signatures.
+#[test]
+fn dotted_keeps_the_sidecar() {
+  let dir = scratch("dotted-paths");
+  std::fs::copy(fixture("dotted/paths.vlt.md"), dir.join("paths.vlt.md"))
+    .expect("should copy the fixture");
+  let out = voltaic(&["migrate", "--only", "dotted", "paths.vlt.md"], &dir);
+  let stdout = String::from_utf8_lossy(&out.stdout);
+  assert!(out.status.success(), "{stdout}");
+  assert_eq!(
+    read(&dir.join("paths.vlt.md")),
+    read(&fixture("dotted/paths.migrated.vlt.md"))
+  );
+  std::fs::remove_dir_all(&dir).ok();
 }

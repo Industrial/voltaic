@@ -50,6 +50,8 @@ lint path source program =
       warning (DiagnosticCode::from Code::ShadowedBinding) (shadow_message $ &name) span (SHADOW_HELP.to_string ()))
     found.extend shadows
     found.extend (crate::judge::judge path source tree)
+    doubted = (crate::discharge::ambiguous tree path source).into_iter ().map (\span -> warning (DiagnosticCode::from Code::PropagationAmbiguous) (crate::discharge::AMBIGUOUS_MESSAGE.to_string ()) span (crate::discharge::AMBIGUOUS_HELP.to_string ()))
+    found.extend doubted
 
   found.sort_by_key (\d -> d.span)
   found

@@ -27,7 +27,7 @@ arguments_of : &[Expr] -> &Context -> &Scope -> Value ! diverge @ args shared, c
 is_constructor : &str -> bool @ text shared
 call_into : &Expr -> &[Expr] -> Span -> &Context -> &mut Scope -> &mut Vec<Value> -> () ! mut best + mut inner + diverge @ callee shared, args owned, at shared, context owned, scope owned, out owned
 unknown_into : &str -> Span -> &Context -> &mut Vec<Value> -> () @ reason shared, at shared, context shared, out shared
-bind_into : &str -> Vec<String> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form owned, names owned, value owned, at owned, context owned, out owned
+bind_into : &str -> Vec<String> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form shared, names shared, value shared, at shared, context shared, out shared
 bind_through : &str -> Option<&str> -> Vec<String> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form shared, method shared, names shared, value shared, at shared, context shared, out shared
 loop_into : &str -> Vec<Value> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form shared, source shared, body shared, at shared, context shared, out shared
 branch_into : Vec<Value> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ condition shared, arms shared, at shared, context shared, out shared

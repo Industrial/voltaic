@@ -25,7 +25,15 @@ cover_tail_rows : &[Guard] -> &Propagation -> () ! diverge @ rows shared, plan s
 cover_tail_block : &Block -> &Propagation -> () ! diverge @ block shared, plan shared
 cover_tail : &Expr -> &Propagation -> () ! diverge @ e shared, plan shared
 opted_in : &Program -> bool @ program shared
+unsigned_free : &Program -> bool @ program shared
+unsigned_item : &Item -> bool @ __vlt_a0 shared
+unarmed : &Program -> Program @ program shared
 fn_shape : &FnDecl -> u8 @ f shared
+clause_shape : &Clause -> u8 @ clause shared
+built_shape : &Expr -> u8 @ e shared
+written_shape : &TypeExpr -> u8 @ ty shared
+slots_in : &Program -> Vec<(String, Vec<u8>)> @ program shared
+slotted : &Propagation -> &Expr -> usize -> Vec<usize> @ plan shared, call shared, count shared
 callee_name : &Expr -> Option<String> ! none @ e shared
 propagate_site : &mut Expr -> &Propagation -> () ! mut ? + diverge @ e shared, plan shared
 rewrite_site : &mut Expr -> &Propagation -> () ! mut ? @ e shared, plan shared
@@ -33,6 +41,14 @@ lift : &mut Expr -> &Propagation -> () ! mut ? @ operand shared, plan shared
 note_not_admitted : &Propagation -> Span -> () @ plan shared, span owned
 skips : &Expr -> Pass -> bool @ e owned, step shared
 propagation_edits : &Program -> &Path -> Edits ! mut found + diverge @ program shared, from shared
+surveyed : &Program -> &Path -> Propagation ! mut found + diverge @ program owned, from shared
+FORMAT_MACROS : &[&str]
+AMBIGUOUS_MESSAGE : &str
+AMBIGUOUS_HELP : &str
+ambiguous : &Program -> &Path -> &str -> Vec<Span> ! mut at + mut debugged + mut found + mut uses + diverge @ program shared, from shared, source shared
+enclosing_end : &Program -> Span -> usize @ program shared, at shared
+only_debugged : &str -> &str -> bool ! mut at + mut debugged + mut uses + diverge @ text shared, name shared
+word_byte : u8 -> bool @ b shared
 bare : &Expr -> &Expr ! diverge @ e owned
 method_want : &Propagation -> &str -> u8 @ plan shared, name shared
 cover_source : &Expr -> Pass -> () ! diverge @ e shared, step shared
@@ -49,6 +65,7 @@ Plan.typed field
 Plan.found field
 Propagation.known field
 Propagation.methods field
+Propagation.slots field
 Propagation.by_default field
 Propagation.strict field
 Propagation.lift field
@@ -57,6 +74,8 @@ Propagation.report field
 Propagation.seen field
 Propagation.covered field
 Propagation.tries field
+Propagation.doubtful field
+Propagation.bound field
 Propagation.found field
 Edits.marks field
 Edits.drops field

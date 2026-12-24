@@ -118,6 +118,21 @@ unquoted line =
   (value.trim ().trim_matches '"').to_string ()
 ```
 
+`direct_dependencies` names the crates a source may reach by name, the direct
+dependencies in the `Cargo.lock` above it and the workspace's own packages (a binary reaches
+its library by name), spelled as Rust spells them (`-` read as `_`).
+[`dotted`](dotted.vlt.md) reads them as modules at the head of a dotted path; only the
+name is needed, never the dependency's signatures.
+
+```voltaic
+pub direct_dependencies : &Path -> Vec String
+direct_dependencies from =
+  Some root = lock_root from else return Vec::new ()
+  Ok text = std::fs::read_to_string $ root.join "Cargo.lock" else return Vec::new ()
+  locked = locked_packages $ &text
+  ((locked.iter ().filter (\l -> l.direct || l.local)).map (\l -> l.name.replace "-" "_")).collect ()
+```
+
 `dependency_signatures` builds the declarations for one program. For each crate the
 program imports from that matches exactly one locked package, it reads that sidecar and
 absorbs it. The standard library's sidecar is large, so only the entries whose names

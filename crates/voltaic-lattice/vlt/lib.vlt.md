@@ -116,7 +116,7 @@ pub import fragment::read as read_predicate
 pub import fragment::{RULE_ARITY, RULE_CALL, RULE_DIVISION, RULE_IMPURE, RULE_MIXED, RULE_PRODUCT, RULE_SHAPE, Refusal, bits_of, literal_of, term_of}
 pub import generate::{Inferred, Report, walk, walk_with}
 pub import hypothesis::{admitted, hypotheses, hypotheses_checked, hypotheses_known, is_constructor, kinds_at, ranges_at, steady_names}
-pub import infer_mode::{Demand, demands_of, mode_of}
+pub import infer_mode::{Demand, Mutation, Touch, demands_in, demands_of, mode_of, mutations_in, mutations_of}
 pub import infer_row::{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation::{Instantiation, Use}
 pub import kind::check as check_kinds
@@ -133,6 +133,7 @@ pub import row::Row
 pub import scheme::{PROJECTION, Scheme, generalise, instantiate, instantiate_with}
 pub import sidecar::{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver::{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, bits_fit, encode, encode_bits, query, query_bits}
+pub import std_receiver::{takes_unique, takes_unique_by}
 pub import store::Store
 pub import substitution::Substitution
 pub import termination::{Cause, Witness, recurses, unbounded, witnesses}

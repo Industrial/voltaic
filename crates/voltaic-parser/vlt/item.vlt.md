@@ -1,7 +1,8 @@
 # Declarations
 
 This file reads the declarations that are not functions, `data` or classes. `alias_target`
-reads the right side of a `type`.
+reads the right side of an operator declaration, a function path, where a glued `.` is
+Rust's `::` (`infix 4 <=> = u32.max`, #512).
 
 ```voltaic
 @!voltaic::propagate
@@ -28,7 +29,10 @@ alias_target p spelling =
       break
 
     | p.peek ().ws_before && !text.is_empty () = text.push ' '
-    text.push_str (&token_text kind)
+    spelled =
+      | kind is TokenKind::Dot && !p.peek ().ws_before = "::".to_string ()
+      | _                                              = token_text kind
+    text.push_str (&spelled)
     p.advance ()
   trimmed = text.as_str ().trim ()
   | trimmed.is_empty () =
@@ -38,6 +42,13 @@ alias_target p spelling =
 
 `const_decl` reads a `const` or `static`, `declares_an_operator` recognises an operator
 declaration, and `extern_block` reads an `extern` block of foreign signatures.
+
+`value_decl` reads #521's module-scope value, `NAME : T = v` on one line with no keyword
+([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)):
+it is a `const` marked `inferred`, which the driver may refuse with `VLT0150` where
+rustc could not compute it. `binds_a_value` recognises one: a name, a `:`, and an `=` on
+the same line outside any bracket, which no signature has. In 3.x the line was a parse
+error, so reading it changes no program that parsed.
 
 ```voltaic
 pub(crate) const_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result ConstDecl ParseError
@@ -58,10 +69,65 @@ const_decl p leading start visibility =
     ty,
     value,
     is_static,
+    inferred = false,
     visibility,
     span = (start, p.prev_span ().1),
     leading,
   })
+
+pub(crate) value_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result ConstDecl ParseError
+value_decl p leading start visibility =
+  name = p.ident "expected the value's name"
+  (p.expect (&TokenKind::Colon) "expected `:` and a type")?
+  ty = capture_type p "expected the value's type" TypeStop::Greedy
+  (p.expect (&TokenKind::Eq) "expected `=` and a value")?
+  value = parse_expr p 0
+  Ok (ConstDecl {
+    name,
+    owner = None,
+    ty,
+    value,
+    is_static = false,
+    inferred = true,
+    visibility,
+    span = (start, p.prev_span ().1),
+    leading,
+  })
+
+pub(crate) binds_a_value : &Parser -> bool
+binds_a_value p =
+  | !starts_a_signature p =
+    return false
+  mut depth : i32 = 0
+  mut n           = 2
+  loop
+    Some t = p.peek_at n else return false
+    | ends_the_line $ &t.kind               =
+      return false
+    | opens $ &t.kind                       =
+      depth += 1
+    | closes $ &t.kind                      =
+      depth -= 1
+    | t.kind == TokenKind::Eq && depth <= 0 =
+      return true
+    n += 1
+
+starts_a_signature : &Parser -> bool
+starts_a_signature p =
+  | &p.peek ().kind is TokenKind::Ident _ = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Colon)
+  | _                                     = false
+
+ends_the_line : &TokenKind -> bool
+ends_the_line (TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof) = true
+ends_the_line _ = false
+
+opens : &TokenKind -> bool
+opens (TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace or TokenKind::Lt) = true
+opens _ = false
+
+closes : &TokenKind -> bool
+closes (TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace or TokenKind::Gt) = true
+closes _ = false
 
 pub(crate) declares_an_operator : &Parser -> bool
 declares_an_operator p =
@@ -115,7 +181,10 @@ extern_block p leading start =
   })
 ```
 
-`import_decl` and `import_path` read an `import`, with braces and `as`. `local_test`
+`import_decl` and `import_path` read an `import`, with braces and `as`. An import is
+always a path, so its `.` is Rust's `::` and `.*` its glob
+([#512](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)):
+`import std.fmt.{self, Write}` is `use std::fmt::{self, Write};`. `local_test`
 refuses a `test` inside a body, and `module_decl` reads a `module`.
 
 ```voltaic
@@ -164,7 +233,11 @@ import_path p =
       text.push_str " as "
       p.advance ()
       continue
-    text.push_str (&token_text kind)
+    spelled =
+      | kind is TokenKind::Dot     = "::".to_string ()
+      | kind is TokenKind::DotStar = "::*".to_string ()
+      | _                          = token_text kind
+    text.push_str (&spelled)
     separates =
       | kind is TokenKind::Comma = true
       | _                        = false

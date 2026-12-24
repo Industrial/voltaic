@@ -7,7 +7,7 @@ fn first_word(s: &str) -> Option<&str> {
     Some(s.trim()).and_then(move |t| t.split_whitespace().next().and_then(move |w| Some(w)))
 }
 
-fn doubled(n: u32) -> u32 {
+const fn doubled(n: u32) -> u32 {
     n * 2
 }
 

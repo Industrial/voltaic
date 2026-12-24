@@ -342,13 +342,16 @@ lower_else e plan =
 
 `Propagation` is the propagating walk's state. `seen` collects the fallible calls met
 and `covered` the ones something already handles; `lift` lists the spans that are to
-receive a `?`.
+receive a `?`. `slots` gives, for each function of the file, the shape each parameter's
+written type admits, so a call passed where a `Result` or `Option` is expected keeps its
+value ([doc 140 §7.1](<../../../docs/140 - 141 - What Is Implicit.md#71-the-40-spelling-q12>)).
 
 ```voltaic
 @derive Debug PartialEq Eq
 pub data Propagation
   pub known      (Vec (String, bool))
   pub methods    (Vec (String, u8))
+  pub slots      (Vec (String, Vec u8))
   pub by_default bool
   pub strict     bool
   pub lift       (Vec Span)
@@ -357,6 +360,8 @@ pub data Propagation
   pub seen       (RefCell (Vec Span))
   pub covered    (RefCell (Vec Span))
   pub tries      (RefCell (Vec Span))
+  pub doubtful   (RefCell (Vec Span))
+  pub bound      (RefCell (Vec (String, Span, Span)))
   pub found      (RefCell (Vec (Span, Code, String)))
 ```
 
@@ -368,6 +373,7 @@ pub(crate) propagate : &mut Program -> &Declarations -> Vec Unresolved
 propagate program declared =
   known = known_with program declared
   methods = methods_with declared
+  slots = slots_in program
   by_default = opted_in program
   mut lift : Vec Span = Vec::new ()
   | by_default =
@@ -375,6 +381,7 @@ propagate program declared =
     survey = Propagation {
       known = known.clone (),
       methods = methods.clone (),
+      slots = slots.clone (),
       by_default,
       strict = true,
       lift = Vec::new (),
@@ -383,6 +390,8 @@ propagate program declared =
       seen = RefCell::new $ Vec::new (),
       covered = RefCell::new $ Vec::new (),
       tries = RefCell::new $ Vec::new (),
+      doubtful = RefCell::new $ Vec::new (),
+      bound = RefCell::new $ Vec::new (),
       found = RefCell::new $ Vec::new (),
     }
     walk_fns (&mut copy) $ &survey
@@ -391,6 +400,7 @@ propagate program declared =
   plan = Propagation {
     known,
     methods,
+    slots,
     by_default,
     strict = false,
     lift,
@@ -399,6 +409,8 @@ propagate program declared =
     seen = RefCell::new $ Vec::new (),
     covered = RefCell::new $ Vec::new (),
     tries = RefCell::new $ Vec::new (),
+    doubtful = RefCell::new $ Vec::new (),
+    bound = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
   walk_fns program $ &plan
@@ -474,20 +486,73 @@ cover_tail e plan =
   ()
 ```
 
-`opted_in` is true for a module that carries `@!voltaic::propagate`.
+`opted_in` is true for a module that carries `@!voltaic::propagate`. `unsigned_free` is true
+when it also has a free function with no written return type, the one place an inferred
+error union can arise, and `unarmed` is a copy of the program without the attribute, for
+[`annotate`](annotate.vlt.md)'s second walk once the `?` are written.
 
 ```voltaic
 pub(crate) opted_in : &Program -> bool
 opted_in program = program.items.iter ().any (\item -> (voltaic_ast::leading item).iter ().any (\t -> (t.kind == voltaic_ast::TriviaKind::Attribute || t.kind == voltaic_ast::TriviaKind::InnerAttribute) && t.text.trim () == "voltaic::propagate"))
 
+pub(crate) unsigned_free : &Program -> bool
+unsigned_free program = program.items.iter ().any unsigned_item
+
+unsigned_item : &Item -> bool
+unsigned_item (Item::Fn f) = f.sig.ret.is_none () && !f.member && f.name.text != "main"
+unsigned_item _            = false
+
+pub(crate) unarmed : &Program -> Program
+unarmed program =
+  mut copy = program.clone ()
+  mut it = copy.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    (crate::lowering::leading_mut item).retain (\t -> t.text.trim () != "voltaic::propagate")
+  copy
+
 fn_shape : &FnDecl -> u8
 fn_shape f =
-  | &f.sig.ret is Some ret =
-    text = ret.text.trim ()
-    | text.starts_with "Result<" = 1
-    | text.starts_with "Option<" = 2
-    | _                          = 0
-  | _                      = 0
+  | &f.sig.ret is Some ret = written_shape ret
+  | f.member               = 0
+  | _                      = (f.clauses.iter ().map clause_shape).max ().unwrap_or 0
+
+clause_shape : &Clause -> u8
+clause_shape clause =
+  | &clause.body is ClauseBody::Plain block = block.stmts.last ().map_or 0 (\s -> built_shape $ bare $ &s.expr)
+  | _                                       = 0
+
+built_shape : &Expr -> u8
+built_shape e =
+  | e is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident n =
+    | n.text == "Ok" || n.text == "Err" = 1
+    | n.text == "Some"                  = 2
+    | _                                 = 0
+  | _                                                                   = 0
+
+written_shape : &TypeExpr -> u8
+written_shape ty =
+  text = ty.text.trim ()
+  | text.starts_with "Result<" = 1
+  | text.starts_with "Option<" = 2
+  | _                          = 0
+
+slots_in : &Program -> Vec (String, Vec u8)
+slots_in program =
+  mut found : Vec (String, Vec u8) = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f =
+      shapes : Vec u8 = (f.sig.params.iter ().map (\p -> p.ty.as_ref ().map_or 0 written_shape)).collect ()
+      | shapes.iter ().any (\s -> *s != 0) = found.push (f.name.text.clone (), shapes)
+  found
+
+slotted : &Propagation -> &Expr -> usize -> Vec usize
+slotted plan call count =
+  Some name = callee_name call else return Vec::new ()
+  Some held = plan.slots.iter ().find (\s -> s.0 == name) else return Vec::new ()
+  ((0..count).filter (\i -> (held.1.get (*i)).is_some_and (\s -> *s != 0))).collect ()
 
 callee_name : &Expr -> Option String
 callee_name e =
@@ -564,7 +629,7 @@ skips e step =
 ```
 
 `propagation_edits` is the same survey for the migrator: the offsets where a `?` would
-be implied, and the offsets of written `?` that can be dropped.
+be implied, and the offsets of written `?` that can be dropped. `surveyed` runs it.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -574,6 +639,19 @@ pub data Edits
 
 pub propagation_edits : &Program -> &Path -> Edits
 propagation_edits program from =
+  plan = surveyed program from
+  held = plan.covered.borrow ()
+  mut starts : Vec (usize, usize) = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
+  starts.sort ()
+  mut drops : Vec (usize, usize) = (plan.tries.borrow ().iter ().map (\s -> (s.0, s.1))).collect ()
+  drops.sort ()
+  Edits {
+    marks = starts,
+    drops,
+  }
+
+surveyed : &Program -> &Path -> Propagation
+surveyed program from =
   mut copy = program.clone ()
   known_requirements = crate::resolve::upstream_requirements (&copy) from
   _ = crate::attach::attach (&mut copy) (known_requirements.as_slice ())
@@ -585,6 +663,7 @@ propagation_edits program from =
   plan = Propagation {
     known = known_with program $ &found.known,
     methods = methods_with $ &found.known,
+    slots = slots_in program,
     by_default = true,
     strict = true,
     lift = Vec::new (),
@@ -593,18 +672,85 @@ propagation_edits program from =
     seen = RefCell::new $ Vec::new (),
     covered = RefCell::new $ Vec::new (),
     tries = RefCell::new $ Vec::new (),
+    doubtful = RefCell::new $ Vec::new (),
+    bound = RefCell::new $ Vec::new (),
     found = RefCell::new $ Vec::new (),
   }
   walk_fns (&mut copy) $ &plan
+  plan
+```
+
+`ambiguous` finds the calls doc 140 §7.1's table calls ambiguous, in a file that propagates
+by default: a propagated call whose value goes where either the `Result` or its payload
+would fit. Two shapes are recognised: a call passed straight to a macro that is not a
+printing macro, such as `assert_eq!`, and a fresh binding of a call whose every later use
+is a `{x:?}` hole. 3.x propagated both silently; in the window each is the warning
+`VLT0717`, which [`lint`](lint.vlt.md) reports, and the flip makes it an error. A use is
+read from the source text after the binding, to the end of its function. The survey runs
+over a fresh parse of the source, since the program `lint` is handed has already had its
+`?` written.
+
+```voltaic
+FORMAT_MACROS : &[&str]
+FORMAT_MACROS = &["print", "println", "eprint", "eprintln", "format", "write", "writeln", "panic"]
+
+pub(crate) AMBIGUOUS_MESSAGE : &str
+AMBIGUOUS_MESSAGE = "this call can fail, and its value goes where either the `Result` or its payload would fit"
+
+pub(crate) AMBIGUOUS_HELP : &str
+AMBIGUOUS_HELP = "write `~` before the call to keep the `Result`, or give the payload's type; 3.x propagates it, and from 4.0 this is an error"
+
+pub ambiguous : &Program -> &Path -> &str -> Vec Span
+ambiguous program from source =
+  | !opted_in program || !(source.contains ":?}" || source.contains ":#?}" || source.contains "assert" || source.contains "dbg") =
+    return Vec::new ()
+  Ok fresh = voltaic_parser::parse_source source else return Vec::new ()
+  plan = surveyed (&fresh) from
   held = plan.covered.borrow ()
-  mut starts : Vec (usize, usize) = ((plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).map (\s -> (s.0, s.1))).collect ()
-  starts.sort ()
-  mut drops : Vec (usize, usize) = (plan.tries.borrow ().iter ().map (\s -> (s.0, s.1))).collect ()
-  drops.sort ()
-  Edits {
-    marks = starts,
-    drops,
-  }
+  lifted : Vec Span = (plan.seen.borrow ().iter ().filter (\s -> !held.contains s)).copied ().collect ()
+  mut found : Vec Span = (plan.doubtful.borrow ().iter ().filter (\s -> lifted.contains s)).copied ().collect ()
+  mut it = plan.bound.borrow ().clone ().into_iter ()
+  loop
+    Some entry = it.next () else break
+    | !lifted.contains (&entry.1) =
+      continue
+    end = enclosing_end (&fresh) entry.2
+    | end > entry.2.1 && end <= source.len () && only_debugged (&source[entry.2.1..end]) (entry.0.as_str ()) = found.push entry.1
+  found.sort ()
+  found.dedup ()
+  found
+
+enclosing_end : &Program -> Span -> usize
+enclosing_end program at =
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && f.span.0 <= at.0 && at.1 <= f.span.1 =
+      return f.span.1
+  0
+
+only_debugged : &str -> &str -> bool
+only_debugged text name =
+  mut uses     = 0
+  mut debugged = 0
+  bytes        = text.as_bytes ()
+  mut at       = 0
+  loop
+    Some offset = (text.get (at..text.len ())).and_then (\rest -> rest.find name) else break
+    start = at + offset
+    end   = start + name.len ()
+    at := end
+    before = start == 0 || !word_byte bytes[start - 1]
+    after  = end >= bytes.len () || !word_byte bytes[end]
+    | !(before && after) =
+      continue
+    uses += 1
+    | start > 0 && bytes[start - 1] == b'{' && (text.get (end..text.len ())).is_some_and (\rest -> rest.starts_with ":?}" || rest.starts_with ":#?}") =
+      debugged += 1
+  uses > 0 && uses == debugged
+
+word_byte : u8 -> bool
+word_byte b = b.is_ascii_alphanumeric () || b == b'_'
 ```
 
 What makes an expression fallible at a site: the shape of its callee by path or by
@@ -708,6 +854,21 @@ report_site e plan =
   | e is Expr::Return { value, .. }                                                      = held.push $ bare $ value.as_deref ().unwrap_or e
   | plan.strict && e is Expr::Case { scrutinee, .. }                                     = held.push $ bare $ scrutinee.as_ref ()
   | plan.strict && e is Expr::Draw { value, .. }                                         = held.push $ bare $ value.as_ref ()
+  | plan.strict && e is Expr::Is { inner, .. }                                           = held.push $ bare $ inner.as_ref ()
+  | e is Expr::Binding b && b.ty.as_ref ().is_some_and (\t -> written_shape t != 0)      = held.push $ bare $ &b.value
+  | plan.strict && e is Expr::Binding b && b.ty.is_none ()                               =
+    | &b.pattern is Pattern::Binding name && fallible_here (bare $ &b.value) plan = plan.bound.borrow_mut ().push (name.text.clone (), (bare $ &b.value).span (), b.span)
+  | plan.strict && e is Expr::MacroCall { name, args, .. }                               =
+    | !FORMAT_MACROS.contains (&name.as_str ()) =
+      mut it = args.iter ()
+      loop
+        Some arg = it.next () else break
+        | fallible_here (bare arg) plan = plan.doubtful.borrow_mut ().push $ (bare arg).span ()
+  | e is Expr::Call { args, .. }                                                         =
+    mut it = (slotted plan e $ args.len ()).into_iter ()
+    loop
+      Some at = it.next () else break
+      held.push $ bare $ &args[at]
   | e is Expr::Binary { op, lhs, rhs, .. }                                               =
     | *op == BinaryOp::Else || *op == BinaryOp::Coalesce || *op == BinaryOp::Catch = held.push $ bare $ lhs.as_ref ()
     | *op == BinaryOp::Eq || *op == BinaryOp::Ne || !plan.strict && is_arith op    =

@@ -133,3 +133,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0170` | or after is |
 | `VLT0171` | lambda shape |
 | `VLT0146` | construction shape |
+| `VLT0502` | dotted head ambiguous |
+| `VLT0503` | unknown dotted head |
+| `VLT0717` | propagation ambiguous |
+| `VLT0150` | module value not const |

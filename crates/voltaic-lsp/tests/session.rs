@@ -1466,3 +1466,6 @@ fn the_code_action_fills_a_hole_over_the_wire() {
     "no hole is left:\n{filled}"
   );
 }
+
+#[path = "session/dotted.rs"]
+mod dotted;

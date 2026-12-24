@@ -1,0 +1,7 @@
+error[VLT0150]: `greeting` carries `io` in its row, which a const cannot
+  --> module_value_not_const.vlt.md:13:18
+   |
+13 | GREETING : u32 = greeting 3
+   |                  ^^^^^^^^^^
+  = help: a module-scope value `NAME : T = v` is a `const`, computed while rustc compiles (#521); to compute it at its first use instead, write it as a signature `NAME : T` over an equation `NAME = v` and mark it `@lazy` (doc 116)
+

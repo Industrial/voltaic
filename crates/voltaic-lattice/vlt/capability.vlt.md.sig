@@ -12,14 +12,14 @@ associated_type : &ClassMember -> bool @ __vlt_a0 shared
 taken_names : &Program -> Vec<String> @ program shared
 boundary : char -> bool @ c shared
 takers_of : &Program -> Vec<String> @ program shared
-walk_item : &Item -> &mut Walk -> () ! diverge @ item shared, walk owned
+walk_item : &Item -> &mut Walk -> () ! diverge @ item shared, walk shared
 walk_fn : &FnDecl -> &mut Walk -> () ! diverge @ f shared, walk shared
 walk_block : &Block -> &mut Walk -> () ! diverge @ block shared, walk shared
 walk_guard : &Guard -> &mut Walk -> () ! diverge @ row shared, walk shared
 walk_condition : &Condition -> &mut Walk -> () ! diverge @ condition shared, walk shared
 walk_arm : &CaseArm -> &mut Walk -> () ! diverge @ arm shared, walk shared
 walk_all : &[Expr] -> &mut Walk -> () ! diverge @ items shared, walk shared
-walk_expr : &Expr -> &mut Walk -> () ! diverge @ e shared, walk owned
+walk_expr : &Expr -> &mut Walk -> () ! diverge @ e shared, walk shared
 handlers_of : &Program -> &Store -> &Outcome -> &[Operation] -> &[(Span, Span, Option<String>, Option<String>)] -> Vec<Handler> ! diverge @ program shared, store shared, outcome shared, operations shared, scopes shared
 handled_type : &Store -> &Outcome -> &(Span, Span, Option<String>, Option<String>) -> (Option<String>, bool) ! diverge @ store shared, outcome shared, scope shared
 spelled_type : &Expr -> Option<String> ! none @ e shared

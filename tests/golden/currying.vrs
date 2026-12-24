@@ -6,12 +6,12 @@
 //! result, and a partial application that captured the wrong argument prints a different
 //! number. [Doc 50](<../docs/50 - 56 - Currying.md>) is the design.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
 /// A saturated call is one call, with no closure.
-fn saturated() -> i32 {
+const fn saturated() -> i32 {
     add(1, 2)
 }
 
@@ -35,7 +35,7 @@ fn one_of_three() -> String {
 
 /// `$` is application at a lower precedence and nothing more, so `add 1 $ 2` is the one call
 /// `add 1 2`, with no closure.
-fn through_dollar() -> i32 {
+const fn through_dollar() -> i32 {
     add(1, 2)
 }
 

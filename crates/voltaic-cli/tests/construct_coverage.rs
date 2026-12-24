@@ -66,6 +66,8 @@
 mod census;
 #[path = "construct_coverage/corpus.rs"]
 mod corpus;
+#[path = "construct_coverage/four_zero.rs"]
+mod four_zero;
 #[path = "construct_coverage/shape.rs"]
 mod shape;
 mod support;
@@ -1346,8 +1348,13 @@ const WITNESSES: &[Covers] = &[
   },
 ];
 
+/// The table here and batch 4's, split out for the line cap.
+fn all_witnesses() -> impl Iterator<Item = &'static Covers> {
+  WITNESSES.iter().chain(four_zero::FOUR_ZERO)
+}
+
 fn witness_for(row: &str) -> Option<&'static Covers> {
-  WITNESSES.iter().find(|covers| covers.row == row)
+  all_witnesses().find(|covers| covers.row == row)
 }
 
 // ---------------------------------------------------------------------------
@@ -1378,8 +1385,7 @@ fn every_graded_row_has_a_witness() {
     .map(|row| format!("{} — {}", row.cite(), row.key))
     .collect();
 
-  let stale: Vec<String> = WITNESSES
-    .iter()
+  let stale: Vec<String> = all_witnesses()
     .filter(|covers| !reachable.iter().any(|row| row.key == covers.row))
     .map(|covers| format!("{} names no reachable row of docs/GRAMMAR.md", covers.row))
     .collect();
@@ -1461,7 +1467,7 @@ fn a_witness_can_actually_fail() {
   let without = [empty];
 
   let mut unmet = 0;
-  for covers in WITNESSES {
+  for covers in all_witnesses() {
     assert!(
       covers.witness.unmet(&without).is_some(),
       "{} is witnessed by an empty corpus, so its witness asserts nothing",
@@ -1469,5 +1475,5 @@ fn a_witness_can_actually_fail() {
     );
     unmet += 1;
   }
-  assert_eq!(unmet, WITNESSES.len());
+  assert_eq!(unmet, WITNESSES.len() + four_zero::FOUR_ZERO.len());
 }

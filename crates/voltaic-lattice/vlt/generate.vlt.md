@@ -378,7 +378,7 @@ one f owner store scope under =
     ty = whole,
     row = crate::raise::row_of (&f.name.text) (&f.sig) (f.clauses.as_slice ()),
     needs = Vec::new (),
-    modes = modes_of (&f.sig) $ f.clauses.as_slice (),
+    modes = modes_of (&f.sig) (f.clauses.as_slice ()) $ scope.values.as_slice (),
     written,
     written_modes = written_modes_of $ &f.sig,
     receiverless,
@@ -390,7 +390,8 @@ one f owner store scope under =
 ```
 
 `is_published` reads a visibility. `modes_of` infers each parameter's mode from the clauses,
-and `written_modes_of` reads the modes a signature writes. `signature_type` is the type a
+reading the last line as a statement when the body's result is `()`
+([`returns_unit`](infer_mode.vlt.md)), and `written_modes_of` reads the modes a signature writes. `signature_type` is the type a
 signature writes, when every parameter and the result are written.
 
 ```voltaic
@@ -398,13 +399,14 @@ is_published : &Visibility -> bool
 is_published (Visibility::Private) = false
 is_published _ = true
 
-modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> Vec (String, crate::mode::Mode)
-modes_of sig clauses =
+modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> &[(String, Ty)] -> Vec (String, crate::mode::Mode)
+modes_of sig clauses globals =
+  unit      = crate::infer_mode::returns_unit sig clauses globals
   mut found = Vec::new ()
   mut it = sig.params.iter ()
   loop
     Some p = it.next () else break
-    found.push ((crate::infer_mode::binder_of $ &p.name.text).to_string (), crate::infer_mode::mode_of (&p.name.text) clauses)
+    found.push ((crate::infer_mode::binder_of $ &p.name.text).to_string (), crate::infer_mode::mode_with (&p.name.text) clauses unit)
   found
 
 written_modes_of : &voltaic_ast::Signature -> Vec (String, crate::mode::Mode)
@@ -596,7 +598,9 @@ a hole the solver may default. A field access, a method call and a call each lea
 obligation for the solver over a fresh result: `Member` for the first two and `Callable` for
 the third. A call of a method a dependency gives a member scheme also types its arguments,
 which no other method call here does. An ascription unifies with its written type, a broadcast is recorded, and an
-arithmetic operator goes to `measure`. The forms that need the deep scope, or hold a
+arithmetic operator goes to `measure`. A `vec!` whose body passes through as Rust is a
+`Vec` of an element nothing here reads, which is still enough for a call to see that it is a
+value and not a reference (#514). The forms that need the deep scope, or hold a
 broadcast, go to `deeper`.
 
 ```voltaic
@@ -695,6 +699,7 @@ expr_shape e store env =
     seen = expr_type value store env
     _    = crate::measure::arithmetic ((*op).unwrap_or BinaryOp::Eq) held seen (*span) store
     Ty::unit ()
+  | e is Expr::MacroVerbatim { name, .. } && name.trim_end_matches '!' == "vec"                  = Ty::applied "Vec" (vec! \-> store.fresh_hole ())
   | e is Expr::MacroCall { name, .. } && crate::typed_macro::is_text_macro name                  =
     crate::scope::mention e store env
     crate::typed_macro::text_macro_type name

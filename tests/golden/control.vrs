@@ -198,7 +198,7 @@ fn masked() -> i32 {
 
 /// Shadowing: the inner `n = 2` is a new binding in a nested block, so the outer `n` is
 /// still `1` after it.
-fn shadowed() -> i32 {
+const fn shadowed() -> i32 {
     let n = 1;
     let inner = {
         let n = 2;

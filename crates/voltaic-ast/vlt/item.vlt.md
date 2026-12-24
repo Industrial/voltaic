@@ -153,7 +153,8 @@ pub data Refinement
 ```
 
 `ClauseBody` is either a plain body or a run of guarded alternatives. `ConstDecl` is a
-`const` or `static`; `Constraint` a class bound on a type parameter; `SignatureHead` a class
+`const` or `static`, `inferred` when it was written `NAME : T = v` with no keyword and its
+`const` is #521's; `Constraint` a class bound on a type parameter; `SignatureHead` a class
 member's signature as written in the class: its types, bounds and markers.
 
 ```voltaic
@@ -174,6 +175,7 @@ pub data ConstDecl
   pub ty         TypeExpr
   pub value      Expr
   pub is_static  bool
+  pub inferred   bool
   pub visibility Visibility
   pub span       Span
   pub leading    (Vec Trivia)

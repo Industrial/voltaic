@@ -56,9 +56,12 @@ pub data Outcome
 from the ones it is given. Each round reapplies every constraint, so the failures and
 deferrals are those of the last round. When a round binds nothing but some arithmetic is
 still deferred, the loop runs once more in settle mode, in which an arithmetic or element
-constraint stops waiting for its operands and decides with what it has. `grounded` then
-collects the instantiation sites whose constructor resolved to a ground type, and
-`is_arithmetic` tells the settle check which deferrals are arithmetic.
+constraint stops waiting for its operands and decides with what it has. Before that, a
+round that binds nothing while a call is still waiting on an argument (`lent_arguments`,
+below) releases the calls: from then on a waiting argument is unified as it is written,
+and the loop runs on to its fixed point before settling. `grounded` then collects the
+instantiation sites whose constructor resolved to a ground type, and `is_call` and
+`is_arithmetic` tell those checks which deferrals are calls and which are arithmetic.
 
 ```voltaic
 pub solve : &Store -> Outcome
@@ -72,6 +75,7 @@ solve_with store known =
   mut rounds   = 0
   mut changed  = true
   mut settle   = false
+  mut release  = false
   loop
     | !(changed && rounds < MAX_ROUNDS) =
       break
@@ -84,8 +88,11 @@ solve_with store known =
     mut it = store.all ().iter ().enumerate ()
     loop
       Some pair = it.next () else break
-      apply pair.0 pair.1 known settle (&mut subst) (&mut failures) $ &mut deferred
+      apply pair.0 pair.1 known (release || settle, settle) (&mut subst) (&mut failures) $ &mut deferred
     | subst.len () != before                                             =
+      changed := true
+    | !release && deferred.iter ().any (\at -> is_call store $ *at)      =
+      release := true
       changed := true
     | !settle && deferred.iter ().any (\at -> is_arithmetic store $ *at) =
       settle := true
@@ -109,6 +116,11 @@ grounded store subst =
     | resolved.is_ground () = found.push resolved
   found
 
+is_call : &Store -> usize -> bool
+is_call store at =
+  Some held = store.at at else return false
+  &held.obligation is Obligation::Callable { .. }
+
 is_arithmetic : &Store -> usize -> bool
 is_arithmetic store at =
   Some held = store.at at else return false
@@ -116,7 +128,8 @@ is_arithmetic store at =
   | _                                                                                = false
 ```
 
-`apply` discharges one constraint, each through `unify` after expanding aliases:
+`apply` discharges one constraint, each through `unify` after expanding aliases. Its phase is
+whether the calls are released and whether the round settles:
 
 - `Unify` unifies its two sides.
 - `Callable` unifies the callee with the arrow its arguments and result imply; when that
@@ -139,17 +152,23 @@ is_arithmetic store at =
 The last three are deferred while an operand is still a hole, outside settle mode.
 
 ```voltaic
-apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec Failure -> &mut Vec usize -> ()
-apply at c known settle subst failures deferred =
+apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> (bool, bool) -> &mut Substitution -> &mut Vec Failure -> &mut Vec usize -> ()
+apply at c known phase subst failures deferred =
+  release = phase.0
+  settle  = phase.1
   | &c.obligation is Obligation::Unify { left, right, .. }                                                            =
     | unify (&known.expand left) (&known.expand right) subst is Err m = failures.push (Failure {
       at,
       mismatch = m,
     })
   | &c.obligation is Obligation::Callable { callee, args, result, .. }                                                =
-    expected = known.expand (&arrow_of (args.as_slice ()) result)
-    | unify (&known.expand callee) (&expected) subst is Err m =
-      | declared_conflict known $ &m = keep_spine (&known.expand callee) (args.as_slice ()) result subst
+    shape  = known.expand callee
+    lent   = lent_arguments (&shape) (args.as_slice ()) known release subst
+    passed = lent.0
+    | lent.1 = deferred.push at
+    expected = known.expand (&arrow_of (passed.as_slice ()) result)
+    | unify (&shape) (&expected) subst is Err m =
+      | declared_conflict known $ &m = keep_spine (&shape) (passed.as_slice ()) result subst
       failures.push (Failure {
         at,
         mismatch = m,
@@ -394,6 +413,72 @@ keep_spine callee args result subst =
     cursor := subst.resolve (&parts[1])
   _kept = (unify (&cursor) result subst).is_ok ()
   ()
+```
+
+`lent_arguments` is what lets an argument written bare reach a parameter typed `&T` or
+`&mut T` ([doc 141 §6](<../../../docs/140 - 141 - What Is Implicit.md#6-514--borrows-inferred-at-call-sites>)):
+where the parameter, read through the substitution, is a reference to a constructor and the
+argument is already a value of that same constructor, the argument stands in the call's
+arrow behind the parameter's reference, so the referent is unified with the argument's own
+type rather than the argument with the reference. An argument that is still a hole there
+could be either, so until the calls are released it waits: the parameter stands in its
+place, which binds nothing, and the call is deferred, answered by the `true` beside the
+arrow. Once released, or for any other argument, it stands as it is written: a reference,
+a function, or a value of another type, such as the `String` a `&str` parameter receives
+by deref coercion. A call that unified before unifies the same way, so only a call that
+failed or waited changes, and the argument's own type stays visible to the driver, which
+decides the `&a` from it.
+
+```voltaic
+lent_arguments : &Ty -> &[Ty] -> &crate::declarations::Declarations -> bool -> &Substitution -> (Vec Ty, bool)
+lent_arguments callee args known release subst =
+  mut found   = Vec::new ()
+  mut waiting = false
+  mut cursor  = subst.resolve callee
+  mut it = args.iter ()
+  loop
+    Some passed = it.next () else break
+    | !cursor.is_arrow () =
+      found.push (passed.clone ())
+      continue
+    Ty::Con {
+      args = parts,
+      ..
+    } = cursor.clone () else break
+    wanted = known.expand (&subst.resolve (&parts[0]))
+    seen   = known.expand (&subst.resolve passed)
+    | lent_by (&wanted) (&seen) is Some reference                     = found.push (Ty::applied (reference.as_str ()) (vec! \-> passed.clone ()))
+    | !release && seen is Ty::Hole _ && (refers $ &wanted).is_some () =
+      waiting := true
+      found.push (wanted.clone ())
+    | _                                                               = found.push (passed.clone ())
+    cursor := subst.resolve (&parts[1])
+  (found, waiting)
+
+lent_by : &Ty -> &Ty -> Option String
+lent_by wanted seen =
+  held = (refers wanted)?
+  Ty::Con {
+    name = offered,
+    ..
+  } = seen else return None
+  | offered == "&" || offered == "&mut" || offered == crate::ty::ARROW || *offered != held.1 =
+    return None
+  Some held.0
+
+refers : &Ty -> Option (String, String)
+refers wanted =
+  Ty::Con {
+    name = reference,
+    args = referent,
+  } = wanted else return None
+  | reference != "&" && reference != "&mut" || referent.len () != 1 =
+    return None
+  Ty::Con {
+    name = held,
+    ..
+  } = &referent[0] else return None
+  Some (reference.clone (), held.clone ())
 ```
 
 `is_contradiction` decides which failures are reported: a scalar conflict always, and a

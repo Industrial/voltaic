@@ -16,7 +16,7 @@ import crate::ParseError
 import crate::block::{arm_body, block_expr, check_callback_tails, control_flow, else_yields_a_value, fold_cursor_loops, ladder_condition, names_the_retired_if, retired_if, stmt, value_with_else}
 import crate::datatype::{data_decl, errors_decl, generalise, retired_template}
 import crate::expr::{parse_expr, parse_spine}
-import crate::item::{const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, visibility}
+import crate::item::{binds_a_value, const_decl, declares_an_operator, extern_block, import_decl, module_decl, operator_decl, pattern_synonym, test_decl, type_alias, value_decl, visibility}
 import crate::match_rows::{match_rows, one_scrutinee}
 import crate::pattern::{head_patterns, pattern_test}
 import crate::signature::{TypeStop, capture_type, clause, lend_names, signature_only, signature_receiverless, signature_unsigned, sole_equation_attributes}
@@ -228,6 +228,11 @@ pub(crate) data Parser
       decl.is_unsafe := is_unsafe
       (it.newline_with_trailing "expected a line break after the instance")?
       return Ok $ Item::Instance decl
+
+    | binds_a_value it =
+      decl = (value_decl it leading start marker)?
+      (it.newline_with_trailing "expected a line break after the value")?
+      return Ok $ Item::Const decl
     mut decl = it.function (&[])
     decl.leading := leading
     decl.visibility := marker
@@ -279,7 +284,7 @@ pub(crate) data Parser
     | !text.chars ().next ().is_some_and char::is_uppercase =
       return None
 
-    | !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
+    | !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon || t.kind == TokenKind::Dot && !t.ws_before) =
       return None
     named =
       | (it.peek_at 2).map (\t -> &t.kind) is Some (TokenKind::Ident _) = true
@@ -287,7 +292,7 @@ pub(crate) data Parser
     | !named =
       return None
 
-    | (it.peek_at 3).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
+    | (it.peek_at 3).is_some_and (\t -> t.kind == TokenKind::ColonColon || t.kind == TokenKind::Dot && !t.ws_before) =
       return None
     Some (Ident {
       text = text.clone (),
@@ -300,7 +305,7 @@ pub(crate) data Parser
     named =
       | &it.peek ().kind is TokenKind::Ident text = text == &owner_local
       | _                                           = false
-    | !named || !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
+    | !named || !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon || t.kind == TokenKind::Dot && !t.ws_before) =
       return ()
 
     | (it.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Ident (name.to_string ())) =

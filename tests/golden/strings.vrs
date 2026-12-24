@@ -47,7 +47,7 @@ fn quoted() -> &'static str {
 }
 
 /// A character literal.
-fn initial() -> char {
+const fn initial() -> char {
     'R'
 }
 

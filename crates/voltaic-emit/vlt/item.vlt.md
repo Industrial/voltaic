@@ -384,6 +384,7 @@ shared_const decl =
     ty,
     value = stmt.expr.clone (),
     is_static = false,
+    inferred = false,
     visibility = decl.visibility.clone (),
     span = decl.span,
     leading = decl.leading.clone (),

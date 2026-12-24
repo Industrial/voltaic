@@ -12,6 +12,7 @@ use escaping is [leaf 3](<../../../docs/94 - 96 - Mode Inference.md#leaf-3--esca
 import voltaic_ast::{Block, ClauseBody, Expr}
 
 import crate::mode::Mode
+import crate::ty::Ty
 ```
 
 A `Demand` is one use of a name, with the mode it needs and its span.
@@ -25,15 +26,20 @@ pub data Demand
 ```
 
 `mode_of` joins every demand on a parameter's binder, starting from the least mode.
-`binder_of` strips `&`, `&mut` and `mut` from a parameter's spelling to the name the
-body uses.
+`mode_with` is the same with the body's result known to be `()` or not: a body whose
+result is `()` returns nothing a parameter could escape into, so its last line is read as
+a statement, as it already was when a `()` followed it. `binder_of` strips `&`, `&mut`
+and `mut` from a parameter's spelling to the name the body uses.
 
 ```voltaic
 pub mode_of : &str -> &[voltaic_ast::Clause] -> Mode
-mode_of name clauses =
+mode_of name clauses = mode_with name clauses false
+
+pub mode_with : &str -> &[voltaic_ast::Clause] -> bool -> Mode
+mode_with name clauses unit =
   wanted    = binder_of name
   mut found = Mode::least ()
-  mut it = (demands_of clauses).into_iter ()
+  mut it = (demands_with clauses unit).into_iter ()
   loop
     Some demand = it.next () else break
     | demand.name == wanted =
@@ -185,19 +191,26 @@ position, as is the value of a `return`, a record field, a tuple or list element
 non-receiver argument in escaping position. A name read in escaping position demands
 `Owned`, and read anywhere else demands `Shared`. An assignment to a name or through its
 fields and indexes demands `Unique`, as does a `@unique` mode ascription; `@owned` puts
-its operand in escaping position. A method call's receiver, a condition, a scrutinee
+its operand in escaping position. A method call's receiver, an interpolated value, a condition, a scrutinee
 and a loop body are never escaping. A record field written by name alone demands its
-binder `Owned`.
+binder `Owned`. `demands_with` takes whether the body's result is `()`, and when it is,
+no last line is in escaping position. `demands_in` reads one expression whose value escapes,
+such as a closure's body, which is what tells a capture the closure consumes from one it
+only reads ([`capture`](../../voltaic-driver/vlt/capture.vlt.md), #519).
 
 ```voltaic
 pub demands_of : &[voltaic_ast::Clause] -> Vec Demand
-demands_of clauses =
+demands_of clauses = demands_with clauses false
+
+pub demands_with : &[voltaic_ast::Clause] -> bool -> Vec Demand
+demands_with clauses unit =
+  tail      = !unit
   mut found = Vec::new ()
   mut it = clauses.iter ()
   loop
     Some clause = it.next () else break
     | &clause.body is ClauseBody::Plain block  =
-      walk_block block (&mut found) true
+      walk_block block (&mut found) tail
       ()
     | &clause.body is ClauseBody::Guarded arms =
       mut it1 = arms.iter ()
@@ -208,7 +221,13 @@ demands_of clauses =
           loop
             Some held = it2.next () else break
             walk_expr held (&mut found) false
-        walk_block (&arm.body) (&mut found) true
+        walk_block (&arm.body) (&mut found) tail
+  found
+
+pub demands_in : &Expr -> Vec Demand
+demands_in e =
+  mut found = Vec::new ()
+  walk_expr e (&mut found) true
   found
 
 walk_block : &Block -> &mut Vec Demand -> bool -> ()
@@ -318,6 +337,11 @@ walk_expr e found escaping =
   | e is Expr::Try { inner, .. }                                                      = walk_expr inner found escaping
   | e is Expr::Await { value, .. }                                                    = walk_expr value found escaping
   | e is Expr::Draw { value, .. }                                                     = walk_expr value found false
+  | e is Expr::StrInterp { parts, .. }                                                =
+    mut it = parts.iter ()
+    loop
+      Some part = it.next () else break
+      | part is voltaic_ast::StrInterpPart::Interp { expr, .. } = walk_expr expr found false
   | e is Expr::MacroCall { args, .. }                                                 =
     mut it = args.iter ()
     loop
@@ -341,6 +365,262 @@ walk_expr e found escaping =
     | &b.r#otherwise is Some fallback = walk_block fallback found escaping
   | _                                                                                 = ()
   ()
+```
+
+A `Mutation` is one use that needs the binding at its root to be `mut`
+([doc 141 §4.2](<../../../docs/140 - 141 - What Is Implicit.md#42-the-lowering>)): the root
+name and its span, the span of the place or receiver the use reaches, and how it reaches
+the binding. `Rebinds` assigns the name itself, plainly or compound, or takes `&mut` or
+`@unique` of it, and needs `mut` whatever the binding holds. `Through` assigns through a
+field or an index rooted at it, or takes `&mut` of such a place, and `Calls` calls a method
+on the name or on a place rooted at it; both need `mut` only when the binding holds its
+value rather than a reference, and `Calls` only when the method takes `&mut self`. `Named`
+is a name a `rust` block mentions, which doc 141 §5.7 counts as possibly mutated.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub data Touch
+  = Rebinds
+  | Through
+  | Calls String
+  | Named
+
+@derive Debug Clone PartialEq Eq
+pub data Mutation
+  pub name  String
+  pub at    voltaic_ast::Span
+  pub place voltaic_ast::Span
+  pub touch Touch
+```
+
+`mutations_of` lists the mutating uses in a function's clauses, guards included, and
+`mutations_in` those in one expression; `mutated_block` and `mutated` walk every form that
+holds an expression, closures among them, since a capture mutated in a closure needs its
+binding `mut` too.
+
+```voltaic
+pub mutations_of : &[voltaic_ast::Clause] -> Vec Mutation
+mutations_of clauses =
+  mut found = Vec::new ()
+  mut it = clauses.iter ()
+  loop
+    Some clause = it.next () else break
+    | &clause.body is ClauseBody::Plain block  = mutated_block block $ &mut found
+    | &clause.body is ClauseBody::Guarded arms =
+      mut it1 = arms.iter ()
+      loop
+        Some arm = it1.next () else break
+        | arm.condition.as_ref () is Some condition = mutated_condition condition $ &mut found
+        mutated_block (&arm.body) $ &mut found
+  found
+
+pub mutations_in : &Expr -> Vec Mutation
+mutations_in e =
+  mut found = Vec::new ()
+  mutated e $ &mut found
+  found
+
+mutated_block : &Block -> &mut Vec Mutation -> ()
+mutated_block block found =
+  mut it = block.stmts.iter ()
+  loop
+    Some stmt = it.next () else break
+    mutated (&stmt.expr) found
+  ()
+
+mutated_condition : &voltaic_ast::Condition -> &mut Vec Mutation -> ()
+mutated_condition condition found =
+  mut it = condition.sources ().into_iter ()
+  loop
+    Some held = it.next () else break
+    mutated held found
+  ()
+
+mutated_all : &[Expr] -> &mut Vec Mutation -> ()
+mutated_all items found =
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    mutated item found
+  ()
+
+mutated : &Expr -> &mut Vec Mutation -> ()
+mutated e found =
+  | e is Expr::Assign { target, value, .. }                                                            =
+    note_place target found
+    mutated target found
+    mutated value found
+  | e is Expr::Unary { op, operand, .. }                                                               =
+    | *op == voltaic_ast::UnaryOp::RefMut = note_place operand found
+    mutated operand found
+  | e is Expr::ModeAscribe { inner, mode, .. }                                                         =
+    | mode.text == "unique" = note_place inner found
+    mutated inner found
+  | e is Expr::Call { callee, args, .. }                                                               =
+    | &**callee is Expr::MethodRef { name, .. } && args.last () is Some receiver = note_call receiver (&name.text) found
+    | &**callee is Expr::Field { recv, name, .. }                                = note_call recv (&name.text) found
+    | _                                                                          = ()
+    mutated callee found
+    mutated_all (args.as_slice ()) found
+  | e is Expr::Dot { recv, name, args, .. }                                                            =
+    note_call recv (&name.text) found
+    mutated recv found
+    mutated_all (args.as_slice ()) found
+  | e is Expr::RustHatch { code, span }                                                                = note_named code (*span) found
+  | e is Expr::Paren { inner, .. } or Expr::Is { inner, .. } or Expr::Try { inner, .. }                = mutated inner found
+  | e is Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. }                                       = mutated inner found
+  | e is Expr::Binary { lhs, rhs, .. } or Expr::Index { recv = lhs, index = rhs, .. }                  =
+    mutated lhs found
+    mutated rhs found
+  | e is Expr::Field { recv, .. }                                                                      = mutated recv found
+  | e is Expr::Await { value, .. } or Expr::Draw { value, .. } or Expr::ArrayRepeat { value, .. }      = mutated value found
+  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                       =
+    | (*value).as_ref () is Some held = mutated held found
+  | e is Expr::MacroCall { args = items, .. } or Expr::Tuple { items, .. } or Expr::List { items, .. } = mutated_all (items.as_slice ()) found
+  | e is Expr::StrInterp { parts, .. }                                                                 =
+    mut it = parts.iter ()
+    loop
+      Some part = it.next () else break
+      | part is voltaic_ast::StrInterpPart::Interp { expr, .. } = mutated expr found
+  | e is Expr::Record { head, fields, base, .. }                                                       =
+    mutated head found
+    mut it = fields.iter ()
+    loop
+      Some f = it.next () else break
+      | f.value.as_ref () is Some held = mutated held found
+    | base is Some spread = mutated spread found
+  | e is Expr::Block { body, .. } or Expr::Loop { body, .. } or Expr::UnsafeBlock { body, .. }         = mutated_block body found
+  | e is Expr::AsyncBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::Do { body, .. }         = mutated_block body found
+  | e is Expr::BindBlock { body, .. }                                                                  = mutated_block body found
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                                           =
+    mutated_condition condition found
+    mutated_block then_block found
+    | (*r#otherwise).as_ref () is Some other = mutated_block other found
+  | e is Expr::Ladder { rows, .. }                                                                     =
+    mut it = rows.iter ()
+    loop
+      Some row = it.next () else break
+      | row.condition.as_ref () is Some condition = mutated_condition condition found
+      mutated_block (&row.body) found
+  | e is Expr::For { source, body, .. }                                                                =
+    mutated source found
+    mutated_block body found
+  | e is Expr::Case { scrutinee, arms, .. }                                                            =
+    mutated scrutinee found
+    mut it = arms.iter ()
+    loop
+      Some arm = it.next () else break
+      | arm.r#guard.as_ref () is Some condition = mutated_condition condition found
+      mutated (&arm.body) found
+  | e is Expr::Lambda { body, .. }                                                                     = mutated body found
+  | e is Expr::Binding b                                                                               =
+    mutated (&b.value) found
+    | &b.r#otherwise is Some fallback = mutated_block fallback found
+  | _                                                                                                  = ()
+  ()
+```
+
+`note_place` records a place written or borrowed `&mut`, `note_call` a method call on a
+place, and `note_named` each word of a `rust` block. `root_ident` is the name a place is
+rooted at.
+
+```voltaic
+note_place : &Expr -> &mut Vec Mutation -> ()
+note_place target found =
+  | target is Expr::Ident id     = found.push (Mutation {
+    name = id.text.clone (),
+    at = id.span,
+    place = id.span,
+    touch = Touch::Rebinds,
+  })
+  | root_ident target is Some id = found.push (Mutation {
+    name = id.text.clone (),
+    at = id.span,
+    place = target.span (),
+    touch = Touch::Through,
+  })
+  | _                            = ()
+  ()
+
+note_call : &Expr -> &str -> &mut Vec Mutation -> ()
+note_call recv method found =
+  | root_ident recv is Some id = found.push (Mutation {
+    name = id.text.clone (),
+    at = id.span,
+    place = recv.span (),
+    touch = Touch::Calls $ method.to_string (),
+  })
+  ()
+
+note_named : &str -> voltaic_ast::Span -> &mut Vec Mutation -> ()
+note_named code span found =
+  mut it = code.split not_word
+  loop
+    Some word = it.next () else break
+    | !word.is_empty () && !word.chars ().next ().is_some_and (\c -> c.is_ascii_digit ()) = found.push (Mutation {
+      name = word.to_string (),
+      at = span,
+      place = span,
+      touch = Touch::Named,
+    })
+  ()
+
+not_word : char -> bool
+not_word c = !(c.is_alphanumeric () || c == '_')
+
+root_ident : &Expr -> Option (&voltaic_ast::Ident)
+root_ident (Expr::Ident name) = Some name
+root_ident (Expr::Field { recv, .. }) = root_ident recv
+root_ident (Expr::Index { recv, .. }) = root_ident recv
+root_ident (Expr::Paren { inner, .. }) = root_ident inner
+root_ident _ = None
+```
+
+`returns_unit` says whether a body's result is `()`: its signature writes `()`, or the last
+line of every clause is `()` or a saturated call of a function whose settled type ends in
+`()`. `unit_last` reads one block's last line, and `ends_in_unit` peels one arrow per
+argument off a function's type.
+
+```voltaic
+pub returns_unit : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> &[(String, Ty)] -> bool
+returns_unit sig clauses globals =
+  | sig.ret.as_ref () is Some written =
+    return crate::annotation::read written == Ty::unit ()
+  !clauses.is_empty () && clauses.iter ().all (\c -> unit_clause c globals)
+
+unit_clause : &voltaic_ast::Clause -> &[(String, Ty)] -> bool
+unit_clause clause globals =
+  | &clause.body is ClauseBody::Plain block  = unit_last block globals
+  | &clause.body is ClauseBody::Guarded arms = !arms.is_empty () && arms.iter ().all (\arm -> unit_last (&arm.body) globals)
+
+unit_last : &Block -> &[(String, Ty)] -> bool
+unit_last block globals =
+  Some stmt = block.stmts.last () else return false
+  unit_expr (&stmt.expr) globals
+
+unit_expr : &Expr -> &[(String, Ty)] -> bool
+unit_expr e globals =
+  | e is Expr::Unit { .. }                                                                                                              = true
+  | e is Expr::Paren { inner, .. }                                                                                                      = unit_expr inner globals
+  | e is Expr::Call { callee, args, .. } && &**callee is Expr::Ident name && globals.iter ().find (\g -> g.0 == name.text) is Some held = ends_in_unit (&held.1) $ args.len ()
+  | _                                                                                                                                   = false
+
+ends_in_unit : &Ty -> usize -> bool
+ends_in_unit t arity =
+  mut at   = t.clone ()
+  mut left = arity
+  loop
+    | left == 0 =
+      break
+    Ty::Con {
+      name,
+      args,
+    } = at.clone () else return false
+    | name != crate::ty::ARROW || args.len () != 2 =
+      return false
+    at := args[1].clone ()
+    left -= 1
+  at == Ty::unit ()
 ```
 
 `is_method_ref` says whether a callee is a method reference. `root_name` is the binder

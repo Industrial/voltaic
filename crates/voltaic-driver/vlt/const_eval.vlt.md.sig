@@ -1,5 +1,27 @@
 # voltaic 2 signature sidecar — generated, do not edit
+PRIMITIVES : &[&str]
+infer_const_fns : &mut Program -> &[Inferred] -> () ! mut f + mut grew + diverge @ program shared, definitions shared
+const_shaped : &voltaic_ast::FnDecl -> &[Inferred] -> bool @ f shared, definitions shared
+primitive : &TypeExpr -> bool @ ty shared
+const_clauses : &voltaic_ast::FnDecl -> &[String] -> bool ! diverge @ f shared, chosen owned
+const_body : &voltaic_ast::ClauseBody -> &[String] -> bool ! diverge @ __vlt_a0 shared, chosen owned
+const_guard : &voltaic_ast::Guard -> &[String] -> bool ! diverge @ row shared, chosen shared
+const_condition : &Condition -> &[String] -> bool ! diverge @ cond shared, chosen shared
+const_operand : &voltaic_ast::ConditionOperand -> &[String] -> bool ! diverge @ __vlt_a0 shared, chosen owned
+const_block : &Block -> &[String] -> bool ! diverge @ block shared, chosen shared
+const_expr : &Expr -> &[String] -> bool ! diverge @ e shared, chosen owned
+const_callee : &Expr -> &[String] -> bool @ __vlt_a0 shared, chosen shared
+const_operator : &BinaryOp -> bool @ op owned
 lower : &mut Program -> &[Inferred] -> Vec<Unresolved> ! mut body + mut c + mut total + diverge @ program shared, definitions shared
+VALUE_HELP : &str
+INTERIOR_HELP : &str
+INTERIOR : &[&str]
+inferred_values : &[Item] -> Vec<(Span, String, String)> @ items shared
+as_value : Unresolved -> &[(Span, String, String)] -> Unresolved @ refusal owned, values shared
+interior_mutable : &Program -> &[(Span, String, String)] -> Vec<Unresolved> ! diverge @ program shared, values shared
+holds_interior : &Program -> &str -> usize -> bool ! diverge @ program shared, ty shared, depth shared
+data_fields : &Program -> &str -> Vec<String> @ program shared, name shared
+field_types : &voltaic_ast::DataDecl -> Vec<String> @ d shared
 gather : &[Item] -> &mut Vec<String> -> &mut Vec<String> -> &mut Vec<String> -> () ! diverge @ items shared, plain shared, members shared, traits shared
 member_names : &[ClassMember] -> bool -> Vec<String> @ members shared, only_plain shared
 lower_items : &Plan -> &mut [Item] -> () ! mut body + mut c + mut total + diverge @ plan shared, items shared

@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-add_root : Proxy -> &Path -> () @ it unique, root owned
+add_root : Proxy -> &Path -> () @ it unique, root shared
 from_client : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message owned
 from_backend : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 configure : Proxy -> &Value -> () ! mut it @ it unique, message shared

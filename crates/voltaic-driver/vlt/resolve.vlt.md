@@ -387,10 +387,8 @@ shapes_by_name published =
 
 returned_shape : &str -> Option u8
 returned_shape judgement =
-  head  = (judgement.split " @ ").next ()
-  typed = (head.split " ! ").next ()
-  ret   = (typed.rsplit " -> ").next ().unwrap_or typed
-  text  = ret.trim ()
+  judged = voltaic_lattice::Judgement::read judgement
+  text   = ((judged.ty.rsplit " -> ").next ().unwrap_or "").trim ()
   | text.starts_with "Result<" = Some 1
   | text.starts_with "Option<" = Some 2
   | _                          = None
@@ -402,6 +400,10 @@ shape_named shapes name =
 ```
 
 `qualified_in` lists the fallible functions of the crate under their qualified names.
+`fallible_shape` reads a published judgement with `Judgement::read`, which splits off the
+row at the top level, so the `Result` or `! e` of a callback parameter is not taken for the
+function's own: a function that takes a fallible callback and handles its error is not
+fallible ([#680](https://github.com/Industrial/voltaic/issues/680)).
 
 ```voltaic
 pub qualified_in : &Path -> Vec (String, u8)
@@ -449,17 +451,13 @@ qualify found path head =
 
 fallible_shape : &str -> Option u8
 fallible_shape judgement =
-  head      = (judgement.split " @ ").next ()
-  mut parts = head.split " ! "
-  typed     = parts.next ()
-  row       = parts.next ().unwrap_or ""
-  ret       = (typed.rsplit " -> ").next ().unwrap_or typed
-  text      = ret.trim ()
-  | text.starts_with "Result<"                      = Some 1
-  | text.starts_with "Option<"                      = Some 2
-  | row.split_whitespace ().any (\w -> w == "fail") = Some 1
-  | row.split_whitespace ().any (\w -> w == "none") = Some 2
-  | _                                               = None
+  judged = voltaic_lattice::Judgement::read judgement
+  text   = ((judged.ty.rsplit " -> ").next ().unwrap_or "").trim ()
+  | text.starts_with "Result<"                                                  = Some 1
+  | text.starts_with "Option<"                                                  = Some 2
+  | judged.row.iter ().any (\e -> e.split_whitespace ().next () == Some "fail") = Some 1
+  | judged.row.iter ().any (\e -> e.split_whitespace ().next () == Some "none") = Some 2
+  | _                                                                           = None
 ```
 
 `upstream_requirements` reads the class requirements published by the files a program
@@ -615,6 +613,14 @@ test "a program with no crate-qualified import resolves nothing"
   program = (voltaic_parser::parse_source source).expect "should parse"
   known   = upstream (&program) $ Path::new "crates/voltaic-driver/vlt/resolve.vlt"
   assert! \-> known.is_empty ()
+
+test "a fallible callback parameter does not make its caller fallible"
+  judged = "&Path -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + e @ path shared"
+  assert_eq! \-> fallible_shape judged \-> None
+  assert_eq! \-> returned_shape judged \-> None
+  assert_eq! \-> fallible_shape "&str -> Result<u8, String> ! fail String" \-> Some 1
+  assert_eq! \-> fallible_shape "&str -> u8 ! fail String + io" \-> Some 1
+  assert_eq! \-> fallible_shape "&[u8] -> Option<u8>" \-> Some 2
 
 import_crate : &str -> Option String
 import_crate path =

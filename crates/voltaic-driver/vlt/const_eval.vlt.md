@@ -35,6 +35,105 @@ pub data Plan
   pub refused (RefCell (Vec Unresolved))
 ```
 
+`infer_const_fns` is #521's `const fn`, inferred
+([doc 140 §10](<../../../docs/140 - 141 - What Is Implicit.md#10-521--const-is-inferred-for-pure-total-bindings>)).
+A free function is emitted `const fn` when it is private, its row is empty, its parameters
+and result are written primitive types, it has one clause binding plain names, no
+attribute of its own (a file's inner attribute, such as `@!voltaic::propagate`, sits in the
+first item's leading trivia and is not one), and its body uses only `const_expr`'s list: literals, names, arithmetic,
+comparison and logic, casts, tuples, blocks, bindings, `if` and ladders over plain
+conditions, and calls to functions already chosen. The choice is a least fixed point, so a
+recursive function is never chosen, and every other function stays a plain `fn` silently,
+because nothing was asked for. A published function never gets `const fn` (Q15). rustc's
+const evaluator is the check: a `const fn` it rejects is a gap in this list, therefore a
+Lattice bug. A refinement does not stop a function being chosen: one proved is erased
+and leaves the body as it was, and one checked at run time has already become an
+`assert!` in the body by the time this runs, which the list refuses, so a refinement never
+changes the generated Rust (doc 95 §5).
+
+```voltaic
+PRIMITIVES : &[&str]
+PRIMITIVES = &["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64", "bool", "char"]
+
+pub(crate) infer_const_fns : &mut Program -> &[Inferred] -> ()
+infer_const_fns program definitions =
+  mut chosen : Vec String = Vec::new ()
+  loop
+    mut grew = false
+    mut it = program.items.iter ()
+    loop
+      Some item = it.next () else break
+      | item is Item::Fn f && !chosen.contains (&f.name.text) && const_shaped f definitions && const_clauses f (chosen.as_slice ()) =
+        chosen.push (f.name.text.clone ())
+        grew := true
+    | !grew =
+      break
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f && chosen.contains (&f.name.text) =
+      f.sig.is_const := true
+  ()
+
+const_shaped : &voltaic_ast::FnDecl -> &[Inferred] -> bool
+const_shaped f definitions =
+  sig   = &f.sig
+  plain = f.visibility == voltaic_ast::Visibility::Private && !f.member && f.owner.is_none () && f.name.text != "main"
+  bare  = !sig.is_const && !sig.is_async && !sig.is_unsafe && sig.abi.is_none () && sig.generics.is_empty () && sig.r#given.is_none ()
+  typed = sig.ret.as_ref ().is_some_and primitive && sig.params.iter ().all (\p -> p.ty.as_ref ().is_some_and primitive)
+  quiet = f.leading.iter ().all (\t -> t.kind != voltaic_ast::TriviaKind::Attribute)
+  pure  = definitions.iter ().any (\d -> d.name == f.name.text && d.row.effects ().is_empty ())
+  plain && bare && typed && quiet && pure && f.clauses.len () == 1
+
+primitive : &TypeExpr -> bool
+primitive ty = PRIMITIVES.contains (&ty.text.trim ())
+
+const_clauses : &voltaic_ast::FnDecl -> &[String] -> bool
+const_clauses f chosen =
+  Some clause = f.clauses.first () else return false
+  | !clause.wheres.is_empty () || !clause.patterns.iter ().all (\p -> p is Pattern::Binding _) =
+    return false
+  const_body (&clause.body) chosen
+
+const_body : &voltaic_ast::ClauseBody -> &[String] -> bool
+const_body (voltaic_ast::ClauseBody::Plain block) chosen  = const_block block chosen
+const_body (voltaic_ast::ClauseBody::Guarded rows) chosen = rows.iter ().all (\r -> const_guard r chosen)
+
+const_guard : &voltaic_ast::Guard -> &[String] -> bool
+const_guard row chosen = row.condition.as_ref ().is_none_or (\c -> const_condition c chosen) && const_block (&row.body) chosen
+
+const_condition : &Condition -> &[String] -> bool
+const_condition cond chosen = cond.operands.iter ().all (\o -> const_operand o chosen)
+
+const_operand : &voltaic_ast::ConditionOperand -> &[String] -> bool
+const_operand (voltaic_ast::ConditionOperand::Expr e) chosen = const_expr e chosen
+const_operand _ _ = false
+
+const_block : &Block -> &[String] -> bool
+const_block block chosen = block.stmts.iter ().all (\s -> const_expr (&s.expr) chosen)
+
+const_expr : &Expr -> &[String] -> bool
+const_expr e chosen =
+  | e is Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Ident _ = true
+  | e is Expr::Paren { inner, .. } or Expr::Cast { inner, .. }                       = const_expr inner chosen
+  | e is Expr::Unary { op, operand, .. }                                             = (*op == UnaryOp::Neg || *op == UnaryOp::Not) && const_expr operand chosen
+  | e is Expr::Binary { op, lhs, rhs, .. }                                           = const_operator op && const_expr lhs chosen && const_expr rhs chosen
+  | e is Expr::Tuple { items, .. }                                                   = items.iter ().all (\i -> const_expr i chosen)
+  | e is Expr::Block { body, .. }                                                    = const_block body chosen
+  | e is Expr::If { condition, then_block, r#otherwise, .. }                         = const_condition condition chosen && const_block then_block chosen && r#otherwise.as_ref ().is_none_or (\b -> const_block b chosen)
+  | e is Expr::Ladder { rows, .. }                                                   = rows.iter ().all (\r -> const_guard r chosen)
+  | e is Expr::Binding b                                                             = b.pattern is Pattern::Binding _ && b.r#otherwise.is_none () && const_expr (&b.value) chosen
+  | e is Expr::Call { callee, args, .. }                                             = const_callee (callee.as_ref ()) chosen && args.iter ().all (\a -> const_expr a chosen)
+  | _                                                                                = false
+
+const_callee : &Expr -> &[String] -> bool
+const_callee (Expr::Ident name) chosen = chosen.contains (&name.text)
+const_callee _ _ = false
+
+const_operator : &BinaryOp -> bool
+const_operator op = [BinaryOp::Add, BinaryOp::Sub, BinaryOp::Mul, BinaryOp::Div, BinaryOp::Rem, BinaryOp::Eq, BinaryOp::Ne, BinaryOp::Lt, BinaryOp::Gt, BinaryOp::Le, BinaryOp::Ge, BinaryOp::And, BinaryOp::Or, BinaryOp::BitAnd, BinaryOp::BitOr, BinaryOp::BitXor, BinaryOp::Shl, BinaryOp::Shr].contains op
+```
+
 `lower` gathers the names and visits every constant, at the top level and inside
 instances.
 
@@ -55,10 +154,95 @@ lower program definitions =
     refused = RefCell::new $ Vec::new (),
   }
   lower_items (&plan) $ program.items.as_mut_slice ()
-  mut open = plan.refused.into_inner ()
+  values = inferred_values $ program.items.as_slice ()
+  mut open : Vec Unresolved = (plan.refused.into_inner ().into_iter ().map (\u -> as_value u (values.as_slice ()))).collect ()
+  open.extend (interior_mutable program $ values.as_slice ())
   open.sort_by_key (\u -> u.span)
   open.dedup_by (\a b -> a.span == b.span)
   open
+```
+
+#521's module-scope value, `NAME : T = v`, is a `const` whose `const` was not written
+([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)).
+Where its value cannot be computed at compile time, the refusal `lower` found is
+`VLT0150` instead of `VLT0145`, with help that names `@lazy`, because nothing asked for a
+`const` and laziness, which changes when the value is computed, is never chosen
+silently. A value of an interior-mutable type (`Cell`, `RefCell`, `UnsafeCell`, `OnceCell`,
+`Mutex`, `RwLock`, an atomic, or a `data` of this file holding one) is never made `const`:
+every use of a `const` is a fresh copy, so a write through one use would vanish before
+the next (doc 141 §5.7). It is `VLT0150` too. A written `const` is untouched by both.
+
+```voltaic
+VALUE_HELP : &str
+VALUE_HELP = "a module-scope value `NAME : T = v` is a `const`, computed while rustc compiles (#521); to compute it at its first use instead, write it as a signature `NAME : T` over an equation `NAME = v` and mark it `@lazy` (doc 116)"
+
+INTERIOR_HELP : &str
+INTERIOR_HELP = "shared mutable state at module scope is a `static`, which Voltaic does not infer: write it in a `rust` block (#524), or make the value a local that is passed where it is used"
+
+INTERIOR : &[&str]
+INTERIOR = &["Cell", "RefCell", "UnsafeCell", "OnceCell", "LazyCell", "Mutex", "RwLock", "OnceLock", "LazyLock", "AtomicBool", "AtomicU8", "AtomicU16", "AtomicU32", "AtomicU64", "AtomicUsize", "AtomicI8", "AtomicI16", "AtomicI32", "AtomicI64", "AtomicIsize", "AtomicPtr"]
+
+inferred_values : &[Item] -> Vec (Span, String, String)
+inferred_values items =
+  mut found : Vec (Span, String, String) = Vec::new ()
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Const c && c.inferred = found.push (c.span, c.name.text.clone (), c.ty.text.clone ())
+  found
+
+as_value : Unresolved -> &[(Span, String, String)] -> Unresolved
+as_value refusal values =
+  | refusal.code == Code::ConstIneligible && values.iter ().any (\v -> v.0.0 <= refusal.span.0 && refusal.span.1 <= v.0.1) = Unresolved {
+    name = VALUE_HELP.to_string (),
+    code = Code::ModuleValueNotConst,
+    ...refusal
+  }
+  | _                                                                                                                      = refusal
+
+interior_mutable : &Program -> &[(Span, String, String)] -> Vec Unresolved
+interior_mutable program values =
+  mut found : Vec Unresolved = Vec::new ()
+  mut it = values.iter ()
+  loop
+    Some value = it.next () else break
+    | holds_interior program (value.2.as_str ()) 0 = found.push (Unresolved {
+      name = INTERIOR_HELP.to_string (),
+      shown = format! \-> "`{value.1}` has an interior-mutable type, `{value.2}`, and a module-scope value of one cannot be a `const`: every use would get a fresh copy",
+      span = value.0,
+      code = Code::ModuleValueNotConst,
+      related = Vec::new (),
+    })
+  found
+
+holds_interior : &Program -> &str -> usize -> bool
+holds_interior program ty depth =
+  words : Vec (&str) = ((ty.split (\c : char -> !c.is_alphanumeric () && c != '_')).filter (\w -> !w.is_empty ())).collect ()
+  | words.iter ().any (\w -> INTERIOR.contains w) =
+    return true
+  | depth > 4                                     =
+    return false
+  words.iter ().any (\w -> (data_fields program w).iter ().any (\f -> holds_interior program f $ depth + 1))
+
+data_fields : &Program -> &str -> Vec String
+data_fields program name =
+  mut found : Vec String = Vec::new ()
+  mut it = program.items.iter ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data d && d.name.text == name = found.extend (field_types d)
+  found
+
+field_types : &voltaic_ast::DataDecl -> Vec String
+field_types d =
+  mut found : Vec String = Vec::new ()
+  mut it = d.constructors.iter ()
+  loop
+    Some c = it.next () else break
+    | &c.fields is voltaic_ast::ConstructorFields::Tuple types   = found.extend (types.iter ().map (\t -> t.text.clone ()))
+    | &c.fields is voltaic_ast::ConstructorFields::Record fields = found.extend (fields.iter ().map (\f -> f.ty.text.clone ()))
+    | _                                                          = ()
+  found
 
 gather : &[Item] -> &mut Vec String -> &mut Vec String -> &mut Vec String -> ()
 gather items plain members traits =

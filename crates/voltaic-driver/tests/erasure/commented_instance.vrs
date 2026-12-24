@@ -7,7 +7,7 @@
 
 // Result binds through `.and_then`, and keeps `e` as the copy's generic.
 
-fn doubled(n: u32) -> u32 {
+const fn doubled(n: u32) -> u32 {
     n * 2
 }
 

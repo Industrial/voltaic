@@ -115,8 +115,28 @@ gate_recorded_with strict path recorded migrated =
     side = Side::Migrated,
     problems,
   }
-  | transpile path migrated is Ok after     = compare_with strict recorded $ &after
+  | transpile path migrated is Ok after     = compare_with strict recorded (&recorded_view recorded (&after))
+
+recorded_view : &str -> &str -> String
+recorded_view recorded after =
+  mut out : Vec String = Vec::new ()
+  mut it = after.lines ()
+  loop
+    Some line = it.next () else break
+    | line.trim_start ().starts_with "const fn " && !recorded.contains line = out.push (line.replacen "const fn " "fn " 1)
+    | _                                                                     = out.push (line.to_string ())
+  mut text = out.join "\n"
+  | after.ends_with '\n' = text.push '\n'
+  text
 ```
+
+Recorded Rust is an older compiler's, and `recorded_view` forgives the one thing a newer
+compiler adds that no program can observe at run time: #521's inferred `const` on a
+private `fn` ([doc 140 §10.3](<../../../docs/140 - 141 - What Is Implicit.md#103-both-spellings-phase>)).
+A `const fn` called outside a const context runs exactly as the `fn` it was, so a migrated
+file whose only difference from its recorded Rust is that word still means what it meant.
+A `const fn` line the recorded Rust already has is left alone, and nothing else is
+forgiven; the gates that compare two texts from the same compiler are untouched.
 
 `compare_with` compares two Rust texts and reports the first line that differs.
 
@@ -925,6 +945,13 @@ apply path migrated =
     return Ok verdict
   ((std::fs::write path migrated).map_err (\e -> format! \-> "cannot write {shown}: {e}"))?
   Ok verdict
+
+test "recorded Rust forgives an inferred const fn and nothing else"
+  recorded = "fn add(a: i32, b: i32) -> i32 {{\n    a + b\n}}\nconst fn kept() -> i32 {{\n    1\n}}\n"
+  after    = "const fn add(a: i32, b: i32) -> i32 {{\n    a + b\n}}\nconst fn kept() -> i32 {{\n    1\n}}\n"
+  assert_eq! \-> recorded_view recorded after \-> recorded.to_string ()
+  changed = "const fn add(a: i32, b: i32) -> i32 {{\n    a - b\n}}\n"
+  assert! \-> recorded_view recorded changed != recorded.to_string ()
 
 test "an unchanged file passes the gate"
   source = "twice : u64 -> u64\ntwice n = n + n\n"

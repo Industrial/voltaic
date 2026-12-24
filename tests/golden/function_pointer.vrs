@@ -21,11 +21,11 @@ enum Strategy {
 #[allow(unused_imports)]
 use Strategy::*;
 
-fn twice(n: i32) -> i32 {
+const fn twice(n: i32) -> i32 {
     n * 2
 }
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 
