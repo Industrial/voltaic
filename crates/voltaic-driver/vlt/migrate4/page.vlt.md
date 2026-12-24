@@ -1,0 +1,429 @@
+# The 4.0 migrator's framework
+
+A 4.0 rewrite never sees Markdown. It is a function from a file's Voltaic text to the
+rewritten text, and this page is everything around it: the interface every rewrite
+exposes, the layer that maps its change back onto a literate page, the gate shapes a
+rewrite proves itself with, and the run that applies a list of rewrites in order. The
+design is [doc 142 §2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#2-the-literate-migrator-505s-framework-batch-2-a>),
+and the list itself is the registry, [`migrate4`](../migrate4.vlt.md).
+
+```voltaic
+import std::path::Path
+
+import crate::literate::{code_blocks, is_literate, voltaic_text}
+import crate::migrate4::{DEFAULT_PASS, OUTSIDE_THE_PASS}
+import crate::migrate::{Gate, Side, alpha_identical, alpha_renamed, bounds_hoisted, compare, item_set, named_difference, transpile, transpiled_admitting}
+```
+
+A `Rewrite` is one entry in the registry: its name, its ticket, what it reads, the gate
+shape it declares and the function that does it. `run` returns the rewritten text with
+the renames it made, which only the `AlphaIdentical` shape reads, or a `Refusal` naming a
+line and a reason, for a construct the rewrite has no mechanical answer to. `admits` lists
+the codes of the refusals the gate ignores on the side before the rewrite: a rewrite that
+removes a shape the compiler now refuses could not otherwise read the file it exists to
+fix, and such a rule refuses without adding to the Rust.
+
+`GateShape` is how a rewrite proves it changed nothing, one per rewrite, `Identical` unless
+it says otherwise ([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
+Every shape but `Tests` also requires the sidecar unchanged, read under the same shape, so
+a renamed parameter is not a changed signature. A `NamedDifference` carries its
+`Difference`: a name for the report and the predicate a differing pair of Rust lines must
+pass.
+
+```voltaic
+@derive Debug Clone Copy PartialEq Eq
+pub data Reads
+  = Syntax
+  | Resolver
+  | Lattice
+  | Row
+
+@derive Debug Clone Copy
+pub data Difference
+  pub name    &'static str
+  pub accepts (fn(&str, &str) -> bool)
+
+@derive Debug Clone Copy
+pub data GateShape
+  = Identical
+  | AlphaIdentical
+  | NamedDifference Difference
+  | ItemSet
+  | BoundsHoisted
+  | Tests
+
+@derive Debug Clone PartialEq Eq
+pub data Refusal
+  pub line   (Option usize)
+  pub reason String
+
+@derive Debug Clone PartialEq Eq Default
+pub data Rewritten
+  pub text    String
+  pub renames (Vec (String, String))
+
+@derive Debug Clone Copy
+pub data Rewrite
+  pub name   &'static str
+  pub ticket u32
+  pub reads  Reads
+  pub gate   GateShape
+  pub admits &'static [voltaic_diag::Code]
+  pub run    (fn(&Path, &str) -> Result Rewritten Refusal)
+```
+
+A run over one file ends in an `Outcome`: the text with every rewrite that passed applied,
+the names of the ones that changed it, and, when one refused, a `Stopped` naming it.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub data Stopped
+  pub rewrite &'static str
+  pub refusal Refusal
+
+@derive Debug Clone PartialEq Eq
+pub data Outcome
+  pub text    String
+  pub applied (Vec (&'static str))
+  pub stopped (Option Stopped)
+```
+
+`migrate_text` is the run ([doc 142 §2.4](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)):
+the rewrites in order and in memory, each gated against the text before it. At the first
+refusal the text is the prefix that passed, since every prefix is itself a gated program,
+and the outcome names the rewrite that refused. A file that is already migrated is
+unchanged by every rewrite and gates against itself. `sidecar` renders the sidecar of a
+Voltaic text; it is the caller's, so the gate reads the same sidecar `voltaic sig` writes.
+
+```voltaic
+pub migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result String String) -> Outcome
+migrate_text path page rewrites sidecar =
+  mut text = page.to_string ()
+  mut applied : Vec (&'static str) = Vec::new ()
+  mut it = rewrites.iter ()
+  loop
+    Some rewrite = it.next () else break
+    stepped = step path rewrite (&text) sidecar
+    | stepped is Err refusal =
+      return Outcome {
+        text,
+        applied,
+        stopped = Some (Stopped {
+          rewrite = rewrite.name,
+          refusal,
+        }),
+      }
+
+    | stepped is Ok next && next != text =
+      applied.push rewrite.name
+      text := next
+  Outcome {
+    text,
+    applied,
+    stopped = None,
+  }
+```
+
+`step` is one gated rewrite, in [doc 142 §4.1](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#41-per-file-in-this-order>)'s
+order: the rewrite runs on the file's Voltaic text, its change is spliced into the page
+with the prose gate, the generated Rust is compared under the rewrite's shape, the sidecar
+under the same shape, and the result must be a formatter fixpoint. A refusal from any of
+them leaves the text as it was before this rewrite.
+
+```voltaic
+pub step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result String String) -> Result String Refusal
+step path rewrite page sidecar =
+  before = voltaic_text path $ page.to_string ()
+  done   = ((rewrite.run) path (&before))?
+  | done.text == before =
+    return Ok $ page.to_string ()
+  migrated = (spliced path page (&before) $ &done.text)?
+  after    = voltaic_text path $ migrated.clone ()
+  renames  = done.renames.as_slice ()
+  verdict  = shaped rewrite.gate rewrite.admits renames path (&before) $ &after
+  | !verdict.passed () =
+    return Err $ whole_file $ verdict.explain ()
+  (sidecar_kept rewrite.gate renames path (&before) (&after) sidecar)?
+  | !(fixpoint $ &after) =
+    return Err $ whole_file $ String::from "the rewritten source is not a formatter fixpoint: formatting it twice gives two texts"
+  Ok migrated
+
+whole_file : String -> Refusal
+whole_file reason = Refusal {
+  line = None,
+  reason,
+}
+```
+
+`shaped` gates a pair of Voltaic texts by a shape, building both with the in-tree
+compiler, which reads both spellings while the window is open
+([doc 142 §2.4](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)).
+The original side is read with the rewrite's `admits` ignored.
+`Tests` has no per-file comparison and asks only that the rewritten text still builds.
+`shaped_rust` is the comparison alone, over two Rust texts, and `sidecar_kept` compares
+the sidecars the same way. A sidecar is not Rust and has no blocks, so a renaming
+rewrite's sidecar is gated by `alpha_renamed`, the alignment without the search for a missed
+use: in `f : T -> U ! mut each @ it shared` the receiver `it` is not the local `it` was.
+
+```voltaic
+pub shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate
+shaped shape admits renames path original migrated =
+  | shape is GateShape::Tests =
+    return built path migrated
+  both = transpiled_admitting admits path original migrated
+  | both is Err verdict = verdict
+  | both is Ok pair     = shaped_rust shape renames (&pair.0) $ &pair.1
+
+built : &Path -> &str -> Gate
+built path migrated =
+  | transpile path migrated is Err problems = Gate::Unreadable {
+    side = Side::Migrated,
+    problems,
+  }
+  | transpile path migrated is Ok _         = Gate::Identical
+
+pub shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate
+shaped_rust shape renames before after =
+  | shape is GateShape::Identical             = compare before after
+  | shape is GateShape::AlphaIdentical        = alpha_identical renames before after
+  | shape is GateShape::NamedDifference named = named_difference named.accepts before after
+  | shape is GateShape::ItemSet               = item_set before after
+  | shape is GateShape::BoundsHoisted         = bounds_hoisted before after
+  | shape is GateShape::Tests                 = Gate::Identical
+
+sidecar_kept : GateShape -> &[(String, String)] -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result String String) -> Result () Refusal
+sidecar_kept shape renames path before after sidecar =
+  | shape is GateShape::Tests =
+    return Ok ()
+  was = ((sidecar path before).map_err whole_file)?
+  now = ((sidecar path after).map_err whole_file)?
+  verdict =
+    | shape is GateShape::AlphaIdentical = alpha_renamed renames (&was) $ &now
+    | _                                  = compare (&was) $ &now
+  | verdict.passed () =
+    return Ok ()
+  explained = verdict.explain ()
+  Err $ whole_file $ format! \-> "the inferred signature changes, so the sidecar would: {explained}"
+
+pub fixpoint : &str -> bool
+fixpoint text =
+  Ok program = voltaic_parser::parse_source_accepting_self text else return false
+  once = voltaic_fmt::format (&program) text
+  Ok again = voltaic_parser::parse_source_accepting_self $ &once else return false
+  voltaic_fmt::format (&again) (&once) == once
+```
+
+`spliced` is the page layer ([doc 142 §2.2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#22-the-page-layer>)).
+A line diff of the Voltaic text before and after gives hunks, and every hunk must lie
+inside one code block of the page. That works because the translation keeps every code
+line at its line index, so a block's range is valid in the page and in its translation
+alike. A hunk that touches prose, a fence or two blocks refuses the file, which is how a
+rewrite that edits a doc comment is caught: the comment is a prose line of the page. A
+pure insertion belongs to the block whose line it follows, or to the block whose opening
+fence it follows. The hunks are copied into the page in order, and the page's prose, the
+lines outside its blocks, must then be byte-identical. A plain `.vlt` is one block from
+its first line to its last, so it takes the same path with no prose at all.
+
+```voltaic
+pub spliced : &Path -> &str -> &str -> &str -> Result String Refusal
+spliced path page before after =
+  was : Vec (&str)   = (before.split '\n').collect ()
+  now : Vec (&str)   = (after.split '\n').collect ()
+  lines : Vec (&str) = (page.split '\n').collect ()
+  | lines.len () != was.len () =
+    return Err $ whole_file $ String::from "the page's translation does not keep its lines, so a change cannot be mapped back onto it"
+  blocks = blocks_of path page
+  found = hunks (was.as_slice ()) $ now.as_slice ()
+  mut out : Vec String = Vec::new ()
+  mut at = 0
+  mut it = found.iter ()
+  loop
+    Some hunk = it.next () else break
+    | !inside_one (blocks.as_slice ()) hunk || lines[hunk.start..hunk.end] != was[hunk.start..hunk.end] =
+      return Err $ prose_touched $ hunk.start + 1
+    out.extend (lines[at..hunk.start].iter ().map (\line -> line.to_string ()))
+    out.extend (hunk.lines.iter ().cloned ())
+    at := hunk.end
+  out.extend (lines[at..lines.len ()].iter ().map (\line -> line.to_string ()))
+  result = out.join "\n"
+  kept   = prose_of path page
+  moved  = prose_of path $ &result
+  | kept != moved =
+    first = (kept.iter ().zip (moved.iter ())).position (\pair -> pair.0 != pair.1)
+    return Err $ prose_touched $ first.unwrap_or (kept.len ().min (moved.len ())) + 1
+  Ok result
+
+prose_touched : usize -> Refusal
+prose_touched line = Refusal {
+  line = Some line,
+  reason = String::from "the rewrite changed a line outside a code block (ProseTouched), so the page is left as it was",
+}
+
+blocks_of : &Path -> &str -> Vec (usize, usize)
+blocks_of path page =
+  | is_literate path = code_blocks page
+  | _                = [(0, (page.split '\n').count ())].to_vec ()
+
+inside_one : &[(usize, usize)] -> &Hunk -> bool
+inside_one blocks hunk =
+  | hunk.start == hunk.end = blocks.iter ().any (\block -> block.0 <= hunk.start && hunk.start <= block.1)
+  | _                      = blocks.iter ().any (\block -> block.0 <= hunk.start && hunk.end <= block.1)
+
+pub prose_of : &Path -> &str -> Vec String
+prose_of path page =
+  blocks = blocks_of path page
+  mut out : Vec String = Vec::new ()
+  mut it = (page.split '\n').enumerate ()
+  loop
+    Some pair = it.next () else break
+    | !blocks.iter ().any (\block -> block.0 <= pair.0 && pair.0 < block.1) = out.push (pair.1.to_string ())
+  out
+```
+
+A `Hunk` replaces the lines `start..end` of the text before with `lines`. `hunks` trims
+the common head and tail and diffs what is left by its longest common subsequence, filled
+from the end so the walk from the start can read it; `hunk_of` closes one hunk.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub data Hunk
+  pub start usize
+  pub end   usize
+  pub lines (Vec String)
+
+pub hunks : &[&str] -> &[&str] -> Vec Hunk
+hunks was now =
+  mut head = 0
+  loop
+    | head >= was.len () || head >= now.len () || was[head] != now[head] =
+      break
+    head += 1
+  mut tail = 0
+  loop
+    | tail >= was.len () - head || tail >= now.len () - head || was[was.len () - 1 - tail] != now[now.len () - 1 - tail] =
+      break
+    tail += 1
+  middle (&was[head..was.len () - tail]) (&now[head..now.len () - tail]) head
+
+middle : &[&str] -> &[&str] -> usize -> Vec Hunk
+middle was now offset =
+  n = was.len ()
+  m = now.len ()
+  width = m + 1
+  cells = (n + 1) * width
+  mut table : Vec usize = (std::iter::repeat_n 0 cells).collect ()
+  mut i = n
+  loop
+    | i == 0 =
+      break
+    i -= 1
+    mut j = m
+    loop
+      | j == 0 =
+        break
+      j -= 1
+      value =
+        | was[i] == now[j] = 1 + table[(i + 1) * width + j + 1]
+        | _                = table[(i + 1) * width + j].max table[i * width + j + 1]
+      table[i * width + j] := value
+  mut out : Vec Hunk = Vec::new ()
+  mut open : Option (usize, usize) = None
+  mut a = 0
+  mut b = 0
+  loop
+    | a < n && b < m && was[a] == now[b] =
+      | open is Some from = out.push (hunk_of offset from a now b)
+      open := None
+      a += 1
+      b += 1
+      continue
+
+    | a == n && b == m =
+      | open is Some from = out.push (hunk_of offset from a now b)
+      break
+
+    | open.is_none () =
+      open := Some (a, b)
+    deleting = b == m || a < n && table[(a + 1) * width + b] >= table[a * width + b + 1]
+    | deleting = a += 1
+    | _        = b += 1
+  out
+
+hunk_of : usize -> (usize, usize) -> usize -> &[&str] -> usize -> Hunk
+hunk_of offset from a now b = Hunk {
+  start = offset + from.0,
+  end = offset + a,
+  lines = (now[from.1..b].iter ().map (\line -> line.to_string ())).collect (),
+}
+```
+
+`selected` is the slice of the registry a run applies: the whole default pass, the one
+rewrite `--only` names, which may be one outside the pass, or the default pass up to and
+including the one `--until` names.
+
+```voltaic
+pub selected : Option (&str) -> Option (&str) -> Result (Vec Rewrite) String
+selected only upto =
+  everything : Vec Rewrite = (DEFAULT_PASS.iter ().chain (OUTSIDE_THE_PASS.iter ())).copied ().collect ()
+  | only is Some name =
+    Some found = everything.iter ().find (\rewrite -> rewrite.name == name) else return Err $ unknown_rewrite (everything.as_slice ()) name
+    return Ok $ [*found].to_vec ()
+
+  | upto is Some name =
+    Some at = DEFAULT_PASS.iter ().position (\rewrite -> rewrite.name == name) else return Err $ unknown_rewrite DEFAULT_PASS name
+    return Ok $ DEFAULT_PASS[0..at + 1].to_vec ()
+  Ok $ DEFAULT_PASS.to_vec ()
+
+unknown_rewrite : &[Rewrite] -> &str -> String
+unknown_rewrite among name =
+  names : Vec (&str) = (among.iter ().map (\rewrite -> rewrite.name)).collect ()
+  listed =
+    | names.is_empty () = String::from "none"
+    | _                 = names.join ", "
+  format! \-> "error: no 4.0 rewrite is named `{name}`; the ones it can name are: {listed}"
+
+test "a diff finds a replaced, a removed and an added line"
+  was   = ["a", "b", "c", "d"]
+  now   = ["a", "B", "c", "x", "d", "e"]
+  found = hunks (&was) (&now)
+  assert_eq! \-> found.len () \-> 3
+  assert_eq! \-> (found[0].start, found[0].end) \-> (1, 2)
+  assert_eq! \-> found[0].lines \-> ["B".to_string ()].to_vec ()
+  assert_eq! \-> (found[1].start, found[1].end) \-> (3, 3)
+  assert_eq! \-> (found[2].start, found[2].end) \-> (4, 4)
+  gone = hunks (&was) (&["a", "d"])
+  assert_eq! \-> gone \-> [Hunk {
+    start = 1,
+    end = 3,
+    lines = Vec::new (),
+  }].to_vec ()
+
+test "an insertion right after a block's opening fence belongs to that block"
+  blocks = [(2, 4)]
+  assert! \-> inside_one (&blocks) (&Hunk {
+    start = 2,
+    end = 2,
+    lines = Vec::new (),
+  })
+  assert! \-> inside_one (&blocks) (&Hunk {
+    start = 4,
+    end = 4,
+    lines = Vec::new (),
+  })
+  assert! \-> !inside_one (&blocks) (&Hunk {
+    start = 1,
+    end = 1,
+    lines = Vec::new (),
+  })
+  assert! \-> !inside_one (&blocks) (&Hunk {
+    start = 3,
+    end = 5,
+    lines = Vec::new (),
+  })
+
+test "the slices a run can apply"
+  assert! \-> (selected None None).is_ok ()
+  assert_eq! \-> ((selected (Some "probe_rename") None).expect "the probe is registered").len () \-> 1
+  assert! \-> (selected (Some "no_such_rewrite") None).is_err ()
+  assert! \-> (selected None $ Some "probe_rename").is_err ()
+```

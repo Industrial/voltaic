@@ -242,3 +242,181 @@ mentions text word = (text.split separates).any (\piece -> piece == word)
 
 separates c = !c.is_alphanumeric () && c != '_'
 ```
+
+## Member schemes
+
+A dependency's method whose type names a variable of its own, `.map` or `.collect`, has a
+**member scheme**: its whole type with the receiver first, `Iter<a> -> (&a -> b) -> Map<Iter<a>, (&a -> b)>`,
+each one-letter name a quantified variable
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
+`member_call` reads one at a call: it instantiates the scheme, unifies its receiver with the
+call's and its parameters with the call's arguments, and answers the result in a
+substitution of its own, which the solve then merges. A call whose arguments were not typed
+gives none, and then every parameter is left free. Nothing is answered when the receiver or
+an argument does not unify, so a scheme never forces a type on a call it does not fit, nor
+while the result still holds one of the scheme's own variables (`unquantified`): a
+variable the call did not settle is not a type, and the solve sees none of them.
+
+The solve re-applies each constraint every round, so the instance's variables must be the
+same each time: they are numbered from `SCHEME_BASE` by the constraint's index and the
+depth of the projection being read, rather than taken from the store. `PROJECTION` is the
+name an iterator's `I::Item` is written under; `projected` replaces it by what the
+iterator's `next` yields (`item_of`), through its own row or scheme, or through
+`into_iter`, and answers nothing while the iterator is still unknown. In the receiver a
+projection is only a hole (`unprojected`), since the receiver already holds what it stands
+for; a parameter is unified once its projections are read, and skipped while they are not.
+
+```voltaic
+pub const PROJECTION : &str = "__vlt_Item"
+
+pub(crate) const SCHEME_BASE : u32 = 1073741824
+
+pub(crate) type Answered = (Substitution, Option Ty)
+
+pub(crate) member_call : usize -> &Ty -> &Ty -> &[Ty] -> &crate::declarations::Declarations -> &Substitution -> usize -> Option Answered
+member_call at scheme receiver args known subst depth =
+  | depth > 3 =
+    return None
+  made       = copied scheme at depth
+  parts      = (peeled (&made) $ args.len ())?
+  mut local  = Substitution::new ()
+  mut opened = 0
+  | (crate::unify::unify (&unprojected (&parts.0) at depth (&mut opened)) (&stripped receiver) (&mut local)).is_err () =
+    return None
+  mut at1 = 0
+  loop
+    | !(at1 < args.len ()) =
+      break
+    Some wanted = projected (&local.resolve (&parts.1[at1])) at known subst (&local) depth else
+      at1 += 1
+      continue
+    | (crate::unify::unify (&wanted) (&subst.resolve (&args[at1])) (&mut local)).is_err () =
+      return None
+    at1 += 1
+  answer = (projected (&local.resolve (&parts.2)) at known subst (&local) depth).filter (\t -> unquantified $ &local.resolve t)
+  Some (local, answer)
+
+pub(crate) unquantified : &Ty -> bool
+unquantified t = t.holes ().iter ().all (\v -> v.index () < SCHEME_BASE)
+
+copied : &Ty -> usize -> usize -> Ty
+copied t at depth =
+  | t is Ty::Con { name, args, .. } && args.is_empty () && letter_of name is Some index =
+    return Ty::hole $ numbered at depth index
+
+  | t is Ty::Con { name, args, .. } =
+    return Ty::applied name ((args.iter ().map (\a -> copied a at depth)).collect ())
+  t.clone ()
+
+unprojected : &Ty -> usize -> usize -> &mut u32 -> Ty
+unprojected t at depth opened =
+  | t is Ty::Con { name, .. } && name == PROJECTION =
+    index = 26 + (*opened).min 5
+    *opened += 1
+    return Ty::hole $ numbered at depth index
+
+  | t is Ty::Con { name, args, .. } =
+    mut inner = Vec::new ()
+    mut it = args.iter ()
+    loop
+      Some a = it.next () else break
+      inner.push (unprojected a at depth opened)
+    return Ty::applied name inner
+  t.clone ()
+
+numbered : usize -> usize -> u32 -> Variable
+numbered at depth index =
+  offset = (u32::try_from $ at * 128 + depth * 32).unwrap_or 0
+  Variable::new $ SCHEME_BASE.saturating_add (offset + index)
+
+letter_of : &str -> Option u32
+letter_of name =
+  mut letters = name.chars ()
+  first       = letters.next ()?
+  | letters.next ().is_some () || !first.is_ascii_lowercase () =
+    return None
+  Some $ u32::from first - u32::from 'a'
+
+peeled : &Ty -> usize -> Option (Ty, Vec Ty, Ty)
+peeled t count =
+  | !t.is_arrow () =
+    return None
+  Ty::Con {
+    args,
+    ..
+  } = t else return None
+  receiver   = args[0].clone ()
+  mut rest   = args[1].clone ()
+  mut params = Vec::new ()
+  loop
+    | count > 0 && params.len () == count =
+      break
+    Ty::Con {
+      args = inner,
+      ..
+    } = rest.clone () else break
+    | !rest.is_arrow () =
+      break
+    params.push (inner[0].clone ())
+    rest := inner[1].clone ()
+  | count > 0 && params.len () != count || rest.is_arrow () =
+    return None
+  Some (receiver, params, rest)
+
+stripped : &Ty -> Ty
+stripped t =
+  | t is Ty::Con { name, args, .. } && (name == "&" || name == "&mut") && args.len () == 1 = stripped $ &args[0]
+  | _                                                                                      = t.clone ()
+
+projected : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> &Substitution -> usize -> Option Ty
+projected t at known subst local depth =
+  Ty::Con {
+    name,
+    args,
+    ..
+  } = t else return Some $ t.clone ()
+  | name == PROJECTION && args.len () == 1 =
+    return ~item_of (&subst.resolve (&local.resolve (&args[0]))) at known subst (depth + 1)
+  mut mapped = Vec::new ()
+  mut it = args.iter ()
+  loop
+    Some a = it.next () else break
+    mapped.push (projected a at known subst local depth)?
+  Some $ Ty::applied name mapped
+
+item_of : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> usize -> Option Ty
+item_of t at known subst depth =
+  under = stripped t
+  owner = (crate::driver::owner_of $ &under)?
+  supplied =
+    | &under is Ty::Con { args, .. } = args.clone ()
+    | _                              = Vec::new ()
+  | known.foreign_method_at (&owner) "next" (supplied.as_slice ()) is Some yielded =
+    return ~payload $ &yielded
+
+  | known.foreign_scheme (&owner) "next" is Some scheme && member_call at scheme (&under) (&[]) known subst depth is Some (_, Some yielded) =
+    return ~payload $ &yielded
+
+  | known.foreign_method_at (&owner) "into_iter" (supplied.as_slice ()) is Some iterator && depth < 4 =
+    return ~item_of (&iterator) at known subst $ depth + 1
+  None
+
+payload : &Ty -> Option Ty
+payload t =
+  | t is Ty::Con { name, args, .. } && name == "Option" && args.len () == 1 = Some $ args[0].clone ()
+  | _                                                                       = None
+
+test "a member scheme peels the receiver, the arguments and the result"
+  scheme = crate::annotation::from_text "std::str::Chars -> (char -> a) -> std::iter::Map<std::str::Chars, (char -> a)>"
+  parts  = peeled (&scheme) 1
+  assert! \-> parts.is_some ()
+  held = parts.unwrap_or (Ty::unit (), Vec::new (), Ty::unit ())
+  assert_eq! \-> held.0 \-> Ty::named "std::str::Chars"
+  assert_eq! \-> held.1.len () \-> 1
+  assert! \-> peeled (&scheme) 2 == None
+
+test "an instance numbers its variables by the constraint, not the store"
+  scheme = crate::annotation::from_text "Option<a> -> (a -> b) -> Option<b>"
+  assert_eq! \-> copied (&scheme) 3 0 \-> copied (&scheme) 3 0
+  assert! \-> copied (&scheme) 3 0 != copied (&scheme) 4 0
+```

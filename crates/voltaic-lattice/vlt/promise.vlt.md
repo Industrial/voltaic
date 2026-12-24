@@ -66,9 +66,9 @@ pub data Ensured
     mut map = BTreeMap::new ()
     _       = map.insert (RESULT.to_string ()) (Term::variable binder)
     _       = map.insert (format! \-> "{LEN}{RESULT}") (Term::length_of binder)
-    mut it = names.iter ()
+    mut each = names.iter ()
     loop
-      Some pair = it.next () else break
+      Some pair = each.next () else break
       arg  = (args.get pair.1)?
       term = (modelled arg)?
       | term.mentions ().iter ().any (\m -> mention_root m == binder) =

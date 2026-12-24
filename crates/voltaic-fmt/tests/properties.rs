@@ -59,6 +59,11 @@ fn root() -> PathBuf {
 /// programs: a case that fails to parse is skipped by `parse_source`, and one
 /// that parses and then fails a later check is exactly the kind of odd input a
 /// formatter should survive.
+///
+/// Except one kind: a case refused with `VLT0302` (#516), a binder in a member
+/// that reuses a field's name or `it`. That is #497's shape, the one the
+/// formatter misreads, and `voltaic fmt` now refuses it before formatting
+/// (doc 140 §3.6), so the formatter is never asked to.
 fn sources() -> Vec<PathBuf> {
   let mut found = Vec::new();
   for dir in [
@@ -74,6 +79,7 @@ fn sources() -> Vec<PathBuf> {
       if (path.extension().is_some_and(|x| x == "vlt")
         || path.to_string_lossy().ends_with(".vlt.md"))
         && !NOT_PARSEABLE.contains(&path.file_name().unwrap().to_str().unwrap())
+        && !refused_as_a_field_shadow(&path)
       {
         found.push(path);
       }
@@ -84,6 +90,16 @@ fn sources() -> Vec<PathBuf> {
   found.sort();
   assert!(found.len() > 20, "expected the corpora, found {found:?}");
   found
+}
+
+/// Whether a UI case's expected diagnostic is `VLT0302`.
+fn refused_as_a_field_shadow(path: &Path) -> bool {
+  let text = path.to_string_lossy();
+  let stem = text
+    .strip_suffix(".vlt.md")
+    .or_else(|| text.strip_suffix(".vlt"))
+    .unwrap_or(&text);
+  std::fs::read_to_string(format!("{stem}.stderr")).is_ok_and(|stderr| stderr.contains("VLT0302"))
 }
 
 /// Format one file, or `None` if it does not parse — which is not a failure

@@ -86,6 +86,12 @@ The 2 → 3 passes are `--interpolation`, `--propagate`, `--imports`, `--members
 `--receivers` and `--it`, each described in §3.11. A rewrite flag selects one pass, so
 run them one at a time.
 
+A file already in Voltaic 3, and every literate `.vlt.md` page, then takes the 4.0
+rewrites the migrator has registered, each gated, with a page's prose left byte for byte
+as it was. No 4.0 rewrite is registered yet, so this changes no file today.
+`--only <rewrite>` runs one of them and `--until <rewrite>` the default pass up to it
+([doc 142 §2.4](<142 - 142 - The Turn to Voltaic 4.md#24-one-run>)).
+
 The respell transforms run in the default pass: `otherwise`, `guard`, `until`, `while`,
 `if`, `case`/`of` and `for` each become the spelling 2.0.0 reads, listed under
 "What ships today" below. Each deleted spelling is `VLT0118`, naming its replacement.

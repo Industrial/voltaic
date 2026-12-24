@@ -318,9 +318,9 @@ pub(crate) data Lexer
         return Ok false
     kind   = found.0
     marker = found.1
-    mut it = (0..marker).into_iter ()
+    mut each = (0..marker).into_iter ()
     loop
-      Some _step = it.next () else break
+      Some _step = each.next () else break
       cur.bump ()
 
     body = cur.eat_while (!= '\n')
@@ -375,16 +375,16 @@ pub(crate) data Lexer
     continues
 
   end_of_line =
-    continued = toks.last ().is_some_and (\t -> t.kind.continues_line ())
-    | continued =
+    continued_local = toks.last ().is_some_and (\t -> t.kind.continues_line ())
+    | continued_local =
       return ()
 
     | toks.last ().is_some_and (\t -> !t.kind.is_structural ()) =
       at = (cur.pos (), cur.pos ())
       it.push TokenKind::Newline at false
-      trailing = it.trailing.take ()
-      last     = toks.last_mut ().expect "a Newline was just pushed"
-      last.trailing := trailing
+      trailing_local = trailing.take ()
+      last           = toks.last_mut ().expect "a Newline was just pushed"
+      last.trailing := trailing_local
     ()
 
   start_of_line : Result () LexError

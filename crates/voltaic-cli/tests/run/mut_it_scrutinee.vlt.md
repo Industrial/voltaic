@@ -14,10 +14,10 @@ data Slot
   bump k =
     x = a
     y =
-      | &mut it.b is Some b && *b > 1 =
-        *b += k
-        *b
-      | _                               = 0
+      | &mut b is Some b_local && *b_local > 1 =
+        *b_local += k
+        *b_local
+      | _                                           = 0
     x + y
 
 main : ()

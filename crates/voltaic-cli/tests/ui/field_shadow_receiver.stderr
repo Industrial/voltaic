@@ -1,0 +1,7 @@
+error[VLT0302]: `it` is the receiver of this member, and a loop cursor may not reuse it
+  --> field_shadow_receiver.vlt.md:15:9
+   |
+15 |     mut it = items.iter ()
+   |         ^^
+  = help: rename it, for example `each`; inside a member, `it` already names the receiver (#516)
+

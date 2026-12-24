@@ -15,6 +15,19 @@ wrapped : &Ty -> &[(String, Ty)] -> &mut Store -> Ty ! diverge @ t owned, variab
 applies_hole : &Ty -> bool ! diverge @ __vlt_a0 shared
 mentions : &str -> &str -> bool @ text shared, word shared
 separates : char -> bool @ c shared
+member_call : usize -> &Ty -> &Ty -> &[Ty] -> &crate::declarations::Declarations -> &Substitution -> usize -> Option<(Substitution, Option<Ty>)> ! none + mut ? + mut at1 + mut rest + diverge @ at shared, scheme shared, receiver shared, args shared, known shared, subst shared, depth shared
+unquantified : &Ty -> bool @ t shared
+copied : &Ty -> usize -> usize -> Ty ! diverge @ t shared, at owned, depth owned
+unprojected : &Ty -> usize -> usize -> &mut u32 -> Ty ! mut ? + diverge @ t shared, at owned, depth owned, opened shared
+numbered : usize -> usize -> u32 -> Variable @ at shared, depth shared, index shared
+letter_of : &str -> Option<u32> ! none @ name shared
+peeled : &Ty -> usize -> Option<(Ty, Vec<Ty>, Ty)> ! none + mut rest + diverge @ t shared, count shared
+stripped : &Ty -> Ty ! diverge @ t shared
+projected : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> &Substitution -> usize -> Option<Ty> ! none + mut ? + mut at1 + mut rest + diverge @ t shared, at shared, known shared, subst shared, local shared, depth shared
+item_of : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> usize -> Option<Ty> ! none + mut ? + mut at1 + mut rest + diverge @ t shared, at shared, known shared, subst shared, depth shared
+payload : &Ty -> Option<Ty> ! none @ t shared
+PROJECTION : &str
+SCHEME_BASE : u32
 Scheme.quantified field
 Scheme.body field
 Scheme.is_polymorphic method

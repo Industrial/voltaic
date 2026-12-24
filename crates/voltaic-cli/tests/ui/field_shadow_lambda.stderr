@@ -1,0 +1,11 @@
+error[VLT0302]: `base` is a field of `Bag`, and a lambda parameter of a member may not reuse it
+  --> field_shadow_lambda.vlt.md:12:34
+   |
+12 |   shifted = (items.iter ().map (\base -> base + 1)).collect ()
+   |                                  ^^^^
+  --> field_shadow_lambda.vlt.md:9:3
+  |
+9 |   base  u32
+  |   ^^^^ `base` is declared here
+  = help: rename it, for example `base_local`; inside a member, `base` already reads the field (#516)
+

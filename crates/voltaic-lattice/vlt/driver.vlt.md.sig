@@ -7,6 +7,7 @@ solve_with : &Store -> &crate::declarations::Declarations -> Outcome ! mut built
 grounded : &Store -> &Substitution -> Vec<crate::instantiation::Instantiation> @ store shared, subst shared
 is_arithmetic : &Store -> usize -> bool @ store shared, at shared
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec<Failure> -> &mut Vec<usize> -> () ! mut built + mut cursor + diverge @ at owned, c shared, known shared, settle shared, subst shared, failures shared, deferred shared
+merged : Substitution -> &mut Substitution -> () @ local shared, subst shared
 type_arguments : &Ty -> Vec<Ty> ! diverge @ t shared
 beneath : &Ty -> Option<Ty> ! none @ t shared
 borrowed_numeric : &Ty -> bool @ t shared

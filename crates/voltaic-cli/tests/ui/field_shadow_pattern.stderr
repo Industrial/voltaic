@@ -1,0 +1,11 @@
+error[VLT0302]: `limit` is a field of `Gauge`, and a pattern binder of a member may not reuse it
+  --> field_shadow_pattern.vlt.md:14:23
+   |
+14 |     | offered is Some limit = level.min limit
+   |                       ^^^^^
+  --> field_shadow_pattern.vlt.md:10:3
+   |
+10 |   limit u32
+   |   ^^^^^ `limit` is declared here
+  = help: rename it, for example `limit_local`; inside a member, `limit` already reads the field (#516)
+

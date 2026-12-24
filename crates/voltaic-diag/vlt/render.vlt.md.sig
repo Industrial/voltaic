@@ -15,7 +15,7 @@ code : Reportable -> Option<Box<dyn Display + '_>> ! none @ it shared
 severity : Reportable -> Option<miette::Severity> ! none @ it shared
 help : Reportable -> Option<Box<dyn Display + '_>> ! none @ it shared
 source_code : Reportable -> Option<&dyn miette::SourceCode> ! none @ it shared
-labels : Reportable -> Option<Box<dyn Iterator<Item = miette::LabeledSpan> + '_>> ! none @ it shared
+labels : Reportable -> Option<Box<std::iter::Once<?255>>> ! none @ it shared
 Reportable.message field
 Reportable.code field
 Reportable.help field

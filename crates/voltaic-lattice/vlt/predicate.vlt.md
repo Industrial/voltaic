@@ -127,33 +127,33 @@ pub data Term
 
   pub plus : &Self -> &Term -> Self
   plus other =
-    mut fits = it.fits.clone ()
-    fits.extend (other.fits.iter ().cloned ())
-    mut weights = it.weights.clone ()
+    mut fits_local = it.fits.clone ()
+    fits_local.extend (other.fits.iter ().cloned ())
+    mut weights_local = it.weights.clone ()
     mut each = other.weights.iter ()
     loop
       Some pair = each.next () else break
-      running = (weights.get pair.0).copied ().unwrap_or 0
+      running = (weights_local.get pair.0).copied ().unwrap_or 0
       total   = running + *pair.1
-      | total == 0 = weights.remove pair.0
-      | _          = weights.insert (pair.0.clone ()) total
+      | total == 0 = weights_local.remove pair.0
+      | _          = weights_local.insert (pair.0.clone ()) total
       ()
-    mut applied = it.applied.clone ()
+    mut applied_local = it.applied.clone ()
     mut each = other.applied.iter ()
     loop
       Some pair = each.next () else break
-      running = (applied.get pair.0).copied ().unwrap_or 0
+      running = (applied_local.get pair.0).copied ().unwrap_or 0
       total   = running + *pair.1
       | total == 0 =
-        fits.extend (pair.0.orphaned ())
-        applied.remove pair.0
-      | _          = applied.insert (pair.0.clone ()) total
+        fits_local.extend (pair.0.orphaned ())
+        applied_local.remove pair.0
+      | _          = applied_local.insert (pair.0.clone ()) total
       ()
     Term {
-      weights,
-      applied,
+      weights = weights_local,
+      applied = applied_local,
       constant = it.constant + other.constant,
-      fits,
+      fits = fits_local,
     }
 
   pub scaled : &Self -> i64 -> Self
@@ -165,21 +165,21 @@ pub data Term
         Some call = each.next () else break
         kept.extend (call.orphaned ())
       return (Term::literal 0).with_fits (&kept)
-    mut weights = BTreeMap::new ()
+    mut weights_local = BTreeMap::new ()
     mut each = it.weights.iter ()
     loop
       Some pair = each.next () else break
-      weights.insert (pair.0.clone ()) (*pair.1 * factor)
+      weights_local.insert (pair.0.clone ()) (*pair.1 * factor)
       ()
-    mut applied = BTreeMap::new ()
+    mut applied_local = BTreeMap::new ()
     mut each = it.applied.iter ()
     loop
       Some pair = each.next () else break
-      applied.insert (pair.0.clone ()) (*pair.1 * factor)
+      applied_local.insert (pair.0.clone ()) (*pair.1 * factor)
       ()
     Term {
-      weights,
-      applied,
+      weights = weights_local,
+      applied = applied_local,
       constant = it.constant * factor,
       fits = it.fits.clone (),
     }

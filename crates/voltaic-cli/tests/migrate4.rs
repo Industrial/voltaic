@@ -1,0 +1,552 @@
+//! The 4.0 migrator's framework, #505 wave 2 (doc 142 §2.6).
+//!
+//! `voltaic_driver::migrate_text` applies a list of rewrites to one file, each
+//! gated, through the page layer that maps a change in a page's Voltaic text
+//! back onto its code blocks. These tests drive it with small rewrites written
+//! here, each over a fixture in `tests/migrate4/`, and then run the binary with
+//! the registered probe, `probe_rename`, over scratch copies:
+//!
+//! - `shapes.vlt.md` holds every Markdown shape a page does: a link to a doc
+//!   section, a `rust` fence, a `voltaic ignore` fence, a four-backtick fence
+//!   around a string with three backticks, prose that documents an item and
+//!   prose that documents none. `shapes.migrated.vlt.md` is its expected text
+//!   after `probe_rename`.
+//! - `captured.vlt.md` already uses the probe's new name, so the alpha gate
+//!   refuses the rename.
+//! - `items.vlt.md` and `bounds.vlt.md` are what the gate-shape tests change.
+//! - `shadow_comment.vlt.md` and `shadow_shorthand.vlt.md` are the two shapes
+//!   the alpha gate first refused when the registered `shadow_rename` ran over
+//!   the compiler: the new name in a comment or a string of the Rust before,
+//!   and a record shorthand the rename spells in the long form. Each has its
+//!   expected text beside it as `.migrated.vlt.md`.
+//!   A plain `.vlt` takes the same path as a page, so the tests also write
+//!   `items.vlt.md`'s Voltaic text to a scratch `.vlt` and run over that.
+
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+use voltaic_driver::{
+  Difference, GateShape, OUTSIDE_THE_PASS, Outcome, Reads, Refusal, Rewrite, Rewritten,
+  code_blocks, migrate_text, prose_of, selected, translate,
+};
+
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate4")
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+/// The library tests do not compare sidecars: that is the binary's, and the
+/// tests that run it read the real one.
+fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
+  Ok(String::new())
+}
+
+fn rewrite(
+  name: &'static str,
+  gate: GateShape,
+  run: fn(&Path, &str) -> Result<Rewritten, Refusal>,
+) -> Rewrite {
+  Rewrite {
+    name,
+    ticket: 505,
+    reads: Reads::Syntax,
+    gate,
+    admits: &[],
+    run,
+  }
+}
+
+/// The registered rewrite of this name, alone.
+fn registered(name: &str) -> Vec<Rewrite> {
+  selected(Some(name), None).expect("the rewrite is registered")
+}
+
+/// `shadow_rename` over a fixture: it passes its gate, and the page becomes its
+/// expected text with the prose untouched.
+fn shadow_renamed(name: &str) {
+  let (page, outcome) = run_over(name, &registered("shadow_rename"));
+  assert_eq!(outcome.stopped, None, "{name}");
+  assert_eq!(outcome.applied, vec!["shadow_rename"], "{name}");
+  let expected = name.replace(".vlt.md", ".migrated.vlt.md");
+  assert_eq!(outcome.text, read(&fixture(&expected)), "{name}");
+  assert_eq!(
+    prose_of(&fixture(name), &outcome.text),
+    prose_of(&fixture(name), &page),
+    "{name}: the prose is untouched"
+  );
+}
+
+fn text(text: String) -> Result<Rewritten, Refusal> {
+  Ok(Rewritten {
+    text,
+    renames: Vec::new(),
+  })
+}
+
+fn run_over(name: &str, rewrites: &[Rewrite]) -> (String, Outcome) {
+  let path = fixture(name);
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, rewrites, no_sidecar);
+  (page, outcome)
+}
+
+/// A text's lines, split as the translation splits them.
+fn lines(text: &str) -> Vec<&str> {
+  text.split('\n').collect()
+}
+
+/// `from` replaced by `to` on every line that is not a comment, which is how
+/// a well-behaved rewrite leaves a page's prose alone.
+fn on_code(source: &str, from: &str, to: &str) -> String {
+  let kept: Vec<String> = lines(source)
+    .into_iter()
+    .map(|line| {
+      if line.trim_start().starts_with("--") {
+        line.to_string()
+      } else {
+        line.replace(from, to)
+      }
+    })
+    .collect();
+  kept.join("\n")
+}
+
+fn renamed(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  Ok(Rewritten {
+    text: on_code(source, "probe_local", "probe_renamed"),
+    renames: vec![("probe_local".to_string(), "probe_renamed".to_string())],
+  })
+}
+
+fn doc_edited(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("doubles its argument", "halves its argument"))
+}
+
+fn line_removed(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("  probe_local = n + n\n", ""))
+}
+
+fn lines_added(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("twice n =\n", "twice n =\n  probe_a = 1\n  probe_b = 2\n"))
+}
+
+fn refusing(_: &Path, _: &str) -> Result<Rewritten, Refusal> {
+  Err(Refusal {
+    line: Some(3),
+    reason: "manual: the probe refuses every file".to_string(),
+  })
+}
+
+fn rebodied(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("twice n = n + n", "twice n = n * 2"))
+}
+
+fn reordered(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  let twice = "pub twice : u64 -> u64\ntwice n = n + n\n";
+  let thrice = "pub thrice : u64 -> u64\nthrice n = n + n + n";
+  text(source.replace(
+    &format!("{twice}\n{thrice}"),
+    &format!("{thrice}\n\n{}", twice.trim_end()),
+  ))
+}
+
+fn unreadable(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("twice n = n + n", "twice n = = ="))
+}
+
+fn bound_changed(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  text(source.replace("std::fmt::Display", "std::fmt::Debug"))
+}
+
+fn captured(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
+  Ok(Rewritten {
+    text: on_code(source, "probe_local", "n"),
+    renames: vec![("probe_local".to_string(), "n".to_string())],
+  })
+}
+
+fn times_two(was: &str, now: &str) -> bool {
+  was.replace("n + n", "n * 2") == now
+}
+
+#[test]
+fn translate_keeps_every_code_line_at_its_index() {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let listed = Command::new("git")
+    .args(["ls-files", "--", "*.vlt.md"])
+    .current_dir(&root)
+    .output()
+    .expect("git should run");
+  assert!(listed.status.success(), "git ls-files failed");
+  let names = String::from_utf8_lossy(&listed.stdout).to_string();
+  let mut checked = 0;
+  for name in names.lines() {
+    let page = read(&root.join(name));
+    let voltaic = translate(&page);
+    let (was, now) = (lines(&page), lines(&voltaic));
+    assert_eq!(
+      was.len(),
+      now.len(),
+      "{name}: the translation has another line count"
+    );
+    for (start, end) in code_blocks(&page) {
+      assert_eq!(
+        was[start..end],
+        now[start..end],
+        "{name}: a code line moved"
+      );
+    }
+    checked += 1;
+  }
+  assert!(checked > 100, "only {checked} pages were found");
+}
+
+#[test]
+fn a_rewrite_on_a_page_changes_its_code_and_leaves_its_prose_byte_identical() {
+  let (page, outcome) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("renamed", GateShape::AlphaIdentical, renamed)],
+  );
+  assert_eq!(outcome.stopped, None);
+  assert_eq!(outcome.applied, vec!["renamed"]);
+  let path = fixture("shapes.vlt.md");
+  assert_eq!(outcome.text, read(&fixture("shapes.migrated.vlt.md")));
+  assert_eq!(prose_of(&path, &page), prose_of(&path, &outcome.text));
+  assert!(
+    prose_of(&path, &page)
+      .iter()
+      .any(|line| line.contains("probe_local"))
+  );
+}
+
+#[test]
+fn a_rewrite_that_edits_a_doc_comment_is_refused_and_the_page_untouched() {
+  let (page, outcome) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("doc_edited", GateShape::Identical, doc_edited)],
+  );
+  let stopped = outcome.stopped.expect("the edit should be refused");
+  assert_eq!(stopped.rewrite, "doc_edited");
+  assert!(
+    stopped.refusal.reason.contains("ProseTouched"),
+    "{}",
+    stopped.refusal.reason
+  );
+  let at = lines(&page)
+    .iter()
+    .position(|line| line.contains("doubles its argument"))
+    .expect("the fixture documents twice");
+  let line = stopped.refusal.line.expect("a prose refusal names a line");
+  assert!(
+    line.abs_diff(at + 1) <= 2,
+    "refused at {line}, documented at {}",
+    at + 1
+  );
+  assert_eq!(outcome.text, page);
+}
+
+#[test]
+fn a_rewrite_that_removes_a_line_splices_at_the_right_place() {
+  let (page, outcome) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("line_removed", GateShape::Tests, line_removed)],
+  );
+  assert_eq!(outcome.stopped, None);
+  let expected: Vec<&str> = lines(&page)
+    .into_iter()
+    .filter(|line| *line != "  probe_local = n + n")
+    .collect();
+  assert_eq!(lines(&outcome.text), expected);
+}
+
+#[test]
+fn a_rewrite_that_adds_lines_splices_at_the_right_place() {
+  let (page, outcome) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("lines_added", GateShape::Tests, lines_added)],
+  );
+  assert_eq!(outcome.stopped, None);
+  let mut expected: Vec<&str> = Vec::new();
+  for line in lines(&page) {
+    expected.push(line);
+    if line == "twice n =" {
+      expected.extend(["  probe_a = 1", "  probe_b = 2"]);
+    }
+  }
+  assert_eq!(lines(&outcome.text), expected);
+}
+
+#[test]
+fn a_refusal_writes_the_prefix_that_passed_and_names_the_rewrite() {
+  let (_, outcome) = run_over(
+    "shapes.vlt.md",
+    &[
+      rewrite("renamed", GateShape::AlphaIdentical, renamed),
+      rewrite("refusing", GateShape::Identical, refusing),
+      rewrite("lines_added", GateShape::Tests, lines_added),
+    ],
+  );
+  assert_eq!(outcome.text, read(&fixture("shapes.migrated.vlt.md")));
+  assert_eq!(outcome.applied, vec!["renamed"]);
+  let stopped = outcome.stopped.expect("the second rewrite refuses");
+  assert_eq!(stopped.rewrite, "refusing");
+  assert_eq!(stopped.refusal.line, Some(3));
+}
+
+#[test]
+fn an_already_migrated_page_gates_against_itself() {
+  let (page, outcome) = run_over("shapes.migrated.vlt.md", OUTSIDE_THE_PASS);
+  assert_eq!(outcome.stopped, None);
+  assert!(outcome.applied.is_empty());
+  assert_eq!(outcome.text, page);
+}
+
+#[test]
+fn shadow_rename_is_first_in_the_default_pass() {
+  let pass = selected(None, None).expect("the default pass");
+  assert_eq!(
+    pass.first().map(|rewrite| rewrite.name),
+    Some("shadow_rename")
+  );
+}
+
+#[test]
+fn the_alpha_gate_ignores_the_new_name_in_a_comment_or_a_string() {
+  shadow_renamed("shadow_comment.vlt.md");
+}
+
+#[test]
+fn the_alpha_gate_reads_a_record_shorthand_as_its_long_form() {
+  shadow_renamed("shadow_shorthand.vlt.md");
+}
+
+#[test]
+fn the_identical_shape_refuses_a_changed_body_and_a_rename() {
+  let (_, changed) = run_over(
+    "items.vlt.md",
+    &[rewrite("rebodied", GateShape::Identical, rebodied)],
+  );
+  assert!(changed.stopped.is_some());
+  let (_, renaming) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("renamed", GateShape::Identical, renamed)],
+  );
+  assert!(
+    renaming.stopped.is_some(),
+    "byte identity does not forgive a rename"
+  );
+}
+
+#[test]
+fn the_alpha_shape_refuses_a_rename_that_captures() {
+  let (page, outcome) = run_over(
+    "shapes.vlt.md",
+    &[rewrite("captured", GateShape::AlphaIdentical, captured)],
+  );
+  let stopped = outcome
+    .stopped
+    .expect("renaming onto `n` captures the parameter");
+  assert!(
+    stopped.refusal.reason.contains("capture"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert_eq!(outcome.text, page);
+}
+
+#[test]
+fn the_named_difference_shape_accepts_its_difference_and_nothing_else() {
+  let declared = Difference {
+    name: "times two",
+    accepts: times_two,
+  };
+  let (_, accepted) = run_over(
+    "items.vlt.md",
+    &[rewrite(
+      "rebodied",
+      GateShape::NamedDifference(declared),
+      rebodied,
+    )],
+  );
+  assert_eq!(accepted.stopped, None);
+  let other = Difference {
+    name: "nothing",
+    accepts: |_, _| false,
+  };
+  let (_, refused) = run_over(
+    "items.vlt.md",
+    &[rewrite(
+      "rebodied",
+      GateShape::NamedDifference(other),
+      rebodied,
+    )],
+  );
+  assert!(refused.stopped.is_some());
+}
+
+#[test]
+fn the_item_set_shape_forgives_order_and_not_a_changed_item() {
+  let (_, moved) = run_over(
+    "items.vlt.md",
+    &[rewrite("reordered", GateShape::ItemSet, reordered)],
+  );
+  assert_eq!(moved.stopped, None);
+  assert_eq!(moved.applied, vec!["reordered"]);
+  let (_, strict) = run_over(
+    "items.vlt.md",
+    &[rewrite("reordered", GateShape::Identical, reordered)],
+  );
+  assert!(strict.stopped.is_some());
+  let (_, changed) = run_over(
+    "items.vlt.md",
+    &[rewrite("rebodied", GateShape::ItemSet, rebodied)],
+  );
+  assert!(changed.stopped.is_some());
+}
+
+#[test]
+fn the_bounds_shape_refuses_a_changed_bound() {
+  let (page, outcome) = run_over(
+    "bounds.vlt.md",
+    &[rewrite(
+      "bound_changed",
+      GateShape::BoundsHoisted,
+      bound_changed,
+    )],
+  );
+  assert!(outcome.stopped.is_some());
+  assert_eq!(outcome.text, page);
+}
+
+#[test]
+fn the_tests_shape_accepts_a_changed_body_and_refuses_unreadable_source() {
+  let (_, changed) = run_over(
+    "items.vlt.md",
+    &[rewrite("rebodied", GateShape::Tests, rebodied)],
+  );
+  assert_eq!(changed.stopped, None);
+  let (page, broken) = run_over(
+    "items.vlt.md",
+    &[rewrite("unreadable", GateShape::Tests, unreadable)],
+  );
+  assert!(broken.stopped.is_some());
+  assert_eq!(broken.text, page);
+}
+
+/// A fresh scratch directory for one binary test.
+fn scratch(tag: &str) -> PathBuf {
+  let dir = std::env::temp_dir().join(format!("voltaic-migrate4-{tag}-{}", std::process::id()));
+  std::fs::remove_dir_all(&dir).ok();
+  std::fs::create_dir_all(&dir).expect("should create a scratch directory");
+  dir
+}
+
+fn copied(dir: &Path, name: &str) -> PathBuf {
+  let to = dir.join(name);
+  std::fs::copy(fixture(name), &to).expect("should copy the fixture");
+  to
+}
+
+fn voltaic(args: &[&str], dir: &Path) -> Output {
+  Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(args)
+    .current_dir(dir)
+    .output()
+    .expect("should run the voltaic binary")
+}
+
+#[test]
+fn a_plain_vlt_takes_the_same_path() {
+  let dir = scratch("plain");
+  let plain = dir.join("items.vlt");
+  std::fs::write(&plain, translate(&read(&fixture("items.vlt.md")))).expect("should write");
+  let source = read(&plain);
+  let moved = migrate_text(
+    &plain,
+    &source,
+    &[rewrite("reordered", GateShape::ItemSet, reordered)],
+    no_sidecar,
+  );
+  assert_eq!(moved.stopped, None);
+  assert_ne!(moved.text, source);
+  let refused = migrate_text(
+    &plain,
+    &source,
+    &[rewrite("rebodied", GateShape::Identical, rebodied)],
+    no_sidecar,
+  );
+  assert!(refused.stopped.is_some());
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn migrate_runs_the_probe_over_a_page_and_writes_its_code_alone() {
+  let dir = scratch("page");
+  let page = copied(&dir, "shapes.vlt.md");
+  let out = voltaic(
+    &["migrate", "--only", "probe_rename", "shapes.vlt.md"],
+    &dir,
+  );
+  let stdout = String::from_utf8_lossy(&out.stdout);
+  assert!(
+    out.status.success(),
+    "{stdout}{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  assert!(stdout.contains("probe_rename"), "{stdout}");
+  assert_eq!(read(&page), read(&fixture("shapes.migrated.vlt.md")));
+  let again = voltaic(
+    &["migrate", "--only", "probe_rename", "shapes.vlt.md"],
+    &dir,
+  );
+  assert!(again.status.success());
+  assert_eq!(read(&page), read(&fixture("shapes.migrated.vlt.md")));
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn migrate_with_no_flag_leaves_a_page_no_rewrite_in_the_default_pass_changes() {
+  let dir = scratch("default");
+  let page = copied(&dir, "shapes.vlt.md");
+  let out = voltaic(&["migrate", "."], &dir);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stdout)
+  );
+  assert_eq!(read(&page), read(&fixture("shapes.vlt.md")));
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn migrate_names_the_rewrite_that_refused_and_leaves_the_page() {
+  let dir = scratch("refused");
+  let page = copied(&dir, "captured.vlt.md");
+  let out = voltaic(
+    &["migrate", "--only", "probe_rename", "captured.vlt.md"],
+    &dir,
+  );
+  let stdout = String::from_utf8_lossy(&out.stdout);
+  assert!(!out.status.success(), "{stdout}");
+  assert!(stdout.contains("`probe_rename` refused"), "{stdout}");
+  assert_eq!(read(&page), read(&fixture("captured.vlt.md")));
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn migrate_refuses_an_unknown_rewrite() {
+  let dir = scratch("unknown");
+  copied(&dir, "shapes.vlt.md");
+  let out = voltaic(
+    &["migrate", "--only", "no_such_rewrite", "shapes.vlt.md"],
+    &dir,
+  );
+  assert!(!out.status.success());
+  assert!(String::from_utf8_lossy(&out.stderr).contains("no 4.0 rewrite is named"));
+  std::fs::remove_dir_all(&dir).ok();
+}

@@ -22,7 +22,8 @@ A `Scope` holds the local values bound so far, innermost last; the schemes of de
 generalised in this file, each with the variables to report at a use site; the generic
 definitions whose uses are recorded for specialisation; the constructors of the program's
 `data` declarations; whether record patterns are typed deeply; whether the body borrows;
-and the extent the bindings reach. `within` narrows the extent for a nested block, and
+the extent the bindings reach; and the names of the methods a dependency gives a member
+scheme, whose arguments are typed wherever they are called. `within` narrows the extent for a nested block, and
 `bind` adds a local and tells the store where it was bound and how far it reaches.
 
 ```voltaic
@@ -35,10 +36,11 @@ pub(crate) data Scope
   pub(crate) deep     bool
   pub(crate) borrows  bool
   pub(crate) extent   Span
+  pub(crate) schemed  (std::rc::Rc (Vec String))
 
   pub(crate) within : &Self -> Span -> Self
-  within extent = Scope {
-    extent,
+  within extent_local = Scope {
+    extent = extent_local,
     ...it.clone ()
   }
 
@@ -106,6 +108,7 @@ bind_pattern pattern seen store env =
       store.require (Obligation::Member {
         recv = seen.clone (),
         name = pair.0.to_string (),
+        args = Vec::new (),
         result = element.clone (),
       }) (*span) Reason::ElementOf
       bind_pattern pair.1 element store env

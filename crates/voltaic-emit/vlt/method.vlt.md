@@ -73,9 +73,9 @@ pub data MemberTable
 
   gather_members : &mut Self -> &[ClassMember] -> ()
   gather_members members =
-    mut it = members.into_iter ()
+    mut each = members.into_iter ()
     loop
-      Some member = it.next () else break
+      Some member = each.next () else break
       | member is ClassMember::Method decl =
         names.insert (decl.name.text.clone ())
         ()

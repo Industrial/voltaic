@@ -17,17 +17,17 @@ data Transaction
   commit : Self -> u32
   commit =
     Transaction {
-      id,
+      id = id_local,
     } = it
-    println! \-> "commit {id}"
-    id
+    println! \-> "commit {id_local}"
+    id_local
 
   rollback : Self -> ()
   rollback =
     Transaction {
-      id,
+      id = id_local,
     } = it
-    println! \-> "rollback {id}"
+    println! \-> "rollback {id_local}"
     ()
 ```
 

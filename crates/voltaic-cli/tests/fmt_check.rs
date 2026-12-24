@@ -139,3 +139,34 @@ fn a_current_sidecar_passes() {
   std::fs::remove_dir_all(&root).ok();
   assert!(ok, "a sidecar fmt just wrote is current: {said}");
 }
+
+/// #497's reproduction, `tests/ui/receiver_shadow.vlt.md`: a local `it` in a
+/// member that builds a record from the receiver's fields. 3.1's formatter
+/// wrote `self.items` back; `fmt` now refuses the binder with `VLT0302`
+/// (doc 140 §3.6) and leaves the file as it was.
+#[test]
+fn fmt_refuses_a_binder_that_reuses_the_receiver() {
+  let root = scratch("receiver-shadow");
+  let source = root.join("receiver_shadow.vlt.md");
+  let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/ui/receiver_shadow.vlt.md");
+  std::fs::copy(&fixture, &source).expect("should copy the fixture");
+  let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("fmt")
+    .arg("--plain")
+    .arg(&source)
+    .output()
+    .expect("should run the voltaic binary");
+  let said = String::from_utf8_lossy(&out.stderr).to_string();
+  let kept = std::fs::read_to_string(&source).expect("should read the copy");
+  std::fs::remove_dir_all(&root).ok();
+  assert!(
+    !out.status.success(),
+    "fmt must refuse #497's shape: {said}"
+  );
+  assert!(said.contains("VLT0302"), "{said}");
+  assert_eq!(
+    kept,
+    std::fs::read_to_string(&fixture).expect("should read the fixture"),
+    "a refused file is left untouched"
+  );
+}

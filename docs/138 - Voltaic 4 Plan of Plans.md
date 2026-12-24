@@ -717,7 +717,7 @@ wave-1 designs were written and ruled on: #506–#510 in doc 139, #511, #513, #5
 | Ticket | Batch(es) | Gate before EXECUTE | Status |
 |---|---|---|---|
 | #504 generation-4 seed | 1 (plan: doc 142), T1, 7–8, 10 | G0, G1 | `not-started` |
-| #505 4.0 migrator | 1 (plan: doc 142), 2, 3–5 (rewrites), 6, 7–9 | G0 | `not-started` |
+| #505 4.0 migrator | 1 (plan: doc 142), 2, 3–5 (rewrites), 6, 7–9 | G0 | `in-progress` 2026-12-24 (batch 2: framework, gate shapes, `shadow_rename` registered) |
 | #506 `and` `or` `not` | 0, 3, 6, 10 | G0 | `not-started` |
 | #507 bare lambdas | 0, 3, 6, 10 | G0 (may decline) | `not-started` |
 | #508 no trailing `()` | 0, 3, 6 | G0 | `not-started` |
@@ -728,7 +728,7 @@ wave-1 designs were written and ruled on: #506–#510 in doc 139, #511, #513, #5
 | #513 propagation by default | 0, 4, 10 | G0 | `not-started` |
 | #514 call-site borrows | 0, 4, 10 | G0 + `DECLINED.md` lift | `not-started` |
 | #515 labelled records | 0, 3, 6, 10 | G0 | `not-started` |
-| #516 field-shadow rule | 0, 2 | G0 | `not-started` |
+| #516 field-shadow rule | 0, 2 | G0 | `done` 2026-12-24 (batch 2) |
 | #517 `DECLINED.md` rows | 1 | none | `not-started` |
 | #518 `mut` inferred | 0, 4, 10 | G0 | `not-started` |
 | #519 `move` inferred | 0, 4, 10 | G0 | `not-started` |

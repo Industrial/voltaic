@@ -11,7 +11,10 @@ import crate::ty::Ty
 ```
 
 An obligation is one of seven shapes. `Unify` makes two types equal. `Member` gives a
-receiver's field or method a result type, `Callable` says a callee applied to arguments
+receiver's field or method a result type, and carries a method call's arguments where they
+were typed, which a dependency's member scheme reads
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>));
+`Callable` says a callee applied to arguments
 yields a result, and `Payload` relates a constructor pattern's receiver, its shape and the
 field it binds. `Arithmetic` types an operator's operands and result, `Element` ties a
 collection to its element, and `Measured` does the same for an operator over units of
@@ -27,6 +30,7 @@ pub data Obligation
   | Member
     recv   Ty
     name   String
+    args   (Vec Ty)
     result Ty
   | Callable
     callee Ty
@@ -85,9 +89,9 @@ pub data Constraint
     | &obligation is Obligation::Member { recv, result, .. }                = vec! \-> recv \-> result
     | &obligation is Obligation::Callable { callee, args, result, .. }      =
       mut all = vec! \-> callee
-      mut it = args.iter ()
+      mut each = args.iter ()
       loop
-        Some a = it.next () else break
+        Some a = each.next () else break
         all.push a
       all.push result
       all
@@ -129,6 +133,7 @@ test "a member constraint reports the receiver's and the result's holes"
   c = Constraint::new (Obligation::Member {
     recv = Ty::hole $ Variable::new 4,
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::hole $ Variable::new 5,
   }) (Provenance::at (2, 6) crate::reason::Reason::FieldAccess)
   assert_eq! \-> c.holes () \-> vec! \-> Variable::new 4 \-> Variable::new 5

@@ -4,14 +4,14 @@ from_client : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message owne
 from_backend : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 configure : Proxy -> &Value -> () ! mut it @ it unique, message shared
 seq : Proxy -> i64 ! mut it @ it unique
-request : Proxy -> &str -> Value -> Pending -> Outgoing ! mut it @ it unique, command owned, arguments owned, pending shared
+request : Proxy -> &str -> Value -> Pending -> Outgoing ! mut it @ it unique, command owned, arguments owned, pending_local shared
 reply : Proxy -> &Value -> Value -> Outgoing ! mut it @ it unique, asked shared, body owned
 breakpoints : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message shared
 locations : Proxy -> &Value -> Value ! mut it @ it unique, message owned
 reply_value : Proxy -> &Value -> Value -> Value ! mut it @ it unique, asked shared, body shared
 begin_step : Proxy -> Value -> Vec<Outgoing> ! mut it @ it unique, message shared
 response : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
-answered : Proxy -> Pending -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, pending shared, message shared
+answered : Proxy -> Pending -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, pending_local shared, message shared
 check_step : Proxy -> i64 -> &Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared
 event : Proxy -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, message owned
 stopped : Proxy -> i64 -> Value -> Vec<Outgoing> ! mut live + mut it @ it unique, thread owned, message shared

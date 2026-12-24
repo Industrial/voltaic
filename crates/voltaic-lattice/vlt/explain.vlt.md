@@ -182,6 +182,7 @@ test "a member obligation names the member"
   o = Obligation::Member {
     recv = crate::ty::Ty::named "Cursor",
     name = "pos".to_string (),
+    args = Vec::new (),
     result = crate::ty::Ty::named "usize",
   }
   assert! \-> (summarise $ &o).contains "`pos`" \-> "{(summarise (&o))}"

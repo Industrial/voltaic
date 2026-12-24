@@ -82,9 +82,9 @@ pub data Condition
   pub sources : Vec (&Expr)
   sources =
     mut found = Vec::new ()
-    mut it = operands.iter ()
+    mut each = operands.iter ()
     loop
-      Some operand = it.next () else break
+      Some operand = each.next () else break
       | operand is ConditionOperand::Expr held              = found.push held
       | operand is ConditionOperand::Pattern { source, .. } = found.push source
     found

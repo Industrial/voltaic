@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-within : Scope -> Span -> Scope @ it shared, extent owned
+within : Scope -> Span -> Scope @ it shared, extent_local owned
 bind : Scope -> &Ident -> Ty -> Site -> &mut Store -> () @ it unique, name shared, held owned, site shared, store shared
 bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> () ! diverge @ pattern shared, seen owned, store owned, env owned
 is_rest : &Pattern -> bool @ __vlt_a0 shared
@@ -14,5 +14,6 @@ Scope.variants field
 Scope.deep field
 Scope.borrows field
 Scope.extent field
+Scope.schemed field
 Scope.within method
 Scope.bind method

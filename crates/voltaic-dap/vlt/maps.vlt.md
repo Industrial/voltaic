@@ -145,13 +145,13 @@ pub data Maps
 
   find_source : &Self -> &Path -> Option PathBuf
   find_source wanted =
-    file      = wanted.file_name ()?
-    name      = file.to_str ()?
-    stem      = ((name.strip_suffix ".vlt.md").or_else (\-> name.strip_suffix ".vlt"))?
-    emitted   = format! \-> "{stem}.vrs.map"
-    generated = format! \-> "{stem}.rs.map"
-    names     = vec! \-> emitted \-> generated
-    dir       = wanted.parent ()?
+    file            = wanted.file_name ()?
+    name            = file.to_str ()?
+    stem            = ((name.strip_suffix ".vlt.md").or_else (\-> name.strip_suffix ".vlt"))?
+    emitted         = format! \-> "{stem}.vrs.map"
+    generated_local = format! \-> "{stem}.rs.map"
+    names           = vec! \-> emitted \-> generated_local
+    dir             = wanted.parent ()?
     mut siblings = names.iter ()
     loop
       Some one = siblings.next () else break

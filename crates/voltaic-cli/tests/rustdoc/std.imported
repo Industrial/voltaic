@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 # imported from rustdoc JSON: core, alloc and std 1.99.0-nightly-1a98b1e13, format 61
-# trimmed to the rows std_use.vlt, std_push.vlt and tests/run/future_instance.vlt reach; the whole file is about 40,000 lines
+# trimmed to the rows std_use.vlt, std_push.vlt, iterate.vlt and tests/run/future_instance.vlt reach; the whole file is about 49,000 lines
 std::fs::read_to_string : a -> std::io::Result<String>
 std::future::Ready implements std::future::Future
 std::future::ready : a -> std::future::Ready<a>
@@ -33,3 +33,19 @@ std::str::Chars.count : usize
 std::str::Chars.count method
 std::str::Chars.last : Option<char>
 std::str::Chars.last method
+String.chars : std::str::Chars
+String.chars method
+Vec.iter : std::slice::Iter<a>
+Vec.iter method
+std::iter::Filter.next : std::iter::Filter<a, (&__vlt_Item<a> -> bool)> -> Option<__vlt_Item<a>>
+std::iter::Filter.next method
+std::iter::Map.count : usize
+std::iter::Map.count method
+std::slice::Iter.next : Option<&a>
+std::slice::Iter.next method
+std::str::Chars.filter : std::str::Chars -> (&char -> bool) -> std::iter::Filter<std::str::Chars, (&char -> bool)>
+std::str::Chars.filter method
+std::str::Chars.map : std::str::Chars -> (char -> a) -> std::iter::Map<std::str::Chars, (char -> a)>
+std::str::Chars.map method
+std::str::Chars.next : Option<char>
+std::str::Chars.next method

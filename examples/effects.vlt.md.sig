@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-log : ?0 -> String -> () ! io @ it shared, __vlt_a1 shared
-bump : ?3 -> u32 -> () ! mut it @ it unique, __vlt_a1 shared
+log : ?1 -> String -> () ! io @ it shared, __vlt_a1 shared
+bump : ?4 -> u32 -> () ! mut it @ it unique, __vlt_a1 shared
 log : Console -> String -> () ! io @ it shared, message shared
 log : Prefixed -> String -> () ! io @ it shared, message shared
 bump : Counter -> u32 -> () ! mut it @ it unique, n shared

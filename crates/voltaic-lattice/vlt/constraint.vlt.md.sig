@@ -7,9 +7,9 @@ Obligation.left field
 Obligation.right field
 Obligation.recv field
 Obligation.name field
+Obligation.args field
 Obligation.result field
 Obligation.callee field
-Obligation.args field
 Obligation.shape field
 Obligation.field field
 Obligation.lhs field

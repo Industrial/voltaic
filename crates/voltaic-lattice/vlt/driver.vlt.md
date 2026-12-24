@@ -123,7 +123,10 @@ is_arithmetic store at =
   fails on two declared types, `keep_spine` still unifies argument by argument, so one
   conflict does not leave the rest of the call untyped.
 - `Member` for a dependency's method reads the method's declared result off the
-  receiver's owner, and is deferred until the owner is known.
+  receiver's owner, and is deferred until the owner is known. A method with a member
+  scheme is read by `scheme`'s `member_call`, whose bindings `merged` adds; it is deferred
+  while an iterator's projection is still unknown, and a call the scheme does not fit gets
+  nothing from it.
 - Any other `Member` reads a tuple element or a declared field, and is deferred while the
   receiver is unknown.
 - `Payload` unifies a constructor pattern's receiver with the constructor's shape, seeing
@@ -138,12 +141,12 @@ The last three are deferred while an operand is still a hole, outside settle mod
 ```voltaic
 apply : usize -> &crate::constraint::Constraint -> &crate::declarations::Declarations -> bool -> &mut Substitution -> &mut Vec Failure -> &mut Vec usize -> ()
 apply at c known settle subst failures deferred =
-  | &c.obligation is Obligation::Unify { left, right, .. }                                                      =
+  | &c.obligation is Obligation::Unify { left, right, .. }                                                            =
     | unify (&known.expand left) (&known.expand right) subst is Err m = failures.push (Failure {
       at,
       mismatch = m,
     })
-  | &c.obligation is Obligation::Callable { callee, args, result, .. }                                          =
+  | &c.obligation is Obligation::Callable { callee, args, result, .. }                                                =
     expected = known.expand (&arrow_of (args.as_slice ()) result)
     | unify (&known.expand callee) (&expected) subst is Err m =
       | declared_conflict known $ &m = keep_spine (&known.expand callee) (args.as_slice ()) result subst
@@ -151,15 +154,21 @@ apply at c known settle subst failures deferred =
         at,
         mismatch = m,
       })
-  | &c.obligation is Obligation::Member { recv, name, result, .. } && c.provenance.reason == Reason::MethodCall =
+  | &c.obligation is Obligation::Member { recv, name, args, result, .. } && c.provenance.reason == Reason::MethodCall =
     resolved = subst.resolve recv
+    | owner_of (&resolved) is Some owner && known.foreign_scheme (&owner) name is Some scheme                                                 =
+      Some found = crate::scheme::member_call at scheme (&resolved) (args.as_slice ()) known subst 0 else return ()
+      merged found.0 subst
+      | &found.1 is Some answer =
+        _kept = unify result answer subst
+      | _                       = deferred.push at
     | owner_of (&resolved) is Some owner && known.foreign_method_at (&owner) name ((type_arguments $ &resolved).as_slice ()) is Some declared =
       | unify result (&declared) subst is Err m = failures.push (Failure {
         at,
         mismatch = m,
       })
     | _                                                                                                                                       = deferred.push at
-  | &c.obligation is Obligation::Member { recv, name, result, .. }                                              =
+  | &c.obligation is Obligation::Member { recv, name, result, .. }                                                    =
     resolved = subst.resolve recv
     bound    = c.provenance.reason == Reason::ElementOf
     | tuple_element (&resolved) name bound is Some element                                                                           =
@@ -173,7 +182,7 @@ apply at c known settle subst failures deferred =
         mismatch = m,
       })
     | !bound                                                                                                                         = deferred.push at
-  | &c.obligation is Obligation::Payload { recv, shape, field, result, .. }                                     =
+  | &c.obligation is Obligation::Payload { recv, shape, field, result, .. }                                           =
     resolved = known.expand (&subst.resolve recv)
     under    = beneath $ &resolved
     target   = under.clone ().unwrap_or resolved
@@ -190,7 +199,7 @@ apply at c known settle subst failures deferred =
           at,
           mismatch = m,
         })
-  | &c.obligation is Obligation::Element { collection, element, .. }                                            =
+  | &c.obligation is Obligation::Element { collection, element, .. }                                                  =
     resolved = known.expand (&subst.resolve collection)
     Some drawn = resolved.drawn () else
       | !settle && pending (&resolved) = deferred.push at
@@ -199,7 +208,7 @@ apply at c known settle subst failures deferred =
       at,
       mismatch = m,
     })
-  | &c.obligation is Obligation::Measured { lhs, rhs, result, product, units }                                  =
+  | &c.obligation is Obligation::Measured { lhs, rhs, result, product, units }                                        =
     l = known.expand (&subst.resolve lhs)
     r = known.expand (&subst.resolve rhs)
     | !settle && (pending (&l) || pending (&r)) =
@@ -212,7 +221,7 @@ apply at c known settle subst failures deferred =
         at,
         mismatch = m,
       })
-  | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. }                                            =
+  | &c.obligation is Obligation::Arithmetic { lhs, rhs, result, .. }                                                  =
     l       = known.expand (&subst.resolve lhs)
     r       = known.expand (&subst.resolve rhs)
     numeric = borrowed_numeric (&l) || borrowed_numeric (&r)
@@ -236,7 +245,9 @@ apply at c known settle subst failures deferred =
   ()
 ```
 
-The helpers `apply` reads types with. `type_arguments` lists a constructor's arguments
+The helpers `apply` reads types with. `merged` adds a member scheme's bindings of the
+program's own holes to the solve's substitution, keeping what is already bound where they
+disagree and leaving out any that still names one of the scheme's variables. `type_arguments` lists a constructor's arguments
 seen through references; `beneath` unwraps a shared reference; `borrowed_numeric` is a
 reference to a number; and `pending` is a hole, or a reference to one. `NUMERIC` lists
 Rust's numeric types. `holds_shape` checks that a receiver has a constructor pattern's
@@ -244,6 +255,16 @@ name and arity, `tuple_element` reads a positional field of a tuple, through a r
 when the pattern binds by reference, and `is_tuple` tests for one.
 
 ```voltaic
+merged : Substitution -> &mut Substitution -> ()
+merged local subst =
+  mut it = local.bound_variables ().into_iter ()
+  loop
+    Some v = it.next () else break
+    bound = local.resolve (&Ty::hole v)
+    | v.index () < crate::scheme::SCHEME_BASE && crate::scheme::unquantified (&bound) =
+      _kept = unify (&Ty::hole v) (&bound) subst
+  ()
+
 type_arguments : &Ty -> Vec Ty
 type_arguments t =
   | t is Ty::Con { name, args, .. } && (name == "&" || name == "&mut") && args.len () == 1 =
@@ -463,6 +484,7 @@ test "a member constraint with no declarations is deferred rather than guessed a
   at = s.require (Obligation::Member {
     recv = Ty::named "Cursor",
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (0, 7) crate::reason::Reason::FieldAccess
   outcome = solve $ &s
@@ -475,6 +497,7 @@ test "a member constraint is discharged once the declarations are known"
   s.require (Obligation::Member {
     recv = Ty::named "Point",
     name = "x".to_string (),
+    args = Vec::new (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
@@ -489,6 +512,7 @@ test "a member a type does not have is a reported mismatch, not a silence"
   s.require (Obligation::Member {
     recv = Ty::named "Point",
     name = "x".to_string (),
+    args = Vec::new (),
     result = Ty::named "String",
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"
@@ -501,6 +525,7 @@ test "the receiver's owner is readable at the access's span"
   at = s.require (Obligation::Member {
     recv = Ty::named "Cursor",
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (4, 11) crate::reason::Reason::FieldAccess
   _       = at
@@ -512,6 +537,7 @@ test "a span with no member obligation has no owner"
   _ = s.require (Obligation::Member {
     recv = Ty::named "Cursor",
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (4, 11) crate::reason::Reason::FieldAccess
   outcome = solve $ &s
@@ -523,6 +549,7 @@ test "a receiver that never resolved has no owner, rather than a guess"
   _ = s.require (Obligation::Member {
     recv = hole.clone (),
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (4, 11) crate::reason::Reason::FieldAccess
   outcome = solve $ &s
@@ -537,6 +564,7 @@ test "the owner is seen through a reference, which is what owner_of is for"
   _ = s.require (Obligation::Member {
     recv = borrowed,
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (4, 11) crate::reason::Reason::FieldAccess
   outcome = solve $ &s
@@ -549,6 +577,7 @@ test "a field read through a reference resolves to the owner's field"
   s.require (Obligation::Member {
     recv,
     name = "y".to_string (),
+    args = Vec::new (),
     result = slot.clone (),
   }) (0, 7) crate::reason::Reason::FieldAccess
   program = (voltaic_parser::parse_source "data Point = Point {{ x : f64, y : f64 }}\n").expect "should parse"

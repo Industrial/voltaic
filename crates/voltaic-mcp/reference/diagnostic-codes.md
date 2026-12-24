@@ -128,3 +128,4 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0197` | lift kept |
 | `VLT0198` | lift unverified |
 | `VLT0199` | lift input |
+| `VLT0302` | field shadow |

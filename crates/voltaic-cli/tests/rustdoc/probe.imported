@@ -18,6 +18,8 @@ Countdown.read : u8
 Countdown.read method
 Countdown.same : probe::Countdown
 Countdown.same method
+Countdown.tagged : probe::Countdown -> a -> (a, u8)
+Countdown.tagged method
 Point implements probe::Area
 Point implements probe::Surface
 Point.area method
@@ -49,6 +51,8 @@ Wrapper.read : a
 Wrapper.read method
 Wrapper.same : probe::Wrapper<a>
 Wrapper.same method
+Wrapper.tagged : probe::Wrapper<a> -> b -> (b, a)
+Wrapper.tagged method
 Wrapper::wrap : a -> probe::Wrapper<a>
 apply : (u8 -> u8) -> u8
 checked : u8 -> Result<u8, probe::ProbeError>

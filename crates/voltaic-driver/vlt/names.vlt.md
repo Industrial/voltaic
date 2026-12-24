@@ -6,10 +6,12 @@ so the rest of the pipeline sees a program that imports everything it uses. A na
 with more than one candidate is refused with the candidates listed. [doc 112, Content Hashes](<../../../docs/112 - 114 - Content Hashes.md>)
 relies on this to spell every reference by its path.
 
-`resolve_names` reads the file's text; `resolve_names_in` does the work on text
-already in hand. It lexes the source, takes every bare use of a capitalised name that
-the file does not already bind, and looks it up among the crate's own declarations and
-those of its dependencies. The new imports are placed after the file's last import.
+`resolve_names` first refuses a binder in a member that reuses a field's name, which is
+[`scope`](scope.vlt.md)'s `field_shadows`, then reads the file's text; `resolve_names_in`
+does the work on text already in hand. It lexes the source, takes every bare use of a
+capitalised name that the file does not already bind, and looks it up among the crate's
+own declarations and those of its dependencies. The new imports are placed after the
+file's last import.
 
 ```voltaic
 import voltaic_diag::Span
@@ -20,11 +22,13 @@ const STD_NAMES : &[(&str, &str)] = &[("HashMap", "std::collections::HashMap"), 
 
 pub resolve_names : &mut Program -> &Path -> Vec Unresolved
 resolve_names program from =
+  mut open = crate::scope::field_shadows program
   | from.as_os_str ().is_empty () =
-    return Vec::new ()
-  Ok raw = std::fs::read_to_string from else return Vec::new ()
+    return open
+  Ok raw = std::fs::read_to_string from else return open
   source = crate::literate::voltaic_text from raw
-  resolve_names_in program from $ source.as_str ()
+  open.extend (resolve_names_in program from $ source.as_str ())
+  open
 
 pub(crate) resolve_names_in : &mut Program -> &Path -> &str -> Vec Unresolved
 resolve_names_in program from source =

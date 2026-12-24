@@ -30,10 +30,10 @@ pub(crate) data Variant
   pub(crate) instantiate : &mut crate::store::Store -> (Ty, Vec (String, Ty))
   instantiate store =
     mut variables = Vec::new ()
-    mut it = generics.iter ()
+    mut each = generics.iter ()
     loop
-      Some name = it.next () else break
-      variables.push (name.clone (), store.fresh_hole ())
+      Some name_local = each.next () else break
+      variables.push (name_local.clone (), store.fresh_hole ())
     shape = Ty::applied (&owner) ((variables.iter ().map (\v -> v.1.clone ())).collect ())
     (shape, variables)
 ```

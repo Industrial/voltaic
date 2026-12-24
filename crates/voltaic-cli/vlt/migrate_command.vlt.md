@@ -9,6 +9,14 @@ gate is the generated Rust is
 [doc 101 §1.2](<../../../docs/101 - 103 - The Generation Migrator.md#12-why-that-gate-is-strong>),
 and the user's guide is [`docs/MIGRATION.md`](<../../../docs/MIGRATION.md>).
 
+A file the 3.0 pass leaves unchanged is already 3.x, and the default pass then runs the
+4.0 rewrites over it, in the registry's order, writing the prefix that passed and naming
+the first rewrite that refused
+([doc 142 §2.4](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)). A
+literate `.vlt.md` page is only ever 3.x, so it goes to the 4.0 rewrites directly, which
+change its code blocks and leave its prose byte-identical. `--only` and `--until` run a
+slice of the registry.
+
 ```voltaic
 @!voltaic::propagate
 
@@ -44,6 +52,8 @@ pub(crate) data MigrateArgs
   pub(crate) strict        bool
   pub(crate) original      (Option PathBuf)
   pub(crate) json          bool
+  pub(crate) only          (Option String)
+  pub(crate) upto          (Option String)
 ```
 
 `migrate_command` gathers the sources and hands an optional pass's flag to its module.
@@ -57,7 +67,7 @@ migrate_command args =
   parsed = parse_migrate_args args
   files  = sources $ &parsed.inputs
   | files.is_empty () =
-    return Err $ String::from "error: migrate found no .vlt or .sdx under the paths it was given"
+    return Err $ String::from "error: migrate found no .vlt, .vlt.md or .sdx under the paths it was given"
 
   | parsed.json && (parsed.simplify || parsed.imports || parsed.interpolation || parsed.propagate || parsed.respell_it || parsed.receivers || parsed.members || parsed.headers) =
     return Err $ String::from "error: --json reports the classification and the default pass; it cannot be combined with a rewrite flag"
@@ -86,6 +96,9 @@ migrate_command args =
   | parsed.headers =
     return ~unheader_files (files.as_slice ()) parsed.dry_run
 
+  only = parsed.only.as_deref ()
+  upto = parsed.upto.as_deref ()
+  rewrites = voltaic_driver::selected only upto
   mut tally = Tally::new ()
   mut written = 0
   mut refused : Vec String = Vec::new ()
@@ -94,14 +107,27 @@ migrate_command args =
   mut it = files.iter ()
   loop
     Some path = it.next () else break
-    shown   = path.display ().to_string ()
-    source  = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+    shown  = path.display ().to_string ()
+    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+    | voltaic_driver::is_literate path =
+      mut entry = Map::new ()
+      crate::diagnostics_json::put (&mut entry) "path" $ Value::String $ shown.clone ()
+      | !parsed.json = println! \-> "{shown}: page"
+      turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
+      | &turned is Err reason                 = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+      | &turned is Ok true && !parsed.dry_run = written += 1
+      | _                                     = ()
+      entries.push $ Value::Object entry
+      continue
     verdict = classify_code $ &source
     tally.record verdict.kind
     | !parsed.json = ~report path (&verdict)
     checklist.push_str (&checked path (&verdict))
     mut entry = file_json (&shown) $ &verdict
     | parsed.dry_run =
+      | verdict.kind != Class::Manual && (~rewritten path (&source)).is_ok_and (\text -> text == source) =
+        turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
+        | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
       entries.push $ Value::Object entry
       continue
 
@@ -110,8 +136,13 @@ migrate_command args =
         crate::diagnostics_json::put (&mut entry) "review" $ Value::String $ note.clone ()
         | !parsed.json = println! \-> "  review: {note}"
       crate::diagnostics_json::put (&mut entry) "written" $ Value::Bool done.0
-      | done.0 =
+      | done.0  =
         written += 1
+      | !done.0 =
+        turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
+        | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+        | &turned is Ok true    = written += 1
+        | _                     = ()
     | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Err reason =
       | !parsed.json = println! \-> "  refused: {reason}"
       crate::diagnostics_json::put (&mut entry) "refused" $ Value::String reason
@@ -233,6 +264,44 @@ both_readings : String -> Option String -> String
 both_readings reason other =
   Some second = other else return reason
   format! \-> "{reason}\n  with its strings read by the 2.0 rules (`#{{x}}` holes, literal braces), it is refused as well: {second}"
+```
+
+`fourth` runs the 4.0 rewrites over a 3.x file and writes what passed, with its sidecar,
+unless `--dry-run`; it answers whether the file changed, or the refusal of the rewrite that
+stopped the run, the rewrites before it kept. `sidecar_rendered` is the sidecar the gate
+compares, built as `voltaic sig` builds it. `refusal_noted` reports a refusal and answers
+the file's name for the list of refused files.
+
+```voltaic
+fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
+fourth path source rewrites parsed entry =
+  outcome           = ~voltaic_driver::migrate_text path source rewrites sidecar_rendered
+  names : Vec Value = (outcome.applied.iter ().map (\name -> Value::String $ name.to_string ())).collect ()
+  crate::diagnostics_json::put entry "rewrites" $ Value::Array names
+  changed = outcome.text != source
+  | !parsed.json && !outcome.applied.is_empty () =
+    listed = outcome.applied.join ", "
+    println! \-> "  4.0 rewrites: {listed}"
+
+  | changed && !parsed.dry_run =
+    (replace path $ &outcome.text)?
+    crate::diagnostics_json::put entry "written" $ Value::Bool true
+    | (crate::sig_command::sidecar_path path).exists () = (crate::sig_command::write_sidecar $ &path.to_path_buf ())?
+  Some stopped = outcome.stopped else return Ok changed
+  at = (stopped.refusal.line.map (\line -> format! \-> " at line {line}")).unwrap_or_default ()
+  Err $ format! \-> "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"
+
+sidecar_rendered : &Path -> &str -> Result String String
+sidecar_rendered path text =
+  shown = path.display ().to_string ()
+  built = ~built_from (&shown) text
+  Ok $ voltaic_lattice::render_sidecar $ &(built?)
+
+refusal_noted : &str -> &String -> bool -> &mut Map String Value -> String
+refusal_noted shown reason json entry =
+  | !json = println! \-> "  refused: {reason}"
+  crate::diagnostics_json::put entry "refused" $ Value::String $ reason.clone ()
+  shown.to_string ()
 ```
 
 `migrated_from` rewrites a file, renaming a `.sdx` to `.vlt`, judges the result against
@@ -735,7 +804,7 @@ walk_into dir found =
   Ok ()
 
 pub(crate) is_source : &Path -> bool
-is_source path = path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
+is_source path = voltaic_driver::is_literate path || path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
 
 pub(crate) sdx_note : &Path -> Option String
 sdx_note path =
@@ -766,6 +835,10 @@ parse_migrate_args args =
   mut json           = false
   mut original       = None
   mut wants_original = false
+  mut only           = None
+  mut upto           = None
+  mut wants_only     = false
+  mut wants_until    = false
 
   mut it = args.into_iter ()
   loop
@@ -778,6 +851,16 @@ parse_migrate_args args =
     | wants_original =
       original := Some $ PathBuf::from arg
       wants_original := false
+      continue
+
+    | wants_only =
+      only := Some $ arg.clone ()
+      wants_only := false
+      continue
+
+    | wants_until =
+      upto := Some $ arg.clone ()
+      wants_until := false
       continue
 
     | arg.as_str () is "--dry-run"                  =
@@ -806,6 +889,10 @@ parse_migrate_args args =
       wants_original := true
     | arg.as_str () is "--review"                   =
       wants_review := true
+    | arg.as_str () is "--only"                     =
+      wants_only := true
+    | arg.as_str () is "--until"                    =
+      wants_until := true
     | arg.as_str () is flag && flag.starts_with '-' =
       help = usage ()
       return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
@@ -817,9 +904,12 @@ parse_migrate_args args =
   | wants_original =
     return Err $ String::from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
 
+  | wants_only || wants_until =
+    return Err $ String::from "error: --only and --until need the name of a 4.0 rewrite"
+
   | inputs.is_empty () =
     help = usage ()
-    return Err $ format! \-> "error: migrate needs a .vlt, a .sdx or a directory\n\n{help}"
+    return Err $ format! \-> "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
 
   Ok (MigrateArgs {
     inputs,
@@ -836,6 +926,8 @@ parse_migrate_args args =
     strict,
     original,
     json,
+    only,
+    upto,
   })
 
 test "migrate needs an input"
@@ -878,4 +970,18 @@ test "both generations' extensions are sources"
   assert! \-> is_source $ Path::new "a/b.vlt"
   assert! \-> is_source $ Path::new "a/b.sdx"
   assert! \-> !(is_source $ Path::new "a/b.vrs")
+
+test "a literate page is a source and its sidecar is not"
+  assert! \-> is_source $ Path::new "a/b.vlt.md"
+  assert! \-> !(is_source $ Path::new "a/b.vlt.md.sig")
+  assert! \-> !(is_source $ Path::new "a/README.md")
+
+test "--only and --until take a rewrite's name"
+  args   = ["--only".to_string (), "probe_rename".to_string (), "src".to_string ()]
+  parsed = (parse_migrate_args $ &args).expect "should parse"
+  assert_eq! \-> parsed.only \-> Some $ String::from "probe_rename"
+  assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
+  dangling = ["src".to_string (), "--until".to_string ()]
+  err      = (parse_migrate_args $ &dangling).expect_err "should fail"
+  assert! \-> err.contains "4.0 rewrite" \-> "{err}"
 ```

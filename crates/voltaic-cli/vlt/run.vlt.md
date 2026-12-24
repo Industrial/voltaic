@@ -212,7 +212,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "migrate",
-  summary = "rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --review <file> writes a checklist, --json reports it as data, --original <binary> builds the old Rust with the compiler the source was written for (0.x or 2.0.0); one rewrite pass per run in place of the default: --interpolation, --propagate, --imports, --members, --receivers, --it, --headers, --simplify",
+  summary = "rewrite Voltaic 1 (0.x) or Voltaic 2 source as Voltaic 3, gated on the generated Rust (equal after whitespace, parentheses, braces, commas and import order; --strict demands byte identity); --dry-run classifies only, --review <file> writes a checklist, --json reports it as data, --original <binary> builds the old Rust with the compiler the source was written for (0.x or 2.0.0); one rewrite pass per run in place of the default: --interpolation, --propagate, --imports, --members, --receivers, --it, --headers, --simplify; a file already 3.x, and every .vlt.md page, then takes the registered 4.0 rewrites, each gated, --only <rewrite> or --until <rewrite> running a slice",
   state = State::Ready,
 }, Command {
   name = "new",

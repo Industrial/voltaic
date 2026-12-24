@@ -27,6 +27,7 @@ range_of : &str -> (usize, usize) -> Range @ source owned, span shared
 publish : &Connection -> &Uri -> &Documents -> Result<(), String> ! fail String @ connection shared, uri shared, documents shared
 reply : RequestId -> Result<P, ExtractError<Request>> -> (P -> T ! e) -> Response ! e @ id owned, params shared, handle shared
 semantic_tokens : &str -> SemanticTokensResult ! mut last_line + mut last_start @ source shared
+field_spans : &str -> Vec<(usize, usize)> @ source shared
 token_index : &TokenKind -> Option<u32> ! none @ __vlt_a0 shared
 symbols : &str -> DocumentSymbolResponse @ source shared
 symbol_of : &Item -> &str -> DocumentSymbol ! diverge @ item shared, source owned

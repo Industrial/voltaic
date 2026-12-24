@@ -1,0 +1,237 @@
+# Renaming a binder that reuses a field's name
+
+[#516](<../../../../docs/140 - 141 - What Is Implicit.md#34-the-migrator>) refuses a
+binder in a member that takes the name of a field of the receiver, or the receiver's own
+name `it`, with `VLT0302`. This page is the field-shadow half of the `shadow_rename`
+rewrite, the first in [doc 142 §3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md>)'s
+order: it renames each such binder, and every use it reaches, so a 3.x program becomes one
+4.0 accepts. #511's inner-scope half joins it in batch 5.
+
+A binder named like a field becomes the field's name with `_local` appended, and `it`
+becomes `each`, which is what #320 wrote by hand. A name already taken in the member gets
+a number, `count_local2`. The rewrite answers the new text with its rename map, so the
+gate can check the claim it makes: the Rust before, with the map applied to its locals,
+equals the Rust after (`AlphaIdentical`, doc 142 §2.3).
+
+`SHADOW_RENAME` is the entry [`page`](page.vlt.md)'s registry takes, gated
+`AlphaIdentical`. The file before the rewrite is exactly what `VLT0302` refuses, so the
+gate reads that side with `VLT0302` admitted: the rule only refuses and adds no Rust, so
+the original's Rust is the program 3.x built. `rewrite` is its run, which sees Voltaic text only and refuses a file
+that does not parse, since a binder it cannot see is one it cannot rename. A file with
+nothing to rename comes back unchanged with no renames, and a name is renamed the same
+way everywhere in a file, so the map is one to one.
+
+`shadow_rename` does the work on a file's text, literate or not, and answers `None` when
+nothing in it needs renaming or it does not parse. The spans it finds are in the code the
+page translates to, whose code lines are the page's own lines unchanged, so each edit is
+placed by line and column and the prose is never touched.
+
+```voltaic
+import voltaic_ast::Span
+import voltaic_lexer::TokenKind
+
+import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub const SHADOW_RENAME : Rewrite = Rewrite {
+  name = "shadow_rename",
+  ticket = 516,
+  reads = Reads::Resolver,
+  gate = GateShape::AlphaIdentical,
+  admits = &[voltaic_diag::Code::FieldShadow],
+  run = rewrite,
+}
+
+rewrite : &Path -> &str -> Result Rewritten Refusal
+rewrite _path text =
+  | (voltaic_parser::parse_source text).is_err ()             = Err (Refusal {
+    line = None,
+    reason = "the file does not parse, so the binders a member's fields would reach cannot be found".to_string (),
+  })
+  | shadow_rename (Path::new "rewrite.vlt") text is Some done = Ok (Rewritten {
+    text = done.0,
+    renames = done.1,
+  })
+  | _                                                         = Ok (Rewritten {
+    text = text.to_string (),
+    renames = Vec::new (),
+  })
+
+pub(crate) shadow_rename : &Path -> &str -> Option (String, Vec (String, String))
+shadow_rename path text =
+  code = crate::literate::voltaic_text path $ text.to_string ()
+  Ok parsed = voltaic_parser::parse_source $ &code else return None
+  mut program = parsed
+  planned     = renames (&mut program.items) $ code.as_str ()
+  | planned.0.is_empty () =
+    return None
+  Some (placed text (code.as_str ()) $ planned.0, planned.1)
+```
+
+`renames` walks the items as [`scope`](../scope.vlt.md)'s `field_shadows` does, keeping
+the last record it passed, and plans every member with a receiver that follows it.
+`member_renames` plans one member: for each offending name, a fresh name and the spans of
+its binders and of its uses. A field's name is never a bare identifier in a member unless
+a binder hides it, because the parser turns every other bare field read into a read of the
+receiver, so every identifier spelled like an offending name is one of its uses.
+`binder_edit` keeps a punned field of a record pattern as its field and binds the new name,
+`Point { x = x_local }`, and spells a record shorthand that read the old name the same
+way. A loop cursor's one use is the `.next ()` the parser folded into the loop, which the
+syntax tree no longer holds, so `cursor_use` finds it in the text.
+The parser folds a run of guard rows testing one name into a single match, which keeps
+only the first row's spelling, so `token_uses` also takes every token of the name from
+the binder to the end of the member that is not a field label or a path segment. The
+gate is what checks that reading: a token it should not have renamed changes the Rust.
+
+```voltaic
+type Planned = (Vec (Span, String), Vec (String, String))
+
+renames : &mut [Item] -> &str -> Planned
+renames items code =
+  mut edits = Vec::new ()
+  mut map : Vec (String, String) = Vec::new ()
+  mut owner : Vec String = Vec::new ()
+  mut it = items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Data d                                       =
+      owner := ((crate::scope::record_fields d).into_iter ().map (\field -> field.text)).collect ()
+    | item is Item::Fn f && f.member && crate::scope::receives f =
+      planned = member_renames f (owner.as_slice ()) code $ map.as_slice ()
+      edits.extend planned.0
+      mut it1 = planned.1.into_iter ()
+      loop
+        Some pair = it1.next () else break
+        | !map.contains (&pair) = map.push pair
+      ()
+    | item is Item::Module m                                     =
+      | &mut m.items is Some nested =
+        planned = renames nested code
+        edits.extend planned.0
+        map.extend planned.1
+      ()
+    | _                                                          = ()
+  (edits, map)
+
+member_renames : &mut FnDecl -> &[String] -> &str -> &[(String, String)] -> Planned
+member_renames f fields code chosen =
+  sites    = crate::scope::member_names f
+  mentions = RefCell::new $ Vec::new ()
+  crate::visit::rewrite_fn f (Pass::Mentions $ &mentions)
+  used = mentions.into_inner ()
+  mut taken : Vec String = fields.to_vec ()
+  taken.extend (sites.iter ().map (\site -> site.0.clone ()))
+  taken.extend (used.iter ().map (\mention -> mention.0.clone ()))
+  taken.extend (chosen.iter ().map (\pair -> pair.1.clone ()))
+  mut edits = Vec::new ()
+  mut map : Vec (String, String) = Vec::new ()
+  mut it = sites.iter ()
+  loop
+    Some site = it.next () else break
+    offending = site.0 == "it" || fields.contains (&site.0)
+    | site.2 == "field read" || site.2 == "field shorthand" || !offending || map.iter ().any (\pair -> pair.0 == site.0) =
+      continue
+    fresh =
+      | chosen.iter ().find (\pair -> pair.0 == site.0) is Some pair = pair.1.clone ()
+      | _                                                            = fresh_name (&site.0) $ taken.as_slice ()
+    taken.push (fresh.clone ())
+    map.push (site.0.clone (), fresh.clone ())
+    mut it1 = sites.iter ()
+    loop
+      Some other = it1.next () else break
+      | other.0 != site.0 || other.2 == "field read" =
+        continue
+      edits.push (binder_edit other $ fresh.as_str ())
+      | other.2 == "loop cursor" && cursor_use code other is Some at = edits.push (at, fresh.clone ())
+    mut it1 = used.iter ()
+    loop
+      Some mention = it1.next () else break
+      | mention.0 == site.0 = edits.push (mention.1, fresh.clone ())
+    mut it1 = (token_uses code (&site.0) (site.1.0, f.span.1)).into_iter ()
+    loop
+      Some at = it1.next () else break
+      | !edits.iter ().any (\edit -> edit.0 == at) = edits.push (at, fresh.clone ())
+  (edits, map)
+
+binder_edit : &(String, Span, &'static str) -> &str -> (Span, String)
+binder_edit site fresh =
+  | site.2 == "punned field" || site.2 == "field shorthand" = (site.1, format! \-> "{site.0} = {fresh}")
+  | _                                                       = (site.1, fresh.to_string ())
+
+cursor_use : &str -> &(String, Span, &'static str) -> Option Span
+cursor_use code site =
+  wanted = format! \-> "{site.0}.next"
+  after  = (code.split_at site.1.1).1
+  found  = (after.find (wanted.as_str ()))?
+  start  = site.1.1 + found
+  Some (start, start + site.0.len ())
+
+token_uses : &str -> &str -> Span -> Vec Span
+token_uses code name within =
+  Ok tokens = voltaic_lexer::lex code else return Vec::new ()
+  mut found          = Vec::new ()
+  mut braces : usize = 0
+  mut at             = 0
+  loop
+    Some t = tokens.get at else break
+    at += 1
+    | t.kind == TokenKind::LBrace =
+      braces += 1
+    | t.kind == TokenKind::RBrace =
+      braces := braces.saturating_sub 1
+    TokenKind::Ident text = &t.kind else continue
+    | text != name || t.span.0 < within.0 || t.span.1 > within.1 =
+      continue
+    stepped  = at > 1 && (tokens[at - 2].kind == TokenKind::Dot || tokens[at - 2].kind == TokenKind::ColonColon || tokens[at - 2].kind == TokenKind::At)
+    labelled = braces > 0 && (tokens.get at).is_some_and (\n -> n.kind == TokenKind::Eq)
+    | !stepped && !labelled = found.push t.span
+  found
+
+fresh_name : &str -> &[String] -> String
+fresh_name name taken =
+  base =
+    | name == "it" = "each".to_string ()
+    | _            = format! \-> "{name}_local"
+  | !taken.contains (&base) =
+    return base
+  mut n = 2
+  loop
+    numbered = format! \-> "{base}{n}"
+    | !taken.contains (&numbered) =
+      return numbered
+    n += 1
+```
+
+`placed` applies the edits to the original text, latest first so no edit moves another.
+`line_starts` and `line_of` turn an offset in the translated code into a line and column,
+and the same line and column in the original.
+
+```voltaic
+placed : &str -> &str -> Vec (Span, String) -> String
+placed text code edits =
+  mut sorted = edits
+  sorted.sort_by_key (\edit -> std::cmp::Reverse edit.0.0)
+  sorted.dedup_by (\a b -> a.0 == b.0)
+  from    = line_starts code
+  into    = line_starts text
+  mut out = text.to_string ()
+  mut it = sorted.into_iter ()
+  loop
+    Some edit = it.next () else break
+    at     = line_of (from.as_slice ()) edit.0.0
+    column = edit.0.0 - from[at]
+    start  = into[at] + column
+    out.replace_range (start..start + (edit.0.1 - edit.0.0)) (edit.1.as_str ())
+  out
+
+line_starts : &str -> Vec usize
+line_starts text =
+  mut starts = vec! \-> 0
+  mut it = text.match_indices '\n'
+  loop
+    Some found = it.next () else break
+    starts.push (found.0 + 1)
+  starts
+
+line_of : &[usize] -> usize -> usize
+line_of starts offset = (starts.partition_point (\s -> *s <= offset)).saturating_sub 1
+```

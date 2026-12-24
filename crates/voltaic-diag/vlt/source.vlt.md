@@ -30,8 +30,8 @@ pub data Origin
   pub gen_col  usize
 
   pub map_col : usize -> usize
-  map_col gen_col =
-    shift = gen_col.saturating_sub it.gen_col
+  map_col gen_col_local =
+    shift = gen_col_local.saturating_sub gen_col
     src_col.saturating_add shift
 ```
 

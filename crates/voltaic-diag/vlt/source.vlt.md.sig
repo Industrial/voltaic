@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-map_col : Origin -> usize -> usize @ it shared, gen_col shared
+map_col : Origin -> usize -> usize @ it shared, gen_col_local shared
 len : SourceMap -> usize @ it shared
 is_empty : SourceMap -> bool @ it shared
 origin : SourceMap -> usize -> Option<&Origin> ! none @ it shared, gen_line shared

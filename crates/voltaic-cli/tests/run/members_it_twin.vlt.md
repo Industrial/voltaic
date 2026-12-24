@@ -7,16 +7,16 @@ data Counter
   value i32
 
 shifted : &Self -> i32 -> i32
-shifted (it Counter) value = it.value + value
+shifted (it Counter) value_local = it.value + value_local
 
 scored : &Self -> i32
 scored (it Counter) = weigh it
 
 looped : &Self -> i32
 looped (c Counter) =
-  mut it = 3
-  it += c.value
-  it
+  mut each = 3
+  each += c.value
+  each
 
 weigh : &Counter -> i32
 weigh c = c.value * 2

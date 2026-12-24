@@ -10,19 +10,16 @@ what stays opaque is [doc 112 §3](<../../../docs/112 - 114 - Dependency Signatu
 
 import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, ItemEnum, Type, WherePredicate}
 
-import crate::sig_import::{CLOSURES, Converted, LETTERS, Own, PRELUDE, Provided, provided_in, rows_of, visit}
+import crate::sig_import::{CLOSURES, Converted, LETTERS, Own, PRELUDE, Provided, derefed, impl_rows, provided_in, rows_of, visit}
 ```
 
 `assoc_of` records what each associated type of an impl stands for, so a member's
-signature can name it.
+signature can name it, starting from what `Self` stands for (`Own::of`).
 
 ```voltaic
-pub(crate) assoc_of : &Crate -> &rustdoc_types::Impl -> &[String] -> String -> &[(Id, String)] -> &str -> &[(String, String)] -> Own
-assoc_of krate block variables self_text reached crate_name family =
-  mut own = Own {
-    text = Some self_text,
-    assoc = Vec::new (),
-  }
+pub(crate) assoc_of : &Crate -> &rustdoc_types::Impl -> &[String] -> Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Own
+assoc_of krate block variables start reached crate_name family =
+  mut own = start
   mut it = block.items.iter ()
   loop
     Some member_id = it.next () else break
@@ -44,12 +41,12 @@ clauses; `closure_of` picks the single `Fn`, `FnMut` or `FnOnce` bound among the
 ([doc 112 §11.1](<../../../docs/112 - 114 - Dependency Signatures.md#111-closure-arguments>)).
 
 ```voltaic
-bounds_of : &Generics -> &Type -> Vec GenericBound
+pub(crate) bounds_of : &Generics -> &Type -> Vec GenericBound
 bounds_of _ (Type::ImplTrait bounds) = bounds.clone ()
 bounds_of generics (Type::Generic n) = bounds_on generics n
 bounds_of _ _ = Vec::new ()
 
-bounds_on : &Generics -> &str -> Vec GenericBound
+pub(crate) bounds_on : &Generics -> &str -> Vec GenericBound
 bounds_on generics name =
   mut found = Vec::new ()
   mut it = generics.params.iter ()
@@ -62,7 +59,7 @@ bounds_on generics name =
     | predicate is WherePredicate::BoundPredicate { type_, bounds, .. } && type_ is Type::Generic n && n == name = found.extend (bounds.iter ().cloned ())
   found
 
-closure_of : &[GenericBound] -> Option (&GenericArgs)
+pub(crate) closure_of : &[GenericBound] -> Option (&GenericArgs)
 closure_of bounds =
   mut found = None
   mut it = bounds.iter ()
@@ -80,7 +77,7 @@ closure_of bounds =
     found := trait_.args.as_deref ()
   found
 
-arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+pub(crate) arrow_text : &Crate -> &GenericArgs -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 arrow_text krate called variables own reached crate_name family =
   GenericArgs::Parenthesized {
     inputs,
@@ -182,8 +179,8 @@ function_text krate f outer self_text reached crate_name family =
 ```
 
 `map_type` writes one type: a path, a type variable as a letter, a reference, a tuple, a
-slice or array, `Self` or one of its associated types, and declines anything
-else. `path_text` writes a path with its type arguments, and `type_head` names the type
+slice or array, `Self` or one of its associated types, in a member scheme a variable's
+`Item` as the projection `PROJECTION`, and declines anything else. `path_text` writes a path with its type arguments, and `type_head` names the type
 a path resolves to, under the name a caller of this crate uses.
 
 ```voltaic
@@ -221,6 +218,11 @@ map_type krate t variables self_text reached crate_name family =
   | t is Type::QualifiedPath { name, self_type, .. } =
     | self_type.as_ref () is Type::Generic n && n == "Self" =
       return ~(self_text.assoc.iter ().find (\a -> a.0 == *name)).map (\a -> a.1.clone ())
+
+    | self_text.schemed && name == "Item" && self_type.as_ref () is Type::Generic n =
+      at   = (variables.iter ().position (\v -> v == n))?
+      head = voltaic_lattice::PROJECTION
+      return Some $ format! \-> "{head}<{(&LETTERS[at..at + 1])}>"
     None
   | _                                                = None
 
@@ -261,15 +263,21 @@ type_head krate p reached crate_name family =
   ~(family.iter ().find (\f -> f.0 == whole)).map (\f -> f.1.clone ())
 ```
 
-`is_primitive_for` is true for an impl on a primitive type. The four functions after it
-classify the item an id names.
+`is_primitive_for` is true for an impl on a primitive type, and for the slice primitive an
+impl on `[T]` (`is_generic_slice`); an impl on `[u8]` is not a row of every slice. The four
+functions after it classify the item an id names.
 
 ```voltaic
 pub(crate) is_primitive_for : &Crate -> Id -> &Type -> bool
 is_primitive_for krate owner for_ =
-  Some item = krate.index.get (&owner) else return false
+  Some item = krate.index.get (&owner) else return owner == SLICE_ANY && is_generic_slice for_
   | &item.inner is ItemEnum::Primitive p && for_ is Type::Primitive named = p.name == *named
+  | &item.inner is ItemEnum::Primitive p && p.name == "slice"             = is_generic_slice for_
   | _                                                                     = false
+
+pub(crate) is_generic_slice : &Type -> bool
+is_generic_slice (Type::Slice inner) = inner.as_ref () is Type::Generic _
+is_generic_slice _ = false
 
 is_type_item : &Crate -> Id -> bool
 is_type_item krate id = (krate.index.get (&id)).is_some_and (\i -> is_type_kind $ &i.inner)
@@ -312,7 +320,9 @@ canonical_std rel =
 
 `convert_family` converts the three crates as one: it maps every type and trait each
 reaches to its `std` path, collects the provided trait methods of all three, and writes
-the rows of every public item outside `HIDDEN`. The file is stamped with the toolchain's
+the rows of every public item outside `HIDDEN`. `[T]`'s methods are rows of `slice`, from
+`core`'s primitive and from the impls `alloc` adds to it with no primitive item of its own
+(`loose_slice_impls`, read for `SLICE_ANY`), and `derefed` then gives them to `Vec`. The file is stamped with the toolchain's
 version, which `std_version` turns into a word fit for a file name.
 
 ```voltaic
@@ -358,7 +368,10 @@ convert_family krates =
       | HIDDEN.iter ().any (\h -> shown.starts_with h) =
         continue
       rows.extend (rows_of krate item (&shown) (reachable[at].as_slice ()) (&name) (family.as_slice (), provided.as_slice ()))
+    loose = loose_slice_impls krate
+    | !loose.is_empty () = rows.extend (impl_rows krate SLICE_ANY (loose.as_slice ()) "slice" (reachable[at].as_slice ()) (&name) (family.as_slice (), provided.as_slice ()))
     at += 1
+  rows := derefed $ rows.as_slice ()
   rows.sort ()
   rows.dedup ()
   std      = krates.last ()
@@ -376,6 +389,22 @@ convert_family krates =
     version = stamp,
     text,
   }
+
+pub(crate) const SLICE_ANY : Id = Id u32::MAX
+
+loose_slice_impls : &Crate -> Vec Id
+loose_slice_impls krate =
+  mut held : Vec Id = Vec::new ()
+  mut it = krate.index.values ()
+  loop
+    Some item = it.next () else break
+    | &item.inner is ItemEnum::Primitive p = held.extend (p.impls.iter ().cloned ())
+  mut found = Vec::new ()
+  mut it1 = krate.index.iter ()
+  loop
+    Some pair = it1.next () else break
+    | &pair.1.inner is ItemEnum::Impl block && block.trait_.is_none () && is_generic_slice (&block.for_) && !held.contains pair.0 = found.push (*pair.0)
+  found
 
 pub(crate) std_version : &str -> String
 std_version written =

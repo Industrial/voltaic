@@ -1,0 +1,7 @@
+error[VLT0302]: `it` is the receiver of this member, and a local may not reuse it
+  --> receiver_shadow.vlt.md:18:5
+   |
+18 |     it = 3
+   |     ^^
+  = help: rename it, for example `each`; inside a member, `it` already names the receiver (#516)
+

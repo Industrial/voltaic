@@ -59,13 +59,14 @@ capabilities =
 
 `token_types` is the semantic-token legend. Its order is the index
 `serve`'s `token_index` answers, so the two change together; the legend is the lexer's
-token kinds, renamed ([doc 35 §1.4](<../../../docs/35 - 40 - LSP.md#14-semantic-tokens-are-the-lexers-output-renamed>)).
+token kinds, renamed ([doc 35 §1.4](<../../../docs/35 - 40 - LSP.md#14-semantic-tokens-are-the-lexers-output-renamed>)),
+plus `property` for a field a member reads by its bare name (#516).
 `action_kinds` names the one code action kind offered, and `completion_options` asks
 the client to request completion after a `.`.
 
 ```voltaic
 pub(crate) token_types : Vec SemanticTokenType
-token_types = vec! \-> SemanticTokenType::KEYWORD \-> SemanticTokenType::TYPE \-> SemanticTokenType::FUNCTION \-> SemanticTokenType::VARIABLE \-> SemanticTokenType::NUMBER \-> SemanticTokenType::STRING \-> SemanticTokenType::OPERATOR \-> SemanticTokenType::COMMENT
+token_types = vec! \-> SemanticTokenType::KEYWORD \-> SemanticTokenType::TYPE \-> SemanticTokenType::FUNCTION \-> SemanticTokenType::VARIABLE \-> SemanticTokenType::NUMBER \-> SemanticTokenType::STRING \-> SemanticTokenType::OPERATOR \-> SemanticTokenType::COMMENT \-> SemanticTokenType::PROPERTY
 
 pub(crate) action_kinds : Vec CodeActionKind
 action_kinds = vec! \-> CodeActionKind::REFACTOR_REWRITE

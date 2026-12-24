@@ -373,6 +373,35 @@ fn a_cached_dependency_is_not_imported_again() {
   );
 }
 
+/// #623: a plain import imports the standard library too. Without the pinned
+/// nightly's `rust-docs-json` it says so and imports the dependencies as before;
+/// `--no-std` asks for neither the import nor the note (doc 112 §14.3).
+#[test]
+fn a_plain_import_imports_the_standard_library_unless_told_not_to() {
+  let root = project("default-std", true);
+  let out = voltaic(&root, &["sig", "--import"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  assert!(
+    String::from_utf8_lossy(&out.stderr).contains("the standard library is not imported"),
+    "without the component the import should say so: {}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let skipped = voltaic(&root, &["sig", "--import", "--no-std"]);
+  assert!(
+    skipped.status.success() && skipped.stderr.is_empty(),
+    "{}",
+    String::from_utf8_lossy(&skipped.stderr)
+  );
+  assert_eq!(
+    String::from_utf8_lossy(&skipped.stdout),
+    "1 cached, 0 imported\n"
+  );
+}
+
 fn stderr_of(root: &Path, args: &[&str]) -> String {
   let out = voltaic(root, args);
   String::from_utf8_lossy(&out.stderr).into_owned()
@@ -506,7 +535,7 @@ fn without_the_import_a_call_into_a_dependency_is_not_propagated() {
 fn std_project(tag: &str, cached: bool) -> PathBuf {
   let root = scratch(tag);
   std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
-  for source in ["std_use.vlt.md", "std_push.vlt.md"] {
+  for source in ["std_use.vlt.md", "std_push.vlt.md", "iterate.vlt.md"] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
   if cached {
@@ -687,7 +716,8 @@ fn the_cache_follows_cargo_target_dir() {
 /// #623: a trait's provided method is a row of every implementor that does not
 /// override it, with `Self` and the impl's associated types substituted. An
 /// override is the impl's own row, and a provided method whose result names a
-/// variable of its own has none.
+/// variable of its own has a member scheme: its whole type, receiver first, with
+/// the impl's variables lettered before the method's own (doc 112 §14).
 #[test]
 fn a_provided_trait_method_is_a_row_of_each_implementor() {
   let text =
@@ -698,15 +728,43 @@ fn a_provided_trait_method_is_a_row_of_each_implementor() {
     "Countdown.same : probe::Countdown",
     "Wrapper.pair : (a, a)",
     "Wrapper.same : probe::Wrapper<a>",
+    "Countdown.tagged : probe::Countdown -> a -> (a, u8)",
+    "Wrapper.tagged : probe::Wrapper<a> -> b -> (b, a)",
   ] {
     assert!(
       text.lines().any(|line| line == row),
       "`{row}` should be imported:\n{text}"
     );
   }
+}
+
+/// #623: `.filter` and `.map` are typed from their member schemes, `Filter.next`
+/// through the projection of `Chars`' `Item`, and `Vec.iter` and `String.chars`
+/// through `Deref` to `[T]` and `str`.
+#[test]
+fn an_iterator_chain_is_inferred_from_member_schemes_and_deref() {
+  let root = std_project("std-iterate", true);
+  let out = voltaic(&root, &["sig", "iterate.vlt.md"]);
   assert!(
-    !text.contains(".tagged"),
-    "a provided method with its own variable in its result has no row:\n{text}"
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect("iterate.stdout", &String::from_utf8_lossy(&out.stdout));
+}
+
+#[test]
+fn without_the_standard_library_import_an_iterator_chain_stays_holes() {
+  let root = std_project("std-iterate-without", false);
+  let out = voltaic(&root, &["sig", "iterate.vlt.md"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(
+    "iterate_without.stdout",
+    &String::from_utf8_lossy(&out.stdout),
   );
 }
 
