@@ -1,0 +1,40 @@
+# voltaic 2 signature sidecar — generated, do not edit
+migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
+step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, sidecar shared
+whole_file : String -> Refusal @ reason owned
+shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape shared, admits shared, renames shared, path owned, original shared, migrated owned
+built : &Path -> &str -> Gate @ path shared, migrated shared
+shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate @ shape shared, renames owned, before owned, after owned
+sidecar_kept : GateShape -> &[(String, String)] -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + e @ shape shared, renames shared, path shared, before shared, after shared, sidecar shared
+fixpoint : &str -> bool @ text shared
+spliced : &Path -> &str -> &str -> &str -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ path shared, page shared, before shared, after shared
+prose_touched : usize -> Refusal @ line owned
+blocks_of : &Path -> &str -> Vec<(usize, usize)> @ path shared, page owned
+inside_one : &[(usize, usize)] -> &Hunk -> bool @ blocks shared, hunk shared
+prose_of : &Path -> &str -> Vec<String> @ path shared, page shared
+hunks : &[&str] -> &[&str] -> Vec<Hunk> ! mut a + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ was shared, now shared
+middle : &[&str] -> &[&str] -> usize -> Vec<Hunk> ! mut a + mut b + mut i + mut j + mut open + mut table + diverge @ was shared, now shared, offset shared
+hunk_of : usize -> (usize, usize) -> usize -> &[&str] -> usize -> Hunk @ offset shared, from shared, a shared, now shared, b shared
+selected : Option<&str> -> Option<&str> -> Result<Vec<Rewrite>, String> ! fail String @ only shared, upto shared
+unknown_rewrite : &[Rewrite] -> &str -> String @ among shared, name shared
+Difference.name field
+Difference.accepts field
+GateShape.0 field
+Refusal.line field
+Refusal.reason field
+Rewritten.text field
+Rewritten.renames field
+Rewrite.name field
+Rewrite.ticket field
+Rewrite.reads field
+Rewrite.gate field
+Rewrite.admits field
+Rewrite.run field
+Stopped.rewrite field
+Stopped.refusal field
+Outcome.text field
+Outcome.applied field
+Outcome.stopped field
+Hunk.start field
+Hunk.end field
+Hunk.lines field

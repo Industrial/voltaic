@@ -11,6 +11,49 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### 4.0.0 (in progress)
+
+- **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
+  literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
+  rewrites in order, each gated, and is written with the prefix that passed; the report
+  names the first rewrite that refused. On a page only the code blocks change: a rewrite
+  that touches a prose line is refused and the page's prose is compared byte for byte
+  before the write. Each rewrite declares a gate shape (`Identical`, strict;
+  `AlphaIdentical`; `NamedDifference`; `ItemSet`; `BoundsHoisted`; `Tests`), and every
+  shape but `Tests` also requires the sidecar unchanged and the result a formatter
+  fixpoint. `--only <rewrite>` and `--until <rewrite>` run a slice of the registry. The
+  default pass holds one rewrite so far, `shadow_rename` (#516, below); the rest arrive
+  with their tickets. The `AlphaIdentical` gate reads the Rust's code alone, so a new name
+  in a comment or a string does not count as a capture, aligns a record shorthand with its
+  long form, and ignores the emitter's line wrapping.
+- **Imported signatures type iterator chains and `Deref` (#623).** A dependency's or `std`'s
+  method whose result names a variable of its own (`.map`, `.filter`, `.fold`, `Option.map`,
+  `Result.map_err`) is imported as a member scheme, its whole type with the receiver first,
+  and Lattice instantiates it at the call with the call's argument types, a lambda as the
+  arrow from its parameters to its body. A closure-bound variable stands for its arrow, and
+  an adapter's `I::Item` is a projection read through the iterator's `next`, so
+  `(s.chars ().filter p).next ()` is `Option<char>`. `[T]`'s methods are rows of `slice`, and
+  a `Deref` impl gives its target's methods to the owner: `Vec.iter`, `Vec.first`,
+  `String.chars`. A plain `voltaic sig --import` now imports the standard library too, from
+  the pinned nightly's `rust-docs-json`, keeping the file named by that nightly's version;
+  `--no-std` skips it. Without an imported file nothing changes. Doc 112 §14. CI now installs that
+  nightly's `rust-docs-json` and imports `std` before its gates, and the committed sidecars,
+  goldens and snapshot are generated with it (doc 138 R6; the toolchain is recorded in
+  `seed/SEED.md`). `ui/discharge_std_call` builds now that `std::env::var` is typed, and is
+  a `run/` case.
+- **A binder in a member may not reuse a field's name, nor `it` (#516).** Inside a member
+  with a receiver, every parameter, local, pattern binder, lambda parameter and draw named
+  like a field of the receiver, or `it`, is refused with the new `VLT0302` *FieldShadow*,
+  labelled at the binder and at the field. A bare name in a member now means exactly one
+  thing: a field, a local or the receiver, which also makes #497's `self` misprint by
+  `voltaic fmt` unreachable from a program that builds. A member without a receiver
+  (`Counter::new count = …`) is unaffected. The language server marks each bare field read
+  in a member with a `property` semantic token. The compiler's own shadows are renamed
+  (`_local`, `each`), alpha-identity checked. Doc 140 §3. `voltaic migrate` renames
+  such a binder for you: `shadow_rename` is the first rewrite of the 4.0 pass, gated by
+  alpha-identity with `VLT0302` admitted on the side before it. `voltaic fmt` refuses the
+  shape with `VLT0302` rather than formatting it.
+
 ## [3.1.0] - 2026-12-23
 
 **Voltaic 3.1.** The first release after 3.0, built from what using 3.0 turned up:

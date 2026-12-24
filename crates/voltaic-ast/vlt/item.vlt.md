@@ -484,7 +484,7 @@ pub data Signature
   pub span       Span
 
   pub returns_unit : bool
-  returns_unit = it.ret.as_ref ().is_none_or (\ret -> ret.text == "()")
+  returns_unit = ret.as_ref ().is_none_or (\ret_local -> ret_local.text == "()")
 ```
 
 `TestDecl` is a `test` block and `TypeAlias` a `type`. `TypeApp` is a class or type applied
@@ -518,17 +518,17 @@ pub data TypeApp
 
   pub rust_text : String
   rust_text =
-    | it.args.is_empty () =
+    | args.is_empty () =
       return head.text.clone ()
-    args : Vec String = (it.args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
-    format! \-> "{head.text}<{(.join ", " args)}>"
+    args_local : Vec String = (args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
+    format! \-> "{head.text}<{(.join ", " args_local)}>"
 
   pub vars : Vec (&str)
   vars =
     mut seen : Vec (&str) = Vec::new ()
-    mut it = (&args).into_iter ()
+    mut each = (&args).into_iter ()
     loop
-      Some a = it.next () else break
+      Some a = each.next () else break
       | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) = seen.push (&a.text)
     seen
 

@@ -72,6 +72,7 @@ module open_record
 module parallel
 module members
 module migrate
+module migrate4
 module parameter
 module publish
 module ranged
@@ -119,7 +120,9 @@ pub import lint::lint
 pub import literate::{code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
 pub import lowering::{Access, Lowering, Oracle, Pure, erase, oracles}
 pub import members::{Moved, members, members_among}
-pub import migrate::{Gate, Side, apply, compare, compare_with, first_difference, gate, gate_recorded, gate_recorded_with, gate_with, normalised, transpile}
+pub import migrate4::page::{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step}
+pub import migrate4::{DEFAULT_PASS, OUTSIDE_THE_PASS}
+pub import migrate::{Gate, Side, alpha_identical, alpha_renamed, apply, bounds_hoisted, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}
 pub import provide::{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
 pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 pub import python::exported_names
@@ -129,6 +132,7 @@ pub import remap::{RustcMessage, remap, remap_file}
 pub import resolve::{publishes_sidecars, upstream, upstream_requirements, upstream_sidecars, workspace_above}
 pub import respell::{relowered, respell}
 pub import schema::{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
+pub import scope::{field_reads, field_shadows}
 pub import specialise::specialise
 pub import unheader::{Header, Kept, Spread, headers, unheader}
 pub import unread::unread_listing

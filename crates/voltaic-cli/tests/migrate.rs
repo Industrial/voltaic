@@ -1257,10 +1257,13 @@ fn equations_over_a_lifetime_type_move_though_the_impl_gathers_them() {
   assert!(shown.contains("2 receiver equations moved"), "{shown}");
 }
 
-/// A parameter named like a field no longer blocks the move: the field is
+/// A parameter named like a field blocks the move again, now for a different
+/// reason: inside the record it would be a binder reusing a field's name, which
+/// #516 refuses with `VLT0302`, so the gate keeps the equation where it is and
+/// moves the other one. Until #516 the move went through and the field was
 /// reached through `it` (#320).
 #[test]
-fn a_parameter_that_shadows_a_field_moves_and_reaches_it_through_it() {
+fn a_parameter_that_shadows_a_field_stays_outside_its_type() {
   let dir = scratch(
     "members-partial",
     &[("members_partial.vlt", "members_partial.vlt")],
@@ -1272,7 +1275,7 @@ fn a_parameter_that_shadows_a_field_moves_and_reaches_it_through_it() {
     read(&dir.join("members_partial.vlt")),
     read(&fixture("members_partial.migrated.vlt"))
   );
-  assert!(shown.contains("2 receiver equations moved"), "{shown}");
+  assert!(shown.contains("1 receiver equations moved"), "{shown}");
 }
 
 /// A newtype and a union (#320): the receiver equations move under the

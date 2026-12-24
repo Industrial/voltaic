@@ -184,6 +184,7 @@ fn a_reference_to_a_tuple_reads_and_binds_as_rust_does() {
     Obligation::Member {
       recv: borrowed.clone(),
       name: "1".to_string(),
+      args: Vec::new(),
       result: read.clone(),
     },
     (0, 3),
@@ -193,6 +194,7 @@ fn a_reference_to_a_tuple_reads_and_binds_as_rust_does() {
     Obligation::Member {
       recv: borrowed,
       name: "0".to_string(),
+      args: Vec::new(),
       result: bound.clone(),
     },
     (4, 7),

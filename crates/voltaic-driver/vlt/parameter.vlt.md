@@ -27,19 +27,19 @@ pub data Threads
 
   finish : Self -> Vec Unresolved
   finish =
-    called   = it.called.into_inner ()
-    mut open = it.open.into_inner ()
-    mut each = it.named.into_inner ().into_iter ()
+    called_local   = called.into_inner ()
+    mut open_local = open.into_inner ()
+    mut each = named.into_inner ().into_iter ()
     loop
-      Some named = each.next () else break
-      | !called.contains (&named.0) = open.push (stray (&named.1) named.0)
-    open
+      Some named_local = each.next () else break
+      | !called_local.contains (&named_local.0) = open_local.push (stray (&named_local.1) named_local.0)
+    open_local
 
   arity : &str -> Option usize
   arity name =
-    mut it = stateful.iter ()
+    mut each = stateful.iter ()
     loop
-      Some s = it.next () else break
+      Some s = each.next () else break
       | s.0 == name =
         return Some s.1
     None

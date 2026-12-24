@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-render : ?0 -> usize -> &str -> String @ it shared, __vlt_a1 shared, __vlt_a2 shared
+render : ?18 -> usize -> &str -> String @ it shared, __vlt_a1 shared, __vlt_a2 shared
 format : &Program -> &str -> String ! mut decl + mut pair + mut table + mut top + diverge @ program owned, source owned
 format_keeping_ladders : &Program -> &str -> String ! mut decl + mut pair + mut table + mut top + diverge @ program owned, source owned
 format_with : &Program -> &str -> bool -> String ! mut decl + mut pair + mut table + mut top + diverge @ program shared, source shared, kept shared

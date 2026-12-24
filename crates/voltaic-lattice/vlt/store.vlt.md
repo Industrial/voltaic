@@ -241,6 +241,7 @@ test "every constraint in the store carries a span and a reason"
   s.require (Obligation::Member {
     recv = Ty::named "Cursor",
     name = "pos".to_string (),
+    args = Vec::new (),
     result = Ty::named "usize",
   }) (7, 10) Reason::FieldAccess
   mut it = s.all ().into_iter ()

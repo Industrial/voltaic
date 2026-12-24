@@ -788,3 +788,131 @@ rows whose last name is a word of the file.
 rows off `probe.imported`; `provided.vlt` is inferred with the cache (`provided.stdout`);
 `std_use.vlt`'s `letters` and `ending` go through `Iterator::count` and `Iterator::last` on
 `std::str::Chars`, from rows of the real import.
+
+## 14. Member schemes, Deref and the default std import (#623, 2026-12-23)
+
+The rest of #623, in the Voltaic 4 foundation batch (doc 138 §3.3, batch 2 B). §13 left
+four things; this section is three of them and says what is left of the fourth.
+
+### 14.1 Member schemes
+
+§11.6 named what `.map` needs: a member row that is a scheme carrying its arguments, and a
+projection through a conditional impl. Both are now imported.
+
+**The row.** A method whose return type names a variable that is not a position of its
+owner (§11.2) used to have no row. It now has a **member scheme**: its whole type with the
+receiver first, every variable a letter of its own and none of them positional.
+
+```
+std::str::Chars.map : std::str::Chars -> (char -> a) -> std::iter::Map<std::str::Chars, (char -> a)>
+std::slice::Iter.filter : std::slice::Iter<a> -> (&&a -> bool) -> std::iter::Filter<std::slice::Iter<a>, (&&a -> bool)>
+std::iter::Map.next : std::iter::Map<b, (__vlt_Item<b> -> a)> -> Option<a>
+Option.map : Option<a> -> (a -> b) -> Option<b>
+Result.map_err : Result<a, b> -> (b -> c) -> Result<a, c>
+```
+
+A row is a scheme when its type has an arrow outside every bracket (`is_scheme`), which a
+return-type row never has, so the two need no other mark. Three rules make the type say
+what trait resolution would:
+
+- **A variable bound by a closure trait stands for its arrow wherever it is named**,
+  in the method's own generics and in the impl's (`closures_of`). `map`'s `F:
+  FnMut(Self::Item) -> B` makes the `F` in `Map<Self, F>` the arrow `(char -> a)`, which is
+  what ties the closure's result to the iterator `map` returns, and `Map<I, F>`'s impl
+  writes its receiver `Map<b, (__vlt_Item<b> -> a)>`, so `type Item = B` is the arrow's
+  result: the conditional impl's bound is solved by unification rather than by a solver.
+- **`I::Item` of an impl variable is the projection `__vlt_Item<I>`** (`PROJECTION`),
+  written only in a scheme. Lattice reads it through the iterator's own `next` row, or its
+  `next` scheme, or its `into_iter` (`scheme.vlt`'s `item_of`). That is what `Filter`,
+  `Enumerate`, `Zip` and `Chain` need: `Filter<I, P>`'s `Item` is `I::Item`.
+- **A provided method's scheme** is written once per trait with `Self` marked, and filled
+  per implementor (§13) after its own letters are moved past the impl's (`shifted`), so
+  `Wrapper<T>`'s `tagged<U>` is `probe::Wrapper<a> -> b -> (b, a)`.
+
+**At the call.** `Obligation::Member` carries a method call's argument types. `apply`
+hands a scheme to `scheme.vlt`'s `member_call`, which instantiates it, unifies its receiver
+with the call's (a projection there is only a hole) and each parameter with its argument
+once the parameter's projections are read, and answers the result. Three things keep it
+from deciding more than it may:
+
+- **The instance is numbered by the constraint, not the store**, from `SCHEME_BASE`: the
+  solve re-applies every constraint each round, so the same call must get the same
+  variables each time, and the store is not open during the solve.
+- **A scheme answers only when it fits and is settled.** Nothing is bound when the receiver
+  or an argument does not unify, nor while the result still names one of the scheme's own
+  variables (`unquantified`), and only bindings of the program's own holes are merged.
+  `collect`'s and `sum`'s results are the caller's choice (`B: FromIterator`), so their
+  scheme answers nothing and the type comes from the context, as rustc takes it.
+- **Arguments are typed only where a scheme can read them.** In the deep scope a method
+  call's arguments were typed already; elsewhere they are typed only when a dependency
+  gives a member scheme to a method of that name (`Scope::schemed`). A lambda argument is
+  the arrow from its parameters to its body (`generate_nested.vlt`'s `argument_type`),
+  taking the same holes it took before, so with no imported scheme no type moves.
+
+Measured on `crates/voltaic-cli/tests/rustdoc/iterate.vlt.md`, unsigned, with the trimmed
+`std` rows: `kept k = ((String::new ()).chars ().filter (\c -> …)).next ().unwrap_or k` is
+`char`, through `filter`'s scheme and `Filter.next`'s projection, and `counted`, which
+counts what `.map` returns, is `usize`.
+
+### 14.2 `Vec.iter` through `Deref`
+
+`[T]`'s methods are now rows of the owner `slice` (`is_primitive_for` takes an impl on
+`[T]` for the slice primitive, and `positions_of` gives `[T]` its element as position `a`),
+read from `core`'s primitive and from the `impl<T> [T]` blocks `alloc` adds with no
+primitive item of its own (`loose_slice_impls`). An impl of `Deref` writes its `Target`
+beside the owner, and `derefed` replaces that by the target's method rows under the
+owner's name for every method the owner does not have itself, re-lettering a slice's
+element to the owner's position: `Vec.iter : std::slice::Iter<a>`, `Vec.first :
+Option<&a>`, `Vec.contains : bool`, `String.chars : std::str::Chars`, `String.trim : &str`.
+A target that is a type with no arguments works the same way (`PathBuf` to `Path`). A
+target's member scheme is not copied, because its receiver is the target and not the owner.
+
+### 14.3 The `std` import is the default
+
+A plain `voltaic sig --import` now imports the standard library beside the dependencies,
+from the pinned nightly's `rust-docs-json` (`VOLTAIC_RUSTDOC_TOOLCHAIN`, `devenv.nix`) and
+no other: the file it keeps is named by that nightly's `rustc --version`
+(`pinned_std_file`), a cached file of that name is left alone and one of any other version
+is replaced. `--no-std` skips it, and without the component a note says so and the
+dependencies are imported as before. `--std` still imports the standard library alone.
+
+The file grows from 39,884 lines (1.8 MB) to 48,721 (2.5 MB) with §14.1's and §14.2's rows.
+
+**Measured**, this build, the real import (48,721 lines) in the cache against none:
+
+| | without the `std` file | with it |
+|---|---|---|
+| `port` (the compiler's own generated Rust) | passes | passes, byte for byte |
+| `examples`, `run` | pass | pass |
+| `ui` | passes | `discharge_std_call.vlt.md` builds: `std::env::var` is typed, so its `else` discharges |
+| `tests/snapshots/generated_rust.txt` | as committed | 10 hunks: a field read on a `Vec` becomes the call (`xs.len` is `xs.len()`, `y.push`, `x.max`), and `discharge_std_call` above |
+| committed `.vlt.sig` | all agree | 9 differ: hole numbers in 8, and `render.vlt`'s `labels`, typed `Option<Box<std::iter::Once<?>>>` against the written `dyn Iterator` (§11.5's unsizing gap) |
+
+Without the file every committed artefact is unchanged, which is what the gate checks.
+
+**What the default does not settle** is §11.5's sidecar question: a committed sidecar is
+a property of the machine that wrote it once `std` types more of its file, and CI has no
+nightly. That question is the owner's (doc 138 R6) and is recorded in the batch's report
+rather than decided here.
+
+### 14.4 What is left
+
+- A dependency's type that implements a `std` trait (`Countdown: Iterator` has `next` and
+  not `count`): the trait's definition is in `core`'s JSON, which a dependency's import
+  does not read.
+- A `where` equation on an impl (`Copied<I>` where `I: Iterator<Item = &T>`) is not read,
+  so `Copied`'s and `Cloned`'s `Item` stay a variable and their `next` answers nothing.
+- A projection other than `Item`, such as `U::IntoIter` in `zip`'s and `flat_map`'s
+  results, still leaves the row out.
+- Receiver modes: a `std` method's `&mut self` is still `std_receiver.vlt`'s table, not a
+  row; #518 reads that table.
+- The LSP reads no imported signatures (#41).
+
+**Gates.** `sig_import.rs`: `a_provided_trait_method_is_a_row_of_each_implementor` reads
+`tagged`'s scheme off `probe.imported`; `an_iterator_chain_is_inferred_from_member_schemes_and_deref`
+and its `_without` twin run `iterate.vlt.md` with and without the trimmed rows;
+`provided.stdout`'s `marked` is now `(?14, u8)`, and
+`a_plain_import_imports_the_standard_library_unless_told_not_to` covers §14.3 without the
+nightly. `sig_import.vlt` tests `lettered`,
+`shifted`, `is_scheme` and `derefed`; `scheme.vlt` tests `peeled` and the instance's
+numbering.

@@ -84,25 +84,25 @@ pub data Rewrites
 
   pub(crate) finish : Self -> (Vec Unresolved, Vec Pair)
   finish =
-    called   = it.called.into_inner ()
-    mut open = it.open.into_inner ()
-    mut each = it.named.into_inner ().into_iter ()
+    called_local   = called.into_inner ()
+    mut open_local = open.into_inner ()
+    mut each = named.into_inner ().into_iter ()
     loop
-      Some named = each.next () else break
-      | !called.contains (&named.0) = open.push (Unresolved {
-        name = named.1.clone (),
-        shown = format! \-> "`{named.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
-        span = named.0,
+      Some named_local = each.next () else break
+      | !called_local.contains (&named_local.0) = open_local.push (Unresolved {
+        name = named_local.1.clone (),
+        shown = format! \-> "`{named_local.1}` is a template, and is named here outside a call, where no constructor is fixed for it",
+        span = named_local.0,
         code = Code::InstanceUnresolved,
         related = Vec::new (),
       })
-    | open.iter ().any (\u -> u.code == Code::SpecialisationDiverges) = open.retain (\u -> u.code == Code::SpecialisationDiverges)
-    (open, pairs.into_inner ())
+    | open_local.iter ().any (\u -> u.code == Code::SpecialisationDiverges) = open_local.retain (\u -> u.code == Code::SpecialisationDiverges)
+    (open_local, pairs.into_inner ())
 
   classes_inside =
     mut found : Vec (&str) = Vec::new ()
-    | &it.inside is Some inside =
-      mut each = inside.1.iter ()
+    | &inside is Some inside_local =
+      mut each = inside_local.1.iter ()
       loop
         Some bound = each.next () else break
         | !found.iter ().any (\c -> *c == bound.0) = found.push (bound.0.as_str ())
@@ -110,11 +110,11 @@ pub data Rewrites
 
   pub(crate) context_at : &Self -> &str -> Option (&str)
   context_at constructor =
-    Some inside = &it.inside else return None
-    | inside.1.len () == 1 =
-      return Some $ inside.1[0].0.as_str ()
+    Some inside_local = &inside else return None
+    | inside_local.1.len () == 1 =
+      return Some $ inside_local.1[0].0.as_str ()
     mut found : Vec (&str) = Vec::new ()
-    mut each = inside.1.iter ()
+    mut each = inside_local.1.iter ()
     loop
       Some bound = each.next () else break
       | bound.1 == constructor && !found.iter ().any (\c -> *c == bound.0) = found.push (bound.0.as_str ())
@@ -124,8 +124,8 @@ pub data Rewrites
 
   pub(crate) shown_inside : String
   shown_inside =
-    Some inside = &it.inside else return String::new ()
-    shown : Vec (&str) = (inside.1.iter ().map (\b -> b.1.as_str ())).collect ()
+    Some inside_local = &inside else return String::new ()
+    shown : Vec (&str) = (inside_local.1.iter ().map (\b -> b.1.as_str ())).collect ()
     shown.join ", "
 
   pub(crate) called : &Self -> &Expr -> &[Expr] -> bool -> Span -> Option Expr
@@ -144,8 +144,8 @@ pub data Rewrites
     loop
       Some slot = each.next () else break
       Some constructor = slot else
-        | role is Role::Template _ && &it.inside is Some inside = it.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside.0}`'s copy at `{(.shown_inside it)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
-        | _                                                       = it.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
+        | role is Role::Template _ && &inside is Some inside_local = it.refuse Code::SpecialisationDiverges (format! \-> "`{id.text}` is called inside `{inside_local.0}`'s copy at `{(.shown_inside it)}` at a constructor nothing fixes, so polymorphic recursion over the class parameter has no finite set of copies") id.span (&id.text)
+        | _                                                             = it.refuse Code::InstanceUnresolved (format! \-> "cannot resolve which constructor this use of `{id.text}` is at") id.span (&id.text)
         return None
       constructors.push (constructor.clone ())
     | role is Role::Template classes =
@@ -242,9 +242,9 @@ pub data Rewrites
 
   pub(crate) site_all : Span -> Option (Vec (Option String))
   site_all span =
-    mut it = sites.iter ()
+    mut each = sites.iter ()
     loop
-      Some s = it.next () else break
+      Some s = each.next () else break
       | s.0 == span =
         return Some $ s.1.clone ()
     None

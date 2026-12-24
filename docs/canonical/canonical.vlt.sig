@@ -16,10 +16,10 @@ fib : u64 -> u64 ! diverge @ n shared
 sign : i32 -> i32 @ n shared
 scaled : u32 -> u32 @ n shared
 fast : u32 -> u32 @ x owned
-first : ?71 -> Self::Item @ it shared
-describe : ?73 -> &str @ it shared
-tally : ?75 -> u32 -> () @ it unique, __vlt_a1 shared
-scale : ?78 -> T -> Self @ it shared, __vlt_a1 shared
+first : ?77 -> Self::Item @ it shared
+describe : ?79 -> &str @ it shared
+tally : ?81 -> u32 -> () @ it unique, __vlt_a1 shared
+scale : ?84 -> T -> Self @ it shared, __vlt_a1 shared
 first : Square -> Self::Item @ it shared
 perimeter : Square -> f64 @ it shared
 scale : Meters -> T -> Meters @ it shared, k shared

@@ -17,7 +17,7 @@ import voltaic_ast::{BinaryOp, Block, ClassMember, ClauseBody, Expr, Item, Progr
 import crate::annotation
 import crate::constraint::Obligation
 import crate::driver::arrow_of
-import crate::generate_nested::{bind_statement, called_method, condition_scope, deep_block, deeper, do_type, holds_do, is_method_ref, method_result, record_type, statement_type, str_ref, tried_type, tuple_type, widened}
+import crate::generate_nested::{arguments, bind_statement, called_method, condition_scope, deep_block, deeper, do_type, holds_do, is_method_ref, method_result, record_type, statement_type, str_ref, tried_type, tuple_type, widened}
 import crate::prelude::prelude_constructors
 import crate::query::Site
 import crate::raise::raise_receivers
@@ -55,8 +55,8 @@ pub data Inferred
 
   pub declared : &Self -> Option Ty
   declared =
-    written = it.written.as_ref ()?
-    Some $ self_free written it
+    written_local = written.as_ref ()?
+    Some $ self_free written_local it
 
   pub judged : &Self -> &crate::driver::Outcome -> Ty
   judged outcome = self_free (&outcome.resolved (&ty)) it
@@ -198,6 +198,7 @@ infer_all program globals schematic generic known =
   records   = reads_records program
   mut scope = scope_of schematic globals (!known.kinded.is_empty () || records || crate::kind::wraps_data program) $ &mut store
   scope.borrows := records
+  scope.schemed := std::rc::Rc::new $ ((known.foreign.iter ().filter (\m -> m.ty.is_arrow ())).map (\m -> m.name.clone ())).collect ()
   scope.generic := generic_schemes generic (&mut store)
   scope.variants := std::rc::Rc::new $ variants_of program
   scope.generic.extend ((prelude_constructors program scope.deep (&mut store)).into_iter ().map (\c -> (c.0, c.1, Vec::new ())))
@@ -288,6 +289,7 @@ scope_of schematic globals deep store =
     deep,
     borrows = false,
     extent = (0, usize::MAX),
+    schemed = std::rc::Rc::new $ Vec::new (),
   }
 
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec (String, Variable)
@@ -523,7 +525,8 @@ expr_type e store env =
 `expr_shape` is the type of one expression. Literals have their own types, a numeric literal
 a hole the solver may default. A field access, a method call and a call each leave an
 obligation for the solver over a fresh result: `Member` for the first two and `Callable` for
-the third. An ascription unifies with its written type, a broadcast is recorded, and an
+the third. A call of a method a dependency gives a member scheme also types its arguments,
+which no other method call here does. An ascription unifies with its written type, a broadcast is recorded, and an
 arithmetic operator goes to `measure`. The forms that need the deep scope, or hold a
 broadcast, go to `deeper`.
 
@@ -547,6 +550,7 @@ expr_shape e store env =
     store.require (Obligation::Member {
       recv = owner,
       name = name.text.clone (),
+      args = Vec::new (),
       result = result.clone (),
     }) (*span) Reason::FieldAccess
     result
@@ -578,8 +582,11 @@ expr_shape e store env =
     | op.is_broadcast () =
       return crate::broadcast::record e left right store
     crate::measure::arithmetic (*op) left right (*span) store
-  | e is Expr::Call { callee, args, span, .. } && is_method_ref callee && !args.is_empty ()      = method_result callee (args.as_slice ()) (*span) store env
-  | e is Expr::Dot { recv, name, span, .. }                                                      = called_method (&name.text) recv (*span) store env
+  | e is Expr::Call { callee, args, span, .. } && is_method_ref callee && !args.is_empty ()      = method_result callee (args.as_slice ()) (Vec::new ()) (*span) store env
+  | e is Expr::Dot { recv, name, args, span } && env.schemed.contains (&name.text)               =
+    typed = arguments (args.as_slice ()) false store env
+    called_method (&name.text) recv typed (*span) store env
+  | e is Expr::Dot { recv, name, span, .. }                                                      = called_method (&name.text) recv (Vec::new ()) (*span) store env
   | e is Expr::Call { callee, args, span, .. }                                                   =
     head     = expr_type callee store env
     mut seen = Vec::new ()

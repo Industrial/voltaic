@@ -151,9 +151,9 @@ pub data Proxy
     next_seq
 
   request : &mut Self -> &str -> Value -> Pending -> Outgoing
-  request command arguments pending =
+  request command arguments pending_local =
     seq = it.seq ()
-    it.pending.insert seq pending
+    pending.insert seq pending_local
     Outgoing::ToBackend $ object $ vec! \-> ("seq", Value::from seq) \-> ("type", Value::from "request") \-> ("command", Value::from command) \-> ("arguments", arguments)
 
   reply : &mut Self -> &Value -> Value -> Outgoing
@@ -223,8 +223,8 @@ pub data Proxy
   response : &mut Self -> Value -> Vec Outgoing
   response message =
     request_seq = ((message.get "request_seq").and_then Value::as_i64).unwrap_or 0
-    | it.pending.remove (&request_seq) is Some pending =
-      return it.answered pending message
+    | pending.remove (&request_seq) is Some pending_local =
+      return it.answered pending_local message
     command        = text_of (&message) "command"
     mut translated = message
     | command == "stackTrace" = it.frames (&mut translated)
@@ -232,16 +232,16 @@ pub data Proxy
     vec! \-> Outgoing::ToClient translated
 
   answered : &mut Self -> Pending -> Value -> Vec Outgoing
-  answered pending message =
-    | pending is Pending::Swallow                         = Vec::new ()
-    | pending is Pending::Breakpoints original placements =
+  answered pending_local message =
+    | pending_local is Pending::Swallow                         = Vec::new ()
+    | pending_local is Pending::Breakpoints original placements =
       returned : Vec Value = ((message.pointer "/body/breakpoints").and_then Value::as_array).cloned ().unwrap_or_default ()
       mapped = maps.for_source (&PathBuf::from (((original.get "path").and_then Value::as_str).unwrap_or ""))
       mut answer = message.clone ()
       body = merged (&original) placements (returned.as_slice ()) $ mapped.as_ref ()
       | answer.as_object_mut () is Some fields = fields.insert ("body".to_string ()) body
       vec! \-> Outgoing::ToClient answer
-    | pending is Pending::StepStart thread request        =
+    | pending_local is Pending::StepStart thread request        =
       | it.top_place (&message) is Some origin = steps.insert thread (Step {
         command = text_of (&request) "command",
         origin,
@@ -249,7 +249,7 @@ pub data Proxy
         count = 0,
       })
       vec! \-> Outgoing::ToBackend request
-    | pending is Pending::StepCheck thread                = it.check_step thread (&message)
+    | pending_local is Pending::StepCheck thread                = it.check_step thread (&message)
 
   check_step : &mut Self -> i64 -> &Value -> Vec Outgoing
   check_step thread message =

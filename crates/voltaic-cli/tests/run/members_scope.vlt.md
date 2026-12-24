@@ -11,14 +11,14 @@ data Gauge
 
   span : u32
   span =
-    gap = high - it.low
-    low = gap + 1
-    low + high
+    gap       = high - low
+    low_local = gap + 1
+    low_local + high
 
   doubled : u32
   doubled =
-    total = (\high -> high * 2) low
-    total + it.high
+    total = (\high_local -> high_local * 2) low
+    total + high
 
   pick : u32
   pick =
@@ -28,8 +28,8 @@ data Gauge
 
   loud : u32
   loud =
-    Some high = Some low else return 0
-    high
+    Some high_local = Some low else return 0
+    high_local
 
 main : ()
 main =

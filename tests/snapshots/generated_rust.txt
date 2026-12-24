@@ -1144,7 +1144,7 @@ fn main() {
         let __vlt_t: Vec<i32> = Vec::from([1, 2, 3]);
         __vlt_t
     };
-    let n = xs.len;
+    let n = xs.len();
     println!("{n}");
 }
 === crates/voltaic-cli/tests/check/borrowed_capture.vlt.md
@@ -3334,12 +3334,12 @@ fn negated(b: i32) -> i32 {
 }
 
 fn pushed(y: Vec<i32>, b: i32) -> Vec<i32> {
-    y.push * b;
+    y.push() * b;
     y
 }
 
 fn larger(x: i32, z: i32) -> i32 {
-    x.max - z
+    x.max() - z
 }
 
 fn spaced(b: i32) -> i32 {
@@ -3978,33 +3978,7 @@ fn main() {
 === crates/voltaic-cli/tests/migrate/members_nonfirst.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_partial.migrated.vlt
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Square {
-    side: f64,
-}
-
-impl Square {
-    fn area(&self) -> f64 {
-        self.side * self.side
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Counter {
-    value: i32,
-}
-
-impl Counter {
-    fn shifted(&self, value: i32) -> i32 {
-        self.value + value
-    }
-}
-
-fn main() {
-    let s = Square { side: 2.0 };
-    let c = Counter { value: 1 };
-    println!("{} {}", s.area(), c.shifted(5));
-}
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_partial.vlt
 !! rejected VLT0118
 === crates/voltaic-cli/tests/migrate/members_renamed.migrated.vlt
@@ -4467,6 +4441,181 @@ fn count(s: &str) -> usize {
 }
 === crates/voltaic-cli/tests/migrate/unspellable.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/migrate4/bounds.vlt.md
+//! # A bound, for the bounds gate
+//!
+//! `migrate4.rs` changes this bound, which the bounds gate must refuse.
+
+pub fn shown<T: std::fmt::Display>(x: T) -> String {
+    x.to_string()
+}
+=== crates/voltaic-cli/tests/migrate4/captured.vlt.md
+//! # A rename that would capture
+//!
+//! `probe_rename` would rename `probe_local` to a name this page already uses, so the alpha
+//! gate refuses it and the page is left as it was.
+
+pub fn pick(n: u64, probe_renamed: u64) -> u64 {
+    let probe_local = n + 1;
+    probe_local * probe_renamed
+}
+=== crates/voltaic-cli/tests/migrate4/items.vlt.md
+//! # Two functions, for the gate shapes
+//!
+//! `migrate4.rs` runs test rewrites over this page and over the plain `.vlt` it writes from
+//! it, each falsifying one gate shape.
+
+pub fn twice(n: u64) -> u64 {
+    n + n
+}
+
+pub fn thrice(n: u64) -> u64 {
+    n + n + n
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_comment.migrated.vlt.md
+//! # A receiver's name reused, beside a comment and a string that spell its new name
+//!
+//! `whole` binds a local `it`, which `VLT0302` refuses, and `shadow_rename` renames it to
+//! `each`. A comment and a string literal in the member already spell `each`, so the Rust
+//! before holds the new name, but only where no use can be captured from: the gate looks for
+//! it among the Rust's code alone, and accepts the rename.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Bag {
+    items: Vec<u32>,
+    base: u32,
+}
+
+impl Bag {
+    fn whole(&self) -> u32 {
+        // each bag counts its base once more
+        let each = 3;
+        println!("each bag adds {each}");
+        self.base + each
+    }
+}
+
+fn main() {
+    ();
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_comment.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/migrate4/shadow_shorthand.migrated.vlt.md
+//! # A field's name reused by a local that a record shorthand reads
+//!
+//! `shifted` binds a local `x`, which is the name of a field of `Point`, and builds a `Point`
+//! with the shorthand `x`, which reads that local. `shadow_rename` renames the local to
+//! `x_local` and spells the shorthand `x = x_local`, so the Rust before has `Point { x, .. }`
+//! where the Rust after has `Point { x: x_local, .. }`: the same program, which the gate
+//! counts as alpha-equal under the rename. The pattern `Point { y }` is the same shape on
+//! the other side of a binding.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+impl Point {
+    fn shifted(&self) -> Point {
+        let x_local = 1;
+        let Point { y: y_local } = Point { x: x_local, y: 2 };
+        Point {
+            x: x_local,
+            y: y_local,
+        }
+    }
+}
+
+fn main() {
+    ();
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_shorthand.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/migrate4/shapes.migrated.vlt.md
+//! # Every shape a page holds
+//!
+//! The input `migrate4.rs` runs the 4.0 framework over, with each Markdown shape a page can
+//! hold, by [doc 142 §2.6](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#26-tests-batch-2-a-adds>).
+//! The probe rewrite renames `probe_local` on code lines only, so this prose keeps the name.
+//!
+//! `twice` doubles its argument through a local, and this paragraph documents it.
+
+pub fn twice(n: u64) -> u64 {
+    let probe_renamed = n + n;
+    probe_renamed
+}
+
+/// A Rust sample, which is prose to the migrator:
+///
+/// ```rust
+/// let probe_local = 1;
+/// ```
+///
+/// A block the compiler does not read:
+///
+/// ```voltaic ignore
+/// probe_local = 2
+/// ```
+pub fn fence() -> &'static str {
+    "```"
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    // This paragraph sits above a test, which takes no documentation.
+
+    #[test]
+    fn twice_doubles() {
+        twice(2) == 4;
+    }
+}
+
+// And this one has no item after it at all.
+=== crates/voltaic-cli/tests/migrate4/shapes.vlt.md
+//! # Every shape a page holds
+//!
+//! The input `migrate4.rs` runs the 4.0 framework over, with each Markdown shape a page can
+//! hold, by [doc 142 §2.6](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#26-tests-batch-2-a-adds>).
+//! The probe rewrite renames `probe_local` on code lines only, so this prose keeps the name.
+//!
+//! `twice` doubles its argument through a local, and this paragraph documents it.
+
+pub fn twice(n: u64) -> u64 {
+    let probe_local = n + n;
+    probe_local
+}
+
+/// A Rust sample, which is prose to the migrator:
+///
+/// ```rust
+/// let probe_local = 1;
+/// ```
+///
+/// A block the compiler does not read:
+///
+/// ```voltaic ignore
+/// probe_local = 2
+/// ```
+pub fn fence() -> &'static str {
+    "```"
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    // This paragraph sits above a test, which takes no documentation.
+
+    #[test]
+    fn twice_doubles() {
+        twice(2) == 4;
+    }
+}
+
+// And this one has no item after it at all.
 === crates/voltaic-cli/tests/propagate_cross_file/far.vlt.md
 //! # far
 //!
@@ -5876,6 +6025,20 @@ fn main() {
     (&mut g).first();
     println!("{}", g.value);
 }
+=== crates/voltaic-cli/tests/run/discharge_std_call.vlt.md
+//! # `else` on a standard-library call
+//!
+//! `else` discharges a call into the standard library once its signature is known. This was
+//! `ui/discharge_std_call.vlt.md`, `VLT0701`, while Lattice had no signature for
+//! `std::env::var`; with the standard library imported by default (#623, doc 112 §14.3), and
+//! its rustdoc JSON installed by CI and the devenv shell (doc 138 R6), the call is typed
+//! `Result<String, VarError>`, so the `else` has something to discharge and the program
+//! builds. The variable is one nothing sets, so the fallback is what it prints.
+
+fn main() {
+    let home = std::env::var("VOLTAIC_DISCHARGE_STD_CALL_UNSET").unwrap_or_else(|_| "none".to_string());
+    println!("{home}");
+}
 === crates/voltaic-cli/tests/run/dollar_on_a_path_call.vlt.md
 //! # dollar_on_a_path_call
 //!
@@ -6267,6 +6430,40 @@ fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 
 fn main() {
     println!("{:?}", paired(Some(1), Some('x')));
+}
+=== crates/voltaic-cli/tests/run/field_new_idiom.vlt.md
+//! # field_new_idiom
+//!
+//! #516, run. A binder in a member may not reuse a field's name, because a member with a
+//! receiver reads its fields by bare name. A member **without** a receiver has no fields in
+//! scope, so the constructor idiom `Counter::new count = …`, whose parameter is named like
+//! the field it fills, stays legal and builds what it says. A member with a receiver reads
+//! the same field by its bare name, and a renamed local beside it is its own name.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+    step: u32,
+}
+
+impl Counter {
+    fn bump(&mut self, by: u32) {
+        let count_local = by * self.step;
+        self.count += count_local;
+    }
+
+    fn new(count: u32) -> Counter {
+        Counter {
+            count: count,
+            step: 2,
+        }
+    }
+}
+
+fn main() {
+    let mut c = Counter::new(3);
+    c.bump(5);
+    println!("{} {}", c.count, c.step);
 }
 === crates/voltaic-cli/tests/run/format_hole_order.vlt.md
 //! # format_hole_order
@@ -7578,8 +7775,8 @@ struct Counter {
 }
 
 impl Counter {
-    fn shifted(&self, value: i32) -> i32 {
-        self.value + value
+    fn shifted(&self, value_local: i32) -> i32 {
+        self.value + value_local
     }
 
     fn scored(&self) -> i32 {
@@ -7587,9 +7784,9 @@ impl Counter {
     }
 
     fn looped(&self) -> i32 {
-        let mut it = 3;
-        it += self.value;
-        it
+        let mut each = 3;
+        each += self.value;
+        each
     }
 }
 
@@ -7612,8 +7809,8 @@ struct Counter {
 }
 
 impl Counter {
-    fn shifted(&self, value: i32) -> i32 {
-        self.value + value
+    fn shifted(&self, value_local: i32) -> i32 {
+        self.value + value_local
     }
 
     fn scored(&self) -> i32 {
@@ -7621,9 +7818,9 @@ impl Counter {
     }
 
     fn looped(&self) -> i32 {
-        let mut it = 3;
-        it += self.value;
-        it
+        let mut each = 3;
+        each += self.value;
+        each
     }
 }
 
@@ -7992,12 +8189,12 @@ struct Gauge {
 impl Gauge {
     fn span(&self) -> u32 {
         let gap = self.high - self.low;
-        let low = gap + 1;
-        low + self.high
+        let low_local = gap + 1;
+        low_local + self.high
     }
 
     fn doubled(&self) -> u32 {
-        let total = (|high| high * 2)(self.low);
+        let total = (|high_local| high_local * 2)(self.low);
         total + self.high
     }
 
@@ -8009,10 +8206,10 @@ impl Gauge {
     }
 
     fn loud(&self) -> u32 {
-        let Some(high) = Some(self.low) else {
+        let Some(high_local) = Some(self.low) else {
             return 0;
         };
-        high
+        high_local
     }
 }
 
@@ -8502,9 +8699,9 @@ impl Slot {
     pub fn bump(&mut self, k: u32) -> u32 {
         let x = self.a;
         let y = match &mut self.b {
-            Some(b) if *b > 1 => {
-                *b += k;
-                *b
+            Some(b_local) if *b_local > 1 => {
+                *b_local += k;
+                *b_local
             }
             _ => 0,
         };
@@ -9682,6 +9879,37 @@ fn main() {
     println!("{}", c.describe());
     println!("{}", s.perimeter());
     println!("{}", s.shadowed(1.0));
+}
+=== crates/voltaic-cli/tests/run/receiver_shadow_renamed.vlt.md
+//! # receiver_shadow_renamed
+//!
+//! #516 and #497, run. `ui/receiver_shadow.vlt.md` is refused with `VLT0302` because a local
+//! named `it` hides the receiver. This is the same member with the local renamed to `each`,
+//! the spelling #516's migration writes: it builds, it runs, and it is canonical as written:
+//! inside the record literal `voltaic fmt` reads the fields through `it`, never `self`.
+
+#[derive(Debug)]
+struct Bag {
+    items: Vec<u32>,
+    base: u32,
+}
+
+impl Bag {
+    fn whole(&self) -> Bag {
+        let each = 3;
+        Bag {
+            items: self.items.clone(),
+            base: self.base + each,
+        }
+    }
+}
+
+fn main() {
+    let bag = Bag {
+        items: vec!(1, 2),
+        base: 1,
+    };
+    println!("{}", bag.whole().base);
 }
 === crates/voltaic-cli/tests/run/record_field_receiver.vlt.md
 //! # record_field_receiver
@@ -11915,6 +12143,8 @@ fn refused(n: u8) -> Result<u8, Refused> {
 }
 === crates/voltaic-cli/tests/rustdoc/generic.vlt.md
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/rustdoc/iterate.vlt.md
+!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/methods.vlt.md
 !! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/propagate.vlt.md
@@ -12690,8 +12920,6 @@ pub fn empty() -> Inventory {
 !! rejected VLT0703
 === crates/voltaic-cli/tests/ui/discharge_nothing.vlt.md
 !! rejected VLT0701
-=== crates/voltaic-cli/tests/ui/discharge_std_call.vlt.md
-!! rejected VLT0701
 === crates/voltaic-cli/tests/ui/discharge_two_layers.vlt.md
 !! rejected VLT0702
 === crates/voltaic-cli/tests/ui/discharge_unknown_method.vlt.md
@@ -12739,6 +12967,18 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0907
 === crates/voltaic-cli/tests/ui/export_type.vlt.md
 !! rejected VLT0903
+=== crates/voltaic-cli/tests/ui/field_shadow_draw.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/ui/field_shadow_lambda.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/ui/field_shadow_local.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/ui/field_shadow_parameter.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/ui/field_shadow_pattern.vlt.md
+!! rejected VLT0302
+=== crates/voltaic-cli/tests/ui/field_shadow_receiver.vlt.md
+!! rejected VLT0302
 === crates/voltaic-cli/tests/ui/from_join.vlt.md
 !! rejected VLT0711
 === crates/voltaic-cli/tests/ui/hole_unfilled.vlt.md
@@ -12895,6 +13135,8 @@ fn tag(n: u8) -> u8 {
 !! rejected VLT0156
 === crates/voltaic-cli/tests/ui/receiver_applied_type.vlt.md
 !! rejected VLT0104
+=== crates/voltaic-cli/tests/ui/receiver_shadow.vlt.md
+!! rejected VLT0302
 === crates/voltaic-cli/tests/ui/receiverless_toplevel.vlt.md
 !! rejected VLT0103
 === crates/voltaic-cli/tests/ui/refinement_as_value.vlt.md
@@ -16020,43 +16262,9 @@ fn later(name: String) -> Element {
     }
 }
 === crates/voltaic-fmt/tests/fmt/mut_it_borrow.canonical.vlt
-// #454: `&mut it.field` keeps `it` through the formatter, as `it.field` does.
-// The field is shadowed by the row's binder, so it cannot print bare.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Slot {
-    b: Option<u32>,
-}
-
-impl Slot {
-    pub fn bump(&mut self, k: u32) -> u32 {
-        match &mut self.b {
-            Some(b) if *b > 1 => {
-                *b += k;
-                *b
-            }
-            _ => 0,
-        }
-    }
-}
+!! rejected VLT0302
 === crates/voltaic-fmt/tests/fmt/mut_it_borrow.vlt
-// #454: `&mut it.field` keeps `it` through the formatter, as `it.field` does.
-// The field is shadowed by the row's binder, so it cannot print bare.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Slot {
-    b: Option<u32>,
-}
-
-impl Slot {
-    pub fn bump(&mut self, k: u32) -> u32 {
-        match &mut self.b {
-            Some(b) if *b > 1 => {
-                *b += k;
-                *b
-            }
-            _ => 0,
-        }
-    }
-}
+!! rejected VLT0302
 === crates/voltaic-fmt/tests/fmt/one_expression_bodies.canonical.vlt
 // F2: a one-expression function body sits on the `=` line, wherever the author
 // broke the line. A body of more than one statement stays indented, and so does
@@ -17199,9 +17407,9 @@ struct Annotated {
     value: u8,
 }
 === crates/voltaic-fmt/tests/fmt/shadowed_receiver.canonical.vlt
-!! rejected VLT0128
+!! rejected VLT0302
 === crates/voltaic-fmt/tests/fmt/shadowed_receiver.vlt
-!! rejected VLT0128
+!! rejected VLT0302
 === crates/voltaic-fmt/tests/fmt/shielded_rows.canonical.vlt
 // A row body that is a bare pattern test, which is how the printer writes
 // `| cond = (x is P)`, parses and prints back unchanged: the parser's look-ahead
@@ -17848,7 +18056,7 @@ fn step(xs: &[u8], i: usize, n: i32) -> u8 {
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: branches. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
 fn get(xs: Vec<i64>, i: usize) -> i64 {
-    if i < xs.len {
+    if i < xs.len() {
         probe(xs, i)
     } else {
         other(xs, i)
@@ -17931,7 +18139,7 @@ fn pick(n: i64, m: Option<i64>) -> i64 {
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: conjunction. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
 fn get(xs: Vec<i64>, i: i64) -> i64 {
-    if i >= 0 && i < xs.len {
+    if i >= 0 && i < xs.len() {
         probe(xs, i)
     } else {
         other(xs, i)
@@ -18056,7 +18264,7 @@ fn count(i: usize, n: usize) -> usize {
 
 fn grow(xs: Vec<i64>, i: usize) -> i64 {
     let mut ys = xs;
-    if i < ys.len {
+    if i < ys.len() {
         ys.clear();
         probe(ys, i)
     } else {
@@ -18082,7 +18290,7 @@ fn get(xs: Vec<i64>, i: i64) -> i64 {
 
 fn get(xs: Vec<i64>, i: i64) -> i64 {
     if i >= 0 {
-        if i < xs.len { probe(xs, i) } else { 0 }
+        if i < xs.len() { probe(xs, i) } else { 0 }
     } else {
         0
     }
@@ -18159,7 +18367,7 @@ fn scan(xs: &[i64], i: usize) -> usize {
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: rebinding. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
 fn grow(xs: Vec<i64>, i: usize) -> usize {
-    if i < xs.len {
+    if i < xs.len() {
         let i = 7;
         probe(xs, i)
     } else {
@@ -18172,7 +18380,7 @@ fn grow(xs: Vec<i64>, i: usize) -> usize {
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: unrelated statement. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
 fn grow(xs: Vec<i64>, i: usize, k: i64) -> i64 {
-    if i < xs.len {
+    if i < xs.len() {
         let m = k + 1;
         probe(xs, i, m)
     } else {
@@ -19805,6 +20013,28 @@ fn total() -> i32 {
 
 fn slow() -> i32 {
     1
+}
+=== crates/voltaic-lsp/tests/fields/member.vlt.md
+//! # A member reading its fields by name
+//!
+//! `count` and `step` are read in `bump` by their bare names, and #516's semantic token marks
+//! each such read as a `property`, so it looks different from `by`, which is a parameter. The
+//! declarations of the fields are not reads and keep their ordinary colour.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+    step: u32,
+}
+
+impl Counter {
+    fn bump(&mut self, by: u32) {
+        self.count += by * self.step;
+    }
+}
+
+fn main() {
+    ();
 }
 === crates/voltaic-lsp/tests/holes/function.vlt.md
 !! rejected VLT0726

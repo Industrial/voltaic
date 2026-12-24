@@ -91,7 +91,9 @@ each generic type's parameters, and which type implements which trait. Its metho
 
 - `alias` and `synonym` look up an alias with no parameters, or with a given number;
 - `field_at` is a field's type at the receiver's type arguments, and `foreign_method_at`
-  a foreign method's;
+  a foreign method's; `foreign_scheme` is a foreign method's member scheme, a row whose
+  type is an arrow from the receiver
+  ([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>));
 - `expand` replaces every alias in a type with its definition;
 - `member`, `kind_of`, `is_field`, `is_method` and `members_of` read the members, a
   local declaration first, then a foreign one;
@@ -118,9 +120,9 @@ pub data Declarations
 
   pub alias : &str -> Option (&Ty)
   alias name =
-    mut it = aliases.iter ()
+    mut each = aliases.iter ()
     loop
-      Some held = it.next () else break
+      Some held = each.next () else break
       | held.name == name && held.params.is_empty () =
         return Some $ &held.ty
     None
@@ -131,6 +133,9 @@ pub data Declarations
   pub field_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
   field_at owner name args =
     declared = (it.member owner name)?
+    | !members.iter ().any (\m -> m.owner == owner && m.name == name) && declared.is_arrow () =
+      return None
+
     | !members.iter ().any (\m -> m.owner == owner && m.name == name) =
       return ~placed declared args
     Some held = generics.iter ().find (\w -> w.0 == owner) else return Some $ declared.clone ()
@@ -154,7 +159,10 @@ pub data Declarations
   member owner name = ((members.iter ().chain (foreign.iter ())).find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)
 
   pub foreign_method_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
-  foreign_method_at owner name args = (it.foreign_method owner name).and_then (\declared -> placed declared args)
+  foreign_method_at owner name args = ((it.foreign_method owner name).filter (\declared -> !declared.is_arrow ())).and_then (\declared -> placed declared args)
+
+  pub foreign_scheme : &str -> &str -> Option (&Ty)
+  foreign_scheme owner name = (it.foreign_method owner name).filter (\declared -> declared.is_arrow ())
 
   pub foreign_method : &str -> &str -> Option (&Ty)
   foreign_method owner name = (foreign.iter ().find (\m -> m.owner == owner && m.name == name)).map (\m -> &m.ty)

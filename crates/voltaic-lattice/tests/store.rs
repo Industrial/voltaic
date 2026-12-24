@@ -63,6 +63,7 @@ fn every_constraint_in_a_store_names_its_span_and_its_reason() {
     Obligation::Member {
       recv: Ty::named("Cursor"),
       name: "pos".to_string(),
+      args: Vec::new(),
       result: Ty::named("usize"),
     },
     (7, 10),
@@ -151,6 +152,7 @@ fn an_obligation_summarises_in_terms_a_reader_can_check() {
   let member = Obligation::Member {
     recv: Ty::named("Cursor"),
     name: "pos".to_string(),
+    args: Vec::new(),
     result: Ty::named("usize"),
   };
   assert_eq!(summarise(&member), "Cursor must have `pos` of type usize");

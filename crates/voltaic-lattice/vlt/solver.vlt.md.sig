@@ -3,7 +3,7 @@ is_proved : Verdict -> bool @ it shared
 is_settled : Verdict -> bool @ it shared
 prove : Solver -> &[Predicate] -> &Predicate -> Verdict ! diverge @ it shared, held owned, goal owned
 discover : Solver ! io
-serves : Session -> &Solver -> bool @ it shared, solver shared
+serves : Session -> &Solver -> bool @ it shared, solver_local shared
 opening : Session -> &str @ it shared
 prove : Session -> &[Predicate] -> &Predicate -> Verdict ! diverge @ it unique, held shared, goal shared
 ask : Session -> &str -> Verdict ! io + mut opening + mut it + diverge @ it unique, script shared

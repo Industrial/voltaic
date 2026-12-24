@@ -1,0 +1,4 @@
+bytes : ?2 -> &u8 @ k owned
+kept : ?9 -> char @ k owned
+counted : usize -> usize @ k shared
+letters : ?29 -> char @ k owned

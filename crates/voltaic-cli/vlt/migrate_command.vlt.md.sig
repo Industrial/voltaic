@@ -1,11 +1,14 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review + mut written + diverge @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut written + diverge @ args shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, verdict shared, strict shared, original shared
 relowered_note : &str -> String -> String @ source shared, reason owned
 both_readings : String -> Option<String> -> String @ reason owned, other shared
+fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, source shared, rewrites shared, parsed shared, entry shared
+sidecar_rendered : &Path -> &str -> Result<String, String> ! fail String @ path shared, text shared
+refusal_noted : &str -> &String -> bool -> &mut Map<String, Value> -> String ! io @ shown shared, reason shared, json shared, entry shared
 migrated_from : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, spelled shared, strict shared, original shared
 rewritten : &Path -> &str -> Result<String, String> ! fail String @ path shared, source shared
 interpolation_gate : &Path -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path shared, moved shared, strict shared, original shared
@@ -45,7 +48,7 @@ sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io + diverg
 walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io + diverge @ dir shared, found shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
-parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut wants_original + mut wants_review @ args shared
+parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until @ args shared
 REMOVED_IN : &str
 RELOWERED : &str
 MigrateArgs.inputs field
@@ -62,3 +65,5 @@ MigrateArgs.receivers field
 MigrateArgs.strict field
 MigrateArgs.original field
 MigrateArgs.json field
+MigrateArgs.only field
+MigrateArgs.upto field

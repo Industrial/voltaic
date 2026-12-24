@@ -236,27 +236,27 @@ pub(crate) data Parser
 
   pub(crate) function : &[String] -> Result FnDecl ParseError
   function reserved =
-    leading = it.peek_leading ()
-    start   = it.peek_span ().0
-    owner   = it.owner_path ()
-    | owner.is_some () =
+    leading     = it.peek_leading ()
+    start       = it.peek_span ().0
+    owner_local = it.owner_path ()
+    | owner_local.is_some () =
       it.advance ()
       it.advance ()
-    it.owner := owner.as_ref ().map (\o -> o.text.clone ())
+    owner := owner_local.as_ref ().map (\o -> o.text.clone ())
     | !it.signed () =
       name      = it.peeked_name "expected a name to begin a declaration"
       mut found = ~it.unsigned_equations name leading start reserved false
-      it.owner := None
+      owner := None
       | &mut found is Ok decl =
-        decl.owner := owner
+        decl.owner := owner_local
       return found
     name     = it.ident "expected a name to begin a declaration"
     mut head = it.signature_head (&name)
     self_receiver $ &mut head
     found = ~it.equations (name.clone ()) leading start (&head) reserved true
-    it.owner := None
+    owner := None
     mut decl = found?
-    decl.owner := owner
+    decl.owner := owner_local
     | decl.clauses.is_empty () =
       message = format! \-> "`{name.text}` has a signature and no equations; write its body, or delete the signature and let it be inferred"
       return Err $ ParseError::r#with Code::EmptyBody message name.span
@@ -296,9 +296,9 @@ pub(crate) data Parser
 
   pub(crate) skip_owner : &mut Self -> &str -> ()
   skip_owner name =
-    Some owner = it.owner.clone () else return ()
+    Some owner_local = owner.clone () else return ()
     named =
-      | &it.peek ().kind is TokenKind::Ident text = text == &owner
+      | &it.peek ().kind is TokenKind::Ident text = text == &owner_local
       | _                                           = false
     | !named || !(it.peek_at 1).is_some_and (\t -> t.kind == TokenKind::ColonColon) =
       return ()

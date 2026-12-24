@@ -11,8 +11,8 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id } = it
-    id
+    Transaction { id = id_local } = it
+    id_local
 
 parse : &str -> Result u32 String
 parse text =

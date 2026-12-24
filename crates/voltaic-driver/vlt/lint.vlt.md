@@ -213,9 +213,9 @@ pub(crate) data ShadowWalk
   stmts : &mut Self -> &[Stmt] -> ()
   stmts stmts =
     mut bound : Vec (&str) = Vec::new ()
-    mut it = stmts.into_iter ()
+    mut each = stmts.into_iter ()
     loop
-      Some stmt = it.next () else break
+      Some stmt = each.next () else break
       Expr::Binding binding = &stmt.expr else continue
       Some ident = binding_name binding else continue
 

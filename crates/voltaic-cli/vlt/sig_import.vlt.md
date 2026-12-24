@@ -13,16 +13,19 @@ also converts JSON files it is given, or with `--std` the standard library. The 
 
 import std::process::Command
 
-import rustdoc_types::{Crate, GenericArg, GenericArgs, Id, Item, ItemEnum, StructKind, Type, Visibility}
+import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Type, Visibility}
 import serde_json::Value
 
-import crate::sig_bounds::{FAMILY, assoc_of, convert_family, converted_from, function_text, is_for, is_from, is_primitive_for, map_type, trait_reachable, trait_text, variables_of}
+import crate::sig_bounds::{FAMILY, arrow_text, assoc_of, bounds_of, bounds_on, closure_of, convert_family, converted_from, function_text, is_for, is_from, is_primitive_for, map_type, trait_reachable, trait_text, variables_of}
 ```
 
 `PRELUDE` lists the standard types written bare, and `LETTERS` supplies the names of
 type variables. A `Converted` crate is its name, its version and the text of its
 signature file. `CLOSURES` are the traits a closure argument is read from, and `Own` is
-what `Self` and its associated types stand for while a member is converted.
+what `Self` and its associated types stand for while a member is converted; `schemed`
+is set while a member scheme is written, which lets an iterator's `I::Item` be written
+as a projection
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
 
 ```voltaic
 pub(crate) const PRELUDE : &[&str] = &["core::option::Option", "core::result::Result", "alloc::string::String", "alloc::vec::Vec", "alloc::boxed::Box", "std::option::Option", "std::result::Result", "std::string::String", "std::vec::Vec", "std::boxed::Box"]
@@ -38,13 +41,22 @@ pub(crate) const CLOSURES : &[&str] = &["Fn", "FnMut", "FnOnce"]
 
 @derive Debug Clone Default PartialEq Eq
 pub(crate) data Own
-  pub(crate) text  (Option String)
-  pub(crate) assoc (Vec (String, String))
+  pub(crate) text    (Option String)
+  pub(crate) assoc   (Vec (String, String))
+  pub(crate) schemed bool
+
+pub(crate) Own::of : String -> bool -> Self
+Own::of text schemed = Own {
+  text = Some text,
+  assoc = Vec::new (),
+  schemed,
+}
 ```
 
-`sig_import` reads `--out`, `--std` (with an optional directory) and `--plain`, and picks
+`sig_import` reads `--out`, `--std` (with an optional directory), `--no-std` and `--plain`, and picks
 the cache directory: the one `--out` names, or the one under the `target/` beside
-`Cargo.lock`. It then runs one of the three imports.
+`Cargo.lock`. It then runs one of the three imports. Importing a project's dependencies imports
+the standard library too, unless `--no-std` says not to (`default_std`).
 
 ```voltaic
 pub(crate) sig_import : &[String] -> Result () String
@@ -54,6 +66,7 @@ sig_import args =
   mut std_dir : Option PathBuf = None
   mut std_only = false
   mut plain = false
+  mut with_std = true
   mut index = 0
   loop
     | !(index < args.len ()) =
@@ -69,6 +82,9 @@ sig_import args =
       | index + 1 < args.len () && !args[index + 1].starts_with '-' =
         std_dir := Some $ PathBuf::from $ &args[index + 1]
         index += 1
+      index += 1
+    | arg == "--no-std"   =
+      with_std := false
       index += 1
     | arg == "--plain"    =
       plain := true
@@ -98,6 +114,7 @@ sig_import args =
   | !files.is_empty () =
     return ~convert_files (files.as_slice ()) (&target) plain
   Some at = root else return Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string ()
+  | with_std = default_std (&target) plain
   ~import_locked (&at) (&target) plain
 ```
 
@@ -231,6 +248,37 @@ import_std dir target plain =
   path = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
   ((std::fs::write (&path) (&converted.text)).map_err (\e -> format! \-> "error: cannot write {(.display path)}: {e}"))?
   Ok $ path.display ().to_string ()
+```
+
+`default_std` is the standard library's half of a plain `sig --import`
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
+The JSON it reads is the pinned nightly's and no other, so the file it writes is named by
+that nightly's version (`pinned_std_file`, from its `rustc --version`): when that file is in
+the cache nothing is done, and a file of any other version is replaced. Without the
+component it says so and goes on, since the import is optional.
+
+```voltaic
+default_std : &Path -> bool -> ()
+default_std target plain =
+  Some dir = std_json_dir () else
+    eprintln! \-> "note: the standard library is not imported: VOLTAIC_RUSTDOC_TOOLCHAIN names no `rust-docs-json` component (the devenv shell pins one), so a call into it stays unresolved"
+    return ()
+  | (pinned_std_file ()).is_some_and (\name -> (target.join name).is_file ()) =
+    return ()
+  outcome = import_std (&dir) target plain
+  | &outcome is Ok written  = println! \-> "{written}"
+  | &outcome is Err message = eprintln! \-> "{message}"
+  ()
+
+pub(crate) pinned_std_file : Option String
+pinned_std_file =
+  toolchain   = (std::env::var_os "VOLTAIC_RUSTDOC_TOOLCHAIN")?
+  mut command = Command::new $ (PathBuf::from toolchain).join "bin/rustc"
+  command.arg "--version"
+  Ok output = command.output () else return None
+  banner  = (String::from_utf8_lossy $ &output.stdout).to_string ()
+  version = (banner.trim ().strip_prefix "rustc ")?
+  Some $ voltaic_driver::sig_file "std" $ &crate::sig_bounds::std_version version
 
 refusal : &str -> u64 -> bool -> String
 refusal shown found plain =
@@ -266,6 +314,7 @@ convert krate =
     Some pair = it.next () else break
     Some item = krate.index.get (&pair.0) else continue
     rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) (&name) (&[], provided.as_slice ()))
+  rows := derefed $ rows.as_slice ()
   rows.sort ()
   rows.dedup ()
   mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()
@@ -341,9 +390,11 @@ joined prefix name =
 
 `rows_of` writes an item's rows: a function's signature, a plain struct's public fields,
 and the rows of the impls on a struct, enum or primitive. `impl_rows` reads those impls:
-a `From` impl as a conversion row, a reachable trait as an implemented-trait row, each
-public method with the type it returns when it can be written, an inherent associated
-function as a signature, and the provided methods of a trait the impl does not override
+a `From` impl as a conversion row, a reachable trait as an implemented-trait row, a
+`Deref` impl as a mark `derefed` reads, each public method with the type it returns when
+it can be written and its member scheme when the type names a variable of its own, an
+inherent associated function as a signature, and the provided methods of a trait the impl
+does not override
 ([doc 112 §7.1](<../../../docs/112 - 114 - Dependency Signatures.md#71-methods-on-dependency-types-45d-2026-12-18>)).
 
 ```voltaic
@@ -373,7 +424,7 @@ rows_of krate item path reached crate_name tables =
   | _                                    = ()
   rows
 
-impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec String
+pub(crate) impl_rows : &Crate -> Id -> &[Id] -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec String
 impl_rows krate owner impls path reached crate_name tables =
   family = tables.0
   provided = tables.1
@@ -401,8 +452,10 @@ impl_rows krate owner impls path reached crate_name tables =
     placed = positions_of $ &block.for_
     Some self_text = map_type krate (&block.for_) (outer.as_slice ()) (&nobody) reached crate_name family else continue
     Some placed_text = map_type krate (&block.for_) (placed.as_slice ()) (&nobody) reached crate_name family else continue
-    scheme_own = assoc_of krate block (outer.as_slice ()) self_text reached crate_name family
-    member_own = assoc_of krate block (placed.as_slice ()) placed_text reached crate_name family
+    scheme_own  = assoc_of krate block (outer.as_slice ()) (Own::of (self_text.clone ()) false) reached crate_name family
+    member_own  = assoc_of krate block (placed.as_slice ()) (Own::of placed_text false) reached crate_name family
+    schemed_own = schemed krate block (outer.as_slice ()) self_text reached crate_name family
+    | block.trait_.as_ref () is Some named && is_deref krate named && deref_row krate block (placed.as_slice ()) (&member_own) reached crate_name family is Some target = rows.push (format! \-> "{path}{DEREF_MARK}{target}")
     mut it1 = block.items.iter ()
     loop
       Some member_id = it1.next () else break
@@ -412,10 +465,13 @@ impl_rows krate owner impls path reached crate_name tables =
         continue
       member_name = member.name.clone ().unwrap_or_default ()
       | f.sig.inputs.first ().is_some_and (\input -> input.0 == "self") =
-        returned =
+        positional =
           | (function_text krate f (outer.as_slice ()) (&scheme_own) reached crate_name family).is_none () = None
           | &f.sig.output is Some ty                                                                       = map_type krate ty (placed.as_slice ()) (&member_own) reached crate_name family
           | _                                                                                              = Some $ "()".to_string ()
+        returned =
+          | positional.is_some () = positional
+          | _                     = scheme_text krate f (outer.as_slice ()) (&schemed_own) reached crate_name family
         methods.push (member_name, returned, inherent, false)
         continue
 
@@ -429,18 +485,22 @@ impl_rows krate owner impls path reached crate_name tables =
       | block.items.iter ().any (\id -> (krate.index.get id).is_some_and (\m -> m.name.as_deref () == Some (wanted.as_str ()))) =
         continue
       Some template = provided.iter ().find (\p -> p.0 == key && &p.1 == wanted) else continue
-      methods.push (wanted.clone (), template.2.as_ref ().and_then (\t -> filled t $ &member_own), false, true)
+      typed =
+        | template.2.is_some () = template.2.as_ref ().and_then (\t -> filled t $ &member_own)
+        | _                     = (template.3.as_ref ().and_then (\t -> shifted t (outer.len ()))).and_then (\t -> filled (&t) $ &schemed_own)
+      methods.push (wanted.clone (), typed, false, true)
   rows.extend (method_rows path $ methods.as_slice ())
   rows
 ```
 
 A `Method` is a method's name, its return type if known, whether it is inherent, and
 whether it is provided by a trait. A `Provided` method is a trait's path, the method's
-name and its return type, with `SELF_MARK` standing for the implementing type.
+name, its return type and, when the return type names a variable of the method's own, its
+member scheme instead, with `SELF_MARK` standing for the implementing type in both.
 
 ```voltaic
 pub(crate) type Method = (String, Option String, bool, bool)
-pub(crate) type Provided = (String, String, Option String)
+pub(crate) type Provided = (String, String, Option String, Option String)
 
 pub(crate) const SELF_MARK : &str = "@Self@"
 ```
@@ -465,6 +525,7 @@ provided_in krate reached crate_name family =
     mut own = Own {
       text = Some $ SELF_MARK.to_string (),
       assoc = Vec::new (),
+      schemed = false,
     }
     mut it1 = t.items.iter ()
     loop
@@ -484,7 +545,15 @@ provided_in krate reached crate_name family =
         | (function_text krate f (&[]) (&own) reached crate_name family).is_none () = None
         | &f.sig.output is Some ty                                                  = map_type krate ty (&[]) (&own) reached crate_name family
         | _                                                                         = Some $ "()".to_string ()
-      found.push (key.clone (), member.name.clone ().unwrap_or_default (), returned)
+      schemed_self = Own {
+        text = own.text.clone (),
+        assoc = own.assoc.clone (),
+        schemed = true,
+      }
+      scheme =
+        | returned.is_some () = None
+        | _                   = scheme_text krate f (&[]) (&schemed_self) reached crate_name family
+      found.push (key.clone (), member.name.clone ().unwrap_or_default (), returned, scheme)
   found
 
 pub(crate) filled : &str -> &Own -> Option String
@@ -504,7 +573,8 @@ filled template own =
 
 `method_rows` writes a type's method rows: every method is named, and its type is
 written only when one method of that name, inherent or not, answers for it.
-`positions_of` lists the type variables an impl's target names, in order.
+`positions_of` lists the type variables an impl's target names, in order; a slice `[T]`
+names its element.
 
 ```voltaic
 method_rows : &str -> &[Method] -> Vec String
@@ -525,6 +595,9 @@ method_rows path methods =
 positions_of : &Type -> Vec String
 positions_of for_ =
   mut found = Vec::new ()
+  | for_ is Type::Slice inner && inner.as_ref () is Type::Generic n =
+    found.push (n.clone ())
+    return found
   Type::ResolvedPath p = for_ else return found
   Some written = &p.args else return found
   GenericArgs::AngleBracketed {
@@ -542,4 +615,242 @@ positions_of for_ =
       continue
     found.push (String::new ())
   found
+```
+
+A **member scheme** is the row of a method whose return type names a variable of its own,
+`.map` and `.collect` among them, or a variable of the impl that is not an argument of the
+type it is for, as `Map<I, F>`'s `B` is. It is written as the method's whole type with
+the receiver first, every variable a letter of its own and none of them positional:
+`std::str::Chars.map : std::str::Chars -> (char -> a) -> std::iter::Map<std::str::Chars, (char -> a)>`.
+A variable bound by a closure trait stands for its arrow wherever it is named, which is what
+ties `B` in a closure's result to the iterator `map` returns, and `I::Item` is the
+projection `__vlt_Item<…>` Lattice resolves through the iterator's `next`
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
+
+`schemed` is what `Self` and the impl's associated types stand for in a scheme, with each
+closure-bound variable of the impl replaced by its arrow; `scheme_text` writes one method's
+scheme, and `closures_of` lists the arrow each closure-bound variable stands for.
+
+```voltaic
+schemed : &Crate -> &rustdoc_types::Impl -> &[String] -> String -> &[(Id, String)] -> &str -> &[(String, String)] -> Own
+schemed krate block outer self_text reached crate_name family =
+  base     = assoc_of krate block outer (Own::of self_text true) reached crate_name family
+  closures = closures_of krate (&block.generics) outer (&base) reached crate_name family
+  Own {
+    text = base.text.as_ref ().map (\t -> lettered t $ closures.as_slice ()),
+    assoc = (base.assoc.iter ().map (\a -> (a.0.clone (), lettered (&a.1) $ closures.as_slice ()))).collect (),
+    schemed = true,
+  }
+
+pub(crate) scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+scheme_text krate f outer own reached crate_name family =
+  | f.header.is_async || f.sig.is_c_variadic =
+    return None
+  receiver      = own.text.clone ()?
+  mine          = (variables_of $ &f.generics)?
+  mut variables = outer.to_vec ()
+  variables.extend mine
+  | variables.len () > LETTERS.len () =
+    return None
+  mut parts : Vec String = Vec::new ()
+  parts.push receiver
+  mut it = f.sig.inputs.iter ().skip 1
+  loop
+    Some input = it.next () else break
+    held = bounds_of (&f.generics) $ &input.1
+    | closure_of (held.as_slice ()) is Some called && arrow_text krate called (variables.as_slice ()) own reached crate_name family is Some shown =
+      parts.push shown
+      continue
+    parts.push (map_type krate (&input.1) (variables.as_slice ()) own reached crate_name family)?
+  returned =
+    | &f.sig.output is Some ty = (map_type krate ty (variables.as_slice ()) own reached crate_name family)?
+    | _                        = "()".to_string ()
+  parts.push returned
+  closures = closures_of krate (&f.generics) (variables.as_slice ()) own reached crate_name family
+  Some $ lettered (&parts.join " -> ") $ closures.as_slice ()
+
+closures_of : &Crate -> &Generics -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec (String, String)
+closures_of krate generics variables own reached crate_name family =
+  mut found = Vec::new ()
+  mut it = generics.params.iter ()
+  loop
+    Some param = it.next () else break
+    GenericParamDefKind::Type { .. } = &param.kind else continue
+    Some at = variables.iter ().position (\v -> *v == param.name) else continue
+    held = bounds_on generics $ &param.name
+    Some called = closure_of $ held.as_slice () else continue
+    Some shown = arrow_text krate called variables own reached crate_name family else continue
+    found.push (LETTERS[at..at + 1].to_string (), shown)
+  found
+```
+
+`lettered` replaces each one-letter word of a type by the text a table gives it, and
+`shifted` moves every letter of a provided method's scheme past the implementing impl's
+own variables, so the two sets do not meet. `is_scheme` tells a scheme from a return type
+by the arrow outside any brackets.
+
+```voltaic
+pub(crate) lettered : &str -> &[(String, String)] -> String
+lettered text table =
+  mut out  = String::new ()
+  mut word = String::new ()
+  mut it   = text.chars ()
+  loop
+    next = it.next ()
+    | next.is_some_and is_word =
+      word.extend next
+      continue
+    out.push_str (&swapped (&word) table)
+    word.clear ()
+    Some c = next else break
+    out.push c
+  out
+
+swapped : &str -> &[(String, String)] -> String
+swapped word table =
+  | table.iter ().find (\pair -> pair.0 == word) is Some pair = pair.1.clone ()
+  | _                                                         = word.to_string ()
+
+is_word : char -> bool
+is_word c = c.is_alphanumeric () || c == '_'
+
+pub(crate) shifted : &str -> usize -> Option String
+shifted text by =
+  present : Vec &str = (text.split (\c -> !is_word c)).collect ()
+  mut table          = Vec::new ()
+  mut at             = 0
+  loop
+    | !(at < LETTERS.len ()) =
+      break
+    letter = &LETTERS[at..at + 1]
+    | at + by < LETTERS.len ()   = table.push (letter.to_string (), LETTERS[at + by..at + by + 1].to_string ())
+    | present.contains (&letter) =
+      return None
+    at += 1
+  Some $ lettered text $ table.as_slice ()
+
+pub(crate) is_scheme : &str -> bool
+is_scheme text =
+  mut depth : i32 = 0
+  mut previous    = ' '
+  mut it = text.chars ()
+  loop
+    Some c = it.next () else break
+    | c == '>' && previous == '-' && depth == 0 =
+      return true
+    | c == '>' && previous == '-'               = ()
+    | c == '(' || c == '<' || c == '['          = depth += 1
+    | c == ')' || c == ']' || c == '>'          = depth -= 1
+    | _                                         = ()
+    previous := c
+  false
+```
+
+A type that dereferences to another gets that type's methods, as `Vec<T>` gets those of
+`[T]` and `String` those of `str`: `impl_rows` writes the impl's `Target`, which `deref_row` reads, beside the owner
+with `DEREF_MARK`, and `derefed` replaces each such mark by the target's method rows under
+the owner's name, for every method the owner does not have itself. The target is a slice,
+whose element letter is re-lettered to the owner's, or a type with no arguments. A target's
+member scheme is not copied: its receiver is the target, which the owner's is not.
+
+```voltaic
+pub(crate) const DEREF_MARK : &str = " @deref@ "
+pub(crate) const DEREF : &str = "core::ops::deref::Deref"
+
+is_deref : &Crate -> &rustdoc_types::Path -> bool
+is_deref krate named = (krate.paths.get (&named.id)).is_some_and (\s -> s.path.join "::" == DEREF)
+
+deref_row : &Crate -> &rustdoc_types::Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
+deref_row krate block placed own reached crate_name family =
+  mut it = block.items.iter ()
+  loop
+    Some member_id = it.next () else break
+    Some member = krate.index.get member_id else continue
+    ItemEnum::AssocType {
+      type_,
+      ..
+    } = &member.inner else continue
+    | member.name.as_deref () != Some "Target" =
+      continue
+    Some ty = type_ else continue
+    shown = (map_type krate ty placed own reached crate_name family)?
+    return Some shown
+  None
+
+pub(crate) derefed : &[String] -> Vec String
+derefed rows =
+  mut index : std::collections::BTreeMap String (Vec String) = std::collections::BTreeMap::new ()
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    | row.contains DEREF_MARK =
+      continue
+    Some owner = owner_of_row row else continue
+    (index.entry owner).or_default ().push (row.clone ())
+  mut kept : Vec String = (rows.iter ().filter (\r -> !r.contains DEREF_MARK)).cloned ().collect ()
+  empty : Vec String    = Vec::new ()
+  mut it = rows.iter ()
+  loop
+    Some row = it.next () else break
+    Some halves = row.split_once DEREF_MARK else continue
+    Some source = deref_source halves.1 else continue
+    Some lines = index.get (&source.0) else continue
+    own = (index.get halves.0).unwrap_or (&empty)
+    kept.extend (inherited halves.0 (lines.as_slice ()) (own.as_slice ()) (&source.0) $ &source.1)
+  kept
+
+owner_of_row : &str -> Option String
+owner_of_row row =
+  dot   = (row.find '.')?
+  space = (row.find ' ')?
+  | dot < space = Some $ row[0..dot].to_string ()
+  | _           = None
+
+deref_source : &str -> Option (String, String)
+deref_source target =
+  | target.len () == 3 && target.starts_with '[' && target.ends_with ']' && target[1..2].chars ().all (\c -> c.is_ascii_lowercase ()) = Some ("slice".to_string (), target[1..2].to_string ())
+  | target.len () > 1 && target.chars ().all (\c -> is_word c || c == ':')                                                            = Some (target.to_string (), "a".to_string ())
+  | _                                                                                                                                 = None
+
+inherited : &str -> &[String] -> &[String] -> &str -> &str -> Vec String
+inherited owner lines own source letter =
+  mut found = Vec::new ()
+  table     = vec! \-> ("a".to_string (), letter.to_string ())
+  prefix    = format! \-> "{source}."
+  mut it = lines.iter ()
+  loop
+    Some line = it.next () else break
+    Some name = (line.strip_prefix (prefix.as_str ())).and_then (\rest -> rest.strip_suffix " method") else continue
+    mine = format! \-> "{owner}.{name} "
+    | name.contains ' ' || own.iter ().any (\o -> o.starts_with (mine.as_str ())) =
+      continue
+    found.push (format! \-> "{owner}.{name} method")
+    typed = format! \-> "{prefix}{name} : "
+    Some row = lines.iter ().find (\l -> l.starts_with (typed.as_str ())) else continue
+    shown = &row[typed.len ()..row.len ()]
+    | !is_scheme shown = found.push (format! \-> "{owner}.{name} : {(lettered shown $ table.as_slice ())}")
+  found
+
+test "a one-letter word is re-lettered and a longer one is not"
+  table = vec! \-> ("a".to_string (), "b".to_string ())
+  assert_eq! \-> lettered "Option<&a>" (table.as_slice ()) \-> "Option<&b>".to_string ()
+  assert_eq! \-> lettered "std::slice::Iter<a>" (table.as_slice ()) \-> "std::slice::Iter<b>".to_string ()
+  assert_eq! \-> lettered "[a]" (table.as_slice ()) \-> "[b]".to_string ()
+
+test "a provided method's letters move past the impl's"
+  assert_eq! \-> shifted "@Self@ -> (a -> b) -> b" 2 \-> Some $ "@Self@ -> (c -> d) -> d".to_string ()
+  assert_eq! \-> shifted "z" 1 \-> None
+
+test "a scheme has an arrow outside every bracket"
+  assert! \-> is_scheme "std::str::Chars -> (char -> a) -> std::iter::Map<std::str::Chars, (char -> a)>"
+  assert! \-> !is_scheme "Option<(a -> b)>"
+  assert! \-> !is_scheme "usize"
+
+test "a deref target's methods become the owner's unless the owner has them"
+  rows = vec! \-> "slice.first : Option<&a>".to_string () \-> "slice.first method".to_string () \-> "slice.len : usize".to_string () \-> "slice.len method".to_string () \-> "Vec.len : usize".to_string () \-> "Vec.len method".to_string () \-> "Vec @deref@ [a]".to_string ()
+  made = derefed $ rows.as_slice ()
+  assert! \-> made.contains (&"Vec.first : Option<&a>".to_string ())
+  assert! \-> made.contains (&"Vec.first method".to_string ())
+  assert! \-> !made.iter ().any (\r -> r.contains DEREF_MARK)
+  assert_eq! \-> (made.iter ().filter (\r -> r.starts_with "Vec.len ")).count () \-> 2
 ```

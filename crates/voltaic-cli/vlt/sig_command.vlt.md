@@ -46,9 +46,9 @@ pub(crate) data Agreement
   absorb other =
     checked += other.checked
     agreed += other.agreed
-    mut it = other.differed.iter ()
+    mut each = other.differed.iter ()
     loop
-      Some row = it.next () else break
+      Some row = each.next () else break
       differed.push (row.clone ())
     ()
 

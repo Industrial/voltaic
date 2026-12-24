@@ -5,7 +5,7 @@ as_bytes : Fingerprint -> &[u8; 32] @ it shared
 current : Fingerprint ! io
 now : u128 ! io
 r#of : &[u8] -> Fingerprint @ bytes owned
-report : ?56 -> &str -> bool -> () @ it shared, __vlt_a1 shared, __vlt_a2 shared
+report : ?73 -> &str -> bool -> () @ it shared, __vlt_a1 shared, __vlt_a2 shared
 report : Collect -> &str -> bool -> () @ it shared, label shared, hit shared
 report : Silent -> &str -> bool -> () @ it shared, _label shared, _hit shared
 paths : Store -> &blake3::Hash -> (PathBuf, PathBuf, PathBuf, PathBuf) @ it shared, key shared

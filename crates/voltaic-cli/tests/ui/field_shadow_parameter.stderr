@@ -1,0 +1,11 @@
+error[VLT0302]: `count` is a field of `Counter`, and a parameter of a member may not reuse it
+  --> field_shadow_parameter.vlt.md:13:9
+   |
+13 |   reset count =
+   |         ^^^^^
+  --> field_shadow_parameter.vlt.md:9:3
+  |
+9 |   count u32
+  |   ^^^^^ `count` is declared here
+  = help: rename it, for example `count_local`; inside a member, `count` already reads the field (#516)
+

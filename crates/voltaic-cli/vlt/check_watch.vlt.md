@@ -99,13 +99,13 @@ data Cycle
   advance debounce plain =
     | pending.is_some () && saved.elapsed () >= debounce =
       Some pass = pending.take () else return ()
-      | RustcPass::start_warm pass is Ok started    = it.running := Some started
+      | RustcPass::start_warm pass is Ok started    = running := Some started
       | RustcPass::start_warm pass is Err complaint = eprintln! \-> "{complaint}"
       return ()
-    Some running = it.running.as_mut () else return ()
-    Some verdict = running.poll () else return ()
-    pass = running.label ().to_string ()
-    it.running := None
+    Some running_local = running.as_mut () else return ()
+    Some verdict = running_local.poll () else return ()
+    pass = running_local.label ().to_string ()
+    running := None
     elapsed = saved.elapsed ().as_millis ()
     | verdict is Err complaint = eprintln! \-> "{pass}: could not answer ({elapsed} ms)\n{complaint}"
     | verdict is Ok outcome    =

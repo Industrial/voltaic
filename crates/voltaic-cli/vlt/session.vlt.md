@@ -120,15 +120,15 @@ pub(crate) data Session
   pub(crate) source : &str -> String
   source expression =
     mut out = String::new ()
-    mut it = definitions.iter ()
+    mut each = definitions.iter ()
     loop
-      Some definition = it.next () else break
+      Some definition = each.next () else break
       out.push_str (definition.trim_end ())
       out.push_str "\n\n"
     out.push_str "main : ()\nmain =\n"
-    mut it = values.iter ()
+    mut each = values.iter ()
     loop
-      Some value = it.next () else break
+      Some value = each.next () else break
       indented value "  " $ &mut out
     out.push_str "  "
     out.push_str VALUE
@@ -178,8 +178,8 @@ pub(crate) data Session
 
   pub(crate) run_compiler : &Path -> Result (PathBuf, Output) String
   run_compiler vrs =
-    | &project is Some found =
-      return cargo_build (&dir) found
+    | &project is Some found_local =
+      return cargo_build (&dir) found_local
     rustc       = (rustc_path ()).ok_or_else (\-> "error: no rustc found. `voltaic eval` compiles every input, so it needs the Rust toolchain on PATH.".to_string ())
     binary      = dir.join "session"
     incremental = format! \-> "incremental={(.display (dir.join "incremental"))}"

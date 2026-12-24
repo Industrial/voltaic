@@ -31,9 +31,9 @@ pub(crate) data Project
   manifest =
     mut out = String::from "[package]\nname = \"voltaic-session\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[[bin]]\nname = \"session\"\npath = \"session.vrs\"\n\n[dependencies]\n"
     | library = out.push_str (&format! \-> "{(quoted (&name))} = {{ path = {(quoted (&root.display ().to_string ()))} }}\n")
-    mut it = dependencies.iter ()
+    mut each = dependencies.iter ()
     loop
-      Some line = it.next () else break
+      Some line = each.next () else break
       out.push_str line
       out.push '\n'
     out.push_str "\n[workspace]\n\n[profile.dev]\nopt-level = 0\ndebug = 0\nstrip = \"debuginfo\"\nincremental = true\n"

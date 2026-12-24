@@ -9,6 +9,7 @@ constructors_of : Declarations -> &voltaic_ast::Signature -> Vec<String> @ it sh
 knows : Declarations -> &str -> bool @ it shared, name shared
 member : Declarations -> &str -> &str -> Option<&Ty> ! none @ it shared, owner shared, name shared
 foreign_method_at : Declarations -> &str -> &str -> &[Ty] -> Option<Ty> ! none @ it shared, owner shared, name shared, args shared
+foreign_scheme : Declarations -> &str -> &str -> Option<&Ty> ! none @ it shared, owner shared, name shared
 foreign_method : Declarations -> &str -> &str -> Option<&Ty> ! none @ it shared, owner shared, name shared
 kind_of : Declarations -> &str -> &str -> Option<MemberKind> ! none @ it shared, owner shared, name shared
 is_field : Declarations -> &str -> &str -> bool ! none @ it shared, owner shared, name shared
@@ -68,6 +69,7 @@ Declarations.constructors_of method
 Declarations.knows method
 Declarations.member method
 Declarations.foreign_method_at method
+Declarations.foreign_scheme method
 Declarations.foreign_method method
 Declarations.kind_of method
 Declarations.is_field method

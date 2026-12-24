@@ -19,6 +19,7 @@ pub data Pass
   | Specialise &'a crate::specialise::Rewrites
   | Substitute &'a crate::specialise::Argument
   | Binders (&'a RefCell (Vec (String, voltaic_ast::Span)))
+  | MemberNames (&'a RefCell (Vec (String, voltaic_ast::Span, &'static str)))
   | Verifiable crate::verifiable::Flavour
   | Thread &'a crate::parameter::Threads
   | Receiver &'a crate::attach::Rename
@@ -316,6 +317,7 @@ apply_pass e pass =
   | pass is Pass::Specialise plan     = crate::specialise_sites::rewrite_site e plan
   | pass is Pass::Substitute argument = crate::specialise_sites::substitute_site e argument
   | pass is Pass::Binders names       = crate::scope::bound_site e names
+  | pass is Pass::MemberNames names   = crate::scope::binder_site e names
   | pass is Pass::Verifiable flavour  = crate::verifiable::lower_try e flavour
   | pass is Pass::Thread threads      = crate::parameter::stray_site e threads
   | pass is Pass::Receiver rename     = crate::attach::rename_site e rename

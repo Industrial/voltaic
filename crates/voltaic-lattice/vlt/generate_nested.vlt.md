@@ -93,6 +93,7 @@ record_type head fields base span store env =
     store.require (Obligation::Member {
       recv = seen.clone (),
       name = field.name.text.clone (),
+      args = Vec::new (),
       result = value,
     }) field.span Reason::FieldValue
   Some seen
@@ -315,14 +316,15 @@ deeper e store env =
     _ = expr_type body store $ &inner
     store.fresh_hole ()
   | e is Expr::Dot { recv, name, args, span }                                                                                                                      =
-    _ = each (args.as_slice ()) store env
-    called_method (&name.text) recv (*span) store env
+    typed = arguments (args.as_slice ()) true store env
+    called_method (&name.text) recv typed (*span) store env
   | e is Expr::Call { callee, args, span, .. }                                                                                                                     =
+    mut typed = Vec::new ()
     mut it = args.iter ().take (args.len () - 1)
     loop
       Some a = it.next () else break
-      _ = expr_type a store env
-    method_result callee (args.as_slice ()) (*span) store env
+      typed.push (argument_type a store env)
+    method_result callee (args.as_slice ()) (without_unit typed) (*span) store env
   | e is Expr::MacroCall { name, args, .. }                                                                                                                        = crate::typed_macro::macro_type name (args.as_slice ()) store env
   | e is Expr::Tuple { items, .. }                                                                                                                                 = tuple_type (items.as_slice ()) store env
   | e is Expr::List { items, .. }                                                                                                                                  = each (items.as_slice ()) store env
@@ -405,6 +407,7 @@ deeper e store env =
       store.require (Obligation::Member {
         recv = field,
         name = name.text.clone (),
+        args = Vec::new (),
         result = result.clone (),
       }) name.span Reason::FieldAccess
       field := result
@@ -421,8 +424,13 @@ deeper e store env =
 
 `over_function` binds the parameter of `over`'s function to the field's type.
 `method_result` and `called_method` type a method call through a `Member` obligation on the
-receiver. `is_method_ref` recognises a method reference, `each` types every item of a list,
-and `str_ref` is `&str`.
+receiver, carrying the types of its arguments. `arguments` types those, a lambda as the
+arrow from its parameters to its body (`argument_type`), so a dependency's member scheme can
+read a closure's result
+([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>));
+in the deep scope it takes the same holes `each` and the lambda's own arm would, and elsewhere no trailing one (`trailing`), so no other type moves.
+`without_unit` drops the `()` of a call with no argument. `is_method_ref` recognises a
+method reference, `each` types every item of a list, and `str_ref` is `&str`.
 
 ```voltaic
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> ()
@@ -441,21 +449,74 @@ over_function function field store env =
     _ = expr_type function store env
     ()
 
-pub(crate) method_result : &Expr -> &[Expr] -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
-method_result callee args span store env =
-  | callee is Expr::MethodRef { name, .. } && args.last () is Some recv = called_method (&name.text) recv span store env
+pub(crate) method_result : &Expr -> &[Expr] -> Vec Ty -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+method_result callee args typed span store env =
+  | callee is Expr::MethodRef { name, .. } && args.last () is Some recv = called_method (&name.text) recv typed span store env
   | _                                                                   = store.fresh_hole ()
 
-pub(crate) called_method : &str -> &Expr -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
-called_method name recv span store env =
+pub(crate) called_method : &str -> &Expr -> Vec Ty -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+called_method name recv args span store env =
   owner  = expr_type recv store env
   result = store.fresh_hole ()
   store.require (Obligation::Member {
     recv = owner,
     name = name.to_string (),
+    args,
     result = result.clone (),
   }) span Reason::MethodCall
   result
+
+pub(crate) arguments : &[Expr] -> bool -> &mut Store -> &Scope -> Vec Ty
+arguments items trailing store env =
+  mut found = Vec::new ()
+  mut it = items.iter ()
+  loop
+    Some item = it.next () else break
+    found.push (argument_type item store env)
+  | trailing =
+    _hole = store.fresh_hole ()
+  without_unit found
+
+argument_type : &Expr -> &mut Store -> &Scope -> Ty
+argument_type e store env =
+  | e is Expr::Paren { inner, .. } && inner.as_ref () is Expr::Lambda { .. } =
+    pair = typed_lambda inner store env
+    store.typed (e.span ()) (pair.1.clone ())
+    pair.0
+  | e is Expr::Lambda { .. }                                                 = (typed_lambda e store env).0
+  | _                                                                        = expr_type e store env
+
+typed_lambda : &Expr -> &mut Store -> &Scope -> (Ty, Ty)
+typed_lambda e store env =
+  Expr::Lambda {
+    params,
+    body,
+    span,
+    ..
+  } = e else return (store.fresh_hole (), store.fresh_hole ())
+  mut inner = env.within $ *span
+  mut seen  = Vec::new ()
+  mut it = params.iter ()
+  loop
+    Some p = it.next () else break
+    held =
+      | p.ty.as_ref () is Some written = annotation::read written
+      | _                              = store.fresh_hole ()
+    inner.bind (&p.name) (held.clone ()) Site::Parameter store
+    seen.push held
+  mut arrow = expr_type body store $ &inner
+  trailing  = store.fresh_hole ()
+  store.typed (e.span ()) (trailing.clone ())
+  mut it1 = seen.into_iter ().rev ()
+  loop
+    Some p = it1.next () else break
+    arrow := Ty::arrow p arrow
+  (arrow, trailing)
+
+without_unit : Vec Ty -> Vec Ty
+without_unit found =
+  | found.len () == 1 && found[0] == Ty::unit () = Vec::new ()
+  | _                                            = found
 
 pub(crate) is_method_ref : &Expr -> bool
 is_method_ref (Expr::MethodRef { .. }) = true

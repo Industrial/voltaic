@@ -16,14 +16,14 @@ struct Transaction {
 impl Transaction {
     // The type's own members end the obligation, by destructuring the value.
     fn commit(self) -> u32 {
-        let Transaction { id } = self;
-        println!("commit {id}");
-        id
+        let Transaction { id: id_local } = self;
+        println!("commit {id_local}");
+        id_local
     }
 
     fn rollback(self) {
-        let Transaction { id } = self;
-        println!("rollback {id}");
+        let Transaction { id: id_local } = self;
+        println!("rollback {id_local}");
     }
 }
 

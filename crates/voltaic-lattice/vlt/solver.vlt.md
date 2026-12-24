@@ -86,7 +86,7 @@ pub data Session
   logic      &'static str
 
   pub serves : &Self -> &Solver -> bool
-  serves solver = it.solver == *solver
+  serves solver_local = solver == *solver_local
 
   pub opening : &Self -> &'static str
   opening = logic
@@ -99,17 +99,17 @@ pub data Session
     shown       = solver.program.display ().to_string ()
     timeout_ms  = solver.timeout_ms
     mut opening = ""
-    | it.running.is_none () =
+    | running.is_none () =
       | start (&solver) is Ok fresh   =
-        it.running := Some fresh
+        running := Some fresh
         opening := logic
       | start (&solver) is Err reason =
         return Verdict::Missing reason
     wait = Duration::from_millis $ timeout_ms + GRACE_MS
     sent = format! \-> "{opening}(push)\n{script}(pop)\n"
     answer =
-      | &mut it.running is Some running = running.exchange (&sent) wait
-      | _                                 = Err RecvTimeoutError::Disconnected
+      | &mut running is Some running_local = running_local.exchange (&sent) wait
+      | _                                       = Err RecvTimeoutError::Disconnected
     verdict =
       | answer is Ok line                              = verdict_of $ &line
       | answer is Err (RecvTimeoutError::Timeout)      = Verdict::Unanswered $ format! \-> "`{shown}` did not answer within {timeout_ms} ms"
@@ -119,7 +119,7 @@ pub data Session
 
   stop : &mut Self -> ()
   stop =
-    | it.running.take () is Some running = halt running
+    | running.take () is Some running_local = halt running_local
     ()
 ```
 

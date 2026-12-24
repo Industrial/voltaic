@@ -203,6 +203,20 @@ jobs:
           install-solver: "true"
       - name: Pre-fetch rust-src (the nested build races on downloading it)
         run: rustup component add rust-src --toolchain ${{ env.RUST_TOOLCHAIN }}
+      # Owner ruling R6 (doc 138, 2026-12-24): CI installs the standard
+      # library's rustdoc JSON. `voltaic sig --import` imports `std` by default
+      # (#623, doc 112 §14.3), and the committed sidecars, goldens and the
+      # snapshot are generated with it in the cache, so a gate without it would
+      # read a different program. The nightly is the one `devenv.nix` pins as
+      # `VOLTAIC_RUSTDOC_TOOLCHAIN` (rustc 1.99.0-nightly 1a98b1e13 2026-08-07,
+      # rustdoc JSON format 61), recorded in `seed/SEED.md`; the two move
+      # together. It is never the default toolchain: only the import reads it.
+      - name: Install the pinned nightly's rust-docs-json (doc 138 R6)
+        run: |
+          rustup toolchain install nightly-2026-08-08 --profile minimal --component rust-docs-json --no-self-update
+          echo "VOLTAIC_RUSTDOC_TOOLCHAIN=$(rustc +nightly-2026-08-08 --print sysroot)" >> "$GITHUB_ENV"
+      - name: Import the standard library's signatures into target/ (doc 138 R6)
+        run: cargo run --locked -q -p voltaic-cli -- sig --import --std
       - name: moon sync
         run: moon sync
       # `moon run :test` rather than a second, differently-spelled cargo

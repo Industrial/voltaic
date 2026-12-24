@@ -598,7 +598,11 @@ reply id params handle =
 token that spans lines, which the encoding cannot express
 ([doc 35 §10.6](<../../../docs/35 - 40 - LSP.md#106-a-multi-line-token-cannot-be-delta-encoded-so-it-is-skipped>)).
 `token_index` maps a token kind to its place in the legend
-[`capabilities`](capabilities.vlt.md) advertises.
+[`capabilities`](capabilities.vlt.md) advertises. An identifier that a member reads as a
+field by its bare name is a `property` instead, so a field and a local look different
+([doc 140 §3.6](<../../../docs/140 - 141 - What Is Implicit.md#36-fixtures-and-gates>));
+`field_spans` asks the driver where those reads are, and a file that does not parse has
+none.
 
 ```voltaic
 pub(crate) semantic_tokens : &str -> SemanticTokensResult
@@ -611,16 +615,17 @@ semantic_tokens source =
         r#data = Vec::new (),
       })
 
+  fields = field_spans source
   mut collected : Vec SemanticToken = Vec::new ()
-  mut last_line : u32  = 0
+  mut last_line : u32 = 0
   mut last_start : u32 = 0
   mut it = (&tokens).into_iter ()
   loop
     Some token = it.next () else break
-    kind =
-      | (token_index $ &token.kind) is Some index = index
-      | (token_index $ &token.kind) is None       =
-        continue
+    picked =
+      | fields.contains (&token.span) = Some FIELD
+      | _                             = token_index $ &token.kind
+    Some kind = picked else continue
     start = to_position source token.span.0
     end   = to_position source token.span.1
     | end.line != start.line =
@@ -643,6 +648,14 @@ semantic_tokens source =
     result_id = None,
     r#data = collected,
   })
+
+const FIELD : u32 = 8
+
+field_spans : &str -> Vec (usize, usize)
+field_spans source =
+  Ok parsed = voltaic_parser::parse_source source else return Vec::new ()
+  mut program = parsed
+  voltaic_driver::field_reads $ &mut program
 
 pub(crate) token_index : &TokenKind -> Option u32
 token_index (TokenKind::Kw _) = Some 0

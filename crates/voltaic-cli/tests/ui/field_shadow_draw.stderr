@@ -1,0 +1,11 @@
+error[VLT0302]: `base` is a field of `Bag`, and a draw of a member may not reuse it
+  --> field_shadow_draw.vlt.md:16:12
+   |
+16 |       Some base = cursor.next () else break
+   |            ^^^^
+  --> field_shadow_draw.vlt.md:9:3
+  |
+9 |   base  u32
+  |   ^^^^ `base` is declared here
+  = help: rename it, for example `base_local`; inside a member, `base` already reads the field (#516)
+

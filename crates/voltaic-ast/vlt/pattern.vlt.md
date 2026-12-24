@@ -162,8 +162,8 @@ pub data RecordPatternField
 
   pub rust_text : String
   rust_text =
-    | &it.pattern is Some pattern = format! \-> "{name.text}: {(.rust_text pattern)}"
-    | &it.pattern is None         = name.text.clone ()
+    | &pattern is Some pattern_local = format! \-> "{name.text}: {(.rust_text pattern_local)}"
+    | &pattern is None               = name.text.clone ()
 ```
 
 The rest of the file serves binary patterns. A `BitField` is one field with its width and

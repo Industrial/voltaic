@@ -10,8 +10,8 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id } = it
-    id
+    Transaction { id = id_local } = it
+    id_local
 
 settle : u32 -> u32
 settle id =

@@ -26,39 +26,39 @@ pub data Row
 
   pub join : &Self -> &Row -> Row
   join other =
-    mut effects = it.effects.clone ()
+    mut effects_local = it.effects.clone ()
     mut each = other.effects.iter ()
     loop
       Some e = each.next () else break
-      effects.insert (e.clone ())
-    mut variables = it.variables.clone ()
+      effects_local.insert (e.clone ())
+    mut variables_local = it.variables.clone ()
     mut each = other.variables.iter ()
     loop
       Some v = each.next () else break
-      variables.insert (v.clone ())
+      variables_local.insert (v.clone ())
     Row {
-      effects,
-      variables,
+      effects = effects_local,
+      variables = variables_local,
     }
 
   pub without : &Effect -> Row
   without effect =
-    mut effects = it.effects.clone ()
-    effects.remove effect
+    mut effects_local = it.effects.clone ()
+    effects_local.remove effect
     Row {
-      effects,
+      effects = effects_local,
       variables = it.variables.clone (),
     }
 
   pub discharge_fallible : &Self -> Row
   discharge_fallible =
-    mut effects = BTreeSet::new ()
+    mut effects_local = BTreeSet::new ()
     mut each = it.effects.iter ()
     loop
       Some e = each.next () else break
-      | !e.is_fallible () = effects.insert (e.clone ())
+      | !e.is_fallible () = effects_local.insert (e.clone ())
     Row {
-      effects,
+      effects = effects_local,
       variables = it.variables.clone (),
     }
 
@@ -80,9 +80,9 @@ pub data Row
   pub labels : Vec String
   labels =
     mut shown = (effects.iter ().map (\e -> e.to_string ())).collect () : Vec String
-    mut it = variables.iter ()
+    mut each = variables.iter ()
     loop
-      Some v = it.next () else break
+      Some v = each.next () else break
       shown.push (v.to_string ())
     shown
 
