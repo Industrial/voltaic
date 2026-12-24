@@ -104,7 +104,8 @@ where_body params p =
 
 `ensures_clause` reads `where result …`, a refinement on the function's result
 ([doc 95](<../../../docs/95 - 97 - Refinements.md>)); `RESULT` is the name it binds.
-`where_predicates` reads a Rust `where` clause on a signature and keeps it as text.
+`where_predicates` reads a Rust `where` clause on a signature and keeps it as text, a
+glued `.` between names spelled `::`, since a predicate names types (#512).
 
 ```voltaic
 pub(crate) ensures_clause : &mut Parser -> Result (Option Refinement) ParseError
@@ -147,7 +148,10 @@ where_predicates p =
       break
 
     | p.peek ().ws_before && !text.is_empty () = text.push ' '
-    text.push_str (&token_text kind)
+    spelled =
+      | kind is TokenKind::Dot && crate::signature::dotted_segment p (&last) = "::".to_string ()
+      | _                                                                    = token_text kind
+    text.push_str (&spelled)
     last := kind.clone ()
     p.advance ()
   | text.is_empty () =

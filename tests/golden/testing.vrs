@@ -5,7 +5,7 @@
 //! to the wrong macro would pass where it should fail.
 //! [Doc 03 §15](<../docs/03 - Voltaic Surface Design.md>) is the design.
 
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 

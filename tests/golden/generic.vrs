@@ -31,7 +31,7 @@ fn first<'a>(s: &'a str) -> &'a str {
 }
 
 /// No variables at all, so no generic list.
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 

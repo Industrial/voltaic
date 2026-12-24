@@ -28,6 +28,13 @@ use std::process::{Command, Output};
 /// The programs §6.7 covers.
 const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 
+/// Programs a 4.0 rewrite refuses for a reason its design already names, with the
+/// rewrite. Doc 142 §2.4: the file keeps the prefix of rewrites that passed, so it
+/// must still print what it printed. `strings` holds `String::from` inside a string
+/// hole, which `dotted` respells to a method call the hole then reads as one
+/// (batch 6's formatter and hole work, #512).
+const REFUSED_4: [(&str, &str); 1] = [("strings", "dotted")];
+
 fn fixtures() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/migrate/v2")
 }
@@ -118,7 +125,16 @@ fn every_v2_example_migrates_and_prints_what_it_printed() {
     };
     let dir = scratch(name, &from);
     let (migrated, said) = migrate(name, &dir);
-    if !migrated {
+    let known = REFUSED_4
+      .iter()
+      .find(|(program, _)| program == name)
+      .map(|(_, rewrite)| format!("the 4.0 rewrite `{rewrite}` refused"));
+    if let Some(refusal) = &known {
+      if migrated || !said.contains(refusal.as_str()) {
+        failures.push(format!("{name}: expected {refusal}:\n{said}"));
+        continue;
+      }
+    } else if !migrated {
       failures.push(format!("{name}: not migrated:\n{said}"));
       continue;
     }

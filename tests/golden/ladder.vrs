@@ -19,7 +19,7 @@ fn tier(spend: u64) -> &'static str {
 
 /// The same ladder as a value, bound to a name. The dedent ends it, so no bracket or keyword
 /// delimits it.
-fn settled(n: u64) -> u64 {
+const fn settled(n: u64) -> u64 {
     let adjusted = if n > 5 { n - 5 } else { n };
     adjusted * 2
 }
@@ -41,11 +41,11 @@ fn graded(spend: u64, floor: u64) -> &'static str {
 }
 
 /// A ladder reaches an argument through a binding: `reported` binds `chosen` and passes it.
-fn doubled(n: u64) -> u64 {
+const fn doubled(n: u64) -> u64 {
     n * 2
 }
 
-fn reported(n: u64) -> u64 {
+const fn reported(n: u64) -> u64 {
     let chosen = if n > 100 { 100 } else { n };
     doubled(chosen)
 }

@@ -14,7 +14,7 @@ fn parse(text: &str) -> Result<i32, String> {
     }
 }
 
-fn plus_one(n: i32) -> i32 {
+const fn plus_one(n: i32) -> i32 {
     n + 1
 }
 

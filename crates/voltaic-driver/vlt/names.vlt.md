@@ -162,6 +162,14 @@ hits_for name inside outside =
   std
 ```
 
+`std_path` is the standard table's path for a bare type name, which
+[`dotted`](dotted.vlt.md) reads as a type at the head of a dotted path.
+
+```voltaic
+pub(crate) std_path : &str -> Option (&'static str)
+std_path name = (STD_NAMES.iter ().find (\row -> row.0 == name)).map (\row -> row.1)
+```
+
 `taken_names` lists the names the file already has: imported, declared, or exported by
 a module it globs.
 

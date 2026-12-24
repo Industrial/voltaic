@@ -133,7 +133,10 @@ construction_refusals p fields span =
 
 `braced` reads a brace form and `bracketed` a list or, after a `|`, a comprehension.
 `byte_literal` spells a byte, `compound_assign` reads `+=` and its kin, `constructor_path`
-a capitalised path, and `field_init` one field of a record literal.
+a capitalised path, and `field_init` one field of a record literal. A pattern's head is
+always a path, so `separates_a_path` reads a glued `.` there as `::`, `Expr.Item { item, .. }`
+as `Expr::Item { item, .. }`
+([#512](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)).
 
 ```voltaic
 pub(crate) braced : &mut Parser -> Result Expr ParseError
@@ -261,7 +264,7 @@ constructor_path p =
   TokenKind::Ident first = &p.peek ().kind else return None
   mut reach = 0
   loop
-    | !((p.peek_at (reach + 1)).is_some_and (\t -> t.kind == TokenKind::ColonColon) && (ident_at p $ reach + 2).is_some ()) =
+    | !((p.peek_at (reach + 1)).is_some_and separates_a_path && (ident_at p $ reach + 2).is_some ()) =
       break
     reach += 2
   last_upper = (ident_at p reach).is_some_and (\text -> text.chars ().next ().is_some_and char::is_uppercase)
@@ -269,14 +272,19 @@ constructor_path p =
     return None
   mut text = first.clone ()
   p.advance ()
+  mut taken = 0
   loop
-    | !p.check (&TokenKind::ColonColon) =
+    | !(p.check (&TokenKind::ColonColon) || taken < reach && separates_a_path (p.peek ())) =
       break
+    taken += 2
     p.advance ()
     Some next = (member_name p "expected a name after `::`").ok () else break
     text.push_str "::"
     text.push_str (&next.text)
   Some text
+
+separates_a_path : &Token -> bool
+separates_a_path t = t.kind == TokenKind::ColonColon || t.kind == TokenKind::Dot && !t.ws_before
 
 pub(crate) field_init : &mut Parser -> Result FieldInit ParseError
 field_init p =

@@ -171,6 +171,7 @@ answer request documents evaluations =
     return reply id got (\params ->
       text      = (documents.text (&params.text_document.uri)).unwrap_or_default ()
       mut found = crate::inferred::hints text params.range
+      found.extend (crate::implicit::hints text (&params.text_document.uri) params.range)
       found.extend (evaluations.hints text (&params.text_document.uri) params.range)
       found)
 
@@ -230,7 +231,8 @@ cast request method =
 ```
 
 `declared` names a top-level item with the keyword that declares it. Hover shows the
-pair, and `definition` jumps to the item whose name is the word under the cursor.
+pair, and `definition` jumps to the item whose name is the word under the cursor, or,
+on a segment of a dotted path, to the item [`dotted`](dotted.vlt.md) follows the path to.
 
 ```voltaic
 pub(crate) declared : &Item -> Option (&'static str, String)
@@ -257,6 +259,11 @@ pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionRespons
 definition source uri at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
+  | crate::dotted::dotted_definition (&program.items) source offset is Some named =
+    return Some $ GotoDefinitionResponse::Scalar (Location {
+      uri = uri.clone (),
+      range = to_range source named,
+    })
   wanted = word_at source offset
   mut it = (&program.items).into_iter ()
   loop
@@ -463,7 +470,8 @@ formatting source =
   Some $ vec! \-> edit
 ```
 
-`hover` shows a local's inferred type when the cursor is on one, and otherwise the
+`hover` shows a local's inferred type when the cursor is on one, what a segment of a
+dotted path names when it is on one of those ([`dotted`](dotted.vlt.md)), and otherwise the
 innermost declaration around the cursor, by keyword and name with its first line.
 `innermost` looks inside inline modules.
 
@@ -473,6 +481,9 @@ hover source at =
   Ok program = voltaic_parser::parse_source source else return None
   offset = offset_of source at
   | local_hover source offset is Some shown =
+    return Some shown
+
+  | crate::dotted::dotted_hover (&program.items) source offset is Some shown =
     return Some shown
 
   found = innermost (&program.items) offset

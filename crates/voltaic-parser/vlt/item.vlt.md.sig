@@ -1,6 +1,12 @@
 # voltaic 2 signature sidecar — generated, do not edit
 alias_target : &mut Parser -> &Ident -> Result<String, ParseError> ! fail ParseError + diverge @ p shared, spelling shared
 const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
+value_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
+binds_a_value : &Parser -> bool ! mut depth + mut n + diverge @ p shared
+starts_a_signature : &Parser -> bool @ p shared
+ends_the_line : &TokenKind -> bool @ __vlt_a0 shared
+opens : &TokenKind -> bool @ __vlt_a0 shared
+closes : &TokenKind -> bool @ __vlt_a0 shared
 declares_an_operator : &Parser -> bool @ p shared
 extern_block : &mut Parser -> Vec<Trivia> -> usize -> Result<ExternBlock, ParseError> ! fail ParseError + panic + diverge @ p shared, leading owned, start owned
 import_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ImportDecl, ParseError> ! fail ParseError + mut depth + panic + diverge @ p shared, leading owned, start owned, visibility owned

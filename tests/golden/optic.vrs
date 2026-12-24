@@ -41,11 +41,11 @@ fn codes(people: &[Person]) -> Vec<u32> {
 /// `main` uses a selector as a sort key, where the adaptor's argument gives the closure its
 /// type, and `over` to update a nested field through the place, which moves and clones
 /// nothing.
-fn doubled(n: u32) -> u32 {
+const fn doubled(n: u32) -> u32 {
     n * 2
 }
 
-fn succ(n: u32) -> u32 {
+const fn succ(n: u32) -> u32 {
     n + 1
 }
 

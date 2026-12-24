@@ -1,0 +1,14 @@
+error[VLT0150]: `COUNT` has an interior-mutable type, `Cell<u32>`, and a module-scope value of one cannot be a `const`: every use would get a fresh copy
+  --> module_value_interior.vlt.md:13:1
+   |
+13 | COUNT : Cell u32 = Cell::new 0
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: shared mutable state at module scope is a `static`, which Voltaic does not infer: write it in a `rust` block (#524), or make the value a local that is passed where it is used
+
+error[VLT0150]: `HELD` has an interior-mutable type, `Held`, and a module-scope value of one cannot be a `const`: every use would get a fresh copy
+  --> module_value_interior.vlt.md:14:1
+   |
+14 | HELD : Held = Held (Cell::new 1)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: shared mutable state at module scope is a `static`, which Voltaic does not infer: write it in a `rust` block (#524), or make the value a local that is passed where it is used
+

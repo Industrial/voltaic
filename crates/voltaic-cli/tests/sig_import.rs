@@ -72,6 +72,7 @@ fn project(tag: &str, cached: bool) -> PathBuf {
     "generic.vlt.md",
     "propagate.vlt.md",
     "provided.vlt.md",
+    "borrow_inferred.vlt.md",
   ] {
     std::fs::copy(corpus().join(source), root.join(source)).expect("should copy the source");
   }
@@ -775,4 +776,36 @@ fn a_provided_trait_method_is_inferred_from_its_imported_row() {
   let root = project("provided", true);
   let out = voltaic(&root, &["sig", "provided.vlt.md"]);
   expect("provided.stdout", &String::from_utf8_lossy(&out.stdout));
+}
+
+/// #514: an argument written bare is borrowed from a dependency's parameter type, which
+/// only its imported signatures give: `total(&bytes, …)` and `parse(&text)`.
+#[test]
+fn a_bare_argument_is_borrowed_from_a_dependency_s_parameter_type() {
+  let root = project("borrow", true);
+  let out = voltaic(&root, &["build", "borrow_inferred.vlt.md"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written = std::fs::read_to_string(root.join("borrow_inferred.vrs"))
+    .expect("should write borrow_inferred.vrs");
+  expect("borrow_inferred.vrs", &written);
+}
+
+/// Without the import nothing says the parameters are references, so the arguments
+/// are passed as written and rustc's error names them.
+#[test]
+fn without_the_import_a_bare_argument_is_passed_as_written() {
+  let root = project("borrow-without", false);
+  let out = voltaic(&root, &["build", "borrow_inferred.vlt.md"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written = std::fs::read_to_string(root.join("borrow_inferred.vrs"))
+    .expect("should write borrow_inferred.vrs");
+  expect("borrow_inferred_without.vrs", &written);
 }

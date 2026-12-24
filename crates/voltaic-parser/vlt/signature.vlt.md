@@ -4,6 +4,12 @@
 atom or as far as a type can go. Types are kept as text because Voltaic writes them through
 to Rust. `open_record` reads an anonymous record type.
 
+A type is always a path, so a `.` glued between two names in one is Rust's `::`
+([#512](<../../../docs/141 - Names, Records and Declarations.md#14-the-lowering>)):
+`std.sync.Mutex` is captured as `std::sync::Mutex` and `Self.Item` as `Self::Item`.
+`dotted_segment` is that test, shared with the other positions that are always paths:
+imports, associated definitions, constructor patterns, instance heads and `deriving`.
+
 ```voltaic
 @!voltaic::propagate
 
@@ -21,6 +27,16 @@ pub(crate) can_end_a_type : &TokenKind -> bool
 can_end_a_type (TokenKind::Ident _ or TokenKind::Gt or TokenKind::Shr or TokenKind::Compose or TokenKind::RParen or TokenKind::RBracket) = true
 can_end_a_type (TokenKind::Kw (Keyword::SelfType)) = true
 can_end_a_type _ = false
+
+pub(crate) dotted_segment : &Parser -> &TokenKind -> bool
+dotted_segment p before =
+  | !names_a_segment before || p.peek ().ws_before =
+    return false
+  (p.peek_at 1).is_some_and (\t -> !t.ws_before && names_a_segment (&t.kind))
+
+pub(crate) names_a_segment : &TokenKind -> bool
+names_a_segment (TokenKind::Ident _ or TokenKind::Kw (Keyword::SelfType)) = true
+names_a_segment _ = false
 
 pub(crate) capture_type : &mut Parser -> &str -> TypeStop -> Result TypeExpr ParseError
 capture_type p message stop =
@@ -87,6 +103,14 @@ capture_type p message stop =
       prev_kind := TokenKind::RParen
       prev_was_a_name := false
       closed_a_named_group := false
+      continue
+
+    | kind is TokenKind::Dot && dotted_segment p (&prev_kind) =
+      text.push_str "::"
+      prev_kind := TokenKind::ColonColon
+      prev_was_a_name := false
+      closed_a_named_group := false
+      p.advance ()
       continue
 
     | kind is TokenKind::LParen                                                              =
@@ -525,7 +549,7 @@ type_app p =
   | grouped = p.advance ()
   mut head = p.ident "expected a type name"
   loop
-    | !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before) =
+    | !(p.check (&TokenKind::ColonColon) && !p.peek ().ws_before || p.check (&TokenKind::Dot) && dotted_segment p (&TokenKind::Ident (head.text.clone ()))) =
       break
     p.advance ()
     segment = p.ident "expected a name after `::`"

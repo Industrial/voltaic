@@ -18,7 +18,7 @@ fn merge(a: BTreeSet<u32>, b: BTreeSet<u32>) -> BTreeSet<u32> {
     out
 }
 
-fn diff(n: u32, m: u32) -> u32 {
+const fn diff(n: u32, m: u32) -> u32 {
     n - m
 }
 

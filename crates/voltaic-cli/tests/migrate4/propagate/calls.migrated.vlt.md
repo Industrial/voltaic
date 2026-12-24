@@ -1,0 +1,29 @@
+# Propagation turned on
+
+A 3.x file that writes its `?`. `twice` propagates `parse a` by hand, and `kept` binds the
+`Result` and tests it, so once the file propagates by default that call needs `~`.
+
+```voltaic
+@!voltaic::propagate
+
+parse : &str -> Result i32 String
+parse text =
+  | text == "1" = Ok 1
+  | _           = Err $ "bad".to_string ()
+
+twice : &str -> Result i32 String
+twice a =
+  x = parse a
+  Ok $ x * 2
+
+kept : &str -> Result i32 String
+kept a =
+  r = ~parse a
+  | r is Ok v = Ok $ v + 100
+  | _         = Err $ "kept an error".to_string ()
+
+main : ()
+main =
+  println! \-> "{(twice "1" else 0)} {(kept "x" else 0)}"
+  ()
+```

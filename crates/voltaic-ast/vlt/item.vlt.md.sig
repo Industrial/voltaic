@@ -71,6 +71,7 @@ ConstDecl.owner field
 ConstDecl.ty field
 ConstDecl.value field
 ConstDecl.is_static field
+ConstDecl.inferred field
 ConstDecl.visibility field
 ConstDecl.span field
 ConstDecl.leading field

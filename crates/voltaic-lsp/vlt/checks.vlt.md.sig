@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-saved : Checks -> &Uri -> &str -> () ! diverge @ it shared, uri owned, source shared
-changed : Checks -> &Uri -> () ! diverge @ it shared, uri owned
+saved : Checks -> &Uri -> &str -> () ! diverge @ it shared, uri shared, source shared
+changed : Checks -> &Uri -> () ! diverge @ it shared, uri shared
 send : Checks -> &Uri -> Option<String> -> () ! diverge @ it shared, uri shared, source owned
 start : Outbox<Message> -> Duration -> Checks @ outbox shared, debounce shared
 debounce : &serde_json::Value -> Duration @ params shared

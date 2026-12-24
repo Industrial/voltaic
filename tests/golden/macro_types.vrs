@@ -5,7 +5,7 @@
 //! needs no signature. Each one below reaches a written type through `scaled`, as
 //! `inferred.vlt.md` shows, and the macro supplies the result.
 
-fn scaled(n: i32) -> i32 {
+const fn scaled(n: i32) -> i32 {
     n * 2
 }
 

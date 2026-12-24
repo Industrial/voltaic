@@ -894,6 +894,151 @@ a value, such as `map.insert k v`, is rustc's `E0277`; write `_ = map.insert k v
 Fixtures: `crates/voltaic-cli/tests/migrate4/unit_tail/tails.vlt.md` and its
 `.migrated.vlt.md`.
 
+
+#### Dotted paths (#512)
+
+`.` is the only path separator: modules, types, associated items, fields and methods are
+all reached with it, and `::` appears only in the generated Rust, in `rust` blocks and in
+macro verbatim bodies. A chain that starts at a bare name reads its head in this order: a
+value in scope (the chain stays a field or method access), a module (`crate`, `super`,
+`self`, `std`, `core`, `alloc`, a `module` or `import` of the file, a sibling module, a
+dependency in `Cargo.lock`), a type, and finally letter case. Where a path ends is read
+from the page: a call (`!` or arguments) ends it, after a type exactly one segment
+belongs to it, and an `ALL_CAPS` segment is a constant.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `import std::fmt::{self, Write}` | `import std.fmt.{self, Write}` | `migrate4/dotted` |
+| `std::fs::read_to_string path` | `std.fs.read_to_string path` | `migrate4/dotted` |
+| `Vec::new!`, `u32::MAX` | `Vec.new!`, `u32.MAX` | `migrate4/dotted` |
+| `Counter::start : u32 -> Self` | `Counter.start : u32 -> Self` | `migrate4/dotted` |
+| `\| s is Shape::Circle r =` | `\| s is Shape.Circle r =` | `migrate4/dotted` |
+| `x : std::path::Path`, `Self::Item` | `x : std.path.Path`, `Self.Item` | `migrate4/dotted` |
+| `"{inner::deeper::deep}"` | `"{inner.deeper.deep}"` | `migrate4/dotted` |
+| a local named like a module the file imports with `{self}`, read with `.` | a renamed local, or an aliased import | **manual**: the rewrite refuses the file with `VLT0502` |
+
+`VLT0502` names both readings when a dotted head is a value in scope and also a module or
+type the file claims (`fmt` bound as a local beside `import std.fmt.{self}`); rename the
+local or alias the import. A dependency the file never imports does not collide: the local
+wins. `VLT0503` is a lowercase head that is no local, no module of the crate and no
+dependency, in a file with no glob import.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/dotted/paths.vlt.md` with its
+`.migrated.vlt.md`; `collision.vlt.md` is the manual case.
+
+#### Borrows inferred at call sites (#514)
+
+An argument is written bare, and the compiler writes `&` or `&mut` from the callee's
+parameter type: a function or method of the same file, a function a sibling publishes in
+its sidecar, or a dependency's imported signature. `&` stays in types, and an explicit
+`&x` stays legal.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `head (&ys)` to `head : &[i64] -> i64` | `head ys` | `migrate4/borrow` |
+| `grow (&mut ys)` to `grow : &mut Vec i64 -> ()` | `grow ys` | `migrate4/borrow` |
+| `t.add (&xs)` to `add : &mut Self -> &Vec u32 -> ()` | `t.add xs` | `migrate4/borrow` |
+| `size (&ys)` to `size : &a -> usize` | kept: a type variable is never borrowed for | `migrate4/borrow` keeps it |
+| `std::fs::read_to_string (&path)` (`P: AsRef<Path>`) | kept | `migrate4/borrow` keeps it |
+| `s.push_str (&word)` and other `std` methods | kept: the imported `std` rows carry a method's result, not its parameters | `migrate4/borrow` keeps it |
+
+The rewrite deletes only the borrows the inference marks, and the page's gate proves the
+Rust byte-identical. Where Voltaic cannot see a parameter type, rustc's `E0308` is mapped
+back with *"write `&xs`"*; a value a by-value call moved is `E0382`, with *"pass `&xs` …
+or `xs@clone`"*. No clone is ever inserted.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/borrow/written.vlt.md` and its `.migrated.vlt.md`.
+
+#### `mut` is inferred from use (#518)
+
+A binding is `mut` in the Rust when something mutates it: an assignment, a compound
+assignment, a write through a field or index, `&mut x` (written or inferred), `x@unique`,
+a method taking `&mut self` (`push`, `Iterator::next`), including inside a closure.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `mut n = 0` then `n += 1` | `n = 0` | `migrate4/mutable` (rewrite `mut`) |
+| `mut xs = Vec::new ()` then `xs.push 3` | `xs = Vec::new ()` | `migrate4/mutable` |
+| `mut spare = 1`, never mutated | kept: the inference would not write it | **manual** (delete it; rustc warned it unused) |
+| `mut it = text.split_whitespace ()` then `it.next ()` | `it = text.split_whitespace ()` | **manual for now**: the compiler infers it, the migrator does not yet see the cursor's type |
+| `mut x` mutated only by a method whose receiver Lattice cannot see | kept | **manual**: write `x@unique` at the use, or import the method's signature |
+| a parameter copied into a `mut` local to mutate it | the parameter mutated directly: emitted `mut xs: Vec i32` | **manual** (a new spelling, not a deletion) |
+| (no 3.x spelling) | a pattern binder mutated: emitted `Some(mut v)` | nothing to rewrite |
+
+Where Voltaic cannot see a method's receiver mode, rustc's `E0596` is mapped back with
+*"write `it@unique.next!`, or import the method's signature"*.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/mut/written.vlt.md` and its `.migrated.vlt.md`.
+
+#### `move` inferred where a closure escapes (#519)
+
+A closure is written without `move`, and the compiler writes `move` where the closure
+escapes the frame that owns a capture and some capture would otherwise be taken by
+reference: a closure returned as an `impl` or a `Box`, or passed to `std::thread::spawn` or
+to a parameter of the same file written `'static` or `Box`. `x@owned` on a capture forces
+`move` on its closure. A closure whose every capture it consumes gets no `move`, since Rust
+already takes those by value.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `adder n = move \x -> x + n` (`-> impl Fn(i32) -> i32`) | `adder n = (x -> x + n)` | `migrate4/moving` (rewrite `move`) |
+| `std::thread::spawn $ move \-> work n` with `n` only read | `std::thread::spawn (-> work n)` | `migrate4/moving` |
+| `xs.into_iter ().filter (move \x -> *x > k)` returned as `impl Iterator` | without `move` | `migrate4/moving` |
+| `move` on a closure handed to a callee Voltaic cannot see | kept | **manual**: write `n@owned` on one capture, or import the callee's signature |
+| `move` on an escaping closure whose every capture it consumes | kept | **manual**: inference writes no `move` there, so deleting it changes the Rust; delete it by hand if nothing else needs it |
+
+Where Voltaic cannot see that a callee keeps a closure, rustc's `E0373` is mapped back with
+*"mark a capture `n@owned`, or import `f`'s signature"*.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/move/written.vlt.md` and its `.migrated.vlt.md`.
+
+#### Errors propagate by default (#513)
+
+In a function returning `Result` or `Option`, a call Lattice knows can fail, of the same
+kind, passes its failure up with no mark; `~e` keeps the value. In the window this is still
+behind `@!voltaic::propagate`, and `?` stays legal everywhere. Whether a call propagates
+depends on where its value goes (doc 140 §7.1): a statement, the function's tail, `~`, a
+parameter or ascription typed `Result`/`Option`, the scrutinee of `is` and the left of
+`else` keep the value; a payload position or a fresh binding used as the payload
+propagates. An unsigned function under the attribute now gets its inferred error union.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `x = (parse a)?` | `x = parse a` | `migrate4/propagate` (adds `@!voltaic::propagate`) |
+| `r = parse a` then `r is Ok v` | `r = ~parse a` | `migrate4/propagate` |
+| `describe (parse a)` under the attribute, a `Result` parameter | unchanged; no longer propagated (was rustc's `E0308`) | nothing to rewrite |
+| a call whose type Lattice cannot see, used as the payload | a signed helper or an imported signature | **manual**: no `?` can be inferred |
+| a value used only in `{x:?}` or passed to `assert_eq!` (`VLT0717`, a warning) | `~` or a typed binding | **manual**: a type changes the Rust |
+| `@!voltaic::propagate` | deleted at refusal | `migrate4/propagate_default`, later |
+
+#### `async` is inferred (#520)
+
+A function that awaits (`<-`) a call to an async function of its file is `async` without
+the marker, to a fixed point along a chain of them. Two shapes have nothing to infer from
+and take `@async`, an attribute that never reaches the `.vrs`: a function that must be async
+but awaits nothing, above its signature, and a block that is a future value, above its
+binding. The written marker and `async` blocks stay legal in the window.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `quadruple : async i32 -> i32` (awaits `double`) | `quadruple : i32 -> i32` | `migrate4/async` |
+| `double : async i32 -> i32` (awaits nothing) | `@async` above `double : i32 -> i32` | `migrate4/async` |
+| `work = async` over a block | `@async` above `work =` | `migrate4/async` |
+| `owned_len s = async move …` under a written `impl Future` | unchanged | **manual / not yet**: the type-directed async block (doc 140 §9.1) is not implemented in the window |
+| an async class member with no default body | unchanged | **not yet**: `@async` on a class signature is not implemented |
+
+#### `const fn` is inferred (#521)
+
+A private function that is pure, total and built only from the const-safe list is emitted
+`const fn` with no marker (doc 140 §10.1); a published one never is. In the window the
+written `const` stays legal.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| a private pure function on primitives | unchanged source; its Rust gains `const` | nothing to rewrite (a reviewed golden diff) |
+| `const NAME : T = v` | `NAME : T = v` | `migrate4/const` (an interior-mutable one keeps `const`: `VLT0150`) |
+| a `const` marker on a published function | moved to a `rust` block | **manual** (none in the corpus) |
+
 ---
 
 ## 4. What you gain

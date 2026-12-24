@@ -8,7 +8,7 @@
 //! refused with `VLT0154`.
 //! [Doc 108](<../docs/108 - 110 - Safe Data Parallelism.md>) is the design.
 
-fn square(n: u64) -> u64 {
+const fn square(n: u64) -> u64 {
     n * n
 }
 

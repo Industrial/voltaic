@@ -107,6 +107,64 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `VLT0113` *UnitTail* is retired and its number is never reused. The `migrate4/unit_tail`
   rewrite deletes each `()` tail and each
   top-level `: ()` signature whose deletion leaves the generated Rust byte-identical.
+- **Dotted paths** (#512, doc 141 §1). `.` separates modules, types and associated items as
+  well as fields and methods: `std.fs.read_to_string path`, `Vec.new!`,
+  `std.sync.Mutex.new 0`, `import std.fmt.{self, Write}`, `Counter.start : u32 -> Self`,
+  `| e is Expr.Item { item, .. } =`, `&std.path.Path` in a type. A dotted chain whose head
+  is a bare name is read by doc 141 §1.3's order (a value in scope, then a module, then a
+  type, then letter case) by the new driver pass `dotted`, which builds the same `Path`
+  the `::` spelling builds, so the generated Rust is byte-identical. Two new refusals:
+  `VLT0502` (`DottedHeadAmbiguous`), a head that is a value in scope and a module or type
+  the file claims; `VLT0503` (`UnknownDottedHead`), a lowercase head that is no local,
+  module or dependency. `::` keeps working in the window, and
+  `voltaic migrate --only dotted` respells it. Hover and go-to-definition follow each
+  segment of a dotted path.
+- **Borrows inferred at call sites** (#514, doc 141 §6). An argument written bare to a
+  parameter typed `&T` or `&mut T` is emitted `&x` / `&mut x` when the argument is a place
+  rooted at a `let` or at a parameter of a signed function, and its type is `T` or one
+  rustc's deref coercion reaches `T` from (`String` → `&str`, `Vec T` → `&[T]`, `PathBuf`,
+  `OsString`, `Box T`). The parameter types are this file's written signatures (functions
+  and methods), a dependency's imported signatures (#45), and a sibling's sidecar for a
+  name imported from `crate::`. Lattice now unifies such an argument with the parameter's
+  referent instead of the reference, and an argument still unknown waits until the calls
+  are released, so an untyped binding (`xs = vec! [3, 4]`) keeps its own type. Generic,
+  `impl`, `dyn` and unknown parameters get the argument as written; rustc's `E0308` there,
+  and `E0382` after a by-value call, are mapped back with a help naming `&x` or `x@clone`.
+  An explicit `&x` stays legal; no clone is ever inserted. `docs/DECLINED.md`'s row is
+  lifted with doc 140 §6's text. The `migrate4/borrow` page (not registered) deletes each
+  written `&` the inference reproduces, with the parentheses it leaves.
+- **`mut` is inferred from use** (#518, doc 141 §4). A binding written without `mut` is
+  emitted `mut` when Lattice finds a use that mutates it: an assignment or compound
+  assignment to it, a write through a field or index of a binding that holds its value,
+  `&mut x` (written or inferred by #514) or `x@unique`, a method taking `&mut self` (this
+  file's, or std's: the collections' table and, new, std trait rows such as
+  `Iterator::next`, #681 item 1), at any depth and inside closures, or a mention in a `rust`
+  block. This covers a `let` (`let mut`), a parameter of a single-equation function
+  (`mut name: T`), a pattern binder (`Some(mut v)`, `for mut x`), and a `let` holding a
+  closure that mutates a capture and is called (`let mut add = |x| …`). A use whose
+  binding's type Lattice did not settle is left to rustc; `E0596`/`E0384` are mapped back
+  with a help naming `x@unique` or the method's signature. A written `mut` stays legal.
+  `tests/check/immutable_assignment.vlt.md` becomes `tests/run/mut_inferred_assign.vlt.md`.
+  The `migrate4/mutable` page (rewrite `mut`, not registered) deletes each written `mut` on
+  a `let` the inference reproduces.
+- **A body whose result is `()` reads its last line as a statement** in mode inference, so
+  `f x = consume x` infers `x` as `consume x; ()` did (shared, not owned) (#518 prerequisite).
+- **`move` inferred where a closure escapes** (#519, doc 141 §8). A closure written without
+  `move` is emitted `move` when it escapes (part of a function's result whose written type
+  is an `impl` or a `Box`, or passed to `std::thread::spawn` or to a same-file parameter
+  written `'static` or `Box`) and some capture would otherwise be taken by reference: a
+  `Copy` capture, or one the body only reads, mutates or lends. `x@owned` on a capture
+  forces it. A written `move` stays legal. rustc's `E0373` on a closure Voltaic could not see
+  escape is mapped back with a help naming `@owned`. The `migrate4/moving` page (rewrite
+  `move`, not registered) deletes each written `move` the inference reproduces.
+- **std receiver modes as rows** (#681 item 1). `std_receiver` gains the `&mut self`
+  methods of std's traits (`Iterator`, `DoubleEndedIterator`, `io::Read`, `BufRead`,
+  `io::Write`, `Seek`, `fmt::Write`, `Hasher`), read through a type's `implements` rows,
+  and an iterator is also recognised by a std `next` method of its own.
+- **#513, the switch:** under `@!voltaic::propagate` a call whose value goes to a `Result`- or `Option`-typed parameter, an ascription or an `is` test keeps its value instead of propagating (doc 140 §7.1); an unsigned function gets its inferred error union (doc 105 §6, doc 140 §7.2); `VLT0717` *PropagationAmbiguous* warns where the value could be the `Result` or its payload (a `{x:?}`-only binding, a non-printing macro argument). Rewrite page `migrate4/propagate`, not yet registered.
+- **#680:** a function that takes a fallible callback is no longer read as fallible from its sidecar, so its call sites get no wrong `?`.
+- **#520:** `async` is inferred for a free function that awaits a call to an async function of its file; `@async` marks a function that awaits nothing and, above a local binding, a block that is a future value (doc 140 §9). Rewrite page `migrate4/async` (file `migrate4/async_inferred.vlt.md`, since `async` is a keyword and cannot name a module), not yet registered.
+- **#521, `const` inferred:** a private free function whose row is empty, whose parameters and result are written primitive types, and whose body uses only the const-safe list is emitted `const fn`; a published function never is (Q15), and no `#[must_use]` is emitted. A module-scope value is written `NAME : T = v` with no keyword and is a `const` (`pub` stays `pub const`); `VLT0150` *ModuleValueNotConst* refuses one rustc could not compute (help: `@lazy`) and one of an interior-mutable type, which is never `const`. The 3.x migration gate against recorded Rust forgives an inferred `const fn`, which no run-time call can observe.
 
 ## [3.1.0] - 2026-12-23
 

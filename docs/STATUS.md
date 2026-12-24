@@ -33,24 +33,24 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2995 | 0 |
+| `voltaic-ast` | 2997 | 0 |
 | `voltaic-bench` | 754 | 576 |
-| `voltaic-cli` | 12608 | 30003 |
+| `voltaic-cli` | 12608 | 30618 |
 | `voltaic-dap` | 1225 | 308 |
-| `voltaic-diag` | 1509 | 176 |
-| `voltaic-driver` | 39205 | 3006 |
-| `voltaic-emit` | 6470 | 4847 |
-| `voltaic-fmt` | 3997 | 2899 |
+| `voltaic-diag` | 1521 | 176 |
+| `voltaic-driver` | 43374 | 3071 |
+| `voltaic-emit` | 6471 | 4847 |
+| `voltaic-fmt` | 3997 | 2909 |
 | `voltaic-fuzz` | 107 | 464 |
-| `voltaic-lattice` | 20712 | 5543 |
+| `voltaic-lattice` | 21337 | 5543 |
 | `voltaic-lexer` | 3434 | 1444 |
 | `voltaic-lift` | 3361 | 515 |
-| `voltaic-lsp` | 4436 | 3434 |
+| `voltaic-lsp` | 4715 | 3565 |
 | `voltaic-mcp` | 650 | 1337 |
-| `voltaic-parser` | 12449 | 1252 |
+| `voltaic-parser` | 12595 | 1252 |
 | `voltaic-seed` | 178 | 1205 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **115072** | **57322** |
+| **total** | **120306** | **58143** |
 
 ---
 
@@ -73,12 +73,12 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt`, `*.vlt.md` | 100 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 99 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 277 | the diagnostic a bad program gets |
-| `crates/voltaic-cli/tests/lint/*.vlt` | 13 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 163 | what a program prints |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 281 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/lint/*.vlt` | 14 | the warning a questionable program gets |
+| `crates/voltaic-cli/tests/run/*.stdout` | 190 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
-| `crates/voltaic-cli/tests/sidecar/*.sig` | 6 | the published signature, as exact text |
-| `tests/unreachable/*.vlt` | 2 | the gaps below, asserted to **still fail** |
+| `crates/voltaic-cli/tests/sidecar/*.sig` | 7 | the published signature, as exact text |
+| `tests/unreachable/*.vlt` | 3 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 
 **100 examples and 99 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "100 examples, all green" would be rounding up by exactly one file.
@@ -87,11 +87,12 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 ## Gaps
 
-2 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
+3 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
 
 | Construct | Fixture |
 |---|---|
 | Macro definitions | `tests/unreachable/macro_def.vlt.md` |
+| Qualified paths `<T as Trait>::f` | `tests/unreachable/qualified_path.vlt.md` |
 | deriving templates | `tests/unreachable/template.vlt.md` |
 
 Full grading, with the nearest working alternative for each: `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in `docs/DECLINED.md`.

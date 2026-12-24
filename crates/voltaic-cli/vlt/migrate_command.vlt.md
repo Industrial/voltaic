@@ -275,7 +275,7 @@ the file's name for the list of refused files.
 ```voltaic
 fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
 fourth path source rewrites parsed entry =
-  outcome           = ~voltaic_driver::migrate_text path source rewrites sidecar_rendered
+  outcome           = voltaic_driver::migrate_text path source rewrites sidecar_rendered
   names : Vec Value = (outcome.applied.iter ().map (\name -> Value::String $ name.to_string ())).collect ()
   crate::diagnostics_json::put entry "rewrites" $ Value::Array names
   changed = outcome.text != source

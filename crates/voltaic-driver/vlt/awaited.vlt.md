@@ -113,6 +113,121 @@ lifted path body pures span =
   }
 ```
 
+`infer_async` is #520's `async` inferred from the body
+([doc 140 §9](<../../../docs/140 - 141 - What Is Implicit.md#9-520--async-is-inferred-from-the-effect-row>)).
+A free function that awaits a call to an async function of the same file, with `<-`
+outside an async block, a `do` block, a lambda or a nested item, is `async` whether or not
+its signature says so, found to a fixed point so a chain of them is inferred whole; in 3.x the same function
+without the marker was rustc's *"`await` is only allowed inside `async` functions"*, so
+nothing that built changes. Two shapes have no await to infer from, and take `@async`, an
+attribute consumed here that never reaches the `.vrs`: above a signature, a function that
+must be async but awaits nothing; above a local binding, a block that is a future value,
+`let work = async { … };`. The written `async` marker and `async` blocks stay legal in the
+window. Only a call to a function known to be async seeds the inference, because `<-` on
+a colourless call ([doc 107](<../../../docs/107 - 109 - Colourless Async.md>)) is not an
+await of a future and must leave its function's colour to [`colourless`](colourless.vlt.md).
+A local bound under `@async` is a future too, so awaiting it makes its function async.
+
+```voltaic
+pub(crate) infer_async : &mut Program -> ()
+infer_async program =
+  mut known : Vec String = Vec::new ()
+  mut it = program.items.iter_mut ()
+  loop
+    Some item = it.next () else break
+    | item is Item::Fn f =
+      | consumed $ &mut f.leading =
+        f.sig.is_async := true
+      mut clauses = f.clauses.iter_mut ()
+      loop
+        Some clause = clauses.next () else break
+        | &mut clause.body is ClauseBody::Plain block = known.extend (deferred_blocks block)
+      | f.sig.is_async = known.push (f.name.text.clone ())
+  loop
+    mut grew = false
+    mut walk = program.items.iter_mut ()
+    loop
+      Some item = walk.next () else break
+      | item is Item::Fn f && !f.sig.is_async && f.clauses.iter ().any (\c -> clause_awaits c $ known.as_slice ()) =
+        f.sig.is_async := true
+        known.push (f.name.text.clone ())
+        grew := true
+    | !grew =
+      break
+  ()
+
+consumed : &mut Vec voltaic_ast::Trivia -> bool
+consumed leading =
+  before = leading.len ()
+  leading.retain (\t -> !(t.kind == voltaic_ast::TriviaKind::Attribute && t.text.trim () == "async"))
+  leading.len () != before
+
+deferred_blocks : &mut Block -> Vec String
+deferred_blocks block =
+  mut names : Vec String = Vec::new ()
+  mut it = block.stmts.iter_mut ()
+  loop
+    Some stmt = it.next () else break
+    | !consumed (&mut stmt.leading) =
+      continue
+    Expr::Binding b = &mut stmt.expr else continue
+    | &b.pattern is Pattern::Binding name = names.push (name.text.clone ())
+    at = b.value.span ()
+    held = std::mem::replace (&mut b.value) (Expr::Unit {
+      span = at,
+    })
+    body =
+      | held is Expr::Block { body, .. } = body
+      | _                                = Block {
+        stmts = vec! \-> Stmt {
+          expr = held,
+          span = at,
+          leading = Vec::new (),
+          trailing = None,
+        },
+        span = at,
+      }
+    b.value := Expr::AsyncBlock {
+      body,
+      is_move = false,
+      span = at,
+    }
+  names
+
+clause_awaits : &Clause -> &[String] -> bool
+clause_awaits clause known = body_awaits (&clause.body) known
+
+body_awaits : &ClauseBody -> &[String] -> bool
+body_awaits (ClauseBody::Plain block) known  = block_awaits block known
+body_awaits (ClauseBody::Guarded rows) known = rows.iter ().any (\r -> block_awaits (&r.body) known)
+
+block_awaits : &Block -> &[String] -> bool
+block_awaits block known = block.stmts.iter ().any (\s -> awaits (&s.expr) known)
+
+awaits : &Expr -> &[String] -> bool
+awaits e known =
+  | e is Expr::Await { value, .. }                                         = awaits_future value known
+  | e is Expr::AsyncBlock { .. } or Expr::Lambda { .. } or Expr::Do { .. } = false
+  | e is Expr::Item { .. }                                                 = false
+  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. }        = block_awaits body known
+  | e is Expr::Loop { body, .. }                                           = block_awaits body known
+  | e is Expr::For { source, body, .. }                                    = awaits source known || block_awaits body known
+  | e is Expr::If { then_block, r#otherwise, .. }                          = block_awaits then_block known || r#otherwise.as_ref ().is_some_and (\b -> block_awaits b known)
+  | e is Expr::Ladder { rows, .. }                                         = rows.iter ().any (\r -> block_awaits (&r.body) known)
+  | e is Expr::Case { scrutinee, arms, .. }                                = awaits scrutinee known || arms.iter ().any (\a -> awaits (&a.body) known)
+  | e is Expr::Binding b                                                   = awaits (&b.value) known
+  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. }              = awaits inner known
+  | e is Expr::Return { value, .. }                                        = value.as_ref ().is_some_and (\v -> awaits v known)
+  | _                                                                      = false
+
+awaits_future : &Expr -> &[String] -> bool
+awaits_future value known =
+  | value is Expr::Paren { inner, .. }                                         = awaits_future inner known
+  | value is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident name = known.contains (&name.text)
+  | value is Expr::Ident name                                                  = known.contains (&name.text)
+  | _                                                                          = false
+```
+
 `output_of` reads `T` out of `impl Future<Output = T>`.
 
 ```voltaic

@@ -191,6 +191,7 @@ item_of member head shown =
     ty,
     value,
     is_static = false,
+    inferred = false,
     visibility,
     leading,
   })

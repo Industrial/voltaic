@@ -1,5 +1,5 @@
 # voltaic 2 signature sidecar — generated, do not edit
-put : &mut Map<String, Value> -> &str -> Value -> () @ map shared, key shared, value owned
+put : &mut Map<String, Value> -> &str -> Value -> () @ map shared, key shared, value shared
 diagnostic_json : &voltaic_diag::Diagnostic -> Value @ found shared
 wire_json : &voltaic_diag::Wire -> Value @ found shared
 document : &[voltaic_diag::Diagnostic] -> Value @ found shared

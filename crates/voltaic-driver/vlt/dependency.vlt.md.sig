@@ -5,6 +5,7 @@ sigs_dir : &Path -> PathBuf ! io @ root shared
 sig_file : &str -> &str -> String @ name shared, version shared
 locked_packages : &str -> Vec<Locked> ! mut last + mut listing @ text shared
 unquoted : &str -> String @ line shared
+direct_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut last + mut listing + diverge @ from shared
 dependency_signatures : &Program -> &Path -> Declarations ! io + mut ? + mut climbed + mut here + mut kept + mut last + mut listing + diverge @ program shared, from shared
 implements_of : &str -> &str -> Vec<(String, String)> @ text shared, head owned
 localised : &[(String, String)] -> &[(String, String)] -> Vec<(String, String)> @ rows shared, imports owned

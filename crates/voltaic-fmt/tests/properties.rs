@@ -32,6 +32,15 @@ mod support;
 /// exemption `examples.rs` declares, named here rather than silently skipped.
 const NOT_PARSEABLE: [&str; 1] = ["lexical.vlt"];
 
+/// UI cases written in a 4.0 spelling the formatter does not print yet: #521's
+/// module-scope value, `NAME : T = v` with no `const`, which the formatter
+/// writes back with the marker, so the program it parses to changes. Batch 6
+/// teaches the formatter the 4.0 form (doc 138 §3.4) and empties this list.
+const FOUR_ZERO_SPELLED: [&str; 2] = [
+  "module_value_interior.vlt.md",
+  "module_value_not_const.vlt.md",
+];
+
 /// Programs outside the three corpus directories that `voltaic fmt` used to
 /// change the meaning of (Industrial/voltaic#18): a `data` field's type variable
 /// printed as the Rust generic the parser stores (`Option<a>` as `Option<A>`,
@@ -79,6 +88,7 @@ fn sources() -> Vec<PathBuf> {
       if (path.extension().is_some_and(|x| x == "vlt")
         || path.to_string_lossy().ends_with(".vlt.md"))
         && !NOT_PARSEABLE.contains(&path.file_name().unwrap().to_str().unwrap())
+        && !FOUR_ZERO_SPELLED.contains(&path.file_name().unwrap().to_str().unwrap())
         && !refused_as_a_field_shadow(&path)
       {
         found.push(path);

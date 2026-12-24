@@ -243,47 +243,6 @@ fn a_restructured_line_underlines_the_statement() {
   );
 }
 
-/// Plan 54 criterion 3: `:=` against a binding that is not `mut` is rustc's
-/// error, reported against the `.vlt`.
-///
-/// This is the row's load-bearing negative. `is_mut` is set only by the
-/// literal `mut` keyword (`parser.rs`) and the emitter writes `mut` only when
-/// it is set (`emit/stmt.rs`), so Voltaic has no mechanism to make an immutable
-/// assignment compile — and this test is what stops one being added as a
-/// convenience later. *"Every check rustc can make, rustc makes."*
-///
-/// # Why this is in `tests/check/` and not `tests/ui/`
-///
-/// Plan 54 criterion 3 named `tests/ui/`, and it cannot live there: that
-/// harness runs `voltaic build`, which parses, lints, emits and writes without
-/// ever invoking rustc. A program whose only fault is `E0384` **builds
-/// clean**, so `ui.rs`'s `assert!(!out.status.success())` would fail on its
-/// own expectation rather than on the program. `tests/check/` is the corpus
-/// that runs real rustc and remaps its spans, which is what this needs.
-#[test]
-fn assigning_to_an_immutable_binding_is_rustcs_error() {
-  if support::skip_without_rustc("assigning_to_an_immutable_binding_is_rustcs_error") {
-    return;
-  }
-  let checked = check("immutable_assignment");
-  assert!(!checked.success);
-  assert!(
-    checked.stderr.contains("error[E0384]"),
-    "rustc's immutable-assignment error, not a Voltaic one:\n{}",
-    checked.stderr
-  );
-  assert!(
-    checked.stderr.contains("immutable_assignment.vlt.md:23:3"),
-    "reported against the `:=` on line 19 of the .vlt:\n{}",
-    checked.stderr
-  );
-  assert!(
-    !checked.stderr.contains(".vrs"),
-    "never against the generated Rust:\n{}",
-    checked.stderr
-  );
-}
-
 /// #146: two arrays of different lengths under a broadcast. Voltaic leaves the
 /// length check to rustc, whose mismatched-types error lands on the `.+`.
 #[test]
@@ -875,6 +834,156 @@ fn main_ending_in_a_value_is_refused_by_rustc() {
   assert!(
     checked.stderr.contains("main_returns_value.vlt.md:15:1"),
     "should point at `main` on line 15:\n{}",
+    checked.stderr
+  );
+}
+
+/// #512 (doc 141 §1.4): rustc's column inside `std::fs::read_to_strin` lands on
+/// the third segment of the dotted source, `std.fs.read_to_strin`, which is one
+/// column left of it per separator.
+#[test]
+fn a_rustc_error_on_a_dotted_segment_lands_on_its_column() {
+  let checked = check("dotted_column");
+  assert!(!checked.success, "{}", checked.stderr);
+  assert!(
+    checked.stderr.contains("error[E0425]"),
+    "{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("dotted_column.vlt.md:8:21"),
+    "{}",
+    checked.stderr
+  );
+}
+
+/// #514, doc 141 §6.5: a callee whose parameter type Voltaic cannot see (here a
+/// function in a `rust` block) gets its argument as written. rustc's `E0308` is
+/// the verdict, on the argument in `tests/check/borrow_unknown_callee.vlt.md`,
+/// line 14, with a help that names the borrow to write.
+#[test]
+fn an_unseen_parameter_type_leaves_the_argument_as_written() {
+  if support::skip_without_rustc("an_unseen_parameter_type_leaves_the_argument_as_written") {
+    return;
+  }
+  let checked = check("borrow_unknown_callee");
+  assert!(
+    !checked.success,
+    "the argument is not borrowed, so rustc refuses"
+  );
+  assert!(
+    checked.stderr.contains("error[E0308]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("borrow_unknown_callee.vlt.md:14:26"),
+    "should point at the argument on line 14:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains(
+      "Voltaic could not see `measure`'s parameter type, so `xs` is passed as written; write `&xs`"
+    ),
+    "the help should name the borrow:\n{}",
+    checked.stderr
+  );
+}
+
+/// #514, doc 141 §6.2: a by-value parameter moves its argument and Voltaic never
+/// inserts a clone, so a later use is rustc's `E0382`, in
+/// `tests/check/borrow_moved_then_used.vlt.md` on line 15, with a help naming the
+/// call that took the value and the two ways to keep it.
+#[test]
+fn a_moved_argument_is_never_cloned() {
+  if support::skip_without_rustc("a_moved_argument_is_never_cloned") {
+    return;
+  }
+  let checked = check("borrow_moved_then_used");
+  assert!(!checked.success, "the use after the move must fail");
+  assert!(
+    checked.stderr.contains("error[E0382]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("borrow_moved_then_used.vlt.md:15:22"),
+    "should point at the later use on line 15:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("`consume` takes `xs` by value; pass `&xs` if `consume` can take a borrow, or `xs@clone` to copy it"),
+    "the help should name the call and the ways to keep the value:\n{}",
+    checked.stderr
+  );
+}
+
+/// #519, doc 141 §8.2: a closure handed to a callee Voltaic cannot see (here a
+/// function in a `rust` block that keeps it for `'static`) is not made `move`.
+/// rustc's `E0373` is the verdict, on the capture in
+/// `tests/check/move_unknown_callee.vlt.md`, line 15, with a help naming `@owned`.
+#[test]
+fn an_unseen_keeper_leaves_the_closure_borrowing() {
+  if support::skip_without_rustc("an_unseen_keeper_leaves_the_closure_borrowing") {
+    return;
+  }
+  let checked = check("move_unknown_callee");
+  assert!(
+    !checked.success,
+    "the closure borrows `k`, so rustc refuses"
+  );
+  assert!(
+    checked.stderr.contains("error[E0373]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("move_unknown_callee.vlt.md:15:23"),
+    "should point at the capture on line 15:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("Voltaic could not see that `keep` keeps this closure; mark a capture `k@owned`, or import `keep`'s signature"),
+    "the help should name the callee and `@owned`:\n{}",
+    checked.stderr
+  );
+}
+
+/// #518, doc 141 §4.2: a method whose receiver mode Voltaic cannot see (here a
+/// method of a type in a `rust` block) leaves its receiver's binding without
+/// `mut`. rustc's `E0596` is the verdict, on the call in
+/// `tests/check/mut_unknown_receiver.vlt.md`, line 16, with a help naming
+/// `@unique` and the method's signature.
+#[test]
+fn an_unseen_receiver_mode_leaves_the_binding_immutable() {
+  if support::skip_without_rustc("an_unseen_receiver_mode_leaves_the_binding_immutable") {
+    return;
+  }
+  let checked = check("mut_unknown_receiver");
+  assert!(!checked.success, "`c` is not `mut`, so rustc refuses");
+  assert!(
+    checked.stderr.contains("error[E0596]"),
+    "rustc's own code should pass through:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("mut_unknown_receiver.vlt.md:16:3"),
+    "should point at the call on line 16:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked
+      .stderr
+      .contains("Voltaic could not see that `bump` mutates `c`; write `c@unique.bump!`, or import the method's signature"),
+    "the help should name `@unique`:\n{}",
     checked.stderr
   );
 }

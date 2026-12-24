@@ -163,7 +163,7 @@ pub data RustcPass
       trimmed = stderr.trim_end ()
       return Err $ format! \-> "error: rustc failed:\n{trimmed}"
     failed = messages.iter ().any RustcMessage::is_error
-    diagnostics : Vec Diagnostic = (messages.iter ().map (\m -> crate::typestate::state_help (&ready.program) (remap m (&ready.map) (&ready.path) (&ready.source) (&vrs) (&ready.r#rust)))).collect ()
+    diagnostics : Vec Diagnostic = (messages.iter ().map (\m -> crate::mode_help::mode_help (&ready.program) (crate::typestate::state_help (&ready.program) (remap m (&ready.map) (&ready.path) (&ready.source) (&vrs) (&ready.r#rust))))).collect ()
     Ok (CheckOutcome {
       diagnostics,
       failed,
@@ -281,7 +281,7 @@ cargo_verdict ready root messages stderr succeeded =
       continue
     Some found = remap_file message (&map) (&ready.path) (&ready.source) else continue
     failed := failed || message.is_error ()
-    diagnostics.push (crate::typestate::state_help (&ready.program) found)
+    diagnostics.push (crate::mode_help::mode_help (&ready.program) (crate::typestate::state_help (&ready.program) found))
   Ok (CheckOutcome {
     diagnostics,
     failed,

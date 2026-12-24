@@ -23,11 +23,42 @@ pub const SEQUENCES : &[&str] = &["Vec", "VecDeque"]
 pub const STD_UNIQUE : &[(&str, &[&str])] = &[("Vec", &["push", "pop", "clear", "insert", "remove", "swap_remove", "truncate", "retain", "retain_mut", "dedup", "dedup_by", "dedup_by_key", "append", "extend", "extend_from_slice", "extend_from_within", "drain", "splice", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "sort", "sort_by", "sort_by_key", "sort_by_cached_key", "sort_unstable", "sort_unstable_by", "sort_unstable_by_key", "reverse", "swap", "fill", "fill_with", "rotate_left", "rotate_right", "iter_mut", "first_mut", "last_mut", "get_mut", "as_mut_slice", "chunks_mut", "split_at_mut", "split_first_mut", "split_last_mut", "copy_from_slice", "clone_from_slice", "swap_with_slice", "clone_from"]), ("String", &["push", "push_str", "pop", "clear", "insert", "insert_str", "remove", "truncate", "retain", "drain", "extend", "replace_range", "split_off", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "make_ascii_uppercase", "make_ascii_lowercase", "as_mut_str", "clone_from"]), ("VecDeque", &["push_back", "push_front", "pop_back", "pop_front", "clear", "insert", "remove", "swap_remove_back", "swap_remove_front", "truncate", "retain", "retain_mut", "drain", "extend", "append", "split_off", "resize", "resize_with", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "swap", "rotate_left", "rotate_right", "make_contiguous", "iter_mut", "range_mut", "front_mut", "back_mut", "get_mut", "as_mut_slices", "clone_from"]), ("HashMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "drain", "extend", "iter_mut", "values_mut", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeMap", &["insert", "remove", "remove_entry", "clear", "entry", "get_mut", "retain", "extend", "append", "split_off", "iter_mut", "values_mut", "range_mut", "pop_first", "pop_last", "first_entry", "last_entry", "clone_from"]), ("HashSet", &["insert", "remove", "take", "replace", "clear", "retain", "drain", "extend", "reserve", "shrink_to_fit", "shrink_to", "clone_from"]), ("BTreeSet", &["insert", "remove", "take", "replace", "clear", "retain", "extend", "append", "split_off", "pop_first", "pop_last", "clone_from"]), ("BinaryHeap", &["push", "pop", "clear", "peek_mut", "drain", "extend", "append", "retain", "reserve", "reserve_exact", "shrink_to_fit", "shrink_to", "clone_from"]), ("Option", &["take", "take_if", "replace", "insert", "get_or_insert", "get_or_insert_with", "get_or_insert_default", "as_mut", "as_deref_mut", "iter_mut", "clone_from"])]
 ```
 
-`takes_unique` looks a method up in that table.
+`STD_TRAIT_UNIQUE` is the same for std's traits: each row is a trait's path and the methods it
+declares with `&mut self` ([#681](https://github.com/Industrial/voltaic/issues/681) item 1). A
+method a trait declares with `self`, such as `Iterator::map` or `Iterator::count`, is not in
+its row, because it consumes the receiver rather than mutating it.
+
+```voltaic
+pub const STD_TRAIT_UNIQUE : &[(&str, &[&str])] = &[("std::iter::Iterator", &["next", "next_chunk", "advance_by", "nth", "by_ref", "try_fold", "try_for_each", "all", "any", "find", "find_map", "try_find", "position", "rposition"]), ("std::iter::DoubleEndedIterator", &["next_back", "advance_back_by", "nth_back", "try_rfold", "rfind"]), ("std::io::Read", &["read", "read_vectored", "read_to_end", "read_to_string", "read_exact", "read_buf", "read_buf_exact", "by_ref"]), ("std::io::BufRead", &["fill_buf", "consume", "read_until", "skip_until", "read_line"]), ("std::io::Write", &["write", "write_vectored", "flush", "write_all", "write_all_vectored", "write_fmt", "by_ref"]), ("std::io::Seek", &["seek", "rewind", "stream_position", "seek_relative"]), ("std::fmt::Write", &["write_str", "write_char", "write_fmt"]), ("std::hash::Hasher", &["write", "write_u8", "write_u16", "write_u32", "write_u64", "write_u128", "write_usize", "write_i8", "write_i16", "write_i32", "write_i64", "write_i128", "write_isize", "write_length_prefix", "write_str"])]
+```
+
+`takes_unique` looks a method up in the collections' table. `takes_unique_by` also reads the
+traits' rows: a type takes the method with `&mut self` when the declarations say it
+implements a trait whose row holds the method. Both sides of an `implements` pair are
+compared by their last segment as well as whole, so `SplitWhitespace` finds
+`std::str::SplitWhitespace implements std::iter::Iterator`. The std import keeps only the
+`implements` rows whose trait a program names, so an iterator is also recognised by a std
+method `next` of its own (`ITERATOR_WITNESS`), which no std type has unless it iterates;
+no other trait has a method that distinctive, so no other trait has a witness.
 
 ```voltaic
 pub takes_unique : &str -> &str -> bool
 takes_unique head method = STD_UNIQUE.iter ().any (\row -> row.0 == head && row.1.contains (&method))
+
+pub takes_unique_by : &str -> &str -> &Declarations -> bool
+takes_unique_by head method known =
+  | takes_unique (last_segment head) method =
+    return true
+
+  | known.knows head =
+    return false
+  short = last_segment head
+  STD_TRAIT_UNIQUE.iter ().any (\row -> row.1.contains (&method) && (known.implements.iter ().any (\pair -> last_segment (&pair.0) == short && pair.1 == row.0) || row.0 == ITERATOR_WITNESS.0 && known.foreign.iter ().any (\m -> m.name == ITERATOR_WITNESS.1 && m.kind == crate::declarations::MemberKind::Method && last_segment (&m.owner) == short && STD_ROOTS.iter ().any (\root -> m.owner.starts_with root))))
+
+pub const ITERATOR_WITNESS : (&str, &str) = ("std::iter::Iterator", "next")
+
+last_segment : &str -> &str
+last_segment path = (path.rsplit "::").next ().unwrap_or path
 ```
 
 `raise_std_receivers` walks every instance member whose receiver is inferred, and raises it
@@ -64,7 +95,7 @@ mutates_field f owner program known imports =
   mut it = (crate::infer_mode::reached_on $ f.clauses.as_slice ()).into_iter ()
   loop
     Some call = it.next () else break
-    | call.1.len () > 1 && call.1[0] == "self" && reached_head (&call.1[1..call.1.len ()]) owner known imports is Some head && takes_unique (&head) (&call.0) && !shadowed program known (&head) (&call.0) =
+    | call.1.len () > 1 && call.1[0] == "self" && reached_head (&call.1[1..call.1.len ()]) owner known imports is Some head && takes_unique_by (&head) (&call.0) known && !shadowed program known (&head) (&call.0) =
       return true
   false
 
@@ -160,4 +191,14 @@ test "a method std declares with `&mut self` is in its type's row and no other"
   assert! \-> !takes_unique "HashMap" "get"
   assert! \-> !takes_unique "Vec" "push_str"
   assert! \-> !takes_unique "Cell" "set"
+
+test "an iterator's `next` takes `&mut self` through the trait's row, and `map` does not"
+  mut known = Declarations::empty ()
+  known.implements.push ("std::str::SplitWhitespace".to_string (), "std::iter::Iterator".to_string ())
+  assert! \-> takes_unique_by "SplitWhitespace" "next" (&known)
+  assert! \-> takes_unique_by "std::str::SplitWhitespace" "any" (&known)
+  assert! \-> !takes_unique_by "SplitWhitespace" "map" (&known)
+  assert! \-> !takes_unique_by "SplitWhitespace" "next_back" (&known)
+  assert! \-> !takes_unique_by "Chars" "next" (&known)
+  assert! \-> takes_unique_by "Vec" "push" (&known)
 ```

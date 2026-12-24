@@ -16,7 +16,7 @@ use std::cmp::max;
 use std::collections::HashMap;
 
 /// An ordinary two-argument function, for the holes to be taken out of.
-fn add(a: i32, b: i32) -> i32 {
+const fn add(a: i32, b: i32) -> i32 {
     a + b
 }
 

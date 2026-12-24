@@ -1,0 +1,11 @@
+pub consume : &String -> ()
+consume s = print "{s}"
+
+pub last_line text = consume text
+
+pub followed_by_unit text =
+  consume text
+  ()
+
+pub kept : String -> String
+kept text = text

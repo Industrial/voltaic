@@ -1,9 +1,9 @@
 # voltaic 2 signature sidecar — generated, do not edit
 fmt : Class -> &mut Formatter<'_> -> Result @ it shared, f shared
 markers : Vec<Marker>
-add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
-at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
-at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into owned, needle owned, construct owned, kind owned
+add : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into shared, needle shared, construct shared, kind shared
+at_end : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into shared, needle shared, construct shared, kind shared
+at_start : &mut Vec<Marker> -> &str -> &str -> Class -> () @ into shared, needle shared, construct shared, kind shared
 at : &mut Vec<Marker> -> &str -> &str -> Class -> Position -> () @ into shared, needle shared, construct shared, kind owned, position owned
 of_class : Verdict -> Class -> Vec<&Finding> @ it shared, wanted shared
 classify : &str -> Verdict ! mut worst @ source shared
