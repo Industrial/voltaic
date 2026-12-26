@@ -40,6 +40,7 @@ const_rewrite path text =
   Ok (Rewritten {
     text = kept_deletions path (lines.as_slice ()) (found.as_slice ()) $ &was,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 kept_deletions : &Path -> &[String] -> &[usize] -> &String -> String

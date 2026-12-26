@@ -66,6 +66,17 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # `nixpkgs#…` resolves through the flake registry, which follows nixpkgs'
+      # moving head, so a package that stops building upstream breaks this job
+      # with no change here (seen 2026-12-26: wasmtime 51.0.1 failed its own
+      # install phase on a cache miss). Pin the registry to the nixpkgs the dev
+      # shell locks in devenv.lock, so every `nixpkgs#…` below is that one.
+      - name: Pin nixpkgs to the dev shell's (devenv.lock)
+        run: |
+          set -euo pipefail
+          locked=$(jq -r '.nodes.nixpkgs.locked | "github:\(.owner)/\(.repo)/\(.rev)"' devenv.lock)
+          nix registry add nixpkgs "$locked"
+          echo "nixpkgs -> $locked"
       # The preprocessor links voltaic-lexer, whose src/ is generated — so the
       # seed bootstrap has to run before anything can be built, exactly as in
       # `ci.yml`. `wasmtime` runs the seed; the toolchain is the pinned one.

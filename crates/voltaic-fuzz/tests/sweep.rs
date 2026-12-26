@@ -395,13 +395,17 @@ fn the_generated_rust_always_parses() {
   // `examples/generic.vlt.md`, whose `pair!` hatch is G15's type-position macro,
   // and `crates/voltaic-cli/tests/ui/lift_template.vlt.md`. The bound said three
   // files and 27 until the literate conversion (#488) shifted the draw to 28 and
-  // showed that the fourth had been carrying a fence all along.
+  // showed that the fourth had been carrying a fence all along. Batch 5 (#524)
+  // added three: `examples/extern_export_v4.vlt.md` and
+  // `examples/unsafe_class_v4.vlt.md` hold their hatched items in `rust """`
+  // items, and `crates/voltaic-cli/tests/ui/macro_ambiguous.vlt.md` is counted
+  // with them, so the ceiling is 7 files × 9 inputs, 63.
   assert!(
-    (12..=36).contains(&fenced),
-    "expected 12 to 36 fence-carrying inputs to be skipped, not {fenced}. Below \
+    (12..=63).contains(&fenced),
+    "expected 12 to 63 fence-carrying inputs to be skipped, not {fenced}. Below \
      12 the corpus has lost its inline Rust or the sweep stopped reaching it; \
-     above 36 the skip is excusing something that carries no fence, because 36 \
-     is every input the four fence-carrying files produce."
+     above 63 the skip is excusing something that carries no fence, because 63 \
+     is every input the seven fence-carrying files produce."
   );
 }
 

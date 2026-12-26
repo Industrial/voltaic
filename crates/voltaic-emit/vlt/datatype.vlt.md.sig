@@ -11,6 +11,7 @@ is_error_type : &DataDecl -> bool @ d shared
 payload_types : &ConstructorFields -> Vec<TypeExpr> @ __vlt_a0 shared
 as_variant : &Constructor -> voltaic_ast::ErrorVariant @ c shared
 as_errors : &DataDecl -> ErrorsDecl @ d shared
+written_transparent : &voltaic_ast::Trivia -> bool @ t shared
 emit_data : &mut Sink<'_> -> &DataDecl -> usize -> () ! mut found + mut i + mut j + diverge @ out shared, d shared, indent shared
 error_message : &str -> (String, Vec<String>) ! mut i + mut j + diverge @ raw shared
 emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> () ! mut i + mut j + diverge @ out shared, d shared, derives shared, indent shared

@@ -1319,6 +1319,7 @@ fn every_assignable_operator_is_in_the_grammar() {
 fn sources(dir: &Path) -> Vec<PathBuf> {
   support::sources_in(dir)
     .iter()
+    .filter(|path| !support::grammar_pending(path))
     .map(|path| support::plain(path))
     .collect()
 }

@@ -41,6 +41,7 @@ is_identifier : &str -> bool @ text shared
 aligned_tokens : bool -> &[(String, String)] -> &str -> &str -> &[(String, usize, u8)] -> &[(&str, usize, u8)] -> Gate ! mut depth + mut i + mut k + diverge @ searching shared, renames shared, before shared, after shared, was_kept shared, now_kept shared
 missed_use : &[(String, String)] -> &[&str] -> &[&str] -> &[u8] -> Option<usize> ! none + mut depth + mut i + mut k + diverge @ renames shared, was shared, now shared, kinds shared
 unrenamed_after : &[&str] -> &[&str] -> &[u8] -> usize -> Option<usize> ! none + mut depth + mut k + diverge @ was shared, now shared, kinds shared, from shared
+initialised : &[&str] -> &[u8] -> usize -> usize ! mut depth + mut k + diverge @ was shared, kinds shared, from shared
 visible : &[&str] -> &[u8] -> usize -> bool @ tokens shared, kinds shared, at shared
 qualified : &[&str] -> usize -> bool ! mut k + diverge @ tokens shared, at shared
 binds : &[&str] -> usize -> bool ! mut k + diverge @ tokens shared, at shared

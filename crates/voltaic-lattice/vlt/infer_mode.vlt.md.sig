@@ -10,15 +10,17 @@ demands_with : &[voltaic_ast::Clause] -> bool -> Vec<Demand> ! mut index + diver
 demands_in : &Expr -> Vec<Demand> ! mut index + diverge @ e shared
 walk_block : &Block -> &mut Vec<Demand> -> bool -> () ! mut index + diverge @ block shared, found shared, escaping shared
 walk_expr : &Expr -> &mut Vec<Demand> -> bool -> () ! mut index + diverge @ e shared, found shared, escaping shared
-mutations_of : &[voltaic_ast::Clause] -> Vec<Mutation> ! diverge @ clauses shared
-mutations_in : &Expr -> Vec<Mutation> ! diverge @ e shared
-mutated_block : &Block -> &mut Vec<Mutation> -> () ! diverge @ block shared, found shared
-mutated_condition : &voltaic_ast::Condition -> &mut Vec<Mutation> -> () ! diverge @ condition shared, found shared
-mutated_all : &[Expr] -> &mut Vec<Mutation> -> () ! diverge @ items shared, found shared
-mutated : &Expr -> &mut Vec<Mutation> -> () ! diverge @ e shared, found shared
-note_place : &Expr -> &mut Vec<Mutation> -> () @ target shared, found shared
+mutations_of : &[voltaic_ast::Clause] -> Vec<Mutation> ! mut at + diverge @ clauses shared
+mutations_in : &Expr -> Vec<Mutation> ! mut at + diverge @ e shared
+mutated_block : &Block -> &mut Vec<Mutation> -> () ! mut at + diverge @ block shared, found shared
+mutated_condition : &voltaic_ast::Condition -> &mut Vec<Mutation> -> () ! mut at + diverge @ condition shared, found shared
+mutated_all : &[Expr] -> &mut Vec<Mutation> -> () ! mut at + diverge @ items shared, found shared
+mutated : &Expr -> &mut Vec<Mutation> -> () ! mut at + diverge @ e shared, found shared
+note_place : &Expr -> &mut Vec<Mutation> -> () ! diverge @ target shared, found shared
 note_call : &Expr -> &str -> &mut Vec<Mutation> -> () @ recv shared, method shared, found shared
-note_named : &str -> voltaic_ast::Span -> &mut Vec<Mutation> -> () @ code shared, span owned, found shared
+note_named : &str -> voltaic_ast::Span -> &mut Vec<Mutation> -> () ! mut at + diverge @ code shared, span owned, found shared
+may_need_mut : &[char] -> usize -> usize -> bool ! mut at + diverge @ chars owned, start shared, end owned
+member_may_need_mut : &[char] -> usize -> bool ! mut at + diverge @ chars shared, end shared
 not_word : char -> bool @ c shared
 root_ident : &Expr -> Option<&voltaic_ast::Ident> ! none @ __vlt_a0 shared
 returns_unit : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> &[(String, Ty)] -> bool @ sig shared, clauses shared, globals shared

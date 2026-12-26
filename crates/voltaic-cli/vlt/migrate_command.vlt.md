@@ -138,6 +138,8 @@ migrate_command args =
       crate::diagnostics_json::put (&mut entry) "written" $ Value::Bool done.0
       | done.0  =
         written += 1
+        renamed = ~inner_shadows_renamed path (&parsed) $ &mut entry
+        | &renamed is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
       | !done.0 =
         turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
         | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
@@ -235,14 +237,18 @@ report path verdict =
 `migrate_one` refuses a manual file, and otherwise migrates it as written; when that is
 refused, it tries again with the file's strings read by the old interpolation rules.
 A refusal names the constructs that 3.0 lowers differently, when the file holds any.
+The file and the Rust it is gated against are older than #511, so both are read with
+every inner-scope `=` binding, under `ShadowReading`
+([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)).
 
 ```voltaic
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result (bool, Option String) String
 migrate_one path source verdict strict original =
   | verdict.kind == Class::Manual =
     return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
-  plain = ~migrated_from path source source strict original
-  moved = voltaic_driver::legacy_interpolation source
+  _reading = voltaic_driver::ShadowReading::enter ()
+  plain    = ~migrated_from path source source strict original
+  moved    = voltaic_driver::legacy_interpolation source
   | plain.is_ok () || moved == source =
     return plain.map_err (\reason -> relowered_note source reason)
   again = ~migrated_from path source (&moved) strict original
@@ -266,6 +272,11 @@ both_readings reason other =
   format! \-> "{reason}\n  with its strings read by the 2.0 rules (`#{{x}}` holes, literal braces), it is refused as well: {second}"
 ```
 
+A file an older pass has just written is 3.x, and #511 changed what an inner-scope `=`
+means in 3.x, so `inner_shadows_renamed` runs the inner-shadow half of `shadow_rename`
+over it at once, under its `.vlt` name when the pass renamed a `.sdx`: the file then
+means what it meant when it was written
+([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)).
 `fourth` runs the 4.0 rewrites over a 3.x file and writes what passed, with its sidecar,
 unless `--dry-run`; it answers whether the file changed, or the refusal of the rewrite that
 stopped the run, the rewrites before it kept. `sidecar_rendered` is the sidecar the gate
@@ -290,6 +301,14 @@ fourth path source rewrites parsed entry =
   Some stopped = outcome.stopped else return Ok changed
   at = (stopped.refusal.line.map (\line -> format! \-> " at line {line}")).unwrap_or_default ()
   Err $ format! \-> "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"
+
+inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map String Value -> Result bool String
+inner_shadows_renamed path parsed entry =
+  target   = path.with_extension "vlt"
+  shown    = target.display ().to_string ()
+  written  = (std::fs::read_to_string $ &target).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
+  rewrites = voltaic_driver::selected (Some "inner_shadow_rename") None
+  ~fourth (&target) (&written) (rewrites.as_slice ()) parsed entry
 
 sidecar_rendered : &Path -> &str -> Result String String
 sidecar_rendered path text =

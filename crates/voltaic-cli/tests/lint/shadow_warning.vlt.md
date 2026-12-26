@@ -22,11 +22,11 @@ advance =
   cursor
 
 -- Criterion 5, the half that must stay **silent**. A nested block is a
--- different statement list, so an inner `=` over an outer name is a new
--- binding, is legal, and is not this lint's business. Seeing it would need
--- the scope tracking AGENTS.md forbids Voltaic growing and §1.3 refused on
--- exactly that ground — so plan 54 decision 4 asserts the boundary rather
--- than leaving a later row free to drift across it.
+-- different statement list, and a name bound there is not this lint's
+-- business. Until #511 the inner binding here was `total = 2`, a shadow;
+-- #511 makes an inner `=` over an outer name an assignment, so the corpus
+-- rename gave it its own name (doc 140 §5.3) and the case still binds,
+-- silently, as plan 54 decision 4 asserts.
 --
 -- `examples/control.vlt.md`'s `shadowed` is the same shape one level further
 -- out, in a bare block.
@@ -34,8 +34,8 @@ tally : i32
 tally =
   total = 1
   | total > 0 =
-    total = 2
-    println! \-> "{total}"
+    total_inner = 2
+    println! \-> "{total_inner}"
   total
 
 -- Three bindings of one name warn **twice**. The second shadows the first and

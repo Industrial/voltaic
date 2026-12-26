@@ -34,6 +34,7 @@ joined : &str -> &str -> String @ prefix shared, text shared
 last_segment : &str -> String @ path shared
 io_aliases : &str -> &str -> Vec<String> @ local shared, full shared
 root_of : &Expr -> String @ __vlt_a0 shared
+discards : &Expr -> bool @ __vlt_a0 shared
 fail_of : &Ty -> Option<Effect> ! none @ declared shared
 IO_PATHS : &[&str]
 PANICKING : &[&str]

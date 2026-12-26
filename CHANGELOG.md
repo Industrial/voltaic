@@ -165,6 +165,49 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **#680:** a function that takes a fallible callback is no longer read as fallible from its sidecar, so its call sites get no wrong `?`.
 - **#520:** `async` is inferred for a free function that awaits a call to an async function of its file; `@async` marks a function that awaits nothing and, above a local binding, a block that is a future value (doc 140 §9). Rewrite page `migrate4/async` (file `migrate4/async_inferred.vlt.md`, since `async` is a keyword and cannot name a module), not yet registered.
 - **#521, `const` inferred:** a private free function whose row is empty, whose parameters and result are written primitive types, and whose body uses only the const-safe list is emitted `const fn`; a published function never is (Q15), and no `#[must_use]` is emitted. A module-scope value is written `NAME : T = v` with no keyword and is a `const` (`pub` stays `pub const`); `VLT0150` *ModuleValueNotConst* refuses one rustc could not compute (help: `@lazy`) and one of an interior-mutable type, which is never `const`. The 3.x migration gate against recorded Rust forgives an inferred `const fn`, which no run-time call can observe.
+- **Plain `=` reassigns from an inner scope (#511).** `x = v` at the same depth binds a new
+  name; in an inner scope (a loop or guard body, a nested block, a closure body) over a name
+  bound outside, it assigns to that binding, and `mut` is inferred. In a member a bare field
+  name assigns to the field, and `p.x = v`, `xs[i] = v`, `*r = v` assign at any depth.
+  Before the meaning changed, every inner-scope shadow in the tracked corpora was renamed by
+  the inner-shadow half of `migrate4/shadow_rename` (4 files, alpha-identity gated). A
+  pattern that would assign some names and bind others is `VLT0303`; the lint `VLT1008`
+  names an inner `=` that binds a misspelt new name nothing reads. `migrate4/reassign`
+  respells `:=` as `=`; a same-depth `:=` is manual. `:=` stays accepted until refusal.
+- **`newtype` and `errors` merge into `data`** (#522, doc 141 §3). `@repr transparent` above a
+  one-field `data` is the layout promise `newtype` made, emitted where `newtype` put
+  `#[repr(transparent)]`, on the line after the derives. A `data` whose variants end in their
+  message gains the contextual `from` before a variant's one field,
+  `| Parse from std.num.ParseIntError "not a number: {0}"`, which emits the `impl From<T>`
+  `errors` emitted; `from` on a variant without exactly one field is `VLT0147` *FromShape*.
+  `newtype` and `errors` still build in the window. The `migrate4/newtype` rewrite writes both as `data`, gated `Identical`, and
+  refuses a `newtype` whose constructor is not named for its type as manual.
+- **An instance is a block under its type** (#523, doc 141 §4, same-file case). A class block
+  under a `data` may now name a foreign class (`std.fmt.Display`, or a bare name the file
+  imports or the prelude holds), carry a bound clause (`Display a => Display`), or be a
+  `Self` block carrying an attribute for the inherent impl; such a block is the `impl` the
+  3.x `instance` emitted. Class blocks also work under a tuple or enum `data`, not only a
+  record. **`given` is replaced**: the `=>` clause accepts a trait with juxtaposed arguments
+  and the variable last (`Into String t`, `From t u`, `IntoIterator (Item = u64) i`) and
+  `?Sized t`; the signature's `where` may bound a lifetime (`where 'b: 'a`), names the
+  signature's variables (`where i.IntoIter: Clone`) and reads an arrow bound as `Fn`; an
+  `ALL_CAPS` array length no constant declares is a `const N: usize` parameter. A clause and
+  a `where` now share one Rust `where`. `instance` and `given` still build in the window.
+  The `migrate4/headers` rewrite (gate `ItemSet`) moves a same-file instance under its type
+  and refuses an instance for a type declared elsewhere as manual until #530; the
+  `migrate4/given` rewrite (gate `BoundsHoisted`) retires `given` in signatures and refuses a
+  body that names a type parameter. `VLT0120`'s help names the clause's shapes.
+- **A function type is a parenthesised arrow** (#525, doc 141 §6). A parameter's or a result's
+  `(a -> b)` is `impl Fn(a) -> b`, curried arrows uncurried; a field's, a variant's, a type
+  argument's and an arrow nested in another arrow are `fn` pointers. `fn (…)`, `dyn (…)`,
+  `dyn FnOnce (…)` and `impl FnMut (…)` override the default. `VLT0136` narrows accordingly:
+  six `ui/arrow_*` cases now build and are replaced by `run/arrow_positions.vlt.md`; a local
+  binding's ascription is still `VLT0136` (`ui/arrow_in_ascription.vlt.md`). The Rust-style
+  `fn(a) -> b` still builds in the window. The `migrate4/arrow_type` rewrite writes every Rust-style function type as an
+  arrow, gated `Identical`; nothing in it is manual.
+- **#524, the hatch:** `union`, `extern` blocks, `static` and every `unsafe` (functions, classes, instances, blocks) are written in `rust` blocks in Voltaic 4 (ruling Q18); `extern "C"` on an exported function stays, as a contextual marker (Q8), and so does `@unsafe no_mangle`. `migrate4/hatch` moves each construct into a `rust` block holding the Rust the compiler already emitted for it. `docs/GRAMMAR.md` gains the `HATCHED` grade, *reachable only through a `rust` block*, checked by `grammar_inventory.rs`. A `rust` block that only reads a local (`unsafe { *p }`) no longer makes it `mut` (#518's rule now reads assignments, `&mut`, indexing, method calls and a macro's first argument), which had left rustc's `unused_mut` warning on the 4.0 spelling of an unsafe block.
+- **#526, `do h`, `with` and `continue`:** the effect handler is written `do h` with its block, beside `with h` in the window. `migrate4/with` respells `with h` as `do h` and the callback bind `with v = f args` as `f args $ \v ->` with the rest under it (identity-gated); `migrate4/continue` puts the rest of a loop body under the condition that lets it run, for a pattern binding with `else continue` and a ladder whose rows all exit (gated on tests; a nested `continue` is manual). `deriving` is confirmed dead. `return` stays a keyword: a re-census after #513's switch finds 276 of its 3,505 sites (7.9%) that propagation could ever remove, and doc 141 §7.2 recommends keeping it as a recorded exception.
+- **#528, the `par` hint:** the language server offers `par` on a sequential list comprehension whose body `par` admits, whose element, result and captures are known-sendable by a cautious structural reading, and whose body is not trivial: a `Hint`-severity diagnostic `VLT1007` *ParallelEligible* and a code action that inserts `par ` before the `[`. The lint is `allow` by default, so no build prints it.
 
 ## [3.1.0] - 2026-12-23
 

@@ -5,7 +5,7 @@ binder in a member that takes the name of a field of the receiver, or the receiv
 name `it`, with `VLT0302`. This page is the field-shadow half of the `shadow_rename`
 rewrite, the first in [doc 142 §3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md>)'s
 order: it renames each such binder, and every use it reaches, so a 3.x program becomes one
-4.0 accepts. #511's inner-scope half joins it in batch 5.
+4.0 accepts. #511's inner-scope half, below, runs on its result.
 
 A binder named like a field becomes the field's name with `_local` appended, and `it`
 becomes `each`, which is what #320 wrote by hand. A name already taken in the member gets
@@ -16,10 +16,18 @@ equals the Rust after (`AlphaIdentical`, doc 142 §2.3).
 `SHADOW_RENAME` is the entry [`page`](page.vlt.md)'s registry takes, gated
 `AlphaIdentical`. The file before the rewrite is exactly what `VLT0302` refuses, so the
 gate reads that side with `VLT0302` admitted: the rule only refuses and adds no Rust, so
-the original's Rust is the program 3.x built. `rewrite` is its run, which sees Voltaic text only and refuses a file
+the original's Rust is the program 3.x built. It also admits `VLT1003`, the 3.x shadow, which
+reads that side with every `=` binding as 3.x read it, since #511 has since made an
+inner-scope `=` assign (both halves). `rewrite` is its run, which sees Voltaic text only and refuses a file
 that does not parse, since a binder it cannot see is one it cannot rename. A file with
 nothing to rename comes back unchanged with no renames, and a name is renamed the same
 way everywhere in a file, so the map is one to one.
+
+`SHADOW_RENAME` runs both halves, the field shadows first, and its map is the two maps
+together, which must not give one name two new names. `INNER_SHADOW_RENAME` is the
+inner-shadow half alone, for a corpus whose field shadows are its point, such as the
+`VLT0302` fixtures: it is the entry #511's corpus rename was run with, and is not
+registered.
 
 `shadow_rename` does the work on a file's text, literate or not, and answers `None` when
 nothing in it needs renaming or it does not parse. The spans it finds are in the code the
@@ -37,23 +45,58 @@ pub const SHADOW_RENAME : Rewrite = Rewrite {
   ticket = 516,
   reads = Reads::Resolver,
   gate = GateShape::AlphaIdentical,
-  admits = &[voltaic_diag::Code::FieldShadow],
+  admits = &[voltaic_diag::Code::FieldShadow, voltaic_diag::Code::ShadowedBinding],
   run = rewrite,
 }
 
-rewrite : &Path -> &str -> Result Rewritten Refusal
-rewrite _path text =
-  | (voltaic_parser::parse_source text).is_err ()             = Err (Refusal {
-    line = None,
-    reason = "the file does not parse, so the binders a member's fields would reach cannot be found".to_string (),
-  })
-  | shadow_rename (Path::new "rewrite.vlt") text is Some done = Ok (Rewritten {
-    text = done.0,
-    renames = done.1,
-  })
-  | _                                                         = Ok (Rewritten {
+pub const INNER_SHADOW_RENAME : Rewrite = Rewrite {
+  name = "inner_shadow_rename",
+  ticket = 511,
+  reads = Reads::Resolver,
+  gate = GateShape::AlphaIdentical,
+  admits = &[voltaic_diag::Code::ShadowedBinding],
+  run = inner_only,
+}
+
+inner_only : &Path -> &str -> Result Rewritten Refusal
+inner_only _path text =
+  found = (inner_rename (Path::new "rewrite.vlt") text)?
+  | found is Some done = Ok done
+  | _                  = Ok (Rewritten {
     text = text.to_string (),
     renames = Vec::new (),
+    dropped = Vec::new (),
+  })
+
+rewrite : &Path -> &str -> Result Rewritten Refusal
+rewrite _path text =
+  | (voltaic_parser::parse_source text).is_err () =
+    return Err (Refusal {
+      line = None,
+      reason = "the file does not parse, so the binders a member's fields would reach cannot be found".to_string (),
+    })
+  fields =
+    | shadow_rename (Path::new "rewrite.vlt") text is Some done = done
+    | _                                                         = (text.to_string (), Vec::new ())
+  inner       = (inner_rename (Path::new "rewrite.vlt") $ &fields.0)?
+  mut renames = fields.1
+  | &inner is Some done && done.renames.iter ().any (\pair -> renames.iter ().any (\held -> held.0 == pair.0)) =
+    return Err (Refusal {
+      line = None,
+      reason = "a name is both a field shadow and an inner-scope shadow, and the two halves would give it two new names".to_string (),
+    })
+  | inner.is_none ()                                                                                           =
+    return Ok (Rewritten {
+      text = fields.0,
+      renames,
+      dropped = Vec::new (),
+    })
+  Some done = inner else return Ok $ Rewritten::default ()
+  renames.extend done.renames
+  Ok (Rewritten {
+    text = done.text,
+    renames,
+    dropped = done.dropped,
   })
 
 pub(crate) shadow_rename : &Path -> &str -> Option (String, Vec (String, String))
@@ -191,6 +234,82 @@ fresh_name name taken =
   base =
     | name == "it" = "each".to_string ()
     | _            = format! \-> "{name}_local"
+  | !taken.contains (&base) =
+    return base
+  mut n = 2
+  loop
+    numbered = format! \-> "{base}{n}"
+    | !taken.contains (&numbered) =
+      return numbered
+    n += 1
+```
+
+## The inner-shadow half
+
+[#511](<../../../../docs/140 - 141 - What Is Implicit.md#54-the-migrator>) makes an
+inner-scope `x = e` over an outer `x` assign where 3.x shadowed. Before that meaning
+changes, `inner_rename` renames every such binding, with every use it reaches, so no 3.x
+program has the shape any more. [`scope`](../scope.vlt.md)'s walk under `Shadows` finds
+them and resolves each use to its binding, which is the whole of the work: the binder gets
+`_inner` appended, a number when that is taken anywhere in the file, and so does every use
+the walk resolved to it, a record shorthand `S { x }` spelled out as `S { x = x_inner }`.
+A name is renamed the same way everywhere in a file, so the map stays one to one. A shadow
+whose own outer binding is a shadow, an inner block rebinding a name an enclosing inner
+block already shadowed, would take the same new name and still assign, so the file is
+refused at that line and left to its author.
+
+```voltaic
+pub(crate) inner_rename : &Path -> &str -> Result (Option Rewritten) Refusal
+inner_rename path text =
+  code = crate::literate::voltaic_text path $ text.to_string ()
+  Ok parsed = voltaic_parser::parse_source $ &code else return Ok None
+  mut program = parsed
+  walk        = crate::scope::scopes_of (&mut program) crate::scope::Reading::Shadows
+  | walk.found.is_empty () =
+    return Ok None
+  starts = line_starts $ &code
+  | walk.found.iter ().find (\shadow -> shadow.nested) is Some deep =
+    return Err (Refusal {
+      line = Some $ line_of (starts.as_slice ()) deep.binder.0 + 1,
+      reason = format! \-> "`{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)",
+    })
+  mut taken : Vec String = Vec::new ()
+  | voltaic_lexer::lex (&code) is Ok tokens =
+    mut it = tokens.iter ()
+    loop
+      Some t = it.next () else break
+      | &t.kind is TokenKind::Ident name && !taken.contains name = taken.push (name.clone ())
+    ()
+  mut map : Vec (String, String) = Vec::new ()
+  mut edits : Vec (Span, String) = Vec::new ()
+  mut it = walk.found.iter ()
+  loop
+    Some shadow = it.next () else break
+    fresh =
+      | map.iter ().find (\pair -> pair.0 == shadow.name) is Some pair = pair.1.clone ()
+      | _                                                              =
+        chosen = inner_name (&shadow.name) $ taken.as_slice ()
+        taken.push (chosen.clone ())
+        map.push (shadow.name.clone (), chosen.clone ())
+        chosen
+    edits.push (shadow.binder, fresh.clone ())
+    mut it1 = shadow.uses.iter ()
+    loop
+      Some at = it1.next () else break
+      edits.push (*at, fresh.clone ())
+    mut it1 = shadow.shorthand.iter ()
+    loop
+      Some at = it1.next () else break
+      edits.push (*at, format! \-> "{shadow.name} = {fresh}")
+  Ok $ Some (Rewritten {
+    text = placed text (code.as_str ()) edits,
+    renames = map,
+    dropped = Vec::new (),
+  })
+
+inner_name : &str -> &[String] -> String
+inner_name name taken =
+  base = format! \-> "{name}_inner"
   | !taken.contains (&base) =
     return base
   mut n = 2

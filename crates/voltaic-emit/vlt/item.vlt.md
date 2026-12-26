@@ -450,7 +450,9 @@ arrow_param text family =
 ```
 
 `signature` writes a function's parameters, result, generics and `where` clause, breaking
-it across lines when it is long.
+it across lines when it is long. A bound clause and the signature's own `where` share one
+Rust `where`, the clause's bounds first, now that a clause can say what only `given` could
+([#523](<../../../docs/141 - Names, Records and Declarations.md#43-the-lowering>)).
 
 ```voltaic
 pub(crate) signature : &Signature -> usize -> String
@@ -486,9 +488,13 @@ signature sig indent =
       Some pair = it.next () else break
       out.push_str (&format! \-> "\n{padding}    {pair.0}: {pair.1},")
 
-  | &sig.predicates is Some text =
+  | &sig.predicates is Some text && !sig.bounds.is_empty () =
+    padding = " ".repeat indent
+    out.push_str (&format! \-> "\n{padding}    {text},")
+  | &sig.predicates is Some text                            =
     padding = " ".repeat indent
     out.push_str (&format! \-> "\n{padding}where\n{padding}    {text},")
+  | _                                                       = ()
   out
 ```
 

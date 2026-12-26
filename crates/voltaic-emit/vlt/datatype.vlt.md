@@ -141,7 +141,7 @@ as_variant c =
   voltaic_ast::ErrorVariant {
     name = c.name.clone (),
     fields = payload_types $ &c.fields,
-    from = false,
+    from = c.from,
     message = shown,
     leading = c.leading.clone (),
     span = c.span,
@@ -160,6 +160,17 @@ as_errors d =
   }
 ```
 
+A written `@repr transparent` on a one-field `data` is the layout promise `newtype` makes:
+the parser marks such a `data` a newtype, and the attribute is then written where `newtype`
+writes it, on the line after the derives, rather than above them
+([#522](<../../../docs/141 - Names, Records and Declarations.md#33-the-lowering>)).
+`written_transparent` finds it among the attributes.
+
+```voltaic
+written_transparent : &voltaic_ast::Trivia -> bool
+written_transparent t = t.kind == voltaic_ast::TriviaKind::Attribute && t.text.replace " " "" == "repr(transparent)"
+```
+
 `emit_data` writes a `data` as a `struct` when it has one constructor named after itself
 and as an `enum` otherwise, with its derives and the `use` of its constructors that lets
 them be named bare. A ranged integer, a state-indexed type and a `via` derive add their
@@ -175,7 +186,7 @@ emit_data out d indent =
     crate::typestate::emit_states out d indent
     return ()
   out.mark d.span
-  written : Vec voltaic_ast::Trivia = (d.leading.iter ().filter (\t -> (voltaic_ast::via_derive t).is_none ())).cloned ().collect ()
+  written : Vec voltaic_ast::Trivia = (d.leading.iter ().filter (\t -> (voltaic_ast::via_derive t).is_none () && !(d.is_newtype && written_transparent t))).cloned ().collect ()
   emit_trivia out (&written) indent
   computed = computed_derives d
   builtin : Vec (&str) =

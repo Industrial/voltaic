@@ -24,7 +24,12 @@ use voltaic_diag::Code;
 /// *today*, with the plan that will reach them. Every entry is a debt, so the
 /// list is deliberately awkward to grow: the alternative is a code catalogue
 /// nobody believes.
-const NOT_YET_REACHABLE: &[(Code, &str)] = &[];
+const NOT_YET_REACHABLE: &[(Code, &str)] = &[(
+  Code::ParallelEligible,
+  "#528's `par` hint is `allow` by default and offered by the language server, so no \
+   build prints it; `par_hint.rs` asserts it over `tests/lint/par_*`. A `.stderr` \
+   reaches it when a lint level can raise it (doc 141 §8)",
+)];
 
 fn codes_in_corpus() -> BTreeSet<String> {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));

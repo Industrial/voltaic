@@ -429,6 +429,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      the file declares, so it asks the same table the emitter asks \
      (Industrial/voltaic#122)",
   ),
+  (
+    "crates/voltaic-driver/vlt/scope.vlt.md",
+    "the same `thread_local!`, for the same reason, over a `Cell<bool>`: \
+     `ShadowReading`, which holds #511's reading of `=` off while the \
+     migrator builds the side of a file before `shadow_rename`, as 3.x read \
+     it. `transpile_admitting` cannot thread a flag through `analyse_at`, so \
+     the reading is ambient, as the emitter's tables are",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

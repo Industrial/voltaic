@@ -520,26 +520,42 @@ mutated e found =
   ()
 ```
 
-`note_place` records a place written or borrowed `&mut`, `note_call` a method call on a
-place, and `note_named` each word of a `rust` block. `root_ident` is the name a place is
+`note_place` records a place written or borrowed `&mut`, each name of a tuple target
+separately, since a destructuring assignment `(low, high) = …` from an inner scope writes
+every one ([#511](<../../../docs/140 - 141 - What Is Implicit.md#52-the-lowering>)); `note_call` a method call on a
+place, and `note_named` each word of a `rust` block that rustc could need to be `mut`.
+`may_need_mut` reads that from the word's neighbours: assigned (`=` or a compound
+assignment), borrowed `&mut`, indexed, the receiver of a method call, or a macro's first
+argument (`write!(out, …)` borrows `out` mutably); `member_may_need_mut` asks the same of
+the field after a `.`, and a method call there. A word read any other way, `*p`, `f(p)` or
+`w.halves`, is not, so a `rust` block that only reads a local does not make it
+`mut` and leave rustc's `unused_mut` warning behind
+([doc 141 §5.7](<../../../docs/141 - Names, Records and Declarations.md#57-risks>)). A word
+after a `.` is a field or a method, not a local. `root_ident` is the name a place is
 rooted at.
 
 ```voltaic
 note_place : &Expr -> &mut Vec Mutation -> ()
 note_place target found =
-  | target is Expr::Ident id     = found.push (Mutation {
+  | target is Expr::Ident id            = found.push (Mutation {
     name = id.text.clone (),
     at = id.span,
     place = id.span,
     touch = Touch::Rebinds,
   })
-  | root_ident target is Some id = found.push (Mutation {
+  | root_ident target is Some id        = found.push (Mutation {
     name = id.text.clone (),
     at = id.span,
     place = target.span (),
     touch = Touch::Through,
   })
-  | _                            = ()
+  | target is Expr::Tuple { items, .. } =
+    mut it = items.iter ()
+    loop
+      Some item = it.next () else break
+      note_place item found
+    ()
+  | _                                   = ()
   ()
 
 note_call : &Expr -> &str -> &mut Vec Mutation -> ()
@@ -554,16 +570,66 @@ note_call recv method found =
 
 note_named : &str -> voltaic_ast::Span -> &mut Vec Mutation -> ()
 note_named code span found =
-  mut it = code.split not_word
+  chars : Vec char = code.chars ().collect ()
+  mut at           = 0
   loop
-    Some word = it.next () else break
-    | !word.is_empty () && !word.chars ().next ().is_some_and (\c -> c.is_ascii_digit ()) = found.push (Mutation {
-      name = word.to_string (),
-      at = span,
-      place = span,
-      touch = Touch::Named,
-    })
+    | at >= chars.len () =
+      break
+
+    | not_word chars[at] =
+      at += 1
+      continue
+    start = at
+    loop
+      | at >= chars.len () || not_word chars[at] =
+        break
+      at += 1
+    | !chars[start].is_ascii_digit () && may_need_mut (chars.as_slice ()) start at =
+      word : String = chars[start..at].iter ().collect ()
+      found.push (Mutation {
+        name = word,
+        at = span,
+        place = span,
+        touch = Touch::Named,
+      })
   ()
+
+may_need_mut : &[char] -> usize -> usize -> bool
+may_need_mut chars start end =
+  before : String = chars[start.saturating_sub 8..start].iter ().collect ()
+  after : String  = chars[end..(end + 4).min (chars.len ())].iter ().collect ()
+  head            = before.trim_end ()
+  tail            = after.trim_start ()
+  | head.ends_with '.' && !head.ends_with ".." =
+    return false
+
+  | head.ends_with "&mut" || head.ends_with "!(" =
+    return true
+
+  | tail.starts_with "==" || tail.starts_with "=>" || tail.starts_with ".." =
+    return false
+
+  | tail.starts_with '.' =
+    return member_may_need_mut chars end
+  tail.starts_with '=' || tail.starts_with '[' || COMPOUND_ASSIGN.iter ().any (\op -> tail.starts_with (*op))
+
+member_may_need_mut : &[char] -> usize -> bool
+member_may_need_mut chars end =
+  mut at = end
+  loop
+    | at >= chars.len () || chars[at] == '.' =
+      break
+    at += 1
+  | at >= chars.len () =
+    return false
+  at += 1
+  loop
+    | at >= chars.len () || not_word chars[at] =
+      break
+    at += 1
+  may_need_mut chars at at || (chars[at..chars.len ()].iter ().find (\c -> !c.is_whitespace ())).is_some_and (\c -> *c == '(')
+
+const COMPOUND_ASSIGN : [&str; 10] = ["+=", "-=", "*=", "/=", "%=", "|=", "&=", "^=", "<<=", ">>="]
 
 not_word : char -> bool
 not_word c = !(c.is_alphanumeric () || c == '_')

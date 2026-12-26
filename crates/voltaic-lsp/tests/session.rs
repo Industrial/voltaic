@@ -1469,3 +1469,6 @@ fn the_code_action_fills_a_hole_over_the_wire() {
 
 #[path = "session/dotted.rs"]
 mod dotted;
+
+#[path = "session/parallel.rs"]
+mod parallel;

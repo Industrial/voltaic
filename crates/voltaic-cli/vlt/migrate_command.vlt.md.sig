@@ -7,6 +7,7 @@ migrate_one : &Path -> &str -> &Verdict -> bool -> &Option<PathBuf> -> Result<(b
 relowered_note : &str -> String -> String @ source shared, reason owned
 both_readings : String -> Option<String> -> String @ reason owned, other shared
 fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, source shared, rewrites shared, parsed shared, entry shared
+inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, parsed shared, entry shared
 sidecar_rendered : &Path -> &str -> Result<String, String> ! fail String @ path shared, text shared
 refusal_noted : &str -> &String -> bool -> &mut Map<String, Value> -> String ! io @ shown shared, reason shared, json shared, entry shared
 migrated_from : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, spelled shared, strict shared, original shared

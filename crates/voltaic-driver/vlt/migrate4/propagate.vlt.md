@@ -89,6 +89,7 @@ unchanged_renames : String -> Rewritten
 unchanged_renames text = Rewritten {
   text,
   renames = Vec::new (),
+  dropped = Vec::new (),
 }
 
 same : &Path -> &str -> &String -> bool

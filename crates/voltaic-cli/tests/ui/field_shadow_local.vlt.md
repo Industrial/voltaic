@@ -1,8 +1,8 @@
 # A local named like a field
 
-A local binding inside a member may not reuse a field's name either, even where the
-field is never read: the rule is on the binder, so a bare name in a member always means
-exactly one thing. `VLT0302` names the binder a local (#516).
+A local binding inside a member may not reuse a field's name, even where the field is never
+read, so a bare name means one thing. `VLT0302` names the binder a local (#516). It is typed
+because since #511 a plain `step = …` in a member assigns the field, and a typed one binds.
 
 ```voltaic
 data Counter
@@ -11,7 +11,7 @@ data Counter
 
   doubled : u32
   doubled =
-    step = count * 2
+    step : u32 = count * 2
     step
 
 main : ()

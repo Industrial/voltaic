@@ -16,6 +16,8 @@ one editor feature each:
   an inferred signature, and [`implicit`](implicit.vlt.md) the borrows, `mut` and `move`
   the emitter infers (#514, #518, #519);
 - [`fill`](fill.vlt.md) finds typed holes and ranks what could fill them;
+- [`parallel`](parallel.vlt.md) shows the `par` hint, `VLT1007`, and the action that applies
+  it (#528);
 - [`evaluate`](evaluate.vlt.md) chooses the expressions worth evaluating and
   [`evaluations`](evaluations.vlt.md) runs them and shows the values.
 
@@ -33,6 +35,7 @@ module evaluations
 module fill
 module implicit
 module inferred
+module parallel
 module rename
 module serve
 

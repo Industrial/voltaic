@@ -66,10 +66,12 @@ record_rewrite path text =
     return Ok (Rewritten {
       text = laid,
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   Ok (Rewritten {
     text = relabelled_all text (braced.as_slice ()) true,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 relabelled_all : &str -> &[Expr] -> bool -> String

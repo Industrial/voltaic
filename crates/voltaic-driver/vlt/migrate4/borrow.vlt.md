@@ -38,10 +38,12 @@ borrow_rewrite path text =
     return Ok (Rewritten {
       text = text.to_string (),
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   Ok (Rewritten {
     text = crate::migrate4::mutable::formatted text $ bare_arguments text $ found.as_slice (),
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 bare_arguments : &str -> &[(voltaic_ast::Span, voltaic_ast::Span)] -> String

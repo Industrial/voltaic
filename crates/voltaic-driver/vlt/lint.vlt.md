@@ -4,7 +4,8 @@
 and `expect`, suppressions written as comments where the attribute is now the
 spelling, an argument that starts with a prefix operator right after a callee
 ([`prefix_argument`](prefix_argument.vlt.md)), string holes in the old spelling
-([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, shadowed bindings and
+([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, shadowed bindings, an inner `=`
+that binds a misspelt new name (`VLT1008`) and
 Lattice's judgement ([`judge`](judge.vlt.md)). [doc 32, Unwrap Discouragement](<../../../docs/32 - 38 - Unwrap Discouragement.md>) is the design of the first.
 
 ```voltaic
@@ -49,6 +50,8 @@ lint path source program =
       name = pair.1
       warning (DiagnosticCode::from Code::ShadowedBinding) (shadow_message $ &name) span (SHADOW_HELP.to_string ()))
     found.extend shadows
+    typos = (crate::scope::typo_bindings tree).into_iter ().map (\site -> warning (DiagnosticCode::from Code::TypoBinding) (typo_message source $ &site) site.0 (typo_help $ &site))
+    found.extend typos
     found.extend (crate::judge::judge path source tree)
     doubted = (crate::discharge::ambiguous tree path source).into_iter ().map (\span -> warning (DiagnosticCode::from Code::PropagationAmbiguous) (crate::discharge::AMBIGUOUS_MESSAGE.to_string ()) span (crate::discharge::AMBIGUOUS_HELP.to_string ()))
     found.extend doubted
@@ -182,6 +185,20 @@ pub(crate) class ProgramWalk
   stmts : &mut Self -> &[Stmt] -> ()
 
 pub(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
+```
+
+`typo_message` and `typo_help` word `VLT1008`, the typo [#511](<../../../docs/140 - 141 - What Is Implicit.md#55-diagnostics>)
+makes possible: once an inner `=` over an outer name assigns, a misspelt name binds a new
+one instead, and nothing reads it. [`scope`](scope.vlt.md)'s `typo_bindings` finds each.
+
+```voltaic
+typo_message : &str -> &(Span, String, String, Span) -> String
+typo_message source site =
+  line = (source.get (0..site.3.0)).map_or 1 (\before -> (before.matches '\n').count () + 1)
+  format! \-> "`{site.1}` is a new binding and is never read; did you mean `{site.2}`, bound on line {line}?"
+
+typo_help : &(Span, String, String, Span) -> String
+typo_help site = format! \-> "in an inner scope `=` changes a name bound outside it and binds a new one otherwise (#511): to change `{site.2}`, spell it `{site.2}`; if `{site.1}` is meant, read it or name it `_{site.1}`"
 ```
 
 `shadow_sites` reports a binding that reuses a name already bound in the same

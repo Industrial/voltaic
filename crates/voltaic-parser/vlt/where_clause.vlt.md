@@ -105,7 +105,9 @@ where_body params p =
 `ensures_clause` reads `where result …`, a refinement on the function's result
 ([doc 95](<../../../docs/95 - 97 - Refinements.md>)); `RESULT` is the name it binds.
 `where_predicates` reads a Rust `where` clause on a signature and keeps it as text, a
-glued `.` between names spelled `::`, since a predicate names types (#512).
+glued `.` between names spelled `::`, since a predicate names types (#512). A predicate may
+end in a lifetime, `where 'b: 'a`, which is where a lifetime bound goes now that `given` is
+retired ([#523](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
 
 ```voltaic
 pub(crate) ensures_clause : &mut Parser -> Result (Option Refinement) ParseError
@@ -157,7 +159,10 @@ where_predicates p =
   | text.is_empty () =
     return Err $ ParseError::with_help Code::BoundClauseShape "this `where` carries no predicates" "a signature's `where` holds Rust's own predicates, verbatim: `where I::IntoIter: Clone`. Voltaic's other `where` — the one that introduces local definitions — is indented after the body, which is how doc 03 §14.2 tells the two apart" opened
 
-  | !can_end_a_type (&last) =
+  ends_in_a_lifetime =
+    | last is TokenKind::Label _ = true
+    | _                          = false
+  | !can_end_a_type (&last) && !ends_in_a_lifetime =
     return Err $ ParseError::with_help Code::BoundClauseShape "this `where` clause does not end where a type can end" "a predicate ends in a trait name or a closing bracket — `where I::IntoIter: Clone`. This one ends mid-expression, so the verbatim text would reach the generated Rust unfinished" opened
   Ok $ Some text
 ```

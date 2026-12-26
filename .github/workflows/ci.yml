@@ -56,9 +56,19 @@ jobs:
   # (devenv.nix `prePushTargets`, minus the two that need Nix — see `format`).
   # ──────────────────────────────────────────────────────────────────────────
   gates:
-    name: Bootstrap + gates
+    name: Bootstrap + gates (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    # Two shards share every setup step. `slow` runs only `signature_pass`, whose
+    # `every_removable_signature_is_measured` alone took over 72 minutes and
+    # grows with the corpus; `main` runs everything else (nextest's `gates`
+    # profile, .config/nextest.toml, excludes that binary). `ci-pass` needs this
+    # job, and a matrix job's result is the worst of its shards, so it still
+    # requires both.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [main, slow]
     env:
       # Line tables keep backtraces and shrink target/ several-fold.
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -220,23 +230,35 @@ jobs:
       - name: moon sync
         run: moon sync
       - name: 'moon run :check'
+        if: matrix.shard == 'main'
         run: moon run :check
       - name: 'moon run :lint'
+        if: matrix.shard == 'main'
         run: moon run :lint
       - name: 'moon run :build'
+        if: matrix.shard == 'main'
         run: moon run :build
       - name: 'moon run :test'
+        if: matrix.shard == 'main'
         run: moon run :test
+        env:
+          NEXTEST_PROFILE: gates
       # Industrial/voltaic#43: `editors/zed` is a crate Zed compiles itself when
       # the extension is installed, so it is not a workspace member and no moon
       # target sees it. This is the only place its code meets Zed's API before
       # a user installs it.
       - name: The Zed extension compiles against zed_extension_api
+        if: matrix.shard == 'main'
         run: cargo check --locked --manifest-path editors/zed/Cargo.toml
       - name: 'moon run :vlt-format-check (needs the compiler the gates just built)'
+        if: matrix.shard == 'main'
         run: moon run :vlt-format-check
       - name: 'docs/canonical/check.sh (the reference corpus is a fixed point; its variants fold back)'
+        if: matrix.shard == 'main'
         run: docs/canonical/check.sh
+      - name: 'signature_pass, alone (every_removable_signature_is_measured outgrew the main shard)'
+        if: matrix.shard == 'slow'
+        run: cargo nextest run -p voltaic-cli --all-features --test signature_pass
   # ──────────────────────────────────────────────────────────────────────────
   # treefmt, whose formatters come from nixpkgs rather than cargo
   # ──────────────────────────────────────────────────────────────────────────
@@ -253,6 +275,17 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # `nixpkgs#…` resolves through the flake registry, which follows nixpkgs'
+      # moving head, so a package that stops building upstream breaks this job
+      # with no change here (seen 2026-12-26: wasmtime 51.0.1 failed its own
+      # install phase on a cache miss). Pin the registry to the nixpkgs the dev
+      # shell locks in devenv.lock, so every `nixpkgs#…` below is that one.
+      - name: Pin nixpkgs to the dev shell's (devenv.lock)
+        run: |
+          set -euo pipefail
+          locked=$(jq -r '.nodes.nixpkgs.locked | "github:\(.owner)/\(.repo)/\(.rev)"' devenv.lock)
+          nix registry add nixpkgs "$locked"
+          echo "nixpkgs -> $locked"
       - name: Install treefmt toolchain (nixpkgs)
         run: |
           nix profile install \

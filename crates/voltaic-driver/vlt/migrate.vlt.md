@@ -9,7 +9,11 @@ receiver spelling and ignores the refusal for a retired `instance` header, since
 file before the migration is expected to have both. `transpile_admitting` also ignores
 the refusals whose codes it is given: a rewrite that exists to remove a shape the
 compiler now refuses reads its original side so, since that side is expected to have the
-shape, and a rule that only refuses adds nothing to the Rust it would have built.
+shape, and a rule that only refuses adds nothing to the Rust it would have built. Admitting
+`VLT1003`, the 3.x shadow, reads the side with every `=` binding as 3.x read it
+([`scope`](scope.vlt.md)'s `ShadowReading`), which is the Rust a rewrite that renames
+shadows before [#511](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)
+must keep.
 
 ```voltaic
 @!voltaic::propagate
@@ -23,6 +27,9 @@ transpile path text = transpile_admitting (&[]) path text
 
 pub transpile_admitting : &[voltaic_diag::Code] -> &Path -> &str -> Result String (Vec Diagnostic)
 transpile_admitting admitted path text =
+  _reading =
+    | admitted.contains (&voltaic_diag::Code::ShadowedBinding) = Some $ crate::scope::ShadowReading::enter ()
+    | _                                                        = None
   mut program = (voltaic_parser::parse_source_accepting_self text).map_err (\failure -> diagnose path text (&failure))
   analysis = crate::annotate::analyse_at (&mut program) path
   mut open : Vec crate::annotate::Unresolved = Vec::new ()
@@ -315,7 +322,11 @@ that was already there could capture a use. A use the rewrite forgot to rename i
 by `missed_use`: from each renamed position to the end of the brace block it sits in, every
 use of the old name must be renamed too, unless the name is bound again there (after `let`,
 `mut`, `ref`, `for` or `|`, or before a single `:` or an `@`) or reached through a `.` or a
-path. That is a reading of the Rust's blocks rather than its scopes, and it errs towards
+path. A renamed `let` binder is in scope only after its statement, so `initialised` starts
+that search past the `;` that ends it: in `let total_inner = total + n;` the `total` read is
+the outer one, which #511's inner-shadow rename keeps
+([doc 140 §5.4](<../../../docs/140 - 141 - What Is Implicit.md#54-the-migrator>)).
+That is a reading of the Rust's blocks rather than its scopes, and it errs towards
 refusing; a use that now lowers to something else changes the tokens and is refused anyway,
 and rustc checks the rest.
 
@@ -607,7 +618,7 @@ unrenamed_after : &[&str] -> &[&str] -> &[u8] -> usize -> Option usize
 unrenamed_after was now kinds from =
   old_name  = was[from]
   mut depth = 0
-  mut k     = from + 1
+  mut k     = initialised was kinds from
   loop
     | !(k < was.len () && k < now.len ()) =
       return None
@@ -624,6 +635,29 @@ unrenamed_after was now kinds from =
     | token == old_name && now[k] == old_name && visible was kinds k && !qualified was k                =
       return Some k
     | _                                                                                                 = ()
+    k += 1
+
+initialised : &[&str] -> &[u8] -> usize -> usize
+initialised was kinds from =
+  binder = from >= 1 && was[from - 1] == "let" || from >= 2 && was[from - 1] == "mut" && was[from - 2] == "let"
+  | !binder =
+    return from + 1
+  mut depth : i64 = 0
+  mut k           = from + 1
+  loop
+    | k >= was.len () =
+      return k
+    token = was[k]
+    code  = (kinds.get k).copied ().unwrap_or CODE == CODE
+    | code && (token == "(" || token == "[" || token == "{{") =
+      depth += 1
+    | code && (token == ")" || token == "]" || token == "}}") =
+      depth -= 1
+    | code && token == ";" && depth == 0                      =
+      return k + 1
+    | code && depth < 0                                       =
+      return from + 1
+    | _                                                       = ()
     k += 1
 
 visible : &[&str] -> &[u8] -> usize -> bool

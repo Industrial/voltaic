@@ -244,7 +244,7 @@ cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspa
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/` is the CI-checked source of truth for what works today: 100 programs, each one
+`examples/` is the CI-checked source of truth for what works today: 104 programs, each one
 compiled, run, and compared against its expected output.
 
 ---

@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 assign_tail : &mut Parser -> Expr -> usize -> Result<Expr, ParseError> ! fail ParseError @ p shared, target owned, start owned
+is_place : &Expr -> bool @ __vlt_a0 shared
 binary_construction : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut at + mut tail + panic + diverge @ p shared
 construction_refusals : &mut Parser -> &[BitValue] -> Span -> () ! mut at @ p shared, fields shared, span shared
 braced : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + panic @ p shared

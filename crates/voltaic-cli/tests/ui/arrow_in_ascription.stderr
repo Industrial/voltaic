@@ -1,0 +1,7 @@
+error[VLT0136]: `u8 -> u8` is an arrow type outside a parameter, and Rust has no spelling for it here: only a parameter's arrow is lowered, to `impl Fn(A) -> B`
+  --> arrow_in_ascription.vlt.md:14:7
+   |
+14 |   f : (u8 -> u8) = bump
+   |       ^^^^^^^^^^
+  = help: a parenthesised arrow is `impl Fn(A) -> B` as a parameter or a result, and a `fn(A) -> B` pointer in a field, a variant or inside another type; a local binding's ascription is not one of those positions. Write the Rust type there, such as `Box<dyn Fn(A) -> B>` or `fn (A) -> B`, or leave the ascription off; a generic takes its bound in the signature's clause or `where`, as in `f -> B where f: A -> B`.
+
