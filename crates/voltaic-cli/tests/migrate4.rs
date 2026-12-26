@@ -85,6 +85,7 @@ fn text(text: String) -> Result<Rewritten, Refusal> {
   Ok(Rewritten {
     text,
     renames: Vec::new(),
+    dropped: Vec::new(),
   })
 }
 
@@ -120,6 +121,7 @@ fn renamed(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
   Ok(Rewritten {
     text: on_code(source, "probe_local", "probe_renamed"),
     renames: vec![("probe_local".to_string(), "probe_renamed".to_string())],
+    dropped: Vec::new(),
   })
 }
 
@@ -167,6 +169,7 @@ fn captured(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
   Ok(Rewritten {
     text: on_code(source, "probe_local", "n"),
     renames: vec![("probe_local".to_string(), "n".to_string())],
+    dropped: Vec::new(),
   })
 }
 
@@ -315,8 +318,7 @@ fn shadow_rename_is_first_in_the_default_pass() {
   );
 }
 
-/// Doc 142 §3.1: rows 1, 3 to 9 and 16 to 21, in that order, as batches 3 and 4
-/// registered them.
+/// Doc 142 §3.1: rows 1 to 21, in that order, as batches 3 to 5 registered them.
 #[test]
 fn the_default_pass_follows_doc_142s_order() {
   let pass = selected(None, None).expect("the default pass");
@@ -325,6 +327,7 @@ fn the_default_pass_follows_doc_142s_order() {
     names,
     [
       "shadow_rename",
+      "reassign",
       "macro_call",
       "words",
       "lambda",
@@ -332,6 +335,12 @@ fn the_default_pass_follows_doc_142s_order() {
       "unit_tail",
       "dotted",
       "record",
+      "newtype",
+      "arrow_type",
+      "headers",
+      "given",
+      "hatch",
+      "with",
       "propagate",
       "borrow",
       "mut",

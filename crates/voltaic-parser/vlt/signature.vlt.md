@@ -94,9 +94,9 @@ capture_type p message stop =
       return Err $ ParseError::with_help Code::ExpectedType "`$` has no place in a type" "a type is Rust's own spelling, and `$name` is a macro variable that only a `macro_rules!` body can hold. Write the type itself, such as `&str`" (p.peek_span ())
 
     | kind is TokenKind::LBrace =
-      spaced = !text.is_empty () && p.peek ().ws_before
-      record = (open_record p)?
-      | spaced = text.push ' '
+      spaced_inner = !text.is_empty () && p.peek ().ws_before
+      record       = (open_record p)?
+      | spaced_inner = text.push ' '
       placeholder = format! \-> "__vlt_record{records.len ()}"
       text.push_str (&placeholder)
       records.push (placeholder, record)
@@ -143,7 +143,7 @@ capture_type p message stop =
     return Err $ ParseError::r#with Code::ExpectedType message (p.peek_span ())
   | text.contains '<' && crate::juxtapose::juxtaposed (&text) != text =
     return Err $ ParseError::with_help Code::RetiredSpelling ("type arguments in `<…>` are no longer a spelling".to_string ()) "write the arguments by juxtaposition: `Vec<i32>` is `Vec i32`, `Map<K, V>` is `Map K V`, and a compound argument takes parentheses, as in `Vec (Vec i32)`. Lifetimes, const arguments and associated-type bindings (`Iterator<Item = X>`) have no juxtaposed spelling and keep `<…>`" (start, p.prev_span ().1)
-  mut shown = ungrouped $ &(juxtapose $ &text)
+  mut shown = ungrouped $ &(juxtapose $ &(lowered_arrows $ &text))
   mut it = records.iter ()
   loop
     Some held = it.next () else break
@@ -176,6 +176,180 @@ open_record p =
     return Err $ ParseError::with_help Code::ExpectedType "this record type names no field" "an open record names the fields a function reads: `{{ name String .. }}`. A function that reads none takes any type, which is a type variable" (start, p.prev_span ().1)
   (p.expect (&TokenKind::RBrace) "expected `}}` to close the record type")?
   Ok $ format! \-> "{{ {(fields.concat ())}.. }}"
+```
+
+A function type is a parenthesised arrow, `(a -> b)`, and what Rust type it becomes depends
+on where it stands ([#525](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)).
+`lowered_arrows` writes every arrow group *inside* a type, before juxtaposition reads the
+type's arguments, so `Vec (u8 -> u8)` keeps its group: a bare one is a `fn` pointer, and
+a contextual prefix overrides that, so `fn (a -> b)` is the pointer, `dyn (a -> b)` is
+`dyn Fn(a) -> b`, and `impl FnMut (a -> b)`, `dyn FnOnce (a -> b)` and a bound's
+`FnMut (a -> b)` keep the trait they name. `arrow_family` reads that prefix off the text
+already written and removes it; a bare group keeps its brackets around the pointer, unless
+it is a tuple or array element, so juxtaposition and an enclosing arrow still read it as one
+type. An arrow that is the whole type is left as it is, because
+only its position knows what it is: `param_arrow`, `ret_arrow` and `field_arrow` decide it
+for a parameter, a result and a field. A parameter's single arrow stays a Voltaic arrow,
+which the emitter has always written as `impl Fn(a) -> b`; a curried one is written here,
+uncurried, as signatures are. `arrow_parts` splits an arrow into its arguments and result,
+and declines a Rust `fn(a) -> b` or `Fn(a) -> b`, which only looks like one.
+
+```voltaic
+pub(crate) lowered_arrows : &str -> String
+lowered_arrows text =
+  chars : Vec char = text.chars ().collect ()
+  n = chars.len ()
+  | n > 1 && chars[0] == '(' && group_close (&chars) 0 n == n - 1 =
+    return format! \-> "({(lowered_span (&chars) 1 (n - 1))})"
+  lowered_span (&chars) 0 n
+
+lowered_span : &[char] -> usize -> usize -> String
+lowered_span chars lo hi =
+  mut out = String::new ()
+  mut i   = lo
+  loop
+    | !(i < hi) =
+      break
+
+    | chars[i] != '(' =
+      out.push chars[i]
+      i += 1
+      continue
+    close = group_close chars i hi
+    inner = lowered_span chars (i + 1) close
+    parts = arrow_parts $ &inner
+    | parts is Some found =
+      family  = arrow_family $ &mut out
+      lowered = rust_arrow (&family.0) $ &found
+      before  = out.trim_end ().chars ().last ().unwrap_or ' '
+      after   = (chars[(close + 1).min hi..hi].iter ().find (\c -> **c != ' ')).copied ().unwrap_or ' '
+      element = before == ',' || before == '[' || before == '(' && (after == ',' || after == ')')
+      | family.1 || element = out.push_str (&lowered)
+      | _                   = out.push_str (&format! \-> "({lowered})")
+    | _                   =
+      out.push '('
+      out.push_str (&inner)
+      | close < hi = out.push ')'
+    i := close + 1
+  out
+
+group_close : &[char] -> usize -> usize -> usize
+group_close chars open hi =
+  mut depth : i32 = 0
+  mut i           = open
+  loop
+    | !(i < hi) =
+      break
+
+    | chars[i] == '(' =
+      depth += 1
+    | chars[i] == ')' =
+      depth -= 1
+      | depth == 0 =
+        return i
+    | _               = ()
+    i += 1
+  hi
+
+arrow_family : &mut String -> (String, bool)
+arrow_family out =
+  kept  = out.trim_end ().len ()
+  words = ["impl FnOnce", "impl FnMut", "impl Fn", "dyn FnOnce", "dyn FnMut", "dyn Fn", "FnOnce", "FnMut", "Fn", "dyn", "fn"]
+  mut it = words.iter ()
+  loop
+    Some word = it.next () else break
+    | !out[0..kept].ends_with word =
+      continue
+    at      = kept - word.len ()
+    bounded = at == 0 || !out[0..at].chars ().last ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
+    | !bounded =
+      continue
+    out.truncate at
+    | *word == "dyn" =
+      return ("dyn Fn".to_string (), true)
+    return (word.to_string (), true)
+  ("fn".to_string (), false)
+
+pub(crate) arrow_parts : &str -> Option (Vec String, String)
+arrow_parts text =
+  chars : Vec char = text.chars ().collect ()
+  mut pieces : Vec String = Vec::new ()
+  mut depth : i32 = 0
+  mut start = 0
+  mut i = 0
+  loop
+    | !(i < chars.len ()) =
+      break
+    c     = chars[i]
+    arrow = c == '-' && chars.get (i + 1) == Some (&'>')
+    | arrow && depth == 0 =
+      piece : String = chars[start..i].iter ().collect ()
+      pieces.push (piece.trim ().to_string ())
+      i += 2
+      start := i
+      continue
+
+    | arrow =
+      i += 2
+      continue
+
+    | c == ',' && depth == 0 =
+      return None
+
+    | c is '(' or '[' or '<' =
+      depth += 1
+    | c is ')' or ']' or '>' =
+      depth -= 1
+    | _                      = ()
+    i += 1
+  | pieces.is_empty () =
+    return None
+  last : String = chars[start..chars.len ()].iter ().collect ()
+  pieces.push (last.trim ().to_string ())
+  | rust_function_type $ &pieces[0] =
+    return None
+  ret = pieces.pop ().unwrap_or_default ()
+  | pieces.as_slice () is [only] && only == "()" =
+    return Some (Vec::new (), ret)
+  Some (pieces, ret)
+
+rust_function_type : &str -> bool
+rust_function_type piece = !piece.starts_with '(' && (piece.contains "fn(" || piece.contains "Fn(" || piece.contains "FnMut(" || piece.contains "FnOnce(")
+
+pub(crate) rust_arrow : &str -> &(Vec String, String) -> String
+rust_arrow family parts =
+  args : Vec String = (parts.0.iter ().map (\a -> ungrouped a)).collect ()
+  joined = args.join ", "
+  ret = ungrouped $ &parts.1
+  | ret == "()" = format! \-> "{family}({joined})"
+  | _           = format! \-> "{family}({joined}) -> {ret}"
+
+pub(crate) param_arrow : &TypeExpr -> TypeExpr
+param_arrow ty =
+  | arrow_parts (&ty.text) is Some parts && written_here (&parts) = TypeExpr {
+    text = rust_arrow "impl Fn" $ &parts,
+    span = ty.span,
+  }
+  | _                                                             = ty.clone ()
+
+written_here : &(Vec String, String) -> bool
+written_here parts = parts.0.len () != 1 || parts.0.iter ().any (\a -> a.starts_with '(')
+
+pub(crate) ret_arrow : &TypeExpr -> TypeExpr
+ret_arrow ty =
+  | arrow_parts (&ty.text) is Some parts = TypeExpr {
+    text = rust_arrow "impl Fn" $ &parts,
+    span = ty.span,
+  }
+  | _                                    = ty.clone ()
+
+pub(crate) field_arrow : TypeExpr -> TypeExpr
+field_arrow ty =
+  | arrow_parts (&ty.text) is Some parts = TypeExpr {
+    text = rust_arrow "fn" $ &parts,
+    span = ty.span,
+  }
+  | _                                    = ty
 ```
 
 `clause` reads one equation after its parameters: `=` and a body, or a guarded run of
@@ -311,12 +485,12 @@ signature_from spine bound span =
       }
     params.push (Param {
       name,
-      ty = Some $ ty.clone (),
+      ty = Some $ param_arrow ty,
       span = binder.span (),
     })
   Ok (Signature {
     params,
-    ret = Some $ ret.clone (),
+    ret = Some $ ret_arrow ret,
     generics = Vec::new (),
     is_const = false,
     is_async = false,
@@ -514,12 +688,12 @@ signature_only spine span =
         text = format! \-> "__vlt_a{i}",
         span = ty.span,
       },
-      ty = Some $ ty.clone (),
+      ty = Some $ param_arrow ty,
       span = ty.span,
     })).collect ()
   Signature {
     params,
-    ret = Some $ split.0.clone (),
+    ret = Some $ ret_arrow split.0,
     generics = Vec::new (),
     is_const = false,
     is_async = false,

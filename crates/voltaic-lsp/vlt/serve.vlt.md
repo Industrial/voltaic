@@ -213,6 +213,7 @@ answer request documents evaluations =
       text      = (documents.text (&uri)).unwrap_or_default ()
       mut found = crate::inferred::actions text (&uri) params.range
       found.extend (crate::fill::actions text (&uri) params.range)
+      found.extend (crate::parallel::actions text (&uri) params.range)
       found)
 
   Response {
@@ -333,7 +334,8 @@ test "a path reads its last segment"
   assert_eq! \-> word_at "BTreeSet::union" 12 \-> Some $ "union".to_string ()
 ```
 
-`diagnostics` is the provisional pass over a document. `labelled` turns a compiler
+`diagnostics` is the provisional pass over a document, with the `par` hints of
+[`parallel`](parallel.vlt.md) after it. `labelled` turns a compiler
 diagnostic into a protocol one, with its notes and help appended to the message, an
 error or a warning by its severity, its code, and the given source label.
 
@@ -341,7 +343,9 @@ error or a warning by its severity, its code, and the given source label.
 pub(crate) diagnostics : &Uri -> &str -> Vec Diagnostic
 diagnostics uri source =
   pass = voltaic_driver::provisional (&path_of uri) source
-  (pass.diagnostics.iter ().map (\d -> labelled d source $ crate::checks::source_of d)).collect ()
+  mut found : Vec Diagnostic = (pass.diagnostics.iter ().map (\d -> labelled d source $ crate::checks::source_of d)).collect ()
+  found.extend (crate::parallel::hints uri source)
+  found
 
 pub(crate) labelled : &voltaic_diag::Diagnostic -> &str -> &str -> Diagnostic
 labelled diagnostic source label =

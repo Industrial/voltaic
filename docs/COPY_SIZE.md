@@ -159,6 +159,7 @@ and its fields.
 
 | Fixture | Data | `.vlt` lines | Structs | `.rs` lines | `.rs` bytes | Expansion |
 |---|---|---:|---|---:|---:|---:|
+| `tests/run/arrow_positions.vlt.md` | `Op` | 3 |  | 0 | 0 | 0.0× |
 | `tests/run/wrapped_data_pattern.vlt.md` | `User` | 3 | `UserOption`, `UserVec` | 8 | 141 | 2.7× |
 | `tests/run/wrapped_data_positions.vlt.md` | `Row` | 3 | `RowVec`, `RowOption` | 8 | 124 | 2.7× |
 | `tests/run/wrapped_data_positions.vlt.md` | `Pair` | 3 | `PairTwice` | 4 | 62 | 1.3× |

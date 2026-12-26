@@ -53,6 +53,7 @@ rewrite _path text =
   Ok (Rewritten {
     text = applied text edits,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 ```
 

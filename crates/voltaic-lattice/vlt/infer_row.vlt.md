@@ -103,6 +103,7 @@ expr_row_with e known =
       found := found.join (&Row::single Effect::Performs)
     found
   | e is Expr::MacroVerbatim { name, .. } && performs_io (name.as_str ())                           = Row::single Effect::Performs
+  | e is Expr::Assign { target, value, .. } && discards target                                      = expr_row_with value known
   | e is Expr::Assign { target, value, .. }                                                         =
     region = root_of target
     ((expr_row_with target known).join (&expr_row_with value known)).join (&Row::single (Effect::Mutates region))
@@ -531,7 +532,9 @@ io_aliases local full =
 ```
 
 `root_of` names the variable at the root of an assigned place, `self` for a field of
-`self`, which is the region a `mut` effect carries. `fail_of` reads the effect a written
+`self`, which is the region a `mut` effect carries; `discards` tells `_ := e` from an
+assignment, since a discard writes no region and `_ = e`, its spelling from #511, carries no
+`mut`. `fail_of` reads the effect a written
 result type implies: `Result T E` fails with `E`, and `Option T` may be absent.
 
 ```voltaic
@@ -542,6 +545,10 @@ root_of (Expr::Index { recv, .. }) = root_of recv
 root_of (Expr::SelfField { .. }) = "self".to_string ()
 root_of (Expr::Paren { inner, .. }) = root_of inner
 root_of _ = "?".to_string ()
+
+discards : &Expr -> bool
+discards (Expr::Ident name) = name.text == "_"
+discards _ = false
 
 pub fail_of : &Ty -> Option Effect
 fail_of declared =

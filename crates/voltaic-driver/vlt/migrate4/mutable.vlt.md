@@ -42,10 +42,12 @@ mut_rewrite path text =
     return Ok (Rewritten {
       text = text.to_string (),
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   Ok (Rewritten {
     text = formatted text $ without_muts text $ spans.as_slice (),
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 without_muts : &str -> &[voltaic_ast::Span] -> String

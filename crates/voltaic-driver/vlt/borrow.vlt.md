@@ -257,14 +257,14 @@ borrow_site e sites =
     loop
       Some pair = it.next () else break
       | row.1[pair.0] && !is_borrow pair.1 && !is_held pair.1 sites =
-        at = pair.1.span ()
+        at_inner = pair.1.span ()
         held = std::mem::replace pair.1 (Expr::Unit {
-          span = at,
+          span = at_inner,
         })
         *pair.1 := Expr::Unary {
           op = UnaryOp::Ref,
           operand = Box::new held,
-          span = at,
+          span = at_inner,
         }
   | _                                                                                                                                                                           = ()
   ()

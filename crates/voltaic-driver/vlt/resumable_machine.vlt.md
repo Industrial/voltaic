@@ -377,6 +377,7 @@ data_of owner states element derives at =
       fields = ConstructorFields::Record fields,
       field_visibility = Vec::new (),
       message = None,
+      from = false,
       leading = Vec::new (),
       span = at,
     })
@@ -391,6 +392,7 @@ data_of owner states element derives at =
     },
     field_visibility = vec! \-> Visibility::Private,
     message = None,
+    from = false,
     leading = Vec::new (),
     span = at,
   })

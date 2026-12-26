@@ -321,6 +321,7 @@ constructor name fields span = Constructor {
   fields,
   field_visibility = Vec::new (),
   message = None,
+  from = false,
   leading = Vec::new (),
   span,
 }

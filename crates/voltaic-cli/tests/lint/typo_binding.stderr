@@ -1,0 +1,6 @@
+warning[VLT1008]: `cuont` is a new binding and is never read; did you mean `count`, bound on line 10?
+  --> typo_binding.vlt.md:15:5
+   |
+15 |     cuont = count + xs[i]
+   |     ^^^^^
+  = help: in an inner scope `=` changes a name bound outside it and binds a new one otherwise (#511): to change `count`, spell it `count`; if `cuont` is meant, read it or name it `_cuont`

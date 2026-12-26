@@ -18,3 +18,14 @@
 [[profile.default.overrides]]
 filter = 'package(voltaic-cli) & binary(watch)'
 retries = 2
+
+# The `gates` profile is what ci.yml's main shard runs (`NEXTEST_PROFILE:
+# gates`). It leaves out `crates/voltaic-cli/tests/signature_pass.rs`, whose
+# `every_removable_signature_is_measured` alone ran past 72 minutes in CI and
+# grows with the corpus; with it in the same job, the 90-minute limit cancelled
+# the whole gate. The slow shard runs that binary by itself, so nothing is
+# dropped, only moved. Every other profile (the default, and publish.yml's
+# release gate) still runs it. Overrides in `profile.default`, such as the
+# `watch` retries above, are inherited.
+[profile.gates]
+default-filter = 'not (package(voltaic-cli) & binary(signature_pass))'

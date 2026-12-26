@@ -184,6 +184,19 @@ pub fn source_text(path: &Path) -> String {
   voltaic_driver::voltaic_text(path, raw)
 }
 
+/// The examples the tree-sitter grammar cannot read yet: #524's `rust` blocks
+/// that replace an `unsafe fn` and an `unsafe` block, written in the 4.0
+/// spelling. The grammar is batch 6 B's (doc 138 §3.4), so the editor gates
+/// skip these until it learns them; the compiler's own gates still build them.
+pub const GRAMMAR_PENDING: &[&str] = &["extern_export_v4.vlt.md", "raw_borrow_v4.vlt.md"];
+
+/// Whether `path` is one of the examples in [`GRAMMAR_PENDING`].
+pub fn grammar_pending(path: &Path) -> bool {
+  path
+    .file_name()
+    .is_some_and(|name| GRAMMAR_PENDING.iter().any(|p| name == *p))
+}
+
 /// A `.vlt` to hand a tool that reads only Voltaic, such as `tree-sitter parse`
 /// or an editor: the file itself, or for a literate page its translation,
 /// written to a scratch directory under the page's own stem (doc 137 §3.3).

@@ -14,6 +14,8 @@
 //! 2. An `UNREACHABLE` row names a fixture under `tests/unreachable/`, and it
 //!    exists.
 //! 3. **Every fixture still fails to compile.**
+//! 4. A `HATCHED` row (#524, doc 141 §5.2) names a file with a `rust` block
+//!    that holds the construct's word.
 //!
 //! The third is the one that matters, and it fails in the direction nothing
 //! else in this suite does: when a later row *closes* a gap, the fixture starts
@@ -45,7 +47,7 @@ struct Row {
 
 /// Every graded row of the inventory.
 ///
-/// A row is a table line whose second cell is one of the three grades, which
+/// A row is a table line whose second cell is one of the four grades, which
 /// is what distinguishes the inventory's tables from the prose tables around
 /// them without needing a marker a future editor could forget.
 fn rows(text: &str) -> Vec<Row> {
@@ -59,7 +61,7 @@ fn rows(text: &str) -> Vec<Row> {
       continue;
     }
     let grade = cells[1].trim().trim_matches('`').trim();
-    if !matches!(grade, "PASSTHROUGH" | "SUGARED" | "UNREACHABLE") {
+    if !matches!(grade, "PASSTHROUGH" | "SUGARED" | "HATCHED" | "UNREACHABLE") {
       continue;
     }
     // Citations are backticked paths anywhere in the row.
@@ -147,6 +149,88 @@ fn every_unreachable_fixture_still_fails() {
      worse than none (plan 46 §3 criterion 3):\n  {}",
     closed.join("\n  ")
   );
+}
+
+/// A `HATCHED` construct is reachable only through a `rust` block, so its
+/// evidence must hold one, and the construct's word must be inside it: a file
+/// that merely mentions `union` in prose, or writes it in the retired 3.x
+/// spelling, is not evidence of the hatch.
+#[test]
+fn every_hatched_row_cites_a_rust_block_holding_the_construct() {
+  let root = workspace_root();
+  let mut wrong = Vec::new();
+  let mut seen = 0;
+  for row in rows(&inventory()) {
+    if row.grade != "HATCHED" {
+      continue;
+    }
+    seen += 1;
+    let word = hatched_word(&row.area);
+    let held = row.citations.iter().any(|cited| {
+      std::fs::read_to_string(root.join(cited))
+        .map(|text| {
+          rust_block_bodies(&text)
+            .iter()
+            .any(|body| holds_word(body, &word))
+        })
+        .unwrap_or(false)
+    });
+    if !held {
+      wrong.push(format!(
+        "{} cites no file with a `rust` block holding `{word}`",
+        row.area
+      ));
+    }
+  }
+  assert!(seen > 0, "#524's rows should be graded HATCHED");
+  assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The construct's Rust word: the first backticked word of the area, or the
+/// area's first word in the singular (`Unions` is `union`).
+fn hatched_word(area: &str) -> String {
+  let ticked = area.split('`').nth(1).map(str::to_owned);
+  let word = ticked.unwrap_or_else(|| area.to_lowercase().trim_end_matches('s').to_owned());
+  word
+    .split_whitespace()
+    .next()
+    .unwrap_or_default()
+    .to_owned()
+}
+
+/// The bodies of a file's `rust` blocks: a `rust """` item up to its closing
+/// fence, and the lines indented under a line that ends in `rust`.
+fn rust_block_bodies(text: &str) -> Vec<String> {
+  let lines: Vec<&str> = text.lines().collect();
+  let indent = |line: &str| line.len() - line.trim_start().len();
+  let mut out = Vec::new();
+  let mut at = 0;
+  while at < lines.len() {
+    let trimmed = lines[at].trim_end();
+    if trimmed.trim_start().starts_with("rust \"\"\"") {
+      let end = (at + 1..lines.len())
+        .find(|&i| lines[i].trim() == "\"\"\"")
+        .unwrap_or(lines.len());
+      out.push(lines[at + 1..end].join("\n"));
+      at = end + 1;
+    } else if trimmed == "rust" || trimmed.ends_with(" rust") {
+      let base = indent(lines[at]);
+      let end = (at + 1..lines.len())
+        .find(|&i| !lines[i].trim().is_empty() && indent(lines[i]) <= base)
+        .unwrap_or(lines.len());
+      out.push(lines[at + 1..end].join("\n"));
+      at = end;
+    } else {
+      at += 1;
+    }
+  }
+  out
+}
+
+fn holds_word(body: &str, word: &str) -> bool {
+  body
+    .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+    .any(|w| w == word)
 }
 
 /// Whether `voltaic check` accepts the file — rustc's verdict, not the parser's.

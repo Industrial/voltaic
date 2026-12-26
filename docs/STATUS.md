@@ -33,24 +33,24 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 2997 | 0 |
+| `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 754 | 576 |
-| `voltaic-cli` | 12608 | 30618 |
+| `voltaic-cli` | 12634 | 31361 |
 | `voltaic-dap` | 1225 | 308 |
-| `voltaic-diag` | 1521 | 176 |
-| `voltaic-driver` | 43374 | 3071 |
-| `voltaic-emit` | 6471 | 4847 |
+| `voltaic-diag` | 1536 | 176 |
+| `voltaic-driver` | 47421 | 3071 |
+| `voltaic-emit` | 6489 | 4847 |
 | `voltaic-fmt` | 3997 | 2909 |
-| `voltaic-fuzz` | 107 | 464 |
-| `voltaic-lattice` | 21337 | 5543 |
+| `voltaic-fuzz` | 107 | 468 |
+| `voltaic-lattice` | 21432 | 5543 |
 | `voltaic-lexer` | 3434 | 1444 |
 | `voltaic-lift` | 3361 | 515 |
-| `voltaic-lsp` | 4715 | 3565 |
+| `voltaic-lsp` | 4812 | 3623 |
 | `voltaic-mcp` | 650 | 1337 |
-| `voltaic-parser` | 12595 | 1252 |
+| `voltaic-parser` | 13694 | 1252 |
 | `voltaic-seed` | 178 | 1205 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **120306** | **58143** |
+| **total** | **125706** | **58948** |
 
 ---
 
@@ -71,17 +71,17 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt`, `*.vlt.md` | 100 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 99 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 281 | the diagnostic a bad program gets |
-| `crates/voltaic-cli/tests/lint/*.vlt` | 14 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 190 | what a program prints |
+| `examples/*.vlt`, `*.vlt.md` | 104 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 103 | the generated Rust, as exact text |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 279 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
+| `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 7 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 3 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 
-**100 examples and 99 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "100 examples, all green" would be rounding up by exactly one file.
+**104 examples and 103 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "104 examples, all green" would be rounding up by exactly one file.
 
 ---
 

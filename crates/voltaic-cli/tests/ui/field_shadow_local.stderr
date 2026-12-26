@@ -1,7 +1,7 @@
 error[VLT0302]: `step` is a field of `Counter`, and a local of a member may not reuse it
   --> field_shadow_local.vlt.md:14:5
    |
-14 |     step = count * 2
+14 |     step : u32 = count * 2
    |     ^^^^
   --> field_shadow_local.vlt.md:10:3
    |

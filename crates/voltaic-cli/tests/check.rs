@@ -987,3 +987,36 @@ fn an_unseen_receiver_mode_leaves_the_binding_immutable() {
     checked.stderr
   );
 }
+
+/// #511 (doc 140 §5.6): an inner-scope `=` over an outer name is an
+/// assignment, so it cannot change the binding's type as a same-depth
+/// rebinding can. The error is rustc's `E0308`, against the `.vlt`.
+///
+/// `tests/check/assign_inner_type.vlt.md` assigns on **line 13**, the `7` at
+/// column 13.
+#[test]
+fn an_inner_assignment_keeps_the_outer_type_and_rustc_says_so() {
+  if support::skip_without_rustc("an_inner_assignment_keeps_the_outer_type_and_rustc_says_so") {
+    return;
+  }
+  let checked = check("assign_inner_type");
+  assert!(
+    !checked.success,
+    "assigning an integer to a `&str` must fail"
+  );
+  assert!(
+    checked.stderr.contains("error[E0308]"),
+    "rustc's mismatched types:\n{}",
+    checked.stderr
+  );
+  assert!(
+    checked.stderr.contains("assign_inner_type.vlt.md:13:"),
+    "reported against the assignment on line 13 of the .vlt:\n{}",
+    checked.stderr
+  );
+  assert!(
+    !checked.stderr.contains(".vrs"),
+    "never against the generated Rust:\n{}",
+    checked.stderr
+  );
+}

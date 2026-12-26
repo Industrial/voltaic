@@ -43,11 +43,13 @@ tail_rewrite path text =
     return Ok (Rewritten {
       text = text.to_string (),
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   kept = kept_deletions path (lines.as_slice ()) (found.as_slice ()) $ &was
   Ok (Rewritten {
     text = without (lines.as_slice ()) $ kept.as_slice (),
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 kept_deletions : &Path -> &[&str] -> &[usize] -> &(String, String) -> Vec usize

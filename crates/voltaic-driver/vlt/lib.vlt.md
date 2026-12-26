@@ -127,14 +127,18 @@ pub import members::{Moved, members, members_among}
 pub import migrate4::async_inferred::ASYNC_INFERRED
 pub import migrate4::borrow::BORROW
 pub import migrate4::const_inferred::CONST_INFERRED
+pub import migrate4::continue_guard::CONTINUE_GUARD
+pub import migrate4::hatch::HATCH
 pub import migrate4::lambda::LAMBDA
 pub import migrate4::moving::MOVE
 pub import migrate4::mutable::MUT
 pub import migrate4::page::{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step}
 pub import migrate4::propagate::PROPAGATE
+pub import migrate4::with_do::WITH_DO
 pub import migrate4::words::WORDS
 pub import migrate4::{DEFAULT_PASS, OUTSIDE_THE_PASS}
 pub import migrate::{Gate, Side, alpha_identical, alpha_renamed, apply, bounds_hoisted, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}
+pub import parallel::{PAR_HINT_HELP, PAR_HINT_MESSAGE, par_hint_diagnostics, par_hints}
 pub import provide::{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
 pub import publish::{Imported, import_templates, inject, published_source, sidecar_text}
 pub import python::exported_names
@@ -144,7 +148,7 @@ pub import remap::{RustcMessage, remap, remap_file}
 pub import resolve::{publishes_sidecars, upstream, upstream_requirements, upstream_sidecars, workspace_above}
 pub import respell::{relowered, respell}
 pub import schema::{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
-pub import scope::{field_reads, field_shadows}
+pub import scope::{ShadowReading, field_reads, field_shadows, reassign, typo_bindings}
 pub import specialise::specialise
 pub import unheader::{Header, Kept, Spread, headers, unheader}
 pub import unread::unread_listing

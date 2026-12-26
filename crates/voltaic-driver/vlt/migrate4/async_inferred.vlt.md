@@ -37,6 +37,7 @@ async_rewrite path text =
   Ok (Rewritten {
     text = kept_edits path (lines.as_slice ()) (found.as_slice ()) $ &was,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &String -> String

@@ -1106,6 +1106,41 @@ therefore that `return` is kept as a recorded exception; this document recommend
 census be re-run on the tree after #513's switch with exactly these shape columns, so the
 ruling reads the same table twice.
 
+**Re-census after #513's switch** (batch 5 C, 2026-12-24, on `feat/v4-batch-4-pr`, which
+carries the switch: propagation is behind `@!voltaic::propagate`, now on 106 of the 321
+source files under `crates/*/vlt/`). Same shape columns, over the `voltaic` blocks of every
+crate's pages, comment lines excluded:
+
+| Shape | 3.1 census | Re-census |
+|---|---|---|
+| statement line, a value | 915 | 1,017 |
+| statement line, `Err …` | 430 | 451 |
+| statement line, `None` | 348 | 411 |
+| `else return` with a value | 280 | 320 |
+| statement line, `Some …` | 278 | 322 |
+| statement line, `Ok …` | 265 | 282 |
+| `else return None` | 137 | 159 |
+| statement line, `false` / `true` | 111 / 75 | 141 / 93 |
+| `else return Err …` | 97 | 117 |
+| `else return false` / `Ok` / `Some` / `true` | 72 / 22 / 17 / 6 | 116 / 23 / 18 / 7 |
+| a ladder row's value, `\| c = return …` | 16 | 28 |
+| **total** | **3,069** | **3,505** |
+
+(51 further lines name the word without being a `return`: strings, keyword tables and
+test inputs.) The tree grew by about 14% between the two counts and every shape grew with
+it; the switch did not move the proportions, because a file under the attribute still
+writes the same early exits. The share propagation could ever remove is unchanged: at most
+the 159 `else return None` and the 117 `else return Err`, **276 of 3,505 (7.9%)**, and only
+those whose value is the scrutinee's own `None` or error. The other 92% are fresh values,
+`return Ok ()`, and value returns out of loops, which no inference removes.
+
+**Recommendation: keep `return` as a recorded exception**, a 21st keyword, and do not cull
+it at 4.0. Culling it would put the 3,229 non-propagation sites through the rewrite below,
+each adding a ladder level or a `| _ =` row as `continue`'s shapes do (§7.1), for no
+saving the language can make elsewhere; the keyword count is the only gain. If the owner
+culls it anyway, the rewrite below stands, gated on tests and ordered after #511's shadow
+rename and after `continue`'s rewrite, whose rows it would otherwise interleave.
+
 **If culled**, the rewrite per shape: an `else return v` becomes a ladder row whose
 fallback is `v` (shape A's structure, with the function's tail as the `| _ =` row); a
 statement-line `return v` that ends an arm becomes that arm's value, with the statements

@@ -1,0 +1,135 @@
+//! The declaration rewrites of batch 5 B (doc 141 §3–§6): `newtype` (#522),
+//! `headers` and `given` (#523) and `arrow_type` (#525), each gated as its
+//! design says.
+//!
+//! - `migrate4/<topic>/<case>.vlt.md` holds the 3.x shapes a rewrite takes,
+//!   and `<case>.migrated.vlt.md` beside it is its expected text.
+//! - `newtype/renamed.vlt.md`, `headers/elsewhere.vlt.md` and
+//!   `given/body_named.vlt.md` are the designs' manual cases, which each
+//!   rewrite refuses.
+//!
+//! `VOLTAIC_UPDATE=1` rewrites the expected text and then fails, so a changed
+//! expectation is reviewed rather than absorbed.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use voltaic_driver::{migrate_text, prose_of, selected};
+
+fn fixture(topic: &str, name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate4")
+    .join(topic)
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+/// The library run does not compare sidecars; that is the binary's.
+fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
+  Ok(String::new())
+}
+
+/// Runs `rewrite` over `topic/case.vlt.md` and compares it with its
+/// `.migrated.vlt.md`, then checks a second run changes nothing.
+fn migrates(rewrite: &str, topic: &str, case: &str) {
+  let path = fixture(topic, &format!("{case}.vlt.md"));
+  let page = read(&path);
+  let rewrites = selected(Some(rewrite), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert_eq!(outcome.applied, vec![rewrite]);
+  assert_eq!(
+    prose_of(&path, &outcome.text),
+    prose_of(&path, &page),
+    "the prose is untouched"
+  );
+  let expected = fixture(topic, &format!("{case}.migrated.vlt.md"));
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let again = migrate_text(&path, &outcome.text, &rewrites, no_sidecar);
+  assert_eq!(
+    again.text, outcome.text,
+    "a migrated file is unchanged by a second run"
+  );
+  assert!(again.applied.is_empty());
+}
+
+/// Runs `rewrite` over a manual case and checks it refuses, naming `needle`.
+fn refuses(rewrite: &str, topic: &str, case: &str, needle: &str) {
+  let path = fixture(topic, &format!("{case}.vlt.md"));
+  let page = read(&path);
+  let rewrites = selected(Some(rewrite), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  let stopped = outcome.stopped.expect("the case has no mechanical answer");
+  assert_eq!(stopped.rewrite, rewrite);
+  assert!(
+    stopped.refusal.reason.starts_with("manual:"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert!(
+    stopped.refusal.reason.contains(needle),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert_eq!(outcome.text, page, "a refused file is left as it was");
+}
+
+#[test]
+fn newtype_and_errors_become_data_with_the_rust_unchanged() {
+  migrates("newtype", "newtype", "declarations");
+}
+
+#[test]
+fn a_newtype_with_a_differently_named_constructor_is_manual() {
+  refuses("newtype", "newtype", "renamed", "would be an enum");
+}
+
+#[test]
+fn rust_function_types_become_arrows_with_the_rust_unchanged() {
+  migrates("arrow_type", "arrow_type", "types");
+}
+
+#[test]
+fn same_file_instances_move_under_their_types() {
+  migrates("headers", "headers", "instances");
+}
+
+#[test]
+fn an_instance_for_a_type_declared_elsewhere_is_manual() {
+  refuses("headers", "headers", "elsewhere", "#530");
+}
+
+/// The binary's run compares the sidecars, which the library run above does
+/// not: `headers/reordered.vlt.md` moves `fmt` above `new` in the sidecar, and
+/// `ItemSet` reads both sidecars as sets of lines.
+#[test]
+fn an_instance_moved_above_a_member_keeps_the_sidecar_as_a_set() {
+  let path = fixture("headers", "reordered.vlt.md");
+  let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .args(["migrate", "--only", "headers", "--dry-run", "--json"])
+    .arg(&path)
+    .output()
+    .expect("should run the voltaic binary");
+  let report: serde_json::Value =
+    serde_json::from_slice(&out.stdout).expect("the report should be JSON");
+  let entry = &report["files"][0];
+  assert!(entry.get("refused").is_none(), "{}", entry["refused"]);
+  assert_eq!(entry["rewrites"], serde_json::json!(["headers"]));
+}
+
+#[test]
+fn given_becomes_a_clause_a_where_and_synthesis() {
+  migrates("given", "given", "signatures");
+}
+
+#[test]
+fn a_body_that_names_a_type_parameter_is_manual() {
+  refuses("given", "given", "body_named", "`U`");
+}

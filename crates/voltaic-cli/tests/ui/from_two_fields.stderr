@@ -1,0 +1,7 @@
+error[VLT0147]: `from` converts one field into the error type, and `Parse` does not have exactly one
+  --> from_two_fields.vlt.md:11:5
+   |
+11 |   | Parse from String u32 "bad {0} at {1}"
+   |     ^^^^^
+  = help: a conversion variant names the one type it converts from: `| Parse from std.num.ParseIntError "not a number: {0}"`, whose `From` impl the emitter writes
+

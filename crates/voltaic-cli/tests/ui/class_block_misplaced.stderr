@@ -1,0 +1,7 @@
+error[VLT0148]: the block for `Square` belongs under `data Square`, which this file declares
+  --> class_block_misplaced.vlt.md:13:17
+   |
+13 | std.fmt.Display Square
+   |                 ^^^^^^
+  = help: a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared elsewhere (#530)
+

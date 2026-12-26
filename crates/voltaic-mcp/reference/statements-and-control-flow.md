@@ -9,9 +9,9 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Construct | Grade | Evidence and note |
 |---|---|---|
 | `let` bindings, `let mut` | `SUGARED` | `examples/expressions.vlt.md` — `x = e` and `mut x = e` |
-| Assignment | `SUGARED` | `examples/control.vlt.md` — `x := e`, because `=` is a binding (plan 54). Covers a name, a field, an index, a deref target and Rust's destructuring assignment, the target being a general expression |
+| Assignment | `SUGARED` | `examples/scope.vlt.md`, `examples/control.vlt.md` — in 4.0, `x = e` from an inner scope over a name bound outside it, and any `place = e` at any depth (#511, doc 140 §5.1); the binding is made `let mut`. A pattern that would assign some names and bind others is `VLT0303`. `:=` still builds in the window and is refused with `VLT0118` from batch 10. In 3.x, `x := e`, because `=` was a binding (plan 54). Covers a name, a field, an index, a deref target and Rust's destructuring assignment, the target being a general expression |
 | Compound assignment | `SUGARED` | `examples/control.vlt.md` — all ten of `+=`, `-=`, `*=`, `/=`, `%=`, `^=`, `&=`, `\|=`, `<<=`, `>>=`. Shipped in plan 20 and graded here for the first time; the five bitwise forms by issue #20, whose `b ^= 1` was `VLT0102`. `\|=` cannot be read as a guard bar, because a guard's `\|` is followed by its condition and never by `=` |
-| Shadowing | `PASSTHROUGH` | `examples/control.vlt.md` — an inner `n = 1` inside a nested block over an outer `n`, which is the contrast that makes `:=` necessary. Cited `examples/expressions.vlt.md` until plan 54; that file holds exactly one binding, and nothing in the corpus shadowed anything |
+| Shadowing | `PASSTHROUGH` | `examples/scope.vlt.md` — a same-depth `x = e` over `x`, `rebound`'s `word = word.trim!`, a parameter being at the depth of the body's top level; an inner-scope one is assignment (#511, doc 140 §5.1). Until #511, `examples/control.vlt.md`'s inner `n = 1` inside a nested block over an outer `n` was a shadow, the contrast that made `:=` necessary. Cited `examples/expressions.vlt.md` until plan 54; that file holds exactly one binding, and nothing in the corpus shadowed anything |
 | `if` / `else` | `SUGARED` | `examples/ladder.vlt.md`, `examples/control.vlt.md` — a **ladder**: `\| c = …` rows, each `else if` a further row, and `\| _ = …` the `else` (doc 87 §5.7). It is an expression wherever a value is, and a statement too, where a blank line ends a ladder with no `\| _` row. **Consecutive rows are one ladder; a blank line or another statement separates two** (#621, intended and not diagnosed: `crates/voltaic-cli/tests/run/ladder_adjacency.vlt.md`). Row 99 wave 2 deleted `if` (#32, doc 97 §10.53), regraded 2026-12-07: `if c` is `VLT0118`, whose help spells the ladder. The rows fold into the same node `if` built, so the Rust is an `if`/`else if`/`else` chain. A conditional in argument position is written indented inside the brackets (plan 65); inside a `#{…}` interpolation it cannot be written at all, and `bracketed` calls one instead |
 | `if let` | `SUGARED` | `examples/draw_condition.vlt.md` — a ladder row whose condition is a pattern test, `\| e is P = …`. Plan 60 spelled it `if e is P`, moving the test onto `is` with the scrutinee first, and row 99 wave 2 moved `is` into a row when it deleted `if` (#32, regraded 2026-12-07). A single row on a scrutinee is `if let`; two or more on one scrutinee are a `match` (the row below) |
 | `let` chains | `SUGARED` | `examples/draw_condition.vlt.md` — the draw arrow in a condition (doc 30) |
@@ -29,6 +29,42 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 ## Examples
 
 One program per construct, as cited by the rows above first.
+
+### `examples/scope.vlt.md`
+
+```voltaic
+rebound : &str -> usize
+rebound word =
+  word = word.trim!
+  word.len!
+
+summed : &[i64] -> i64
+summed xs =
+  total  = 0
+  i      = 0
+  loop
+    | i >= xs.len! =
+      break
+    total = total + xs[i]
+    i = i + 1
+  seen   = 0
+  xs.iter!.for_each (\x ->
+    seen = seen + x)
+  counts = vec! [0]
+  counts[0] = seen
+  total + counts[0]
+
+kept : i32
+kept =
+  n     = 1
+  inner =
+    inner_n = 2
+    inner_n * 10
+  n + inner
+
+main =
+  print "{(rebound "  four ")} {(summed (&[1, 2, 3]))} {kept}"
+```
 
 ### `examples/ladder.vlt.md`
 

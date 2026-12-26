@@ -1,8 +1,11 @@
 # Operand forms
 
 The readers for the operand forms that need more than a token: assignments, records,
-lambdas, macros, sections, constructions and the receiver. `assign_tail` reads `= value`,
-`:=` or a compound assignment after a place.
+lambdas, macros, sections, constructions and the receiver. `assign_tail` reads `:=` or a
+compound assignment after a place, and a plain `=` after a place that is not a bare name:
+a field, an index or a dereference, which [#511](<../../../docs/140 - 141 - What Is Implicit.md#51-the-40-spelling-q11>)
+makes an assignment at any depth. `is_place` is that test; a bare name is a binding's
+pattern, and the driver decides whether it binds or assigns.
 
 ```voltaic
 @!voltaic::propagate
@@ -22,10 +25,10 @@ import crate::token::{expr_from_tokens, member_name, rust_string_body, token_tex
 pub(crate) assign_tail : &mut Parser -> Expr -> usize -> Result Expr ParseError
 assign_tail p target start =
   op =
-    | p.check (&TokenKind::ColonEq) =
+    | p.check (&TokenKind::ColonEq) || p.check (&TokenKind::Eq) && is_place (&target) =
       p.advance ()
       None
-    | _                             =
+    | _                                                                               =
       Some chosen = compound_assign p else return Ok target
       Some chosen
   value = Box::new $ p.value_or_ladder ()
@@ -35,6 +38,12 @@ assign_tail p target start =
     value,
     span = (start, p.prev_span ().1),
   })
+
+is_place : &Expr -> bool
+is_place (Expr::Field { .. } or Expr::Index { .. } or Expr::SelfField { .. }) = true
+is_place (Expr::Unary { op = voltaic_ast::UnaryOp::Deref, .. }) = true
+is_place (Expr::Paren { inner, .. }) = is_place inner
+is_place _ = false
 ```
 
 `binary_construction` reads `<<a:4, b:12, rest>>` in expression position, and

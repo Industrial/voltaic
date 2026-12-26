@@ -242,16 +242,17 @@ masked =
   n
 ```
 
-Shadowing: the inner `n = 2` is a new binding in a nested block, so the outer `n` is
-still `1` after it.
+A nested block keeps its own names: `n_inner` is bound inside it, so the outer `n` is
+still `1` after it. In 3.x the inner name could be `n` again, a shadow; from #511 an inner
+`n = 2` assigns the outer `n`, so `voltaic migrate` renamed it (doc 140 §5.3).
 
 ```voltaic
 shadowed : i32
 shadowed =
   n = 1
   inner =
-    n = 2
-    n * 10
+    n_inner = 2
+    n_inner * 10
   n + inner
 ```
 

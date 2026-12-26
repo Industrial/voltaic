@@ -16,11 +16,15 @@ import crate::datatype::{lowercase_name, member_line, split_visibility, upper_na
 import crate::expr::starts_an_operand
 import crate::operand::bare_lambda_arrow
 import crate::signature::type_vars
+import crate::type_class::instance_decl
 import crate::typestate::{owner_args, refuse_state_field, state_args}
 
 pub(crate) class_line : &Parser -> bool
 class_line p =
-  | !(upper_name $ &p.peek ().kind) =
+  pathed =
+    | &p.peek ().kind is TokenKind::Ident _ = (p.peek_at 1).is_some_and (\t -> (t.kind == TokenKind::Dot || t.kind == TokenKind::ColonColon) && !t.ws_before)
+    | _                                     = false
+  | !(upper_name (&p.peek ().kind) || p.check (&TokenKind::Kw Keyword::SelfType) || pathed) =
     return false
   mut i : usize = 1
   loop
@@ -32,19 +36,195 @@ class_line p =
     i += 1
 ```
 
+A block under its type is also how Voltaic 4 writes every same-file instance the class
+machinery above cannot attach: a foreign class (`std.fmt.Display`, or a bare name no `class`
+in this file declares that the file imports or Rust's prelude holds, so a misspelt class
+of this file is still `VLT0310`), a constrained one (`Display a => Display`), and the inherent impl
+that carries an attribute, written `Self`
+([#523](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+`instance_like` tells such a header from one the class machinery reads, including a
+state-indexed block, and `declared_class` looks for a `class` of that name anywhere in the
+file and `imported_name` for an `import` that names it. `instance_block` then writes what 3.x wrote by hand, an `instance` with the header,
+the type and its arguments, and its members, and parses it as one: the emitted `impl` is
+the one `instance` emits ([doc 141 §4.3](<../../../docs/141 - Names, Records and Declarations.md#43-the-lowering>)).
+A member whose signature takes the receiver (`&Self ->`) gets the receiver `it` and reads
+the fields by name, as a record's own members do; any other line goes through as written.
+Members carry their signatures, because a foreign class has no head in this file to lend
+them.
+
+```voltaic
+instance_like : &mut Parser -> &[String] -> bool
+instance_like p vars =
+  mut i : usize = 0
+  loop
+    Some t = p.peek_at i else return false
+    | t.kind == TokenKind::Newline =
+      break
+
+    | t.kind == TokenKind::FatArrow || t.kind == TokenKind::Dot || t.kind == TokenKind::ColonColon || t.kind == TokenKind::Kw Keyword::SelfType =
+      return true
+    i += 1
+  Some first = p.peek_at 0 else return false
+  TokenKind::Ident named = &first.kind else return false
+  owned = named.clone ()
+  | (state_args p (&owned) vars).is_some () || declared_class p (&owned) =
+    return false
+  PRELUDE_TRAITS.contains (&owned.as_str ()) || imported_name p (&owned)
+
+const PRELUDE_TRAITS : [&str; 29] = ["Clone", "Copy", "Default", "Drop", "Eq", "PartialEq", "Ord", "PartialOrd", "Iterator", "IntoIterator", "DoubleEndedIterator", "ExactSizeIterator", "Extend", "From", "Into", "TryFrom", "TryInto", "FromIterator", "AsRef", "AsMut", "ToString", "ToOwned", "Send", "Sync", "Sized", "Unpin", "Fn", "FnMut", "FnOnce"]
+
+imported_name : &mut Parser -> &str -> bool
+imported_name p name =
+  mark = p.position ()
+  p.rewind 0
+  mut i : usize = 0
+  mut importing = false
+  mut found     = false
+  wanted        = TokenKind::Ident $ name.to_string ()
+  loop
+    Some t = p.peek_at i else break
+    | t.kind == TokenKind::Kw Keyword::Import =
+      importing := true
+    | t.kind == TokenKind::Newline            =
+      importing := false
+    | importing && t.kind == wanted           =
+      found := true
+      break
+    | _                                       = ()
+    i += 1
+  p.rewind mark
+  found
+
+declared_class : &mut Parser -> &str -> bool
+declared_class p name =
+  mark = p.position ()
+  p.rewind 0
+  mut i : usize = 0
+  mut found     = false
+  loop
+    Some t = p.peek_at i else break
+    | t.kind == TokenKind::Kw Keyword::Class && class_named p (i + 1) == Some (name.to_string ()) =
+      found := true
+      break
+    i += 1
+  p.rewind mark
+  found
+
+class_named : &Parser -> usize -> Option String
+class_named p from =
+  mut i = from
+  mut named : Option String = None
+  loop
+    Some t = p.peek_at i else break
+    | t.kind == TokenKind::Newline || t.kind == TokenKind::Indent || t.kind == TokenKind::Eof =
+      break
+
+    | t.kind == TokenKind::FatArrow                        =
+      named := None
+    | &t.kind is TokenKind::Ident text && named.is_none () =
+      named := Some $ text.clone ()
+    | _                                                    = ()
+    i += 1
+  named
+
+instance_block : &mut Parser -> &[FieldDecl] -> &[String] -> ()
+instance_block p fields vars =
+  leading = p.peek_leading ()
+  start = p.peek_span ()
+  owner = p.member_owner.clone ().unwrap_or_default ()
+  args = owner_args p vars
+  mut header : Vec Token = Vec::new ()
+  loop
+    | p.check (&TokenKind::Newline) || p.at_eof () =
+      break
+    mut t = p.peek ().clone ()
+    t.leading := Vec::new ()
+    header.push t
+    p.advance ()
+  p.advance ()
+  p.advance ()
+  mut toks = vec! \-> synthetic (TokenKind::Kw Keyword::Instance) start false
+  inherent = header.first ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::SelfType)
+  | !inherent = toks.extend (header.iter ().cloned ())
+  toks.extend $ target_tokens (&owner) (&args) start
+  toks.push $ synthetic TokenKind::Newline start false
+  toks.push $ synthetic TokenKind::Indent start false
+  mut receiver = false
+  loop
+    p.skip_separators ()
+    | p.check (&TokenKind::Dedent) || p.at_eof () =
+      break
+    signed   = signature_line p
+    equation = member_line p
+    taken    = take_member p
+    | signed                                                =
+      receiver := self_receiver_head $ &taken
+      toks.extend (taken.iter ().cloned ())
+    | !signed && equation && receiver && !binds_it (&taken) =
+      built = member_tokens (&taken) (&owner) (&args) fields 0 true
+      | built is Ok rewritten = toks.extend rewritten
+      | built is Err e        = p.r#errors.push e
+      receiver := false
+    | _                                                     =
+      toks.extend (taken.iter ().cloned ())
+      receiver := false
+    toks.push $ synthetic TokenKind::Newline start false
+  _ = p.expect (&TokenKind::Dedent) "expected the class block to end"
+  toks.push $ synthetic TokenKind::Dedent start false
+  toks.push $ synthetic TokenKind::Eof start false
+  mut sub = Parser::new $ &toks
+  sub.fixities := p.fixities.clone ()
+  sub.legacy_data := p.legacy_data
+  found = instance_decl (&mut sub) leading start.0
+  | found is Ok decl = p.queued.push $ Item::Instance decl
+  | found is Err e   = p.r#errors.push (e.clone ())
+  p.labels.append (&mut sub.labels)
+  p.r#errors.extend (sub.r#errors.split_off 0)
+  ()
+
+target_tokens : &str -> &[String] -> Span -> Vec Token
+target_tokens owner args span =
+  | args.is_empty () =
+    return vec! \-> synthetic (TokenKind::Ident $ owner.to_string ()) span true
+  mut out = vec! \-> synthetic TokenKind::LParen span true
+  out.push $ synthetic (TokenKind::Ident $ owner.to_string ()) span false
+  mut it = args.iter ()
+  loop
+    Some a = it.next () else break
+    | a.starts_with '\'' = out.push $ synthetic (TokenKind::Label $ (a.trim_start_matches '\'').to_string ()) span true
+    | _                  = out.push $ synthetic (TokenKind::Ident $ a.clone ()) span true
+  out.push $ synthetic TokenKind::RParen span false
+  out
+
+self_receiver_head : &[Token] -> bool
+self_receiver_head head =
+  Some colon = head.iter ().position (\t -> t.kind == TokenKind::Colon) else return false
+  rest = &head[colon + 1..head.len ()]
+  Some arrow = rest.iter ().position (\t -> t.kind == TokenKind::Arrow) else return false
+  first        = &rest[0..arrow]
+  ends_in_self = first.last ().is_some_and (\t -> t.kind == TokenKind::Kw Keyword::SelfType)
+  ends_in_self && first.len () <= 3 && first.iter ().all (\t -> t.kind == TokenKind::Amp || t.kind == TokenKind::Kw Keyword::Mut || t.kind == TokenKind::Ident ("mut".to_string ()) || t.kind == TokenKind::Kw Keyword::SelfType)
+
+binds_it : &[Token] -> bool
+binds_it taken = (taken.get 1).is_some_and (\t -> it_named $ &t.kind)
+```
+
 `class_block` reads that block and queues an instance for it. `take_member` cuts one
 member's tokens, and `synthetic` makes a token the rewrite inserts.
 
 ```voltaic
-pub(crate) class_block : &mut Parser -> &[FieldDecl] -> ()
-class_block p fields =
+pub(crate) class_block : &mut Parser -> &[FieldDecl] -> &[String] -> ()
+class_block p fields vars =
+  | instance_like p vars =
+    instance_block p fields vars
+    return ()
   from = p.queued.len ()
   Ok header = p.type_expr "expected the class name" else return ()
   named = header.text.clone ()
-  state = state_args p (&named) (&field_args fields)
+  state = state_args p (&named) vars
   args =
     | &state is Some held = held.clone ()
-    | _                   = owner_args p (&field_args fields)
+    | _                   = owner_args p vars
   p.advance ()
   p.advance ()
   loop
@@ -67,7 +247,7 @@ class_block p fields =
     at += 1
   ()
 
-take_member : &mut Parser -> Vec Token
+pub(crate) take_member : &mut Parser -> Vec Token
 take_member p =
   mut taken         = Vec::new ()
   mut depth : usize = 0
@@ -205,8 +385,8 @@ and a pattern's binders end at an `and` that joins a condition as they do at `&&
 (`joins_with_and`), per [doc 139 §3–§4](<../../../docs/139 - Voltaic 4 Tokens.md>).
 
 ```voltaic
-member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> Result (Vec Token) ParseError
-member_tokens taken owner args fields slot =
+member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> bool -> Result (Vec Token) ParseError
+member_tokens taken owner args fields slot plain =
   Some head = taken.first () else return Ok $ Vec::new ()
   mut out = vec! \-> head.clone ()
   at = receiver_at taken slot
@@ -219,7 +399,8 @@ member_tokens taken owner args fields slot =
   mut index : usize = 1
   loop
     Some t = taken.get index else break
-    | index == at =
+    | index == at && plain = out.push $ synthetic (TokenKind::Ident $ "it".to_string ()) t.span true
+    | index == at          =
       out.push $ synthetic TokenKind::LParen t.span true
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span false
       out.extend $ owner_type owner args t.span
@@ -258,26 +439,30 @@ member_tokens taken owner args fields slot =
     after_dot = index > 0 && (taken.get (index - 1)).is_some_and (\q -> q.kind == TokenKind::Dot || q.kind == TokenKind::ColonColon || q.kind == TokenKind::At)
     labelled  = braces > 0 && (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Eq) || (taken.get (index + 1)).is_some_and (\n -> n.kind == TokenKind::Colon && !n.ws_before)
     covered   = skips.contains (&index) || hides (&hidden) (&t.kind) index
-    | t.kind == TokenKind::Eq                              =
+    | t.kind == TokenKind::Eq                               =
       in_head := false
       out.push (t.clone ())
-    | &t.kind is TokenKind::Str { parts, raw } && !in_head =
+    | &t.kind is TokenKind::Str { parts, raw } && !in_head  =
       mut shown = t.clone ()
       shown.kind := TokenKind::Str {
         parts = hole_parts parts $ &visible fields (&hidden) index,
         raw = raw.clone (),
       }
       out.push shown
-    | named && !after_dot && in_head                       =
+    | named && !after_dot && in_head                        =
       | &t.kind is TokenKind::Ident text = hidden.push $ (text.clone (), 0, 0, 0)
       out.push (t.clone ())
-    | named && !after_dot && !labelled && !covered         =
+    | named && !after_dot && !labelled && !covered && plain =
+      out.push $ synthetic (TokenKind::Ident $ "it".to_string ()) t.span t.ws_before
+      out.push $ synthetic TokenKind::Dot t.span false
+      out.push $ synthetic (t.kind.clone ()) t.span false
+    | named && !after_dot && !labelled && !covered          =
       out.push $ synthetic (TokenKind::Kw Keyword::SelfValue) t.span t.ws_before
       out.push $ synthetic TokenKind::Dot t.span false
       out.push $ synthetic (t.kind.clone ()) t.span false
-    | _                                                    = out.push (t.clone ())
+    | _                                                     = out.push (t.clone ())
     index += 1
-  | it_bound taken =
+  | plain || it_bound taken =
     return Ok out
   Ok $ it_self $ &out
 
@@ -518,7 +703,7 @@ lower_member p fields args =
     chosen := found.0
     public_start := found.1
     public := true
-  built = member_tokens (&taken) (&owner) args fields $ receiver_slot $ &head
+  built = member_tokens (&taken) (&owner) args fields (receiver_slot $ &head) false
   | built is Err e =
     p.r#errors.push (e.clone ())
     return ()

@@ -1,17 +1,17 @@
 # A malformed bound clause
 
-A `=>` on a signature line that is not a bound clause. `T: Into<String>` is the commonest
-shape of bound in Rust and the `=>` clause cannot read it, so the help names the
-restriction and points at `given <…>`, the verbatim generic list, rather than reporting
-the token. [Doc 78](<../../../../docs/78 - 84 - The Binder Escape Hatch.md>) is the
-design.
+A `=>` on a signature line that is not a bound clause. A clause entry is a trait, its
+arguments and the variable it bounds, the variable last: `Into String t =>`
+([doc 141 §4.1](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+A bound between two lifetimes is not one: it goes in the signature's `where`, as
+`where 'b: 'a`, and the help says so rather than reporting the token.
 
 ```voltaic
-shout : Into<String> t => t -> String
-shout x = .into x
+pick : 'b: 'a => &'a str -> &'b str -> usize
+pick a b = a.len () + b.len ()
 
 main : ()
 main =
-  println! \-> "{(shout "hi")}"
+  println! \-> "{(pick "a" "bc")}"
   ()
 ```

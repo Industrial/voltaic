@@ -62,6 +62,7 @@ fn parses_cleanly(path: &Path) -> bool {
 fn sources(dir: &Path) -> Vec<PathBuf> {
   support::sources_in(dir)
     .iter()
+    .filter(|path| !support::grammar_pending(path))
     .map(|path| support::plain(path))
     .collect()
 }

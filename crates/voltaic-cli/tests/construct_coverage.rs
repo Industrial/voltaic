@@ -211,7 +211,7 @@ fn rows() -> Vec<Row> {
       continue;
     }
     let grade = cells[1].trim().trim_matches('`').trim();
-    if !matches!(grade, "PASSTHROUGH" | "SUGARED" | "UNREACHABLE") {
+    if !matches!(grade, "PASSTHROUGH" | "SUGARED" | "HATCHED" | "UNREACHABLE") {
       continue;
     }
     out.push(Row {
@@ -424,12 +424,14 @@ const WITNESSES: &[Covers] = &[
     witness: Witness::Toks(&[".", "«id»", "["]),
   },
   Covers {
-    row: "const and static items",
-    spelling: "`const MAX : usize = 1024`, `static GREETING : &'static str = …`",
-    witness: Witness::All(&[
-      Witness::Shape("a `const NAME : T` item", has_const_item),
-      Witness::Shape("a `static NAME : T` item", has_static_item),
-    ]),
+    row: "const items",
+    spelling: "`const MAX : usize = 1024`",
+    witness: Witness::Shape("a `const NAME : T` item", has_const_item),
+  },
+  Covers {
+    row: "static items",
+    spelling: "`static GREETING : &'static str = …` (3.x; a `rust` block in 4.0, #524)",
+    witness: Witness::Shape("a `static NAME : T` item", has_static_item),
   },
   Covers {
     row: "Traits",

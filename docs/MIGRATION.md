@@ -1039,6 +1039,171 @@ written `const` stays legal.
 | `const NAME : T = v` | `NAME : T = v` | `migrate4/const` (an interior-mutable one keeps `const`: `VLT0150`) |
 | a `const` marker on a published function | moved to a `rust` block | **manual** (none in the corpus) |
 
+
+#### Plain `=` reassigns, and `:=` is gone (#511)
+
+`target = value` reads its target by where the name is bound. At the **same depth** (the same
+statement list), or not bound at all, it binds a new name, a Rust shadow, so its type may
+change. Bound in an **enclosing scope** (an outer block, a loop or guard body's parent, a
+closure's enclosing function) it **assigns** to that binding, and `mut` is inferred for it
+(#518). A function's parameters, and the binders a pattern row, a loop or a lambda introduces,
+are at the depth of the body they guard, so `text = text.trim!` there is still a rebinding.
+In a member, a bare name that is a field of the receiver assigns to the field. A place that is
+not a bare name (`p.x`, `xs[i]`, `*r`) is always an assignment, and `_ = e` discards. A
+rebinding at the same depth keeps the old value alive to the end of the block; write
+`drop x` first when it must go sooner (ruling Q-A).
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| an inner-scope `x = e` over an outer `x` (a shadow) | `x_inner = e`, with every use it reaches | `migrate4/shadow_rename` (its inner-shadow half), alpha-identity gated; it runs first, before anything changes meaning |
+| `x := v`, `x` bound in an outer scope | `x = v` | `migrate4/reassign` |
+| `p.x := v`, `xs[i] := v`, `*r := v` | `p.x = v`, `xs[i] = v`, `*r = v` | `migrate4/reassign` |
+| `_ := e` | `_ = e` | `migrate4/reassign`; the Rust gains `let _ =`, the one difference its gate accepts |
+| `x := v` with `x` bound **at the same depth** | move the assignment into the block that follows, or rebind and let `mut` be inferred | **manual**: at the same depth `x = v` binds a new `x`, so the Rust changes from assignment to `let` (5 in the compiler, doc 140 §5.4) |
+| a shadow inside an inner block that itself shadows the name | rename one by hand | **manual**: one new name cannot keep both apart |
+| `(a, b) := pair` with `a` outer and `b` new | bind `b` on its own line | **manual**; in 4.0 the mixed pattern is `VLT0303` |
+
+`VLT0303` refuses a pattern that would assign some names and bind others. The lint `VLT1008`
+names an inner `=` that binds a new name nothing reads, when the name is within two edits of
+an outer one: *"`cuont` is a new binding and is never read; did you mean `count`?"*. `:=`
+stays accepted until refusal (batch 10), when it becomes `VLT0118`.
+
+#### `newtype` and `errors` merge into `data` (#522)
+
+A `newtype` is a one-field `data` with the layout promise written as Rust's own attribute,
+`@repr transparent`, which the emitter puts where `newtype` put `#[repr(transparent)]`, on
+the line after the derives. An `errors` block is a `data` whose variants end in their
+message; the contextual `from` before a variant's one field is the conversion `from T as V`
+wrote, and gives the same `impl From<T>`.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `newtype Meters = Meters f64` | `@repr transparent` then `data Meters f64` | `migrate4/newtype` |
+| `pub newtype Qid = Qid (pub u64)` | `@repr transparent` then `pub data Qid (pub u64)` | `migrate4/newtype` |
+| `errors ConfigError` with rows `Missing String "missing key: {0}"` | `data ConfigError` then `= Missing String "missing key: {0}"`, `\| …` | `migrate4/newtype` |
+| `from std::num::ParseIntError as Parse "not a number: {0}"` | `\| Parse from std::num::ParseIntError "not a number: {0}"` | `migrate4/newtype` |
+| `newtype Reading = Celsius f64` | `data Reading = Celsius f64` is an enum; rename the constructor `Reading` first | **manual** |
+
+`from` on a variant without exactly one field is `VLT0147`. A `--` comment between an
+`errors` block's rows did not reach the Rust and does inside a `data`, so the gate refuses
+such a block; move the comment above the declaration or accept the new `//` line by hand.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/newtype/declarations.vlt.md` and its
+`.migrated.vlt.md`; `renamed.vlt.md` is the manual case.
+
+#### `instance` and `given` retired, for a type the file declares (#523)
+
+An instance is a class block under its type, headed by the class and its arguments without
+a keyword: what the 3.x header said, less `instance` and less the type. A foreign class
+keeps its path; a constrained instance keeps the `=>` clause on the header; an attribute on
+an inherent impl goes on a `Self` block. Members of a foreign class carry their signatures,
+and a member whose signature takes `&Self` reads the fields by name and the receiver as
+`it`.
+
+`given <…>` is gone from signatures. A bound is a clause entry with the variable last; a
+lifetime bound and a bound on a path go in the signature's `where`, whose arrow bound is the
+`Fn` trait; a `const N: usize` whose `N` is an array length, a bare lifetime and a bare
+parameter are synthesized. The clause emits a `where`, so the Rust moves the bounds out of
+the parameter list and is otherwise the same.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `instance std::fmt::Display Square` (below `data Square`) | a `std::fmt::Display` block under `data Square` | `migrate4/headers` |
+| `instance Scale f64 Meters` | a `Scale f64` block under `data Meters`; `times it k =` becomes `times k =` when `Scale` is this file's class | `migrate4/headers` |
+| `instance given <A: Display> Display (Shouted A)` | `Display a => Display` under `data Shouted a` | `migrate4/headers` |
+| `@cfg test instance Dir` | `@cfg test` then a `Self` block under `data Dir` | `migrate4/headers` |
+| `given <T: Into<String>> T -> String` | `Into String t => t -> String` | `migrate4/given` |
+| `given <T: ?Sized> &T -> usize` | `?Sized t => &t -> usize` | `migrate4/given` |
+| `given <'a, 'b: 'a> &'a str -> &'b str -> usize` | `&'a str -> &'b str -> usize where 'b: 'a` | `migrate4/given` |
+| `given <const N: usize> [u8; N] -> u8` | `[u8; N] -> u8` | `migrate4/given` |
+| `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i::IntoIter: Clone` | `migrate4/given` |
+| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | unchanged until #530 | **manual** |
+| a body that names a type parameter, `U::from t` | rename it in the body by hand, then rerun | **manual** |
+
+A top-level class block for a type this file declares is `VLT0148`, reserved for the
+crossing; the window does not raise it.
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md` and
+`crates/voltaic-cli/tests/migrate4/given/signatures.vlt.md`, each with its
+`.migrated.vlt.md`; `headers/elsewhere.vlt.md` and `given/body_named.vlt.md` are the
+manual cases.
+
+#### Function types are arrows (#525)
+
+A function type is a parenthesised arrow, and its position decides the Rust type: a
+parameter's or a result's arrow is `impl Fn`, and anything else's (a field, a variant, a
+type argument, an arrow inside an arrow) is a `fn` pointer. A contextual prefix overrides
+the default: `fn (…)` is a pointer anywhere, `dyn (…)` is `dyn Fn`, and
+`impl FnMut (…)`, `dyn FnOnce (…)` name their trait. A multi-argument function is curried
+in the arrow and uncurried in the Rust. `impl`, `dyn` and `fn` become contextual.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `apply : impl Fn(i32) -> i32 -> i32 -> i32` | `apply : (i32 -> i32) -> i32 -> i32` | `migrate4/arrow_type` |
+| `lifted : i32 -> (fn(i32) -> i32) -> i32` | `lifted : i32 -> fn (i32 -> i32) -> i32` | `migrate4/arrow_type` |
+| `f fn(t) -> t` (a field) | `f (t -> t)` | `migrate4/arrow_type` |
+| `Fold fn(i32, i32) -> i32` (a variant) | `Fold (i32 -> i32 -> i32)` | `migrate4/arrow_type` |
+| `Box (dyn Fn(u8) -> u8)` | `Box (dyn (u8 -> u8))` | `migrate4/arrow_type` |
+| `impl FnOnce(u8) -> u8` | `impl FnOnce (u8 -> u8)` | `migrate4/arrow_type` |
+
+`VLT0136` narrows: an arrow is lowered in a parameter, a result, a field and inside another
+type. A local binding's ascription, `f : (u8 -> u8) = bump`, is still `VLT0136` in the
+window (`crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md`).
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md` and its
+`.migrated.vlt.md`.
+
+#### `union`, `extern`, `static` and `unsafe` move to `rust` blocks (#524)
+
+`unsafe` is written only in a `rust` block in Voltaic 4 (ruling Q18), and so are `union`,
+`extern` blocks and `static`. The exported function's `extern "C"` marker stays, since
+nothing in it is unsafe (Q8), and `@unsafe no_mangle` is an attribute and stays. In the
+window the 3.x spellings still build.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `union Word` with its fields | `rust """` holding `union Word {{ … }}` | `migrate4/hatch` |
+| `extern "C"` block of signatures | `rust """` holding `unsafe extern "C" {{ … }}` | `migrate4/hatch` |
+| `static NEXT : T = v` | `rust """` holding `static NEXT: T = v;` | `migrate4/hatch` |
+| `f : unsafe u32 -> u32` and its equations | the function in a `rust """` item | `migrate4/hatch` (its body becomes Rust) |
+| `unsafe class` / `unsafe instance` | `unsafe trait` / `unsafe impl` in a `rust """` item; the `data` stays Voltaic | `migrate4/hatch` |
+| `v = unsafe` + block | `v = rust` + `unsafe { *p }` indented | `migrate4/hatch` |
+| `pub f : extern "C" i32 -> i32` | unchanged | nothing to rewrite |
+
+The examples are `crates/voltaic-cli/tests/migrate4/hatch/unsafe.vlt.md` and
+`unsafe.migrated.vlt.md`. A local whose method the moved `unsafe` block calls is declared
+`mut` afterwards, since Lattice cannot see into a `rust` block; that is the rewrite's one
+named difference in the Rust.
+
+#### `with` becomes `do h` or a lambda, and `continue` goes (#526)
+
+`with` had two meanings and each has its replacement; `continue` is culled (Q19), so the
+rest of a loop body is written under the condition that lets it run. `return` stays.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `with Console` + block | `do Console` + block | `migrate4/with` |
+| `with v = o.map` + rest | `o.map $ \v ->` + rest indented | `migrate4/with` |
+| `Some s = e else continue` + rest | `\| e is Some s =` + rest indented | `migrate4/continue` |
+| a ladder whose rows exit, one with `continue` + rest | each `continue` is `()`; rest under `\| _ =` | `migrate4/continue` |
+| `\| c = continue` + rest | `\| c = ()`, rest under `\| _ =` | `migrate4/continue` |
+| `continue` nested in an arm, `continue 'outer` | restructured, or a labelled block with `break 'label` | **manual** |
+
+The examples are `crates/voltaic-cli/tests/migrate4/with/both.vlt.md` and
+`crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md`, each beside its
+`.migrated.vlt.md`. The `continue` rewrite changes the Rust (`let … else { continue }`
+becomes `if let`), so it is held to the crate's tests rather than to identity, and it runs
+after the shadow rename (#511).
+
+#### The `par` hint (#528)
+
+Nothing to migrate. The language server now offers `par` on a list comprehension it can
+prove safe to run in parallel, as the hint `VLT1007` with a code action; the lint is
+`allow` by default, so a build prints nothing.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| none | the `par` hint and its action | nothing to rewrite |
 ---
 
 ## 4. What you gain

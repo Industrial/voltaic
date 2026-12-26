@@ -1163,6 +1163,22 @@ fn narrow(n: i32) -> u8 {
 fn main() {
     println!("{}", narrow(300));
 }
+=== crates/voltaic-cli/tests/check/assign_inner_type.vlt.md
+//! # assign_inner_type
+//!
+//! #511, rustc's error rather than Voltaic's (doc 140 §5.6, doc 138 §3.4). In an inner scope
+//! `label = 7` assigns to the outer `label`, which is a `&str`, so the type cannot change
+//! there as it could in a same-depth rebinding. Voltaic writes the assignment down and rustc
+//! answers `E0308`, mapped back onto the `.vlt`. It lives here and not in `tests/ui/` because
+//! `ui.rs` runs `voltaic build`, which never invokes rustc.
+
+fn main() {
+    let mut label = "none";
+    if true {
+        label = 7;
+    }
+    println!("{label}");
+}
 === crates/voltaic-cli/tests/check/beginner_method_as_field.vlt.md
 //! # beginner_method_as_field
 //!
@@ -3431,6 +3447,87 @@ fn main() {
     println!("a literal #{{ and a hole {name}");
     print(r"hello #{name}");
 }
+=== crates/voltaic-cli/tests/lint/par_eligible.vlt.md
+//! # par_eligible
+//!
+//! #528. A sequential list comprehension whose body calls a pure function over a `Vec`
+//! source, with a captured `u64`: its row holds nothing `par` refuses, and its element, its
+//! result and its capture are all known-sendable, so the `par` hint `VLT1007` offers it
+//! ([doc 141 §8](<../../../../docs/141 - Names, Records and Declarations.md#8-528--par-as-a-hint-and-a-code-action>)).
+//! `score` has no loop, since a loop may `diverge`, which `par` refuses too.
+//!
+//! The expectation is **empty**: the lint is `allow` by default, so a build prints nothing.
+//! The language server reads it, and `par_hint.rs` applies its action, `par ` before the `[`,
+//! and builds and runs the result.
+
+const fn score(n: u64) -> u64 {
+    n * n + n / 3
+}
+
+fn main() {
+    let starts = {
+        let __vlt_t: Vec<u64> = Vec::from([27, 97, 871]);
+        __vlt_t
+    };
+    let offset: u64 = 1;
+    let scores: Vec<_> = starts.into_iter().map(|s| score(s) + offset).collect();
+    println!("{scores:?}");
+}
+=== crates/voltaic-cli/tests/lint/par_io.vlt.md
+//! # par_io
+//!
+//! #528. The same shape as `par_eligible`, but the body prints: its row holds `io`, which a
+//! `par` body may not, so the `par` hint `VLT1007` is withheld, and its action never offers a
+//! program `par` would refuse with `VLT0154`
+//! ([doc 141 §8](<../../../../docs/141 - Names, Records and Declarations.md#8-528--par-as-a-hint-and-a-code-action>)).
+
+fn shown(n: u64) -> u64 {
+    println!("{n}");
+    n
+}
+
+fn main() {
+    let starts = {
+        let __vlt_t: Vec<u64> = Vec::from([27, 97, 871]);
+        __vlt_t
+    };
+    let echoed: Vec<_> = starts.into_iter().map(|s| shown(s)).collect();
+    println!("{echoed:?}");
+}
+=== crates/voltaic-cli/tests/lint/par_rc.vlt.md
+//! # par_rc
+//!
+//! #528. A pure body whose elements are `Rc`: `Rc` is not `Send`, and it is not on the
+//! known-sendable list, so the `par` hint `VLT1007` is withheld rather than offering a
+//! program rustc would refuse
+//! ([doc 141 §8](<../../../../docs/141 - Names, Records and Declarations.md#8-528--par-as-a-hint-and-a-code-action>)).
+
+use std::rc::Rc;
+
+fn wrapped(n: u64) -> Rc<u64> {
+    Rc::new(n * n)
+}
+
+fn main() {
+    let starts = {
+        let __vlt_t: Vec<u64> = Vec::from([27, 97, 871]);
+        __vlt_t
+    };
+    let shared: Vec<_> = starts.into_iter().map(|s| wrapped(s)).collect();
+    println!("{shared:?}");
+}
+=== crates/voltaic-cli/tests/lint/par_trivial.vlt.md
+//! # par_trivial
+//!
+//! #528. `[x * 2 | x in 0..10]` is admitted and known-sendable, but its body has no call and
+//! its source is a range of ten literal elements: starting the threads costs more than the
+//! work, so the `par` hint `VLT1007` is withheld
+//! ([doc 141 §8](<../../../../docs/141 - Names, Records and Declarations.md#8-528--par-as-a-hint-and-a-code-action>)).
+
+fn main() {
+    let doubled: Vec<_> = (0..10).into_iter().map(|x| x * 2).collect();
+    println!("{doubled:?}");
+}
 === crates/voltaic-cli/tests/lint/prefix_after_callee.vlt.md
 //! # prefix_after_callee
 //!
@@ -3578,19 +3675,19 @@ const fn advance() -> u64 {
 }
 
 // Criterion 5, the half that must stay **silent**. A nested block is a
-// different statement list, so an inner `=` over an outer name is a new
-// binding, is legal, and is not this lint's business. Seeing it would need
-// the scope tracking AGENTS.md forbids Voltaic growing and §1.3 refused on
-// exactly that ground — so plan 54 decision 4 asserts the boundary rather
-// than leaving a later row free to drift across it.
+// different statement list, and a name bound there is not this lint's
+// business. Until #511 the inner binding here was `total = 2`, a shadow;
+// #511 makes an inner `=` over an outer name an assignment, so the corpus
+// rename gave it its own name (doc 140 §5.3) and the case still binds,
+// silently, as plan 54 decision 4 asserts.
 //
 // `examples/control.vlt.md`'s `shadowed` is the same shape one level further
 // out, in a bare block.
 fn tally() -> i32 {
     let total = 1;
     if total > 0 {
-        let total = 2;
-        println!("{total}");
+        let total_inner = 2;
+        println!("{total_inner}");
     }
     total
 }
@@ -3603,6 +3700,42 @@ fn thrice() {
     let step = 2;
     let step = 3;
     println!("{step}");
+}
+=== crates/voltaic-cli/tests/lint/typo_binding.vlt.md
+//! # typo_binding
+//!
+//! `VLT1008` (#511, doc 140 §5.5). In an inner scope `=` assigns to a name bound outside it,
+//! so a misspelt name binds a new one instead, and nothing reads it. `cuont` is two edits
+//! from `count`, bound on line 10, so the lint names it and says which name was meant.
+
+fn tally(xs: &[i64]) -> i64 {
+    let count = 0;
+    let mut i = 0;
+    loop {
+        if i >= xs.len() {
+            break;
+        }
+        let cuont = count + xs[i];
+        i = i + 1;
+    }
+    count
+}
+=== crates/voltaic-cli/tests/lint/typo_binding_silent.vlt.md
+//! # typo_binding_silent
+//!
+//! The half of `VLT1008` that must stay silent (doc 140 §5.6). `counts` is a new inner
+//! binding one edit from `count`, but it is read on the next line, so it is meant; and
+//! `total` is new with no outer name near it, which is rustc's `unused_variables` if anything,
+//! not this lint's.
+
+fn tally(xs: &[i64]) -> i64 {
+    let count = 0;
+    if xs.len() > 0 {
+        let counts = xs.len();
+        println!("{counts}");
+        let total = 3;
+    }
+    count
 }
 === crates/voltaic-cli/tests/lint/unwrap_allow_comment.vlt
 // Plan 53 criterion 6's witness: the **comment** pragma still suppresses
@@ -4587,6 +4720,106 @@ fn count(s: &str) -> usize {
 }
 === crates/voltaic-cli/tests/migrate/unspellable.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/migrate4/arrow_type/types.migrated.vlt.md
+//! # The function types the `arrow_type` rewrite writes as arrows
+//!
+//! Each function type below is spelled the Rust way, as 3.x wrote it: `impl Fn` and `fn` in a
+//! signature's spine, a `fn` pointer in a field, a variant and inside brackets, a `dyn Fn` in a
+//! box and an `impl FnOnce`. The rewrite writes each as the arrow of
+//! [doc 141 §6](<../../../../../docs/141 - Names, Records and Declarations.md#65-the-migrator-rewrite>),
+//! and the Rust it emits does not change.
+
+struct Op<T> {
+    f: fn(T) -> T,
+    seed: T,
+}
+
+enum Strategy {
+    Fold(fn(i32, i32) -> i32),
+    Keep,
+}
+#[allow(unused_imports)]
+use Strategy::*;
+
+fn apply(f: impl Fn(i32) -> i32, x: i32) -> i32 {
+    f(x)
+}
+
+fn lifted(x: i32, g: fn(i32) -> i32) -> i32 {
+    g(x)
+}
+
+fn boxed(b: Box<dyn Fn(u8) -> u8>) -> u8 {
+    b(3)
+}
+
+fn once(g: impl FnOnce(u8) -> u8) -> u8 {
+    g(4)
+}
+
+const fn twice(n: i32) -> i32 {
+    n * 2
+}
+
+fn main() {
+    let op = Op { f: twice, seed: 21 };
+    println!(
+        "{} {} {}",
+        apply(twice, 1),
+        lifted(4, twice),
+        (op.f)(op.seed)
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/arrow_type/types.vlt.md
+//! # The function types the `arrow_type` rewrite writes as arrows
+//!
+//! Each function type below is spelled the Rust way, as 3.x wrote it: `impl Fn` and `fn` in a
+//! signature's spine, a `fn` pointer in a field, a variant and inside brackets, a `dyn Fn` in a
+//! box and an `impl FnOnce`. The rewrite writes each as the arrow of
+//! [doc 141 §6](<../../../../../docs/141 - Names, Records and Declarations.md#65-the-migrator-rewrite>),
+//! and the Rust it emits does not change.
+
+struct Op<T> {
+    f: fn(T) -> T,
+    seed: T,
+}
+
+enum Strategy {
+    Fold(fn(i32, i32) -> i32),
+    Keep,
+}
+#[allow(unused_imports)]
+use Strategy::*;
+
+fn apply(f: impl Fn(i32) -> i32, x: i32) -> i32 {
+    f(x)
+}
+
+fn lifted(x: i32, g: fn(i32) -> i32) -> i32 {
+    g(x)
+}
+
+fn boxed(b: Box<dyn Fn(u8) -> u8>) -> u8 {
+    b(3)
+}
+
+fn once(g: impl FnOnce(u8) -> u8) -> u8 {
+    g(4)
+}
+
+const fn twice(n: i32) -> i32 {
+    n * 2
+}
+
+fn main() {
+    let op = Op { f: twice, seed: 21 };
+    println!(
+        "{} {} {}",
+        apply(twice, 1),
+        lifted(4, twice),
+        (op.f)(op.seed)
+    );
+}
 === crates/voltaic-cli/tests/migrate4/async/markers.migrated.vlt.md
 //! # Written async markers
 //!
@@ -4999,6 +5232,121 @@ const AREA: u32 = square(4);
 fn main() {
     println!("{AREA} {}", digits(3));
 }
+=== crates/voltaic-cli/tests/migrate4/continue/shapes.migrated.vlt.md
+//! # The `continue` shapes
+//!
+//! Shape A twice in a row, the first with a `$` in its value, shape B with a row that breaks
+//! and a row that continues after a statement, an arm whose whole body is `continue` (B′),
+//! and one shape C site, nested inside an arm, which the rewrite leaves for a hand edit.
+
+fn guards(items: Vec<Option<u32>>) -> u32 {
+    let mut total = 0;
+    for item in items {
+        if let Some(value) = item.or(None) {
+            if let Some(doubled) = value.checked_mul(2) {
+                total += doubled;
+            }
+        }
+    }
+    total
+}
+
+fn ladder(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 99 {
+            break;
+        } else if n % 2 == 0 {
+            total += 100;
+            ();
+        } else if n == 7 {
+            ();
+        } else {
+            total += n;
+        }
+    }
+    total
+}
+
+fn nested(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n > 10 {
+            if n > 20 {
+                continue;
+            }
+            total += 1000;
+        }
+        total += n;
+    }
+    total
+}
+
+fn main() {
+    let options = [Some(1), None, Some(3)].to_vec();
+    let numbers = [1, 2, 7, 5, 99, 3].to_vec();
+    let sizes = [1, 15, 25].to_vec();
+    println!("{} {} {}", guards(options), ladder(numbers), nested(sizes));
+}
+=== crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md
+//! # The `continue` shapes
+//!
+//! Shape A twice in a row, the first with a `$` in its value, shape B with a row that breaks
+//! and a row that continues after a statement, an arm whose whole body is `continue` (B′),
+//! and one shape C site, nested inside an arm, which the rewrite leaves for a hand edit.
+
+fn guards(items: Vec<Option<u32>>) -> u32 {
+    let mut total = 0;
+    for item in items {
+        let Some(value) = item.or(None) else {
+            continue;
+        };
+        let Some(doubled) = value.checked_mul(2) else {
+            continue;
+        };
+        total += doubled;
+    }
+    total
+}
+
+fn ladder(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 99 {
+            break;
+        } else if n % 2 == 0 {
+            total += 100;
+            continue;
+        }
+
+        if n == 7 {
+            continue;
+        }
+        total += n;
+    }
+    total
+}
+
+fn nested(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n > 10 {
+            if n > 20 {
+                continue;
+            }
+            total += 1000;
+        }
+        total += n;
+    }
+    total
+}
+
+fn main() {
+    let options = [Some(1), None, Some(3)].to_vec();
+    let numbers = [1, 2, 7, 5, 99, 3].to_vec();
+    let sizes = [1, 15, 25].to_vec();
+    println!("{} {} {}", guards(options), ladder(numbers), nested(sizes));
+}
 === crates/voltaic-cli/tests/migrate4/dotted/collision.vlt.md
 //! # A local named like a module the file imports
 //!
@@ -5114,6 +5462,423 @@ fn main() {
     let lock = std::sync::Mutex::new(5);
     let p = std::path::Path::new("x");
     println!("{} {} {}", lock.lock().is_ok(), named(p), helper());
+}
+=== crates/voltaic-cli/tests/migrate4/given/body_named.vlt.md
+//! # A body that names a type parameter
+//!
+//! `convert`'s body calls `U::from`, and renaming `U` to the variable `u` in the signature
+//! would not reach it ([doc 141 §4.5](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>)),
+//! so the rewrite refuses the file as manual.
+
+fn convert<U: From<T>, T>(t: T) -> U {
+    U::from(t)
+}
+
+fn main() {
+    let wide: u64 = convert(5u32);
+    println!("{wide}");
+}
+=== crates/voltaic-cli/tests/migrate4/given/signatures.migrated.vlt.md
+//! # The `given` binders the `given` rewrite retires
+//!
+//! Each signature below carries a 3.x `given <…>`: a bound with a type argument, a `?Sized`,
+//! a lifetime bound, a `const` length, an associated-type binding with a projection in the
+//! `where`, and a bare parameter whose bound is in the `where` already. The rewrite writes
+//! each with the spellings of [doc 141 §4.1](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>),
+//! and the Rust differs only in where the bounds sit.
+
+fn shout<T>(s: T) -> String
+where
+    T: Into<String>,
+{
+    s.into()
+}
+
+fn size<T>(t: &T) -> usize
+where
+    T: ?Sized,
+{
+    std::mem::size_of_val(t)
+}
+
+fn longer<'a, 'b>(a: &'a str, b: &'b str) -> usize
+where
+    'b: 'a,
+{
+    a.len() + b.len()
+}
+
+fn first<const N: usize>(xs: [u8; N]) -> u8 {
+    xs[0]
+}
+
+fn total<I>(xs: I) -> u64
+where
+    I: IntoIterator<Item = u64>,
+    I::IntoIter: Clone,
+{
+    xs.into_iter().sum()
+}
+
+fn call<F>(f: F) -> String
+where
+    for<'a> F: Fn(&'a str) -> &'a str,
+{
+    f("x").to_string()
+}
+
+fn main() {
+    println!("{} {} {}", shout("a"), size("abc"), longer("a", "bc"));
+}
+=== crates/voltaic-cli/tests/migrate4/given/signatures.vlt.md
+//! # The `given` binders the `given` rewrite retires
+//!
+//! Each signature below carries a 3.x `given <…>`: a bound with a type argument, a `?Sized`,
+//! a lifetime bound, a `const` length, an associated-type binding with a projection in the
+//! `where`, and a bare parameter whose bound is in the `where` already. The rewrite writes
+//! each with the spellings of [doc 141 §4.1](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>),
+//! and the Rust differs only in where the bounds sit.
+
+fn shout<T: Into<String>>(s: T) -> String {
+    s.into()
+}
+
+fn size<T: ?Sized>(t: &T) -> usize {
+    std::mem::size_of_val(t)
+}
+
+fn longer<'a, 'b: 'a>(a: &'a str, b: &'b str) -> usize {
+    a.len() + b.len()
+}
+
+fn first<const N: usize>(xs: [u8; N]) -> u8 {
+    xs[0]
+}
+
+fn total<I: IntoIterator<Item = u64>>(xs: I) -> u64
+where
+    I::IntoIter: Clone,
+{
+    xs.into_iter().sum()
+}
+
+fn call<F>(f: F) -> String
+where
+    for<'a> F: Fn(&'a str) -> &'a str,
+{
+    f("x").to_string()
+}
+
+fn main() {
+    println!("{} {} {}", shout("a"), size("abc"), longer("a", "bc"));
+}
+=== crates/voltaic-cli/tests/migrate4/hatch/raw.migrated.vlt.md
+//! # A raw pointer read
+//!
+//! `read_back` reads through the pointer with `*p`, which moves into a `rust` block with no
+//! other change. `read_method` calls a method on the pointer instead, and Lattice, which
+//! cannot see into a `rust` block, holds a local whose method is called there to be possibly
+//! mutated: `q` is declared `mut` after the move. That is the rewrite's one named difference.
+
+fn read_back(n: u64) -> u64 {
+    let p = &raw const n;
+    let v = unsafe { *p };
+    v
+}
+
+fn read_method(n: u64) -> u64 {
+    let mut q = &raw const n;
+    let v = unsafe { q.read() };
+    v
+}
+
+fn main() {
+    println!("{} {}", read_back(7), read_method(8));
+}
+=== crates/voltaic-cli/tests/migrate4/hatch/raw.vlt.md
+//! # A raw pointer read
+//!
+//! `read_back` reads through the pointer with `*p`, which moves into a `rust` block with no
+//! other change. `read_method` calls a method on the pointer instead, and Lattice, which
+//! cannot see into a `rust` block, holds a local whose method is called there to be possibly
+//! mutated: `q` is declared `mut` after the move. That is the rewrite's one named difference.
+
+fn read_back(n: u64) -> u64 {
+    let p = &raw const n;
+    let v = unsafe { *p };
+    v
+}
+
+fn read_method(n: u64) -> u64 {
+    let q = &raw const n;
+    let v = unsafe { q.read() };
+    v
+}
+
+fn main() {
+    println!("{} {}", read_back(7), read_method(8));
+}
+=== crates/voltaic-cli/tests/migrate4/hatch/unsafe.migrated.vlt.md
+//! # Every construct the hatch moves
+//!
+//! An `extern` block, a `union`, a `static`, an unsafe function, an unsafe class with its
+//! instance, and unsafe blocks as a binding's value and as a body. The exported function keeps
+//! its `extern "C"` marker and stays Voltaic.
+
+unsafe extern "C" {
+    fn abs(__vlt_a0: i32) -> i32;
+}
+
+#[derive(Clone, Copy)]
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+static LIMIT: u32 = 40;
+
+unsafe fn unsafe_double(n: u32) -> u32 {
+    n * 2
+}
+
+unsafe trait Plain {
+    fn width(&self) -> usize;
+}
+
+unsafe impl Plain for Word {
+    fn width(&self) -> usize {
+        std::mem::size_of_val(self)
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn exported(n: i32) -> i32 {
+    n + 1
+}
+
+fn low_half(n: u32) -> u16 {
+    let w = Word { whole: n };
+    unsafe { w.halves }
+}
+
+fn read_through(p: *mut u8) -> u8 {
+    unsafe { *p }
+}
+
+fn main() {
+    let doubled = unsafe { unsafe_double(LIMIT) };
+    println!("{doubled} {} {}", low_half(65537), exported(1));
+}
+=== crates/voltaic-cli/tests/migrate4/hatch/unsafe.vlt.md
+//! # Every construct the hatch moves
+//!
+//! An `extern` block, a `union`, a `static`, an unsafe function, an unsafe class with its
+//! instance, and unsafe blocks as a binding's value and as a body. The exported function keeps
+//! its `extern "C"` marker and stays Voltaic.
+
+unsafe extern "C" {
+    fn abs(__vlt_a0: i32) -> i32;
+}
+
+#[derive(Clone, Copy)]
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+static LIMIT: u32 = 40;
+
+unsafe fn unsafe_double(n: u32) -> u32 {
+    n * 2
+}
+
+unsafe trait Plain {
+    fn width(&self) -> usize;
+}
+
+unsafe impl Plain for Word {
+    fn width(&self) -> usize {
+        std::mem::size_of_val(self)
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn exported(n: i32) -> i32 {
+    n + 1
+}
+
+fn low_half(n: u32) -> u16 {
+    let w = Word { whole: n };
+    unsafe { w.halves }
+}
+
+fn read_through(p: *mut u8) -> u8 {
+    unsafe { *p }
+}
+
+fn main() {
+    let doubled = unsafe { unsafe_double(LIMIT) };
+    println!("{doubled} {} {}", low_half(65537), exported(1));
+}
+=== crates/voltaic-cli/tests/migrate4/headers/elsewhere.vlt.md
+//! # An instance for a type this file does not declare
+//!
+//! `Ledger` is declared in another file, so a block under it has nowhere to sit in this one.
+//! That is [#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)'s
+//! case, and the rewrite refuses the file as manual until then.
+
+use crate::ledger::Ledger;
+
+impl std::fmt::Display for Ledger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a ledger")
+    }
+}
+=== crates/voltaic-cli/tests/migrate4/headers/instances.migrated.vlt.md
+//! # The instance headers the `headers` rewrite moves under their types
+//!
+//! Each instance below is a 3.x header for a type this file declares: a foreign class, a
+//! multi-parameter class this file declares, a constrained instance written with `given`,
+//! and an inherent block that carries an attribute. The rewrite moves each under its type as
+//! the block of [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
+//! and the Rust holds the same items.
+
+use std::fmt::Display;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+trait Scale<T> {
+    fn times(&self, __vlt_a1: T) -> f64;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters(f64);
+
+impl Scale<f64> for Meters {
+    fn times(&self, k: f64) -> f64 {
+        self.0 * k
+    }
+}
+
+struct Shouted<A>(A);
+
+impl<A: Display> Display for Shouted<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}!", self.0)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Server;
+
+#[allow(dead_code)]
+impl Server {
+    fn fresh() -> Self {
+        Server
+    }
+}
+
+fn main() {
+    let square = Square { side: 2.0 };
+    println!("{square} {} {}", Meters(2.0).times(3.0), Shouted(1));
+}
+=== crates/voltaic-cli/tests/migrate4/headers/instances.vlt.md
+//! # The instance headers the `headers` rewrite moves under their types
+//!
+//! Each instance below is a 3.x header for a type this file declares: a foreign class, a
+//! multi-parameter class this file declares, a constrained instance written with `given`,
+//! and an inherent block that carries an attribute. The rewrite moves each under its type as
+//! the block of [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
+//! and the Rust holds the same items.
+
+use std::fmt::Display;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Square {
+    side: f64,
+}
+
+trait Scale<T> {
+    fn times(&self, __vlt_a1: T) -> f64;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters(f64);
+
+struct Shouted<A>(A);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Server;
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+impl Scale<f64> for Meters {
+    fn times(&self, k: f64) -> f64 {
+        self.0 * k
+    }
+}
+
+impl<A: Display> Display for Shouted<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}!", self.0)
+    }
+}
+
+#[allow(dead_code)]
+impl Server {
+    fn fresh() -> Self {
+        Server
+    }
+}
+
+fn main() {
+    let square = Square { side: 2.0 };
+    println!("{square} {} {}", Meters(2.0).times(3.0), Shouted(1));
+}
+=== crates/voltaic-cli/tests/migrate4/headers/reordered.vlt.md
+//! # An instance that moves above a member
+//!
+//! `Labelled::new` stands between the type and its `Display` instance, so moving the
+//! instance under its type puts `fmt` above `new` in the sidecar as well as in the Rust. The
+//! `ItemSet` gate reads both as sets
+//! ([doc 142 §2.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)),
+//! so the new order is not a changed signature.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Labelled {
+    label: String,
+}
+
+impl Labelled {
+    fn new(text: &str) -> Self {
+        Labelled {
+            label: text.to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for Labelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "<{}>", self.label)
+    }
+}
+
+fn main() {
+    let labelled = Labelled::new("x");
+    println!("{labelled}");
 }
 === crates/voltaic-cli/tests/migrate4/items.vlt.md
 //! # Two functions, for the gate shapes
@@ -5359,6 +6124,117 @@ fn main() {
     let mut spare = 1;
     println!("{} {} {spare}", count_words("a b"), xs.len());
 }
+=== crates/voltaic-cli/tests/migrate4/newtype/declarations.migrated.vlt.md
+//! # The declarations the `newtype` rewrite merges into `data`
+//!
+//! Each declaration below is spelled as 3.x wrote it: two `newtype`s, one public with a public
+//! field and an attribute already above it, and an `errors` block with a conversion row. The
+//! rewrite writes each as the `data` of [doc 141 §3](<../../../../../docs/141 - Names, Records and Declarations.md#35-the-migrator-rewrite>),
+//! and the Rust it emits does not change.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct Qid(pub u64);
+
+#[derive(Debug)]
+enum ConfigError {
+    Missing(String),
+    Closed,
+    Parse(std::num::ParseIntError),
+}
+
+#[allow(unused_imports)]
+use ConfigError::*;
+
+impl std::fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ConfigError::Missing(_0) => write!(f, "missing key: {}", _0),
+            ConfigError::Closed => write!(f, "closed"),
+            ConfigError::Parse(_0) => write!(f, "not a number: {}", _0),
+        }
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+impl From<std::num::ParseIntError> for ConfigError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        ConfigError::Parse(e)
+    }
+}
+
+fn main() {
+    println!("{} {} {Closed}", Meters(1.5).0, Qid(3).0);
+}
+=== crates/voltaic-cli/tests/migrate4/newtype/declarations.vlt.md
+//! # The declarations the `newtype` rewrite merges into `data`
+//!
+//! Each declaration below is spelled as 3.x wrote it: two `newtype`s, one public with a public
+//! field and an attribute already above it, and an `errors` block with a conversion row. The
+//! rewrite writes each as the `data` of [doc 141 §3](<../../../../../docs/141 - Names, Records and Declarations.md#35-the-migrator-rewrite>),
+//! and the Rust it emits does not change.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+#[derive(Debug)]
+#[repr(transparent)]
+pub struct Qid(pub u64);
+
+#[derive(Debug)]
+enum ConfigError {
+    Missing(String),
+    Closed,
+    Parse(std::num::ParseIntError),
+}
+
+#[allow(unused_imports)]
+use ConfigError::*;
+
+impl std::fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ConfigError::Missing(_0) => write!(f, "missing key: {}", _0),
+            ConfigError::Closed => write!(f, "closed"),
+            ConfigError::Parse(_0) => write!(f, "not a number: {}", _0),
+        }
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+impl From<std::num::ParseIntError> for ConfigError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        ConfigError::Parse(e)
+    }
+}
+
+fn main() {
+    println!("{} {} {Closed}", Meters(1.5).0, Qid(3).0);
+}
+=== crates/voltaic-cli/tests/migrate4/newtype/renamed.vlt.md
+//! # A `newtype` whose constructor is not named for its type
+//!
+//! `data Reading = Celsius f64` would be an enum, not the struct the `newtype` declared
+//! ([doc 141 §3.5](<../../../../../docs/141 - Names, Records and Declarations.md#35-the-migrator-rewrite>)),
+//! so the rewrite refuses the file as manual.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+enum Reading {
+    Celsius(f64),
+}
+#[allow(unused_imports)]
+use Reading::*;
+
+fn main() {
+    println!("{}", Celsius(20.0).0);
+}
 === crates/voltaic-cli/tests/migrate4/propagate/calls.migrated.vlt.md
 //! # Propagation turned on
 //!
@@ -5418,6 +6294,132 @@ fn kept(a: &str) -> Result<i32, String> {
 
 fn main() {
     println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/reassign/assigns.migrated.vlt.md
+//! # Every `:=` whose target keeps its meaning under `=`
+//!
+//! `sum` assigns an outer name from a loop body, `tally` a field of the receiver, `poke` a
+//! field, an index and a dereference, and `drain` discards with `_ :=`. Each becomes `=`; a
+//! compound assignment, `+=`, is left as it is. The Rust is the same program, and only `_`
+//! reads differently, `let _ = …`, which is the one difference the gate accepts.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn tally(&mut self, k: u64) {
+        self.count = self.count + k;
+    }
+}
+
+fn sum(xs: &[i64]) -> i64 {
+    let mut total = 0;
+    let mut i = 0;
+    loop {
+        if i >= xs.len() {
+            break;
+        }
+        total = total + xs[i];
+        i += 1;
+    }
+    total
+}
+
+fn poke(xs: &mut Vec<i64>) {
+    let mut n = 1;
+    let r = &mut n;
+    *r = 5;
+    xs[0] = n;
+    let mut c = Counter { count: 0 };
+    c.count = 2;
+}
+
+fn drain(xs: Vec<i64>) {
+    let _ = xs.len();
+}
+
+fn main() {
+    let mut xs = [1, 2].to_vec();
+    poke(&mut xs);
+    drain(xs.clone());
+    println!("{}", sum(&xs));
+}
+=== crates/voltaic-cli/tests/migrate4/reassign/assigns.vlt.md
+//! # Every `:=` whose target keeps its meaning under `=`
+//!
+//! `sum` assigns an outer name from a loop body, `tally` a field of the receiver, `poke` a
+//! field, an index and a dereference, and `drain` discards with `_ :=`. Each becomes `=`; a
+//! compound assignment, `+=`, is left as it is. The Rust is the same program, and only `_`
+//! reads differently, `let _ = …`, which is the one difference the gate accepts.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn tally(&mut self, k: u64) {
+        self.count = self.count + k;
+    }
+}
+
+fn sum(xs: &[i64]) -> i64 {
+    let mut total = 0;
+    let mut i = 0;
+    loop {
+        if i >= xs.len() {
+            break;
+        }
+        total = total + xs[i];
+        i += 1;
+    }
+    total
+}
+
+fn poke(xs: &mut Vec<i64>) {
+    let mut n = 1;
+    let r = &mut n;
+    *r = 5;
+    xs[0] = n;
+    let mut c = Counter { count: 0 };
+    c.count = 2;
+}
+
+fn drain(xs: Vec<i64>) {
+    _ = xs.len();
+}
+
+fn main() {
+    let mut xs = [1, 2].to_vec();
+    poke(&mut xs);
+    drain(xs.clone());
+    println!("{}", sum(&xs));
+}
+=== crates/voltaic-cli/tests/migrate4/reassign_same_depth/same_depth.vlt.md
+//! # A `:=` at the same depth as its binding
+//!
+//! `first_even` assigns `at` at the depth that bound it. Spelled `=`, the line would bind a
+//! new `at` and the Rust would change from an assignment to a `let`, so the rewrite refuses
+//! the file at that line and names the two fixes: move the assignment into the block that
+//! follows it, or rebind and let `mut` be inferred. Five lines of the compiler had this
+//! shape (doc 140 §5.4).
+
+fn first_even(xs: &[i64]) -> usize {
+    let mut at = xs.len();
+    at = 0;
+    loop {
+        if at >= xs.len() || xs[at] % 2 == 0 {
+            break;
+        }
+        at += 1;
+    }
+    at
+}
+
+fn main() {
+    println!("{}", first_even(&[1, 3, 4]));
 }
 === crates/voltaic-cli/tests/migrate4/record/constructions.migrated.vlt.md
 //! # Braced constructions the `record` rewrite relabels
@@ -5587,6 +6589,160 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/shadow_comment.vlt.md
 !! rejected VLT0302
+=== crates/voltaic-cli/tests/migrate4/shadow_inner/inner.migrated.vlt.md
+//! # Inner-scope shadows, renamed before #511 makes them assign
+//!
+//! Each function binds a name again in an inner scope over a name bound outside it, which 3.x
+//! reads as a shadow and #511 reads as an assignment. `inner_shadow_rename` gives each inner
+//! binding a name of its own, with every use it reaches, and the generated Rust is the same
+//! program with that name.
+//!
+//! `grow` rebinds in a loop body, reading the outer name in the value it binds; `pick` in a
+//! guard row, then again at the same depth; `sum_all` inside a closure; `point` reads the
+//! inner name through a record shorthand.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn grow(n: i64) -> i64 {
+    let total = 1;
+    loop {
+        let total_inner = total + n;
+        if total_inner > 10 {
+            break;
+        }
+    }
+    total
+}
+
+fn pick(b: bool) -> i64 {
+    let value = 1;
+    if b {
+        let value_inner = 2;
+        let value_inner = value_inner * 3;
+        println!("{value_inner}");
+    }
+    value
+}
+
+fn sum_all(xs: Vec<i64>) -> i64 {
+    let total = 0;
+    xs.iter().for_each(|x| {
+        let total_inner = *x;
+        println!("{total_inner}")
+    });
+    total
+}
+
+fn point(x: i64) -> Point {
+    let y = 1;
+    if x > 0 {
+        let y_inner = x;
+        println!("{}", (Point { x, y: y_inner }).y);
+    }
+    Point { x, y }
+}
+
+fn main() {
+    println!(
+        "{} {} {} {}",
+        grow(2),
+        pick(true),
+        sum_all(vec!(1)),
+        point(3).y
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_inner/inner.vlt.md
+//! # Inner-scope shadows, renamed before #511 makes them assign
+//!
+//! Each function binds a name again in an inner scope over a name bound outside it, which 3.x
+//! reads as a shadow and #511 reads as an assignment. `inner_shadow_rename` gives each inner
+//! binding a name of its own, with every use it reaches, and the generated Rust is the same
+//! program with that name.
+//!
+//! `grow` rebinds in a loop body, reading the outer name in the value it binds; `pick` in a
+//! guard row, then again at the same depth; `sum_all` inside a closure; `point` reads the
+//! inner name through a record shorthand.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn grow(n: i64) -> i64 {
+    let mut total = 1;
+    loop {
+        total = total + n;
+        if total > 10 {
+            break;
+        }
+    }
+    total
+}
+
+fn pick(b: bool) -> i64 {
+    let mut value = 1;
+    if b {
+        value = 2;
+        value = value * 3;
+        println!("{value}");
+    }
+    value
+}
+
+fn sum_all(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    xs.iter().for_each(|x| {
+        total = *x;
+        println!("{total}")
+    });
+    total
+}
+
+fn point(x: i64) -> Point {
+    let mut y = 1;
+    if x > 0 {
+        y = x;
+        println!("{}", (Point { x, y }).y);
+    }
+    Point { x, y }
+}
+
+fn main() {
+    println!(
+        "{} {} {} {}",
+        grow(2),
+        pick(true),
+        sum_all(vec!(1)),
+        point(3).y
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_inner/nested.vlt.md
+//! # A shadow inside a shadow
+//!
+//! `deep` rebinds `n` in an inner block and again in a block inside that one. Both would take
+//! the name `n_inner`, and the innermost would then assign the middle one, so the rewrite
+//! refuses the file at the innermost binding and leaves it to its author.
+
+fn deep(mut n: i64) -> i64 {
+    if n > 0 {
+        n = n + 1;
+        if n > 1 {
+            n = n * 2;
+            println!("{n}");
+        }
+        println!("{n}");
+    }
+    n
+}
+
+fn main() {
+    println!("{}", deep(1));
+}
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.migrated.vlt.md
 //! # A field's name reused by a local that a record shorthand reads
 //!
@@ -5806,6 +6962,148 @@ fn main() {
     fill();
     quiet();
     println!("{}", counts.len());
+}
+=== crates/voltaic-cli/tests/migrate4/with/both.migrated.vlt.md
+//! # Both meanings of `with`
+//!
+//! Handlers, nested and built from a record, and two callback binds: one whose rest is a
+//! single line, and one whose rest is two.
+
+trait Log {
+    fn log(&self, __vlt_a1: String);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Console;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Prefixed {
+    prefix: String,
+}
+
+impl Log for Console {
+    fn log(&self, message: String) {
+        println!("{message}");
+    }
+}
+
+impl Log for Prefixed {
+    fn log(&self, message: String) {
+        println!("{}{message}", self.prefix);
+    }
+}
+
+fn greet(name: String, __vlt_log: &impl Log) {
+    __vlt_log.log(format!("hello {name}"));
+}
+
+fn shout(name: String) {
+    {
+        let __vlt_with_0 = Prefixed {
+            prefix: "!! ".to_string(),
+        };
+        greet(name, &__vlt_with_0);
+        ()
+    };
+}
+
+fn scale(o: Option<i32>) -> Option<i32> {
+    o.map(|v| {
+        v * 2
+    })
+}
+
+fn shifted(o: Option<i32>) -> Option<i32> {
+    o.map(|v| {
+        let w = v + 1;
+        w * 3
+    })
+}
+
+fn main() {
+    {
+        let __vlt_with_1 = Console;
+        greet("ada".to_string(), &__vlt_with_1);
+        shout("grace".to_string())
+    };
+    println!("{} {}", {
+        let __vlt_t: ? = scale(Some(2));
+        __vlt_t
+    }, {
+        let __vlt_t: ? = shifted(Some(2));
+        __vlt_t
+    });
+}
+=== crates/voltaic-cli/tests/migrate4/with/both.vlt.md
+//! # Both meanings of `with`
+//!
+//! Handlers, nested and built from a record, and two callback binds: one whose rest is a
+//! single line, and one whose rest is two.
+
+trait Log {
+    fn log(&self, __vlt_a1: String);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Console;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Prefixed {
+    prefix: String,
+}
+
+impl Log for Console {
+    fn log(&self, message: String) {
+        println!("{message}");
+    }
+}
+
+impl Log for Prefixed {
+    fn log(&self, message: String) {
+        println!("{}{message}", self.prefix);
+    }
+}
+
+fn greet(name: String, __vlt_log: &impl Log) {
+    __vlt_log.log(format!("hello {name}"));
+}
+
+fn shout(name: String) {
+    {
+        let __vlt_with_0 = Prefixed {
+            prefix: "!! ".to_string(),
+        };
+        greet(name, &__vlt_with_0);
+        ()
+    };
+}
+
+fn scale(o: Option<i32>) -> Option<i32> {
+    o.map(|v| {
+        v * 2
+    })
+}
+
+fn shifted(o: Option<i32>) -> Option<i32> {
+    o.map(|v| {
+        let w = v + 1;
+        w * 3
+    })
+}
+
+fn main() {
+    {
+        let __vlt_with_1 = Console;
+        greet("ada".to_string(), &__vlt_with_1);
+        shout("grace".to_string())
+    };
+    println!("{} {}", {
+        let __vlt_t: ? = scale(Some(2));
+        __vlt_t
+    }, {
+        let __vlt_t: ? = shifted(Some(2));
+        __vlt_t
+    });
 }
 === crates/voltaic-cli/tests/migrate4/words/named_not.vlt.md
 //! # A name spelled `not`
@@ -6459,6 +7757,220 @@ const fn bump(n: u8) -> u8 {
 fn main() {
     let offset = 10;
     println!("{} {}", apply(bump, 1), twice(|n| n + offset, 1));
+}
+=== crates/voltaic-cli/tests/run/arrow_positions.vlt.md
+//! # arrow_positions
+//!
+//! #525 (doc 141 §6.1): a function type is a parenthesised arrow, and its position decides the
+//! Rust type. A parameter's arrow is `impl Fn`, curried arrows uncurried; a result's arrow is
+//! `impl Fn`; a field's, a type argument's and anything else's is a `fn` pointer. A
+//! contextual prefix overrides the default: `fn (…)` is the pointer wherever it stands,
+//! `dyn (…)` is `dyn Fn`, and `impl FnOnce (…)` names its trait. An arrow nested in a
+//! parameter's own arrow is a pointer too.
+
+fn apply(f: impl Fn(i32) -> i32, x: i32) -> i32 {
+    f(x)
+}
+
+fn both(f: impl Fn(i32, i32) -> i32) -> i32 {
+    f(1, 2)
+}
+
+fn adder(n: i32) -> impl Fn(i32) -> i32 {
+    move |x| x + n
+}
+
+struct Op<T> {
+    f: fn(T) -> T,
+    seed: T,
+}
+
+fn lifted(x: i32, g: fn(i32) -> i32) -> i32 {
+    g(x)
+}
+
+fn boxed(b: Box<dyn Fn(u8) -> u8>) -> u8 {
+    b(3)
+}
+
+fn once(g: impl FnOnce(u8) -> u8) -> u8 {
+    g(4)
+}
+
+fn table(fs: Vec<fn(u8) -> u8>) -> usize {
+    fs.len()
+}
+
+fn lifts(f: impl Fn(fn(u8) -> u8) -> u8) -> u8 {
+    f(bump)
+}
+
+const fn bump(n: u8) -> u8 {
+    n + 1
+}
+
+const fn double(x: i32) -> i32 {
+    x * 2
+}
+
+fn main() {
+    let op = Op { f: double, seed: 5 };
+    let added = adder(2);
+    println!(
+        "{} {} {} {}",
+        apply(double, 3),
+        both(|a, b| a + b),
+        added(5),
+        lifted(4, double)
+    );
+    println!(
+        "{} {} {}",
+        (op.f)(op.seed),
+        boxed(Box::new(|x| x + 1)),
+        once(|x| x)
+    );
+    println!("{} {}", table(Vec::new()), lifts(|g| g(9)));
+}
+=== crates/voltaic-cli/tests/run/assign_closure.vlt.md
+//! # assign_closure
+//!
+//! #511, run (doc 140 §5.1). A closure body is an inner scope, so `sum = sum + x` inside it
+//! assigns to the enclosing function's `sum` rather than binding a new one.
+
+fn main() {
+    let mut sum = 0;
+    [1, 2, 3].iter().for_each(|x| {
+        sum = sum + x;
+    });
+    println!("{sum}");
+}
+=== crates/voltaic-cli/tests/run/assign_discard.vlt.md
+//! # assign_discard
+//!
+//! #511, run (doc 140 §5.1). `_ = e` evaluates `e` and discards it, `let _ = e;`, at any depth.
+
+fn loud(n: i64) -> i64 {
+    println!("evaluated {n}");
+    n
+}
+
+fn main() {
+    let _ = loud(1);
+    if true {
+        let _ = loud(2);
+    }
+}
+=== crates/voltaic-cli/tests/run/assign_inner.vlt.md
+//! # assign_inner
+//!
+//! #511, run (doc 140 §5.1). A plain `=` in an inner scope, a loop body or a guard row's body,
+//! over a name bound outside assigns to that binding: `total` and `i` are changed by the
+//! loop, `last` by the row, and each binding is made `let mut` because the assignment is a
+//! mutating use (#518).
+
+fn running_total(xs: &[i64]) -> Vec<i64> {
+    let mut total = 0;
+    let mut out = Vec::new();
+    let mut i = 0;
+    loop {
+        if i >= xs.len() {
+            break;
+        }
+        total = total + xs[i];
+        out.push(total);
+        i = i + 1;
+    }
+    out
+}
+
+fn main() {
+    let totals = running_total(&[1, 2, 3]);
+    let mut last = 0;
+    if totals.len() > 2 {
+        last = 9;
+    }
+    println!("{totals:?} {last}");
+}
+=== crates/voltaic-cli/tests/run/assign_member.vlt.md
+//! # assign_member
+//!
+//! #511, run (doc 140 §5.1). In a member, a bare name that is a field of the receiver assigns
+//! to the field: `count = count + 1` is `self.count = self.count + 1;`. #516 is what makes it
+//! unambiguous, since no binder in a member may take a field's name.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u64,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count = self.count + 1;
+    }
+}
+
+fn main() {
+    let mut c = Counter { count: 1 };
+    c.bump();
+    c.bump();
+    println!("{}", c.count);
+}
+=== crates/voltaic-cli/tests/run/assign_pattern.vlt.md
+//! # assign_pattern
+//!
+//! #511, run (doc 140 §5.1). A tuple of names in an inner scope, every one of them bound
+//! outside, is a destructuring assignment, `(low, high) = (high, low);`, legal Rust since 1.59.
+//! At the same depth the same pattern binds new names.
+
+fn main() {
+    let mut low = 7;
+    let mut high = 2;
+    if low > high {
+        (low, high) = (high, low);
+    }
+    let (a, b) = (low, high);
+    println!("{low} {high} {a} {b}");
+}
+=== crates/voltaic-cli/tests/run/assign_place.vlt.md
+//! # assign_place
+//!
+//! #511, run (doc 140 §5.1). A target that is a place and not a bare name, a field, an index
+//! or a dereference, is always an assignment, at any depth.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i64,
+    y: i64,
+}
+
+fn main() {
+    let mut p = Point { x: 1, y: 2 };
+    p.x = 10;
+    let mut xs = vec![1, 2, 3];
+    xs[1] = 20;
+    let mut n = 5;
+    let r = &mut n;
+    *r = 50;
+    println!("{} {} {xs:?} {n}", p.x, p.y);
+}
+=== crates/voltaic-cli/tests/run/assign_same_depth.vlt.md
+//! # assign_same_depth
+//!
+//! #511, run (doc 140 §5.1). A plain `=` over a name bound **at the same depth** binds a new
+//! name, a Rust shadow, so its type may change: `count` is a `&str`, then the `usize` its
+//! length is. A function's parameters are at the depth of its body's top level, so
+//! `text = text.trim!` rebinds the parameter rather than assigning to it. The rebinding is
+//! meant, so the 3.x lint that warns on it (`VLT1003`, retired at refusal) is allowed.
+
+fn tidy(text: &str) -> String {
+    let text = text.trim();
+    text.to_uppercase()
+}
+
+fn main() {
+    let count = "three";
+    let count = count.len();
+    println!("{count} {}", tidy("  hi  "));
 }
 === crates/voltaic-cli/tests/run/assignment_value_type.vlt.md
 //! # assignment_value_type
@@ -7226,6 +8738,96 @@ fn main() {
     };
     println!("{inside} {outside} {once} {falling} {short}");
 }
+=== crates/voltaic-cli/tests/run/class_block_constrained.vlt.md
+//! # class_block_constrained
+//!
+//! #523 (doc 141 §4.1): a constrained instance, 3.x's
+//! `instance given <A: Display> Display (Shouted A)`, is a block under `data Shouted a`
+//! headed by the existing `=>` bound clause and the class. The `impl` is generic over the
+//! type's parameter with the bound the clause states.
+
+struct Shouted<A>(A);
+
+impl<A: std::fmt::Display> std::fmt::Display for Shouted<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}!", self.0.to_string().to_uppercase())
+    }
+}
+
+fn main() {
+    println!("{} {}", Shouted("hello"), Shouted(42));
+}
+=== crates/voltaic-cli/tests/run/class_block_foreign.vlt.md
+//! # class_block_foreign
+//!
+//! #523 (doc 141 §4.1): an instance of a foreign class is a block under its type, headed by
+//! the class with no keyword. The file has no class head to lend the members their
+//! signatures, so they carry them; a member whose signature takes `&Self` reads the fields
+//! by name and the receiver as `it`. A bare class name works too when no `class` in the file
+//! declares it, as the `Default` block below shows; a member with no receiver goes through
+//! as written.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Diagnostic {
+    code: u32,
+    message: String,
+}
+
+impl std::fmt::Display for Diagnostic {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Token(u8);
+
+impl Default for Token {
+    fn default() -> Self {
+        Token(7)
+    }
+}
+
+fn main() {
+    let d = Diagnostic {
+        code: 404,
+        message: String::from("not found"),
+    };
+    println!("{d}");
+    let t: Token = Default::default();
+    println!("{}", t.0);
+}
+=== crates/voltaic-cli/tests/run/class_block_multi.vlt.md
+//! # class_block_multi
+//!
+//! #523 (doc 141 §4.1): two impls of one multi-parameter class for one type are two blocks
+//! under the type, each headed by the class with its arguments: the 3.x head
+//! `instance Scale f64 Meters` without its last name, which is the type the block sits under.
+//! This works under a tuple `data` as under a record.
+
+trait Scale<T> {
+    fn times(&self, __vlt_a1: T) -> f64;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters(f64);
+
+impl Scale<f64> for Meters {
+    fn times(&self, k: f64) -> f64 {
+        self.0 * k
+    }
+}
+
+impl Scale<u32> for Meters {
+    fn times(&self, k: u32) -> f64 {
+        self.0 * f64::from(k)
+    }
+}
+
+fn main() {
+    let m = Meters(2.0);
+    println!("{} {}", m.times(1.5), m.times(3u32));
+}
 === crates/voltaic-cli/tests/run/comprehension_containers.vlt.md
 //! # comprehension_containers
 //!
@@ -7532,6 +9134,83 @@ pub fn twice(n: u32) -> u32 {
 
 fn main() {
     println!("{}", twice(21));
+}
+=== crates/voltaic-cli/tests/run/const_generic_synthesis.vlt.md
+//! # const_generic_synthesis
+//!
+//! #523 (doc 141 §4.1, Q6): `given` is retired, and what it spelled is written without it. An
+//! `ALL_CAPS` name in an array length that names no constant in the file is a
+//! `const N: usize` parameter. A bound with type arguments is a clause entry with the
+//! variable last, `Into String t =>`; `?Sized t =>` relaxes `Sized`; and a lifetime bound or a
+//! bound on a path goes in the signature's `where`, whose arrow bound names the `Fn` trait.
+//! `WIDTH` is declared, so `padded` takes no parameter for it.
+
+const WIDTH: usize = 3;
+
+fn first<const N: usize>(xs: [u8; N]) -> u8 {
+    xs[0]
+}
+
+fn padded(xs: [u8; WIDTH]) -> usize {
+    xs.len()
+}
+
+fn shout<T>(s: T) -> String
+where
+    T: Into<String>,
+{
+    s.into().to_uppercase()
+}
+
+fn convert<T, U>(t: T) -> U
+where
+    U: From<T>,
+{
+    t.into()
+}
+
+fn size<T>(t: &T) -> usize
+where
+    T: ?Sized,
+{
+    std::mem::size_of_val(t)
+}
+
+fn longer<'a, 'b>(a: &'a str, b: &'b str) -> usize
+where
+    'b: 'a,
+{
+    a.len() + b.len()
+}
+
+fn total<I>(xs: I) -> u64
+where
+    I: IntoIterator<Item = u64>,
+    I::IntoIter: Clone,
+{
+    xs.into_iter().sum()
+}
+
+fn call<F>(f: F) -> String
+where
+    for<'a> F: Fn(&'a str) -> &'a str,
+{
+    f("word").to_string()
+}
+
+fn main() {
+    let bytes = [7u8, 8, 9, 10];
+    let three = [1u8, 2, 3];
+    let wide: u64 = convert(5u32);
+    let counts = vec!(1u64, 2);
+    println!("{} {} {} {wide}", first(bytes), padded(three), shout("hi"));
+    println!(
+        "{} {} {} {}",
+        size("four"),
+        longer("ab", "cde"),
+        total(counts),
+        call(|s| s)
+    );
 }
 === crates/voltaic-cli/tests/run/const_value.vlt.md
 //! # const_value
@@ -8163,6 +9842,67 @@ fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 fn main() {
     println!("{:?}", paired(Some(1), Some('x')));
 }
+=== crates/voltaic-cli/tests/run/error_from.vlt.md
+//! # error_from
+//!
+//! #522 (doc 141 §3.1): `errors` merges into `data`. A `data` whose variants end in their
+//! message is an error type, and `from` before a variant's one field gives the `From`
+//! conversion that lets a failure of that type propagate into it. `@repr transparent` above a
+//! one-field `data` is the layout promise `newtype` made, written where `newtype` wrote it.
+//! The file opens with `@!voltaic::propagate`, so `parsed` propagates `ParseIntError` with
+//! no `?`, through the generated `From`.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+#[derive(Debug)]
+enum ConfigError {
+    Missing(String),
+    Closed,
+    Parse(std::num::ParseIntError),
+}
+
+#[allow(unused_imports)]
+use ConfigError::*;
+
+impl std::fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ConfigError::Missing(_0) => write!(f, "missing key: {}", _0),
+            ConfigError::Closed => write!(f, "closed"),
+            ConfigError::Parse(_0) => write!(f, "not a number: {}", _0),
+        }
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+impl From<std::num::ParseIntError> for ConfigError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        ConfigError::Parse(e)
+    }
+}
+
+fn parsed(raw: &str) -> Result<u32, ConfigError> {
+    let n = raw.parse()?;
+    Ok(n)
+}
+
+fn shown(r: Result<u32, ConfigError>) -> String {
+    match r {
+        Ok(n) => format!("ok {n}"),
+        Err(e) => format!("{e}"),
+    }
+}
+
+fn main() {
+    let m = Meters(2.5);
+    println!("{}", m.0);
+    println!("{}", shown(parsed("12")));
+    println!("{}", shown(parsed("nope")));
+    println!("{} {Closed}", Missing(String::from("root")));
+}
 === crates/voltaic-cli/tests/run/field_new_idiom.vlt.md
 //! # field_new_idiom
 //!
@@ -8393,6 +10133,86 @@ fn main() {
     println!("{}", grade(150));
     println!("{}", grade(20));
     println!("{}", grade(5));
+}
+=== crates/voltaic-cli/tests/run/handler_do.vlt.md
+//! # handler_do
+//!
+//! #526, run. `do h` and a block indented under it runs the block under the handler `h`,
+//! which is Voltaic 4's spelling of the effect handler's `with h`
+//! ([doc 141 §7.3](<../../../../docs/141 - Names, Records and Declarations.md#73-with-culled-q19>)).
+//! The handler here is a constructor, a record built on the `do` line, and a local lent in
+//! place, and the scopes nest: the inner `Prefixed` handles `Log` inside `shout`, the outer
+//! `Console` everywhere else, and `counter` is still the caller's after its scope.
+
+trait Log {
+    fn log(&self, __vlt_a1: String);
+}
+
+trait Tally {
+    fn bump(&mut self, __vlt_a1: u32);
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Console;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Prefixed {
+    prefix: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    total: u32,
+}
+
+impl Log for Console {
+    fn log(&self, message: String) {
+        println!("{message}");
+    }
+}
+
+impl Log for Prefixed {
+    fn log(&self, message: String) {
+        println!("{}{message}", self.prefix);
+    }
+}
+
+impl Tally for Counter {
+    fn bump(&mut self, n: u32) {
+        self.total += n;
+    }
+}
+
+fn greet(name: String, __vlt_log: &impl Log) {
+    __vlt_log.log(format!("hello {name}"));
+}
+
+fn visit(name: String, __vlt_log: &impl Log, __vlt_tally: &mut impl Tally) {
+    greet(name.clone(), __vlt_log);
+    __vlt_tally.bump(1);
+}
+
+fn shout(name: String) {
+    {
+        let __vlt_with_0 = Prefixed {
+            prefix: "!! ".to_string(),
+        };
+        greet(name, &__vlt_with_0);
+        ()
+    };
+}
+
+fn main() {
+    let mut counter = Counter { total: 0 };
+    {
+        let __vlt_with_1 = Console;
+        {
+            visit("ada".to_string(), &__vlt_with_1, &mut counter);
+            visit("alan".to_string(), &__vlt_with_1, &mut counter);
+            shout("grace".to_string())
+        }
+    };
+    println!("{} visits", counter.total);
 }
 === crates/voltaic-cli/tests/run/head_comments.vlt
 // Industrial/voltaic#192, run. A comment written after a block's head - a
@@ -9155,6 +10975,58 @@ fn main() {
     println!("{}", 0b1010); // binary
     println!("{}", 2.5e-3); // a float with an exponent
     println!("{}", 42u8); // a type suffix, passed straight through
+}
+=== crates/voltaic-cli/tests/run/loop_without_continue.vlt.md
+//! # loop_without_continue
+//!
+//! #526, run. Voltaic 4 has no `continue`: a loop body that skips the rest of an iteration
+//! puts the rest under the condition that lets it run
+//! ([doc 141 §7.1](<../../../../docs/141 - Names, Records and Declarations.md#71-continue-culled-q19>)).
+//! Each loop below prints once per iteration that reaches its end, so a skipped iteration
+//! shows as a missing line: shape A, a pattern test as a ladder row with the rest under it;
+//! shape B, a ladder whose rows exit with the rest as its `| _ =` row; and shape B′, a row
+//! whose whole body was `continue`, now `()`.
+
+fn shape_a(items: Vec<Option<u32>>) {
+    for item in items {
+        if let Some(value) = item {
+            if let Some(doubled) = value.checked_mul(2) {
+                println!("a {doubled}");
+            }
+        }
+    }
+}
+
+fn shape_b(items: Vec<u32>) {
+    for n in items {
+        if n == 99 {
+            break;
+        } else if n % 2 == 0 {
+            println!("b skips {n}");
+            ();
+        } else {
+            println!("b {n}");
+        }
+    }
+}
+
+fn shape_b_prime(items: Vec<u32>) {
+    for n in items {
+        if n == 7 {
+            ();
+        } else {
+            println!("b' {n}");
+        }
+    }
+}
+
+fn main() {
+    let options = [Some(1), None, Some(3)].to_vec();
+    shape_a(options);
+    let numbers = [1, 2, 5, 99, 3].to_vec();
+    shape_b(numbers);
+    let sevens = [7, 8, 7, 9].to_vec();
+    shape_b_prime(sevens);
 }
 === crates/voltaic-cli/tests/run/macro_as_function.vlt.md
 //! # macro_as_function
@@ -12726,6 +14598,34 @@ fn main() {
         kind(None, None)
     );
 }
+=== crates/voltaic-cli/tests/run/self_block_attribute.vlt.md
+//! # self_block_attribute
+//!
+//! #523 (doc 141 §4.1, Q14): an attribute on an inherent impl, 3.x's `@cfg test instance Dir`,
+//! goes on a `Self` block under the type: the inherent impl as a block of its own, for the
+//! case where the impl itself takes an attribute. Its members keep their own attributes.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+}
+
+#[allow(dead_code)]
+impl Counter {
+    #[must_use]
+    pub fn fresh() -> Self {
+        Counter { count: 0 }
+    }
+
+    fn bumped(&self) -> u32 {
+        self.count + 1
+    }
+}
+
+fn main() {
+    let c = Counter::fresh();
+    println!("{}", c.bumped());
+}
 === crates/voltaic-cli/tests/run/self_receiver_instance.vlt.md
 //! # self_receiver_instance
 //!
@@ -15170,18 +17070,10 @@ pub fn empty() -> Inventory {
 !! rejected VLT0137
 === crates/voltaic-cli/tests/ui/arity_mismatch.vlt.md
 !! rejected VLT0103
-=== crates/voltaic-cli/tests/ui/arrow_curried_parameter.vlt.md
+=== crates/voltaic-cli/tests/ui/arrow_in_ascription.vlt.md
 !! rejected VLT0136
-=== crates/voltaic-cli/tests/ui/arrow_in_field.vlt.md
-!! rejected VLT0136
-=== crates/voltaic-cli/tests/ui/arrow_in_parameter_argument.vlt.md
-!! rejected VLT0136
-=== crates/voltaic-cli/tests/ui/arrow_in_return.vlt.md
-!! rejected VLT0136
-=== crates/voltaic-cli/tests/ui/arrow_nested_in_field.vlt.md
-!! rejected VLT0136
-=== crates/voltaic-cli/tests/ui/arrow_nested_in_parameter.vlt.md
-!! rejected VLT0136
+=== crates/voltaic-cli/tests/ui/assign_mixed_pattern.vlt.md
+!! rejected VLT0303
 === crates/voltaic-cli/tests/ui/async_move_not_block.vlt.md
 !! rejected VLT0101
 === crates/voltaic-cli/tests/ui/attribute_path.vlt.md
@@ -15246,6 +17138,8 @@ pub fn empty() -> Inventory {
 !! rejected VLT0125
 === crates/voltaic-cli/tests/ui/class_block_arguments.vlt.md
 !! rejected VLT0310
+=== crates/voltaic-cli/tests/ui/class_block_misplaced.vlt.md
+!! rejected VLT0148
 === crates/voltaic-cli/tests/ui/class_block_unknown.vlt.md
 !! rejected VLT0310
 === crates/voltaic-cli/tests/ui/colourless_collision.vlt.md
@@ -15367,6 +17261,8 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0302
 === crates/voltaic-cli/tests/ui/from_join.vlt.md
 !! rejected VLT0711
+=== crates/voltaic-cli/tests/ui/from_two_fields.vlt.md
+!! rejected VLT0147
 === crates/voltaic-cli/tests/ui/hole_unfilled.vlt.md
 !! rejected VLT0726
 === crates/voltaic-cli/tests/ui/hole_unsolved.vlt.md
@@ -18225,9 +20121,59 @@ const fn sign(n: i32) -> i32 {
 === crates/voltaic-fmt/tests/fmt/expressions.vlt
 !! rejected VLT0701
 === crates/voltaic-fmt/tests/fmt/generic_fields.canonical.vlt
-!! rejected VLT0136
+use std::marker::PhantomData;
+
+use std::collections::BTreeMap;
+
+// A `data` field's type variable is printed as written. The parser stores the
+// Rust generic `T` in the field's text, so a formatter printing that text
+// uppercased the variable, and the struct lost its type parameter
+// (Industrial/voltaic#18). Records, tuple fields and nested types alike.
+
+pub struct Def<T> {
+    pub value: T,
+}
+
+struct Store<T> {
+    slot: Option<T>,
+    marker: PhantomData<Box<T>>,
+    table: BTreeMap<&'static str, T>,
+}
+
+enum Op<T> {
+    Fold(Box<dyn Fn(T, T) -> T>),
+    Keep(fn(T) -> T),
+    Leaf,
+}
+#[allow(unused_imports)]
+use Op::*;
 === crates/voltaic-fmt/tests/fmt/generic_fields.vlt
-!! rejected VLT0136
+use std::marker::PhantomData;
+
+use std::collections::BTreeMap;
+
+// A `data` field's type variable is printed as written. The parser stores the
+// Rust generic `T` in the field's text, so a formatter printing that text
+// uppercased the variable, and the struct lost its type parameter
+// (Industrial/voltaic#18). Records, tuple fields and nested types alike.
+
+pub struct Def<T> {
+    pub value: T,
+}
+
+struct Store<T> {
+    slot: Option<T>,
+    marker: PhantomData<Box<T>>,
+    table: BTreeMap<&'static str, T>,
+}
+
+enum Op<T> {
+    Fold(Box<dyn Fn(T, T) -> T>),
+    Keep(fn(T) -> T),
+    Leaf,
+}
+#[allow(unused_imports)]
+use Op::*;
 === crates/voltaic-fmt/tests/fmt/guard_blocks.canonical.vlt
 // A guard whose body is an indented block keeps the block one level below its
 // `|`, in an equation's guard list and in a ladder alike. The block used to be
@@ -20892,19 +22838,7 @@ fn scan(xs: &mut Vec<i64>, i: usize) -> usize {
     if i < xs.len() && f(xs) { probe(i) } else { 0 }
 }
 === crates/voltaic-lattice/tests/hypotheses/passed_shadowed.vlt.md
-//! # Passed shadowed
-//!
-//! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: passed shadowed. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
-
-fn scan(xs: &[i64], i: usize) -> usize {
-    if i < xs.len() {
-        f(xs);
-        probe(i)
-    } else {
-        let xs = g();
-        h(xs)
-    }
-}
+!! rejected VLT0601
 === crates/voltaic-lattice/tests/hypotheses/passed_shared.vlt.md
 //! # Passed shared
 //!
@@ -20922,9 +22856,9 @@ fn scan(xs: &[i64], i: usize) -> usize {
 //!
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: rebinding. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
-fn grow(xs: Vec<i64>, i: usize) -> usize {
+fn grow(xs: Vec<i64>, mut i: usize) -> usize {
     if i < xs.len() {
-        let i = 7;
+        i = 7;
         probe(xs, i)
     } else {
         0

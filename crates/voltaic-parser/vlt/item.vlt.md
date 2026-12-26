@@ -43,6 +43,14 @@ alias_target p spelling =
 `const_decl` reads a `const` or `static`, `declares_an_operator` recognises an operator
 declaration, and `extern_block` reads an `extern` block of foreign signatures.
 
+`own_type_class_block` refuses a top-level class block, a line that starts, at its left
+margin, with a capitalised name or a path, holds no `:` or `=`, and has an indented block
+under it, whose last capitalised name is a type this file declares, with `VLT0148`: the
+block belongs under the type's `data`, which is its one home
+([doc 141 §4.6](<../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
+A top-level block for a type declared elsewhere is #530's, and is left to the parse it has
+today.
+
 `value_decl` reads #521's module-scope value, `NAME : T = v` on one line with no keyword
 ([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)):
 it is a `const` marked `inferred`, which the driver may refuse with `VLT0150` where
@@ -111,6 +119,44 @@ binds_a_value p =
     | t.kind == TokenKind::Eq && depth <= 0 =
       return true
     n += 1
+
+pub(crate) own_type_class_block : &Parser -> Option ParseError
+own_type_class_block p =
+  | !p.starts_a_line () || p.owner_path ().is_some () =
+    return None
+  TokenKind::Ident first = &p.peek ().kind else return None
+  a_path = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Dot || t.kind == TokenKind::ColonColon)
+  | !a_path && (capitalised $ &p.peek ().kind).is_none () =
+    return None
+  mut last = first.clone ()
+  mut span = p.peek ().span
+  mut n    = 1
+  loop
+    t = (p.peek_at n)?
+    | t.kind == TokenKind::Indent || t.kind == TokenKind::Newline && (p.peek_at $ n + 1).is_some_and (\next -> next.kind == TokenKind::Indent) =
+      break
+
+    | ends_the_line (&t.kind) || not_a_header (&t.kind) =
+      return None
+
+    | capitalised (&t.kind) is Some name =
+      last := name
+      span := t.span
+    n += 1
+  | !p.declares_data (&last) =
+    return None
+  message = format! \-> "the block for `{last}` belongs under `data {last}`, which this file declares"
+  Some $ ParseError::with_help Code::OwnTypeClassBlock message "a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared elsewhere (#530)" span
+
+not_a_header : &TokenKind -> bool
+not_a_header (TokenKind::Colon or TokenKind::Eq) = true
+not_a_header _ = false
+
+capitalised : &TokenKind -> Option String
+capitalised kind =
+  TokenKind::Ident text = kind else return None
+  | text.chars ().next ().is_some_and char::is_uppercase = Some $ text.clone ()
+  | _                                                    = None
 
 starts_a_signature : &Parser -> bool
 starts_a_signature p =

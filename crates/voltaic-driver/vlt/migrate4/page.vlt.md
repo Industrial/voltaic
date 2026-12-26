@@ -17,8 +17,9 @@ import crate::migrate::{Gate, Side, alpha_identical, alpha_renamed, bounds_hoist
 
 A `Rewrite` is one entry in the registry: its name, its ticket, what it reads, the gate
 shape it declares and the function that does it. `run` returns the rewritten text with
-the renames it made, which only the `AlphaIdentical` shape reads, or a `Refusal` naming a
-line and a reason, for a construct the rewrite has no mechanical answer to. `admits` lists
+the renames it made, which only the `AlphaIdentical` shape reads, and the names whose
+sidecar lines it removes, `dropped`, or a `Refusal` naming a line and a reason, for a
+construct the rewrite has no mechanical answer to. `admits` lists
 the codes of the refusals the gate ignores on the side before the rewrite: a rewrite that
 removes a shape the compiler now refuses could not otherwise read the file it exists to
 fix, and such a rule refuses without adding to the Rust.
@@ -61,6 +62,7 @@ pub data Refusal
 pub data Rewritten
   pub text    String
   pub renames (Vec (String, String))
+  pub dropped (Vec String)
 
 @derive Debug Clone Copy
 pub data Rewrite
@@ -143,7 +145,7 @@ step path rewrite page sidecar =
   verdict  = shaped rewrite.gate rewrite.admits renames path (&before) $ &after
   | !verdict.passed () =
     return Err $ whole_file $ verdict.explain ()
-  (sidecar_kept rewrite.gate renames path (&before) (&after) sidecar)?
+  (sidecar_kept rewrite.gate rewrite.admits (&done) path (&before) (&after) sidecar)?
   | !(fixpoint $ &after) =
     return Err $ whole_file $ String::from "the rewritten source is not a formatter fixpoint: formatting it twice gives two texts"
   Ok migrated
@@ -164,6 +166,13 @@ The original side is read with the rewrite's `admits` ignored.
 the sidecars the same way. A sidecar is not Rust and has no blocks, so a renaming
 rewrite's sidecar is gated by `alpha_renamed`, the alignment without the search for a missed
 use: in `f : T -> U ! mut each @ it shared` the receiver `it` is not the local `it` was.
+The side before is read under the same `admits`, so a rewrite that admits the 3.x shadow
+`VLT1003` has its sidecar built with every `=` binding too. A line of the side before that
+is absent after is forgiven when it is the entry of a name the rewrite says it `dropped`
+(`without_dropped`): `hatch` moves a `static` or an `unsafe fn` into a `rust` block, whose
+Rust is the same but whose items no sidecar lists. The `ItemSet` shape compares the
+sidecars as sets of lines (`in_line_order`), since moving an instance under its type moves
+its entries too.
 
 ```voltaic
 pub shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate
@@ -191,19 +200,47 @@ shaped_rust shape renames before after =
   | shape is GateShape::BoundsHoisted         = bounds_hoisted before after
   | shape is GateShape::Tests                 = Gate::Identical
 
-sidecar_kept : GateShape -> &[(String, String)] -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result String String) -> Result () Refusal
-sidecar_kept shape renames path before after sidecar =
+sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result String String) -> Result () Refusal
+sidecar_kept shape admits done path before after sidecar =
   | shape is GateShape::Tests =
     return Ok ()
+  reading =
+    | admits.contains (&voltaic_diag::Code::ShadowedBinding) = Some $ crate::scope::ShadowReading::enter ()
+    | _                                                      = None
   was = ((sidecar path before).map_err whole_file)?
-  now = ((sidecar path after).map_err whole_file)?
+  drop reading
+  now      = ((sidecar path after).map_err whole_file)?
+  kept     = without_dropped (&was) (&now) $ done.dropped.as_slice ()
+  kept_set = in_line_order $ &kept
+  now_set  = in_line_order $ &now
   verdict =
-    | shape is GateShape::AlphaIdentical = alpha_renamed renames (&was) $ &now
-    | _                                  = compare (&was) $ &now
+    | shape is GateShape::AlphaIdentical = alpha_renamed (done.renames.as_slice ()) (&kept) $ &now
+    | shape is GateShape::ItemSet        = compare (&kept_set) $ &now_set
+    | _                                  = compare (&kept) $ &now
   | verdict.passed () =
     return Ok ()
   explained = verdict.explain ()
   Err $ whole_file $ format! \-> "the inferred signature changes, so the sidecar would: {explained}"
+
+without_dropped : &str -> &str -> &[String] -> String
+without_dropped was now dropped =
+  | dropped.is_empty () =
+    return was.to_string ()
+  mut kept : Vec (&str) = Vec::new ()
+  mut it = was.lines ()
+  loop
+    Some line = it.next () else break
+    named = dropped.iter ().any (\name -> line.starts_with (&format! \-> "{name} :") || line.starts_with (&format! \-> "{name}.") || line.contains (&format! \-> ".{name} "))
+    | !named || now.lines ().any (\other -> other == line) = kept.push line
+  mut out = kept.join "\n"
+  | was.ends_with '\n' = out.push '\n'
+  out
+
+in_line_order : &str -> String
+in_line_order text =
+  mut lines : Vec (&str) = text.lines ().collect ()
+  lines.sort ()
+  lines.join "\n"
 
 pub fixpoint : &str -> bool
 fixpoint text =

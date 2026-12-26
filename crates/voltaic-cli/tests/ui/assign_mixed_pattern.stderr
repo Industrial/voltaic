@@ -1,0 +1,7 @@
+error[VLT0303]: this pattern assigns `low`, which is bound outside, and binds `fresh`, which is new
+  --> assign_mixed_pattern.vlt.md:11:5
+   |
+11 |     (low, fresh) = (2, 3)
+   |     ^^^^^^^^^^^^
+  = help: bind `fresh` on its own line, or rename `low` (#511)
+

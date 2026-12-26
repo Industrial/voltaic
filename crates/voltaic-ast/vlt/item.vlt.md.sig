@@ -91,6 +91,7 @@ Constructor.name field
 Constructor.fields field
 Constructor.field_visibility field
 Constructor.message field
+Constructor.from field
 Constructor.leading field
 Constructor.span field
 ConstructorFields.0 field

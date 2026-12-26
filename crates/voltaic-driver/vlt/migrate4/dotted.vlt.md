@@ -47,6 +47,7 @@ dotted_rewrite path text =
     return Ok (Rewritten {
       text = text.to_string (),
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   next  = respelled text $ found.as_slice ()
   clash = (transpile path (&next)).err ().and_then (\problems -> problems.into_iter ().find (\d -> d.code == voltaic_diag::DiagnosticCode::from voltaic_diag::Code::DottedHeadAmbiguous))
@@ -58,6 +59,7 @@ dotted_rewrite path text =
   Ok (Rewritten {
     text = next,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 separators : &[Token] -> &mut Vec (usize, usize) -> ()

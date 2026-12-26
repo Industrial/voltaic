@@ -14,24 +14,53 @@ import crate::class_block::{class_block, class_line, constructor_args, field_arg
 import crate::expr::parse_expr
 import crate::int_range::{at_int_range, int_range}
 import crate::item::{rewritten, visibility}
-import crate::signature::{capture_type, rust_generic, starts_a_field_type, type_vars}
+import crate::signature::{capture_type, field_arrow, rust_generic, starts_a_field_type, type_vars}
 import crate::type_class::constraints
 import crate::typestate::{owner_args, state_shape}
 
 pub(crate) constructor : &mut Parser -> Vec voltaic_lexer::Trivia -> Result Constructor ParseError
 constructor p leading =
-  start   = p.peek_span ().0
-  name    = p.ident "expected a constructor name"
+  start = p.peek_span ().0
+  name  = p.ident "expected a constructor name"
+  from  = at_from p
+  | from = p.advance ()
   shape   = constructor_fields p
   message = trailing_message p
+  | from = from_shape p (&name) (&shape.0)
   Ok (Constructor {
     name,
     fields = shape.0,
     field_visibility = shape.1,
     message,
+    from,
     leading,
     span = (start, p.prev_span ().1),
   })
+```
+
+`at_from` sees the contextual `from` that makes a variant a conversion,
+`| Parse from std.num.ParseIntError "not a number: {0}"`, and `from_shape` refuses one
+that does not convert exactly one field, `VLT0147`
+([#522](<../../../docs/141 - Names, Records and Declarations.md#36-diagnostics>)).
+
+```voltaic
+at_from : &Parser -> bool
+at_from p =
+  named =
+    | &p.peek ().kind is TokenKind::Ident text && text == "from" = true
+    | _                                                          = false
+  named && (p.peek_at 1).is_some_and (\t -> starts_a_field_type $ &t.kind)
+
+from_shape : &mut Parser -> &Ident -> &ConstructorFields -> ()
+from_shape p name fields =
+  count =
+    | fields is ConstructorFields::Tuple types = types.len ()
+    | fields is ConstructorFields::Record fs   = fs.len () + 2
+    | _                                        = 0
+  | count == 1 =
+    return ()
+  p.r#errors.push $ ParseError::with_help Code::FromShape (format! \-> "`from` converts one field into the error type, and `{name.text}` does not have exactly one") "a conversion variant names the one type it converts from: `| Parse from std.num.ParseIntError \"not a number: {{0}}\"`, whose `From` impl the emitter writes" name.span
+  ()
 ```
 
 `trailing_message` reads the string after a constructor. `at_record_block` recognises a
@@ -85,7 +114,7 @@ constructor_fields p =
         lower_member p (&fields) $ &owner_args p (&field_args (&fields))
         continue
       | p.member_owner.is_some () && class_line p                        =
-        class_block p $ &fields
+        class_block p (&fields) (&field_args (&fields))
         continue
       fields.push (field_decl p)
     (p.expect (&TokenKind::Dedent) "expected the record to end")?
@@ -114,11 +143,11 @@ constructor_fields p =
     | marked =
       p.advance ()
       visibilities.push (visibility p)
-      types.push (capture_type p "expected a field type" TypeStop::Greedy)
+      types.push (field_arrow $ capture_type p "expected a field type" TypeStop::Greedy)
       p.expect (&TokenKind::RParen) "expected `)` to close the field"
     | _      =
       visibilities.push Visibility::Private
-      types.push (capture_type p "expected a field type" TypeStop::Atom)
+      types.push (field_arrow $ capture_type p "expected a field type" TypeStop::Atom)
   | types.is_empty () =
     return Ok (ConstructorFields::Unit, visibilities)
   Ok (ConstructorFields::Tuple types, visibilities)
@@ -126,6 +155,8 @@ constructor_fields p =
 
 `data_decl` reads the whole declaration: the head with type parameters and bounds, a
 refinement or a range, the constructors or the record, the derives, and any member blocks.
+A one-field `data` under `@repr transparent` is a newtype (`promises_transparent`), which is
+how `newtype` is spelled in Voltaic 4 ([#522](<../../../docs/141 - Names, Records and Declarations.md#31-the-40-spelling>)).
 The older braced and `deriving` spellings are refused.
 
 ```voltaic
@@ -161,6 +192,7 @@ data_decl p leading start visibility =
       },
       field_visibility = vec! \-> Visibility::Private,
       message = None,
+      from = false,
       leading = Vec::new (),
       span = found.span,
     })
@@ -190,6 +222,7 @@ data_decl p leading start visibility =
         fields = shape.0,
         field_visibility = shape.1,
         message = None,
+        from = false,
         leading = Vec::new (),
         span = (start, p.prev_span ().1),
       })
@@ -207,6 +240,12 @@ data_decl p leading start visibility =
       p.member_owner := None
       continue
 
+    | depth > 0 && !constructors.is_empty () && class_line p =
+      p.member_owner := Some $ name.text.clone ()
+      class_block p (&Vec::new ()) (&constructor_args (&constructors))
+      p.member_owner := None
+      continue
+
     | constructors.is_empty () && starts_a_field_type (&p.peek ().kind) =
       row_leading = p.peek_leading ()
       shape       = constructor_fields p
@@ -219,6 +258,7 @@ data_decl p leading start visibility =
         fields = shape.0,
         field_visibility = shape.1,
         message = None,
+        from = false,
         leading = row_leading,
         span = (start, p.prev_span ().1),
       })
@@ -233,6 +273,7 @@ data_decl p leading start visibility =
         fields = shape.0,
         field_visibility = shape.1,
         message = None,
+        from = false,
         leading = row_leading,
         span = (start, p.prev_span ().1),
       })
@@ -272,10 +313,21 @@ data_decl p leading start visibility =
     range,
   }
   p.member_params := Vec::new ()
+  | !decl.is_newtype && promises_transparent (&decl) = decl.is_newtype := true
   generalise_data $ &mut decl
   (newtype_shape $ &decl)?
   state_shape p (&decl)
   Ok decl
+
+promises_transparent : &DataDecl -> bool
+promises_transparent d =
+  written = d.leading.iter ().any (\t -> t.kind == voltaic_lexer::TriviaKind::Attribute && t.text.replace " " "" == "repr(transparent)")
+  | d.constructors.as_slice () is [only] = written && only.name.text == d.name.text && one_field (&only.fields)
+  | _                                    = false
+
+one_field : &ConstructorFields -> bool
+one_field (ConstructorFields::Tuple types) = types.len () == 1
+one_field _ = false
 
 refuse_braced_data : &mut Parser -> ()
 refuse_braced_data p =
@@ -398,7 +450,7 @@ field_decl p =
   name    = p.ident "expected a field name"
   | p.check (&TokenKind::Colon) =
     p.advance ()
-    ty = capture_type p "expected a field type" TypeStop::Greedy
+    ty = field_arrow $ capture_type p "expected a field type" TypeStop::Greedy
     return Ok (FieldDecl {
       name,
       ty,
@@ -406,7 +458,7 @@ field_decl p =
       leading,
       span = (start, p.prev_span ().1),
     })
-  ty = capture_type p "expected a field type" TypeStop::Atom
+  ty = field_arrow $ capture_type p "expected a field type" TypeStop::Atom
   Ok (FieldDecl {
     name,
     ty,
@@ -417,7 +469,11 @@ field_decl p =
 ```
 
 `generalise` turns the lowercase type variables in a signature into generics, carrying the
-class bounds. `generalise_data` does the same for a declaration's parameters, and
+class bounds, and adds the `const N: usize` parameters the clause synthesized from array
+lengths. A signature's `where` names the same variables, so `predicate_text` renames
+them there too and writes an arrow bound as the `Fn` trait, `where for<'a> f: &'a str -> &'a str`
+being `F: Fn(&'a str) -> &'a str` ([#523](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>),
+[#525](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)). `generalise_data` does the same for a declaration's parameters, and
 `newtype_shape` checks that a `newtype` has one constructor with one field.
 
 ```voltaic
@@ -428,10 +484,15 @@ generalise sig constraints reserved =
   mut texts : Vec (&str) = (sig.params.iter ().filter_map (\param -> param.ty.as_ref ().map (\t -> t.text.as_str ()))).collect ()
   | &sig.ret is Some ret = texts.push (ret.text.as_str ())
   found : Vec String = ((type_vars $ &texts).into_iter ().filter (\v -> !reserved.contains v)).collect ()
-  sig.bounds := ((constraints.iter ().filter (\c -> !reserved.contains (&c.var.text))).map (\c -> (rust_generic $ &c.var.text, c.trait_name.text.clone ()))).collect ()
-  | found.is_empty () =
+  sig.bounds := ((constraints.iter ().filter (\c -> !reserved.contains (&c.var.text) && c.trait_name.text != "const")).map (\c -> (rust_generic $ &c.var.text, c.trait_name.text.clone ()))).collect ()
+  lengths : Vec String = ((constraints.iter ().filter (\c -> c.trait_name.text == "const")).map (\c -> format! \-> "const {c.var.text}: usize")).collect ()
+  | &mut sig.predicates is Some text =
+    *text := predicate_text text $ &found
+
+  | found.is_empty () && lengths.is_empty () =
     return ()
   sig.generics := (found.iter ().map (\v -> rust_generic v)).collect ()
+  sig.generics.extend lengths
   mut it = (&found).into_iter ()
   loop
     Some var = it.next () else break
@@ -446,6 +507,65 @@ generalise sig constraints reserved =
     | &mut sig.ret is Some ret =
       ret.text := rewritten (&ret.text) var (&subject)
   ()
+
+predicate_text : &str -> &[String] -> String
+predicate_text text vars =
+  mut out = text.to_string ()
+  mut it = vars.iter ()
+  loop
+    Some var = it.next () else break
+    | !var.starts_with '\'' = out := rewritten (&out) var $ &rust_generic var
+  pieces : Vec String = ((split_top_level $ &out).iter ().map (\piece -> arrow_bound piece)).collect ()
+  pieces.join ", "
+
+split_top_level : &str -> Vec String
+split_top_level text =
+  mut out : Vec String = Vec::new ()
+  mut piece            = String::new ()
+  mut depth : i32      = 0
+  mut prev             = ' '
+  mut it = text.chars ()
+  loop
+    Some c = it.next () else break
+    | c == ',' && depth == 0 =
+      out.push (piece.trim ().to_string ())
+      piece := String::new ()
+      prev := c
+      continue
+
+    | c is '(' or '[' or '<'                          =
+      depth += 1
+    | c == ')' || c == ']' || c == '>' && prev != '-' =
+      depth -= 1
+    | _                                               = ()
+    piece.push c
+    prev := c
+  out.push (piece.trim ().to_string ())
+  out
+
+arrow_bound : &str -> String
+arrow_bound piece =
+  chars : Vec char = piece.chars ().collect ()
+  mut depth : i32  = 0
+  mut i            = 0
+  loop
+    | !(i < chars.len ()) =
+      break
+    c = chars[i]
+    | c == '<'                                                                                      =
+      depth += 1
+    | c == '>' && !(i > 0 && chars[i - 1] == '-')                                                   =
+      depth -= 1
+    | c == ':' && depth == 0 && chars.get (i + 1) != Some (&':') && !(i > 0 && chars[i - 1] == ':') =
+      head : String = chars[0..i + 1].iter ().collect ()
+      rest : String = chars[i + 1..chars.len ()].iter ().collect ()
+      bound         = crate::signature::lowered_arrows $ rest.trim ()
+      | crate::signature::arrow_parts (&bound) is Some parts =
+        return format! \-> "{head} {(crate::signature::rust_arrow "Fn" (&parts))}"
+      return format! \-> "{head} {bound}"
+    | _                                                                                             = ()
+    i += 1
+  piece.to_string ()
 
 pub(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =

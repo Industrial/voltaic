@@ -53,6 +53,7 @@ rewrite _path text =
   Ok (Rewritten {
     text = now,
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 pass : &str -> Result String Refusal

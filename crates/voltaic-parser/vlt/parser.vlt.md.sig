@@ -42,6 +42,8 @@ type_expr : Parser -> &str -> Result<TypeExpr, ParseError> ! fail ParseError @ i
 peek : Parser -> &Token ! diverge @ it shared
 peek_at : Parser -> usize -> Option<&Token> ! none @ it shared, n shared
 peek_span : Parser -> Span ! diverge @ it shared
+starts_a_line : Parser -> bool @ it shared
+declares_data : Parser -> &str -> bool @ it shared, name shared
 mentions_within : Parser -> &str -> Span -> usize @ it shared, name shared, within shared
 rebound_first : Parser -> &str -> Span -> bool @ it shared, name shared, within shared
 peek_leading : Parser -> Vec<Trivia> ! diverge @ it shared
@@ -118,6 +120,8 @@ Parser.type_expr method
 Parser.peek method
 Parser.peek_at method
 Parser.peek_span method
+Parser.starts_a_line method
+Parser.declares_data method
 Parser.mentions_within method
 Parser.rebound_first method
 Parser.peek_leading method

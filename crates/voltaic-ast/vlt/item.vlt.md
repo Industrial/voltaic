@@ -199,7 +199,9 @@ pub data SignatureHead
   pub abi        (Option String)
 ```
 
-`Constructor` is one alternative of a `data`, with unit, tuple or record fields.
+`Constructor` is one alternative of a `data`, with unit, tuple or record fields. `from` marks
+an error variant written `Parse from T "msg"`, whose one field converts into the type
+([#522](<../../../docs/141 - Names, Records and Declarations.md#31-the-40-spelling>)).
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -208,6 +210,7 @@ pub data Constructor
   pub fields           ConstructorFields
   pub field_visibility (Vec Visibility)
   pub message          (Option String)
+  pub from             bool
   pub leading          (Vec Trivia)
   pub span             Span
 

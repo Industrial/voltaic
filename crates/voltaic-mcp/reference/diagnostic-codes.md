@@ -56,6 +56,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT1004` | lattice conflict |
 | `VLT1005` | prefix after callee |
 | `VLT1006` | legacy interpolation |
+| `VLT1007` | parallel eligible |
 | `VLT0044` | return in callback tail |
 | `VLT0301` | reserved identifier |
 | `VLT0901` | stale sidecar |
@@ -137,3 +138,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0503` | unknown dotted head |
 | `VLT0717` | propagation ambiguous |
 | `VLT0150` | module value not const |
+| `VLT0303` | mixed pattern assignment |
+| `VLT1008` | typo binding |
+| `VLT0147` | from shape |
+| `VLT0148` | own type class block |

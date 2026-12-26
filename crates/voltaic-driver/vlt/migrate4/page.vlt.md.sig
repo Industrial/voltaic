@@ -5,7 +5,9 @@ whole_file : String -> Refusal @ reason owned
 shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape shared, admits shared, renames shared, path owned, original shared, migrated owned
 built : &Path -> &str -> Gate @ path shared, migrated shared
 shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate @ shape shared, renames owned, before owned, after owned
-sidecar_kept : GateShape -> &[(String, String)] -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + e @ shape shared, renames shared, path shared, before shared, after shared, sidecar shared
+sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + e @ shape shared, admits shared, done shared, path shared, before shared, after shared, sidecar shared
+without_dropped : &str -> &str -> &[String] -> String @ was shared, now shared, dropped shared
+in_line_order : &str -> String @ text shared
 fixpoint : &str -> bool @ text shared
 spliced : &Path -> &str -> &str -> &str -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ path shared, page shared, before shared, after shared
 prose_touched : usize -> Refusal @ line owned
@@ -24,6 +26,7 @@ Refusal.line field
 Refusal.reason field
 Rewritten.text field
 Rewritten.renames field
+Rewritten.dropped field
 Rewrite.name field
 Rewrite.ticket field
 Rewrite.reads field

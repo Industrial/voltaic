@@ -39,10 +39,12 @@ move_rewrite path text =
     return Ok (Rewritten {
       text = text.to_string (),
       renames = Vec::new (),
+      dropped = Vec::new (),
     })
   Ok (Rewritten {
     text = crate::migrate4::mutable::formatted text $ without_move text $ found.as_slice (),
     renames = Vec::new (),
+    dropped = Vec::new (),
   })
 
 without_move : &str -> &[voltaic_ast::Span] -> String

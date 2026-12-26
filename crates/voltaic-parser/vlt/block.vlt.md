@@ -107,8 +107,8 @@ names_the_retired_guard p =
 ```
 
 `arm_body` reads the body of an arm or row: an inline `return`, `break` or `continue`, or
-an expression with an optional assignment. `bind_block` reads `do` with an indented body, or
-`do .method`, and `block_expr` a plain indented block.
+an expression with an optional assignment. `bind_block` reads `do` with an indented body,
+`do .method`, or the handler scope `do h` (below), and `block_expr` a plain indented block.
 
 ```voltaic
 pub(crate) arm_body : &mut Parser -> Result Expr ParseError
@@ -153,6 +153,9 @@ bind_block p start =
       span = (start, p.prev_span ().1),
     })
   names_a_method = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Dot)
+  | !names_a_method && opens_a_handled_do p =
+    return ~handler_scope p start
+
   | !names_a_method =
     return Err $ reserved_word p
   p.advance ()
@@ -289,13 +292,34 @@ condition_operand p =
 ```
 
 `handler_scope` reads a handled block, binding its handler first
-([doc 114](<../../../docs/114 - 116 - User-Declared Effects.md>)). `control_flow` reads
+([doc 114](<../../../docs/114 - 116 - User-Declared Effects.md>)). It opens on `with h` and,
+since #526, on `do h`, Voltaic 4's spelling ([doc 141 §7.3](<../../../docs/141 - Names, Records and Declarations.md#73-with-culled-q19>)):
+`opens_a_handled_do` is a `do` followed on its line by an expression, outside brackets, and
+then by an indented block, which neither do-notation (`do` then a line break) nor the named
+bind (`do .method`) can be, and which was a parse error before, so the two spellings build
+the same block. `control_flow` reads
 the statements that start with a keyword: `loop`, `for`, `break`, `continue`, `return` and
 labelled blocks, after refusing the retired spellings.
 
 ```voltaic
 opens_a_handler : &Parser -> bool
 opens_a_handler p = p.check (&TokenKind::Kw Keyword::With) && !(p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Eq)
+
+opens_a_handled_do : &Parser -> bool
+opens_a_handled_do p =
+  | !(p.peek_at 1).is_some_and (\t -> !(t.kind is TokenKind::Newline or TokenKind::Eq or TokenKind::Label _ or TokenKind::Eof)) =
+    return false
+  mut depth = 0
+  mut i     = 1
+  loop
+    Some tok = p.peek_at i else return false
+    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace = depth += 1
+    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace = depth -= 1
+    | &tok.kind is TokenKind::Newline && depth == 0                              = return (p.peek_at (i + 1)).is_some_and (\t -> t.kind == TokenKind::Indent)
+    | &tok.kind is TokenKind::Eof                                                = return false
+    | depth == 0 && tok.kind == TokenKind::Dedent                                = return false
+    | _                                                                          = ()
+    i += 1
 
 handler_scope : &mut Parser -> usize -> Result Expr ParseError
 handler_scope p start =

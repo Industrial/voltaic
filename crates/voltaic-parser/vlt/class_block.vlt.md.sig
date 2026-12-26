@@ -1,6 +1,14 @@
 # voltaic 2 signature sidecar — generated, do not edit
 class_line : &Parser -> bool ! mut i + diverge @ p shared
-class_block : &mut Parser -> &[FieldDecl] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + panic + diverge @ p shared, fields shared
+instance_like : &mut Parser -> &[String] -> bool ! none + mut found + mut i + mut importing + mut named + diverge @ p shared, vars shared
+imported_name : &mut Parser -> &str -> bool ! mut found + mut i + mut importing + diverge @ p shared, name shared
+declared_class : &mut Parser -> &str -> bool ! none + mut found + mut i + mut named + diverge @ p shared, name shared
+class_named : &Parser -> usize -> Option<String> ! none + mut i + mut named + diverge @ p shared, from shared
+instance_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut at + mut at_found + mut braces + mut depth + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut parens + mut receiver + mut seen + mut shown + mut sub + mut t + mut typed + panic + diverge @ p shared, fields shared, vars shared
+target_tokens : &str -> &[String] -> Span -> Vec<Token> @ owner shared, args shared, span shared
+self_receiver_head : &[Token] -> bool @ head shared
+binds_it : &[Token] -> bool @ taken shared
+class_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! none + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut importing + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut named + mut parens + mut public + mut public_start + mut receiver + mut seen + mut shown + mut sub + mut t + mut typed + panic + diverge @ p shared, fields shared, vars shared
 take_member : &mut Parser -> Vec<Token> ! mut depth + diverge @ p shared
 synthetic : TokenKind -> Span -> bool -> Token @ kind owned, span owned, ws_before owned
 receiver_slot : &[Token] -> usize ! mut arrows + mut depth + mut index + diverge @ head shared
@@ -9,7 +17,7 @@ field_args : &[FieldDecl] -> Vec<String> @ fields shared
 constructor_args : &[Constructor] -> Vec<String> @ constructors shared
 separator : usize -> Span -> Vec<Token> @ at shared, span shared
 owner_type : &str -> &[String] -> Span -> Vec<Token> ! mut at + mut seen + diverge @ owner shared, args shared, span shared
-member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> Result<Vec<Token>, ParseError> ! fail ParseError + mut at + mut at_found + mut braces + mut depth + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut parens + mut seen + mut shown + mut typed + diverge @ taken shared, owner shared, args shared, fields shared, slot shared
+member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> bool -> Result<Vec<Token>, ParseError> ! fail ParseError + mut at + mut at_found + mut braces + mut depth + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut parens + mut seen + mut shown + mut typed + diverge @ taken shared, owner shared, args shared, fields shared, slot shared, plain shared
 it_named : &TokenKind -> bool @ __vlt_a0 shared
 it_bound : &[Token] -> bool ! mut in_guard + mut in_head + mut index + diverge @ taken shared
 it_binding : &[Token] -> usize -> bool -> bool @ taken shared, index shared, in_guard shared
