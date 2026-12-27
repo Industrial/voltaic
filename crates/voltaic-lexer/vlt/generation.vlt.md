@@ -8,7 +8,7 @@ that exist, `ACCEPTS` is the generation this compiler's own source is written fo
 
 ```voltaic
 pub const ACCEPTS : &str = "g2"
-pub const GENERATIONS : &[&str] = &["g1", "g2"]
+pub const GENERATIONS : &[&str] = &["g2", "g4"]
 
 pub is_generation : &str -> bool
 is_generation named = GENERATIONS.contains (&named)
@@ -27,6 +27,8 @@ test "there are exactly two generations, because a third is a decision"
 test "the accepted generation is the one the tree is written in"
   assert_eq! \-> ACCEPTS \-> "g2"
 
-test "g1 is still a generation, because a retired blob is not a forgotten name"
-  assert! \-> is_generation "g1"
+test "g4 is a generation, and neither the retired g1 nor the never-built g3 is"
+  assert! \-> is_generation "g4"
+  assert! \-> !is_generation "g1"
+  assert! \-> !is_generation "g3"
 ```

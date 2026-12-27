@@ -11,16 +11,18 @@ crates use, so they name `voltaic_diag::Diagnostic` rather than a module path.
 [doc 11](<../../../docs/11 - 06 - Source Map.md>) are the designs.
 
 ```voltaic
+@!voltaic::propagate
+
 module code
 module diagnostic
 module render
 module source
 module wire
 
-pub import code::{Code, DiagnosticCode, Lint}
-pub import diagnostic::{Diagnostic, Severity}
-pub import render::{line_col, render}
-pub import source::VERSION as MAP_VERSION
-pub import source::{Origin, SourceMap, Span, parse_map, render_map}
-pub import wire::{WIRE_FIELDS, WIRE_SCHEMA, Wire, wire}
+pub import code.{Code, DiagnosticCode, Lint}
+pub import diagnostic.{Diagnostic, Severity}
+pub import render.{line_col, render}
+pub import source.VERSION as MAP_VERSION
+pub import source.{Origin, SourceMap, Span, parse_map, render_map}
+pub import wire.{WIRE_FIELDS, WIRE_SCHEMA, Wire, wire}
 ```

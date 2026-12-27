@@ -357,9 +357,11 @@ fn render(root: &Path) -> String {
     out,
     "\n`seed/GENERATION` is the only copy of which crate is written in which \
      generation, and `seed/` is the only place this repository tracks a binary. \
-     A crate's generation is **not** a dispatch — `bootstrap.sh` validates the \
-     column and runs the one blob — which doc 100 §10.8 records after the \
-     comment there claimed otherwise.\n\n\
+     A crate's generation **is** a dispatch from doc 142 §5.2 (T1): \
+     `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and \
+     `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and \
+     the column picked nothing, which doc 100 §10.8 records. There was never a \
+     `g3`.\n\n\
      A generation with no seed has been **retired**, which row 102 §3.1 permits \
      only once no crate names it and `fixpoint` is green on its successor from \
      two clean clones. `g1` is in that state; its name survives because \

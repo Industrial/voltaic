@@ -141,8 +141,8 @@ fn the_committed_seeds_match_what_seed_md_records() {
     let bytes = std::fs::read(root.join(&name)).unwrap_or_else(|_| {
       panic!(
         "{name} should be committed — seed/SEED.md has an identity table for \
-         `{}`, and `moon run :seed-refresh` / `:seed-refresh-g2` builds it",
-        table.compiles
+         `{}`, and `moon run :seed-refresh-{}` builds it",
+        table.compiles, table.compiles
       )
     });
     let hash = blake3::hash(&bytes).to_hex().to_string();
@@ -219,11 +219,25 @@ fn seed_md_records_a_provenance_the_invariant_allows() {
 
   for table in &found {
     assert!(
-      table.compiles == "g2",
-      "seed/SEED.md records `compiles: {}`; expected g2 — g1 was retired by row \
-       102 §3.1, so a table naming it is a stale record rather than a blob",
+      table.compiles == "g2" || table.compiles == "g4",
+      "seed/SEED.md records `compiles: {}`; expected g2 or g4 — g1 was retired by \
+       row 102 §3.1 and no g3 blob ever existed (doc 142 Q1), so a table naming \
+       either is a stale record rather than a blob",
       table.compiles
     );
+    if table.compiles == "g4" {
+      assert!(
+        table.previous.is_none()
+          && table
+            .built_by
+            .split_whitespace()
+            .any(|word| word.trim_matches(|c: char| !c.is_alphanumeric()) == "g2"),
+        "the g4 table should record `built by: g2` in the invariant's strict form, \
+         with no `previous blob`: doc 142 §5.2 cut it from a tree whose every crate \
+         is written in g2. It records `{}`",
+        table.built_by
+      );
+    }
     assert!(
       !table.built_by.is_empty(),
       "the `{}` table's `built by` row is empty, so it records no provenance at all",

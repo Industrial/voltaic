@@ -20,10 +20,15 @@
 //!
 //! Three artifacts go in:
 //!
-//! 1. `seed/voltaic-g1.wasm`, the committed stage0, run under `wasmtime`;
-//! 2. the **native** `voltaic-seed`, which cargo compiled from
-//!    `crates/voltaic-ast/src` and `crates/voltaic-fmt/src`;
-//! 3. those same committed trees.
+//! 1. a committed blob, `seed/voltaic-g2.wasm` or `seed/voltaic-g4.wasm`, the
+//!    stage0, run under `wasmtime`;
+//! 2. the **native** `voltaic-seed`, which cargo compiled from the crates'
+//!    generated `src/` trees;
+//! 3. those same trees.
+//!
+//! Since doc 142 §5.2 (T1) it runs per crate, through the blob that crate's
+//! `seed/GENERATION` line dispatches it to, and once more through the g4 blob
+//! over every crate.
 //!
 //! The native binary is therefore *built from* the committed Rust. So asserting
 //! `seed(vlt) == native(vlt) == committed` says: the stage0 emits exactly the
@@ -106,67 +111,83 @@ fn generate(label: &str, vlt: &Path, run: impl FnOnce(&Path, &Path)) -> PathBuf 
   out
 }
 
-#[test]
-fn stage1_equals_stage2() {
+/// `seed/GENERATION`'s crates, each with the generation its line names.
+fn listed() -> Vec<(String, String)> {
+  let text = std::fs::read_to_string(workspace_root().join("seed/GENERATION"))
+    .expect("should read seed/GENERATION");
+  text
+    .lines()
+    .map(|l| l.split('#').next().unwrap_or_default().trim())
+    .filter(|l| !l.is_empty())
+    .filter_map(|l| {
+      let mut parts = l.split_whitespace();
+      let name = parts.next()?.to_string();
+      let generation = parts.nth(1)?.to_string();
+      Some((name, generation))
+    })
+    .collect()
+}
+
+/// The three-way check for one crate through one blob: `seed(vlt) ==
+/// native(vlt) == committed`.
+fn three_way(generation: &str, name: &str) {
   let root = workspace_root();
-  let vlt = root.join("crates/voltaic-ast/vlt");
-  let committed = root.join("crates/voltaic-ast/src");
-  // Row 102 §3 step 6, and **g2** rather than g1: the blob under test is the one
-  // that actually bootstraps the tree, which since doc 97 §10.41 is
-  // `voltaic-g2.wasm` — `bootstrap.sh` prefers the newest blob that reads a
-  // crate's generation. Pointing this at g1 would assert stage1 == stage2 for a
-  // blob no clean clone runs any more, which is a green test about nothing.
-  //
-  // §3 orders step 6 after row 103's migration, and that ordering is about the
-  // *source* becoming generation 2. Fixpoint does not need it: the question is
-  // whether the compiler reproduces itself through the blob, and g2 reads the
-  // generation-1 source the tree still has — proven byte-for-byte over all
-  // fourteen crates by `across_the_turn.rs`.
-  let blob = root.join("seed/voltaic-g2.wasm");
+  let vlt = root.join("crates").join(name).join("vlt");
+  let committed = root.join("crates").join(name).join("src");
+  let blob = root.join(format!("seed/voltaic-{generation}.wasm"));
 
   // ---------------------------------------------------------------- stage0
-  let from_seed = generate("voltaic-fixpoint-stage0", &vlt, |vlt, out| {
-    // **Relative to the preopen, not absolute.** `--dir .` grants exactly one
-    // directory, and an absolute host path reaches nothing through it — the
-    // seed sees no `.vlt`, writes nothing, and used to exit 0 while doing it.
-    // That is how this test found `run.rs`'s missing empty-output check.
-    let rel = |p: &Path| {
-      p.strip_prefix(&root)
-        .expect("every path here is under the workspace root")
-        .to_path_buf()
-    };
-    let run = Command::new("wasmtime")
-      .arg("run")
-      // WASI grants no filesystem access at all without a preopen, so the
-      // seed cannot read one `.vlt` without this. It is not a sandbox
-      // convenience, it is the whole interface.
-      .args(["--dir", "."])
-      .arg(rel(&blob))
-      .arg(rel(vlt))
-      .arg(rel(out))
-      .current_dir(&root)
-      .output()
-      .expect("should run wasmtime — devenv.nix pins it");
-    assert!(
-      run.status.success(),
-      "the committed seed should transpile voltaic-ast's source:\n{}",
-      String::from_utf8_lossy(&run.stderr)
-    );
-  });
+  let from_seed = generate(
+    &format!("voltaic-fixpoint-{generation}-{name}-stage0"),
+    &vlt,
+    |vlt, out| {
+      // **Relative to the preopen, not absolute.** `--dir .` grants exactly one
+      // directory, and an absolute host path reaches nothing through it — the
+      // seed sees no `.vlt`, writes nothing, and used to exit 0 while doing it.
+      // That is how this test found `run.rs`'s missing empty-output check.
+      let rel = |p: &Path| {
+        p.strip_prefix(&root)
+          .expect("every path here is under the workspace root")
+          .to_path_buf()
+      };
+      let run = Command::new("wasmtime")
+        .arg("run")
+        // WASI grants no filesystem access at all without a preopen, so the
+        // seed cannot read one `.vlt` without this. It is not a sandbox
+        // convenience, it is the whole interface.
+        .args(["--dir", "."])
+        .arg(rel(&blob))
+        .arg(rel(vlt))
+        .arg(rel(out))
+        .current_dir(&root)
+        .output()
+        .expect("should run wasmtime — devenv.nix pins it");
+      assert!(
+        run.status.success(),
+        "the committed {generation} seed should transpile {name}'s source:\n{}",
+        String::from_utf8_lossy(&run.stderr)
+      );
+    },
+  );
 
   // ---------------------------------------------------------------- stage1
-  let from_native = generate("voltaic-fixpoint-stage1", &vlt, |vlt, out| {
-    let run = Command::new(env!("CARGO_BIN_EXE_voltaic-seed"))
-      .arg(vlt)
-      .arg(out)
-      .output()
-      .expect("should run the native voltaic-seed");
-    assert!(
-      run.status.success(),
-      "the native seed should transpile voltaic-ast's source:\n{}",
-      String::from_utf8_lossy(&run.stderr)
-    );
-  });
+  let from_native = generate(
+    &format!("voltaic-fixpoint-{generation}-{name}-stage1"),
+    &vlt,
+    |vlt, out| {
+      let run = Command::new(env!("CARGO_BIN_EXE_voltaic-seed"))
+        .arg(vlt)
+        .arg(out)
+        .current_dir(&root)
+        .output()
+        .expect("should run the native voltaic-seed");
+      assert!(
+        run.status.success(),
+        "the native seed should transpile {name}'s source:\n{}",
+        String::from_utf8_lossy(&run.stderr)
+      );
+    },
+  );
 
   // ------------------------------------------------------------- the loop
   let seed_files = rust_files(&from_seed);
@@ -174,11 +195,12 @@ fn stage1_equals_stage2() {
   let committed_files = rust_files(&committed);
   assert_eq!(
     seed_files, committed_files,
-    "the committed seed produces a different set of files than is committed"
+    "{name}: the committed {generation} seed produces a different set of files than \
+     is committed"
   );
   assert_eq!(
     native_files, committed_files,
-    "the native seed produces a different set of files than is committed"
+    "{name}: the native seed produces a different set of files than is committed"
   );
 
   for rel in &committed_files {
@@ -189,17 +211,60 @@ fn stage1_equals_stage2() {
     assert_eq!(
       stage0,
       want,
-      "{} — the **committed seed** does not emit what is committed. On a clean clone the \
-       seed's output is all there is, so this is a crate that would not compile.",
+      "{name}/{} — the **committed {generation} seed** does not emit what is committed. \
+       On a clean clone the seed's output is all there is, so this is a crate that would \
+       not compile.",
       rel.display()
     );
     assert_eq!(
       stage1,
       stage0,
-      "{} — stage1 and stage2 disagree. The compiler built from the seed's output does \
-       not reproduce that output, so the seed and the tree have diverged and one of them \
-       is lying about which compiler made it.",
+      "{name}/{} — stage1 and stage2 disagree. The compiler built from the seed's output \
+       does not reproduce that output, so the seed and the tree have diverged and one of \
+       them is lying about which compiler made it.",
       rel.display()
     );
+  }
+}
+
+/// The three-way check, run once per blob over the crates its column names
+/// (doc 142 §5.2 step 7). Until T1 this ran over `voltaic-ast` alone through the
+/// one blob; with two blobs, each is checked against exactly the crates
+/// `bootstrap.sh` will dispatch to it.
+fn per_column(generation: &str) -> usize {
+  let crates: Vec<String> = listed()
+    .into_iter()
+    .filter(|(_, g)| g == generation)
+    .map(|(name, _)| name)
+    .collect();
+  for name in &crates {
+    three_way(generation, name);
+  }
+  crates.len()
+}
+
+#[test]
+fn stage1_equals_stage2() {
+  let counted = per_column("g2") + per_column("g4");
+  assert_eq!(
+    counted,
+    listed().len(),
+    "every seed/GENERATION line should name g2 or g4, so every crate is checked \
+     through the blob that bootstraps it"
+  );
+}
+
+/// The g4 blob reads every crate, not only those marked `g4`: it parses the 3.x
+/// spelling beside the 4.0 one. At T1 no crate is marked `g4`, so without this
+/// the per-column run would check the g4 blob over nothing (doc 142 §5.2 step 7).
+#[test]
+fn the_g4_blob_reproduces_every_crate() {
+  let crates = listed();
+  assert!(
+    !crates.is_empty(),
+    "seed/GENERATION names no crates, so this test would assert nothing"
+  );
+  for (name, _) in &crates {
+    three_way("g4", name);
   }
 }

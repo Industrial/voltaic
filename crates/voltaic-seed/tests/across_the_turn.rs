@@ -97,10 +97,12 @@ fn by_blob(generation: &str, vlt: &Path, out: &Path) {
     "{} should be committed — seed/SEED.md says why it exists",
     blob.display()
   );
-  let run = Command::new("wasmtime")
-    .arg("run")
-    .arg("--dir")
-    .arg(&root)
+  let mut command = Command::new("wasmtime");
+  command.arg("run").arg("--dir").arg(&root);
+  if !vlt.starts_with(&root) {
+    command.arg("--dir").arg(vlt);
+  }
+  let run = command
     .arg(&blob)
     .arg(vlt)
     .arg(out)
@@ -132,26 +134,27 @@ fn by_tree(vlt: &Path, out: &Path) {
 }
 
 /// Two output trees hold the same files with the same bytes.
-fn agree(label: &str, left: &Path, right: &Path) {
+fn agree(label: &str, generation: &str, left: &Path, right: &Path) {
   let ours = rust_files(left);
   let theirs = rust_files(right);
   assert!(
     !ours.is_empty(),
-    "{label}: the g2 blob emitted nothing, so the comparison would be vacuous"
+    "{label}: the {generation} blob emitted nothing, so the comparison would be vacuous"
   );
   assert_eq!(
     ours, theirs,
-    "{label}: the g2 blob and the in-tree compiler emitted different file sets"
+    "{label}: the {generation} blob and the in-tree compiler emitted different file sets"
   );
   for rel in ours {
     let a = std::fs::read(left.join(&rel)).expect("should read the blob's output");
     let b = std::fs::read(right.join(&rel)).expect("should read the tree's output");
     assert!(
       a == b,
-      "{label}: seed/voltaic-g2.wasm and the in-tree compiler disagree on {}. They are \
-       the same compiler, one of them through `wasm-opt -Oz`, so a disagreement means \
-       the committed blob is not the tree — a stale build, the wrong `target/`, or a \
-       miscompile. Rebuild with `moon run :seed-refresh-g2` and re-record the hash.",
+      "{label}: seed/voltaic-{generation}.wasm and the in-tree compiler disagree on {}. \
+       They are the same compiler, one of them through `wasm-opt -Oz`, so a disagreement \
+       means the committed blob is not the tree — a stale build, the wrong `target/`, or \
+       a miscompile. Rebuild with `moon run :seed-refresh-{generation}` and re-record the \
+       hash; the g2 blob is frozen from doc 142 §5.3, so a g2 disagreement is a defect.",
       rel.display()
     );
   }
@@ -185,7 +188,7 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
     }
     let mine = generate(&format!("turn-g2-{name}"), &vlt, |v, o| by_blob("g2", v, o));
     let theirs = generate(&format!("turn-tree-{name}"), &vlt, by_tree);
-    agree(name, &mine, &theirs);
+    agree(name, "g2", &mine, &theirs);
   }
 }
 
@@ -255,5 +258,148 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
 
   let mine = generate("turn-g2-examples", &staged, |v, o| by_blob("g2", v, o));
   let theirs = generate("turn-tree-examples", &staged, by_tree);
-  agree("examples", &mine, &theirs);
+  agree("examples", "g2", &mine, &theirs);
+}
+
+/// Doc 142 §5.2 step 8: the g4 blob is the tree too, over every ported crate.
+///
+/// The g4 blob reads the 3.x spelling beside the 4.0 one, so it is held to every
+/// crate whatever its `seed/GENERATION` column says.
+#[test]
+fn the_g4_blob_and_the_tree_agree_on_every_ported_crate() {
+  let root = workspace_root();
+  let list =
+    std::fs::read_to_string(root.join("seed/GENERATION")).expect("should read seed/GENERATION");
+  let crates: Vec<String> = list
+    .lines()
+    .map(str::trim)
+    .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    .filter_map(|l| l.split_whitespace().next().map(str::to_string))
+    .collect();
+  assert!(
+    !crates.is_empty(),
+    "seed/GENERATION names no crates, so this test would assert nothing"
+  );
+  for name in &crates {
+    let vlt = root.join("crates").join(name).join("vlt");
+    assert!(vlt.is_dir(), "{name} is listed and has no vlt/");
+    let mine = generate(&format!("turn-g4-{name}"), &vlt, |v, o| by_blob("g4", v, o));
+    let theirs = generate(&format!("turn-tree4-{name}"), &vlt, by_tree);
+    agree(name, "g4", &mine, &theirs);
+  }
+}
+
+/// The `voltaic` binary that runs the migrator, which this crate cannot name
+/// with `CARGO_BIN_EXE_*`: `VOLTAIC_BIN`, or the workspace's debug build.
+fn voltaic() -> PathBuf {
+  let bin = std::env::var_os("VOLTAIC_BIN")
+    .map(PathBuf::from)
+    .unwrap_or_else(|| workspace_root().join("target/debug/voltaic"));
+  assert!(
+    bin.is_file(),
+    "{} is missing: build it with `cargo build -p voltaic-cli`, or name one in \
+     VOLTAIC_BIN. It runs the 4.0 default pass over the staged examples.",
+    bin.display()
+  );
+  bin
+}
+
+/// Doc 142 §5.2 step 8: the g4 blob and the tree agree on the examples **as the
+/// 4.0 default pass rewrites them**, which is the corpus no ported crate spells
+/// yet at T1.
+///
+/// The examples with a golden are staged and the default pass is run over them
+/// in place. A refused file keeps the prefix of rewrites that passed, which is a
+/// gated program too, so it stays in the corpus. The staging directory is under
+/// `TMPDIR` and must be **outside the repository**: `AGENTS.md`'s `TMPDIR` trap,
+/// where a scratch tree inside it inherits `rustfmt.toml` and git reports nothing.
+#[test]
+fn the_g4_blob_and_the_tree_agree_on_the_4_0_examples() {
+  let root = workspace_root();
+  let staged =
+    std::env::temp_dir().join(format!("voltaic-turn-g4-examples-{}", std::process::id()));
+  let canonical_root = root.canonicalize().expect("the workspace root");
+  let _ = std::fs::remove_dir_all(&staged);
+  std::fs::create_dir_all(&staged).expect("should create the staging directory");
+  assert!(
+    !staged
+      .canonicalize()
+      .expect("the staging directory")
+      .starts_with(&canonical_root),
+    "{} is inside the repository; point TMPDIR outside it (devenv.nix sets \
+     $HOME/.cache/voltaic/tmp)",
+    staged.display()
+  );
+
+  let mut count = 0;
+  for entry in std::fs::read_dir(root.join("examples")).expect("should read examples/") {
+    let path = entry.expect("should read an examples/ entry").path();
+    let name = path
+      .file_name()
+      .expect("an entry has a name")
+      .to_string_lossy()
+      .to_string();
+    let Some(stem) = name
+      .strip_suffix(".vlt.md")
+      .or_else(|| name.strip_suffix(".vlt"))
+    else {
+      continue;
+    };
+    if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
+      continue;
+    }
+    std::fs::copy(&path, staged.join(&name)).expect("should stage an example");
+    count += 1;
+  }
+  assert!(count > 40, "staged only {count} examples");
+  let before: Vec<(PathBuf, String)> = staged_sources(&staged);
+
+  let run = Command::new(voltaic())
+    .arg("migrate")
+    .arg(&staged)
+    .current_dir(&root)
+    .output()
+    .expect("should run voltaic migrate");
+  let after = staged_sources(&staged);
+  let rewritten = before
+    .iter()
+    .zip(&after)
+    .filter(|(a, b)| a.1 != b.1)
+    .count();
+  assert!(
+    rewritten > count / 2,
+    "the 4.0 default pass rewrote only {rewritten} of {count} staged examples, so this \
+     would compare the blobs on mostly 3.x text:\n{}",
+    String::from_utf8_lossy(&run.stdout)
+  );
+  for entry in std::fs::read_dir(&staged).expect("should read the staging directory") {
+    let path = entry.expect("a staged entry").path();
+    if path.extension().is_some_and(|e| e == "migrate4") {
+      std::fs::remove_file(&path).expect("should remove a ledger");
+    }
+  }
+
+  let mine = generate("turn-g4-examples", &staged, |v, o| by_blob("g4", v, o));
+  let theirs = generate("turn-tree4-examples", &staged, by_tree);
+  agree("4.0 examples", "g4", &mine, &theirs);
+  let _ = std::fs::remove_dir_all(&staged);
+}
+
+/// Every staged source with its text, sorted by path.
+fn staged_sources(dir: &Path) -> Vec<(PathBuf, String)> {
+  let mut found: Vec<(PathBuf, String)> = std::fs::read_dir(dir)
+    .expect("should read the staging directory")
+    .flatten()
+    .map(|e| e.path())
+    .filter(|p| {
+      let name = p.to_string_lossy();
+      name.ends_with(".vlt") || name.ends_with(".vlt.md")
+    })
+    .map(|p| {
+      let text = std::fs::read_to_string(&p).expect("should read a staged source");
+      (p, text)
+    })
+    .collect();
+  found.sort();
+  found
 }
