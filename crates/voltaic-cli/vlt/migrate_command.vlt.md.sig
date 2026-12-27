@@ -47,6 +47,9 @@ recorded_beside : &Path -> Option<PathBuf> ! none @ path shared
 replace : &Path -> &str -> Result<(), String> ! fail String + io @ target shared, text shared
 sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String + io + diverge @ inputs shared
 walk_into : &Path -> &mut Vec<PathBuf> -> Result<(), String> ! fail String + io + diverge @ dir shared, found shared
+uncrossed : &[PathBuf] -> Vec<PathBuf> -> Vec<PathBuf> @ inputs shared, files shared
+crossed : &Path -> bool ! io @ path shared
+crossed_row : &str -> &str -> bool @ line shared, name shared
 is_source : &Path -> bool @ path shared
 sdx_note : &Path -> Option<String> ! none @ path shared
 parse_migrate_args : &[String] -> Result<MigrateArgs, String> ! fail String + mut dry_run + mut headers + mut imports + mut interpolation + mut json + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until @ args shared

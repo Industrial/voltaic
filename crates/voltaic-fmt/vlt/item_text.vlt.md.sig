@@ -37,6 +37,7 @@ is_ident : &Expr -> bool @ __vlt_a0 shared
 clause_rows : &Clause -> Option<Vec<Guard>> ! none @ clause shared
 ladder_equations : &Clause -> &str -> Option<Vec<Clause>> ! none + mut next + mut seen + diverge @ clause shared, source shared
 fn_text : &FnDecl -> usize -> &str -> String ! mut next + mut seen + mut vis + diverge @ decl shared, indent shared, source shared
+head_name : &FnDecl -> &Clause -> &str -> String @ decl shared, clause shared, source shared
 import_path : &ImportDecl -> String @ decl shared
 indented_hatch : &InlineRust -> bool @ decl shared
 spelled_data : &DataDecl -> bool @ decl shared

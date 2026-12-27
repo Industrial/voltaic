@@ -58,7 +58,12 @@ pub(crate) data MigrateArgs
 
 `migrate_command` gathers the sources and hands an optional pass's flag to its module.
 Otherwise it classifies each file, reports its findings, and migrates it unless
-`--dry-run`. It prints the tally of classes, writes the review checklist `--review`
+`--dry-run`. The default pass leaves out a file found under a directory when its crate
+has crossed, its `seed/GENERATION` line reading `g4` (`uncrossed`): a crossed crate's source
+is already 4.0 and dry-runs to nothing
+([doc 142 §4.3](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#43-over-the-whole-corpus-always>), #699).
+A file named on the command line is migrated all the same, so `--only` still reaches one,
+and its ledger still keeps the rewrites in order. It prints the tally of classes, writes the review checklist `--review`
 names, and with `--json` writes one entry per file.
 
 ```voltaic
@@ -96,6 +101,7 @@ migrate_command args =
   | parsed.headers =
     return ~unheader_files (files.as_slice ()) parsed.dry_run
 
+  files = uncrossed (parsed.inputs.as_slice ()) files
   only = parsed.only.as_deref ()
   upto = parsed.upto.as_deref ()
   rewrites = voltaic_driver::selected only upto
@@ -781,7 +787,8 @@ recorded_beside path =
 
 `replace` writes a file through a temporary beside it and a rename, so a failed write
 never leaves half a file. `sources`, `walk_into` and `is_source` gather the `.vlt` and
-`.sdx` files under the inputs, skipping hidden entries, and `sdx_note` is the error a
+`.sdx` files under the inputs, skipping hidden entries; `crossed` finds a file's crate in
+the `seed/GENERATION` above it and asks whether its line reads `g4`; and `sdx_note` is the error a
 command other than `migrate` gives for a `.sdx`.
 
 ```voltaic
@@ -827,6 +834,28 @@ walk_into dir found =
 
     | is_source $ &path = found.push path
   Ok ()
+
+uncrossed : &[PathBuf] -> Vec PathBuf -> Vec PathBuf
+uncrossed inputs files = (files.into_iter ().filter (\f -> inputs.contains f || !crossed f)).collect ()
+
+pub(crate) crossed : &Path -> bool
+crossed path =
+  full = path.canonicalize ().unwrap_or_else (\_ -> path.to_path_buf ())
+  mut it = full.ancestors ()
+  loop
+    Some dir = it.next () else break
+    Ok listed = std::fs::read_to_string $ dir.join "seed/GENERATION" else continue
+    Ok rest = full.strip_prefix dir else return false
+    parts : Vec String = (rest.components ().map (\c -> c.as_os_str ().to_string_lossy ().to_string ())).collect ()
+    | parts.len () < 3 || parts[0] != "crates" =
+      return false
+    return listed.lines ().any (\line -> crossed_row line $ &parts[1])
+  false
+
+crossed_row : &str -> &str -> bool
+crossed_row line name =
+  words : Vec (&str) = line.split_whitespace ().collect ()
+  !line.starts_with '#' && words.len () >= 3 && words[0] == name && words[2] == "g4"
 
 pub(crate) is_source : &Path -> bool
 is_source path = voltaic_driver::is_literate path || path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
@@ -1009,4 +1038,10 @@ test "--only and --until take a rewrite's name"
   dangling = ["src".to_string (), "--until".to_string ()]
   err      = (parse_migrate_args $ &dangling).expect_err "should fail"
   assert! \-> err.contains "4.0 rewrite" \-> "{err}"
+
+test "a crate has crossed when its generation line reads g4"
+  assert! \-> crossed_row "voltaic-diag 73 g4" "voltaic-diag"
+  assert! \-> !(crossed_row "voltaic-lexer 74 g2" "voltaic-lexer")
+  assert! \-> !(crossed_row "voltaic-diag 73 g4" "voltaic-diagnostics")
+  assert! \-> !(crossed_row "# voltaic-diag 73 g4" "voltaic-diag")
 ```

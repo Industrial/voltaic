@@ -136,3 +136,14 @@ fn no_four_zero_spelling_is_respelled() {
     assert!(!printed.contains(gone), "`{gone}` was printed:\n{printed}");
   }
 }
+
+/// #696: an owned function's equation head keeps the spelling it was written
+/// in, `Type.name` or `Type::name`, whatever the signature says. Before, a
+/// `pub` signature hid the dotted spelling from `dotted`, and every head was
+/// printed `Type::name`, so the `dotted` rewrite and fmt never reached a fixed
+/// point.
+#[test]
+fn an_equation_head_keeps_its_own_spelling() {
+  let source = read("dotted_heads.vlt");
+  assert_eq!(format(&source), source);
+}

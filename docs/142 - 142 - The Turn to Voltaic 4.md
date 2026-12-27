@@ -139,7 +139,7 @@ default is the first.
 | `Identical` | generated Rust byte-identical, **strict** (`gate_with true`, which `gate` already defaults to; no parenthesis or `use`-order allowance, doc 139 §10 R5) | every rewrite not listed below |
 | `AlphaIdentical` | Rust identical after applying the rewrite's own rename map to locals (doc 140 §11.2) | `shadow_rename`; the binder rename inside `words` (doc 139 §3.4 step 1) |
 | `NamedDifference` | identical except one declared line shape (doc 140 §11.2), as `x += v` was accepted in 3.0 | `reassign` (`_ := e`), `propagate` (a typed binding for `arrow?`, doc 140 Q-D) |
-| `ItemSet` | the same items, compared as a set (doc 141 §10) | `headers` |
+| `ItemSet` | generated Rust byte-identical, as `Identical`; when the only difference is the items' order, the file is refused as manual, `keeps the impl order` (#698: the set comparison of doc 141 §10 let a reorder through that §4.2 does not) | `headers` |
 | `BoundsHoisted` | identical after inline bounds are hoisted into the `where` clause (doc 141 Q7) | `given` |
 | `Tests` | no per-file gate; the crate's tests unchanged in count and result (doc 138 §3.5) | `continue`, and `return` if it is culled |
 

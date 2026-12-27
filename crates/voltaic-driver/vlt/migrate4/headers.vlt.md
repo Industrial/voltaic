@@ -8,8 +8,11 @@ what the 3.x header said without the word and without the type, so
 clause, `instance given <A: Display> Display (Shouted A)` becoming `Display a => Display`
 under `data Shouted a`; an attributed inherent block becomes a `Self` block carrying the
 attribute. The `impl` is the one `instance` emitted, written after its type instead of
-where the header stood, so the gate is `ItemSet`, the `--headers` gate
-([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
+where the header stood, so the gate is `ItemSet`
+([doc 142 §2.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)):
+the Rust byte for byte, with a file whose blocks would emit their impls in another order
+refused as manual, `keeps the impl order` (#698). No 4.0 arrangement restores such an
+order, so those `instance` headers stay.
 
 **Manual**, refused by name: an instance for a type this file does not declare (another
 file's type, a foreign type, or a type constructor such as `Monad Option`), which is

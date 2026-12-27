@@ -166,13 +166,47 @@ dependency_signatures program from =
     known.implements.extend (localised (listed.as_slice ()) $ imports.as_slice ())
     known.dependencies.push (head.clone ())
   standard = std_sig_files $ &dir
-  | standard.len () == 1 && std::fs::read_to_string (&standard[0]) is Ok text =
+  | !STD_HIDDEN.get () && standard.len () == 1 && std::fs::read_to_string (&standard[0]) is Ok text =
     whole = std_sidecar (&standard[0]) $ &text
     words = words_of $ &format! \-> "{program | ?}"
     absorb (&mut known) "" (&relevant (&whole.0) (&words)) $ imports.as_slice ()
     named : Vec (String, String) = (whole.1.iter ().filter (\row -> words.contains (crate::implemented::last_of $ &row.1))).cloned ().collect ()
     known.implements.extend (localised (named.as_slice ()) $ imports.as_slice ())
   known
+```
+
+`StdHidden` reads as if the sigs directory held no standard-library sidecar, for as long
+as it is held. `bootstrap.sh` regenerates the compiler with no `target/voltaic/sigs` at all,
+and `seed/SEED.md`'s R6 paragraph requires the compiler's own generated Rust to be
+byte-identical with and without that input, so the migrator's `mut` rewrite keeps a `mut`
+that only the standard library's signatures could infer
+([#697](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)).
+It is ambient and thread-local for the reason [`ShadowReading`](scope.vlt.md) is: the
+inference reaches this module through `fold`, `annotate` and `borrow`, none of which can
+be handed a flag, and the suite's parallel tests must not see each other's.
+
+```voltaic
+@derive Debug
+pub data StdHidden
+  previous bool
+
+pub StdHidden::enter : Self
+StdHidden::enter = StdHidden {
+  previous = STD_HIDDEN.replace true,
+}
+
+instance Drop StdHidden
+  drop : &mut Self -> ()
+  drop it =
+    STD_HIDDEN.set it.previous
+    ()
+
+rust """
+  thread_local! {{
+      /// Whether the standard library's sidecar is read as absent.
+      static STD_HIDDEN: std::cell::Cell<bool> = const {{ std::cell::Cell::new(false) }};
+  }}
+"""
 ```
 
 `implements_of` reads which traits each type of a sidecar implements, and

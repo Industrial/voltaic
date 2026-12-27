@@ -374,8 +374,6 @@ lambda manual crates/voltaic-cli/vlt/sig_command.vlt.md
 reassign manual crates/voltaic-cli/vlt/sig_import.vlt.md
 lambda manual crates/voltaic-cli/vlt/ts_command.vlt.md
 headers manual crates/voltaic-cli/vlt/watch_command.vlt.md
-headers manual crates/voltaic-diag/vlt/code.vlt.md
-headers open crates/voltaic-diag/vlt/diagnostic.vlt.md
 headers manual crates/voltaic-driver/tests/attach/adjacent_instances.vlt.md
 headers open crates/voltaic-driver/tests/attach/instances.vlt.md
 headers manual crates/voltaic-driver/tests/attach/members_instances.vlt.md
@@ -451,6 +449,7 @@ headers manual crates/voltaic-driver/vlt/cache.vlt.md
 lambda manual crates/voltaic-driver/vlt/check.vlt.md
 headers manual crates/voltaic-driver/vlt/compile_dir.vlt.md
 lambda manual crates/voltaic-driver/vlt/const_eval.vlt.md
+headers manual crates/voltaic-driver/vlt/dependency.vlt.md
 lambda manual crates/voltaic-driver/vlt/discharge.vlt.md
 lambda manual crates/voltaic-driver/vlt/fold.vlt.md
 reassign manual crates/voltaic-driver/vlt/hash.vlt.md
@@ -465,7 +464,7 @@ lambda manual crates/voltaic-driver/vlt/remap.vlt.md
 reassign manual crates/voltaic-driver/vlt/respell.vlt.md
 lambda manual crates/voltaic-driver/vlt/resumable.vlt.md
 lambda manual crates/voltaic-driver/vlt/resumable_machine.vlt.md
-propagate manual crates/voltaic-driver/vlt/scope.vlt.md
+headers manual crates/voltaic-driver/vlt/scope.vlt.md
 lambda manual crates/voltaic-driver/vlt/stepping.vlt.md
 lambda manual crates/voltaic-driver/vlt/suspend.vlt.md
 lambda manual crates/voltaic-driver/vlt/unite.vlt.md
@@ -477,7 +476,8 @@ unit_tail unbuilt crates/voltaic-emit/tests/statement_do/rows.vlt.md
 unit_tail unbuilt crates/voltaic-emit/tests/statement_do/then_await.vlt.md
 headers manual crates/voltaic-emit/vlt/binding.vlt.md
 lambda manual crates/voltaic-emit/vlt/control.vlt.md
-propagate manual crates/voltaic-emit/vlt/expr.vlt.md
+headers manual crates/voltaic-emit/vlt/expr.vlt.md
+headers manual crates/voltaic-emit/vlt/method.vlt.md
 record formatter crates/voltaic-emit/vlt/pattern.vlt.md
 headers manual crates/voltaic-emit/vlt/sink.vlt.md
 lambda manual crates/voltaic-fmt/vlt/format.vlt.md
@@ -510,7 +510,7 @@ bang_call unbuilt crates/voltaic-lattice/tests/kinds/do_unresolved.vlt.md
 unit_tail unbuilt crates/voltaic-lattice/tests/kinds/field_escape_rejected.vlt.md
 headers manual crates/voltaic-lattice/tests/kinds/partial_result.vlt.md
 unit_tail unbuilt crates/voltaic-lattice/tests/kinds/receiver_member_rejected.vlt.md
-headers open crates/voltaic-lattice/tests/kinds/scale_unchanged.vlt.md
+headers manual crates/voltaic-lattice/tests/kinds/scale_unchanged.vlt.md
 headers manual crates/voltaic-lattice/tests/kinds/site_binding_value.vlt.md
 headers manual crates/voltaic-lattice/tests/kinds/site_case_arm.vlt.md
 headers manual crates/voltaic-lattice/tests/kinds/site_lambda_body.vlt.md
@@ -545,6 +545,7 @@ propagate manual crates/voltaic-lattice/vlt/conflict.vlt.md
 headers manual crates/voltaic-lattice/vlt/effect.vlt.md
 headers manual crates/voltaic-lattice/vlt/effect_variable.vlt.md
 lambda manual crates/voltaic-lattice/vlt/infer_row.vlt.md
+headers manual crates/voltaic-lattice/vlt/kind.vlt.md
 headers manual crates/voltaic-lattice/vlt/mode.vlt.md
 record formatter crates/voltaic-lattice/vlt/predicate.vlt.md
 headers manual crates/voltaic-lattice/vlt/row.vlt.md

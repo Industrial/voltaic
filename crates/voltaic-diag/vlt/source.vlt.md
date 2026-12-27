@@ -66,7 +66,7 @@ pub data SourceMap
   synthetic_lines = ((origins.iter!.enumerate!.filter (pair -> pair.1.is_none!)).map (pair -> pair.0 + 1)).collect!
 
 pub SourceMap.new : impl Into String -> Vec (Option Origin) -> Self
-SourceMap::new source_path origins = SourceMap source_path: source_path.into! origins: origins
+SourceMap.new source_path origins = SourceMap source_path: source_path.into! origins: origins
 ```
 
 `render_map` writes the text format: a header `voltaic-map <version> <path>`, then one

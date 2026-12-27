@@ -437,6 +437,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      it. `transpile_admitting` cannot thread a flag through `analyse_at`, so \
      the reading is ambient, as the emitter's tables are",
   ),
+  (
+    "crates/voltaic-driver/vlt/dependency.vlt.md",
+    "the same `thread_local!`, for the same reason, over a `Cell<bool>`: \
+     `StdHidden`, which reads the sigs directory as holding no standard-library \
+     sidecar while the `mut` rewrite asks what a clean clone's bootstrap would \
+     infer (#697). The inference reaches `dependency_signatures` through \
+     `fold`, `annotate` and `borrow`, none of which can be handed a flag",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

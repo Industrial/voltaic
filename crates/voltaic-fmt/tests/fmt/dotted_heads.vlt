@@ -1,0 +1,20 @@
+pub data SourceMap
+  pub path  String
+  pub lines usize
+
+pub SourceMap.new : impl Into String -> usize -> Self
+SourceMap.new path lines = SourceMap path: path.into! lines: lines
+
+pub data Lint
+  = Unused
+  | Shadowed
+
+pub Lint.code : Self -> u32
+Lint.code Unused   = 1
+Lint.code Shadowed = 2
+
+pub Lint.all : &'static [Lint]
+Lint.all = &[Lint.Unused, Lint.Shadowed]
+
+pub Lint.legacy : Self -> u32
+Lint::legacy l = l.code! + 100

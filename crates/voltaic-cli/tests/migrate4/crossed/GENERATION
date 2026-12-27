@@ -1,0 +1,4 @@
+# A crate list for `a_crossed_crate_is_left_out_of_a_directory_but_not_a_named_file`
+# (#699): `crate plan generation`, as `seed/GENERATION` is.
+crossed 1 g4
+pending 2 g2

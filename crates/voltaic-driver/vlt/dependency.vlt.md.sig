@@ -7,6 +7,8 @@ locked_packages : &str -> Vec<Locked> ! mut last + mut listing @ text shared
 unquoted : &str -> String @ line shared
 direct_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut last + mut listing + diverge @ from shared
 dependency_signatures : &Program -> &Path -> Declarations ! io + mut ? + mut climbed + mut here + mut kept + mut last + mut listing + diverge @ program shared, from shared
+enter : StdHidden
+drop : StdHidden -> () @ it unique
 implements_of : &str -> &str -> Vec<(String, String)> @ text shared, head owned
 localised : &[(String, String)] -> &[(String, String)] -> Vec<(String, String)> @ rows shared, imports owned
 relevant : &voltaic_lattice::Sidecar -> &std::collections::BTreeSet<String> -> voltaic_lattice::Sidecar ! mut kept @ whole shared, words shared
@@ -36,3 +38,6 @@ Package.name field
 Package.version field
 Package.sourced field
 Package.dependencies field
+StdHidden.previous field
+StdHidden.enter method
+StdHidden.drop method

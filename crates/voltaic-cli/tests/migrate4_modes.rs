@@ -66,3 +66,50 @@ fn an_inferable_borrow_goes_and_a_generic_one_stays() {
 fn an_inferable_move_goes_and_an_unseen_one_stays() {
   migrates("move", MOVE);
 }
+
+/// #697: a `mut` that only the standard library's signatures prove stays
+/// written, because `bootstrap.sh` builds a clean clone with no
+/// `target/voltaic/sigs`. The page is copied beside a cut-down std sidecar so
+/// the test does not depend on what this checkout's `target/` holds.
+#[test]
+fn a_mut_only_the_std_signatures_prove_is_kept() {
+  let dir = std::env::temp_dir().join(format!("voltaic-mut-std-{}", std::process::id()));
+  let sigs = dir.join("target/voltaic/sigs");
+  std::fs::create_dir_all(&sigs).expect("should create a scratch directory");
+  std::fs::copy(fixture("mut_std", "lock.txt"), dir.join("Cargo.lock"))
+    .expect("should copy the lock");
+  std::fs::copy(
+    fixture("mut_std", "std-sig.txt"),
+    sigs.join(format!(
+      "std-probe-{}.vlt.sig",
+      voltaic_driver::RUSTDOC_FORMAT
+    )),
+  )
+  .expect("should copy the sidecar");
+  let path = dir.join("unescaped.vlt.md");
+  let page = read(&fixture("mut_std", "unescaped.vlt.md"));
+  std::fs::write(&path, &page).expect("should copy the page");
+
+  let bare = page.replace("  mut chars = ", "  chars = ");
+  let code = voltaic_driver::voltaic_text(&path, bare);
+  let with_std = voltaic_driver::transpile(&path, &code).expect("the page should build");
+  assert!(
+    with_std.contains("let mut chars"),
+    "the sidecar is what proves `chars` mutable:\n{with_std}"
+  );
+
+  let outcome = migrate_text(&path, &page, &[MUT], no_sidecar);
+  std::fs::remove_dir_all(&dir).ok();
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert!(
+    outcome.text.contains("  mut chars = written.chars ()"),
+    "a `mut` only std proves is kept:\n{}",
+    outcome.text
+  );
+  let expected = fixture("mut_std", "unescaped.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+}

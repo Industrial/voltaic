@@ -4,10 +4,14 @@ Each instance below is a 3.x header for a type this file declares: a foreign cla
 multi-parameter class this file declares, a constrained instance written with `given`,
 and an inherent block that carries an attribute. The rewrite moves each under its type as
 the block of [doc 141 §4](<../../../../../docs/141 - Names, Records and Declarations.md#45-the-migrator-rewrite>),
-and the Rust holds the same items.
+and the Rust is byte for byte what it was: each instance already follows its type, so the
+move keeps the impls in their order (#698).
 
 ```voltaic
 import std::fmt::Display
+
+class Scale t
+  times : &Self -> t -> f64
 
 data Square
   side f64
@@ -16,19 +20,18 @@ data Square
     fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
     fmt it f = write! \-> f \-> "square of {it.side}"
 
-class Scale t
-  times : &Self -> t -> f64
-
 data Meters f64
 
   Scale f64
     times : &Self -> f64 -> f64
     times k = it.0 * k
+
 data Shouted a
 
   Display a => Display
     fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
     fmt it f = write! \-> f \-> "{it.0}!"
+
 data Server = Server
 
   @allow dead_code

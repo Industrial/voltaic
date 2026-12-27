@@ -11,7 +11,12 @@ unused. The page is `mutable` because `mut` is a keyword and cannot name a modul
 rewrite is still called `mut`.
 
 `MUT` is the registry's entry, gated `Identical`, and `mut_rewrite` its run: a file that does
-not parse refuses, since there is nothing to infer from. `without_muts` deletes the word
+not parse refuses, since there is nothing to infer from. It deletes a `mut` only when the inference
+writes it back both with the standard library's signatures and without them
+(`without_std`, under [`StdHidden`](../dependency.vlt.md)): `bootstrap.sh` has no
+`target/voltaic/sigs`, so a `mut` only those signatures prove would be lost on a clean clone,
+and the gate, which builds with whatever the directory holds, cannot see that
+([#697](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). `without_muts` deletes the word
 `mut` and the blanks after it at the start of each binding it is given, from the last to
 the first so the earlier offsets stay valid, and `formatted` reformats the result, since a
 binding that lost its `mut` can join an aligned run of bindings it was not part of. Only the
@@ -43,7 +48,8 @@ mut_rewrite path text =
     reason = "the file does not parse, so no `mut` can be held to an inference".to_string (),
   })
   mut program = inferred.0
-  spans       = crate::borrow::written_muts (&mut program) $ &inferred.1
+  everywhere  = without_std path text
+  spans : Vec voltaic_ast::Span = ((crate::borrow::written_muts (&mut program) $ &inferred.1).into_iter ().filter (\s -> everywhere.contains s)).collect ()
   | spans.is_empty () =
     return Ok (Rewritten {
       text = text.to_string (),
@@ -55,6 +61,13 @@ mut_rewrite path text =
     renames = Vec::new (),
     dropped = Vec::new (),
   })
+
+without_std : &Path -> &str -> Vec voltaic_ast::Span
+without_std path text =
+  _hidden = crate::dependency::StdHidden::enter ()
+  Some inferred = crate::borrow::inferring path text else return Vec::new ()
+  mut program = inferred.0
+  crate::borrow::written_muts (&mut program) $ &inferred.1
 
 without_muts : &str -> &[voltaic_ast::Span] -> String
 without_muts text spans =

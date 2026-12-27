@@ -5,7 +5,8 @@
 //! the files `tools/literate/stay.txt` names (doc 137 §5.3), the fixtures already
 //! written in the 4.0 spelling and the rewrites' own fixtures
 //! (`migrate4_dry_run/excluded.txt`, each group with its reason), and the
-//! `.migrated` pages that are a rewrite's expected output. `tests/golden/` holds
+//! `.migrated` pages that are a rewrite's expected output, and every file of a
+//! crate whose `seed/GENERATION` line reads `g4`, which has crossed. `tests/golden/` holds
 //! only the `.vrs` the examples build to, so `examples/` is its source here.
 //!
 //! Every refusal must be on the recorded list, `migrate4_dry_run/refusals.txt`,
@@ -106,9 +107,36 @@ fn corpus(root: &Path) -> Vec<String> {
     })
     .map(|path| format!("{path}\n"))
     .collect();
-  let stayed = without(&scoped, &alternation(&root.join("tools/literate/stay.txt")));
+  let uncrossed: String = scoped
+    .lines()
+    .filter(|path| !crossed(root, path))
+    .map(|path| format!("{path}\n"))
+    .collect();
+  let stayed = without(
+    &uncrossed,
+    &alternation(&root.join("tools/literate/stay.txt")),
+  );
   let left = without(&stayed, &alternation(&here("excluded.txt")));
   left.lines().map(str::to_string).collect()
+}
+
+/// Whether `path` is in a crate whose `seed/GENERATION` line reads `g4`: a
+/// crossed crate is already 4.0 and dry-runs to nothing (doc 142 §4.3, #699),
+/// as `voltaic migrate` over a directory leaves it out.
+fn crossed(root: &Path, path: &str) -> bool {
+  let listed =
+    std::fs::read_to_string(root.join("seed/GENERATION")).expect("seed/GENERATION should read");
+  let mut parts = path.split('/');
+  if parts.next() != Some("crates") {
+    return false;
+  }
+  let Some(name) = parts.next() else {
+    return false;
+  };
+  listed.lines().any(|line| {
+    let words: Vec<&str> = line.split_whitespace().collect();
+    !line.starts_with('#') && words.len() >= 3 && words[0] == name && words[2] == "g4"
+  })
 }
 
 /// The rewrite that refused a file and its reason, or `None` when the pass went through.
