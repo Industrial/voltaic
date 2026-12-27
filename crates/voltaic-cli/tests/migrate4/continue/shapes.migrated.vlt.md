@@ -27,10 +27,9 @@ ladder items =
     | n % 2 == 0 =
       total += 100
       ()
-    | _ =
-      | n == 7 = ()
-      | _ =
-        total += n
+    | n == 7     = ()
+    | _          =
+      total += n
   total
 
 nested : Vec u32 -> u32

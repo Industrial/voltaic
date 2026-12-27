@@ -1,0 +1,85 @@
+================================================================
+a call line then a binding is two statements, not one binding
+================================================================
+
+main =
+  assert_eq a b
+  w = 1
+  print "x"
+  v = 2
+  run x
+  done!
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    body: (expression_statement
+      (identifier)
+      (identifier)
+      (identifier))
+    body: (binding
+      pattern: (pattern_run
+        (identifier))
+      value: (number))
+    body: (expression_statement
+      (identifier)
+      (string))
+    body: (binding
+      pattern: (pattern_run
+        (identifier))
+      value: (number))
+    body: (expression_statement
+      (identifier)
+      (identifier))
+    body: (expression_statement
+      (macro_call
+        name: (identifier)))))
+
+================================================================
+a call with an interpolated hole then a binding
+================================================================
+
+main =
+  print "{(nested ())}"
+  w = 1
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    body: (expression_statement
+      (identifier)
+      (string))
+    body: (binding
+      pattern: (pattern_run
+        (identifier))
+      value: (number))))
+
+================================================================
+a bracketed argument still continues onto a deeper line
+================================================================
+
+main =
+  assert_eq (f a
+    b) c
+  w = 1
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    name: (identifier)
+    body: (expression_statement
+      (identifier)
+      (parenthesized
+        (identifier)
+        (identifier)
+        (identifier))
+      (identifier))
+    body: (binding
+      pattern: (pattern_run
+        (identifier))
+      value: (number))))

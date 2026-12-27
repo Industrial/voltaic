@@ -10,7 +10,7 @@ import std::fmt::{self}
 main : ()
 main =
   fmt = 2
-  e = fmt::Error
+  e   = fmt::Error
   print "{fmt} {e | ?}"
   ()
 ```

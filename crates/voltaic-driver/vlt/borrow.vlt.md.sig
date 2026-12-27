@@ -34,6 +34,7 @@ needs_mut : &voltaic_lattice::Mutation -> &Ty -> &voltaic_lattice::Query -> bool
 holds_value : &Ty -> bool @ t shared
 takes_unique_self : &Ty -> &str -> &voltaic_lattice::Query -> bool @ receiver shared, method shared, query shared
 borrow_arguments : &mut Program -> &Path -> &voltaic_lattice::Query -> () ! io + mut at + diverge @ program shared, from shared, query shared
+lent_spans : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec<(Span, bool)> ! io + mut at + diverge @ program shared, from shared, query shared
 lend : &mut Program -> Vec<(Span, bool)> -> () @ program shared, lent owned
 lent_in : &Expr -> &Program -> &Path -> &voltaic_lattice::Query -> Vec<(Span, bool)> ! io + mut at + diverge @ call shared, program owned, from owned, query owned
 lent_from : &[Expr] -> Vec<Option<Ty>> -> &voltaic_lattice::Query -> Vec<(Span, bool)> @ args shared, params shared, query shared
@@ -52,14 +53,16 @@ fits : &Ty -> &Ty -> bool ! diverge @ wanted shared, seen shared
 is_hole : &Ty -> bool @ t shared
 only_argument : &Ty -> Option<Ty> ! none @ t shared
 short_name : &Ty -> String @ t shared
-inferring : &Path -> &str -> Option<(Program, voltaic_lattice::Query)> ! none @ path shared, text shared
-written_borrows : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec<(Span, Span)> ! io + mut at + diverge @ program shared, from shared, query shared
+inferring : &Path -> &str -> Option<(Program, voltaic_lattice::Query)> ! none + mut found + mut outcome + mut published @ path shared, text shared
+written_borrows : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec<(Span, Vec<(Span, Span)>)> ! io + mut at + diverge @ program owned, from owned, query owned
+in_signed : Span -> &voltaic_lattice::Query -> bool @ at shared, query shared
+takes_arguments : &Ty -> bool @ t shared
 written_in : &Expr -> &Program -> &Path -> &voltaic_lattice::Query -> Vec<(Span, Span)> ! io + mut at + diverge @ call shared, program shared, from shared, query shared
 written_muts : &mut Program -> &voltaic_lattice::Query -> Vec<Span> @ program shared, query shared
 make_moving : &mut Program -> Vec<Span> -> () @ program shared, moving owned
 owned_in : &Expr -> Vec<(String, Span)> @ e shared
 closures_of : &Program -> Vec<Expr> @ program shared
-implicit_marks : &Path -> &str -> Vec<(usize, String, &'static str)> ! io + mut at + diverge @ path shared, source owned
+implicit_marks : &Path -> &str -> Vec<(usize, String, &'static str)> ! io + mut at + mut found + mut outcome + mut published + diverge @ path shared, source owned
 on_source : &str -> &str -> usize -> usize @ text shared, source shared, at shared
 calls_of : &Program -> Vec<Expr> @ program shared
 within : Span -> Span -> bool @ inner shared, outer shared

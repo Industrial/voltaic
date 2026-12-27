@@ -18,9 +18,13 @@ data Counter
   value u32
 
 Counter.start : u32 -> Self
-Counter.start n = Counter { value = n }
+Counter.start n = Counter {
+  value = n,
+}
 
-data Shape = Circle u32 | Square u32
+data Shape
+  = Circle u32
+  | Square u32
 
 area : Shape -> u32
 area s =

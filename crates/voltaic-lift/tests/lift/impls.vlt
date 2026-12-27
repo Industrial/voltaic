@@ -77,12 +77,11 @@ pub apply : Box (dyn Fn(u32) -> u32) -> (impl Fn(u32) -> u32) -> u32 -> impl Dis
 apply f g x = f $ g x
 
 -- A lifetime parameter on a type has no `data` spelling, so this is kept.
-rust """
+rust
   #[derive(Debug)]
-  pub struct Named<'a> {{
+  pub struct Named<'a> {
     name: &'a str,
-  }}
-"""
+  }
 
 instance given <'a> (Named 'a)
   pub name : &Self -> &'a str

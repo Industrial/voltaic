@@ -24,13 +24,11 @@ data Meters f64
   Scale f64
     times : &Self -> f64 -> f64
     times k = it.0 * k
-
 data Shouted a
 
   Display a => Display
     fmt : &Self -> &mut std::fmt::Formatter '_ -> std::fmt::Result
     fmt it f = write! \-> f \-> "{it.0}!"
-
 data Server = Server
 
   @allow dead_code

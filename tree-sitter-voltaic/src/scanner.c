@@ -127,6 +127,20 @@ void tree_sitter_voltaic_external_scanner_deserialize(void *payload, const char 
 
 static bool is_space(int32_t c) { return c == ' ' || c == '\t'; }
 
+// Whether the input continues with `word` as a whole word. It advances the
+// lexer, so it is only called after `mark_end`.
+static bool at_word(TSLexer *lexer, const char *word) {
+  for (const char *c = word; *c != '\0'; c++) {
+    if (lexer->lookahead != *c) {
+      return false;
+    }
+    lexer->advance(lexer, false);
+  }
+  int32_t next = lexer->lookahead;
+  return !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+           (next >= '0' && next <= '9') || next == '_');
+}
+
 // Consume a `{- … -}`, counting nesting, with the opening `{` already the
 // lookahead. Reports false if there was no `-` after it, having consumed only
 // the brace.
@@ -296,14 +310,35 @@ bool tree_sitter_voltaic_external_scanner_scan(void *payload, TSLexer *lexer,
       return false;
     }
     bool crossed = false;
+    uint16_t width = 0;
     while (lexer->lookahead == '\n' || lexer->lookahead == '\r' || is_space(lexer->lookahead)) {
-      crossed = crossed || lexer->lookahead == '\n';
+      if (lexer->lookahead == '\n') {
+        crossed = true;
+        width = 0;
+      } else if (is_space(lexer->lookahead)) {
+        width++;
+      }
       lexer->advance(lexer, true);
     }
     if (!crossed) {
       return false;
     }
+    // Doc 139 §1.2 finding 5: a bracket break is an extra, so it is valid in
+    // every state, and a call line such as `assert_eq a b` is also the start of
+    // a pattern run. Without this check the pattern-run reading took the line
+    // break as a bracket break and swallowed the next line, so `assert_eq a b`
+    // then `w = 1` parsed as one binding with no ERROR. Inside real brackets
+    // the continuation line is indented past the enclosing block, or opens
+    // with the closing bracket; a line back at the block's own column (or
+    // left of it) is a new line of the block, never a continuation — except
+    // an `else`, which `show (if c` … `else` … `)` writes at the block's own
+    // column, and which can never open a statement.
     lexer->mark_end(lexer);
+    if (!valid_symbols[TOKEN_TREE_BREAK] && !lexer->eof(lexer) &&
+        width <= scanner->widths[scanner->len - 1] && lexer->lookahead != ')' &&
+        lexer->lookahead != ']' && lexer->lookahead != '}' && !at_word(lexer, "else")) {
+      return false;
+    }
     lexer->result_symbol = valid_symbols[TOKEN_TREE_BREAK] ? TOKEN_TREE_BREAK : BRACKET_BREAK;
     return true;
   }

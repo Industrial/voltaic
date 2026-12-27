@@ -1,0 +1,111 @@
+================================================================
+do with a handler, nested, beside the with spelling it replaces
+================================================================
+
+main =
+  do Console
+    do counter
+      visit "ada".to_string!
+  with Console
+    visit "alan"
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (handler_statement
+      (reserved_word)
+      (type_identifier)
+      (statement_block
+        (handler_statement
+          (reserved_word)
+          (identifier)
+          (statement_block
+            (expression_statement
+              (identifier)
+              (string)
+              (bang_call
+                (operator)
+                (identifier)))))))
+    (handler_statement
+      (type_identifier)
+      (statement_block
+        (expression_statement
+          (identifier)
+          (string))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+do with a labelled handler and with a braced one
+================================================================
+
+shout name =
+  do Prefixed prefix: "!! ".to_string!
+    greet name
+  do Prefixed {
+    prefix = "x",
+  }
+    greet name
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (handler_statement
+      (reserved_word)
+      (type_identifier)
+      (argument_label
+        (identifier))
+      (string)
+      (bang_call
+        (operator)
+        (identifier))
+      (statement_block
+        (expression_statement
+          (identifier)
+          (identifier))))
+    (handler_statement
+      (reserved_word)
+      (record_literal
+        (type_identifier)
+        (record_literal_field
+          (identifier)
+          (string)))
+      (statement_block
+        (expression_statement
+          (identifier)
+          (identifier))))))
+
+================================================================
+do with no handler is still a bind block
+================================================================
+
+main =
+  found = do
+    x <- fetch
+    x
+  found
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (bind_block
+        (reserved_word)
+        (statement_block
+          (await_statement
+            (identifier)
+            (identifier))
+          (expression_statement
+            (identifier)))))
+    (expression_statement
+      (identifier))))

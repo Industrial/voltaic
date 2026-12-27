@@ -260,7 +260,7 @@ as the function's, which is what gives an unsigned function its inferred error u
 §6). It walks a copy without the attribute, since the `?` are now written.
 
 ```voltaic
-rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome)
+pub(crate) rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome)
 rewalked program from published =
   copy      = crate::discharge::unarmed program
   mut found = voltaic_lattice::walk_with (&copy) (&crate::dependency::dependency_signatures (&copy) from)

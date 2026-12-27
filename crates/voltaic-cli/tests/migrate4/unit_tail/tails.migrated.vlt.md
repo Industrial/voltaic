@@ -10,8 +10,7 @@ signature `fill` would return that `Option` and its Rust would change.
 import std::collections::HashMap
 
 remember : &mut HashMap (&str) i32 -> ()
-remember counts =
-  counts.insert "a" 1
+remember counts = counts.insert "a" 1
 
 fill : ()
 fill =

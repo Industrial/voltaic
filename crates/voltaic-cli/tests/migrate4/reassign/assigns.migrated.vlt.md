@@ -11,7 +11,7 @@ data Counter
 
   tally : &mut Self -> u64 -> ()
   tally k =
-    count = count + k
+    count += k
     ()
 
 sum : &[i64] -> i64
@@ -21,7 +21,7 @@ sum xs =
   loop
     | i >= xs.len () =
       break
-    total = total + xs[i]
+    total += xs[i]
     i += 1
   total
 
@@ -45,7 +45,7 @@ drain xs =
 main : ()
 main =
   mut xs = [1, 2].to_vec ()
-  poke (&mut xs)
-  drain (xs.clone ())
+  poke $ &mut xs
+  drain $ xs.clone ()
   println! \-> "{(sum (&xs))}"
 ```

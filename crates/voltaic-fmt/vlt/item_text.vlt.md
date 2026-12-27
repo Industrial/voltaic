@@ -8,7 +8,7 @@ import voltaic_ast::ConstructorFields
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
-import crate::format::merged_imports
+import crate::format::{ArityScope, dotted, merged_imports}
 import crate::instance_text::{continues_its_line, instance_text, items_text, leading_lines, members_text, owned_signature, same_line, signature_line, visibility_text}
 import crate::pattern_text::{pattern_argument, pattern_text}
 import crate::stmt_text::{block_text, column_targets, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
@@ -33,44 +33,45 @@ item_text_led item lead indent source =
   mut out = leading_lines lead indent
   out.push_str (&indent_text indent)
   body =
-    | item is Item::Fn decl             = fn_text decl indent source
-    | item is Item::Data decl           = data_text decl indent source
-    | item is Item::Type decl           =
+    | item is Item::Fn decl                                = fn_text decl indent source
+    | item is Item::Data decl                              = data_text decl indent source
+    | item is Item::Type decl                              =
       generics =
         | &decl.generics is Some written && !written.starts_with '<' = format! \-> " {written}"
         | _                                                          = decl.generics.clone ().unwrap_or_default ()
       owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
       format! \-> "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
-    | item is Item::Class decl          = class_text decl indent source
-    | item is Item::Instance decl       = instance_text decl indent source
-    | item is Item::Errors decl         = errors_text decl indent
-    | item is Item::Test decl           = format! \-> "test {decl.description}\n{(block_text (&decl.body) (indent + 1) source)}"
-    | item is Item::Import decl         =
+    | item is Item::Class decl                             = class_text decl indent source
+    | item is Item::Instance decl                          = instance_text decl indent source
+    | item is Item::Errors decl                            = errors_text decl indent
+    | item is Item::Test decl                              = format! \-> "test {decl.description}\n{(block_text (&decl.body) (indent + 1) source)}"
+    | item is Item::Import decl                            =
       alias = decl.alias.as_ref ().map_or (String::new ()) (\name -> format! \-> " as {name.text}")
-      format! \-> "{(visibility_text (&decl.visibility))}import {decl.path}{alias}"
-    | item is Item::Module decl         =
+      format! \-> "{(visibility_text (&decl.visibility))}import {(import_path decl)}{alias}"
+    | item is Item::Module decl                            =
       header = format! \-> "{(visibility_text (&decl.visibility))}module {decl.name.text}"
       | &decl.items is None       = header
       | &decl.items is Some items =
         merged = merged_imports items
         format! \-> "{header}\n{(items_text (&merged) (indent + 1) source)}"
-    | item is Item::Const decl          = const_text decl source
-    | item is Item::InlineRust decl     =
+    | item is Item::Const decl                             = const_text decl source
+    | item is Item::InlineRust decl && indented_hatch decl = crate::expr_text::rust_hatch_text (&decl.code) indent
+    | item is Item::InlineRust decl                        =
       body : String = (decl.code.lines ().map (\line ->
         | line.trim ().is_empty () = String::from "\n"
         | _                        = format! \-> "{(indent_text (indent + 1))}{((line.replace "{{" "{{{{").replace "}}" "}}}}")}\n")).collect ()
       format! \-> "rust \"\"\"\n{body}{(indent_text indent)}\"\"\""
-    | item is Item::Extern decl         =
+    | item is Item::Extern decl                            =
       body : String = (decl.decls.iter ().map (\d -> format! \-> "{(indent_text (indent + 1))}{(.trim source[d.span.0..d.span.1])}\n")).collect ()
       format! \-> "extern {decl.abi}\n{(.trim_end body)}"
-    | item is Item::PatternSynonym decl =
+    | item is Item::PatternSynonym decl                    =
       params : Vec String = (decl.params.iter ().map (\i -> i.text.clone ())).collect ()
       spelled =
         | params.is_empty () = decl.name.text.clone ()
         | _                  = format! \-> "{decl.name.text} {(.join " " params)}"
       format! \-> "pattern {spelled} = {(pattern_text (&decl.body))}"
-    | item is Item::OperatorDecl decl   = format! \-> "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
-    | item is Item::UnitDecl decl       =
+    | item is Item::OperatorDecl decl                      = format! \-> "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
+    | item is Item::UnitDecl decl                          =
       head = format! \-> "{(visibility_text (&decl.visibility))}unit {decl.name.text}"
       | &decl.definition is Some unit = format! \-> "{head} = {unit.text}"
       | _                             = head
@@ -106,6 +107,8 @@ clause_head clause name indent source =
   mut it = clause.patterns.iter ().enumerate ()
   loop
     Some pair = it.next () else break
+    | implied_receiver pair.1 =
+      continue
     head.push ' '
     | clause.refinements.iter ().find (\r -> r.param == pair.0) is Some refined = head.push_str (&format! \-> "({refined.name.text} where {(expr_text (&implied refined clause) 0 indent source)})")
     | _                                                                         = head.push_str (&pattern_argument pair.1)
@@ -196,15 +199,16 @@ constructor, with `record_lines` for a record's fields one per line.
 pub(crate) const_text : &ConstDecl -> &str -> String
 const_text decl source =
   keyword =
-    | decl.is_static = "static"
-    | _              = "const"
+    | decl.is_static = "static "
+    | decl.inferred  = ""
+    | _              = "const "
   value = expr_text (&decl.value) 0 0 source
   gap =
     | value.starts_with "  |" = "\n"
     | _                       = " "
   vis   = visibility_text $ &decl.visibility
   owner = decl.owner.as_ref ().map_or (String::new ()) (\o -> format! \-> " {o.text}")
-  format! \-> "{vis}{keyword} {decl.name.text}{owner} : {(written_type (&decl.ty) source)} ={gap}{value}"
+  format! \-> "{vis}{keyword}{decl.name.text}{owner} : {(written_type (&decl.ty) source)} ={gap}{value}"
 
 pub(crate) constructor_text : &Constructor -> usize -> &str -> String
 constructor_text constructor indent source =
@@ -217,6 +221,7 @@ constructor_head constructor indent source =
   | &constructor.fields is ConstructorFields::Unit          = constructor.name.text.clone ()
   | &constructor.fields is ConstructorFields::Tuple types   =
     mut out = constructor.name.text.clone ()
+    | constructor.from = out.push_str " from"
     mut it = types.iter ().enumerate ()
     loop
       Some pair = it.next () else break
@@ -279,9 +284,9 @@ data_text decl indent source =
 data_body : &DataDecl -> usize -> &str -> String
 data_body decl indent source =
   keyword =
-    | decl.is_union   = "union"
-    | decl.is_newtype = "newtype"
-    | _               = "data"
+    | decl.is_union                         = "union"
+    | decl.is_newtype && !spelled_data decl = "newtype"
+    | _                                     = "data"
   pad = indent_text $ indent + 1
   marker =
     | decl.no_copy = "!Copy "
@@ -314,7 +319,7 @@ data_body decl indent source =
 pub(crate) headless : &Constructor -> &DataDecl -> bool
 headless only decl =
   commented = only.leading.iter ().any (\t -> t.kind != TriviaKind::BlankLines)
-  only.name.text == decl.name.text && (decl.params.is_empty () || !decl.bounds.is_empty ()) && !decl.is_newtype && !(only.fields == ConstructorFields::Unit) && !commented
+  only.name.text == decl.name.text && (decl.params.is_empty () || !decl.bounds.is_empty ()) && (!decl.is_newtype || spelled_data decl) && !(only.fields == ConstructorFields::Unit) && !commented
 
 pub(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =
@@ -483,7 +488,7 @@ ladder_equations clause source =
       next.patterns[at] := Pattern::Wildcard row.span
     | _                                          =
       found = (test_of row)?
-      | found.0 != first.0 || is_binary (&found.1) || is_path_binding (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
+      | found.0 != first.0 || uneven_or (&found.1) || is_binary (&found.1) || is_path_binding (&found.1) || has_record (&found.1) || (words $ &pattern_text (&found.1)).iter ().any (\w -> others.contains w) =
         return None
       next.patterns[at] := found.1
     body_text = block_text (&row.body) 0 source
@@ -508,7 +513,7 @@ fn_text decl indent source =
   | signature_line decl source is Some signature =
     lines.push (owned_signature decl signature)
     vis := String::new ()
-  named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> format! \-> "{o.text}::{decl.name.text}")
+  named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> dotted (&format! \-> "{o.text}::{decl.name.text}") decl.span)
   signed = (signature_line decl source).is_some ()
   heads : Vec (Option usize) = (clauses.iter ().map (\clause ->
     | !clause.leading.is_empty ()                                                   = None
@@ -526,4 +531,61 @@ fn_text decl indent source =
     lines.push (format! \-> "{vis}{(clause_text clause (&named) signed targets[pair.0] indent source)}")
     vis := String::new ()
   lines.join (&format! \-> "\n{pad}")
+```
+
+The declarations Voltaic 4 spells differently keep the spelling they were written in
+([doc 138 §3.4](<../../../docs/138 - Voltaic 4 Plan of Plans.md#34-phase-2--the-additive-window>)).
+`import_path` writes an import's path with `.` when the source did
+([doc 141 §1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)),
+`indented_hatch` is a `rust` block written as an indented body rather than a string,
+and `spelled_data` a newtype written `data Meters f64`
+([doc 141 §5](<../../../docs/141 - Names, Records and Declarations.md>)), which prints
+headless as any single-constructor `data` does. `uneven_or` is a pattern whose
+alternatives bind different names, `| x is Some 0 or b`: as a ladder row that is rustc's
+`E0408` on the row ([doc 139 §3.1](<../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>)),
+so the ladder is printed as written rather than as equations that would move the error.
+
+```voltaic
+pub(crate) import_path : &ImportDecl -> String
+import_path decl =
+  written = ArityScope::written decl.span
+  | !written.contains "::" && written.contains '.' = decl.path.replace "::" "."
+  | _                                              = decl.path.clone ()
+
+indented_hatch : &InlineRust -> bool
+indented_hatch decl =
+  written = ArityScope::written decl.span
+  (written.trim_start ().strip_prefix "rust").is_some_and (\rest -> !rest.trim_start ().starts_with "\"\"\"")
+
+pub(crate) spelled_data : &DataDecl -> bool
+spelled_data decl =
+  written = ArityScope::written decl.span
+  first   = written.split_whitespace ().find (\w -> *w == "data" || *w == "newtype")
+  decl.is_newtype && first == Some "data"
+
+uneven_or : &Pattern -> bool
+uneven_or pattern =
+  Pattern::Or alts = pattern else return false
+  mut seen : Option (Vec String) = None
+  mut it = alts.iter ()
+  loop
+    Some alt = it.next () else break
+    mut names : Vec String = alt.binders ()
+    names.sort ()
+    | seen.as_ref ().is_some_and (\before -> *before != names) =
+      return true
+    seen := Some names
+  false
+```
+
+A member of a class block under its type that takes the receiver is written without it:
+the parser adds the receiver `it` and reads each bare field through it
+([doc 141 §4](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+The receiver it adds has the span of the token it was put before, so `implied_receiver`
+finds it by its text, which is not `it`, and `clause_head` leaves it out.
+
+```voltaic
+pub(crate) implied_receiver : &Pattern -> bool
+implied_receiver (Pattern::Binding ident) = ArityScope::in_block () && ident.text == "it" && ArityScope::written ident.span != "it"
+implied_receiver _ = false
 ```

@@ -28,15 +28,13 @@ shout name =
     ()
 
 scale : Option i32 -> Option i32
-scale o =
-  o.map $ \v ->
-    v * 2
+scale o = o.map $ v ->
+  v * 2
 
 shifted : Option i32 -> Option i32
-shifted o =
-  o.map $ \v ->
-    w = v + 1
-    w * 3
+shifted o = o.map $ v ->
+  w = v + 1
+  w * 3
 
 main : ()
 main =

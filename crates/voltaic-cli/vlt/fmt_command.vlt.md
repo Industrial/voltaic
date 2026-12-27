@@ -60,7 +60,11 @@ report outcome plain =
 `fmt_command` parses each input, refusing one that does not parse, and formats it. It also
 refuses a binder in a member that reuses a field's name or `it`, `VLT0302`, which is the
 shape [#497](https://github.com/Industrial/voltaic/issues/497) formatted into the retired
-`self`: the formatter never reads such a member, so it can never write one back. With
+`self`: the formatter never reads such a member, so it can never write one back. The check
+reads the program as the build does, after `reassign` has turned each inner `=` over an
+outer name into the assignment [#511](<../../../docs/140 - 141 - What Is Implicit.md#51-the-40-spelling-q11>)
+reads it as, so a member that assigns its field, `count = count + 1`, is not refused; the
+text is formatted from the program as parsed. With
 `--check` it records a file that is not canonical and a sidecar that disagrees with its
 source; otherwise it writes the formatted text and rewrites the sidecar when one exists
 or `--sidecars` asks for it. Sidecars are
@@ -80,8 +84,10 @@ fmt_command args =
     source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
     text   = voltaic_driver::voltaic_text path (source.clone ())
 
-    mut program = (voltaic_parser::parse_source $ &text).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
-    shadows = voltaic_driver::field_shadows $ &mut program
+    program = (voltaic_parser::parse_source $ &text).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
+    mut read = program.clone ()
+    _        = voltaic_driver::reassign $ &mut read
+    shadows  = voltaic_driver::field_shadows $ &mut read
     | !shadows.is_empty () =
       return Err $ crate::diagnostics_json::refuse (&voltaic_driver::refusals path (&text) (shadows.as_slice ())) parsed.plain parsed.json
 

@@ -15,7 +15,10 @@ where the header stood, so the gate is `ItemSet`, the `--headers` gate
 file's type, a foreign type, or a type constructor such as `Monad Option`), which is
 [#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)'s;
 a blanket instance over a variable; a header whose type arguments are not the type's own
-parameters; and a `given` bound with type arguments. A member of a class this file declares
+parameters; a `given` bound with type arguments; and an instance of a class that carries an
+attribute (`@cfg test instance CacheReporter Collect` in `driver/cache`), whose attribute a
+block under the type does not pass to its `impl` (doc 142 §6.4, found by the dry run). A
+member of a class this file declares
 that binds its receiver by another name than `it` is left as it is, and the gate refuses
 the file if that changes the Rust. `unsafe instance` is #524's, and an instance with no
 members has no block to write under the type, so both are left as they are.
@@ -144,6 +147,8 @@ moved_block lines decl owner classes start at end =
   written : Vec String = (decl.target.args.iter ().map (\a -> a.text.to_uppercase ())).collect ()
   | written != owner.generics =
     return Err $ manual at "this header's type arguments are not the type's own parameters, so a block under the type cannot say them"
+  | decl.r#class.is_some () && lines[start..at].iter ().any (\l -> l.trim_start ().starts_with '@') =
+    return Err $ manual at "this instance of a class carries an attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4)"
   header = (header_of decl at)?
   local = decl.r#class.as_ref ().is_some_and (\c -> classes.contains (&c.head.text))
   mut out : Vec String = Vec::new ()

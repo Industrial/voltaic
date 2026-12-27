@@ -15,6 +15,6 @@ padded xs n =
   xs
 
 main =
-  ys = padded (vec! [7]) 2
+  ys = padded (vec![7]) 2
   print "{ys:?}"
 ```

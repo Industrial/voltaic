@@ -563,6 +563,12 @@ inference may yet turn into a borrow already holds one. Each call is listed once
 ```voltaic
 pub(crate) borrow_arguments : &mut Program -> &Path -> &voltaic_lattice::Query -> ()
 borrow_arguments program from query =
+  lent = lent_spans program from query
+  lend program lent
+  ()
+
+pub(crate) lent_spans : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec (Span, bool)
+lent_spans program from query =
   calls = RefCell::new $ Vec::new ()
   crate::visit::rewrite_program program (Pass::Calls $ &calls)
   mut lent = Vec::new ()
@@ -570,8 +576,7 @@ borrow_arguments program from query =
   loop
     Some call = it.next () else break
     lent.extend (lent_in (&call) program from query)
-  lend program lent
-  ()
+  lent
 
 lend : &mut Program -> Vec (Span, bool) -> ()
 lend program lent =
@@ -825,12 +830,25 @@ short_name t =
 The 4.0 rewrites `borrow` and `mut` delete what these inferences would write anyway, and
 ask this page which ones those are, so neither needs a compile per candidate.
 `inferring` prepares a Voltaic text as the analysis does up to Lattice, walks and solves it,
-and answers the program with its query, or `None` for a text that does not parse.
+and answers the program with its query, or `None` for a text that does not parse. It takes
+[`analyse_with`](annotate.vlt.md)'s steps in `analyse_with`'s order, the upstream
+declarations, the second solve and the propagate attribute's rewalk included, so the query it
+asks is the one the inference answers when the file is built: a query asked of less, as it
+was until #688, settled arguments the build left open, and the rewrite deleted a `&` the
+build did not write back. That was most of the 115 files `borrow` refused.
 `written_borrows` lists, for each argument written `&x` or `&mut x` that `lent_as` would
 borrow the same way written bare, the span to replace and the span of the bare argument
 that replaces it; an argument written `(&x)` loses its parentheses with its `&`.
-`written_in` reads one call. It does not ask that the argument's type was settled, because the
-page's gate proves each deletion against the Rust anyway.
+`written_in` reads one call, and asks what `lent_from` asks, that the argument's type was
+settled: an argument the inference leaves as written is one whose `&` must stay. Until #688
+it did not ask, leaving the proof to the page's gate, which refuses the whole file for one
+such `&`. `written_borrows` answers every call, with the deletions in it, so the rewrite can
+compare calls spelled alike, and reads only calls inside a definition whose signature is
+written or which takes no arguments, as `main` (`in_signed`): in an unsigned one that takes
+arguments the written `&` is part of the evidence its parameter types are inferred from, and deleting it can leave a signature with no Rust spelling
+(`VLT0128` in `lattice/hypothesis` and `cli/migrate_command`). `lent_spans` is the list of
+arguments the inference borrows, which `borrow_arguments` writes and the rewrite checks its
+result against.
 `written_muts` lists the spans of the bindings written `mut` that `mutable_bindings` would
 make `mut` anyway.
 
@@ -839,19 +857,41 @@ pub(crate) inferring : &Path -> &str -> Option (Program, voltaic_lattice::Query)
 inferring path text =
   Ok parsed = voltaic_parser::parse_source_accepting_self text else return None
   mut program = parsed
+  | !(crate::dotted::resolve_dotted (&mut program) path).is_empty () || !(crate::provide::provide (&mut program) path).is_empty () =
+    return None
+  _ = crate::open_record::open $ &mut program
+  _ = crate::publish::inject (&mut program) path
   crate::settle_members_at (&mut program) path
   imported = crate::fold::imported_arities (&program) path
   crate::fold::fold_dollars_with (&mut program) $ imported.as_slice ()
   crate::fold::call_bare_nullaries (&mut program) $ imported.as_slice ()
-  _       = crate::macro_names::recognise_macros $ &mut program
-  found   = voltaic_lattice::walk_with (&program) (&crate::dependency::dependency_signatures (&program) path)
-  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  _ = crate::macro_names::recognise_macros $ &mut program
+  crate::awaited::infer_async $ &mut program
+  crate::lazy::mark_imports (&mut program) path
+  _             = crate::resumable_machine::prepare $ &mut program
+  mut found     = voltaic_lattice::walk_with (&program) (&crate::dependency::dependency_signatures (&program) path)
+  mut published = crate::resolve::upstream (&program) path
+  published.implements := found.known.implements.clone ()
+  found.known.members.extend (published.members.iter ().cloned ())
+  found.known.types.extend (published.types.iter ().cloned ())
+  found.known.fallible.extend (published.fallible.clone ())
+  first   = voltaic_lattice::solve_with (&found.store) (&found.known)
+  foreign = crate::resolve::declared_elsewhere (&program) path (&first) (&found.known)
+  found.known.types.extend (foreign.iter ().cloned ())
+  mut outcome =
+    | foreign.is_empty () = first
+    | _                   = voltaic_lattice::solve_with (&found.store) (&found.known)
+  | crate::discharge::opted_in (&program) && crate::discharge::unsigned_free (&program) =
+    _     = crate::discharge::propagate (&mut program) $ &found.known
+    again = crate::annotate::rewalked (&program) path $ &published
+    found := again.0
+    outcome := again.1
   Some (program, voltaic_lattice::Query {
     report = found,
     outcome,
   })
 
-pub(crate) written_borrows : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec (Span, Span)
+pub(crate) written_borrows : &mut Program -> &Path -> &voltaic_lattice::Query -> Vec (Span, Vec (Span, Span))
 written_borrows program from query =
   calls = RefCell::new $ Vec::new ()
   crate::visit::rewrite_program program (Pass::Calls $ &calls)
@@ -859,8 +899,18 @@ written_borrows program from query =
   mut it = calls.into_inner ().into_iter ()
   loop
     Some call = it.next () else break
-    found.extend (written_in (&call) program from query)
+    at = call.span ()
+    | in_signed at query = found.push (at, written_in (&call) program from query)
+    | _                  = found.push (at, Vec::new ())
   found
+
+in_signed : Span -> &voltaic_lattice::Query -> bool
+in_signed at query = query.report.definitions.iter ().any (\d -> (d.written.is_some () || !takes_arguments (&d.ty)) && d.span.0 <= at.0 && at.1 <= d.span.1)
+
+takes_arguments : &Ty -> bool
+takes_arguments t =
+  | t is Ty::Con { name, .. } = name == voltaic_lattice::ARROW
+  | _                         = false
 
 written_in : &Expr -> &Program -> &Path -> &voltaic_lattice::Query -> Vec (Span, Span)
 written_in call program from query =
@@ -884,7 +934,7 @@ written_in call program from query =
     bare =
       | pair.0 is Expr::Paren { inner, .. } = inner.as_ref ()
       | _                                   = pair.0
-    | bare is Expr::Unary { op, operand, .. } && (*op == UnaryOp::Ref || *op == UnaryOp::RefMut) && lent_as operand pair.1 query is Some lent && lent.0 == (*op == UnaryOp::RefMut) = found.push (pair.0.span (), operand.span ())
+    | bare is Expr::Unary { op, operand, .. } && (*op == UnaryOp::Ref || *op == UnaryOp::RefMut) && lent_as operand pair.1 query is Some lent && lent.1 && lent.0 == (*op == UnaryOp::RefMut) = found.push (pair.0.span (), operand.span ())
     | _                                                                                                                                                                             = ()
   found
 

@@ -46,7 +46,10 @@ point x =
   | x > 0 =
     y_inner = x
     println! \-> "{(Point { x, y = y_inner }).y}"
-  Point { x, y }
+  Point {
+    x,
+    y,
+  }
 
 main : ()
 main = println! \-> "{(grow 2)} {(pick true)} {(sum_all (vec! \-> 1))} {(point 3).y}"

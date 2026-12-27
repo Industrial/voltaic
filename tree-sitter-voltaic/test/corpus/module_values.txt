@@ -1,0 +1,67 @@
+================================================================
+a module-scope value with no const, private and published
+================================================================
+
+MAX : usize = 1024
+pub LIMIT : usize = 8
+COUNT : Cell u32 = Cell::new 0
+const OLD : u32 = 3
+
+----------------------------------------------------------------
+
+(source_file
+  (const_declaration
+    (type_identifier)
+    (signature_type
+      (identifier))
+    (number))
+  (const_declaration
+    (visibility)
+    (type_identifier)
+    (signature_type
+      (identifier))
+    (number))
+  (const_declaration
+    (type_identifier)
+    (signature_type
+      (type_identifier)
+      (identifier))
+    (path)
+    (number))
+  (const_declaration
+    (type_identifier)
+    (type_expression
+      (identifier))
+    (number)))
+
+================================================================
+a signature over its equation stays a function, and a block line is a binding
+================================================================
+
+shadowed : i32
+shadowed = 3
+
+main =
+  x : u32 = 5
+  x
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)))
+  (equation
+    (identifier)
+    (number))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (identifier))
+      (number))
+    (expression_statement
+      (identifier))))

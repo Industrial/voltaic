@@ -16,9 +16,7 @@ class Scale t
   times : &Self -> t -> f64
 
 data Meters f64
-
 data Shouted a
-
 data Server = Server
 
 instance std::fmt::Display Square

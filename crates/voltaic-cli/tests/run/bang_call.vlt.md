@@ -30,22 +30,26 @@ items = vec 5 6 7
 
 main : ()
 main =
-  mut c = Counter { count = 0 }
+  mut c = Counter {
+    count = 0,
+  }
   c.bump!
   c.bump!
   assert_eq c.current! 2
   print "count {c.current!}"
-  xs = vec 1 2 3
+  xs          = vec 1 2 3
   total : u64 = xs.iter!.copied!.sum!
   print "{total}"
-  s = Button { on_click = \-> 7 }
+  s = Button {
+    on_click = \-> 7,
+  }
   print "{(s.on_click)!}"
   print "{answer!}"
   empty = String::new!
   print "{empty.len!}"
   first = (items!)[0]
   print "{first}"
-  cells = std::cell::RefCell::new (vec 1 2)
+  cells = std::cell::RefCell::new $ vec 1 2
   cells.borrow_mut![0] := 9
   print "{cells.borrow![0]}"
   ()

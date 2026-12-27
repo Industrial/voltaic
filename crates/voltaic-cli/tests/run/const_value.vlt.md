@@ -6,7 +6,9 @@ and no `const`, and is emitted `const`. `LIMIT` is published and stays `pub cons
 
 ```voltaic
 MAX : usize = 1024
+
 pub LIMIT : usize = 8
+
 SCALED : u32 = square 4
 
 square : u32 -> u32

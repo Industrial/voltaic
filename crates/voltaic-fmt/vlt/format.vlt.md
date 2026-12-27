@@ -33,6 +33,7 @@ format_with : &Program -> &str -> bool -> String
 format_with program source kept =
   mut table = (ArityTable::from_items $ &program.items).labelled $ &program.labels
   table.keeps_ladders := kept
+  table.source := source.to_string ()
   _arity   = ArityScope::enter table
   merged   = merged_imports $ &program.items
   mut out  = items_text (&merged) 0 source
@@ -215,6 +216,21 @@ ArityScope::keeps_ladders = IN_SCOPE.with_borrow (\table -> table.keeps_ladders)
 pub(crate) ArityScope::label_of : Span -> Option String
 ArityScope::label_of span = IN_SCOPE.with_borrow (\table -> table.label_of span)
 
+pub(crate) ArityScope::written : Span -> String
+ArityScope::written span = IN_SCOPE.with_borrow (\table -> table.written span)
+
+pub(crate) ArityScope::keep : Span -> ()
+ArityScope::keep span = IN_SCOPE.with_borrow_mut (\table -> table.kept.push span)
+
+pub(crate) ArityScope::kept : Span -> bool
+ArityScope::kept span = IN_SCOPE.with_borrow (\table -> table.kept.contains (&span))
+
+pub(crate) ArityScope::in_block : bool
+ArityScope::in_block = IN_SCOPE.with_borrow (\table -> table.in_block)
+
+pub(crate) ArityScope::block : bool -> bool
+ArityScope::block inside = IN_SCOPE.with_borrow_mut (\table -> std::mem::replace (&mut table.in_block) inside)
+
 instance Drop ArityScope
   drop : &mut Self -> ()
   drop it =
@@ -233,6 +249,17 @@ pub(crate) data ArityTable
   arities       (BTreeMap String usize)
   labels        (BTreeMap Span String)
   keeps_ladders bool
+  source        String
+  kept          (Vec Span)
+  in_block      bool
+
+  pub(crate) written : &Self -> Span -> String
+  written span =
+    n  = source.len ()
+    lo = n.min span.0
+    hi = n.min span.1
+    | lo < hi && source.is_char_boundary lo && source.is_char_boundary hi = source[lo..hi].to_string ()
+    | _                                                                             = String::new ()
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
@@ -273,4 +300,48 @@ ArityTable::from_items items =
     Some name = it.next () else break
     table.arities.remove (&name)
   table
+```
+
+The table also holds the source being printed, because Voltaic 4 spells several
+constructs differently from 3.x while the parser builds the same node for both: the window
+reads both spellings ([doc 138 §3.4](<../../../docs/138 - Voltaic 4 Plan of Plans.md#34-phase-2--the-additive-window>)),
+so the formatter keeps the one it was given and prints that spelling's canonical form.
+`ArityScope::written` is the text of a span. `dotted` prints a path the way it was written,
+with `.` where the source had it ([doc 141 §1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)).
+`bang_call` is a call that ended in `!`, whose unit argument spans the one byte of the `!`
+([doc 139 §6](<../../../docs/139 - Voltaic 4 Tokens.md#61-the-40-spelling-and-the-lexing-rule>)).
+`bare_lambda` is a lambda written without its backslash (§4), `worded` whether the text
+between two offsets holds a word such as `and` or `or`, and `worded_not` whether a
+negation was written `not` (§3). `ArityScope::keep` marks a bracketed pattern test whose
+brackets must stay, because the `or` after it would otherwise continue its pattern.
+
+```voltaic
+pub(crate) dotted : &str -> Span -> String
+dotted text span =
+  spelled : String = text.replace "::" "."
+  | spelled != text && (ArityScope::written span).starts_with (&spelled) = spelled
+  | _                                                                    = text.to_string ()
+
+pub(crate) bang_call : &[Expr] -> bool
+bang_call args =
+  | args.len () == 1 && &args[0] is Expr::Unit { span } = span.1 == span.0 + 1
+  | _                                                   = false
+
+pub(crate) bare_lambda : Span -> bool
+bare_lambda span =
+  written = ArityScope::written span
+  rest    = written.trim_start ()
+  after   = (rest.strip_prefix "move").map_or rest (\r -> r.trim_start ())
+  !written.is_empty () && !after.starts_with '\\'
+
+pub(crate) worded : usize -> usize -> &str -> bool
+worded from to word =
+  gap = ArityScope::written (from, to)
+  (gap.split (\c : char -> !c.is_alphanumeric () && c != '_')).any (\w -> w == word)
+
+pub(crate) worded_not : Span -> bool
+worded_not span =
+  written = ArityScope::written span
+  rest    = written.trim_start ()
+  rest.starts_with "not" && !(rest[3..rest.len ()].starts_with (\c : char -> c.is_alphanumeric () || c == '_'))
 ```

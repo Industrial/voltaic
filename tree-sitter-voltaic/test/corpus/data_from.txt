@@ -1,0 +1,27 @@
+================================================================
+a conversion variant in data, written with from
+================================================================
+
+data ConfigError
+  = Missing String "missing key: {0}"
+  | Closed "closed"
+  | Parse from std.num.ParseIntError "not a number: {0}"
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier)
+      (type_expression
+        (type_identifier))
+      (string))
+    (constructor
+      (type_identifier)
+      (string))
+    (constructor
+      (type_identifier)
+      (type_expression
+        (path))
+      (string))))

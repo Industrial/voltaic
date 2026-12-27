@@ -43,9 +43,7 @@ double : i32 -> i32
 double x = x * 2
 
 main =
-  op = Op
-    f: double
-    seed: 5
+  op    = Op f: double seed: 5
   added = adder 2
   print "{apply double 3} {both (\a b -> a + b)} {added 5} {lifted 4 double}"
   print "{(op.f) op.seed} {boxed (Box::new (\x -> x + 1))} {once (\x -> x)}"

@@ -5,7 +5,8 @@ call pass its failure up with no `?`. In the window that is still behind
 `@!voltaic::propagate`, so this rewrite is 3.0's `voltaic migrate --propagate` extended to
 every file ([doc 140 §7.4](<../../../../docs/140 - 141 - What Is Implicit.md#74-the-migrator>)):
 it adds the attribute, writes `~` before each call whose `Result` or `Option` is the value
-wanted, and deletes each `?` the compiler now supplies. Every step is held to the Rust the
+wanted, and deletes each `?` the compiler now supplies. Every step is held to the sidecar
+as well ([`built_both`](page.vlt.md), #688) and to the Rust the
 file built to before, so the rewrite changes no Rust; a file it cannot arm with identical
 Rust is refused, naming what is left for a person: a call whose type Lattice cannot see, or
 a value that goes where either the `Result` or its payload would fit (`VLT0717`). The
@@ -25,7 +26,6 @@ now propagates, held to the armed file.
 
 ```voltaic
 import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
-import crate::migrate::transpile
 
 pub const PROPAGATE : Rewrite = Rewrite {
   name = "propagate",
@@ -41,7 +41,7 @@ ATTRIBUTE = "@!voltaic::propagate"
 
 propagate_rewrite : &Path -> &str -> Result Rewritten Refusal
 propagate_rewrite path text =
-  Ok was = transpile path text else return Err $ refused "the file does not build, so no edit can be held to its Rust"
+  Some was = crate::migrate4::page::built_both path text else return Err $ refused "the file does not build, so no edit can be held to its Rust"
   Ok program = voltaic_parser::parse_source text else return Err $ refused "the file does not parse"
   edits = crate::discharge::propagation_edits (&program) path
   armed = text.lines ().any (\l -> l.trim () == ATTRIBUTE)
@@ -52,7 +52,7 @@ propagate_rewrite path text =
   later = crate::discharge::propagation_edits (&again) path
   head  = armed_text $ &marks
   | !same path (&head) (&was) =
-    return Err $ refused "armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
+    return Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
   moved = shifted (later.drops.as_slice ()) $ head.len () - marks.len ()
   Ok $ unchanged_renames $ dropped path (&head) (moved.as_slice ()) $ &was
 
@@ -92,8 +92,8 @@ unchanged_renames text = Rewritten {
   dropped = Vec::new (),
 }
 
-same : &Path -> &str -> &String -> bool
-same path text was = (transpile path text).is_ok_and (\built -> &built == was)
+same : &Path -> &str -> &(String, String) -> bool
+same path text was = (crate::migrate4::page::built_both path text).is_some_and (\built -> &built == was)
 
 shifted : &[(usize, usize)] -> usize -> Vec (usize, usize)
 shifted spans by = (spans.iter ().map (\s -> (s.0 + by, s.1 + by))).collect ()
@@ -106,7 +106,7 @@ from the end of the text, so an earlier offset still names the same byte. `spell
 brackets that held its operand and then without.
 
 ```voltaic
-marked : &Path -> &str -> &[(usize, usize)] -> &String -> String
+marked : &Path -> &str -> &[(usize, usize)] -> &(String, String) -> String
 marked path text sites was =
   mut order = sites.to_vec ()
   order.sort ()
@@ -128,7 +128,7 @@ marked path text sites was =
     | same path (&wrapped) was = now := wrapped
   now
 
-dropped : &Path -> &str -> &[(usize, usize)] -> &String -> String
+dropped : &Path -> &str -> &[(usize, usize)] -> &(String, String) -> String
 dropped path text sites was =
   mut order : Vec (usize, usize) = (sites.iter ().filter (\s -> s.1 > s.0 && s.1 <= text.len () && &text[s.1 - 1..s.1] == "?")).copied ().collect ()
   order.sort ()

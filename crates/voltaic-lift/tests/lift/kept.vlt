@@ -8,11 +8,10 @@ instance fmt::Display Celsius
   fmt : &Self -> &mut fmt::Formatter '_ -> fmt::Result
   fmt it f = write!(f, "{}C", self.0)
 
-rust """
-  pub struct Plain {{
+rust
+  pub struct Plain {
     pub n: u32,
-  }}
-"""
+  }
 
 largest : given <T: PartialOrd + Copy> &[T] -> T
 largest xs =

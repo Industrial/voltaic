@@ -12,8 +12,7 @@ data Counter
   Self
     @must_use
     pub fresh : Self
-    fresh = Counter
-      count: 0
+    fresh = Counter count: 0
 
     bumped : &Self -> u32
     bumped = count + 1

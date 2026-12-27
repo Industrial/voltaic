@@ -10,9 +10,9 @@ on `and` where it splits on `&&`.
 ```voltaic
 bucket : Option u8 -> u8
 bucket o =
-  | o is Some n and n > 5          = 1
+  | o is Some n and n > 5           = 1
   | o is Some 0 and (true or false) = 2
-  | _                              = 0
+  | _                               = 0
 
 main : ()
 main =

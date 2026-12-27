@@ -1,0 +1,193 @@
+================================================================
+a foreign class block by its dotted path, under a record
+================================================================
+
+data Diagnostic
+  code    u32
+  message String
+
+  std.fmt.Display
+    fmt : &Self -> &mut std.fmt.Formatter '_ -> std.fmt.Result
+    fmt f = write f "{code}: {message}"
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (identifier)))
+      (field_declaration
+        (identifier)
+        (type_expression
+          (type_identifier)))
+      (class_block
+        (path)
+        (signature
+          (identifier)
+          (signature_type
+            (type_identifier)
+            (identifier)
+            (identifier)
+            (type_identifier)
+            (lifetime)
+            (identifier)
+            (identifier)
+            (type_identifier)))
+        (equation
+          (identifier)
+          (identifier)
+          (identifier)
+          (identifier)
+          (string))))))
+
+================================================================
+two class blocks of one class under a tuple data
+================================================================
+
+data Meters f64
+
+  Scale f64
+    times : &Self -> f64 -> f64
+    times k = it.0 * k
+
+  Scale u32
+    times : &Self -> u32 -> f64
+    times k = it.0 * f64.from k
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (type_expression
+      (identifier))
+    (class_block
+      (type_identifier)
+      (type_expression
+        (identifier))
+      (signature
+        (identifier)
+        (signature_type
+          (type_identifier)
+          (identifier)
+          (identifier)))
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (operator)
+        (number)
+        (operator)
+        (identifier)))
+    (class_block
+      (type_identifier)
+      (type_expression
+        (identifier))
+      (signature
+        (identifier)
+        (signature_type
+          (type_identifier)
+          (identifier)
+          (identifier)))
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (operator)
+        (number)
+        (operator)
+        (identifier)
+        (operator)
+        (identifier)
+        (identifier)))))
+
+================================================================
+a constrained class block, and a Self block under an attribute
+================================================================
+
+data Shouted a
+
+  std.fmt.Display a => std.fmt.Display
+    fmt f = write f "{it.0}!"
+
+data Server = Server
+
+  @allow dead_code
+  Self
+    @must_use
+    pub fresh : Self
+    fresh = Server
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (type_expression
+      (identifier))
+    (class_block
+      (constraints
+        (path)
+        (identifier))
+      (path)
+      (equation
+        (identifier)
+        (identifier)
+        (identifier)
+        (identifier)
+        (string))))
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier))
+    (attribute)
+    (class_block
+      (self_expression)
+      (attribute)
+      (signature
+        (visibility)
+        (identifier)
+        (signature_type
+          (type_identifier)))
+      (equation
+        (identifier)
+        (type_identifier)))))
+
+================================================================
+a class block at the left margin, for a type declared elsewhere
+================================================================
+
+std.fmt.Display Square
+  fmt f = write f "{side}"
+
+Counter::start : u32 -> Self
+Counter::start n = n
+
+----------------------------------------------------------------
+
+(source_file
+  (class_block
+    (path)
+    (type_expression
+      (type_identifier))
+    (equation
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (string)))
+  (signature
+    (type_identifier)
+    (identifier)
+    (signature_type
+      (identifier)
+      (type_identifier)))
+  (equation
+    (type_identifier)
+    (identifier)
+    (identifier)
+    (identifier)))

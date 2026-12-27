@@ -16,6 +16,21 @@
     }
   },
   {
+    "type": "arrow_type",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "type_expression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "ascription",
     "named": true,
     "fields": {},
@@ -49,6 +64,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -58,6 +77,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -101,12 +124,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -167,6 +198,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -176,6 +211,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -219,12 +258,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -272,6 +319,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -369,6 +420,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -378,6 +433,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -421,12 +480,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -475,9 +542,39 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
+    }
+  },
+  {
+    "type": "bang_call",
+    "named": true,
+    "fields": {
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
+          }
+        ]
+      }
+    },
+    "children": {
+      "multiple": false,
+      "required": true,
+      "types": [
+        {
+          "type": "operator",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -626,6 +723,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -639,6 +740,10 @@
           },
           {
             "type": "async_block",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -698,12 +803,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -755,6 +868,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -883,6 +1000,10 @@
         },
         {
           "type": "break_statement",
+          "named": true
+        },
+        {
+          "type": "class_block",
           "named": true
         },
         {
@@ -1020,6 +1141,10 @@
           "named": true
         },
         {
+          "type": "bang_call",
+          "named": true
+        },
+        {
           "type": "binary_construction",
           "named": true
         },
@@ -1118,6 +1243,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -1136,6 +1265,14 @@
         "required": true,
         "types": [
           {
+            "type": "path",
+            "named": true
+          },
+          {
+            "type": "self_expression",
+            "named": true
+          },
+          {
             "type": "type_identifier",
             "named": true
           }
@@ -1146,6 +1283,14 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "constraints",
+          "named": true
+        },
         {
           "type": "equation",
           "named": true
@@ -1235,6 +1380,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -1247,6 +1396,10 @@
             "named": true
           },
           {
+            "type": "bang_call",
+            "named": true
+          },
+          {
             "type": "binary_construction",
             "named": true
           },
@@ -1287,12 +1440,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -1340,6 +1501,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -1349,11 +1514,19 @@
         "required": false,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "as",
             "named": false
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -1397,12 +1570,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -1450,6 +1631,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -1465,6 +1650,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -1566,6 +1755,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -1584,6 +1777,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -1685,6 +1882,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -1722,6 +1923,10 @@
         "required": true,
         "types": [
           {
+            "type": "signature_type",
+            "named": true
+          },
+          {
             "type": "type_expression",
             "named": true
           }
@@ -1732,6 +1937,10 @@
         "required": false,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -1741,6 +1950,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -1784,12 +1997,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -1838,6 +2059,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
@@ -1863,6 +2088,10 @@
       "types": [
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "path",
           "named": true
         },
         {
@@ -1892,6 +2121,16 @@
         "types": [
           {
             "type": "type_identifier",
+            "named": true
+          }
+        ]
+      },
+      "source": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "type_expression",
             "named": true
           }
         ]
@@ -1926,6 +2165,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -2022,6 +2265,10 @@
         },
         {
           "type": "user_operator",
+          "named": true
+        },
+        {
+          "type": "wildcard",
           "named": true
         }
       ]
@@ -2062,6 +2309,14 @@
       "required": true,
       "types": [
         {
+          "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "class_block",
+          "named": true
+        },
+        {
           "type": "constraints",
           "named": true
         },
@@ -2078,6 +2333,10 @@
           "named": true
         },
         {
+          "type": "equation",
+          "named": true
+        },
+        {
           "type": "identifier",
           "named": true
         },
@@ -2087,6 +2346,10 @@
         },
         {
           "type": "record_fields",
+          "named": true
+        },
+        {
+          "type": "signature",
           "named": true
         },
         {
@@ -2113,6 +2376,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -2122,6 +2389,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -2165,12 +2436,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -2218,6 +2497,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -2258,6 +2541,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -2267,6 +2554,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -2310,12 +2601,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -2364,6 +2663,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
@@ -2394,6 +2697,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -2491,6 +2798,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -2509,6 +2820,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -2622,6 +2937,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -2634,6 +2953,10 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "and",
+            "named": false
+          },
           {
             "type": "argument_label",
             "named": true
@@ -2660,6 +2983,10 @@
           },
           {
             "type": "await_statement",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -2767,12 +3094,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "over_update",
@@ -2836,6 +3171,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -3041,6 +3380,10 @@
           "named": true
         },
         {
+          "type": "bang_call",
+          "named": true
+        },
+        {
           "type": "binary_construction",
           "named": true
         },
@@ -3143,6 +3486,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -3236,6 +3583,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -3245,6 +3596,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -3288,12 +3643,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -3342,6 +3705,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
@@ -3383,6 +3750,10 @@
         "required": false,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -3404,6 +3775,10 @@
           },
           {
             "type": "await_statement",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -3503,12 +3878,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "over_update",
@@ -3569,6 +3952,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       },
@@ -3622,6 +4009,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -3631,6 +4022,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -3674,12 +4069,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -3728,9 +4131,23 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
+    },
+    "children": {
+      "multiple": false,
+      "required": false,
+      "types": [
+        {
+          "type": "reserved_word",
+          "named": true
+        }
+      ]
     }
   },
   {
@@ -3782,7 +4199,7 @@
         "required": true,
         "types": [
           {
-            "type": "statement_block",
+            "type": "rust_body",
             "named": true
           },
           {
@@ -3935,6 +4352,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -3948,6 +4369,10 @@
           },
           {
             "type": "async_block",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -3999,12 +4424,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -4057,6 +4490,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       },
@@ -4064,6 +4501,14 @@
         "multiple": true,
         "required": false,
         "types": [
+          {
+            "type": "(",
+            "named": false
+          },
+          {
+            "type": ")",
+            "named": false
+          },
           {
             "type": "identifier",
             "named": true
@@ -4078,6 +4523,10 @@
           },
           {
             "type": "typed_parameter",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -4103,6 +4552,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -4200,6 +4653,10 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
         }
       ]
     }
@@ -4259,6 +4716,10 @@
         "required": false,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -4268,6 +4729,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -4315,12 +4780,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -4368,6 +4841,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -4479,6 +4956,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -4488,6 +4969,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -4531,12 +5016,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -4584,6 +5077,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -4599,11 +5096,19 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "as",
             "named": false
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -4647,12 +5152,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -4700,6 +5213,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -4709,11 +5226,19 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "as",
             "named": false
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -4757,12 +5282,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -4810,6 +5343,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -4844,6 +5381,10 @@
         },
         {
           "type": "ascription",
+          "named": true
+        },
+        {
+          "type": "bang_call",
           "named": true
         },
         {
@@ -4944,6 +5485,10 @@
         },
         {
           "type": "user_operator",
+          "named": true
+        },
+        {
+          "type": "wildcard",
           "named": true
         }
       ]
@@ -5138,6 +5683,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -5147,6 +5696,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -5190,12 +5743,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -5243,6 +5804,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -5394,6 +5959,10 @@
       "required": false,
       "types": [
         {
+          "type": "attribute",
+          "named": true
+        },
+        {
           "type": "class_block",
           "named": true
         },
@@ -5469,6 +6038,10 @@
         "required": false,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -5478,6 +6051,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -5521,12 +6098,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -5574,6 +6159,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -5697,6 +6286,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -5706,6 +6299,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -5749,12 +6346,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -5802,6 +6407,10 @@
           },
           {
             "type": "user_operator",
+            "named": true
+          },
+          {
+            "type": "wildcard",
             "named": true
           }
         ]
@@ -5843,6 +6452,10 @@
         "required": true,
         "types": [
           {
+            "type": "and",
+            "named": false
+          },
+          {
             "type": "argument_label",
             "named": true
           },
@@ -5852,6 +6465,10 @@
           },
           {
             "type": "ascription",
+            "named": true
+          },
+          {
+            "type": "bang_call",
             "named": true
           },
           {
@@ -5895,12 +6512,20 @@
             "named": true
           },
           {
+            "type": "not",
+            "named": false
+          },
+          {
             "type": "number",
             "named": true
           },
           {
             "type": "operator",
             "named": true
+          },
+          {
+            "type": "or",
+            "named": false
           },
           {
             "type": "parenthesized",
@@ -5949,6 +6574,10 @@
           {
             "type": "user_operator",
             "named": true
+          },
+          {
+            "type": "wildcard",
+            "named": true
           }
         ]
       }
@@ -5976,6 +6605,10 @@
           "named": true
         },
         {
+          "type": "bang_call",
+          "named": true
+        },
+        {
           "type": "binary_construction",
           "named": true
         },
@@ -6070,6 +6703,37 @@
         {
           "type": "user_operator",
           "named": true
+        },
+        {
+          "type": "wildcard",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "rust_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "rust_char",
+          "named": true
+        },
+        {
+          "type": "rust_comment",
+          "named": true
+        },
+        {
+          "type": "rust_token",
+          "named": true
+        },
+        {
+          "type": "string",
+          "named": true
         }
       ]
     }
@@ -6083,7 +6747,7 @@
         "required": true,
         "types": [
           {
-            "type": "statement_block",
+            "type": "rust_body",
             "named": true
           },
           {
@@ -6107,6 +6771,10 @@
           "named": true
         },
         {
+          "type": "bang_call",
+          "named": true
+        },
+        {
           "type": "binary_construction",
           "named": true
         },
@@ -6200,6 +6868,10 @@
         },
         {
           "type": "user_operator",
+          "named": true
+        },
+        {
+          "type": "wildcard",
           "named": true
         }
       ]
@@ -6320,6 +6992,10 @@
       "types": [
         {
           "type": "attribute",
+          "named": true
+        },
+        {
+          "type": "class_block",
           "named": true
         },
         {
@@ -6624,6 +7300,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "arrow_type",
+          "named": true
+        },
         {
           "type": "identifier",
           "named": true
@@ -7072,6 +7752,10 @@
     "named": false
   },
   {
+    "type": "and",
+    "named": false
+  },
+  {
     "type": "as",
     "named": false
   },
@@ -7205,6 +7889,10 @@
   },
   {
     "type": "newtype",
+    "named": false
+  },
+  {
+    "type": "not",
     "named": false
   },
   {

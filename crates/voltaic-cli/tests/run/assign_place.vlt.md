@@ -14,7 +14,7 @@ main =
     y = 2,
   }
   p.x = 10
-  xs = vec! [1, 2, 3]
+  xs = vec![1, 2, 3]
   xs[1] = 20
   n = 5
   r = &mut n

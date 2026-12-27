@@ -8,7 +8,7 @@ every use, so a `set` through one use would be lost before the next. It is never
 import std::cell::Cell
 
 data Held
-  Held (Cell u32)
+  = Held (Cell u32)
 
 COUNT : Cell u32 = Cell::new 0
 HELD : Held = Held (Cell::new 1)

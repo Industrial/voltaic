@@ -91,45 +91,20 @@ cd "$(dirname "$0")"
 #   member shadows `voltaic fmt` refuses with VLT0302, and the `.migrated` pages
 #   are `shadow_rename`'s output exactly as it writes it, which `migrate4.rs`
 #   compares byte for byte.
-# - `crates/voltaic-cli/tests/migrate4/{macro_call,bang_call}/*.migrated.vlt.md`
-#   and `run/bang_call.vlt.md` (#510, #509): written in the 4.0 spelling
-#   (`c.bump!`, `assert (a < b)`), which the formatter prints back in the 3.x one
-#   until batch 6 teaches it the 4.0 form.
-# - The 4.0-spelled fixtures of #506 and #507 (`and`/`or`/`not`, bare lambdas):
-#   `crates/voltaic-cli/tests/migrate4/{words,lambda}/`, whose pages are the rewrites'
-#   exact input and output, `crates/voltaic-parser/tests/both_spellings/`, and
-#   `run/{not_precedence,bare_lambda_positions}` and `check/or_pattern_binder`. The
-#   formatter still prints 3.x until batch 6 (doc 138 §3.4), and would respell them
-#   back; batch 6 removes this entry when it prints the 4.0 canonical form.
-# - `crates/voltaic-cli/tests/run/record_{labelled,patterns}.vlt.md` and the
-#   `.migrated` pages under `crates/voltaic-cli/tests/migrate4/{record,unit_tail}/`
-#   (#515, #508): they are written in the 4.0 spelling, labelled constructions,
-#   which the formatter still prints braced until batch 6 teaches it the 4.0
-#   canonical form (doc 138 §3.4).
-# - Batch 4's 4.0-spelled fixtures (#512, #514, #518, #519, #521): dotted paths
-#   (`crates/voltaic-cli/tests/migrate4/dotted/`, `check/dotted_column`,
-#   `run/dotted_paths`, `crates/voltaic-driver/tests/implicit_marks/marks`,
-#   `crates/voltaic-lsp/tests/navigate/dotted`), bare lambdas and `!` calls in the
-#   `run/move_*` and `run/mut_inferred_*` cases, and `run/const_value`'s
-#   module-scope value written without `const`, as is the `.migrated` page under
-#   `crates/voltaic-cli/tests/migrate4/const/`. The formatter respells each back
-#   to 3.x (and prints `Counter.start` as `Counter.Counter::start`) until batch 6.
-# - Batch 5 A's fixtures for #511: `run/assign_*`, `lint/typo_binding*`,
-#   `check/assign_inner_type` and `examples/scope` are written in the 4.0
-#   spelling, where `=` assigns a place and a member's field, which the formatter
-#   prints back as `:=` (and refuses with VLT0302 in a member) until batch 6;
-#   `crates/voltaic-cli/tests/migrate4/{shadow_inner,reassign,reassign_same_depth}/`
-#   are the rewrites' exact inputs and outputs, as the other `shadow_*` pages are.
-# - Batch 5 C's (#524, #526): `run/handler_do`, whose `do h` the formatter prints as
-#   `with h`, as it does in `migrate4/with/both.migrated`; and the `.migrated` page under
-#   `migrate4/continue/`, whose `| _ =` row holding a ladder the formatter flattens into
-#   the outer ladder. Both until batch 6.
-# - Batch 5 B's (#522, #523, #525): the `run/` cases for the 4.0 declaration
-#   spellings (class blocks under a type, `from`, arrows, const synthesis), which
-#   the formatter prints back as `instance`, `errors` and `newtype`; and the
-#   `migrate4/{newtype,headers,given,arrow_type}/` pages, the rewrites' exact
-#   inputs and outputs. Until batch 6.
-EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/fmt_literate|crates/voltaic-driver/tests/literate|crates/voltaic-lsp/tests/literate|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-cli/tests/check/literate\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt(\.md)?$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|generation_one|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|retired_self_triple|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)|^crates/voltaic-cli/tests/migrate4/shadow_[a-z]+(\.migrated)?\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(macro_call|bang_call)/[a-z_]+\.migrated\.vlt\.md$|^crates/voltaic-cli/tests/run/bang_call\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(words|lambda)/|^crates/voltaic-parser/tests/both_spellings/|^crates/voltaic-cli/tests/run/(not_precedence|bare_lambda_positions)\.vlt\.md$|^crates/voltaic-cli/tests/check/or_pattern_binder\.vlt\.md$|^crates/voltaic-cli/tests/run/record_(labelled|patterns)\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(record|unit_tail)/[a-z_]+\.migrated\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/dotted/|^crates/voltaic-cli/tests/migrate4/const/[a-z_]+\.migrated\.vlt\.md$|^crates/voltaic-cli/tests/check/dotted_column\.vlt\.md$|^crates/voltaic-cli/tests/run/(const_value|dotted_paths|move_adaptor|move_not_needed|move_owned_capture|move_returned|move_thread|mut_inferred_borrow|mut_inferred_closure|mut_inferred_parameter)\.vlt\.md$|^crates/voltaic-driver/tests/implicit_marks/marks\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/dotted\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(shadow_inner|reassign|reassign_same_depth)/|^crates/voltaic-cli/tests/run/assign_[a-z_]+\.vlt\.md$|^crates/voltaic-cli/tests/lint/typo_binding[a-z_]*\.vlt\.md$|^crates/voltaic-cli/tests/check/assign_inner_type\.vlt\.md$|^examples/scope\.vlt\.md$|^crates/voltaic-cli/tests/run/handler_do\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(with|continue)/[a-z_]+\.migrated\.vlt\.md$|^crates/voltaic-cli/tests/run/(arrow_positions|class_block_constrained|class_block_foreign|class_block_multi|const_generic_synthesis|error_from|self_block_attribute)\.vlt\.md$|^crates/voltaic-cli/tests/migrate4/(newtype|headers|given|arrow_type)/'
+# - `crates/voltaic-lsp/tests/navigate/dotted.vlt.md`: its last code block has no
+#   closing fence, so the page's trailing newline is not the formatter's to keep.
+#
+# **Only crates marked `g4` in `seed/GENERATION` are checked** (doc 138 §3.4
+# batch 6 A, Q3; doc 142 §5.3). The formatter prints each Voltaic 4 spelling in
+# its canonical form, and a crate's own `vlt/` is held to it once its line reads
+# `g4`; a crate still `g2` keeps its 3.x source as it is until it crosses. The
+# fixtures outside the crates' `vlt/` are checked whatever their spelling.
+EXCLUDE='^(crates/voltaic-cli/tests/migrate/v2|crates/voltaic-cli/tests/fmt_literate|crates/voltaic-driver/tests/literate|crates/voltaic-lsp/tests/literate|crates/voltaic-cli/tests/ui|crates/voltaic-cli/tests/hash|tests/unreachable|tests/probes|crates/voltaic-lexer/tests/macro_body|crates/voltaic-fmt/tests/fmt|crates/voltaic-mcp/tests/fixtures|crates/voltaic-seed/tests/fixtures)/|^docs/canonical/variants\.vlt$|^examples/lexical\.vlt$|^crates/voltaic-cli/tests/check/(syntax|column_in_line)\.vlt$|^crates/voltaic-cli/tests/check/literate\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/shapes\.vlt(\.md)?$|^tests/skeleton/shapes\.vlt$|^crates/voltaic-cli/tests/run/(dot_chain_lines|or_pattern|short_lambdas|leading_dot_list_argument)\.vlt$|^crates/voltaic-cli/tests/migrate/(attributes|generation_one|data_old|unformatted|export_pub|interpolation|retired|retired_else|retired_try|composition|unspellable|ladder_pipe|multi_pipe|compound|pipeline|type_arguments|assoc_generic|retired_self|retired_self_triple|do_block|mixed_hole|mixed_brace|mixed_literal)\.vlt$|^crates/voltaic-cli/tests/migrate/(headers|it|it_capture|it_pub|members[a-z_]*|receivers[a-z_]*|simplify)(\.migrated|\.simplified)?\.vlt$|^crates/voltaic-lattice/tests/modes/(record_fields|statement_forms)\.vlt|^crates/voltaic-cli/tests/(unread_callee/vlt/|lint/prefix_after_callee\.vlt)|^crates/voltaic-cli/tests/migrate4/shadow_[a-z]+(\.migrated)?\.vlt\.md$|^crates/voltaic-lsp/tests/navigate/dotted\.vlt\.md$'
+
+NOT_G4="$(awk '!/^#/ && NF >= 3 && $3 != "g4" { print $1 }' seed/GENERATION | paste -sd '|')"
+if [ -n "$NOT_G4" ]; then
+    EXCLUDE="$EXCLUDE|^crates/($NOT_G4)/vlt/"
+fi
 
 mapfile -t FILES < <(git ls-files '*.vlt' '*.vlt.md' | grep -vE "$EXCLUDE")
 

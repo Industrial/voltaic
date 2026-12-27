@@ -16,7 +16,13 @@ not parse refuses, since there is nothing to infer from. `without_muts` deletes 
 the first so the earlier offsets stay valid, and `formatted` reformats the result, since a
 binding that lost its `mut` can join an aligned run of bindings it was not part of. Only the
 runs of non-blank lines holding a changed line take the formatter's text, so a page's prose,
-which the translation keeps as lines of its own, is never touched (`touched_runs`).
+which the translation keeps as lines of its own, is never touched (`touched_runs`). Within
+those runs a line takes the formatter's text only when the two differ in blanks alone
+(`blanks_only`): the formatter still prints the 3.x spelling until batch 6 A teaches it the
+4.0 one, so a line it would respell, or a run whose lines it would reflow, keeps the text the
+rewrite wrote. Taking its lines regardless respelled what the token phase had just written
+and, where a reflow kept the line count, spliced halves of two layouts into a file that no
+longer parsed (`examples/optic`, `parser/where_clause`, #688).
 
 ```voltaic
 import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
@@ -80,9 +86,12 @@ formatted before after =
   mut it = (0..now.len ()).into_iter ()
   loop
     Some at = it.next () else break
-    | near[at] = out.push fit[at]
-    | _        = out.push now[at]
+    | near[at] && blanks_only now[at] fit[at] = out.push fit[at]
+    | _                                       = out.push now[at]
   out.join "\n"
+
+blanks_only : &str -> &str -> bool
+blanks_only left right = (left.chars ().filter (\c -> !c.is_whitespace ())).eq (right.chars ().filter (\c -> !c.is_whitespace ()))
 
 touched_runs : &[&str] -> &[&str] -> Vec bool
 touched_runs was now =
@@ -112,6 +121,10 @@ touched_runs was now =
 test "the word and its blanks go, and nothing else"
   text = "main =\n  mut n = 0\n  n += 1\n"
   assert_eq! \-> without_muts text $ &[(9, 18)] \-> "main =\n  n = 0\n  n += 1\n"
+
+test "a line the formatter would respell keeps the rewrite's text"
+  assert! \-> blanks_only "  n  = 0" "  n = 0"
+  assert! \-> !(blanks_only "  x.f!" "  x.f ()")
 
 test "a span that does not start at `mut` is left alone"
   text = "main =\n  n = 0\n"

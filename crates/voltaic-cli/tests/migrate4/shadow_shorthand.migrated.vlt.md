@@ -15,8 +15,16 @@ data Point
   shifted : Point
   shifted =
     x_local = 1
-    Point { y = y_local } = Point { x = x_local, y = 2 }
-    Point { x = x_local, y = y_local }
+    Point {
+      y = y_local,
+    } = Point {
+      x = x_local,
+      y = 2,
+    }
+    Point {
+      x = x_local,
+      y = y_local,
+    }
 
 main : ()
 main = ()

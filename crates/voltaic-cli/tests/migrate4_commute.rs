@@ -1,0 +1,239 @@
+//! One test per row of doc 142 §3.3's commutation table (batch 6 C): each runs
+//! the pair over its fixture in both orders and shows whether the order matters.
+//!
+//! The stated order must always pass its gates with both rewrites applied. The
+//! reverse is then either refused, or writes a different text, which is a row
+//! whose order matters; or it writes the same text, which is a row whose order is
+//! the review's and not the result's (doc 139 §2.2 says as much of `words` and
+//! `bang_call`), and the test pins that, so a change that makes the order matter
+//! is seen here first.
+//!
+//! The fixtures are `migrate4/commute/<row>.vlt.md`, each saying in its prose what
+//! the order protects. Three rows have no test: `propagate_default` is batch 10's
+//! and `return` is decided after #513's re-census (doc 142 §3.1), so neither
+//! rewrite exists yet, and the rows `propagate` then `propagate_default` and
+//! `propagate` then `return` wait for them. `shadow_rename` then `return` waits
+//! for `return` the same way; its `continue` half is tested.
+
+use std::path::{Path, PathBuf};
+
+use voltaic_driver::{
+  DEFAULT_PASS, GateShape, OUTSIDE_THE_PASS, Outcome, Rewrite, migrate_text, shaped,
+};
+
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate4")
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+/// The library run compares no sidecars; the dry run's binary does.
+fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
+  Ok(String::new())
+}
+
+fn named(name: &str) -> Rewrite {
+  *DEFAULT_PASS
+    .iter()
+    .chain(OUTSIDE_THE_PASS.iter())
+    .find(|rewrite| rewrite.name == name)
+    .unwrap_or_else(|| panic!("no rewrite is named {name}"))
+}
+
+/// The pair over `name` in the stated order, then in the reverse one.
+fn both_orders(name: &str, first: &str, then: &str) -> (Outcome, Outcome) {
+  let path = fixture(name);
+  let page = read(&path);
+  let stated = migrate_text(&path, &page, &[named(first), named(then)], no_sidecar);
+  let reversed = migrate_text(&path, &page, &[named(then), named(first)], no_sidecar);
+  assert_eq!(
+    stated.stopped, None,
+    "{name}: {first} then {then} passes its gates"
+  );
+  (stated, reversed)
+}
+
+/// The stated order applies `applied`, and the reverse writes the same text.
+fn commutes(name: &str, first: &str, then: &str, applied: &[&str]) {
+  let (stated, reversed) = both_orders(name, first, then);
+  assert_eq!(stated.applied, applied, "{name}");
+  assert_eq!(reversed.stopped, None, "{name}: {then} then {first}");
+  assert_eq!(
+    stated.text, reversed.text,
+    "{name}: the order is the review's, not the result's"
+  );
+}
+
+/// Both orders pass, and write different texts: the order matters.
+fn differs(name: &str, first: &str, then: &str) -> (String, String) {
+  let (stated, reversed) = both_orders(name, first, then);
+  assert_eq!(stated.applied, [first, then], "{name}");
+  assert_ne!(stated.text, reversed.text, "{name}: the order matters");
+  (stated.text, reversed.text)
+}
+
+#[test]
+fn shadow_rename_before_reassign() {
+  let (stated, reversed) = differs(
+    "commute/shadow_reassign.vlt.md",
+    "shadow_rename",
+    "reassign",
+  );
+  assert!(
+    stated.contains("    best = n * 3"),
+    "the loop still assigns `best`"
+  );
+  assert!(
+    stated.contains("    best_inner = n * 2"),
+    "the guard's binding is renamed"
+  );
+  assert!(
+    reversed.contains("    best_inner = n * 3"),
+    "reassigned first, the loop's assignment reads as one more shadow and is renamed"
+  );
+}
+
+#[test]
+fn shadow_rename_before_continue() {
+  commutes(
+    "commute/shadow_continue.vlt.md",
+    "shadow_rename",
+    "continue",
+    &["shadow_rename", "continue"],
+  );
+}
+
+#[test]
+fn reassign_before_mut() {
+  commutes(
+    "commute/reassign_mut.vlt.md",
+    "reassign",
+    "mut",
+    &["reassign", "mut"],
+  );
+}
+
+/// Run after `borrow`, `mut` sees no written `&mut` and keeps `mut ys`, which is
+/// the conservative reading the row asks for. Run first, it deletes `mut` while
+/// the `&mut` is still written, and `borrow` then deletes that too: the result
+/// still builds to the same Rust, because the inferred `&mut` makes `ys` mutable
+/// again, but it is a different text, so the order matters.
+#[test]
+fn borrow_before_mut() {
+  let (stated, reversed) = both_orders("commute/borrow_mut.vlt.md", "borrow", "mut");
+  assert_eq!(stated.applied, ["borrow"]);
+  assert!(
+    stated.text.contains("  mut ys : Vec i64"),
+    "the binding keeps its `mut`"
+  );
+  assert!(stated.text.contains("  grow $ ys"));
+  assert_eq!(reversed.stopped, None);
+  assert!(reversed.text.contains("  ys : Vec i64"));
+  assert!(!reversed.text.contains("  mut ys"));
+}
+
+#[test]
+fn macro_call_before_bang_call() {
+  let (stated, reversed) = differs("commute/macro_bang.vlt.md", "macro_call", "bang_call");
+  assert!(stated.contains("  assert $ xs.is_empty!"));
+  assert!(reversed.contains("  assert xs.is_empty!"));
+}
+
+#[test]
+fn macro_call_before_lambda() {
+  let (stated, reversed) = both_orders("lambda/macro_first.vlt.md", "macro_call", "lambda");
+  assert_eq!(stated.applied, ["macro_call", "lambda"]);
+  let stopped = reversed
+    .stopped
+    .expect("lambda first refuses the macro call it meets");
+  assert_eq!(stopped.rewrite, "lambda");
+}
+
+#[test]
+fn words_before_bang_call() {
+  commutes(
+    "commute/words_bang.vlt.md",
+    "words",
+    "bang_call",
+    &["words", "bang_call"],
+  );
+}
+
+/// Within `words`: a test before `||` is bracketed before the `||` becomes `or`.
+/// The unbracketed spelling, `head is None or s > 2`, does not build at all: after
+/// `is`, `or` continues the pattern, and the compiler refuses it (`VLT0170`,
+/// `ui/or_after_is`). So the gate shows the order: the bracketed text is the same
+/// program, and the respelling without the brackets is no program.
+#[test]
+fn words_brackets_before_it_respells_or() {
+  let path = fixture("words/test_before_or.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[named("words")], no_sidecar);
+  assert_eq!(outcome.stopped, None);
+  assert!(outcome.text.contains("(head is None) or s > 2"));
+  let before = voltaic_driver::voltaic_text(&path, page.clone());
+  let bracketed = voltaic_driver::voltaic_text(&path, outcome.text.clone());
+  let naive = bracketed.replace("(head is None) or", "head is None or");
+  assert_ne!(naive, bracketed);
+  assert!(shaped(GateShape::Identical, &[], &[], &path, &before, &bracketed).passed());
+  assert!(
+    !shaped(GateShape::Identical, &[], &[], &path, &before, &naive).passed(),
+    "unbracketed, the `or` is read into the pattern"
+  );
+}
+
+#[test]
+fn words_before_continue() {
+  commutes(
+    "commute/words_continue.vlt.md",
+    "words",
+    "continue",
+    &["words", "continue"],
+  );
+}
+
+#[test]
+fn bang_call_before_dotted() {
+  commutes(
+    "commute/bang_dotted.vlt.md",
+    "bang_call",
+    "dotted",
+    &["bang_call", "dotted"],
+  );
+}
+
+#[test]
+fn newtype_before_headers() {
+  commutes(
+    "commute/newtype_headers.vlt.md",
+    "newtype",
+    "headers",
+    &["newtype", "headers"],
+  );
+}
+
+/// `arrow_type` respells types, not bounds: `given` writes the bound's arrow
+/// itself, so the bound is respelled once whichever runs first.
+#[test]
+fn arrow_type_before_given() {
+  commutes(
+    "commute/arrow_given.vlt.md",
+    "arrow_type",
+    "given",
+    &["given"],
+  );
+}
+
+#[test]
+fn lambda_before_with() {
+  commutes(
+    "commute/lambda_with.vlt.md",
+    "lambda",
+    "with",
+    &["lambda", "with"],
+  );
+}

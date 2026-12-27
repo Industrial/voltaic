@@ -46,7 +46,7 @@ rewrite _path text =
   | macro_argument (tokens.as_slice ()) is Some at =
     return Err (Refusal {
       line = Some $ ((text.split_at at).0.matches '\n').count () + 1,
-      reason = "a `name! \\->` macro call is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string (),
+      reason = "manual: a `name! \\->` macro call `macro_call` leaves (a multi-line argument, a verbatim body or a macro the file does not mark) is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string (),
     })
   mut edits : Vec Edit = Vec::new ()
   collect (tokens.as_slice ()) (&mut edits)

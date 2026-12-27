@@ -1,0 +1,112 @@
+================================================================
+a parenthesised arrow type in a field, a variant and an ascription
+================================================================
+
+data Op
+  f    (t -> t)
+  seed t
+
+data Strategy
+  = Fold (i32 -> i32 -> i32)
+  | Keep
+
+data Table
+  fs Vec (u8 -> u8)
+
+main =
+  f : (u8 -> u8) = bump
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (arrow_type
+            (type_expression
+              (identifier))
+            (type_expression
+              (identifier)))))
+      (field_declaration
+        (identifier)
+        (type_expression
+          (identifier)))))
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier)
+      (type_expression
+        (arrow_type
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier)))))
+    (constructor
+      (type_identifier)))
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (type_identifier)
+          (arrow_type
+            (type_expression
+              (identifier))
+            (type_expression
+              (identifier)))))))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_expression
+        (arrow_type
+          (type_expression
+            (identifier))
+          (type_expression
+            (identifier))))
+      (identifier))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+arrow types in a signature stay its flat run
+================================================================
+
+apply : (i32 -> i32) -> i32 -> i32
+lifted : i32 -> fn (i32 -> i32) -> i32
+boxed : Box (dyn (u8 -> u8)) -> u8
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)))
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier))))

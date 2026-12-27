@@ -271,7 +271,7 @@ inner_rename path text =
   | walk.found.iter ().find (\shadow -> shadow.nested) is Some deep =
     return Err (Refusal {
       line = Some $ line_of (starts.as_slice ()) deep.binder.0 + 1,
-      reason = format! \-> "`{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)",
+      reason = format! \-> "manual: `{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)",
     })
   mut taken : Vec String = Vec::new ()
   | voltaic_lexer::lex (&code) is Ok tokens =

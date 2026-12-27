@@ -15,6 +15,6 @@
   "items": 2,
   "kept": 1,
   "schema": 1,
-  "text": "-- A struct that derives nothing is kept in a rust block, VLT0197.\nrust \"\"\"\n  pub struct Plain {{\n    pub n: u32,\n  }}\n\"\"\"\n\nget : &Plain -> u32\nget p = p.n\n",
+  "text": "-- A struct that derives nothing is kept in a rust block, VLT0197.\nrust\n  pub struct Plain {\n    pub n: u32,\n  }\n\nget : &Plain -> u32\nget p = p.n\n",
   "verified": true
 }
