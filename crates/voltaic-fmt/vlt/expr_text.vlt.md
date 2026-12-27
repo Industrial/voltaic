@@ -6,7 +6,7 @@ the expression binds looser than its context needs. It covers every `Expr` form.
 ```voltaic
 @!voltaic::propagate
 
-import crate::format::ArityScope
+import crate::format::{ArityScope, bang_call, bare_lambda, dotted, worded, worded_not}
 import crate::stmt_text::{aligned_rows, block_text, case_text, code_text, condition_text, indent_text, ladder_arm, ladder_text}
 import crate::type_text::{type_words, written_type}
 
@@ -31,8 +31,10 @@ expr_text expr required indent source =
     gap =
       | head.ends_with '?' = " "
       | _                  = ""
+    | bang_call args         = format! \-> "{head}{gap}.{name.text}!"
     | no_real_arguments args = format! \-> "{head}{gap}.{name.text} ()"
     | _                      = format! \-> "{head}{gap}.{name.text} {(.join " " printed)}"
+  | expr is Expr::Field { recv, name, .. } && implied_field recv                                                                             = name.text.clone ()
   | expr is Expr::Field { recv, name, .. }                                                                                                   =
     head = receiver recv indent source
     gap =
@@ -67,8 +69,11 @@ expr_text expr required indent source =
     format! \-> "{(operand lhs power indent source)} else {(params[0].name.text.clone ())} -> {(expr_text body 0 indent source)}"
   | expr is Expr::Binary { .. } && expr.comparison_chain ().is_some ()                                                                       = chain_text expr indent source
   | expr is Expr::Binary { op, lhs, rhs, .. }                                                                                                =
-    power = op.power ()
-    format! \-> "{(bit_operand (*op) lhs power indent source)} {(.voltaic_text op)} {(bit_operand (*op) rhs (power + 1) indent source)}"
+    power   = op.power ()
+    spelled = operator_text (*op) lhs rhs
+    | spelled == "or" = keep_tests lhs
+    format! \-> "{(bit_operand (*op) lhs power indent source)} {spelled} {(bit_operand (*op) rhs (power + 1) indent source)}"
+  | expr is Expr::Unary { op, operand = inner, span } && *op == UnaryOp::Not && worded_not (*span)                                           = format! \-> "not {(not_operand inner indent source)}"
   | expr is Expr::Unary { op, operand = inner, .. }                                                                                          =
     naked =
       | inner.as_ref () is Expr::Paren { inner = within, .. } = within
@@ -76,15 +81,17 @@ expr_text expr required indent source =
     merges = (*op).rust_text () == "&" && (deref_text $ naked.as_ref ()).starts_with "&"
     printed =
       | merges                                      = format! \-> "({(expr_text inner 0 indent source)})"
+      | labelled_record $ naked.as_ref ()           = expr_text naked 0 indent source
       | naked.as_ref () is Expr::Unary { .. }       = expr_text naked 0 indent source
       | naked.as_ref () is _ && reaches_right inner = expr_text inner 0 indent source
       | inner.as_ref () is Expr::Paren { .. }       = format! \-> "({(expr_text naked 0 indent source)})"
       | _                                           = operand inner u8::MAX indent source
     format! \-> "{(.rust_text op)}{printed}"
-  | expr is Expr::Paren { inner, .. }                                                                                                        =
-    | can_drop_paren inner required = expr_text inner required indent source
-    | _                             = format! \-> "({(expr_text inner 0 indent source)})"
-  | expr is Expr::Path { text, .. }                                                                                                          = text.clone ()
+  | expr is Expr::Paren { inner, span }                                                                                                      =
+    | can_drop_paren inner required && !ArityScope::kept (*span) = expr_text inner required indent source
+    | _                                                          = format! \-> "({(expr_text inner 0 indent source)})"
+  | expr is Expr::Path { text, span }                                                                                                        = dotted text (*span)
+  | expr is Expr::Lambda { params, body, is_move, span } && bare_lambda (*span)                                                              = bare_lambda_text params body (*is_move) indent source
   | expr is Expr::Lambda { params, body, is_move, .. }                                                                                       = lambda_text params body (*is_move) indent source
   | expr is Expr::MacroCall { name, args, .. }                                                                                               = macro_call_text name args indent source
   | expr is Expr::RustHatch { code, .. }                                                                                                     = rust_hatch_text code indent
@@ -104,6 +111,7 @@ expr_text expr required indent source =
     | tail is Some rest = parts.push (argument rest indent source)
     format! \-> "<<{(.join ", " parts)}>>"
   | expr is Expr::ArrayRepeat { value, count, .. }                                                                                           = format! \-> "[{(expr_text value (above_bitor ()) indent source)}; {(expr_text count 0 indent source)}]"
+  | expr is Expr::Record { head, fields, base, .. } && labelled_record expr                                                                  = labelled_text head fields (base.as_deref ()) indent source
   | expr is Expr::Record { head, fields, base, .. }                                                                                          = record_text head fields (base.as_deref ()) indent source
   | expr is Expr::Comprehension { element, qualifiers, container, parallel = true, .. }                                                      = format! \-> "par {(comprehension_text element qualifiers (*container) indent source)}"
   | expr is Expr::Comprehension { element, qualifiers, container, .. }                                                                       = comprehension_text element qualifiers (*container) indent source
@@ -170,6 +178,7 @@ stands_alone expr =
   | expr is Expr::Ident _ or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } = true
   | expr is Expr::Unit { .. } or Expr::Tuple { .. } or Expr::Section { .. }                                                                                                          = true
   | expr is Expr::Paren { .. }                                                                                                                                                       = true
+  | expr is Expr::Dot { recv, args, .. } && bang_call args && !(recv.as_ref () is Expr::Dot { .. })                                                                                  = stands_alone recv
   | expr is Expr::Dot { .. }                                                                                                                                                         = false
   | expr is Expr::Field { .. } or Expr::Index { .. } or Expr::Try { .. }                                                                                                             = !opens_a_chain expr
   | expr is Expr::MethodRef { .. }                                                                                                                                                   = true
@@ -239,6 +248,9 @@ head_text expr indent source =
     mut out =
       | (method_parts $ unparen callee).is_some () = format! \-> "({(head_text (unparen callee) indent source)})"
       | _                                          = (field_callee_text callee indent source).unwrap_or_else (\-> argument callee indent source)
+    | bang_call args =
+      out.push '!'
+      return out
     mut it = args.into_iter ()
     loop
       Some arg = it.next () else break
@@ -339,7 +351,7 @@ pub(crate) labelled : &[Expr] -> bool
 labelled args = args.iter ().any (\arg -> (ArityScope::label_of $ arg.span ()).is_some ())
 
 pub(crate) is_compound : &Expr -> bool
-is_compound (Expr::Call { args, .. } or Expr::Dot { args, .. }) = !args.iter ().any is_hole
+is_compound (Expr::Call { args, .. } or Expr::Dot { args, .. }) = !args.iter ().any is_hole && !bang_call args
 is_compound (Expr::Binary { .. }) = true
 is_compound (Expr::UserBinary { .. } or Expr::Unary { .. }) = true
 is_compound (Expr::MacroCall { args, .. }) = !args.is_empty ()
@@ -466,6 +478,7 @@ power_of expr =
   | expr is Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Num { .. } or Expr::Quantity { .. } or Expr::Bool { .. } or Expr::Char { .. }                                                                                                   = Some u8::MAX
   | expr is Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::BinaryBuild { .. } or Expr::Unit { .. }                                                                                                                                          = Some u8::MAX
   | expr is Expr::Paren { inner, .. }                                                                                                                                                                                                                                     = ~power_of inner
+  | expr is Expr::Record { .. } && labelled_record expr                                                                                                                                                                                                                   = Some 0
   | expr is Expr::Record { .. } or Expr::Comprehension { .. } or Expr::Section { .. }                                                                                                                                                                                     = Some u8::MAX
   | expr is Expr::Lambda { .. } or Expr::Ascribe { .. } or Expr::If { .. } or Expr::Block { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Do { .. } = None
   | expr is Expr::Dot { .. }                                                                                                                                                                                                                                              = Some u8::MAX
@@ -495,7 +508,7 @@ open_on_the_right expr =
 The rest print a receiver, records, inline Rust, verbatim macro bodies and sections.
 `bit_operand` keeps written parentheses around an operand that mixes a bitwise operator
 with arithmetic or with a different bitwise operator, where dropping them would leave the
-reader to recall Rust's precedence.
+reader to recall Rust's precedence, and around a negation under a bitwise operator, `(not mask) & flags`, which is how [doc 139 §3.1](<../../../docs/139 - Voltaic 4 Tokens.md#31-the-40-spelling-and-the-grammar>) writes bitwise not.
 
 ```voltaic
 pub(crate) deref_text : &Expr -> &'static str
@@ -520,6 +533,7 @@ no_real_arguments args =
 
 pub(crate) takes_a_postfix : &Expr -> bool
 takes_a_postfix expr =
+  | labelled_record expr                                                                                                                                                                                                                                                                                                                                                                                                                     = false
   | expr is Expr::Ident _ or Expr::ModeAscribe { .. } or Expr::Path { .. } or Expr::Num { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::RawLit { .. } or Expr::Unit { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::ArrayRepeat { .. } or Expr::Record { .. } or Expr::Section { .. } or Expr::Comprehension { .. } or Expr::SelfField { .. } or Expr::SelfType { .. } = true
   | expr is Expr::Dot { args, .. } && !no_real_arguments args                                                                                                                                                                                                                                                                                                                                                                                = false
   | expr is Expr::Field { .. } or Expr::Dot { .. } or Expr::Index { .. } or Expr::Try { .. }                                                                                                                                                                                                                                                                                                                                                 = true
@@ -527,6 +541,7 @@ takes_a_postfix expr =
   | expr is Expr::Paren { inner, .. }                                                                                                                                                                                                                                                                                                                                                                                                        =
     | can_drop_paren inner 0 = takes_a_postfix inner
     | _                      = true
+  | expr is Expr::Call { args, .. } && bang_call args                                                                                                                                                                                                                                                                                                                                                                                        = true
   | expr is Expr::Call { .. }                                                                                                                                                                                                                                                                                                                                                                                                                = (receiver_first expr).is_some_and (\parts -> no_real_arguments parts.2)
   | _                                                                                                                                                                                                                                                                                                                                                                                                                                        = false
 
@@ -607,7 +622,136 @@ mixes_bits outer inner =
 
 pub(crate) bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String
 bit_operand outer expr required indent source =
-  | expr is Expr::Paren { inner, .. } && unparen inner is Expr::Binary { op = inner_op, .. } && mixes_bits outer (*inner_op) =
-    return format! \-> "({(expr_text (unparen inner) 0 indent source)})"
+  | keeps_bit_paren outer expr =
+    return format! \-> "({(expr_text (unparen expr) 0 indent source)})"
   operand expr required indent source
+
+keeps_bit_paren : BinaryOp -> &Expr -> bool
+keeps_bit_paren outer expr =
+  Expr::Paren {
+    inner,
+    ..
+  } = expr else return false
+  | unparen inner is Expr::Binary { op = inner_op, .. }    = mixes_bits outer $ *inner_op
+  | unparen inner is Expr::Unary { op = UnaryOp::Not, .. } = is_bitwise outer
+  | _                                                      = false
+```
+
+The Voltaic 4 spellings print as they were written
+([doc 138 §3.4](<../../../docs/138 - Voltaic 4 Plan of Plans.md#34-phase-2--the-additive-window>)),
+each in its own canonical form. `operator_text` writes `and` and `or` where the source had
+the words ([doc 139 §3](<../../../docs/139 - Voltaic 4 Tokens.md#3-506--and-or-not>)), and
+`keep_tests` marks a bracketed pattern test at the right end of `or`'s left operand, whose
+brackets cannot go: after `is`, an `or` continues the pattern, so `(x is A) or y` without
+them is a different program. `not_operand` is the operand of a `not`. `bare_lambda_text`
+prints a lambda written without its backslash, a typed parameter bracketed
+([§4](<../../../docs/139 - Voltaic 4 Tokens.md#41-the-40-spelling-the-admission-rule-and-the-ambiguity-table>)).
+
+```voltaic
+operator_text : BinaryOp -> &Expr -> &Expr -> String
+operator_text op lhs rhs =
+  from = lhs.span ().1
+  to   = rhs.span ().0
+  | op == BinaryOp::And && worded from to "and" = String::from "and"
+  | op == BinaryOp::Or && worded from to "or"   = String::from "or"
+  | _                                           = op.voltaic_text ().to_string ()
+
+keep_tests : &Expr -> ()
+keep_tests expr =
+  | expr is Expr::Paren { inner, span } && unparen inner is Expr::Is { .. } = ArityScope::keep $ *span
+  | expr is Expr::Binary { rhs, .. }                                        = keep_tests rhs
+  | expr is Expr::Unary { operand = inner, .. }                             = keep_tests inner
+  | _                                                                       = ()
+
+not_operand : &Expr -> usize -> &str -> String
+not_operand inner indent source =
+  | inner is Expr::Unary { .. }                 = expr_text inner 0 indent source
+  | inner is Expr::Paren { inner = within, .. } = format! \-> "({(expr_text within 0 indent source)})"
+  | inner is _ && reaches_right inner           = expr_text inner 0 indent source
+  | _                                           = operand inner u8::MAX indent source
+
+bare_lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String
+bare_lambda_text params body is_move indent source =
+  mut out =
+    | is_move = String::from "move "
+    | _       = String::new ()
+  printed : Vec String = (params.iter ().map bare_param_text).collect ()
+  | !printed.is_empty () =
+    out.push_str (&printed.join " ")
+    out.push ' '
+  separator =
+    | body is Expr::Block { label = None, .. } or Expr::Case { .. } = "->\n"
+    | _                                                             = "-> "
+  out.push_str separator
+  out.push_str (&expr_text body 0 indent source)
+  out
+
+bare_param_text : &Param -> String
+bare_param_text param =
+  | &param.ty is Some ty = format! \-> "({param.name.text} : {(type_words $ &ty.text)})"
+  | &param.ty is None    = param.name.text.clone ()
+```
+
+A record built with labels, `Point x: 10 y: 20`, is
+[#515](<../../../docs/141 - Names, Records and Declarations.md#25-the-migrator-rewrite>)'s
+spelling, and `labelled_record` tells it from the braced one by the text after its head.
+`labelled_text` prints it on one line when every value is one operand and the line fits in
+a hundred columns, and otherwise one field per line beneath the head, the rule the
+migrator's `record` rewrite follows. `label_operand` is that operand test, the set the
+parser reads as one value. A labelled record is not one operand itself, so `power_of` gives
+it the loosest power and it is bracketed as an argument or a receiver.
+
+```voltaic
+pub(crate) labelled_record : &Expr -> bool
+labelled_record expr =
+  | expr is Expr::Record { head, span, .. } =
+    after = ArityScope::written (head.span ().1, span.1)
+    !after.is_empty () && !after.trim_start ().starts_with '{'
+  | _                                       = false
+
+pub(crate) labelled_text : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> &str -> String
+labelled_text head fields base indent source =
+  name    = expr_text head 0 indent source
+  mut one = name.clone ()
+  mut it = fields.iter ()
+  loop
+    Some field = it.next () else break
+    value =
+      | &field.value is Some held = argument held indent source
+      | &field.value is None      = field.name.text.clone ()
+    one.push_str (&format! \-> " {field.name.text}: {value}")
+  | base is Some spread = one.push_str (&format! \-> " ...{(argument spread indent source)}")
+  atoms = fields.iter ().all (\field -> field.value.as_ref ().is_none_or label_operand) && base.is_none_or label_operand
+  | atoms && !one.contains '\n' && (indent_text indent).len () + one.len () <= 100 =
+    return one
+  pad = indent_text $ indent + 1
+  mut lines : Vec String = vec! \-> name
+  mut each = fields.iter ()
+  loop
+    Some field = each.next () else break
+    value =
+      | &field.value is Some held = expr_text held 0 (indent + 1) source
+      | &field.value is None      = field.name.text.clone ()
+    lines.push (format! \-> "{pad}{field.name.text}: {value}")
+  | base is Some spread = lines.push (format! \-> "{pad}...{(expr_text spread 0 (indent + 1) source)}")
+  lines.join "\n"
+
+label_operand : &Expr -> bool
+label_operand e =
+  | e is Expr::Ident _ or Expr::Num { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::Bool { .. } or Expr::Char { .. } or Expr::Path { .. } or Expr::Paren { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Unit { .. } or Expr::SelfField { .. } = true
+  | e is Expr::Field { recv, .. } or Expr::Index { recv, .. }                                                                                                                                                                                                              = label_operand $ recv.as_ref ()
+  | e is Expr::Try { inner, .. }                                                                                                                                                                                                                                           = label_operand $ inner.as_ref ()
+  | e is Expr::Dot { recv, args, .. } && bang_call args                                                                                                                                                                                                                    = label_operand $ recv.as_ref ()
+  | e is Expr::Record { fields, base, .. } && labelled_record e                                                                                                                                                                                                            = fields.iter ().all (\field -> field.value.as_ref ().is_none_or label_operand) && base.as_deref ().is_none_or label_operand
+  | _                                                                                                                                                                                                                                                                      = false
+```
+
+`implied_field` is the receiver the parser put before a bare field read in a class block
+under its type: an `it` whose text in the source is the field's name, so the read prints
+as the bare name it was written as.
+
+```voltaic
+pub(crate) implied_field : &Expr -> bool
+implied_field (Expr::Ident ident) = ArityScope::in_block () && ident.text == "it" && ArityScope::written ident.span != "it"
+implied_field _ = false
 ```

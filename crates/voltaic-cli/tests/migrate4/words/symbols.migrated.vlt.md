@@ -11,7 +11,7 @@ ready loaded stale forced = loaded and not stale or forced
 bucket : Option u8 -> u8
 bucket o =
   | o is Some n and n > 5 = 1
-  | _                    = 0
+  | _                     = 0
 
 main : ()
 main =

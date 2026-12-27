@@ -8,9 +8,11 @@ takes `with` out of Voltaic 4, and it has two meanings, each with its own replac
   same block, which the parser reads as the same handled block;
 - the **callback bind**, `with v = f args` and the rest of its block
   ([doc 30 §3.3](<../../../../docs/30 - Bind.md>)), is the lambda it stood for:
-  the rest indented under `f args $ \v ->`. That is the block form even for one line of
+  the rest indented under `f args $ v ->`, in #507's spelling, since `with` runs after
+  `lambda` ([doc 142 §3.3](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>))
+  and nothing after it would drop a backslash. That is the block form even for one line of
   rest, because the bind emitted its closure with a block, `|v| { v * 2 }`, and the
-  one-line `(\v -> v * 2)` emits `|v| v * 2`, which the gate would refuse.
+  one-line `(v -> v * 2)` emits `|v| v * 2`, which the gate would refuse.
 
 Both emit the Rust the `with` form emitted, so the gate is `Identical`, and nothing is
 manual. `WITH_DO` is the registry's entry and `with_rewrite` its run. It respells the
@@ -113,7 +115,7 @@ lambda_bind lines at =
     return ()
   name = parts.0
   value = parts.1
-  mut replaced : Vec String = [format! \-> "{pad}{value} $ \\{name} ->"].to_vec ()
+  mut replaced : Vec String = [format! \-> "{pad}{value} $ {name} ->"].to_vec ()
   mut it = rest.iter ()
   loop
     Some l = it.next () else break

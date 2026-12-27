@@ -1,0 +1,134 @@
+================================================================
+no-argument calls with !, chained, indexed and beside a macro body
+================================================================
+
+main =
+  c.bump!
+  total  = xs.iter!.copied!.sum!
+  kind   = p.peek!.kind
+  now    = std.time.Instant.now!
+  fired  = (s.on_click)!
+  first  = (xs.items!)[0]
+  at     = counts.borrow_mut![at]
+  v      = vec![1, 2]
+  assert_eq c.count! 3
+  print "{c.current!}"
+  unreachable!
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (expression_statement
+      (identifier)
+      (bang_call
+        (operator)
+        (identifier)))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (bang_call
+        (operator)
+        (identifier))
+      (bang_call
+        (operator)
+        (identifier))
+      (bang_call
+        (operator)
+        (identifier)))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (bang_call
+        (operator)
+        (identifier))
+      (operator)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (path)
+      (bang_call
+        (operator)
+        (identifier)))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (operator)
+        (identifier))
+      (operator))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (bang_call
+          (operator)
+          (identifier)))
+      (list
+        (number)))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (bang_call
+        (operator)
+        (identifier))
+      (list
+        (identifier)))
+    (binding
+      (pattern_run
+        (identifier))
+      (macro_call
+        (identifier)
+        (macro_body
+          (rust_token)
+          (rust_token))))
+    (expression_statement
+      (identifier)
+      (identifier)
+      (bang_call
+        (operator)
+        (identifier))
+      (number))
+    (expression_statement
+      (identifier)
+      (string))
+    (expression_statement
+      (macro_call
+        (identifier)))))
+
+================================================================
+a bang call ends its operand, so a block under it is not a macro body
+================================================================
+
+main =
+  do Prefixed prefix: "!! ".to_string!
+    greet name
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (handler_statement
+      (reserved_word)
+      (type_identifier)
+      (argument_label
+        (identifier))
+      (string)
+      (bang_call
+        (operator)
+        (identifier))
+      (statement_block
+        (expression_statement
+          (identifier)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))

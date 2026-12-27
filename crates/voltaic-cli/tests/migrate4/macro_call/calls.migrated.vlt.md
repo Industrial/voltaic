@@ -19,10 +19,10 @@ main =
   b = 2
   print "{a} {b}"
   assert_eq (a + 1) b
-  assert (a < b)
-  xs = vec (vec true)
+  assert $ a < b
+  xs = vec $ vec true
   ys = vec 1 2
-  assert (ys.iter ().all (\y -> *y > 0))
+  assert $ ys.iter ().all (\y -> *y > 0)
   assert_eq ys ([1, 2])
   n = loud a
   sum = loud! \->

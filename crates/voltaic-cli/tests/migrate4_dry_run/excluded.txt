@@ -1,0 +1,25 @@
+# The files `migrate4_dry_run.rs` leaves out of the dry run besides
+# `tools/literate/stay.txt`'s: one extended regular expression a line, matched
+# by `grep -E` against the path from the repository root. Each group says why.
+
+# The 4.0 rewrites' own fixtures: inputs, expected outputs and the shapes each
+# rewrite refuses on purpose, held to exactly that by `migrate4*.rs`.
+^crates/voltaic-cli/tests/migrate4/
+
+# Written in the 4.0 spelling by batches 3-5 (vlt-fmt.sh lists the same files
+# while the formatter prints 3.x): there is nothing to migrate in them.
+^crates/voltaic-cli/tests/run/bang_call\.vlt\.md$
+^crates/voltaic-parser/tests/both_spellings/
+^crates/voltaic-cli/tests/run/(not_precedence|bare_lambda_positions)\.vlt\.md$
+^crates/voltaic-cli/tests/check/or_pattern_binder\.vlt\.md$
+^crates/voltaic-cli/tests/run/record_(labelled|patterns)\.vlt\.md$
+^crates/voltaic-cli/tests/check/dotted_column\.vlt\.md$
+^crates/voltaic-cli/tests/run/(const_value|dotted_paths|move_adaptor|move_not_needed|move_owned_capture|move_returned|move_thread|mut_inferred_borrow|mut_inferred_closure|mut_inferred_parameter)\.vlt\.md$
+^crates/voltaic-driver/tests/implicit_marks/marks\.vlt\.md$
+^crates/voltaic-lsp/tests/navigate/dotted\.vlt\.md$
+^crates/voltaic-cli/tests/run/assign_[a-z_]+\.vlt\.md$
+^crates/voltaic-cli/tests/lint/typo_binding[a-z_]*\.vlt\.md$
+^crates/voltaic-cli/tests/check/assign_inner_type\.vlt\.md$
+^examples/scope\.vlt\.md$
+^crates/voltaic-cli/tests/run/handler_do\.vlt\.md$
+^crates/voltaic-cli/tests/run/(arrow_positions|class_block_constrained|class_block_foreign|class_block_multi|const_generic_synthesis|error_from|self_block_attribute)\.vlt\.md$

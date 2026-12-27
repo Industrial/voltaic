@@ -13,6 +13,6 @@ tally xs =
     | i >= xs.len! =
       break
     cuont = count + xs[i]
-    i = i + 1
+    i     = i + 1
   count
 ```

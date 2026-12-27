@@ -12,6 +12,6 @@ main =
   xs : Vec i32 = Vec::new ()
   grow xs
   ys : Vec i32 = Vec::new ()
-  grow ys@unique
+  grow (ys@unique)
   print "{xs:?} {ys:?}"
 ```

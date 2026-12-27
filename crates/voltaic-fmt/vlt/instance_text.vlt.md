@@ -10,7 +10,7 @@ import voltaic_ast::ConstructorFields
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
-import crate::format::import_group
+import crate::format::{ArityScope, import_group}
 import crate::item_text::{fn_text, item_text_led}
 import crate::stmt_text::{indent_text, trivia_text}
 import crate::type_text::{signature_spacing, signature_types, type_words}
@@ -19,7 +19,7 @@ pub(crate) owned_signature : &FnDecl -> String -> String
 owned_signature decl signature =
   Some owner = &decl.owner else return signature
   named = format! \-> "{owner.text}::{decl.name.text}"
-  | signature.contains (&named) =
+  | signature.contains (&named) || signature.contains (&format! \-> "{owner.text}.{decl.name.text}") =
     return signature
   bare = format! \-> "{decl.name.text} :"
   Some at = signature.find (&bare) else return signature
@@ -163,6 +163,7 @@ item_keys item lead text =
   | !tight_shape lead text                             = (None, None)
   | item is Item::Fn decl && !decl.clauses.is_empty () = (None, None)
   | item is Item::Fn _                                 = keyed (Some $ signature_key $ &body_line text) lead
+  | item is Item::Const decl && decl.inferred          = keyed (Some $ format! \-> "const {(visibility_text (&decl.visibility))}") lead
   | _                                                  = keyed (tight_word $ &body_line text) lead
 
 pub(crate) member_keys : &ClassMember -> &[Trivia] -> &str -> (Option String, Option String)
@@ -219,6 +220,12 @@ items_text items indent source =
       mut open : Option String = None
       loop
         Some next = items.get at else break
+        | next is Item::Instance block && class_block_instance block source =
+          flush_group (&mut owned) (&mut group) (&open) indent
+          open := None
+          owned.push $ (class_block_text block (indent + 1) source, None, None)
+          at += 1
+          continue
         Item::Fn found = next else break
         | !found.member             =
           break
@@ -244,6 +251,38 @@ field_names decl =
   Some only = decl.constructors.first () else return Vec::new ()
   | &only.fields is ConstructorFields::Record fields = (fields.iter ().map (\f -> f.name.text.clone ())).collect ()
   | _                                                = Vec::new ()
+```
+
+A class block under its type that the class machinery cannot attach, a foreign or a
+constrained class or a `Self` block with an attribute, is parsed as the `instance` 3.x
+wrote by hand ([doc 141 §4](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)),
+whose span starts at the block's own header. `class_block_instance` tells such an instance
+from one written with `instance` by the text there, and `class_block_text` prints it back
+under its type: the header as written, then its members a level deeper.
+
+```voltaic
+pub(crate) class_block_instance : &InstanceDecl -> &str -> bool
+class_block_instance decl source =
+  line = block_header decl source
+  !line.is_empty () && !line.starts_with "instance" && !line.starts_with "unsafe instance"
+
+block_header : &InstanceDecl -> &str -> String
+block_header decl source =
+  rest = (source.get (decl.span.0..source.len ())).unwrap_or ""
+  first = (rest.split '\n').next ().unwrap_or ""
+  words : Vec (&str) = first.split_whitespace ().collect ()
+  words.join " "
+
+pub(crate) class_block_text : &InstanceDecl -> usize -> &str -> String
+class_block_text decl indent source =
+  lead = settled_leading $ &decl.leading
+  head = format! \-> "{(leading_lines (&lead) indent)}{(indent_text indent)}{(block_header decl source)}"
+  | decl.members.is_empty () =
+    return head
+  outer   = ArityScope::block true
+  members = members_text (&decl.members) (indent + 1) source
+  _inner  = ArityScope::block outer
+  format! \-> "{head}\n{members}"
 ```
 
 The functions after it respell a receiver equation's body: `unqualify` renames the

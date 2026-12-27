@@ -1,0 +1,73 @@
+================================================================
+plain = assigns to a field and through a dereference
+================================================================
+
+main =
+  p.x = 10
+  *r = 50
+  c.inner.count = 2
+  total += 1
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (assignment
+      (identifier)
+      (operator)
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (operator)
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (operator)
+      (identifier)
+      (operator)
+      (identifier)
+      (assignment_operator)
+      (number))
+    (assignment
+      (identifier)
+      (assignment_operator)
+      (number))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+a name alone before = is still a binding, and _ = e binds the wildcard
+================================================================
+
+main =
+  x = 1
+  mut y = 2
+  _ = pick 1 2
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (wildcard))
+      (identifier)
+      (number)
+      (number))
+    (expression_statement
+      (parenthesized))))

@@ -1,0 +1,569 @@
+================================================================
+row 1 after an opening bracket (doc 139 §4.1)
+================================================================
+
+main =
+  r = (x -> x * 2)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier))
+        (operator)
+        (number)))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 2 several parameters (doc 139 §4.1)
+================================================================
+
+main =
+  r = (acc x -> acc + x)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier)
+          (identifier))
+        (operator)
+        (identifier)))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 3 a tuple parameter (doc 139 §4.1)
+================================================================
+
+main =
+  r = ((l, r) -> l + r)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (parenthesized_pattern
+            (pattern_run
+              (identifier))
+            (pattern_run
+              (identifier)))
+          (identifier))
+        (operator)
+        (identifier)))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 4 a wildcard parameter (doc 139 §4.1)
+================================================================
+
+main =
+  r = (_ -> 0)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (wildcard)
+          (number))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 5 the unit parameter (doc 139 §4.1)
+================================================================
+
+main =
+  r = (() -> 1)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (parenthesized_pattern)
+          (number))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 6 nullary, bracketed and after a dollar (doc 139 §4.1)
+================================================================
+
+main =
+  r = (-> 42)
+  h = std.thread.spawn $ -> work 1
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (number))))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (identifier)
+      (operator)
+      (identifier)
+      (operator)
+      (lambda
+        (identifier))
+      (number))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 7 a bracketed typed parameter (doc 139 §4.1)
+================================================================
+
+main =
+  r = ((c : char) -> c.is_ascii!)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (typed_parameter
+            (identifier)
+            (type_expression
+              (identifier)))
+          (identifier))
+        (bang_call
+          (operator)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 8 an ascription to an arrow type, not a lambda (doc 139 §4.1)
+================================================================
+
+main =
+  r = (h : fn(u32) -> u32)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (ascription
+          (type_expression
+            (type_expression
+              (identifier))
+            (type_expression
+              (identifier))))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 9 an unbracketed typed parameter, refused by the compiler (doc 139 §4.1)
+================================================================
+
+main =
+  r = (c : char -> c.is_ascii!)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (ascription
+          (type_expression
+            (identifier)))
+        (lambda
+          (identifier))
+        (bang_call
+          (operator)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 10 a binding body, curried (doc 139 §4.1)
+================================================================
+
+main =
+  curried = a -> b -> a + b
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (lambda
+        (identifier)
+        (lambda
+          (identifier)
+          (identifier)))
+      (operator)
+      (identifier))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 11 move (doc 139 §4.1)
+================================================================
+
+main =
+  moved = move x -> x + n
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (lambda
+        (identifier)
+        (identifier))
+      (operator)
+      (identifier))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 12 a handler after else (doc 139 §4.1)
+================================================================
+
+main =
+  parsed = (text.parse! else e -> 0)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (bang_call
+          (operator)
+          (identifier))
+        (else_clause
+          (identifier)
+          (number))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 13 applied (doc 139 §4.1)
+================================================================
+
+main =
+  r = (x -> x) 3
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier)))
+      (number))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 14 a layout body (doc 139 §4.1)
+================================================================
+
+main =
+  r = (xs.map (x ->
+    doubled = x * 2
+    doubled + 1))
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (operator)
+        (identifier)
+        (parenthesized
+          (lambda
+            (identifier)
+            (block_expression
+              (statement_block
+                (binding
+                  (pattern_run
+                    (identifier))
+                  (identifier)
+                  (operator)
+                  (number))
+                (expression_statement
+                  (identifier)
+                  (operator)
+                  (number))))))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 15 in a list (doc 139 §4.1)
+================================================================
+
+main =
+  r = [x -> x, y -> y]
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (list
+        (lambda
+          (identifier)
+          (identifier))
+        (lambda
+          (identifier)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 16 a bare argument, refused by the compiler (doc 139 §4.1)
+================================================================
+
+main =
+  r = xs.map x -> x * 2
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (lambda
+        (identifier)
+        (identifier)
+        (identifier))
+      (operator)
+      (number))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 17 a constructor parameter, refused by the compiler (doc 139 §4.1)
+================================================================
+
+main =
+  r = (Some x -> x)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (type_identifier)
+        (lambda
+          (identifier)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 18 a signature is a type (doc 139 §4.1)
+================================================================
+
+double : u32 -> u32
+
+main =
+  r = 1
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (identifier)
+    (signature_type
+      (identifier)
+      (identifier)))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (number))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+row 19 a labelled argument (doc 139 §4.1)
+================================================================
+
+main =
+  r = run key: (k -> k.len!)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (argument_label
+        (identifier))
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier))
+        (bang_call
+          (operator)
+          (identifier))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+both spellings in one file
+================================================================
+
+main =
+  a = xs.map (\x -> x * 2)
+  b = xs.map (x -> x * 2)
+  c = move \x -> x + n
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier))
+        (operator)
+        (number)))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (identifier)
+      (parenthesized
+        (lambda
+          (identifier)
+          (identifier))
+        (operator)
+        (number)))
+    (binding
+      (pattern_run
+        (identifier))
+      (lambda
+        (identifier)
+        (identifier))
+      (operator)
+      (identifier))
+    (expression_statement
+      (parenthesized))))

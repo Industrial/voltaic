@@ -6,9 +6,11 @@ on consecutive lines aligns its `=` signs, and trailing comments in a run align 
 column for each run.
 
 ```voltaic
+import voltaic_ast::Span
 import voltaic_lexer::{Trivia, TriviaKind, attribute_spelling}
 
 import crate::expr_text::expr_text
+import crate::format::{ArityScope, worded}
 import crate::instance_text::continues_its_line
 import crate::item_text::{bare_block, guard_arm, inline_body, item_text, opens_a_block}
 import crate::pattern_text::{binding_pattern_text, pattern_text}
@@ -260,7 +262,15 @@ handler_text body indent source =
   Some bound = body.handler () else return block_text body (indent + 1) source
   Some split = body.stmts.split_first () else return block_text body (indent + 1) source
   rest = stmts_text split.1 (indent + 1) source
-  format! \-> "with {(expr_text (&bound.value) 0 indent source)}\n{rest}"
+  format! \-> "{(handler_word source split.0.span.0)} {(expr_text (&bound.value) 0 indent source)}\n{rest}"
+
+handler_word : &str -> usize -> &'static str
+handler_word source at =
+  before = (source.get (0..at)).unwrap_or ""
+  begin  = (before.rfind '\n').map_or 0 (\i -> i + 1)
+  line   = (source.get (begin..source.len ())).unwrap_or ""
+  | line.trim_start ().starts_with "do " = "do"
+  | _                                    = "with"
 ```
 
 `code_text` prints an expression in statement position, where loops, `for`, `return` and
@@ -281,7 +291,7 @@ code_text expr indent source =
     | pattern is None         = format! \-> "<- {(expr_text value 0 indent source)}"
   | expr is Expr::Assign { target, op = None, value, .. } && (compound_text target value indent source).is_some () = (compound_text target value indent source).unwrap_or_default ()
   | expr is Expr::Assign { target, op, value, .. }                                                                 =
-    sigil = op.map_or ":" (\o -> o.voltaic_text ())
+    sigil = op.map_or (assign_sigil target value) (\o -> o.voltaic_text ())
     gap =
       | value.as_ref () is Expr::If { .. } or Expr::Case { .. } = "\n"
       | _                                                       = " "
@@ -353,7 +363,29 @@ condition_text condition indent source =
   parts : Vec String = (condition.operands.iter ().map (\operand ->
     | operand is ConditionOperand::Expr expr                          = expr_text expr required indent source
     | operand is ConditionOperand::Pattern { pattern, source = from } = format! \-> "{(expr_text from required indent source)} is {(pattern_text pattern)}")).collect ()
-  parts.join " && "
+  spans : Vec Span = (condition.operands.iter ().map operand_span).collect ()
+  mut out          = String::new ()
+  mut it = parts.iter ().enumerate ()
+  loop
+    Some pair = it.next () else break
+    | pair.0 > 0 && joined_by_and spans[pair.0 - 1] spans[pair.0] = out.push_str " and "
+    | pair.0 > 0                                                  = out.push_str " && "
+    | _                                                           = ()
+    out.push_str pair.1
+  out
+
+assign_sigil : &Expr -> &Expr -> &'static str
+assign_sigil target value =
+  gap = ArityScope::written (target.span ().1, value.span ().0)
+  | gap.is_empty () || gap.trim_start ().starts_with ":=" = ":"
+  | _                                                     = ""
+
+joined_by_and : Span -> Span -> bool
+joined_by_and left right = !(ArityScope::written (left.1, right.0)).contains '\n' && worded left.1 right.0 "and"
+
+operand_span : &ConditionOperand -> Span
+operand_span (ConditionOperand::Expr expr) = expr.span ()
+operand_span (ConditionOperand::Pattern { pattern, source }) = (source.span ().0, pattern.span ().1)
 
 pub(crate) ladder_text : &Expr -> usize -> &str -> String
 ladder_text expr indent source =

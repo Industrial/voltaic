@@ -7,7 +7,7 @@ the closure, and `add` by being called.
 ```voltaic
 main =
   total = 0
-  add   = (x ->
+  add = (x ->
     total += x
     ())
   add 2

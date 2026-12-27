@@ -15,7 +15,7 @@ data Bag
     -- each bag counts its base once more
     each = 3
     println! \-> "each bag adds {each}"
-    base + each
+    it.base + each
 
 main : ()
 main = ()

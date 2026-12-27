@@ -1,0 +1,131 @@
+================================================================
+and, or and not in a value, beside the symbols
+================================================================
+
+main =
+  ready  = loaded and not stale or forced
+  either = (head is None) or flag
+  old    = loaded && !stale || forced
+  bits   = (not mask) & flags
+  negated = not (x is Some _)
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (identifier)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (is_test
+          (pattern_run
+            (type_identifier))))
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator)
+      (operator)
+      (identifier)
+      (operator)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier))
+      (operator)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (parenthesized
+        (identifier)
+        (is_test
+          (pattern_run
+            (type_identifier)
+            (wildcard)))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+or after is continues the pattern
+================================================================
+
+main =
+  tight = head is None or Some 0
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (is_test
+        (pattern_run
+          (type_identifier)
+          (type_identifier)
+          (number))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+a ladder condition splits on and as it does on &&
+================================================================
+
+bucket o =
+  | o is Some n and n > 5    = 1
+  | o is Some 0 && (a or b)  = 2
+  | ready and not stale      = 3
+  | _                        = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (ladder_statement
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (type_identifier)
+              (identifier)))
+          (identifier)
+          (operator)
+          (number))
+        (number))
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (type_identifier)
+              (number)))
+          (parenthesized
+            (identifier)
+            (identifier)))
+        (number))
+      (guard
+        (condition
+          (identifier)
+          (identifier))
+        (number))
+      (guard
+        (number)))))

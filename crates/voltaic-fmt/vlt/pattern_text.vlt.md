@@ -8,46 +8,48 @@
 ```voltaic
 import voltaic_ast::{Pattern, RecordPatternField}
 
+import crate::format::dotted
+
 pub pattern_text : &Pattern -> String
 pattern_text pattern =
-  | pattern is Pattern::Binding ident                     = ident.text.clone ()
-  | pattern is Pattern::Literal { text, .. }              = text.clone ()
-  | pattern is Pattern::Wildcard _                        = String::from "_"
-  | pattern is Pattern::Range { lo, hi, inclusive, .. }   =
+  | pattern is Pattern::Binding ident                       = dotted (&ident.text) ident.span
+  | pattern is Pattern::Literal { text, .. }                = text.clone ()
+  | pattern is Pattern::Wildcard _                          = String::from "_"
+  | pattern is Pattern::Range { lo, hi, inclusive, .. }     =
     dots =
       | *inclusive = "..="
       | _          = ".."
     format! \-> "{lo}{dots}{hi}"
-  | pattern is Pattern::Apply { path, args, .. }          =
-    mut out = path.clone ()
+  | pattern is Pattern::Apply { path, args, span }          =
+    mut out = dotted path (*span)
     mut it = args.into_iter ()
     loop
       Some arg = it.next () else break
       out.push ' '
       out.push_str (&pattern_argument arg)
     out
-  | pattern is Pattern::Tuple { items, .. }               =
+  | pattern is Pattern::Tuple { items, .. }                 =
     inner = joined items
     | items.len () == 1 = format! \-> "({inner},)"
     | _                 = format! \-> "({inner})"
-  | pattern is Pattern::Slice { items, .. }               = format! \-> "[{(joined items)}]"
-  | pattern is Pattern::Record { path, fields, rest, .. } =
+  | pattern is Pattern::Slice { items, .. }                 = format! \-> "[{(joined items)}]"
+  | pattern is Pattern::Record { path, fields, rest, span } =
     mut parts : Vec String = (fields.iter ().map record_field_text).collect ()
     | *rest = parts.push (String::from "..")
 
-    | parts.is_empty () = format! \-> "{path} {{}}"
-    | _                 = format! \-> "{path} {{ {(.join ", " parts)} }}"
-  | pattern is Pattern::As { name, inner, .. }            = format! \-> "{name.text} @ {(beside_a_keyword inner)}"
-  | pattern is Pattern::Rest _                            = String::from ".."
-  | pattern is Pattern::NamedRest { name, .. }            = format! \-> "{name.text} @ .."
-  | pattern is Pattern::RefBinding { name, mutable, .. }  =
+    | parts.is_empty () = format! \-> "{(dotted path (*span))} {{}}"
+    | _                 = format! \-> "{(dotted path (*span))} {{ {(.join ", " parts)} }}"
+  | pattern is Pattern::As { name, inner, .. }              = format! \-> "{name.text} @ {(beside_a_keyword inner)}"
+  | pattern is Pattern::Rest _                              = String::from ".."
+  | pattern is Pattern::NamedRest { name, .. }              = format! \-> "{name.text} @ .."
+  | pattern is Pattern::RefBinding { name, mutable, .. }    =
     | *mutable = format! \-> "ref mut {name.text}"
     | _        = format! \-> "ref {name.text}"
-  | pattern is Pattern::Or alts                           =
+  | pattern is Pattern::Or alts                             =
     printed : Vec String = (alts.iter ().map beside_a_keyword).collect ()
     printed.join " or "
-  | pattern is Pattern::Receiver { binder, ty, .. }       = format! \-> "({binder.text} {(voltaic_parser::juxtaposed (&ty.text))})"
-  | pattern is Pattern::Binary { fields, tail, .. }       =
+  | pattern is Pattern::Receiver { binder, ty, .. }         = format! \-> "({binder.text} {(voltaic_parser::juxtaposed (&ty.text))})"
+  | pattern is Pattern::Binary { fields, tail, .. }         =
     mut parts : Vec String = (fields.iter ().map (\f -> format! \-> "{(pattern_text (&f.value))}:{f.width}{(f.order.suffix ())}")).collect ()
     | tail is Some rest = parts.push (pattern_text rest)
     format! \-> "<<{(.join ", " parts)}>>"

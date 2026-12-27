@@ -949,6 +949,23 @@ or `xs@clone`"*. No clone is ever inserted.
 
 Fixtures: `crates/voltaic-cli/tests/migrate4/borrow/written.vlt.md` and its `.migrated.vlt.md`.
 
+#### Borrows the migrator keeps written (#688, adds to #514's entry)
+
+`migrate4/borrow` deletes a written `&` only where it can show the inference writes the
+same one back, and keeps every other `&`, which is legal 4.0. After `voltaic migrate` a
+file can therefore still hold `&` the compiler would infer; that is expected, not a
+missed migration.
+
+| Kept written | Why |
+|---|---|
+| `f (&x)` where the inference leaves `x`'s type unsettled | the build would pass `x` as written |
+| one of two guards on the same subject, `\| f (&a) is Ok _ =` / `\| f (&a) is Err e =` | the two are one `match`; deleting in one alone splits it |
+| a `&` whose deletion unsettles another argument, or moves a definition's judged type | the result is checked against a second inference |
+| any `&` in a definition with no written signature that takes arguments | the `&` is evidence for the signature Lattice infers |
+
+Delete such a `&` by hand once the surrounding code gives the inference what it needs, a
+written signature most often; the compiler's `E0308` names any that must stay.
+
 #### `mut` is inferred from use (#518)
 
 A binding is `mut` in the Rust when something mutates it: an assignment, a compound

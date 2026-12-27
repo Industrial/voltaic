@@ -23,17 +23,17 @@ assignment at any depth.
 ```voltaic
 summed : &[i64] -> i64
 summed xs =
-  total  = 0
-  i      = 0
+  total = 0
+  i     = 0
   loop
     | i >= xs.len! =
       break
     total = total + xs[i]
-    i = i + 1
-  seen   = 0
+    i     = i + 1
+  seen = 0
   xs.iter!.for_each (\x ->
     seen = seen + x)
-  counts = vec! [0]
+  counts = vec![0]
   counts[0] = seen
   total + counts[0]
 ```
@@ -44,7 +44,7 @@ assign the outer `n`.
 ```voltaic
 kept : i32
 kept =
-  n     = 1
+  n = 1
   inner =
     inner_n = 2
     inner_n * 10

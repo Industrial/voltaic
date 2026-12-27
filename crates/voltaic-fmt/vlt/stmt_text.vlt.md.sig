@@ -18,8 +18,12 @@ compound_op : &BinaryOp -> bool @ __vlt_a0 shared
 pure_place : &Expr -> bool @ expr shared
 compound_text : &Expr -> &Expr -> usize -> &str -> Option<String> ! none @ target shared, value shared, indent shared, source shared
 handler_text : &Block -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ body owned, indent shared, source owned
+handler_word : &str -> usize -> &str @ source shared, at shared
 code_text : &Expr -> usize -> &str -> String ! mut at + mut end + mut i + mut j + mut out + mut widest + diverge @ expr shared, indent owned, source owned
 condition_text : &Condition -> usize -> &str -> String @ condition shared, indent shared, source shared
+assign_sigil : &Expr -> &Expr -> &str @ target shared, value shared
+joined_by_and : Span -> Span -> bool @ left shared, right shared
+operand_span : &ConditionOperand -> Span @ __vlt_a0 shared
 ladder_text : &Expr -> usize -> &str -> String ! diverge @ expr shared, indent shared, source shared
 ladder_rows : &Expr -> usize -> &str -> &mut Vec<(String, Option<String>)> -> () ! diverge @ expr shared, indent owned, source owned, rows shared
 ladder_arm : &Block -> bool -> usize -> &str -> String @ body owned, last shared, indent owned, source owned

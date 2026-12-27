@@ -1,0 +1,62 @@
+================================================================
+a rust block's layout body is opaque Rust, as an item and as a value
+================================================================
+
+rust
+  fn helper() -> u32 { std::cmp::max(1, 2) }
+  static LIMIT: u32 = 4;
+
+read_back n =
+  p = &raw const n
+  v = rust
+    unsafe { *p }
+  v
+
+----------------------------------------------------------------
+
+(source_file
+  (inline_rust
+    (rust_body
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)
+      (rust_token)))
+  (equation
+    (identifier)
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (operator)
+      (identifier)
+      (identifier)
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (rust_hatch
+        (rust_body
+          (rust_token)
+          (rust_token))))
+    (expression_statement
+      (identifier))))
+
+================================================================
+a rust block in the string form is unchanged
+================================================================
+
+rust "fn two() -> u32 { 2 }"
+
+----------------------------------------------------------------
+
+(source_file
+  (inline_rust
+    (string)))

@@ -20,6 +20,9 @@ describe p =
 main =
   print "{(describe (Point x: 0 y: 5))}"
   print "{(describe (Point x: 4 y: 0))}"
-  Point { x, y } = Point y: 2 x: 1
+  Point {
+    x,
+    y,
+  } = Point y: 2 x: 1
   print "{x} {y}"
 ```

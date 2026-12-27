@@ -36,7 +36,7 @@ const ROOTS: [&str; 5] = [
   "examples",
 ];
 
-const EXCLUDED_DIRS: [&str; 12] = [
+const EXCLUDED_DIRS: [&str; 11] = [
   "crates/voltaic-cli/tests/fmt_literate/",
   "crates/voltaic-driver/tests/literate/",
   "crates/voltaic-lsp/tests/literate/",
@@ -48,10 +48,9 @@ const EXCLUDED_DIRS: [&str; 12] = [
   "crates/voltaic-lexer/tests/macro_body/",
   "crates/voltaic-fmt/tests/fmt/",
   "crates/voltaic-mcp/tests/fixtures/",
-  "crates/voltaic-parser/tests/both_spellings/",
 ];
 
-const EXCLUDED_FILES: [&str; 27] = [
+const EXCLUDED_FILES: [&str; 22] = [
   "docs/canonical/variants.vlt",
   "examples/lexical.vlt",
   "crates/voltaic-cli/tests/check/syntax.vlt",
@@ -73,15 +72,9 @@ const EXCLUDED_FILES: [&str; 27] = [
   "crates/voltaic-cli/tests/migrate/multi_pipe.vlt",
   "crates/voltaic-cli/tests/migrate/pipeline.vlt",
   "crates/voltaic-cli/tests/migrate/compound.vlt",
-  "crates/voltaic-cli/tests/check/or_pattern_binder.vlt.md",
-  "crates/voltaic-cli/tests/run/dotted_paths.vlt.md",
-  // Batch 5's 4.0 spellings, which the formatter prints back as 3.x until
-  // batch 6 and so changes what they build to: `from` on a variant, a foreign
-  // class block under its type, and an inner-scope `=` that assigns.
-  "crates/voltaic-cli/tests/migrate4/newtype/declarations.migrated.vlt.md",
+  // The 3.x input of #511's `reassign` rewrite: it writes `count := count + k`,
+  // which the formatter prints `count += k`, a compound assignment in the Rust.
   "crates/voltaic-cli/tests/migrate4/reassign/assigns.vlt.md",
-  "crates/voltaic-cli/tests/run/class_block_foreign.vlt.md",
-  "crates/voltaic-cli/tests/run/error_from.vlt.md",
 ];
 
 fn workspace_root() -> PathBuf {

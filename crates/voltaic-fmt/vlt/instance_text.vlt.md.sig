@@ -17,8 +17,11 @@ item_keys : &Item -> &[Trivia] -> &str -> (Option<String>, Option<String>) @ ite
 member_keys : &ClassMember -> &[Trivia] -> &str -> (Option<String>, Option<String>) @ member shared, lead owned, text shared
 spaced : Vec<(String, Option<String>, Option<String>)> -> String ! mut previous @ pieces shared
 flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(String, Option<String>, Option<String>)> -> &Option<String> -> usize -> () ! mut previous @ owned shared, group shared, open shared, indent shared
-items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + diverge @ items shared, indent shared, source shared
+items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + diverge @ items shared, indent shared, source owned
 field_names : &DataDecl -> Vec<String> @ decl shared
+class_block_instance : &InstanceDecl -> &str -> bool @ decl shared, source shared
+block_header : &InstanceDecl -> &str -> String @ decl shared, source shared
+class_block_text : &InstanceDecl -> usize -> &str -> String ! mut pending + mut previous @ decl shared, indent shared, source shared
 char_quote : &[char] -> usize -> bool @ chars shared, at shared
 ident_char : char -> bool @ c shared
 bare_use : &str -> &str -> bool ! mut at + mut quoted + diverge @ text shared, word shared

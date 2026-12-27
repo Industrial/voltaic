@@ -8,6 +8,6 @@ written `move`.
 main =
   n      = 21
   label  = "answer".to_string ()
-  handle = std::thread::spawn (-> format! "{label} {(n * 2)}")
+  handle = std::thread::spawn $ -> format "{label} {(n * 2)}"
   print "{(handle.join ().unwrap ())}"
 ```

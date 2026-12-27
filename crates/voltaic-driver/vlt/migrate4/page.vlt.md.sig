@@ -1,6 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
-step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, sidecar shared
+migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
+step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path owned, rewrite owned, page owned, sidecar owned
+gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
+moved_across : GateShape -> Refusal -> Refusal @ shape shared, refusal owned
 whole_file : String -> Refusal @ reason owned
 shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape shared, admits shared, renames shared, path owned, original shared, migrated owned
 built : &Path -> &str -> Gate @ path shared, migrated shared
@@ -9,6 +11,10 @@ sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str
 without_dropped : &str -> &str -> &[String] -> String @ was shared, now shared, dropped shared
 in_line_order : &str -> String @ text shared
 fixpoint : &str -> bool @ text shared
+built_both : &Path -> &str -> Option<(String, String)> ! none @ path shared, text shared
+canonical : &str -> &str -> String ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge @ before shared, after shared
+changed_runs : &[&str] -> &[&str] -> Vec<bool> ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge @ was shared, now shared
+reaches : &[bool] -> &[&str] -> &Hunk -> bool @ near shared, now shared, hunk shared
 spliced : &Path -> &str -> &str -> &str -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ path shared, page shared, before shared, after shared
 prose_touched : usize -> Refusal @ line owned
 blocks_of : &Path -> &str -> Vec<(usize, usize)> @ path shared, page owned

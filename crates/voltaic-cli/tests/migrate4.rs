@@ -274,11 +274,13 @@ fn a_rewrite_that_adds_lines_splices_at_the_right_place() {
     &[rewrite("lines_added", GateShape::Tests, lines_added)],
   );
   assert_eq!(outcome.stopped, None);
+  // The added lines join the run of bindings below them, so the page layer lays
+  // them out as the formatter would, aligned with `probe_local` (doc 142 §4.1).
   let mut expected: Vec<&str> = Vec::new();
   for line in lines(&page) {
     expected.push(line);
     if line == "twice n =" {
-      expected.extend(["  probe_a = 1", "  probe_b = 2"]);
+      expected.extend(["  probe_a     = 1", "  probe_b     = 2"]);
     }
   }
   assert_eq!(lines(&outcome.text), expected);

@@ -44,7 +44,7 @@ main =
   r = Point
     y: noted "y" 2
     x: noted "x" 1
-  s = Point y: 7 ...q
+  s    = Point y: 7 ...q
   near = Line from: (Point x: 0 y: 0) to: (Point x: 1 y: 1)
   far = Line
     from: Point

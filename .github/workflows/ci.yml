@@ -58,10 +58,11 @@ jobs:
   gates:
     name: Bootstrap + gates (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.shard == 'slow' && 150 || 90 }}
     # Two shards share every setup step. `slow` runs only `signature_pass`, whose
     # `every_removable_signature_is_measured` alone took over 72 minutes and
-    # grows with the corpus; `main` runs everything else (nextest's `gates`
+    # grows with the corpus (past 87 at batch 6, so `slow` gets the 150 minutes
+    # the pre-publish gate has); `main` runs everything else (nextest's `gates`
     # profile, .config/nextest.toml, excludes that binary). `ci-pass` needs this
     # job, and a matrix job's result is the worst of its shards, so it still
     # requires both.

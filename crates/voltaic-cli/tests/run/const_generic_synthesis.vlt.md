@@ -17,7 +17,7 @@ padded : [u8; WIDTH] -> usize
 padded xs = xs.len ()
 
 shout : Into String t => t -> String
-shout s = (s.into ()).to_uppercase ()
+shout s = s.into ().to_uppercase ()
 
 convert : From t u => t -> u
 convert t = t.into ()
@@ -35,10 +35,10 @@ call : f -> String where for<'a> f: &'a str -> &'a str
 call f = (f "word").to_string ()
 
 main =
-  bytes = [7u8, 8, 9, 10]
-  three = [1u8, 2, 3]
+  bytes      = [7u8, 8, 9, 10]
+  three      = [1u8, 2, 3]
   wide : u64 = convert 5u32
-  counts = vec! \-> 1u64 \-> 2
+  counts     = vec! \-> 1u64 \-> 2
   print "{first bytes} {padded three} {shout "hi"} {wide}"
   print "{size "four"} {longer "ab" "cde"} {total counts} {call (\s -> s)}"
 ```

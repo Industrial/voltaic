@@ -95,6 +95,35 @@ module.exports = grammar({
 	// declaring it is more honest than a precedence that would silently prefer
 	// one reading.
 	conflicts: ($) => [
+		// #507: a bare lambda shares its parameters with a pattern, an operand
+		// and a handler binder, and its `_` with a hole and a guard's catch-all;
+		// the `->` decides. Six are doc 139 §1.3's probe's; the first two come from
+		// `_` becoming an operand (a hole) beside a guard's `_` and an assignment.
+		[$.guard, $.wildcard],
+		[$.assignment, $._expression_part],
+		[$._expression_part, $.lambda, $.else_clause],
+		[$._expression_part, $.typed_parameter],
+		[$._pattern, $._expression_part, $.lambda],
+		[$._pattern, $.lambda],
+		[$.equation, $._pattern, $._expression_part, $.lambda],
+		[$._expression_part, $.lambda],
+		// #521: `MAX : usize = 1024` is a module value and, to its `=`, a
+		// signature; dynamic precedence picks the value.
+		[$._module_value, $.signature, $._pattern, $._expression_part],
+		[$._signature_part, $._value_type_part],
+		// #509: after a `.` the parser cannot tell `x.f!` from the member
+		// access `x.f` until the glued `!`, so both readings are carried.
+		[$._expression_part, $.bang_call, $.section],
+		[$._expression_part, $.bind_block, $.bang_call],
+		[$._expression_part, $.bang_call],
+		// #523: a class block at the left margin, `std.fmt.Display Square` with
+		// members under it, shares its first words with an equation, a statement
+		// and a constraint clause; the `_indent` and the `=` decide.
+		[$.class_block, $.constraints, $._pattern, $._expression_part],
+		[$.class_block, $._pattern, $._expression_part],
+		[$.class_block, $._expression_part],
+		[$.class_block, $.constraints, $.equation, $._pattern, $._expression_part],
+		[$.class_block, $.equation, $._pattern, $._expression_part],
 		[$.constructor, $.block_constructor],
 		// Row v2: whether an indented macro body ends its statement is decided by
 		// the token after its `_dedent`, so both readings are carried that far.
@@ -161,6 +190,7 @@ module.exports = grammar({
 				$.errors_declaration,
 				$.test_declaration,
 				$.const_declaration,
+				alias($._module_value, $.const_declaration),
 				$.extern_block,
 				$.inline_rust,
 				// Plan 87, and **before** `equation` deliberately. `pattern Origin
@@ -184,6 +214,11 @@ module.exports = grammar({
 				$.signature,
 				$.equation,
 				$.attribute,
+				// #523 (doc 141 §4.1): a class block at the left margin is the home of
+				// an instance for a type declared elsewhere, `std.fmt.Display Square`
+				// with its members under it. One for a type the file declares is
+				// `VLT0179`, the compiler's refusal; the grammar reads both alike.
+				$.class_block,
 			),
 
 		// `pub`, `pub(crate)`, `pub(super)`, `pub(in path)`. Voltaic
@@ -214,9 +249,13 @@ module.exports = grammar({
 			),
 
 		// Not `path`: an import may end in a brace list — `std::fmt::{self, Write}`
-		// — which no expression path does.
+		// — which no expression path does. #512 (doc 141 §1.2): the 4.0 spelling
+		// separates segments with `.`, `import std.collections.{BTreeMap, BTreeSet}`
+		// and `import a.b.*`, and the window reads both.
 		import_path: ($) =>
-			token(/[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_*]*)*(::\{[^}]*\})?/),
+			token(
+				/[A-Za-z_][A-Za-z0-9_]*((::|\.)[A-Za-z_*][A-Za-z0-9_*]*)*((::|\.)\{[^}]*\})?/,
+			),
 
 		module: ($) =>
 			seq(
@@ -236,28 +275,36 @@ module.exports = grammar({
 		// Plan 45 leaf 1's item form, plus plan 64 leaf 4's layout body. Both
 		// spellings, because the lexer produces one token for the string form
 		// and another for the indented block, and the parser accepts either.
+		//
+		// #524 (doc 141 §5.1): the layout body is **Rust**, and since 4.0 moves
+		// `unsafe`, `extern`, `union` and `static` into it, it is read as the
+		// verbatim body of a macro is: a balanced tree of opaque leaves. It was a
+		// Voltaic statement block, which only worked while the Rust in it happened
+		// to look like Voltaic; `unsafe { *p }` and `fn f() -> u32 { … }` do not.
+		// `prec(1)`: in a module body an item and a statement are both live, and
+		// the layout form is then also `_rust_block_hatch` as a statement; the
+		// item reading is the one the compiler takes.
 		inline_rust: ($) =>
-			seq(
-				"rust",
-				choice(
-					seq(field("code", $.string), $._newline),
-					seq($._newline, field("code", $.statement_block)),
+			prec(
+				1,
+				seq(
+					"rust",
+					choice(
+						seq(field("code", $.string), $._newline),
+						field("code", alias($._indented_macro_body, $.rust_body)),
+					),
 				),
 			),
 
 		// Plan 64 leaf 4's expression position. `rust` opening a *value* rather
 		// than an item: `markup = rust` with the DSL on the lines under it.
-		rust_hatch: ($) =>
-			prec(
-				-1,
-				seq(
-					"rust",
-					choice(
-						field("code", $.string),
-						seq($._newline, field("code", $.statement_block)),
-					),
-				),
-			),
+		rust_hatch: ($) => prec(-1, seq("rust", field("code", $.string))),
+
+		// The layout form ends with its own `_dedent`, so it is a block value
+		// (`_block_expression`) and not a part of the flat run: as a part, the
+		// line after the block joined the binding the block was the value of.
+		_rust_block_hatch: ($) =>
+			seq("rust", field("code", alias($._indented_macro_body, $.rust_body))),
 
 		// Plan 45 leaf 3. The declarations are signatures, which the grammar
 		// already has a rule for — doc 01 §26's FFI requirement needs no shape of
@@ -309,6 +356,7 @@ module.exports = grammar({
 							// next real line is at column zero, so the scanner emits
 							// DEDENT and never a NEWLINE.
 							seq($._indent, $.deriving, $._dedent),
+							$._member_block,
 						),
 					),
 					seq($._indent, $._alternatives, $._dedent),
@@ -326,6 +374,7 @@ module.exports = grammar({
 						choice(
 							seq(optional($.deriving), $._newline),
 							seq($._indent, $.deriving, $._dedent),
+							$._member_block,
 						),
 					),
 				),
@@ -363,18 +412,59 @@ module.exports = grammar({
 						// #418: a class block, a type at member indent with its
 						// members indented under it.
 						$.class_block,
+						// #523: `@allow dead_code` above a class block or a member.
+						$.attribute,
 					),
 				),
 				$._dedent,
 			),
 
+		// #523 (doc 141 §4.1): the 4.0 home of an instance. The header may name
+		// a foreign class by its dotted path (`std.fmt.Display`), carry a
+		// constraint clause (`std.fmt.Display a => std.fmt.Display`), or be
+		// `Self` for the type's inherent members; a member may carry an attribute.
 		class_block: ($) =>
 			seq(
-				field("class", $.type_identifier),
+				optional($.constraints),
+				field(
+					"class",
+					choice(
+						$.type_identifier,
+						alias($._class_path, $.path),
+						$.self_expression,
+					),
+				),
 				repeat($.type_expression),
 				$._indent,
-				repeat1(choice($.equation, $.signature, $._newline)),
+				repeat1(choice($.equation, $.signature, $.attribute, $._newline)),
 				$._dedent,
+			),
+
+		// What may stand indented under a `data` whose constructors are already
+		// written: members, their signatures, class blocks and attributes. #523
+		// put the class blocks there, under `data Meters f64` or
+		// `data Server = Server`, where only a `deriving` line could stand before.
+		//
+		// `prec.dynamic`: under `data Server = Server` the same block also reads
+		// as a record constructor with no fields and only members, and the
+		// compiler reads it as members of the one constructor already written.
+		_member_block: ($) =>
+			prec.dynamic(
+				1,
+				seq(
+					$._indent,
+					optional(seq($.deriving, $._newline)),
+					repeat1(
+						choice(
+							$.equation,
+							$.signature,
+							$.class_block,
+							$.attribute,
+							$._newline,
+						),
+					),
+					$._dedent,
+				),
 			),
 
 		block_constructor: ($) =>
@@ -399,7 +489,15 @@ module.exports = grammar({
 		constructor: ($) =>
 			seq(
 				field("name", $.type_identifier),
-				optional(choice($.record_fields, repeat1($.type_expression))),
+				optional(
+					choice(
+						$.record_fields,
+						repeat1($.type_expression),
+						// #522 (doc 141 §3.1): `errors`' conversion moves into `data`,
+						// `| Parse from std.num.ParseIntError "not a number: {0}"`.
+						seq("from", field("source", $.type_expression)),
+					),
+				),
 				// Doc 86 §4.4: a trailing string literal makes the declaration an
 				// error type, and the emitter it reaches is the one `errors` used —
 				// enum, `Display`, `Error`. The construct is deleted; its output is
@@ -683,8 +781,19 @@ module.exports = grammar({
 		// An all-uppercase head such as `instance Show Point Thing` was never
 		// affected, because `Thing` cannot be a constraint's variable. That is how
 		// a three-name head looked like it already worked.
+		// #523 (doc 141 §4.2): a bound may name its class by a dotted path,
+		// `std.fmt.Display a =>`.
 		constraints: ($) =>
-			seq(sep1(seq($.type_identifier, $.identifier), ","), "=>"),
+			seq(
+				sep1(
+					seq(
+						choice($.type_identifier, alias($._class_path, $.path)),
+						$.identifier,
+					),
+					",",
+				),
+				"=>",
+			),
 
 		errors_declaration: ($) =>
 			seq(
@@ -742,6 +851,28 @@ module.exports = grammar({
 		// node**. `prec.dynamic` could not fix it, because the signature reading
 		// was not losing a choice: it was already dead. `_signature_group` has
 		// the cause and the fix.
+		// #521 (doc 140 §10.1): a module-scope value is written with its type
+		// and value on one line and no `const`, `MAX : usize = 1024`, and the
+		// compiler infers the `const`. It is a `const_declaration` to the queries,
+		// which is what it lowers to. A signature's flat run also takes `=`
+		// (`Iterator<Item = u8>`), so the line reads as a signature too, and this
+		// reading wins by dynamic precedence. An item only: inside a block the
+		// same line is a binding with an ascription.
+		_module_value: ($) =>
+			prec.dynamic(
+				// 2, not 1: a juxtaposed type, `Cell u32`, carries -1 of its own.
+				2,
+				seq(
+					optional($.visibility),
+					field("name", choice($.type_identifier, $.identifier)),
+					":",
+					field("type", alias(repeat1($._value_type_part), $.signature_type)),
+					"=",
+					field("value", $._expression),
+					$._newline,
+				),
+			),
+
 		signature: ($) =>
 			seq(
 				optional($.visibility),
@@ -753,7 +884,7 @@ module.exports = grammar({
 				// against — `data`, `class` and `type` all carry a keyword.
 				// Plan 98 (#31): `Square::unit : Self`, the signature of a member that
 				// takes no `self`.
-				optional(seq(field("owner", $.type_identifier), "::")),
+				optional(seq(field("owner", $.type_identifier), $._owner_separator)),
 				field(
 					"name",
 					choice($.identifier, $.type_identifier, alias("unit", $.identifier)),
@@ -768,6 +899,11 @@ module.exports = grammar({
 		// type-level language of their own, and §1.2's answer is that a highlight
 		// query wants the tokens rather than the shape.
 		signature_type: ($) => repeat1($._signature_part),
+
+		// #512 (doc 141 §1.1): an associated function is `Counter.start` in 4.0,
+		// `Counter::start` in 3.x. The `.` is glued, as it is in the compiler's
+		// path, so `Counter .start` is not an owner.
+		_owner_separator: (_) => choice("::", token.immediate(".")),
 
 		// Plan 105. A parenthesis in a signature is a **delimited group**, not
 		// two more punctuation tokens in the flat run, and the reason is the
@@ -849,9 +985,32 @@ module.exports = grammar({
 				// (a rest pattern's) and the lexer prefers it to two `.`s.
 				"..",
 				$._type_punctuation,
+				// `<Item = u64>`. A literal rather than in `_type_punctuation` since
+				// #521, whose module value `MAX : usize = 1024` ends its type at
+				// the `=`: the two readings must lex the line alike.
+				"=",
 				// #141's unit after a number type, `f64 m/s²`.
 				$.unit_separator,
 				$.unit_power,
+			),
+
+		// #521: a module value's type, the signature run's parts with no
+		// top-level `=` (it ends the type) and no `->` (a module value is not
+		// a function, and without the arrow `f : impl Iterator<Item = u8>` cannot
+		// read as a value `u8 >`).
+		_value_type_part: ($) =>
+			choice(
+				$._signature_group,
+				$.type_identifier,
+				$.identifier,
+				$.lifetime,
+				$.number,
+				"mut",
+				"&",
+				// So `Monad m => …` lexes as the signature's `=>` and not as the
+				// value's `=`: the two readings must lex alike.
+				"=>",
+				$._type_punctuation,
 			),
 
 		_type_punctuation: (_) =>
@@ -878,7 +1037,6 @@ module.exports = grammar({
 					// clean parse. `AGENTS.md` says to run the input; it does not say
 					// the run can lie about which input it ran.
 					":",
-					"=",
 					"?",
 					// `impl Future<Output = T> + Send + 'static`, which was an
 					// `ERROR` at the `+` until the `async_move_block` probe wrote one.
@@ -900,7 +1058,7 @@ module.exports = grammar({
 				// and both halves of the declaration have to spell the same name.
 				// Plan 98 (#31): `Square::unit = …`, a member that takes no `self`,
 				// defined the way it is called.
-				optional(seq(field("owner", $.type_identifier), "::")),
+				optional(seq(field("owner", $.type_identifier), $._owner_separator)),
 				field(
 					"name",
 					choice($.identifier, $.type_identifier, alias("unit", $.identifier)),
@@ -1037,8 +1195,15 @@ module.exports = grammar({
 
 		// --------------------------------------------------------- class members
 
+		// The item reading wins a tie: `pure a = Ok a` in an `instance` body is
+		// an equation, not a binding of the pattern `pure a`. The tie used to
+		// fall that way by itself, and #507's lambda alternatives tipped it.
 		block: ($) =>
-			seq($._indent, repeat1(choice($._item, $._statement)), $._dedent),
+			seq(
+				$._indent,
+				repeat1(choice(prec.dynamic(1, $._item), $._statement)),
+				$._dedent,
+			),
 
 		// ----------------------------------------------------------- statements
 
@@ -1181,8 +1346,27 @@ module.exports = grammar({
 				// `docs/GRAMMAR.md` assignment row lists *"a name, a field, an index,
 				// a deref target and Rust's destructuring assignment"* and did not
 				// list this one.
-				field("target", choice($._expression, $.wildcard)),
-				field("operator", $.assignment_operator),
+				choice(
+					seq(
+						field("target", choice($._expression, $.wildcard)),
+						field("operator", $.assignment_operator),
+					),
+					// #511 (doc 140 §5.1): plain `=` reassigns in 4.0, `p.x = 10`,
+					// `*r = 50`. A name alone on the left is still a binding to this
+					// grammar: whether `x = 1` binds or reassigns is the scope's
+					// question, and `binding` wins that tie by dynamic precedence. A
+					// place no pattern can be, a field or a dereference, can only be
+					// an assignment. `_ = e` stays a binding of the wildcard.
+					// -3, not -1: a binding whose ascription is a juxtaposed type,
+					// `xs : Vec u32 = …`, carries -1 of its own.
+					prec.dynamic(
+						-3,
+						seq(
+							field("target", $._expression),
+							field("operator", alias("=", $.assignment_operator)),
+						),
+					),
+				),
 				field("value", $._expression),
 				$._newline,
 			),
@@ -1236,9 +1420,13 @@ module.exports = grammar({
 		// #135: `with h` and the code it handles indented below it. The handler
 		// is any expression; a `with` whose next tokens are a name and `=` is the
 		// callback bind above.
+		// #526 (doc 141 §7.3): `with h` is culled and `do h` is its 4.0
+		// spelling, `do Console` or `do Prefixed prefix: "!! "` with the body
+		// indented under it. `do` with no handler is still `bind_block`; the
+		// token after the word decides.
 		handler_statement: ($) =>
 			seq(
-				"with",
+				choice("with", $.reserved_word),
 				field("handler", $._expression),
 				field("body", $.statement_block),
 			),
@@ -1265,7 +1453,9 @@ module.exports = grammar({
 		// may be a pattern test — `Some v = o`. Kept as a rule rather than folded
 		// into the flat expression because `locals.scm` wants the bindings a
 		// pattern test introduces.
-		condition: ($) => sep1(choice($.pattern_test, $._expression), "&&"),
+		// #506: a ladder condition splits on `and` where it splits on `&&`.
+		condition: ($) =>
+			sep1(choice($.pattern_test, $._expression), choice("&&", "and")),
 
 		// Plan 60: **scrutinee first**, joined by `is`. The pattern is still a
 		// run — `Some v` and `Poll::Ready v` are two patterns juxtaposed — and
@@ -1476,6 +1666,7 @@ module.exports = grammar({
 				$.list,
 				$.binary_construction,
 				$.record_literal,
+				$.bang_call,
 				$.macro_call,
 				$.rust_hatch,
 				$.path,
@@ -1511,6 +1702,12 @@ module.exports = grammar({
 				// live, so the literal is what gets lexed, and an expression that
 				// could not take it lost `(2..n).len ()` to the pattern reading.
 				alias("..", $.operator),
+				// #509: `.` is a literal token of `bang_call`, so the same applies.
+				alias(".", $.operator),
+				// Plan 85's hole, `f _ 1`. It lexed as an `identifier` until #507
+				// made `_` a lambda parameter, `(_ -> 0)`: where that is live the
+				// literal `_` is what gets lexed, so the run takes it too.
+				$.wildcard,
 				alias("..=", $.operator),
 				alias("@", $.operator),
 				// Keywords, not part of the `operator` token: inside
@@ -1524,6 +1721,13 @@ module.exports = grammar({
 				// ladder condition still reads `pattern_test`, which is where a
 				// pattern binds, and wins the tie by dynamic precedence.
 				$.is_test,
+				// #506 (doc 139 §3.1): the 4.0 boolean words, at the symbols' rungs.
+				// Keywords so every highlighter colours them; contextual in the
+				// compiler until refusal, and here too, because a word tree-sitter
+				// cannot take in a state is lexed as the identifier it also is.
+				"and",
+				"or",
+				"not",
 			),
 
 		// A value that **is** a block: it ends with its own `_dedent` and so
@@ -1545,7 +1749,12 @@ module.exports = grammar({
 		// reached only where a **value** is wanted. `binding` is that position
 		// here.
 		_block_expression: ($) =>
-			choice($.async_block, $.unsafe_block, $.bind_block),
+			choice(
+				$.async_block,
+				$.unsafe_block,
+				$.bind_block,
+				alias($._rust_block_hatch, $.rust_hatch),
+			),
 
 		// Doc 87 §5.7: §2.2's ladder, admissible wherever a value is. The shape is
 		// the equation's own — `_indent`, the ladder, `_dedent` — minus the
@@ -1666,6 +1875,23 @@ module.exports = grammar({
 				),
 			),
 
+		// #509 (doc 139 §6.1): `x.f!` is the method call with no arguments, and
+		// never a macro, because Rust has no method macros — the token before the
+		// name decides, type-free. So unlike a bare `name!` it takes no verbatim
+		// body: an indented block after `do h.with!` is the `do`'s body, and a
+		// glued `[` after it is an index, `counts.borrow_mut![at]`. The `.` is
+		// the `operator` token's, read here as a literal for the same reason
+		// `..` is (#565): where both are live the literal is what gets lexed.
+		bang_call: ($) =>
+			prec.dynamic(
+				1,
+				seq(
+					alias(".", $.operator),
+					field("name", $.identifier),
+					token.immediate("!"),
+				),
+			),
+
 		// Row v2's verbatim body: `name! { … }`, `name! ( … )`, `name! [ … ]`, or
 		// an indented block under a bare `name!`. The compiler lexes it as one
 		// Rust token tree and copies it through, so nothing inside is Voltaic;
@@ -1720,6 +1946,58 @@ module.exports = grammar({
 		rust_token: (_) => token(prec(-1, /[^\s(){}\[\]"]+/)),
 
 		lambda: ($) =>
+			prec.left(
+				choice(
+					$._backslash_lambda,
+					// #507 (doc 139 §4.1): the 4.0 lambda has no backslash. Its
+					// parameters are names, `_`, `()` and bracketed patterns, and a
+					// typed parameter is bracketed, `(c : char) -> …`: an unbracketed
+					// one is a real conflict with an ascription (§1.3). Where it may
+					// stand, the start of a slot, is the compiler's rule (`VLT0171`);
+					// here every reading is carried to the `->`, which settles it.
+					//
+					// `prec.dynamic(-1)`: in a 3.x `instance` block a member's
+					// signature, `size : Self -> u32`, also reads as an ascription
+					// followed by a nullary lambda, and the signature is meant.
+					// A nullary one costs one more, so `(() -> 1)` is a lambda over
+					// the unit pattern and not a unit value beside `-> 1` (row 5).
+					prec.dynamic(
+						-2,
+						seq(
+							optional("move"),
+							"->",
+							field(
+								"body",
+								choice($._expression, $._block_expression, $.block_expression),
+							),
+						),
+					),
+					prec.dynamic(
+						-1,
+						seq(
+							optional("move"),
+							field(
+								"parameters",
+								repeat1(
+									choice(
+										$.identifier,
+										$.wildcard,
+										$.parenthesized_pattern,
+										seq("(", $.typed_parameter, ")"),
+									),
+								),
+							),
+							"->",
+							field(
+								"body",
+								choice($._expression, $._block_expression, $.block_expression),
+							),
+						),
+					),
+				),
+			),
+
+		_backslash_lambda: ($) =>
 			prec.left(
 				seq(
 					// `move` precedes the backslash, as `lambda` in the
@@ -1828,6 +2106,9 @@ module.exports = grammar({
 				choice(
 					seq($.operator, $._expression_part),
 					seq($._expression_part, $.operator),
+					// `.` is lexed as `bang_call`'s literal where that is live (#509),
+					// so the field section `(.age)` names it too.
+					seq(alias(".", $.operator), $._expression_part),
 				),
 				")",
 			),
@@ -1854,7 +2135,9 @@ module.exports = grammar({
 		else_clause: ($) =>
 			seq(
 				"else",
-				optional(seq(field("binder", $.identifier), "->")),
+				// `prec.dynamic` since #507: `e -> 2` is also a bare lambda, and a
+				// handler's binder is the reading doc 139 §4.1 row 12 keeps.
+				optional(prec.dynamic(1, seq(field("binder", $.identifier), "->"))),
 				$._expression,
 			),
 		// #466: `<<version:4, ihl:4, rest>>` builds bytes, the inverse of
@@ -1955,6 +2238,7 @@ module.exports = grammar({
 								$.identifier,
 								$.lifetime,
 								seq("(", sep1($.type_expression, ","), ")"),
+								$.arrow_type,
 							),
 						),
 					),
@@ -1993,7 +2277,16 @@ module.exports = grammar({
 					optional(seq(";", choice($.number, $.identifier, $.type_identifier))),
 					"]",
 				),
+				$.arrow_type,
 			),
+
+		// #525 (doc 141 §6.1): a parenthesised arrow is a function type,
+		// `(i32 -> i32)`, `Fold (i32 -> i32 -> i32)`, in a field, a variant, an
+		// ascription or as another type's argument. Which Rust it lowers to, and
+		// where it is refused (`VLT0136`), is the compiler's question; a signature
+		// reads its arrows in its own flat run.
+		arrow_type: ($) =>
+			seq("(", $.type_expression, repeat1(seq("->", $.type_expression)), ")"),
 
 		// --------------------------------------------------------------- tokens
 
@@ -2057,9 +2350,28 @@ module.exports = grammar({
 		// reading the `r` as an ordinary identifier's first character.
 		identifier: (_) => /r#[a-z_][A-Za-z0-9_]*|[a-z_][A-Za-z0-9_]*/,
 		type_identifier: (_) => /[A-Z][A-Za-z0-9_]*/,
-		path: (_) => token(/[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)+/),
+		// #512 (doc 141 §1.1): a 4.0 path is dotted, `Shape.Circle`,
+		// `std.fmt.Formatter`, `u8.MAX`. A dotted run is a path to this grammar
+		// only when its last segment is capitalised: `x.len` is a member access
+		// and stays an identifier, an operator and an identifier, and no
+		// grammar without the resolver can tell `std.cmp.max` from a field
+		// chain. A constructor in a pattern and a type in a signature, the
+		// two places a flat run cannot read a `.`, always end capitalised.
+		path: (_) =>
+			token(
+				choice(
+					/[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)+/,
+					/([A-Za-z_][A-Za-z0-9_]*\.)+[A-Z][A-Za-z0-9_]*/,
+				),
+			),
+		// A class block's head, which since #523 may stand at the left margin.
+		// Narrower than `path`, ending capitalised in both spellings: there an
+		// equation's `Counter::start` is also live, and the full `path` token,
+		// as the longest match, took it whole and left the owner unread.
+		_class_path: (_) =>
+			token(/([A-Za-z_][A-Za-z0-9_]*(::|\.))+[A-Z][A-Za-z0-9_]*/),
 		_path_text: (_) =>
-			token(/[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*/),
+			token(/[A-Za-z_][A-Za-z0-9_]*((::|\.)[A-Za-z_][A-Za-z0-9_]*)*/),
 
 		// `Self` only: `self` stopped being a keyword at #320 and is an
 		// identifier here, which the compiler refuses as `VLT0118`.

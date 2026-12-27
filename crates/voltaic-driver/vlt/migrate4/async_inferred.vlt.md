@@ -6,7 +6,10 @@ from what a function awaits, and spells the two shapes with nothing to infer fro
 moves a 3.x file to that spelling ([doc 140 §9.4](<../../../../docs/140 - 141 - What Is Implicit.md#94-the-migrator>)):
 a signature's `async` marker is deleted where the body's awaits already make the function
 async, and replaced by `@async` above the signature where they do not; `work = async` over
-a block becomes `@async` above `work =`. Every edit is held to the Rust the file built to.
+a block becomes `@async` above `work =`. Every edit is held to the Rust the file built to and to its sidecar
+([`built_both`](page.vlt.md)): `examples/async`'s `double : async i32 -> i32` builds to the
+same Rust without its marker, but its sidecar loses `! async`, so the marker stays written
+(#688).
 
 `ASYNC_INFERRED` is the registry's entry, gated `Identical`, and `async_rewrite` its run. A file that
 does not build refuses. `async_edits` proposes, for each candidate line, the two spellings
@@ -15,7 +18,6 @@ usual outcome, and otherwise one candidate at a time, each spelling in turn.
 
 ```voltaic
 import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
-import crate::migrate::transpile
 
 pub const ASYNC_INFERRED : Rewrite = Rewrite {
   name = "async",
@@ -28,7 +30,7 @@ pub const ASYNC_INFERRED : Rewrite = Rewrite {
 
 async_rewrite : &Path -> &str -> Result Rewritten Refusal
 async_rewrite path text =
-  Ok was = transpile path text else return Err (Refusal {
+  Some was = crate::migrate4::page::built_both path text else return Err (Refusal {
     line = None,
     reason = "the file does not build, so no edit can be held to its Rust".to_string (),
   })
@@ -40,7 +42,7 @@ async_rewrite path text =
     dropped = Vec::new (),
   })
 
-kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &String -> String
+kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &(String, String) -> String
 kept_edits path lines found was =
   mut first = lines.to_vec ()
   mut it = found.iter ().rev ()
@@ -63,8 +65,8 @@ kept_edits path lines found was =
         break
   now.join "\n"
 
-held : &Path -> &str -> &String -> bool
-held path text was = (transpile path text).is_ok_and (\built -> &built == was)
+held : &Path -> &str -> &(String, String) -> bool
+held path text was = (crate::migrate4::page::built_both path text).is_some_and (\built -> &built == was)
 ```
 
 `async_edits` reads lines, since the compiler judges what it proposes. A marked signature

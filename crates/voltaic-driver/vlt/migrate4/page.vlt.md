@@ -127,10 +127,16 @@ migrate_text path page rewrites sidecar =
 ```
 
 `step` is one gated rewrite, in [doc 142 §4.1](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#41-per-file-in-this-order>)'s
-order: the rewrite runs on the file's Voltaic text, its change is spliced into the page
+order: the rewrite runs on the file's Voltaic text, its change is laid out as the formatter
+would (`canonical`, below; when that text fails a gate, the rewrite's own text is
+gated instead, so laying out can make a migration canonical but never refuse one), it is
+spliced into the page (`gated`)
 with the prose gate, the generated Rust is compared under the rewrite's shape, the sidecar
 under the same shape, and the result must be a formatter fixpoint. A refusal from any of
-them leaves the text as it was before this rewrite.
+them leaves the text as it was before this rewrite. A rewrite that moves items, the
+`ItemSet` shape's `headers`, is refused as manual when the move would cross a block's edge
+(`moved_across`): an instance on one page is often several blocks below its type, with the
+prose that explains it between them, and moving it would leave that prose behind.
 
 ```voltaic
 pub step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result String String) -> Result String Refusal
@@ -139,16 +145,32 @@ step path rewrite page sidecar =
   done   = ((rewrite.run) path (&before))?
   | done.text == before =
     return Ok $ page.to_string ()
-  migrated = (spliced path page (&before) $ &done.text)?
+  laid = canonical (&before) $ &done.text
+  | laid != done.text && gated path rewrite page (&before) (&done) (&laid) sidecar is Ok migrated =
+    return Ok migrated
+  gated path rewrite page (&before) (&done) (&done.text) sidecar
+
+gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result String String) -> Result String Refusal
+gated path rewrite page before done text sidecar =
+  onto     = (spliced path page before text).map_err (\refusal -> moved_across rewrite.gate refusal)
+  migrated = onto?
   after    = voltaic_text path $ migrated.clone ()
   renames  = done.renames.as_slice ()
-  verdict  = shaped rewrite.gate rewrite.admits renames path (&before) $ &after
+  verdict  = shaped rewrite.gate rewrite.admits renames path before $ &after
   | !verdict.passed () =
     return Err $ whole_file $ verdict.explain ()
-  (sidecar_kept rewrite.gate rewrite.admits (&done) path (&before) (&after) sidecar)?
+  (sidecar_kept rewrite.gate rewrite.admits done path before (&after) sidecar)?
   | !(fixpoint $ &after) =
     return Err $ whole_file $ String::from "the rewritten source is not a formatter fixpoint: formatting it twice gives two texts"
   Ok migrated
+
+moved_across : GateShape -> Refusal -> Refusal
+moved_across shape refusal =
+  | shape is GateShape::ItemSet && refusal.reason.contains "ProseTouched" = Refusal {
+    line = refusal.line,
+    reason = String::from "manual: an item would move out of its code block, across the page's prose, which no rewrite edits: move the block under its type by hand",
+  }
+  | _                                                                   = refusal
 
 whole_file : String -> Refusal
 whole_file reason = Refusal {
@@ -248,6 +270,113 @@ fixpoint text =
   once = voltaic_fmt::format (&program) text
   Ok again = voltaic_parser::parse_source_accepting_self $ &once else return false
   voltaic_fmt::format (&again) (&once) == once
+```
+
+`built_both` is what a rewrite that tries its edits one at a time holds each trial to: the
+Rust the text builds to and the sidecar it publishes, rendered as `voltaic sig --emit`
+renders it. Rust alone is not enough, because the page's gate then compares the sidecar and
+refuses the whole file for an edit that kept the Rust and moved a signature.
+
+```voltaic
+pub(crate) built_both : &Path -> &str -> Option (String, String)
+built_both path text =
+  Ok emitted = transpile path text else return None
+  Ok parsed = voltaic_parser::parse_source_accepting_self text else return None
+  mut program = parsed
+  crate::settle_members_at (&mut program) (Path::new "")
+  found   = voltaic_lattice::walk_with (&program) (&crate::dependency_signatures (&program) (Path::new ""))
+  outcome = voltaic_lattice::solve_with (&found.store) (&found.known)
+  Some (emitted, voltaic_lattice::render_sidecar $ &voltaic_lattice::of_report (&found) (&outcome))
+```
+
+`canonical` lays the rewrite's change out as the formatter would. The rewrites write text,
+not trees, so an alignment column, a one-expression body or a blank line can be left as
+no `voltaic fmt` would leave it, and doc 142 §4.1 asks that the migrated file be the
+formatter's. Only the formatter's hunks that lie wholly inside a run of non-blank lines the
+rewrite changed, and touch no comment line, are taken (`changed_runs`, `reaches`): a file
+the formatter would change elsewhere keeps that elsewhere as it was, since no rewrite is the
+place to reformat a file, and a page's prose, which is comment lines in its translation, and
+its fences, which are blank lines there, are never the formatter's to move. A blank line the
+formatter would add or remove is therefore left as the rewrite wrote it.
+
+```voltaic
+pub canonical : &str -> &str -> String
+canonical before after =
+  Ok program = voltaic_parser::parse_source_accepting_self after else return after.to_string ()
+  shaped = voltaic_fmt::format (&program) after
+  | shaped == after =
+    return shaped
+  was : Vec (&str) = (before.split '\n').collect ()
+  now : Vec (&str) = (after.split '\n').collect ()
+  fit : Vec (&str) = (shaped.split '\n').collect ()
+  near             = changed_runs (was.as_slice ()) $ now.as_slice ()
+  mut out : Vec String = Vec::new ()
+  mut at = 0
+  mut it = (hunks (now.as_slice ()) $ fit.as_slice ()).into_iter ()
+  loop
+    Some hunk = it.next () else break
+    | !(reaches (near.as_slice ()) (now.as_slice ()) $ &hunk) =
+      continue
+    out.extend (now[at..hunk.start].iter ().map (\line -> line.to_string ()))
+    out.extend hunk.lines
+    at := hunk.end
+  out.extend (now[at..now.len ()].iter ().map (\line -> line.to_string ()))
+  out.join "\n"
+
+changed_runs : &[&str] -> &[&str] -> Vec bool
+changed_runs was now =
+  mut changed : Vec bool = (now.iter ().map (\_ -> false)).collect ()
+  mut grown  = 0
+  mut shrunk = 0
+  mut it = (hunks was now).into_iter ()
+  loop
+    Some hunk = it.next () else break
+    start = hunk.start + grown - shrunk
+    end   = start + hunk.lines.len ()
+    from  =
+      | end == start = start.saturating_sub 1
+      | _            = start
+    upto  =
+      | end == start = (end + 1).min (now.len ())
+      | _            = end
+    mut at = from
+    loop
+      | at >= upto =
+        break
+      changed[at] := true
+      at += 1
+    grown += hunk.lines.len ()
+    shrunk += hunk.end - hunk.start
+  mut near : Vec bool = (now.iter ().map (\_ -> false)).collect ()
+  mut start = 0
+  loop
+    | start >= now.len () =
+      break
+    | now[start].trim ().is_empty () =
+      start += 1
+      continue
+    mut end = start
+    loop
+      | end >= now.len () || now[end].trim ().is_empty () =
+        break
+      end += 1
+    | (start..end).any (\at -> changed[at]) =
+      mut at = start
+      loop
+        | at >= end =
+          break
+        near[at] := true
+        at += 1
+    start := end
+  near
+
+reaches : &[bool] -> &[&str] -> &Hunk -> bool
+reaches near now hunk =
+  | hunk.lines.iter ().any (\line -> line.trim_start ().starts_with "--") || now[hunk.start..hunk.end].iter ().any (\line -> line.trim_start ().starts_with "--") =
+    return false
+  | hunk.end == hunk.start =
+    return hunk.start > 0 && hunk.start < near.len () && near[hunk.start - 1] && near[hunk.start]
+  (hunk.start..hunk.end).all (\at -> near[at])
 ```
 
 `spliced` is the page layer ([doc 142 §2.2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#22-the-page-layer>)).

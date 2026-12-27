@@ -14,7 +14,9 @@ module inner
     pub deep : u32
     deep = 7
 
-data Shape = Circle u32 | Square u32
+data Shape
+  = Circle u32
+  | Square u32
 
 area : Shape -> u32
 area s =
@@ -33,10 +35,10 @@ main =
   c = String::from "three"
   print "{c} {area $ Shape::Circle 2}"
   m : BTreeMap u32 u32 = BTreeMap::new ()
-  s : BTreeSet u32 = BTreeSet::new ()
+  s : BTreeSet u32     = BTreeSet::new ()
   print "{m.len ()} {s.len ()} {u8::MAX}"
   lock = std::sync::Mutex::new 5
-  p = std::path::Path::new "x"
+  p    = std::path::Path::new "x"
   print "{lock.lock ().is_ok ()} {named p} {helper ()}"
   ()
 ```

@@ -1,0 +1,112 @@
+================================================================
+a dotted import, a dotted brace list, a glob, and self in a list
+================================================================
+
+import std.collections.BTreeMap as Sorted
+import std.collections.{BTreeMap, BTreeSet}
+import std.fmt.{self}
+import std.io.*
+
+----------------------------------------------------------------
+
+(source_file
+  (import
+    (import_path)
+    (type_identifier))
+  (import
+    (import_path))
+  (import
+    (import_path))
+  (import
+    (import_path)))
+
+================================================================
+an associated function declared with a dot, and a dotted constructor pattern
+================================================================
+
+Counter.start : u32 -> Self
+Counter.start n = Counter { value = n }
+
+area s =
+  | s is Shape.Circle r = r * r * 3
+  | s is std.cmp.Ordering.Less = 0
+
+----------------------------------------------------------------
+
+(source_file
+  (signature
+    (type_identifier)
+    (identifier)
+    (signature_type
+      (identifier)
+      (type_identifier)))
+  (equation
+    (type_identifier)
+    (identifier)
+    (identifier)
+    (record_literal
+      (type_identifier)
+      (record_literal_field
+        (identifier)
+        (identifier))))
+  (equation
+    (identifier)
+    (identifier)
+    (ladder_statement
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (path)
+              (identifier))))
+        (identifier)
+        (operator)
+        (identifier)
+        (operator)
+        (number))
+      (guard
+        (condition
+          (pattern_test
+            (identifier)
+            (pattern_run
+              (path))))
+        (number)))))
+
+================================================================
+a dotted type in a field and an ascription, and a member access stays flat
+================================================================
+
+data Wrapper
+  inner std.collections.BTreeMap
+
+main =
+  v = Vec.new! : std.vec.Vec u32
+  print "{v.len!} {u8.MAX}"
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (record_fields
+      (field_declaration
+        (identifier)
+        (type_expression
+          (path)))))
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_identifier)
+      (bang_call
+        (operator)
+        (identifier))
+      (ascription
+        (type_expression
+          (path)))
+      (identifier))
+    (expression_statement
+      (identifier)
+      (string))))

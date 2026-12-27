@@ -12,7 +12,7 @@ bits mask flags = (not mask) & flags
 
 bucket : Option u8 -> u8
 bucket o =
-  | o is Some n and n > 5          = 1
+  | o is Some n and n > 5           = 1
   | o is Some 0 and (true or false) = 2
   | _                               = 0
 

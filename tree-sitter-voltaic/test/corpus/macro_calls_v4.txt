@@ -1,0 +1,173 @@
+================================================================
+macros called like functions, beside the 3.x spelling and glued bodies
+================================================================
+
+main =
+  print "{a} {b}"
+  assert_eq (a + 1) b
+  joined = format "{a}-{b}"
+  xs = vec 1 2 3
+  println! \-> "{joined}"
+  ready = matches!(head, Some(n) if n > 2)
+  guarded =
+    | a > b = unreachable!
+    | _     = a + b
+  ()
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (expression_statement
+      (identifier)
+      (string))
+    (expression_statement
+      (identifier)
+      (parenthesized
+        (identifier)
+        (operator)
+        (number))
+      (identifier))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (string))
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (number)
+      (number)
+      (number))
+    (expression_statement
+      (macro_call
+        (identifier)
+        (string)))
+    (binding
+      (pattern_run
+        (identifier))
+      (macro_call
+        (identifier)
+        (macro_body
+          (rust_token)
+          (rust_token)
+          (rust_token)
+          (rust_token)
+          (rust_token)
+          (rust_token)
+          (rust_token))))
+    (binding
+      (pattern_run
+        (identifier))
+      (ladder_expression
+        (guard_ladder
+          (guard
+            (condition
+              (identifier)
+              (operator)
+              (identifier))
+            (macro_call
+              (identifier)))
+          (guard
+            (identifier)
+            (operator)
+            (identifier)))))
+    (expression_statement
+      (parenthesized))))
+
+================================================================
+a dollar before a block on the next line: not yet read as one argument (the block is taken as the next line's binding value)
+================================================================
+
+main =
+  sum = loud $
+    first = a * 10
+    first + b
+  sum
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (identifier)
+      (operator))
+    (binding
+      (pattern_run
+        (identifier))
+      (block_expression
+        (statement_block
+          (expression_statement
+            (identifier)
+            (operator)
+            (number))
+          (expression_statement
+            (identifier)
+            (operator)
+            (identifier)))))
+    (expression_statement
+      (identifier))))
+
+================================================================
+a record built like a labelled call, and updated from a base
+================================================================
+
+main =
+  p = Point x: 1 y: 2
+  q = Point y: 7 ...p
+  q
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (binding
+      (pattern_run
+        (identifier))
+      (type_identifier)
+      (argument_label
+        (identifier))
+      (number)
+      (argument_label
+        (identifier))
+      (number))
+    (binding
+      (pattern_run
+        (identifier))
+      (type_identifier)
+      (argument_label
+        (identifier))
+      (number)
+      (operator)
+      (identifier))
+    (expression_statement
+      (identifier))))
+
+================================================================
+the async marker above a signature
+================================================================
+
+@async
+fetch : Url -> Bytes
+fetch u = get u
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (signature
+    (identifier)
+    (signature_type
+      (type_identifier)
+      (type_identifier)))
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (identifier)))

@@ -20,7 +20,7 @@ running_total xs =
   out
 
 main =
-  totals = running_total (&[1, 2, 3])
+  totals = running_total $ &[1, 2, 3]
   last   = 0
   | totals.len! > 2 =
     last = 9

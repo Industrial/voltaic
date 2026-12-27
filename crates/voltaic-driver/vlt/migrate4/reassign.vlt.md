@@ -56,7 +56,7 @@ reassign_rewrite _path text =
     | site.1 == "same depth" =
       return Err (Refusal {
         line = Some line,
-        reason = "this `:=` assigns a name bound at the same depth, where `=` binds a new one (#511): move the assignment into the block that follows it, or rebind the name and let `mut` be inferred".to_string (),
+        reason = "manual: this `:=` assigns a name bound at the same depth, where `=` binds a new one (#511): move the assignment into the block that follows it, or rebind the name and let `mut` be inferred".to_string (),
       })
     | site.1 == "unbound"    =
       return Err (Refusal {

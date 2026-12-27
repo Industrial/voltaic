@@ -33,20 +33,20 @@ span p = p.x + p.y
 
 main : ()
 main =
-  x = 3
-  y = 4
-  p = Point x: 10 y: 20
-  q = Point x: x y: y
-  s = Point y: 7 ...q
+  x    = 3
+  y    = 4
+  p    = Point x: 10 y: 20
+  q    = Point x: x y: y
+  s    = Point y: 7 ...q
   near = Line from: (Point x: 0 y: 0) to: (Point x: 1 y: 1)
   far = Line
     from: Point
       x: twice 5
       y: 6
     to: Point x: 8 y: p.y
-  n = length (Line from: p to: q)
-  c = Shape::Circle radius: 2.5
-  w = span $ &Point x: 2 y: 3
+  n     = length (Line from: p to: q)
+  c     = Shape::Circle radius: 2.5
+  w     = span $ &Point x: 2 y: 3
   maybe = Some (Point x: 1 y: 2)
   print "{p:?} {s:?} {near:?} {far:?} {n} {c:?} {w} {maybe:?}"
   ()

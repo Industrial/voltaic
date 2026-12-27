@@ -21,7 +21,7 @@ f =
       (operator)
       (identifier)
       (parenthesized
-        (identifier)
+        (wildcard)
         (operator)
         (number)))
     (expression_statement
@@ -31,7 +31,7 @@ f =
       (parenthesized
         (number)
         (operator)
-        (identifier)))
+        (wildcard)))
     (expression_statement
       (identifier)
       (operator)

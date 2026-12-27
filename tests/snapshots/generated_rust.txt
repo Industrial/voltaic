@@ -4823,7 +4823,8 @@ fn main() {
 === crates/voltaic-cli/tests/migrate4/async/markers.migrated.vlt.md
 //! # Written async markers
 //!
-//! `double` awaits nothing, so its marker becomes `@async`; `quadruple` awaits `double`, so
+//! `double` awaits nothing, and keeps its marker: neither the bare signature nor `@async` keeps
+//! the `! async` its sidecar publishes (#688). `quadruple` awaits `double`, so
 //! its marker goes. `work = async` becomes `@async` above `work =`.
 
 use core::future::Future;
@@ -4869,7 +4870,8 @@ fn main() {
 === crates/voltaic-cli/tests/migrate4/async/markers.vlt.md
 //! # Written async markers
 //!
-//! `double` awaits nothing, so its marker becomes `@async`; `quadruple` awaits `double`, so
+//! `double` awaits nothing, and keeps its marker: neither the bare signature nor `@async` keeps
+//! the `! async` its sidecar publishes (#688). `quadruple` awaits `double`, so
 //! its marker goes. `work = async` becomes `@async` above `work =`.
 
 use core::future::Future;
@@ -5191,6 +5193,216 @@ pub fn shown<T: std::fmt::Display>(x: T) -> String {
 pub fn pick(n: u64, probe_renamed: u64) -> u64 {
     let probe_local = n + 1;
     probe_local * probe_renamed
+}
+=== crates/voltaic-cli/tests/migrate4/commute/arrow_given.vlt.md
+//! # A bound holding `Fn(…)`
+//!
+//! `arrow_type` before `given` ([doc 141 §10](<../../../../../docs/141 - Names, Records and Declarations.md#10-order-and-commutation-within-this-area>)):
+//! the bound is to be respelled once. It is, whichever runs first: `arrow_type` respells types,
+//! not bounds, so it leaves the `Fn(i32) -> i32` in the `given` list alone, and `given` writes
+//! it as the constraint `Fn (i32 -> i32) f =>` itself.
+
+fn apply<F: Fn(i32) -> i32>(f: F, x: i32) -> i32 {
+    f(x)
+}
+
+fn main() {
+    println!("{}", apply(|x| x + 1, 2));
+}
+=== crates/voltaic-cli/tests/migrate4/commute/bang_dotted.vlt.md
+//! # A path ending in a no-argument call
+//!
+//! `bang_call` before `dotted` ([doc 141 §10](<../../../../../docs/141 - Names, Records and Declarations.md#10-order-and-commutation-within-this-area>)):
+//! `String::new ()` becomes `String::new!`, and `dotted` writes `String.new!`. Here the order
+//! does not change the result: either way the line ends as `String.new!`.
+
+fn main() {
+    let s = String::new();
+    println!("{}", s.len());
+}
+=== crates/voltaic-cli/tests/migrate4/commute/borrow_mut.vlt.md
+//! # A written `&mut` whose binding stays `mut`
+//!
+//! `borrow` before `mut` ([doc 142 §3.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>)):
+//! `grow $ &mut ys` is the use that keeps `ys` mutable. Run after `borrow`, `mut` reads the
+//! inferred `&mut` as the mutating use it is, and the binding keeps its `mut`.
+
+fn grow(ys: &mut Vec<i64>) {
+    ys.push(1);
+}
+
+fn main() {
+    let mut ys: Vec<i64> = Vec::new();
+    grow(&mut ys);
+    println!("{}", ys.len());
+}
+=== crates/voltaic-cli/tests/migrate4/commute/lambda_with.vlt.md
+//! # A `with` binding beside a lambda
+//!
+//! `lambda` before `with` ([doc 141 §10](<../../../../../docs/141 - Names, Records and Declarations.md#10-order-and-commutation-within-this-area>)):
+//! `with v = o.map` becomes a lambda, and `with` writes it in the 4.0 spelling, so `lambda`,
+//! which drops the backslash of `\x ->` in `bump`, has nothing of `with`'s to drop after it.
+
+fn scale(o: Option<i32>) -> Option<i32> {
+    o.map(|v| {
+        v * 2
+    })
+}
+
+fn bump(o: Option<i32>) -> Option<i32> {
+    o.map(|x| x + 1)
+}
+
+fn main() {
+    println!("{} {}", {
+        let __vlt_t: ? = scale(Some(2));
+        __vlt_t
+    }, {
+        let __vlt_t: ? = bump(Some(2));
+        __vlt_t
+    });
+}
+=== crates/voltaic-cli/tests/migrate4/commute/macro_bang.vlt.md
+//! # A 3.x macro call holding a no-argument call
+//!
+//! `macro_call` before `bang_call` ([doc 139 §2.2](<../../../../../docs/139 - Voltaic 4 Tokens.md#22-order>)):
+//! `assert! \-> …` is a macro call until `macro_call` rewrites it, and only then does a glued
+//! `name!` mean one thing, the nullary call `bang_call` writes inside it.
+
+fn main() {
+    let xs: Vec<u32> = Vec::new();
+    assert!(xs.is_empty());
+    println!("{}", xs.len());
+}
+=== crates/voltaic-cli/tests/migrate4/commute/newtype_headers.vlt.md
+//! # An instance of a `newtype`
+//!
+//! `newtype` before `headers` ([doc 141 §10](<../../../../../docs/141 - Names, Records and Declarations.md#10-order-and-commutation-within-this-area>)):
+//! the instance block needs a type declared in the file to sit under. Here the order does not
+//! change the result: `headers` reads a `newtype` as such a type, and moves the instance under
+//! it before or after `newtype` writes it as a `data`.
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl std::fmt::Display for Meters {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} m", self.0)
+    }
+}
+
+fn main() {
+    println!("{}", Meters(1.5));
+}
+=== crates/voltaic-cli/tests/migrate4/commute/reassign_mut.vlt.md
+//! # An inner `:=` that keeps a `mut`
+//!
+//! `reassign` before `mut` ([doc 142 §3.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>)):
+//! the inner assignment is the use that keeps `last` mutable. Here the order does not change
+//! the result: the inference reads `:=` and `=` alike as that use, so `mut` deletes the same
+//! written `mut`s, which it supplies, before or after `reassign`.
+
+fn last_of(xs: &[i64]) -> i64 {
+    let mut last = 0;
+    let mut i = 0;
+    loop {
+        if i >= xs.len() {
+            break;
+        }
+        last = xs[i];
+        i += 1;
+    }
+    last
+}
+
+fn main() {
+    println!("{}", last_of(&[1, 2, 3]));
+}
+=== crates/voltaic-cli/tests/migrate4/commute/shadow_continue.vlt.md
+//! # An inner shadow after a `continue` guard
+//!
+//! `shadow_rename` before `continue` ([doc 141 §7.1](<../../../../../docs/141 - Names, Records and Declarations.md#71-continue-culled-q19>)):
+//! moving the loop body one scope deeper puts `label = n` over an outer `label`, which 4.0
+//! reads as an assignment, so the shadow is renamed first. Here the order does not change the
+//! result: either way the inner `label` is renamed and the rest of the body moves under the
+//! guard.
+
+fn labels(items: Vec<u32>) -> u32 {
+    let mut label = 0;
+    let mut total = 0;
+    for n in items {
+        if n == 3 {
+            continue;
+        }
+        label = n;
+        total += label;
+    }
+    total + label
+}
+
+fn main() {
+    println!("{}", labels([1, 2, 3, 4].to_vec()));
+}
+=== crates/voltaic-cli/tests/migrate4/commute/shadow_reassign.vlt.md
+//! # An inner shadow beside an inner `:=`
+//!
+//! `shadow_rename` before `reassign` ([doc 142 §3.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>)):
+//! `grow` assigns the outer `best` from the loop body with `:=` and, in the guard below,
+//! binds a new `best` over it. Renamed first, the inner binding keeps its 3.x meaning when
+//! `:=` becomes `=`. In the other order `reassign` writes `best = n * 3` in the loop first,
+//! and `shadow_rename` then reads that assignment as one more inner binding to rename.
+
+fn grow(n: i64) -> i64 {
+    let mut best = 1;
+    loop {
+        best = n * 3;
+        if best > 10 {
+            break;
+        }
+    }
+    if n > 0 {
+        best = n * 2;
+        println!("{best}");
+    }
+    best
+}
+
+fn main() {
+    println!("{}", grow(3));
+}
+=== crates/voltaic-cli/tests/migrate4/commute/words_bang.vlt.md
+//! # A `!` that negates beside a `()` call
+//!
+//! `words` before `bang_call` ([doc 139 §2.2](<../../../../../docs/139 - Voltaic 4 Tokens.md#22-order>)):
+//! each diff gives `!` one meaning, so `words` turns the negation into `not` before `bang_call`
+//! writes `xs.is_empty!`. The order is for the review only: either way the result is the same.
+
+fn main() {
+    let xs: Vec<u32> = Vec::new();
+    let empty = !xs.is_empty();
+    println!("{empty}");
+}
+=== crates/voltaic-cli/tests/migrate4/commute/words_continue.vlt.md
+//! # A `continue` guard written with `!`
+//!
+//! `words` before `continue` ([doc 141 §10](<../../../../../docs/141 - Names, Records and Declarations.md#10-order-and-commutation-within-this-area>)):
+//! the restructured guard is to be written with `not`. Here the order does not change the
+//! result: either way the guard that `continue` writes ends with `not` in place of `!`.
+
+fn evens(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if !(n % 2 == 0) {
+            continue;
+        }
+        total += n;
+    }
+    total
+}
+
+fn main() {
+    println!("{}", evens([1, 2, 3, 4].to_vec()));
 }
 === crates/voltaic-cli/tests/migrate4/const/markers.migrated.vlt.md
 //! # Written const markers
@@ -6310,7 +6522,7 @@ struct Counter {
 
 impl Counter {
     fn tally(&mut self, k: u64) {
-        self.count = self.count + k;
+        self.count += k;
     }
 }
 
@@ -6321,7 +6533,7 @@ fn sum(xs: &[i64]) -> i64 {
         if i >= xs.len() {
             break;
         }
-        total = total + xs[i];
+        total += xs[i];
         i += 1;
     }
     total
@@ -6361,7 +6573,7 @@ struct Counter {
 
 impl Counter {
     fn tally(&mut self, k: u64) {
-        self.count = self.count + k;
+        self.count += k;
     }
 }
 
@@ -6372,7 +6584,7 @@ fn sum(xs: &[i64]) -> i64 {
         if i >= xs.len() {
             break;
         }
-        total = total + xs[i];
+        total += xs[i];
         i += 1;
     }
     total
@@ -20120,6 +20332,258 @@ const fn sign(n: i32) -> i32 {
 !! rejected VLT0101
 === crates/voltaic-fmt/tests/fmt/expressions.vlt
 !! rejected VLT0701
+=== crates/voltaic-fmt/tests/fmt/four_zero.canonical.vlt
+use std::collections::BTreeMap;
+
+const MAX: usize = 1024;
+
+pub const LIMIT: usize = 8;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters(f64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count = self.count + 1;
+    }
+
+    fn start(n: u32) -> Self {
+        Counter { count: n }
+    }
+}
+
+impl std::fmt::Display for Counter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.count)
+    }
+}
+
+#[derive(Debug)]
+enum Failure {
+    Parse(std::num::ParseIntError),
+    Closed,
+}
+
+#[allow(unused_imports)]
+use Failure::*;
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failure::Parse(_0) => write!(f, "not a number: {}", _0),
+            Failure::Closed => write!(f, "closed"),
+        }
+    }
+}
+
+impl std::error::Error for Failure {}
+
+impl From<std::num::ParseIntError> for Failure {
+    fn from(e: std::num::ParseIntError) -> Self {
+        Failure::Parse(e)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: Shape) -> u32 {
+    match s {
+        Shape::Circle(r) => r * r * 3,
+        Shape::Square(n) => n * n,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn either(head: Option<u8>, s: u8) -> bool {
+    matches!(head, None) || s > 2
+}
+
+fn later(head: Option<u8>, s: u8) -> bool {
+    s > 1 && matches!(head, Some(0)) || s == 3
+}
+
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+const fn bits(mask: u8, flags: u8) -> u8 {
+    (!mask) & flags
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        _ => 0,
+    }
+}
+
+fn main() {
+    let c = Counter::start(1);
+    let mut d = Counter { count: 0 };
+    d.bump();
+    d.count = 7;
+    let xs = vec!(1, 2, 3);
+    let total: u32 = xs.iter().copied().sum();
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let typed = "abc".chars().all(|ch: char| ch.is_ascii());
+    let p = Point { x: 1, y: 2 };
+    let far = Point {
+        x: total as i32,
+        y: 2,
+    };
+    let m: BTreeMap<u32, u32> = BTreeMap::new();
+    println!(
+        "{} {} {total} {} {typed} {} {} {} {MAX} {LIMIT}",
+        c.count,
+        d.count,
+        doubled.len(),
+        p.x,
+        far.y,
+        m.len()
+    );
+}
+=== crates/voltaic-fmt/tests/fmt/four_zero.vlt
+use std::collections::BTreeMap;
+
+const MAX: usize = 1024;
+
+pub const LIMIT: usize = 8;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Meters(f64);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    count: u32,
+}
+
+impl Counter {
+    fn bump(&mut self) {
+        self.count = self.count + 1;
+    }
+
+    fn start(n: u32) -> Self {
+        Counter { count: n }
+    }
+}
+
+impl std::fmt::Display for Counter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.count)
+    }
+}
+
+#[derive(Debug)]
+enum Failure {
+    Parse(std::num::ParseIntError),
+    Closed,
+}
+
+#[allow(unused_imports)]
+use Failure::*;
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failure::Parse(_0) => write!(f, "not a number: {}", _0),
+            Failure::Closed => write!(f, "closed"),
+        }
+    }
+}
+
+impl std::error::Error for Failure {}
+
+impl From<std::num::ParseIntError> for Failure {
+    fn from(e: std::num::ParseIntError) -> Self {
+        Failure::Parse(e)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Shape {
+    Circle(u32),
+    Square(u32),
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+fn area(s: Shape) -> u32 {
+    match s {
+        Shape::Circle(r) => r * r * 3,
+        Shape::Square(n) => n * n,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Point {
+    x: i32,
+    y: i32,
+}
+
+fn either(head: Option<u8>, s: u8) -> bool {
+    matches!(head, None) || s > 2
+}
+
+fn later(head: Option<u8>, s: u8) -> bool {
+    s > 1 && matches!(head, Some(0)) || s == 3
+}
+
+const fn ready(loaded: bool, stale: bool, forced: bool) -> bool {
+    loaded && !stale || forced
+}
+
+const fn bits(mask: u8, flags: u8) -> u8 {
+    (!mask) & flags
+}
+
+fn bucket(o: Option<u8>) -> u8 {
+    match o {
+        Some(n) if n > 5 => 1,
+        _ => 0,
+    }
+}
+
+fn main() {
+    let c = Counter::start(1);
+    let mut d = Counter { count: 0 };
+    d.bump();
+    d.count = 7;
+    let xs = vec!(1, 2, 3);
+    let total: u32 = xs.iter().copied().sum();
+    let doubled: Vec<u32> = xs.iter().map(|x| x * 2).collect();
+    let typed = "abc".chars().all(|ch: char| ch.is_ascii());
+    let p = Point { x: 1, y: 2 };
+    let far = Point {
+        x: total as i32,
+        y: 2,
+    };
+    let m: BTreeMap<u32, u32> = BTreeMap::new();
+    println!(
+        "{} {} {total} {} {typed} {} {} {} {MAX} {LIMIT}",
+        c.count,
+        d.count,
+        doubled.len(),
+        p.x,
+        far.y,
+        m.len()
+    );
+}
 === crates/voltaic-fmt/tests/fmt/generic_fields.canonical.vlt
 use std::marker::PhantomData;
 

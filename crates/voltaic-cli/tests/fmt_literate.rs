@@ -147,13 +147,10 @@ fn a_formatted_page_passes_the_check() {
   }
 }
 
-/// The examples written in the 4.0 spelling, which `vlt-fmt.sh` also excludes:
-/// the formatter prints an inner-scope `=` back as `:=` until batch 6 teaches it
-/// the 4.0 canonical form (doc 138 §3.4).
-const IN_THE_40_SPELLING: &[&str] = &["examples/scope.vlt.md"];
-
 /// The literate examples are held to the formatter like every other example,
-/// which `vlt-fmt.sh` does for `.vlt` alone.
+/// which `vlt-fmt.sh` does for `.vlt` alone. Those written in the 4.0 spelling
+/// are held to it too: since batch 6 the formatter prints each 4.0 spelling in
+/// its canonical form (doc 138 §3.4).
 #[test]
 fn every_literate_example_is_formatted() {
   let examples = literate_in(&workspace_root().join("examples"));
@@ -162,12 +159,6 @@ fn every_literate_example_is_formatted() {
     "examples/ should hold a literate example"
   );
   for example in examples {
-    if IN_THE_40_SPELLING
-      .iter()
-      .any(|name| example.ends_with(name))
-    {
-      continue;
-    }
     let (ok, stderr) = fmt(&["--check"], &example);
     assert!(ok, "{} is not formatted:\n{stderr}", example.display());
   }

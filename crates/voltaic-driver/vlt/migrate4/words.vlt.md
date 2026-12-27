@@ -50,7 +50,7 @@ rewrite _path text =
   | named_word (tokens.as_slice ()) is Some at =
     return Err (Refusal {
       line = Some $ line_at text at,
-      reason = "a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string (),
+      reason = "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string (),
     })
   mut edits : Vec Edit = Vec::new ()
   collect (tokens.as_slice ()) (&mut edits)

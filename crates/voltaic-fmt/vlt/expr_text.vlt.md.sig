@@ -48,3 +48,13 @@ is_bitwise : BinaryOp -> bool @ op shared
 is_arithmetic : BinaryOp -> bool @ op shared
 mixes_bits : BinaryOp -> BinaryOp -> bool @ outer shared, inner owned
 bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String ! mut first + mut text + diverge @ outer shared, expr owned, required owned, indent owned, source owned
+keeps_bit_paren : BinaryOp -> &Expr -> bool @ outer owned, expr shared
+operator_text : BinaryOp -> &Expr -> &Expr -> String @ op shared, lhs shared, rhs shared
+keep_tests : &Expr -> () @ expr shared
+not_operand : &Expr -> usize -> &str -> String ! mut first + mut text + diverge @ inner owned, indent owned, source owned
+bare_lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String ! mut first + mut text + diverge @ params shared, body shared, is_move shared, indent shared, source shared
+bare_param_text : &Param -> String @ param shared
+labelled_record : &Expr -> bool @ expr shared
+labelled_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String ! mut first + mut text + diverge @ head shared, fields shared, base shared, indent shared, source shared
+label_operand : &Expr -> bool ! diverge @ e shared
+implied_field : &Expr -> bool @ __vlt_a0 shared

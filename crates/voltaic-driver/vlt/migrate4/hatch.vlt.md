@@ -70,7 +70,7 @@ hatch_rewrite path text =
     }
   spans = emitted_blocks (emitted.as_slice ()) $ taken.as_slice ()
   | spans.len () != blocks.len () =
-    return Err $ hatch_refused None "the unsafe blocks in the emitted Rust do not line up one for one with the source's, so the file is left for a hand edit"
+    return Err $ hatch_refused None "manual: the unsafe blocks in the emitted Rust do not line up one for one with the source's, so the file is left for a hand edit"
   mut paired = blocks.iter ().zip (spans.iter ())
   loop
     Some pair = paired.next () else break

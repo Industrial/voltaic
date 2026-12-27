@@ -745,6 +745,12 @@ fn every_coloured_keyword_is_still_in_the_grammar() {
     // or function named `par` elsewhere is legal and mis-coloured, `from`'s
     // cost again.
     "par",
+    // #506's `and` and `not`, the twelfth and thirteenth: the 4.0 boolean
+    // words. Doc 139 §3.3 keeps them contextual through the window — `not` is
+    // the operator when an operand follows it, `and` when operands stand on
+    // both sides — and the integrator reserves them at refusal (batch 10),
+    // when `Keyword::from_text` gains them and they can leave this list.
+    "and", "not",
   ];
 
   // The oracle's own floor: a `from_text` that stopped matching would
@@ -1319,7 +1325,6 @@ fn every_assignable_operator_is_in_the_grammar() {
 fn sources(dir: &Path) -> Vec<PathBuf> {
   support::sources_in(dir)
     .iter()
-    .filter(|path| !support::grammar_pending(path))
     .map(|path| support::plain(path))
     .collect()
 }
