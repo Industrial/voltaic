@@ -1,5 +1,12 @@
 # voltaic 2 signature sidecar — generated, do not edit
 migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
+migrate_after : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> &[(String, bool)] -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared, history shared
+rank : &str -> Option<usize> ! none @ name shared
+out_of_order : &str -> &[(String, bool)] -> Option<Refusal> ! none @ name shared, ran shared
+ledger_path : &Path -> PathBuf @ path shared
+ledger_of : &Path -> Vec<(String, bool)> ! io @ path shared
+ledger_line : &str -> Option<(String, bool)> ! none @ line shared
+write_ledger : &Path -> &[(String, bool)] -> Result<(), String> ! fail String + io @ path shared, ran shared
 step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path owned, rewrite owned, page owned, sidecar owned
 gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
 moved_across : GateShape -> Refusal -> Refusal @ shape shared, refusal owned
@@ -43,6 +50,7 @@ Stopped.rewrite field
 Stopped.refusal field
 Outcome.text field
 Outcome.applied field
+Outcome.ran field
 Outcome.stopped field
 Hunk.start field
 Hunk.end field

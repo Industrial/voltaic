@@ -75,7 +75,8 @@ pub data Rewrite
 ```
 
 A run over one file ends in an `Outcome`: the text with every rewrite that passed applied,
-the names of the ones that changed it, and, when one refused, a `Stopped` naming it.
+the names of the ones that changed it, when one refused, a `Stopped` naming it, and
+`ran`, the file's ledger after the run (below).
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -87,6 +88,7 @@ pub data Stopped
 pub data Outcome
   pub text    String
   pub applied (Vec (&'static str))
+  pub ran     (Vec (String, bool))
   pub stopped (Option Stopped)
 ```
 
@@ -97,19 +99,53 @@ and the outcome names the rewrite that refused. A file that is already migrated 
 unchanged by every rewrite and gates against itself. `sidecar` renders the sidecar of a
 Voltaic text; it is the caller's, so the gate reads the same sidecar `voltaic sig` writes.
 
+The order is enforced, not only documented. A rewrite reads its input as 3.x, and one that
+runs after a later rewrite has written 4.0 text can misread it and still pass its gate:
+after `reassign` has respelled `x := n` as `x = n`, `shadow_rename` takes the assignment for
+a 3.x shadow and renames it, which `AlphaIdentical` accepts because the side before is read
+as 3.x too, and the function then returns its first value. No reading of the text can tell
+the two apart, since the bytes are the 3.x shadow's, so the run keeps a record instead: the
+**ledger**, each ranked rewrite that has passed on the file with whether it changed it.
+`migrate_after` is the run over a file whose ledger is `history`, and `migrate_text` the run
+over one with none. A rewrite already in the ledger is skipped, since it has done its work and
+its input is now 4.0 text; a rewrite with a later one in the ledger that changed the file is
+refused before it runs (`out_of_order`), naming both and the order to run them in. A rewrite
+that changes the file drops the later ones that had changed nothing, which must run again on
+the new text. `rank` is a rewrite's position in `DEFAULT_PASS`, with the inner-shadow half of
+`shadow_rename` at its whole's; the probe and `continue` have none, are not recorded and are
+never refused.
+
 ```voltaic
 pub migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result String String) -> Outcome
-migrate_text path page rewrites sidecar =
+migrate_text path page rewrites sidecar = migrate_after path page rewrites sidecar $ &[]
+
+pub migrate_after : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result String String) -> &[(String, bool)] -> Outcome
+migrate_after path page rewrites sidecar history =
   mut text = page.to_string ()
   mut applied : Vec (&'static str) = Vec::new ()
+  mut ran : Vec (String, bool) = history.to_vec ()
   mut it = rewrites.iter ()
   loop
     Some rewrite = it.next () else break
+    at = rank rewrite.name
+    | at.is_some () && ran.iter ().any (\held -> held.0 == rewrite.name) =
+      continue
+    | out_of_order rewrite.name (ran.as_slice ()) is Some refusal =
+      return Outcome {
+        text,
+        applied,
+        ran,
+        stopped = Some (Stopped {
+          rewrite = rewrite.name,
+          refusal,
+        }),
+      }
     stepped = step path rewrite (&text) sidecar
     | stepped is Err refusal =
       return Outcome {
         text,
         applied,
+        ran,
         stopped = Some (Stopped {
           rewrite = rewrite.name,
           refusal,
@@ -119,11 +155,72 @@ migrate_text path page rewrites sidecar =
     | stepped is Ok next && next != text =
       applied.push rewrite.name
       text := next
+      | at is Some upto =
+        ran.retain (\held -> held.1 || rank (&held.0) <= Some upto)
+        ran.push (rewrite.name.to_string (), true)
+      continue
+    | at.is_some () = ran.push (rewrite.name.to_string (), false)
   Outcome {
     text,
     applied,
+    ran,
     stopped = None,
   }
+
+rank : &str -> Option usize
+rank name =
+  | name == "inner_shadow_rename" = Some 0
+  | _                             = DEFAULT_PASS.iter ().position (\rewrite -> rewrite.name == name)
+
+out_of_order : &str -> &[(String, bool)] -> Option Refusal
+out_of_order name ran =
+  at    = (rank name)?
+  later = (ran.iter ().find (\held -> held.1 && (rank (&held.0)).is_some_and (\upto -> upto > at)))?
+  done  = &later.0
+  Some (Refusal {
+    line = None,
+    reason = format! \-> "out of order: `{done}` has already rewritten this file, and `{name}` runs before it in doc 142 §3.1's order, so it would read `{done}`'s 4.0 text as 3.x: restore the file from before `{done}`, then run `{name}` and after it `{done}`, or run the default pass, which keeps the order",
+  })
+```
+
+The ledger of `f.vlt` is `f.vlt.migrate4` (`ledger_path`), written beside the file by
+`voltaic migrate` with the file, one rewrite to a line with `changed` or `unchanged`.
+`ledger_of` reads it, and a file with no ledger has run no rewrite; a line naming no state
+counts as `changed`, the reading that refuses rather than skips.
+
+```voltaic
+pub ledger_path : &Path -> PathBuf
+ledger_path path =
+  mut name = path.as_os_str ().to_os_string ()
+  name.push ".migrate4"
+  PathBuf::from name
+
+pub ledger_of : &Path -> Vec (String, bool)
+ledger_of path =
+  Ok text = std::fs::read_to_string (ledger_path path) else return Vec::new ()
+  (text.lines ().filter_map ledger_line).collect ()
+
+ledger_line : &str -> Option (String, bool)
+ledger_line line =
+  mut words = line.split_whitespace ()
+  name = (words.next ())?
+  | name.starts_with '#' =
+    return None
+  Some (name.to_string (), words.next () != Some "unchanged")
+
+pub write_ledger : &Path -> &[(String, bool)] -> Result () String
+write_ledger path ran =
+  target  = ledger_path path
+  mut out = String::from "# voltaic migrate: the 4.0 rewrites that have run on this file, in order; it keeps a rerun from applying them out of order\n"
+  mut it  = ran.iter ()
+  loop
+    Some held = it.next () else break
+    name = &held.0
+    word =
+      | held.1 = "changed"
+      | _      = "unchanged"
+    out.push_str (&format! \-> "{name} {word}\n")
+  (std::fs::write (&target) out).map_err (\e -> format! \-> "error: cannot write {(.display target)}: {e}")
 ```
 
 `step` is one gated rewrite, in [doc 142 §4.1](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#41-per-file-in-this-order>)'s

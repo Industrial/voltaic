@@ -8,6 +8,11 @@
 //! `bang_call`), and the test pins that, so a change that makes the order matter
 //! is seen here first.
 //!
+//! The run itself now refuses a rewrite after a later one has changed the file
+//! (`migrate4_order.rs`), so the reverse order here is two separate library runs, the
+//! one route with no ledger between them; `shadow_rename_before_reassign` also shows
+//! the single run's refusal.
+//!
 //! The fixtures are `migrate4/commute/<row>.vlt.md`, each saying in its prose what
 //! the order protects. Three rows have no test: `propagate_default` is batch 10's
 //! and `return` is decided after #513's re-census (doc 142 §3.1), so neither
@@ -44,12 +49,28 @@ fn named(name: &str) -> Rewrite {
     .unwrap_or_else(|| panic!("no rewrite is named {name}"))
 }
 
+/// `then` alone, and `first` alone over what it wrote: the reverse order as two
+/// separate library runs with no ledger between them. One run in that order, or two
+/// invocations of the binary, is refused instead (`migrate4_order.rs`); this asks what
+/// the rewrites themselves would write, which is what the table records.
+fn reversed(path: &Path, page: &str, first: &str, then: &str) -> Outcome {
+  let earlier = migrate_text(path, page, &[named(then)], no_sidecar);
+  if earlier.stopped.is_some() {
+    return earlier;
+  }
+  let mut later = migrate_text(path, &earlier.text, &[named(first)], no_sidecar);
+  let mut applied = earlier.applied;
+  applied.append(&mut later.applied);
+  later.applied = applied;
+  later
+}
+
 /// The pair over `name` in the stated order, then in the reverse one.
 fn both_orders(name: &str, first: &str, then: &str) -> (Outcome, Outcome) {
   let path = fixture(name);
   let page = read(&path);
   let stated = migrate_text(&path, &page, &[named(first), named(then)], no_sidecar);
-  let reversed = migrate_text(&path, &page, &[named(then), named(first)], no_sidecar);
+  let reversed = reversed(&path, &page, first, then);
   assert_eq!(
     stated.stopped, None,
     "{name}: {first} then {then} passes its gates"
@@ -95,6 +116,24 @@ fn shadow_rename_before_reassign() {
     reversed.contains("    best_inner = n * 3"),
     "reassigned first, the loop's assignment reads as one more shadow and is renamed"
   );
+  let path = fixture("commute/shadow_reassign.vlt.md");
+  let one_run = migrate_text(
+    &path,
+    &read(&path),
+    &[named("reassign"), named("shadow_rename")],
+    no_sidecar,
+  );
+  let stopped = one_run
+    .stopped
+    .expect("one run in the reverse order is refused");
+  assert_eq!(stopped.rewrite, "shadow_rename");
+  assert!(
+    stopped.refusal.reason.starts_with("out of order")
+      && stopped.refusal.reason.contains("`reassign`"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert_eq!(one_run.applied, ["reassign"]);
 }
 
 #[test]
