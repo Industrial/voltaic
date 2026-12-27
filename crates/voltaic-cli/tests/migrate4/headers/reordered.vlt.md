@@ -1,10 +1,11 @@
 # An instance that moves above a member
 
 `Labelled::new` stands between the type and its `Display` instance, so moving the
-instance under its type puts `fmt` above `new` in the sidecar as well as in the Rust. The
-`ItemSet` gate reads both as sets
-([doc 142 §2.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)),
-so the new order is not a changed signature.
+instance under its type would put `fmt` above `new` in the Rust. The items are the same,
+but a crate's crossing needs its Rust byte for byte
+([doc 142 §4.2](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)),
+so the `ItemSet` gate refuses the file as manual, `keeps the impl order`
+([#698](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#23-gate-shapes>)).
 
 ```voltaic
 data Labelled

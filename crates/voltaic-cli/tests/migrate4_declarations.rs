@@ -106,11 +106,12 @@ fn an_instance_for_a_type_declared_elsewhere_is_manual() {
   refuses("headers", "headers", "elsewhere", "#530");
 }
 
-/// The binary's run compares the sidecars, which the library run above does
-/// not: `headers/reordered.vlt.md` moves `fmt` above `new` in the sidecar, and
-/// `ItemSet` reads both sidecars as sets of lines.
+/// #698: `headers/reordered.vlt.md` would put the `Display` impl above
+/// `Labelled::new`'s, so the Rust would hold the same items in another order.
+/// A crossing needs its Rust byte for byte (doc 142 §4.2), so the binary's run
+/// refuses the file as manual, `keeps the impl order`, and writes nothing.
 #[test]
-fn an_instance_moved_above_a_member_keeps_the_sidecar_as_a_set() {
+fn an_instance_whose_move_would_reorder_the_impls_is_manual() {
   let path = fixture("headers", "reordered.vlt.md");
   let out = Command::new(env!("CARGO_BIN_EXE_voltaic"))
     .args(["migrate", "--only", "headers", "--dry-run", "--json"])
@@ -120,8 +121,9 @@ fn an_instance_moved_above_a_member_keeps_the_sidecar_as_a_set() {
   let report: serde_json::Value =
     serde_json::from_slice(&out.stdout).expect("the report should be JSON");
   let entry = &report["files"][0];
-  assert!(entry.get("refused").is_none(), "{}", entry["refused"]);
-  assert_eq!(entry["rewrites"], serde_json::json!(["headers"]));
+  let refused = entry["refused"].to_string();
+  assert!(refused.contains("manual: keeps the impl order"), "{entry}");
+  assert_eq!(entry["rewrites"], serde_json::json!([]), "{entry}");
 }
 
 #[test]

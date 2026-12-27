@@ -8,7 +8,7 @@ import voltaic_ast::ConstructorFields
 import voltaic_lexer::{Trivia, TriviaKind}
 
 import crate::expr_text::expr_text
-import crate::format::{ArityScope, dotted, merged_imports}
+import crate::format::{ArityScope, merged_imports}
 import crate::instance_text::{continues_its_line, instance_text, items_text, leading_lines, members_text, owned_signature, same_line, signature_line, visibility_text}
 import crate::pattern_text::{pattern_argument, pattern_text}
 import crate::stmt_text::{block_text, column_targets, comment_text, condition_text, indent_text, last_width, stmt_text, stmts_text, trivia_text}
@@ -513,11 +513,10 @@ fn_text decl indent source =
   | signature_line decl source is Some signature =
     lines.push (owned_signature decl signature)
     vis := String::new ()
-  named  = decl.owner.as_ref ().map_or (decl.name.text.clone ()) (\o -> dotted (&format! \-> "{o.text}::{decl.name.text}") decl.span)
   signed = (signature_line decl source).is_some ()
   heads : Vec (Option usize) = (clauses.iter ().map (\clause ->
     | !clause.leading.is_empty ()                                                   = None
-    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed = Some $ (clause_head clause (&named) indent source).chars ().count ()
+    | &clause.body is ClauseBody::Plain block && on_the_eq_line block clause signed = Some $ (clause_head clause (&head_name decl clause source) indent source).chars ().count ()
     | _                                                                             = None)).collect ()
   targets = column_targets $ &heads
   mut it = clauses.iter ().enumerate ()
@@ -528,9 +527,26 @@ fn_text decl indent source =
     loop
       Some trivium = it1.next () else break
       lines.push (trivia_text trivium 0)
-    lines.push (format! \-> "{vis}{(clause_text clause (&named) signed targets[pair.0] indent source)}")
+    lines.push (format! \-> "{vis}{(clause_text clause (&head_name decl clause source) signed targets[pair.0] indent source)}")
     vis := String::new ()
   lines.join (&format! \-> "\n{pad}")
+```
+
+`head_name` is an equation's head as that equation wrote it: an owned function's
+equations each keep `Type.name` or `Type::name`, whichever the source had there, and not
+the signature's spelling, because fmt keeps the spelling it is given and the `dotted`
+rewrite is what respells ([doc 141 §1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)).
+A clause's span starts at its first parameter, so the head is read from the line before it.
+
+```voltaic
+head_name : &FnDecl -> &Clause -> &str -> String
+head_name decl clause source =
+  Some owner = &decl.owner else return decl.name.text.clone ()
+  spelled = format! \-> "{owner.text}.{decl.name.text}"
+  before  = &source[0..clause.span.0]
+  line    = (before.rfind '\n').map_or 0 (\i -> i + 1)
+  | before[line..before.len ()].contains (&spelled) = spelled
+  | _                                              = format! \-> "{owner.text}::{decl.name.text}"
 ```
 
 The declarations Voltaic 4 spells differently keep the spelling they were written in

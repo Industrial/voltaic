@@ -281,6 +281,13 @@ compiler, which reads both spellings while the window is open
 ([doc 142 §2.4](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)).
 The original side is read with the rewrite's `admits` ignored.
 `Tests` has no per-file comparison and asks only that the rewritten text still builds.
+`ItemSet` is `Identical` too, by `in_order`: moving an instance under its type must leave
+the Rust byte for byte as it was, because a crate's crossing commit regenerates its Rust
+with no diff ([doc 142 §4.2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)).
+What the shape adds is the name of the one difference the 4.0 surface cannot undo: when the
+two sides hold the same items in another order, the file is refused as manual, `keeps the
+impl order`, rather than with the first line that differs
+([#698](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#64-manual-work-the-designs-already-know-about>)).
 `shaped_rust` is the comparison alone, over two Rust texts, and `sidecar_kept` compares
 the sidecars the same way. A sidecar is not Rust and has no blocks, so a renaming
 rewrite's sidecar is gated by `alpha_renamed`, the alignment without the search for a missed
@@ -315,9 +322,18 @@ shaped_rust shape renames before after =
   | shape is GateShape::Identical             = compare before after
   | shape is GateShape::AlphaIdentical        = alpha_identical renames before after
   | shape is GateShape::NamedDifference named = named_difference named.accepts before after
-  | shape is GateShape::ItemSet               = item_set before after
+  | shape is GateShape::ItemSet               = in_order before after
   | shape is GateShape::BoundsHoisted         = bounds_hoisted before after
   | shape is GateShape::Tests                 = Gate::Identical
+
+in_order : &str -> &str -> Gate
+in_order before after =
+  strict = compare before after
+  | strict.passed () || !(item_set before after).passed () =
+    return strict
+  Gate::Refused {
+    reason = String::from "manual: keeps the impl order: under their type these blocks emit the same items in another order, and a crate's crossing needs its Rust byte for byte, so the `instance` headers stay where they are",
+  }
 
 sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result String String) -> Result () Refusal
 sidecar_kept shape admits done path before after sidecar =

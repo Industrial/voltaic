@@ -427,14 +427,25 @@ fn the_named_difference_shape_accepts_its_difference_and_nothing_else() {
   assert!(refused.stopped.is_some());
 }
 
+/// #698: `ItemSet` is byte identity too, because a crossing needs its Rust
+/// byte for byte (doc 142 §4.2); a reorder is refused as manual by name, and a
+/// changed item by its first difference.
 #[test]
-fn the_item_set_shape_forgives_order_and_not_a_changed_item() {
+fn the_item_set_shape_names_a_reorder_as_manual_and_refuses_a_changed_item() {
   let (_, moved) = run_over(
     "items.vlt.md",
     &[rewrite("reordered", GateShape::ItemSet, reordered)],
   );
-  assert_eq!(moved.stopped, None);
-  assert_eq!(moved.applied, vec!["reordered"]);
+  let stopped = moved.stopped.expect("a reorder should be refused");
+  assert!(
+    stopped
+      .refusal
+      .reason
+      .starts_with("manual: keeps the impl order"),
+    "{}",
+    stopped.refusal.reason
+  );
+  assert!(moved.applied.is_empty());
   let (_, strict) = run_over(
     "items.vlt.md",
     &[rewrite("reordered", GateShape::Identical, reordered)],
@@ -444,7 +455,12 @@ fn the_item_set_shape_forgives_order_and_not_a_changed_item() {
     "items.vlt.md",
     &[rewrite("rebodied", GateShape::ItemSet, rebodied)],
   );
-  assert!(changed.stopped.is_some());
+  let refused = changed.stopped.expect("a changed item should be refused");
+  assert!(
+    !refused.refusal.reason.starts_with("manual:"),
+    "{}",
+    refused.refusal.reason
+  );
 }
 
 #[test]
@@ -510,8 +526,14 @@ fn a_plain_vlt_takes_the_same_path() {
     &[rewrite("reordered", GateShape::ItemSet, reordered)],
     no_sidecar,
   );
-  assert_eq!(moved.stopped, None);
-  assert_ne!(moved.text, source);
+  let reorder = moved.stopped.expect("a reorder should be refused");
+  assert!(
+    reorder
+      .refusal
+      .reason
+      .starts_with("manual: keeps the impl order")
+  );
+  assert_eq!(moved.text, source);
   let refused = migrate_text(
     &plain,
     &source,
@@ -715,5 +737,47 @@ fn dotted_keeps_the_sidecar() {
     read(&dir.join("paths.vlt.md")),
     read(&fixture("dotted/paths.migrated.vlt.md"))
   );
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+/// The `path` of each file a `--dry-run --json` report lists.
+fn reported(out: &Output) -> Vec<String> {
+  let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+    panic!(
+      "no JSON report ({e}): {}",
+      String::from_utf8_lossy(&out.stderr)
+    )
+  });
+  report["files"]
+    .as_array()
+    .expect("the report lists files")
+    .iter()
+    .map(|file| file["path"].as_str().expect("a path").to_string())
+    .collect()
+}
+
+/// #699: a crate whose `seed/GENERATION` line reads `g4` has crossed, so a run
+/// over a directory leaves its files out (doc 142 §4.3: it dry-runs to
+/// nothing), and a file named on the command line is still migrated.
+#[test]
+fn a_crossed_crate_is_left_out_of_a_directory_but_not_a_named_file() {
+  let dir = scratch("crossed");
+  std::fs::create_dir_all(dir.join("seed")).expect("should create seed/");
+  std::fs::copy(fixture("crossed/GENERATION"), dir.join("seed/GENERATION"))
+    .expect("should copy the generation list");
+  for name in ["crossed", "pending"] {
+    let vlt = dir.join("crates").join(name).join("vlt");
+    std::fs::create_dir_all(&vlt).expect("should create the crate");
+    std::fs::copy(fixture("shapes.vlt.md"), vlt.join("shapes.vlt.md"))
+      .expect("should copy the page");
+  }
+  let walked = voltaic(&["migrate", "--dry-run", "--json", "crates"], &dir);
+  assert_eq!(
+    reported(&walked),
+    vec!["crates/pending/vlt/shapes.vlt.md".to_string()]
+  );
+  let named = "crates/crossed/vlt/shapes.vlt.md";
+  let explicit = voltaic(&["migrate", "--dry-run", "--json", named], &dir);
+  assert_eq!(reported(&explicit), vec![named.to_string()]);
   std::fs::remove_dir_all(&dir).ok();
 }
