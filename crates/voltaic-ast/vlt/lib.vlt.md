@@ -13,6 +13,8 @@ its byte span. This file declares the modules and re-exports the whole surface, 
 names `voltaic_ast::Expr`.
 
 ```voltaic
+@!voltaic::propagate
+
 module block
 module expr
 module item
@@ -24,15 +26,15 @@ module subject
 module unit
 module where_deps
 
-pub import block::{Binding, Block, Condition, ConditionOperand, HANDLER, Stmt}
-pub import expr::{BinaryOp, BitValue, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
-pub import item::{ArgLabel, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, INTEGER_WIDTHS, ImportDecl, InlineRust, InstanceDecl, IntRange, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Refinement, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, integer_value, leading, primitive_type, via_derive, width_limits}
-pub import pattern::{BinaryLowering, BitField, ByteOrder, Pattern, RecordPatternField, binary_lowering, bit_runs, literal_value, little_refusal, unsigned_bytes, unsigned_type}
+pub import block.{Binding, Block, Condition, ConditionOperand, HANDLER, Stmt}
+pub import expr.{BinaryOp, BitValue, CaseArm, DoForm, Expr, FieldInit, Ident, StrInterpPart, TypeExpr, UnaryOp}
+pub import item.{ArgLabel, ClassDecl, ClassMember, Clause, ClauseBody, ConstDecl, Constraint, Constructor, ConstructorFields, DataDecl, ErrorVariant, ErrorsDecl, ExternBlock, FieldDecl, Fixity, FnDecl, ForeignFn, Guard, INTEGER_WIDTHS, ImportDecl, InlineRust, InstanceDecl, IntRange, Item, ModuleDecl, OperatorDecl, Param, PatternSynonym, Program, Refinement, Signature, SignatureHead, TestDecl, TypeAlias, TypeApp, Visibility, integer_value, leading, primitive_type, via_derive, width_limits}
+pub import pattern.{BinaryLowering, BitField, ByteOrder, Pattern, RecordPatternField, binary_lowering, bit_runs, literal_value, little_refusal, unsigned_bytes, unsigned_type}
 pub import rust_word::rust_word
-pub import section::{Container, Qualifier, Section}
-pub import std_macro::{STD_MACROS, StdMacro, std_macro}
-pub import subject::{elide_subject, imply_subject, is_member}
-pub import unit::{Dimension, Power, UnitDecl, UnitExpr, UnitFactor, capital}
-pub import voltaic_lexer::{Span, Trivia, TriviaKind}
-pub import where_deps::{where_cycle, where_edges}
+pub import section.{Container, Qualifier, Section}
+pub import std_macro.{STD_MACROS, StdMacro, std_macro}
+pub import subject.{elide_subject, imply_subject, is_member}
+pub import unit.{Dimension, Power, UnitDecl, UnitExpr, UnitFactor, capital}
+pub import voltaic_lexer.{Span, Trivia, TriviaKind}
+pub import where_deps.{where_cycle, where_edges}
 ```

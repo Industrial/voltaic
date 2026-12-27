@@ -7,28 +7,30 @@ that exist, `ACCEPTS` is the generation this compiler's own source is written fo
 [Doc 101](<../../../docs/101 - 103 - The Generation Migrator.md>) is the design.
 
 ```voltaic
-pub const ACCEPTS : &str = "g2"
-pub const GENERATIONS : &[&str] = &["g2", "g4"]
+@!voltaic::propagate
+
+pub ACCEPTS : &str = "g2"
+pub GENERATIONS : &[&str] = &["g2", "g4"]
 
 pub is_generation : &str -> bool
 is_generation named = GENERATIONS.contains (&named)
 
 test "the accepted generation is one of the two"
-  assert! \-> is_generation ACCEPTS
+  assert $ is_generation ACCEPTS
 
 test "nothing else is a generation"
-  assert! \-> !is_generation "g0"
-  assert! \-> !is_generation ""
-  assert! \-> !is_generation "G1"
+  assert $ not is_generation "g0"
+  assert $ not is_generation ""
+  assert $ not is_generation "G1"
 
 test "there are exactly two generations, because a third is a decision"
-  assert_eq! \-> GENERATIONS.len () \-> 2
+  assert_eq GENERATIONS.len! 2
 
 test "the accepted generation is the one the tree is written in"
-  assert_eq! \-> ACCEPTS \-> "g2"
+  assert_eq ACCEPTS "g2"
 
 test "g4 is a generation, and neither the retired g1 nor the never-built g3 is"
-  assert! \-> is_generation "g4"
-  assert! \-> !is_generation "g1"
-  assert! \-> !is_generation "g3"
+  assert $ is_generation "g4"
+  assert $ not is_generation "g1"
+  assert $ not is_generation "g3"
 ```

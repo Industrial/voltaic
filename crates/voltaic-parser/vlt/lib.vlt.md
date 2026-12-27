@@ -14,6 +14,8 @@ and blocks ([`block`](block.vlt.md), [`match_rows`](match_rows.vlt.md),
 [doc 76](<../../../docs/76 - 82 - The Parser in Voltaic.md>) the port of this crate.
 
 ```voltaic
+@!voltaic::propagate
+
 module block
 module datatype
 module class_block
@@ -36,6 +38,6 @@ module where_clause
 
 pub import juxtapose::juxtaposed
 pub import parser::parse
-pub import support::{MAX_NESTING, ParseError, ParseFailure, parse_source, parse_source_accepting_self, parse_source_legacy}
-pub import type_class::{as_method, sign_member}
+pub import support.{MAX_NESTING, ParseError, ParseFailure, parse_source, parse_source_accepting_self, parse_source_legacy}
+pub import type_class.{as_method, sign_member}
 ```

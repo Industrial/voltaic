@@ -5,7 +5,9 @@ the file declares, and its unit dimensions. `Item` is every top-level declaratio
 rest of this file is the declaration types it wraps.
 
 ```voltaic
-import crate::{Block, Expr, Ident, Pattern, TypeExpr}
+@!voltaic::propagate
+
+import crate.{Block, Expr, Ident, Pattern, TypeExpr}
 
 @derive Debug Clone PartialEq Eq
 pub data Program
@@ -13,7 +15,7 @@ pub data Program
   pub span     Span
   pub trailing (Vec Trivia)
   pub labels   (Vec ArgLabel)
-  pub units    (Vec crate::Dimension)
+  pub units    (Vec crate.Dimension)
 
 @derive Debug Clone PartialEq Eq
 pub data ArgLabel
@@ -41,25 +43,25 @@ pub data Item
   | Extern ExternBlock
   | PatternSynonym PatternSynonym
   | OperatorDecl OperatorDecl
-  | UnitDecl crate::UnitDecl
+  | UnitDecl crate.UnitDecl
 
   pub span : Span
   span =
-    | it is Item::UnitDecl u       = u.span
-    | it is Item::Fn f             = f.span
-    | it is Item::Data d           = d.span
-    | it is Item::Type a           = a.span
-    | it is Item::Class c          = c.span
-    | it is Item::Instance i       = i.span
-    | it is Item::Errors e         = e.span
-    | it is Item::Test t           = t.span
-    | it is Item::Import i         = i.span
-    | it is Item::Module m         = m.span
-    | it is Item::Const c          = c.span
-    | it is Item::InlineRust r     = r.span
-    | it is Item::Extern e         = e.span
-    | it is Item::PatternSynonym p = p.span
-    | it is Item::OperatorDecl o   = o.span
+    | it is Item.UnitDecl u       = u.span
+    | it is Item.Fn f             = f.span
+    | it is Item.Data d           = d.span
+    | it is Item.Type a           = a.span
+    | it is Item.Class c          = c.span
+    | it is Item.Instance i       = i.span
+    | it is Item.Errors e         = e.span
+    | it is Item.Test t           = t.span
+    | it is Item.Import i         = i.span
+    | it is Item.Module m         = m.span
+    | it is Item.Const c          = c.span
+    | it is Item.InlineRust r     = r.span
+    | it is Item.Extern e         = e.span
+    | it is Item.PatternSynonym p = p.span
+    | it is Item.OperatorDecl o   = o.span
 ```
 
 `ClassDecl` is a `class` with its parameters, superclasses and members, and the signature
@@ -100,7 +102,7 @@ pub data ClassMember
 pub data Clause
   pub patterns    (Vec Pattern)
   pub body        ClauseBody
-  pub wheres      (Vec crate::Stmt)
+  pub wheres      (Vec crate.Stmt)
   pub span        Span
   pub trailing    (Option Trivia)
   pub leading     (Vec Trivia)
@@ -114,7 +116,7 @@ a predicate attached to a type or a result
 ([doc 95](<../../../docs/95 - 97 - Refinements.md>)).
 
 ```voltaic
-pub const INTEGER_WIDTHS : &[(&str, i128, i128)] = &[("u8", 0, 255), ("u16", 0, 65535), ("u32", 0, 4294967295), ("u64", 0, 18446744073709551615), ("u128", 0, i128::MAX), ("i8", -128, 127), ("i16", -32768, 32767), ("i32", -2147483648, 2147483647), ("i64", -9223372036854775808, 9223372036854775807), ("i128", i128::MIN, i128::MAX)]
+pub INTEGER_WIDTHS : &[(&str, i128, i128)] = &[("u8", 0, 255), ("u16", 0, 65535), ("u32", 0, 4294967295), ("u64", 0, 18446744073709551615), ("u128", 0, i128.MAX), ("i8", -128, 127), ("i16", -32768, 32767), ("i32", -2147483648, 2147483647), ("i64", -9223372036854775808, 9223372036854775807), ("i128", i128.MIN, i128.MAX)]
 
 @derive Debug Clone PartialEq Eq
 pub data IntRange
@@ -125,24 +127,24 @@ pub data IntRange
 
   pub bounds : Option (i128, i128)
   bounds =
-    least = (integer_value $ &low)?
-    most  = (integer_value $ &high)?
+    least = integer_value $ &low
+    most  = integer_value $ &high
     Some (least, most)
 
   pub width : Option String
   width =
     | &repr is Some written =
-      return Some $ written.text.clone ()
-    bounds = it.bounds ()?
-    signed = bounds.0.is_negative ()
-    found  = INTEGER_WIDTHS.iter ().find (\w -> w.1.is_negative () == signed && w.1 <= bounds.0 && bounds.1 <= w.2)
-    found.map (\w -> w.0.to_string ())
+      return Some $ written.text.clone!
+    bounds = it.bounds!
+    signed = bounds.0.is_negative!
+    found  = ~INTEGER_WIDTHS.iter!.find (w -> w.1.is_negative! == signed and w.1 <= bounds.0 and bounds.1 <= w.2)
+    found.map (w -> w.0.to_string!)
 
 pub integer_value : &str -> Option i128
-integer_value text = (text.replace "_" "").parse ().ok ()
+integer_value text = (text.replace "_" "").parse!.ok!
 
 pub width_limits : &str -> Option (i128, i128)
-width_limits name = (INTEGER_WIDTHS.iter ().find (\w -> w.0 == name)).map (\w -> (w.1, w.2))
+width_limits name = (INTEGER_WIDTHS.iter!.find (w -> w.0 == name)).map (w -> (w.1, w.2))
 
 @derive Debug Clone PartialEq Eq
 pub data Refinement
@@ -245,26 +247,26 @@ pub data DataDecl
   pub range        (Option IntRange)
 
   pub is_states : bool
-  is_states = leading.iter ().any (\t -> t.kind == TriviaKind::Attribute && t.text.trim () == "states")
+  is_states = leading.iter!.any (t -> t.kind == TriviaKind.Attribute and t.text.trim! == "states")
 
   pub phantoms : Vec String
   phantoms =
-    mut found : Vec String = Vec::new ()
-    mut walk = params.iter ()
+    found : Vec String = Vec.new!
+    mut walk = params.iter!
     loop
       Some param = walk.next () else break
-      named = param.text.to_uppercase ()
-      used  = constructors.iter ().any (\c -> mentions_word (&c.fields) $ &named)
-      | !used = found.push named
+      named = param.text.to_uppercase!
+      used  = constructors.iter!.any (c -> mentions_word (&c.fields) $ &named)
+      | not used = found.push named
     found
 
 mentions_word : &ConstructorFields -> &str -> bool
 mentions_word fields word =
   texts : Vec (&str) =
-    | fields is ConstructorFields::Unit      = Vec::new ()
-    | fields is ConstructorFields::Tuple ts  = (ts.iter ().map (\t -> t.text.as_str ())).collect ()
-    | fields is ConstructorFields::Record fs = (fs.iter ().map (\f -> f.ty.text.as_str ())).collect ()
-  texts.iter ().any (\text -> (text.split (\c -> !(char::is_alphanumeric c || c == '_'))).any (\w -> w == word))
+    | fields is ConstructorFields.Unit      = Vec.new!
+    | fields is ConstructorFields.Tuple ts  = (ts.iter!.map (t -> t.text.as_str!)).collect!
+    | fields is ConstructorFields.Record fs = (fs.iter!.map (f -> f.ty.text.as_str!)).collect!
+  texts.iter!.any (text -> (text.split (c -> not (char.is_alphanumeric c or c == '_'))).any (w -> w == word))
 ```
 
 `ErrorsDecl` is an `errors` block, each `ErrorVariant` a case with its fields, message and
@@ -319,20 +321,20 @@ pub data Fixity
   pub powers : Self -> u8 -> (u8, u8)
   powers precedence =
     left = 2 * precedence + 2
-    | it is Fixity::LeftAssoc or Fixity::NonAssoc = (left, left + 1)
-    | it is Fixity::RightAssoc                    = (left, left)
+    | it is Fixity.LeftAssoc or Fixity.NonAssoc = (left, left + 1)
+    | it is Fixity.RightAssoc                   = (left, left)
 
   pub keyword : Self -> &'static str
   keyword =
-    | it is Fixity::LeftAssoc  = "infixl"
-    | it is Fixity::RightAssoc = "infixr"
-    | it is Fixity::NonAssoc   = "infix"
+    | it is Fixity.LeftAssoc  = "infixl"
+    | it is Fixity.RightAssoc = "infixr"
+    | it is Fixity.NonAssoc   = "infix"
 
-pub Fixity::from_keyword : &str -> Option Self
-Fixity::from_keyword "infixl" = Some Fixity::LeftAssoc
-Fixity::from_keyword "infixr" = Some Fixity::RightAssoc
-Fixity::from_keyword "infix"  = Some Fixity::NonAssoc
-Fixity::from_keyword _        = None
+pub Fixity.from_keyword : &str -> Option Self
+Fixity.from_keyword "infixl" = Some Fixity.LeftAssoc
+Fixity.from_keyword "infixr" = Some Fixity.RightAssoc
+Fixity.from_keyword "infix"  = Some Fixity.NonAssoc
+Fixity.from_keyword _        = None
 ```
 
 `FnDecl` is a function: its signature, its clauses, its visibility, the type it is a member
@@ -363,7 +365,7 @@ pub data ForeignFn
 
 @derive Debug Clone PartialEq Eq
 pub data Guard
-  pub condition (Option crate::Condition)
+  pub condition (Option crate.Condition)
   pub body      Block
   pub span      Span
 
@@ -398,31 +400,31 @@ pub data InstanceDecl
 ```voltaic
 pub leading : &Item -> &[Trivia]
 leading item =
-  | item is Item::UnitDecl u       = &u.leading
-  | item is Item::Fn f             = &f.leading
-  | item is Item::Data d           = &d.leading
-  | item is Item::Type a           = &a.leading
-  | item is Item::Class c          = &c.leading
-  | item is Item::Instance i       = &i.leading
-  | item is Item::Errors e         = &e.leading
-  | item is Item::Test t           = &t.leading
-  | item is Item::Import i         = &i.leading
-  | item is Item::Module m         = &m.leading
-  | item is Item::Const c          = &c.leading
-  | item is Item::InlineRust r     = &r.leading
-  | item is Item::Extern e         = &e.leading
-  | item is Item::PatternSynonym p = &p.leading
-  | item is Item::OperatorDecl o   = &o.leading
+  | item is Item.UnitDecl u       = &u.leading
+  | item is Item.Fn f             = &f.leading
+  | item is Item.Data d           = &d.leading
+  | item is Item.Type a           = &a.leading
+  | item is Item.Class c          = &c.leading
+  | item is Item.Instance i       = &i.leading
+  | item is Item.Errors e         = &e.leading
+  | item is Item.Test t           = &t.leading
+  | item is Item.Import i         = &i.leading
+  | item is Item.Module m         = &m.leading
+  | item is Item.Const c          = &c.leading
+  | item is Item.InlineRust r     = &r.leading
+  | item is Item.Extern e         = &e.leading
+  | item is Item.PatternSynonym p = &p.leading
+  | item is Item.OperatorDecl o   = &o.leading
 
 pub via_derive : &Trivia -> Option (Vec String, Vec String)
 via_derive t =
-  | t.kind != TriviaKind::Attribute =
+  | t.kind != TriviaKind.Attribute =
     return None
-  list = ((t.text.trim ().strip_prefix "derive(").and_then (\s -> s.strip_suffix ")"))?
-  names : Vec String = ((list.split ',').map (\n -> n.trim ().to_string ())).collect ()
-  at = (names.iter ().position (\n -> n == "via"))?
+  list = ((t.text.trim!.strip_prefix "derive(").and_then (s -> s.strip_suffix ")"))?
+  names : Vec String = ((list.split ',').map (n -> n.trim!.to_string!)).collect!
+  at = names.iter!.position (n -> n == "via")
   parts = names.split_at at
-  Some (parts.0.to_vec (), (parts.1.iter ().skip 1).cloned ().collect ())
+  Some (parts.0.to_vec!, (parts.1.iter!.skip 1).cloned!.collect!)
 ```
 
 `ModuleDecl`, `OperatorDecl`, `Param` and `PatternSynonym` are a `module`, an operator's
@@ -433,7 +435,7 @@ names from type variables.
 @derive Debug Clone PartialEq Eq
 pub data ModuleDecl
   pub name       Ident
-  pub items      (Option (Vec crate::Item))
+  pub items      (Option (Vec crate.Item))
   pub visibility Visibility
   pub span       Span
   pub leading    (Vec Trivia)
@@ -489,7 +491,7 @@ pub data Signature
   pub span       Span
 
   pub returns_unit : bool
-  returns_unit = ret.as_ref ().is_none_or (\ret_local -> ret_local.text == "()")
+  returns_unit = ret.as_ref!.is_none_or (ret_local -> ret_local.text == "()")
 ```
 
 `TestDecl` is a `test` block and `TypeAlias` a `type`. `TypeApp` is a class or type applied
@@ -523,37 +525,37 @@ pub data TypeApp
 
   pub rust_text : String
   rust_text =
-    | args.is_empty () =
-      return head.text.clone ()
-    args_local : Vec String = (args.iter ().map (\a -> TypeApp::rust_name $ &a.text)).collect ()
-    format! \-> "{head.text}<{(.join ", " args_local)}>"
+    | args.is_empty! =
+      return head.text.clone!
+    args_local : Vec String = (args.iter!.map (a -> TypeApp.rust_name $ &a.text)).collect!
+    format "{head.text}<{(.join ", " args_local)}>"
 
   pub vars : Vec (&str)
   vars =
-    mut seen : Vec (&str) = Vec::new ()
+    seen : Vec (&str) = Vec.new!
     mut each = (&args).into_iter ()
     loop
       Some a = each.next () else break
-      | TypeApp::is_var (&a.text) && !seen.contains (&a.text.as_str ()) = seen.push (&a.text)
+      | TypeApp.is_var (&a.text) and not seen.contains (&a.text.as_str!) = seen.push (&a.text)
     seen
 
-pub TypeApp::is_lifetime : &str -> bool
-TypeApp::is_lifetime text = text.starts_with '\'' && text != "'static" && text != "'_"
+pub TypeApp.is_lifetime : &str -> bool
+TypeApp.is_lifetime text = text.starts_with '\'' and text != "'static" and text != "'_"
 
-pub TypeApp::is_var : &str -> bool
-TypeApp::is_var text =
-  | TypeApp::is_lifetime text =
+pub TypeApp.is_var : &str -> bool
+TypeApp.is_var text =
+  | TypeApp.is_lifetime text =
     return true
-  text.chars ().next ().is_some_and char::is_lowercase && !primitive_type text
+  text.chars!.next!.is_some_and char.is_lowercase and not primitive_type text
 
-pub TypeApp::rust_name : &str -> String
-TypeApp::rust_name text =
+pub TypeApp.rust_name : &str -> String
+TypeApp.rust_name text =
   | text.starts_with '\'' =
-    return text.to_string ()
+    return text.to_string!
 
-  | TypeApp::is_var text =
-    return text.to_uppercase ()
-  text.to_string ()
+  | TypeApp.is_var text =
+    return text.to_uppercase!
+  text.to_string!
 
 @derive Debug Clone PartialEq Eq Default
 pub data Visibility
@@ -566,9 +568,9 @@ pub data Visibility
 
   pub rust_text : String
   rust_text =
-    | it is Private = String::new ()
-    | it is Public  = "pub ".to_string ()
-    | it is Crate   = "pub(crate) ".to_string ()
-    | it is Super   = "pub(super) ".to_string ()
-    | it is In path = format! \-> "pub(in {path}) "
+    | it is Private = String.new!
+    | it is Public  = "pub ".to_string!
+    | it is Crate   = "pub(crate) ".to_string!
+    | it is Super   = "pub(super) ".to_string!
+    | it is In path = format "pub(in {path}) "
 ```

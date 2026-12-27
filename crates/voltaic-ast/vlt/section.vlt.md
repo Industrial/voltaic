@@ -4,7 +4,9 @@
 `Qualifier` is one clause of it, a draw `pattern <- source` or a guard.
 
 ```voltaic
-import crate::{BinaryOp, Expr, Ident}
+@!voltaic::propagate
+
+import crate.{BinaryOp, Expr, Ident}
 
 @derive Debug Clone Copy PartialEq Eq
 pub data Container
@@ -15,7 +17,7 @@ pub data Container
 @derive Debug Clone PartialEq Eq
 pub data Qualifier
   = Draw
-    pattern crate::Pattern
+    pattern crate.Pattern
     source  Expr
   | Guard Expr
 ```

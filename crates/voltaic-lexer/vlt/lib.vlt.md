@@ -15,6 +15,8 @@ modules and re-exports the public surface.
 [doc 68](<../../../docs/68 - 74 - The Lexer in Voltaic.md>) the port of this crate.
 
 ```voltaic
+@!voltaic::propagate
+
 module cursor
 module generation
 module keyword
@@ -26,13 +28,13 @@ module scan_rust
 module token
 module trivia
 
-pub import generation::{ACCEPTS, GENERATIONS, is_generation}
+pub import generation.{ACCEPTS, GENERATIONS, is_generation}
 pub import keyword::Keyword
-pub import lex::{LexError, lex}
-pub import literate::{clash, code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
+pub import lex.{LexError, lex}
+pub import literate.{clash, code_blocks, is_literate, is_sidecar, is_voltaic, literate_twin, replace_suffix, sidecar_stem, source_stem, translate, voltaic_text}
 pub import scan::ASSIGNABLE_OPERATORS
-pub import scan_rust::{attribute_spelling, verbatim_triple}
-pub import token::{StrPart, Token, TokenKind}
-pub import trivia::{Trivia, TriviaKind}
+pub import scan_rust.{attribute_spelling, verbatim_triple}
+pub import token.{StrPart, Token, TokenKind}
+pub import trivia.{Trivia, TriviaKind}
 pub import voltaic_diag::Span
 ```
