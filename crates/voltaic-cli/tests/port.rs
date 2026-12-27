@@ -445,6 +445,21 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      infer (#697). The inference reaches `dependency_signatures` through \
      `fold`, `annotate` and `borrow`, none of which can be handed a flag",
   ),
+  (
+    "crates/voltaic-driver/vlt/cache.vlt.md",
+    "a `static` counter, which 4.0 spells as a `rust` block (doc 141 §5, #524, \
+     the migrator's `hatch`): `NEXT`, the test-only `AtomicUsize` that names \
+     each scratch directory",
+  ),
+  (
+    "crates/voltaic-driver/vlt/check.vlt.md",
+    "the same `static` counter, for the same reason: `NEXT`, the \
+     `AtomicUsize` that names `ScratchDir`'s directories",
+  ),
+  (
+    "crates/voltaic-driver/vlt/compile_dir.vlt.md",
+    "the same `static` counter, for the same reason: the test-only `NEXT`",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

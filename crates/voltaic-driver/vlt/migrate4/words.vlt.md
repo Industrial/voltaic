@@ -24,44 +24,37 @@ borrow, which the formatter never writes for a conjunction. Interpolations are r
 too: their tokens carry offsets into the file, so they are edited in place like the rest.
 
 ```voltaic
-import std::path::Path
+@!voltaic::propagate
 
-import voltaic_lexer::{Keyword, StrPart, Token, TokenKind}
+import std.path.Path
 
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import voltaic_lexer.{Keyword, StrPart, Token, TokenKind}
 
-pub const WORDS : Rewrite = Rewrite {
-  name = "words",
-  ticket = 506,
-  reads = Reads::Syntax,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub WORDS : Rewrite = Rewrite
+  name: "words"
+  ticket: 506
+  reads: Reads.Syntax
+  gate: GateShape.Identical
+  admits: &[]
+  run: rewrite
 
 type Edit = (usize, usize, String)
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
-  Ok tokens = voltaic_lexer::lex text else return Err (Refusal {
-    line = None,
-    reason = "the file does not lex, so its operators cannot be found".to_string (),
-  })
-  | named_word (tokens.as_slice ()) is Some at =
-    return Err (Refusal {
-      line = Some $ line_at text at,
-      reason = "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string (),
-    })
-  mut edits : Vec Edit = Vec::new ()
-  collect (tokens.as_slice ()) (&mut edits)
-  Ok (Rewritten {
-    text = applied text edits,
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its operators cannot be found".to_string!)
+  | named_word tokens.as_slice! is Some at =
+    return Err (Refusal
+      line: Some $ line_at text at
+      reason: "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string!)
+  mut edits : Vec Edit = Vec.new!
+  collect tokens.as_slice! $ edits
+  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new!)
 
 line_at : &str -> usize -> usize
-line_at text at = ((text.split_at at).0.matches '\n').count () + 1
+line_at text at = ((text.split_at at).0.matches '\n').count! + 1
 ```
 
 `named_word` finds a name `and` or `not` that is not already an operator, in the tokens and
@@ -73,28 +66,28 @@ after `.` or `::` is neither.
 ```voltaic
 named_word : &[Token] -> Option usize
 named_word toks =
-  mut at = 0
+  at = 0
   loop
-    t         = (toks.get at)?
-    after_dot = at > 0 && (toks[at - 1].kind == TokenKind::Dot || toks[at - 1].kind == TokenKind::ColonColon)
-    | &t.kind is TokenKind::Ident text && (text == "and" || text == "not") && !after_dot && !operates (toks.get (at + 1)) =
+    t         = toks.get at
+    after_dot = at > 0 and (toks[at - 1].kind == TokenKind.Dot or toks[at - 1].kind == TokenKind.ColonColon)
+    | &t.kind is TokenKind.Ident text and (text == "and" or text == "not") and not after_dot and not operates (toks.get (at + 1)) =
       return Some t.span.0
-    | &t.kind is TokenKind::Str { parts, .. } && interpolated_word parts is Some found                                    =
+    | &t.kind is TokenKind.Str { parts, .. } and interpolated_word parts is Some found                                            =
       return Some found
-    | _                                                                                                                   = ()
+    | _                                                                                                                           = ()
     at += 1
 
 interpolated_word : &[StrPart] -> Option usize
 interpolated_word parts =
-  mut it = parts.iter ()
+  mut it = parts.iter!
   loop
-    part = it.next ()?
-    | part is StrPart::Interp { tokens, .. } && named_word (tokens.as_slice ()) is Some found =
+    part = it.next!
+    | part is StrPart.Interp { tokens, .. } and named_word tokens.as_slice! is Some found =
       return Some found
-    | _                                                                                       = ()
+    | _                                                                                   = ()
 
 operates : Option (&Token) -> bool
-operates (Some next) = !(next.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof or TokenKind::Eq or TokenKind::ColonEq or TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace or TokenKind::Comma or TokenKind::Colon or TokenKind::Dot or TokenKind::Semi)
+operates (Some next) = not (next.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof or TokenKind.Eq or TokenKind.ColonEq or TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace or TokenKind.Comma or TokenKind.Colon or TokenKind.Dot or TokenKind.Semi)
 operates None        = false
 ```
 
@@ -106,38 +99,37 @@ glued operand needs.
 ```voltaic
 collect : &[Token] -> &mut Vec Edit -> ()
 collect toks edits =
-  mut at = 0
+  at = 0
   loop
     Some t = toks.get at else break
-    | &t.kind is TokenKind::Str { parts, .. }         =
-      mut it = parts.iter ()
+    | &t.kind is TokenKind.Str { parts, .. }          =
+      mut it = parts.iter!
       loop
         Some part = it.next () else break
-        | part is StrPart::Interp { tokens, .. } = collect (tokens.as_slice ()) edits
-        | _                                      = ()
-    | t.kind == TokenKind::OrOr                       =
+        | part is StrPart.Interp { tokens, .. } = collect tokens.as_slice! edits
+        | _                                     = ()
+    | t.kind == TokenKind.OrOr                        =
       bracket_test toks at edits
-      edits.push (t.span.0, t.span.1, "or".to_string ())
-    | t.kind == TokenKind::AndAnd && conjoins toks at = edits.push (t.span.0, t.span.1, "and".to_string ())
-    | t.kind == TokenKind::Bang && negates toks at    = edits.push (t.span.0, t.span.1, negation toks at)
+      edits.push (t.span.0, t.span.1, "or".to_string!)
+    | t.kind == TokenKind.AndAnd and conjoins toks at = edits.push (t.span.0, t.span.1, "and".to_string!)
+    | t.kind == TokenKind.Bang and negates toks at    = edits.push (t.span.0, t.span.1, negation toks at)
     | _                                               = ()
     at += 1
-  ()
 
 conjoins : &[Token] -> usize -> bool
-conjoins toks at = toks[at].ws_before && (toks.get (at + 1)).is_some_and (\next -> next.ws_before)
+conjoins toks at = toks[at].ws_before and (toks.get (at + 1)).is_some_and (next -> next.ws_before)
 
 negates : &[Token] -> usize -> bool
 negates toks at =
   bang  = &toks[at]
-  named = at > 0 && &toks[at - 1].kind is TokenKind::Ident _ && toks[at - 1].span.1 == bang.span.0
-  copy  = (toks.get (at + 1)).is_some_and (\next -> next.kind == TokenKind::Ident ("Copy".to_string ()))
-  !named && !copy
+  named = at > 0 and &toks[at - 1].kind is TokenKind.Ident _ and toks[at - 1].span.1 == bang.span.0
+  copy  = (toks.get (at + 1)).is_some_and (next -> next.kind == TokenKind.Ident "Copy".to_string!)
+  not named and not copy
 
 negation : &[Token] -> usize -> String
 negation toks at =
-  | (toks.get (at + 1)).is_some_and (\next -> next.span.0 == toks[at].span.1) = "not ".to_string ()
-  | _                                                                         = "not".to_string ()
+  | (toks.get (at + 1)).is_some_and (next -> next.span.0 == toks[at].span.1) = "not ".to_string!
+  | _                                                                        = "not".to_string!
 ```
 
 `bracket_test` is step 2. From a `||` it walks back over the left operand at bracket depth
@@ -149,37 +141,36 @@ bracketed. A `&&` bounds it because `and` does not continue a pattern, so
 ```voltaic
 bracket_test : &[Token] -> usize -> &mut Vec Edit -> ()
 bracket_test toks at edits =
-  mut depth : usize = 0
-  mut tested        = false
-  mut first         = at
-  mut i             = at
+  depth : usize = 0
+  tested        = false
+  first         = at
+  i             = at
   loop
     | i == 0 =
       break
     t = &toks[i - 1]
-    | t.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace               =
+    | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                =
       depth += 1
-    | t.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace && depth == 0 =
+    | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace and depth == 0 =
       break
-    | t.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace               =
+    | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                =
       depth -= 1
-    | depth == 0 && bounds_an_operand t                                                     =
+    | depth == 0 and bounds_an_operand t                                                  =
       break
-    | depth == 0 && t.kind == TokenKind::Kw Keyword::Is                                     =
-      tested := true
-    | _                                                                                     = ()
+    | depth == 0 and t.kind == TokenKind.Kw Keyword.Is                                    =
+      tested = true
+    | _                                                                                   = ()
     i -= 1
-    first := i
-  | tested && first < at =
-    edits.push (toks[first].span.0, toks[first].span.0, "(".to_string ())
-    edits.push (toks[at - 1].span.1, toks[at - 1].span.1, ")".to_string ())
-  ()
+    first = i
+  | tested and first < at =
+    edits.push (toks[first].span.0, toks[first].span.0, "(".to_string!)
+    edits.push (toks[at - 1].span.1, toks[at - 1].span.1, ")".to_string!)
 
 bounds_an_operand : &Token -> bool
 bounds_an_operand t =
-  | t.kind is TokenKind::AndAnd or TokenKind::OrOr or TokenKind::Eq or TokenKind::ColonEq or TokenKind::Comma or TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Dollar or TokenKind::Arrow or TokenKind::Semi = true
-  | t.kind is TokenKind::Kw (Keyword::Else or Keyword::Return or Keyword::Break)                                                                                                                                                          = true
-  | _                                                                                                                                                                                                                                     = false
+  | t.kind is TokenKind.AndAnd or TokenKind.OrOr or TokenKind.Eq or TokenKind.ColonEq or TokenKind.Comma or TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Dollar or TokenKind.Arrow or TokenKind.Semi = true
+  | t.kind is TokenKind.Kw (Keyword.Else or Keyword.Return or Keyword.Break)                                                                                                                                                   = true
+  | _                                                                                                                                                                                                                          = false
 ```
 
 `applied` makes the edits, latest first so none moves another; at one offset a replacement
@@ -188,12 +179,12 @@ goes before an insertion, so an inserted `(` lands in front of a rewritten `not`
 ```voltaic
 applied : &str -> Vec Edit -> String
 applied text edits =
-  mut sorted = edits
-  sorted.sort_by_key (\edit -> std::cmp::Reverse (edit.0, edit.1))
-  mut out = text.to_string ()
+  sorted = edits
+  sorted.sort_by_key (edit -> std.cmp.Reverse (edit.0, edit.1))
+  out = text.to_string!
   mut it = sorted.into_iter ()
   loop
     Some edit = it.next () else break
-    out.replace_range (edit.0..edit.1) (edit.2.as_str ())
+    out.replace_range (edit.0..edit.1) edit.2.as_str!
   out
 ```

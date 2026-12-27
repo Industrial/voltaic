@@ -223,8 +223,10 @@ fn the_dry_run_refuses_exactly_the_recorded_files() {
     .map(PathBuf::from)
     .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_voltaic")));
   let files = corpus(&root);
+  // A floor against a walk that found nothing, not a count: each crossed crate
+  // leaves the corpus (#699), and voltaic-driver's crossing took it below 1,000, to 877.
   assert!(
-    files.len() > 1000,
+    files.len() > 500,
     "only {} files in the corpus",
     files.len()
   );

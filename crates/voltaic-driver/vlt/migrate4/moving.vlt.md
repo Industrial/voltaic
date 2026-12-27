@@ -17,68 +17,63 @@ from the last to the first, and the result is reformatted as
 first byte, or as the last word before it.
 
 ```voltaic
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+@!voltaic::propagate
 
-pub const MOVE : Rewrite = Rewrite {
-  name = "move",
-  ticket = 519,
-  reads = Reads::Lattice,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = move_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub MOVE : Rewrite = Rewrite
+  name: "move"
+  ticket: 519
+  reads: Reads.Lattice
+  gate: GateShape.Identical
+  admits: &[]
+  run: move_rewrite
 
 move_rewrite : &Path -> &str -> Result Rewritten Refusal
 move_rewrite path text =
-  Some inferred = crate::borrow::inferring path text else return Err (Refusal {
-    line = None,
-    reason = "the file does not parse, so no `move` can be held to an inference".to_string (),
-  })
-  found = crate::capture::written_moves (&inferred.0) $ &inferred.1
-  | found.is_empty () =
-    return Ok (Rewritten {
-      text = text.to_string (),
-      renames = Vec::new (),
-      dropped = Vec::new (),
-    })
-  Ok (Rewritten {
-    text = crate::migrate4::mutable::formatted text $ without_move text $ found.as_slice (),
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Some inferred = crate.borrow.inferring path text else return Err (Refusal
+    line: None
+    reason: "the file does not parse, so no `move` can be held to an inference".to_string!)
+  found = crate.capture.written_moves (&inferred.0) $ &inferred.1
+  | found.is_empty! =
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten
+    text: crate.migrate4.mutable.formatted text $ without_move text $ found.as_slice!
+    renames: Vec.new!
+    dropped: Vec.new!)
 
-without_move : &str -> &[voltaic_ast::Span] -> String
+without_move : &str -> &[voltaic_ast.Span] -> String
 without_move text found =
-  mut sites = found.to_vec ()
-  sites.sort ()
-  sites.dedup ()
-  mut out = text.to_string ()
-  mut it = sites.into_iter ().rev ()
+  mut sites = found.to_vec!
+  sites.sort!
+  sites.dedup!
+  out = text.to_string!
+  mut it = sites.into_iter!.rev!
   loop
     Some site = it.next () else break
     | keyword_before text site.0 is Some at = out.replace_range at ""
   out
 
-keyword_before : &str -> usize -> Option (std::ops::Range usize)
+keyword_before : &str -> usize -> Option (std.ops.Range usize)
 keyword_before text start =
-  | text[start..text.len ()].starts_with "move " =
+  | text[start..text.len!].starts_with "move " =
     return Some $ start..start + 5
-  before = text[0..start].trim_end ()
-  | !before.ends_with "move" =
+  before = text[0..start].trim_end!
+  | not before.ends_with "move" =
     return None
-  from = before.len () - 4
-  | from > 0 && text.as_bytes ()[from - 1].is_ascii_alphanumeric () =
+  from = before.len! - 4
+  | from > 0 and text.as_bytes![from - 1].is_ascii_alphanumeric! =
     return None
   Some $ from..start
 
 test "the keyword at the closure's start goes with its space"
   text = "adder n = move \\x -> x + n"
-  assert_eq! \-> without_move text $ &[(10, 26)] \-> "adder n = \\x -> x + n"
+  assert_eq (without_move text $ &[(10, 26)]) "adder n = \\x -> x + n"
 
 test "the keyword just before the closure goes too"
   text = "f $ move \\-> k"
-  assert_eq! \-> without_move text $ &[(9, 14)] \-> "f $ \\-> k"
+  assert_eq (without_move text $ &[(9, 14)]) "f $ \\-> k"
 
 test "a name ending in move is not the keyword"
-  assert_eq! \-> keyword_before "remove \\-> k" 7 \-> None
+  assert_eq (keyword_before "remove \\-> k" 7) None
 ```

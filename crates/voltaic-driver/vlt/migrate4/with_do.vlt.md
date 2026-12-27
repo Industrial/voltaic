@@ -20,32 +20,29 @@ handlers line by line, then the binds from the last to the first, so a bind's re
 its final form before the bind above it takes it into a lambda.
 
 ```voltaic
-import std::path::Path
+@!voltaic::propagate
 
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import std.path.Path
 
-pub const WITH_DO : Rewrite = Rewrite {
-  name = "with",
-  ticket = 526,
-  reads = Reads::Syntax,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = with_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub WITH_DO : Rewrite = Rewrite
+  name: "with"
+  ticket: 526
+  reads: Reads.Syntax
+  gate: GateShape.Identical
+  admits: &[]
+  run: with_rewrite
 
 with_rewrite : &Path -> &str -> Result Rewritten Refusal
 with_rewrite _path text =
-  mut lines : Vec String = ((text.split '\n').map handler_respelled).collect ()
-  mut cursor             = lines.len ()
+  mut lines : Vec String = ((text.split '\n').map handler_respelled).collect!
+  cursor = lines.len!
   loop
-    Some at = last_bind (lines.as_slice ()) cursor else break
-    lambda_bind (&mut lines) at
-    cursor := at
-  Ok (Rewritten {
-    text = lines.join "\n",
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+    Some at = last_bind lines.as_slice! cursor else break
+    lambda_bind lines at
+    cursor = at
+  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new!)
 ```
 
 A handler line is `with` and an expression with no `=` binder after a name: `with Console`,
@@ -55,30 +52,30 @@ gives its name and the value after the `=`.
 ```voltaic
 handler_respelled : &str -> String
 handler_respelled line =
-  trimmed = line.trim_start ()
-  Some after = trimmed.strip_prefix "with " else return line.to_string ()
-  | (bound_name trimmed).is_some () || after.trim ().is_empty () =
-    return line.to_string ()
-  pad = &line[0..line.len () - trimmed.len ()]
-  format! \-> "{pad}do {after}"
+  trimmed = line.trim_start!
+  Some after = trimmed.strip_prefix "with " else return line.to_string!
+  | (bound_name trimmed).is_some! or after.trim!.is_empty! =
+    return line.to_string!
+  pad = &line[0..line.len! - trimmed.len!]
+  format "{pad}do {after}"
 
 bound_name : &str -> Option (String, String)
 bound_name trimmed =
-  after = (trimmed.strip_prefix "with ")?
-  eq    = (after.find " = ")?
-  name  = after[0..eq].trim ()
-  | name.is_empty () || !name.chars ().all (\c -> c.is_alphanumeric () || c == '_') =
+  after = trimmed.strip_prefix "with "
+  eq    = after.find " = "
+  name  = after[0..eq].trim!
+  | name.is_empty! or not name.chars!.all (c -> c.is_alphanumeric! or c == '_') =
     return None
-  Some (name.to_string (), after[eq + 3..after.len ()].trim ().to_string ())
+  Some (name.to_string!, after[eq + 3..after.len!].trim!.to_string!)
 
 last_bind : &[String] -> usize -> Option usize
 last_bind lines before =
-  mut at = before
+  at = before
   loop
     | at == 0 =
       return None
     at -= 1
-    | (bound_name $ lines[at].trim_start ()).is_some () =
+    | (bound_name $ lines[at].trim_start!).is_some! =
       return Some at
 ```
 
@@ -90,40 +87,39 @@ lambda to write.
 ```voltaic
 lambda_bind : &mut Vec String -> usize -> ()
 lambda_bind lines at =
-  line    = lines[at].clone ()
-  trimmed = line.trim_start ()
+  line    = lines[at].clone!
+  trimmed = line.trim_start!
   Some parts = bound_name trimmed else return ()
-  depth   = line.len () - trimmed.len ()
-  pad     = &line[0..depth]
-  mut end = at + 1
-  mut i   = at + 1
+  depth = line.len! - trimmed.len!
+  pad   = &line[0..depth]
+  end   = at + 1
+  i     = at + 1
   loop
-    | i >= lines.len () =
+    | i >= lines.len! =
       break
 
-    | lines[i].trim ().is_empty () =
+    | lines[i].trim!.is_empty! =
       i += 1
-      continue
-
-    | lines[i].len () - lines[i].trim_start ().len () < depth =
-      break
-    i += 1
-    end := i
-  rest : Vec String    = lines[at + 1..end].to_vec ()
-  code : Vec (&String) = (rest.iter ().filter (\l -> !l.trim ().is_empty ())).collect ()
-  | code.is_empty () =
+      ()
+    | _                        =
+      | lines[i].len! - lines[i].trim_start!.len! < depth =
+        break
+      i += 1
+      end = i
+  rest : Vec String    = lines[at + 1..end].to_vec!
+  code : Vec (&String) = (rest.iter!.filter (l -> not l.trim!.is_empty!)).collect!
+  | code.is_empty! =
     return ()
   name = parts.0
   value = parts.1
-  mut replaced : Vec String = [format! \-> "{pad}{value} $ {name} ->"].to_vec ()
-  mut it = rest.iter ()
+  replaced : Vec String = [format "{pad}{value} $ {name} ->"].to_vec!
+  mut it = rest.iter!
   loop
     Some l = it.next () else break
-    | l.trim ().is_empty () = replaced.push (l.clone ())
-    | _                     = replaced.push (format! \-> "  {l}")
+    | l.trim!.is_empty! = replaced.push l.clone!
+    | _                 = replaced.push (format "  {l}")
   tail = lines.split_off end
   lines.truncate at
   lines.extend replaced
   lines.extend tail
-  ()
 ```

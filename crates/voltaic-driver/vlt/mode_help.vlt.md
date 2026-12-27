@@ -22,106 +22,91 @@ the method called on a name at the span, and `keeper_at` the callee of a call wi
 argument at the span.
 
 ```voltaic
-import voltaic_ast::Span
+@!voltaic::propagate
 
-pub mode_help : &Program -> voltaic_diag::Diagnostic -> voltaic_diag::Diagnostic
+import voltaic_ast.Span
+
+pub mode_help : &Program -> voltaic_diag.Diagnostic -> voltaic_diag.Diagnostic
 mode_help program found =
-  | found.help.is_some () =
+  | found.help.is_some! =
     return found
-  code      = found.code.text ()
-  calls     = crate::borrow::calls_of program
-  mut shown = found
-  | code == "E0308" && shown.message.contains "expected `&" && argument_at (calls.as_slice ()) shown.span is Some pair && !signed_here program (&pair.0) = shown.help := Some $ format! \-> "Voltaic could not see `{pair.0}`'s parameter type, so `{pair.1}` is passed as written; write `&{pair.1}`"
-  | code == "E0382" && quoted (&shown.message) is Some name && moved_by (calls.as_slice ()) (&name) shown.span.0 is Some callee                          = shown.help := Some $ format! \-> "`{callee}` takes `{name}` by value; pass `&{name}` if `{callee}` can take a borrow, or `{name}@clone` to copy it"
-  | code == "E0596" && quoted (&shown.message) is Some name && receiver_at (calls.as_slice ()) (&name) shown.span is Some method                         = shown.help := Some $ format! \-> "Voltaic could not see that `{method}` mutates `{name}`; write `{name}@unique.{method}!`, or import the method's signature"
-  | code == "E0373" && quoted (&shown.message) is Some name && keeper_at (calls.as_slice ()) shown.span is Some callee                                   = shown.help := Some $ format! \-> "Voltaic could not see that `{callee}` keeps this closure; mark a capture `{name}@owned`, or import `{callee}`'s signature"
-  | code == "E0373" && quoted (&shown.message) is Some name                                                                                              = shown.help := Some $ format! \-> "mark a capture `{name}@owned` to make this closure own it"
-  | code == "E0384" && quoted (&shown.message) is Some name                                                                                              = shown.help := Some $ format! \-> "Voltaic did not see this assignment make `{name}` mutable; write `{name}@unique` where it is mutated, or rebind it with a new name"
-  | _                                                                                                                                                    = ()
+  code  = found.code.text!
+  calls = crate.borrow.calls_of program
+  shown = found
+  | code == "E0308" and shown.message.contains "expected `&" and argument_at calls.as_slice! shown.span is Some pair and not signed_here program (&pair.0) =
+    shown.help = Some $ format "Voltaic could not see `{pair.0}`'s parameter type, so `{pair.1}` is passed as written; write `&{pair.1}`"
+  | code == "E0382" and quoted (&shown.message) is Some name and moved_by calls.as_slice! (&name) shown.span.0 is Some callee                              =
+    shown.help = Some $ format "`{callee}` takes `{name}` by value; pass `&{name}` if `{callee}` can take a borrow, or `{name}@clone` to copy it"
+  | code == "E0596" and quoted (&shown.message) is Some name and receiver_at calls.as_slice! (&name) shown.span is Some method                             =
+    shown.help = Some $ format "Voltaic could not see that `{method}` mutates `{name}`; write `{name}@unique.{method}!`, or import the method's signature"
+  | code == "E0373" and quoted (&shown.message) is Some name and keeper_at calls.as_slice! shown.span is Some callee                                       =
+    shown.help = Some $ format "Voltaic could not see that `{callee}` keeps this closure; mark a capture `{name}@owned`, or import `{callee}`'s signature"
+  | code == "E0373" and quoted (&shown.message) is Some name                                                                                               =
+    shown.help = Some $ format "mark a capture `{name}@owned` to make this closure own it"
+  | code == "E0384" and quoted (&shown.message) is Some name                                                                                               =
+    shown.help = Some $ format "Voltaic did not see this assignment make `{name}` mutable; write `{name}@unique` where it is mutated, or rebind it with a new name"
+  | _                                                                                                                                                      = ()
   shown
 
 quoted : &str -> Option String
 quoted message =
-  after = (message.split_once '`')? .1
-  Some $ (after.split_once '`')? .0.to_string ()
+  after = (message.split_once '`').1
+  Some $ (after.split_once '`').0.to_string!
 
 argument_at : &[Expr] -> Span -> Option (String, String)
 argument_at calls at =
-  mut it = calls.iter ()
+  mut it = calls.iter!
   loop
     Some call = it.next () else break
-    Expr::Call {
-      callee,
-      args,
-      ..
-    } = call else continue
-    Expr::Ident named = callee.as_ref () else continue
-    mut each = args.iter ()
-    loop
-      Some arg = each.next () else break
-      | arg is Expr::Ident id && crate::borrow::within at (arg.span ()) =
-        return Some (named.text.clone (), id.text.clone ())
+    | call is Expr::Call { callee, args, .. } and callee.as_ref! is Expr.Ident named =
+      mut each = args.iter!
+      loop
+        Some arg = each.next () else break
+        | arg is Expr.Ident id and crate.borrow.within at arg.span! =
+          return Some (named.text.clone!, id.text.clone!)
   None
 
 signed_here : &Program -> &str -> bool
-signed_here program name = program.items.iter ().any (\item -> signs item name)
+signed_here program name = program.items.iter!.any (item -> signs item name)
 
 signs : &Item -> &str -> bool
-signs (Item::Fn f) name = f.owner.is_none () && f.name.text == name && f.sig.params.iter ().all (\p -> p.ty.is_some ())
+signs (Item.Fn f) name = f.owner.is_none! and f.name.text == name and f.sig.params.iter!.all (p -> p.ty.is_some!)
 signs _ _ = false
 
 moved_by : &[Expr] -> &str -> usize -> Option String
 moved_by calls name before =
-  mut it = calls.iter ()
+  mut it = calls.iter!
   loop
     Some call = it.next () else break
-    Expr::Call {
-      callee,
-      args,
-      span,
-      ..
-    } = call else continue
-    Expr::Ident named = callee.as_ref () else continue
-    | span.1 <= before && args.iter ().any (\a -> names a name) =
-      return Some $ named.text.clone ()
+    | call is Expr::Call { callee, args, span, .. } and callee.as_ref! is Expr.Ident named and span.1 <= before and args.iter!.any (a -> names a name) =
+      return Some $ named.text.clone!
   None
 
 keeper_at : &[Expr] -> Span -> Option String
 keeper_at calls at =
-  mut it = calls.iter ()
+  mut it = calls.iter!
   loop
     Some call = it.next () else break
-    Expr::Call {
-      callee,
-      args,
-      ..
-    } = call else continue
-    name =
-      | callee.as_ref () is Expr::Ident id          = id.text.clone ()
-      | callee.as_ref () is Expr::Path { text, .. } = text.clone ()
-      | _                                           =
-        continue
-    | args.iter ().any (\a -> crate::borrow::within at $ a.span ()) =
-      return Some name
+    | call is Expr::Call { callee, args, .. } =
+      name : Option String =
+        | callee.as_ref! is Expr.Ident id          = Some id.text.clone!
+        | callee.as_ref! is Expr.Path { text, .. } = Some text.clone!
+        | _                                        = None
+      | name is Some name and args.iter!.any (a -> crate.borrow.within at $ a.span!) =
+        return Some name
   None
 
 names : &Expr -> &str -> bool
-names (Expr::Ident id) name = id.text == name
+names (Expr.Ident id) name = id.text == name
 names _ _ = false
 
 receiver_at : &[Expr] -> &str -> Span -> Option String
 receiver_at calls name at =
-  mut it = calls.iter ()
+  mut it = calls.iter!
   loop
     Some call = it.next () else break
-    Expr::Dot {
-      recv,
-      name = method,
-      span,
-      ..
-    } = call else continue
-    | recv.as_ref () is Expr::Ident id && id.text == name && (crate::borrow::within at (*span) || crate::borrow::within (*span) at) =
-      return Some $ method.text.clone ()
+    | call is Expr::Dot { recv, name = method, span, .. } and recv.as_ref! is Expr.Ident id and id.text == name and (crate.borrow.within at (*span) or crate.borrow.within (*span) at) =
+      return Some $ method.text.clone!
   None
 ```
 

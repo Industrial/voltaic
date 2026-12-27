@@ -17,120 +17,116 @@ under it, and `error_row` one row; the alignment before a row's message closes u
 space, which is the formatter's to lay out again.
 
 ```voltaic
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+@!voltaic::propagate
 
-pub const NEWTYPE : Rewrite = Rewrite {
-  name = "newtype",
-  ticket = 522,
-  reads = Reads::Syntax,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = newtype_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub NEWTYPE : Rewrite = Rewrite
+  name: "newtype"
+  ticket: 522
+  reads: Reads.Syntax
+  gate: GateShape.Identical
+  admits: &[]
+  run: newtype_rewrite
 
 newtype_rewrite : &Path -> &str -> Result Rewritten Refusal
 newtype_rewrite _path text =
-  lines : Vec (&str) = (text.split '\n').collect ()
-  mut out : Vec String = Vec::new ()
-  mut at = 0
+  lines : Vec (&str) = (text.split '\n').collect!
+  out : Vec String = Vec.new!
+  at = 0
   loop
-    | !(at < lines.len ()) =
+    | not (at < lines.len!) =
       break
     line = lines[at]
     | newtype_line line at is Some written =
       out.extend written?
       at += 1
-      continue
-
-    | declares line "errors" is Some head =
-      out.push head
-      at := errors_block (lines.as_slice ()) (at + 1) (indent_of line) $ &mut out
-      continue
-    out.push (line.to_string ())
-    at += 1
-  Ok (Rewritten {
-    text = out.join "\n",
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+      ()
+    | _                                    =
+      | declares line "errors" is Some head =
+        out.push head
+        at = errors_block lines.as_slice! (at + 1) (indent_of line) $ out
+        ()
+      | _                                   =
+        out.push line.to_string!
+        at += 1
+  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new!)
 
 indent_of : &str -> usize
-indent_of line = line.len () - line.trim_start ().len ()
+indent_of line = line.len! - line.trim_start!.len!
 
 declares : &str -> &str -> Option String
 declares line word =
   margin  = &line[0..indent_of line]
-  trimmed = line.trim_start ()
+  trimmed = line.trim_start!
   shape   = visibility_of trimmed
-  rest    = &trimmed[shape.len ()..trimmed.len ()]
-  name    = (rest.strip_prefix (&format! \-> "{word} "))?
-  | !name.chars ().next ().is_some_and char::is_uppercase || name.trim ().contains ' ' =
+  rest    = &trimmed[shape.len!..trimmed.len!]
+  name    = rest.strip_prefix (&format "{word} ")
+  | not name.chars!.next!.is_some_and char.is_uppercase or name.trim!.contains ' ' =
     return None
-  Some $ format! \-> "{margin}{shape}data {(name.trim ())}"
+  Some $ format "{margin}{shape}data {(name.trim!)}"
 
 visibility_of : &str -> String
 visibility_of trimmed =
-  | trimmed.starts_with "pub(" = (trimmed.find ") ").map_or (String::new ()) (\close -> trimmed[0..close + 2].to_string ())
-  | trimmed.starts_with "pub " = "pub ".to_string ()
-  | _                          = String::new ()
+  | trimmed.starts_with "pub(" = (trimmed.find ") ").map_or String.new! (close -> trimmed[0..close + 2].to_string!)
+  | trimmed.starts_with "pub " = "pub ".to_string!
+  | _                          = String.new!
 
 newtype_line : &str -> usize -> Option (Result (Vec String) Refusal)
 newtype_line line at =
   margin   = &line[0..indent_of line]
-  trimmed  = line.trim_start ()
+  trimmed  = line.trim_start!
   shape    = visibility_of trimmed
-  rest     = &trimmed[shape.len ()..trimmed.len ()]
-  declared = (rest.strip_prefix "newtype ")?
-  Some pair = declared.split_once " = " else return Some $ Err (Refusal {
-    line = Some $ at + 1,
-    reason = "manual: this `newtype` does not fit its line, so the rewrite cannot read its constructor".to_string (),
-  })
-  name  = pair.0.split_whitespace ().next ().unwrap_or ""
-  right = pair.1.trim ()
-  ctor  = right.split_whitespace ().next ().unwrap_or ""
+  rest     = &trimmed[shape.len!..trimmed.len!]
+  declared = rest.strip_prefix "newtype "
+  Some pair = declared.split_once " = " else return Some $ Err (Refusal
+    line: Some $ at + 1
+    reason: "manual: this `newtype` does not fit its line, so the rewrite cannot read its constructor".to_string!)
+  name  = pair.0.split_whitespace!.next!.unwrap_or ""
+  right = pair.1.trim!
+  ctor  = right.split_whitespace!.next!.unwrap_or ""
   | ctor != name =
-    return Some $ Err (Refusal {
-      line = Some $ at + 1,
-      reason = format! \-> "manual: `newtype {name} = {ctor} …` names its constructor `{ctor}`, and `data {name} = {ctor} …` would be an enum; rename the constructor to `{name}`, or keep the enum on purpose",
-    })
-  fields = right[ctor.len ()..right.len ()].trim ()
-  Some $ Ok $ [format! \-> "{margin}@repr transparent", format! \-> "{margin}{shape}data {name} {fields}"].to_vec ()
+    return Some $ Err (Refusal
+      line: Some $ at + 1
+      reason: format "manual: `newtype {name} = {ctor} …` names its constructor `{ctor}`, and `data {name} = {ctor} …` would be an enum; rename the constructor to `{name}`, or keep the enum on purpose")
+  fields = right[ctor.len!..right.len!].trim!
+  Some $ Ok $ [format "{margin}@repr transparent", format "{margin}{shape}data {name} {fields}"].to_vec!
 
 errors_block : &[&str] -> usize -> usize -> &mut Vec String -> usize
 errors_block lines from margin out =
-  mut at    = from
-  mut first = true
+  at    = from
+  first = true
   loop
-    | !(at < lines.len ()) =
+    | not (at < lines.len!) =
       break
     line    = lines[at]
-    trimmed = line.trim ()
-    | trimmed.is_empty () || trimmed.starts_with "--" =
-      out.push (line.to_string ())
+    trimmed = line.trim!
+    | trimmed.is_empty! or trimmed.starts_with "--" =
+      out.push line.to_string!
       at += 1
-      continue
-
-    | indent_of line <= margin =
-      break
-    mark =
-      | first = "="
-      | _     = "|"
-    out.push $ format! \-> "{(&line[0..indent_of line])}{mark} {(error_row trimmed)}"
-    first := false
-    at += 1
+      ()
+    | _                                             =
+      | indent_of line <= margin =
+        break
+      mark =
+        | first = "="
+        | _     = "|"
+      out.push $ format "{(&line[0..indent_of line])}{mark} {(error_row trimmed)}"
+      first = false
+      at += 1
   at
 
 error_row : &str -> String
 error_row row =
-  Some quote = row.find '"' else return row.to_string ()
-  head = row[0..quote].trim ()
-  message = &row[quote..row.len ()]
-  words : Vec (&str) = head.split_whitespace ().collect ()
+  Some quote = row.find '"' else return row.to_string!
+  head = row[0..quote].trim!
+  message = &row[quote..row.len!]
+  words : Vec (&str) = head.split_whitespace!.collect!
   spelled =
-    | head.strip_prefix "from " is Some rest && rest.rfind " as " is Some split =
-      ty      = rest[0..split].trim ()
-      variant = rest[split + 4..rest.len ()].trim ()
-      format! \-> "{variant} from {ty}"
-    | _                                                                         = words.join " "
-  format! \-> "{spelled} {message}"
+    | head.strip_prefix "from " is Some rest and rest.rfind " as " is Some split =
+      ty      = rest[0..split].trim!
+      variant = rest[split + 4..rest.len!].trim!
+      format "{variant} from {ty}"
+    | _                                                                          = words.join " "
+  format "{spelled} {message}"
 ```

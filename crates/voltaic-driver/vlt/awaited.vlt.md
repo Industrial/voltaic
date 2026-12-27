@@ -11,43 +11,39 @@ marks the function `async`, and writes the return type as `T`.
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_ast::Span
+import voltaic_ast.Span
 
-pub const LAST : &str = "__vlt_last"
+pub LAST : &str = "__vlt_last"
 
 pub(crate) await_tail : &mut FnDecl -> Option (&str) -> &Rewrites -> ()
 await_tail f head plan =
-  | f.clauses.len () != 1 =
+  | f.clauses.len! != 1 =
     return ()
-  Some ret = f.sig.ret.clone () else return ()
+  Some ret = f.sig.ret.clone! else return ()
   Some element = output_of $ &ret.text else return ()
-  ClauseBody::Plain block = &mut f.clauses[0].body else return ()
-  Some last = block.stmts.last () else return ()
+  ClauseBody.Plain block = &mut f.clauses[0].body else return ()
+  Some last = block.stmts.last! else return ()
   Expr::Do {
     body,
     span,
     ..
   } = &last.expr else return ()
-  | !plan.awaited_at (*span) head =
+  | not plan.awaited_at (*span) head =
     return ()
-  rows      = awaited_rows body
-  leading   = last.leading.clone ()
-  _         = block.stmts.pop ()
-  mut first = true
+  rows    = awaited_rows body
+  leading = last.leading.clone!
+  _       = block.stmts.pop!
+  first   = true
   mut it = rows.stmts.into_iter ()
   loop
     Some row = it.next () else break
     mut kept = row
     | first =
-      kept.leading := leading.clone ()
-      first := false
+      kept.leading = leading.clone!
+      first = false
     block.stmts.push kept
-  f.sig.is_async := true
-  f.sig.ret := Some (TypeExpr {
-    text = element,
-    span = ret.span,
-  })
-  ()
+  f.sig.is_async = true
+  f.sig.ret = Some (TypeExpr text: element span: ret.span)
 ```
 
 `awaited_rows` sequences a block's rows and awaits the last one.
@@ -55,31 +51,22 @@ await_tail f head plan =
 ```voltaic
 pub(crate) awaited_rows : &Block -> Block
 awaited_rows body =
-  mut rows = voltaic_emit::sequenced body
-  Some last = rows.stmts.pop () else return rows
+  mut rows = voltaic_emit.sequenced body
+  Some last = rows.stmts.pop! else return rows
   at = last.span
-  rows.stmts.push (Stmt {
-    expr = Expr::Await {
-      pattern = Some $ Pattern::Binding (Ident {
-        text = LAST.to_string (),
-        span = at,
-      }),
-      value = Box::new last.expr,
-      span = at,
-    },
-    span = at,
-    leading = last.leading,
-    trailing = None,
-  })
-  rows.stmts.push (Stmt {
-    expr = Expr::Ident (Ident {
-      text = LAST.to_string (),
-      span = at,
-    }),
-    span = at,
-    leading = Vec::new (),
-    trailing = last.trailing,
-  })
+  rows.stmts.push (Stmt
+    expr: Expr.Await
+      pattern: Some $ Pattern.Binding (Ident text: LAST.to_string! span: at)
+      value: Box.new last.expr
+      span: at
+    span: at
+    leading: last.leading
+    trailing: None)
+  rows.stmts.push (Stmt
+    expr: Expr.Ident (Ident text: LAST.to_string! span: at)
+    span: at
+    leading: Vec.new!
+    trailing: last.trailing)
   rows
 ```
 
@@ -90,27 +77,19 @@ awaited.
 ```voltaic
 pub(crate) lifted : &str -> &Block -> &[(Span, Expr)] -> Span -> Expr
 lifted path body pures span =
-  tail = body.stmts.last ().and_then (\last -> pures.iter ().find (\p -> p.0 == last.span))
+  tail = body.stmts.last!.and_then (last -> pures.iter!.find (p -> p.0 == last.span))
   rows =
     | tail is Some found =
-      mut rows = voltaic_emit::sequenced body
-      | rows.stmts.last_mut () is Some last =
-        last.expr := found.1.clone ()
+      mut rows = voltaic_emit.sequenced body
+      | rows.stmts.last_mut! is Some last =
+        last.expr = found.1.clone!
       rows
     | tail is None       = awaited_rows body
-  Expr::Call {
-    callee = Box::new $ Expr::Path {
-      text = path.to_string (),
-      span = (span.0, span.0 + 2),
-    },
-    args = vec! \-> Expr::AsyncBlock {
-      body = rows,
-      is_move = true,
-      span,
-    },
-    is_dollar = false,
-    span,
-  }
+  Expr.Call
+    callee: Box.new $ Expr.Path text: path.to_string! span: (span.0, span.0 + 2)
+    args: vec (Expr.AsyncBlock body: rows is_move: true span: span)
+    is_dollar: false
+    span: span
 ```
 
 `infer_async` is #520's `async` inferred from the body
@@ -131,101 +110,87 @@ A local bound under `@async` is a future too, so awaiting it makes its function 
 ```voltaic
 pub(crate) infer_async : &mut Program -> ()
 infer_async program =
-  mut known : Vec String = Vec::new ()
-  mut it = program.items.iter_mut ()
+  known : Vec String = Vec.new!
+  mut it = program.items.iter_mut!
   loop
     Some item = it.next () else break
-    | item is Item::Fn f =
+    | item is Item.Fn f =
       | consumed $ &mut f.leading =
-        f.sig.is_async := true
-      mut clauses = f.clauses.iter_mut ()
+        f.sig.is_async = true
+      mut clauses = f.clauses.iter_mut!
       loop
         Some clause = clauses.next () else break
-        | &mut clause.body is ClauseBody::Plain block = known.extend (deferred_blocks block)
-      | f.sig.is_async = known.push (f.name.text.clone ())
+        | &mut clause.body is ClauseBody.Plain block = known.extend (deferred_blocks block)
+      | f.sig.is_async = known.push f.name.text.clone!
   loop
     mut grew = false
-    mut walk = program.items.iter_mut ()
+    mut walk = program.items.iter_mut!
     loop
       Some item = walk.next () else break
-      | item is Item::Fn f && !f.sig.is_async && f.clauses.iter ().any (\c -> clause_awaits c $ known.as_slice ()) =
-        f.sig.is_async := true
-        known.push (f.name.text.clone ())
-        grew := true
-    | !grew =
+      | item is Item.Fn f and not f.sig.is_async and f.clauses.iter!.any (c -> clause_awaits c $ known.as_slice!) =
+        f.sig.is_async = true
+        known.push f.name.text.clone!
+        grew = true
+    | not grew =
       break
-  ()
 
-consumed : &mut Vec voltaic_ast::Trivia -> bool
+consumed : &mut Vec voltaic_ast.Trivia -> bool
 consumed leading =
-  before = leading.len ()
-  leading.retain (\t -> !(t.kind == voltaic_ast::TriviaKind::Attribute && t.text.trim () == "async"))
-  leading.len () != before
+  before = leading.len!
+  leading.retain (t -> not (t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim! == "async"))
+  leading.len! != before
 
 deferred_blocks : &mut Block -> Vec String
 deferred_blocks block =
-  mut names : Vec String = Vec::new ()
-  mut it = block.stmts.iter_mut ()
+  names : Vec String = Vec.new!
+  mut it = block.stmts.iter_mut!
   loop
     Some stmt = it.next () else break
-    | !consumed (&mut stmt.leading) =
-      continue
-    Expr::Binding b = &mut stmt.expr else continue
-    | &b.pattern is Pattern::Binding name = names.push (name.text.clone ())
-    at = b.value.span ()
-    held = std::mem::replace (&mut b.value) (Expr::Unit {
-      span = at,
-    })
-    body =
-      | held is Expr::Block { body, .. } = body
-      | _                                = Block {
-        stmts = vec! \-> Stmt {
-          expr = held,
-          span = at,
-          leading = Vec::new (),
-          trailing = None,
-        },
-        span = at,
-      }
-    b.value := Expr::AsyncBlock {
-      body,
-      is_move = false,
-      span = at,
-    }
+    | not consumed (&mut stmt.leading) = ()
+    | &mut stmt.expr is Expr.Binding b =
+      | &b.pattern is Pattern.Binding name = names.push name.text.clone!
+      at   = b.value.span!
+      held = std.mem.replace (&mut b.value) (Expr.Unit span: at)
+      body =
+        | held is Expr.Block { body, .. } = body
+        | _                               = Block
+          stmts: vec (Stmt expr: held span: at leading: Vec.new! trailing: None)
+          span: at
+      b.value = Expr.AsyncBlock body: body is_move: false span: at
   names
 
 clause_awaits : &Clause -> &[String] -> bool
 clause_awaits clause known = body_awaits (&clause.body) known
 
 body_awaits : &ClauseBody -> &[String] -> bool
-body_awaits (ClauseBody::Plain block) known  = block_awaits block known
-body_awaits (ClauseBody::Guarded rows) known = rows.iter ().any (\r -> block_awaits (&r.body) known)
+body_awaits (ClauseBody.Plain block) known  = block_awaits block known
+body_awaits (ClauseBody.Guarded rows) known = rows.iter!.any (r -> block_awaits (&r.body) known)
 
 block_awaits : &Block -> &[String] -> bool
-block_awaits block known = block.stmts.iter ().any (\s -> awaits (&s.expr) known)
+block_awaits block known = block.stmts.iter!.any (s -> awaits (&s.expr) known)
 
 awaits : &Expr -> &[String] -> bool
 awaits e known =
-  | e is Expr::Await { value, .. }                                         = awaits_future value known
-  | e is Expr::AsyncBlock { .. } or Expr::Lambda { .. } or Expr::Do { .. } = false
-  | e is Expr::Item { .. }                                                 = false
-  | e is Expr::Block { body, .. } or Expr::UnsafeBlock { body, .. }        = block_awaits body known
-  | e is Expr::Loop { body, .. }                                           = block_awaits body known
-  | e is Expr::For { source, body, .. }                                    = awaits source known || block_awaits body known
-  | e is Expr::If { then_block, r#otherwise, .. }                          = block_awaits then_block known || r#otherwise.as_ref ().is_some_and (\b -> block_awaits b known)
-  | e is Expr::Ladder { rows, .. }                                         = rows.iter ().any (\r -> block_awaits (&r.body) known)
-  | e is Expr::Case { scrutinee, arms, .. }                                = awaits scrutinee known || arms.iter ().any (\a -> awaits (&a.body) known)
-  | e is Expr::Binding b                                                   = awaits (&b.value) known
-  | e is Expr::Paren { inner, .. } or Expr::Try { inner, .. }              = awaits inner known
-  | e is Expr::Return { value, .. }                                        = value.as_ref ().is_some_and (\v -> awaits v known)
-  | _                                                                      = false
+  | e is Expr.Await { value, .. }                                       = awaits_future value known
+  | e is Expr.AsyncBlock { .. } or Expr.Lambda { .. } or Expr.Do { .. } = false
+  | e is Expr.Item { .. }                                               = false
+  | e is Expr.Block { body, .. } or Expr.UnsafeBlock { body, .. }       = block_awaits body known
+  | e is Expr.Loop { body, .. }                                         = block_awaits body known
+  | e is Expr.For { source, body, .. }                                  = awaits source known or block_awaits body known
+  | e is Expr.If { then_block, r#otherwise, .. }                        = block_awaits then_block known or r#otherwise.as_ref!.is_some_and (b -> block_awaits b known)
+  | e is Expr.Ladder { rows, .. }                                       = rows.iter!.any (r -> block_awaits (&r.body) known)
+  | e is Expr.Case { scrutinee, arms, .. }                              = awaits scrutinee known or arms.iter!.any (a -> awaits (&a.body) known)
+  | e is Expr.Binding b                                                 = awaits (&b.value) known
+  | e is Expr.Paren { inner, .. } or Expr.Try { inner, .. }             = awaits inner known
+  | e is Expr.Return { value, .. }                                      = value.as_ref!.is_some_and (v -> awaits v known)
+  | _                                                                   = false
 
 awaits_future : &Expr -> &[String] -> bool
 awaits_future value known =
-  | value is Expr::Paren { inner, .. }                                         = awaits_future inner known
-  | value is Expr::Call { callee, .. } && callee.as_ref () is Expr::Ident name = known.contains (&name.text)
-  | value is Expr::Ident name                                                  = known.contains (&name.text)
-  | _                                                                          = false
+  | value is Expr.Paren { inner, .. }                                       = awaits_future inner known
+  | value is Expr.Call { callee, .. } and callee.as_ref! is Expr.Ident name = known.contains (&name.text)
+  | value is Expr.Ident name                                                = known.contains (&name.text)
+  | _                                                                       = false
 ```
 
 `output_of` reads `T` out of `impl Future<Output = T>`.
@@ -233,13 +198,13 @@ awaits_future value known =
 ```voltaic
 pub(crate) output_of : &str -> Option String
 output_of text =
-  inner = ((text.trim ().strip_prefix "impl Future<").and_then (\t -> t.strip_suffix '>'))?
+  inner = ((text.trim!.strip_prefix "impl Future<").and_then (t -> t.strip_suffix '>'))?
   pair  = inner.split_once '='
-  | pair.0.trim () != "Output" =
+  | pair.0.trim! != "Output" =
     return None
-  Some $ pair.1.trim ().to_string ()
+  Some $ pair.1.trim!.to_string!
 
 test "a future's output is read off its written type"
-  assert_eq! \-> output_of "impl Future<Output = (u8, char)>" \-> Some $ "(u8, char)".to_string ()
-  assert_eq! \-> output_of "Option<u8>" \-> None
+  assert_eq (output_of "impl Future<Output = (u8, char)>") (Some $ "(u8, char)".to_string!)
+  assert_eq (output_of "Option<u8>") None
 ```

@@ -26,7 +26,6 @@ io_diagnostic : &str -> String -> Diagnostic @ path shared, message owned
 rustc_path : Option<PathBuf> ! none + io
 is_real_rustc : &Path -> bool ! io @ candidate shared
 CARGO_CHECK_VARIABLE : &str
-NEXT : std::sync::atomic::AtomicUsize
 Provisional.diagnostics field
 Provisional.failed field
 Provisional.ready field

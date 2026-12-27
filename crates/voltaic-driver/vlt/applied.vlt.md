@@ -9,23 +9,25 @@ scans a type's text for the variable at a word boundary followed by `<`.
 `unwrapped` replaces `f<T>` by `T`, recursively.
 
 ```voltaic
+@!voltaic::propagate
+
 pub(crate) unwrapped : &str -> &str -> String
 unwrapped text variable =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
+  chars : Vec char = text.chars!.collect!
+  wanted : Vec char = variable.chars!.collect!
+  width = wanted.len!
+  n = chars.len!
+  out = String.new!
+  i = 0
   loop
-    | !(i < n) =
+    | not (i < n) =
       break
 
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
+    | names_at chars.as_slice! i wanted.as_slice! and i + width < n and chars[i + width] == '<' and closing chars.as_slice! (i + width) is Some end =
+      inner : String = chars[i + width + 1..end].iter!.collect!
       out.push_str (&unwrapped (&inner) variable)
-      i := end + 1
-    | _                                                                                                                                                      =
+      i = end + 1
+    | _                                                                                                                                             =
       out.push chars[i]
       i += 1
   out
@@ -37,23 +39,23 @@ start of a trait or type path that takes one argument.
 ```voltaic
 pub(crate) applied_trait : &str -> &str -> &str -> String
 applied_trait text variable opening =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
+  chars : Vec char = text.chars!.collect!
+  wanted : Vec char = variable.chars!.collect!
+  width = wanted.len!
+  n = chars.len!
+  out = String.new!
+  i = 0
   loop
-    | !(i < n) =
+    | not (i < n) =
       break
 
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
+    | names_at chars.as_slice! i wanted.as_slice! and i + width < n and chars[i + width] == '<' and closing chars.as_slice! (i + width) is Some end =
+      inner : String = chars[i + width + 1..end].iter!.collect!
       out.push_str opening
       out.push_str (&applied_trait (&inner) variable opening)
       out.push '>'
-      i := end + 1
-    | _                                                                                                                                                      =
+      i = end + 1
+    | _                                                                                                                                             =
       out.push chars[i]
       i += 1
   out
@@ -65,18 +67,18 @@ applied_trait text variable opening =
 ```voltaic
 pub(crate) applied : &str -> &str -> &str -> &[String] -> String
 applied text variable head rest =
-  chars : Vec char = text.chars ().collect ()
-  wanted : Vec char = variable.chars ().collect ()
-  width = wanted.len ()
-  n = chars.len ()
-  mut out = String::new ()
-  mut i = 0
+  chars : Vec char = text.chars!.collect!
+  wanted : Vec char = variable.chars!.collect!
+  width = wanted.len!
+  n = chars.len!
+  out = String.new!
+  i = 0
   loop
-    | !(i < n) =
+    | not (i < n) =
       break
 
-    | names_at (chars.as_slice ()) i (wanted.as_slice ()) && i + width < n && chars[i + width] == '<' && closing (chars.as_slice ()) (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter ().collect ()
+    | names_at chars.as_slice! i wanted.as_slice! and i + width < n and chars[i + width] == '<' and closing chars.as_slice! (i + width) is Some end =
+      inner : String = chars[i + width + 1..end].iter!.collect!
       out.push_str head
       out.push '<'
       out.push_str (&applied (&inner) variable head rest)
@@ -86,8 +88,8 @@ applied text variable head rest =
         out.push_str ", "
         out.push_str r
       out.push '>'
-      i := end + 1
-    | _                                                                                                                                                      =
+      i = end + 1
+    | _                                                                                                                                             =
       out.push chars[i]
       i += 1
   out
@@ -99,46 +101,46 @@ matches a `<`.
 ```voltaic
 pub(crate) names_at : &[char] -> usize -> &[char] -> bool
 names_at chars at wanted =
-  width = wanted.len ()
-  | at + width > chars.len () || &chars[at..at + width] != wanted =
+  width = wanted.len!
+  | at + width > chars.len! or &chars[at..at + width] != wanted =
     return false
 
   | at == 0 =
     return true
   before = chars[at - 1]
-  !(before.is_alphanumeric () || before == '_' || before == ':' || before == '\'')
+  not (before.is_alphanumeric! or before == '_' or before == ':' or before == '\'')
 
 pub(crate) closing : &[char] -> usize -> Option usize
 closing chars open =
-  mut depth = 0
-  mut at    = open
-  n         = chars.len ()
+  depth = 0
+  at    = open
+  n     = chars.len!
   loop
-    | !(at < n) =
+    | not (at < n) =
       break
     c = chars[at]
-    | c == '-' && at + 1 < n && chars[at + 1] == '>' =
+    | c == '-' and at + 1 < n and chars[at + 1] == '>' =
       at += 2
-      continue
-
-    | c == '<' || c == '(' || c == '[' =
-      depth += 1
-    | c == '>' || c == ')' || c == ']' =
-      depth -= 1
-      | depth == 0 =
-        return Some at
-    at += 1
+      ()
+    | _                                                =
+      | c == '<' or c == '(' or c == '[' =
+        depth += 1
+      | c == '>' or c == ')' or c == ']' =
+        depth -= 1
+        | depth == 0 =
+          return Some at
+      at += 1
   None
 
 test "a constructor applied to the class parameter is replaced, nested generics and arrows included"
-  rest = vec! \-> "E".to_string ()
-  assert_eq! \-> applied "M<(A, B)>" "M" "Result" $ &rest \-> "Result<(A, B), E>"
-  assert_eq! \-> applied "impl FnOnce(A) -> M<B>" "M" "Option" $ &[] \-> "impl FnOnce(A) -> Option<B>"
-  assert_eq! \-> applied "M<impl Fn(A) -> B>" "M" "Option" $ &[] \-> "Option<impl Fn(A) -> B>"
-  assert_eq! \-> applied "M<M<A>>" "M" "Result" $ &rest \-> "Result<Result<A, E>, E>"
+  rest = vec $ "E".to_string!
+  assert_eq (applied "M<(A, B)>" "M" "Result" $ &rest) "Result<(A, B), E>"
+  assert_eq (applied "impl FnOnce(A) -> M<B>" "M" "Option" $ &[]) "impl FnOnce(A) -> Option<B>"
+  assert_eq (applied "M<impl Fn(A) -> B>" "M" "Option" $ &[]) "Option<impl Fn(A) -> B>"
+  assert_eq (applied "M<M<A>>" "M" "Result" $ &rest) "Result<Result<A, E>, E>"
 
 test "a name that only contains the class parameter is left alone"
-  assert_eq! \-> applied "MyM<A>" "M" "Option" $ &[] \-> "MyM<A>"
-  assert_eq! \-> applied "x::M<A>" "M" "Option" $ &[] \-> "x::M<A>"
-  assert_eq! \-> applied "Vec<A>" "M" "Option" $ &[] \-> "Vec<A>"
+  assert_eq (applied "MyM<A>" "M" "Option" $ &[]) "MyM<A>"
+  assert_eq (applied "x::M<A>" "M" "Option" $ &[]) "x::M<A>"
+  assert_eq (applied "Vec<A>" "M" "Option" $ &[]) "Vec<A>"
 ```

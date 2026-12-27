@@ -8,30 +8,32 @@ captures that will not compile; [doc 103, Specialised Classes](<../../../docs/10
 row before it did not bind.
 
 ```voltaic
-import voltaic_ast::Span
+@!voltaic::propagate
+
+import voltaic_ast.Span
 
 pub(crate) captured_sources : &Block -> Vec (String, Span)
 captured_sources body =
-  mut found = Vec::new ()
-  mut previous : Vec String = Vec::new ()
-  mut at = 0
-  mut it = body.stmts.iter ()
+  found = Vec.new!
+  previous : Vec String = Vec.new!
+  at = 0
+  mut it = body.stmts.iter!
   loop
     Some stmt = it.next () else break
     at += 1
     source =
-      | &stmt.expr is Expr::Await { value, .. } = value.as_ref ()
-      | &stmt.expr is other                     = other
-    | at > 1 && bare source is Expr::Ident id && !previous.contains (&id.text) = found.push (id.text.clone (), id.span)
-    previous :=
-      | &stmt.expr is Expr::Await { pattern = Some p, .. } = p.binders ()
-      | _                                                  = Vec::new ()
+      | &stmt.expr is Expr.Await { value, .. } = value.as_ref!
+      | &stmt.expr is other                    = other
+    | at > 1 and bare source is Expr.Ident id and not previous.contains (&id.text) = found.push (id.text.clone!, id.span)
+    previous =
+      | &stmt.expr is Expr.Await { pattern = Some p, .. } = p.binders!
+      | _                                                 = Vec.new!
   found
 
 bare : &Expr -> &Expr
 bare e =
-  | e is Expr::Paren { inner, .. } = bare inner
-  | _                              = e
+  | e is Expr.Paren { inner, .. } = bare inner
+  | _                             = e
 ```
 
 `borrowed_in` lists the parameters of a single-clause function that are bound by name
@@ -40,19 +42,19 @@ and typed as a borrow shorter than `'static`, each with its type.
 ```voltaic
 pub(crate) borrowed_in : &Item -> Vec (String, String)
 borrowed_in item =
-  mut found = Vec::new ()
-  Item::Fn f = item else return found
-  [clause] = f.clauses.as_slice () else return found
-  mut it = f.sig.params.iter ().zip (clause.patterns.iter ())
+  found = Vec.new!
+  Item.Fn f = item else return found
+  [clause] = f.clauses.as_slice! else return found
+  mut it = f.sig.params.iter!.zip clause.patterns.iter!
   loop
     Some pair = it.next () else break
-    | &pair.0.ty is Some written && is_short_borrow (&written.text) && pair.1 is Pattern::Binding name = found.push (name.text.clone (), written.text.clone ())
+    | &pair.0.ty is Some written and is_short_borrow (&written.text) and pair.1 is Pattern.Binding name = found.push (name.text.clone!, written.text.clone!)
   found
 
 is_short_borrow : &str -> bool
 is_short_borrow text =
-  trimmed = text.trim ()
-  trimmed.starts_with '&' && !trimmed.starts_with "&'static"
+  trimmed = text.trim!
+  trimmed.starts_with '&' and not trimmed.starts_with "&'static"
 ```
 
 `borrowed_captures` walks a block's rows and reports each mention of such a parameter,
@@ -62,33 +64,32 @@ with the parameter's type. A row that rebinds the name ends its tracking.
 ```voltaic
 pub(crate) borrowed_captures : &Block -> &[(String, String)] -> Vec (String, Span, String)
 borrowed_captures body borrowed =
-  mut live : Vec (String, String) = borrowed.to_vec ()
-  mut found = Vec::new ()
-  mut at = 0
-  mut it = body.stmts.iter ()
+  live : Vec (String, String) = borrowed.to_vec!
+  found = Vec.new!
+  at = 0
+  mut it = body.stmts.iter!
   loop
     Some stmt = it.next () else break
     at += 1
     | at > 1 =
-      mentions = RefCell::new $ Vec::new ()
-      mut row  = stmt.expr.clone ()
-      crate::visit::rewrite_expr (&mut row) (Pass::Binders $ &mentions)
-      named = RefCell::new $ Vec::new ()
-      crate::visit::rewrite_expr (&mut row) (Pass::Mentions $ &named)
-      mut it1 = named.into_inner ().into_iter ()
+      mentions = RefCell.new $ Vec.new!
+      mut row  = stmt.expr.clone!
+      crate.visit.rewrite_expr (&mut row) (Pass.Binders $ &mentions)
+      named = RefCell.new $ Vec.new!
+      crate.visit.rewrite_expr (&mut row) (Pass.Mentions $ &named)
+      mut it1 = named.into_inner!.into_iter ()
       loop
         Some use_of = it1.next () else break
-        | live.iter ().find (\b -> b.0 == use_of.0) is Some held && !mentions.borrow ().iter ().any (\m -> m.0 == use_of.0 && m.1.0 <= use_of.1.0 && use_of.1.1 <= m.1.1) = found.push (use_of.0.clone (), use_of.1, held.1.clone ())
+        | live.iter!.find (b -> b.0 == use_of.0) is Some held and not mentions.borrow!.iter!.any (m -> m.0 == use_of.0 and m.1.0 <= use_of.1.0 and use_of.1.1 <= m.1.1) = found.push (use_of.0.clone!, use_of.1, held.1.clone!)
 
-    | &stmt.expr is Expr::Await { pattern = Some p, .. } =
-      rebound = p.binders ()
-      live.retain (\b -> !rebound.contains (&b.0))
+    | &stmt.expr is Expr.Await { pattern = Some p, .. } =
+      rebound = p.binders!
+      live.retain (b -> not rebound.contains (&b.0))
   found
 
 pub(crate) mention_site : &mut Expr -> &RefCell (Vec (String, Span)) -> ()
 mention_site e names =
-  | e is Expr::Ident id = names.borrow_mut ().push (id.text.clone (), id.span)
-  ()
+  | e is Expr.Ident id = names.borrow_mut!.push (id.text.clone!, id.span)
 ```
 
 ## Closures that must own their captures
@@ -104,14 +105,14 @@ is passed to `std::thread::spawn` or to a parameter of this file whose written t
 see, gets no `move`, and rustc's `E0373` names the capture.
 
 ```voltaic
-pub(crate) moving_closures : &Program -> &voltaic_lattice::Query -> Vec Span
+pub(crate) moving_closures : &Program -> &voltaic_lattice.Query -> Vec Span
 moving_closures program query =
-  escaping : Vec Span = ((escaping_closures program).iter ().map (\c -> c.span ())).collect ()
-  mut found           = Vec::new ()
-  mut it = (crate::borrow::closures_of program).into_iter ()
+  escaping : Vec Span = ((escaping_closures program).iter!.map (c -> c.span!)).collect!
+  found = Vec.new!
+  mut it = (crate.borrow.closures_of program).into_iter ()
   loop
     Some closure = it.next () else break
-    | !found.contains (&closure.span ()) && needs_move (&closure) (escaping.contains (&closure.span ())) query = found.push (closure.span ())
+    | not found.contains (&closure.span!) and needs_move (&closure) (escaping.contains (&closure.span!)) query = found.push closure.span!
   found
 ```
 
@@ -125,57 +126,51 @@ answers for.
 ```voltaic
 escaping_closures : &Program -> Vec Expr
 escaping_closures program =
-  mut found = Vec::new ()
-  mut it = program.items.iter ()
+  found = Vec.new!
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    Item::Fn f = item else continue
-    Some ret = &f.sig.ret else continue
-    shown = ret.text.trim ()
-    | !(shown.starts_with "impl " || shown.starts_with "Box") =
-      continue
-    mut each = f.clauses.iter ()
-    loop
-      Some clause = each.next () else break
-      ClauseBody::Plain block = &clause.body else continue
-      | block.stmts.last () is Some last = found.extend (closures_in $ &last.expr)
-  mut copy = program.clone ()
-  calls    = RefCell::new $ Vec::new ()
-  crate::visit::rewrite_program (&mut copy) (Pass::Calls $ &calls)
-  mut every = calls.into_inner ().into_iter ()
+    | item is Item.Fn f and &f.sig.ret is Some ret =
+      shown = ret.text.trim!
+      | not (shown.starts_with "impl " or shown.starts_with "Box") = ()
+      | _                                                          =
+        mut each = f.clauses.iter!
+        loop
+          Some clause = each.next () else break
+          | &clause.body is ClauseBody.Plain block and block.stmts.last! is Some last = found.extend (closures_in $ &last.expr)
+  copy  = program.clone!
+  calls = RefCell.new $ Vec.new!
+  crate.visit.rewrite_program (&mut copy) (Pass.Calls $ &calls)
+  mut every = calls.into_inner!.into_iter ()
   loop
     Some call = every.next () else break
-    Expr::Call {
-      callee,
-      args,
-      ..
-    } = &call else continue
-    mut at = 0
-    loop
-      | at >= args.len ()       =
-        break
-      | keeps program callee at = found.extend (closures_in $ &args[at])
-      at += 1
+    | &call is Expr::Call { callee, args, .. } =
+      mut at = 0
+      loop
+        | at >= args.len!         =
+          break
+        | keeps program callee at = found.extend (closures_in $ &args[at])
+        at += 1
   found
 
 closures_in : &Expr -> Vec Expr
 closures_in e =
-  mut found = Vec::new ()
-  | e is Expr::Lambda { .. }                                                                                                     = found.push (e.clone ())
-  | e is Expr::Paren { inner, .. } or Expr::Ascribe { inner, .. } or Expr::Cast { inner, .. } or Expr::ModeAscribe { inner, .. } = found.extend (closures_in inner)
-  | e is Expr::Call { callee, args, .. }                                                                                         =
+  found = Vec.new!
+  | e is Expr.Lambda { .. }                                                                                                  = found.push e.clone!
+  | e is Expr.Paren { inner, .. } or Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. } or Expr.ModeAscribe { inner, .. } = found.extend (closures_in inner)
+  | e is Expr.Call { callee, args, .. }                                                                                      =
     found.extend (closures_in callee)
-    mut it = args.iter ()
+    mut it = args.iter!
     loop
       Some a = it.next () else break
       found.extend (closures_in a)
-  | e is Expr::Dot { recv, args, .. }                                                                                            =
+  | e is Expr.Dot { recv, args, .. }                                                                                         =
     found.extend (closures_in recv)
-    mut it = args.iter ()
+    mut it = args.iter!
     loop
       Some a = it.next () else break
       found.extend (closures_in a)
-  | _                                                                                                                            = ()
+  | _                                                                                                                        = ()
   found
 ```
 
@@ -187,25 +182,24 @@ or a `Box`. `kept_type` reads that parameter's written type.
 keeps : &Program -> &Expr -> usize -> bool
 keeps program callee at =
   name =
-    | callee is Expr::Ident id          = id.text.clone ()
-    | callee is Expr::Path { text, .. } = text.clone ()
-    | _                                 =
+    | callee is Expr.Ident id          = id.text.clone!
+    | callee is Expr.Path { text, .. } = text.clone!
+    | _                                =
       return false
-  | name == "std::thread::spawn" || name == "thread::spawn" =
+  | name == "std::thread::spawn" or name == "thread::spawn" =
     return true
   Some written = kept_type program (&name) at else return false
-  written.contains "'static" || written.trim ().starts_with "Box"
+  written.contains "'static" or written.trim!.starts_with "Box"
 
 kept_type : &Program -> &str -> usize -> Option String
 kept_type program name at =
-  mut it = program.items.iter ()
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    Item::Fn f = item else continue
-    | f.owner.is_none () && f.name.text == name =
-      param   = (f.sig.params.get at)?
-      written = param.ty.as_ref ()?
-      return Some $ written.text.clone ()
+    | item is Item.Fn f and f.owner.is_none! and f.name.text == name =
+      param   = f.sig.params.get at
+      written = param.ty.as_ref!?
+      return Some $ written.text.clone!
   None
 ```
 
@@ -219,7 +213,7 @@ consumes is already taken by value, so a closure whose every capture is consumed
 enclosing function outside the closure, by `binder_at`.
 
 ```voltaic
-needs_move : &Expr -> bool -> &voltaic_lattice::Query -> bool
+needs_move : &Expr -> bool -> &voltaic_lattice.Query -> bool
 needs_move closure escapes query =
   Expr::Lambda {
     body,
@@ -229,22 +223,21 @@ needs_move closure escapes query =
   } = closure else return false
   | *is_move =
     return false
-  demands = voltaic_lattice::demands_in body
+  demands = voltaic_lattice.demands_in body
   | owned_capture body (*span) query =
     return true
 
-  | !escapes =
+  | not escapes =
     return false
-  mut it = demands.iter ()
+  mut it = demands.iter!
   loop
     Some demand = it.next () else break
-    Some binder = binder_at (&demand.name) demand.span.0 (*span) query else continue
-    | demand.mode != voltaic_lattice::Mode::Owned || copied (&binder) query =
+    | binder_at (&demand.name) demand.span.0 (*span) query is Some binder and (demand.mode != voltaic_lattice.Mode.Owned or copied (&binder) query) =
       return true
   false
 
-owned_capture : &Expr -> Span -> &voltaic_lattice::Query -> bool
-owned_capture body at query = (crate::borrow::owned_in body).iter ().any (\held -> (binder_at (&held.0) held.1.0 at query).is_some ())
+owned_capture : &Expr -> Span -> &voltaic_lattice.Query -> bool
+owned_capture body at query = (crate.borrow.owned_in body).iter!.any (held -> (binder_at (&held.0) held.1.0 at query).is_some!)
 ```
 
 `binder_at` is the binder a name used at an offset inside a closure reaches, when it is a
@@ -254,22 +247,22 @@ definition. `copied` is a capture whose binder Lattice typed as a number, `bool`
 a shared reference, which a closure takes by reference however its body uses it.
 
 ```voltaic
-pub(crate) binder_at : &str -> usize -> Span -> &voltaic_lattice::Query -> Option voltaic_lattice::Local
+pub(crate) binder_at : &str -> usize -> Span -> &voltaic_lattice.Query -> Option voltaic_lattice.Local
 binder_at name offset closure query =
-  found = (query.report.store.locals ().iter ().filter (\l -> l.name == name && l.is_binder () && l.reaches offset)).min_by_key (\l -> (l.visible.1 - l.visible.0, usize::MAX - l.span.0))
+  found = (query.report.store.locals!.iter!.filter (l -> l.name == name and l.is_binder! and l.reaches offset)).min_by_key (l -> (l.visible.1 - l.visible.0, usize.MAX - l.span.0))
   local = found?
-  | local.site == voltaic_lattice::Site::Defined || closure.0 <= local.span.0 && local.span.0 < closure.1 =
+  | local.site == voltaic_lattice.Site.Defined or closure.0 <= local.span.0 and local.span.0 < closure.1 =
     return None
-  Some $ local.clone ()
+  Some $ local.clone!
 
-copied : &voltaic_lattice::Local -> &voltaic_lattice::Query -> bool
+copied : &voltaic_lattice.Local -> &voltaic_lattice.Query -> bool
 copied binder query =
   Some typing = query.type_at binder.span.0 else return false
   voltaic_lattice::Ty::Con {
     name,
     ..
   } = typing.ty else return false
-  name == "&" || name == "bool" || name == "char" || crate::borrow::PRIMITIVES.contains (&name.as_str ()) && name != "str"
+  name == "&" or name == "bool" or name == "char" or crate.borrow.PRIMITIVES.contains (&name.as_str!) and name != "str"
 ```
 
 `written_moves` is what the `move` rewrite ([`migrate4/moving`](migrate4/moving.vlt.md))
@@ -278,24 +271,24 @@ may delete: the spans of the closures written `move` that `moving_closures` woul
 `written_move` a closure that carries one.
 
 ```voltaic
-pub(crate) written_moves : &Program -> &voltaic_lattice::Query -> Vec Span
+pub(crate) written_moves : &Program -> &voltaic_lattice.Query -> Vec Span
 written_moves program query =
-  escaping : Vec Span = ((escaping_closures program).iter ().map (\c -> c.span ())).collect ()
-  mut found           = Vec::new ()
-  mut it = (crate::borrow::closures_of program).into_iter ()
+  escaping : Vec Span = ((escaping_closures program).iter!.map (c -> c.span!)).collect!
+  found = Vec.new!
+  mut it = (crate.borrow.closures_of program).into_iter ()
   loop
     Some closure = it.next () else break
-    | written_move (&closure) && needs_move (&(unmoved $ &closure)) (escaping.contains (&closure.span ())) query = found.push (closure.span ())
+    | written_move (&closure) and needs_move (&(unmoved $ &closure)) (escaping.contains (&closure.span!)) query = found.push closure.span!
   found
 
 written_move : &Expr -> bool
-written_move (Expr::Lambda { is_move, .. }) = *is_move
+written_move (Expr.Lambda { is_move, .. }) = *is_move
 written_move _ = false
 
 unmoved : &Expr -> Expr
 unmoved closure =
-  mut bare = closure.clone ()
-  | &mut bare is Expr::Lambda { is_move, .. } =
-    *is_move := false
+  bare = closure.clone!
+  | &mut bare is Expr.Lambda { is_move, .. } =
+    *is_move = false
   bare
 ```

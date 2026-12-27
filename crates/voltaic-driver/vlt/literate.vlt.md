@@ -13,38 +13,40 @@ both. `voltaic_text` returns the code of a file's text, `translate` the code of 
 and `code_blocks` the byte ranges of a page's blocks.
 
 ```voltaic
-import std::path::Path
+@!voltaic::propagate
+
+import std.path.Path
 
 pub is_literate : &Path -> bool
-is_literate path = voltaic_lexer::is_literate path
+is_literate path = voltaic_lexer.is_literate path
 
 pub is_voltaic : &Path -> bool
-is_voltaic path = voltaic_lexer::is_voltaic path
+is_voltaic path = voltaic_lexer.is_voltaic path
 
 pub is_sidecar : &Path -> bool
-is_sidecar path = voltaic_lexer::is_sidecar path
+is_sidecar path = voltaic_lexer.is_sidecar path
 
 pub sidecar_stem : &str -> String
-sidecar_stem name = voltaic_lexer::sidecar_stem name
+sidecar_stem name = voltaic_lexer.sidecar_stem name
 
 pub source_stem : &Path -> Option String
-source_stem path = voltaic_lexer::source_stem path
+source_stem path = voltaic_lexer.source_stem path
 
 pub replace_suffix : &Path -> &str -> PathBuf
-replace_suffix path ext = voltaic_lexer::replace_suffix path ext
+replace_suffix path ext = voltaic_lexer.replace_suffix path ext
 
 pub literate_twin : &Path -> Option PathBuf
-literate_twin path = voltaic_lexer::literate_twin path
+literate_twin path = voltaic_lexer.literate_twin path
 
 pub(crate) clash : &Path -> Option String
-clash path = voltaic_lexer::clash path
+clash path = voltaic_lexer.clash path
 
 pub voltaic_text : &Path -> String -> String
-voltaic_text path text = voltaic_lexer::voltaic_text path text
+voltaic_text path text = voltaic_lexer.voltaic_text path text
 
 pub translate : &str -> String
-translate text = voltaic_lexer::translate text
+translate text = voltaic_lexer.translate text
 
 pub code_blocks : &str -> Vec (usize, usize)
-code_blocks text = voltaic_lexer::code_blocks text
+code_blocks text = voltaic_lexer.code_blocks text
 ```
