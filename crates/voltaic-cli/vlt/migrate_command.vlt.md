@@ -278,7 +278,9 @@ over it at once, under its `.vlt` name when the pass renamed a `.sdx`: the file 
 means what it meant when it was written
 ([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)).
 `fourth` runs the 4.0 rewrites over a 3.x file and writes what passed, with its sidecar,
-unless `--dry-run`; it answers whether the file changed, or the refusal of the rewrite that
+unless `--dry-run`, and the file's ledger, `<file>.migrate4`, the record that keeps a later
+invocation from running a rewrite after one that follows it in the order
+([`page`](<../../voltaic-driver/vlt/migrate4/page.vlt.md>)); it answers whether the file changed, or the refusal of the rewrite that
 stopped the run, the rewrites before it kept. `sidecar_rendered` is the sidecar the gate
 compares, built as `voltaic sig` builds it. `refusal_noted` reports a refusal and answers
 the file's name for the list of refused files.
@@ -286,7 +288,8 @@ the file's name for the list of refused files.
 ```voltaic
 fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
 fourth path source rewrites parsed entry =
-  outcome           = voltaic_driver::migrate_text path source rewrites sidecar_rendered
+  history           = voltaic_driver::ledger_of path
+  outcome           = voltaic_driver::migrate_after path source rewrites sidecar_rendered $ history.as_slice ()
   names : Vec Value = (outcome.applied.iter ().map (\name -> Value::String $ name.to_string ())).collect ()
   crate::diagnostics_json::put entry "rewrites" $ Value::Array names
   changed = outcome.text != source
@@ -298,6 +301,9 @@ fourth path source rewrites parsed entry =
     (replace path $ &outcome.text)?
     crate::diagnostics_json::put entry "written" $ Value::Bool true
     | (crate::sig_command::sidecar_path path).exists () = (crate::sig_command::write_sidecar $ &path.to_path_buf ())?
+
+  | !parsed.dry_run && (changed || !history.is_empty ()) && outcome.ran != history =
+    (voltaic_driver::write_ledger path (outcome.ran.as_slice ()))?
   Some stopped = outcome.stopped else return Ok changed
   at = (stopped.refusal.line.map (\line -> format! \-> " at line {line}")).unwrap_or_default ()
   Err $ format! \-> "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"

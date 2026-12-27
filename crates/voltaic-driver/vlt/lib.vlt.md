@@ -132,7 +132,7 @@ pub import migrate4::hatch::HATCH
 pub import migrate4::lambda::LAMBDA
 pub import migrate4::moving::MOVE
 pub import migrate4::mutable::MUT
-pub import migrate4::page::{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step}
+pub import migrate4::page::{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, ledger_of, ledger_path, migrate_after, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step, write_ledger}
 pub import migrate4::propagate::PROPAGATE
 pub import migrate4::with_do::WITH_DO
 pub import migrate4::words::WORDS
