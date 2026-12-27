@@ -8,100 +8,100 @@ other languages or from earlier Voltaic, `let`, `match`, `if`, `while`, `for`, `
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_diag::Code
-import voltaic_lexer::{Span, Trivia}
+import voltaic_diag.Code
+import voltaic_lexer.{Span, Trivia}
 
-import crate::ParseError
-import crate::expr::{ABOVE_AND_AND, parse_expr, starts_an_operand, word_ahead}
-import crate::item::{local_test, starts_a_declaration, walk_item_for_tails}
-import crate::operand::{assign_tail, opens_an_over, over_update, try_await}
-import crate::pattern::pattern_test
-import crate::token::{reserved_word, scan_run}
+import crate.ParseError
+import crate.expr.{ABOVE_AND_AND, parse_expr, starts_an_operand, word_ahead}
+import crate.item.{local_test, starts_a_declaration, walk_item_for_tails}
+import crate.operand.{assign_tail, opens_an_over, over_update, try_await}
+import crate.pattern.pattern_test
+import crate.token.{reserved_word, scan_run}
 
 names_the_beginner_let : &Parser -> bool
 names_the_beginner_let p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "let" = true
-    | _                                                         = false
+    | &p.peek!.kind is TokenKind.Ident text and text == "let" = true
+    | _                                                       = false
   named =
-    | p.peek_at 1 is Some tok && &tok.kind is TokenKind::Ident _ = true
+    | p.peek_at 1 is Some tok and &tok.kind is TokenKind.Ident _ = true
     | _                                                          = false
-  opens && named && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Eq || t.kind == TokenKind::Colon)
+  opens and named and (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Eq or t.kind == TokenKind.Colon)
 
 names_the_beginner_match : &Parser -> bool
 names_the_beginner_match p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "match" = true
-    | _                                                           = false
-  opens && (p.peek_at 1).is_some_and (\t -> !(t.kind == TokenKind::Eq || t.kind == TokenKind::Newline)) && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Newline) && (p.peek_at 3).is_some_and (\t -> t.kind == TokenKind::Indent)
+    | &p.peek!.kind is TokenKind.Ident text and text == "match" = true
+    | _                                                         = false
+  opens and (p.peek_at 1).is_some_and (t -> not (t.kind == TokenKind.Eq or t.kind == TokenKind.Newline)) and (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Newline) and (p.peek_at 3).is_some_and (t -> t.kind == TokenKind.Indent)
 
 names_the_retired_until : &Parser -> bool
 names_the_retired_until p =
-  | &p.peek ().kind is TokenKind::Ident text && text == "until" = true
-  | _                                                           = false
+  | &p.peek!.kind is TokenKind.Ident text and text == "until" = true
+  | _                                                         = false
 
 names_the_retired_for : &Parser -> bool
 names_the_retired_for p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "for" = true
-    | _                                                         = false
+    | &p.peek!.kind is TokenKind.Ident text and text == "for" = true
+    | _                                                       = false
   named =
-    | p.peek_at 1 is Some tok && &tok.kind is TokenKind::Ident _ = true
+    | p.peek_at 1 is Some tok and &tok.kind is TokenKind.Ident _ = true
     | _                                                          = false
-  opens && named && (p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
+  opens and named and (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Ident "in".to_string!)
 
 names_the_retired_while : &Parser -> bool
 names_the_retired_while p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "while" = true
-    | _                                                           = false
-  | !opens =
+    | &p.peek!.kind is TokenKind.Ident text and text == "while" = true
+    | _                                                         = false
+  | not opens =
     return false
 
   | p.peek_at 1 is Some tok =
-    | &tok.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline = false
-    | _                                                                                          = true
+    | &tok.kind is TokenKind.Eq or TokenKind.ColonEq or TokenKind.Colon or TokenKind.Newline = false
+    | _                                                                                      = true
   | p.peek_at 1 is None     = false
 
 pub(crate) names_the_retired_if : &Parser -> bool
 names_the_retired_if p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "if" = true
-    | _                                                        = false
-  | !opens =
+    | &p.peek!.kind is TokenKind.Ident text and text == "if" = true
+    | _                                                      = false
+  | not opens =
     return false
 
   | p.peek_at 1 is Some tok =
-    | &tok.kind is TokenKind::Eq or TokenKind::ColonEq or TokenKind::Colon or TokenKind::Newline = false
-    | _                                                                                          = true
+    | &tok.kind is TokenKind.Eq or TokenKind.ColonEq or TokenKind.Colon or TokenKind.Newline = false
+    | _                                                                                      = true
   | p.peek_at 1 is None     = false
 
 pub(crate) retired_if : &Parser -> ParseError
-retired_if p = ParseError::with_help Code::RetiredSpelling ("`if` is no longer a keyword".to_string ()) "write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling" (p.peek_span ())
+retired_if p = ParseError.with_help Code.RetiredSpelling "`if` is no longer a keyword".to_string! "write a ladder: `if c` is the row `| c =`, each `else if d` is a further row `| d =`, and `else` is the row `| _ =`, with the bodies indented under them as before. A ladder binds like any value (`x =` with the rows indented under it), and a blank line ends one. Row 99 wave 2 deleted the keyword: the ladder lowers to the same Rust `if`, and one construct is one spelling" p.peek_span!
 
 names_the_retired_guard : &Parser -> bool
 names_the_retired_guard p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "guard" = true
-    | _                                                           = false
-  | !opens =
+    | &p.peek!.kind is TokenKind.Ident text and text == "guard" = true
+    | _                                                         = false
+  | not opens =
     return false
-  mut depth : i32 = 0
-  mut i           = 1
-  mut tested      = false
+  depth : i32 = 0
+  i           = 1
+  tested      = false
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is TokenKind::Kw (Keyword::Is) && depth == 0                                      =
-      tested := true
-    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0                                    =
+    | &tok.kind is TokenKind.Kw (Keyword.Is) and depth == 0                                   =
+      tested = true
+    | &tok.kind is TokenKind.Kw (Keyword.Else) and depth == 0                                 =
       return tested
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
       depth -= 1
-    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+    | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
       return false
-    | _                                                                                           = ()
+    | _                                                                                       = ()
     i += 1
   false
 ```
@@ -113,69 +113,50 @@ an expression with an optional assignment. `bind_block` reads `do` with an inden
 ```voltaic
 pub(crate) arm_body : &mut Parser -> Result Expr ParseError
 arm_body p =
-  start = p.peek_span ().0
+  start = p.peek_span!.0
   | (inline_exit p)? is Some exit =
     body = p.one_statement exit start
-    return Ok (Expr::Block {
-      label = None,
-      body,
-      span = (start, p.prev_span ().1),
-    })
+    return Ok (Expr.Block label: None body: body span: (start, p.prev_span!.1))
   value = parse_expr p 0
   ~assign_tail p value start
 
 inline_exit : &mut Parser -> Result (Option Expr) ParseError
 inline_exit p =
-  start = p.peek_span ().0
-  | p.check (&TokenKind::Kw Keyword::Return) =
-    p.advance ()
+  start = p.peek_span!.0
+  | p.check (&TokenKind.Kw Keyword.Return) =
+    p.advance!
     value =
-      | p.at_statement_end () = None
-      | _                     = Some $ Box::new $ parse_expr p 0
-    return Ok $ Some (Expr::Return {
-      value,
-      span = (start, p.prev_span ().1),
-    })
+      | p.at_statement_end! = None
+      | _                   = Some $ Box.new $ parse_expr p 0
+    return Ok $ Some (Expr.Return value: value span: (start, p.prev_span!.1))
 
-  | p.check (&TokenKind::Kw Keyword::Break) || p.check (&TokenKind::Kw Keyword::Continue) =
+  | p.check (&TokenKind.Kw Keyword.Break) or p.check (&TokenKind.Kw Keyword.Continue) =
     return ~control_flow p
   Ok None
 
 pub(crate) bind_block : &mut Parser -> usize -> Result Expr ParseError
 bind_block p start =
-  opens_a_block = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Newline)
+  opens_a_block = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Newline)
   | opens_a_block =
-    p.advance ()
+    p.advance!
     body = p.statement_block "expected an indented `do` body"
-    return Ok (Expr::Do {
-      body,
-      form = DoForm::Unresolved,
-      span = (start, p.prev_span ().1),
-    })
-  names_a_method = (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Dot)
-  | !names_a_method && opens_a_handled_do p =
+    return Ok (Expr.Do body: body form: DoForm.Unresolved span: (start, p.prev_span!.1))
+  names_a_method = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Dot)
+  | not names_a_method and opens_a_handled_do p =
     return ~handler_scope p start
 
-  | !names_a_method =
+  | not names_a_method =
     return Err $ reserved_word p
-  p.advance ()
-  p.advance ()
+  p.advance!
+  p.advance!
   method = p.ident "expected a method name after `do .`"
   body   = p.statement_block "expected an indented `do` body"
-  Ok (Expr::BindBlock {
-    method,
-    body,
-    span = (start, p.prev_span ().1),
-  })
+  Ok (Expr.BindBlock method: method body: body span: (start, p.prev_span!.1))
 
 pub(crate) block_expr : &mut Parser -> Option String -> usize -> Result Expr ParseError
 block_expr p label start =
   body = p.statement_block "expected an indented block"
-  Ok (Expr::Block {
-    label,
-    body,
-    span = (start, p.prev_span ().1),
-  })
+  Ok (Expr.Block label: label body: body span: (start, p.prev_span!.1))
 ```
 
 `settle_arm` collapses a block body holding one expression into the expression, moving its
@@ -184,61 +165,53 @@ trailing comment out, so the arm prints on one line.
 ```voltaic
 pub(crate) settle_arm : Expr -> Option Trivia -> (Expr, Option Trivia)
 settle_arm body trailing =
-  | body is Expr::Block { label = None, body = block, span } && settles (&block) (&trailing) =
-    only    = block.stmts[0].clone ()
+  | body is Expr.Block { label = None, body = block, span } and settles (&block) trailing =
+    only    = block.stmts[0].clone!
     comment = only.trailing.or trailing
     | collapses $ &only.expr =
       return (only.expr, comment)
-    bare = Stmt {
-      trailing = None,
-      ...only
-    }
-    rebuilt = Block {
-      stmts = vec! \-> bare,
-      span = block.span,
-    }
-    (Expr::Block {
-      label = None,
-      body = rebuilt,
-      span,
-    }, comment)
-  | body is other                                                                            = (other, trailing)
+    bare = Stmt trailing: None ...only
+    rebuilt = Block
+      stmts: vec bare
+      span: block.span
+    (Expr.Block label: None body: rebuilt span: span, comment)
+  | body is other                                                                         = (other, trailing)
 
 settles : &Block -> &Option Trivia -> bool
 settles block trailing =
-  | block.stmts.as_slice () is [only] = only.leading.is_empty () && (trailing.is_none () || only.trailing.is_none ())
-  | _                                 = false
+  | block.stmts.as_slice! is [only] = only.leading.is_empty! and (trailing.is_none! or only.trailing.is_none!)
+  | _                               = false
 
 collapses : &Expr -> bool
 collapses expr =
-  | expr is Expr::Assign { .. } = true
-  | expr is other               = !other.is_statement_form ()
+  | expr is Expr.Assign { .. } = true
+  | expr is other              = not other.is_statement_form!
 
 pub(crate) names_the_retired_case : &Parser -> bool
 names_the_retired_case p =
   opens =
-    | &p.peek ().kind is TokenKind::Ident text && text == "case" = true
-    | _                                                          = false
-  | !opens =
+    | &p.peek!.kind is TokenKind.Ident text and text == "case" = true
+    | _                                                        = false
+  | not opens =
     return false
-  mut i       = 1
-  mut last_of = false
+  i       = 1
+  last_of = false
   loop
     | p.peek_at i is Some tok =
-      | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
-        return last_of && i > 2
-      | &tok.kind is TokenKind::Eq or TokenKind::ColonEq && i == 1                                  =
+      | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
+        return last_of and i > 2
+      | &tok.kind is TokenKind.Eq or TokenKind.ColonEq and i == 1                               =
         return false
-      | &tok.kind is TokenKind::Ident text                                                          =
-        last_of := text == "of"
-      | _                                                                                           =
-        last_of := false
+      | &tok.kind is TokenKind.Ident text                                                       =
+        last_of = text == "of"
+      | _                                                                                       =
+        last_of = false
     | p.peek_at i is None     =
-      return last_of && i > 2
+      return last_of and i > 2
     i += 1
 
 pub(crate) retired_case : &Parser -> ParseError
-retired_case p = ParseError::with_help Code::RetiredSpelling ("`case … of` is no longer a construct".to_string ()) "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" (p.peek_span ())
+retired_case p = ParseError.with_help Code.RetiredSpelling "`case … of` is no longer a construct".to_string! "write a ladder of pattern rows: each arm `P -> body` is the row `| e is P = body`, a guard `P | g ->` is `| e is P && g =`, and `_ ->` is `| _ =`, with the bodies indented under them as before. Rows that all test one scrutinee are a `match`, so rustc still checks that they are exhaustive. Row 99 wave 2 deleted the keywords: one construct is one spelling" p.peek_span!
 ```
 
 `check_callback_tails` walks every item for a `return` in a callback tail. `ladder_condition`
@@ -248,47 +221,39 @@ expression or a pattern test.
 ```voltaic
 pub(crate) check_callback_tails : &Program -> Vec ParseError
 check_callback_tails program =
-  mut found = Vec::new ()
+  mut found = Vec.new!
   mut it = (&program.items).into_iter ()
   loop
     Some item = it.next () else break
-    walk_item_for_tails item (&mut found)
+    walk_item_for_tails item found
   found
 
 pub(crate) ladder_condition : &mut Parser -> Result Condition ParseError
 ladder_condition p =
-  | !holds_a_pattern_test p false (&TokenKind::Kw Keyword::Is) =
-    return Ok $ Condition::plain $ parse_expr p 0
-  mut operands = vec! \-> condition_operand p
+  | not holds_a_pattern_test p false (&TokenKind.Kw Keyword.Is) =
+    return Ok $ Condition.plain $ parse_expr p 0
+  operands = vec $ condition_operand p
   loop
-    | !p.check (&TokenKind::AndAnd) && !word_ahead p "and" =
+    | not p.check (&TokenKind.AndAnd) and not word_ahead p "and" =
       break
-    p.advance ()
+    p.advance!
     operands.push (condition_operand p)
-  | p.check (&TokenKind::OrOr) || p.check (&TokenKind::Kw Keyword::Or) =
-    return Err $ ParseError::r#with Code::ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" (p.peek_span ())
-  Ok $ Condition {
-    operands,
-  }
+  | p.check (&TokenKind.OrOr) or p.check (&TokenKind.Kw Keyword.Or) =
+    return Err $ ParseError.r#with Code.ExpectedToken "a condition holding a pattern test joins with `&&` only: Rust's let-chains do not admit `||`. Split the condition into rows, or bracket the `||`" p.peek_span!
+  Ok $ Condition operands: operands
 
 pub(crate) condition_operand : &mut Parser -> Result ConditionOperand ParseError
 condition_operand p =
-  | !holds_a_pattern_test p true (&TokenKind::Kw Keyword::Is) =
-    return Ok $ ConditionOperand::Expr $ parse_expr p ABOVE_AND_AND
+  | not holds_a_pattern_test p true (&TokenKind.Kw Keyword.Is) =
+    return Ok $ ConditionOperand.Expr $ parse_expr p ABOVE_AND_AND
   source = parse_expr p ABOVE_AND_AND
-  | &source is Expr::Is { inner, pattern, .. } =
-    at = pattern.span ()
-    p.r#errors.retain (\e -> e.code != Code::PatternTestBinds || e.span != at)
-    return Ok (ConditionOperand::Pattern {
-      pattern = pattern.clone (),
-      source = inner.as_ref ().clone (),
-    })
+  | &source is Expr.Is { inner, pattern, .. } =
+    at = pattern.span!
+    p.r#errors.retain (e -> e.code != Code.PatternTestBinds or e.span != at)
+    return Ok (ConditionOperand.Pattern pattern: pattern.clone! source: (inner.as_ref!.clone!))
 
-  (p.expect (&TokenKind::Kw Keyword::Is) "expected `is` before the pattern")?
-  Ok (ConditionOperand::Pattern {
-    pattern = pattern_test p,
-    source,
-  })
+  (p.expect (&TokenKind.Kw Keyword.Is) "expected `is` before the pattern")?
+  Ok (ConditionOperand.Pattern pattern: (pattern_test p) source: source)
 ```
 
 `handler_scope` reads a handled block, binding its handler first
@@ -303,140 +268,117 @@ labelled blocks, after refusing the retired spellings.
 
 ```voltaic
 opens_a_handler : &Parser -> bool
-opens_a_handler p = p.check (&TokenKind::Kw Keyword::With) && !(p.peek_at 2).is_some_and (\t -> t.kind == TokenKind::Eq)
+opens_a_handler p = p.check (&TokenKind.Kw Keyword.With) and not (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Eq)
 
 opens_a_handled_do : &Parser -> bool
 opens_a_handled_do p =
-  | !(p.peek_at 1).is_some_and (\t -> !(t.kind is TokenKind::Newline or TokenKind::Eq or TokenKind::Label _ or TokenKind::Eof)) =
+  | not (p.peek_at 1).is_some_and (t -> not (t.kind is TokenKind.Newline or TokenKind.Eq or TokenKind.Label _ or TokenKind.Eof)) =
     return false
-  mut depth = 0
-  mut i     = 1
+  depth = 0
+  i     = 1
   loop
     Some tok = p.peek_at i else return false
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace = depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace = depth -= 1
-    | &tok.kind is TokenKind::Newline && depth == 0                              = return (p.peek_at (i + 1)).is_some_and (\t -> t.kind == TokenKind::Indent)
-    | &tok.kind is TokenKind::Eof                                                = return false
-    | depth == 0 && tok.kind == TokenKind::Dedent                                = return false
-    | _                                                                          = ()
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace = depth += 1
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace = depth -= 1
+    | &tok.kind is TokenKind.Newline and depth == 0                           = return (p.peek_at (i + 1)).is_some_and (t -> t.kind == TokenKind.Indent)
+    | &tok.kind is TokenKind.Eof                                              = return false
+    | depth == 0 and tok.kind == TokenKind.Dedent                             = return false
+    | _                                                                       = ()
     i += 1
 
 handler_scope : &mut Parser -> usize -> Result Expr ParseError
 handler_scope p start =
-  marker = p.peek_span ()
-  p.advance ()
+  marker = p.peek_span!
+  p.advance!
   value = parse_expr p 0
-  bound = (start, p.prev_span ().1)
+  bound = (start, p.prev_span!.1)
   body  = p.statement_block "expected an indented `with` body: the code its handler handles"
-  end   = p.prev_span ().1
-  binder = Stmt {
-    expr = Expr::Binding $ Box::new (Binding {
-      pattern = Pattern::Binding $ Ident {
-        text = voltaic_ast::HANDLER.to_string (),
-        span = marker,
-      },
-      ty = None,
-      value,
-      is_mut = false,
-      r#otherwise = None,
-      span = bound,
-    }),
-    span = bound,
-    leading = Vec::new (),
-    trailing = None,
-  }
-  mut stmts = vec! \-> binder
+  end   = p.prev_span!.1
+  binder = Stmt
+    expr: Expr.Binding $ Box.new (Binding
+      pattern: Pattern.Binding $ Ident text: voltaic_ast.HANDLER.to_string! span: marker
+      ty: None
+      value: value
+      is_mut: false
+      r#otherwise: None
+      span: bound)
+    span: bound
+    leading: Vec.new!
+    trailing: None
+  stmts = vec binder
   stmts.extend body.stmts
-  Ok $ Expr::Block {
-    label = None,
-    body = Block {
-      stmts,
-      span = (start, end),
-    },
-    span = (start, end),
-  }
+  Ok $ Expr.Block label: None body: (Block stmts: stmts span: (start, end)) span: (start, end)
 
 pub(crate) control_flow : &mut Parser -> Result (Option Expr) ParseError
 control_flow p =
-  start = p.peek_span ().0
+  start = p.peek_span!.0
   label =
-    | &p.peek ().kind is TokenKind::Label text =
-      owned = text.clone ()
-      p.advance ()
+    | &p.peek!.kind is TokenKind.Label text =
+      owned = text.clone!
+      p.advance!
       Some owned
-    | _                                        = None
-  | label.is_none () && opens_a_handler p =
+    | _                                     = None
+  | label.is_none! and opens_a_handler p =
     return (handler_scope p start).map Some
 
   | names_the_retired_guard p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`guard` is no longer a statement keyword".to_string ()) "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`guard` is no longer a statement keyword".to_string! "write the pattern first, as a binding with an `else` tail: `guard e is Some v else …` is `Some v = e else …`. Row 99 wave 2 deleted the keyword: the tail lowers to the same let-else, and one spelling is one meaning" p.peek_span!
 
   | names_the_beginner_let p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`let` is not a keyword here".to_string ()) "a binding is written `n = 3`, with no `let`; a mutable one is `mut n = 3`, and a type goes after a colon, `n : i32 = 3`" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`let` is not a keyword here".to_string! "a binding is written `n = 3`, with no `let`; a mutable one is `mut n = 3`, and a type goes after a colon, `n : i32 = 3`" p.peek_span!
 
   | names_the_beginner_match p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`match` is not a keyword here".to_string ()) "write the arms as pattern rows under a binding or a call, each `| x is Some n = body`, and `| _ = body` for the rest; rows that all test one scrutinee lower to a Rust `match`, so rustc still checks that they are exhaustive" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`match` is not a keyword here".to_string! "write the arms as pattern rows under a binding or a call, each `| x is Some n = body`, and `| _ = body` for the rest; rows that all test one scrutinee lower to a Rust `match`, so rustc still checks that they are exhaustive" p.peek_span!
 
   | names_the_retired_until p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`until` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then the row `| c = break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`until` is no longer a loop keyword".to_string! "write a `loop` whose first statement leaves when the condition holds: `until c` is `loop`, then the row `| c = break`. Row 99 wave 2 deleted it: `until` lowered to exactly that and could not take a pattern test" p.peek_span!
 
   | names_the_retired_if p =
     return Err $ retired_if p
 
   | names_the_retired_while p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`while` is no longer a loop keyword".to_string ()) "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`while` is no longer a loop keyword".to_string! "write a `loop` whose first statement leaves: `while c` is `loop`, then the row `| !(c) = break`, and `while e is p` is `loop`, then `p = e else break`. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `while` and `while let`, and one construct is one spelling" p.peek_span!
 
   | names_the_retired_for p =
-    return Err $ ParseError::with_help Code::RetiredSpelling ("`for` is no longer a loop keyword".to_string ()) "write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling" (p.peek_span ())
+    return Err $ ParseError.with_help Code.RetiredSpelling "`for` is no longer a loop keyword".to_string! "write a `loop` over a cursor: `for x in e` is `mut it = e.into_iter ()`, then `loop` whose first statement is `Some x = it.next () else break`, with the body indented under it as before. Row 99 wave 2 deleted the keyword: such a loop lowers to the same Rust `for`, and one construct is one spelling" p.peek_span!
 
-  | p.check (&TokenKind::Kw Keyword::Loop) =
-    p.advance ()
+  | p.check (&TokenKind.Kw Keyword.Loop) =
+    p.advance!
     body = p.statement_block "expected an indented loop body"
-    return Ok $ Some (Expr::Loop {
-      body,
-      label,
-      span = (start, p.prev_span ().1),
-    })
+    return Ok $ Some (Expr.Loop body: body label: label span: (start, p.prev_span!.1))
 
-  | label.is_some () && p.check (&TokenKind::Newline) =
+  | label.is_some! and p.check (&TokenKind.Newline) =
     return (block_expr p label start).map Some
 
   | label is Some named =
-    message = format! \-> "expected `loop` or an indented block after the label `'{named}`"
-    return Err $ ParseError::r#with Code::ExpectedToken message (p.peek_span ())
+    message = format "expected `loop` or an indented block after the label `'{named}`"
+    return Err $ ParseError.r#with Code.ExpectedToken message p.peek_span!
 
-  | p.check (&TokenKind::Kw Keyword::Break) =
-    p.advance ()
+  | p.check (&TokenKind.Kw Keyword.Break) =
+    p.advance!
     break_label =
-      | &p.peek ().kind is TokenKind::Label text =
-        owned = text.clone ()
-        p.advance ()
+      | &p.peek!.kind is TokenKind.Label text =
+        owned = text.clone!
+        p.advance!
         Some owned
-      | _                                        = None
+      | _                                     = None
     value =
-      | p.at_statement_end () = None
-      | _                     = Some $ Box::new $ parse_expr p 0
-    return Ok $ Some (Expr::Break {
-      label = break_label,
-      value,
-      span = (start, p.prev_span ().1),
-    })
+      | p.at_statement_end! = None
+      | _                   = Some $ Box.new $ parse_expr p 0
+    return Ok $ Some (Expr.Break label: break_label value: value span: (start, p.prev_span!.1))
 
-  | p.check (&TokenKind::Kw Keyword::Continue) =
-    p.advance ()
+  | p.check (&TokenKind.Kw Keyword.Continue) =
+    p.advance!
     continue_label =
-      | &p.peek ().kind is TokenKind::Label text =
-        owned = text.clone ()
-        p.advance ()
+      | &p.peek!.kind is TokenKind.Label text =
+        owned = text.clone!
+        p.advance!
         Some owned
-      | _                                        = None
-    return Ok $ Some (Expr::Continue {
-      label = continue_label,
-      span = (start, p.prev_span ().1),
-    })
+      | _                                     = None
+    return Ok $ Some (Expr.Continue label: continue_label span: (start, p.prev_span!.1))
 
-  | p.check (&TokenKind::Or) =
-    return p.ladder ().map Some
+  | p.check (&TokenKind.Or) =
+    return p.ladder!.map Some
   Ok None
 ```
 
@@ -453,94 +395,87 @@ followed by an `else` fallback.
 ```voltaic
 pub(crate) holds_a_pattern_test : &Parser -> bool -> &TokenKind -> bool
 holds_a_pattern_test p one_operand marker =
-  mut depth : i32 = 0
-  mut i           = 0
+  depth : i32 = 0
+  i           = 0
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is kind && depth == 0 && kind == marker                                           =
+    | &tok.kind is kind and depth == 0 and kind == marker                                     =
       return true
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
       depth -= 1
       | depth < 0 =
         return false
-    | &tok.kind is TokenKind::AndAnd or TokenKind::OrOr && depth == 0 && one_operand              =
+    | &tok.kind is TokenKind.AndAnd or TokenKind.OrOr and depth == 0 and one_operand          =
       return false
-    | depth == 0 && one_operand && joins_a_condition p i                                          =
+    | depth == 0 and one_operand and joins_a_condition p i                                    =
       return false
-    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0                                    =
+    | &tok.kind is TokenKind.Kw (Keyword.Else) and depth == 0                                 =
       return false
-    | &tok.kind is TokenKind::Arrow or TokenKind::Eq && depth == 0                                =
+    | &tok.kind is TokenKind.Arrow or TokenKind.Eq and depth == 0                             =
       return false
-    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+    | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
       return false
-    | _                                                                                           = ()
+    | _                                                                                       = ()
     i += 1
   false
 
 joins_a_condition : &Parser -> usize -> bool
 joins_a_condition p at =
   Some tok = p.peek_at at else return false
-  | at > 0 && (p.peek_at (at - 1)).is_some_and (\t -> t.kind == TokenKind::Dot) = false
-  | &tok.kind is TokenKind::Kw (Keyword::Or)                                    = true
-  | &tok.kind is TokenKind::Ident word && word == "and"                         = (p.peek_at (at + 1)).is_some_and (\t -> starts_an_operand $ &t.kind)
-  | _                                                                           = false
+  | at > 0 and (p.peek_at (at - 1)).is_some_and (t -> t.kind == TokenKind.Dot) = false
+  | &tok.kind is TokenKind.Kw (Keyword.Or)                                     = true
+  | &tok.kind is TokenKind.Ident word and word == "and"                        = (p.peek_at (at + 1)).is_some_and (t -> starts_an_operand $ &t.kind)
+  | _                                                                          = false
 
 pub(crate) modified_block : &mut Parser -> Keyword -> usize -> Result Expr ParseError
 modified_block p kw start =
-  p.advance ()
+  p.advance!
   is_move =
-    | kw is Keyword::Async = p.eat_keyword Keyword::Move
-    | _                    = false
-  | is_move && !p.check (&TokenKind::Newline) =
-    return Err $ ParseError::expected "expected a line break and an indented body after `async move`" (p.peek_span ())
-  word = kw.text ()
-  body = p.statement_block (&format! \-> "expected an indented `{word}` body")
-  span = (start, p.prev_span ().1)
-  | kw is Keyword::Async  = Ok (Expr::AsyncBlock {
-    body,
-    is_move,
-    span,
-  })
-  | kw is Keyword::Unsafe = Ok (Expr::UnsafeBlock {
-    body,
-    span,
-  })
-  | _                     = unreachable! \-> "only `async` and `unsafe` modify a block"
+    | kw is Keyword.Async = p.eat_keyword Keyword.Move
+    | _                   = false
+  | is_move and not p.check (&TokenKind.Newline) =
+    return Err $ ParseError.expected "expected a line break and an indented body after `async move`" p.peek_span!
+  word = kw.text!
+  body = p.statement_block (&format "expected an indented `{word}` body")
+  span = (start, p.prev_span!.1)
+  | kw is Keyword.Async  = Ok (Expr.AsyncBlock body: body is_move: is_move span: span)
+  | kw is Keyword.Unsafe = Ok (Expr.UnsafeBlock body: body span: span)
+  | _                    = unreachable "only `async` and `unsafe` modify a block"
 
 pub(crate) else_yields_a_value : &Parser -> bool
 else_yields_a_value p =
-  mut depth : i32 = 0
-  mut i           = 0
+  depth : i32 = 0
+  i           = 0
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is TokenKind::Kw (Keyword::Else) && depth == 0                                =
-      return (p.peek_at (i + 1)).is_some_and (\next -> !leaves (&next.kind))
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace              =
+    | &tok.kind is TokenKind.Kw (Keyword.Else) and depth == 0                               =
+      return (p.peek_at (i + 1)).is_some_and (next -> not leaves (&next.kind))
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace               =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace              =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace               =
       depth -= 1
       | depth < 0 =
         return false
-    | &tok.kind is TokenKind::Eof                                                             =
+    | &tok.kind is TokenKind.Eof                                                            =
       return false
-    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent && depth == 0 =
+    | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent and depth == 0 =
       return false
-    | _                                                                                       = ()
+    | _                                                                                     = ()
     i += 1
   false
 
 leaves : &TokenKind -> bool
-leaves (TokenKind::Newline or TokenKind::Label _ or TokenKind::Kw (Keyword::Return) or TokenKind::Kw (Keyword::Break) or TokenKind::Kw (Keyword::Continue)) = true
+leaves (TokenKind.Newline or TokenKind.Label _ or TokenKind.Kw (Keyword.Return) or TokenKind.Kw (Keyword.Break) or TokenKind.Kw (Keyword.Continue)) = true
 leaves _ = false
 
 pub(crate) value_with_else : &mut Parser -> Result Expr ParseError
 value_with_else p =
   outer = p.bare_else
-  p.bare_else := false
+  p.bare_else = false
   parsed = ~parse_expr p 0
-  p.bare_else := outer
+  p.bare_else = outer
   parsed
 ```
 
@@ -551,129 +486,123 @@ ahead on the current line, and `return_in_tail` checks one block.
 ```voltaic
 draws_a_pattern : &Parser -> bool
 draws_a_pattern p =
-  mut depth : i32 = 0
-  mut i           = 0
+  depth : i32 = 0
+  i           = 0
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is TokenKind::Ident word && depth == 0 && word == "in"           =
+    | &tok.kind is TokenKind.Ident word and depth == 0 and word == "in"       =
       return i > 0
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace =
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
       depth -= 1
       | depth < 0 =
         return false
-    | &tok.kind is TokenKind::Comma && depth == 0                                =
+    | &tok.kind is TokenKind.Comma and depth == 0                             =
       return false
-    | &tok.kind is TokenKind::Eof                                                =
+    | &tok.kind is TokenKind.Eof                                              =
       return false
-    | _                                                                          = ()
+    | _                                                                       = ()
     i += 1
   false
 
 pattern_draw : &mut Parser -> Result Qualifier ParseError
 pattern_draw p =
-  start = p.peek_span ().0
-  held  = crate::pattern::pattern p
-  | !matches_every_element (&held) =
-    return Err $ ParseError::expected "a generator's pattern must match every element; draw a name and test it in a guard instead" (start, p.prev_span ().1)
+  start = p.peek_span!.0
+  held  = crate.pattern.pattern p
+  | not matches_every_element (&held) =
+    return Err $ ParseError.expected "a generator's pattern must match every element; draw a name and test it in a guard instead" (start, p.prev_span!.1)
 
-  | p.peek ().kind != TokenKind::Ident ("in".to_string ()) =
-    return Err $ ParseError::expected "expected `in` after the generator's pattern" (p.peek_span ())
-  p.advance ()
+  | p.peek!.kind != TokenKind.Ident "in".to_string! =
+    return Err $ ParseError.expected "expected `in` after the generator's pattern" p.peek_span!
+  p.advance!
   source = parse_expr p 0
-  Ok (Qualifier::Draw {
-    pattern = held,
-    source,
-  })
+  Ok (Qualifier.Draw pattern: held source: source)
 
 matches_every_element : &Pattern -> bool
-matches_every_element (Pattern::Literal { .. } or Pattern::Range { .. } or Pattern::Or _ or Pattern::Binary { .. }) = false
-matches_every_element (Pattern::Tuple { items, .. }) = items.iter ().all matches_every_element
-matches_every_element (Pattern::Apply { args, .. }) = args.iter ().all matches_every_element
-matches_every_element (Pattern::As { inner, .. }) = matches_every_element inner
+matches_every_element (Pattern.Literal { .. } or Pattern.Range { .. } or Pattern.Or _ or Pattern.Binary { .. }) = false
+matches_every_element (Pattern.Tuple { items, .. }) = items.iter!.all matches_every_element
+matches_every_element (Pattern.Apply { args, .. }) = args.iter!.all matches_every_element
+matches_every_element (Pattern.As { inner, .. }) = matches_every_element inner
 matches_every_element _ = true
 
 pub(crate) qualifiers : &mut Parser -> Result (Vec Qualifier) ParseError
 qualifiers p =
-  start     = p.peek_span ().0
-  mut found = Vec::new ()
+  start     = p.peek_span!.0
+  mut found = Vec.new!
   loop
     named =
-      | p.peek ().kind is TokenKind::Ident _ = true
-      | _                                    = false
-    is_draw = named && (p.peek_at 1).is_some_and (\t -> t.kind == TokenKind::Ident ("in".to_string ()))
+      | p.peek!.kind is TokenKind.Ident _ = true
+      | _                                 = false
+    is_draw = named and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Ident "in".to_string!)
     | is_draw           =
       name = p.ident "expected a name before `in`"
-      p.advance ()
+      p.advance!
       source = parse_expr p 0
-      found.push (Qualifier::Draw {
-        pattern = Pattern::Binding name,
-        source,
-      })
+      found.push (Qualifier.Draw pattern: (Pattern.Binding name) source: source)
     | draws_a_pattern p = found.push (pattern_draw p)
-    | _                 = found.push (Qualifier::Guard $ parse_expr p 0)
-    p.skip_layout ()
-    | !p.check (&TokenKind::Comma) =
+    | _                 = found.push (Qualifier.Guard $ parse_expr p 0)
+    p.skip_layout!
+    | not p.check (&TokenKind.Comma) =
       break
-    p.advance ()
-    p.skip_layout ()
-  | !found.iter ().any draws =
-    return Err $ ParseError::expected "a comprehension draws from at least one source, written `name in source`" (start, p.prev_span ().1)
+    p.advance!
+    p.skip_layout!
+  | not found.iter!.any draws =
+    return Err $ ParseError.expected "a comprehension draws from at least one source, written `name in source`" (start, p.prev_span!.1)
   Ok found
 
 draws : &Qualifier -> bool
-draws (Qualifier::Draw { .. }) = true
+draws (Qualifier.Draw { .. }) = true
 draws _ = false
 
 pub(crate) reaches_a_draw_arrow : &Parser -> bool
 reaches_a_draw_arrow p =
-  mut depth : i32 = 0
-  mut i           = 0
+  depth : i32 = 0
+  i           = 0
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is TokenKind::DrawArrow && depth == 0                                             =
+    | &tok.kind is TokenKind.DrawArrow and depth == 0                                         =
       return true
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
       depth -= 1
       | depth < 0 =
         return false
-    | &tok.kind is TokenKind::Eq && depth == 0                                                    =
+    | &tok.kind is TokenKind.Eq and depth == 0                                                =
       return false
-    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+    | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
       return false
-    | _                                                                                           = ()
+    | _                                                                                       = ()
     i += 1
   false
 
 pub(crate) reaches_a_fat_arrow : &Parser -> Option Span
 reaches_a_fat_arrow p =
-  mut depth : i32 = 0
-  mut i           = 0
+  depth : i32 = 0
+  i           = 0
   loop
     Some tok = p.peek_at i else break
-    | &tok.kind is TokenKind::FatArrow && depth == 0                                              =
+    | &tok.kind is TokenKind.FatArrow and depth == 0                                          =
       return Some tok.span
-    | &tok.kind is TokenKind::LParen or TokenKind::LBracket or TokenKind::LBrace                  =
+    | &tok.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
       depth += 1
-    | &tok.kind is TokenKind::RParen or TokenKind::RBracket or TokenKind::RBrace                  =
+    | &tok.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
       depth -= 1
       | depth < 0 =
         return None
-    | &tok.kind is TokenKind::Eq && depth == 0                                                    =
+    | &tok.kind is TokenKind.Eq and depth == 0                                                =
       return None
-    | &tok.kind is TokenKind::Newline or TokenKind::Indent or TokenKind::Dedent or TokenKind::Eof =
+    | &tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
       return None
-    | _                                                                                           = ()
+    | _                                                                                       = ()
     i += 1
   None
 
 pub(crate) return_in_tail : &Block -> Vec ParseError
 return_in_tail block =
-  mut found = Vec::new ()
-  scan_run (&block.stmts) false (&mut found)
+  mut found = Vec.new!
+  scan_run (&block.stmts) false found
   found
 ```
 
@@ -683,73 +612,49 @@ statement or an expression with an optional assignment, with its comments.
 ```voltaic
 pub(super) stmt : &mut Parser -> Result Stmt ParseError
 stmt p =
-  leading = p.peek_leading ()
-  start   = p.peek_span ().0
+  leading = p.peek_leading!
+  start   = p.peek_span!.0
   (local_test p)?
   | starts_a_declaration p =
-    declared = p.item ()
-    end      = p.prev_span ().1
+    declared = p.item!
+    end      = p.prev_span!.1
     trailing =
-      | p.check (&TokenKind::Newline) =
-        taken = p.peek ().trailing.clone ()
-        p.advance ()
+      | p.check (&TokenKind.Newline) =
+        taken = p.peek!.trailing.clone!
+        p.advance!
         taken
-      | _                             = None
-    wrapped = Expr::Item {
-      item = Box::new declared,
-      span = (start, end),
-    }
-    return Ok (Stmt {
-      expr = wrapped,
-      span = (start, end),
-      leading = Vec::new (),
-      trailing,
-    })
+      | _                            = None
+    wrapped = Expr.Item
+      item: Box.new declared
+      span: (start, end)
+    return Ok (Stmt expr: wrapped span: (start, end) leading: Vec.new! trailing: trailing)
 
   | opens_an_over p =
     found    = over_update p start
-    end      = p.prev_span ().1
+    end      = p.prev_span!.1
     trailing = p.newline_with_trailing "expected a line break after the statement"
-    return Ok (Stmt {
-      expr = found,
-      span = (start, end),
-      leading,
-      trailing,
-    })
+    return Ok (Stmt expr: found span: (start, end) leading: leading trailing: trailing)
   flow = control_flow p
   | flow is Some found =
-    end      = p.prev_span ().1
+    end      = p.prev_span!.1
     trailing = p.newline_with_trailing "expected a line break after the statement"
-    return Ok (Stmt {
-      expr = found,
-      span = (start, end),
-      leading,
-      trailing,
-    })
+    return Ok (Stmt expr: found span: (start, end) leading: leading trailing: trailing)
   expr =
-    | p.check (&TokenKind::Kw Keyword::Return) =
-      p.advance ()
+    | p.check (&TokenKind.Kw Keyword.Return) =
+      p.advance!
       value =
-        | p.at_statement_end () = None
-        | _                     = Some $ Box::new $ parse_expr p 0
-      Expr::Return {
-        value,
-        span = (start, p.prev_span ().1),
-      }
-    | p.try_draw ()? is Some drawn             = drawn
-    | (try_await p)? is Some awaited           = awaited
-    | p.try_binding ()? is Some bound          = Expr::Binding $ Box::new bound
-    | _                                        =
+        | p.at_statement_end! = None
+        | _                   = Some $ Box.new $ parse_expr p 0
+      Expr.Return value: value span: (start, p.prev_span!.1)
+    | p.try_draw!? is Some drawn             = drawn
+    | (try_await p)? is Some awaited         = awaited
+    | p.try_binding!? is Some bound          = Expr.Binding $ Box.new bound
+    | _                                      =
       value = parse_expr p 0
       assign_tail p value start
-  end      = p.prev_span ().1
+  end      = p.prev_span!.1
   trailing = p.newline_with_trailing "expected a line break after the statement"
-  Ok (Stmt {
-    expr,
-    span = (start, end),
-    leading,
-    trailing,
-  })
+  Ok (Stmt expr: expr span: (start, end) leading: leading trailing: trailing)
 ```
 
 `fold_cursor_loops` turns the cursor idiom, `mut it = xs.iter ()` followed by a `loop` whose
@@ -760,82 +665,77 @@ one pair of statements, and the helpers below it check the shape.
 ```voltaic
 pub(crate) fold_cursor_loops : Vec Stmt -> &Parser -> Vec Stmt
 fold_cursor_loops stmts p =
-  mut out = Vec::new ()
-  mut i   = 0
+  out = Vec.new!
+  i   = 0
   loop
-    | i >= stmts.len ()                                                                                           =
+    | i >= stmts.len!                                                                                            =
       break
-    | i + 1 < stmts.len () && cursor_loop (&stmts[i]) (&stmts[i + 1]) (stmts.split_at (i + 2)).1 p is Some folded =
+    | i + 1 < stmts.len! and cursor_loop (&stmts[i]) (&stmts[i + 1]) (stmts.split_at (i + 2)).1 p is Some folded =
       out.push folded
       i += 2
-    | _                                                                                                           =
-      out.push (stmts[i].clone ())
+    | _                                                                                                          =
+      out.push stmts[i].clone!
       i += 1
   out
 
 cursor_loop : &Stmt -> &Stmt -> &[Stmt] -> &Parser -> Option Stmt
 cursor_loop first second after p =
-  Expr::Binding held = &first.expr else return None
-  Pattern::Binding cursor = &held.pattern else return None
-  | !held.is_mut || held.ty.is_some () || held.r#otherwise.is_some () || first.trailing.is_some () || !second.leading.is_empty () =
+  Expr.Binding held = &first.expr else return None
+  Pattern.Binding cursor = &held.pattern else return None
+  | not held.is_mut or held.ty.is_some! or held.r#otherwise.is_some! or first.trailing.is_some! or not second.leading.is_empty! =
     return None
   Expr::Loop {
     body,
     label,
     span,
   } = &second.expr else return None
-  split = body.stmts.split_first ()?
+  split = body.stmts.split_first!?
   head  = split.0
-  Expr::Binding step = &head.expr else return None
-  | step.is_mut || step.ty.is_some () || head.trailing.is_some () || !step.r#otherwise.as_ref ().is_some_and lone_break || !steps (&step.value) (&cursor.text) =
+  Expr.Binding step = &head.expr else return None
+  | step.is_mut or step.ty.is_some! or head.trailing.is_some! or not step.r#otherwise.as_ref!.is_some_and lone_break or not steps (&step.value) (&cursor.text) =
     return None
   binder = next_binder $ &step.pattern
-  | p.mentions_within (&cursor.text) second.span != 1 || !unused_after after (&cursor.text) p =
+  | p.mentions_within (&cursor.text) second.span != 1 or not unused_after after (&cursor.text) p =
     return None
-  mut rest = split.1.to_vec ()
-  | !head.leading.is_empty () && !rest.is_empty () =
-    mut moved = head.leading.clone ()
+  mut rest = split.1.to_vec!
+  | not head.leading.is_empty! and not rest.is_empty! =
+    mut moved = head.leading.clone!
     moved.append (&mut rest[0].leading)
-    rest[0].leading := moved
+    rest[0].leading = moved
   source = unwrap_into_iter $ &held.value
   whole  = (first.span.0, span.1)
-  Some $ Stmt {
-    expr = Expr::For {
-      binder,
-      source = Box::new source.0,
-      body = Block {
-        stmts = rest,
-        span = body.span,
-      },
-      label = label.clone (),
-      cursor = Some $ cursor.clone (),
-      into_iter = source.1,
-      span = whole,
-    },
-    span = whole,
-    leading = first.leading.clone (),
-    trailing = second.trailing.clone (),
-  }
+  Some $ Stmt
+    expr: Expr.For
+      binder: binder
+      source: Box.new source.0
+      body: Block stmts: rest span: body.span
+      label: label.clone!
+      cursor: Some $ cursor.clone!
+      into_iter: source.1
+      span: whole
+    span: whole
+    leading: first.leading.clone!
+    trailing: second.trailing.clone!
 
 lone_break : &Block -> bool
 lone_break block =
-  | block.stmts.as_slice () is [only] && only.leading.is_empty () && only.trailing.is_none () =
-    | &only.expr is Expr::Break { label = None, value = None, .. } = true
-    | _                                                            = false
-  | _                                                                                         = false
+  | block.stmts.as_slice! is [only] and only.leading.is_empty! and only.trailing.is_none! =
+    | &only.expr is Expr.Break { label = None, value = None, .. } = true
+    | _                                                           = false
+  | _                                                                                     = false
 
 steps : &Expr -> &str -> bool
 steps value cursor =
-  | value is Expr::Dot { recv, name, args, .. } && name.text == "next" && unit_arguments args =
-    | recv.as_ref () is Expr::Ident named = named.text == cursor
-    | _                                   = false
-  | _                                                                                         = false
+  | value is Expr.Dot { recv, name, args, .. } and name.text == "next" and unit_arguments args =
+    | recv.as_ref! is Expr.Ident named = named.text == cursor
+    | _                                = false
+  | _                                                                                          = false
 
 unit_arguments : &[Expr] -> bool
 unit_arguments args =
-  | args.is_empty ()            = true
-  | args is [Expr::Unit { .. }] = true
-  | _                           = false
+  | args.is_empty!             = true
+  | args is [Expr.Unit { .. }] = true
+  | _                          = false
 
 next_binder : &Pattern -> Option Ident
 next_binder pattern =
@@ -844,22 +744,19 @@ next_binder pattern =
     args,
     ..
   } = pattern else return None
-  | path == "Some" && args.as_slice () is [Pattern::Binding named] = Some $ named.clone ()
-  | path == "Some" && args.as_slice () is [Pattern::Wildcard at]   = Some $ Ident {
-    text = "_".to_string (),
-    span = *at,
-  }
-  | _                                                              = None
+  | path == "Some" and args.as_slice! is [Pattern.Binding named] = Some $ named.clone!
+  | path == "Some" and args.as_slice! is [Pattern.Wildcard at]   = Some $ Ident text: "_".to_string! span: (*at)
+  | _                                                            = None
 
 unused_after : &[Stmt] -> &str -> &Parser -> bool
 unused_after after cursor p =
-  Some last = after.last () else return true
+  Some last = after.last! else return true
   p.rebound_first cursor (after[0].span.0, last.span.1)
 
 unwrap_into_iter : &Expr -> (Expr, bool)
 unwrap_into_iter value =
-  | value is Expr::Dot { recv, name, args, .. } && name.text == "into_iter" && unit_arguments args =
-    | recv.as_ref () is Expr::Paren { inner, .. } = (inner.as_ref ().clone (), true)
-    | _                                           = (recv.as_ref ().clone (), true)
-  | _                                                                                              = (value.clone (), false)
+  | value is Expr.Dot { recv, name, args, .. } and name.text == "into_iter" and unit_arguments args =
+    | recv.as_ref! is Expr.Paren { inner, .. } = (inner.as_ref!.clone!, true)
+    | _                                        = (recv.as_ref!.clone!, true)
+  | _                                                                                               = (value.clone!, false)
 ```

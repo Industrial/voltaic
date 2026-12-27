@@ -20,6 +20,8 @@ and which argument, if any, is its format string. `std_macro` finds a row by the
 own name, with no path in front of it.
 
 ```voltaic
+@!voltaic::propagate
+
 @derive Debug Clone Copy PartialEq Eq
 pub data StdMacro
   pub name        &'static str
@@ -27,185 +29,10 @@ pub data StdMacro
   pub unit        bool
   pub format_slot (Option usize)
 
-pub const STD_MACROS : &[StdMacro] = &[StdMacro {
-  name = "assert",
-  io = false,
-  unit = true,
-  format_slot = Some 1,
-}, StdMacro {
-  name = "assert_eq",
-  io = false,
-  unit = true,
-  format_slot = Some 2,
-}, StdMacro {
-  name = "assert_ne",
-  io = false,
-  unit = true,
-  format_slot = Some 2,
-}, StdMacro {
-  name = "cfg",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "column",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "compile_error",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "concat",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "dbg",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "debug_assert",
-  io = false,
-  unit = true,
-  format_slot = Some 1,
-}, StdMacro {
-  name = "debug_assert_eq",
-  io = false,
-  unit = true,
-  format_slot = Some 2,
-}, StdMacro {
-  name = "debug_assert_ne",
-  io = false,
-  unit = true,
-  format_slot = Some 2,
-}, StdMacro {
-  name = "env",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "eprint",
-  io = true,
-  unit = true,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "eprintln",
-  io = true,
-  unit = true,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "file",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "format",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "format_args",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "include",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "include_bytes",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "include_str",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "line",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "matches",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "module_path",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "option_env",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "panic",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "print",
-  io = true,
-  unit = true,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "println",
-  io = true,
-  unit = true,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "stringify",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "thread_local",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "todo",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "unimplemented",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "unreachable",
-  io = false,
-  unit = false,
-  format_slot = Some 0,
-}, StdMacro {
-  name = "vec",
-  io = false,
-  unit = false,
-  format_slot = None,
-}, StdMacro {
-  name = "write",
-  io = false,
-  unit = false,
-  format_slot = Some 1,
-}, StdMacro {
-  name = "writeln",
-  io = false,
-  unit = false,
-  format_slot = Some 1,
-}]
+pub STD_MACROS : &[StdMacro] = &[StdMacro name: "assert" io: false unit: true format_slot: (Some 1), StdMacro name: "assert_eq" io: false unit: true format_slot: (Some 2), StdMacro name: "assert_ne" io: false unit: true format_slot: (Some 2), StdMacro name: "cfg" io: false unit: false format_slot: None, StdMacro name: "column" io: false unit: false format_slot: None, StdMacro name: "compile_error" io: false unit: false format_slot: None, StdMacro name: "concat" io: false unit: false format_slot: None, StdMacro name: "dbg" io: false unit: false format_slot: None, StdMacro name: "debug_assert" io: false unit: true format_slot: (Some 1), StdMacro name: "debug_assert_eq" io: false unit: true format_slot: (Some 2), StdMacro name: "debug_assert_ne" io: false unit: true format_slot: (Some 2), StdMacro name: "env" io: false unit: false format_slot: None, StdMacro name: "eprint" io: true unit: true format_slot: (Some 0), StdMacro name: "eprintln" io: true unit: true format_slot: (Some 0), StdMacro name: "file" io: false unit: false format_slot: None, StdMacro name: "format" io: false unit: false format_slot: (Some 0), StdMacro name: "format_args" io: false unit: false format_slot: (Some 0), StdMacro name: "include" io: false unit: false format_slot: None, StdMacro name: "include_bytes" io: false unit: false format_slot: None, StdMacro name: "include_str" io: false unit: false format_slot: None, StdMacro name: "line" io: false unit: false format_slot: None, StdMacro name: "matches" io: false unit: false format_slot: None, StdMacro name: "module_path" io: false unit: false format_slot: None, StdMacro name: "option_env" io: false unit: false format_slot: None, StdMacro name: "panic" io: false unit: false format_slot: (Some 0), StdMacro name: "print" io: true unit: true format_slot: (Some 0), StdMacro name: "println" io: true unit: true format_slot: (Some 0), StdMacro name: "stringify" io: false unit: false format_slot: None, StdMacro name: "thread_local" io: false unit: false format_slot: None, StdMacro name: "todo" io: false unit: false format_slot: (Some 0), StdMacro name: "unimplemented" io: false unit: false format_slot: (Some 0), StdMacro name: "unreachable" io: false unit: false format_slot: (Some 0), StdMacro name: "vec" io: false unit: false format_slot: None, StdMacro name: "write" io: false unit: false format_slot: (Some 1), StdMacro name: "writeln" io: false unit: false format_slot: (Some 1)]
 
 pub std_macro : &str -> Option (&'static StdMacro)
-std_macro name = STD_MACROS.iter ().find (\row -> row.name == name)
+std_macro name = STD_MACROS.iter!.find (row -> row.name == name)
 ```
 
 The rows each list held before the table replaced them, so a row edited here is a
@@ -213,11 +40,11 @@ behaviour changed on purpose.
 
 ```voltaic
 test "the table answers what the four lists it replaced answered"
-  io : Vec (&str) = ((STD_MACROS.iter ().filter (\row -> row.io)).map (\row -> row.name)).collect ()
-  assert_eq! \-> io \-> ["eprint", "eprintln", "print", "println"].to_vec ()
-  unit : Vec (&str) = ((STD_MACROS.iter ().filter (\row -> row.unit)).map (\row -> row.name)).collect ()
-  assert_eq! \-> unit \-> ["assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne", "eprint", "eprintln", "print", "println"].to_vec ()
-  assert_eq! \-> (std_macro "write").and_then (\row -> row.format_slot) \-> Some 1
-  assert_eq! \-> (std_macro "vec").and_then (\row -> row.format_slot) \-> None
-  assert! \-> (std_macro "anyhow").is_none ()
+  io : Vec (&str) = ((STD_MACROS.iter!.filter (row -> row.io)).map (row -> row.name)).collect!
+  assert_eq io (["eprint", "eprintln", "print", "println"].to_vec!)
+  unit : Vec (&str) = ((STD_MACROS.iter!.filter (row -> row.unit)).map (row -> row.name)).collect!
+  assert_eq unit (["assert", "assert_eq", "assert_ne", "debug_assert", "debug_assert_eq", "debug_assert_ne", "eprint", "eprintln", "print", "println"].to_vec!)
+  assert_eq ((std_macro "write").and_then (row -> row.format_slot)) (Some 1)
+  assert_eq ((std_macro "vec").and_then (row -> row.format_slot)) None
+  assert (std_macro "anyhow").is_none!
 ```

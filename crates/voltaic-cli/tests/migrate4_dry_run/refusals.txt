@@ -13,7 +13,6 @@
 # unit_tail #508, dotted #512, record #515, newtype #522, arrow_type #525,
 # headers #523, given #523, hatch #524, with #526, propagate #513, borrow #514,
 # mut #518, move #519, async #520, const #521.
-lambda manual crates/voltaic-ast/vlt/unit.vlt.md
 headers open crates/voltaic-cli/tests/check/generic_class.vlt.md
 arrow_type open crates/voltaic-cli/tests/check/move_unknown_callee.vlt.md
 dotted open crates/voltaic-cli/tests/crate_without_sidecar/app.vlt.md
@@ -571,18 +570,6 @@ record formatter crates/voltaic-lsp/vlt/serve.vlt.md
 shadow_rename unbuilt crates/voltaic-mcp/tests/fixtures/parse_error.vlt.md
 headers manual crates/voltaic-mcp/vlt/server.vlt.md
 lambda manual crates/voltaic-mcp/vlt/tools.vlt.md
-headers open crates/voltaic-parser/tests/cross_file_instance/instance_only.vlt.md
-headers open crates/voltaic-parser/tests/cross_file_instance/with_its_class.vlt.md
-unit_tail unbuilt crates/voltaic-parser/tests/do_block/nested.vlt.md
-unit_tail unbuilt crates/voltaic-parser/tests/do_block/plain.vlt.md
-unit_tail unbuilt crates/voltaic-parser/tests/do_block/single_row.vlt.md
-words unbuilt crates/voltaic-parser/tests/implied_subject/implied.vlt.md
-words unbuilt crates/voltaic-parser/tests/implied_subject/named.vlt.md
-lambda manual crates/voltaic-parser/vlt/datatype.vlt.md
-lambda manual crates/voltaic-parser/vlt/expr.vlt.md
-lambda manual crates/voltaic-parser/vlt/operand.vlt.md
-reassign manual crates/voltaic-parser/vlt/parser.vlt.md
-record formatter crates/voltaic-parser/vlt/type_class.vlt.md
 newtype open examples/ascription.vlt.md
 headers manual examples/binder.vlt.md
 record open examples/borrows.vlt.md

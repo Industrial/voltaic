@@ -69,10 +69,12 @@ fn spellings() -> BTreeMap<String, String> {
   let mut lines = text.lines().map(str::trim).peekable();
   while let Some(line) = lines.next() {
     // `from_text`'s rows, `| text is "mut" =`, since plan 99 wave 2 deleted
-    // `case` (#32); the arm `"mut" ->` read the same way before it.
+    // `case` (#32); the arm `"mut" ->` read the same way before it. The
+    // equation head is `Keyword.from_text` since the lexer crossed to g4.
     let Some(rest) = line
       .strip_prefix("| text is \"")
       .or_else(|| line.strip_prefix("Keyword::from_text \""))
+      .or_else(|| line.strip_prefix("Keyword.from_text \""))
     else {
       continue;
     };
@@ -151,13 +153,16 @@ fn consumed_by_the_parser() -> Vec<String> {
       continue;
     };
     let text = voltaic_driver::voltaic_text(&path, text);
-    for part in text.split("Keyword::").skip(1) {
-      let name: String = part
-        .chars()
-        .take_while(|c| c.is_alphanumeric() || *c == '_')
-        .collect();
-      if !name.is_empty() {
-        found.push(name);
+    // `Keyword::Mut` in 3.x, `Keyword.Mut` once the parser crossed to g4.
+    for separator in ["Keyword::", "Keyword."] {
+      for part in text.split(separator).skip(1) {
+        let name: String = part
+          .chars()
+          .take_while(|c| c.is_alphanumeric() || *c == '_')
+          .collect();
+        if !name.is_empty() {
+          found.push(name);
+        }
       }
     }
   }

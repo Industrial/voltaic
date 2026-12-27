@@ -13,7 +13,7 @@ a fence of a counted block, or code.
 ```voltaic
 @!voltaic::propagate
 
-import std::path::{Path, PathBuf}
+import std.path.{Path, PathBuf}
 
 @derive Debug Clone Copy PartialEq Eq
 pub(crate) data Role
@@ -30,53 +30,53 @@ the problem when a `.vlt` and its page both exist.
 
 ```voltaic
 pub is_literate : &Path -> bool
-is_literate path = path.file_name ().is_some_and (\n -> n.to_string_lossy ().ends_with ".vlt.md")
+is_literate path = path.file_name!.is_some_and (n -> n.to_string_lossy!.ends_with ".vlt.md")
 
 pub is_voltaic : &Path -> bool
-is_voltaic path = path.extension ().is_some_and (\x -> x == "vlt") || is_literate path
+is_voltaic path = path.extension!.is_some_and (x -> x == "vlt") or is_literate path
 
 pub is_sidecar : &Path -> bool
-is_sidecar path = path.file_name ().is_some_and (\n -> n.to_string_lossy ().ends_with ".vlt.sig" || n.to_string_lossy ().ends_with ".vlt.md.sig")
+is_sidecar path = path.file_name!.is_some_and (n -> n.to_string_lossy!.ends_with ".vlt.sig" or n.to_string_lossy!.ends_with ".vlt.md.sig")
 
 pub sidecar_stem : &str -> String
 sidecar_stem name =
-  | name.strip_suffix ".vlt.md.sig" is Some stem = stem.to_string ()
-  | name.strip_suffix ".vlt.sig" is Some stem    = stem.to_string ()
-  | _                                            = name.to_string ()
+  | name.strip_suffix ".vlt.md.sig" is Some stem = stem.to_string!
+  | name.strip_suffix ".vlt.sig" is Some stem    = stem.to_string!
+  | _                                            = name.to_string!
 
 pub source_stem : &Path -> Option String
 source_stem path =
-  name  = path.file_name ()?
-  shown = name.to_string_lossy ().to_string ()
-  | shown.strip_suffix ".vlt.md" is Some stem = Some $ stem.to_string ()
-  | _                                         = path.file_stem ().map (\s -> s.to_string_lossy ().to_string ())
+  name  = path.file_name!?
+  shown = name.to_string_lossy!.to_string!
+  | shown.strip_suffix ".vlt.md" is Some stem = Some $ stem.to_string!
+  | _                                         = path.file_stem!.map (s -> s.to_string_lossy!.to_string!)
 
 pub replace_suffix : &Path -> &str -> PathBuf
 replace_suffix path ext =
-  | !is_literate path =
+  | not is_literate path =
     return path.with_extension ext
-  stem = (source_stem path).unwrap_or_default ()
-  path.with_file_name (format! \-> "{stem}.{ext}")
+  stem = (source_stem path).unwrap_or_default!
+  path.with_file_name (format "{stem}.{ext}")
 
 pub literate_twin : &Path -> Option PathBuf
 literate_twin path =
-  stem = (source_stem path)?
-  | !is_literate path && !path.extension ().is_some_and (\x -> x == "vlt") =
+  stem = source_stem path
+  | not is_literate path and not path.extension!.is_some_and (x -> x == "vlt") =
     return None
   twin =
-    | is_literate path = path.with_file_name (format! \-> "{stem}.vlt")
-    | _                = path.with_file_name (format! \-> "{stem}.vlt.md")
-  | twin.is_file () = Some twin
-  | _               = None
+    | is_literate path = path.with_file_name (format "{stem}.vlt")
+    | _                = path.with_file_name (format "{stem}.vlt.md")
+  | twin.is_file! = Some twin
+  | _             = None
 
 pub clash : &Path -> Option String
 clash path =
-  | !is_literate path =
+  | not is_literate path =
     return None
-  twin  = (literate_twin path)?
-  shown = path.display ()
-  other = twin.display ()
-  Some $ format! \-> "{shown} and {other} would both generate the same file; rename one of them"
+  twin  = literate_twin path
+  shown = path.display!
+  other = twin.display!
+  Some $ format "{shown} and {other} would both generate the same file; rename one of them"
 ```
 
 `voltaic_text` is what every reader calls: it translates a page and passes a `.vlt` through.
@@ -84,7 +84,7 @@ clash path =
 ```voltaic
 pub voltaic_text : &Path -> String -> String
 voltaic_text path text =
-  | is_literate path = translate $ &text
+  | is_literate path = translate $ text
   | _                = text
 ```
 
@@ -97,30 +97,30 @@ its item, with the blank lines it had moved above it.
 ```voltaic
 pub translate : &str -> String
 translate text =
-  lines : Vec (&str) = (text.split '\n').collect ()
-  roles = roles_of $ lines.as_slice ()
-  mut out : Vec String = Vec::new ()
-  mut i = 0
+  lines : Vec (&str) = (text.split '\n').collect!
+  roles = roles_of $ lines.as_slice!
+  out : Vec String = Vec.new!
+  i = 0
   loop
-    | !(i < lines.len ()) =
+    | not (i < lines.len!) =
       break
 
-    | roles[i] == Role::Code  =
-      out.push (lines[i].to_string ())
+    | roles[i] == Role.Code  =
+      out.push lines[i].to_string!
       i += 1
-    | roles[i] == Role::Fence =
-      out.push (String::new ())
+    | roles[i] == Role.Fence =
+      out.push String.new!
       i += 1
-    | _                       =
-      end    = run_end (roles.as_slice ()) i
-      marker = marker_for (lines.as_slice ()) (roles.as_slice ()) i end
-      run    = prose_run (lines.as_slice ()) (roles.as_slice ()) i end marker
+    | _                      =
+      end    = run_end roles.as_slice! i
+      marker = marker_for lines.as_slice! roles.as_slice! i end
+      run    = prose_run lines.as_slice! roles.as_slice! i end marker
       | marker == "-- |" =
         out.extend (flush run)
-        i := end + 1
-        continue
-      out.extend run
-      i := end
+        i = end + 1
+      | _                =
+        out.extend run
+        i = end
   out.join "\n"
 ```
 
@@ -130,22 +130,22 @@ only the code.
 ```voltaic
 pub code_blocks : &str -> Vec (usize, usize)
 code_blocks text =
-  lines : Vec (&str) = (text.split '\n').collect ()
-  roles = roles_of $ lines.as_slice ()
-  mut found = Vec::new ()
-  mut i = 0
+  lines : Vec (&str) = (text.split '\n').collect!
+  roles = roles_of $ lines.as_slice!
+  found = Vec.new!
+  i = 0
   loop
-    | !(i < roles.len ()) =
+    | not (i < roles.len!) =
       break
     start = i
     loop
-      | !(i < roles.len ()) || roles[i] != Role::Code =
+      | not (i < roles.len!) or roles[i] != Role.Code =
         break
       i += 1
     | i == start =
       i += 1
-      continue
-    found.push (start, i)
+      ()
+    | _          = found.push (start, i)
   found
 ```
 
@@ -159,56 +159,56 @@ long.
 ```voltaic
 roles_of : &[&str] -> Vec Role
 roles_of lines =
-  mut roles = Vec::new ()
-  mut open : Option (char, usize, bool) = None
-  mut it = lines.iter ()
+  roles = Vec.new!
+  open : Option (char, usize, bool) = None
+  mut it = lines.iter!
   loop
     Some line = it.next () else break
     trimmed = line.trim_start_matches ' '
-    indent  = line.len () - trimmed.len ()
-    | open is Some fence && closes trimmed fence.0 fence.1 =
-      open := None
-      roles.push (inside fence.2 Role::Fence)
-    | open is Some fence                                   = roles.push (inside fence.2 Role::Code)
-    | fence_of trimmed indent is Some found                =
+    indent  = line.len! - trimmed.len!
+    | open is Some fence and closes trimmed fence.0 fence.1 =
+      open = None
+      roles.push (inside fence.2 Role.Fence)
+    | open is Some fence                                    = roles.push (inside fence.2 Role.Code)
+    | fence_of trimmed indent is Some found                 =
       counted = counts $ &found.2
-      open := Some (found.0, found.1, counted)
-      | counted             = roles.push Role::Fence
-      | found.2.is_empty () = roles.push Role::Bare
-      | _                   = roles.push Role::Prose
-    | _                                                    = roles.push Role::Prose
+      open    = Some (found.0, found.1, counted)
+      | counted           = roles.push Role.Fence
+      | found.2.is_empty! = roles.push Role.Bare
+      | _                 = roles.push Role.Prose
+    | _                                                     = roles.push Role.Prose
   roles
 
 inside : bool -> Role -> Role
 inside counted role =
   | counted = role
-  | _       = Role::Prose
+  | _       = Role.Prose
 
 fence_of : &str -> usize -> Option (char, usize, String)
 fence_of trimmed indent =
   | indent > 3 =
     return None
-  mark = trimmed.chars ().next ()?
-  | mark != '`' && mark != '~' =
+  mark = trimmed.chars!.next!
+  | mark != '`' and mark != '~' =
     return None
-  run = (trimmed.chars ().take_while (\c -> *c == mark)).count ()
+  run = (trimmed.chars!.take_while (c -> *c == mark)).count!
   | run < 3 =
     return None
-  info = (trimmed.split_at run).1.trim ()
-  | mark == '`' && info.contains '`' =
+  info = (trimmed.split_at run).1.trim!
+  | mark == '`' and info.contains '`' =
     return None
-  Some (mark, run, info.to_string ())
+  Some (mark, run, info.to_string!)
 
 closes : &str -> char -> usize -> bool
 closes trimmed mark least =
-  run = (trimmed.chars ().take_while (\c -> *c == mark)).count ()
-  run >= least && (trimmed.split_at run).1.trim ().is_empty ()
+  run = (trimmed.chars!.take_while (c -> *c == mark)).count!
+  run >= least and (trimmed.split_at run).1.trim!.is_empty!
 
 pub(crate) counts : &str -> bool
 counts info =
   spaced             = info.replace ',' " "
-  words : Vec (&str) = spaced.split_whitespace ().collect ()
-  words.first ().is_some_and (\w -> *w == "voltaic" || *w == "vlt") && !words.contains (&"ignore")
+  words : Vec (&str) = spaced.split_whitespace!.collect!
+  words.first!.is_some_and (w -> *w == "voltaic" or *w == "vlt") and not words.contains (&"ignore")
 ```
 
 `run_end` finds where a prose run stops, and `marker_for` picks its marker.
@@ -219,19 +219,19 @@ a `test`.
 ```voltaic
 run_end : &[Role] -> usize -> usize
 run_end roles start =
-  mut end = start
+  end = start
   loop
-    | !(end < roles.len ()) || roles[end] == Role::Code || roles[end] == Role::Fence =
+    | not (end < roles.len!) or roles[end] == Role.Code or roles[end] == Role.Fence =
       break
     end += 1
   end
 
 marker_for : &[&str] -> &[Role] -> usize -> usize -> &'static str
 marker_for lines roles start end =
-  | (roles.iter ().position (\r -> r == &Role::Fence)).is_none_or (\at -> at >= start) =
+  | (roles.iter!.position (r -> r == &Role.Fence)).is_none_or (at -> at >= start) =
     return "-- !"
 
-  | !(end < roles.len ()) =
+  | not (end < roles.len!) =
     return "--"
 
   | opens_with_item lines roles $ end + 1 =
@@ -240,21 +240,21 @@ marker_for lines roles start end =
 
 opens_with_item : &[&str] -> &[Role] -> usize -> bool
 opens_with_item lines roles start =
-  mut k = start
+  k = start
   loop
-    | !(k < lines.len ()) || roles[k] != Role::Code =
+    | not (k < lines.len!) or roles[k] != Role.Code =
       return false
 
-    | !lines[k].trim ().is_empty () =
+    | not lines[k].trim!.is_empty! =
       return documentable $ lines[k]
     k += 1
 
 pub(crate) documentable : &str -> bool
 documentable line =
-  | line.starts_with char::is_whitespace || line.starts_with "--" || line.starts_with "@!" =
+  | line.starts_with char.is_whitespace or line.starts_with "--" or line.starts_with "@!" =
     return false
-  word = line.split_whitespace ().next ().unwrap_or ""
-  word != "import" && word != "test"
+  word = line.split_whitespace!.next!.unwrap_or ""
+  word != "import" and word != "test"
 ```
 
 `prose_run` comments a run line by line, leaving its leading and trailing blank lines
@@ -267,97 +267,97 @@ doc comment.
 ```voltaic
 prose_run : &[&str] -> &[Role] -> usize -> usize -> &str -> Vec String
 prose_run lines roles start end marker =
-  mut first = start
+  first = start
   loop
-    | !(first < end) || !lines[first].trim ().is_empty () =
+    | not (first < end) or not lines[first].trim!.is_empty! =
       break
     first += 1
-  mut last = end
+  last = end
   loop
-    | !(last > first) || !lines[last - 1].trim ().is_empty () =
+    | not (last > first) or not lines[last - 1].trim!.is_empty! =
       break
     last -= 1
-  mut out = Vec::new ()
-  mut k   = start
+  out = Vec.new!
+  k   = start
   loop
-    | !(k < end) =
+    | not (k < end) =
       break
 
-    | k < first || k >= last = out.push (String::new ())
-    | _                      = out.push (commented marker lines[k] $ roles[k] == Role::Bare)
+    | k < first or k >= last = out.push String.new!
+    | _                      = out.push (commented marker lines[k] $ roles[k] == Role.Bare)
     k += 1
   out
 
 flush : Vec String -> Vec String
 flush run =
-  mut body             = run
-  mut gap : Vec String = vec! \-> String::new ()
+  body             = run
+  gap : Vec String = vec $ String.new!
   loop
-    | !body.last ().is_some_and (\l -> l.is_empty ()) =
+    | not body.last!.is_some_and (l -> l.is_empty!) =
       break
-    _dropped = body.pop ()
-    gap.push (String::new ())
+    _dropped = body.pop!
+    gap.push String.new!
   gap.extend body
   gap
 
 commented : &str -> &str -> bool -> String
 commented marker line bare =
-  text = line.trim_end ().replace '\r' " "
-  | text.is_empty () =
-    return marker.to_string ()
+  text = line.trim_end!.replace '\r' " "
+  | text.is_empty! =
+    return marker.to_string!
 
   | bare =
-    return format! \-> "{marker} {text}text"
+    return format "{marker} {text}text"
 
-  | marker == "--" && (text.starts_with '|' || text.starts_with '!') =
-    return format! \-> "{marker}  {text}"
-  format! \-> "{marker} {text}"
+  | marker == "--" and (text.starts_with '|' or text.starts_with '!') =
+    return format "{marker}  {text}"
+  format "{marker} {text}"
 
 test "only voltaic and vlt fences count"
-  assert! \-> counts "voltaic"
-  assert! \-> counts "vlt"
-  assert! \-> counts "voltaic title=main"
-  assert! \-> !counts "voltaic ignore"
-  assert! \-> !counts "vlt,ignore"
-  assert! \-> !counts "rust"
-  assert! \-> !counts ""
+  assert $ counts "voltaic"
+  assert $ counts "vlt"
+  assert $ counts "voltaic title=main"
+  assert $ not counts "voltaic ignore"
+  assert $ not counts "vlt,ignore"
+  assert $ not counts "rust"
+  assert $ not counts ""
 
 test "a fence needs three marks and a backtick fence no backtick in its info"
-  assert_eq! \-> fence_of "```voltaic" 0 \-> Some ('`', 3, "voltaic".to_string ())
-  assert_eq! \-> fence_of "~~~~ vlt" 0 \-> Some ('~', 4, "vlt".to_string ())
-  assert_eq! \-> fence_of "``voltaic" 0 \-> None
-  assert_eq! \-> fence_of "``` a`b" 0 \-> None
-  assert_eq! \-> fence_of "```voltaic" 4 \-> None
+  assert_eq (fence_of "```voltaic" 0) (Some ('`', 3, "voltaic".to_string!))
+  assert_eq (fence_of "~~~~ vlt" 0) (Some ('~', 4, "vlt".to_string!))
+  assert_eq (fence_of "``voltaic" 0) None
+  assert_eq (fence_of "``` a`b" 0) None
+  assert_eq (fence_of "```voltaic" 4) None
 
 test "a closing fence is at least as long as its opener"
-  assert! \-> closes "```" '`' 3
-  assert! \-> closes "`````  " '`' 3
-  assert! \-> !closes "``" '`' 3
-  assert! \-> !closes "~~~" '`' 3
-  assert! \-> !closes "``` voltaic" '`' 3
+  assert $ closes "```" '`' 3
+  assert $ closes "`````  " '`' 3
+  assert $ not closes "``" '`' 3
+  assert $ not closes "~~~" '`' 3
+  assert $ not closes "``` voltaic" '`' 3
 
 test "imports and tests take no doc comment"
-  assert! \-> documentable "main : ()"
-  assert! \-> documentable "pub data Point"
-  assert! \-> !documentable "import std::fmt"
-  assert! \-> !documentable "test \"adds\""
-  assert! \-> !documentable "-- a comment"
-  assert! \-> !documentable "@!voltaic::propagate"
-  assert! \-> !documentable "  indented"
+  assert $ documentable "main : ()"
+  assert $ documentable "pub data Point"
+  assert $ not documentable "import std::fmt"
+  assert $ not documentable "test \"adds\""
+  assert $ not documentable "-- a comment"
+  assert $ not documentable "@!voltaic::propagate"
+  assert $ not documentable "  indented"
 
 test "an unlabelled fence in prose is marked as text"
-  assert_eq! \-> commented "-- |" "```" true \-> "-- | ```text"
-  assert_eq! \-> commented "-- |" "~~~" true \-> "-- | ~~~text"
-  assert_eq! \-> commented "-- |" "```" false \-> "-- | ```"
+  assert_eq (commented "-- |" "```" true) "-- | ```text"
+  assert_eq (commented "-- |" "~~~" true) "-- | ~~~text"
+  assert_eq (commented "-- |" "```" false) "-- | ```"
 
 test "a doc run ends on the line above its item"
-  run = vec! \-> String::new () \-> "-- | a".to_string () \-> String::new ()
-  assert_eq! \-> flush run \-> vec! \-> String::new () \-> String::new () \-> String::new () \-> "-- | a".to_string ()
+  run = vec String.new! "-- | a".to_string! String.new!
+  assert_eq (flush run) (vec String.new! String.new! String.new! "-- | a".to_string!)
 
 test "a plain comment cannot turn into a doc comment"
-  assert_eq! \-> commented "--" "| a | b |" false \-> "--  | a | b |"
-  assert_eq! \-> commented "--" "!" false \-> "--  !"
-  assert_eq! \-> commented "-- |" "| a |" false \-> "-- | | a |"
+  assert_eq (commented "--" "| a | b |" false) "--  | a | b |"
+  assert_eq (commented "--" "!" false) "--  !"
+  assert_eq (commented "-- |" "| a |" false) "-- | | a |"
 ```
 
 test "a bare carriage return in prose cannot reach a doc comment"

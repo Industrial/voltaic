@@ -15,8 +15,10 @@ reads `a < b < c` as its operands and operators; and `statement_blocks`, the blo
 expression holds as statements.
 
 ```voltaic
-import crate::Pattern
-import crate::section::Section
+@!voltaic::propagate
+
+import crate.Pattern
+import crate.section.Section
 
 @derive Debug Clone PartialEq Eq
 pub data Expr
@@ -45,7 +47,7 @@ pub data Expr
     span Span
   | UserBinary
     spelling   Ident
-    fixity     crate::Fixity
+    fixity     crate.Fixity
     precedence u8
     target     String
     lhs        (Box Expr)
@@ -67,7 +69,7 @@ pub data Expr
     text String
     span Span
   | Lambda
-    params  (Vec crate::Param)
+    params  (Vec crate.Param)
     body    (Box Expr)
     is_move bool
     span    Span
@@ -75,21 +77,21 @@ pub data Expr
     name Ident
     span Span
   | AsyncBlock
-    body    crate::Block
+    body    crate.Block
     is_move bool
     span    Span
   | UnsafeBlock
-    body crate::Block
+    body crate.Block
     span Span
   | TryBlock
-    body crate::Block
+    body crate.Block
     span Span
   | BindBlock
-    method crate::Ident
-    body   crate::Block
+    method crate.Ident
+    body   crate.Block
     span   Span
   | Do
-    body crate::Block
+    body crate.Block
     form DoForm
     span Span
   | Ascribe
@@ -112,7 +114,7 @@ pub data Expr
     value String
     span  Span
   | StrInterp
-    parts (Vec crate::StrInterpPart)
+    parts (Vec crate.StrInterpPart)
     span  Span
   | Tuple
     items (Vec Expr)
@@ -139,17 +141,17 @@ pub data Expr
   | Comprehension
     element    (Box Expr)
     qualifiers (Vec Qualifier)
-    container  crate::Container
+    container  crate.Container
     parallel   bool
     span       Span
   | If
-    condition   crate::Condition
-    then_block  crate::Block
-    r#otherwise (Option crate::Block)
+    condition   crate.Condition
+    then_block  crate.Block
+    r#otherwise (Option crate.Block)
     span        Span
   | Block
     label (Option String)
-    body  crate::Block
+    body  crate.Block
     span  Span
   | Try
     inner (Box Expr)
@@ -164,14 +166,14 @@ pub data Expr
     arms      (Vec CaseArm)
     span      Span
   | Ladder
-    rows (Vec crate::Guard)
+    rows (Vec crate.Guard)
     span Span
   | Num
     text String
     span Span
   | Quantity
     value (Box Expr)
-    unit  crate::UnitExpr
+    unit  crate.UnitExpr
     span  Span
   | Bool
     value bool
@@ -187,9 +189,9 @@ pub data Expr
     span Span
   | Ident Ident
 
-  | Binding (Box crate::Binding)
+  | Binding (Box crate.Binding)
   | Item
-    item (Box crate::Item)
+    item (Box crate.Item)
     span Span
   | Return
     value (Option (Box Expr))
@@ -199,7 +201,7 @@ pub data Expr
     value (Box Expr)
     span  Span
   | Await
-    pattern (Option crate::Pattern)
+    pattern (Option crate.Pattern)
     value   (Box Expr)
     span    Span
   | Assign
@@ -210,13 +212,13 @@ pub data Expr
   | For
     binder    Ident
     source    (Box Expr)
-    body      crate::Block
+    body      crate.Block
     label     (Option String)
     cursor    (Option Ident)
     into_iter bool
     span      Span
   | Loop
-    body  crate::Block
+    body  crate.Block
     label (Option String)
     span  Span
   | Break
@@ -243,16 +245,16 @@ pub data Expr
 
   pub span : Span
   span =
-    | it is Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or Cast { span, .. } or Is { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or BinaryBuild { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr::Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Quantity { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } = *span
-    | it is Ident i                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       = i.span
-    | it is Binding b                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     = b.span
+    | it is Call { span, .. } or Field { span, .. } or Dot { span, .. } or Index { span, .. } or Binary { span, .. } or Unary { span, .. } or Paren { span, .. } or Path { span, .. } or Lambda { span, .. } or MethodRef { span, .. } or AsyncBlock { span, .. } or UnsafeBlock { span, .. } or TryBlock { span, .. } or BindBlock { span, .. } or Do { span, .. } or Ascribe { span, .. } or Cast { span, .. } or Is { span, .. } or ModeAscribe { span, .. } or StrLit { span, .. } or StrInterp { span, .. } or Tuple { span, .. } or ArrayRepeat { span, .. } or BinaryBuild { span, .. } or RawLit { span, .. } or Case { span, .. } or Ladder { span, .. } or Record { span, .. } or Expr.Section { span, .. } or Try { span, .. } or Item { span, .. } or If { span, .. } or Block { span, .. } or List { span, .. } or Comprehension { span, .. } or Num { span, .. } or Quantity { span, .. } or Bool { span, .. } or Char { span, .. } or SelfField { span, .. } or SelfType { span, .. } or Return { span, .. } or Draw { span, .. } or Await { span, .. } or Assign { span, .. } or For { span, .. } or Loop { span, .. } or Break { span, .. } or Continue { span, .. } or MacroCall { span, .. } or MacroVerbatim { span, .. } or RustHatch { span, .. } or UserBinary { span, .. } or Over { span, .. } or Unit { span } = *span
+    | it is Ident i                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      = i.span
+    | it is Binding b                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = b.span
 
   pub is_statement_form : bool
   is_statement_form =
     own =
       | it is Binding _ or Item { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } = true
       | _                                                                                                 = false
-    own || it.is_control_flow ()
+    own or it.is_control_flow!
 
   pub is_control_flow : bool
   is_control_flow =
@@ -262,7 +264,7 @@ pub data Expr
   pub comparison_chain : Option (&Expr, Vec (BinaryOp, &Expr))
   comparison_chain =
     Expr::Binary {
-      op = BinaryOp::And,
+      op = BinaryOp.And,
       lhs,
       rhs,
       ..
@@ -272,27 +274,27 @@ pub data Expr
       lhs = middle,
       rhs = right,
       ..
-    } = rhs.as_ref () else return None
-    last.compare_method ()?
-    mut found =
-      | lhs.comparison_chain () is Some nested                                                                 = nested
-      | lhs.as_ref () is Expr::Binary { op, lhs = first, rhs = second, .. } && op.compare_method ().is_some () = (first.as_ref (), vec! \-> (*op, second.as_ref ()))
-      | _                                                                                                      =
+    } = rhs.as_ref! else return None
+    last.compare_method!?
+    found =
+      | lhs.comparison_chain! is Some nested                                                             = nested
+      | lhs.as_ref! is Expr.Binary { op, lhs = first, rhs = second, .. } and op.compare_method!.is_some! = (first.as_ref!, vec (*op, second.as_ref!))
+      | _                                                                                                =
         return None
-    shared = found.1.last ()? .1
-    | shared.span () != middle.span () || shared != middle.as_ref () =
+    shared = found.1.last!.1
+    | shared.span! != middle.span! or shared != middle.as_ref! =
       return None
-    found.1.push (*last, right.as_ref ())
+    found.1.push (*last, right.as_ref!)
     Some found
 
-  pub statement_blocks : Vec (&crate::Block)
+  pub statement_blocks : Vec (&crate.Block)
   statement_blocks =
-    | it is If { then_block, r#otherwise, .. }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       =
+    | it is If { then_block, r#otherwise, .. }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      =
       | r#otherwise is Some other = [then_block, other] : Vec (&crate::Block)
       | r#otherwise is None       = [then_block] : Vec (&crate::Block)
-    | it is For { body, .. } or Loop { body, .. }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = [body] : Vec (&crate::Block)
-    | it is Binding b                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                = b.r#otherwise.iter ().collect ()
-    | it is Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or Cast { .. } or Is { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or BinaryBuild { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr::Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Quantity { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ = Vec::new ()
+    | it is For { body, .. } or Loop { body, .. }                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   = [body] : Vec (&crate::Block)
+    | it is Binding b                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               = b.r#otherwise.iter!.collect!
+    | it is Item { .. } or Call { .. } or Field { .. } or Dot { .. } or Index { .. } or Binary { .. } or Unary { .. } or Paren { .. } or Path { .. } or Lambda { .. } or MethodRef { .. } or AsyncBlock { .. } or UnsafeBlock { .. } or TryBlock { .. } or BindBlock { .. } or Do { .. } or Ascribe { .. } or Cast { .. } or Is { .. } or ModeAscribe { .. } or StrLit { .. } or StrInterp { .. } or Tuple { .. } or ArrayRepeat { .. } or BinaryBuild { .. } or RawLit { .. } or Record { .. } or List { .. } or Comprehension { .. } or Block { .. } or Try { .. } or Unit { .. } or Expr.Section { .. } or Case { .. } or Ladder { .. } or Num { .. } or Quantity { .. } or Bool { .. } or Char { .. } or SelfField { .. } or SelfType { .. } or Return { .. } or Draw { .. } or Await { .. } or Assign { .. } or Break { .. } or Continue { .. } or MacroCall { .. } or MacroVerbatim { .. } or RustHatch { .. } or UserBinary { .. } or Over { .. } or Ident _ = Vec.new!
 ```
 
 `BitValue` is one field of a binary construction `<<v:16, …>>`: the value, its width in
@@ -303,7 +305,7 @@ bits and its byte order.
 pub data BitValue
   pub value Expr
   pub width usize
-  pub order crate::ByteOrder
+  pub order crate.ByteOrder
   pub span  Span
 ```
 
@@ -378,8 +380,8 @@ pub data BinaryOp
     | it is BroadcastMul = ".*"
     | it is BroadcastDiv = "./"
     | it is other        =
-      | other.rust_text () is Some text = text
-      | other.rust_text () is None      = unreachable!
+      | other.rust_text! is Some text = text
+      | other.rust_text! is None      = unreachable!
 
   pub power : Self -> u8
   power =
@@ -406,7 +408,7 @@ pub data BinaryOp
     | _                    = None
 
   pub is_broadcast : Self -> bool
-  is_broadcast = it.broadcast_of ().is_some ()
+  is_broadcast = it.broadcast_of!.is_some!
 
   pub is_range : Self -> bool
   is_range =
@@ -453,12 +455,12 @@ pub data DoForm
 @derive Debug Clone PartialEq Eq
 pub data CaseArm
   pub pattern  Pattern
-  pub ty       (Option crate::TypeExpr)
-  pub r#guard  (Option crate::Condition)
+  pub ty       (Option crate.TypeExpr)
+  pub r#guard  (Option crate.Condition)
   pub body     Expr
   pub span     Span
-  pub leading  (Vec voltaic_lexer::Trivia)
-  pub trailing (Option voltaic_lexer::Trivia)
+  pub leading  (Vec voltaic_lexer.Trivia)
+  pub trailing (Option voltaic_lexer.Trivia)
 
 @derive Debug Clone PartialEq Eq
 pub data FieldInit
@@ -481,7 +483,7 @@ pub data Ident
 pub data StrInterpPart
   = Text String
   | Interp
-    expr crate::Expr
+    expr crate.Expr
     spec (Option String)
 
 @derive Debug Clone PartialEq Eq
