@@ -6,11 +6,13 @@
 reference is checked against.
 
 ```voltaic
-import crate::diagnostic::Diagnostic
-import crate::render::line_col
+@!voltaic::propagate
 
-pub const WIRE_SCHEMA : u64 = 1
-pub const WIRE_FIELDS : &[&str] = &["code", "severity", "message", "path", "line", "column", "end_line", "end_column", "notes", "help"]
+import crate.diagnostic.Diagnostic
+import crate.render.line_col
+
+pub WIRE_SCHEMA : u64 = 1
+pub WIRE_FIELDS : &[&str] = &["code", "severity", "message", "path", "line", "column", "end_line", "end_column", "notes", "help"]
 ```
 
 `Wire` is the record: the code as text, the severity as `error` or `warning`, the message,
@@ -41,18 +43,17 @@ wire found =
   start = line_col (&found.source) found.span.0
   end   = line_col (&found.source) found.span.1
   severity =
-    | found.severity.is_fatal () = "error"
-    | _                          = "warning"
-  Wire {
-    code = found.code.text (),
-    severity = severity.to_string (),
-    message = found.message.clone (),
-    path = found.path.clone (),
-    line = start.0,
-    column = start.1,
-    end_line = end.0,
-    end_column = end.1,
-    notes = found.notes.clone (),
-    help = found.help.clone (),
-  }
+    | found.severity.is_fatal! = "error"
+    | _                        = "warning"
+  Wire
+    code: found.code.text!
+    severity: severity.to_string!
+    message: found.message.clone!
+    path: found.path.clone!
+    line: start.0
+    column: start.1
+    end_line: end.0
+    end_column: end.1
+    notes: found.notes.clone!
+    help: found.help.clone!
 ```

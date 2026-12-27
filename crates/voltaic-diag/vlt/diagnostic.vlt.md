@@ -7,8 +7,10 @@ anywhere without going back to the file. [`render`](render.vlt.md) prints it and
 [`wire`](wire.vlt.md) flattens it for `--json`.
 
 ```voltaic
-import std::error::Error
-import std::fmt::{Display, Formatter, Result}
+@!voltaic::propagate
+
+import std.error.Error
+import std.fmt.{Display, Formatter, Result}
 ```
 
 `Severity` is an error or a warning. Only an error is fatal, which is what decides whether
@@ -23,13 +25,13 @@ pub data Severity
 
   pub is_fatal : Self -> bool
   is_fatal =
-    | it is Severity::Error = true
-    | _                       = false
+    | it is Severity.Error = true
+    | _                      = false
 
-  pub to_miette : Self -> miette::Severity
+  pub to_miette : Self -> miette.Severity
   to_miette =
-    | it is Severity::Error   = miette::Severity::Error
-    | it is Severity::Warning = miette::Severity::Warning
+    | it is Severity.Error   = miette.Severity.Error
+    | it is Severity.Warning = miette.Severity.Warning
 ```
 
 `Diagnostic` displays as its message and is a standard `Error`, so a stage can return one
@@ -48,9 +50,9 @@ pub data Diagnostic
   pub path     String
   pub source   String
 
-instance Display Diagnostic
-  fmt : &Self -> &mut Formatter<'_> -> Result
-  fmt it f = write! \-> f \-> "{it.message}"
+  Display
+    fmt : &Self -> &mut Formatter<'_> -> Result
+    fmt it f = write f "{it.message}"
 
 instance Error Diagnostic
 ```

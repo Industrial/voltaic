@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 754 | 576 |
-| `voltaic-cli` | 12648 | 32068 |
+| `voltaic-cli` | 12648 | 32100 |
 | `voltaic-dap` | 1225 | 308 |
-| `voltaic-diag` | 1536 | 176 |
+| `voltaic-diag` | 1538 | 176 |
 | `voltaic-driver` | 48034 | 3071 |
 | `voltaic-emit` | 6489 | 4847 |
 | `voltaic-fmt` | 4510 | 3037 |
 | `voltaic-fuzz` | 107 | 468 |
 | `voltaic-lattice` | 21432 | 5543 |
-| `voltaic-lexer` | 3434 | 1444 |
+| `voltaic-lexer` | 3436 | 1444 |
 | `voltaic-lift` | 3361 | 515 |
 | `voltaic-lsp` | 4812 | 3623 |
 | `voltaic-mcp` | 650 | 1337 |
 | `voltaic-parser` | 13694 | 1252 |
-| `voltaic-seed` | 178 | 1205 |
+| `voltaic-seed` | 178 | 1430 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **126846** | **59783** |
+| **total** | **126850** | **60040** |
 
 ---
 
@@ -58,10 +58,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Generation | Crates | Seed |
 |---|---:|---|
-| `g1` | 0 | retired |
-| `g2` | 17 | `seed/voltaic-g2.wasm` |
+| `g2` | 16 | `seed/voltaic-g2.wasm` |
+| `g4` | 1 | `seed/voltaic-g4.wasm` |
 
-`seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation is **not** a dispatch — `bootstrap.sh` validates the column and runs the one blob — which doc 100 §10.8 records after the comment there claimed otherwise.
+`seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation **is** a dispatch from doc 142 §5.2 (T1): `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and the column picked nothing, which doc 100 §10.8 records. There was never a `g3`.
 
 A generation with no seed has been **retired**, which row 102 §3.1 permits only once no crate names it and `fixpoint` is green on its successor from two clean clones. `g1` is in that state; its name survives because `SEED.md`'s chain of `previous blob` links ends at the g2 blob g1 built, and that is how this blob came to be rather than where a file is. A g2 blob refreshed from the g2 tree is legal when the previous blob builds the tree that builds it and `fixpoint` is green on a clean clone (owner decision 2026-12-07, Industrial/voltaic#32 Q1 and #36 Q1).
 

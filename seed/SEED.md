@@ -9,7 +9,8 @@ nothing else — no `check`, no `fmt`, no `watch`, no colour.
 
 | | compiles | built by | why it exists |
 |---|---|---|---|
-| `voltaic-g2.wasm` | g2 | the generation-1-written front end in the tree | every crate's `.vlt` is generation 2 |
+| `voltaic-g2.wasm` | g2 | the generation-1-written front end in the tree | every crate marked `g2` in `seed/GENERATION` |
+| `voltaic-g4.wasm` | g4 | the g2-written tree at T1 (doc 142 §5) | every crate marked `g4`, as they cross to the 4.0 spelling |
 
 ### `voltaic-g1.wasm` was here, and row 102 §3.1 retired it
 
@@ -224,6 +225,31 @@ generation 3 (doc 97 wave 9's dated correction).
 
 #332 PR 2g was the eleventh, a chain of one intermediate blob (A). The previous blob (sha256 `8260027b74db4930d6fa2d08d9aac85359fa4b72c430ecd98d8b74a2de5ed750`) cannot resolve cross-file methods or crate-qualified calls as `~` sites, so `voltaic migrate --propagate` over the corpus dropped 144 more explicit `?` and the previous blob emits different Rust for that tree (discharge.rs, resolve.rs). The `voltaic` built from the unmigrated tree plus the finder change generated every crate src/ from the migrated .vlt (`voltaic gen`), and that tree built blob A (sha256 `eee8b82b900ecc9b2a301e1cb8896014f7b5be7e83ab71e1e2028736b7973f34`). A bootstrapped the migrated tree and the blob built from it (B) is identical, so A is the committed blob (the fixpoint). Built with a stable 1.97.1 rustc and `wasm-opt -Oz --enable-bulk-memory`.
 
+## Identity — g4
+
+| | |
+|---|---|
+| built from commit | T1 of the 4.0 turn (doc 142 §5.2), on `v4/t1` off `v4/g1-order` (`8c55cb28`): the tree as batch 6 left it, with `GENERATIONS` at `["g2", "g4"]` and `ACCEPTS` still `"g2"`. Built twice, from an emptied `target/wasm32-wasip1/release`, with the same sha256 (`a18bdae894e0de8d2f0377f99f0fe584ae5c44112fe3aa5fd202a3b0386873e0`) |
+| compiles | g4 |
+| built by | g2: the g2-written tree at the commit that carries this blob |
+| size | 3722366 bytes |
+| blake3 | `20c7055fb2cf25dda75e6ca84d73b3baa9aff57f8e7f1caf6302163561e2d58e` |
+
+This is doc 100 §1.2's invariant in its **strict** form, as g2's own first table
+was: the compiler in the tree reads the 4.0 spelling beside the 3.x one, and every
+crate's source is still written in g2 at T1, so the g4 seed is produced *before*
+any g2 source is replaced. `blob.rs` accepts it without the `previous blob`
+refresh exception, and requires that it stay that way.
+
+**No `g3` blob ever existed.** The generation after g2 was named `g4` to match
+Voltaic 4.0 (doc 142 Q1), so `seed-refresh-g4` is the task this file used to
+call `seed-refresh-g3`.
+
+From T1 until g2 retires the **g2 blob is frozen** (doc 142 §5.3): a g2 blob
+rebuilt from a tree with `g4` crates in it could not bootstrap that tree by
+itself. A defect found during the crossing that needs a compiler change is
+recorded and lands after batch 8 as a g4 chain refresh.
+
 ## The toolchain input the bootstrap does not read (doc 138 R6)
 
 `bootstrap.sh` runs the blob under `wasmtime` and then rustfmt, and nothing else, so a
@@ -251,7 +277,8 @@ std file, and every committed sidecar is regenerated against it in the same comm
 ## How to rebuild them
 
 ```bash
-moon run :seed-refresh-g2   # seed/voltaic-g2.wasm
+moon run :seed-refresh-g2   # seed/voltaic-g2.wasm (frozen from T1, doc 142 §5.3)
+moon run :seed-refresh-g4   # seed/voltaic-g4.wasm
 ```
 
 which is exactly:
@@ -269,8 +296,8 @@ name**, for the reason there were two in the first place: what a generation's
 task builds is not the same thing as another's, and one task with an argument
 would make refreshing the wrong one a typo away. Refreshing g1 from a
 generation-2 tree was precisely the invariant violation `blob.rs` exists to
-catch — and it would have caught it only *after* the bytes were replaced. A third
-generation adds `seed-refresh-g3`.
+catch — and it would have caught it only *after* the bytes were replaced. The
+next generation added `seed-refresh-g4` (there was never a `g3`; see *Identity — g4*).
 
 `wasm-opt` is not optional and not cosmetic: the release build is 1,351,423
 bytes and `-Oz` takes it to 913,549, so a blob built without it is a third

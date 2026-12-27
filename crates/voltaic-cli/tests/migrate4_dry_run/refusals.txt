@@ -374,7 +374,8 @@ lambda manual crates/voltaic-cli/vlt/sig_command.vlt.md
 reassign manual crates/voltaic-cli/vlt/sig_import.vlt.md
 lambda manual crates/voltaic-cli/vlt/ts_command.vlt.md
 headers manual crates/voltaic-cli/vlt/watch_command.vlt.md
-lambda manual crates/voltaic-diag/vlt/source.vlt.md
+headers manual crates/voltaic-diag/vlt/code.vlt.md
+headers open crates/voltaic-diag/vlt/diagnostic.vlt.md
 headers manual crates/voltaic-driver/tests/attach/adjacent_instances.vlt.md
 headers open crates/voltaic-driver/tests/attach/instances.vlt.md
 headers manual crates/voltaic-driver/tests/attach/members_instances.vlt.md

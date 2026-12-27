@@ -82,10 +82,11 @@ pub fn generations() -> Vec<(String, u32, String)> {
         })
         .to_string();
       assert!(
-        generation == "g2",
-        "seed/GENERATION: `{l}` marks the generation `{generation}`; expected g2 — \
-         `g1` was retired with its blob by row 102 §3.1, so a line naming it \
-         would send `bootstrap.sh` at a file that is not there"
+        generation == "g2" || generation == "g4",
+        "seed/GENERATION: `{l}` marks the generation `{generation}`; expected g2 or \
+         g4 — `g1` was retired with its blob by row 102 §3.1 and no `g3` blob ever \
+         existed (doc 142 Q1), so a line naming either would send `bootstrap.sh` at \
+         a file that is not there"
       );
       assert!(
         parts.next().is_none(),
@@ -631,20 +632,49 @@ fn build_with(source: &Path, tag: &str, flags: &[&str]) -> Case {
 /// `g1`'s blob is gone, so a line naming it would send `bootstrap.sh` at a file
 /// that is not there. A guard whose condition is unreachable is worse than no
 /// guard: it reads as protection.
+///
+/// # Two generations at once, from doc 142 §5.2 (T1)
+///
+/// While a crossing is under way both blobs exist, and a line may read either
+/// `ACCEPTS` or the newest generation — the one the crates are crossing to. Once
+/// only one blob is left, every line must read `ACCEPTS` again, which is the
+/// state this test enforced before the 4.0 turn.
 #[test]
 fn the_accepted_surface_matches_the_trees_source() {
-  assert_eq!(
-    voltaic_lexer::ACCEPTS,
-    "g2",
-    "`ACCEPTS` names the generation the lexer's surface accepts, and every \
-     `seed/GENERATION` line reads `g2` — so these must agree or one of them is \
-     stale"
-  );
+  let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let newest = voltaic_lexer::GENERATIONS
+    .last()
+    .copied()
+    .expect("GENERATIONS names at least one generation");
+  let blobs: Vec<&str> = voltaic_lexer::GENERATIONS
+    .iter()
+    .copied()
+    .filter(|g| root.join(format!("seed/voltaic-{g}.wasm")).is_file())
+    .collect();
   let generations: Vec<String> = generations().into_iter().map(|(_, _, g)| g).collect();
-  assert!(
-    generations.iter().all(|g| g == voltaic_lexer::ACCEPTS),
-    "every crate should be written in the accepted generation; got {generations:?}"
-  );
+  if blobs.len() > 1 {
+    assert!(
+      blobs.contains(&voltaic_lexer::ACCEPTS) && blobs.contains(&newest),
+      "both `ACCEPTS` (`{}`) and the newest generation (`{newest}`) should have a \
+       blob while a crossing is under way; found {blobs:?}",
+      voltaic_lexer::ACCEPTS
+    );
+    assert!(
+      generations
+        .iter()
+        .all(|g| g == voltaic_lexer::ACCEPTS || g == newest),
+      "mid-crossing, every crate should be written in `{}` or `{newest}`; got \
+       {generations:?}",
+      voltaic_lexer::ACCEPTS
+    );
+  } else {
+    assert!(
+      generations.iter().all(|g| g == voltaic_lexer::ACCEPTS),
+      "with one blob, every crate should be written in the accepted generation \
+       `{}`; got {generations:?}",
+      voltaic_lexer::ACCEPTS
+    );
+  }
 }
 
 /// The marker has to name a real generation, or `bootstrap.sh` would dispatch to
