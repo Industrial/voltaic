@@ -7,7 +7,9 @@ This module is the vocabulary: an `Obligation` says what must hold, and a `Const
 pairs it with the `Provenance` that says where it came from.
 
 ```voltaic
-import crate::ty::Ty
+@!voltaic::propagate
+
+import crate.ty.Ty
 ```
 
 An obligation is one of seven shapes. `Unify` makes two types equal. `Member` gives a
@@ -53,12 +55,12 @@ pub data Obligation
     rhs     Ty
     result  Ty
     product bool
-    units   (Vec voltaic_ast::Dimension)
+    units   (Vec voltaic_ast.Dimension)
 
   pub is_written : bool
   is_written =
-    | it is Obligation::Unify { .. } or Obligation::Arithmetic { .. } = true
-    | _                                                                 = false
+    | it is Obligation.Unify { .. } or Obligation.Arithmetic { .. } = true
+    | _                                                               = false
 ```
 
 A `Constraint` is an obligation with its provenance. `types` lists every type the
@@ -73,76 +75,62 @@ pub data Constraint
 
   pub holes : &Self -> Vec Variable
   holes =
-    mut found = Vec::new ()
-    mut each = it.types ().into_iter ()
+    found = Vec.new!
+    mut each = it.types!.into_iter ()
     loop
       Some t = each.next () else break
-      mut it1 = t.holes ().into_iter ()
+      mut it1 = t.holes!.into_iter ()
       loop
         Some v = it1.next () else break
-        | !found.contains (&v) = found.push v
+        | not found.contains (&v) = found.push v
     found
 
   pub types : Vec (&Ty)
   types =
-    | &obligation is Obligation::Unify { left, right, .. }                  = vec! \-> left \-> right
-    | &obligation is Obligation::Member { recv, result, .. }                = vec! \-> recv \-> result
-    | &obligation is Obligation::Callable { callee, args, result, .. }      =
-      mut all = vec! \-> callee
-      mut each = args.iter ()
+    | &obligation is Obligation.Unify { left, right, .. }                  = vec left right
+    | &obligation is Obligation.Member { recv, result, .. }                = vec recv result
+    | &obligation is Obligation.Callable { callee, args, result, .. }      =
+      all = vec callee
+      mut each = args.iter!
       loop
         Some a = each.next () else break
         all.push a
       all.push result
       all
-    | &obligation is Obligation::Payload { recv, shape, field, result, .. } = vec! \-> recv \-> shape \-> field \-> result
-    | &obligation is Obligation::Arithmetic { lhs, rhs, result, .. }        = vec! \-> lhs \-> rhs \-> result
-    | &obligation is Obligation::Element { collection, element, .. }        = vec! \-> collection \-> element
-    | &obligation is Obligation::Measured { lhs, rhs, result, .. }          = vec! \-> lhs \-> rhs \-> result
+    | &obligation is Obligation.Payload { recv, shape, field, result, .. } = vec recv shape field result
+    | &obligation is Obligation.Arithmetic { lhs, rhs, result, .. }        = vec lhs rhs result
+    | &obligation is Obligation.Element { collection, element, .. }        = vec collection element
+    | &obligation is Obligation.Measured { lhs, rhs, result, .. }          = vec lhs rhs result
 
-pub Constraint::new : Obligation -> Provenance -> Self
-Constraint::new obligation provenance = Constraint {
-  obligation,
-  provenance,
-}
+pub Constraint.new : Obligation -> Provenance -> Self
+Constraint.new obligation provenance = Constraint obligation: obligation provenance: provenance
 
 test "a constraint always carries its provenance"
-  c = Constraint::new (Obligation::Unify {
-    left = Ty::named "u64",
-    right = Ty::named "u64",
-  }) (Provenance::at (0, 3) crate::reason::Reason::LiteralKind)
-  assert_eq! \-> c.provenance.span \-> (0, 3)
-  assert_eq! \-> c.provenance.reason \-> crate::reason::Reason::LiteralKind
+  c = Constraint.new (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (Provenance.at (0, 3) crate.reason.Reason.LiteralKind)
+  assert_eq c.provenance.span (0, 3)
+  assert_eq c.provenance.reason crate.reason.Reason.LiteralKind
 
 test "a unify constraint reports the holes on both sides"
-  c = Constraint::new (Obligation::Unify {
-    left = Ty::hole $ Variable::new 0,
-    right = Ty::hole $ Variable::new 1,
-  }) (Provenance::at (0, 1) crate::reason::Reason::EquationBody)
-  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 0 \-> Variable::new 1
+  c = Constraint.new (Obligation.Unify left: (Ty.hole $ Variable.new 0) right: (Ty.hole $ Variable.new 1)) (Provenance.at (0, 1) crate.reason.Reason.EquationBody)
+  assert_eq c.holes! (vec (Variable.new 0) (Variable.new 1))
 
 test "a callable constraint reports holes from the callee, the arguments and the result"
-  c = Constraint::new (Obligation::Callable {
-    callee = Ty::hole $ Variable::new 0,
-    args = vec! \-> Ty::hole $ Variable::new 1,
-    result = Ty::hole $ Variable::new 2,
-  }) (Provenance::at (0, 1) crate::reason::Reason::CallCallee)
-  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 0 \-> Variable::new 1 \-> Variable::new 2
+  c = Constraint.new (Obligation.Callable
+    callee: Ty.hole $ Variable.new 0
+    args: vec $ Ty.hole $ Variable.new 1
+    result: Ty.hole $ Variable.new 2) (Provenance.at (0, 1) crate.reason.Reason.CallCallee)
+  assert_eq c.holes! (vec (Variable.new 0) (Variable.new 1) (Variable.new 2))
 
 test "a member constraint reports the receiver's and the result's holes"
-  c = Constraint::new (Obligation::Member {
-    recv = Ty::hole $ Variable::new 4,
-    name = "pos".to_string (),
-    args = Vec::new (),
-    result = Ty::hole $ Variable::new 5,
-  }) (Provenance::at (2, 6) crate::reason::Reason::FieldAccess)
-  assert_eq! \-> c.holes () \-> vec! \-> Variable::new 4 \-> Variable::new 5
+  c = Constraint.new (Obligation.Member
+    recv: Ty.hole $ Variable.new 4
+    name: "pos".to_string!
+    args: Vec.new!
+    result: Ty.hole $ Variable.new 5) (Provenance.at (2, 6) crate.reason.Reason.FieldAccess)
+  assert_eq c.holes! (vec (Variable.new 4) (Variable.new 5))
 
 test "a resolved constraint reports no holes"
-  c = Constraint::new (Obligation::Unify {
-    left = Ty::named "u64",
-    right = Ty::named "u64",
-  }) (Provenance::at (0, 3) crate::reason::Reason::LiteralKind)
-  assert! \-> c.holes ().is_empty ()
+  c = Constraint.new (Obligation.Unify left: (Ty.named "u64") right: (Ty.named "u64")) (Provenance.at (0, 3) crate.reason.Reason.LiteralKind)
+  assert (c.holes!.is_empty!)
 ```
 

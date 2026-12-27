@@ -15,6 +15,8 @@ names nothing outside `core`, `alloc` and `std` beyond what the program itself i
 ([doc 09](<../../../docs/09 - 04 - Emitter Determinism.md>)).
 
 ```voltaic
+@!voltaic::propagate
+
 module binding
 module control
 module datatype
@@ -32,7 +34,7 @@ module via
 pub import binding::sequenced
 pub import datatype::is_copy
 pub import emit::emit
-pub import expr::{emit_expr, emit_with_map}
-pub import item::{async_param_type, curried_arrow, voltaic_arrow}
-pub import method::{MethodScope, MethodTable, STD_METHODS}
+pub import expr.{emit_expr, emit_with_map}
+pub import item.{async_param_type, curried_arrow, voltaic_arrow}
+pub import method.{MethodScope, MethodTable, STD_METHODS}
 ```

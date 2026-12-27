@@ -8,14 +8,16 @@ together. The interface is
 table of locals it reads is [§3](<../../../docs/109 - 111 - The Query Layer.md#3-one-table-generalised>).
 
 ```voltaic
-import voltaic_ast::{Program, Span}
+@!voltaic::propagate
 
-import crate::driver::Outcome
-import crate::generate::{Inferred, Report}
-import crate::mode::Mode
-import crate::row::Row
-import crate::scheme::Scheme
-import crate::ty::Ty
+import voltaic_ast.{Program, Span}
+
+import crate.driver.Outcome
+import crate.generate.{Inferred, Report}
+import crate.mode.Mode
+import crate.row.Row
+import crate.scheme.Scheme
+import crate.ty.Ty
 ```
 
 `Site` says what kind of occurrence a local is: a `let`, a parameter, a name bound by a
@@ -48,13 +50,13 @@ pub data Local
   pub visible Span
 
   pub is_binder : bool
-  is_binder = site != Site::Reference
+  is_binder = site != Site.Reference
 
   pub covers : usize -> bool
-  covers offset = span.0 <= offset && offset < span.1
+  covers offset = span.0 <= offset and offset < span.1
 
   pub reaches : usize -> bool
-  reaches offset = it.is_binder () && visible.0 <= offset && offset < visible.1 && (site == Site::Defined || span.1 <= offset)
+  reaches offset = it.is_binder! and visible.0 <= offset and offset < visible.1 and (site == Site.Defined or span.1 <= offset)
 ```
 
 A `Typing` is the answer to "what is this": the name, its span, its solved type, and for
@@ -107,122 +109,109 @@ pub data Query
 
   pub type_at : usize -> Option Typing
   type_at offset =
-    local = (it.local_at offset)?
+    local = it.local_at offset
     binder =
-      | local.site == Site::Reference = it.binder_of (&local.name) local.span.0
-      | _                             = Some local
-    defined = binder.and_then (\b -> it.defined_by b)
+      | local.site == Site.Reference = ~it.binder_of (&local.name) local.span.0
+      | _                            = Some local
+    defined = binder.and_then (b -> it.defined_by b)
     ty =
-      | local.site == Site::Defined && defined is Some d = d.judged (&outcome)
+      | local.site == Site.Defined and defined is Some d = d.judged (&outcome)
       | _                                                = outcome.resolved $ &local.ty
-    Some (Typing {
-      name = local.name.clone (),
-      span = local.span,
-      ty,
-      row = defined.map (\d -> d.row.clone ()),
-      mode = binder.and_then (\b -> it.mode_of b),
-    })
+    Some (Typing
+      name: local.name.clone!
+      span: local.span
+      ty: ty
+      row: defined.map (d -> d.row.clone!)
+      mode: binder.and_then (b -> it.mode_of b))
 
   pub type_of : Span -> Option Ty
-  type_of span = (report.store.expressions ().iter ().rev ().find (\e -> e.0 == span)).map (\e -> outcome.resolved (&e.1))
+  type_of span = (report.store.expressions!.iter!.rev!.find (e -> e.0 == span)).map (e -> outcome.resolved (&e.1))
 
   pub scope_at : usize -> Vec Named
   scope_at offset =
-    mut found : Vec Named = Vec::new ()
-    mut it1 = report.store.locals ().iter ()
+    found : Vec Named = Vec.new!
+    mut it1 = report.store.locals!.iter!
     loop
       Some local = it1.next () else break
-      | !local.reaches offset || it.binder_of (&local.name) offset != Some local =
-        continue
-
-      | local.site == Site::Defined && it.defined_by local is Some d =
-        | d.owner.is_none () = found.push (Named {
-          name = local.name.clone (),
-          scheme = crate::scheme::generalise (&d.judged (&outcome)) (&[]),
-          span = local.span,
-          site = local.site,
-        })
-        continue
-      found.push (Named {
-        name = local.name.clone (),
-        scheme = Scheme::monomorphic $ outcome.resolved (&local.ty),
-        span = local.span,
-        site = local.site,
-      })
-    found.sort_by (\a b -> a.name.cmp (&b.name))
+      | not local.reaches offset or it.binder_of (&local.name) offset != Some local = ()
+      | local.site == Site.Defined and it.defined_by local is Some d                =
+        | d.owner.is_none! = found.push (Named
+          name: local.name.clone!
+          scheme: crate.scheme.generalise (&d.judged (&outcome)) (&[])
+          span: local.span
+          site: local.site)
+        ()
+      | _                                                                             = found.push (Named
+        name: local.name.clone!
+        scheme: Scheme.monomorphic $ outcome.resolved (&local.ty)
+        span: local.span
+        site: local.site)
+    found.sort_by (a b -> a.name.cmp (&b.name))
     found
 
   pub definition_of : &str -> Option Span
   definition_of name =
-    mut it1 = report.store.locals ().iter ()
+    mut it1 = report.store.locals!.iter!
     loop
       Some local = it1.next () else break
-      | local.site == Site::Defined && local.name == name && (it.defined_by local).is_some_and (\d -> d.owner.is_none ()) =
+      | local.site == Site.Defined and local.name == name and (it.defined_by local).is_some_and (d -> d.owner.is_none!) =
         return Some local.span
     None
 
   pub binder_at : usize -> Option Local
   binder_at offset =
-    local = (it.local_at offset)?
-    | local.site == Site::Reference = (it.binder_of (&local.name) local.span.0).cloned ()
-    | _                             = Some $ local.clone ()
+    local = it.local_at offset
+    | local.site == Site.Reference = (it.binder_of (&local.name) local.span.0).cloned!
+    | _                            = Some $ local.clone!
 
   pub uses_of : &Local -> Vec Span
   uses_of binder =
-    mut found : Vec Span = Vec::new ()
-    mut each = report.store.locals ().iter ()
+    found : Vec Span = Vec.new!
+    mut each = report.store.locals!.iter!
     loop
       Some local = each.next () else break
-      | local.name != binder.name || found.contains (&local.span) =
-        continue
-
-      | local == binder || local.site == Site::Reference && it.binder_of (&local.name) local.span.0 == Some binder = found.push local.span
-    found.sort ()
+      | local.name != binder.name or found.contains (&local.span)                                                    = ()
+      | local == binder or local.site == Site.Reference and it.binder_of (&local.name) local.span.0 == Some binder = found.push local.span
+    found.sort!
     found
 
   pub lets : Vec (Span, Ty)
-  lets = ((report.store.locals ().iter ().filter (\l -> l.site == Site::Let && !l.written)).map (\l -> (l.span, outcome.resolved (&l.ty)))).collect ()
+  lets = ((report.store.locals!.iter!.filter (l -> l.site == Site.Let and not l.written)).map (l -> (l.span, outcome.resolved (&l.ty)))).collect!
 
   local_at : usize -> Option (&Local)
-  local_at offset = (report.store.locals ().iter ().filter (\l -> l.covers offset)).min_by_key (\l -> l.span.1 - l.span.0)
+  local_at offset = (report.store.locals!.iter!.filter (l -> l.covers offset)).min_by_key (l -> l.span.1 - l.span.0)
 
   binder_of : &str -> usize -> Option (&Local)
-  binder_of name offset = (report.store.locals ().iter ().filter (\l -> l.name == name && l.reaches offset)).min_by_key (\l -> (l.visible.1 - l.visible.0, usize::MAX - l.span.0))
+  binder_of name offset = (report.store.locals!.iter!.filter (l -> l.name == name and l.reaches offset)).min_by_key (l -> (l.visible.1 - l.visible.0, usize.MAX - l.span.0))
 
   defined_by : &Local -> Option (&Inferred)
   defined_by local =
-    | local.site != Site::Defined =
+    | local.site != Site.Defined =
       return None
-    report.definitions.iter ().find (\d -> d.name == local.name && d.span.0 <= local.span.0 && local.span.1 <= d.span.1)
+    report.definitions.iter!.find (d -> d.name == local.name and d.span.0 <= local.span.0 and local.span.1 <= d.span.1)
 
   mode_of : &Local -> Option Mode
   mode_of local =
-    | local.site != Site::Parameter =
+    | local.site != Site.Parameter =
       return None
-    binder = crate::infer_mode::binder_of $ &local.name
-    owner  = ((report.definitions.iter ().filter (\d -> d.span.0 <= local.span.0 && local.span.1 <= d.span.1)).min_by_key (\d -> d.span.1 - d.span.0))?
-    (owner.shown_modes ().iter ().find (\m -> m.0 == binder)).map (\m -> m.1)
+    binder = crate.infer_mode.binder_of $ &local.name
+    owner  = ((report.definitions.iter!.filter (d -> d.span.0 <= local.span.0 and local.span.1 <= d.span.1)).min_by_key (d -> d.span.1 - d.span.0))?
+    (owner.shown_modes!.iter!.find (m -> m.0 == binder)).map (m -> m.1)
 ```
 
 `Query::of` walks a program and solves it; `Query::importing` does the same with the
 declarations of the program's dependencies in view.
 
 ```voltaic
-pub Query::of : &Program -> Self
-Query::of program =
-  report  = crate::generate::walk program
-  outcome = crate::driver::solve_with (&report.store) (&report.known)
-  Query {
-    report,
-    outcome,
-  }
+pub Query.of : &Program -> Self
+Query.of program =
+  report  = crate.generate.walk program
+  outcome = crate.driver.solve_with (&report.store) (&report.known)
+  Query report: report outcome: outcome
 
-pub Query::importing : &Program -> &crate::declarations::Declarations -> Self
-Query::importing program imported =
-  report  = crate::generate::walk_with program imported
-  outcome = crate::driver::solve_with (&report.store) (&report.known)
-  Query {
-    report,
-    outcome,
-  }
+pub Query.importing : &Program -> &crate.declarations.Declarations -> Self
+Query.importing program imported =
+  report  = crate.generate.walk_with program imported
+  outcome = crate.driver.solve_with (&report.store) (&report.known)
+  Query report: report outcome: outcome
 ```

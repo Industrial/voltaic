@@ -12,9 +12,9 @@ payload_types : &ConstructorFields -> Vec<TypeExpr> @ __vlt_a0 shared
 as_variant : &Constructor -> voltaic_ast::ErrorVariant @ c shared
 as_errors : &DataDecl -> ErrorsDecl @ d shared
 written_transparent : &voltaic_ast::Trivia -> bool @ t shared
-emit_data : &mut Sink<'_> -> &DataDecl -> usize -> () ! mut found + mut i + mut j + diverge @ out shared, d shared, indent shared
-error_message : &str -> (String, Vec<String>) ! mut i + mut j + diverge @ raw shared
-emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> () ! mut i + mut j + diverge @ out shared, d shared, derives shared, indent shared
+emit_data : &mut Sink<'_> -> &DataDecl -> usize -> () ! mut found + mut i + mut j + mut placed + diverge @ out shared, d shared, indent shared
+error_message : &str -> (String, Vec<String>) ! mut i + mut j + mut placed + diverge @ raw shared
+emit_errors : &mut Sink<'_> -> &ErrorsDecl -> &[&str] -> usize -> () ! mut i + mut j + mut placed + diverge @ out shared, d shared, derives shared, indent shared
 unparenthesised : &str -> &str ! mut depth @ text owned
 emit_fields : &mut Sink<'_> -> &ConstructorFields -> &[Visibility] -> usize -> bool -> () @ out shared, fields shared, visibilities shared, indent shared, top shared
 emit_instance : &mut Sink<'_> -> &InstanceDecl -> usize -> () @ out shared, i shared, indent shared

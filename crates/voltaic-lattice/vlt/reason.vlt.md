@@ -6,7 +6,9 @@ user sees the use that forced a type rather than only the clash
 ([doc 92 §1.3](<../../../docs/92 - 94 - The Lattice Crate.md#13-provenance-is-a-correctness-requirement-not-a-debug-feature>)).
 
 ```voltaic
-import std::string::String
+@!voltaic::propagate
+
+import std.string.String
 ```
 
 A reason is one of a closed set of sites: a parameter's use, a field read, a callee or a
@@ -55,8 +57,8 @@ pub data Reason
 
   pub phrasing : Self -> String
   phrasing =
-    | it is CallArgument n = format! \-> "passed as argument {n + 1} here"
-    | _                      = it.label ().to_string ()
+    | it is CallArgument n = format "passed as argument {n + 1} here"
+    | _                      = it.label!.to_string!
 
   pub argument_index : Self -> Option u32
   argument_index =
@@ -68,20 +70,20 @@ test "every reason has a label"
   mut it = reasons.into_iter ()
   loop
     Some r = it.next () else break
-    assert! \-> !r.label ().is_empty () \-> "{r | ?} has no label"
+    assert (not r.label!.is_empty!) "{r | ?} has no label"
 
 test "a call argument's phrasing names which argument, counting from one"
-  assert_eq! \-> (CallArgument 0).phrasing () \-> "passed as argument 1 here"
-  assert_eq! \-> (CallArgument 2).phrasing () \-> "passed as argument 3 here"
+  assert_eq (CallArgument 0).phrasing! "passed as argument 1 here"
+  assert_eq (CallArgument 2).phrasing! "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
   mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall].into_iter ()
   loop
     Some r = it.next () else break
-    assert_eq! \-> r.phrasing () \-> r.label () \-> "{r | ?}"
+    assert_eq r.phrasing! r.label! "{r | ?}"
 
 test "only a call argument carries an index"
-  assert_eq! \-> (CallArgument 2).argument_index () \-> Some 2
-  assert_eq! \-> ParameterUse.argument_index () \-> None
+  assert_eq (CallArgument 2).argument_index! (Some 2)
+  assert_eq ParameterUse.argument_index! None
 ```
 

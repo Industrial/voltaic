@@ -9,17 +9,17 @@ the solver needs to settle it
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_ast::{Block, ConditionOperand, Expr, Item, Pattern, Qualifier, Section, Span, StrInterpPart}
+import voltaic_ast.{Block, ConditionOperand, Expr, Item, Pattern, Qualifier, Section, Span, StrInterpPart}
 
-import crate::annotation
-import crate::constraint::Obligation
-import crate::generate::{block_type, expr_type, one, plain_statement}
-import crate::query::Site
-import crate::reason::Reason
-import crate::scope::{Scope, bind_pattern, lookup}
-import crate::store::Store
-import crate::ty::Ty
-import crate::variant::record_of
+import crate.annotation
+import crate.constraint.Obligation
+import crate.generate.{block_type, expr_type, one, plain_statement}
+import crate.query.Site
+import crate.reason.Reason
+import crate.scope.{Scope, bind_pattern, lookup}
+import crate.store.Store
+import crate.ty.Ty
+import crate.variant.record_of
 ```
 
 `tried_type` types `x?`. The result is a fresh hole, with two `Payload` obligations: one
@@ -30,22 +30,20 @@ solver keeps the one whose shape matches.
 pub(crate) tried_type : &Expr -> Span -> &mut Store -> &Scope -> Ty
 tried_type inner span store env =
   seen   = expr_type inner store env
-  result = store.fresh_hole ()
-  value  = store.fresh_hole ()
-  error  = store.fresh_hole ()
-  some   = store.fresh_hole ()
-  store.require (Obligation::Payload {
-    recv = seen.clone (),
-    shape = Ty::applied "Result" (vec! \-> value.clone () \-> error),
-    field = value,
-    result = result.clone (),
-  }) span Reason::PayloadOf
-  store.require (Obligation::Payload {
-    recv = seen,
-    shape = Ty::applied "Option" (vec! \-> some.clone ()),
-    field = some,
-    result = result.clone (),
-  }) span Reason::PayloadOf
+  result = store.fresh_hole!
+  value  = store.fresh_hole!
+  error  = store.fresh_hole!
+  some   = store.fresh_hole!
+  store.require (Obligation.Payload
+    recv: seen.clone!
+    shape: Ty.applied "Result" (vec value.clone! error)
+    field: value
+    result: result.clone!) span Reason.PayloadOf
+  store.require (Obligation.Payload
+    recv: seen
+    shape: Ty.applied "Option" (vec $ some.clone!)
+    field: some
+    result: result.clone!) span Reason.PayloadOf
   result
 ```
 
@@ -56,63 +54,51 @@ a `Member` obligation on the head's type. `field_type` types one field, a punned
 looking its name up, and `constructor_path` reads a head as a capitalised path.
 
 ```voltaic
-pub(crate) record_type : &Expr -> &[voltaic_ast::FieldInit] -> Option (&Expr) -> Span -> &mut Store -> &Scope -> Option Ty
+pub(crate) record_type : &Expr -> &[voltaic_ast.FieldInit] -> Option (&Expr) -> Span -> &mut Store -> &Scope -> Option Ty
 record_type head fields base span store env =
   | constructor_path head is Some path =
-    held = record_of (env.variants.as_slice ()) path
-    labels = held.labels.clone ().unwrap_or_default ()
+    held = record_of env.variants.as_slice! path
+    labels = held.labels.clone!.unwrap_or_default!
     (shape, variables) = held.instantiate store
-    store.record span (shape.clone ())
-    mut it = fields.iter ()
+    store.record span shape.clone!
+    mut it = fields.iter!
     loop
       Some field = it.next () else break
       value = field_type field store env
-      | labels.iter ().position (\l -> l == &field.name.text) is Some at =
-        declared = crate::scheme::wrapped (&held.fields[at]) (variables.as_slice ()) store
-        | crate::scheme::applies_hole $ &declared =
-          continue
-        store.require (Obligation::Unify {
-          left = value,
-          right = declared,
-        }) field.span Reason::FieldValue
+      | labels.iter!.position (l -> l == &field.name.text) is Some at =
+        declared = crate.scheme.wrapped (&held.fields[at]) variables.as_slice! store
+        | crate.scheme.applies_hole $ &declared = ()
+        | _                                     = store.require (Obligation.Unify left: value right: declared) field.span Reason.FieldValue
     | base is Some spread =
       seen = expr_type spread store env
-      store.require (Obligation::Unify {
-        left = seen,
-        right = shape.clone (),
-      }) span Reason::FieldValue
+      store.require (Obligation.Unify left: seen right: shape.clone!) span Reason.FieldValue
     return Some shape
 
-  | base.is_some () =
+  | base.is_some! =
     return None
   seen = expr_type head store env
-  mut it = fields.iter ()
+  mut it = fields.iter!
   loop
     Some field = it.next () else break
     value = field_type field store env
-    store.require (Obligation::Member {
-      recv = seen.clone (),
-      name = field.name.text.clone (),
-      args = Vec::new (),
-      result = value,
-    }) field.span Reason::FieldValue
+    store.require (Obligation.Member recv: seen.clone! name: field.name.text.clone! args: Vec.new! result: value) field.span Reason.FieldValue
   Some seen
 
-field_type : &voltaic_ast::FieldInit -> &mut Store -> &Scope -> Ty
+field_type : &voltaic_ast.FieldInit -> &mut Store -> &Scope -> Ty
 field_type field store env =
-  | field.value.as_ref () is Some held =
+  | field.value.as_ref! is Some held =
     return expr_type held store env
   lookup (&field.name.text) field.name.span store env
 
 constructor_path : &Expr -> Option (&str)
 constructor_path head =
   text =
-    | head is Expr::Ident name        = name.text.as_str ()
-    | head is Expr::Path { text, .. } = text.as_str ()
-    | _                               =
+    | head is Expr.Ident name        = name.text.as_str!
+    | head is Expr.Path { text, .. } = text.as_str!
+    | _                              =
       return None
-  last = (text.rsplit "::").next ()
-  | last.chars ().next ().is_some_and char::is_uppercase =
+  last = (text.rsplit "::").next!
+  | last.chars!.next!.is_some_and char.is_uppercase =
     return Some text
   None
 ```
@@ -123,17 +109,17 @@ constructor_path head =
 ```voltaic
 pub(crate) tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty
 tuple_type items store env =
-  | items.is_empty () =
-    return Ty::unit ()
-  mut parts = Vec::new ()
-  mut it = items.iter ()
+  | items.is_empty! =
+    return Ty.unit!
+  mut parts = Vec.new!
+  mut it = items.iter!
   loop
     Some item = it.next () else break
     parts.push (expr_type item store env)
-  Ty::tuple parts
+  Ty.tuple parts
 
 pub(crate) holds_do : &Expr -> bool
-holds_do (Expr::Do { .. }) = true
+holds_do (Expr.Do { .. }) = true
 holds_do _ = false
 ```
 
@@ -144,31 +130,25 @@ and binds the pattern to the element; the last statement has the type of the who
 ```voltaic
 pub(crate) do_type : &Block -> Span -> &mut Store -> &Scope -> Ty
 do_type body span store env =
-  m = store.fresh ()
-  store.site span (Ty::hole m)
-  whole     = Ty::apply m (vec! \-> store.fresh_hole ())
-  mut inner = env.within body.span
-  count     = body.stmts.len ()
-  mut it = body.stmts.iter ().enumerate ()
+  m = store.fresh!
+  store.site span (Ty.hole m)
+  whole = Ty.apply m (vec $ store.fresh_hole!)
+  inner = env.within body.span
+  count = body.stmts.len!
+  mut it = body.stmts.iter!.enumerate!
   loop
     Some pair = it.next () else break
-    | &pair.1.expr is Expr::Await { pattern, value, span, .. } =
-      element = store.fresh_hole ()
+    | &pair.1.expr is Expr.Await { pattern, value, span, .. } =
+      element = store.fresh_hole!
       seen    = expr_type value store $ &inner
-      store.require (Obligation::Unify {
-        left = seen,
-        right = Ty::apply m (vec! \-> element.clone ()),
-      }) (*span) Reason::Discharged
-      | pattern is Some (Pattern::Binding name) = inner.bind name element Site::Matched store
-      | inner.deep && pattern is Some held      = bind_pattern held element store (&mut inner)
-    | _                                                        =
+      store.require (Obligation.Unify left: seen right: (Ty.apply m (vec $ element.clone!))) (*span) Reason.Discharged
+      | pattern is Some (Pattern.Binding name) = inner.bind name element Site.Matched store
+      | inner.deep and pattern is Some held    = bind_pattern held element store (&mut inner)
+    | _                                                       =
       seen =
         | inner.deep = statement_type (&pair.1.expr) store $ &mut inner
         | _          = plain_statement (&pair.1.expr) store $ &mut inner
-      | pair.0 + 1 == count = store.require (Obligation::Unify {
-        left = seen,
-        right = whole.clone (),
-      }) pair.1.span Reason::EquationBody
+      | pair.0 + 1 == count = store.require (Obligation.Unify left: seen right: whole.clone!) pair.1.span Reason.EquationBody
   whole
 ```
 
@@ -181,65 +161,61 @@ patterns introduce.
 ```voltaic
 pub(crate) deep_block : &Block -> &mut Store -> &Scope -> Ty
 deep_block block store env =
-  mut inner = env.within block.span
-  mut last  = Ty::unit ()
-  mut it = block.stmts.iter ()
+  inner = env.within block.span
+  last  = Ty.unit!
+  mut it = block.stmts.iter!
   loop
     Some stmt = it.next () else break
-    last := statement_type (&stmt.expr) store $ &mut inner
-  crate::generate::tail_type block last
+    last = statement_type (&stmt.expr) store $ &mut inner
+  crate.generate.tail_type block last
 
 pub(crate) statement_type : &Expr -> &mut Store -> &mut Scope -> Ty
 statement_type e store env =
-  | e is Expr::Binding b                    = bind_statement b store env
-  | e is Expr::Draw { name, value, .. }     =
+  | e is Expr.Binding b                    = bind_statement b store env
+  | e is Expr.Draw { name, value, .. }     =
     _    = expr_type value store env
-    held = store.fresh_hole ()
-    env.bind name held Site::Matched store
-    store.fresh_hole ()
-  | e is Expr::Await { pattern, value, .. } =
+    held = store.fresh_hole!
+    env.bind name held Site.Matched store
+    store.fresh_hole!
+  | e is Expr.Await { pattern, value, .. } =
     _ = expr_type value store env
     | pattern is Some held =
-      fresh = store.fresh_hole ()
+      fresh = store.fresh_hole!
       bind_pattern held fresh store env
-    store.fresh_hole ()
-  | e is Expr::Item { item, .. }            =
-    | item.as_ref () is Item::Fn f && f.sig.generics.is_empty () =
+    store.fresh_hole!
+  | e is Expr.Item { item, .. }            =
+    | item.as_ref! is Item.Fn f and f.sig.generics.is_empty! =
       local = one f None store env $ &[]
-      env.values.push (f.name.text.clone (), local.ty)
-    store.fresh_hole ()
-  | _                                       = expr_type e store env
+      env.values.push (f.name.text.clone!, local.ty)
+    store.fresh_hole!
+  | _                                      = expr_type e store env
 
-pub(crate) bind_statement : &voltaic_ast::Binding -> &mut Store -> &mut Scope -> Ty
+pub(crate) bind_statement : &voltaic_ast.Binding -> &mut Store -> &mut Scope -> Ty
 bind_statement b store env =
   seen = expr_type (&b.value) store env
   bound =
-    | b.ty.as_ref () is Some written =
-      declared = annotation::read written
-      store.require (Obligation::Unify {
-        left = seen,
-        right = declared.clone (),
-      }) b.span Reason::Ascribed
+    | b.ty.as_ref! is Some written =
+      declared = annotation.read written
+      store.require (Obligation.Unify left: seen right: declared.clone!) b.span Reason.Ascribed
       declared
-    | _                              = seen
-  | b.r#otherwise.as_ref () is Some other =
+    | _                            = seen
+  | b.r#otherwise.as_ref! is Some other =
     _ = block_type other store env
   bind_pattern (&b.pattern) bound store env
   store.let_bound b
-  store.fresh_hole ()
+  store.fresh_hole!
 
-pub(crate) condition_scope : &voltaic_ast::Condition -> &mut Store -> &mut Scope -> ()
+pub(crate) condition_scope : &voltaic_ast.Condition -> &mut Store -> &mut Scope -> ()
 condition_scope condition store env =
-  mut it = condition.operands.iter ()
+  mut it = condition.operands.iter!
   loop
     Some operand = it.next () else break
-    | operand is ConditionOperand::Expr held                   =
+    | operand is ConditionOperand.Expr held                   =
       _ = expr_type held store env
       ()
-    | operand is ConditionOperand::Pattern { pattern, source } =
+    | operand is ConditionOperand.Pattern { pattern, source } =
       seen = expr_type source store env
       bind_pattern pattern seen store env
-  ()
 ```
 
 `widened` lists the forms that `deeper` types. `deeper` types each one: `if`, `case` and a
@@ -252,174 +228,157 @@ reach the store.
 
 ```voltaic
 pub(crate) widened : &Expr -> bool
-widened (Expr::If { .. } or Expr::Case { .. } or Expr::Ladder { .. } or Expr::StrInterp { .. } or Expr::Lambda { .. } or Expr::Dot { .. } or Expr::MacroCall { .. } or Expr::Tuple { .. } or Expr::List { .. } or Expr::Record { .. } or Expr::Try { .. } or Expr::Unary { .. } or Expr::Index { .. } or Expr::UserBinary { .. } or Expr::ArrayRepeat { .. } or Expr::Return { .. } or Expr::Break { .. } or Expr::For { .. } or Expr::Loop { .. } or Expr::AsyncBlock { .. } or Expr::UnsafeBlock { .. } or Expr::TryBlock { .. } or Expr::BindBlock { .. } or Expr::Comprehension { .. } or Expr::Over { .. } or Expr::Section { .. }) = true
-widened (Expr::Call { callee, args, .. }) = is_method_ref callee && !args.is_empty ()
+widened (Expr.If { .. } or Expr.Case { .. } or Expr.Ladder { .. } or Expr.StrInterp { .. } or Expr.Lambda { .. } or Expr.Dot { .. } or Expr.MacroCall { .. } or Expr.Tuple { .. } or Expr.List { .. } or Expr.Record { .. } or Expr.Try { .. } or Expr.Unary { .. } or Expr.Index { .. } or Expr.UserBinary { .. } or Expr.ArrayRepeat { .. } or Expr.Return { .. } or Expr.Break { .. } or Expr.For { .. } or Expr.Loop { .. } or Expr.AsyncBlock { .. } or Expr.UnsafeBlock { .. } or Expr.TryBlock { .. } or Expr.BindBlock { .. } or Expr.Comprehension { .. } or Expr.Over { .. } or Expr.Section { .. }) = true
+widened (Expr.Call { callee, args, .. }) = is_method_ref callee and not args.is_empty!
 widened _ = false
 
 pub(crate) deeper : &Expr -> &mut Store -> &Scope -> Ty
 deeper e store env =
-  | e is Expr::If { condition, then_block, r#otherwise, span }                                                                                                     =
-    mut inner = env.within then_block.span
+  | e is Expr.If { condition, then_block, r#otherwise, span }                                                                                                 =
+    inner = env.within then_block.span
     condition_scope condition store $ &mut inner
     taken = block_type then_block store $ &inner
-    | (*r#otherwise).as_ref () is Some other =
+    | (*r#otherwise).as_ref! is Some other =
       skipped = block_type other store env
-      store.require (Obligation::Unify {
-        left = taken.clone (),
-        right = skipped,
-      }) (*span) Reason::EquationBody
+      store.require (Obligation.Unify left: taken.clone! right: skipped) (*span) Reason.EquationBody
     taken
-  | e is Expr::Case { scrutinee, arms, .. }                                                                                                                        =
+  | e is Expr.Case { scrutinee, arms, .. }                                                                                                                    =
     seen   = expr_type scrutinee store env
-    result = store.fresh_hole ()
-    mut it = arms.iter ()
+    result = store.fresh_hole!
+    mut it = arms.iter!
     loop
       Some arm = it.next () else break
       mut inner = env.within arm.span
-      bind_pattern (&arm.pattern) (seen.clone ()) store (&mut inner)
-      | arm.r#guard.as_ref () is Some held = condition_scope held store $ &mut inner
+      bind_pattern (&arm.pattern) seen.clone! store (&mut inner)
+      | arm.r#guard.as_ref! is Some held = condition_scope held store $ &mut inner
       found = expr_type (&arm.body) store $ &inner
-      store.require (Obligation::Unify {
-        left = result.clone (),
-        right = found,
-      }) arm.span Reason::EquationBody
+      store.require (Obligation.Unify left: result.clone! right: found) arm.span Reason.EquationBody
     result
-  | e is Expr::Ladder { rows, .. }                                                                                                                                 =
-    result = store.fresh_hole ()
-    mut it = rows.iter ()
+  | e is Expr.Ladder { rows, .. }                                                                                                                             =
+    result = store.fresh_hole!
+    mut it = rows.iter!
     loop
       Some row = it.next () else break
       mut inner = env.within row.span
-      | row.condition.as_ref () is Some held = condition_scope held store $ &mut inner
+      | row.condition.as_ref! is Some held = condition_scope held store $ &mut inner
       found = block_type (&row.body) store $ &inner
-      store.require (Obligation::Unify {
-        left = result.clone (),
-        right = found,
-      }) row.span Reason::EquationBody
+      store.require (Obligation.Unify left: result.clone! right: found) row.span Reason.EquationBody
     result
-  | e is Expr::StrInterp { parts, .. }                                                                                                                             =
-    mut it = parts.iter ()
+  | e is Expr.StrInterp { parts, .. }                                                                                                                         =
+    mut it = parts.iter!
     loop
       Some part = it.next () else break
-      | part is StrInterpPart::Interp { expr, .. } =
+      | part is StrInterpPart.Interp { expr, .. } =
         _ = expr_type expr store env
-    Ty::named "String"
-  | e is Expr::Lambda { params, body, span, .. }                                                                                                                   =
+    Ty.named "String"
+  | e is Expr.Lambda { params, body, span, .. }                                                                                                               =
     mut inner = env.within $ *span
-    mut it = params.iter ()
+    mut it = params.iter!
     loop
       Some p = it.next () else break
       seen =
-        | p.ty.as_ref () is Some written = annotation::read written
-        | _                              = store.fresh_hole ()
-      inner.bind (&p.name) seen Site::Parameter store
+        | p.ty.as_ref! is Some written = annotation.read written
+        | _                            = store.fresh_hole!
+      inner.bind (&p.name) seen Site.Parameter store
     _ = expr_type body store $ &inner
-    store.fresh_hole ()
-  | e is Expr::Dot { recv, name, args, span }                                                                                                                      =
-    typed = arguments (args.as_slice ()) true store env
+    store.fresh_hole!
+  | e is Expr.Dot { recv, name, args, span }                                                                                                                  =
+    typed = arguments args.as_slice! true store env
     called_method (&name.text) recv typed (*span) store env
-  | e is Expr::Call { callee, args, span, .. }                                                                                                                     =
-    mut typed = Vec::new ()
-    mut it = args.iter ().take (args.len () - 1)
+  | e is Expr.Call { callee, args, span, .. }                                                                                                                 =
+    typed = Vec.new!
+    mut it = args.iter!.take (args.len! - 1)
     loop
       Some a = it.next () else break
       typed.push (argument_type a store env)
-    method_result callee (args.as_slice ()) (without_unit typed) (*span) store env
-  | e is Expr::MacroCall { name, args, .. }                                                                                                                        = crate::typed_macro::macro_type name (args.as_slice ()) store env
-  | e is Expr::Tuple { items, .. }                                                                                                                                 = tuple_type (items.as_slice ()) store env
-  | e is Expr::List { items, .. }                                                                                                                                  = each (items.as_slice ()) store env
-  | e is Expr::Record { head, fields, base, span }                                                                                                                 =
-    | record_type head (fields.as_slice ()) (base.as_deref ()) (*span) store env is Some typed =
+    method_result callee args.as_slice! (without_unit typed) (*span) store env
+  | e is Expr.MacroCall { name, args, .. }                                                                                                                    = crate.typed_macro.macro_type name args.as_slice! store env
+  | e is Expr.Tuple { items, .. }                                                                                                                             = tuple_type items.as_slice! store env
+  | e is Expr.List { items, .. }                                                                                                                              = each items.as_slice! store env
+  | e is Expr.Record { head, fields, base, span }                                                                                                             =
+    | record_type head fields.as_slice! base.as_deref! (*span) store env is Some typed =
       return typed
-    mut it = fields.iter ()
+    mut it = fields.iter!
     loop
       Some field = it.next () else break
-      | field.value.as_ref () is Some held =
+      | field.value.as_ref! is Some held =
         _ = expr_type held store env
-    | (*base).as_ref () is Some held =
+    | (*base).as_ref! is Some held =
       _ = expr_type held store env
-    store.fresh_hole ()
-  | e is Expr::Try { inner, span }                                                                                                                                 = tried_type inner (*span) store env
-  | e is Expr::Unary { op, operand, .. }                                                                                                                           =
+    store.fresh_hole!
+  | e is Expr.Try { inner, span }                                                                                                                             = tried_type inner (*span) store env
+  | e is Expr.Unary { op, operand, .. }                                                                                                                       =
     inner = expr_type operand store env
-    | env.borrows && *op == voltaic_ast::UnaryOp::Ref    = Ty::applied "&" (vec! \-> inner)
-    | env.borrows && *op == voltaic_ast::UnaryOp::RefMut = Ty::applied "&mut" (vec! \-> inner)
-    | _                                                  = crate::ranged::negated e store
-  | e is Expr::Index { recv, index, .. }                                                                                                                           =
+    | env.borrows and *op == voltaic_ast.UnaryOp.Ref    = Ty.applied "&" (vec inner)
+    | env.borrows and *op == voltaic_ast.UnaryOp.RefMut = Ty.applied "&mut" (vec inner)
+    | _                                                 = crate.ranged.negated e store
+  | e is Expr.Index { recv, index, .. }                                                                                                                       =
     _ = expr_type recv store env
     _ = expr_type index store env
-    store.fresh_hole ()
-  | e is Expr::UserBinary { lhs, rhs, .. }                                                                                                                         =
+    store.fresh_hole!
+  | e is Expr.UserBinary { lhs, rhs, .. }                                                                                                                     =
     _ = expr_type lhs store env
     _ = expr_type rhs store env
-    store.fresh_hole ()
-  | e is Expr::ArrayRepeat { value, count, .. }                                                                                                                    =
+    store.fresh_hole!
+  | e is Expr.ArrayRepeat { value, count, .. }                                                                                                                =
     _ = expr_type value store env
     _ = expr_type count store env
-    store.fresh_hole ()
-  | e is Expr::BinaryBuild { fields, tail, .. }                                                                                                                    =
-    mut it = fields.iter ()
+    store.fresh_hole!
+  | e is Expr.BinaryBuild { fields, tail, .. }                                                                                                                =
+    mut it = fields.iter!
     loop
       Some field = it.next () else break
       _ = expr_type (&field.value) store env
     | tail is Some rest =
       _ = expr_type rest store env
-      return Ty::applied "Vec" (vec! \-> Ty::named "u8")
-    store.fresh_hole ()
-  | e is Expr::Return { value, .. } or Expr::Break { value, .. }                                                                                                   =
-    | (*value).as_ref () is Some held =
+      return Ty.applied "Vec" (vec $ Ty.named "u8")
+    store.fresh_hole!
+  | e is Expr.Return { value, .. } or Expr.Break { value, .. }                                                                                                =
+    | (*value).as_ref! is Some held =
       _ = expr_type held store env
-    store.fresh_hole ()
-  | e is Expr::For { binder, source, body, .. }                                                                                                                    =
+    store.fresh_hole!
+  | e is Expr.For { binder, source, body, .. }                                                                                                                =
     _         = expr_type source store env
     mut inner = env.within body.span
-    held      = store.fresh_hole ()
-    inner.bind binder held Site::Matched store
+    held      = store.fresh_hole!
+    inner.bind binder held Site.Matched store
     _ = block_type body store $ &inner
-    Ty::unit ()
-  | e is Expr::Loop { body, .. } or Expr::AsyncBlock { body, .. } or Expr::UnsafeBlock { body, .. } or Expr::TryBlock { body, .. } or Expr::BindBlock { body, .. } =
+    Ty.unit!
+  | e is Expr.Loop { body, .. } or Expr.AsyncBlock { body, .. } or Expr.UnsafeBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } =
     _ = block_type body store env
-    store.fresh_hole ()
-  | e is Expr::Comprehension { element, qualifiers, span, .. }                                                                                                     =
-    mut inner = env.within $ *span
-    mut it = qualifiers.iter ()
+    store.fresh_hole!
+  | e is Expr.Comprehension { element, qualifiers, span, .. }                                                                                                 =
+    inner = env.within $ *span
+    mut it = qualifiers.iter!
     loop
       Some q = it.next () else break
-      | q is Qualifier::Draw { pattern, source } =
+      | q is Qualifier.Draw { pattern, source } =
         collection = expr_type source store $ &inner
-        held       = store.fresh_hole ()
-        store.require (Obligation::Element {
-          collection,
-          element = held.clone (),
-        }) (pattern.span ()) Reason::ElementOf
+        held       = store.fresh_hole!
+        store.require (Obligation.Element collection: collection element: held.clone!) pattern.span! Reason.ElementOf
         bind_pattern pattern held store (&mut inner)
-      | q is Qualifier::Guard held               =
+      | q is Qualifier.Guard held               =
         _ = expr_type held store $ &inner
         ()
     _ = expr_type element store $ &inner
-    store.fresh_hole ()
-  | e is Expr::Over { selector, function, place, .. }                                                                                                              =
-    mut field = expr_type place store env
-    mut it = selector.iter ()
+    store.fresh_hole!
+  | e is Expr.Over { selector, function, place, .. }                                                                                                          =
+    field = expr_type place store env
+    mut it = selector.iter!
     loop
       Some name = it.next () else break
-      result = store.fresh_hole ()
-      store.require (Obligation::Member {
-        recv = field,
-        name = name.text.clone (),
-        args = Vec::new (),
-        result = result.clone (),
-      }) name.span Reason::FieldAccess
-      field := result
+      result = store.fresh_hole!
+      store.require (Obligation.Member recv: field name: name.text.clone! args: Vec.new! result: result.clone!) name.span Reason.FieldAccess
+      field = result
     over_function function field store env
-    Ty::unit ()
-  | e is Expr::Section { section, .. }                                                                                                                             =
-    | section is Section::Right { operand, .. } or Section::Left { operand, .. } =
+    Ty.unit!
+  | e is Expr.Section { section, .. }                                                                                                                         =
+    | section is Section.Right { operand, .. } or Section.Left { operand, .. } =
       _ = expr_type operand store env
       ()
-    | section is Section::Field _                                                = ()
-    store.fresh_hole ()
-  | _                                                                                                                                                              = store.fresh_hole ()
+    | section is Section.Field _                                               = ()
+    store.fresh_hole!
+  | _                                                                                                                                                         = store.fresh_hole!
 ```
 
 `over_function` binds the parameter of `over`'s function to the field's type.
@@ -435,56 +394,48 @@ method reference, `each` types every item of a list, and `str_ref` is `&str`.
 ```voltaic
 over_function : &Expr -> Ty -> &mut Store -> &Scope -> ()
 over_function function field store env =
-  | function is Expr::Paren { inner, .. }                                     = over_function inner field store env
-  | function is Expr::Lambda { params, body, span, .. } && params.len () == 1 =
+  | function is Expr.Paren { inner, .. }                                    = over_function inner field store env
+  | function is Expr.Lambda { params, body, span, .. } and params.len! == 1 =
     mut inner = env.within $ *span
-    | params[0].ty.as_ref () is Some written = store.require (Obligation::Unify {
-      left = field.clone (),
-      right = annotation::read written,
-    }) params[0].span Reason::Ascribed
-    inner.bind (&params[0].name) field Site::Parameter store
+    | params[0].ty.as_ref! is Some written = store.require (Obligation.Unify left: field.clone! right: (annotation.read written)) params[0].span Reason.Ascribed
+    inner.bind (&params[0].name) field Site.Parameter store
     _ = expr_type body store $ &inner
     ()
-  | _                                                                         =
+  | _                                                                       =
     _ = expr_type function store env
     ()
 
-pub(crate) method_result : &Expr -> &[Expr] -> Vec Ty -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+pub(crate) method_result : &Expr -> &[Expr] -> Vec Ty -> voltaic_ast.Span -> &mut Store -> &Scope -> Ty
 method_result callee args typed span store env =
-  | callee is Expr::MethodRef { name, .. } && args.last () is Some recv = called_method (&name.text) recv typed span store env
-  | _                                                                   = store.fresh_hole ()
+  | callee is Expr.MethodRef { name, .. } and args.last! is Some recv = called_method (&name.text) recv typed span store env
+  | _                                                                 = store.fresh_hole!
 
-pub(crate) called_method : &str -> &Expr -> Vec Ty -> voltaic_ast::Span -> &mut Store -> &Scope -> Ty
+pub(crate) called_method : &str -> &Expr -> Vec Ty -> voltaic_ast.Span -> &mut Store -> &Scope -> Ty
 called_method name recv args span store env =
   owner  = expr_type recv store env
-  result = store.fresh_hole ()
-  store.require (Obligation::Member {
-    recv = owner,
-    name = name.to_string (),
-    args,
-    result = result.clone (),
-  }) span Reason::MethodCall
+  result = store.fresh_hole!
+  store.require (Obligation.Member recv: owner name: name.to_string! args: args result: result.clone!) span Reason.MethodCall
   result
 
 pub(crate) arguments : &[Expr] -> bool -> &mut Store -> &Scope -> Vec Ty
 arguments items trailing store env =
-  mut found = Vec::new ()
-  mut it = items.iter ()
+  found = Vec.new!
+  mut it = items.iter!
   loop
     Some item = it.next () else break
     found.push (argument_type item store env)
   | trailing =
-    _hole = store.fresh_hole ()
+    _hole = store.fresh_hole!
   without_unit found
 
 argument_type : &Expr -> &mut Store -> &Scope -> Ty
 argument_type e store env =
-  | e is Expr::Paren { inner, .. } && inner.as_ref () is Expr::Lambda { .. } =
+  | e is Expr.Paren { inner, .. } and inner.as_ref! is Expr.Lambda { .. } =
     pair = typed_lambda inner store env
-    store.typed (e.span ()) (pair.1.clone ())
+    store.typed e.span! pair.1.clone!
     pair.0
-  | e is Expr::Lambda { .. }                                                 = (typed_lambda e store env).0
-  | _                                                                        = expr_type e store env
+  | e is Expr.Lambda { .. }                                               = (typed_lambda e store env).0
+  | _                                                                     = expr_type e store env
 
 typed_lambda : &Expr -> &mut Store -> &Scope -> (Ty, Ty)
 typed_lambda e store env =
@@ -493,43 +444,43 @@ typed_lambda e store env =
     body,
     span,
     ..
-  } = e else return (store.fresh_hole (), store.fresh_hole ())
+  } = e else return (store.fresh_hole!, store.fresh_hole!)
   mut inner = env.within $ *span
-  mut seen  = Vec::new ()
-  mut it = params.iter ()
+  mut seen  = Vec.new!
+  mut it = params.iter!
   loop
     Some p = it.next () else break
     held =
-      | p.ty.as_ref () is Some written = annotation::read written
-      | _                              = store.fresh_hole ()
-    inner.bind (&p.name) (held.clone ()) Site::Parameter store
+      | p.ty.as_ref! is Some written = annotation.read written
+      | _                            = store.fresh_hole!
+    inner.bind (&p.name) held.clone! Site.Parameter store
     seen.push held
-  mut arrow = expr_type body store $ &inner
-  trailing  = store.fresh_hole ()
-  store.typed (e.span ()) (trailing.clone ())
-  mut it1 = seen.into_iter ().rev ()
+  arrow    = expr_type body store $ &inner
+  trailing = store.fresh_hole!
+  store.typed e.span! trailing.clone!
+  mut it1 = seen.into_iter!.rev!
   loop
     Some p = it1.next () else break
-    arrow := Ty::arrow p arrow
+    arrow = Ty.arrow p arrow
   (arrow, trailing)
 
 without_unit : Vec Ty -> Vec Ty
 without_unit found =
-  | found.len () == 1 && found[0] == Ty::unit () = Vec::new ()
-  | _                                            = found
+  | found.len! == 1 and found[0] == Ty.unit! = Vec.new!
+  | _                                        = found
 
 pub(crate) is_method_ref : &Expr -> bool
-is_method_ref (Expr::MethodRef { .. }) = true
+is_method_ref (Expr.MethodRef { .. }) = true
 is_method_ref _ = false
 
 each : &[Expr] -> &mut Store -> &Scope -> Ty
 each items store env =
-  mut it = items.iter ()
+  mut it = items.iter!
   loop
     Some item = it.next () else break
     _ = expr_type item store env
-  store.fresh_hole ()
+  store.fresh_hole!
 
 pub(crate) str_ref : Ty
-str_ref = Ty::applied "&" (vec! \-> Ty::named "str")
+str_ref = Ty.applied "&" (vec $ Ty.named "str")
 ```

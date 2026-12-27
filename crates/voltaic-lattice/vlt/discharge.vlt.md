@@ -7,8 +7,10 @@ effects each form removes, what row is left, and which Rust shape the emitter wr
 [§1.4](<../../../docs/93 - 95 - Effect Rows.md#14-else-is-not-catch-and-the-difference-is-the-whole-reversal>)).
 
 ```voltaic
-import crate::effect::Effect
-import crate::row::Row
+@!voltaic::propagate
+
+import crate.effect.Effect
+import crate.row.Row
 ```
 
 `Discharge` names the four forms. `removes` says whether a form takes an effect away: a
@@ -30,43 +32,43 @@ pub data Discharge
 
   pub removes : &Effect -> bool
   removes effect =
-    | it is Discharge::Handler = effect.error_type ().is_some ()
-    | _                          = effect.is_fallible ()
+    | it is Discharge.Handler = effect.error_type!.is_some!
+    | _                         = effect.is_fallible!
 
   pub applied : &Self -> &Row -> Row
   applied subject =
-    mut kept = Vec::new ()
-    mut each = subject.effects ().into_iter ()
+    mut kept = Vec.new!
+    mut each = subject.effects!.into_iter ()
     loop
       Some e = each.next () else break
-      | !it.removes e = kept.push (e.clone ())
-    | *it == Discharge::Must = kept.push Effect::Panics
-    mut found = Row::from_effects kept
-    mut each = subject.variables ().into_iter ()
+      | not it.removes e = kept.push e.clone!
+    | *it == Discharge.Must = kept.push Effect.Panics
+    found = Row.from_effects kept
+    mut each = subject.variables!.into_iter ()
     loop
       Some v = each.next () else break
-      found := found.join (&Row::variable (v.clone ()))
+      found = found.join (&Row.variable v.clone!)
     found
 
   pub lowering : &Row -> &Row -> Option Lowering
   lowering subject fallback =
-    layers = (subject.effects ().iter ().filter (\e -> it.removes e)).count ()
+    layers = (subject.effects!.iter!.filter (e -> it.removes e)).count!
     | layers == 0 =
       return None
 
-    | it is Discharge::Must     = Some Lowering::Unwrap
-    | it is Discharge::Reify    = Some Lowering::Reified
-    | it is Discharge::Fallback =
-      | layers > 1 || fallback.holds (&Effect::Diverges) =
-        return Some Lowering::Match
+    | it is Discharge.Must     = Some Lowering.Unwrap
+    | it is Discharge.Reify    = Some Lowering.Reified
+    | it is Discharge.Fallback =
+      | layers > 1 or fallback.holds (&Effect.Diverges) =
+        return Some Lowering.Match
 
-      | fallback.is_empty () =
-        return Some Lowering::UnwrapOr
-      Some Lowering::UnwrapOrElse
-    | it is Discharge::Handler  =
-      | layers > 1 || fallback.holds (&Effect::Diverges) =
-        return Some Lowering::Match
-      Some Lowering::UnwrapOrElse
+      | fallback.is_empty! =
+        return Some Lowering.UnwrapOr
+      Some Lowering.UnwrapOrElse
+    | it is Discharge.Handler  =
+      | layers > 1 or fallback.holds (&Effect.Diverges) =
+        return Some Lowering.Match
+      Some Lowering.UnwrapOrElse
 ```
 
 `Lowering` is the shape the emitter writes.
