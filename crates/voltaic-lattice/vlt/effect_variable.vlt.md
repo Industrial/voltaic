@@ -5,7 +5,9 @@ An `EffectVariable` stands for the row of a function a definition takes as a par
 ([doc 93 §1.6](<../../../docs/93 - 95 - Effect Rows.md#16-effect-polymorphism-in-one-form>)).
 
 ```voltaic
-import std::fmt::{Display, Formatter, Result}
+@!voltaic::propagate
+
+import std.fmt.{Display, Formatter, Result}
 ```
 
 A variable records the definition that owns it, the index of the parameter it belongs
@@ -19,12 +21,11 @@ pub data EffectVariable
   pub index usize
   pub name  String
 
-pub EffectVariable::of_parameter : &str -> usize -> usize -> Self
-EffectVariable::of_parameter owner index rank = EffectVariable {
-  owner = owner.to_string (),
-  index,
-  name = spelled rank,
-}
+pub EffectVariable.of_parameter : &str -> usize -> usize -> Self
+EffectVariable.of_parameter owner index rank = EffectVariable
+  owner: owner.to_string!
+  index: index
+  name: spelled rank
 ```
 
 `spelled` names a variable by rank: the first is `e`, and the rest are `e2`, `e3` and on,
@@ -34,8 +35,8 @@ so a signature with one variable reads as plainly as possible.
 pub spelled : usize -> String
 spelled rank =
   | rank == 0 =
-    return "e".to_string ()
-  format! \-> "e{rank + 1}"
+    return "e".to_string!
+  format "e{rank + 1}"
 ```
 
 A variable prints as its name alone.
@@ -43,16 +44,16 @@ A variable prints as its name alone.
 ```voltaic
 instance Display EffectVariable
   fmt : &Self -> &mut Formatter<'_> -> Result
-  fmt it f = write! \-> f \-> "{it.name}"
+  fmt it f = write f "{it.name}"
 
 test "the first variable is e and the next are numbered from two"
-  assert_eq! \-> spelled 0 \-> "e"
-  assert_eq! \-> spelled 1 \-> "e2"
-  assert_eq! \-> spelled 2 \-> "e3"
+  assert_eq (spelled 0) "e"
+  assert_eq (spelled 1) "e2"
+  assert_eq (spelled 2) "e3"
 
 test "a variable prints as its name alone"
-  v = EffectVariable::of_parameter "map" 0 0
-  assert_eq! \-> v.to_string () \-> "e"
-  assert_eq! \-> v.index \-> 0
+  v = EffectVariable.of_parameter "map" 0 0
+  assert_eq v.to_string! "e"
+  assert_eq v.index 0
 ```
 

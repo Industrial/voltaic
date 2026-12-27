@@ -9,16 +9,16 @@ than as equations, and `format_items` prints a list of items on its own.
 ```voltaic
 @!voltaic::propagate
 
-import std::cell::RefCell
+import std.cell.RefCell
 
-import voltaic_ast::{ArgLabel, Span}
-import voltaic_lexer::{Trivia, TriviaKind}
+import voltaic_ast.{ArgLabel, Span}
+import voltaic_lexer.{Trivia, TriviaKind}
 
-import crate::expr_text::expr_text
-import crate::instance_text::{items_text, settled_leading, visibility_text}
-import crate::item_text::item_text
-import crate::pattern_text::pattern_text
-import crate::stmt_text::{stmt_text, trivia_text}
+import crate.expr_text.expr_text
+import crate.instance_text.{items_text, settled_leading, visibility_text}
+import crate.item_text.item_text
+import crate.pattern_text.pattern_text
+import crate.stmt_text.{stmt_text, trivia_text}
 
 pub class Render
   render : &Self -> usize -> &str -> String
@@ -31,16 +31,16 @@ format_keeping_ladders program source = format_with program source true
 
 format_with : &Program -> &str -> bool -> String
 format_with program source kept =
-  mut table = (ArityTable::from_items $ &program.items).labelled $ &program.labels
-  table.keeps_ladders := kept
-  table.source := source.to_string ()
-  _arity   = ArityScope::enter table
+  mut table = (ArityTable.from_items $ &program.items).labelled $ &program.labels
+  table.keeps_ladders = kept
+  table.source = source.to_string!
+  _arity   = ArityScope.enter table
   merged   = merged_imports $ &program.items
-  mut out  = items_text (&merged) 0 source
+  out      = items_text merged 0 source
   trailing = settled_leading $ &program.trailing
-  | !out.is_empty () =
+  | not out.is_empty! =
     out.push '\n'
-    | !trailing.is_empty () = out.push '\n'
+    | not trailing.is_empty! = out.push '\n'
   mut it = (&trailing).into_iter ()
   loop
     Some trivium = it.next () else break
@@ -50,13 +50,7 @@ format_with program source kept =
 
 pub format_items : &[Item] -> &str -> String
 format_items items source =
-  program = Program {
-    items = items.to_vec (),
-    span = (0, 0),
-    trailing = Vec::new (),
-    labels = Vec::new (),
-    units = Vec::new (),
-  }
+  program = Program items: items.to_vec! span: (0, 0) trailing: Vec.new! labels: Vec.new! units: Vec.new!
   format (&program) source
 ```
 
@@ -65,11 +59,11 @@ format_items items source =
 ```voltaic
 pub(crate) trimmed_tail : String -> String
 trimmed_tail text =
-  mut text = text
+  text = text
   loop
-    | !text.ends_with "\n\n" =
+    | not text.ends_with "\n\n" =
       break
-    text.pop ()
+    text.pop!
   text
 ```
 
@@ -82,87 +76,87 @@ next and the crate's own paths last.
 ```voltaic
 pub(crate) merged_imports : &[Item] -> Vec Item
 merged_imports items =
-  mut out : Vec Item       = Vec::new ()
-  mut run : Vec ImportDecl = Vec::new ()
+  out : Vec Item       = Vec.new!
+  run : Vec ImportDecl = Vec.new!
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::Import decl = run.push (decl.clone ())
-    | _                         =
-      out.extend (import_run $ std::mem::take $ &mut run)
-      out.push (item.clone ())
+    | item is Item.Import decl = run.push decl.clone!
+    | _                        =
+      out.extend (import_run $ std.mem.take $ &mut run)
+      out.push item.clone!
   out.extend (import_run run)
   out
 
 pub(crate) import_run : Vec ImportDecl -> Vec Item
 import_run run =
-  Some first = run.first () else return Vec::new ()
-  cut = (first.leading.iter ().rposition stays_on_top).map_or 0 (\at -> at + 1)
-  head : Vec Trivia = first.leading[0..cut].to_vec ()
-  mut groups : Vec ImportDecl = Vec::new ()
-  mut members : Vec (Vec String) = Vec::new ()
-  mut kept : Vec ImportDecl = Vec::new ()
-  mut it = run.iter ().enumerate ()
+  Some first = run.first! else return Vec.new!
+  cut = (first.leading.iter!.rposition stays_on_top).map_or 0 (at -> at + 1)
+  head : Vec Trivia = first.leading[0..cut].to_vec!
+  groups : Vec ImportDecl = Vec.new!
+  members : Vec (Vec String) = Vec.new!
+  kept : Vec ImportDecl = Vec.new!
+  mut it = run.iter!.enumerate!
   loop
     Some pair = it.next () else break
-    mut decl = pair.1.clone ()
+    mut decl = pair.1.clone!
     skip =
       | pair.0 == 0 = cut
       | _           = 0
-    decl.leading := ((decl.leading.iter ().skip skip).filter (\t -> t.kind != TriviaKind::BlankLines)).cloned ().collect ()
+    decl.leading = ((decl.leading.iter!.skip skip).filter (t -> t.kind != TriviaKind.BlankLines)).cloned!.collect!
     | (mergeable $ &decl) is Some split =
-      found = groups.iter ().position (\g -> g.path == split.0 && g.visibility == decl.visibility)
+      found = groups.iter!.position (g -> g.path == split.0 and g.visibility == decl.visibility)
       | found is Some at =
         groups[at].leading.extend decl.leading
         members[at].extend split.1
       | found is None    =
-        decl.path := split.0
+        decl.path = split.0
         groups.push decl
         members.push split.1
     | (mergeable $ &decl) is None       = kept.push decl
-  mut it = groups.iter_mut ().zip members
+  mut it = groups.iter_mut!.zip members
   loop
     Some pair = it.next () else break
-    pair.0.path := braced (&pair.0.path) pair.1
+    pair.0.path = braced (&pair.0.path) pair.1
   kept.extend groups
-  kept.sort_by_key (\d -> (import_group d, d.path.clone (), visibility_text $ &d.visibility))
-  | kept.first_mut () is Some top =
-    mut leading = head
+  kept.sort_by_key (d -> (import_group d, d.path.clone!, visibility_text $ &d.visibility))
+  | kept.first_mut! is Some top =
+    leading = head
     leading.append (&mut top.leading)
-    top.leading := leading
-  (kept.into_iter ().map Item::Import).collect ()
+    top.leading = leading
+  (kept.into_iter!.map Item.Import).collect!
 
 pub(crate) stays_on_top : &Trivia -> bool
 stays_on_top trivium =
-  | trivium.kind is TriviaKind::BlankLines or TriviaKind::InnerAttribute or TriviaKind::InnerDocComment = true
-  | _                                                                                                   = false
+  | trivium.kind is TriviaKind.BlankLines or TriviaKind.InnerAttribute or TriviaKind.InnerDocComment = true
+  | _                                                                                                = false
 
 pub(crate) mergeable : &ImportDecl -> Option (String, Vec String)
 mergeable decl =
-  attributed = decl.leading.iter ().any (\t -> t.kind == TriviaKind::Attribute)
-  | decl.alias.is_some () || attributed || decl.path.contains " as " =
+  attributed = decl.leading.iter!.any (t -> t.kind == TriviaKind.Attribute)
+  | decl.alias.is_some! or attributed or decl.path.contains " as " =
     return None
-  path = decl.path.as_str ()
+  path = decl.path.as_str!
   | path.ends_with '}' =
     open   = path.find '{'
     prefix = path[0..open].strip_suffix "::"
-    inner  = &path[open + 1..path.len () - 1]
-    | prefix.is_empty () || inner.contains '{' =
+    inner  = &path[open + 1..path.len! - 1]
+    | prefix.is_empty! or inner.contains '{' =
       return None
-    names : Vec String = (((inner.split ',').map (\name -> name.trim ().to_string ())).filter (\name -> !name.is_empty ())).collect ()
-    return Some (prefix.to_string (), names)
+    names : Vec String = (((inner.split ',').map (name -> name.trim!.to_string!)).filter (name -> not name.is_empty!)).collect!
+    return Some (prefix.to_string!, names)
   split = (path.rsplit_once "::")?
-  | split.0.is_empty () || split.1 == "*" =
+  | split.0.is_empty! or split.1 == "*" =
     return None
-  Some (split.0.to_string (), vec! \-> split.1.to_string ())
+  Some (split.0.to_string!, vec $ split.1.to_string!)
 
 pub(crate) braced : &str -> Vec String -> String
 braced prefix names =
-  mut names = names
-  names.sort_by_key (\name -> (name != "self", name.clone ()))
-  names.dedup ()
-  | names.as_slice () is [only] && only != "self" = format! \-> "{prefix}::{only}"
-  | _                                             =
+  names = names
+  names.sort_by_key (name -> (name != "self", name.clone!))
+  names.dedup!
+  | names.as_slice! is [only] and only != "self" = format! \-> "{prefix}::{only}"
+  | _                                            =
     mut out = format! \-> "{prefix}::"
     out.push '{'
     out.push_str (&names.join ", ")
@@ -179,9 +173,9 @@ render (it Pattern) _indent _src = pattern_text it
 
 pub(crate) import_group : &ImportDecl -> u8
 import_group decl =
-  first = (decl.path.split "::").next ().unwrap_or ""
-  | first == "std" || first == "core" || first == "alloc"   = 1
-  | first == "crate" || first == "super" || first == "self" = 3
+  first = (decl.path.split "::").next!.unwrap_or ""
+  | first == "std" or first == "core" or first == "alloc"   = 1
+  | first == "crate" or first == "super" or first == "self" = 3
   | _                                                       = 2
 
 rust """
@@ -200,43 +194,40 @@ each argument label. These live in a thread-local `ArityTable` while a program i
 pub(crate) data ArityScope
   previous ArityTable
 
-pub(crate) ArityScope::enter : ArityTable -> Self
-ArityScope::enter table =
-  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
-  ArityScope {
-    previous,
-  }
+pub(crate) ArityScope.enter : ArityTable -> Self
+ArityScope.enter table =
+  previous = IN_SCOPE.with_borrow_mut (slot -> std.mem.replace slot table)
+  ArityScope previous: previous
 
-pub(crate) ArityScope::arity_of : &str -> Option usize
-ArityScope::arity_of name = IN_SCOPE.with_borrow (\table -> table.arity_of name)
+pub(crate) ArityScope.arity_of : &str -> Option usize
+ArityScope.arity_of name = IN_SCOPE.with_borrow (table -> table.arity_of name)
 
-pub(crate) ArityScope::keeps_ladders : bool
-ArityScope::keeps_ladders = IN_SCOPE.with_borrow (\table -> table.keeps_ladders)
+pub(crate) ArityScope.keeps_ladders : bool
+ArityScope.keeps_ladders = IN_SCOPE.with_borrow (table -> table.keeps_ladders)
 
-pub(crate) ArityScope::label_of : Span -> Option String
-ArityScope::label_of span = IN_SCOPE.with_borrow (\table -> table.label_of span)
+pub(crate) ArityScope.label_of : Span -> Option String
+ArityScope.label_of span = IN_SCOPE.with_borrow (table -> table.label_of span)
 
-pub(crate) ArityScope::written : Span -> String
-ArityScope::written span = IN_SCOPE.with_borrow (\table -> table.written span)
+pub(crate) ArityScope.written : Span -> String
+ArityScope.written span = IN_SCOPE.with_borrow (table -> table.written span)
 
-pub(crate) ArityScope::keep : Span -> ()
-ArityScope::keep span = IN_SCOPE.with_borrow_mut (\table -> table.kept.push span)
+pub(crate) ArityScope.keep : Span -> ()
+ArityScope.keep span = IN_SCOPE.with_borrow_mut (table -> table.kept.push span)
 
-pub(crate) ArityScope::kept : Span -> bool
-ArityScope::kept span = IN_SCOPE.with_borrow (\table -> table.kept.contains (&span))
+pub(crate) ArityScope.kept : Span -> bool
+ArityScope.kept span = IN_SCOPE.with_borrow (table -> table.kept.contains (&span))
 
-pub(crate) ArityScope::in_block : bool
-ArityScope::in_block = IN_SCOPE.with_borrow (\table -> table.in_block)
+pub(crate) ArityScope.in_block : bool
+ArityScope.in_block = IN_SCOPE.with_borrow (table -> table.in_block)
 
-pub(crate) ArityScope::block : bool -> bool
-ArityScope::block inside = IN_SCOPE.with_borrow_mut (\table -> std::mem::replace (&mut table.in_block) inside)
+pub(crate) ArityScope.block : bool -> bool
+ArityScope.block inside = IN_SCOPE.with_borrow_mut (table -> std.mem.replace (&mut table.in_block) inside)
 
 instance Drop ArityScope
   drop : &mut Self -> ()
   drop it =
-    restored = std::mem::take $ &mut it.previous
-    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
-    ()
+    restored = std.mem.take $ &mut it.previous
+    _dropped = IN_SCOPE.with_borrow_mut (slot -> std.mem.replace slot restored)
 ```
 
 `ArityTable` maps function names to arities, dropping a name declared twice with two
@@ -255,45 +246,44 @@ pub(crate) data ArityTable
 
   pub(crate) written : &Self -> Span -> String
   written span =
-    n  = source.len ()
+    n  = source.len!
     lo = n.min span.0
     hi = n.min span.1
-    | lo < hi && source.is_char_boundary lo && source.is_char_boundary hi = source[lo..hi].to_string ()
-    | _                                                                             = String::new ()
+    | lo < hi and source.is_char_boundary lo and source.is_char_boundary hi = source[lo..hi].to_string!
+    | _                                                                               = String.new!
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl     =
-        arity = decl.sig.params.len ()
-        clash = (arities.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
-        | clash = ambiguous.push (decl.name.text.clone ())
-      | item is Item::Module decl =
+      | item is Item.Fn decl     =
+        arity = decl.sig.params.len!
+        clash = (arities.insert decl.name.text.clone! arity).is_some_and (!= arity)
+        | clash = ambiguous.push decl.name.text.clone!
+      | item is Item.Module decl =
         | &decl.items is Some inner = it.gather inner ambiguous
-      | _                         = ()
-    ()
+      | _                        = ()
 
   pub(crate) arity_of : &str -> Option usize
-  arity_of name = (arities.get name).copied ()
+  arity_of name = (arities.get name).copied!
 
   pub(crate) label_of : Span -> Option String
-  label_of span = (labels.get (&span)).cloned ()
+  label_of span = (labels.get (&span)).cloned!
 
   pub(crate) labelled : Self -> &[ArgLabel] -> Self
   labelled found =
     mut table = it
-    mut each = found.iter ()
+    mut each = found.iter!
     loop
       Some one = each.next () else break
-      table.labels.insert one.span (one.name.text.clone ())
+      table.labels.insert one.span one.name.text.clone!
     table
 
-pub(crate) ArityTable::from_items : &[Item] -> Self
-ArityTable::from_items items =
-  mut table     = ArityTable::default ()
-  mut ambiguous = Vec::new ()
+pub(crate) ArityTable.from_items : &[Item] -> Self
+ArityTable.from_items items =
+  table     = ArityTable.default!
+  ambiguous = Vec.new!
   table.gather items (&mut ambiguous)
   mut it = ambiguous.into_iter ()
   loop
@@ -319,29 +309,29 @@ brackets must stay, because the `or` after it would otherwise continue its patte
 pub(crate) dotted : &str -> Span -> String
 dotted text span =
   spelled : String = text.replace "::" "."
-  | spelled != text && (ArityScope::written span).starts_with (&spelled) = spelled
-  | _                                                                    = text.to_string ()
+  | spelled != text and (ArityScope.written span).starts_with (&spelled) = spelled
+  | _                                                                    = text.to_string!
 
 pub(crate) bang_call : &[Expr] -> bool
 bang_call args =
-  | args.len () == 1 && &args[0] is Expr::Unit { span } = span.1 == span.0 + 1
-  | _                                                   = false
+  | args.len! == 1 and &args[0] is Expr.Unit { span } = span.1 == span.0 + 1
+  | _                                                 = false
 
 pub(crate) bare_lambda : Span -> bool
 bare_lambda span =
-  written = ArityScope::written span
-  rest    = written.trim_start ()
-  after   = (rest.strip_prefix "move").map_or rest (\r -> r.trim_start ())
-  !written.is_empty () && !after.starts_with '\\'
+  written = ArityScope.written span
+  rest    = written.trim_start!
+  after   = (rest.strip_prefix "move").map_or rest (r -> r.trim_start!)
+  not written.is_empty! and not after.starts_with '\\'
 
 pub(crate) worded : usize -> usize -> &str -> bool
 worded from to word =
-  gap = ArityScope::written (from, to)
-  (gap.split (\c : char -> !c.is_alphanumeric () && c != '_')).any (\w -> w == word)
+  gap = ArityScope.written (from, to)
+  (gap.split ((c : char) -> not c.is_alphanumeric! and c != '_')).any (w -> w == word)
 
 pub(crate) worded_not : Span -> bool
 worded_not span =
-  written = ArityScope::written span
-  rest    = written.trim_start ()
-  rest.starts_with "not" && !(rest[3..rest.len ()].starts_with (\c : char -> c.is_alphanumeric () || c == '_'))
+  written = ArityScope.written span
+  rest    = written.trim_start!
+  rest.starts_with "not" and not (rest[3..rest.len!].starts_with ((c : char) -> c.is_alphanumeric! or c == '_'))
 ```

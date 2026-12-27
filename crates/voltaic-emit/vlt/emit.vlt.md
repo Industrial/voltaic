@@ -4,7 +4,9 @@
 text to read spellings from.
 
 ```voltaic
-import crate::expr::emit_with_map
+@!voltaic::propagate
+
+import crate.expr.emit_with_map
 
 pub emit : &Program -> String
 emit program = (emit_with_map program "" "").0

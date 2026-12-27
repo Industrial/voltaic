@@ -5,14 +5,16 @@ a slice pattern over bytes followed by `let`s computing its fields, which `binar
 `field_lets` produce. `arm_pattern_text` writes an arm's pattern, breaking a wide one.
 
 ```voltaic
-import std::cell::RefCell
+@!voltaic::propagate
 
-import voltaic_ast::binary_lowering
+import std.cell.RefCell
 
-import crate::sink::RUST_INDENT
+import voltaic_ast.binary_lowering
+
+import crate.sink.RUST_INDENT
 
 pub(crate) pattern_text : &Pattern -> String
-pattern_text pattern = (expanded pattern 0).rust_text ()
+pattern_text pattern = (expanded pattern 0).rust_text!
 
 pub(crate) binary_of : &Pattern -> Option BinaryLowering
 binary_of pattern =
@@ -21,22 +23,22 @@ binary_of pattern =
     tail,
     ..
   } = expanded pattern 0 else return None
-  (binary_lowering (&fields) (tail.as_deref ())).ok ()
+  (binary_lowering (&fields) tail.as_deref!).ok!
 
 pub(crate) field_lets : &Pattern -> Vec String
 field_lets pattern =
-  Some lowered = binary_of pattern else return Vec::new ()
-  (lowered.fields.iter ().map (\f -> format! \-> "let {f.0} = {f.1};")).collect ()
+  Some lowered = binary_of pattern else return Vec.new!
+  (lowered.fields.iter!.map (f -> format "let {f.0} = {f.1};")).collect!
 
 pub(crate) arm_pattern_text : &Pattern -> usize -> usize -> String
 arm_pattern_text pattern indent after =
   flat = pattern_text pattern
   Some lowered = binary_of pattern else return flat
-  | indent + flat.len () + after <= RUST_MAX_WIDTH && flat.len () <= RUST_ARRAY_WIDTH + 2 =
+  | indent + flat.len! + after <= RUST_MAX_WIDTH and flat.len! <= RUST_ARRAY_WIDTH + 2 =
     return flat
-  inner   = " ".repeat (indent + RUST_INDENT)
-  mut out = String::from "[\n"
-  mut it = lowered.items.iter ()
+  inner = " ".repeat (indent + RUST_INDENT)
+  out   = String.from "[\n"
+  mut it = lowered.items.iter!
   loop
     Some item = it.next () else break
     out.push_str (&inner)
@@ -58,61 +60,61 @@ argument in place of a synonym's parameter.
 pub(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
   | depth >= 16 =
-    return pattern.clone ()
+    return pattern.clone!
 
-  | pattern is Pattern::Binding name             =
-    Some decl = SynonymScope::lookup $ &name.text else return pattern.clone ()
-    | !decl.params.is_empty () =
-      return pattern.clone ()
+  | pattern is Pattern.Binding name             =
+    Some decl = SynonymScope.lookup $ &name.text else return pattern.clone!
+    | not decl.params.is_empty! =
+      return pattern.clone!
     expanded (&decl.body) $ depth + 1
-  | pattern is Pattern::Apply { path, args, .. } =
-    Some decl = SynonymScope::lookup path else return rebuilt pattern depth
-    | decl.params.len () != args.len () =
+  | pattern is Pattern.Apply { path, args, .. } =
+    Some decl = SynonymScope.lookup path else return rebuilt pattern depth
+    | decl.params.len! != args.len! =
       return rebuilt pattern depth
-    mut body = decl.body.clone ()
-    mut it = decl.params.iter ().enumerate ()
+    body = decl.body.clone!
+    mut it = decl.params.iter!.enumerate!
     loop
       Some pair = it.next () else break
-      body := substituted (&body) (&pair.1.text) $ &args[pair.0]
+      body = substituted (&body) (&pair.1.text) $ &args[pair.0]
     expanded (&body) $ depth + 1
-  | _                                            = rebuilt pattern depth
+  | _                                           = rebuilt pattern depth
 
 pub(crate) rebuilt : &Pattern -> usize -> Pattern
 rebuilt pattern depth =
-  | pattern is Pattern::Apply { path, args, span }          =
-    grown : Vec Pattern = (args.iter ().map (\a -> expanded a $ depth + 1)).collect ()
-    Pattern::Apply {
-      path = path.clone (),
+  | pattern is Pattern.Apply { path, args, span }          =
+    grown : Vec Pattern = (args.iter!.map (a -> expanded a $ depth + 1)).collect!
+    Pattern.Apply {
+      path = path.clone!,
       args = grown,
       span = *span,
     }
-  | pattern is Pattern::Tuple { items, span }               =
-    grown : Vec Pattern = (items.iter ().map (\i -> expanded i $ depth + 1)).collect ()
-    Pattern::Tuple {
+  | pattern is Pattern.Tuple { items, span }               =
+    grown : Vec Pattern = (items.iter!.map (i -> expanded i $ depth + 1)).collect!
+    Pattern.Tuple {
       items = grown,
       span = *span,
     }
-  | pattern is Pattern::Slice { items, span }               =
-    grown : Vec Pattern = (items.iter ().map (\i -> expanded i $ depth + 1)).collect ()
-    Pattern::Slice {
+  | pattern is Pattern.Slice { items, span }               =
+    grown : Vec Pattern = (items.iter!.map (i -> expanded i $ depth + 1)).collect!
+    Pattern.Slice {
       items = grown,
       span = *span,
     }
-  | pattern is Pattern::Or alts                             =
-    grown : Vec Pattern = (alts.iter ().map (\a -> expanded a $ depth + 1)).collect ()
-    Pattern::Or grown
-  | pattern is Pattern::As { name, inner, span }            = Pattern::As {
-    name = name.clone (),
-    inner = Box::new $ expanded inner $ depth + 1,
+  | pattern is Pattern.Or alts                             =
+    grown : Vec Pattern = (alts.iter!.map (a -> expanded a $ depth + 1)).collect!
+    Pattern.Or grown
+  | pattern is Pattern.As { name, inner, span }            = Pattern.As {
+    name = name.clone!,
+    inner = Box.new $ expanded inner $ depth + 1,
     span = *span,
   }
-  | pattern is Pattern::Record { path, fields, rest, span } = Pattern::Record {
-    path = path.clone (),
-    fields = fields.clone (),
-    rest = *rest || !(PhantomScope::fields_of path).is_empty (),
+  | pattern is Pattern.Record { path, fields, rest, span } = Pattern.Record {
+    path = path.clone!,
+    fields = fields.clone!,
+    rest = *rest or not (PhantomScope.fields_of path).is_empty!,
     span = *span,
   }
-  | _                                                       = pattern.clone ()
+  | _                                                      = pattern.clone!
 
 substituted_field : &BitField -> &str -> &Pattern -> BitField
 substituted_field field param actual = BitField {
@@ -124,51 +126,51 @@ substituted_field field param actual = BitField {
 
 substituted_tail : &Pattern -> &str -> &Pattern -> Pattern
 substituted_tail tail param actual =
-  | tail is Pattern::NamedRest { name, span } && name.text == param && actual is Pattern::Binding renamed = Pattern::NamedRest {
-    name = renamed.clone (),
+  | tail is Pattern.NamedRest { name, span } and name.text == param and actual is Pattern.Binding renamed = Pattern.NamedRest {
+    name = renamed.clone!,
     span = *span,
   }
-  | tail is Pattern::NamedRest { name, span } && name.text == param && actual is Pattern::Wildcard _      = Pattern::Rest $ *span
-  | _                                                                                                     = tail.clone ()
+  | tail is Pattern.NamedRest { name, span } and name.text == param and actual is Pattern.Wildcard _      = Pattern.Rest $ *span
+  | _                                                                                                     = tail.clone!
 
 pub(crate) substituted : &Pattern -> &str -> &Pattern -> Pattern
 substituted body param actual =
-  | body is Pattern::Binding name                  =
-    | name.text == param = actual.clone ()
-    | _                  = body.clone ()
-  | body is Pattern::Apply { path, args, span }    =
-    grown : Vec Pattern = (args.iter ().map (\a -> substituted a param actual)).collect ()
-    Pattern::Apply {
-      path = path.clone (),
+  | body is Pattern.Binding name                  =
+    | name.text == param = actual.clone!
+    | _                  = body.clone!
+  | body is Pattern.Apply { path, args, span }    =
+    grown : Vec Pattern = (args.iter!.map (a -> substituted a param actual)).collect!
+    Pattern.Apply {
+      path = path.clone!,
       args = grown,
       span = *span,
     }
-  | body is Pattern::Tuple { items, span }         =
-    grown : Vec Pattern = (items.iter ().map (\i -> substituted i param actual)).collect ()
-    Pattern::Tuple {
+  | body is Pattern.Tuple { items, span }         =
+    grown : Vec Pattern = (items.iter!.map (i -> substituted i param actual)).collect!
+    Pattern.Tuple {
       items = grown,
       span = *span,
     }
-  | body is Pattern::Slice { items, span }         =
-    grown : Vec Pattern = (items.iter ().map (\i -> substituted i param actual)).collect ()
-    Pattern::Slice {
+  | body is Pattern.Slice { items, span }         =
+    grown : Vec Pattern = (items.iter!.map (i -> substituted i param actual)).collect!
+    Pattern.Slice {
       items = grown,
       span = *span,
     }
-  | body is Pattern::Or alts                       =
-    grown : Vec Pattern = (alts.iter ().map (\a -> substituted a param actual)).collect ()
-    Pattern::Or grown
-  | body is Pattern::As { name, inner, span }      = Pattern::As {
-    name = name.clone (),
-    inner = Box::new $ substituted inner param actual,
+  | body is Pattern.Or alts                       =
+    grown : Vec Pattern = (alts.iter!.map (a -> substituted a param actual)).collect!
+    Pattern.Or grown
+  | body is Pattern.As { name, inner, span }      = Pattern.As {
+    name = name.clone!,
+    inner = Box.new $ substituted inner param actual,
     span = *span,
   }
-  | body is Pattern::Binary { fields, tail, span } = Pattern::Binary {
-    fields = (fields.iter ().map (\f -> substituted_field f param actual)).collect (),
-    tail = tail.as_ref ().map (\t -> Box::new $ substituted_tail t param actual),
+  | body is Pattern.Binary { fields, tail, span } = Pattern.Binary {
+    fields = (fields.iter!.map (f -> substituted_field f param actual)).collect!,
+    tail = tail.as_ref!.map (t -> Box.new $ substituted_tail t param actual),
     span = *span,
   }
-  | _                                              = body.clone ()
+  | _                                             = body.clone!
 
 rust """
   thread_local! {{
@@ -189,37 +191,36 @@ emitted, installed by `SynonymScope::enter`.
 pub(crate) data SynonymScope
   previous SynonymTable
 
-pub(crate) SynonymScope::enter : SynonymTable -> Self
-SynonymScope::enter table =
-  previous = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot table)
+pub(crate) SynonymScope.enter : SynonymTable -> Self
+SynonymScope.enter table =
+  previous = IN_SCOPE.with_borrow_mut (slot -> std.mem.replace slot table)
   SynonymScope {
     previous,
   }
 
-pub(crate) SynonymScope::lookup : &str -> Option voltaic_ast::PatternSynonym
-SynonymScope::lookup name = IN_SCOPE.with_borrow (\table -> table.get name)
+pub(crate) SynonymScope.lookup : &str -> Option voltaic_ast.PatternSynonym
+SynonymScope.lookup name = IN_SCOPE.with_borrow (table -> table.get name)
 
 instance Drop SynonymScope
   drop : &mut Self -> ()
   drop it =
-    restored = std::mem::take $ &mut it.previous
-    _dropped = IN_SCOPE.with_borrow_mut (\slot -> std::mem::replace slot restored)
-    ()
+    restored = std.mem.take $ &mut it.previous
+    _dropped = IN_SCOPE.with_borrow_mut (slot -> std.mem.replace slot restored)
 
 @derive Debug Clone Default
 pub(crate) data SynonymTable
-  by_name (std::collections::BTreeMap String PatternSynonym)
+  by_name (std.collections.BTreeMap String PatternSynonym)
 
   pub(crate) get : &str -> Option PatternSynonym
-  get name = (by_name.get name).cloned ()
+  get name = (by_name.get name).cloned!
 
-pub(crate) SynonymTable::from_items : &[Item] -> Self
-SynonymTable::from_items items =
-  mut by_name = std::collections::BTreeMap::new ()
+pub(crate) SynonymTable.from_items : &[Item] -> Self
+SynonymTable.from_items items =
+  by_name = std.collections.BTreeMap.new!
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | item is Item::PatternSynonym decl = by_name.insert (decl.name.text.clone ()) (decl.clone ())
+    | item is Item.PatternSynonym decl = by_name.insert decl.name.text.clone! decl.clone!
   SynonymTable {
     by_name,
   }
@@ -241,51 +242,49 @@ records those fields by type, so a record literal or pattern can fill them in, a
 pub(crate) data PhantomScope
   previous PhantomTable
 
-pub(crate) PhantomScope::enter : PhantomTable -> Self
-PhantomScope::enter table =
-  previous = MARKERS.with_borrow_mut (\slot -> std::mem::replace slot table)
+pub(crate) PhantomScope.enter : PhantomTable -> Self
+PhantomScope.enter table =
+  previous = MARKERS.with_borrow_mut (slot -> std.mem.replace slot table)
   PhantomScope {
     previous,
   }
 
-pub(crate) PhantomScope::fields_of : &str -> Vec String
-PhantomScope::fields_of path =
-  named = (path.rsplit "::").next ().unwrap_or path
-  MARKERS.with_borrow (\table -> table.markers_of named)
+pub(crate) PhantomScope.fields_of : &str -> Vec String
+PhantomScope.fields_of path =
+  named = (path.rsplit "::").next!.unwrap_or path
+  MARKERS.with_borrow (table -> table.markers_of named)
 
 instance Drop PhantomScope
   drop : &mut Self -> ()
   drop it =
-    restored = std::mem::take $ &mut it.previous
-    _dropped = MARKERS.with_borrow_mut (\slot -> std::mem::replace slot restored)
-    ()
+    restored = std.mem.take $ &mut it.previous
+    _dropped = MARKERS.with_borrow_mut (slot -> std.mem.replace slot restored)
 
 @derive Debug Clone Default
 pub(crate) data PhantomTable
-  by_name (std::collections::BTreeMap String (Vec String))
+  by_name (std.collections.BTreeMap String (Vec String))
 
   pub(crate) markers_of : &str -> Vec String
-  markers_of name = (by_name.get name).cloned ().unwrap_or_default ()
+  markers_of name = (by_name.get name).cloned!.unwrap_or_default!
 
   gather : &mut Self -> &[Item] -> ()
   gather items =
-    mut each = items.iter ()
+    mut each = items.iter!
     loop
       Some item = each.next () else break
-      | item is Item::Data decl && !decl.phantoms ().is_empty () =
-        by_name.insert (decl.name.text.clone ()) (phantom_fields decl)
+      | item is Item.Data decl and not decl.phantoms!.is_empty! =
+        by_name.insert decl.name.text.clone! (phantom_fields decl)
         ()
-      | item is Item::Module decl                                =
+      | item is Item.Module decl                                =
         | &decl.items is Some inner = it.gather inner
-      | _                                                        = ()
-    ()
+      | _                                                       = ()
 
-pub(crate) PhantomTable::from_items : &[Item] -> Self
-PhantomTable::from_items items =
-  mut table = PhantomTable::default ()
+pub(crate) PhantomTable.from_items : &[Item] -> Self
+PhantomTable.from_items items =
+  table = PhantomTable.default!
   table.gather items
   table
 
 pub(crate) phantom_fields : &DataDecl -> Vec String
-phantom_fields decl = (decl.phantoms ().iter ().map (\p -> format! \-> "__vlt_{(.to_lowercase p)}")).collect ()
+phantom_fields decl = (decl.phantoms!.iter!.map (p -> format "__vlt_{(.to_lowercase p)}")).collect!
 ```

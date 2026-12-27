@@ -7,9 +7,11 @@ A `Use` is one call of a generic function, with what each of its type variables 
 instantiated to there.
 
 ```voltaic
-import voltaic_ast::Span
+@!voltaic::propagate
 
-import crate::ty::Ty
+import voltaic_ast.Span
+
+import crate.ty.Ty
 ```
 
 An `Instantiation` holds the span of the use and the constructor type it was used at.
@@ -24,8 +26,8 @@ pub data Instantiation
 
   pub is_ground : bool
   is_ground =
-    | &constructor is Ty::Con { name, .. } = name != crate::ty::ARROW && constructor.is_resolved ()
-    | _                                         = false
+    | &constructor is Ty.Con { name, .. } = name != crate.ty.ARROW and constructor.is_resolved!
+    | _                                        = false
 ```
 
 A `Use` names the generic function, the span of the call, and each type variable paired with
@@ -43,9 +45,6 @@ pub data Use
 constraints are generated, and the driver calls it again with the constructor resolved.
 
 ```voltaic
-pub Instantiation::at : Span -> Ty -> Self
-Instantiation::at span constructor = Instantiation {
-  span,
-  constructor,
-}
+pub Instantiation.at : Span -> Ty -> Self
+Instantiation.at span constructor = Instantiation span: span constructor: constructor
 ```

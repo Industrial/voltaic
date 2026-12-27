@@ -8,18 +8,20 @@ to a dependency that published it in its sidecar. The design, with `@checked`, i
 [doc 95 §10.14](<../../../docs/95 - 97 - Refinements.md#1014-design-by-contract-postconditions-and-checked-155>).
 
 ```voltaic
-import voltaic_ast::Span
+@!voltaic::propagate
 
-import crate::contract::Problem
-import crate::fragment::{read, term_of}
-import crate::predicate::{Comparison, LEN, integer_kind}
-import crate::sidecar::{Judgement, Sidecar}
+import voltaic_ast.Span
+
+import crate.contract.Problem
+import crate.fragment.{read, term_of}
+import crate.predicate.{Comparison, LEN, integer_kind}
+import crate.sidecar.{Judgement, Sidecar}
 ```
 
 `RESULT` is the name a postcondition gives the function's result.
 
 ```voltaic
-pub const RESULT : &str = "result"
+pub RESULT : &str = "result"
 ```
 
 A `Promise` is a function's postcondition as read, with its span and whether it is
@@ -61,22 +63,22 @@ pub data Ensured
 
   pub at_call : &Self -> &str -> &[Expr] -> Option Predicate
   at_call binder args =
-    | args.len () != arity =
+    | args.len! != arity =
       return None
-    mut map = BTreeMap::new ()
-    _       = map.insert (RESULT.to_string ()) (Term::variable binder)
-    _       = map.insert (format! \-> "{LEN}{RESULT}") (Term::length_of binder)
-    mut each = names.iter ()
+    mut map = BTreeMap.new!
+    _       = map.insert RESULT.to_string! (Term.variable binder)
+    _       = map.insert (format "{LEN}{RESULT}") (Term.length_of binder)
+    mut each = names.iter!
     loop
       Some pair = each.next () else break
-      arg  = (args.get pair.1)?
-      term = (modelled arg)?
-      | term.mentions ().iter ().any (\m -> mention_root m == binder) =
+      arg  = args.get pair.1
+      term = modelled arg
+      | term.mentions!.iter!.any (m -> mention_root m == binder) =
         return None
-      | named (&term) is Some name && !name.starts_with LEN           =
-        _ = map.insert (format! \-> "{LEN}{pair.0}") (Term::length_of $ &name)
-      _ = map.insert (pair.0.clone ()) term
-    | !predicate.mentions ().iter ().all (\m -> map.contains_key m) =
+      | named (&term) is Some name and not name.starts_with LEN  =
+        _ = map.insert (format "{LEN}{pair.0}") (Term.length_of $ &name)
+      _ = map.insert pair.0.clone! term
+    | not predicate.mentions!.iter!.all (m -> map.contains_key m) =
       return None
     Some $ predicate.substituted $ &map
 ```
@@ -89,32 +91,31 @@ stands.
 ```voltaic
 pub ensured_of : &FnDecl -> Option Ensured
 ensured_of f =
-  | f.owner.is_some () =
+  | f.owner.is_some! =
     return None
   Some (Ok promise) = promise_of f else return None
-  mut names : Vec (String, usize) = Vec::new ()
-  mut it = promise.predicate.mentions ().into_iter ()
+  names : Vec (String, usize) = Vec.new!
+  mut it = promise.predicate.mentions!.into_iter ()
   loop
     Some mention = it.next () else break
     root = mention_root $ &mention
-    | root == RESULT || names.iter ().any (\n -> n.0 == root) =
-      continue
-    at = (parameter_at f $ &root)?
-    names.push (root, at)
+    | root == RESULT or names.iter!.any (n -> n.0 == root) = ()
+    | _                                                    =
+      at = (~parameter_at f $ &root)?
+      names.push (root, at)
   predicate =
-    | promise.checked = promise.predicate.typed $ (promise_kinds f).as_slice ()
-    | _               = promise.predicate.trusted ()
-  Some (Ensured {
-    function = f.name.text.clone (),
-    arity = f.clauses.first ().map_or 0 (\c -> c.patterns.len ()),
-    names,
-    predicate,
-  })
+    | promise.checked = promise.predicate.typed $ (promise_kinds f).as_slice!
+    | _               = promise.predicate.trusted!
+  Some (Ensured
+    function: f.name.text.clone!
+    arity: f.clauses.first!.map_or 0 (c -> c.patterns.len!)
+    names: names
+    predicate: predicate)
 
 promise_kinds : &FnDecl -> Vec (String, String)
 promise_kinds f =
-  mut found = f.clauses.first ().map_or_else Vec::new (\c -> crate::hypothesis::kinds f c)
-  | &f.sig.ret is Some ret && integer_kind (&ret.text) = found.push (RESULT.to_string (), ret.text.trim ().to_string ())
+  found = f.clauses.first!.map_or_else Vec.new (c -> crate.hypothesis.kinds f c)
+  | &f.sig.ret is Some ret and integer_kind (&ret.text) = found.push (RESULT.to_string!, ret.text.trim!.to_string!)
   found
 ```
 
@@ -124,8 +125,8 @@ which is all a published postcondition is trusted to be.
 ```voltaic
 plain : &Predicate -> bool
 plain p =
-  | p is Predicate::Compare { left, right, .. } =
-    return (left.is_constant () || (named left).is_some ()) && (right.is_constant () || (named right).is_some ())
+  | p is Predicate.Compare { left, right, .. } =
+    return (left.is_constant! or (named left).is_some!) and (right.is_constant! or (named right).is_some!)
   false
 ```
 
@@ -137,41 +138,35 @@ published judgement's modes.
 ```voltaic
 pub ensured_in : &Program -> Vec Ensured
 ensured_in program =
-  mut found = Vec::new ()
-  mut it = program.items.iter ()
+  found = Vec.new!
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    | item is Item::Fn f && ensured_of f is Some one = found.push one
+    | item is Item.Fn f and ensured_of f is Some one = found.push one
   found
 
 pub ensured_published : &Sidecar -> Vec Ensured
 ensured_published sidecar =
-  mut found : Vec Ensured = Vec::new ()
-  mut it = sidecar.published.iter ()
+  found : Vec Ensured = Vec.new!
+  mut it = sidecar.published.iter!
   loop
     Some row = it.next () else break
-    params : Vec String   = ((Judgement::read $ &row.judgement).modes.iter ().map (\m -> m.0.clone ())).collect ()
-    parts : Vec Predicate = (((sidecar.contracts.iter ().filter (\c -> c.ensures && c.function == row.name)).filter_map (\c -> read_linear $ &c.predicate)).filter plain).collect ()
-    | parts.is_empty () || found.iter ().any (\e -> e.function == row.name) =
-      continue
-    predicate = Predicate::All parts
-    mut names : Vec (String, usize) = Vec::new ()
-    mut known = true
-    mut it1 = predicate.mentions ().into_iter ()
-    loop
-      Some mention = it1.next () else break
-      root = mention_root $ &mention
-      | root == RESULT || names.iter ().any (\n -> n.0 == root) =
-        continue
-      | params.iter ().position (\p -> *p == root) is Some at   = names.push (root, at)
-      | _                                                       =
-        known := false
-    | known = found.push (Ensured {
-      function = row.name.clone (),
-      arity = params.len (),
-      names,
-      predicate,
-    })
+    params : Vec String   = ((Judgement.read $ &row.judgement).modes.iter!.map (m -> m.0.clone!)).collect!
+    parts : Vec Predicate = (((sidecar.contracts.iter!.filter (c -> c.ensures and c.function == row.name)).filter_map (c -> read_linear $ &c.predicate)).filter plain).collect!
+    | parts.is_empty! or found.iter!.any (e -> e.function == row.name) = ()
+    | _                                                                =
+      predicate = Predicate.All parts
+      mut names : Vec (String, usize) = Vec.new!
+      mut known = true
+      mut it1 = predicate.mentions!.into_iter ()
+      loop
+        Some mention = it1.next () else break
+        root = mention_root $ &mention
+        | root == RESULT or names.iter!.any (n -> n.0 == root) = ()
+        | params.iter!.position (p -> *p == root) is Some at   = names.push (root, at)
+        | _                                                    =
+          known = false
+      | known = found.push (Ensured function: row.name.clone! arity: params.len! names: names predicate: predicate)
   found
 ```
 
@@ -183,70 +178,71 @@ its pieces, and `plain_name` accepts a name, with dots for field paths.
 ```voltaic
 pub read_linear : &str -> Option Predicate
 read_linear text =
-  words : Vec (&str) = text.split_whitespace ().collect ()
-  mut at             = None
-  mut op             = Comparison::Same
-  mut it = words.iter ().enumerate ()
+  words : Vec (&str) = text.split_whitespace!.collect!
+  at = None
+  op = Comparison.Same
+  mut it = words.iter!.enumerate!
   loop
     Some pair = it.next () else break
-    Some found = comparison_of pair.1 else continue
-    | at.is_some () =
-      return None
-    at := Some pair.0
-    op := found
+    | comparison_of pair.1 is Some found =
+      | at.is_some! =
+        return None
+      at = Some pair.0
+      op = found
   split = at?
-  left  = (linear_term $ &words[0..split])?
-  right = (linear_term $ &words[split + 1..words.len ()])?
-  Some $ Predicate::compare left op right
+  left  = linear_term $ &words[0..split]
+  right = linear_term $ &words[split + 1..words.len!]
+  Some $ Predicate.compare left op right
 
 comparison_of : &str -> Option Comparison
-comparison_of "<"  = Some Comparison::Below
-comparison_of "<=" = Some Comparison::AtMost
-comparison_of "==" = Some Comparison::Same
-comparison_of "!=" = Some Comparison::Different
-comparison_of ">=" = Some Comparison::AtLeast
-comparison_of ">"  = Some Comparison::Above
+comparison_of "<"  = Some Comparison.Below
+comparison_of "<=" = Some Comparison.AtMost
+comparison_of "==" = Some Comparison.Same
+comparison_of "!=" = Some Comparison.Different
+comparison_of ">=" = Some Comparison.AtLeast
+comparison_of ">"  = Some Comparison.Above
 comparison_of _    = None
 
 linear_term : &[&str] -> Option Term
 linear_term words =
-  | words.is_empty () =
+  | words.is_empty! =
     return None
-  mut total             = Term::literal 0
-  mut part : Vec (&str) = Vec::new ()
-  mut it = words.iter ().chain (std::iter::once $ &"+")
+  total             = Term.literal 0
+  part : Vec (&str) = Vec.new!
+  mut it = words.iter!.chain (std.iter.once $ &"+")
   loop
     Some word = it.next () else break
     | *word != "+" =
       part.push (*word)
-      continue
-    one = (linear_part $ part.as_slice ())?
-    total := total.plus (&one)
-    part.clear ()
+      ()
+    | _            =
+      one   = linear_part $ part.as_slice!
+      total = total.plus (&one)
+      part.clear!
   Some total
 
 linear_part : &[&str] -> Option Term
 linear_part words =
-  | words.len () == 2 && words[0] == "len" && plain_name words[1] =
-    return Some $ Term::length_of words[1]
-  | words.len () != 1                                             =
+  | words.len! == 2 and words[0] == "len" and plain_name words[1] =
+    return Some $ Term.length_of words[1]
+  | words.len! != 1                                               =
     return None
   word   = words[0]
-  parsed = word.parse () : Result i64 std::num::ParseIntError
+  parsed = word.parse! : Result i64 std.num.ParseIntError
   | parsed is Ok value                 =
-    return Some $ Term::literal value
+    return Some $ Term.literal value
   | word.split_once '*' is Some halves =
-    scale = halves.0.parse () : Result i64 std::num::ParseIntError
+    scale = halves.0.parse! : Result i64 std.num.ParseIntError
     Ok weight = scale else return None
-    | !plain_name halves.1 =
+    | not plain_name halves.1 =
       return None
-    return Some $ (Term::variable halves.1).scaled weight
+    return Some $ (Term.variable halves.1).scaled weight
   | plain_name word                    =
-    return Some $ Term::variable word
+    return Some $ Term.variable word
   None
 
 plain_name : &str -> bool
-plain_name word = word.chars ().next ().is_some_and (\c -> c.is_alphabetic () || c == '_') && word.chars ().all (\c -> c.is_alphanumeric () || c == '_' || c == '.')
+plain_name word = word.chars!.next!.is_some_and (c -> c.is_alphabetic! or c == '_') and word.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == '.')
 ```
 
 `named` answers the name a term is when it is exactly one name with weight one.
@@ -256,22 +252,22 @@ is a constant or a single name.
 ```voltaic
 named : &Term -> Option String
 named term =
-  | term.constant != 0 || !term.applied.is_empty () || term.weights.len () != 1 =
+  | term.constant != 0 or not term.applied.is_empty! or term.weights.len! != 1 =
     return None
-  pair = term.weights.iter ().next ()?
+  pair = term.weights.iter!.next!
   | *pair.1 != 1 =
     return None
-  Some $ pair.0.clone ()
+  Some $ pair.0.clone!
 
 modelled : &Expr -> Option Term
 modelled e =
-  | e is Expr::Paren { inner, .. }                              =
+  | e is Expr.Paren { inner, .. }                              =
     return modelled inner
-  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Ref =
+  | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Ref =
     return modelled operand
-  | _                                                           = ()
+  | _                                                          = ()
   Ok term = term_of e else return None
-  | term.applied.is_empty () && (term.weights.is_empty () || (named $ &term).is_some ()) =
+  | term.applied.is_empty! and (term.weights.is_empty! or (named $ &term).is_some!) =
     return Some term
   None
 ```
@@ -286,23 +282,18 @@ promise_of f =
   Some stated = &f.sig.ensures else return None
   name = &f.name.text
   | read (&stated.predicate) is Err refusal =
-    return Some $ Err $ refused (format! \-> "the `where result` on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span
-  predicate = (read $ &stated.predicate).unwrap_or_else (\_ -> Predicate::always ())
-  mut it = predicate.mentions ().into_iter ()
+    return Some $ Err $ refused (format "the `where result` on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span
+  predicate = (read $ &stated.predicate).unwrap_or_else (_ -> Predicate.always!)
+  mut it = predicate.mentions!.into_iter ()
   loop
     Some mention = it.next () else break
     root = mention_root $ &mention
-    | root == RESULT =
-      continue
-    Some at = parameter_at f $ &root else return Some $ Err $ refused (format! \-> "the `where result` on `{name}` is outside the decidable fragment at `{mention}`: a postcondition may mention only `result` and the parameters of the function it states") stated.span
-    | mutable_at f at =
-      return Some $ Err $ refused (format! \-> "the `where result` on `{name}` names `{root}`, which the function may change: a postcondition has no pre-state, so it may not name a `mut` or `&mut` parameter") stated.span
-  Some $ Ok (Promise {
-    function = name.clone (),
-    predicate,
-    span = stated.span,
-    checked = is_checked f,
-  })
+    | root == RESULT = ()
+    | _              =
+      Some at = ~parameter_at f $ &root else return Some $ Err $ refused (format "the `where result` on `{name}` is outside the decidable fragment at `{mention}`: a postcondition may mention only `result` and the parameters of the function it states") stated.span
+      | mutable_at f at =
+        return Some $ Err $ refused (format "the `where result` on `{name}` names `{root}`, which the function may change: a postcondition has no pre-state, so it may not name a `mut` or `&mut` parameter") stated.span
+  Some $ Ok (Promise function: name.clone! predicate: predicate span: stated.span checked: (is_checked f))
 ```
 
 `is_checked` says whether a function carries `@checked`, and `checks_at_run_time`
@@ -313,41 +304,37 @@ parameter's written type is mutable, and `refused` builds the fragment problem.
 
 ```voltaic
 pub is_checked : &FnDecl -> bool
-is_checked f = f.leading.iter ().any (\t -> t.is_checked_contract ())
+is_checked f = f.leading.iter!.any (t -> t.is_checked_contract!)
 
 pub checks_at_run_time : &FnDecl -> bool
-checks_at_run_time f = is_checked f && (f.sig.ensures.is_some () || f.clauses.iter ().any (\c -> !c.refinements.is_empty ()))
+checks_at_run_time f = is_checked f and (f.sig.ensures.is_some! or f.clauses.iter!.any (c -> not c.refinements.is_empty!))
 
 pub mention_root : &str -> String
 mention_root mention =
   bare = (mention.strip_prefix LEN).unwrap_or mention
-  ((bare.split '.').next ().unwrap_or bare).to_string ()
+  ((bare.split '.').next!.unwrap_or bare).to_string!
 
 pub parameter_at : &FnDecl -> &str -> Option usize
 parameter_at f name =
-  mut it = f.clauses.iter ()
+  mut it = f.clauses.iter!
   loop
     Some clause = it.next () else break
-    mut it1 = clause.patterns.iter ().enumerate ()
+    mut it1 = clause.patterns.iter!.enumerate!
     loop
       Some pair = it1.next () else break
-      | pair.1 is Pattern::Binding bound && bound.text == name =
+      | pair.1 is Pattern.Binding bound and bound.text == name =
         return Some pair.0
   None
 
 mutable_at : &FnDecl -> usize -> bool
 mutable_at f at =
-  | (f.sig.params.get at).and_then (\p -> p.ty.as_ref ()) is Some written =
-    text = written.text.trim ()
-    return text.starts_with "&mut" || text.starts_with "mut "
+  | (f.sig.params.get at).and_then (p -> p.ty.as_ref!) is Some written =
+    text = written.text.trim!
+    return text.starts_with "&mut" or text.starts_with "mut "
   false
 
 refused : String -> Span -> Problem
-refused message span = Problem {
-  message,
-  span,
-  fragment = true,
-}
+refused message span = Problem message: message span: span fragment: true
 ```
 
 `stated_contracts` lists every conjunct of every precondition and postcondition in a
@@ -357,22 +344,21 @@ predicate into its conjuncts.
 ```voltaic
 pub stated_contracts : &Program -> Vec Stated
 stated_contracts program =
-  mut found = Vec::new ()
-  mut it = program.items.iter ()
+  mut found = Vec.new!
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    Item::Fn f = item else continue
-    | f.leading.iter ().any (\t -> t.is_opaque ()) =
-      continue
-    mut it1 = f.clauses.iter ()
-    loop
-      Some clause = it1.next () else break
-      mut it2 = clause.refinements.iter ()
-      loop
-        Some refinement = it2.next () else break
-        Ok predicate = read $ &refinement.predicate else continue
-        stated f false (&predicate) $ &mut found
-    | promise_of f is Some (Ok promise) = stated f true (&promise.predicate) $ &mut found
+    | item is Item.Fn f =
+      | f.leading.iter!.any (t -> t.is_opaque!) = ()
+      | _                                       =
+        mut it1 = f.clauses.iter!
+        loop
+          Some clause = it1.next () else break
+          mut it2 = clause.refinements.iter!
+          loop
+            Some refinement = it2.next () else break
+            | (read $ &refinement.predicate) is Ok predicate = stated f false (&predicate) $ found
+        | promise_of f is Some (Ok promise) = stated f true (&promise.predicate) $ found
   found
 
 stated : &FnDecl -> bool -> &Predicate -> &mut Vec Stated -> ()
@@ -380,22 +366,17 @@ stated f ensures predicate found =
   mut it = (conjuncts predicate).into_iter ()
   loop
     Some part = it.next () else break
-    row = Stated {
-      function = f.name.text.clone (),
-      ensures,
-      predicate = part,
-    }
-    | !found.contains (&row) = found.push row
-  ()
+    row = Stated function: f.name.text.clone! ensures: ensures predicate: part
+    | not found.contains (&row) = found.push row
 
 conjuncts : &Predicate -> Vec String
 conjuncts predicate =
-  | predicate is Predicate::All parts =
-    mut found = Vec::new ()
-    mut it = parts.iter ()
+  | predicate is Predicate.All parts =
+    found = Vec.new!
+    mut it = parts.iter!
     loop
       Some part = it.next () else break
       found.extend (conjuncts part)
     found
-  | _                                 = vec! \-> predicate.to_string ()
+  | _                                = vec predicate.to_string!
 ```

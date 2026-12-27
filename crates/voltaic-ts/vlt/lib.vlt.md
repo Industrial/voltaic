@@ -11,10 +11,12 @@ file, [`declaration`](declaration.vlt.md) prints one declaration,
 [doc 128](<../../../docs/128 - 130 - TypeScript Declarations.md>) the design.
 
 ```voltaic
+@!voltaic::propagate
+
 module declaration
 module printer
 module shape
 module value
 
-pub import printer::{HEADER, Outcome, PRELUDE, Printed, print}
+pub import printer.{HEADER, Outcome, PRELUDE, Printed, print}
 ```

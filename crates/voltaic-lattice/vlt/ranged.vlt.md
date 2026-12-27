@@ -7,11 +7,13 @@ write the constructor for it ([doc 111 §3](<../../../docs/111 - 113 - Ranged In
 [§4](<../../../docs/111 - 113 - Ranged Integers.md#4-literals>)).
 
 ```voltaic
-import voltaic_ast::{DataDecl, Expr, Item, Program, Span, UnaryOp}
+@!voltaic::propagate
 
-import crate::driver::Outcome
-import crate::store::Store
-import crate::ty::Ty
+import voltaic_ast.{DataDecl, Expr, Item, Program, Span, UnaryOp}
+
+import crate.driver.Outcome
+import crate.store.Store
+import crate.ty.Ty
 ```
 
 A `Ranged` is one declared type: its name, its inclusive bounds and the Rust integer it
@@ -27,7 +29,7 @@ pub data Ranged
   pub width String
 
   pub admits : &Self -> i128 -> bool
-  admits value = low <= value && value <= high
+  admits value = low <= value and value <= high
 
 @derive Debug Clone PartialEq Eq
 pub data RangedLiteral
@@ -42,24 +44,19 @@ be read.
 ```voltaic
 pub ranged_types : &Program -> Vec Ranged
 ranged_types program =
-  mut found = Vec::new ()
-  mut it = program.items.iter ()
+  found = Vec.new!
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    | item is Item::Data d && ranged_type d is Some one = found.push one
+    | item is Item.Data d and ranged_type d is Some one = found.push one
   found
 
 pub ranged_type : &DataDecl -> Option Ranged
 ranged_type d =
-  range  = d.range.as_ref ()?
-  bounds = range.bounds ()?
-  width  = range.width ()?
-  Some (Ranged {
-    name = d.name.text.clone (),
-    low = bounds.0,
-    high = bounds.1,
-    width,
-  })
+  range  = d.range.as_ref!?
+  bounds = range.bounds!
+  width  = range.width!
+  Some (Ranged name: d.name.text.clone! low: bounds.0 high: bounds.1 width: width)
 ```
 
 `negated` gives a negated numeric literal a literal hole, so `-5` is tracked as a literal
@@ -68,8 +65,8 @@ whose type may be ranged, just as `5` is; any other operand gets a fresh hole.
 ```voltaic
 pub(crate) negated : &Expr -> &mut Store -> Ty
 negated e store =
-  | e is Expr::Unary { op, operand, .. } && *op == UnaryOp::Neg && operand.as_ref () is Expr::Num { span, .. } = store.literal_hole $ *span
-  | _                                                                                                          = store.fresh_hole ()
+  | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Neg and operand.as_ref! is Expr.Num { span, .. } = store.literal_hole $ *span
+  | _                                                                                                       = store.fresh_hole!
 ```
 
 `ranged_literals` walks the literal sites the store recorded, resolves each against the
@@ -79,21 +76,11 @@ once per span.
 ```voltaic
 pub ranged_literals : &Store -> &Outcome -> &[Ranged] -> Vec RangedLiteral
 ranged_literals store outcome table =
-  mut found : Vec RangedLiteral = Vec::new ()
-  mut it = store.literals ().iter ()
+  found : Vec RangedLiteral = Vec.new!
+  mut it = store.literals!.iter!
   loop
     Some site = it.next () else break
     resolved = outcome.resolved $ &site.1
-    Ty::Con {
-      name,
-      args,
-    } = &resolved else continue
-    | !args.is_empty () =
-      continue
-    Some owner = table.iter ().find (\r -> &r.name == name) else continue
-    | !found.iter ().any (\f -> f.span == site.0) = found.push (RangedLiteral {
-      span = site.0,
-      owner = owner.clone (),
-    })
+    | &resolved is Ty.Con { name, args } and args.is_empty! and table.iter!.find (r -> &r.name == name) is Some owner and not found.iter!.any (f -> f.span == site.0) = found.push (RangedLiteral span: site.0 owner: owner.clone!)
   found
 ```

@@ -7,13 +7,15 @@ unit, which is computed here once both sides are known
 ([doc 104 §4](<../../../docs/104 - 106 - Units of Measure.md#4-lattice>)).
 
 ```voltaic
-import voltaic_ast::{BinaryOp, Dimension, Span, UnitExpr}
+@!voltaic::propagate
 
-import crate::constraint::Obligation
-import crate::driver::borrowed_numeric
-import crate::reason::Reason
-import crate::store::Store
-import crate::ty::Ty
+import voltaic_ast.{BinaryOp, Dimension, Span, UnitExpr}
+
+import crate.constraint.Obligation
+import crate.driver.borrowed_numeric
+import crate.reason.Reason
+import crate.store.Store
+import crate.ty.Ty
 ```
 
 `quantity_type` is the type of a literal with a unit: the unit's dimension applied to a fresh
@@ -22,7 +24,7 @@ number.
 ```voltaic
 pub(crate) quantity_type : &UnitExpr -> &mut Store -> Ty
 quantity_type unit store =
-  number = store.fresh_hole ()
+  number = store.fresh_hole!
   shaped (&unit.dimension) number
 ```
 
@@ -33,19 +35,18 @@ product or a quotient whose operands are not both plain numbers, it defers the a
 ```voltaic
 pub(crate) arithmetic : BinaryOp -> Ty -> Ty -> Span -> &mut Store -> Ty
 arithmetic op left right span store =
-  scales = op == BinaryOp::Mul || op == BinaryOp::Div
-  plain  = left.is_resolved () && right.is_resolved () && (measured (&left) $ &store.units).is_none () && (measured (&right) $ &store.units).is_none ()
-  | !scales || store.units.is_empty () || plain =
+  scales = op == BinaryOp.Mul or op == BinaryOp.Div
+  plain  = left.is_resolved! and right.is_resolved! and (measured left $ &store.units).is_none! and (measured right $ &store.units).is_none!
+  | not scales or store.units.is_empty! or plain =
     return binary_type op left right span store
-  result = store.fresh_hole ()
-  units  = store.units.clone ()
-  store.require (Obligation::Measured {
-    lhs = left,
-    rhs = right,
-    result = result.clone (),
-    product = op == BinaryOp::Mul,
-    units,
-  }) span Reason::EquationBody
+  result = store.fresh_hole!
+  units  = store.units.clone!
+  store.require (Obligation.Measured
+    lhs: left
+    rhs: right
+    result: result.clone!
+    product: op == BinaryOp.Mul
+    units: units) span Reason.EquationBody
   result
 ```
 
@@ -65,11 +66,11 @@ settled left right result product units =
       combined =
         | product = unit.times (&other)
         | _       = unit.over (&other)
-      return vec! \-> (number.clone (), held) \-> (result.clone (), shaped (&combined) number)
-    return vec! \-> (right.clone (), number) \-> (result.clone (), left.clone ())
+      return vec (number.clone!, held) (result.clone!, shaped (&combined) number)
+    return vec (right.clone!, number) (result.clone!, left.clone!)
   | rhs is Some (_, held)      =
-    return vec! \-> (left.clone (), held) \-> (result.clone (), right.clone ())
-  vec! \-> (left.clone (), right.clone ()) \-> (result.clone (), left.clone ())
+    return vec (left.clone!, held) (result.clone!, right.clone!)
+  vec (left.clone!, right.clone!) (result.clone!, left.clone!)
 
 measured : &Ty -> &[Dimension] -> Option (Dimension, Ty)
 measured ty units =
@@ -77,14 +78,14 @@ measured ty units =
     name,
     args,
   } = ty else return None
-  [number] = args.as_slice () else return None
-  found = (units.iter ().find (\u -> u.rust_name () == *name))?
-  Some (found.clone (), number.clone ())
+  [number] = args.as_slice! else return None
+  found = units.iter!.find (u -> u.rust_name! == *name)
+  Some (found.clone!, number.clone!)
 
 shaped : &Dimension -> Ty -> Ty
 shaped dimension number =
-  | dimension.is_dimensionless () = number
-  | _                             = Ty::applied (&dimension.rust_name ()) (vec! \-> number)
+  | dimension.is_dimensionless! = number
+  | _                           = Ty.applied (&dimension.rust_name!) (vec number)
 ```
 
 `binary_type` is the type of every other binary operation. Arithmetic on two settled values
@@ -93,66 +94,50 @@ obligation, which the solver settles once the operands are known. The tests comp
 and a unit scaled by a number.
 
 ```voltaic
-pub(crate) binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty
+pub(crate) binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast.Span -> &mut Store -> Ty
 binary_type op left right span store =
   | is_comparison op =
-    store.require (Obligation::Unify {
-      left,
-      right,
-    }) span Reason::EquationBody
-    return Ty::named "bool"
+    store.require (Obligation.Unify left: left right: right) span Reason.EquationBody
+    return Ty.named "bool"
 
-  | op == BinaryOp::And || op == BinaryOp::Or =
-    store.require (Obligation::Unify {
-      left,
-      right = Ty::named "bool",
-    }) span Reason::GuardCondition
-    store.require (Obligation::Unify {
-      left = right,
-      right = Ty::named "bool",
-    }) span Reason::GuardCondition
-    return Ty::named "bool"
+  | op == BinaryOp.And or op == BinaryOp.Or =
+    store.require (Obligation.Unify left: left right: (Ty.named "bool")) span Reason.GuardCondition
+    store.require (Obligation.Unify left: right right: (Ty.named "bool")) span Reason.GuardCondition
+    return Ty.named "bool"
 
-  | is_arithmetic op && left.is_resolved () && right.is_resolved () && !borrowed_numeric (&left) && !borrowed_numeric (&right) =
-    store.require (Obligation::Unify {
-      left = left.clone (),
-      right,
-    }) span Reason::EquationBody
+  | is_arithmetic op and left.is_resolved! and right.is_resolved! and not borrowed_numeric left and not borrowed_numeric right =
+    store.require (Obligation.Unify left: left.clone! right: right) span Reason.EquationBody
     return left
 
   | is_arithmetic op =
-    result = store.fresh_hole ()
-    store.require (Obligation::Arithmetic {
-      lhs = left,
-      rhs = right,
-      result = result.clone (),
-    }) span Reason::EquationBody
+    result = store.fresh_hole!
+    store.require (Obligation.Arithmetic lhs: left rhs: right result: result.clone!) span Reason.EquationBody
     return result
-  store.fresh_hole ()
+  store.fresh_hole!
 
 is_comparison : BinaryOp -> bool
-is_comparison (BinaryOp::Eq or BinaryOp::Ne or BinaryOp::Lt or BinaryOp::Gt or BinaryOp::Le or BinaryOp::Ge) = true
+is_comparison (BinaryOp.Eq or BinaryOp.Ne or BinaryOp.Lt or BinaryOp.Gt or BinaryOp.Le or BinaryOp.Ge) = true
 is_comparison _ = false
 
 is_arithmetic : BinaryOp -> bool
-is_arithmetic (BinaryOp::Add or BinaryOp::Sub or BinaryOp::Mul or BinaryOp::Div or BinaryOp::Rem) = true
+is_arithmetic (BinaryOp.Add or BinaryOp.Sub or BinaryOp.Mul or BinaryOp.Div or BinaryOp.Rem) = true
 is_arithmetic _ = false
 
 test "a quotient of two units is the quotient's unit over the shared number"
-  m      = Dimension::base 0 "m"
-  s      = Dimension::base 1 "s"
-  units  = vec! \-> m.clone () \-> s.clone () \-> m.over (&s)
-  left   = Ty::applied "M" (vec! \-> Ty::named "f64")
-  right  = Ty::applied "S" (vec! \-> Ty::named "f64")
-  result = Ty::named "out"
+  m      = Dimension.base 0 "m"
+  s      = Dimension.base 1 "s"
+  units  = vec m.clone! s.clone! (m.over (&s))
+  left   = Ty.applied "M" (vec $ Ty.named "f64")
+  right  = Ty.applied "S" (vec $ Ty.named "f64")
+  result = Ty.named "out"
   pairs  = settled (&left) (&right) (&result) false $ &units
-  assert_eq! \-> pairs[1].1 \-> Ty::applied "MPerS" (vec! \-> Ty::named "f64")
+  assert_eq pairs[1].1 (Ty.applied "MPerS" (vec $ Ty.named "f64"))
 
 test "a unit scaled by a number keeps its unit"
-  m      = Dimension::base 0 "m"
-  units  = vec! \-> m
-  left   = Ty::applied "M" (vec! \-> Ty::named "f64")
-  result = Ty::named "out"
-  pairs  = settled (&left) (&Ty::named "f64") (&result) true $ &units
-  assert_eq! \-> pairs[1].1 \-> left
+  m      = Dimension.base 0 "m"
+  units  = vec m
+  left   = Ty.applied "M" (vec $ Ty.named "f64")
+  result = Ty.named "out"
+  pairs  = settled (&left) (&Ty.named "f64") (&result) true $ &units
+  assert_eq pairs[1].1 left
 ```
