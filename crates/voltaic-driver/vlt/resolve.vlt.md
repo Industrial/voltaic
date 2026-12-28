@@ -266,7 +266,12 @@ upstream_sidecars from =
 `upstream` builds the declarations. For each crate the program imports from, and for
 its own crate, it reads the sidecars and records the members with their owners, the
 types, and which published names are fallible and in which shape. The file's own
-sidecar is skipped.
+sidecar is skipped. From another crate, a function's bare name is taken only when the file
+imports that name from it, or imports the crate's names whole with `*`: a sidecar lists the
+crate's private functions too, and a private helper's name must not decide whether a
+same-named function in this crate is fallible
+([#685](https://github.com/Industrial/voltaic/issues/685)). `reached_names` gives the names
+a file imports from a crate, `None` when it takes them all.
 
 ```voltaic
 pub upstream : &Program -> &Path -> Declarations
@@ -318,9 +323,11 @@ upstream program from =
             | _                                                     = voltaic_lattice.Ty.Nil
           known.members.push (voltaic_lattice.Member owner: m.owner.clone! name: m.name.clone! ty: ty kind: kind)
           | not known.types.as_slice!.contains (&m.owner.clone!) = known.types.push m.owner.clone!
+        reached = reached_names program named.as_str!
         mut it3 = published.published.iter!
         loop
           Some p = it3.next () else break
+          | not reaches (&reached) p.name.as_str!                = ()
           | (fallible_shape $ p.judgement.as_str!) is Some shape = known.fallible.push (p.name.clone!, shape)
   known.fallible.extend (qualified_in from)
   mut it5 = (unpublished_fns from).into_iter ()
@@ -594,4 +601,24 @@ import_crate path =
   head = (path.split_once "::").map_or path (pair -> pair.0)
   | head == "crate" = Some $ "crate".to_string!
   | _               = ~crate_of path
+
+reached_names : &Program -> &str -> Option (Vec String)
+reached_names program named =
+  | named == "crate" =
+    return None
+  mut names : Vec String = Vec.new!
+  mut it = program.items.iter!
+  loop
+    Some item = it.next () else break
+    | item is Item.Import decl and import_crate decl.path.as_str! == Some named.to_string! and decl.path.trim!.ends_with '*' =
+      return None
+  mut it1 = (crate.dependency.imported_paths program).into_iter ()
+  loop
+    Some pair = it1.next () else break
+    | import_crate pair.0.as_str! == Some named.to_string! = names.push ((pair.0.rsplit "::").next!.unwrap_or "").to_string!
+  Some names
+
+reaches : &Option (Vec String) -> &str -> bool
+reaches (Some names) name = names.iter!.any (n -> n == name)
+reaches _ _ = true
 ```

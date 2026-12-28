@@ -7643,6 +7643,41 @@ fn main() {
     let later = s > 1 && matches!(head, Some(0)) || s == 3;
     println!("{either} {later}");
 }
+=== crates/voltaic-cli/tests/private_sidecar/downcrate/gen.vlt.md
+//! # The caller
+//!
+//! It imports `thing` from the upstream crate and `built` from its own crate, and propagates
+//! `built`'s error, so the call must keep its question mark.
+
+use upcrate::helpers::thing;
+
+use crate::sig::built;
+
+pub fn run(s: &str) -> Result<String, String> {
+    let out = built(s);
+    Ok(format!("{out}{}", thing(1)))
+}
+=== crates/voltaic-cli/tests/private_sidecar/downcrate/sig.vlt.md
+//! # The dependant's own `built`
+//!
+//! A public function of the same name as the upstream private helper, returning a `Result`.
+
+pub fn built(s: &str) -> Result<String, String> {
+    Ok(s.to_string())
+}
+=== crates/voltaic-cli/tests/private_sidecar/upcrate/helpers.vlt.md
+//! # The upstream crate's private helper
+//!
+//! `built` is private and returns an `Option`, so its row in this file's sidecar is a fallible
+//! one. `thing` is the name the dependant imports (#685).
+
+fn built(n: u32) -> Option<u32> {
+    n.checked_add(1)
+}
+
+pub fn thing(n: u32) -> u32 {
+    built(n).unwrap_or(0)
+}
 === crates/voltaic-cli/tests/propagate_cross_file/far.vlt.md
 //! # far
 //!
