@@ -331,7 +331,11 @@ with its written type or, for a method's receiver, with the owner. The clauses g
 type, which is unified with the written return type. A written `()` is not unified with the
 body: the emitter writes such a body as statements and drops its last value, so the
 definition returns `()` whatever that value is, and the written `()` is its result (#709). A
-method whose receiver is implicit and whose return type is written keeps that return type. The definition's whole type is bound
+method whose receiver is implicit and whose return type is written keeps that return type. So
+does a written return type that names a `dyn` type anywhere (`unsized`): the body's concrete
+type reaches it by an unsizing coercion, which unification cannot express, so the two are not
+unified and the written type is the definition's result
+([#683](https://github.com/Industrial/voltaic/issues/683)). The definition's whole type is bound
 in the store, and its row and modes are read from the source.
 
 ```voltaic
@@ -352,14 +356,15 @@ one f owner store scope under =
   body         = clause_type f.clauses.as_slice! store $ &env
   declared     = f.sig.ret.as_ref!.map (written -> annotation.opened (&owned (&annotation.read_under written under) owner) store)
   unit_written = f.sig.ret.is_some! and f.sig.returns_unit!
-  | not unit_written and &declared is Some right = store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
+  unsizing     = declared.as_ref!.is_some_and unsized
+  | not unit_written and not unsizing and &declared is Some right = store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
   holed        = annotation.holed_signature $ &f.sig
   signed       = signature_type (&f.sig) owner
   written      = signed.filter (_ -> not holed)
   receiverless = written.is_none! and f.sig.ret.is_some! and f.sig.params.iter!.any (p -> p.ty.is_none! and p.span.0 == p.span.1 and crate.infer_mode.binder_of (&p.name.text) == "self")
   result =
-    | (unit_written or receiverless) and not holed and &declared is Some stated = stated.clone!
-    | _                                                                         = body
+    | (unit_written or receiverless or unsizing) and not holed and &declared is Some stated = stated.clone!
+    | _                                                                                     = body
   whole = arrow_of params.as_slice! result
   store.bind (&f.name.text) f.name.span whole.clone! Site.Defined scope.extent
   Inferred
@@ -377,7 +382,7 @@ one f owner store scope under =
     span: f.span
 ```
 
-`is_published` reads a visibility. `modes_of` infers each parameter's mode from the clauses,
+`is_published` reads a visibility, and `unsized` whether a type names a `dyn` type. `modes_of` infers each parameter's mode from the clauses,
 reading the last line as a statement when the body's result is `()`
 ([`returns_unit`](infer_mode.vlt.md)), and `written_modes_of` reads the modes a signature writes. `signature_type` is the type a
 signature writes, when every parameter and the result are written.
@@ -386,6 +391,12 @@ signature writes, when every parameter and the result are written.
 is_published : &Visibility -> bool
 is_published (Visibility.Private) = false
 is_published _ = true
+
+unsized : &Ty -> bool
+unsized ty =
+  | ty is Ty.Con { name, args } = name.starts_with "dyn " or args.iter!.any unsized
+  | ty is Ty.Apply { args, .. } = args.iter!.any unsized
+  | _                           = false
 
 modes_of : &voltaic_ast.Signature -> &[voltaic_ast.Clause] -> &[(String, Ty)] -> Vec (String, crate.mode.Mode)
 modes_of sig clauses globals =
