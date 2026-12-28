@@ -8,8 +8,9 @@
 //! declared as `data`, carries on as it does for two types of the file itself,
 //! and writes `Eff<u32, String, Db>`, so the mismatch is rustc's to report.
 //!
-//! `aliased.vlt` is the case that must not carry on: `Conn` is an alias of
-//! `Db` there, the two names are one type, and the file stays `VLT0168`.
+//! In `aliased.vlt`, `Conn` is an alias of `Db` in the sibling, so the two
+//! names are one type and the program is valid. The sibling's alias is read
+//! as the file's own would be, and the holes take `Db` with no conflict left.
 //!
 //! The fixtures are copied into a scratch workspace, with and without the
 //! sibling's sidecar, since the answer comes from the source either way.
@@ -85,12 +86,19 @@ fn the_sibling_s_sidecar_does_not_change_the_answer() {
 }
 
 #[test]
-fn an_alias_in_the_sibling_is_not_a_second_type() {
+fn an_alias_in_the_sibling_is_read_as_one_type() {
   let (run, root) = built("alias", "aliased.vlt", false);
+  assert!(
+    run.status.success(),
+    "build failed: {}",
+    String::from_utf8_lossy(&run.stderr)
+  );
+  let text = std::fs::read_to_string(root.join("out.vrs")).expect("should read the output");
   std::fs::remove_dir_all(&root).ok();
-  let stderr = String::from_utf8_lossy(&run.stderr);
-  assert!(!run.status.success(), "the build should be refused");
-  assert!(stderr.contains("VLT0168"), "got:\n{stderr}");
+  assert!(
+    text.contains("fn aliased(n: u32) -> Eff<u32, String, Db>"),
+    "got:\n{text}"
+  );
 }
 
 /// The same two types, declared in another Voltaic crate of the workspace and

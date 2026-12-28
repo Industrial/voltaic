@@ -124,11 +124,10 @@ analyse_with program from refining =
     found.known.types.push t.clone!
   found.known.fallible.extend published.fallible.clone!
   first   = voltaic_lattice.solve_with (&found.store) (&found.known)
-  foreign = crate.resolve.declared_elsewhere program from (&first) (&found.known)
-  found.known.types.extend (foreign.iter!.cloned!)
+  foreign = crate.resolve.declared_elsewhere program from (&first) (&mut found.known)
   outcome =
-    | foreign.is_empty! = first
-    | _                 = voltaic_lattice.solve_with (&found.store) (&found.known)
+    | not foreign = first
+    | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
   | crate.discharge.opted_in program and crate.discharge.unsigned_free program =
     _       = crate.discharge.propagate program $ &found.known
     again   = rewalked program from $ &published
@@ -246,9 +245,8 @@ rewalked program from published =
   found.known.types.extend (published.types.iter!.cloned!)
   found.known.fallible.extend (published.fallible.iter!.cloned!)
   first   = voltaic_lattice.solve_with (&found.store) (&found.known)
-  foreign = crate.resolve.declared_elsewhere (&copy) from (&first) (&found.known)
-  found.known.types.extend (foreign.iter!.cloned!)
-  | foreign.is_empty! =
+  foreign = crate.resolve.declared_elsewhere (&copy) from (&first) (&mut found.known)
+  | not foreign =
     return (found, first)
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   (found, outcome)

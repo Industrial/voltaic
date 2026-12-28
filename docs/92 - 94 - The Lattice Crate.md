@@ -660,11 +660,16 @@ and a unit type such as `data Db = Db`, which is what a requirement usually is, 
 and is not in it at all. The source is beside the sidecar, and reading it only on this
 failure costs nothing on the path that builds.
 
+**A sibling's `type` (v4.0.0).** A name the sibling declares with `type`
+(`tests/cross_file_requirements/aliased.vlt`) is no longer refused. `declared_in` returns
+the sibling's aliases of that name, read by `collect` exactly as the file's own are, and
+`declared_elsewhere` adds them to the declarations before the second solve. `Conn` then
+expands to `Db`, the conflict is gone, and the holes take `Db`. An import that renames
+the alias (`import crate::caps::{Conn as C}`) adds nothing and stays `VLT0168`, since the
+alias would be read under a name the file does not use.
+
 **Still `VLT0168`.**
 
-- A name the sibling declares with `type` (`tests/cross_file_requirements/aliased.vlt`).
-  The program is valid Rust and the holes want writing. Reading a sibling's aliases as
-  §12 reads the file's own would solve it, and is the next step.
 - A type of a Rust dependency read through `sig --import`. Its rustdoc rows name structs
   and enums apart from aliases, so the same rule could be given it; it was left out because
   a dependency's types also meet through `Deref`, which Lattice does not model.
