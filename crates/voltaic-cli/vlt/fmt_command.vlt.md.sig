@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
-check_command : &[String] -> Result<(), String> ! fail String + io @ args shared
+check_command : &[String] -> Result<(), String> ! fail String + io + mut i + mut par + diverge @ args shared
 report : &CheckOutcome -> bool -> Result<(), String> ! fail String + io @ outcome shared, plain shared
+take_hints : &[String] -> Result<(Vec<String>, bool), String> ! fail String + mut i + mut par + diverge @ args shared
 fmt_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut check + mut json + mut plain + mut sidecars @ args shared
 format_literate : &str -> String ! mut at @ source shared
 format_block : &str -> String @ code shared

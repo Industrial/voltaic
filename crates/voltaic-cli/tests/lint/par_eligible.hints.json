@@ -1,0 +1,17 @@
+{
+  "diagnostics": [
+    {
+      "code": "VLT1007",
+      "column": 12,
+      "end_column": 44,
+      "end_line": 20,
+      "help": "write `par` before the `[` to run it on several threads; it may run faster for large inputs: the compiler proves it safe, not faster (doc 141 §8)",
+      "line": 20,
+      "message": "this comprehension can run in parallel: its body may only `panic`, and everything it reads is sendable",
+      "notes": [],
+      "path": "par_eligible.vlt.md",
+      "severity": "warning"
+    }
+  ],
+  "schema": 1
+}

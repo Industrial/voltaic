@@ -1,0 +1,7 @@
+warning[VLT1007]: this comprehension can run in parallel: its body may only `panic`, and everything it reads is sendable
+  --> par_eligible.vlt.md:20:12
+   |
+20 |   scores = [score s + offset | s in starts]
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write `par` before the `[` to run it on several threads; it may run faster for large inputs: the compiler proves it safe, not faster (doc 141 §8)
+
