@@ -6112,6 +6112,31 @@ fn main() {
     let square = Square { side: 2.0 };
     println!("{square} {} {}", Meters(2.0).times(3.0), Shouted(1));
 }
+=== crates/voltaic-cli/tests/migrate4/headers/nested.vlt.md
+//! # A block already under its type
+//!
+//! [#700](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#43-over-the-whole-corpus-always>): `Shown`'s
+//! `Display` block is the 4.0 spelling already, and the `Error` instance after it has no
+//! members, so `headers` has nothing to move. It once moved the `Display` block again, after
+//! the `Error` instance, and the Rust held the two impls in another order.
+
+use std::error::Error;
+
+use std::fmt::{Display, Formatter, Result};
+
+#[derive(Debug)]
+pub struct Shown {
+    pub message: String,
+}
+
+impl Display for Shown {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "{}", self.message)
+    }
+}
+
+impl Error for Shown {
+}
 === crates/voltaic-cli/tests/migrate4/headers/reordered.vlt.md
 //! # An instance that moves above a member
 //!

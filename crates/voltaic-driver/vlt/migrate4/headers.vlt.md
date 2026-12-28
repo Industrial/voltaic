@@ -24,7 +24,9 @@ block under the type does not pass to its `impl` (doc 142 §6.4, found by the dr
 member of a class this file declares
 that binds its receiver by another name than `it` is left as it is, and the gate refuses
 the file if that changes the Rust. `unsafe instance` is #524's, and an instance with no
-members has no block to write under the type, so both are left as they are.
+members has no block to write under the type, so both are left as they are. A block already
+under its type, whose header line is indented (`nested`), is 4.0 already and stays where it
+is: moving it again put it after the next top-level item and reordered the impls (#700).
 
 `HEADERS` is the registry's entry and `headers_rewrite` its run. It reads the syntax tree
 for what each instance implements and for the types the file declares, and lines for where
@@ -59,8 +61,8 @@ headers_rewrite _path text =
   loop
     Some item = it.next () else break
     | item is Item.Instance decl =
-      | decl.is_unsafe or decl.members.is_empty! = ()
-      | _                                        =
+      | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! (header_line text decl.span.0) = ()
+      | _                                                                                                 =
         at = header_line text decl.span.0
         Some owner = owning_data program.items.as_slice! decl else return Err $ manual at "this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home"
         start = leading_start lines.as_slice! at
@@ -74,6 +76,9 @@ headers_rewrite _path text =
     text: rebuilt lines.as_slice! removed.as_slice! $ placed.as_slice!
     renames: Vec.new!
     dropped: Vec.new!)
+
+nested : &[&str] -> usize -> bool
+nested lines at = at < lines.len! and indent_of lines[at] > 0
 
 manual : usize -> &str -> Refusal
 manual at reason = Refusal
