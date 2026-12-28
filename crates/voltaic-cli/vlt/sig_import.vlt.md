@@ -13,7 +13,7 @@ also converts JSON files it is given, or with `--std` the standard library. The 
 
 import std::process::Command
 
-import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Type, Visibility}
+import rustdoc_types::{AssocItemConstraintKind, Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Term, Type, Visibility}
 import serde_json::Value
 
 import crate::sig_bounds::{FAMILY, arrow_text, assoc_of, bounds_of, bounds_on, closure_of, convert_family, converted_from, function_text, is_for, is_from, is_primitive_for, map_type, trait_reachable, trait_text, variables_of}
@@ -44,12 +44,14 @@ pub(crate) data Own
   pub(crate) text    (Option String)
   pub(crate) assoc   (Vec (String, String))
   pub(crate) schemed bool
+  pub(crate) equated (Vec (String, String))
 
 pub(crate) Own::of : String -> bool -> Self
 Own::of text schemed = Own {
   text = Some text,
   assoc = Vec::new (),
   schemed,
+  equated = Vec::new (),
 }
 ```
 
@@ -526,6 +528,7 @@ provided_in krate reached crate_name family =
       text = Some $ SELF_MARK.to_string (),
       assoc = Vec::new (),
       schemed = false,
+      equated = Vec::new (),
     }
     mut it1 = t.items.iter ()
     loop
@@ -549,6 +552,7 @@ provided_in krate reached crate_name family =
         text = own.text.clone (),
         assoc = own.assoc.clone (),
         schemed = true,
+        equated = Vec::new (),
       }
       scheme =
         | returned.is_some () = None
@@ -628,18 +632,25 @@ projection `__vlt_Item<…>` Lattice resolves through the iterator's `next`
 ([doc 112 §14](<../../../docs/112 - 114 - Dependency Signatures.md#14-member-schemes-deref-and-the-default-std-import-623-2026-12-23>)).
 
 `schemed` is what `Self` and the impl's associated types stand for in a scheme, with each
-closure-bound variable of the impl replaced by its arrow; `scheme_text` writes one method's
+closure-bound variable of the impl replaced by its arrow, and each variable an iterator bound
+equates with that iterator's `Item` replaced by the projection (`equated_of`): `T` under
+`I: Iterator<Item = &'a T>` is `__vlt_Pointee<__vlt_Item<a>>`, which is how `Copied` and
+`Cloned` give an element type ([#681](https://github.com/Industrial/voltaic/issues/681)
+item 3); `scheme_text` writes one method's
 scheme, and `closures_of` lists the arrow each closure-bound variable stands for.
 
 ```voltaic
 schemed : &Crate -> &rustdoc_types::Impl -> &[String] -> String -> &[(Id, String)] -> &str -> &[(String, String)] -> Own
 schemed krate block outer self_text reached crate_name family =
-  base     = assoc_of krate block outer (Own::of self_text true) reached crate_name family
-  closures = closures_of krate (&block.generics) outer (&base) reached crate_name family
+  base         = assoc_of krate block outer (Own::of self_text true) reached crate_name family
+  equated      = equated_of (&block.generics) outer $ (positions_of $ &block.for_).as_slice ()
+  mut closures = closures_of krate (&block.generics) outer (&base) reached crate_name family
+  closures.extend (equated.iter ().cloned ())
   Own {
     text = base.text.as_ref ().map (\t -> lettered t $ closures.as_slice ()),
     assoc = (base.assoc.iter ().map (\a -> (a.0.clone (), lettered (&a.1) $ closures.as_slice ()))).collect (),
     schemed = true,
+    equated,
   }
 
 pub(crate) scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
@@ -666,8 +677,55 @@ scheme_text krate f outer own reached crate_name family =
     | &f.sig.output is Some ty = (map_type krate ty (variables.as_slice ()) own reached crate_name family)?
     | _                        = "()".to_string ()
   parts.push returned
-  closures = closures_of krate (&f.generics) (variables.as_slice ()) own reached crate_name family
+  mut closures = closures_of krate (&f.generics) (variables.as_slice ()) own reached crate_name family
+  closures.extend (own.equated.iter ().cloned ())
   Some $ lettered (&parts.join " -> ") $ closures.as_slice ()
+
+equated_of : &Generics -> &[String] -> &[String] -> Vec (String, String)
+equated_of generics variables placed =
+  mut found = Vec::new ()
+  mut it = variables.iter ()
+  loop
+    Some name = it.next () else break
+    Some from = variables.iter ().position (\v -> v == name) else continue
+    head = voltaic_lattice::PROJECTION
+    item = format! \-> "{head}<{(&LETTERS[from..from + 1])}>"
+    mut it1 = (bounds_on generics name).into_iter ()
+    loop
+      Some bound = it1.next () else break
+      Some ty = item_equation $ &bound else continue
+      Some (target, behind) = equated_variable ty else continue
+      | placed.contains (&target) =
+        continue
+      Some at = variables.iter ().position (\v -> *v == target) else continue
+      pointee = voltaic_lattice::POINTEE
+      shown =
+        | behind = format! \-> "{pointee}<{item}>"
+        | _      = item.clone ()
+      found.push (LETTERS[at..at + 1].to_string (), shown)
+  found
+
+item_equation : &GenericBound -> Option (&Type)
+item_equation bound =
+  GenericBound::TraitBound {
+    trait_,
+    ..
+  } = bound else return None
+  | !(trait_.path.rsplit "::").next ().is_some_and (\last -> last.ends_with "Iterator") =
+    return None
+  GenericArgs::AngleBracketed {
+    constraints,
+    ..
+  } = trait_.args.as_deref ()? else return None
+  held = (constraints.iter ().find (\c -> c.name == "Item"))?
+  AssocItemConstraintKind::Equality (Term::Type ty) = &held.binding else return None
+  Some ty
+
+equated_variable : &Type -> Option (String, bool)
+equated_variable ty =
+  | ty is Type::Generic n                                                       = Some (n.clone (), false)
+  | ty is Type::BorrowedRef { type_, .. } && type_.as_ref () is Type::Generic n = Some (n.clone (), true)
+  | _                                                                           = None
 
 closures_of : &Crate -> &Generics -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec (String, String)
 closures_of krate generics variables own reached crate_name family =

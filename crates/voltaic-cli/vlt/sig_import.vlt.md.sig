@@ -21,6 +21,9 @@ method_rows : &str -> &[Method] -> Vec<String> @ path shared, methods shared
 positions_of : &Type -> Vec<String> @ for_ shared
 schemed : &Crate -> &rustdoc_types::Impl -> &[String] -> String -> &[(Id, String)] -> &str -> &[(String, String)] -> Own @ krate shared, block shared, outer shared, self_text shared, reached shared, crate_name shared, family shared
 scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option<String> ! none + diverge @ krate shared, f shared, outer shared, own shared, reached shared, crate_name shared, family shared
+equated_of : &Generics -> &[String] -> &[String] -> Vec<(String, String)> @ generics shared, variables shared, placed shared
+item_equation : &GenericBound -> Option<&Type> ! none @ bound shared
+equated_variable : &Type -> Option<(String, bool)> ! none @ ty shared
 closures_of : &Crate -> &Generics -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec<(String, String)> @ krate shared, generics shared, variables shared, own shared, reached shared, crate_name shared, family shared
 lettered : &str -> &[(String, String)] -> String ! diverge @ text shared, table shared
 swapped : &str -> &[(String, String)] -> String @ word shared, table shared
@@ -45,4 +48,5 @@ Converted.text field
 Own.text field
 Own.assoc field
 Own.schemed field
+Own.equated field
 Own.of method
