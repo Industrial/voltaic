@@ -10,9 +10,9 @@ unknown parameter stays written and is legal 4.0: `std::fs::read_to_string (&pat
 its `&`, because the parameter is `P: AsRef<Path>`.
 
 Doc 141 §6.4 names nothing manual here: a `&` the rewrite cannot prove the inference
-supplies **stays written**, and the file is migrated without it. Three rules keep a doubtful
-`&`, each found by the dry run of #688, where `borrow` refused 115 files whole for one such
-`&` each:
+supplies **stays written**, and the file is migrated without it. Four rules keep a doubtful
+`&`, the first three found by the dry run of #688, where `borrow` refused 115 files whole
+for one such `&` each:
 
 - **Calls spelled alike are deleted alike** (`consistent`). Two guards whose subjects are
   the same text, `| gated p (&found) is Ok _ =` and `| gated p (&found) is Err why =`, are
@@ -37,6 +37,14 @@ supplies **stays written**, and the file is migrated without it. Three rules kee
   a type moved with no deletion inside it, every `&` goes back.
 - **An unsigned definition keeps its `&`s**, because they are evidence for the signature
   Lattice infers (`in_signed`, on the inference's page).
+- **A `&` only the standard library's signatures prove stays written** (`without_std`).
+  `bootstrap.sh` has no `target/voltaic/sigs`, so an argument whose type comes only from a
+  std call, such as a `Vec::new ()` passed `&mut`, would lose its borrow on a clean clone,
+  and the gate, which builds with whatever the directory holds, cannot see it. So the
+  inference is asked again under [`StdHidden`](../dependency.vlt.md), as
+  [`mutable`](mutable.vlt.md) does for `mut` (#697), and a call keeps only the deletions
+  both answers make (`shared_with`); the re-inference after the deletions is checked both
+  ways too (`unborrowed_without_std`). Batch 7 A met 16 such sites (#703).
 
 `BORROW` is the registry's entry, gated `Identical`, and `borrow_rewrite` its run.
 `bare_arguments` replaces each written borrow by its operand's text, from the last to the
@@ -63,18 +71,48 @@ borrow_rewrite path text =
     reason: "the file does not parse, so no `&` can be held to an inference".to_string!)
   program = inferred.0
   calls   = crate.borrow.written_borrows (&mut program) path $ &inferred.1
-  found   = consistent text $ calls.as_slice!
+  Some plain = without_std path text else return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  found = consistent text $ (shared_with calls $ plain.0.as_slice!).as_slice!
   loop
     | found.is_empty! =
       return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
-    bare = bare_arguments text $ found.as_slice!
-    kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
+    bare     = bare_arguments text $ found.as_slice!
+    mut kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
+    kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
     | kept.is_empty! =
       return Ok (Rewritten
         text: crate.migrate4.mutable.formatted text bare
         renames: Vec.new!
         dropped: Vec.new!)
     found.retain (site -> not kept.contains site)
+
+without_std : &Path -> &str -> Option (Vec (voltaic_ast.Span, voltaic_ast.Span), voltaic_lattice.Query)
+without_std path text =
+  _hidden   = crate.dependency.StdHidden.enter!
+  inferred  = (crate.borrow.inferring path text)?
+  program   = inferred.0
+  calls     = crate.borrow.written_borrows (&mut program) path $ &inferred.1
+  mut sites = Vec.new!
+  mut it = calls.into_iter ()
+  loop
+    Some call = it.next () else break
+    sites.extend call.1
+  Some (sites, inferred.1)
+
+shared_with : Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span)) -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))
+shared_with calls plain =
+  out = Vec.new!
+  mut it = calls.into_iter ()
+  loop
+    Some call = it.next () else break
+    sites : Vec (voltaic_ast.Span, voltaic_ast.Span) = (call.1.into_iter!.filter (site -> plain.contains site)).collect!
+    out.push (call.0, sites)
+  out
+
+unborrowed_without_std : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
+unborrowed_without_std path text bare before found =
+  _hidden = crate.dependency.StdHidden.enter!
+  unborrowed path text bare before found
 
 consistent : &str -> &[(voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
 consistent text calls =

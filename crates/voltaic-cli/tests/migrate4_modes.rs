@@ -113,3 +113,50 @@ fn a_mut_only_the_std_signatures_prove_is_kept() {
   }
   assert_eq!(outcome.text, read(&expected));
 }
+
+/// #703: the `borrow` twin of #697. A `&mut` before an argument whose type
+/// only `Vec::new`'s std signature settles stays written, because the clean
+/// clone's bootstrap has no `target/voltaic/sigs`; one before an annotated
+/// binding goes.
+#[test]
+fn a_borrow_only_the_std_signatures_prove_is_kept() {
+  let dir = std::env::temp_dir().join(format!("voltaic-borrow-std-{}", std::process::id()));
+  let sigs = dir.join("target/voltaic/sigs");
+  std::fs::create_dir_all(&sigs).expect("should create a scratch directory");
+  std::fs::copy(fixture("borrow_std", "lock.txt"), dir.join("Cargo.lock"))
+    .expect("should copy the lock");
+  std::fs::copy(
+    fixture("borrow_std", "std-sig.txt"),
+    sigs.join(format!(
+      "std-probe-{}.vlt.sig",
+      voltaic_driver::RUSTDOC_FORMAT
+    )),
+  )
+  .expect("should copy the sidecar");
+  let path = dir.join("gathered.vlt.md");
+  let page = read(&fixture("borrow_std", "gathered.vlt.md"));
+  std::fs::write(&path, &page).expect("should copy the page");
+
+  let bare = page.replace("gather (&mut found) n", "gather found n");
+  let code = voltaic_driver::voltaic_text(&path, bare);
+  let with_std = voltaic_driver::transpile(&path, &code).expect("the page should build");
+  assert!(
+    with_std.contains("gather(&mut found, n)"),
+    "the sidecar is what proves `found` borrowed:\n{with_std}"
+  );
+
+  let outcome = migrate_text(&path, &page, &[BORROW], no_sidecar);
+  std::fs::remove_dir_all(&dir).ok();
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert!(
+    outcome.text.contains("gather (&mut found) n"),
+    "a borrow only std proves is kept:\n{}",
+    outcome.text
+  );
+  let expected = fixture("borrow_std", "gathered.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+}
