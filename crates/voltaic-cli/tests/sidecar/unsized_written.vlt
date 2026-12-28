@@ -1,0 +1,5 @@
+pub data Spot
+  pub at u32
+
+pub spots : &Spot -> Option<Box<dyn Iterator<Item = u32> + '_>>
+spots it = Some $ Box.new $ std.iter.once it.at

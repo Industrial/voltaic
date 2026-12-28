@@ -17325,6 +17325,15 @@ pub fn twice(n: u32) -> u32 {
 pub fn ignored(n: u32) {
     twice(n);
 }
+=== crates/voltaic-cli/tests/sidecar/unsized_written.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Spot {
+    pub at: u32,
+}
+
+pub fn spots(it: &Spot) -> Option<Box<dyn Iterator<Item = u32> + '_>> {
+    Some(Box::new(std::iter::once(it.at)))
+}
 === crates/voltaic-cli/tests/sig_json/effect_holes.vlt.md
 //! # effect_holes
 //!
