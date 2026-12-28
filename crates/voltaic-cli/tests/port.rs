@@ -446,6 +446,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      `fold`, `annotate` and `borrow`, none of which can be handed a flag",
   ),
   (
+    "crates/voltaic-driver/vlt/names.vlt.md",
+    "the same `thread_local!`, for the same reason, over a `RefCell<Option<String>>`: \
+     `SourceInHand`, the text `resolve_names` reads instead of the file while the \
+     migrator gates a rewrite it has not written yet (#708). `resolve_names` is \
+     reached through `analyse_with`, whose callers in five crates have no text \
+     to hand it",
+  ),
+  (
     "crates/voltaic-driver/vlt/cache.vlt.md",
     "a `static` counter, which 4.0 spells as a `rust` block (doc 141 §5, #524, \
      the migrator's `hatch`): `NEXT`, the test-only `AtomicUsize` that names \

@@ -95,3 +95,25 @@ fn an_unsafe_class_and_a_union_leave_the_sidecar_with_their_members() {
   passes_with_its_sidecar(&examples.join("unsafe_class.vlt.md"));
   passes_with_its_sidecar(&examples.join("reachability.vlt.md"));
 }
+
+/// #708: a `static` whose type names `Mutex` bare gets an implied
+/// `use std::sync::Mutex;`, which the `rust` block it would move into does
+/// not. The gate used to resolve the migrated text's names against the file
+/// on disk, which still named `Mutex` outside a block, so both sides had the
+/// `use` and the page was written without it. It is refused and left as it was.
+#[test]
+fn a_move_that_loses_an_implied_use_is_refused() {
+  let path = fixture("implied.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[HATCH], no_sidecar);
+  let stopped = outcome
+    .stopped
+    .expect("the move changes the Rust, so the gate refuses it");
+  assert_eq!(stopped.rewrite, "hatch");
+  assert!(
+    stopped.refusal.reason.contains("use std::sync::Mutex;"),
+    "the refusal names the lost line: {}",
+    stopped.refusal.reason
+  );
+  assert_eq!(outcome.text, page, "a refused page is left as it was");
+}
