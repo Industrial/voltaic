@@ -17219,6 +17219,14 @@ pub fn followed_by_unit(text: &String) {
 pub fn kept(text: String) -> String {
     text
 }
+=== crates/voltaic-cli/tests/sidecar/unit_written.vlt
+pub fn twice(n: u32) -> u32 {
+    n + n
+}
+
+pub fn ignored(n: u32) {
+    twice(n);
+}
 === crates/voltaic-cli/tests/sig_json/effect_holes.vlt.md
 //! # effect_holes
 //!

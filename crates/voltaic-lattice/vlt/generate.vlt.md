@@ -328,8 +328,10 @@ written_globals program skipped =
 
 `one` generates the constraints of one definition. Each parameter is a fresh hole, unified
 with its written type or, for a method's receiver, with the owner. The clauses give the body
-type, which is unified with the written return type. A method whose receiver is implicit and
-whose return type is written keeps that return type. The definition's whole type is bound
+type, which is unified with the written return type. A written `()` is not unified with the
+body: the emitter writes such a body as statements and drops its last value, so the
+definition returns `()` whatever that value is, and the written `()` is its result (#709). A
+method whose receiver is implicit and whose return type is written keeps that return type. The definition's whole type is bound
 in the store, and its row and modes are read from the source.
 
 ```voltaic
@@ -347,16 +349,17 @@ one f owner store scope under =
     | crate.infer_mode.binder_of (&p.name.text) == "self" and owner is Some target = store.require (Obligation.Unify left: hole.clone! right: (Ty.named target)) p.span Reason.ClassRequirement
     env.bind (&p.name) hole.clone! Site.Parameter store
     params.push hole
-  body     = clause_type f.clauses.as_slice! store $ &env
-  declared = f.sig.ret.as_ref!.map (written -> annotation.opened (&owned (&annotation.read_under written under) owner) store)
-  | &declared is Some right = store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
+  body         = clause_type f.clauses.as_slice! store $ &env
+  declared     = f.sig.ret.as_ref!.map (written -> annotation.opened (&owned (&annotation.read_under written under) owner) store)
+  unit_written = f.sig.ret.is_some! and f.sig.returns_unit!
+  | not unit_written and &declared is Some right = store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
   holed        = annotation.holed_signature $ &f.sig
   signed       = signature_type (&f.sig) owner
   written      = signed.filter (_ -> not holed)
   receiverless = written.is_none! and f.sig.ret.is_some! and f.sig.params.iter!.any (p -> p.ty.is_none! and p.span.0 == p.span.1 and crate.infer_mode.binder_of (&p.name.text) == "self")
   result =
-    | receiverless and not holed and &declared is Some stated = stated.clone!
-    | _                                                       = body
+    | (unit_written or receiverless) and not holed and &declared is Some stated = stated.clone!
+    | _                                                                         = body
   whole = arrow_of params.as_slice! result
   store.bind (&f.name.text) f.name.span whole.clone! Site.Defined scope.extent
   Inferred
