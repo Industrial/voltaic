@@ -9,12 +9,12 @@ Inline evaluation in the language server calls this command.
 ```voltaic
 @!voltaic::propagate
 
-import std::io::Read as _
+import std.io.Read as _
 
-import serde_json::Value
+import serde_json.Value
 
-import crate::run::usage
-import crate::session::{Answer, Options, Session}
+import crate.run.usage
+import crate.session.{Answer, Options, Session}
 ```
 
 `EvalArgs` is the parsed command line: the expression, the session's options and
@@ -30,72 +30,70 @@ pub(crate) data EvalArgs
 
 pub(crate) parse_eval_args : &[String] -> Result EvalArgs String
 parse_eval_args args =
-  mut expression : Option String = None
-  mut options = Options::new ()
-  mut json = false
-  mut i = 0
+  expression : Option String = None
+  mut options = Options.new!
+  json = false
+  i = 0
   loop
-    | !(i < args.len ()) =
+    | not (i < args.len!) =
       break
-    taken = (options.take args i)?
+    taken = options.take args i
     | taken > 0 =
       i += taken
-      continue
-    flag = args[i].as_str ()
-    | flag == "--json"                    =
-      json := true
-      i += 1
-      continue
-    | flag.starts_with '-' && flag != "-" =
-      help = usage ()
-      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | expression.is_some ()               =
-      return Err $ "error: eval takes one expression; quote it".to_string ()
-    expression := Some $ flag.to_string ()
-    i += 1
+      ()
+    | _         =
+      flag = args[i].as_str!
+      | flag == "--json"                     =
+        json = true
+        i += 1
+        ()
+      | flag.starts_with '-' and flag != "-" =
+        help = usage!
+        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      | expression.is_some!                  =
+        return Err $ "error: eval takes one expression; quote it".to_string!
+      | _                                    =
+        expression = Some $ flag.to_string!
+        i += 1
   Some written = expression else
-    help = usage ()
-    return Err $ format! \-> "error: eval needs an expression\n\n{help}"
-  Ok (EvalArgs {
-    expression = written,
-    options,
-    json,
-  })
+    help = usage!
+    return Err $ format "error: eval needs an expression\n\n{help}"
+  Ok (EvalArgs expression: written options: options json: json)
 
 test "takes one expression"
-  args   = ["1 + 2".to_string ()]
+  args   = ["1 + 2".to_string!]
   parsed = .expect "should parse" $ parse_eval_args $ &args
-  assert_eq! \-> parsed.expression \-> "1 + 2"
-  assert! \-> parsed.options.loads.is_empty ()
-  assert_eq! \-> parsed.options.session \-> None
+  assert_eq parsed.expression "1 + 2"
+  assert $ parsed.options.loads.is_empty!
+  assert_eq parsed.options.session None
 
 test "loads definitions and keeps a session"
-  args   = ["--load".to_string (), "defs.vlt".to_string (), "--session".to_string (), "s".to_string (), "double 2".to_string ()]
+  args   = ["--load".to_string!, "defs.vlt".to_string!, "--session".to_string!, "s".to_string!, "double 2".to_string!]
   parsed = .expect "should parse" $ parse_eval_args $ &args
-  assert_eq! \-> parsed.options.loads.len () \-> 1
-  assert! \-> parsed.options.session.is_some ()
-  assert_eq! \-> parsed.expression \-> "double 2"
+  assert_eq parsed.options.loads.len! 1
+  assert $ parsed.options.session.is_some!
+  assert_eq parsed.expression "double 2"
 
 test "a lone dash is the expression read from stdin"
-  args   = ["-".to_string ()]
+  args   = ["-".to_string!]
   parsed = .expect "should parse" $ parse_eval_args $ &args
-  assert_eq! \-> parsed.expression \-> "-"
+  assert_eq parsed.expression "-"
 
 test "takes the json flag"
-  args   = ["--json".to_string (), "1".to_string ()]
+  args   = ["--json".to_string!, "1".to_string!]
   parsed = .expect "should parse" $ parse_eval_args $ &args
-  assert! \-> parsed.json
-  assert_eq! \-> parsed.expression \-> "1"
+  assert parsed.json
+  assert_eq parsed.expression "1"
 
 test "refuses a second expression"
-  args = ["1".to_string (), "2".to_string ()]
+  args = ["1".to_string!, "2".to_string!]
   err  = .expect_err "should fail" $ parse_eval_args $ &args
-  assert! \-> err.contains "one expression" \-> "{err}"
+  assert (err.contains "one expression") "{err}"
 
 test "refuses no expression"
-  empty : Vec String = Vec::new ()
+  empty : Vec String = Vec.new!
   err = .expect_err "should fail" $ parse_eval_args $ &empty
-  assert! \-> err.contains "needs an expression" \-> "{err}"
+  assert (err.contains "needs an expression") "{err}"
 ```
 
 `eval_command` reads the expression, opens the session and prints the answer.
@@ -108,11 +106,11 @@ eval_command args =
   parsed = parse_eval_args args
   expression =
     | parsed.expression == "-" =
-      mut text = String::new ()
-      (((std::io::stdin ()).read_to_string $ &mut text).map_err (\e -> format! \-> "error: cannot read the expression from stdin: {e}"))?
+      text = String.new!
+      ((std.io.stdin ().read_to_string $ &mut text).map_err (e -> format "error: cannot read the expression from stdin: {e}"))?
       text
-    | _                        = parsed.expression.clone ()
-  session = parsed.options.open ()?
+    | _                        = parsed.expression.clone!
+  session = parsed.options.open!
   | parsed.json =
     return ~eval_json (&session) (&expression)
   answer = (session.evaluate $ &expression)?
@@ -122,21 +120,20 @@ eval_command args =
 eval_json : &Session -> &str -> Result () String
 eval_json session expression =
   | session.evaluate expression is Ok answer =
-    value = answer.debug.clone ().map_or Value::Null Value::String
-    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("type", Value::String $ answer.ty.clone ()) \-> ("row", Value::String $ answer.row.clone ()) \-> ("value", value))
+    value = answer.debug.clone!.map_or Value.Null Value.String
+    crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("type", Value.String $ answer.ty.clone!) ("row", Value.String $ answer.row.clone!) ("value", value))
     Ok ()
   | session.evaluate expression is Err text  =
-    found = session.found.replace $ Vec::new ()
-    entries : Vec Value = (found.iter ().map crate::diagnostics_json::diagnostic_json).collect ()
+    found = session.found.replace $ Vec.new!
+    entries : Vec Value = (found.iter!.map crate.diagnostics_json.diagnostic_json).collect!
     extra =
-      | entries.is_empty () = vec! \-> ("error", Value::String text)
-      | _                   = Vec::new ()
-    crate::diagnostics_json::show $ &crate::diagnostics_json::answer entries extra
-    Err $ String::new ()
+      | entries.is_empty! = vec ("error", Value.String text)
+      | _                 = Vec.new!
+    crate.diagnostics_json.show $ &crate.diagnostics_json.answer entries extra
+    Err $ String.new!
 
 pub(crate) print_answer : &str -> &Answer -> ()
 print_answer name answer =
-  println! \-> "{(answer.judgement name)}"
-  | &answer.debug is Some shown = println! \-> "{shown}"
-  ()
+  print "{(answer.judgement name)}"
+  | &answer.debug is Some shown = print "{shown}"
 ```

@@ -265,7 +265,11 @@ fn the_usage_summary_names_one_and_two_to_three_and_every_flag() {
   let parser = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("vlt/migrate_command.vlt.md"));
   let flags: Vec<&str> = parser
     .lines()
-    .filter_map(|l| l.trim().strip_prefix("| arg.as_str () is \""))
+    .filter_map(|l| {
+      let l = l.trim();
+      l.strip_prefix("| arg.as_str () is \"")
+        .or_else(|| l.strip_prefix("| arg.as_str! is \""))
+    })
     .filter_map(|rest| rest.split('"').next())
     .collect();
   assert!(

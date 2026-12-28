@@ -33,5 +33,10 @@ fn a_failing_command_reports_its_failure_once() {
 fn main_names_the_dispatcher_once() {
   let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("vlt/main.vlt.md");
   let text = std::fs::read_to_string(&source).expect("should read main.vlt.md");
-  assert_eq!(text.matches("run::run").count(), 1, "{}", source.display());
+  assert_eq!(
+    text.matches("run::run").count() + text.matches("run.run ").count(),
+    1,
+    "{}",
+    source.display()
+  );
 }
