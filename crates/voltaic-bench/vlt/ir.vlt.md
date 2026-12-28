@@ -9,7 +9,7 @@ the code is.
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_driver::rustc_path
+import voltaic_driver.rustc_path
 ```
 
 The three entry points each take a Rust source, the name of a function in it, and a
@@ -31,7 +31,7 @@ pub module_ir : &str -> &str -> &Path -> Option String
 module_ir source name scratch =
   text   = compiled source name scratch "llvm-ir" "ll"
   locals = alpha_renamed $ &bodies_of (&text)
-  Some $ renamed_after (&locals) "@alloc_"
+  Some $ renamed_after locals "@alloc_"
 
 pub function_asm : &str -> &str -> &Path -> Option String
 function_asm source name scratch =
@@ -47,17 +47,17 @@ one `voltaic_driver::rustc_path` verified.
 ```voltaic
 pub(crate) compiled : &str -> &str -> &Path -> &str -> &str -> Option String
 compiled source name scratch emit extension =
-  rustc = rustc_path ()
-  (std::fs::create_dir_all scratch).ok ()?
-  input  = scratch.join (format! \-> "{name}_{extension}_probe.rs")
-  output = scratch.join (format! \-> "{name}_{extension}_probe.{extension}")
-  (std::fs::write (&input) (mark_target source name)).ok ()?
+  rustc = rustc_path!
+  (std.fs.create_dir_all scratch).ok!?
+  input  = scratch.join (format "{name}_{extension}_probe.rs")
+  output = scratch.join (format "{name}_{extension}_probe.{extension}")
+  (std.fs.write (&input) (mark_target source name)).ok!?
 
-  result = (((((((((((std::process::Command::new $ &rustc).arg "-O").arg "--edition=2021").arg "-Ccodegen-units=1").arg (format! \-> "--emit={emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output ().ok ()
-  | !result.status.success () =
+  result = (((((((((((std.process.Command.new $ &rustc).arg "-O").arg "--edition=2021").arg "-Ccodegen-units=1").arg (format "--emit={emit}")).arg "--crate-type=lib").arg "--crate-name").arg "probe").arg "-o").arg (&output)).arg (&input)).output!.ok!
+  | not result.status.success! =
     return None
 
-  ~(std::fs::read_to_string $ &output).ok ()
+  ~(std.fs.read_to_string $ &output).ok!
 ```
 
 `listing_of` cuts one function out of an assembly listing: the lines from its label
@@ -67,24 +67,25 @@ positions or alignment. `strip_asm_comment` drops a line's `#` comment.
 ```voltaic
 pub(crate) listing_of : &str -> &str -> String
 listing_of text name =
-  label      = format! \-> "{name}:"
-  mut out    = String::new ()
-  mut inside = false
-  mut it = text.lines ()
+  label  = format "{name}:"
+  out    = String.new!
+  inside = false
+  mut it = text.lines!
   loop
     Some line = it.next () else break
-    | !inside =
+    | not inside =
       | line == label =
-        inside := true
-      continue
-    trimmed = (strip_asm_comment line).trim ()
-    | trimmed == ".cfi_endproc" =
-      break
+        inside = true
+      ()
+    | _          =
+      trimmed = (strip_asm_comment line).trim!
+      | trimmed == ".cfi_endproc" =
+        break
 
-    | trimmed.is_empty () || trimmed.starts_with ".cfi_" || trimmed.starts_with ".p2align" || trimmed.starts_with ".loc" || trimmed.starts_with ".file" =
-      continue
-    out.push_str trimmed
-    out.push '\n'
+      | trimmed.is_empty! or trimmed.starts_with ".cfi_" or trimmed.starts_with ".p2align" or trimmed.starts_with ".loc" or trimmed.starts_with ".file" = ()
+      | _                                                                                                                                               =
+        out.push_str trimmed
+        out.push '\n'
   out
 
 pub(crate) strip_asm_comment : &str -> &str
@@ -103,26 +104,26 @@ labels_renamed listing = renamed_after listing ".L"
 
 pub(crate) renamed_after : &str -> &str -> String
 renamed_after listing prefix =
-  mut names : Vec String = Vec::new ()
-  mut out = String::with_capacity $ listing.len ()
-  mut rest = listing
+  names : Vec String = Vec.new!
+  out = String.with_capacity $ listing.len!
+  rest = listing
   loop
     at =
       | rest.find prefix is Some a = a
       | rest.find prefix is None   =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
-    rest := (rest.get (at + prefix.len ()..rest.len ())).unwrap_or ""
-    found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_'))).map (\p -> p.0)
-    end   = found.unwrap_or (rest.len ())
+    rest  = (rest.get (at + prefix.len!..rest.len!)).unwrap_or ""
+    found = (rest.char_indices!.find (p -> not (p.1.is_alphanumeric! or p.1 == '_'))).map (p -> p.0)
+    end   = found.unwrap_or rest.len!
     name  = (rest.get (0..end)).unwrap_or ""
     index =
-      | names.iter ().position (== name) is Some i = i
-      | names.iter ().position (== name) is None   =
-        names.push (name.to_string ())
-        names.len () - 1
-    out.push_str (&format! \-> "{prefix}{index}")
-    rest := (rest.get (end..rest.len ())).unwrap_or ""
+      | names.iter!.position (== name) is Some i = i
+      | names.iter!.position (== name) is None   =
+        names.push name.to_string!
+        names.len! - 1
+    out.push_str (&format "{prefix}{index}")
+    rest = (rest.get (end..rest.len!)).unwrap_or ""
   out.push_str rest
   out
 ```
@@ -134,30 +135,30 @@ position already.
 ```voltaic
 pub(crate) alpha_renamed : &str -> String
 alpha_renamed body =
-  mut names : Vec String = Vec::new ()
-  mut out = String::with_capacity $ body.len ()
-  mut rest = body
+  names : Vec String = Vec.new!
+  out = String.with_capacity $ body.len!
+  rest = body
   loop
     at =
       | rest.find '%' is Some a = a
       | rest.find '%' is None   =
         break
     out.push_str ((rest.get (0..at)).unwrap_or "")
-    rest := (rest.get (at + 1..rest.len ())).unwrap_or ""
-    found = (rest.char_indices ().find (\p -> !(p.1.is_alphanumeric () || p.1 == '_' || p.1 == '.' || p.1 == '-'))).map (\p -> p.0)
-    end   = found.unwrap_or (rest.len ())
+    rest  = (rest.get (at + 1..rest.len!)).unwrap_or ""
+    found = (rest.char_indices!.find (p -> not (p.1.is_alphanumeric! or p.1 == '_' or p.1 == '.' or p.1 == '-'))).map (p -> p.0)
+    end   = found.unwrap_or rest.len!
     name  = (rest.get (0..end)).unwrap_or ""
-    | name.chars ().all (\c -> c.is_ascii_digit ()) =
+    | name.chars!.all (c -> c.is_ascii_digit!) =
       out.push '%'
       out.push_str name
-    | _                                             =
+    | _                                        =
       index =
-        | names.iter ().position (== name) is Some i = i
-        | names.iter ().position (== name) is None   =
-          names.push (name.to_string ())
-          names.len () - 1
-      out.push_str (&format! \-> "%v{index}")
-    rest := (rest.get (end..rest.len ())).unwrap_or ""
+        | names.iter!.position (== name) is Some i = i
+        | names.iter!.position (== name) is None   =
+          names.push name.to_string!
+          names.len! - 1
+      out.push_str (&format "%v{index}")
+    rest = (rest.get (end..rest.len!)).unwrap_or ""
   out.push_str rest
   out
 ```
@@ -171,20 +172,19 @@ suffixes are dropped. `bodies_of` keeps every function of the module the same wa
 ```voltaic
 pub(crate) body_of : &str -> &str -> String
 body_of text name =
-  mut out    = String::new ()
-  mut inside = false
-  mut it = text.lines ()
+  out    = String.new!
+  inside = false
+  mut it = text.lines!
   loop
     Some line = it.next () else break
-    | line.starts_with "define" && line.contains name =
-      inside := true
+    | line.starts_with "define" and line.contains name =
+      inside = true
       out.push_str "define <symbol>\n"
-      continue
-
-    | inside =
+      ()
+    | inside                                           =
       | line == "}}" =
         break
-      trimmed = line.trim ()
+      trimmed = line.trim!
       | trimmed.starts_with '!' =
         continue
       out.push_str (strip_debug trimmed)
@@ -193,23 +193,23 @@ body_of text name =
 
 pub(crate) bodies_of : &str -> String
 bodies_of text =
-  mut out    = String::new ()
-  mut inside = false
-  mut it = text.lines ()
+  out    = String.new!
+  inside = false
+  mut it = text.lines!
   loop
     Some line = it.next () else break
     | line.starts_with "define" =
-      inside := true
+      inside = true
 
-    | !inside =
-      continue
-    trimmed = line.trim ()
-    | trimmed.starts_with '!' =
-      continue
-    out.push_str (strip_debug trimmed)
-    out.push '\n'
-    | line == "}}" =
-      inside := false
+    | not inside = ()
+    | _          =
+      trimmed = line.trim!
+      | trimmed.starts_with '!' = ()
+      | _                       =
+        out.push_str (strip_debug trimmed)
+        out.push '\n'
+        | line == "}}" =
+          inside = false
   out
 ```
 
@@ -221,19 +221,19 @@ reference off the end of an IR line.
 ```voltaic
 pub(crate) mark_target : &str -> &str -> String
 mark_target source name =
-  signature = format! \-> "fn {name}("
-  pub_signature = format! \-> "pub {signature}"
-  mut parts : Vec String = Vec::new ()
-  mut it = source.lines ()
+  signature          = format "fn {name}("
+  pub_signature      = format "pub {signature}"
+  parts : Vec String = Vec.new!
+  mut it = source.lines!
   loop
     Some line = it.next () else break
-    trimmed = line.trim_start ()
-    | trimmed.starts_with (&signature) || trimmed.starts_with (&pub_signature) =
+    trimmed = line.trim_start!
+    | trimmed.starts_with (&signature) or trimmed.starts_with (&pub_signature) =
       body =
-        | trimmed.starts_with "pub " = line.to_string ()
-        | _                          = format! \-> "pub {line}"
-      parts.push (format! \-> "#[no_mangle]\n#[inline(never)]\n{body}")
-    | _                                                                        = parts.push (line.to_string ())
+        | trimmed.starts_with "pub " = line.to_string!
+        | _                          = format "pub {line}"
+      parts.push (format "#[no_mangle]\n#[inline(never)]\n{body}")
+    | _                                                                        = parts.push line.to_string!
   parts.join "\n"
 
 pub(crate) strip_debug : &str -> &str

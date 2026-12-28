@@ -7,7 +7,9 @@ logic is split from the harnesses is
 [doc 37 §1.2](<../../../docs/37 - 42 - Fuzzing.md#12-the-split-is-load-bearing-not-stylistic>).
 
 ```voltaic
+@!voltaic::propagate
+
 module target
 
-pub import target::{FUZZ_TIMEOUT_MS, emit_program, lex_source, parse_program, refine_program, roundtrip, solve_program}
+pub import target.{FUZZ_TIMEOUT_MS, emit_program, lex_source, parse_program, refine_program, roundtrip, solve_program}
 ```

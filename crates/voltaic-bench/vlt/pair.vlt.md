@@ -14,7 +14,9 @@ is missing, or declares no public function, is left out. A missing directory is 
 empty list.
 
 ```voltaic
-import std::path::{Path, PathBuf}
+@!voltaic::propagate
+
+import std.path.{Path, PathBuf}
 
 @derive Debug Clone
 pub data Pair
@@ -27,34 +29,29 @@ pub pairs : &Path -> Vec Pair
 pairs root =
   dir = root.join "benchmarks/pairs"
   entries =
-    | (std::fs::read_dir $ &dir) is Ok e  = e
-    | (std::fs::read_dir $ &dir) is Err _ =
-      return Vec::new ()
-  mut stems : Vec String = ((((entries.filter_map Result::ok).map (\entry -> entry.path ())).filter (\path -> voltaic_driver::is_voltaic path)).filter_map (\path -> voltaic_driver::source_stem $ &path)).collect ()
-  stems.sort ()
+    | (std.fs.read_dir $ &dir) is Ok e  = e
+    | (std.fs.read_dir $ &dir) is Err _ =
+      return Vec.new!
+  stems : Vec String = ((((entries.filter_map Result.ok).map (entry -> entry.path!)).filter (path -> voltaic_driver.is_voltaic path)).filter_map (path -> voltaic_driver.source_stem $ &path)).collect!
+  stems.sort!
 
-  mut found = Vec::new ()
+  found = Vec.new!
   mut it = stems.into_iter ()
   loop
     Some stem = it.next () else break
-    plain = dir.join (format! \-> "{stem}.vlt")
+    plain = dir.join (format "{stem}.vlt")
     vlt_path =
-      | plain.is_file () = plain
-      | _                = dir.join (format! \-> "{stem}.vlt.md")
-    rust_path = dir.join (format! \-> "{stem}.rs")
-    | !rust_path.is_file () =
-      continue
-    read = (std::fs::read_to_string $ &rust_path).ok ()
-    function =
-      | read.and_then (\text -> first_public_function $ &text) is Some f = f
-      | read.and_then (\text -> first_public_function $ &text) is None   =
-        continue
-    found.push (Pair {
-      stem,
-      function,
-      vlt = vlt_path,
-      r#rust = rust_path,
-    })
+      | plain.is_file! = plain
+      | _              = dir.join (format "{stem}.vlt.md")
+    rust_path = dir.join (format "{stem}.rs")
+    | not rust_path.is_file! = ()
+    | _                      =
+      read = (std.fs.read_to_string $ &rust_path).ok!
+      function =
+        | read.and_then (text -> first_public_function $ &text) is Some f = f
+        | read.and_then (text -> first_public_function $ &text) is None   =
+          continue
+      found.push (Pair stem: stem function: function vlt: vlt_path r#rust: rust_path)
   found
 ```
 
@@ -64,15 +61,15 @@ which is the function the pair is compared on.
 ```voltaic
 pub(crate) first_public_function : &str -> Option String
 first_public_function text =
-  mut it = text.lines ()
+  mut it = text.lines!
   loop
     Some line = it.next () else break
     rest =
-      | line.trim_start ().strip_prefix "pub fn " is Some r = r
-      | line.trim_start ().strip_prefix "pub fn " is None   =
+      | line.trim_start!.strip_prefix "pub fn " is Some r = r
+      | line.trim_start!.strip_prefix "pub fn " is None   =
         continue
-    name : String = (rest.chars ().take_while (\c -> c.is_alphanumeric () || *c == '_')).collect ()
-    | !name.is_empty () =
+    name : String = (rest.chars!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
+    | not name.is_empty! =
       return Some name
   None
 ```

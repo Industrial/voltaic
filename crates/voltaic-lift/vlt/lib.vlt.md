@@ -12,6 +12,8 @@ links `syn`, so it stays out of the driver and the seed.
 [Doc 129](<../../../docs/129 - 131 - Voltaic Lift.md>) is the design.
 
 ```voltaic
+@!voltaic::propagate
+
 module expr
 module idiom
 module impls
@@ -23,6 +25,6 @@ module text
 module ty
 module verify
 
-pub import lift::{Lifted, lift, lift_as, lift_with}
-pub import text::Hatch
+pub import lift.{Lifted, lift, lift_as, lift_with}
+pub import text.Hatch
 ```

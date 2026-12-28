@@ -14,11 +14,13 @@ The binary is [`main`](main.vlt.md). The design is
 [doc 44](<../../../docs/44 - 50 - MCP Server.md>).
 
 ```voltaic
+@!voltaic::propagate
+
 module diagnostic
 module server
 module tools
 
-pub import diagnostic::Diagnostic
-pub import server::Server
-pub import tools::{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, ReferenceRequest, ReferenceResponse, SECTIONS, SkeletonRequest, SkeletonResponse, SourceMapRequest, SourceMapResponse, build, check, format, reference, skeleton, source_map, voltaic_binary}
+pub import diagnostic.Diagnostic
+pub import server.Server
+pub import tools.{BuildRequest, BuildResponse, CheckRequest, CheckResponse, FormatRequest, FormatResponse, ReferenceRequest, ReferenceResponse, SECTIONS, SkeletonRequest, SkeletonResponse, SourceMapRequest, SourceMapResponse, build, check, format, reference, skeleton, source_map, voltaic_binary}
 ```

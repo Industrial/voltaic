@@ -18,20 +18,19 @@ otherwise the number of questions asked, the time taken, and whether any diagnos
 was the "solver gave no answer" one, code 802.
 
 ```voltaic
-pub const FUZZ_TIMEOUT_MS : u64 = 200
+pub FUZZ_TIMEOUT_MS : u64 = 200
 
-pub refine_program : &[u8] -> Option (usize, std::time::Duration, bool)
+pub refine_program : &[u8] -> Option (usize, std.time.Duration, bool)
 refine_program bytes =
-  text    = String::from_utf8_lossy bytes
-  program = (voltaic_parser::parse_source $ &text).ok ()
-  solver = voltaic_lattice::Solver {
-    program = (voltaic_lattice::Solver::discover ()).program,
-    timeout_ms = FUZZ_TIMEOUT_MS,
-  }
-  started    = std::time::Instant::now ()
-  found      = voltaic_driver::refine_in (&program) (&solver) None
-  took       = started.elapsed ()
-  unanswered = found.0.iter ().any (\one -> one.code.number () == 802)
+  text    = String.from_utf8_lossy bytes
+  program = (voltaic_parser.parse_source $ &text).ok!
+  solver = voltaic_lattice.Solver
+    program: voltaic_lattice.Solver.discover!.program
+    timeout_ms: FUZZ_TIMEOUT_MS
+  started    = std.time.Instant.now!
+  found      = voltaic_driver.refine_in (&program) (&solver) None
+  took       = started.elapsed!
+  unanswered = found.0.iter!.any (one -> one.code.number! == 802)
   Some (found.1.asked, took, unanswered)
 ```
 
@@ -43,18 +42,17 @@ produced is entered as a scope for the length of the emit.
 ```voltaic
 pub emit_program : &[u8] -> ()
 emit_program bytes =
-  text = String::from_utf8_lossy bytes
-  mut program =
-    | (voltaic_parser::parse_source $ &text) is Ok p  = p
-    | (voltaic_parser::parse_source $ &text) is Err _ =
+  text = String.from_utf8_lossy bytes
+  program =
+    | (voltaic_parser.parse_source $ &text) is Ok p  = p
+    | (voltaic_parser.parse_source $ &text) is Err _ =
       return ()
-  analysis = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
-  | !analysis.open.is_empty () =
+  analysis = voltaic_driver.analyse_with (&mut program) (std.path.Path.new "") false
+  | not analysis.open.is_empty! =
     return ()
-  scope    = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
-  _dropped = voltaic_emit::emit $ &program
+  scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+  _dropped = voltaic_emit.emit $ &program
   drop scope
-  ()
 ```
 
 `lex_source` runs the lexer alone, and `parse_program` the lexer and the parser.
@@ -62,15 +60,13 @@ emit_program bytes =
 ```voltaic
 pub lex_source : &[u8] -> ()
 lex_source bytes =
-  text     = String::from_utf8_lossy bytes
-  _dropped = voltaic_lexer::lex $ &text
-  ()
+  text     = String.from_utf8_lossy bytes
+  _dropped = voltaic_lexer.lex $ &text
 
 pub parse_program : &[u8] -> ()
 parse_program bytes =
-  text     = String::from_utf8_lossy bytes
-  _dropped = voltaic_parser::parse_source $ &text
-  ()
+  text     = String.from_utf8_lossy bytes
+  _dropped = voltaic_parser.parse_source $ &text
 ```
 
 `roundtrip` is `emit_program` returning the Rust, or `None` where that one returns
@@ -81,13 +77,13 @@ emitter never writes invalid Rust
 ```voltaic
 pub roundtrip : &[u8] -> Option String
 roundtrip bytes =
-  text        = String::from_utf8_lossy bytes
-  mut program = (voltaic_parser::parse_source $ &text).ok ()
-  analysis    = voltaic_driver::analyse_with (&mut program) (std::path::Path::new "") false
-  | !analysis.open.is_empty () =
+  text     = String.from_utf8_lossy bytes
+  program  = (voltaic_parser.parse_source $ &text).ok!
+  analysis = voltaic_driver.analyse_with (&mut program) (std.path.Path.new "") false
+  | not analysis.open.is_empty! =
     return None
-  scope    = voltaic_emit::MethodScope::enter $ voltaic_emit::MethodTable::from_spans $ analysis.methods.as_slice ()
-  rendered = voltaic_emit::emit $ &program
+  scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+  rendered = voltaic_emit.emit $ &program
   drop scope
   Some rendered
 ```
@@ -99,9 +95,9 @@ took. `None` is input that does not parse.
 ```voltaic
 pub solve_program : &[u8] -> Option u32
 solve_program bytes =
-  text    = String::from_utf8_lossy bytes
-  program = (voltaic_parser::parse_source $ &text).ok ()
-  found   = voltaic_lattice::walk $ &program
-  outcome = voltaic_lattice::solve $ &found.store
+  text    = String.from_utf8_lossy bytes
+  program = (voltaic_parser.parse_source $ &text).ok!
+  found   = voltaic_lattice.walk $ &program
+  outcome = voltaic_lattice.solve $ &found.store
   Some outcome.rounds
 ```
