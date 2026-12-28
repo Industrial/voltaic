@@ -20161,6 +20161,38 @@ const MAX: u32 = 99;
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/body_spacing.vlt
 !! rejected VLT0310
+=== crates/voltaic-fmt/tests/fmt/call_operand.canonical.vlt
+fn f(n: u32) -> String {
+    n.to_string()
+}
+
+fn stray(m: &String) -> bool {
+    *m != (format!("{}", 1))
+}
+
+fn named(m: &String) -> bool {
+    (f(1)) == *m
+}
+
+fn bare(m: &String) -> bool {
+    *m != f(1)
+}
+=== crates/voltaic-fmt/tests/fmt/call_operand.vlt
+fn f(n: u32) -> String {
+    n.to_string()
+}
+
+fn stray(m: &String) -> bool {
+    *m != (format!("{}", 1))
+}
+
+fn named(m: &String) -> bool {
+    (f(1)) == *m
+}
+
+fn bare(m: &String) -> bool {
+    *m != f(1)
+}
 === crates/voltaic-fmt/tests/fmt/case_arms.canonical.vlt
 // C2: a pattern row's body stays where its author wrote it: on the row, or
 // indented under it. `case`'s arms were always indented; plan 99 wave 2 deleted

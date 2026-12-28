@@ -1,0 +1,11 @@
+f : u32 -> String
+f n = n.to_string!
+
+stray : &String -> bool
+stray m = *m != (format "{1}")
+
+named : &String -> bool
+named m = (f 1) == *m
+
+bare : &String -> bool
+bare m = *m != f 1

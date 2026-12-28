@@ -71,7 +71,7 @@ expr_text expr required indent source =
     power   = op.power!
     spelled = operator_text (*op) lhs rhs
     | spelled == "or" = keep_tests lhs
-    format "{(bit_operand (*op) lhs power indent source)} {spelled} {(bit_operand (*op) rhs (power + 1) indent source)}"
+    format "{(call_operand (*op) lhs power indent source)} {spelled} {(call_operand (*op) rhs (power + 1) indent source)}"
   | expr is Expr.Unary { op, operand = inner, span } and *op == UnaryOp.Not and worded_not (*span)                                       = format "not {(not_operand inner indent source)}"
   | expr is Expr.Unary { op, operand = inner, .. }                                                                                       =
     naked =
@@ -642,7 +642,9 @@ each in its own canonical form. `operator_text` writes `and` and `or` where the 
 the words ([doc 139 §3](<../../../docs/139 - Voltaic 4 Tokens.md#3-506--and-or-not>)), and
 `keep_tests` marks a bracketed pattern test at the right end of `or`'s left operand, whose
 brackets cannot go: after `is`, an `or` continues the pattern, so `(x is A) or y` without
-them is a different program. `not_operand` is the operand of a `not`. `bare_lambda_text`
+them is a different program. `call_operand` prints an operator's operand, keeping the
+brackets written around a call or a macro call: the emitter writes the brackets it was
+given, so dropping them would change the Rust (#705). `not_operand` is the operand of a `not`. `bare_lambda_text`
 prints a lambda written without its backslash, a typed parameter bracketed
 ([§4](<../../../docs/139 - Voltaic 4 Tokens.md#41-the-40-spelling-the-admission-rule-and-the-ambiguity-table>)).
 
@@ -661,6 +663,12 @@ keep_tests expr =
   | expr is Expr.Binary { rhs, .. }                                        = keep_tests rhs
   | expr is Expr.Unary { operand = inner, .. }                             = keep_tests inner
   | _                                                                      = ()
+
+call_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String
+call_operand op expr required indent source =
+  | expr is Expr.Paren { inner, .. } and unparen inner is Expr.Call { .. }      = format "({(expr_text inner 0 indent source)})"
+  | expr is Expr.Paren { inner, .. } and unparen inner is Expr.MacroCall { .. } = format "({(expr_text inner 0 indent source)})"
+  | _                                                                           = bit_operand op expr required indent source
 
 not_operand : &Expr -> usize -> &str -> String
 not_operand inner indent source =
