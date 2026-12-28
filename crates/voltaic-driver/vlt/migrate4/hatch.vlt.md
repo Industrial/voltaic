@@ -22,86 +22,74 @@ of a moved class, instance or `extern` block, in its `dropped` (`item_names`), a
 gate forgives exactly those entries.
 
 ```voltaic
-import std::path::Path
+@!voltaic::propagate
 
-import voltaic_ast::{ClassMember, Item, Program}
+import std.path.Path
 
-import crate::migrate4::page::{Difference, GateShape, Reads, Refusal, Rewrite, Rewritten}
-import crate::migrate::transpile
+import voltaic_ast.{ClassMember, Item, Program}
 
-pub const HATCH : Rewrite = Rewrite {
-  name = "hatch",
-  ticket = 524,
-  reads = Reads::Syntax,
-  gate = GateShape::NamedDifference HATCH_GAINED_MUT,
-  admits = &[],
-  run = hatch_rewrite,
-}
+import crate.migrate4.page.{Difference, GateShape, Reads, Refusal, Rewrite, Rewritten}
+import crate.migrate.transpile
 
-const HATCH_GAINED_MUT : Difference = Difference {
-  name = "a local named only inside a `rust` block is declared `mut`",
-  accepts = hatch_gained_mut,
-}
+pub HATCH : Rewrite = Rewrite
+  name: "hatch"
+  ticket: 524
+  reads: Reads.Syntax
+  gate: GateShape.NamedDifference HATCH_GAINED_MUT
+  admits: &[]
+  run: hatch_rewrite
+
+HATCH_GAINED_MUT : Difference = Difference
+  name: "a local named only inside a `rust` block is declared `mut`"
+  accepts: hatch_gained_mut
 
 hatch_gained_mut : &str -> &str -> bool
-hatch_gained_mut was now = was.contains "let " && now == was.replacen "let " "let mut " 1
+hatch_gained_mut was now = was.contains "let " and now == was.replacen "let " "let mut " 1
 
 hatch_rewrite : &Path -> &str -> Result Rewritten Refusal
 hatch_rewrite path text =
-  Ok program = voltaic_parser::parse_source_accepting_self text else return Ok $ hatch_unchanged text
-  lines : Vec (&str) = (text.split '\n').collect ()
-  items = hatched_items (&program) text $ lines.as_slice ()
-  blocks = unsafe_blocks (lines.as_slice ()) $ items.as_slice ()
-  | items.is_empty () && blocks.is_empty () =
+  Ok program = voltaic_parser.parse_source_accepting_self text else return Ok $ hatch_unchanged text
+  lines : Vec (&str) = (text.split '\n').collect!
+  items = hatched_items (&program) text $ lines.as_slice!
+  blocks = unsafe_blocks lines.as_slice! $ items.as_slice!
+  | items.is_empty! and blocks.is_empty! =
     return Ok $ hatch_unchanged text
   Ok built = transpile path text else return Err $ hatch_refused None "the file does not build, so there is no emitted Rust to move into a `rust` block"
-  emitted : Vec (&str)           = built.lines ().collect ()
-  mut edits : Vec HatchEdit      = Vec::new ()
-  mut taken : Vec (usize, usize) = Vec::new ()
-  mut it = items.iter ()
+  emitted : Vec (&str)       = built.lines!.collect!
+  edits : Vec HatchEdit      = Vec.new!
+  taken : Vec (usize, usize) = Vec.new!
+  mut it = items.iter!
   loop
     Some item = it.next () else break
-    Some found = emitted_item (emitted.as_slice ()) (taken.as_slice ()) item else return Err $ hatch_refused (Some $ item.first + 1) "the emitted Rust of this item could not be found, so it is left for a hand edit"
+    Some found = emitted_item emitted.as_slice! taken.as_slice! item else return Err $ hatch_refused (Some $ item.first + 1) "the emitted Rust of this item could not be found, so it is left for a hand edit"
     taken.push found
-    edits.push $ HatchEdit {
-      first = item.first,
-      last = item.last,
-      lines = item_block $ &emitted[found.0..found.1 + 1],
-    }
-  spans = emitted_blocks (emitted.as_slice ()) $ taken.as_slice ()
-  | spans.len () != blocks.len () =
+    edits.push $ HatchEdit first: item.first last: item.last lines: (item_block $ &emitted[found.0..found.1 + 1])
+  spans = emitted_blocks emitted.as_slice! $ taken.as_slice!
+  | spans.len! != blocks.len! =
     return Err $ hatch_refused None "manual: the unsafe blocks in the emitted Rust do not line up one for one with the source's, so the file is left for a hand edit"
-  mut paired = blocks.iter ().zip (spans.iter ())
+  mut paired = blocks.iter!.zip spans.iter!
   loop
     Some pair = paired.next () else break
-    edits.push $ block_edit (lines.as_slice ()) pair.0 $ pair.1.as_str ()
-  edits.sort_by_key (\edit -> edit.first)
-  mut out : Vec String = (lines.iter ().map (\line -> line.to_string ())).collect ()
-  mut back = edits.iter ().rev ()
+    edits.push $ block_edit lines.as_slice! pair.0 $ pair.1.as_str!
+  edits.sort_by_key (edit -> edit.first)
+  out : Vec String = (lines.iter!.map (line -> line.to_string!)).collect!
+  mut back = edits.iter!.rev!
   loop
     Some edit = back.next () else break
     tail = out.split_off (edit.last + 1)
     out.truncate edit.first
-    out.extend (edit.lines.iter ().cloned ())
+    out.extend (edit.lines.iter!.cloned!)
     out.extend tail
-  Ok (Rewritten {
-    text = out.join "\n",
-    renames = Vec::new (),
-    dropped = (items.iter ().flat_map (\item -> item.names.iter ().cloned ())).collect (),
-  })
+  Ok (Rewritten
+    text: out.join "\n"
+    renames: Vec.new!
+    dropped: (items.iter!.flat_map (item -> item.names.iter!.cloned!)).collect!)
 
 hatch_unchanged : &str -> Rewritten
-hatch_unchanged text = Rewritten {
-  text = text.to_string (),
-  renames = Vec::new (),
-  dropped = Vec::new (),
-}
+hatch_unchanged text = Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!
 
 hatch_refused : Option usize -> &str -> Refusal
-hatch_refused line reason = Refusal {
-  line,
-  reason = reason.to_string (),
-}
+hatch_refused line reason = Refusal line: line reason: reason.to_string!
 ```
 
 A `Hatched` item is a top-level construct that moves, with its source lines, its attribute
@@ -137,76 +125,71 @@ pub data HatchEdit
 
 hatched_items : &Program -> &str -> &[&str] -> Vec Hatched
 hatched_items program text lines =
-  mut out : Vec Hatched = Vec::new ()
-  mut it = program.items.iter ()
+  out : Vec Hatched = Vec.new!
+  mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    Some kind = hatch_kind item else continue
-    span = item.span ()
-    start =
-      | item is Item::Fn f = span.0.min f.sig.span.0
-      | _                  = span.0
-    first    = attributes_above lines $ line_of text start
-    mut last = line_of text $ span.1.max (start + 1) - 1
-    loop
-      | last <= first || !(blank_or_comment lines[last]) =
-        break
-      last -= 1
-    out.push $ Hatched {
-      kind,
-      first,
-      last,
-      names = item_names item,
-    }
+    | hatch_kind item is Some kind =
+      span = item.span!
+      start =
+        | item is Item.Fn f = span.0.min f.sig.span.0
+        | _                 = span.0
+      first    = attributes_above lines $ line_of text start
+      mut last = line_of text $ span.1.max (start + 1) - 1
+      loop
+        | last <= first or not (blank_or_comment lines[last]) =
+          break
+        last -= 1
+      out.push $ Hatched kind: kind first: first last: last names: (item_names item)
   out
 
 item_names : &Item -> Vec String
 item_names item =
-  mut names : Vec String = Vec::new ()
-  | item is Item::Data d     = names.push (d.name.text.clone ())
-  | item is Item::Const c    = names.push (c.name.text.clone ())
-  | item is Item::Fn f       = names.push (f.name.text.clone ())
-  | item is Item::Class c    =
-    names.push (c.name.text.clone ())
-    names.extend (member_names $ c.members.as_slice ())
-  | item is Item::Instance i = names.extend (member_names $ i.members.as_slice ())
-  | item is Item::Extern e   = names.extend (e.decls.iter ().map (\d -> d.name.text.clone ()))
-  | _                        = ()
+  names : Vec String = Vec.new!
+  | item is Item.Data d     = names.push d.name.text.clone!
+  | item is Item.Const c    = names.push c.name.text.clone!
+  | item is Item.Fn f       = names.push f.name.text.clone!
+  | item is Item.Class c    =
+    names.push c.name.text.clone!
+    names.extend (member_names $ c.members.as_slice!)
+  | item is Item.Instance i = names.extend (member_names $ i.members.as_slice!)
+  | item is Item.Extern e   = names.extend (e.decls.iter!.map (d -> d.name.text.clone!))
+  | _                       = ()
   names
 
 member_names : &[ClassMember] -> Vec String
-member_names members = (members.iter ().filter_map method_name).collect ()
+member_names members = (members.iter!.filter_map method_name).collect!
 
 method_name : &ClassMember -> Option String
-method_name (ClassMember::Method f) = Some $ f.name.text.clone ()
+method_name (ClassMember.Method f) = Some $ f.name.text.clone!
 method_name _ = None
 
 hatch_kind : &Item -> Option HatchKind
 hatch_kind item =
-  | item is Item::Data d && d.is_union    = Some $ HatchKind::Union $ d.name.text.clone ()
-  | item is Item::Extern _                = Some HatchKind::Extern
-  | item is Item::Const c && c.is_static  = Some $ HatchKind::Static $ c.name.text.clone ()
-  | item is Item::Fn f && f.sig.is_unsafe = Some $ HatchKind::UnsafeFn $ f.name.text.clone ()
-  | item is Item::Class c && c.is_unsafe  = Some $ HatchKind::UnsafeTrait $ c.name.text.clone ()
-  | item is Item::Instance i              = unsafe_instance i
+  | item is Item.Data d and d.is_union    = Some $ HatchKind.Union $ d.name.text.clone!
+  | item is Item.Extern _                 = Some HatchKind.Extern
+  | item is Item.Const c and c.is_static  = Some $ HatchKind.Static $ c.name.text.clone!
+  | item is Item.Fn f and f.sig.is_unsafe = Some $ HatchKind.UnsafeFn $ f.name.text.clone!
+  | item is Item.Class c and c.is_unsafe  = Some $ HatchKind.UnsafeTrait $ c.name.text.clone!
+  | item is Item.Instance i               = unsafe_instance i
   | _                                     = None
 
-unsafe_instance : &voltaic_ast::InstanceDecl -> Option HatchKind
+unsafe_instance : &voltaic_ast.InstanceDecl -> Option HatchKind
 unsafe_instance i =
-  | i.is_unsafe = Some HatchKind::UnsafeImpl
+  | i.is_unsafe = Some HatchKind.UnsafeImpl
   | _           = None
 
 blank_or_comment : &str -> bool
-blank_or_comment line = line.trim ().is_empty () || line.trim_start ().starts_with "--"
+blank_or_comment line = line.trim!.is_empty! or line.trim_start!.starts_with "--"
 
 line_of : &str -> usize -> usize
-line_of text offset = (text[0..offset.min (text.len ())].matches '\n').count ()
+line_of text offset = (text[0..offset.min text.len!].matches '\n').count!
 
 attributes_above : &[&str] -> usize -> usize
 attributes_above lines at =
-  mut first = at
+  first = at
   loop
-    | first == 0 || !lines[first - 1].trim_start ().starts_with '@' =
+    | first == 0 or not lines[first - 1].trim_start!.starts_with '@' =
       break
     first -= 1
   first
@@ -223,32 +206,32 @@ statement ends.
 ```voltaic
 emitted_item : &[&str] -> &[(usize, usize)] -> &Hatched -> Option (usize, usize)
 emitted_item emitted taken item =
-  key       = (key_line emitted taken $ &item.kind)?
-  mut first = key
+  key   = (~key_line emitted taken $ &item.kind)?
+  first = key
   loop
-    | first == 0 || !emitted[first - 1].starts_with "#[" =
+    | first == 0 or not emitted[first - 1].starts_with "#[" =
       break
     first -= 1
   Some (first, item_end emitted key)
 
 key_line : &[&str] -> &[(usize, usize)] -> &HatchKind -> Option usize
 key_line emitted taken kind =
-  mut it = emitted.iter ().enumerate ()
+  mut it = emitted.iter!.enumerate!
   loop
     Some pair = it.next () else break
-    free = !taken.iter ().any (\range -> range.0 <= pair.0 && pair.0 <= range.1)
-    | free && starts_kind (margin_head pair.1) kind =
+    free = not taken.iter!.any (range -> range.0 <= pair.0 and pair.0 <= range.1)
+    | free and starts_kind (margin_head pair.1) kind =
       return Some pair.0
   None
 
 starts_kind : &str -> &HatchKind -> bool
 starts_kind head kind =
-  | kind is HatchKind::Union name       = named_after head $ &format! \-> "union {name}"
-  | kind is HatchKind::Static name      = named_after head (&format! \-> "static {name}") || named_after head (&format! \-> "static mut {name}")
-  | kind is HatchKind::UnsafeTrait name = named_after head $ &format! \-> "unsafe trait {name}"
-  | kind is HatchKind::UnsafeFn name    = head.contains "unsafe " && (head.contains (&format! \-> "fn {name}(") || head.contains (&format! \-> "fn {name}<"))
-  | kind is HatchKind::Extern           = head.starts_with "unsafe extern " && !head.contains " fn "
-  | kind is HatchKind::UnsafeImpl       = head.starts_with "unsafe impl"
+  | kind is HatchKind.Union name       = named_after head $ &format "union {name}"
+  | kind is HatchKind.Static name      = named_after head (&format "static {name}") or named_after head (&format "static mut {name}")
+  | kind is HatchKind.UnsafeTrait name = named_after head $ &format "unsafe trait {name}"
+  | kind is HatchKind.UnsafeFn name    = head.contains "unsafe " and (head.contains (&format "fn {name}(") or head.contains (&format "fn {name}<"))
+  | kind is HatchKind.Extern           = head.starts_with "unsafe extern " and not head.contains " fn "
+  | kind is HatchKind.UnsafeImpl       = head.starts_with "unsafe impl"
 
 named_after : &str -> &str -> bool
 named_after head prefix =
@@ -257,37 +240,37 @@ named_after head prefix =
 
 margin_head : &str -> &str
 margin_head line =
-  | line.starts_with ' ' || line.starts_with '\t' = ""
+  | line.starts_with ' ' or line.starts_with '\t' = ""
   | line.strip_prefix "pub(crate) " is Some rest  = rest
   | line.strip_prefix "pub " is Some rest         = rest
   | _                                             = line
 
 item_end : &[&str] -> usize -> usize
 item_end emitted key =
-  mut depth : i64 = 0
-  mut at          = key
+  depth : i64 = 0
+  at          = key
   loop
-    | at >= emitted.len () =
-      return emitted.len () - 1
+    | at >= emitted.len! =
+      return emitted.len! - 1
     depth += brace_balance emitted[at]
-    trimmed = emitted[at].trim_end ()
-    | depth <= 0 && (trimmed.ends_with '}' || trimmed.ends_with ';') =
+    trimmed = emitted[at].trim_end!
+    | depth <= 0 and (trimmed.ends_with '}' or trimmed.ends_with ';') =
       return at
     at += 1
 
 brace_balance : &str -> i64
 brace_balance line =
-  mut depth : i64 = 0
-  mut quoted      = false
-  mut escaped     = false
-  mut chars = line.chars ()
+  depth : i64 = 0
+  quoted      = false
+  escaped     = false
+  mut chars = line.chars!
   loop
     Some c = chars.next () else break
     | quoted   =
-      quoted := escaped || c != '"'
-      escaped := !escaped && c == '\\'
-      continue
-    | c == '"' = quoted := true
+      quoted  = escaped or c != '"'
+      escaped = not escaped and c == '\\'
+    | c == '"' =
+      quoted = true
     | c == '{' = depth += 1
     | c == '}' = depth -= 1
     | _        = ()
@@ -300,23 +283,23 @@ spaces, with every brace doubled by `doubled`.
 ```voltaic
 item_block : &[&str] -> Vec String
 item_block code =
-  fence = "\"\"\""
-  mut out : Vec String = [format! \-> "rust {fence}"].to_vec ()
-  mut it = code.iter ()
+  fence            = "\"\"\""
+  out : Vec String = [format "rust {fence}"].to_vec!
+  mut it = code.iter!
   loop
     Some line = it.next () else break
-    | line.trim ().is_empty () = out.push (String::new ())
-    | _                        = out.push $ "  ".to_string () + &doubled line
-  out.push $ fence.to_string ()
+    | line.trim!.is_empty! = out.push String.new!
+    | _                    = out.push $ "  ".to_string! + &doubled line
+  out.push $ fence.to_string!
   out
 
 doubled : &str -> String
 doubled line =
-  mut out = String::new ()
-  mut it = line.chars ()
+  out = String.new!
+  mut it = line.chars!
   loop
     Some c = it.next () else break
-    | c == '{' || c == '}' = out.push c
+    | c == '{' or c == '}' = out.push c
     out.push c
   out
 ```
@@ -336,49 +319,48 @@ pub data UnsafeLine
 
 unsafe_blocks : &[&str] -> &[Hatched] -> Vec UnsafeLine
 unsafe_blocks lines items =
-  mut out : Vec UnsafeLine = Vec::new ()
-  mut at = 0
+  out : Vec UnsafeLine = Vec.new!
+  at = 0
   loop
-    | at >= lines.len () =
+    | at >= lines.len! =
       break
-    inside = items.iter ().any (\item -> item.first <= at && at <= item.last)
-    | !inside && opens_unsafe lines[at] =
+    inside = items.iter!.any (item -> item.first <= at and at <= item.last)
+    | not inside and opens_unsafe lines[at] =
       last = block_last lines at
-      out.push $ UnsafeLine {
-        head = at,
-        last,
-      }
-      at := last + 1
-      continue
-    at += 1
+      out.push $ UnsafeLine head: at last: last
+      at = last + 1
+      ()
+    | _                                     =
+      at += 1
   out
 
 opens_unsafe : &str -> bool
 opens_unsafe line =
-  trimmed = line.trim ()
+  trimmed = line.trim!
   | trimmed.starts_with "--" =
     return false
-  trimmed == "unsafe" || trimmed.ends_with " unsafe"
+  trimmed == "unsafe" or trimmed.ends_with " unsafe"
 
 block_last : &[&str] -> usize -> usize
 block_last lines head =
-  depth    = hatch_indent_of lines[head]
-  mut last = head
-  mut at   = head + 1
+  depth = hatch_indent_of lines[head]
+  last  = head
+  at    = head + 1
   loop
-    | at >= lines.len ()                 =
+    | at >= lines.len!                   =
       break
-    | lines[at].trim ().is_empty ()      =
+    | lines[at].trim!.is_empty!          =
       at += 1
-      continue
+      ()
     | hatch_indent_of lines[at] <= depth =
       break
-    last := at
-    at += 1
+    | _                                  =
+      last = at
+      at += 1
   last
 
 hatch_indent_of : &str -> usize
-hatch_indent_of line = line.len () - line.trim_start ().len ()
+hatch_indent_of line = line.len! - line.trim_start!.len!
 ```
 
 `emitted_blocks` lists each `unsafe { … }` the emitted Rust holds outside the items already
@@ -390,43 +372,44 @@ indentation.
 ```voltaic
 emitted_blocks : &[&str] -> &[(usize, usize)] -> Vec String
 emitted_blocks emitted taken =
-  mut out : Vec String = Vec::new ()
-  mut line             = 0
+  out : Vec String = Vec.new!
+  line             = 0
   loop
-    | line >= emitted.len () =
+    | line >= emitted.len! =
       break
 
-    | taken.iter ().any (\range -> range.0 <= line && line <= range.1) || !(emitted[line].contains "unsafe {{") =
+    | taken.iter!.any (range -> range.0 <= line and line <= range.1) or not (emitted[line].contains "unsafe {{") =
       line += 1
-      continue
-    column = (emitted[line].find "unsafe {{").unwrap_or 0
-    found  = block_text emitted line column
-    out.push found.0
-    line := found.1 + 1
+      ()
+    | _                                                                                                          =
+      column = (emitted[line].find "unsafe {{").unwrap_or 0
+      found  = block_text emitted line column
+      out.push found.0
+      line = found.1 + 1
   out
 
 block_text : &[&str] -> usize -> usize -> (String, usize)
 block_text emitted line column =
-  base            = hatch_indent_of emitted[line]
-  mut text        = String::new ()
-  mut depth : i64 = 0
-  mut at          = line
-  mut from        = column
+  base        = hatch_indent_of emitted[line]
+  mut text    = String.new!
+  depth : i64 = 0
+  at          = line
+  from        = column
   loop
-    | at >= emitted.len () =
-      return (text, emitted.len () - 1)
-    piece       = &emitted[at][from..emitted[at].len ()]
+    | at >= emitted.len! =
+      return (text, emitted.len! - 1)
+    piece       = &emitted[at][from..emitted[at].len!]
     mut quoted  = false
     mut escaped = false
-    mut it = piece.char_indices ()
+    mut it = piece.char_indices!
     loop
       Some pair = it.next () else break
       c = pair.1
       | quoted   =
-        quoted := escaped || c != '"'
-        escaped := !escaped && c == '\\'
-        continue
-      | c == '"' = quoted := true
+        quoted  = escaped or c != '"'
+        escaped = not escaped and c == '\\'
+      | c == '"' =
+        quoted = true
       | c == '{' = depth += 1
       | c == '}' =
         depth -= 1
@@ -438,26 +421,21 @@ block_text emitted line column =
     text.push '\n'
     at += 1
     next = emitted.get at
-    from := ((next.map (\l -> hatch_indent_of l)).unwrap_or 0).min base
+    from = ((next.map (l -> hatch_indent_of l)).unwrap_or 0).min base
 
 block_edit : &[&str] -> &UnsafeLine -> &str -> HatchEdit
 block_edit lines block code =
   head = lines[block.head]
-  Some stem = head.trim_end ().strip_suffix "unsafe" else return HatchEdit {
-    first = block.head,
-    last = block.last,
-    lines = (lines[block.head..block.last + 1].iter ().map (\l -> l.to_string ())).collect (),
-  }
+  Some stem = head.trim_end!.strip_suffix "unsafe" else return HatchEdit
+    first: block.head
+    last: block.last
+    lines: (lines[block.head..block.last + 1].iter!.map (l -> l.to_string!)).collect!
   inner = hatch_indent_of lines[(block.head + 1).min block.last]
   pad = " ".repeat inner
-  mut out : Vec String = [format! \-> "{stem}rust"].to_vec ()
-  mut it = code.lines ()
+  out : Vec String = [format "{stem}rust"].to_vec!
+  mut it = code.lines!
   loop
     Some line = it.next () else break
-    out.push $ format! \-> "{pad}{line}"
-  HatchEdit {
-    first = block.head,
-    last = block.last,
-    lines = out,
-  }
+    out.push $ format "{pad}{line}"
+  HatchEdit first: block.head last: block.last lines: out
 ```

@@ -46,7 +46,7 @@ voltaic-lattice 94 g4
 voltaic-fmt 69 g4
 voltaic-ts 130 g4
 voltaic-emit 81 g4
-voltaic-driver 80 g2
+voltaic-driver 80 g4
 voltaic-lift 131 g2
 voltaic-fuzz 75 g2
 voltaic-bench 76 g2

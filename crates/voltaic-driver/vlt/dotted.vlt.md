@@ -59,14 +59,16 @@ extents from [`scope`](scope.vlt.md), and, as the walk goes, the paths it has bu
 the refusals it found.
 
 ```voltaic
-import voltaic_ast::{Ident, Span}
+@!voltaic::propagate
 
-import crate::annotate::Unresolved
-import crate::visit::Pass
+import voltaic_ast.{Ident, Span}
 
-const PRIMITIVES : &[&str] = &["u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64", "bool", "char", "str"]
-const PRELUDE_TYPES : &[&str] = &["Vec", "String", "Option", "Result", "Box", "Iterator", "IntoIterator", "Default", "Clone", "From", "Into", "TryFrom", "TryInto", "ToString", "ToOwned", "PartialEq", "PartialOrd", "Ord", "Eq", "AsRef", "AsMut", "Extend", "FromIterator", "Self"]
-const PRELUDE_VALUES : &[&str] = &["Some", "None", "Ok", "Err"]
+import crate.annotate.Unresolved
+import crate.visit.Pass
+
+PRIMITIVES : &[&str] = &["u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64", "bool", "char", "str"]
+PRELUDE_TYPES : &[&str] = &["Vec", "String", "Option", "Result", "Box", "Iterator", "IntoIterator", "Default", "Clone", "From", "Into", "TryFrom", "TryInto", "ToString", "ToOwned", "PartialEq", "PartialOrd", "Ord", "Eq", "AsRef", "AsMut", "Extend", "FromIterator", "Self"]
+PRELUDE_VALUES : &[&str] = &["Some", "None", "Ok", "Err"]
 
 @derive Debug Clone Copy PartialEq Eq
 pub data Reach
@@ -106,57 +108,56 @@ inside it; a `module`'s items are walked with the file's.
 ```voltaic
 pub resolve_dotted : &mut Program -> &Path -> Vec Unresolved
 resolve_dotted program from =
-  mut modules : Vec String = (crate::resolve::FOREIGN.iter ().map (\m -> m.to_string ())).collect ()
+  modules : Vec String = (crate.resolve.FOREIGN.iter!.map (m -> m.to_string!)).collect!
   modules.extend (sibling_modules from)
-  modules.extend (crate::dependency::direct_dependencies from)
-  mut file = FileNames {
-    root = crate::resolve::vlt_above from,
-    contextless = from.as_os_str ().is_empty (),
-    ...FileNames::default ()
-  }
-  gather (&program.items) $ &mut file
-  modules.extend (file.modules.iter ().cloned ())
-  types  = file.types.clone ()
-  legacy = RefCell::new false
-  _      = dotted_in (&mut program.items) (&modules) (&types) (&file) (&legacy) true
-  file.legacy := legacy.into_inner ()
-  dotted_in (&mut program.items) (&modules) (&types) (&file) (&RefCell::new false) false
+  modules.extend (crate.dependency.direct_dependencies from)
+  file = FileNames
+    root: crate.resolve.vlt_above from
+    contextless: from.as_os_str!.is_empty!
+    ...FileNames.default!
+  gather (&program.items) $ file
+  modules.extend (file.modules.iter!.cloned!)
+  types  = file.types.clone!
+  legacy = RefCell.new false
+  _      = dotted_in (&mut program.items) modules (&types) file (&legacy) true
+  file.legacy = legacy.into_inner!
+  dotted_in (&mut program.items) modules (&types) file (&RefCell.new false) false
 
 dotted_in : &mut [Item] -> &[String] -> &[String] -> &FileNames -> &RefCell bool -> bool -> Vec Unresolved
 dotted_in items modules types file legacy detect =
-  mut out = Vec::new ()
-  mut it = items.iter_mut ()
+  out = Vec.new!
+  mut it = items.iter_mut!
   loop
     Some item = it.next () else break
-    | item is Item::Module m =
+    | item is Item.Module m =
       | &mut m.items is Some nested = out.extend (dotted_in nested modules types file legacy detect)
-      continue
-    mut values = file.values.clone ()
-    | item is Item::Fn f && f.member && crate::scope::receives f =
-      values.push (String::from "it")
-      values.extend (file.fields.iter ().cloned ())
-    scope = DotScope {
-      modules = modules.to_vec (),
-      types = types.to_vec (),
-      values,
-      claimed = file.claimed.clone (),
-      globbed = file.globbed,
-      units = file.units.clone (),
-      members = file.members.clone (),
-      bound = crate::scope::bound_in item,
-      built = RefCell::new $ Vec::new (),
-      found = RefCell::new $ Vec::new (),
-      hatched = RefCell::new $ Vec::new (),
-      legacy = RefCell::new false,
-      detect,
-      settled = file.legacy,
-      contextless = file.contextless,
-    }
-    crate::visit::rewrite_item item $ Pass::Dotted $ &scope
-    | scope.legacy.replace false =
-      legacy.replace true
       ()
-    out.extend (scope.found.into_inner ())
+    | _                     =
+      mut values = file.values.clone!
+      | item is Item.Fn f and f.member and crate.scope.receives f =
+        values.push (String.from "it")
+        values.extend (file.fields.iter!.cloned!)
+      scope = DotScope
+        modules: modules.to_vec!
+        types: types.to_vec!
+        values: values
+        claimed: file.claimed.clone!
+        globbed: file.globbed
+        units: file.units.clone!
+        members: file.members.clone!
+        bound: crate.scope.bound_in item
+        built: RefCell.new $ Vec.new!
+        found: RefCell.new $ Vec.new!
+        hatched: RefCell.new $ Vec.new!
+        legacy: RefCell.new false
+        detect: detect
+        settled: file.legacy
+        contextless: file.contextless
+      crate.visit.rewrite_item item $ Pass.Dotted $ &scope
+      | scope.legacy.replace false =
+        legacy.replace true
+        ()
+      out.extend scope.found.into_inner!
   out
 ```
 
@@ -187,75 +188,72 @@ data FileNames
 
 gather : &[Item] -> &mut FileNames -> ()
 gather items file =
-  mut last : Option String = None
-  mut it = items.iter ()
+  last : Option String = None
+  mut it = items.iter!
   loop
     Some item = it.next () else break
-    | item is Item::Fn f                          =
-      | owner_of f (&last) is Some owner = file.members.push (owner, f.name.text.clone (), crate::scope::receives f)
-      | _                                = file.values.push (f.name.text.clone ())
-    | item is Item::Const c && c.owner.is_none () = file.values.push (c.name.text.clone ())
-    | item is Item::Data d                        =
-      last := Some $ d.name.text.clone ()
+    | item is Item.Fn f                         =
+      | owner_of f last is Some owner = file.members.push (owner, f.name.text.clone!, crate.scope.receives f)
+      | _                             = file.values.push f.name.text.clone!
+    | item is Item.Const c and c.owner.is_none! = file.values.push c.name.text.clone!
+    | item is Item.Data d                       =
+      last = Some $ d.name.text.clone!
       declared file $ &d.name
-      file.types.push (d.name.text.clone ())
-      file.fields.extend ((crate::scope::record_fields d).into_iter ().map (\field -> field.text))
-      mut it1 = d.constructors.iter ()
+      file.types.push d.name.text.clone!
+      file.fields.extend ((crate.scope.record_fields d).into_iter!.map (field -> field.text))
+      mut it1 = d.constructors.iter!
       loop
         Some c = it1.next () else break
-        | c.name.text == d.name.text && &c.fields is ConstructorFields::Unit = file.units.push (c.name.text.clone ())
-        | c.name.text != d.name.text                                         = file.values.push (c.name.text.clone ())
+        | c.name.text == d.name.text and &c.fields is ConstructorFields.Unit = file.units.push c.name.text.clone!
+        | c.name.text != d.name.text                                         = file.values.push c.name.text.clone!
       ()
-    | item is Item::Class c                       =
+    | item is Item.Class c                      =
       declared file $ &c.name
-      file.types.push (c.name.text.clone ())
-    | item is Item::Type a && a.owner.is_none ()  =
+      file.types.push c.name.text.clone!
+    | item is Item.Type a and a.owner.is_none!  =
       declared file $ &a.name
-      file.types.push (a.name.text.clone ())
-    | item is Item::Errors e                      =
+      file.types.push a.name.text.clone!
+    | item is Item.Errors e                     =
       declared file $ &e.name
-      file.types.push (e.name.text.clone ())
-    | item is Item::Import i                      = imported (i.path.as_str ()) (i.alias.as_ref ()) i.span file
-    | item is Item::InlineRust r                  =
+      file.types.push e.name.text.clone!
+    | item is Item.Import i                     = imported i.path.as_str! i.alias.as_ref! i.span file
+    | item is Item.InlineRust r                 =
       file.modules.extend (declared_after (&r.code) "mod ")
       file.values.extend (declared_after (&r.code) "fn ")
       file.values.extend (declared_after (&r.code) "static ")
       file.values.extend (declared_after (&r.code) "const ")
-    | item is Item::Module m                      =
+    | item is Item.Module m                     =
       declared file $ &m.name
-      file.modules.push (m.name.text.clone ())
+      file.modules.push m.name.text.clone!
       | &m.items is Some nested = gather nested file
-    | _                                           = ()
-  ()
+    | _                                         = ()
 
 declared : &mut FileNames -> &Ident -> ()
-declared file name =
-  file.claimed.push (name.text.clone (), name.span)
-  ()
+declared file name = file.claimed.push (name.text.clone!, name.span)
 
 declared_after : &str -> &str -> Vec String
 declared_after code keyword =
-  mut out  = Vec::new ()
-  mut rest = code
+  out  = Vec.new!
+  rest = code
   loop
     Some at = rest.find keyword else break
-    before_ok     = at == 0 || !rest[0..at].chars ().next_back ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
-    after         = &rest[at + keyword.len ()..rest.len ()]
-    word : String = ((after.trim_start_matches "mut ").chars ().take_while (\c -> c.is_alphanumeric () || *c == '_')).collect ()
-    | before_ok && !word.is_empty () = out.push word
-    rest := after
+    before_ok     = at == 0 or not rest[0..at].chars!.next_back!.is_some_and (c -> c.is_alphanumeric! or c == '_')
+    after         = &rest[at + keyword.len!..rest.len!]
+    word : String = ((after.trim_start_matches "mut ").chars!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
+    | before_ok and not word.is_empty! = out.push word
+    rest = after
   out
 
 owner_of : &FnDecl -> &Option String -> Option String
 owner_of f last =
   | &f.owner is Some owner =
-    return Some $ owner.text.clone ()
-  receiver = (f.clauses.iter ().flat_map (\c -> c.patterns.iter ())).find_map receiver_type
+    return Some $ owner.text.clone!
+  receiver = (f.clauses.iter!.flat_map (c -> c.patterns.iter!)).find_map receiver_type
   | receiver is Some named =
     return Some named
 
   | f.member =
-    return last.clone ()
+    return last.clone!
   None
 
 receiver_type : &Pattern -> Option String
@@ -264,8 +262,8 @@ receiver_type p =
     ty,
     ..
   } = p else return None
-  word = (ty.text.rsplit (\c : char -> !(c.is_alphanumeric () || c == '_'))).find (\w -> !w.is_empty ())
-  word.map (\w -> w.to_string ())
+  word = ~(ty.text.rsplit ((c : char) -> not (c.is_alphanumeric! or c == '_'))).find (w -> not w.is_empty!)
+  word.map (w -> w.to_string!)
 ```
 
 `imported` reads one import's text, which is already Rust's (`std::fmt::{self, Write}`),
@@ -283,74 +281,72 @@ way shadows nothing Rust can see. A type always claims its name.
 imported : &str -> Option (&Ident) -> Span -> &mut FileNames -> ()
 imported path alias span file =
   pair    = (path.split_once " as ").unwrap_or (path, "")
-  written = pair.0.trim ()
+  written = pair.0.trim!
   renamed =
-    | alias is Some a             = a.text.clone ()
-    | !pair.1.trim ().is_empty () = pair.1.trim ().to_string ()
-    | _                           = String::new ()
+    | alias is Some a            = a.text.clone!
+    | not pair.1.trim!.is_empty! = pair.1.trim!.to_string!
+    | _                          = String.new!
   | written.find '{' is Some open =
     prefix = written[0..open].trim_end_matches "::"
-    inner  = written[open + 1..written.len ()].trim_end_matches '}'
+    inner  = written[open + 1..written.len!].trim_end_matches '}'
     mut it = inner.split ','
     loop
       Some piece = it.next () else break
-      one = piece.trim ()
-      | one.is_empty () =
-        continue
-      inside = (one.split_once " as ").unwrap_or (one, "")
-      whole  = inside.0.trim () == "self"
-      full =
-        | whole = prefix.to_string ()
-        | _     = format! \-> "{prefix}::{(inside.0.trim ())}"
-      named =
-        | !inside.1.trim ().is_empty () = inside.1.trim ().to_string ()
-        | _                             = last_segment $ &full
-      bind file named (&full) span whole
+      one = piece.trim!
+      | one.is_empty! = ()
+      | _             =
+        inside = (one.split_once " as ").unwrap_or (one, "")
+        whole  = inside.0.trim! == "self"
+        full =
+          | whole = prefix.to_string!
+          | _     = format "{prefix}::{(inside.0.trim!)}"
+        named =
+          | not inside.1.trim!.is_empty! = inside.1.trim!.to_string!
+          | _                            = last_segment $ &full
+        bind file named (&full) span whole
     return ()
   named =
-    | !renamed.is_empty () = renamed
-    | _                    = last_segment written
+    | not renamed.is_empty! = renamed
+    | _                     = last_segment written
   bind file named written span false
-  ()
 
 bind : &mut FileNames -> String -> &str -> Span -> bool -> ()
 bind file named full span whole =
-  | named == "*" || full.ends_with "::*" =
-    file.globbed := true
+  | named == "*" or full.ends_with "::*" =
+    file.globbed = true
     return ()
 
-  | named.is_empty () =
+  | named.is_empty! =
     return ()
 
-  | shouting $ &named =
+  | shouting $ named =
     file.values.push named
     return ()
-  lower = named.chars ().next ().is_some_and char::is_lowercase
-  | whole || !lower = file.claimed.push (named.clone (), span)
-  moduled = whole || is_module file full
-  | !lower  = file.types.push named
-  | moduled = file.modules.push named
-  | _       = file.values.push named
-  ()
+  lower = named.chars!.next!.is_some_and char.is_lowercase
+  | whole or not lower = file.claimed.push (named.clone!, span)
+  moduled = whole or is_module file full
+  | not lower = file.types.push named
+  | moduled   = file.modules.push named
+  | _         = file.values.push named
 
 is_module : &FileNames -> &str -> bool
 is_module file full =
-  segments : Vec (&str) = (full.split "::").collect ()
-  | segments.len () == 1 || ["std", "core", "alloc"].contains (&segments[0]) =
+  segments : Vec (&str) = (full.split "::").collect!
+  | segments.len! == 1 or ["std", "core", "alloc"].contains (&segments[0]) =
     return true
 
   | segments[0] != "crate" =
     return false
   Some root = &file.root else return false
-  inner = segments[1..segments.len ()].join "/"
+  inner = segments[1..segments.len!].join "/"
   stem  = root.join (&inner)
-  stem.is_dir () || ["vlt", "vlt.md", "rs"].iter ().any (\ext -> (root.join (format! \-> "{inner}.{ext}")).is_file ())
+  stem.is_dir! or ["vlt", "vlt.md", "rs"].iter!.any (ext -> (root.join (format "{inner}.{ext}")).is_file!)
 
 last_segment : &str -> String
-last_segment path = ((path.rsplit "::").next ().unwrap_or path).trim ().to_string ()
+last_segment path = ((path.rsplit "::").next!.unwrap_or path).trim!.to_string!
 
 shouting : &str -> bool
-shouting name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
+shouting name = name.chars!.any char.is_alphabetic and not name.chars!.any (c -> c.is_ascii_lowercase!)
 ```
 
 `sibling_modules` lists the modules beside the file in its crate: every `.vlt`, `.vlt.md`
@@ -359,22 +355,21 @@ and `.rs` in the directory above it that holds the crate's sources, by stem.
 ```voltaic
 sibling_modules : &Path -> Vec String
 sibling_modules from =
-  | from.as_os_str ().is_empty () =
-    return Vec::new ()
-  Some dir = crate::resolve::vlt_above from else return Vec::new ()
-  Ok entries = std::fs::read_dir $ &dir else return Vec::new ()
-  mut out = Vec::new ()
-  mut it = entries.flatten ()
+  | from.as_os_str!.is_empty! =
+    return Vec.new!
+  Some dir = crate.resolve.vlt_above from else return Vec.new!
+  Ok entries = std.fs.read_dir $ &dir else return Vec.new!
+  out = Vec.new!
+  mut it = entries.flatten!
   loop
     Some entry = it.next () else break
-    name = entry.file_name ().to_string_lossy ().to_string ()
-    stem =
-      | name.ends_with ".vlt.md" = (name.trim_end_matches ".vlt.md").to_string ()
-      | name.ends_with ".vlt"    = (name.trim_end_matches ".vlt").to_string ()
-      | name.ends_with ".rs"     = (name.trim_end_matches ".rs").to_string ()
-      | _                        =
-        continue
-    | stem != "lib" && stem != "main" && !stem.is_empty () = out.push stem
+    name = entry.file_name!.to_string_lossy!.to_string!
+    stem : Option String =
+      | name.ends_with ".vlt.md" = Some $ (name.trim_end_matches ".vlt.md").to_string!
+      | name.ends_with ".vlt"    = Some $ (name.trim_end_matches ".vlt").to_string!
+      | name.ends_with ".rs"     = Some $ (name.trim_end_matches ".rs").to_string!
+      | _                        = None
+    | stem is Some stem and stem != "lib" and stem != "main" and not stem.is_empty! = out.push stem
   out
 ```
 
@@ -385,45 +380,37 @@ grow, becomes a `Path`, or a `Call` of one when it carries arguments.
 ```voltaic
 pub(crate) dotted_site : &mut Expr -> &DotScope -> ()
 dotted_site e scope =
-  | e is Expr::RustHatch { code, .. } =
-    scope.hatched.borrow_mut ().extend (let_names code)
+  | e is Expr.RustHatch { code, .. } =
+    scope.hatched.borrow_mut!.extend (let_names code)
     return ()
 
-  | scope.detect && legacy_path e =
+  | scope.detect and legacy_path e =
     scope.legacy.replace true
     return ()
 
   | scope.detect =
     return ()
   Some replaced = reading e scope else return ()
-  *e := replaced
-  ()
+  *e = replaced
 
 reading : &Expr -> &DotScope -> Option Expr
 reading e scope =
-  | e is Expr::Field { recv, name, .. }       =
-    | recv.span ().1 > name.span.0 =
+  | e is Expr.Field { recv, name, .. }       =
+    | recv.span!.1 > name.span.0 =
       return None
-    grown = (grow scope (recv.as_ref ()) name)?
-    scope.built.borrow_mut ().push (grown.1, grown.2)
-    Some (Expr::Path {
-      text = grown.0,
-      span = grown.1,
-    })
-  | e is Expr::Dot { recv, name, args, span } =
-    | recv.span ().1 > name.span.0 =
+    grown = grow scope recv.as_ref! name
+    scope.built.borrow_mut!.push (grown.1, grown.2)
+    Some (Expr.Path text: grown.0 span: grown.1)
+  | e is Expr.Dot { recv, name, args, span } =
+    | recv.span!.1 > name.span.0 =
       return None
-    grown = (grow scope (recv.as_ref ()) name)?
-    Some (Expr::Call {
-      callee = Box::new (Expr::Path {
-        text = grown.0,
-        span = grown.1,
-      }),
-      args = args.clone (),
-      is_dollar = false,
-      span = *span,
-    })
-  | _                                         = None
+    grown = grow scope recv.as_ref! name
+    Some (Expr.Call
+      callee: Box.new (Expr.Path text: grown.0 span: grown.1)
+      args: args.clone!
+      is_dollar: false
+      span: *span)
+  | _                                        = None
 ```
 
 A `rust` hatch inside a body binds its own locals, which no Voltaic binder lists, so the
@@ -434,21 +421,21 @@ lines after it.
 ```voltaic
 pub(crate) let_names : &str -> Vec String
 let_names code =
-  mut out  = Vec::new ()
-  mut rest = code
+  out  = Vec.new!
+  rest = code
   loop
     Some at = rest.find "let " else break
-    before_ok = at == 0 || !rest[0..at].chars ().next_back ().is_some_and (\c -> c.is_alphanumeric () || c == '_')
-    after     = &rest[at + 4..rest.len ()]
-    end       = (after.find (['=', ':', ';'])).unwrap_or (after.len ())
+    before_ok = at == 0 or not rest[0..at].chars!.next_back!.is_some_and (c -> c.is_alphanumeric! or c == '_')
+    after     = &rest[at + 4..rest.len!]
+    end       = (after.find (['=', ':', ';'])).unwrap_or after.len!
     | before_ok = out.extend (rust_words $ &after[0..end])
-    rest := after
+    rest = after
   out
 
 rust_words : &str -> Vec String
 rust_words text =
-  words = text.split (\c : char -> !(c.is_alphanumeric () || c == '_'))
-  ((words.filter (\w -> !w.is_empty () && *w != "mut" && *w != "ref")).map (\w -> w.to_string ())).collect ()
+  words = text.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))
+  ((words.filter (w -> not w.is_empty! and *w != "mut" and *w != "ref")).map (w -> w.to_string!)).collect!
 ```
 
 `grow` extends a receiver by one segment, answering the path's text, its span and how far
@@ -461,29 +448,29 @@ reach a segment leaves behind it when a module precedes it.
 ```voltaic
 grow : &DotScope -> &Expr -> &Ident -> Option (String, Span, Reach)
 grow scope recv name =
-  | name.text.chars ().next ().is_some_and (\c -> c.is_ascii_digit ()) =
+  | name.text.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
     return None
 
-  | recv is Expr::Ident id            =
+  | recv is Expr.Ident id            =
     read = head scope id name
-    | read is Head::Module = Some (format! \-> "{id.text}::{name.text}", joined id.span name.span, after_module $ &name.text)
-    | read is Head::Type   = Some (format! \-> "{id.text}::{name.text}", joined id.span name.span, Reach::Closed)
-    | read is Head::Value  = None
-  | recv is Expr::Path { text, span } =
-    reach = (scope.built.borrow ().iter ().find (\b -> b.0 == *span)).map_or Reach::Closed (\b -> b.1)
-    | reach == Reach::Modules = Some (format! \-> "{text}::{name.text}", joined (*span) name.span, after_module $ &name.text)
-    | reach == Reach::Member  = Some (format! \-> "{text}::{name.text}", joined (*span) name.span, Reach::Closed)
-    | _                       = None
-  | _                                 = None
+    | read is Head.Module = Some (format "{id.text}::{name.text}", joined id.span name.span, after_module $ &name.text)
+    | read is Head.Type   = Some (format "{id.text}::{name.text}", joined id.span name.span, Reach.Closed)
+    | read is Head.Value  = None
+  | recv is Expr.Path { text, span } =
+    reach = (scope.built.borrow!.iter!.find (b -> b.0 == *span)).map_or Reach.Closed (b -> b.1)
+    | reach == Reach.Modules = Some (format "{text}::{name.text}", joined (*span) name.span, after_module $ &name.text)
+    | reach == Reach.Member  = Some (format "{text}::{name.text}", joined (*span) name.span, Reach.Closed)
+    | _                      = None
+  | _                                = None
 
 joined : Span -> Span -> Span
 joined from to = (from.0, to.1)
 
 after_module : &str -> Reach
 after_module segment =
-  | shouting segment                                        = Reach::Closed
-  | segment.chars ().next ().is_some_and char::is_uppercase = Reach::Member
-  | _                                                       = Reach::Modules
+  | shouting segment                                   = Reach.Closed
+  | segment.chars!.next!.is_some_and char.is_uppercase = Reach.Member
+  | _                                                  = Reach.Modules
 ```
 
 `head` is the resolution order for a bare name before a `.member`. `bound_at` asks whether
@@ -493,36 +480,36 @@ refusals.
 ```voltaic
 head : &DotScope -> &Ident -> &Ident -> Head
 head scope id member =
-  name     = id.text.as_str ()
-  is_value = bound_at scope name id.span || scope.values.iter ().any (\v -> v == name) || PRELUDE_VALUES.contains (&name) || scope.hatched.borrow ().iter ().any (\h -> h == name)
+  name     = id.text.as_str!
+  is_value = bound_at scope name id.span or scope.values.iter!.any (v -> v == name) or PRELUDE_VALUES.contains (&name) or scope.hatched.borrow!.iter!.any (h -> h == name)
   | is_value =
-    | scope.claimed.iter ().find (\c -> c.0 == name) is Some claim && !PRELUDE_VALUES.contains (&name) = scope.found.borrow_mut ().push (ambiguous id claim)
-    return Head::Value
+    | scope.claimed.iter!.find (c -> c.0 == name) is Some claim and not PRELUDE_VALUES.contains (&name) = scope.found.borrow_mut!.push (ambiguous id claim)
+    return Head.Value
 
-  | scope.modules.iter ().any (\m -> m == name) =
-    return Head::Module
+  | scope.modules.iter!.any (m -> m == name) =
+    return Head.Module
 
-  | scope.units.iter ().any (\u -> u == name) =
-    receives = scope.members.iter ().any (\m -> m.0 == name && m.1 == member.text && m.2)
-    | receives = return Head::Value
-    | _        = return Head::Type
+  | scope.units.iter!.any (u -> u == name) =
+    receives = scope.members.iter!.any (m -> m.0 == name and m.1 == member.text and m.2)
+    | receives = return Head.Value
+    | _        = return Head.Type
 
-  | scope.types.iter ().any (\t -> t == name) || PRIMITIVES.contains (&name) || PRELUDE_TYPES.contains (&name) || (crate::names::std_path name).is_some () =
-    return Head::Type
+  | scope.types.iter!.any (t -> t == name) or PRIMITIVES.contains (&name) or PRELUDE_TYPES.contains (&name) or (crate.names.std_path name).is_some! =
+    return Head.Type
 
   | shouting name =
-    return Head::Value
+    return Head.Value
 
-  | name.chars ().next ().is_some_and char::is_uppercase =
-    return Head::Type
+  | name.chars!.next!.is_some_and char.is_uppercase =
+    return Head.Type
 
-  | scope.globbed || scope.contextless && !scope.settled =
-    return Head::Module
+  | scope.globbed or scope.contextless and not scope.settled =
+    return Head.Module
 
   | scope.settled =
-    return Head::Value
-  scope.found.borrow_mut ().push (unknown id)
-  Head::Value
+    return Head.Value
+  scope.found.borrow_mut!.push (unknown id)
+  Head.Value
 
 legacy_path : &Expr -> bool
 legacy_path e =
@@ -530,26 +517,24 @@ legacy_path e =
     text,
     span,
   } = e else return false
-  text.contains "::" && span.1 - span.0 == text.len ()
+  text.contains "::" and span.1 - span.0 == text.len!
 
 bound_at : &DotScope -> &str -> Span -> bool
-bound_at scope name at = scope.bound.iter ().any (\b -> b.0 == name && b.1.0 <= at.0 && at.0 <= b.1.1)
+bound_at scope name at = scope.bound.iter!.any (b -> b.0 == name and b.1.0 <= at.0 and at.0 <= b.1.1)
 
 ambiguous : &Ident -> &(String, Span) -> Unresolved
-ambiguous id claim = Unresolved {
-  name = "rename the local, or alias the import: `import std.fmt as format` makes `format.Result` the module's".to_string (),
-  shown = format! \-> "`{id.text}` is both a value in scope here and a module or type this file claims; `{id.text}.…` reads the value's field",
-  span = id.span,
-  code = Code::DottedHeadAmbiguous,
-  related = vec! \-> (claim.1, format! \-> "`{id.text}` is claimed here"),
-}
+ambiguous id claim = Unresolved
+  name: "rename the local, or alias the import: `import std.fmt as format` makes `format.Result` the module's".to_string!
+  shown: format "`{id.text}` is both a value in scope here and a module or type this file claims; `{id.text}.…` reads the value's field"
+  span: id.span
+  code: Code.DottedHeadAmbiguous
+  related: vec (claim.1, format "`{id.text}` is claimed here")
 
 unknown : &Ident -> Unresolved
-unknown id = Unresolved {
-  name = "a dotted path starts at a module this crate knows: `crate`, `std`, a `module` or `import` of this file, a sibling module, or a dependency in `Cargo.toml`".to_string (),
-  shown = format! \-> "`{id.text}` is not a local, a module of this crate, or a dependency in `Cargo.toml`",
-  span = id.span,
-  code = Code::UnknownDottedHead,
-  related = Vec::new (),
-}
+unknown id = Unresolved
+  name: "a dotted path starts at a module this crate knows: `crate`, `std`, a `module` or `import` of this file, a sibling module, or a dependency in `Cargo.toml`".to_string!
+  shown: format "`{id.text}` is not a local, a module of this crate, or a dependency in `Cargo.toml`"
+  span: id.span
+  code: Code.UnknownDottedHead
+  related: Vec.new!
 ```

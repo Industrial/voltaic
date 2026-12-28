@@ -24,6 +24,8 @@ crate's second commit, gated on its tests. [`page`](migrate4/page.vlt.md) is the
 framework itself: the rewrite's interface, the page layer, the gate shapes and the run.
 
 ```voltaic
+@!voltaic::propagate
+
 pub module page
 
 module arrow_type
@@ -57,8 +59,8 @@ module unit_tail
 pub module with_do
 pub module words
 
-import crate::migrate4::page::Rewrite
+import crate.migrate4.page.Rewrite
 
-pub const DEFAULT_PASS : &[Rewrite] = &[shadow_rename::SHADOW_RENAME, reassign::REASSIGN, macro_call::MACRO_CALL, words::WORDS, lambda::LAMBDA, bang_call::BANG_CALL, unit_tail::UNIT_TAIL, dotted::DOTTED, record::RECORD, newtype_merged::NEWTYPE, arrow_type::ARROW_TYPE, headers::HEADERS, given_retired::GIVEN, hatch::HATCH, with_do::WITH_DO, propagate::PROPAGATE, borrow::BORROW, mutable::MUT, moving::MOVE, async_inferred::ASYNC_INFERRED, const_inferred::CONST_INFERRED]
-pub const OUTSIDE_THE_PASS : &[Rewrite] = &[probe::PROBE_RENAME, shadow_rename::INNER_SHADOW_RENAME, continue_guard::CONTINUE_GUARD]
+pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
+pub OUTSIDE_THE_PASS : &[Rewrite] = &[probe.PROBE_RENAME, shadow_rename.INNER_SHADOW_RENAME, continue_guard.CONTINUE_GUARD]
 ```

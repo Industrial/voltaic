@@ -17,56 +17,55 @@ in the order tried; `kept_edits` tries the first spelling of every candidate at 
 usual outcome, and otherwise one candidate at a time, each spelling in turn.
 
 ```voltaic
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+@!voltaic::propagate
 
-pub const ASYNC_INFERRED : Rewrite = Rewrite {
-  name = "async",
-  ticket = 520,
-  reads = Reads::Row,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = async_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub ASYNC_INFERRED : Rewrite = Rewrite
+  name: "async"
+  ticket: 520
+  reads: Reads.Row
+  gate: GateShape.Identical
+  admits: &[]
+  run: async_rewrite
 
 async_rewrite : &Path -> &str -> Result Rewritten Refusal
 async_rewrite path text =
-  Some was = crate::migrate4::page::built_both path text else return Err (Refusal {
-    line = None,
-    reason = "the file does not build, so no edit can be held to its Rust".to_string (),
-  })
-  lines : Vec String = ((text.split '\n').map (\l -> l.to_string ())).collect ()
-  found = async_edits $ lines.as_slice ()
-  Ok (Rewritten {
-    text = kept_edits path (lines.as_slice ()) (found.as_slice ()) $ &was,
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Some was = crate.migrate4.page.built_both path text else return Err (Refusal
+    line: None
+    reason: "the file does not build, so no edit can be held to its Rust".to_string!)
+  lines : Vec String = ((text.split '\n').map (l -> l.to_string!)).collect!
+  found = async_edits $ lines.as_slice!
+  Ok (Rewritten
+    text: kept_edits path lines.as_slice! found.as_slice! $ &was
+    renames: Vec.new!
+    dropped: Vec.new!)
 
 kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &(String, String) -> String
 kept_edits path lines found was =
-  mut first = lines.to_vec ()
-  mut it = found.iter ().rev ()
+  mut first = lines.to_vec!
+  mut it = found.iter!.rev!
   loop
     Some edit = it.next () else break
-    first.splice (edit.0..edit.0 + 1) (edit.1[0].clone ())
+    first.splice (edit.0..edit.0 + 1) edit.1[0].clone!
   | held path (&first.join "\n") was =
     return first.join "\n"
-  mut now = lines.to_vec ()
-  mut walk = found.iter ().rev ()
+  now = lines.to_vec!
+  mut walk = found.iter!.rev!
   loop
     Some edit = walk.next () else break
-    mut spellings = edit.1.iter ()
+    mut spellings = edit.1.iter!
     loop
       Some spelling = spellings.next () else break
-      mut trial = now.clone ()
-      trial.splice (edit.0..edit.0 + 1) (spelling.clone ())
+      mut trial = now.clone!
+      trial.splice (edit.0..edit.0 + 1) spelling.clone!
       | held path (&trial.join "\n") was =
-        now := trial
+        now = trial
         break
   now.join "\n"
 
 held : &Path -> &str -> &(String, String) -> bool
-held path text was = (crate::migrate4::page::built_both path text).is_some_and (\built -> &built == was)
+held path text was = (crate.migrate4.page.built_both path text).is_some_and (built -> &built == was)
 ```
 
 `async_edits` reads lines, since the compiler judges what it proposes. A marked signature
@@ -77,22 +76,22 @@ line, indented; its one spelling is `@async` above `name =`.
 ```voltaic
 async_edits : &[String] -> Vec (usize, Vec (Vec String))
 async_edits lines =
-  mut found : Vec (usize, Vec (Vec String)) = Vec::new ()
-  mut it = lines.iter ().enumerate ()
+  found : Vec (usize, Vec (Vec String)) = Vec.new!
+  mut it = lines.iter!.enumerate!
   loop
     Some pair = it.next () else break
     line = pair.1
-    | line.split_once " : async " is Some halves && signature_head halves.0                                            =
-      bare = format! \-> "{halves.0} : {halves.1}"
-      deleted : Vec String = vec! \-> bare.clone ()
-      moved : Vec String = vec! \-> "@async".to_string () \-> bare
-      found.push (pair.0, vec! \-> deleted \-> moved)
-    | line.trim_end ().strip_suffix " = async" is Some head && line.starts_with ' ' && plain_name (head.trim_start ()) =
-      indent = &line[0..line.len () - line.trim_start ().len ()]
-      above = format! \-> "{indent}@async"
-      named = format! \-> "{head} ="
-      marked : Vec String = vec! \-> above \-> named
-      found.push (pair.0, vec! \-> marked)
+    | line.split_once " : async " is Some halves and signature_head halves.0                                       =
+      bare = format "{halves.0} : {halves.1}"
+      deleted : Vec String = vec $ bare.clone!
+      moved : Vec String = vec "@async".to_string! bare
+      found.push (pair.0, vec deleted moved)
+    | line.trim_end!.strip_suffix " = async" is Some head and line.starts_with ' ' and plain_name head.trim_start! =
+      indent = &line[0..line.len! - line.trim_start!.len!]
+      above = format "{indent}@async"
+      named = format "{head} ="
+      marked : Vec String = vec above named
+      found.push (pair.0, vec marked)
   found
 
 signature_head : &str -> bool
@@ -100,8 +99,8 @@ signature_head head =
   name =
     | head.strip_prefix "pub " is Some rest = rest
     | _                                     = head
-  !head.starts_with ' ' && plain_name name
+  not head.starts_with ' ' and plain_name name
 
 plain_name : &str -> bool
-plain_name name = !name.is_empty () && name.chars ().all (\c -> c.is_alphanumeric () || c == '_') && name.chars ().next ().is_some_and (\c -> c.is_lowercase () || c == '_')
+plain_name name = not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_') and name.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
 ```

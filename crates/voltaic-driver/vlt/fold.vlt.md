@@ -10,11 +10,13 @@ name declared twice with different arities is left out, and an imported name nev
 replaces a local one.
 
 ```voltaic
-import std::path::PathBuf
+@!voltaic::propagate
 
-import voltaic_lattice::Ty
+import std.path.PathBuf
 
-import crate::visit::{Pass, rewrite_program}
+import voltaic_lattice.Ty
+
+import crate.visit.{Pass, rewrite_program}
 
 @derive Debug Clone Default PartialEq Eq
 pub data Arities
@@ -25,25 +27,24 @@ pub data Arities
     mut each = items.into_iter ()
     loop
       Some item = each.next () else break
-      | item is Item::Fn decl     =
-        arity = decl.sig.params.len ()
-        clash = (known.insert (decl.name.text.clone ()) arity).is_some_and (!= arity)
-        | clash = ambiguous.push (decl.name.text.clone ())
-      | item is Item::Module decl =
+      | item is Item.Fn decl     =
+        arity = decl.sig.params.len!
+        clash = (known.insert decl.name.text.clone! arity).is_some_and (!= arity)
+        | clash = ambiguous.push decl.name.text.clone!
+      | item is Item.Module decl =
         | &decl.items is Some inner = it.gather inner ambiguous
-      | _                         = ()
-    ()
+      | _                        = ()
 
-pub(crate) Arities::from_items : &[Item] -> &[(String, usize)] -> Self
-Arities::from_items items imported =
-  mut table     = Arities::default ()
-  mut ambiguous = Vec::new ()
+pub(crate) Arities.from_items : &[Item] -> &[(String, usize)] -> Self
+Arities.from_items items imported =
+  table     = Arities.default!
+  ambiguous = Vec.new!
   table.gather items (&mut ambiguous)
-  mut each = imported.iter ()
+  mut each = imported.iter!
   loop
     Some pair = each.next () else break
-    | !table.known.contains_key (&pair.0) && !ambiguous.contains (&pair.0) =
-      _ = table.known.insert (pair.0.clone ()) pair.1
+    | not table.known.contains_key (&pair.0) and not ambiguous.contains (&pair.0) =
+      _ = table.known.insert pair.0.clone! pair.1
   mut it = ambiguous.into_iter ()
   loop
     Some name = it.next () else break
@@ -60,11 +61,10 @@ fold_dollars program = fold_dollars_with program $ &[]
 
 pub fold_dollars_with : &mut Program -> &[(String, usize)] -> ()
 fold_dollars_with program imported =
-  table = Arities::from_items (&program.items) imported
-  | table.known.is_empty () =
+  table = Arities.from_items (&program.items) imported
+  | table.known.is_empty! =
     return ()
-  rewrite_program program (Pass::Fold $ &table)
-  ()
+  rewrite_program program (Pass.Fold $ &table)
 ```
 
 `imported_arities` reads the arity of each imported function from the sidecar of the
@@ -74,44 +74,48 @@ file that declares it. `arrows` counts the arrows of a signature's text and
 ```voltaic
 pub imported_arities : &Program -> &Path -> Vec (String, usize)
 imported_arities program from =
-  mut found : Vec (String, usize) = Vec::new ()
-  imports = crate::dependency::imported_paths program
-  | imports.is_empty () =
+  found : Vec (String, usize) = Vec.new!
+  imports = crate.dependency.imported_paths program
+  | imports.is_empty! =
     return found
-  root     = crate::resolve::workspace_above from
-  mut deps = None
-  mut it = imports.iter ()
+  root = crate.resolve.workspace_above from
+  deps = None
+  mut it = imports.iter!
   loop
     Some pair = it.next () else break
-    head = (pair.0.split "::").next ().unwrap_or ""
-    last = (pair.0.rsplit "::").next ().unwrap_or ""
-    mut paths : Vec PathBuf = Vec::new ()
-    mut arities : Vec usize = Vec::new ()
-    | head == "crate"                                                                =
-      segments : Vec &str = (pair.0.split "::").collect ()
-      unit = (segments.get $ segments.len ().saturating_sub 2).copied ().unwrap_or ""
-      | segments.len () >= 3 = arities := crate_arities from unit last
-      | _                    = arities := crate_arities from "" last
-    | root.as_ref () is Some top && crate::resolve::crate_of (&pair.0) is Some named = paths := crate::resolve::sidecars_of top $ named.as_str ()
-    mut it1 = paths.iter ()
+    head = (pair.0.split "::").next!.unwrap_or ""
+    last = (pair.0.rsplit "::").next!.unwrap_or ""
+    mut paths : Vec PathBuf = Vec.new!
+    mut arities : Vec usize = Vec.new!
+    | head == "crate"                                                             =
+      segments : Vec &str = (pair.0.split "::").collect!
+      unit = (segments.get $ segments.len!.saturating_sub 2).copied!.unwrap_or ""
+      | segments.len! >= 3 =
+        arities = crate_arities from unit last
+      | _                  =
+        arities = crate_arities from "" last
+    | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =
+      paths = crate.resolve.sidecars_of top $ named.as_str!
+    mut it1 = paths.iter!
     loop
       Some path = it1.next () else break
-      Ok text = std::fs::read_to_string path else continue
-      published = voltaic_lattice::read_sidecar $ &text
-      mut it2 = published.published.iter ()
-      loop
-        Some p = it2.next () else break
-        n = arrows $ &(voltaic_lattice::Judgement::read $ &p.judgement).ty
-        | p.name == last && !arities.contains (&n) && !published.lazies.contains (&p.name) = arities.push n
-    | paths.is_empty () && head != "crate" =
-      | deps.is_none ()              = deps := Some $ crate::dependency::dependency_signatures program from
-      | deps.as_ref () is Some known =
-        mut it3 = known.external.iter ()
+      | std.fs.read_to_string path is Ok text =
+        published = voltaic_lattice.read_sidecar $ &text
+        mut it2 = published.published.iter!
+        loop
+          Some p = it2.next () else break
+          n = arrows $ &(voltaic_lattice.Judgement.read $ &p.judgement).ty
+          | p.name == last and not arities.contains (&n) and not published.lazies.contains (&p.name) = arities.push n
+    | paths.is_empty! and head != "crate" =
+      | deps.is_none!              =
+        deps = Some $ crate.dependency.dependency_signatures program from
+      | deps.as_ref! is Some known =
+        mut it3 = known.external.iter!
         loop
           Some held = it3.next () else break
           n = parameters $ &held.1
-          | held.0 == pair.1 && !arities.contains (&n) = arities.push n
-    | arities.len () == 1                  = found.push (pair.1.clone (), arities[0])
+          | held.0 == pair.1 and not arities.contains (&n) = arities.push n
+    | arities.len! == 1                   = found.push (pair.1.clone!, arities[0])
   found
 ```
 
@@ -124,28 +128,27 @@ that names no module or one that does not hold the name.
 ```voltaic
 crate_arities : &Path -> &str -> &str -> Vec usize
 crate_arities from unit last =
-  mut found : Vec usize   = Vec::new ()
-  mut paths : Vec PathBuf = Vec::new ()
-  | crate::resolve::vlt_above from is Some dir = crate::resolve::gather (&dir) $ &mut paths
-  paths.sort ()
-  mut it = paths.iter ()
+  found : Vec usize   = Vec.new!
+  paths : Vec PathBuf = Vec.new!
+  | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
+  paths.sort!
+  mut it = paths.iter!
   loop
     Some path = it.next () else break
-    | !unit.is_empty () && crate::resolve::module_stem path != unit =
-      continue
-    Ok text = std::fs::read_to_string path else continue
-    published = voltaic_lattice::read_sidecar $ &text
-    mut it1 = published.published.iter ()
-    loop
-      Some p = it1.next () else break
-      n = arrows $ &(voltaic_lattice::Judgement::read $ &p.judgement).ty
-      | p.name == last && !found.contains (&n) && !published.lazies.contains (&p.name) = found.push n
-  | found.is_empty ()                      =
-    mut it5 = (crate::resolve::unpublished_fns_in from unit).into_iter ()
+    | not unit.is_empty! and crate.resolve.module_stem path != unit = ()
+    | std.fs.read_to_string path is Ok text                         =
+      published = voltaic_lattice.read_sidecar $ &text
+      mut it1 = published.published.iter!
+      loop
+        Some p = it1.next () else break
+        n = arrows $ &(voltaic_lattice.Judgement.read $ &p.judgement).ty
+        | p.name == last and not found.contains (&n) and not published.lazies.contains (&p.name) = found.push n
+  | found.is_empty!                        =
+    mut it5 = (crate.resolve.unpublished_fns_in from unit).into_iter ()
     loop
       Some entry = it5.next () else break
-      | entry.0 == last && !found.contains (&entry.1) = found.push entry.1
-  | found.is_empty () && !unit.is_empty () =
+      | entry.0 == last and not found.contains (&entry.1) = found.push entry.1
+  | found.is_empty! and not unit.is_empty! =
     return crate_arities from "" last
   found
 ```
@@ -153,43 +156,43 @@ crate_arities from unit last =
 ```voltaic
 arrows : &str -> usize
 arrows text =
-  bytes             = text.as_bytes ()
-  mut depth : i32   = 0
-  mut count : usize = 0
-  mut i             = 0
+  bytes         = text.as_bytes!
+  depth : i32   = 0
+  count : usize = 0
+  i             = 0
   loop
-    | i >= bytes.len () =
+    | i >= bytes.len! =
       break
     c = bytes[i]
-    | c == b'-' && i + 1 < bytes.len () && bytes[i + 1] == b'>' =
+    | c == b'-' and i + 1 < bytes.len! and bytes[i + 1] == b'>' =
       | depth == 0 = count += 1
       i += 2
-      continue
-    | c == b'(' || c == b'[' || c == b'<'                       =
-      depth += 1
-    | c == b')' || c == b']' || c == b'>'                       =
-      depth -= 1
-    i += 1
+    | _                                                         =
+      | c == b'(' or c == b'[' or c == b'<' =
+        depth += 1
+      | c == b')' or c == b']' or c == b'>' =
+        depth -= 1
+      i += 1
   count
 
 parameters : &Ty -> usize
 parameters ty =
-  mut rest          = ty.clone ()
-  mut count : usize = 0
+  rest          = ty.clone!
+  count : usize = 0
   loop
-    | !rest.is_arrow () =
+    | not rest.is_arrow! =
       break
     Ty::Con {
       args,
       ..
-    } = rest.clone () else break
+    } = rest.clone! else break
     count += 1
-    rest := args[1].clone ()
+    rest = args[1].clone!
   count
 
 test "an arrow inside brackets is not a parameter"
-  assert_eq! \-> arrows "u64 -> (u64 -> u64) -> Vec<u64>" \-> 2
-  assert_eq! \-> arrows "Option<PathBuf>" \-> 0
+  assert_eq (arrows "u64 -> (u64 -> u64) -> Vec<u64>") 2
+  assert_eq (arrows "Option<PathBuf>") 0
 ```
 
 `folded` recognises a call whose callee is itself a call of a known name short of its
@@ -199,8 +202,7 @@ arity, and returns the single call with the arguments joined.
 pub(crate) fold_site : &mut Expr -> &Arities -> ()
 fold_site e table =
   Some flat = folded e table else return ()
-  *e := flat
-  ()
+  *e = flat
 
 folded : &Expr -> &Arities -> Option Expr
 folded e table =
@@ -215,25 +217,20 @@ folded e table =
     args = inner_args,
     ..
   } = bare callee else return None
-  Expr::Ident name = bare inner else return None
-  arity = (table.known.get (&name.text)).copied ()?
-  | inner_args.is_empty () || inner_args.len () >= arity =
+  Expr.Ident name = bare inner else return None
+  arity = (table.known.get (&name.text)).copied!?
+  | inner_args.is_empty! or inner_args.len! >= arity =
     return None
-  | inner_args.as_slice () is [Expr::Unit { .. }]        =
+  | inner_args.as_slice! is [Expr.Unit { .. }]       =
     return None
-  mut joined = inner_args.clone ()
-  joined.extend (args.iter ().cloned ())
-  Some (Expr::Call {
-    callee = inner.clone (),
-    args = joined,
-    is_dollar = false,
-    span = *span,
-  })
+  mut joined = inner_args.clone!
+  joined.extend (args.iter!.cloned!)
+  Some (Expr.Call callee: inner.clone! args: joined is_dollar: false span: (*span))
 
 bare : &Expr -> &Expr
 bare e =
-  | e is Expr::Paren { inner, .. } = bare $ inner.as_ref ()
-  | _                              = e
+  | e is Expr.Paren { inner, .. } = bare $ inner.as_ref!
+  | _                             = e
 ```
 
 An imported function of no parameters is called by naming it. `call_bare_nullaries`
@@ -243,47 +240,37 @@ written in capitals, alone.
 ```voltaic
 pub call_bare_nullaries : &mut Program -> &[(String, usize)] -> ()
 call_bare_nullaries program imported =
-  local = Arities::from_items (&program.items) $ &[]
-  names : Vec String = ((imported.iter ().filter (\p -> p.1 == 0 && !local.known.contains_key (&p.0) && !shouting (&p.0))).map (\p -> p.0.clone ())).collect ()
-  | names.is_empty () =
+  local = Arities.from_items (&program.items) $ &[]
+  names : Vec String = ((imported.iter!.filter (p -> p.1 == 0 and not local.known.contains_key (&p.0) and not shouting (&p.0))).map (p -> p.0.clone!)).collect!
+  | names.is_empty! =
     return ()
-  rewrite_program program (Pass::Nullary $ names.as_slice ())
-  ()
+  rewrite_program program (Pass.Nullary $ names.as_slice!)
 
 shouting : &str -> bool
-shouting name = name.chars ().any char::is_alphabetic && !name.chars ().any (\c -> c.is_ascii_lowercase ())
+shouting name = name.chars!.any char.is_alphabetic and not name.chars!.any (c -> c.is_ascii_lowercase!)
 
 pub(crate) nullary_site : &mut Expr -> &[String] -> ()
 nullary_site e names =
   Some replaced = nullary_replacement e names else return ()
-  *e := replaced
-  ()
+  *e = replaced
 
 nullary_replacement : &Expr -> &[String] -> Option Expr
 nullary_replacement e names =
-  | e is Expr::Ident id && names.contains (&id.text)  = Some (Expr::Call {
-    callee = Box::new $ e.clone (),
-    args = vec! \-> Expr::Unit {
-      span = id.span,
-    },
-    is_dollar = false,
-    span = id.span,
-  })
-  | e is Expr::Call { callee, args, is_dollar, span } =
+  | e is Expr.Ident id and names.contains (&id.text) = Some (Expr.Call
+    callee: Box.new $ e.clone!
+    args: vec (Expr.Unit span: id.span)
+    is_dollar: false
+    span: id.span)
+  | e is Expr.Call { callee, args, is_dollar, span } =
     Expr::Call {
       callee = inner,
       args = held,
       span = at,
       ..
-    } = callee.as_ref () else return None
-    Expr::Ident name = inner.as_ref () else return None
-    | !names.contains (&name.text) || *at != name.span || held.len () != 1 =
+    } = callee.as_ref! else return None
+    Expr.Ident name = inner.as_ref! else return None
+    | not names.contains (&name.text) or *at != name.span or held.len! != 1 =
       return None
-    Some (Expr::Call {
-      callee = inner.clone (),
-      args = args.clone (),
-      is_dollar = *is_dollar,
-      span = *span,
-    })
-  | _                                                 = None
+    Some (Expr.Call callee: inner.clone! args: args.clone! is_dollar: (*is_dollar) span: (*span))
+  | _                                                = None
 ```

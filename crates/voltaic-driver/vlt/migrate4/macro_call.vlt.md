@@ -21,53 +21,49 @@ reads, and the dry run names it: a multi-line argument, a verbatim body, and a m
 file neither defines nor marks.
 
 ```voltaic
-import voltaic_ast::Span
+@!voltaic::propagate
 
-import crate::macro_names::{MacroScope, call_sites, is_macro}
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import voltaic_ast.Span
 
-pub const MACRO_CALL : Rewrite = Rewrite {
-  name = "macro_call",
-  ticket = 510,
-  reads = Reads::Resolver,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = rewrite,
-}
+import crate.macro_names.{MacroScope, call_sites, is_macro}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub MACRO_CALL : Rewrite = Rewrite
+  name: "macro_call"
+  ticket: 510
+  reads: Reads.Resolver
+  gate: GateShape.Identical
+  admits: &[]
+  run: rewrite
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
-  mut now    = text.to_string ()
-  mut rounds = 0
+  now    = text.to_string!
+  rounds = 0
   loop
-    next = (pass $ &now)?
-    | next == now || rounds == 8 =
+    next = pass $ &now
+    | next == now or rounds == 8 =
       break
-    now := next
+    now = next
     rounds += 1
-  Ok (Rewritten {
-    text = now,
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Ok (Rewritten text: now renames: Vec.new! dropped: Vec.new!)
 
 pass : &str -> Result String Refusal
 pass text =
-  Ok parsed = voltaic_parser::parse_source text else return Err (Refusal {
-    line = None,
-    reason = "the file does not parse, so its macro calls cannot be found".to_string (),
-  })
-  mut program = parsed
-  sites = call_sites $ &mut program
-  mut calls : Vec Expr = Vec::new ()
-  mut it = sites.iter ()
+  Ok parsed = voltaic_parser.parse_source text else return Err (Refusal
+    line: None
+    reason: "the file does not parse, so its macro calls cannot be found".to_string!)
+  program          = parsed
+  sites            = call_sites $ &mut program
+  calls : Vec Expr = Vec.new!
+  mut it = sites.iter!
   loop
     Some pair = it.next () else break
-    mut it1 = pair.1.iter ()
+    mut it1 = pair.1.iter!
     loop
       Some e = it1.next () else break
-      | respellable (&pair.0) e text = calls.push (e.clone ())
-  Ok $ respelled text $ calls.as_slice ()
+      | respellable (&pair.0) e text = calls.push e.clone!
+  Ok $ respelled text $ calls.as_slice!
 ```
 
 `respellable` is the test above, for one macro call. `arrowed` says the source spells it
@@ -81,15 +77,15 @@ respellable scope e text =
     args,
     span,
   } = e else return false
-  !args.is_empty () && name.as_str () != "print" && arrowed text name (*span) && one_line text (*span) && is_macro scope name (*span)
+  not args.is_empty! and name.as_str! != "print" and arrowed text name (*span) and one_line text (*span) and is_macro scope name (*span)
 
 arrowed : &str -> &str -> Span -> bool
 arrowed text name span =
   Some spelled = text.get (span.0..span.1) else return false
-  (spelled.strip_prefix name).is_some_and (\rest -> rest.starts_with "! ")
+  (spelled.strip_prefix name).is_some_and (rest -> rest.starts_with "! ")
 
 one_line : &str -> Span -> bool
-one_line text span = (text.get (span.0..span.1)).is_some_and (\s -> !s.contains '\n')
+one_line text span = (text.get (span.0..span.1)).is_some_and (s -> not s.contains '\n')
 ```
 
 `respelled` writes every outermost respellable call into the text, from the last to the
@@ -105,19 +101,19 @@ index, so `assert_eq ys [1, 2]` would index `ys`, and the list is written `([1, 
 ```voltaic
 respelled : &str -> &[Expr] -> String
 respelled text calls =
-  outer : Vec (&Expr) = (calls.iter ().filter (\e -> !calls.iter ().any (\o -> strictly_inside (e.span ()) $ o.span ()))).collect ()
-  mut sorted          = outer
-  sorted.sort_by_key (\e -> std::cmp::Reverse (e.span ().0))
-  mut out = text.to_string ()
+  outer : Vec (&Expr) = (calls.iter!.filter (e -> not calls.iter!.any (o -> strictly_inside e.span! $ o.span!))).collect!
+  sorted = outer
+  sorted.sort_by_key (e -> std.cmp.Reverse (e.span!.0))
+  out = text.to_string!
   mut it = sorted.into_iter ()
   loop
     Some e = it.next () else break
-    span = e.span ()
+    span = e.span!
     out.replace_range (span.0..span.1) (&spelled_call text e calls)
   out
 
 strictly_inside : Span -> Span -> bool
-strictly_inside inner outer = outer.0 <= inner.0 && inner.1 <= outer.1 && inner != outer
+strictly_inside inner outer = outer.0 <= inner.0 and inner.1 <= outer.1 and inner != outer
 
 spelled_call : &str -> &Expr -> &[Expr] -> String
 spelled_call text e calls =
@@ -125,33 +121,33 @@ spelled_call text e calls =
     name,
     args,
     ..
-  } = e else return String::new ()
-  mut out =
-    | name.as_str () == "println" = "print".to_string ()
-    | _                           = name.clone ()
-  mut it = args.iter ()
+  } = e else return String.new!
+  out =
+    | name.as_str! == "println" = "print".to_string!
+    | _                         = name.clone!
+  mut it = args.iter!
   loop
     Some arg = it.next () else break
-    inner = spelled_within text (arg.span ()) calls
+    inner = spelled_within text arg.span! calls
     out.push ' '
     | atomic arg = out.push_str (&inner)
-    | _          = out.push_str (&format! \-> "({inner})")
+    | _          = out.push_str (&format "({inner})")
   out
 
 spelled_within : &str -> Span -> &[Expr] -> String
 spelled_within text span calls =
-  inner : Vec Expr = (calls.iter ().filter (\e -> strictly_inside (e.span ()) span || e.span () == span)).cloned ().collect ()
-  | inner.iter ().any (\e -> e.span () == span) =
-    Some whole = inner.iter ().find (\e -> e.span () == span) else return String::new ()
+  inner : Vec Expr = (calls.iter!.filter (e -> strictly_inside e.span! span or e.span! == span)).cloned!.collect!
+  | inner.iter!.any (e -> e.span! == span) =
+    Some whole = inner.iter!.find (e -> e.span! == span) else return String.new!
     return spelled_call text whole calls
-  local = respelled text $ inner.as_slice ()
-  shift = local.len () as isize - text.len () as isize
+  local = respelled text $ inner.as_slice!
+  shift = local.len! as isize - text.len! as isize
   end   = (span.1 as isize + shift) as usize
-  local[span.0..end].to_string ()
+  local[span.0..end].to_string!
 
 atomic : &Expr -> bool
-atomic (Expr::Ident _ or Expr::Path { .. } or Expr::Num { .. } or Expr::StrLit { .. } or Expr::StrInterp { .. } or Expr::Char { .. } or Expr::Bool { .. } or Expr::Unit { .. } or Expr::Paren { .. } or Expr::Tuple { .. } or Expr::MacroVerbatim { .. }) = true
-atomic (Expr::Field { recv, .. }) = atomic $ recv.as_ref ()
-atomic (Expr::MacroCall { args, .. }) = args.is_empty ()
+atomic (Expr.Ident _ or Expr.Path { .. } or Expr.Num { .. } or Expr.StrLit { .. } or Expr.StrInterp { .. } or Expr.Char { .. } or Expr.Bool { .. } or Expr.Unit { .. } or Expr.Paren { .. } or Expr.Tuple { .. } or Expr.MacroVerbatim { .. }) = true
+atomic (Expr.Field { recv, .. }) = atomic $ recv.as_ref!
+atomic (Expr.MacroCall { args, .. }) = args.is_empty!
 atomic _ = false
 ```

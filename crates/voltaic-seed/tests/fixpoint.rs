@@ -102,8 +102,15 @@ fn format_tree(dir: &Path) {
 }
 
 /// Transpile `vlt` into a fresh directory under `target/`, and format it.
+///
+/// The directory carries the process id: `stage1_equals_stage2` and
+/// `the_g4_blob_reproduces_every_crate` both check every `g4` crate, nextest runs
+/// them at once, and with a shared directory one removed it while the other was
+/// writing (batch 7 C, once `voltaic-driver` made the overlap long enough).
 fn generate(label: &str, vlt: &Path, run: impl FnOnce(&Path, &Path)) -> PathBuf {
-  let out = workspace_root().join("target").join(label);
+  let out = workspace_root()
+    .join("target")
+    .join(format!("{label}-{}", std::process::id()));
   let _ = std::fs::remove_dir_all(&out);
   std::fs::create_dir_all(&out).expect("should create the output directory");
   run(vlt, &out);
@@ -225,6 +232,8 @@ fn three_way(generation: &str, name: &str) {
       rel.display()
     );
   }
+  let _ = std::fs::remove_dir_all(&from_seed);
+  let _ = std::fs::remove_dir_all(&from_native);
 }
 
 /// The three-way check, run once per blob over the crates its column names

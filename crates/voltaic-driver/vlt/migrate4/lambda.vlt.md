@@ -20,41 +20,34 @@ group or a path. A 3.x lambda never stood as a juxtaposed argument, so none need
 added. Interpolations are rewritten in place, as their tokens carry offsets into the file.
 
 ```voltaic
-import std::path::Path
+@!voltaic::propagate
 
-import voltaic_lexer::{Keyword, StrPart, Token, TokenKind}
+import std.path.Path
 
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import voltaic_lexer.{Keyword, StrPart, Token, TokenKind}
 
-pub const LAMBDA : Rewrite = Rewrite {
-  name = "lambda",
-  ticket = 507,
-  reads = Reads::Syntax,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub LAMBDA : Rewrite = Rewrite
+  name: "lambda"
+  ticket: 507
+  reads: Reads.Syntax
+  gate: GateShape.Identical
+  admits: &[]
+  run: rewrite
 
 type Edit = (usize, usize, String)
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
-  Ok tokens = voltaic_lexer::lex text else return Err (Refusal {
-    line = None,
-    reason = "the file does not lex, so its lambdas cannot be found".to_string (),
-  })
-  | macro_argument (tokens.as_slice ()) is Some at =
-    return Err (Refusal {
-      line = Some $ ((text.split_at at).0.matches '\n').count () + 1,
-      reason = "manual: a `name! \\->` macro call `macro_call` leaves (a multi-line argument, a verbatim body or a macro the file does not mark) is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string (),
-    })
-  mut edits : Vec Edit = Vec::new ()
-  collect (tokens.as_slice ()) (&mut edits)
-  Ok (Rewritten {
-    text = applied text edits,
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its lambdas cannot be found".to_string!)
+  | macro_argument tokens.as_slice! is Some at =
+    return Err (Refusal
+      line: Some $ ((text.split_at at).0.matches '\n').count! + 1
+      reason: "manual: a `name! \\->` macro call `macro_call` leaves (a multi-line argument, a verbatim body or a macro the file does not mark) is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string!)
+  mut edits : Vec Edit = Vec.new!
+  collect tokens.as_slice! $ edits
+  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new!)
 ```
 
 `macro_argument` finds a backslash and arrow right after a `!` glued to a name, in the
@@ -64,65 +57,60 @@ typed parameters after it, and `typed_parameters` walks one parameter list to it
 ```voltaic
 macro_argument : &[Token] -> Option usize
 macro_argument toks =
-  mut at = 2
+  at = 2
   loop
     Some t = toks.get at else break
-    | t.kind == TokenKind::Backslash && toks[at - 1].kind == TokenKind::Bang && &toks[at - 2].kind is TokenKind::Ident _ && toks[at - 2].span.1 == toks[at - 1].span.0 =
+    | t.kind == TokenKind.Backslash and toks[at - 1].kind == TokenKind.Bang and &toks[at - 2].kind is TokenKind.Ident _ and toks[at - 2].span.1 == toks[at - 1].span.0 =
       return Some t.span.0
     at += 1
-  mut it = toks.iter ()
+  mut it = toks.iter!
   loop
-    t = it.next ()?
-    | &t.kind is TokenKind::Str { parts, .. } && interpolated_macro parts is Some found =
+    t = it.next!
+    | &t.kind is TokenKind.Str { parts, .. } and interpolated_macro parts is Some found =
       return Some found
     | _                                                                                 = ()
 
 interpolated_macro : &[StrPart] -> Option usize
 interpolated_macro parts =
-  mut it = parts.iter ()
+  mut it = parts.iter!
   loop
-    part = it.next ()?
-    | part is StrPart::Interp { tokens, .. } && macro_argument (tokens.as_slice ()) is Some found =
+    part = it.next!
+    | part is StrPart.Interp { tokens, .. } and macro_argument tokens.as_slice! is Some found =
       return Some found
-    | _                                                                                           = ()
+    | _                                                                                       = ()
 
 collect : &[Token] -> &mut Vec Edit -> ()
 collect toks edits =
-  mut at = 0
+  at = 0
   loop
     Some t = toks.get at else break
-    | &t.kind is TokenKind::Str { parts, .. } =
-      mut it = parts.iter ()
+    | &t.kind is TokenKind.Str { parts, .. } =
+      mut it = parts.iter!
       loop
         Some part = it.next () else break
-        | part is StrPart::Interp { tokens, .. } = collect (tokens.as_slice ()) edits
-        | _                                      = ()
-    | t.kind == TokenKind::Backslash          =
-      edits.push (t.span.0, t.span.1, String::new ())
+        | part is StrPart.Interp { tokens, .. } = collect tokens.as_slice! edits
+        | _                                     = ()
+    | t.kind == TokenKind.Backslash          =
+      edits.push (t.span.0, t.span.1, String.new!)
       typed_parameters toks (at + 1) edits
-    | _                                       = ()
+    | _                                      = ()
     at += 1
-  ()
 
 typed_parameters : &[Token] -> usize -> &mut Vec Edit -> ()
 typed_parameters toks from edits =
-  mut at = from
+  at = from
   loop
     Some t = toks.get at else break
-    | t.kind is TokenKind::Arrow or TokenKind::Newline or TokenKind::Eof                                  =
+    | t.kind is TokenKind.Arrow or TokenKind.Newline or TokenKind.Eof                                   =
       break
-    | t.kind == TokenKind::LParen                                                                         =
-      at := after_group toks at
-      continue
-    | &t.kind is TokenKind::Ident _ && (toks.get (at + 1)).is_some_and (\n -> n.kind == TokenKind::Colon) =
-      ends = type_end toks (at + 2)
-      edits.push (t.span.0, t.span.0, "(".to_string ())
-      edits.push (toks[ends - 1].span.1, toks[ends - 1].span.1, ")".to_string ())
-      at := ends
-      continue
-    | _                                                                                                   = ()
-    at += 1
-  ()
+    | t.kind == TokenKind.LParen                                                                        =
+      at = after_group toks at
+    | &t.kind is TokenKind.Ident _ and (toks.get (at + 1)).is_some_and (n -> n.kind == TokenKind.Colon) =
+      ends = type_end toks $ at + 2
+      edits.push (t.span.0, t.span.0, "(".to_string!)
+      edits.push (toks[ends - 1].span.1, toks[ends - 1].span.1, ")".to_string!)
+      at = ends
+    | _                                                                                                 = at += 1
 ```
 
 `type_end` is the index after the type atom that starts at `from`, and `after_group` the
@@ -131,36 +119,36 @@ index after the bracketed group that opens at `at`.
 ```voltaic
 type_end : &[Token] -> usize -> usize
 type_end toks from =
-  mut at = from
+  at = from
   loop
     Some t = toks.get at else return at
-    | t.kind is TokenKind::Amp or TokenKind::AndAnd or TokenKind::Kw (Keyword::Mut) or TokenKind::Label _ =
+    | t.kind is TokenKind.Amp or TokenKind.AndAnd or TokenKind.Kw (Keyword.Mut) or TokenKind.Label _ =
       at += 1
-    | _                                                                                                   =
+    | _                                                                                              =
       break
   Some t = toks.get at else return at
-  | t.kind is TokenKind::LParen or TokenKind::LBracket =
+  | t.kind is TokenKind.LParen or TokenKind.LBracket =
     return after_group toks at
   at += 1
   loop
-    | !((toks.get at).is_some_and (\n -> n.kind == TokenKind::ColonColon)) =
+    | not ((toks.get at).is_some_and (n -> n.kind == TokenKind.ColonColon)) =
       break
     at += 2
   at
 
 after_group : &[Token] -> usize -> usize
 after_group toks at =
-  mut depth : usize = 0
-  mut i             = at
+  depth : usize = 0
+  i             = at
   loop
     Some t = toks.get i else return i
-    | t.kind is TokenKind::LParen or TokenKind::LBracket =
+    | t.kind is TokenKind.LParen or TokenKind.LBracket =
       depth += 1
-    | t.kind is TokenKind::RParen or TokenKind::RBracket =
+    | t.kind is TokenKind.RParen or TokenKind.RBracket =
       depth -= 1
       | depth == 0 =
         return i + 1
-    | _                                                  = ()
+    | _                                                = ()
     i += 1
 ```
 
@@ -170,12 +158,12 @@ goes before an insertion, so a bracket opened where a backslash stood is kept.
 ```voltaic
 applied : &str -> Vec Edit -> String
 applied text edits =
-  mut sorted = edits
-  sorted.sort_by_key (\edit -> std::cmp::Reverse (edit.0, edit.1))
-  mut out = text.to_string ()
+  sorted = edits
+  sorted.sort_by_key (edit -> std.cmp.Reverse (edit.0, edit.1))
+  out = text.to_string!
   mut it = sorted.into_iter ()
   loop
     Some edit = it.next () else break
-    out.replace_range (edit.0..edit.1) (edit.2.as_str ())
+    out.replace_range (edit.0..edit.1) edit.2.as_str!
   out
 ```

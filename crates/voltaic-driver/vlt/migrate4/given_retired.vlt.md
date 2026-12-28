@@ -23,173 +23,171 @@ rewrites one signature, `split_given` reads its list, `clause_entry` writes one 
 `body_names` looks for a parameter in the equations under the signature.
 
 ```voltaic
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+@!voltaic::propagate
 
-pub const GIVEN : Rewrite = Rewrite {
-  name = "given",
-  ticket = 523,
-  reads = Reads::Syntax,
-  gate = GateShape::BoundsHoisted,
-  admits = &[],
-  run = given_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub GIVEN : Rewrite = Rewrite
+  name: "given"
+  ticket: 523
+  reads: Reads.Syntax
+  gate: GateShape.BoundsHoisted
+  admits: &[]
+  run: given_rewrite
 
 given_rewrite : &Path -> &str -> Result Rewritten Refusal
 given_rewrite _path text =
-  lines : Vec (&str) = (text.split '\n').collect ()
-  mut out : Vec String = Vec::new ()
-  mut at = 0
+  lines : Vec (&str) = (text.split '\n').collect!
+  out : Vec String = Vec.new!
+  at = 0
   loop
-    | !(at < lines.len ()) =
+    | not (at < lines.len!) =
       break
-    out.push (given_line (lines.as_slice ()) at)?
+    out.push (given_line lines.as_slice! at)
     at += 1
-  Ok (Rewritten {
-    text = out.join "\n",
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new!)
 
 manual : usize -> String -> Refusal
-manual at reason = Refusal {
-  line = Some $ at + 1,
-  reason = format! \-> "manual: {reason}",
-}
+manual at reason = Refusal
+  line: Some $ at + 1
+  reason: format "manual: {reason}"
 
 given_line : &[&str] -> usize -> Result String Refusal
 given_line lines at =
   line = lines[at]
-  Some split = line.find " : given <" else return Ok $ line.to_string ()
-  | line.trim_start ().starts_with "instance" || line.trim_start ().starts_with "--" =
-    return Ok $ line.to_string ()
-  open  = split + " : given ".len ()
+  Some split = line.find " : given <" else return Ok $ line.to_string!
+  | line.trim_start!.starts_with "instance" or line.trim_start!.starts_with "--" =
+    return Ok $ line.to_string!
+  open  = split + " : given ".len!
   close = angle_close line open
-  | close >= line.len () =
-    return Err $ manual at $ String::from "this `given` list does not close on its line"
+  | close >= line.len! =
+    return Err $ manual at $ String.from "this `given` list does not close on its line"
   head = &line[0..split]
   list = &line[open + 1..close]
-  rest = line[close + 1..line.len ()].trim ()
-  mut vars : Vec String = Vec::new ()
-  mut clause : Vec String = Vec::new ()
-  mut lifetimes : Vec String = Vec::new ()
+  rest = line[close + 1..line.len!].trim!
+  vars : Vec String = Vec.new!
+  clause : Vec String = Vec.new!
+  lifetimes : Vec String = Vec.new!
   mut it = (split_given list).into_iter ()
   loop
     Some param = it.next () else break
-    | param.starts_with '\'' =
+    | param.starts_with '\''     =
       | param.contains ':' = lifetimes.push param
-      continue
-
+      ()
     | param.starts_with "const " =
-      named = ((param["const ".len ()..param.len ()].split ':').next ().unwrap_or "").trim ().to_string ()
-      | !param.ends_with "usize" || !rest.contains (&format! \-> "; {named}]") || !named.chars ().all (\c -> c.is_uppercase () || c.is_ascii_digit () || c == '_') =
-        return Err $ manual at $ format! \-> "`{param}` has no array length to be synthesized from; keep it in a `rust` block"
-      continue
-    pair = param.split_once ':'
-    name =
-      | pair is Some (left, _) = left.trim ().to_string ()
-      | _                      = param.trim ().to_string ()
-    vars.push (name.clone ())
-    | pair is Some (_, bounds) =
-      mut each = bounds.split '+'
-      loop
-        Some bound = each.next () else break
-        clause.push (clause_entry (bound.trim ()) (&name.to_lowercase ()) at)?
-  | body_names lines at (vars.as_slice ()) is Some named =
-    return Err $ manual at $ format! \-> "the body names the type parameter `{named}`, which the rename to a lowercase variable would not reach"
-  mut spine = rest.to_string ()
-  mut written : Vec String = Vec::new ()
-  mut each = clause.iter ()
+      named = ((param["const ".len!..param.len!].split ':').next!.unwrap_or "").trim!.to_string!
+      | not param.ends_with "usize" or not rest.contains (&format "; {named}]") or not named.chars!.all (c -> c.is_uppercase! or c.is_ascii_digit! or c == '_') =
+        return Err $ manual at $ format "`{param}` has no array length to be synthesized from; keep it in a `rust` block"
+      ()
+    | _                          =
+      pair = param.split_once ':'
+      name =
+        | pair is Some (left, _) = left.trim!.to_string!
+        | _                      = param.trim!.to_string!
+      vars.push name.clone!
+      | pair is Some (_, bounds) =
+        mut each = bounds.split '+'
+        loop
+          Some bound = each.next () else break
+          clause.push (clause_entry bound.trim! (&name.to_lowercase!) at)
+  | body_names lines at vars.as_slice! is Some named =
+    return Err $ manual at $ format "the body names the type parameter `{named}`, which the rename to a lowercase variable would not reach"
+  spine = rest.to_string!
+  written : Vec String = Vec.new!
+  mut each = clause.iter!
   loop
     Some entry = each.next () else break
-    written.push (renamed entry $ vars.as_slice ())
-  mut names = vars.iter ()
+    written.push (renamed entry $ vars.as_slice!)
+  mut names = vars.iter!
   loop
     Some name = names.next () else break
-    spine := renamed_one (&spine) name $ &name.to_lowercase ()
-  | !lifetimes.is_empty () && spine.contains " where " = spine := format! \-> "{spine}, {(lifetimes.join ", ")}"
-  | !lifetimes.is_empty ()                             = spine := format! \-> "{spine} where {(lifetimes.join ", ")}"
+    spine = renamed_one spine name $ &name.to_lowercase!
+  | not lifetimes.is_empty! and spine.contains " where " =
+    spine = format "{spine}, {(lifetimes.join ", ")}"
+  | not lifetimes.is_empty!                              =
+    spine = format "{spine} where {(lifetimes.join ", ")}"
 
-  | written.is_empty () =
-    return Ok $ format! \-> "{head} : {spine}"
-  Ok $ format! \-> "{head} : {(written.join ", ")} => {spine}"
+  | written.is_empty! =
+    return Ok $ format "{head} : {spine}"
+  Ok $ format "{head} : {(written.join ", ")} => {spine}"
 
 angle_close : &str -> usize -> usize
 angle_close line open =
-  chars : Vec char = line.chars ().collect ()
-  mut depth : i32  = 0
-  mut i            = open
+  chars : Vec char = line.chars!.collect!
+  depth : i32 = 0
+  i = open
   loop
-    | !(i < chars.len ()) =
-      return line.len ()
+    | not (i < chars.len!) =
+      return line.len!
     c = chars[i]
-    | c == '<'                                    =
+    | c == '<'                                         =
       depth += 1
-    | c == '>' && !(i > 0 && chars[i - 1] == '-') =
+    | c == '>' and not (i > 0 and chars[i - 1] == '-') =
       depth -= 1
       | depth == 0 =
         return i
-    | _                                           = ()
+    | _                                                = ()
     i += 1
 
 split_given : &str -> Vec String
 split_given list =
-  mut out : Vec String = Vec::new ()
-  mut piece            = String::new ()
-  mut depth : i32      = 0
-  mut prev             = ' '
-  mut it = list.chars ()
+  out : Vec String = Vec.new!
+  piece            = String.new!
+  depth : i32      = 0
+  prev             = ' '
+  mut it = list.chars!
   loop
     Some c = it.next () else break
-    | c == ',' && depth == 0 =
-      out.push (piece.trim ().to_string ())
-      piece := String::new ()
-      prev := c
-      continue
-
-    | c == '<' || c == '(' || c == '['                =
-      depth += 1
-    | c == ')' || c == ']' || c == '>' && prev != '-' =
-      depth -= 1
-    | _                                               = ()
-    piece.push c
-    prev := c
-  | !piece.trim ().is_empty () = out.push (piece.trim ().to_string ())
+    | c == ',' and depth == 0 =
+      out.push (piece.trim!.to_string!)
+      piece = String.new!
+      prev  = c
+      ()
+    | _                       =
+      | c == '<' or c == '(' or c == '['                 =
+        depth += 1
+      | c == ')' or c == ']' or c == '>' and prev != '-' =
+        depth -= 1
+      | _                                                = ()
+      piece.push c
+      prev = c
+  | not piece.trim!.is_empty! = out.push (piece.trim!.to_string!)
   out
 
 clause_entry : &str -> &str -> usize -> Result String Refusal
 clause_entry bound var at =
-  | bound.starts_with "Fn(" || bound.starts_with "FnMut(" || bound.starts_with "FnOnce(" =
-    Some open = bound.find '(' else return Ok $ format! \-> "{bound} {var}"
+  | bound.starts_with "Fn(" or bound.starts_with "FnMut(" or bound.starts_with "FnOnce(" =
+    Some open = bound.find '(' else return Ok $ format "{bound} {var}"
     family = &bound[0..open]
     close = paren_close bound open
     inside = &bound[open + 1..close]
-    after = bound[close + 1..bound.len ()].trim ()
-    result = (after.strip_prefix "->").map_or "()" (\r -> r.trim ())
-    mut pieces : Vec String = split_given inside
-    | pieces.is_empty () = pieces.push $ String::from "()"
-    pieces.push (result.to_string ())
-    return Ok $ format! \-> "{family} ({(pieces.join " -> ")}) {var}"
-  Some open = bound.find '<' else return Ok $ format! \-> "{bound} {var}"
+    after = bound[close + 1..bound.len!].trim!
+    result = (after.strip_prefix "->").map_or "()" (r -> r.trim!)
+    pieces : Vec String = split_given inside
+    | pieces.is_empty! = pieces.push $ String.from "()"
+    pieces.push result.to_string!
+    return Ok $ format "{family} ({(pieces.join " -> ")}) {var}"
+  Some open = bound.find '<' else return Ok $ format "{bound} {var}"
   name = &bound[0..open]
-  inner = bound[open + 1..bound.len ()].trim_end_matches '>'
-  mut args : Vec String = Vec::new ()
+  inner = bound[open + 1..bound.len!].trim_end_matches '>'
+  args : Vec String = Vec.new!
   mut it = (split_given inner).into_iter ()
   loop
     Some arg = it.next () else break
     | arg.contains '<'                     =
-      return Err $ manual at $ format! \-> "`{bound}` has a type argument that is itself an application; write the entry by hand, bracketing it"
-    | arg.contains ' ' || arg.contains '=' = args.push $ format! \-> "({arg})"
+      return Err $ manual at $ format "`{bound}` has a type argument that is itself an application; write the entry by hand, bracketing it"
+    | arg.contains ' ' or arg.contains '=' = args.push $ format "({arg})"
     | _                                    = args.push arg
-  Ok $ format! \-> "{name} {(args.join " ")} {var}"
+  Ok $ format "{name} {(args.join " ")} {var}"
 
 paren_close : &str -> usize -> usize
 paren_close text open =
-  chars : Vec char = text.chars ().collect ()
-  mut depth : i32  = 0
-  mut i            = open
+  chars : Vec char = text.chars!.collect!
+  depth : i32 = 0
+  i = open
   loop
-    | !(i < chars.len ()) =
-      return text.len ()
+    | not (i < chars.len!) =
+      return text.len!
 
     | chars[i] == '(' =
       depth += 1
@@ -202,52 +200,52 @@ paren_close text open =
 
 renamed : &str -> &[String] -> String
 renamed text vars =
-  mut out = text.to_string ()
-  mut it = vars.iter ()
+  out = text.to_string!
+  mut it = vars.iter!
   loop
     Some name = it.next () else break
-    out := renamed_one (&out) name $ &name.to_lowercase ()
+    out = renamed_one out name $ &name.to_lowercase!
   out
 
 renamed_one : &str -> &str -> &str -> String
 renamed_one text from to =
-  mut out    = String::new ()
-  mut word   = String::new ()
-  mut quoted = false
-  mut it = text.chars ()
+  out      = String.new!
+  mut word = String.new!
+  quoted   = false
+  mut it = text.chars!
   loop
     Some c = it.next () else break
-    | c.is_alphanumeric () || c == '_' =
+    | c.is_alphanumeric! or c == '_' =
       word.push c
-      continue
-    flush_into (&mut out) (&mut word) from to quoted
-    quoted := c == '\''
-    out.push c
-  flush_into (&mut out) (&mut word) from to quoted
+      ()
+    | _                              =
+      flush_into out (&mut word) from to quoted
+      quoted = c == '\''
+      out.push c
+  flush_into out (&mut word) from to quoted
   out
 
 flush_into : &mut String -> &mut String -> &str -> &str -> bool -> ()
 flush_into out word from to quoted =
-  | word.as_str () == from && !quoted = out.push_str to
-  | _                                 = out.push_str (word.as_str ())
-  word.clear ()
-  ()
+  | word.as_str! == from and not quoted = out.push_str to
+  | _                                   = out.push_str word.as_str!
+  word.clear!
 
 body_names : &[&str] -> usize -> &[String] -> Option String
 body_names lines at vars =
-  margin = lines[at].len () - lines[at].trim_start ().len ()
-  mut i  = at + 1
+  margin = lines[at].len! - lines[at].trim_start!.len!
+  i      = at + 1
   loop
-    | !(i < lines.len ()) =
+    | not (i < lines.len!) =
       return None
     line  = lines[i]
-    named = ((lines[at].trim_start ().trim_start_matches "pub ").split ' ').next ().unwrap_or ""
-    | !line.trim ().is_empty () && line.len () - line.trim_start ().len () <= margin && !line.trim_start ().starts_with named =
+    named = ((lines[at].trim_start!.trim_start_matches "pub ").split ' ').next!.unwrap_or ""
+    | not line.trim!.is_empty! and line.len! - line.trim_start!.len! <= margin and not line.trim_start!.starts_with named =
       return None
-    mut it = vars.iter ()
+    mut it = vars.iter!
     loop
       Some name = it.next () else break
       | renamed_one line name "__vlt_probe" != line =
-        return Some $ name.clone ()
+        return Some $ name.clone!
     i += 1
 ```

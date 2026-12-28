@@ -30,116 +30,112 @@ and, where a reflow kept the line count, spliced halves of two layouts into a fi
 longer parsed (`examples/optic`, `parser/where_clause`, #688).
 
 ```voltaic
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
+@!voltaic::propagate
 
-pub const MUT : Rewrite = Rewrite {
-  name = "mut",
-  ticket = 518,
-  reads = Reads::Lattice,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = mut_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+
+pub MUT : Rewrite = Rewrite
+  name: "mut"
+  ticket: 518
+  reads: Reads.Lattice
+  gate: GateShape.Identical
+  admits: &[]
+  run: mut_rewrite
 
 mut_rewrite : &Path -> &str -> Result Rewritten Refusal
 mut_rewrite path text =
-  Some inferred = crate::borrow::inferring path text else return Err (Refusal {
-    line = None,
-    reason = "the file does not parse, so no `mut` can be held to an inference".to_string (),
-  })
-  mut program = inferred.0
-  everywhere  = without_std path text
-  spans : Vec voltaic_ast::Span = ((crate::borrow::written_muts (&mut program) $ &inferred.1).into_iter ().filter (\s -> everywhere.contains s)).collect ()
-  | spans.is_empty () =
-    return Ok (Rewritten {
-      text = text.to_string (),
-      renames = Vec::new (),
-      dropped = Vec::new (),
-    })
-  Ok (Rewritten {
-    text = formatted text $ without_muts text $ spans.as_slice (),
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+  Some inferred = crate.borrow.inferring path text else return Err (Refusal
+    line: None
+    reason: "the file does not parse, so no `mut` can be held to an inference".to_string!)
+  program = inferred.0
+  everywhere = without_std path text
+  spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
+  | spans.is_empty! =
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten
+    text: formatted text $ without_muts text $ spans.as_slice!
+    renames: Vec.new!
+    dropped: Vec.new!)
 
-without_std : &Path -> &str -> Vec voltaic_ast::Span
+without_std : &Path -> &str -> Vec voltaic_ast.Span
 without_std path text =
-  _hidden = crate::dependency::StdHidden::enter ()
-  Some inferred = crate::borrow::inferring path text else return Vec::new ()
-  mut program = inferred.0
-  crate::borrow::written_muts (&mut program) $ &inferred.1
+  _hidden = crate.dependency.StdHidden.enter!
+  Some inferred = crate.borrow.inferring path text else return Vec.new!
+  program = inferred.0
+  crate.borrow.written_muts (&mut program) $ &inferred.1
 
-without_muts : &str -> &[voltaic_ast::Span] -> String
+without_muts : &str -> &[voltaic_ast.Span] -> String
 without_muts text spans =
-  mut starts : Vec usize = (spans.iter ().map (\s -> s.0)).collect ()
-  starts.sort ()
-  starts.dedup ()
-  mut out = text.to_string ()
-  mut it = starts.into_iter ().rev ()
+  starts : Vec usize = (spans.iter!.map (s -> s.0)).collect!
+  starts.sort!
+  starts.dedup!
+  out = text.to_string!
+  mut it = starts.into_iter!.rev!
   loop
     Some at = it.next () else break
-    rest = &out[at..out.len ()]
-    | !rest.starts_with "mut " =
-      continue
-    blanks = (rest[3..rest.len ()].chars ().take_while (\c -> *c == ' ')).count ()
-    out.replace_range (at..at + 3 + blanks) ""
+    rest = &out[at..out.len!]
+    | not rest.starts_with "mut " = ()
+    | _                           =
+      blanks = (rest[3..rest.len!].chars!.take_while (c -> *c == ' ')).count!
+      out.replace_range (at..at + 3 + blanks) ""
   out
 
 pub(crate) formatted : &str -> String -> String
 formatted before after =
-  Ok program = voltaic_parser::parse_source_accepting_self $ &after else return after
-  shaped           = voltaic_fmt::format (&program) (&after)
-  was : Vec (&str) = (before.split '\n').collect ()
-  now : Vec (&str) = (after.split '\n').collect ()
-  fit : Vec (&str) = (shaped.split '\n').collect ()
-  | was.len () != now.len () || now.len () != fit.len () =
+  Ok program = voltaic_parser.parse_source_accepting_self $ &after else return after
+  shaped           = voltaic_fmt.format (&program) (&after)
+  was : Vec (&str) = (before.split '\n').collect!
+  now : Vec (&str) = (after.split '\n').collect!
+  fit : Vec (&str) = (shaped.split '\n').collect!
+  | was.len! != now.len! or now.len! != fit.len! =
     return after
-  near = touched_runs (was.as_slice ()) $ now.as_slice ()
-  mut out : Vec (&str) = Vec::new ()
-  mut it = (0..now.len ()).into_iter ()
+  near             = touched_runs was.as_slice! $ now.as_slice!
+  out : Vec (&str) = Vec.new!
+  mut it = (0..now.len!).into_iter ()
   loop
     Some at = it.next () else break
-    | near[at] && blanks_only now[at] fit[at] = out.push fit[at]
-    | _                                       = out.push now[at]
+    | near[at] and blanks_only now[at] fit[at] = out.push fit[at]
+    | _                                        = out.push now[at]
   out.join "\n"
 
 blanks_only : &str -> &str -> bool
-blanks_only left right = (left.chars ().filter (\c -> !c.is_whitespace ())).eq (right.chars ().filter (\c -> !c.is_whitespace ()))
+blanks_only left right = (left.chars!.filter (c -> not c.is_whitespace!)).eq (right.chars!.filter (c -> not c.is_whitespace!))
 
 touched_runs : &[&str] -> &[&str] -> Vec bool
 touched_runs was now =
-  mut near : Vec bool = (now.iter ().map (\_ -> false)).collect ()
-  mut start           = 0
+  near : Vec bool = (now.iter!.map (_ -> false)).collect!
+  start           = 0
   loop
-    | start >= now.len ()            =
+    | start >= now.len!          =
       break
-    | now[start].trim ().is_empty () =
+    | now[start].trim!.is_empty! =
       start += 1
-      continue
-    mut end = start
-    loop
-      | end >= now.len () || now[end].trim ().is_empty () =
-        break
-      end += 1
-    | (start..end).any (\at -> was[at] != now[at]) =
-      mut at = start
+      ()
+    | _                          =
+      mut end = start
       loop
-        | at >= end =
+        | end >= now.len! or now[end].trim!.is_empty! =
           break
-        near[at] := true
-        at += 1
-    start := end
+        end += 1
+      | (start..end).any (at -> was[at] != now[at]) =
+        mut at = start
+        loop
+          | at >= end =
+            break
+          near[at] = true
+          at += 1
+      start = end
   near
 
 test "the word and its blanks go, and nothing else"
   text = "main =\n  mut n = 0\n  n += 1\n"
-  assert_eq! \-> without_muts text $ &[(9, 18)] \-> "main =\n  n = 0\n  n += 1\n"
+  assert_eq (without_muts text $ &[(9, 18)]) "main =\n  n = 0\n  n += 1\n"
 
 test "a line the formatter would respell keeps the rewrite's text"
-  assert! \-> blanks_only "  n  = 0" "  n = 0"
-  assert! \-> !(blanks_only "  x.f!" "  x.f ()")
+  assert $ blanks_only "  n  = 0" "  n = 0"
+  assert $ not (blanks_only "  x.f!" "  x.f ()")
 
 test "a span that does not start at `mut` is left alone"
   text = "main =\n  n = 0\n"
-  assert_eq! \-> without_muts text $ &[(9, 14)] \-> text
+  assert_eq (without_muts text $ &[(9, 14)]) text
 ```

@@ -21,68 +21,56 @@ again.
 token, which is what keeps their `::` out of the list.
 
 ```voltaic
-import voltaic_lexer::{StrPart, Token, TokenKind}
+@!voltaic::propagate
 
-import crate::migrate4::page::{GateShape, Reads, Refusal, Rewrite, Rewritten}
-import crate::migrate::transpile
+import voltaic_lexer.{StrPart, Token, TokenKind}
 
-pub const DOTTED : Rewrite = Rewrite {
-  name = "dotted",
-  ticket = 512,
-  reads = Reads::Syntax,
-  gate = GateShape::Identical,
-  admits = &[],
-  run = dotted_rewrite,
-}
+import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import crate.migrate.transpile
+
+pub DOTTED : Rewrite = Rewrite
+  name: "dotted"
+  ticket: 512
+  reads: Reads.Syntax
+  gate: GateShape.Identical
+  admits: &[]
+  run: dotted_rewrite
 
 dotted_rewrite : &Path -> &str -> Result Rewritten Refusal
 dotted_rewrite path text =
-  Ok tokens = voltaic_lexer::lex text else return Err (Refusal {
-    line = None,
-    reason = "the file does not lex, so its paths cannot be found".to_string (),
-  })
-  mut found : Vec (usize, usize) = Vec::new ()
-  separators (tokens.as_slice ()) $ &mut found
-  | found.is_empty () =
-    return Ok (Rewritten {
-      text = text.to_string (),
-      renames = Vec::new (),
-      dropped = Vec::new (),
-    })
-  next  = respelled text $ found.as_slice ()
-  clash = (transpile path (&next)).err ().and_then (\problems -> problems.into_iter ().find (\d -> d.code == voltaic_diag::DiagnosticCode::from voltaic_diag::Code::DottedHeadAmbiguous))
+  Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its paths cannot be found".to_string!)
+  mut found : Vec (usize, usize) = Vec.new!
+  separators tokens.as_slice! $ found
+  | found.is_empty! =
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  next  = respelled text $ found.as_slice!
+  clash = (transpile path next).err!.and_then (problems -> problems.into_iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.DottedHeadAmbiguous))
   | clash is Some found =
-    return Err (Refusal {
-      line = Some $ line_of text found.span.0,
-      reason = format! \-> "VLT0502: {found.message}; rename the local and run the rewrite again",
-    })
-  Ok (Rewritten {
-    text = next,
-    renames = Vec::new (),
-    dropped = Vec::new (),
-  })
+    return Err (Refusal
+      line: Some $ line_of text found.span.0
+      reason: format "VLT0502: {found.message}; rename the local and run the rewrite again")
+  Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new!)
 
 separators : &[Token] -> &mut Vec (usize, usize) -> ()
 separators tokens found =
-  mut it = tokens.iter ()
+  mut it = tokens.iter!
   loop
     Some token = it.next () else break
-    | token.kind == TokenKind::ColonColon         = found.push token.span
-    | &token.kind is TokenKind::Str { parts, .. } =
-      mut holes = parts.iter ()
+    | token.kind == TokenKind.ColonColon         = found.push token.span
+    | &token.kind is TokenKind.Str { parts, .. } =
+      mut holes = parts.iter!
       loop
         Some part = holes.next () else break
-        | part is StrPart::Interp { tokens = inner, .. } = separators inner found
+        | part is StrPart.Interp { tokens = inner, .. } = separators inner found
       ()
-    | _                                           = ()
-  ()
+    | _                                          = ()
 
 respelled : &str -> &[(usize, usize)] -> String
 respelled text found =
-  mut spans = found.to_vec ()
-  spans.sort_by_key (\span -> std::cmp::Reverse span.0)
-  spans.dedup ()
-  mut out = text.to_string ()
+  mut spans = found.to_vec!
+  spans.sort_by_key (span -> std.cmp.Reverse span.0)
+  spans.dedup!
+  out = text.to_string!
   mut it = spans.into_iter ()
   loop
     Some span = it.next () else break
@@ -90,5 +78,5 @@ respelled text found =
   out
 
 line_of : &str -> usize -> usize
-line_of text at = (text[0..at.min (text.len ())].matches '\n').count () + 1
+line_of text at = (text[0..at.min text.len!].matches '\n').count! + 1
 ```
