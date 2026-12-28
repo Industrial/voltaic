@@ -789,3 +789,32 @@ fn read_page(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
   let text = std::fs::read_to_string(path)?;
   Ok(voltaic_lexer::voltaic_text(path, text))
 }
+
+/// #737: a method call names a method of its receiver's type, never a free
+/// function or another type's member of the same name.
+///
+/// `Cursor.starts_with` calls `str::starts_with` on the `&str` that
+/// `unwrap_or ""` gives, which is not recursion, and `arity` calls
+/// `Option::map`, which is not the file's own `map`. Before #737 both read as
+/// `diverge`: the first as a recursive call, the second as a cycle through
+/// `map`, which does recurse and keeps its `diverge`.
+#[test]
+fn a_method_call_does_not_reach_a_same_named_local_definition() {
+  let rows = rows_of_fixture("method_not_local");
+  assert_eq!(row_in(&rows, "starts_with"), "pure");
+  assert_eq!(row_in(&rows, "arity"), "none");
+  assert_eq!(row_in(&rows, "map"), "diverge");
+
+  let path =
+    std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/method_not_local.vlt.md");
+  let source = read_page(&path).expect("the fixture should be readable");
+  let program = parse_source(&source).expect("the fixture should parse");
+  let found = voltaic_lattice::witnesses(&program);
+  for name in ["starts_with", "arity"] {
+    assert!(
+      !found.iter().any(|w| w.function == name),
+      "`{name}` has a witness: {found:?}"
+    );
+  }
+  assert!(found.iter().any(|w| w.function == "map"));
+}

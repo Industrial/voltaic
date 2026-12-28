@@ -9,7 +9,7 @@ variants_of : &[Ty] -> &str -> &Program -> Option<Vec<(String, Ty)>> ! none @ fa
 unsigned : &Item -> &str -> bool @ __vlt_a0 shared, name shared
 declares : &Program -> &str -> bool @ program shared, name shared
 declared_name : &Item -> Option<&str> ! none @ __vlt_a0 shared
-unite : &mut [crate::generate::Inferred] -> &Program -> &crate::driver::Outcome -> Vec<ErrorUnion> ! mut pair + mut ret + mut rounds + mut unions + diverge @ definitions shared, program shared, solved shared
+unite : &mut [crate::generate::Inferred] -> &Program -> &crate::driver::Outcome -> &[(voltaic_ast::Span, String)] -> Vec<ErrorUnion> ! mut pair + mut ret + mut rounds + mut unions + diverge @ definitions shared, program shared, solved shared, receivers shared
 bind_unions : &mut crate::store::Store -> &[crate::generate::Inferred] -> &[ErrorUnion] -> &crate::driver::Outcome -> () ! mut ret + diverge @ store shared, definitions shared, unions shared, solved shared
 ErrorUnion.function field
 ErrorUnion.name field

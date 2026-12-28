@@ -109,7 +109,7 @@ pub import constraint.{Constraint, Obligation}
 pub import contract.{Checked, Equation, Measure, Problem, SUBJECT, Schema, checked_types, measures, schema_of}
 pub import declarations.{Declarations, Member, MemberKind, Requirement, collect, collect_with}
 pub import discharge.{Discharge, Lowering}
-pub import driver.{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
+pub import driver.{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, receivers, solve, solve_with}
 pub import effect.{ALPHABET, Effect}
 pub import effect_variable::EffectVariable
 pub import error_union.{ErrorUnion, error_unions, open_error, union_name, variant_name}
@@ -138,7 +138,7 @@ pub import solver.{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE,
 pub import std_receiver.{takes_unique, takes_unique_by}
 pub import store::Store
 pub import substitution::Substitution
-pub import termination.{Cause, Witness, recurses, unbounded, witnesses}
+pub import termination.{Cause, Witness, recurses, unbounded, witnesses, witnesses_with}
 pub import ty.{ARROW, TUPLE, Ty, congruent}
 pub import undecided.{UNDECIDED, Undecided, blanks, marked}
 pub import unify.{Mismatch, unify, unify_all}

@@ -17,6 +17,7 @@ holds_shape : &Ty -> &Ty -> bool @ resolved shared, shape shared
 tuple_element : &Ty -> &str -> bool -> Option<Ty> ! none + diverge @ resolved shared, field shared, bound shared
 is_tuple : &Ty -> bool @ __vlt_a0 shared
 receiver_owner : &Store -> &Outcome -> Span -> Option<String> ! none + diverge @ store shared, outcome shared, at shared
+receivers : &Store -> &Outcome -> Vec<(Span, String)> ! diverge @ store shared, outcome shared
 owner_of : &Ty -> Option<String> ! none + diverge @ resolved shared
 declared_conflict : &crate::declarations::Declarations -> &Mismatch -> bool @ known shared, m shared
 keep_spine : &Ty -> &[Ty] -> &Ty -> &mut Substitution -> () ! mut cursor @ callee shared, args shared, result shared, subst shared
