@@ -32,4 +32,6 @@ own_sidecar : &Path -> PathBuf @ from shared
 vlt_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 cargo_src : &Path -> bool @ dir shared
 import_crate : &str -> Option<String> ! none @ path shared
+reached_names : &Program -> &str -> Option<Vec<String>> ! none @ program shared, named shared
+reaches : &Option<Vec<String>> -> &str -> bool @ __vlt_a0 shared, name shared
 FOREIGN : &[&str]
