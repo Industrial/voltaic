@@ -10,7 +10,7 @@ import_std : &Path -> &Path -> bool -> Result<String, String> ! fail String + io
 default_std : &Path -> bool -> () ! io @ target shared, plain shared
 pinned_std_file : Option<String> ! none + io
 refusal : &str -> u64 -> bool -> String @ shown shared, found shared, plain owned
-convert : &Crate -> Converted ! mut depth + mut previous + mut rows + diverge @ krate shared
+convert : &Crate -> &[(String, Provided)] -> Converted ! mut depth + mut previous + mut rows + diverge @ krate shared, std shared
 visit : &Crate -> Id -> &str -> &str -> u32 -> &mut Vec<(Id, String)> -> () ! diverge @ krate shared, id owned, prefix shared, named shared, depth shared, reached shared
 joined : &str -> &str -> String @ prefix shared, name shared
 rows_of : &Crate -> &Item -> &str -> &[(Id, String)] -> &str -> (&[(String, String)], &[Provided]) -> Vec<String> ! diverge @ krate shared, item shared, path shared, reached shared, crate_name shared, tables shared

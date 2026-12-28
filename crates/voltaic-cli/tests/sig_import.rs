@@ -119,6 +119,70 @@ fn rustdoc_json_imports_as_the_recorded_signature_file() {
   expect("probe.imported", &written);
 }
 
+/// #681 item 2: with the standard library's file beside it, a dependency's
+/// iterator takes `Iterator`'s provided methods from the templates that file
+/// carries, and its `implements` row names the trait by its `std` path.
+/// `std_traits.imported` is the real import's three templates `Countdown` uses.
+#[test]
+fn a_dependency_iterator_takes_the_provided_methods_of_the_standard_trait() {
+  let out_dir = scratch("convert-std-traits");
+  std::fs::copy(
+    corpus().join("std_traits.imported"),
+    out_dir.join("std-1.99.0-nightly-1a98b1e13-61.vlt.sig"),
+  )
+  .expect("should copy the standard library's templates");
+  let json = corpus().join("probe.json");
+  let out = voltaic(
+    &out_dir,
+    &[
+      "sig",
+      "--import",
+      "--out",
+      ".",
+      json.to_str().expect("a UTF-8 path"),
+    ],
+  );
+  assert!(
+    out.status.success(),
+    "the import should succeed: {}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let written = std::fs::read_to_string(out_dir.join("probe-0.1.0-61.vlt.sig"))
+    .expect("the import should name its file by crate, version and format");
+  expect("probe_traits.imported", &written);
+}
+
+/// The other half of #681 item 2: a program calling a provided method on a
+/// dependency's iterator takes its type from the row the import filled, and
+/// keeps a hole with the row missing.
+#[test]
+fn a_provided_method_of_a_dependency_iterator_types_its_caller() {
+  traits_signature("traits", "probe_traits.imported", "traits.stdout");
+}
+
+#[test]
+fn without_the_filled_row_the_provided_method_leaves_a_hole() {
+  traits_signature("traits-without", "probe.imported", "traits_without.stdout");
+}
+
+fn traits_signature(tag: &str, imported: &str, expected: &str) {
+  let root = scratch(tag);
+  std::fs::copy(corpus().join("app.lock"), root.join("Cargo.lock")).expect("should copy the lock");
+  std::fs::copy(corpus().join("traits.vlt.md"), root.join("traits.vlt.md"))
+    .expect("should copy the source");
+  let sigs = root.join("target/voltaic/sigs");
+  std::fs::create_dir_all(&sigs).expect("should make the cache");
+  std::fs::copy(corpus().join(imported), sigs.join("probe-0.1.0-61.vlt.sig"))
+    .expect("should copy the signatures");
+  let out = voltaic(&root, &["sig", "traits.vlt.md"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  expect(expected, &String::from_utf8_lossy(&out.stdout));
+}
+
 #[test]
 fn an_item_with_no_rank_1_image_is_left_out_rather_than_guessed() {
   let text =

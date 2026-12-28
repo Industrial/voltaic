@@ -17197,6 +17197,8 @@ pub fn grow(xs: Vec<u8>, k: u8) -> Vec<u8> {
 }
 === crates/voltaic-cli/tests/rustdoc/std_use.vlt.md
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/rustdoc/traits.vlt.md
+!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/use.vlt.md
 !! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/wired.vlt.md

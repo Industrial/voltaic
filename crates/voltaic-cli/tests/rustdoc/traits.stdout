@@ -1,0 +1,1 @@
+counted : usize -> usize @ k shared

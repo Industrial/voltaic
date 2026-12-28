@@ -39,6 +39,8 @@ Vec.iter : std::slice::Iter<a>
 Vec.iter method
 std::iter::Filter.next : std::iter::Filter<a, (&__vlt_Item<a> -> bool)> -> Option<__vlt_Item<a>>
 std::iter::Filter.next method
+std::iter::Zip.next : std::iter::Zip<a, b> -> Option<(__vlt_Item<a>, __vlt_Item<b>)>
+std::iter::Zip.next method
 std::iter::Copied.next : std::iter::Copied<a> -> Option<__vlt_Pointee<__vlt_Item<a>>>
 std::iter::Copied.next method
 std::iter::Map.count : usize
@@ -53,3 +55,5 @@ std::str::Chars.map : std::str::Chars -> (char -> a) -> std::iter::Map<std::str:
 std::str::Chars.map method
 std::str::Chars.next : Option<char>
 std::str::Chars.next method
+std::str::Chars.zip : std::str::Chars -> a -> std::iter::Zip<std::str::Chars, __vlt_IntoIter<a>>
+std::str::Chars.zip method

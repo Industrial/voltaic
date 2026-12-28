@@ -3,3 +3,4 @@ kept : ?8 -> _ @ k owned
 counted : _ -> _ @ k shared
 letters : ?24 -> _ @ k owned
 copied : ?31 -> _ @ k owned
+paired : ?40 -> _ @ k owned

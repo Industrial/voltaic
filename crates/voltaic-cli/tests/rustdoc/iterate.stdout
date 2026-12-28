@@ -3,3 +3,4 @@ kept : ?9 -> char @ k owned
 counted : usize -> usize @ k shared
 letters : ?29 -> char @ k owned
 copied : ?35 -> u8 @ k owned
+paired : ?43 -> (char, char) @ k owned

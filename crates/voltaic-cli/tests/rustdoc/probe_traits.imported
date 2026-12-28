@@ -1,0 +1,71 @@
+# voltaic 2 signature sidecar — generated, do not edit
+# imported from rustdoc JSON: probe 0.1.0, format 61
+Circle implements probe::Area
+Circle.area : f64
+Circle.area method
+Circle.r : f64
+Circle.r field
+Circle::unit : () -> probe::Circle
+Countdown implements probe::Gauge
+Countdown implements std::iter::Iterator
+Countdown.count : usize
+Countdown.count method
+Countdown.filter : probe::Countdown -> (&u8 -> bool) -> std::iter::Filter<probe::Countdown, (&u8 -> bool)>
+Countdown.filter method
+Countdown.from : u8
+Countdown.from field
+Countdown.map : probe::Countdown -> (u8 -> a) -> std::iter::Map<probe::Countdown, (u8 -> a)>
+Countdown.map method
+Countdown.next : Option<u8>
+Countdown.next method
+Countdown.pair : (u8, u8)
+Countdown.pair method
+Countdown.read : u8
+Countdown.read method
+Countdown.same : probe::Countdown
+Countdown.same method
+Countdown.tagged : probe::Countdown -> a -> (a, u8)
+Countdown.tagged method
+Point implements probe::Area
+Point implements probe::Surface
+Point.area method
+Point.norm : f64
+Point.norm method
+Point.scaled : probe::Point
+Point.scaled method
+Point.shown : String
+Point.shown method
+Point.x : f64
+Point.x field
+Point.y : f64
+Point.y field
+Point::new : f64 -> f64 -> probe::Point
+Point::origin : () -> probe::Point
+ProbeError from *
+ProbeError from probe::Shape
+Shape::sides : u8 -> probe::Shape
+Wrapper implements probe::Gauge
+Wrapper.get : &a
+Wrapper.get method
+Wrapper.inner : a
+Wrapper.inner field
+Wrapper.into_inner : a
+Wrapper.into_inner method
+Wrapper.pair : (a, a)
+Wrapper.pair method
+Wrapper.read : a
+Wrapper.read method
+Wrapper.same : probe::Wrapper<a>
+Wrapper.same method
+Wrapper.tagged : probe::Wrapper<a> -> b -> (b, a)
+Wrapper.tagged method
+Wrapper::wrap : a -> probe::Wrapper<a>
+apply : (u8 -> u8) -> u8
+checked : u8 -> Result<u8, probe::ProbeError>
+classify : u8 -> Result<u8, probe::Shape>
+countdown : u8 -> probe::Countdown
+names : Vec<probe::Point> -> Vec<String>
+pair : a -> b -> (a, b)
+parse : &str -> Option<u64>
+total : &[u8] -> [u8; 4] -> usize
+twice : (u8 -> a) -> (a, a)
