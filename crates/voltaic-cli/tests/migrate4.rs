@@ -86,6 +86,7 @@ fn text(text: String) -> Result<Rewritten, Refusal> {
     text,
     renames: Vec::new(),
     dropped: Vec::new(),
+    manual: Vec::new(),
   })
 }
 
@@ -122,6 +123,7 @@ fn renamed(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
     text: on_code(source, "probe_local", "probe_renamed"),
     renames: vec![("probe_local".to_string(), "probe_renamed".to_string())],
     dropped: Vec::new(),
+    manual: Vec::new(),
   })
 }
 
@@ -170,6 +172,7 @@ fn captured(_: &Path, source: &str) -> Result<Rewritten, Refusal> {
     text: on_code(source, "probe_local", "n"),
     renames: vec![("probe_local".to_string(), "n".to_string())],
     dropped: Vec::new(),
+    manual: Vec::new(),
   })
 }
 

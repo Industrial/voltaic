@@ -71,11 +71,12 @@ headers_rewrite _path text =
         removed.push (start, end)
         placed.push (block_end lines.as_slice! $ header_line text owner.span.0, block)
   | removed.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
     text: rebuilt lines.as_slice! removed.as_slice! $ placed.as_slice!
     renames: Vec.new!
-    dropped: Vec.new!)
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 nested : &[&str] -> usize -> bool
 nested lines at = at < lines.len! and indent_of lines[at] > 0

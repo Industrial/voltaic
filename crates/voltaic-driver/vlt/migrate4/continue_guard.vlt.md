@@ -22,9 +22,22 @@ crossing ([doc 138 §3.5](<../../../../docs/138 - Voltaic 4 Plan of Plans.md#35-
 It must run **after #511's shadow rename**, since moving the rest one scope deeper would
 turn a shadowing `x = v` in it into a mutation of the outer `x`.
 
+Two things about the new row are load-bearing, and both were found by crossing
+`voltaic-driver` (#710). The rest ends a row now, so its last value is the row's: a call
+whose value is not `()`, `map.insert k v`, would sit beside rows whose value is `()`, and a
+pattern row's `match` then has arms of two types. Unless the rest already ends in an exit, a
+`()`, an assignment, or a ladder whose value is `()` (one with no `| _ =` row, which is an
+`if` with no `else`, or one whose every row ends so), a `()` is written after it
+(`ends_in_unit`). And a row written on the
+line after a ladder's last row joins that ladder, which makes it an `else` that is skipped
+whenever an earlier row runs; the guard was a statement of its own, so shape A's row is put
+after a blank line when it follows a ladder (`follows_ladder`), which keeps it one.
+
 `CONTINUE_GUARD` is the registry's entry and `continue_rewrite` its run: it tries the last
 site in the file first and then each one above it, so a site's rest is restructured before the site
-above it moves it.
+above it moves it. Every `continue` still in the file afterwards is reported as `manual` with
+its line (`sites_left`), so a run that leaves sites says so instead of reporting nothing
+(#710).
 
 ```voltaic
 @!voltaic::propagate
@@ -49,7 +62,22 @@ continue_rewrite _path text =
     Some site = last_site lines.as_slice! cursor else break
     _changed = rewritten_site lines site
     cursor   = site
-  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new!)
+  left = sites_left lines.as_slice!
+  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new! manual: left)
+
+sites_left : &[String] -> Vec Refusal
+sites_left lines =
+  left : Vec Refusal = Vec.new!
+  at = 0
+  loop
+    | at >= lines.len!            =
+      return left
+    | names_continue $ &lines[at] = left.push (Refusal line: (Some $ at + 1) reason: (String.from LEFT))
+    | _                           = ()
+    at += 1
+
+LEFT : &str
+LEFT = "manual: a `continue` this rewrite has no shape for, nested deeper than the loop body or after a row that falls through (doc 141 §7.1): put the rest of the loop body under the condition that lets it run, by hand"
 
 last_site : &[String] -> usize -> Option usize
 last_site lines before =
@@ -132,8 +160,15 @@ Shape A. `guard_binding` splits `pat = e else continue` at its first `=` outside
 and declines a pattern with `mut` or a type, an unbalanced one (a multi-line pattern's last
 line), and a labelled `continue`. The guard line becomes the row, and the rest moves two
 columns in under it; with no rest the row's body is `()`. `tested` brackets a value holding an
-operator looser than `is` (`$`, `||`, `&&`, `??`), which would otherwise take the pattern
-test as its operand.
+operator looser than `is` (`$`, `||`, `&&`, `or`, `and`, `??`), which would otherwise take the
+pattern test as its operand.
+
+Two guards in a row would become two nested rows, which emit two nested `if let`s with no
+`else`, and clippy's `collapsible_if` refuses that (#706). So when the rest is exactly one row
+with no `| _ =` and nothing after it, as the guard below leaves it, the two conditions are
+joined with `and` into one row, which emits one let chain (`joined_guard`). A condition with
+`or`, `||`, `$` or `??` in it is not joined, since a pattern test cannot be bracketed inside
+a chain.
 
 ```voltaic
 guard_site : &mut Vec String -> usize -> bool
@@ -144,14 +179,41 @@ guard_site lines at =
   span = rest_of lines.as_slice! (at + 1) depth
   moved = deeper (&lines[span.0..span.1]) 2
   scrutinee = tested $ &parts.1
-  replaced : Vec String = [format "{pad}| {scrutinee} is {parts.0} ="].to_vec!
-  | moved.is_empty! = replaced.push (format "{pad}  ()")
-  replaced.extend moved
+  replaced : Vec String = Vec.new!
+  | follows_ladder lines.as_slice! at depth = replaced.push String.new!
+
+  | joined_guard moved.as_slice! (depth + 2) is Some inner =
+    replaced.push (format "{pad}| {scrutinee} is {parts.0} and {inner} =")
+    replaced.extend (shallower (&moved[1..moved.len!]) 2)
+  | _                                                      =
+    replaced.push (format "{pad}| {scrutinee} is {parts.0} =")
+    replaced.extend moved
+
+  | not ends_in_unit replaced.as_slice! (depth + 2) = replaced.push (format "{pad}  ()")
   tail = lines.split_off span.1
   lines.truncate at
   lines.extend replaced
   lines.extend tail
   true
+
+joined_guard : &[String] -> usize -> Option String
+joined_guard moved base =
+  | moved.is_empty! =
+    return None
+  first       = &moved[0]
+  head        = first.trim!
+  rest_deeper = moved[1..moved.len!].iter!.all (line -> line.trim!.is_empty! or guard_indent_of line > base)
+  | guard_indent_of first != base or not head.starts_with '|' or not head.ends_with " =" or catches_all head or not rest_deeper =
+    return None
+  inner = head[1..head.len! - 2].trim!
+  | inner.is_empty! or SPLITS_A_CHAIN.iter!.any (op -> inner.contains (*op)) =
+    return None
+  Some inner.to_string!
+
+SPLITS_A_CHAIN : [&str; 4] = [" or ", " || ", " $ ", " ?? "]
+
+shallower : &[String] -> usize -> Vec String
+shallower lines by = (lines.iter!.map (line -> line[(by.min $ guard_indent_of line)..line.len!].to_string!)).collect!
 
 guard_binding : &str -> Option (String, String)
 guard_binding line =
@@ -186,6 +248,68 @@ top_level_equals text =
     | _                                                                  = ()
     i += 1
 
+follows_ladder : &[String] -> usize -> usize -> bool
+follows_ladder lines at depth =
+  i = at
+  loop
+    | i == 0 =
+      return false
+    i -= 1
+    above = lines[i].as_str!
+    | above.trim!.is_empty!         = return false
+    | guard_indent_of above > depth = ()
+    | _                             =
+      return guard_indent_of above == depth and above.trim!.starts_with '|'
+
+ends_in_unit : &[String] -> usize -> bool
+ends_in_unit lines base =
+  Some end = lines.iter!.rposition (line -> not line.trim!.is_empty!) else return false
+  line = lines[end].as_str!
+  | guard_indent_of line < base                                     =
+    return false
+  | guard_indent_of line == base and not line.trim!.starts_with '|' =
+    return unit_value line.trim!
+  heads = trailing_rows lines end base
+  | heads.is_empty!                                           =
+    return false
+  | not heads.iter!.any (head -> catches_all $ &lines[*head]) =
+    return true
+  (0..heads.len!).all (k -> row_is_unit $ &lines[heads[k]..(heads.get (k + 1)).copied!.unwrap_or (end + 1)])
+
+trailing_rows : &[String] -> usize -> usize -> Vec usize
+trailing_rows lines end base =
+  heads : Vec usize = Vec.new!
+  i = end
+  loop
+    line = lines[i].as_str!
+    | line.trim!.is_empty! and is_row (&lines[next_code lines i]) base =
+      break
+    | line.trim!.is_empty! or guard_indent_of line > base              = ()
+    | is_row line base                                                 =
+      heads.push i
+      ()
+    | _                                                                =
+      break
+
+    | i == 0 =
+      break
+    i -= 1
+  heads.reverse!
+  heads
+
+row_is_unit : &[String] -> bool
+row_is_unit row =
+  Some end = row.iter!.rposition (line -> not line.trim!.is_empty!) else return false
+  | end == 0 =
+    return unit_value $ (row[0].trim!.rsplit " = ").next!.unwrap_or ""
+  start = next_code row 1
+  ends_in_unit (&row[start..end + 1]) $ guard_indent_of $ &row[start]
+
+unit_value : &str -> bool
+unit_value value = value == "()" or value == "continue" or value == "break" or value.ends_with " continue" or value.starts_with "break " or value.starts_with "return" or UNIT_ASSIGNMENTS.iter!.any (op -> value.contains (*op))
+
+UNIT_ASSIGNMENTS : [&str; 11] = [" := ", " += ", " -= ", " *= ", " /= ", " %= ", " |= ", " &= ", " ^= ", " <<= ", " >>= "]
+
 balanced : &str -> bool
 balanced text =
   opened = (text.chars!.filter (c -> opens_bracket $ *c)).count!
@@ -197,7 +321,7 @@ tested value =
   | LOOSER_THAN_IS.iter!.any (op -> value.contains (*op)) = format "({value})"
   | _                                                     = value.to_string!
 
-LOOSER_THAN_IS : [&str; 4] = [" $ ", " || ", " && ", " ?? "]
+LOOSER_THAN_IS : [&str; 6] = [" $ ", " || ", " && ", " or ", " and ", " ?? "]
 
 opens_bracket : char -> bool
 opens_bracket c = c == '(' or c == '[' or c == '{'
@@ -215,6 +339,11 @@ in an exit, since a row that falls through would also run the rest, and none may
 `| _ =` already. Each `continue` becomes `()`, and the rest, without the blank lines that
 led it, becomes a `| _ =` row.
 
+Two rows in a row whose whole body is now `()` emit `if a { (); } else if b { (); }`, which
+clippy's `if_same_then_else` refuses (#706), so each run of them is joined into one row,
+`| a or b = ()` (`merged_rows`). A row with a pattern test is never joined, since its
+bindings cannot cross an `or`.
+
 ```voltaic
 @derive Debug Clone Copy PartialEq Eq
 pub data Row
@@ -228,24 +357,70 @@ ladder_site lines at =
   rows = ladder_rows lines.as_slice! head depth
   | rows.is_empty! or rows.iter!.any (row -> not ends_in_exit lines.as_slice! row or catches_all (&lines[row.head])) =
     return false
-  last = rows[rows.len! - 1].last
-  span = rest_of lines.as_slice! (last + 1) depth
-  pad  = " ".repeat depth
+  first = rows[0].head
+  last  = rows[rows.len! - 1].last
+  span  = rest_of lines.as_slice! (last + 1) depth
+  pad   = " ".repeat depth
   mut it = rows.iter!
   loop
     Some row = it.next () else break
     lines[row.last] = unit_for $ &lines[row.last]
-  | span.0 == span.1 =
-    return true
-  start = (next_code lines.as_slice! span.0).min span.1
-  moved = deeper (&lines[start..span.1]) 2
-  replaced : Vec String = [format "{pad}| _ ="].to_vec!
-  replaced.extend moved
-  tail = lines.split_off span.1
-  lines.truncate span.0
-  lines.extend replaced
-  lines.extend tail
+  | span.0 != span.1 =
+    start = (next_code lines.as_slice! span.0).min span.1
+    moved = deeper (&lines[start..span.1]) 2
+    replaced : Vec String = [format "{pad}| _ ="].to_vec!
+    replaced.extend moved
+    | not ends_in_unit replaced.as_slice! (depth + 2) = replaced.push (format "{pad}  ()")
+    tail = lines.split_off span.1
+    lines.truncate span.0
+    lines.extend replaced
+    lines.extend tail
+
+  merged = merged_rows lines.as_slice! rows.as_slice! $ &pad
+  after = lines.split_off $ last + 1
+  lines.truncate first
+  lines.extend merged
+  lines.extend after
   true
+
+merged_rows : &[String] -> &[Row] -> &str -> Vec String
+merged_rows lines rows pad =
+  out : Vec String = Vec.new!
+  run : Vec Row    = Vec.new!
+  mut it = rows.iter!
+  loop
+    Some row = it.next () else break
+    | skip_condition lines row is Some _ =
+      run.push (*row)
+      ()
+    | _                                  =
+      flushed lines (&mut run) (&mut out) pad
+      out.extend (lines[row.head..row.last + 1].iter!.cloned!)
+  flushed lines (&mut run) (&mut out) pad
+  out
+
+flushed : &[String] -> &mut Vec Row -> &mut Vec String -> &str -> ()
+flushed lines run out pad =
+  | run.len! == 1 = out.extend (lines[run[0].head..run[0].last + 1].iter!.cloned!)
+  | run.len! > 1  =
+    conditions : Vec String = (run.iter!.filter_map (row -> skip_condition lines row)).collect!
+    joined = conditions.join " or "
+    out.push (format "{pad}| {joined} = ()")
+
+  run.clear!
+
+skip_condition : &[String] -> &Row -> Option String
+skip_condition lines row =
+  head = lines[row.head].trim!
+  condition =
+    | row.head == row.last and head.ends_with "= ()"                                     = head[1..head.len! - 4].trim!
+    | row.last == row.head + 1 and head.ends_with " =" and lines[row.last].trim! == "()" = head[1..head.len! - 2].trim!
+    | _                                                                                  = ""
+  | condition.is_empty! or condition.contains " is " or catches_all head                                                               =
+    return None
+  | LOOSER_THAN_IS.iter!.any (op -> op != &" or " and op != &" || " and op != &" and " and op != &" && " and condition.contains (*op)) =
+    return Some $ format "({condition})"
+  Some condition.to_string!
 
 row_of : &[String] -> usize -> Option usize
 row_of lines at =
@@ -314,8 +489,8 @@ ends_in_exit lines row =
 
 catches_all : &str -> bool
 catches_all head =
-  trimmed = head.trim!
-  trimmed.starts_with "| _ =" or trimmed.starts_with "| otherwise ="
+  first = (head.trim!.strip_prefix '|').map (rest -> rest.split_whitespace!.next!)
+  first == Some (Some "_") or first == Some (Some "otherwise")
 
 unit_for : &str -> String
 unit_for line =

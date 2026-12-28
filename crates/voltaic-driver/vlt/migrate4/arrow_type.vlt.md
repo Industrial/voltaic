@@ -34,7 +34,7 @@ pub ARROW_TYPE : Rewrite = Rewrite
 arrow_rewrite : &Path -> &str -> Result Rewritten Refusal
 arrow_rewrite _path text =
   lines : Vec String = ((text.split '\n').map arrowed_line).collect!
-  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 data Found
   start  usize

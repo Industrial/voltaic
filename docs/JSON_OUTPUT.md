@@ -52,7 +52,7 @@ message on stderr with no document.
 | `eval` | `type`, `row` (the effect row, empty when pure), `value` (the `Debug` text, or null); `error` when the session failed with no diagnostic to give |
 | `ts` | `text` or `out`; `printed` (a count); `not_printed`: a list of `kind`, `name`, `reason` |
 | `lift` | `text` or `out`; `items`, `kept` (counts); `verified` (whether the round trip held). What it kept is a `warning` per `rust` block; a failed round trip is a `warning`, or an `error` under `--check` |
-| `migrate` | `files`: a list of `path`, `class`, `findings` (each `line`, `class`, `construct`), then `written`, `review` and `refused` once a file was attempted; `auto`, `review`, `manual`, `written`, `refused` (counts); `dry_run`. `--json` cannot be combined with a rewrite flag (`--imports`, `--headers` and the rest) |
+| `migrate` | `files`: a list of `path`, `class`, `findings` (each `line`, `class`, `construct`), then `written`, `review` and `refused` once a file was attempted, and `manual`, a list of the sites a 4.0 rewrite left for a hand edit, each its line, the rewrite and why, when there are any; `auto`, `review`, `manual`, `written`, `refused`, `manual_sites` (counts); `dry_run`. `--json` cannot be combined with a rewrite flag (`--imports`, `--headers` and the rest) |
 | `new` | `created` (the directory), `files` (the paths written, relative to it) |
 
 `sig --json`, `explain --json` and `hash --json` list judgements, skeletons and hashes, not

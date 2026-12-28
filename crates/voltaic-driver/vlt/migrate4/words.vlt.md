@@ -51,7 +51,7 @@ rewrite _path text =
       reason: "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string!)
   mut edits : Vec Edit = Vec.new!
   collect tokens.as_slice! $ edits
-  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 line_at : &str -> usize -> usize
 line_at text at = ((text.split_at at).0.matches '\n').count! + 1

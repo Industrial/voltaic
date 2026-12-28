@@ -7,7 +7,9 @@ ledger_path : &Path -> PathBuf @ path shared
 ledger_of : &Path -> Vec<(String, bool)> ! io @ path shared
 ledger_line : &str -> Option<(String, bool)> ! none @ line shared
 write_ledger : &Path -> &[(String, bool)] -> Result<(), String> ! fail String + io @ path shared, ran shared
-step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path owned, rewrite owned, page owned, sidecar owned
+step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(String, Vec<Refusal>), Refusal> ! fail Refusal + mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, sidecar shared
+relined : &str -> &str -> Vec<Refusal> -> Vec<Refusal> ! mut a + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge @ was shared, now shared, sites shared
+moved_line : &[Hunk] -> usize -> usize ! mut grown + mut shrunk @ changes shared, line shared
 gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
 moved_across : GateShape -> Refusal -> Refusal @ shape shared, refusal owned
 whole_file : String -> Refusal @ reason owned
@@ -41,6 +43,7 @@ Refusal.reason field
 Rewritten.text field
 Rewritten.renames field
 Rewritten.dropped field
+Rewritten.manual field
 Rewrite.name field
 Rewrite.ticket field
 Rewrite.reads field
@@ -53,6 +56,7 @@ Outcome.text field
 Outcome.applied field
 Outcome.ran field
 Outcome.stopped field
+Outcome.manual field
 Hunk.start field
 Hunk.end field
 Hunk.lines field

@@ -51,11 +51,12 @@ mut_rewrite path text =
   everywhere = without_std path text
   spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
   | spans.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
     text: formatted text $ without_muts text $ spans.as_slice!
     renames: Vec.new!
-    dropped: Vec.new!)
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 without_std : &Path -> &str -> Vec voltaic_ast.Span
 without_std path text =

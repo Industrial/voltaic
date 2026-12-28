@@ -84,7 +84,7 @@ refused : &str -> Refusal
 refused reason = Refusal line: None reason: reason.to_string!
 
 unchanged_renames : String -> Rewritten
-unchanged_renames text = Rewritten text: text renames: Vec.new! dropped: Vec.new!
+unchanged_renames text = Rewritten text: text renames: Vec.new! dropped: Vec.new! manual: Vec.new!
 
 same : &Path -> &str -> &(String, String) -> bool
 same path text was = (crate.migrate4.page.built_both path text).is_some_and (built -> &built == was)

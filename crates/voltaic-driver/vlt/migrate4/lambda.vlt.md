@@ -47,7 +47,7 @@ rewrite _path text =
       reason: "manual: a `name! \\->` macro call `macro_call` leaves (a multi-line argument, a verbatim body or a macro the file does not mark) is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string!)
   mut edits : Vec Edit = Vec.new!
   collect tokens.as_slice! $ edits
-  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 ```
 
 `macro_argument` finds a backslash and arrow right after a `!` glued to a name, in the

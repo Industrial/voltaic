@@ -62,7 +62,7 @@ inner_only : &Path -> &str -> Result Rewritten Refusal
 inner_only _path text =
   found = inner_rename (Path.new "rewrite.vlt") text
   | found is Some done = Ok done
-  | _                  = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  | _                  = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
@@ -80,10 +80,10 @@ rewrite _path text =
       line: None
       reason: "a name is both a field shadow and an inner-scope shadow, and the two halves would give it two new names".to_string!)
   | inner.is_none!                                                                                        =
-    return Ok (Rewritten text: fields.0 renames: renames dropped: Vec.new!)
+    return Ok (Rewritten text: fields.0 renames: renames dropped: Vec.new! manual: Vec.new!)
   Some done = inner else return Ok $ Rewritten.default!
   renames.extend done.renames
-  Ok (Rewritten text: done.text renames: renames dropped: done.dropped)
+  Ok (Rewritten text: done.text renames: renames dropped: done.dropped manual: done.manual)
 
 pub(crate) shadow_rename : &Path -> &str -> Option (String, Vec (String, String))
 shadow_rename path text =
@@ -287,7 +287,7 @@ inner_rename path text =
     loop
       Some at = it1.next () else break
       edits.push (*at, format "{shadow.name} = {fresh}")
-  Ok $ Some (Rewritten text: (placed text code.as_str! edits) renames: map dropped: Vec.new!)
+  Ok $ Some (Rewritten text: (placed text code.as_str! edits) renames: map dropped: Vec.new! manual: Vec.new!)
 
 inner_name : &str -> &[String] -> String
 inner_name name taken =

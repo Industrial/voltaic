@@ -61,8 +61,12 @@ record_rewrite path text =
         reason: "manual: `p {{ x = 99 }}` updates a value whose type the source does not name; write `Point x: 99 ...p`, or `r = p` and then `r.x = 99`".to_string!)
   laid = relabelled_all text braced.as_slice! false
   | laid == text or relabel_same path text laid =
-    return Ok (Rewritten text: laid renames: Vec.new! dropped: Vec.new!)
-  Ok (Rewritten text: (relabelled_all text braced.as_slice! true) renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: laid renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  Ok (Rewritten
+    text: relabelled_all text braced.as_slice! true
+    renames: Vec.new!
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 relabelled_all : &str -> &[Expr] -> bool -> String
 relabelled_all text braced compact =

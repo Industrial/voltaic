@@ -68,7 +68,7 @@ reassign_rewrite _path text =
   loop
     Some edit = it.next () else break
     out.replace_range (edit.0..edit.1) edit.2.as_str!
-  Ok (Rewritten text: out renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: out renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 colon_eq : &str -> usize -> Option usize
 colon_eq text from =

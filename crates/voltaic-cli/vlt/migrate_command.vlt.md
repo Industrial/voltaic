@@ -63,7 +63,7 @@ has crossed, its `seed/GENERATION` line reading `g4` (`uncrossed`): a crossed cr
 is already 4.0 and dry-runs to nothing
 ([doc 142 §4.3](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#43-over-the-whole-corpus-always>), #699).
 A file named on the command line is migrated all the same, so `--only` still reaches one,
-and its ledger still keeps the rewrites in order. It prints the tally of classes, writes the review checklist `--review`
+and its ledger still keeps the rewrites in order. It prints the tally of classes and the count of sites a 4.0 rewrite left for a hand edit, each printed as `manual:` with its line (#710), writes the review checklist `--review`
 names, and with `--json` writes one entry per file.
 
 ```voltaic
@@ -162,6 +162,8 @@ migrate_command args =
   manual = tally.count Class::Manual
   total  = tally.files
   | !parsed.json = println! \-> "{total} files: {auto} auto, {review} review, {manual} manual"
+  left = sites_left $ entries.as_slice ()
+  | !parsed.json && left > 0 = println! \-> "{left} sites left for a hand edit, each listed above as `manual:`"
 
   | parsed.review is Some listed =
     named = listed.display ().to_string ()
@@ -169,7 +171,7 @@ migrate_command args =
     | !parsed.json = println! \-> "review checklist: {named}"
 
   | parsed.json =
-    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("files", Value::Array entries) \-> ("auto", Value::from auto) \-> ("review", Value::from review) \-> ("manual", Value::from manual) \-> ("written", Value::from written) \-> ("refused", Value::from $ refused.len ()) \-> ("dry_run", Value::Bool parsed.dry_run))
+    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("files", Value::Array entries) \-> ("auto", Value::from auto) \-> ("review", Value::from review) \-> ("manual", Value::from manual) \-> ("written", Value::from written) \-> ("refused", Value::from $ refused.len ()) \-> ("manual_sites", Value::from left) \-> ("dry_run", Value::Bool parsed.dry_run))
     | refused.is_empty () =
       return Ok ()
     return Err $ String::new ()
@@ -298,6 +300,10 @@ fourth path source rewrites parsed entry =
   outcome           = voltaic_driver::migrate_after path source rewrites sidecar_rendered $ history.as_slice ()
   names : Vec Value = (outcome.applied.iter ().map (\name -> Value::String $ name.to_string ())).collect ()
   crate::diagnostics_json::put entry "rewrites" $ Value::Array names
+  left : Vec Value = (outcome.manual.iter ().map (\site -> Value::String $ site_left site)).collect ()
+  | !parsed.json      = left.iter ().for_each (\site -> println! \-> "  manual: {(site.as_str ().unwrap_or_default ())}")
+
+  | !left.is_empty () = crate::diagnostics_json::put entry "manual" $ Value::Array left
   changed = outcome.text != source
   | !parsed.json && !outcome.applied.is_empty () =
     listed = outcome.applied.join ", "
@@ -308,11 +314,19 @@ fourth path source rewrites parsed entry =
     crate::diagnostics_json::put entry "written" $ Value::Bool true
     | (crate::sig_command::sidecar_path path).exists () = (crate::sig_command::write_sidecar $ &path.to_path_buf ())?
 
-  | !parsed.dry_run && (changed || !history.is_empty ()) && outcome.ran != history =
-    (voltaic_driver::write_ledger path (outcome.ran.as_slice ()))?
+  | !parsed.dry_run && (changed || !history.is_empty ()) && outcome.ran != history = (voltaic_driver::write_ledger path (outcome.ran.as_slice ()))?
   Some stopped = outcome.stopped else return Ok changed
   at = (stopped.refusal.line.map (\line -> format! \-> " at line {line}")).unwrap_or_default ()
   Err $ format! \-> "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"
+
+site_left : &(&str, voltaic_driver::Refusal) -> String
+site_left site =
+  at     = (site.1.line.map (\line -> format! \-> "line {line}, ")).unwrap_or_default ()
+  reason = (site.1.reason.strip_prefix "manual: ").unwrap_or (&site.1.reason)
+  format! \-> "{at}`{site.0}`: {reason}"
+
+sites_left : &[Value] -> usize
+sites_left entries = (entries.iter ().map (\entry -> ((entry.get "manual").and_then Value::as_array).map_or 0 Vec::len)).sum ()
 
 inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map String Value -> Result bool String
 inner_shadows_renamed path parsed entry =

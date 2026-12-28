@@ -66,14 +66,86 @@ fn the_migrated_program_prints_what_the_original_did() {
   if support::skip_without_rustc("the_migrated_program_prints_what_the_original_did") {
     return;
   }
-  let before = support::transpile_path(&fixture("shapes.vlt.md")).run();
+  prints_the_same("shapes");
+}
+
+/// Builds `<name>.vlt.md` and its migration with rustc, runs both, and
+/// requires the same output.
+fn prints_the_same(name: &str) {
+  let before = support::transpile_path(&fixture(&format!("{name}.vlt.md"))).run();
   // rustc names the crate after the file, and `shapes.migrated` is not a name.
-  let dir = std::env::temp_dir().join(format!("voltaic-continue-{}", std::process::id()));
+  let dir = std::env::temp_dir().join(format!("voltaic-continue-{name}-{}", std::process::id()));
   std::fs::create_dir_all(&dir).expect("should create a scratch directory");
-  let copy = dir.join("shapes_migrated.vlt.md");
-  std::fs::copy(fixture("shapes.migrated.vlt.md"), &copy).expect("should copy the migration");
+  let copy = dir.join(format!("{name}_migrated.vlt.md"));
+  std::fs::copy(fixture(&format!("{name}.migrated.vlt.md")), &copy)
+    .expect("should copy the migration");
   let after = support::transpile_path(&copy).run();
   std::fs::remove_dir_all(&dir).ok();
   assert_eq!(before, after);
   assert!(!before.is_empty(), "the fixture prints its results");
+}
+
+fn manual_lines(outcome: &voltaic_driver::Outcome) -> Vec<usize> {
+  outcome
+    .manual
+    .iter()
+    .map(|site| {
+      assert_eq!(site.0, "continue");
+      assert!(site.1.reason.starts_with("manual: "), "{}", site.1.reason);
+      site.1.line.expect("a site left names its line")
+    })
+    .collect()
+}
+
+#[test]
+fn every_site_left_is_reported_as_manual_with_its_line() {
+  let path = fixture("shapes.vlt.md");
+  let outcome = migrate_text(&path, &read(&path), &[CONTINUE_GUARD], no_sidecar);
+  let left = manual_lines(&outcome);
+  assert_eq!(left.len(), 1, "shape C's one site is reported");
+  let line = outcome
+    .text
+    .lines()
+    .nth(left[0] - 1)
+    .expect("the line exists");
+  assert_eq!(line.trim(), "continue", "the line named is the site's");
+}
+
+/// #710: the shapes that went wrong at `voltaic-driver`'s crossing. A rest
+/// whose last call is not `()` gets a `()` after it, a guard after a ladder
+/// stays a statement of its own, a formatter flattening is taken whole or
+/// not at all, and the sites with no mechanical answer are reported.
+#[test]
+fn the_crossings_shapes_migrate_to_the_same_program_and_report_what_is_left() {
+  let path = fixture("tricky.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[CONTINUE_GUARD], no_sidecar);
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  assert_eq!(outcome.applied, vec!["continue"]);
+  let expected = fixture("tricky.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let left = manual_lines(&outcome);
+  assert_eq!(left.len(), 2, "`left` and `ranked` each keep one site");
+  for at in &left {
+    let line = outcome.text.lines().nth(at - 1).expect("the line exists");
+    assert!(
+      line.trim_end().ends_with("continue"),
+      "line {at} is `{line}`"
+    );
+  }
+  let again = migrate_text(&path, &outcome.text, &[CONTINUE_GUARD], no_sidecar);
+  assert!(again.applied.is_empty(), "a second run changes nothing");
+  assert_eq!(manual_lines(&again), left, "and reports the same sites");
+}
+
+#[test]
+fn the_crossings_shapes_print_what_they_did() {
+  if support::skip_without_rustc("the_crossings_shapes_print_what_they_did") {
+    return;
+  }
+  prints_the_same("tricky");
 }
