@@ -1,0 +1,1 @@
+crates/voltaic-lexer//vlt/lex.vlt.md:74:3: `run` has panic + diverge, which `--deny` refuses

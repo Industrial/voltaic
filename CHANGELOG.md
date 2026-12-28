@@ -225,6 +225,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   its refusals with a recorded list, each classed `manual`, `unbuilt`, `formatter` or
   `open` (doc 142 §4.3); `migrate4_commute.rs` has one test per row of doc 142 §3.3.
 - `voltaic lift` keeps the indented `rust` block it writes for an item it cannot express, now that the formatter keeps the spelling it is given, where it used to be printed as `rust """` (batch 6 integration).
+- **The compiler certifies itself, as a ratchet** (#540, doc 144 §5). `certify.rs` runs
+  `voltaic sig --deny panic,diverge` over every crate's `vlt/` and holds the result equal to
+  `crates/voltaic-cli/tests/certify/exceptions.txt`: a new exception fails until it is added
+  by hand, a removed one until the list shrinks (`VOLTAIC_UPDATE=1`). The baseline is 130
+  `panic` and 1,591 `diverge` definitions; `docs/STATUS.md` lists them per crate with a
+  reason. `scripts/lift_coverage.py` and doc 144 §6 record `voltaic lift` on five real
+  dependencies for #533 leaf 1: every file round-trips, and 94% of the code stays in `rust`
+  blocks.
 
 ## [3.1.0] - 2026-12-23
 
