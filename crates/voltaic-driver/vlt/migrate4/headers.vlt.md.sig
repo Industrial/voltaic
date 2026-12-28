@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
+nested : &[&str] -> usize -> bool @ lines shared, at shared
 manual : usize -> &str -> Refusal @ at shared, reason shared
 header_line : &str -> usize -> usize @ text shared, offset shared
 indent_of : &str -> usize @ line shared

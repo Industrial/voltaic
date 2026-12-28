@@ -135,3 +135,16 @@ fn given_becomes_a_clause_a_where_and_synthesis() {
 fn a_body_that_names_a_type_parameter_is_manual() {
   refuses("given", "given", "body_named", "`U`");
 }
+
+/// #700: a block already under its type is left where it is. `headers` run over
+/// its own output must be a fixed point; moving the block again put the
+/// `Display` impl after the memberless `Error` instance.
+#[test]
+fn a_block_already_under_its_type_stays() {
+  let path = fixture("headers", "nested.vlt.md");
+  let page = read(&path);
+  let rewrites = selected(Some("headers"), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  assert_eq!(outcome.stopped, None, "nothing to refuse");
+  assert_eq!(outcome.text, page, "nothing to move");
+}
