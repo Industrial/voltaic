@@ -189,6 +189,23 @@
     export TMPDIR="$HOME/.cache/voltaic/tmp"
     mkdir -p "$TMPDIR"
 
+    # Import std's signatures once, as CI does before it tests (#684).
+    #
+    # Since batch 2 of 4.0 (PR #682, owner ruling R6) ci.yml runs
+    # `voltaic sig --import --std`, and every committed sidecar and
+    # tests/snapshots/generated_rust.txt is produced with that file in
+    # target/voltaic/sigs. A shell without it sees sidecar and snapshot
+    # differences CI does not. The import takes seconds, so it runs only when
+    # no std sidecar is there yet and a compiler has been built; a clean clone
+    # gets it on the first shell after `./bootstrap.sh && cargo build`.
+    if [ -x "$DEVENV_ROOT/target/debug/voltaic" ] && ! compgen -G "$DEVENV_ROOT/target/voltaic/sigs/std-*.vlt.sig" >/dev/null; then
+      if (cd "$DEVENV_ROOT" && target/debug/voltaic sig --import --std >/dev/null 2>&1); then
+        echo "voltaic: imported std's signatures into target/voltaic/sigs (#684)"
+      else
+        echo "voltaic: could not import std's signatures; run \`target/debug/voltaic sig --import --std\` to see why (needs the pinned nightly's rust-docs-json)"
+      fi
+    fi
+
     # Hermes: project-local home + seed templates (never overwrite secrets).
     export HERMES_HOME="$PWD/.hermes"
     mkdir -p "$HERMES_HOME"
