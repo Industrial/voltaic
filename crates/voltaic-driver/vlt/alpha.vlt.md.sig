@@ -1,7 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 seeded : BTreeMap<String, String> -> Scope @ imports owned
 enter : &mut Scope -> () @ scope shared
-leave : &mut Scope -> Option<Vec<(String, String)>> @ scope shared
+leave : &mut Scope -> () @ scope shared
 bind_name : &mut Scope -> &str -> String ! mut scope @ scope unique, name shared
 in_frame : &Scope -> &str -> Option<String> ! none @ scope shared, name shared
 lookup : &Scope -> &str -> Option<String> ! none @ scope shared, name shared

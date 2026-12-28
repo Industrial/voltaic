@@ -1,0 +1,5 @@
+pub twice : u32 -> u32
+twice n = n + n
+
+pub ignored : u32 -> ()
+ignored n = twice n
