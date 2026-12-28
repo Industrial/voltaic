@@ -2399,6 +2399,25 @@ pub use outer::Other;
 pub struct Other {
     pub m: u32,
 }
+=== crates/voltaic-cli/tests/edition/dotted.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/migrated.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/newer.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/older.vlt.md
+//! # An unmarked file, after a newer edition exists
+//!
+//! This file states no edition, so it is `4.0`, the surface 4.0.0 froze
+//! ([doc 143 §3.4](<../../../../docs/143 - The Workspace and the Freeze.md>)). It binds
+//! `probe`, which `4.0` allows as a name and the test edition reserves. It still builds and
+//! runs with the test edition switched on, which is the freeze's promise: a file marked with an
+//! older edition, or with none, builds after a newer edition exists.
+
+fn main() {
+    let probe = 1;
+    println!("probe is {probe}");
+}
 === crates/voltaic-cli/tests/eval/definitions.vlt
 const fn double(x: i32) -> i32 {
     x * 2
@@ -17657,6 +17676,12 @@ pub fn empty() -> Inventory {
 !! rejected VLT0503
 === crates/voltaic-cli/tests/ui/double_operator.vlt.md
 !! rejected VLT0102
+=== crates/voltaic-cli/tests/ui/edition_after_item.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/ui/edition_test_unset.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/ui/edition_unknown.vlt.md
+!! rejected VLT0152
 === crates/voltaic-cli/tests/ui/effect_handler_shape.vlt.md
 !! rejected VLT0710
 === crates/voltaic-cli/tests/ui/effect_in_member.vlt.md

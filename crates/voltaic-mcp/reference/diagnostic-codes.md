@@ -142,3 +142,4 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT1008` | typo binding |
 | `VLT0147` | from shape |
 | `VLT0148` | own type class block |
+| `VLT0152` | edition unknown |

@@ -52,7 +52,7 @@ emit_file_beside source label for_verifier beside =
     return Err $ vec $ io_diagnostic label message
   raw      = (std.fs.read_to_string source).map_err (e -> vec $ io_diagnostic label (format "cannot read {label}: {e}"))
   text     = voltaic_text source raw
-  program  = (voltaic_parser.parse_source $ &text).map_err (failure -> diagnose source (&text) (&failure))
+  program  = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source (&text) (&failure))
   written  = beside.map_or_else Vec.new (a -> a.names (&program))
   analysis = crate.annotate.analyse_at (&mut program) source
   | not analysis.open.is_empty! =
@@ -119,8 +119,9 @@ emit_file_cached source label cache beside =
   tag =
     | beside.is_some! = "gen+artifact"
     | _               = "gen"
-  keyed = format "{tag} {(label.len!)} {label}{text}{imported}"
-  key   = cache_key keyed upstream.as_slice! $ &cache.fingerprint
+  stated = crate.edition.edition_key source
+  keyed  = format "{tag} {(label.len!)} {label}{stated}{text}{imported}"
+  key    = cache_key keyed upstream.as_slice! $ &cache.fingerprint
   | cache.store.get (&key) is Some hit and decode_warnings (&hit.warnings) label (&text) is Some warnings =
     return Ok (Emitted r#rust: hit.r#rust map: hit.map warnings: warnings artifact: hit.artifact, true)
   emitted = emit_file_beside source label false beside

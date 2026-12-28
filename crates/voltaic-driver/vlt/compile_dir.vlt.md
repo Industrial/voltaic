@@ -71,12 +71,13 @@ compile_file source out store fingerprint included =
     | (voltaic_parser.parse_source $ &text) is Err _     = String.new!
   mut upstream = crate.resolve.upstream_sidecars source
   upstream.extend (crate.provide.provided_by source)
-  key = cache_key (&format "{text}{imported}") upstream.as_slice! fingerprint
+  stated = crate.edition.edition_key source
+  key    = cache_key (&format "{stated}{text}{imported}") upstream.as_slice! fingerprint
   | store.get (&key) is Some hit =
     cached = write_outputs source out (&path) $ &hit
     return Ok (Outcome written: cached was_cached: true)
 
-  program = (voltaic_parser.parse_source $ &text).map_err (failure -> diagnose source text (&failure))
+  program = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source text (&failure))
   analysis = crate.annotate.analyse_at (&mut program) source
   | not analysis.open.is_empty! =
     return Err $ crate.annotate.refusals source (&text) analysis.open.as_slice!

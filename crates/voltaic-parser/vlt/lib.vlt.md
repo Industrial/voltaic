@@ -9,7 +9,9 @@ as functions over `&mut Parser`: items ([`item`](item.vlt.md), [`datatype`](data
 and blocks ([`block`](block.vlt.md), [`match_rows`](match_rows.vlt.md),
 [`where_clause`](where_clause.vlt.md)), expressions ([`expr`](expr.vlt.md),
 [`operand`](operand.vlt.md)) and patterns ([`pattern`](pattern.vlt.md)).
-[`support`](support.vlt.md) holds the error types and the entry points that lex first.
+[`support`](support.vlt.md) holds the error types and the entry points that lex first, and
+[`edition`](edition.vlt.md) reads a file's edition and registers every difference between
+editions.
 [Doc 08](<../../../docs/08 - 03 - Parser Core.md>) is the design and
 [doc 76](<../../../docs/76 - 82 - The Parser in Voltaic.md>) the port of this crate.
 
@@ -18,6 +20,7 @@ and blocks ([`block`](block.vlt.md), [`match_rows`](match_rows.vlt.md),
 
 module block
 module datatype
+module edition
 module class_block
 module expr
 module int_range
@@ -36,6 +39,7 @@ module typestate
 module unit
 module where_clause
 
+pub import edition.{edition_differences, edition_named, file_edition, parse_in, test_edition_allowed}
 pub import juxtapose::juxtaposed
 pub import parser::parse
 pub import support.{MAX_NESTING, ParseError, ParseFailure, parse_source, parse_source_accepting_self, parse_source_legacy}
