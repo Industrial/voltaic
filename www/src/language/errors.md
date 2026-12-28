@@ -5,12 +5,34 @@ boilerplate around them.
 
 {{#include ../../../examples/errors.vlt.md:2:}}
 
-## `?` propagates
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
+## Errors propagate by default
+
+{{#include ../../../examples/propagate.vlt.md:2:}}
+
+In a function returning `Result` or `Option`, a call the compiler knows can
+fail, of the same kind, passes its failure up with no mark: `x = parse a` is
+Rust's `let x = parse(a)?;`. Whether a call propagates depends on where its
+value goes. A statement, the function's tail, `~`, a parameter or ascription
+typed `Result` or `Option`, the scrutinee of `is` and the left of `else` keep
+the value; a payload position, or a fresh binding used as one, propagates. `~e`
+keeps a fallible value as a value: `r = ~parse a` then `r is Ok v`. A function
+with no written signature gets its inferred error union. In the 4.0 window this
+is still switched on per file by `@!voltaic::propagate`, which `voltaic migrate`
+adds and 4.0.0 retires.
+
+A call whose type the compiler cannot see is not propagated; write its
+signature, import the dependency's (`voltaic sig --import`), or keep `?`.
+
+## `?` still propagates
 
 {{#include ../../../examples/fallible.vlt.md:2:}}
 
-As Rust's. One trap, found the hard way: **`?` binds inside a parenthesised
-argument**, so where you put the parentheses changes what is propagated.
+As Rust's, and legal everywhere. One trap, found the hard way: **`?` binds
+inside a parenthesised argument**, so where you put the parentheses changes what
+is propagated.
 
 ## `else`, `.must` and `~`
 
@@ -24,24 +46,15 @@ The value on the left must be one the compiler knows can fail or be absent: a
 call to a function or member declared with an `Option` or `Result` result, or a
 name whose type is written, as in `held : Option u32 = …` followed by
 `(held else 7)`. The compiler has no signatures for the standard library or for
-a Rust crate, so on a call into one (`std::env::var "HOME"`,
-`(m.get "a").copied ()`) write `.unwrap_or v` or `.unwrap_or_else (\e -> …)`,
-or bind the value with its type first; `VLT0701` and `VLT0704` say so.
+a Rust crate unless they are imported (`voltaic sig --import`), so on a call
+into one (`std.env.var "HOME"`, `(m.get "a").copied!`) write `.unwrap_or v` or
+`.unwrap_or_else (e -> …)`, or bind the value with its type first; `VLT0701` and
+`VLT0704` say so.
 
 {{#include ../../../examples/else_must.vlt.md:2:}}
 
-`e else x -> body` also binds the error. `.must` unwraps and panics on failure.
-`~e` keeps a fallible value as a value instead of propagating it, which matters
-under implicit propagation, below.
-
-## Implicit propagation
-
-{{#include ../../../examples/propagate.vlt.md:2:}}
-
-A file that opens with `@!voltaic::propagate` propagates a known-fallible call
-whose value is used, with no `?` written; `~` opts one call out. A call in
-statement position, its value discarded, is never propagated. Without the
-attribute nothing changes, and `?` stays valid in both modes.
+`e else x -> body` also binds the error. `.must!` unwraps and panics on
+failure. `~e` keeps a fallible value as a value instead of propagating it.
 
 `catch`, `??` and `try` are **removed in 3.0**: each is `VLT0118`, and `voltaic
 migrate` respells them (see `docs/MIGRATION.md`).
@@ -58,11 +71,12 @@ positionally. The `Error` impl is what makes the type usable as a
 `Box<dyn Error>`, and the example asserts it by compiling — a missing one does
 not coerce.
 
-The older spelling is a dedicated `errors` declaration, which
-`examples/errors.vlt.md` at the top of this chapter uses for the same type. It
-still parses in 3.0 and builds to the same output, and it is the one form with
-a `from` row, which writes the `From` conversion `?` needs. Prefer `data` for a
-new error type.
+A variant with one field introduced by `from`,
+`| Parse from std.num.ParseIntError "not a number: {0}"`, also writes the
+`From` conversion propagation needs. The dedicated `errors` declaration that
+`examples/errors.vlt.md` at the top of this chapter uses is the 3.x spelling of
+the same type; it is retired in Voltaic 4 and `voltaic migrate` respells it as
+`data`.
 
 ## An unwritten error type is inferred
 
@@ -74,11 +88,11 @@ gets one generated enum, named after it: `load` above returns
 `Range`, `ParseInt`), a `From` impl per member so each `?` converts unchanged,
 and `Display` and `std::error::Error`. One member is the error itself, and a
 callee's union is one variant of its caller's. Write the error type and it is
-respected. Not yet under implicit propagation: there, write the signature.
+respected.
 
 ## `.unwrap` is discouraged, not forbidden
 
-`.unwrap` raises `VLT1001`; `.must` is the spelling that says the panic is
+`.unwrap!` raises `VLT1001`; `.must!` is the spelling that says the panic is
 intended. If you do mean `unwrap`, say so on the line above with
 `@voltaic::allow unwrap` — an attribute the compiler consumes, so it never
 reaches rustc, which would reject it as an unknown lint.

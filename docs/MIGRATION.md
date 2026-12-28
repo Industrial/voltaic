@@ -1,7 +1,8 @@
-# Migrating to Voltaic 3
+# Migrating to Voltaic 4
 
-The language is still Voltaic. What changed is its generation, in two steps, and this
-guide covers both.
+The language is still Voltaic. What changed is its generation, in three steps, and this
+guide covers all three. **Coming from 3.x, go to §3.12**: it is the Voltaic 3 → 4 guide,
+with the upgrade commands in order and every rewrite `voltaic migrate` makes.
 
 **Voltaic 1 → 2 (2.0.0)** is the first half of the surface contraction: new file
 extensions, the nine control keywords `otherwise`, `until`, `when`, `guard`, `while`,
@@ -16,6 +17,12 @@ in place of `try`/`catch`/`??`, type arguments by juxtaposition, `{x}` interpola
 guide**, one entry per change with its `voltaic migrate` transform. A program written
 for 2.0.0 does not compile under 3.0.0 until it is migrated: each retired spelling is
 `VLT0118`, and the diagnostic names its replacement.
+
+**Voltaic 3 → 4 (4.0.0)** is the smaller, more English surface (Industrial/voltaic#503):
+`and`/`or`/`not`, bare lambdas, `!` calls, macros called like functions, `=` to reassign,
+dotted paths, propagation by default, inferred borrows, `mut`, `move`, `async` and `const`,
+labelled records, and `newtype` and `errors` merged into `data`. **§3.12 is that guide.**
+The 4.0 migrator reads 3.x only, so a 2.0 or 0.x tree goes through 3.1.0 first.
 
 **Most of it is mechanical.** `voltaic migrate` does the mechanical part, refuses what
 it cannot do, and proves its own work against the Rust the previous generation
@@ -87,8 +94,8 @@ The 2 → 3 passes are `--interpolation`, `--propagate`, `--imports`, `--members
 run them one at a time.
 
 A file already in Voltaic 3, and every literate `.vlt.md` page, then takes the 4.0
-rewrites the migrator has registered, each gated, with a page's prose left byte for byte
-as it was. No 4.0 rewrite is registered yet, so this changes no file today.
+rewrites, each gated, with a page's prose left byte for byte as it was. §3.12 is that
+guide: the commands in order, the dry-run report, and every rewrite.
 `--only <rewrite>` runs one of them and `--until <rewrite>` the default pass up to it
 ([doc 142 §2.4](<142 - 142 - The Turn to Voltaic 4.md#24-one-run>)).
 
@@ -741,15 +748,187 @@ None of these is a surface respelling, and none has a transform.
 | `f x` | call-site parentheses, `f(x, y)`, were declined by the owner (#321 row 12) |
 | 38 keywords | each remaining keyword names a construct no position or name could carry |
 
-### 3.12 Voltaic 3 → 4 (in progress)
+### 3.12 Voltaic 3 → 4
 
-Voltaic 4.0.0 is being built in batches (`docs/138 - Voltaic 4 Plan of Plans.md`). Through
-the additive window (batches 3 to 6) every 4.0 spelling below is accepted **beside** its
-3.x spelling, which keeps building unchanged; batch 10 refuses the 3.x one. `voltaic
-migrate` with no pass flag runs the 4.0 default pass (doc 142 §3.1) over a 3.x file or a
-literate page, each rewrite gated, and writes the prefix that passed. `--only <rewrite>`
-runs one. Each subsection names the `migrate4/<rewrite>` page that respells it, or
-**manual** and why.
+Voltaic 4 (Industrial/voltaic#503) makes the surface smaller and more English: `and`, `or`
+and `not` for `&&`, `||` and `!`; lambdas without the backslash; `!` on every call that takes
+no arguments; macros called like functions; plain `=` for reassignment, with `:=` gone;
+`.` as the only path separator; errors that propagate with no `?`; borrows, `mut`, `move`,
+`async` and `const` inferred instead of written; records built with labels; `newtype` and
+`errors` merged into `data`; and `instance`, `given`, `continue`, `with`, `union`, `extern`,
+`static` and `unsafe` retired from the keyword list. The generated Rust is the same Rust:
+every rewrite below except `continue` is proven against it.
+
+**Status, 2026-12-28.** This section is written for the 4.0.0 release and is checked again
+when that release is cut (`docs/138 - Voltaic 4 Plan of Plans.md` §8, step 5, runs every
+command here verbatim from the installed binary). The tree is still in the additive window:
+every 4.0 spelling below is accepted **beside** its 3.x spelling, which keeps building, and
+batch 10 makes each 3.x spelling `VLT0118`, with the replacement in the help. Until batch 10
+lands, three things differ from what a 4.0.0 install does, and each is marked where it
+applies: `migrate4/propagate` adds `@!voltaic::propagate` to a file rather than relying on
+propagation being the default, a retired spelling still builds, and the version is 3.1.0.
+
+#### Starting from 3.x, 2.0 or 0.x
+
+**The 4.0 migrator reads Voltaic 3 (3.0.x or 3.1.x) and nothing older** (ruling Q5, doc 142
+§0). Code written for 2.0.0, or for a 0.x release, is migrated to 3 first with the 3.1.0
+migrator, exactly as §3.11 and *Which release you start from* at the top of this guide say,
+and then to 4 as below.
+
+```bash
+# a 2.0 tree: first to 3, with 3.1.0 and the 2.0.0 binary the code was written for
+cargo install voltaic-cli --version 2.0.0 --root ~/voltaic-2.0
+cargo install voltaic-cli --version 3.1.0 --root ~/voltaic-3.1
+~/voltaic-3.1/bin/voltaic migrate --original ~/voltaic-2.0/bin/voltaic --interpolation src/
+~/voltaic-3.1/bin/voltaic migrate --original ~/voltaic-2.0/bin/voltaic src/
+# commit, check the tree builds and its tests pass under 3.1.0, then continue below
+```
+
+A 0.x tree takes the same route with its own 0.x binary in place of 2.0.0.
+
+#### The upgrade, command by command
+
+Install the previous compiler and the new one side by side, each under its own root, and
+confirm each answers with its version:
+
+```bash
+cargo install voltaic-cli --version 3.1.0 --root ~/voltaic-3.1
+cargo install voltaic-cli --version 4.0.0 --root ~/voltaic-4.0
+~/voltaic-3.1/bin/voltaic --version    # voltaic 3.1.0
+~/voltaic-4.0/bin/voltaic --version    # voltaic 4.0.0
+```
+
+Then, from the project, on a clean and committed tree:
+
+```bash
+# 0. the baseline: it builds and its tests pass under 3.1.0; record the test count
+cargo test
+
+# 1. the pre-pass: every plain .vlt in 3.1.0's canonical form (a .vlt.md page needs none)
+find src -name '*.vlt' -exec ~/voltaic-3.1/bin/voltaic fmt {} +
+git commit -am 'voltaic fmt under 3.1.0'
+
+# 2. the dry run: what is mechanical and what is not, writing nothing
+~/voltaic-4.0/bin/voltaic migrate --dry-run --original ~/voltaic-3.1/bin/voltaic src/
+~/voltaic-4.0/bin/voltaic migrate --dry-run --json --original ~/voltaic-3.1/bin/voltaic src/ > migrate4.json
+
+# 3. the default pass: every registered rewrite, in order, each gated
+~/voltaic-4.0/bin/voltaic migrate --original ~/voltaic-3.1/bin/voltaic src/
+git commit -am 'voltaic migrate to 4.0'
+
+# 4. the manual sites the report named, by hand; then run step 3 again until it refuses nothing
+
+# 5. the one rewrite outside the default pass, held to your tests rather than to identity
+~/voltaic-4.0/bin/voltaic migrate --only continue src/
+cargo test                       # the same count and result as step 0
+git commit -am 'voltaic migrate: continue'
+
+# 6. the 4.0 canonical form and the build dependencies
+find src \( -name '*.vlt' -o -name '*.vlt.md' \) -exec ~/voltaic-4.0/bin/voltaic fmt {} +
+#    in Cargo.toml: voltaic-driver = "=4.0.0" and voltaic-diag = "=4.0.0" under [build-dependencies]
+cargo test
+```
+
+What each step is for, and what to know before running it:
+
+- **`--original` is the release the source was written for.** For a 3.x file the 4.0
+  migrator reads the source itself and generates both sides of the gate in process, so the
+  3.1.0 binary is consulted only when a file still holds a spelling older than 3.0, which
+  the 3.0 respelling step then needs the old compiler to judge. Passing it costs nothing,
+  and it is how the release gate runs the migration (doc 138 §8, step 4).
+- **The pre-pass matters for plain `.vlt` files.** The default pass first puts a plain file
+  in the 3.0 canonical form, and a run that does only that writes the file and stops there:
+  the file is counted as written with no `4.0 rewrites:` line under it. Formatting under
+  3.1.0 first makes the dry run show the 4.0 rewrites of every file. If you skipped it,
+  running step 3 a second time does the rest. A literate `.vlt.md` page goes straight to
+  the 4.0 rewrites, which change only its code blocks: a rewrite that would touch a prose
+  line is refused, and the page's prose is compared byte for byte before the write.
+- **One run applies every rewrite, in order** (ruling Q28). Per file the rewrites run in
+  memory, each gated against the text before it, and at the first refusal the file is
+  written with **the prefix that passed**. Every prefix is itself a gated program, so a
+  half-migrated file is a correct 3.x/4.0 file, never a broken one. The order is in
+  `crates/voltaic-driver/vlt/migrate4.vlt.md` (`DEFAULT_PASS`): `shadow_rename`, `reassign`,
+  `macro_call`, `words`, `lambda`, `bang_call`, `unit_tail`, `dotted`, `record`, `newtype`,
+  `arrow_type`, `headers`, `given`, `hatch`, `with`, `propagate`, `borrow`, `mut`, `move`,
+  `async`, `const`.
+- **A rerun resumes.** Each file migrated gets a ledger beside it, `<file>.migrate4`, listing
+  the rewrites that have run on it, so a later run never applies a rewrite before one that
+  precedes it in the order. Delete the ledgers once the migration is committed and complete.
+- **`--only <rewrite>` runs one rewrite and `--until <rewrite>` the default pass up to and
+  including it**, for reviewing one change at a time. `continue` is reached only by
+  `--only`.
+- **The `continue` rewrite changes the Rust** (`let … else { continue }` becomes `if let`),
+  so no identity gate can prove it. It requires only that each file still builds; your test
+  suite is the proof, which is why step 5 runs it on its own and counts the tests.
+- **Count your tests before and after.** A comparison of generated output against its
+  source cannot see something absent from both (§8, item 5).
+
+#### The dry-run report
+
+`voltaic migrate --dry-run` prints one block per file and a summary, and writes nothing:
+
+```text
+src/geometry.vlt: auto
+  4.0 rewrites: macro_call, lambda, bang_call, unit_tail, dotted, arrow_type, propagate, move
+src/app.vlt.md: page
+  4.0 rewrites: macro_call, unit_tail, propagate
+src/record.vlt: auto
+  4.0 rewrites: macro_call, unit_tail
+  refused: the 4.0 rewrite `record` refused at line 28: manual: `p { x = 99 }` updates a value whose type the source does not name; write `Point x: 99 ...p`, or `r = p` and then `r.x = 99`; the rewrites before it were kept
+src/scope.vlt.md: page
+  refused: the 4.0 rewrite `reassign` refused at line 185: manual: this `:=` assigns a name bound at the same depth, where `=` binds a new one (#511): move the assignment into the block that follows it, or rebind the name and let `mut` be inferred; the rewrites before it were kept
+2 files: 2 auto, 0 review, 0 manual
+dry run: nothing was written
+```
+
+How to read it:
+
+| Line | Means |
+|---|---|
+| `<path>: auto` / `review` / `manual` | a plain `.vlt`, classified by the 3.0 classifier (§1). For a 3.x file this is almost always `auto`; a `review` finding under it (`<path>:<line>: review: <construct>`) is a note from that classifier, not from a 4.0 rewrite |
+| `<path>: page` | a literate `.vlt.md`; pages are not classified, so they are not in the summary's counts |
+| `4.0 rewrites: …` | the rewrites that changed the file, in the order they ran, each one proven. A file with this line and no `refused:` line is **entirely mechanical** |
+| `refused: the 4.0 rewrite `X` refused at line N: …` | **manual work**: the rewrite `X` could not prove its change at line `N`, and the reason says what to write instead. The rewrites before `X` are kept; those after it **were not tried**, so a file can hold more manual sites than its one `refused:` line shows |
+| no rewrite line and no `refused:` line | already 4.0, or nothing in it changes |
+| `N files: A auto, R review, M manual` | the plain `.vlt` files and their 3.0 classes, not the 4.0 work |
+| `dry run: nothing was written` | the run wrote neither files nor ledgers |
+
+So the measure of how much of a port is mechanical is **the files with a `refused:` line
+against the files with a `4.0 rewrites:` line**, and not the `auto` count. `--json` gives
+the same report as data: `"refused"` at the top level counts every file the 4.0 pass stopped
+on, pages included, and each entry of `"files"` carries `"path"`, `"rewrites"` (the list that
+ran) and, when it stopped, `"refused"` (the reason). With `--json` a dry run that would refuse
+anything exits 1. Without `--dry-run` the summary's last line is
+`<W> written, <F> refused and left untouched`, in which a refused file that was written with
+its passing prefix is counted under *refused*.
+
+Over the 104 example sources of the tree at `49354530` (still in 3.x spelling), the dry
+run found 90 entirely mechanical, 13 stopping at a rewrite (`headers` 4, `newtype` 2,
+`record` 2, `lambda` 2, `reassign`, `propagate` and `dotted` 1 each) and 1 with nothing to
+change; `docs/144 - Voltaic 4 Measurements.md` §1.4 records the run.
+
+#### What is refused, and why
+
+A rewrite refuses rather than guesses: a change it cannot prove leaves the code as it was
+and names the line. Every refusal below is one of four kinds, and each subsection that
+follows lists its own with the 4.0 spelling to write by hand.
+
+| Kind | Example | Why the migrator cannot do it |
+|---|---|---|
+| **The meaning would change** | `x := v` with `x` bound at the same depth (#511); a binding named `not` (#506) | in 4.0 the same text means something else (a new binding, an operator), so no spelling is byte-identical |
+| **The source does not say** | `p { x = 99 }` with `p`'s type unnamed (#515); a call whose type Lattice cannot see, used as a payload (#513); a `move` or `mut` a callee Voltaic cannot see needs (#518, #519) | the 4.0 spelling needs a fact the file does not state: a type name, a signature |
+| **Not mechanical** | `continue` nested in an arm or labelled (#526); an instance for a type another file declares (#523); a constructor renamed by `newtype` (#522) | the program has to be restructured, not respelled |
+| **Not yet in this release** | Rust's newline-less `print!` (#510); a type-directed `async move` block (#520) | the 4.0 spelling exists and the rewrite does not; the 3.x spelling is listed with the release that refuses it |
+
+A refusal leaves a file that builds. Fix the site by hand, as the reason says, and run the
+default pass again: the ledger resumes at the rewrite that refused.
+
+#### The rewrites
+
+Each subsection gives the 3.x spelling, the 4.0 spelling and the rewrite that respells it,
+named `migrate4/<name>` after its page under `crates/voltaic-driver/vlt/migrate4/`, or **manual** and why. Each example is a fixture under
+`crates/voltaic-cli/tests/migrate4/<rewrite>/`, beside its `.migrated.vlt.md`, and
+`crates/voltaic-cli/tests/migrate4.rs` runs the migrator over every pair.
 
 #### Macros called like functions (#510)
 
@@ -974,8 +1153,8 @@ a method taking `&mut self` (`push`, `Iterator::next`), including inside a closu
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
-| `mut n = 0` then `n += 1` | `n = 0` | `migrate4/mutable` (rewrite `mut`) |
-| `mut xs = Vec::new ()` then `xs.push 3` | `xs = Vec::new ()` | `migrate4/mutable` |
+| `mut n = 0` then `n += 1` | `n = 0` | `migrate4/mut` |
+| `mut xs = Vec::new ()` then `xs.push 3` | `xs = Vec::new ()` | `migrate4/mut` |
 | `mut spare = 1`, never mutated | kept: the inference would not write it | **manual** (delete it; rustc warned it unused) |
 | `mut it = text.split_whitespace ()` then `it.next ()` | `it = text.split_whitespace ()` | **manual for now**: the compiler infers it, the migrator does not yet see the cursor's type |
 | `mut x` mutated only by a method whose receiver Lattice cannot see | kept | **manual**: write `x@unique` at the use, or import the method's signature |
@@ -998,9 +1177,9 @@ already takes those by value.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
-| `adder n = move \x -> x + n` (`-> impl Fn(i32) -> i32`) | `adder n = (x -> x + n)` | `migrate4/moving` (rewrite `move`) |
-| `std::thread::spawn $ move \-> work n` with `n` only read | `std::thread::spawn (-> work n)` | `migrate4/moving` |
-| `xs.into_iter ().filter (move \x -> *x > k)` returned as `impl Iterator` | without `move` | `migrate4/moving` |
+| `adder n = move \x -> x + n` (`-> impl Fn(i32) -> i32`) | `adder n = (x -> x + n)` | `migrate4/move` |
+| `std::thread::spawn $ move \-> work n` with `n` only read | `std::thread::spawn (-> work n)` | `migrate4/move` |
+| `xs.into_iter ().filter (move \x -> *x > k)` returned as `impl Iterator` | without `move` | `migrate4/move` |
 | `move` on a closure handed to a callee Voltaic cannot see | kept | **manual**: write `n@owned` on one capture, or import the callee's signature |
 | `move` on an escaping closure whose every capture it consumes | kept | **manual**: inference writes no `move` there, so deleting it changes the Rust; delete it by hand if nothing else needs it |
 
@@ -1026,7 +1205,7 @@ propagates. An unsigned function under the attribute now gets its inferred error
 | `describe (parse a)` under the attribute, a `Result` parameter | unchanged; no longer propagated (was rustc's `E0308`) | nothing to rewrite |
 | a call whose type Lattice cannot see, used as the payload | a signed helper or an imported signature | **manual**: no `?` can be inferred |
 | a value used only in `{x:?}` or passed to `assert_eq!` (`VLT0717`, a warning) | `~` or a typed binding | **manual**: a type changes the Rust |
-| `@!voltaic::propagate` | deleted at refusal | `migrate4/propagate_default`, later |
+| `@!voltaic::propagate` | deleted at refusal | `propagate_default`, a rewrite batch 10 registers with the default flip |
 
 #### `async` is inferred (#520)
 
@@ -1221,6 +1400,49 @@ prove safe to run in parallel, as the hint `VLT1007` with a code action; the lin
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | none | the `par` hint and its action | nothing to rewrite |
+
+#### A binder in a member may not reuse a field's name, nor `it` (#516)
+
+Inside a member with a receiver, a bare name means exactly one thing: a field, a local or
+the receiver. A parameter, local, pattern binder, lambda parameter or draw named like a field
+of the receiver, or `it`, is `VLT0302` *FieldShadow*, labelled at the binder and at the field.
+A member without a receiver (`Counter.new count = …`) is unaffected.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `count = count + 1` in a member of a type with a `count` field | the local renamed, every use with it | `migrate4/shadow_rename`, alpha-identity gated, the first rewrite of the pass |
+| a lambda parameter `it` inside a member | renamed | `migrate4/shadow_rename` |
+
+Fixtures: `crates/voltaic-cli/tests/migrate4/shadow_comment.vlt.md` and
+`crates/voltaic-cli/tests/migrate4/shadow_shorthand.vlt.md`, each beside its
+`.migrated.vlt.md`.
+
+#### The keyword list (#527)
+
+The 4.0 keyword list is the one doc 141 §9 proposes and #527 asserts at the release; until
+then it is a proposal, and this table is corrected with #527.
+
+| | |
+|---|---|
+| keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false`, and `return` unless #527 culls it |
+| contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
+| retired, each `VLT0118` at 4.0.0 | `newtype` `errors` `given` `instance` (the same-file case; the rest with #530) `union` `extern` (the block) `static` `unsafe` `continue` `with` `deriving` `mut` `move` `async` `const`, and the operator `:=` |
+
+A name that was a keyword in 3.x and is not one in 4.0 (`with`, `static`, `union` and the
+rest) is an ordinary name; a name that becomes a keyword (`and`, `not`) has to be renamed
+by hand (#506's entry).
+
+#### What 4.0 does not change
+
+| Kept | |
+|---|---|
+| the off-side rule, pattern rows, `is`, `else`, `~` | the control surface of 3.0 |
+| `@` attributes, `{x}` interpolation, brace-free `data` | 3.0's spellings |
+| an explicit `&x`, `x@unique`, `x@owned`, a written type | legal everywhere; the inference only stops requiring them |
+| `?` | legal everywhere; propagation by default only makes it unnecessary |
+| no clone is ever inserted | a value a by-value call moved is rustc's `E0382`, mapped back with a help |
+| no standard library, no implied dependency | a generated file names nothing outside `core`, `alloc` and `std` unless you name the crate |
+
 ---
 
 ## 4. What you gain

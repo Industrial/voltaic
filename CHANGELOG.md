@@ -13,6 +13,44 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+**Voltaic 4: smaller, more English, workspace-wide** (#503). The release notes below are
+written for 4.0.0 and collect the per-ticket entries that follow them; the version is still
+3.1.0 until the release commit, and the retired spellings keep building until batch 10 of
+`docs/138 - Voltaic 4 Plan of Plans.md` refuses them.
+
+**The surface.** Every change below is a respelling of Rust that 3.x already reached; the
+generated Rust is the same.
+
+| 3.x | 4.0 | |
+|---|---|---|
+| `a && !b \|\| c` | `a and not b or c` | #506 |
+| `xs.map (\x -> x * 2)` | `xs.map (x -> x * 2)` | #507 |
+| `main : ()` and a closing `()` line | neither | #508 |
+| `c.bump ()`, `String::new ()` | `c.bump!`, `String.new!` | #509 |
+| `println! \-> "{a}"`, `assert_eq! \-> a \-> b` | `print "{a}"`, `assert_eq a b` | #510 |
+| `x := v` from an inner scope | `x = v` | #511 |
+| `std::fs::read_to_string` | `std.fs.read_to_string` | #512 |
+| `x = (parse a)?` | `x = parse a`; `~parse a` keeps the `Result` | #513 |
+| `head (&ys)`, `mut n = 0`, `move \x ->`, `async`, `const fn` | written by the compiler where the use needs it | #514, #518–#521 |
+| `Point { x = 1, y = 2 }` | `Point x: 1 y: 2` | #515 |
+| `newtype`, `errors` | `data`, with `@repr transparent` and `from` | #522 |
+| `instance C T`, `given <T: C>` | a `C` block under `data T`, `C t =>` | #523 |
+| `union`, `extern` blocks, `static`, `unsafe` | a `rust` block | #524 |
+| `impl Fn(i32) -> i32` | `(i32 -> i32)` | #525 |
+| `with`, `continue` | `do h` or a lambda; the rest of the body under its guard | #526 |
+
+**Upgrading from 3.x.** `voltaic migrate` with no flag runs every 4.0 rewrite in order, each
+proven against the Rust the file generated, and writes the prefix that passed; `--only
+continue` is the one rewrite held to your tests instead. The 4.0 migrator reads 3.x only: a
+2.0 or 0.x tree goes through 3.1.0 first. `docs/MIGRATION.md` §3.12 has the commands in
+order, the dry-run report and what is refused and why; downstream projects also move their
+`voltaic-driver` and `voltaic-diag` build-dependency pins to `=4.0.0`.
+
+**Measured.** Over the compiler's own source, the crates that have crossed to the 4.0
+surface save 1.008x of the characters of the Rust they generate, where the same crates in
+3.1.0 saved 0.972x, and 1.602x of the lines where they saved 1.498x
+(`docs/144 - Voltaic 4 Measurements.md` §1, measured mid-turn and re-run at the release).
+
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

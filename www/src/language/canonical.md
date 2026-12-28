@@ -12,13 +12,13 @@ canonical: `scaled (n)` is rewritten to `scaled n`.
 
 What the formatter deliberately does **not** decide is which of two *equally
 valid* constructs you meant. Method-call direction is left as written — both
-`xs.len ()` and `.len xs` survive `fmt` — and so is the spelling of a unit,
+`xs.len!` and `.len xs` survive `fmt` — and so is the spelling of a unit,
 `m/s²` or `m/s^2`. Those are choices about what a line says, not about how it
 is laid out, and a formatter that rewrote them would be editing rather than
 formatting.
 
 What it does rewrite, because the two spellings mean exactly the same thing:
-`count := count + 1` becomes `count += 1`, `add 1 (twice n)` becomes
+`count = count + 1` becomes `count += 1`, `add 1 (twice n)` becomes
 `add 1 $ twice n`, a type is printed juxtaposed (`Vec i32`), and blank lines
 between items are its decision, not yours.
 

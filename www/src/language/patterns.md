@@ -20,7 +20,7 @@ The same rows work **in the middle of a body**, as an arm of a ladder: see
 rows on a function's parameters, and lower to a `match` too. `voltaic migrate`
 respells `case … of` as rows.
 
-A pattern test is also an ordinary `bool`: `ready = head is Some _ && armed`.
+A pattern test is also an ordinary `bool`: `ready = head is Some _ and armed`. After `is`, `or` continues the pattern, so a disjunction brackets the test: `(head is None) or late`.
 See [Expressions and operators](expressions.md).
 
 ## Guards and literal clauses

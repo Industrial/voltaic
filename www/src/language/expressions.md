@@ -6,14 +6,18 @@ rather than for calling.
 
 {{#include ../../../examples/expressions.vlt.md:2:}}
 
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
 ## Parenless calls are canonical everywhere
 
 `f x y` is `f(x, y)`. Not an alternative spelling — the canonical one, which
 `voltaic fmt` will produce. Parentheses group; they do not call.
 
 The consequence worth internalising: **an argument extends as far as it can**.
-`escaped ().len ()` reads as `escaped(().len())`, not as
-`escaped().len()`. Bracket the call you mean: `(escaped ()).len ()`.
+`f g x` is `f(g, x)`, not `f(g(x))`; bracket the call you mean, `f (g x)`. A call
+with no arguments is the exception, because its `!` ends it: `escaped!.len!` is
+`escaped().len()`, and `assert_eq c.count! 3` passes two arguments.
 
 `$` applies what is on its left to everything on its right, so the last
 argument needs no brackets: `twice $ show 7` is `twice (show 7)`. `voltaic fmt`
@@ -22,24 +26,21 @@ an application.
 
 ## Zero-argument calls
 
-A nullary function is declared `name : ReturnType` and called as `name`. A
-signature of `: () -> T` declares a function taking *unit*, which is a
-different thing — and is the mistake to expect if you come from Rust.
+A `!` glued after a name, a path, a `.member` or a closing `)` is a call with no
+arguments: `answer!`, `String.new!`, `c.bump!`, `(s.on_click)!`. It ends the
+call, so `f! x` at the head of an application is refused as `VLT0172`: write
+`(f!) x` to apply the result, or `f x` to pass `x`. A unit variant takes no `!`.
+A nullary *constant* is declared `NAME : T = v` and named bare.
 
 ## A bare `.name` is resolved by the solver
 
 {{#include ../../../examples/dot_resolution.vlt.md:2:}}
 
-`c.pos` is a field read and `c.depth` is a nullary method call, and **nothing
-syntactic separates them** — inference decides. `x.f y` needs no help, because a
-field access takes no arguments and so the form is a call whatever the types
-are; `x.f` is the ambiguous one.
-
-Choosing between the two takes type knowledge, and inference has it.
-
-One limit worth knowing: this resolves for a method **declared in your
-program**. For a `std` method, write the `()` — `s.len ()` — which needs no
-solver at all.
+`c.pos` is a field read and `c.depth!` a method call with no arguments. In
+Voltaic 4 the `!` says which, so nothing is left for the solver to decide; the
+sample's bare `c.depth`, resolved by inference for a method declared in the
+program, is the 3.x reading and still builds in the window. `x.f y` is a call
+whatever the types are, because a field access takes no arguments.
 
 ## Chains, and composition as a lambda
 
@@ -78,7 +79,8 @@ form.
 
 {{#include ../../../examples/short_lambda.vlt.md:2:}}
 
-`(.f)` is a one-argument lambda on its argument's `f`. It is a **call**,
+`(.f)` is a one-argument lambda on its argument's `f`; it is a function value,
+not a call, so it takes no `!`. It is a **call**,
 `|x| x.f()`, when `f` is a member the program declares or a standard method
 (`len`, `to_string`, `clone`, `is_empty`, `iter`, `trim` and the like), and a
 **field read**, `|x| x.f`, for any other name. Above, `(.area)` and `(.len)`
@@ -106,9 +108,20 @@ A Haskell-style *definition* stays out of reach: no Rust function can be named
 {{#include ../../../examples/pattern_test.vlt.md:2:}}
 
 `scrutinee is Pattern` is a `bool` wherever a `bool` may stand: bound to a
-name, passed as an argument, in a lambda, under `!`, and on either side of `&&`
-and `||`. It lowers to `matches!(scrutinee, Pattern)`. `is` binds as `==` does,
-tighter than `&&` and looser than arithmetic, so `1 + 2 is 3` tests the sum.
+name, passed as an argument, in a lambda, under `not`, and on either side of
+`and` and `or`. It lowers to `matches!(scrutinee, Pattern)`. `is` binds as `==`
+does, tighter than `and` and looser than arithmetic, so `1 + 2 is 3` tests the
+sum. After `is`, `or` continues the pattern, so a disjunction whose left operand
+is a test brackets it: `(x is A) or y > 0`; unbracketed it is `VLT0170`. A
+negated test is `not (x is Some _)`.
+
+## `and`, `or`, `not`
+
+Rust's boolean operators are spelled as words at the same precedence: `and` is
+`&&`, `or` is `||`, and `not` is prefix `!`, including bitwise not on an integer.
+`not` binds as `!` does, tighter than every binary operator, so `not a == b` is
+`(not a) == b`. The generated Rust is the same as the symbols'. `!=` and `@!`
+attributes are not negations and keep their spelling.
 
 Outside a ladder row the pattern may not bind a name, because there is nowhere
 for the name to be in scope: that is `VLT0140`, which says to make the test a
@@ -117,10 +130,10 @@ ladder row. In a row it binds, as `describe` shows with `r`; see
 
 ## Chained comparison
 
-`0 <= i < n` means `0 <= i && i < n`, and the generated Rust says exactly that.
-The middle operand is evaluated once. A chain runs one way: one that changes
-direction, such as `a < b > c`, or goes through `==` or `!=`, is refused as
-`VLT0125`, and the help shows the `&&` to write instead.
+`0 <= i < n` means `0 <= i and i < n`, and the generated Rust says exactly
+that. The middle operand is evaluated once. A chain runs one way: one that
+changes direction, such as `a < b > c`, or goes through `==` or `!=`, is refused
+as `VLT0125`, and the help shows the `and` to write instead.
 
 ---
 

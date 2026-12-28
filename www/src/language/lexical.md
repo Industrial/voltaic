@@ -33,8 +33,8 @@ and a `#` now appears only where Rust's own text carries one, as in a raw string
 The operator table is closed, and a longest-match rule orders it so that `>>>`
 is tried before `>>` before `>`. The function-composition operators `>>>` and
 `<<<` are **removed in 3.0** (each is `VLT0118`); the lexer still produces
-`>>>`, to close three nested generics in the Rust text a `given <…>` clause
-carries. That ordering
+`>>>`, to close three nested generics in Rust text (a `rust` block, or the
+3.x `given <…>` binder). That ordering
 is load-bearing and is asserted by a test inside the lexer rather than by the
 grammar, because the grammar's flat alternation would accept `>>` followed by
 `>` without complaint.
@@ -42,21 +42,27 @@ grammar, because the grammar's flat alternation would accept `>>` followed by
 Compound assignment is part of the table: `x += 1`, and the same for
 `- * / % ^ & | << >>`. See [Bindings and control flow](bindings.md).
 
-## Thirty-eight keywords
+## About twenty keywords
 
-Voltaic 3 reserves **38** words, a count a test asserts. `try`, `catch`,
-`export` and `self` are **removed in 3.0**, and `if`, `case`, `of`, `for`,
-`while`, `until` and `guard` were removed in 2.0. Each is `VLT0118`, which
-names its replacement. `pub` took
-`export`'s place, a member's receiver is implicit or named `it` where `self`
-stood, and `ref`, `raw`, `via`, `par` and `unit` are contextual, not reserved.
-A reserved word used as a name is `VLT0114`.
+Voltaic 3 reserved **38** words. Voltaic 4 cuts the list to about twenty, the
+final count asserted by a test when #527 closes: `data`, `class`, `type`,
+`where`, `pub`, `import`, `module`, `test`, `rust`, `do`, `loop`, `break`,
+`else`, `is`, `or`, `and`, `not`, `Self`, `true` and `false`, with `return`
+pending its ruling. `newtype`, `errors`, `given`, `instance`, `union`,
+`extern` (the block), `static`, `unsafe`, `continue`, `with`, `deriving`, `mut`,
+`move`, `async` and `const` leave it: each is inferred, merged into another
+construct or moved into a `rust` block, and each 3.x use is `VLT0118` at 4.0.0,
+naming its replacement. `as`, `dyn`, `fn`, `impl`, `from`, `ref`, `raw`, `via`,
+`par` and `unit` are contextual, not reserved. A reserved word used as a name is
+`VLT0114`.
 
-## `is` and `or` are words; the boolean operators are Rust's
+## The boolean operators are words
 
 `is` tests a value against a pattern and `or` joins alternatives inside one:
-`age is 13 or 14 or 15`. Conditions are combined with Rust's own `&&`, `||` and
-`!`. There is no `and` and no `not`.
+`age is 13 or 14 or 15`. Conditions are combined with `and`, `or` and `not`,
+which are Rust's `&&`, `||` and `!` at the same precedence. After `is`, `or`
+continues the pattern, so a disjunction with a test brackets it:
+`(x is A) or y > 0`.
 
 ## This example does not compile, deliberately
 
