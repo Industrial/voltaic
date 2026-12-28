@@ -25,8 +25,10 @@ peeled : &Ty -> usize -> Option<(Ty, Vec<Ty>, Ty)> ! none + mut rest + diverge @
 stripped : &Ty -> Ty ! diverge @ t shared
 projected : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> &Substitution -> usize -> Option<Ty> ! none + mut ? + mut at1 + mut rest + diverge @ t shared, at shared, known shared, subst shared, local shared, depth shared
 item_of : &Ty -> usize -> &crate::declarations::Declarations -> &Substitution -> usize -> Option<Ty> ! none + mut ? + mut at1 + mut rest + diverge @ t shared, at shared, known shared, subst shared, depth shared
+pointee : &Ty -> Option<Ty> ! none @ t shared
 payload : &Ty -> Option<Ty> ! none @ t shared
 PROJECTION : &str
+POINTEE : &str
 SCHEME_BASE : u32
 Scheme.quantified field
 Scheme.body field

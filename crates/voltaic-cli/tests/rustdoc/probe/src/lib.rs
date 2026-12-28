@@ -268,7 +268,7 @@ pub trait Gauge {
     self
   }
 
-  /// Provided, with a variable of its own in the result: no row.
+  /// Provided, with a variable of its own in the result: a member scheme row.
   fn tagged<T>(&self, tag: T) -> (T, Self::Reading) {
     (tag, self.read())
   }

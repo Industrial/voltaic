@@ -2732,7 +2732,7 @@
 			"const_stability": null,
 			"crate_id": 0,
 			"deprecation": null,
-			"docs": "Provided, with a variable of its own in the result: no row.",
+			"docs": "Provided, with a variable of its own in the result: a member scheme row.",
 			"id": 213,
 			"inner": {
 				"function": {
