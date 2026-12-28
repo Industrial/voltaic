@@ -51,6 +51,7 @@ bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String ! mut first + m
 keeps_bit_paren : BinaryOp -> &Expr -> bool @ outer owned, expr shared
 operator_text : BinaryOp -> &Expr -> &Expr -> String @ op shared, lhs shared, rhs shared
 keep_tests : &Expr -> () @ expr shared
+call_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String ! mut first + mut text + diverge @ op owned, expr owned, required owned, indent owned, source owned
 not_operand : &Expr -> usize -> &str -> String ! mut first + mut text + diverge @ inner owned, indent owned, source owned
 bare_lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String ! mut first + mut text + diverge @ params shared, body shared, is_move shared, indent shared, source shared
 bare_param_text : &Param -> String @ param shared
