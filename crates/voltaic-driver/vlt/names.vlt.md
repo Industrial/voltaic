@@ -13,6 +13,13 @@ capitalised name that the file does not already bind, and looks it up among the 
 own declarations and those of its dependencies. The new imports are placed after the
 file's last import.
 
+When the text being compiled is not the file on disk, as when the migrator gates a
+rewrite it has not written yet, the caller enters `SourceInHand` with that text and
+`resolve_names` reads it instead of the file. Reading the file there resolved the migrated
+text's names against the original's, so a name only the original used bare still got its
+import, the gate saw the same Rust on both sides, and the written file lost the `use`
+(#708).
+
 ```voltaic
 @!voltaic::propagate
 
@@ -27,10 +34,32 @@ resolve_names program from =
   open = crate.scope.field_shadows program
   | from.as_os_str!.is_empty! =
     return open
+  held : Option String = IN_HAND.with_borrow (text -> text.clone!)
+  | held is Some text =
+    open.extend (resolve_names_in program from $ text.as_str!)
+    return open
   Ok raw = std.fs.read_to_string from else return open
   source = crate.literate.voltaic_text from raw
   open.extend (resolve_names_in program from $ source.as_str!)
   open
+
+pub data SourceInHand
+  previous (Option String)
+
+pub SourceInHand.enter : String -> Self
+SourceInHand.enter text = SourceInHand
+  previous: IN_HAND.replace (Some text)
+
+instance Drop SourceInHand
+  drop : &mut Self -> ()
+  drop it = IN_HAND.set it.previous.take!
+
+rust """
+  thread_local! {{
+      /// The text `resolve_names` reads instead of the file, while a `SourceInHand` is held.
+      static IN_HAND: std::cell::RefCell<Option<String>> = const {{ std::cell::RefCell::new(None) }};
+  }}
+"""
 
 pub(crate) resolve_names_in : &mut Program -> &Path -> &str -> Vec Unresolved
 resolve_names_in program from source =

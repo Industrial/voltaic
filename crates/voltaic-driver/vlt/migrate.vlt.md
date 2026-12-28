@@ -15,6 +15,10 @@ shape, and a rule that only refuses adds nothing to the Rust it would have built
 shadows before [#511](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)
 must keep.
 
+Names a file uses without an import are resolved against the text in hand, not the file on
+disk ([`names`](names.vlt.md)'s `SourceInHand`), so the migrated side is not lent the
+original's imports (#708).
+
 ```voltaic
 @!voltaic::propagate
 
@@ -27,6 +31,7 @@ transpile path text = transpile_admitting (&[]) path text
 
 pub transpile_admitting : &[voltaic_diag.Code] -> &Path -> &str -> Result String (Vec Diagnostic)
 transpile_admitting admitted path text =
+  _in_hand = crate.names.SourceInHand.enter text.to_string!
   _reading =
     | admitted.contains (&voltaic_diag.Code.ShadowedBinding) = Some $ crate.scope.ShadowReading.enter!
     | _                                                      = None
