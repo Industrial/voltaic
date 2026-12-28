@@ -20,8 +20,9 @@ only when `--only` names them: the probe the framework's own tests exercise it w
 `inner_shadow_rename`, the inner-shadow half of row 1 alone, which #511 ran over the
 corpora whose field shadows are their point; and
 [`continue`](migrate4/continue_guard.vlt.md), which doc 138 runs at the crossing as each
-crate's second commit, gated on its tests. [`page`](migrate4/page.vlt.md) is the
-framework itself: the rewrite's interface, the page layer, the gate shapes and the run.
+crate's second commit, gated on its tests, and [`return`](migrate4/return_tail.vlt.md),
+which runs after it as a third (#526). [`page`](migrate4/page.vlt.md) is the framework
+itself: the rewrite's interface, the page layer, the gate shapes and the run.
 
 ```voltaic
 @!voltaic::propagate
@@ -52,6 +53,7 @@ pub module async_inferred
 pub module const_inferred
 pub module propagate
 pub module record
+pub module return_tail
 
 module shadow_rename
 module unit_tail
@@ -62,5 +64,5 @@ pub module words
 import crate.migrate4.page.Rewrite
 
 pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
-pub OUTSIDE_THE_PASS : &[Rewrite] = &[probe.PROBE_RENAME, shadow_rename.INNER_SHADOW_RENAME, continue_guard.CONTINUE_GUARD]
+pub OUTSIDE_THE_PASS : &[Rewrite] = &[probe.PROBE_RENAME, shadow_rename.INNER_SHADOW_RENAME, continue_guard.CONTINUE_GUARD, return_tail.RETURN_TAIL]
 ```

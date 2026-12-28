@@ -7002,6 +7002,288 @@ fn main() {
     };
     println!("{r:?}");
 }
+=== crates/voltaic-cli/tests/migrate4/return/binding.vlt.md
+//! # A `return` inside a binding's value
+//!
+//! The ladder is the value of `half`, not the function's result, so dropping the `return`
+//! would bind it instead of returning it.
+
+fn halved(n: u32) -> u32 {
+    let half = if n == 0 {
+        return 0;
+    } else {
+        n / 2
+    };
+    half + 1
+}
+=== crates/voltaic-cli/tests/migrate4/return/fallthrough.vlt.md
+//! # A ladder with a row that falls through
+//!
+//! The second row does not exit, so the rest of the body runs after it too and cannot move
+//! under a `| _ =` row.
+
+fn bumped(n: u32) -> u32 {
+    let mut m = n;
+    if n == 0 {
+        return 1;
+    } else if n == 1 {
+        m += 10;
+    }
+    m + 1
+}
+=== crates/voltaic-cli/tests/migrate4/return/guard_typed.vlt.md
+//! # A guard binding with a type
+//!
+//! The rewrite has no place for the type in a `| e is P =` row, so it leaves the site.
+
+fn widened(item: Option<u32>) -> u64 {
+    let Some(value): Option<u32> = item else {
+        return 0;
+    };
+    value.into()
+}
+=== crates/voltaic-cli/tests/migrate4/return/loop.vlt.md
+//! # A value return out of a loop
+//!
+//! No ladder row can say it, so the rewrite refuses the file and names the site.
+
+fn first_even(items: Vec<u32>) -> Option<u32> {
+    for x in items {
+        if x % 2 == 0 {
+            return Some(x);
+        }
+    }
+    None
+}
+=== crates/voltaic-cli/tests/migrate4/return/nested.vlt.md
+//! # A `return` nested in a row that more of the body follows
+//!
+//! The inner ladder is not the last statement of its row, and the outer row falls through, so
+//! neither ladder is in tail position (doc 141's shape C).
+
+fn graded(n: u32) -> u32 {
+    let mut out = 0;
+    if n > 10 {
+        if n > 20 {
+            return 2;
+        }
+        out = 1;
+    }
+    out + n
+}
+=== crates/voltaic-cli/tests/migrate4/return/shapes.migrated.vlt.md
+//! # The `return` shapes
+//!
+//! A `return` already in tail position, a guard that falls back to `return` (twice in a row, the
+//! second with a `$` in its value, one in a function that returns `()`, and one whose fallback is a block), a ladder whose rows
+//! all exit with the rest of the body after it, a ladder nested in the row of another, and a row
+//! that ends in `panic`. Every one is rewritten, so the file migrates whole.
+
+const fn tail(n: u32) -> u32 {
+    let m = n + 1;
+    m
+}
+
+fn guards(item: Option<u32>) -> u32 {
+    match item {
+        Some(value) => match value.checked_mul(value + 1) {
+            Some(doubled) => doubled + 1,
+            _ => 1,
+        },
+        _ => 0,
+    }
+}
+
+fn noisy(item: Option<u32>, seen: &mut Vec<u32>) {
+    match item {
+        Some(value) => {
+            seen.push(value);
+            seen.pop();
+            ()
+        }
+        _ => (),
+    };
+}
+
+fn ladder(n: u32) -> Option<u32> {
+    if n == 0 {
+        None
+    } else if n == 1 {
+        Some(7)
+    } else if n > 1000 {
+        panic!("too big")
+    } else {
+        let m = n * 3;
+        Some(m)
+    }
+}
+
+const fn nested(n: u32) -> u32 {
+    if n > 10 {
+        if n > 20 {
+            2
+        } else {
+            let k = n * 10;
+            k
+        }
+    } else if n == 5 {
+        50
+    } else {
+        n + 1
+    }
+}
+
+fn first_of(items: Vec<u32>) -> Result<u32, String> {
+    match items.first() {
+        Some(first) => Ok(*first + 1),
+        _ => {
+            let count = items.len();
+            Err(format!("none of {count}"))
+        }
+    }
+}
+
+fn total(items: Vec<u32>) -> u32 {
+    let mut sum = 0;
+    for x in items {
+        sum += x;
+    }
+    if sum == 0 { 100 } else { sum }
+}
+
+fn main() {
+    let mut seen: Vec<u32> = Vec::new();
+    noisy(Some(4), &mut seen);
+    seen.push(8);
+    noisy(None, &mut seen);
+    println!(
+        "{} {} {} {} {}",
+        tail(4),
+        guards(Some(3)),
+        guards(None),
+        guards(Some(4000000000)),
+        seen.len()
+    );
+    println!(
+        "{} {} {}",
+        ladder(0).unwrap_or(9),
+        ladder(1).unwrap_or(9),
+        ladder(2).unwrap_or(9)
+    );
+    println!("{} {} {} {}", nested(25), nested(15), nested(5), nested(3));
+    let pair = [1, 2].to_vec();
+    let empty: Vec<u32> = Vec::new();
+    println!("{} {}", total(empty), total(pair));
+    println!(
+        "{} {}",
+        first_of([4].to_vec()).unwrap_or(0),
+        first_of(Vec::new()).unwrap_err()
+    );
+}
+=== crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md
+//! # The `return` shapes
+//!
+//! A `return` already in tail position, a guard that falls back to `return` (twice in a row, the
+//! second with a `$` in its value, one in a function that returns `()`, and one whose fallback is a block), a ladder whose rows
+//! all exit with the rest of the body after it, a ladder nested in the row of another, and a row
+//! that ends in `panic`. Every one is rewritten, so the file migrates whole.
+
+fn tail(n: u32) -> u32 {
+    let m = n + 1;
+    return m;
+}
+
+fn guards(item: Option<u32>) -> u32 {
+    let Some(value) = item else {
+        return 0;
+    };
+    let Some(doubled) = value.checked_mul(value + 1) else {
+        return 1;
+    };
+    doubled + 1
+}
+
+fn noisy(item: Option<u32>, seen: &mut Vec<u32>) {
+    let Some(value) = item else {
+        return;
+    };
+    seen.push(value);
+    seen.pop();
+}
+
+fn ladder(n: u32) -> Option<u32> {
+    if n == 0 {
+        return None;
+    } else if n == 1 {
+        return Some(7);
+    } else if n > 1000 {
+        panic!("too big");
+    }
+    let m = n * 3;
+    Some(m)
+}
+
+fn nested(n: u32) -> u32 {
+    if n > 10 {
+        if n > 20 {
+            return 2;
+        }
+        let k = n * 10;
+        return k;
+    } else if n == 5 {
+        return 50;
+    }
+    n + 1
+}
+
+fn first_of(items: Vec<u32>) -> Result<u32, String> {
+    let Some(first) = items.first() else {
+        let count = items.len();
+        return Err(format!("none of {count}"));
+    };
+    Ok(*first + 1)
+}
+
+fn total(items: Vec<u32>) -> u32 {
+    let mut sum = 0;
+    for x in items {
+        sum += x;
+    }
+    if sum == 0 {
+        return 100;
+    }
+    sum
+}
+
+fn main() {
+    let mut seen: Vec<u32> = Vec::new();
+    noisy(Some(4), &mut seen);
+    seen.push(8);
+    noisy(None, &mut seen);
+    println!(
+        "{} {} {} {} {}",
+        tail(4),
+        guards(Some(3)),
+        guards(None),
+        guards(Some(4000000000)),
+        seen.len()
+    );
+    println!(
+        "{} {} {}",
+        ladder(0).unwrap_or(9),
+        ladder(1).unwrap_or(9),
+        ladder(2).unwrap_or(9)
+    );
+    println!("{} {} {} {}", nested(25), nested(15), nested(5), nested(3));
+    let pair = [1, 2].to_vec();
+    let empty: Vec<u32> = Vec::new();
+    println!("{} {}", total(empty), total(pair));
+    println!(
+        "{} {}",
+        first_of([4].to_vec()).unwrap_or(0),
+        first_of(Vec::new()).unwrap_err()
+    );
+}
 === crates/voltaic-cli/tests/migrate4/shadow_comment.migrated.vlt.md
 //! # A receiver's name reused, beside a comment and a string that spell its new name
 //!

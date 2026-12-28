@@ -136,6 +136,7 @@ pub import migrate4::moving::MOVE
 pub import migrate4::mutable::MUT
 pub import migrate4.page.{Difference, GateShape, Hunk, Outcome, Reads, Refusal, Rewrite, Rewritten, Stopped, fixpoint, hunks, ledger_of, ledger_path, migrate_after, migrate_text, prose_of, selected, shaped, shaped_rust, spliced, step, write_ledger}
 pub import migrate4::propagate::PROPAGATE
+pub import migrate4::return_tail::RETURN_TAIL
 pub import migrate4::with_do::WITH_DO
 pub import migrate4::words::WORDS
 pub import migrate4.{DEFAULT_PASS, OUTSIDE_THE_PASS}
