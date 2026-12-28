@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 758 | 576 |
-| `voltaic-cli` | 12696 | 32421 |
-| `voltaic-dap` | 1225 | 308 |
+| `voltaic-cli` | 12931 | 32699 |
+| `voltaic-dap` | 1224 | 308 |
 | `voltaic-diag` | 1538 | 176 |
-| `voltaic-driver` | 48135 | 3071 |
+| `voltaic-driver` | 48576 | 3071 |
 | `voltaic-emit` | 6481 | 4847 |
-| `voltaic-fmt` | 4542 | 3048 |
+| `voltaic-fmt` | 4556 | 3076 |
 | `voltaic-fuzz` | 107 | 468 |
-| `voltaic-lattice` | 21431 | 5543 |
+| `voltaic-lattice` | 21520 | 5543 |
 | `voltaic-lexer` | 3426 | 1444 |
 | `voltaic-lift` | 3367 | 515 |
-| `voltaic-lsp` | 4812 | 3623 |
+| `voltaic-lsp` | 4811 | 3623 |
 | `voltaic-mcp` | 650 | 1337 |
 | `voltaic-parser` | 13711 | 1252 |
 | `voltaic-seed` | 178 | 1439 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **127039** | **60381** |
+| **total** | **127816** | **60687** |
 
 ---
 
@@ -58,8 +58,8 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Generation | Crates | Seed |
 |---|---:|---|
-| `g2` | 4 | `seed/voltaic-g2.wasm` |
-| `g4` | 13 | `seed/voltaic-g4.wasm` |
+| `g2` | 2 | `seed/voltaic-g2.wasm` |
+| `g4` | 15 | `seed/voltaic-g4.wasm` |
 
 `seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation **is** a dispatch from doc 142 §5.2 (T1): `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and the column picked nothing, which doc 100 §10.8 records. There was never a `g3`.
 
@@ -77,7 +77,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
-| `crates/voltaic-cli/tests/sidecar/*.sig` | 8 | the published signature, as exact text |
+| `crates/voltaic-cli/tests/sidecar/*.sig` | 9 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 3 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 

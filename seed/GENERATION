@@ -51,7 +51,7 @@ voltaic-lift 131 g4
 voltaic-fuzz 75 g4
 voltaic-bench 76 g4
 voltaic-mcp 77 g4
-voltaic-lsp 78 g2
-voltaic-dap 129 g2
+voltaic-lsp 78 g4
+voltaic-dap 129 g4
 voltaic-cli 79 g2
 voltaic-seed 83 g2
