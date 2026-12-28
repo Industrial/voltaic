@@ -953,18 +953,20 @@ test "recorded Rust forgives an inferred const fn and nothing else"
 
 test "an unchanged file passes the gate"
   source = "twice : u64 -> u64\ntwice n = n + n\n"
-  (gate (Path.new "probe.vlt") source source).passed!
+  assert $ (gate (Path.new "probe.vlt") source source).passed!
 
 test "a changed body fails the gate, and names the line"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
   after  = "twice : u64 -> u64\ntwice n = n * 2\n"
-  | gate (Path.new "probe.vlt") before after is Gate.Differs { line, .. } = line > 0
-  | _                                                                     = false
+  named =
+    | gate (Path.new "probe.vlt") before after is Gate.Differs { line, .. } = line > 0
+    | _                                                                     = false
+  assert named
 
 test "a spelling change with the same lowering passes"
-  before = "pick : u64 -> u64\npick n = n |> .max 3\n"
+  before = "pick : u64 -> u64\npick n = n.max 3\n"
   after  = "pick : u64 -> u64\npick n = .max 3 n\n"
-  (gate (Path.new "probe.vlt") before after).passed!
+  assert $ (gate (Path.new "probe.vlt") before after).passed!
 
 test "the spelling the gate forgives stops at a string literal"
   assert_eq (normalised "f(a, b) {{ (x) }}") (normalised "f(a b) x")
@@ -986,8 +988,10 @@ test "only an unreadable original asks for the recorded output"
 
 test "source the compiler cannot read is rejected, not compared"
   before = "twice : u64 -> u64\ntwice n = n + n\n"
-  | gate (Path.new "probe.vlt") before "twice n = = =\n" is Gate.Unreadable { side, .. } = side == Side.Migrated
-  | _                                                                                    = false
+  refused =
+    | gate (Path.new "probe.vlt") before "twice n = = =\n" is Gate.Unreadable { side, .. } = side == Side.Migrated
+    | _                                                                                    = false
+  assert refused
 
 test "a renamed local passes the alpha gate, and the same change fails the strict one"
   before  = "pick : u64 -> u64\npick n =\n  probe = n + 1\n  probe * 2\n"
