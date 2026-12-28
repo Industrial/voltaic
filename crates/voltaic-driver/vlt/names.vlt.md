@@ -170,7 +170,9 @@ std_path name = (STD_NAMES.iter!.find (row -> row.0 == name)).map (row -> row.1)
 ```
 
 `taken_names` lists the names the file already has: imported, declared, or exported by
-a module it globs.
+a module it globs. `imported_names` takes the last segment of each name an import
+brings in, whether the path is written with `::` or with dots (#702): a dotted
+`pub import inner.Thing` in a dependency's `lib` re-exports `Thing`, not `inner.Thing`.
 
 ```voltaic
 taken_names : &Program -> &str -> Vec String
@@ -194,7 +196,8 @@ imported_names path =
   loop
     Some piece = it.next () else break
     named = (piece.rsplit " as ").next!.unwrap_or ""
-    word  = ((named.rsplit "::").next!.unwrap_or "").trim!
+    last  = (named.rsplit "::").next!.unwrap_or ""
+    word  = ((last.rsplit '.').next!.unwrap_or "").trim!
     | not word.is_empty! = names.push word.to_string!
   names
 

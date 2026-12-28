@@ -2357,6 +2357,48 @@ fn sums(xs: Vec<u64>) -> u64 {
     }
     found
 }
+=== crates/voltaic-cli/tests/dotted_reexport/downcrate/show.vlt.md
+//! # The dependant
+//!
+//! It names `Thing` and `Other` without importing either, so both `use` lines must be implied from the upstream `lib`.
+
+pub fn size(t: &Thing) -> u32 {
+    t.n
+}
+
+pub fn other(o: &Other) -> u32 {
+    o.m
+}
+=== crates/voltaic-cli/tests/dotted_reexport/upcrate/inner.vlt.md
+//! # The dotted re-export's type
+//!
+//! `Thing` is what `lib` re-exports as `inner.Thing`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Thing {
+    pub n: u32,
+}
+=== crates/voltaic-cli/tests/dotted_reexport/upcrate/lib.vlt.md
+//! # The upstream crate's root
+//!
+//! It re-exports `Thing` with a dotted single-name import and `Other` with `::`, from two modules so `voltaic fmt` keeps them as two lines (#702).
+
+pub mod inner;
+
+pub mod outer;
+
+pub use inner::Thing;
+
+pub use outer::Other;
+=== crates/voltaic-cli/tests/dotted_reexport/upcrate/outer.vlt.md
+//! # The `::` re-export's type
+//!
+//! `Other` is what `lib` re-exports as `outer::Other`, the control case.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Other {
+    pub m: u32,
+}
 === crates/voltaic-cli/tests/eval/definitions.vlt
 const fn double(x: i32) -> i32 {
     x * 2
