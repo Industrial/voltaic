@@ -14,20 +14,6 @@ fn emitted(name: &str) -> String {
   support::transpile_path(&fixture(name)).rust.clone()
 }
 
-/// An erased item leaves no blank line behind, so the output is rustfmt-clean.
-#[test]
-fn an_item_that_emits_no_rust_leaves_no_blank_line() {
-  if !support::rustfmt_available() {
-    return;
-  }
-  let rust = emitted("literate_no_rust_items.vlt.md");
-  assert!(
-    !rust.contains("\n\n\n"),
-    "two blank lines in a row:\n{rust}"
-  );
-  assert_eq!(rust, support::rustfmt(&rust), "rustfmt would reformat it");
-}
-
 /// The prose above a receiver equation is one doc comment, not two.
 #[test]
 fn prose_above_a_receiver_equation_is_written_once() {
@@ -51,7 +37,6 @@ fn every_fixture_runs_and_prints_its_expectation() {
     return;
   }
   for name in [
-    "literate_no_rust_items",
     "literate_receiver_prose",
     "literate_bare_cr",
   ] {

@@ -1,7 +1,8 @@
 # specialised_sites
 
 Issue #87, run: a template called in a comprehension, a section, a `where`
-function and the function `over` applies. Each call is lowered to the copy
+function and an assignment through a field (the function `over` applied until #536
+removed it). Each call is lowered to the copy
 and prints what the template would.
 
 ```voltaic
@@ -45,7 +46,7 @@ joined x y = inner x y
 
 refill : &mut Slot -> ()
 refill s =
-  over (.held) (\x -> kept x x) s
+  s.held = kept s.held s.held
   ()
 
 main : ()

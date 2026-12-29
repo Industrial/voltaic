@@ -79,7 +79,7 @@ of one the project's load-bearing constraint.
 > be named `<+>`, so the emitter would have to invent one, which is the
 > fabricated API doc 03 §8.7 refuses for default arguments.
 >
-> `examples/operator.vlt.md` is the witness, `docs/GRAMMAR.md` grades it, and plan
+> `examples/operator.vlt.md` was the witness (`tests/unreachable/operator.vlt.md` since #536 removed the construct, below), and plan
 > 90 §1.1 has the correction in full. This is the third row in this document
 > whose *reason* was replaced rather than whose verdict was reversed on new
 > evidence — plan 47 §1.4 restated two that cited a deleted section, and the
@@ -110,7 +110,7 @@ of one the project's load-bearing constraint.
 >
 > What plan 87 did ship is pattern **synonyms**, which lower by textual
 > substitution and so leave the `match` intact — `docs/GRAMMAR.md` grades them
-> and `examples/synonym.vlt.md` is the witness.
+> and `examples/synonym.vlt.md` was the witness, until #536 removed them (below).
 
 ## Declined because Rust has no target for it
 
@@ -585,3 +585,28 @@ document a reader of the repository will open is this one.
 | Lifted | By | On |
 |---|---|---|
 | Deleting the expression-level `&x` / `&mut x` operator (the row under *Declined because it contradicts a published rule*) | owner, 2026-12-23, #503 ruling 11 | **Edited above by #514**, with doc 140 §6's wording, once the borrow fallback shipped: struck through, with its limits. Recorded here so the row's edit is read as a ruling and not a drift |
+
+## Voltaic 4: removed by the construct census (#536)
+
+#536 counted every reachable construct of `docs/GRAMMAR.md` across the compiler's own source,
+the examples and the nixos-dotfiles Voltaic tools (`docs/CONSTRUCT_CENSUS.md`). #503 named four
+first candidates for deletion. Each witness was checked by hand (doc 144 §2.2's limit 2): each
+construct is used in **no** file of the compiler or of the dotfiles corpus, all 253 dotfiles
+sources included and not only the 81 that lex, so each existed for its own example. The owner
+ruled on 2026-12-28 that the removals the documents propose land without further sign-off,
+listed for veto at review. Each still parses, so `voltaic migrate` can read a 3.x file, and is
+`VLT0118` anywhere else. `crates/voltaic-cli/tests/concept_budget.rs` holds the surviving count,
+so a construct added later needs one deleted.
+
+| Construct | From | Reason |
+|---|---|---|
+| Operator declaration, `infixl 6 <+> = merge`, `infixr`, `infix` | plan 90 (Voltaic's own) | **Removed 2026-12-28 (#536).** 0 compiler files, 0 dotfiles files. It gave an existing function a second spelling and emitted no item, so the call it lowered to says the same with nothing to learn: a fixity table, three words and a precedence interleave go with it. The entry *added by plan 90* above records why it was admitted; this records why it leaves. `voltaic migrate`'s `operator` rewrite writes every use as the call and deletes the declaration; `tests/unreachable/operator.vlt.md` is the old example, failing |
+| Pattern synonyms, `pattern Both a b = (Some a, Some b)` | plan 87 (Voltaic's own) | **Removed 2026-12-28 (#536).** 0 compiler files and 0 dotfiles files by hand: the census's 6 and 1 were its witness, `pattern` then a name then `=`, matching bindings named `pattern`. A use was the pattern substituted at emit time, so the written-out pattern is the same program; view patterns stay declined above for the reason they were. `voltaic migrate`'s `synonym` rewrite substitutes every use and deletes the declaration; `tests/unreachable/synonym.vlt.md` fails |
+| `over`, functional update through a path | plan 88 leaf 3 (Voltaic's own) | **Removed 2026-12-28 (#536).** 0 compiler files, 0 dotfiles files. It saved writing a path twice in an assignment, `p.addr.code = doubled p.addr.code`, which is the program it lowered to. The composed selector `(.a.b.c)` stays: it generalises `(.name)` rather than adding a concept, and #503 named only `over`. `voltaic migrate`'s `over` rewrite writes the assignment; `tests/unreachable/over.vlt.md` fails |
+| Broadcasting `.+ .- .* ./` | #146 (doc 03 §10.2, reinstated) | **Removed 2026-12-28 (#536).** 0 compiler files, 0 dotfiles files. Four tokens, a Lattice shape analysis and a driver pass for element-wise arithmetic that an iterator chain writes. **No migration rewrite**: Lattice chose among three lowerings (a zip after a length assertion, `array::from_fn`, a scalar map) from the operands' types, which the source does not name, so a textual rewrite cannot know which to write. The refusal's help names the iteration; `tests/unreachable/broadcast.vlt.md` fails |
+
+Not removed, though named beside these: the **composed selector** (above); **ranged
+integers** (0 / 1 / 0, but #536 asks only that they be *weighed* with refined `data` and
+contracts as one `where` form, a merge rather than a removal, which no document proposes
+yet); and the **refinement rows**, whose 0 / 0 / 0 is a witness that does not match the 3.x
+surface (doc 144 §2.2's limit 2), not an absence of users.

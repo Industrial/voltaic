@@ -32,17 +32,9 @@ need a runtime. A panic in a worker reaches the caller with its own message.
 
 ## Broadcasting
 
-{{#include ../../../examples/broadcast.vlt.md:2:}}
-
-An operation applied to a collection distributes over its elements, which
-removes the most common one-line `map`. `.+ .- .* ./` are the element-wise
-forms of the four arithmetic operators: `prices .* quantities` multiplies two
-slices pairwise after checking their lengths match, `prices .* 0.5` scales
-every element, and two arrays give an array whose length rustc checks. The
-lowering is chosen from both operands' types, and a broadcast whose types
-Voltaic cannot see is refused rather than guessed. Where it is not what you
-want, write the `.map`: a section such as `(+ 1)` or `(.len)` keeps it short,
-as [Expressions and operators](expressions.md#operator-sections) shows.
+`.+ .- .* ./` were removed in Voltaic 4 by the construct census (#536,
+`docs/DECLINED.md`): nothing outside their own example used them. Write the
+iteration they stood for, `xs.iter!.zip ys.iter!` mapped with the operator.
 
 ## Collect targets
 

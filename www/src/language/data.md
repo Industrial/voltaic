@@ -51,11 +51,12 @@ cannot share a module.** `TokenKind::Or` and `Keyword::Or` in one file is
 Field punning in initialisation as well as in patterns: a field whose value is
 a variable of the same name needs naming only once.
 
-## Updating through a path
+## Selecting through a path
 
-`over` updates a nested field and returns the updated value, which is the
-construct that replaces a chain of intermediate bindings. It is also the only
-place the grammar reaches a method reference.
+`(.a.b.c)` selects a nested field. Updating one is an assignment through the
+place, `p.addr.zip.code = doubled p.addr.zip.code`: `over`, which wrote the path
+once, was removed in Voltaic 4 by the construct census (#536,
+`docs/DECLINED.md`), and `voltaic migrate` writes the assignment.
 
 {{#include ../../../examples/optic.vlt.md:2:}}
 

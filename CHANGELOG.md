@@ -13,6 +13,17 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **Four constructs are removed by the construct census** (#536, `docs/DECLINED.md`):
+  operator declarations (`infixl`, `infixr`, `infix`), pattern synonyms, `over` and the
+  broadcast operators `.+ .- .* ./`. Each was used in no file of the compiler's source or
+  the nixos-dotfiles tools, checked by hand. Each still parses and is `VLT0118` with a help
+  naming its replacement; `voltaic migrate` reads it and its new `operator`, `synonym` and
+  `over` rewrites write the call, the written-out pattern and the assignment, each gated
+  on the same Rust. A broadcast has no rewrite, since its lowering depended on types. The
+  examples moved to `tests/unreachable/`, `docs/GRAMMAR.md` grades the four rows
+  `UNREACHABLE`, and `concept_budget.rs` asserts the 150 reachable constructs that remain,
+  so a new construct needs one deleted.
+
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

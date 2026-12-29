@@ -243,37 +243,6 @@ fn a_restructured_line_underlines_the_statement() {
   );
 }
 
-/// #146: two arrays of different lengths under a broadcast. Voltaic leaves the
-/// length check to rustc, whose mismatched-types error lands on the `.+`.
-#[test]
-fn unequal_arrays_under_a_broadcast_are_rustcs_error() {
-  if support::skip_without_rustc("unequal_arrays_under_a_broadcast_are_rustcs_error") {
-    return;
-  }
-  let checked = check("broadcast_unequal_arrays");
-  assert!(!checked.success);
-  assert!(
-    checked.stderr.contains("error[E0308]")
-      && checked
-        .stderr
-        .contains("size of 3, found one with a size of 4"),
-    "rustc's mismatched-types error on the array lengths:\n{}",
-    checked.stderr
-  );
-  assert!(
-    checked
-      .stderr
-      .contains("broadcast_unequal_arrays.vlt.md:11:14"),
-    "reported against the `.+` on line 7 of the .vlt:\n{}",
-    checked.stderr
-  );
-  assert!(
-    !checked.stderr.contains(".vrs"),
-    "never against the generated Rust:\n{}",
-    checked.stderr
-  );
-}
-
 /// #133: an ascription never converts. `n : u8` on an `i32` is rustc's `E0308`;
 /// the converting spelling is `n as u8`.
 #[test]

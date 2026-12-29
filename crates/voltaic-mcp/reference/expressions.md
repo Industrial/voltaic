@@ -11,12 +11,9 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Operators and precedence | `PASSTHROUGH` | `examples/expressions.vlt.md` — `and`, `or` and `not` stand at the rungs of `&&`, `\|\|` and `!` (#506; the row *Boolean words* below) |
 | Boolean words `and` `or` `not` | `SUGARED` | `crates/voltaic-cli/tests/run/not_precedence.vlt.md` — #506, doc 139 §3. The 4.0 spellings of `&&`, `\|\|` and `!`, at the same rungs and building the same nodes, so the Rust is byte-identical. `or` is a keyword; `and` and `not` are still names in the window and read as operators only where an operand follows. `not` is also bitwise not. Both spellings parse until batch 10 (`crates/voltaic-parser/tests/both_spellings/words_40.vlt.md`) |
 | Chained comparisons | `SUGARED` | `crates/voltaic-cli/tests/run/chained_comparison.vlt.md` — #147. `0 <= i < n` is `0 <= i && i < n`, as in Python. A chain runs one way: `<` and `<=` together, or `>` and `>=` together. A mixed chain (`a < b > c`) and any chain through `==` or `!=` is `VLT0125` (`crates/voltaic-cli/tests/ui/chained_comparison_direction.vlt.md`), whose help spells the `&&`. A middle operand that is a name, a path or a literal is written twice; any other middle is bound once to a `__vlt_m` reference in a block, so a call in the middle runs once, and an operand after a failed comparison is not evaluated. `(a < b) < c` keeps comparing a `bool`, so rustc still judges it. Rust rejects every chained comparison, so no program that compiled before changes |
-| Broadcasting `.+ .- .* ./` | `SUGARED` | `examples/broadcast.vlt.md` — #146, reinstating doc 03 §10.2's operators against doc 18 §7's deletion, on the owner's rulings of 2026-12-12. Each is one token and binds like its scalar operator. **Lattice picks the lowering from both operands' inferred types**, which is doc 90–92's licence to compute what the emitter writes: two slices or `Vec`s (or a mix with an array) become `a.iter().zip(b.iter()).map(…)` after one `assert_eq!` on the lengths, so a function holding one gains `panic` in its row and `voltaic sig --deny panic` sees it; two arrays become `std::array::from_fn::<_, N, _>(…)` with both bound in one `[&a, &b]`, so a length mismatch is rustc's `E0308` against the `.vlt` (`crates/voltaic-cli/tests/check/broadcast_unequal_arrays.vlt.md`); a number on exactly one side maps over the other. Operands are evaluated once, in a `match`. The result of a zip or a map is an iterator, which the caller collects. A broadcast whose operand type Lattice cannot tell is refused, never guessed (`crates/voltaic-cli/tests/ui/broadcast_unknown.vlt.md`), and so are an iterator, whose length cannot be checked (`crates/voltaic-cli/tests/ui/broadcast_stream.vlt.md`), a broadcast over another broadcast (`crates/voltaic-cli/tests/ui/broadcast_nested.vlt.md`), two numbers (`crates/voltaic-cli/tests/ui/broadcast_scalars.vlt.md`), any other type (`crates/voltaic-cli/tests/ui/broadcast_foreign.vlt.md`) and a section such as `(.* 2)` (`crates/voltaic-cli/tests/ui/broadcast_section.vlt.md`), each `VLT0139` |
 | Parallel comprehension `par [...]` | `SUGARED` | `examples/parallel.vlt.md` — #154, on the owner's rulings of 2026-12-12. `par [square n \| n in xs]` runs the body on several threads and returns the list the sequential comprehension would, **in the same order**. It lowers to `std::thread::scope`: the first generator's source is collected on the calling thread, cut into one chunk per `available_parallelism ()` (falling back to 1, no minimum chunk size, no override), and each chunk runs the sequential comprehension on its own worker, guards and later generators included; the workers are joined in order. Nothing outside `std` is named, and `docs/DECLINED.md` records that this is not an executor: OS threads only, no `async` in the body. **The body's row may hold only `panic`**: `io`, `mut`, `async`, `fail`, `none` and `diverge` are `VLT0154`, as is a body calling a function parameter, whose row is its caller's. A local assignment inside a called function counts as `mut`, and since #153 numeric recursion as `diverge`, so both are refused. `Send` and `Sync` are rustc's. A worker's panic is re-raised with `std::panic::resume_unwind` and its own payload, and the expression's row gains `panic`. A nested `par` is allowed and oversubscribes. `par` is a **contextual word**, the construct only directly before `[`; a list literal there is `VLT0154`, and a function named `par` is applied to a list with `$`. Set and map comprehensions take no `par` in v1 (`docs/108 - 110 - Safe Data Parallelism.md`). The compiler never writes `par`; since #528 the language server offers it, as the lint `VLT1007` (`allow` by default) and a code action, on a sequential list comprehension whose body `par` admits, whose types are known-sendable and whose body is not trivial (`crates/voltaic-cli/tests/lint/par_eligible.vlt.md`, doc 141 §8) |
 | Borrow, mutable borrow and clone at a use | `SUGARED` | `crates/voltaic-cli/tests/run/mode_ascription.vlt.md`. Plan 96 leaf 5, doc 86 §6.5. A mode name glued to an operand with `@` ascribes that mode: `a@clone` is `a.clone()`, `a@shared` is `&a`, `a@unique` is `&mut a`, and `a@owned` is `a`, pinned. `@clone` is the only way a `.clone()` reaches the output. A spaced `x @ p` is still the binding pattern, a bare `@name` is still `self.name`, and the four names are contextual, not keywords. The `&` and `&mut` prefixes still parse, and row 99 wave 8 (#289, done) infers the borrow of a non-receiver argument, and the `&` operator is kept for signed callees by decision (#344) |
 | Borrows and `mut` inferred | `SUGARED` | `crates/voltaic-cli/tests/run/borrow_inferred_same_file.vlt.md`, `crates/voltaic-cli/tests/run/mut_inferred_assign.vlt.md` — #514, doc 141 §6, and #518, doc 141 §4. An argument written bare to a parameter typed `&T` or `&mut T` is emitted `&x` / `&mut x`, across files and methods through the sidecars; a binding, parameter or pattern binder written without `mut` is emitted `mut` when Lattice finds a use that mutates it (an assignment, a `&mut` borrow, a `&mut self` method, a called `FnMut` closure). A local named in a `rust` block is taken as possibly mutated. What Voltaic cannot see stays rustc's verdict, mapped back with a help (`crates/voltaic-cli/tests/check/borrow_unknown_callee.vlt.md`, `crates/voltaic-cli/tests/check/mut_unknown_receiver.vlt.md`); a move is never cloned (`crates/voltaic-cli/tests/check/borrow_moved_then_used.vlt.md`). The `migrate4/borrow` and `migrate4/mut` rewrites delete what the inference restores |
-| Functional update through a path | `SUGARED` | `examples/optic.vlt.md`'s `over` — plan 88 leaf 3. `over (.addr.zip.code) doubled target` is `target.addr.zip.code = doubled(target.addr.zip.code)`: the path is said **once** in the source and twice in the output, because Rust has no other spelling for *apply through a place*. That is the construct's whole argument — two spellings of one path that must agree is the shape of a typo that type-checks, and `target.addr.zip.code := doubled target.addr.zip.town` compiles whenever both fields are the same type. The lowering is an **assignment through the place**, so nothing is moved, nothing is cloned and rustc judges the borrow; the emitted Rust is byte-identical to the `:=` form. The function is read as an *atom*, which is what lets it be a bare method reference — `over (.addr.city) .to_uppercase u` — because the place is a separate atom rather than the method's receiver. `over` is Voltaic's **fourth contextual keyword**, settled by three tokens: the word, `(`, then `.`. `VLT0127` refuses a selector that is not a path; an operator section cannot reach it, because the dispatch requires `(.` |
-| Operator declaration | `SUGARED` | `examples/operator.vlt.md` — plan 90. **Rust has no custom operator at all**, and `docs/DECLINED.md` refused this for that reason — *"no Rust lowering target exists"* — which plan 90 §1.1 corrected: the surface already carries six operators Rust has no counterpart for, and every one lowers to an ordinary expression. `infixl 6 <+> = merge` gives an **existing** function a spelling and a fixity and emits no item, so `a <+> b` is `merge(a, b)`: nothing is declared, nothing renamed, and go-to-definition has somewhere real to go. A Haskell-style *definition* stays out of reach, because no Rust function can be named `<+>` and inventing one is the fabricated API doc 03 §8.7 refuses. The spelling set is **closed** — twelve `<` · *char* · `>` forms — which is what kept the lexer static where §1.3 priced a permanent pre-pass over raw source; an undeclared use is `VLT0123` from the parser, where declaration order is already known. Precedence is Haskell's 0-9, mapped to the even binding powers between `.` and `+` (`|>` was deleted by row 99 wave 3, #289, and is `VLT0118`), so every user operator binds looser than arithmetic. `infix` is non-associative by **diagnostic** (`VLT0125`), because a Pratt loop's powers can only group one way. `infix`/`infixl`/`infixr` are contextual, settled by a three-token lookahead |
 | Method calls, field access | `SUGARED` | `examples/receiver_first.vlt.md`, `examples/comprehension.vlt.md`, `examples/application.vlt.md`. **Regraded by row 104 leaf 1**, and the row gained a citation rather than a grade: it cited only the last two, and **neither witnesses the receiver-first form** — the spelling row 103 wrote the whole compiler in, 8,479 call sites. `examples/receiver_first.vlt.md` does witness it and was simply not cited, which is a weaker defect than an unwitnessed row and a real one: the gate resolves a row's evidence and cannot tell that a *better* witness exists.<br><br>**Three forms, and position decides which.** `recv.name` with nothing after it is a **field read**. `recv.name args` is a **method call, receiver first**. `recv.name ()` is a method call taking **no** arguments — the parentheses are the whole difference from the field read, since `h.items.len` would select a field called `len`. A `.` in *head* position is still a call with the receiver **last**, so `.len xs` and `.insert k v m` both remain live; doc 97 §1.3 deletion 4 retires receiver-last from the compiler's own source, not from the language. `(.age)` is the selector because a `)` follows the name.<br><br>**Chaining needs no parentheses between zero-argument links** — `h.items.len ().count_ones ()` — on two type-free parser rules: no postfix is meaningful on a unit literal, so the `()` stays the empty argument list rather than becoming an argument; and an application continues its own postfix chain, without which the `?` in `x.ok ()?` would dangle. A link that **carries arguments** does need its receiver bracketed — `((h.items.iter ()).map (\n -> *n * 2)).collect ()` — because `(g x).y` is a legitimate expression and there is nothing type-free to decline.<br><br>A method whose name is a Voltaic keyword was **unspellable** until heimdall gap G19, which is what plan 55 leaf 7 bought back for one: `Ordering::then` was `VLT0103` while `then` was reserved, and `examples/control.vlt.md`'s `ordered` now writes it. Now **any keyword but `await` is a name after `.` and after `::`**, because only a name can stand there: `first.or fallback`, `.or fallback None`, `Option::or None fallback` (`examples/keyword_members.vlt.md`), and `e.catch ()`, `e.with ()`, `e.union ()` against a library's own methods (`crates/voltaic-cli/tests/run/keyword_members.vlt.md`). The emitter writes a member or path segment that Rust reserves as its raw identifier, so `e.type ()` is `e.r#type()`; `union`, only contextual in Rust, stays bare. A keyword as a *bare* identifier — a binder named `loop` or `is` — is still refused (`guard`, `case` and `of` were the examples here until row 99 wave 2 deleted them, #189 and #32; they are ordinary names now).<br><br>**A parenthesised field read is a value, and applying it calls the value**: `(m.f) x` emits `(m.f)(x)`, where `m.f x` is the method call `m.f(x)`. Until issue #20 both emitted `m.f(x)`, which rustc refuses as `E0599` when `f` is a field holding a function; `examples/function_pointer.vlt.md`. A deeper line that begins with `.name` continues the **whole chain**, also after a link that took arguments (#667, `crates/voltaic-cli/tests/run/chain_after_arguments.vlt.md`, `tree-sitter-voltaic/test/corpus/dot_chain_lines.txt`): `s`, then `.replace "a" "b"`, then `.to_uppercase ()` is `s.replace("a", "b").to_uppercase()`. It used to attach to the last argument. On one line a `.name` after an argument still belongs to that argument **4.0 (#509):** `recv.name!` is the no-argument call `recv.name ()`, and `(m.f)!` calls a field holding a function; both lower to the same node as the `()` spelling, which keeps working in the window (`crates/voltaic-cli/tests/run/bang_call.vlt.md`) |
 | Function calls | `SUGARED` | `examples/hello.vlt.md` — parenless application, Haskell's rule (doc 18 §2.1). **4.0 (#509):** `f!` glued after a name, path, `.member` or `)` is the call with no arguments, `f ()`; an argument juxtaposed after it is `VLT0172` (`crates/voltaic-cli/tests/ui/bang_apply.vlt.md`) |
 | Dotted paths `std.fs.read_to_string` | `SUGARED` | `crates/voltaic-cli/tests/run/dotted_paths.vlt.md` — #512, doc 141 §1. `.` separates modules, types and associated items as well as fields and methods; a chain whose head is a bare name is read by doc 141 §1.3's order (a value in scope, a module, a type, then letter case) by the driver pass `dotted`, into the `Path` the `::` spelling builds, so the Rust is byte-identical. `VLT0502` names an ambiguous head (`crates/voltaic-cli/tests/ui/dotted_ambiguous.vlt.md`), `VLT0503` an unknown one (`crates/voltaic-cli/tests/ui/dotted_unknown.vlt.md`). `::` still parses in the window; `migrate4/dotted` respells it |
@@ -51,46 +48,15 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 
 ## Constructs a program cannot write
 
+- Broadcasting `.+ .- .* ./` (`UNREACHABLE`)
+- Functional update through a path (`UNREACHABLE`)
+- Operator declaration (`UNREACHABLE`)
 - Qualified paths `<T as Trait>::f` (`UNREACHABLE`)
 - `unsafe` blocks (`HATCHED`)
 
 ## Examples
 
 One program per construct, as cited by the rows above first.
-
-### `examples/broadcast.vlt.md`
-
-```voltaic
-revenue : &[f64] -> &[f64] -> f64
-revenue prices quantities = (prices .* quantities).sum ()
-
-spread : Vec i64 -> Vec i64 -> Vec i64
-spread highs lows = (highs .- lows).collect ()
-
-discounted : &[f64] -> f64 -> Vec f64
-discounted prices rate = (prices .* rate).collect ()
-
-reciprocals : &[f64] -> Vec f64
-reciprocals xs = (1.0 ./ xs).collect ()
-
-summed : [i32; 3] -> [i32; 3] -> [i32; 3]
-summed a b = a .+ b
-
-tripled : [i32; 3] -> [i32; 3]
-tripled a = a .* 3
-
-main : ()
-main =
-  println! \-> "{(revenue (&[1.5, 2.0]) (&[2.0, 3.0]))}"
-  println! \-> "{(spread (vec! [10, 20]) (vec! [3, 5])) | ?}"
-  println! \-> "{(discounted (&[10.0, 20.0]) 0.5) | ?}"
-  println! \-> "{(reciprocals (&[2.0, 4.0])) | ?}"
-  a = [1, 2, 3]
-  b = [10, 20, 30]
-  println! \-> "{(summed a b) | ?}"
-  println! \-> "{(tripled a) | ?}"
-  ()
-```
 
 ### `examples/parallel.vlt.md`
 
@@ -118,106 +84,6 @@ main =
   starts = [27, 97, 871] : Vec u64
   labels = par [label s | s in starts]
   println! \-> "{labels | ?}"
-  ()
-```
-
-### `examples/optic.vlt.md`
-
-```voltaic
-@derive Debug Clone Copy
-data Zip
-  code u32
-
-@derive Debug Clone Copy
-data Address
-  zip Zip
-
-@derive Debug Clone Copy
-data Person
-  age  u32
-  addr Address
-
-ages : &[Person] -> Vec u32
-ages people = (people.iter ().map (.age)).collect ()
-
-zips : &[Person] -> Vec Zip
-zips people = (people.iter ().map (.addr.zip)).collect ()
-
-codes : &[Person] -> Vec u32
-codes people = (people.iter ().map (.addr.zip.code)).collect ()
-
-doubled : u32 -> u32
-doubled n = n * 2
-
-succ : u32 -> u32
-succ n = n + 1
-
-main : ()
-main =
-  one = Person {
-    age = 36,
-    addr = Address {
-      zip = Zip {
-        code = 22,
-      },
-    },
-  }
-  two = Person {
-    age = 24,
-    addr = Address {
-      zip = Zip {
-        code = 11,
-      },
-    },
-  }
-  mut all : Vec Person = [one, two].into_iter ().collect ()
-  println! \-> "{(ages (&all)) | ?}"
-  println! \-> "{(codes (&all)) | ?}"
-  println! \-> "{(.len (zips (&all)))}"
-  (&mut all).sort_by_key (.addr.zip.code)
-  println! \-> "{(codes (&all)) | ?}"
-  mut target = one
-  over (.addr.zip.code) doubled target
-  println! \-> "{target.addr.zip.code}"
-  over (.age) succ target
-  println! \-> "{target.age}"
-  ()
-```
-
-### `examples/operator.vlt.md`
-
-```voltaic
-merge : BTreeSet u32 -> BTreeSet u32 -> BTreeSet u32
-merge a b =
-  mut out = a
-  out.extend b
-  out
-
-diff : u32 -> u32 -> u32
-diff n m = n - m
-
-set : &[u32] -> BTreeSet u32
-set xs = xs.iter ().copied ().collect ()
-
-infixl 6 <+> = merge
-
-infixr 2 <-> = diff
-
-infix 4 <=> = u32::max
-
-pub main : ()
-main =
-  a      = set $ &[1, 2]
-  b      = set $ &[2, 3]
-  c      = set $ &[9]
-  joined = a <+> b <+> c
-  println! \-> "{joined | ?}"
-  stepped = 9 <-> 4 <-> 2
-  println! \-> "{stepped}"
-  mixed = 9 <-> 2 + 3
-  println! \-> "{mixed}"
-  larger = 7 <=> 4
-  println! \-> "{larger}"
   ()
 ```
 
@@ -495,6 +361,64 @@ main =
     ...q
   }
   println! \-> "{s.x} {s.y}"
+  ()
+```
+
+### `examples/optic.vlt.md`
+
+```voltaic
+@derive Debug Clone Copy
+data Zip
+  code u32
+
+@derive Debug Clone Copy
+data Address
+  zip Zip
+
+@derive Debug Clone Copy
+data Person
+  age  u32
+  addr Address
+
+ages : &[Person] -> Vec u32
+ages people = (people.iter ().map (.age)).collect ()
+
+zips : &[Person] -> Vec Zip
+zips people = (people.iter ().map (.addr.zip)).collect ()
+
+codes : &[Person] -> Vec u32
+codes people = (people.iter ().map (.addr.zip.code)).collect ()
+
+doubled : u32 -> u32
+doubled n = n * 2
+
+main : ()
+main =
+  one = Person {
+    age = 36,
+    addr = Address {
+      zip = Zip {
+        code = 22,
+      },
+    },
+  }
+  two = Person {
+    age = 24,
+    addr = Address {
+      zip = Zip {
+        code = 11,
+      },
+    },
+  }
+  mut all : Vec Person = [one, two].into_iter ().collect ()
+  println! \-> "{(ages (&all)) | ?}"
+  println! \-> "{(codes (&all)) | ?}"
+  println! \-> "{(.len (zips (&all)))}"
+  (&mut all).sort_by_key (.addr.zip.code)
+  println! \-> "{(codes (&all)) | ?}"
+  mut target = one
+  target.addr.zip.code = doubled target.addr.zip.code
+  println! \-> "{target.addr.zip.code}"
   ()
 ```
 

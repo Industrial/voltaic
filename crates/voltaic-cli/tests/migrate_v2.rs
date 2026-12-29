@@ -35,6 +35,13 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 /// (batch 6's formatter and hole work, #512).
 const REFUSED_4: [(&str, &str); 1] = [("strings", "dotted")];
 
+/// Programs holding a construct #536's census removed (`docs/DECLINED.md`): a
+/// declared operator, `over` and a pattern synonym. The first run's 3.x passes
+/// leave them in place, so the guide's second run, the 4.0 default pass, is what
+/// writes the call, the assignment and the pattern, and only then does the file
+/// build again.
+const CULLED: [&str; 3] = ["operator", "optic", "synonym"];
+
 fn fixtures() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/migrate/v2")
 }
@@ -90,7 +97,10 @@ fn voltaic(args: &[&str], dir: &Path) -> Output {
 fn migrate(name: &str, dir: &Path) -> (bool, String) {
   let file = format!("{name}.vlt");
   voltaic(&["migrate", "--interpolation", &file], dir);
-  let out = voltaic(&["migrate", &file], dir);
+  let mut out = voltaic(&["migrate", &file], dir);
+  if CULLED.contains(&name) && out.status.success() {
+    out = voltaic(&["migrate", &file], dir);
+  }
   (
     out.status.success(),
     format!(

@@ -678,16 +678,6 @@ const WITNESSES: &[Covers] = &[
     spelling: "`(.addr.zip)` and `(.addr.zip.code)`",
     witness: Witness::Toks(&["(", ".", "«id»", ".", "«id»", ")"]),
   },
-  // --- plan 88 leaf 3's `over` ---
-  //
-  // Three tokens, which is the same three the parser's dispatch reads: the
-  // word, `(`, then `.`. A witness on `over` alone would be satisfied by a
-  // program that calls a function of that name.
-  Covers {
-    row: "Functional update through a path",
-    spelling: "`over (.addr.zip.code) doubled target`",
-    witness: Witness::Toks(&["over", "(", "."]),
-  },
   // #154's `par`: the two tokens the parser's dispatch reads, the word and
   // then `[`. `par` alone would be satisfied by a function of that name.
   Covers {
@@ -749,16 +739,6 @@ const WITNESSES: &[Covers] = &[
       Witness::Toks(&["&", "raw", "mut"]),
     ]),
   },
-  // --- plan 90's operator declarations ---
-  //
-  // Three tokens, which is the same three `Parser::item`'s dispatch reads: the
-  // fixity word, the precedence literal, and the operator. A witness on the
-  // word alone would be satisfied by a program with a binding named `infixl`.
-  Covers {
-    row: "Operator declaration",
-    spelling: "`infixl 6 <+> = merge`, and `a <+> b` emitting `merge(a, b)`",
-    witness: Witness::Toks(&["infixl", "«int»", "<+>"]),
-  },
   // #141's quantity: a number, then a unit written without spaces. The
   // superscript is what no other construct produces, so the witness cannot be
   // satisfied by a division that happens to sit after a literal.
@@ -774,19 +754,13 @@ const WITNESSES: &[Covers] = &[
     spelling: "`data Percent = 0..=100` (#156)",
     witness: Witness::Toks(&["data", "«id»", "=", "«int»", "..=", "«int»"]),
   },
-  // --- plan 87's pattern synonyms ---
-  Covers {
-    row: "Pattern synonyms",
-    spelling: "`pattern Origin = (0, 0)` and `pattern Both a b = (Some a, Some b)`",
-    witness: Witness::Toks(&["pattern", "«id»", "="]),
-  },
   Covers {
     row: "A bare constructor as a clause's whole pattern",
     // A clause whose only pattern is an upper-case name, then `=`. The
     // `«id»` placeholder does not distinguish case, so the witness leans on
     // the *shape* — a name, a name, `=` at item level — which an ordinary
     // two-name equation head also has. That is accepted: the row is about the
-    // emitted parameter, and `examples/synonym.vlt.md` is where it is asserted by
+    // emitted parameter, and `examples/data.vlt.md` is where it is asserted by
     // running.
     spelling: "`describe Origin = \"the origin\"`",
     witness: Witness::Toks(&["«id»", "«id»", "=", "«str»"]),
@@ -937,14 +911,6 @@ const WITNESSES: &[Covers] = &[
     row: "Chained comparisons",
     spelling: "`0 <= i < n`, two comparisons in one run with a name between them (#147)",
     witness: Witness::Toks(&["<=", "«id»", "<"]),
-  },
-  Covers {
-    row: "Broadcasting .+ .- .* ./",
-    spelling: "`prices .* quantities` and `a .+ b`, a broadcast between two names (#146)",
-    witness: Witness::All(&[
-      Witness::Toks(&["«id»", ".*", "«id»"]),
-      Witness::Toks(&["«id»", ".+", "«id»"]),
-    ]),
   },
   Covers {
     row: "Method calls, field access",

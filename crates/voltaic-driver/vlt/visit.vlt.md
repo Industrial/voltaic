@@ -55,6 +55,7 @@ pub data Pass
   | Macros &'a crate.macro_names.MacroScope
   | Calls (&'a RefCell (Vec Expr))
   | Dotted &'a crate.dotted.DotScope
+  | Culled (&'a RefCell (Vec Expr))
 ```
 
 The traversal over declarations. `rewrite_item` enters functions, the methods of
@@ -347,6 +348,7 @@ apply_pass e pass =
   | pass is Pass.Macros known        = crate.macro_names.macro_site e known
   | pass is Pass.Calls found         = crate.macro_names.call_site e found
   | pass is Pass.Dotted scope        = crate.dotted.dotted_site e scope
+  | pass is Pass.Culled found        = crate.culled.culled_site e found
 ```
 
 `blank_number` is the one hook that lives here: it replaces a numeric literal's text,
