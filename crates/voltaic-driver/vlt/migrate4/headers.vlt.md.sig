@@ -7,6 +7,7 @@ indent_of : &str -> usize @ line shared
 leading_start : &[&str] -> usize -> usize ! mut start + diverge @ lines shared, at shared
 block_end : &[&str] -> usize -> usize ! mut end + mut i + diverge @ lines shared, at shared
 class_name_of : &Item -> Option<String> ! none @ __vlt_a0 shared
+class_at : &Item -> Option<(String, usize)> ! none @ __vlt_a0 shared
 owning_data : &[Item] -> &InstanceDecl -> Option<&voltaic_ast::DataDecl> ! none @ items shared, decl shared
 moved_block : &[&str] -> &InstanceDecl -> &voltaic_ast::DataDecl -> &[String] -> usize -> usize -> usize -> Result<Vec<String>, Refusal> ! fail Refusal + mut i + mut j + mut named + diverge @ lines shared, decl shared, owner shared, classes shared, start shared, at owned, end shared
 header_of : &InstanceDecl -> usize -> Result<String, Refusal> ! fail Refusal + mut named @ decl shared, at shared

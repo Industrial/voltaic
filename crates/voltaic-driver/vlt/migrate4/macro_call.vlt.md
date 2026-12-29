@@ -15,10 +15,10 @@ never reach the Rust. `rewrite` refuses a file that does not parse.
 
 A call is respelled only where the 4.0 reading is certain to be the same macro: its name is
 one [`macro_names`](../macro_names.vlt.md) recognises at that site, the call sits on one
-line, and it is not Rust's newline-less `print!`, whose 4.0 spelling `std::print` would
-write a different path. Everything else keeps its 3.x spelling, which the window still
-reads, and the dry run names it: a multi-line argument, a verbatim body, and a macro the
-file neither defines nor marks.
+line or only its last argument runs below it, and it is not Rust's newline-less `print!`,
+whose 4.0 spelling `std.print` writes the path `std::print!` and so a different Rust line.
+Everything else keeps its 3.x spelling, which the window still reads, and the dry run names
+it: a verbatim body, a `print!`, and a macro the file neither defines nor marks.
 
 ```voltaic
 @!voltaic::propagate
@@ -67,7 +67,11 @@ pass text =
 ```
 
 `respellable` is the test above, for one macro call. `arrowed` says the source spells it
-`name!` followed by its arguments, and `one_line` that its span holds no line break.
+`name!` followed by its arguments, and `laid_out` that every argument before the last
+starts on the call's line; the last may run onto the lines below. One that starts beneath
+the call, the indented block of `loud! \->`, is `below`, and is written after `$`, which
+takes the block on the next line (`loud $`); one that only continues there, a braced
+construction, is bracketed like any argument that is not an atom.
 
 ```voltaic
 respellable : &MacroScope -> &Expr -> &str -> bool
@@ -77,15 +81,22 @@ respellable scope e text =
     args,
     span,
   } = e else return false
-  not args.is_empty! and name.as_str! != "print" and arrowed text name (*span) and one_line text (*span) and is_macro scope name (*span)
+  not args.is_empty! and name.as_str! != "print" and arrowed text name (*span) and laid_out text args.as_slice! (*span) and is_macro scope name (*span)
 
 arrowed : &str -> &str -> Span -> bool
 arrowed text name span =
   Some spelled = text.get (span.0..span.1) else return false
   (spelled.strip_prefix name).is_some_and (rest -> rest.starts_with "! ")
 
-one_line : &str -> Span -> bool
-one_line text span = (text.get (span.0..span.1)).is_some_and (s -> not s.contains '\n')
+laid_out : &str -> &[Expr] -> Span -> bool
+laid_out text args span =
+  Some last = args.last! else return false
+  (text.get (span.0..last.span!.0)).is_some_and (head -> not head.trim_end!.contains '\n')
+
+below : &str -> &Expr -> bool
+below text arg =
+  before = text[0..arg.span!.0].trim_end_matches ' '
+  before.ends_with '\n' or (text.get (arg.span!.0..arg.span!.1)).is_some_and (s -> (s.trim_start_matches ' ').starts_with '\n')
 ```
 
 `respelled` writes every outermost respellable call into the text, from the last to the
@@ -129,9 +140,10 @@ spelled_call text e calls =
   loop
     Some arg = it.next () else break
     inner = spelled_within text arg.span! calls
-    out.push ' '
-    | atomic arg = out.push_str (&inner)
-    | _          = out.push_str (&format "({inner})")
+    gap   = &text[text[0..arg.span!.0].trim_end!.len!..arg.span!.0]
+    | below text arg = out.push_str (&format " ${gap}{inner}")
+    | atomic arg     = out.push_str (&format " {inner}")
+    | _              = out.push_str (&format " ({inner})")
   out
 
 spelled_within : &str -> Span -> &[Expr] -> String

@@ -4762,6 +4762,46 @@ fn count(s: &str) -> usize {
 }
 === crates/voltaic-cli/tests/migrate/unspellable.vlt
 !! rejected VLT0101
+=== crates/voltaic-cli/tests/migrate4/arrow_type/bracketed.migrated.vlt.md
+//! # Function types that keep their brackets, and Rust left alone
+//!
+//! A trait object written inside the brackets of a type application, `Box (dyn Fn() -> u8)`,
+//! keeps them: `dyn (() -> u8)` is one argument only inside them. And a `rust` block is Rust,
+//! whose `impl Fn() -> i32` the rewrite leaves as it is, however many lines the block spans.
+
+fn force(f: Box<dyn Fn() -> u8>) -> u8 {
+    f()
+}
+
+struct Pipeline {
+    steps: Vec<Box<dyn Fn(u8) -> u8>>,
+}
+
+fn keep(f: impl Fn() -> i32 + 'static) -> i32 { f() }
+
+fn run(p: Pipeline, x: u8) -> u8 {
+    p.steps.iter().fold(x, |acc, f| f(acc))
+}
+=== crates/voltaic-cli/tests/migrate4/arrow_type/bracketed.vlt.md
+//! # Function types that keep their brackets, and Rust left alone
+//!
+//! A trait object written inside the brackets of a type application, `Box (dyn Fn() -> u8)`,
+//! keeps them: `dyn (() -> u8)` is one argument only inside them. And a `rust` block is Rust,
+//! whose `impl Fn() -> i32` the rewrite leaves as it is, however many lines the block spans.
+
+fn force(f: Box<dyn Fn() -> u8>) -> u8 {
+    f()
+}
+
+struct Pipeline {
+    steps: Vec<Box<dyn Fn(u8) -> u8>>,
+}
+
+fn keep(f: impl Fn() -> i32 + 'static) -> i32 { f() }
+
+fn run(p: Pipeline, x: u8) -> u8 {
+    p.steps.iter().fold(x, |acc, f| f(acc))
+}
 === crates/voltaic-cli/tests/migrate4/arrow_type/types.migrated.vlt.md
 //! # The function types the `arrow_type` rewrite writes as arrows
 //!
@@ -5665,6 +5705,36 @@ fn main() {
     let e = fmt::Error;
     println!("{fmt} {e:?}");
 }
+=== crates/voltaic-cli/tests/migrate4/dotted/hole_call.migrated.vlt.md
+//! # A path called in a string hole
+//!
+//! `{String::from("inner")}` respelled as `{String.from("inner")}` would read as the retired
+//! method-call syntax, so the rewrite opens a space before the bracket: `{String.from ("inner")}`
+//! is the same call and the same Rust.
+
+fn nested() -> String {
+    format!("outer {} done", String::from("inner"))
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/hole_call.vlt.md
+//! # A path called in a string hole
+//!
+//! `{String::from("inner")}` respelled as `{String.from("inner")}` would read as the retired
+//! method-call syntax, so the rewrite opens a space before the bracket: `{String.from ("inner")}`
+//! is the same call and the same Rust.
+
+fn nested() -> String {
+    format!("outer {} done", String::from("inner"))
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/manifest/app.vlt.md
+//! # A head a manifest names
+//!
+//! The same call as `unknown_head.vlt.md`, in a workspace whose `Cargo.toml` names `kin` and
+//! which has never been built, so has no `Cargo.lock`. The test copies `manifest.toml` beside
+//! this page as its `Cargo.toml`, and the head then resolves as the crate it names.
+
+fn listen(text: &str) -> u16 {
+    kin::port(text)
+}
 === crates/voltaic-cli/tests/migrate4/dotted/paths.migrated.vlt.md
 //! # Paths in the 3.x spelling
 //!
@@ -5766,6 +5836,16 @@ fn main() {
     let lock = std::sync::Mutex::new(5);
     let p = std::path::Path::new("x");
     println!("{} {} {}", lock.lock().is_ok(), named(p), helper());
+}
+=== crates/voltaic-cli/tests/migrate4/dotted/unknown_head.vlt.md
+//! # A head no manifest above the file names
+//!
+//! `kin::port` was a path rustc resolved; `kin.port` is one only when `kin` is a module the
+//! file can see, here none: no `Cargo.toml` above this file names a crate `kin`. The respelled
+//! file would not build, so the rewrite refuses it as manual, by the head's name.
+
+fn listen(text: &str) -> u16 {
+    kin::port(text)
 }
 === crates/voltaic-cli/tests/migrate4/given/body_named.vlt.md
 //! # A body that names a type parameter
@@ -6045,6 +6125,8 @@ fn main() {
     let doubled = unsafe { unsafe_double(LIMIT) };
     println!("{doubled} {} {}", low_half(65537), exported(1));
 }
+=== crates/voltaic-cli/tests/migrate4/headers/class_below.vlt.md
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate4/headers/elsewhere.vlt.md
 //! # An instance for a type this file does not declare
 //!
@@ -6257,6 +6339,16 @@ fn main() {
     let xs: Vec<u32> = [1u32, 2].iter().map(|x| x + 1).collect();
     println!("{xs:?}");
 }
+=== crates/voltaic-cli/tests/migrate4/lambda/newline_print.vlt.md
+//! # Rust's newline-less `print!`
+//!
+//! `print! \-> "…"` is the one macro call `macro_call` never takes: `print` lowers to
+//! `println!` and `std.print` to `std::print!`, so neither keeps the Rust. Its `\->` is still
+//! in the file, and `lambda` refuses it as manual, by name.
+
+fn main() {
+    print!("no newline");
+}
 === crates/voltaic-cli/tests/migrate4/lambda/plain.migrated.vlt.md
 //! # Backslashes deleted
 //!
@@ -6303,12 +6395,22 @@ fn main() {
         xs.iter().any(|x| *x > 2)
     );
 }
+=== crates/voltaic-cli/tests/migrate4/lambda/typed_tuple.vlt.md
+//! # A typed tuple parameter
+//!
+//! `\(a, b) : (i32, i32) -> a - b` has no 4.0 spelling: a typed parameter is bracketed and a
+//! tuple parameter is a bare pattern (doc 139 §4.1), and the parser reads no bracketed typed
+//! tuple. The rewrite refuses the file as manual.
+
+fn typed(pairs: Vec<(i32, i32)>) -> Vec<i32> {
+    pairs.into_iter().map(|(a, b): (i32, i32)| a - b).collect()
+}
 === crates/voltaic-cli/tests/migrate4/macro_call/calls.migrated.vlt.md
 //! # Macro calls in the 3.x spelling
 //!
 //! What `migrate4/macro_call` respells: an argument that gains brackets, `println!` written
-//! `print`, a nested macro, and a lambda inside an argument. A multi-line argument keeps its
-//! 3.x spelling, which the window still reads.
+//! `print`, a nested macro, and a lambda inside an argument. A block argument on the lines
+//! under the call is written after `$`, `loud $`, with the block beneath.
 
 macro_rules! loud {
     ($e:expr) => {{
@@ -6337,8 +6439,8 @@ fn main() {
 //! # Macro calls in the 3.x spelling
 //!
 //! What `migrate4/macro_call` respells: an argument that gains brackets, `println!` written
-//! `print`, a nested macro, and a lambda inside an argument. A multi-line argument keeps its
-//! 3.x spelling, which the window still reads.
+//! `print`, a nested macro, and a lambda inside an argument. A block argument on the lines
+//! under the call is written after `$`, `loud $`, with the block beneath.
 
 macro_rules! loud {
     ($e:expr) => {{
@@ -6388,6 +6490,54 @@ fn greet(name: &str) {
 
 fn main() {
     greet("ada");
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/multi_line.migrated.vlt.md
+//! # Macro calls whose last argument runs onto the lines below
+//!
+//! An indented block under `vec! \->` becomes `vec $` with the block beneath, and a braced
+//! construction that starts on the call's line and ends below it is bracketed like any argument
+//! that is not an atom. Both build the same `vec!`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Job {
+    src: u8,
+    out: u8,
+}
+
+fn jobs(a: u8) -> Vec<Job> {
+    vec!(Job { src: a, out: a })
+}
+
+fn sums(a: i32) -> Vec<i32> {
+    let total = vec!({
+        let first = a * 10;
+        first + 1
+    });
+    total
+}
+=== crates/voltaic-cli/tests/migrate4/macro_call/multi_line.vlt.md
+//! # Macro calls whose last argument runs onto the lines below
+//!
+//! An indented block under `vec! \->` becomes `vec $` with the block beneath, and a braced
+//! construction that starts on the call's line and ends below it is bracketed like any argument
+//! that is not an atom. Both build the same `vec!`.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Job {
+    src: u8,
+    out: u8,
+}
+
+fn jobs(a: u8) -> Vec<Job> {
+    vec!(Job { src: a, out: a })
+}
+
+fn sums(a: i32) -> Vec<i32> {
+    let total = vec!({
+        let first = a * 10;
+        first + 1
+    });
+    total
 }
 === crates/voltaic-cli/tests/migrate4/move/written.migrated.vlt.md
 //! # `move` the `move` rewrite deletes, and one it keeps
@@ -6636,6 +6786,62 @@ impl From<std::num::ParseIntError> for ConfigError {
 
 fn main() {
     println!("{} {} {Closed}", Meters(1.5).0, Qid(3).0);
+}
+=== crates/voltaic-cli/tests/migrate4/newtype/one_error.migrated.vlt.md
+//! # An `errors` block of one row
+//!
+//! `data Oops = Bad u32 "bad {0}"` publishes its variant's field, `Oops.0 field`, which the
+//! `errors` block did not, so the sidecar gains a row while the Rust stays the same. The
+//! sidecar gate forgives exactly that row for the type the rewrite merged.
+
+#[derive(Debug)]
+enum Oops {
+    Bad(u32),
+}
+
+#[allow(unused_imports)]
+use Oops::*;
+
+impl std::fmt::Display for Oops {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Oops::Bad(_0) => write!(f, "bad {}", _0),
+        }
+    }
+}
+
+impl std::error::Error for Oops {}
+
+pub fn check(n: u32) -> Result<u32, Oops> {
+    if n > 3 { Err(Bad(n)) } else { Ok(n) }
+}
+=== crates/voltaic-cli/tests/migrate4/newtype/one_error.vlt.md
+//! # An `errors` block of one row
+//!
+//! `data Oops = Bad u32 "bad {0}"` publishes its variant's field, `Oops.0 field`, which the
+//! `errors` block did not, so the sidecar gains a row while the Rust stays the same. The
+//! sidecar gate forgives exactly that row for the type the rewrite merged.
+
+#[derive(Debug)]
+enum Oops {
+    Bad(u32),
+}
+
+#[allow(unused_imports)]
+use Oops::*;
+
+impl std::fmt::Display for Oops {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Oops::Bad(_0) => write!(f, "bad {}", _0),
+        }
+    }
+}
+
+impl std::error::Error for Oops {}
+
+pub fn check(n: u32) -> Result<u32, Oops> {
+    if n > 3 { Err(Bad(n)) } else { Ok(n) }
 }
 === crates/voltaic-cli/tests/migrate4/newtype/renamed.vlt.md
 //! # A `newtype` whose constructor is not named for its type
@@ -6979,6 +7185,56 @@ fn main() {
     let w = span(&Point { x: 2, y: 3 });
     let maybe = Some(Point { x: 1, y: 2 });
     println!("{p:?} {s:?} {near:?} {far:?} {n} {c:?} {w} {maybe:?}");
+}
+=== crates/voltaic-cli/tests/migrate4/record/operands.migrated.vlt.md
+//! # A construction beside `and`, and a ladder as a field's value
+//!
+//! Two shapes the whole-corpus dry run found. A braced construction followed on its line by
+//! `and`, which `words` wrote for `&&`, needs no brackets once it is labelled: `and` ends a
+//! labelled construction as `&&` does, so the Rust keeps `l == Ledger { … } && …` with no
+//! brackets added. A field whose value is a ladder begun on the line under its label keeps it
+//! there, two columns deeper, since a ladder cannot follow `a:` on its line.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Ledger {
+    owner: u8,
+    cents: i64,
+}
+
+fn is_open(l: &Ledger) -> bool {
+    l == Ledger { owner: 1, cents: 0 } && l.cents == 0
+}
+
+fn pick(n: i64) -> Ledger {
+    Ledger {
+        owner: 2,
+        cents: if n > 1 { 1 } else { 2 },
+    }
+}
+=== crates/voltaic-cli/tests/migrate4/record/operands.vlt.md
+//! # A construction beside `and`, and a ladder as a field's value
+//!
+//! Two shapes the whole-corpus dry run found. A braced construction followed on its line by
+//! `and`, which `words` wrote for `&&`, needs no brackets once it is labelled: `and` ends a
+//! labelled construction as `&&` does, so the Rust keeps `l == Ledger { … } && …` with no
+//! brackets added. A field whose value is a ladder begun on the line under its label keeps it
+//! there, two columns deeper, since a ladder cannot follow `a:` on its line.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Ledger {
+    owner: u8,
+    cents: i64,
+}
+
+fn is_open(l: &Ledger) -> bool {
+    l == Ledger { owner: 1, cents: 0 } && l.cents == 0
+}
+
+fn pick(n: i64) -> Ledger {
+    Ledger {
+        owner: 2,
+        cents: if n > 1 { 1 } else { 2 },
+    }
 }
 === crates/voltaic-cli/tests/migrate4/record/value_update.vlt.md
 //! # A value-only update the `record` rewrite cannot write

@@ -7,7 +7,10 @@ promise written as Rust's own attribute: `newtype Meters = Meters f64` becomes
 `pub` and field visibility kept. An `errors` block is a `data` whose variants end in their
 message: the header's word changes, the first variant gains `=` and the rest `|`, and a
 conversion row `from T as V "m"` is written `V from T "m"`. Both are syntactic, and the Rust
-is unchanged, so the gate is `Identical`.
+is unchanged, so the gate is `Identical`. The sidecar is not quite: a `data` publishes its
+variants' fields, `Oops.0 field`, where an `errors` block published none, so the rewrite
+names each merged `errors` type in `dropped`, and [`page`](page.vlt.md)'s sidecar gate
+forgives exactly those field rows appearing after (`without_gained`).
 
 `NEWTYPE` is the registry's entry and `newtype_rewrite` its run, which reads lines.
 `newtype_line` rewrites one `newtype` declaration, which must fit its line; one whose
@@ -33,6 +36,7 @@ newtype_rewrite : &Path -> &str -> Result Rewritten Refusal
 newtype_rewrite _path text =
   lines : Vec (&str) = (text.split '\n').collect!
   out : Vec String = Vec.new!
+  merged : Vec String = Vec.new!
   at = 0
   loop
     | not (at < lines.len!) =
@@ -44,13 +48,15 @@ newtype_rewrite _path text =
       ()
     | _                                    =
       | declares line "errors" is Some head =
+        named = (head.rsplit ' ').next!.unwrap_or ""
+        merged.push named.to_string!
         out.push head
         at = errors_block lines.as_slice! (at + 1) (indent_of line) $ out
         ()
       | _                                   =
         out.push line.to_string!
         at += 1
-  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: merged)
 
 indent_of : &str -> usize
 indent_of line = line.len! - line.trim_start!.len!

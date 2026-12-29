@@ -630,8 +630,8 @@ fn respelled_by(rewrite: &str, name: &str) {
 }
 
 /// #510 (doc 139 §7.4): `name! \-> a \-> b` becomes `name a b`, bracketing an
-/// argument that is not an atom; `println!` becomes `print`; a multi-line
-/// argument keeps its 3.x spelling.
+/// argument that is not an atom; `println!` becomes `print`; a block argument
+/// below the call is written after `$`.
 #[test]
 fn macro_call_respells_macro_calls_as_function_calls() {
   respelled_by("macro_call", "macro_call/calls.vlt.md");
