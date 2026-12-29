@@ -781,3 +781,33 @@ fn a_crossed_crate_is_left_out_of_a_directory_but_not_a_named_file() {
   assert_eq!(reported(&explicit), vec![named.to_string()]);
   std::fs::remove_dir_all(&dir).ok();
 }
+
+/// #746: a file whose 4.0 rewrites before a refusal were written is partly
+/// migrated, not "refused and left untouched". `headers/elsewhere.vlt.md` takes
+/// `macro_call` and `dotted`, then `headers` refuses it as manual; the summary
+/// counts it apart from both the written and the untouched files. The whole
+/// report is `headers/elsewhere.stdout`.
+#[test]
+fn a_file_written_up_to_a_refusal_is_counted_as_partly_migrated() {
+  let dir = scratch("partly");
+  std::fs::copy(
+    fixture("headers/elsewhere.vlt.md"),
+    dir.join("elsewhere.vlt.md"),
+  )
+  .expect("should copy the fixture");
+  let out = voltaic(&["migrate", "elsewhere.vlt.md"], &dir);
+  let stdout = String::from_utf8_lossy(&out.stdout).to_string();
+  assert!(!out.status.success(), "{stdout}");
+  assert_ne!(
+    read(&dir.join("elsewhere.vlt.md")),
+    read(&fixture("headers/elsewhere.vlt.md")),
+    "the rewrites before the refusal are written"
+  );
+  let expected = fixture("headers/elsewhere.stdout");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &stdout).expect("should write the expectation");
+    panic!("updated {} — review the diff", expected.display());
+  }
+  assert_eq!(stdout, read(&expected));
+  std::fs::remove_dir_all(&dir).ok();
+}

@@ -20140,6 +20140,16 @@ fn main() {
     let a = 1;
     let a_binding_with_an_extremely_long_name = 2;
 }
+=== crates/voltaic-fmt/tests/fmt/arrow_alias.vlt
+type Thunk<V> = Box<dyn Fn() -> V>;
+
+type Step = Box<dyn FnMut(u32) -> u32>;
+
+type Legacy<V> = Box<dyn Fn() -> V>;
+
+fn run(f: Box<dyn Fn() -> u32>) -> u32 {
+    f()
+}
 === crates/voltaic-fmt/tests/fmt/assoc_generic.canonical.vlt
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/assoc_generic.vlt
@@ -20590,6 +20600,21 @@ fn shout(s: &str) -> String {
 
 fn count(s: &str) -> usize {
     s.trim().to_string().len()
+}
+=== crates/voltaic-fmt/tests/fmt/dotted_attribute.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Token {
+    value: u32,
+}
+
+#[derive(Debug, Clone)]
+struct Kept {
+    count: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Plain {
+    count: u32,
 }
 === crates/voltaic-fmt/tests/fmt/dotted_heads.vlt
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

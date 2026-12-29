@@ -1,0 +1,5 @@
+elsewhere.vlt.md: page
+  4.0 rewrites: macro_call, dotted
+  refused: the 4.0 rewrite `headers` refused at line 10: manual: this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home; the rewrites before it were kept
+0 files: 0 auto, 0 review, 0 manual
+0 written, 0 refused and left untouched, 1 partly migrated (written up to the rewrite that refused)

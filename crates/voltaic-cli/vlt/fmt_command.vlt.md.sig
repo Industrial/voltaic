@@ -2,6 +2,7 @@
 check_command : &[String] -> Result<(), String> ! fail String + io @ args shared
 report : &CheckOutcome -> bool -> Result<(), String> ! fail String + io @ outcome shared, plain shared
 fmt_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut check + mut json + mut plain + mut sidecars @ args shared
+fmt_sources : &[PathBuf] -> Result<Vec<PathBuf>, String> ! fail String @ inputs shared
 format_literate : &str -> String ! mut at @ source shared
 format_block : &str -> String @ code shared
 parse_fmt_args : &[String] -> Result<FmtArgs, String> ! fail String + mut check + mut json + mut plain + mut sidecars @ args shared

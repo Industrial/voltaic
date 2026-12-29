@@ -1,0 +1,6 @@
+type Thunk v = Box (dyn (() -> v))
+type Step = Box (dyn FnMut (u32 -> u32))
+type Legacy v = Box (dyn Fn() -> v)
+
+run : Box (dyn (() -> u32)) -> u32
+run f = f!
