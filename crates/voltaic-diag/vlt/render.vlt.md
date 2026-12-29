@@ -29,14 +29,14 @@ point at.
 ```voltaic
 anchor_span : &str -> Span -> Span
 anchor_span source span =
-  | span.0 < source.len! =
-    return span
-  trimmed = source.trim_end_matches (['\n', '\r'])
-  | trimmed.char_indices!.next_back! is Some pair =
-    i = pair.0
-    c = pair.1
-    (i, i + c.len_utf8!)
-  | trimmed.char_indices!.next_back! is None      = span
+  | span.0 < source.len! = span
+  | _                    =
+    trimmed = source.trim_end_matches (['\n', '\r'])
+    | trimmed.char_indices!.next_back! is Some pair =
+      i = pair.0
+      c = pair.1
+      (i, i + c.len_utf8!)
+    | trimmed.char_indices!.next_back! is None      = span
 ```
 
 `clamped_width` is how many carets to draw: the width of the span in characters, cut so
@@ -49,12 +49,12 @@ clamped_width source span column =
   at     = line_col source span.0
   | source.lines!.nth (at.0 - 1) is Some text =
     width = text.chars!.count! + 1
-    | column >= width =
-      return 1
-    remaining = width - column
-    | wanted > remaining =
-      return remaining
-  wanted
+    | column >= width = 1
+    | _               =
+      remaining = width - column
+      | wanted > remaining = remaining
+      | _                  = wanted
+  | _                                         = wanted
 
 caret_width : &str -> Span -> usize
 caret_width source span = (source.get (span.0..span.1)).map_or 1 (text -> text.chars!.count!.max 1)
@@ -81,17 +81,17 @@ where an unterminated construct was left open.
 snippet_line : &str -> usize -> usize -> Option (usize, &str, usize)
 snippet_line source line col =
   text = (source.lines!.nth (line - 1)).unwrap_or ""
-  | not text.is_empty! =
-    return Some (line, text, col)
-  n = line
-  loop
-    | not (n > 1) =
-      break
-    n -= 1
-    above = (source.lines!.nth (n - 1))?
-    | not above.is_empty! =
-      return Some (n, above, above.chars!.count! + 1)
-  None
+  | not text.is_empty! = Some (line, text, col)
+  | _                  = 'found
+    n = line
+    loop
+      | not (n > 1) =
+        break
+      n -= 1
+      above = (source.lines!.nth (n - 1))?
+      | not above.is_empty! =
+        break 'found Some (n, above, above.chars!.count! + 1)
+    None
 ```
 
 `plain_one` writes the plain form: a `level[code]: message` header, a `-->` line with path,
@@ -120,9 +120,9 @@ plain_one d =
     pad    = " ".repeat (caret - 1)
     carets = "^".repeat (clamped_width (&d.source) d.span caret)
     _      = writeln out "{gutter} | {pad}{carets}"
-  mut it = d.related.iter!
+  it = d.related.iter!
   loop
-    Some other = it.next () else break
+    Some other = it.next! else break
     where_other = other.0
     at_other    = line_col (&d.source) where_other.0
     _           = writeln out "  --> {d.path}:{at_other.0}:{at_other.1}"
@@ -136,9 +136,9 @@ plain_one d =
       pad    = " ".repeat (caret - 1)
       carets = "^".repeat (clamped_width (&d.source) where_other caret)
       _      = writeln out "{gutter} | {pad}{carets} {other.1}"
-  mut it = d.notes.iter!
+  it = d.notes.iter!
   loop
-    Some note = it.next () else break
+    Some note = it.next! else break
     _ = writeln out "  = {note}"
   | &d.help is Some help =
     _ = writeln out "  = help: {help}"
@@ -154,9 +154,8 @@ explained d =
   mut lines = d.notes.clone!
   | &d.help is Some help = lines.push help.clone!
 
-  | lines.is_empty! =
-    return None
-  Some $ lines.join "\n"
+  | lines.is_empty! = None
+  | _               = Some $ lines.join "\n"
 ```
 
 `graphical_one` renders through `miette` by wrapping the diagnostic in a `Reportable`.

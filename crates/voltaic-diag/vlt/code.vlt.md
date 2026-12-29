@@ -385,24 +385,24 @@ test "every code is unique"
   assert_eq numbers.len! (Code.all!.len!) "two codes share a number; a code must never have two meanings"
 
 test "every code is in its declared range"
-  const BANDS : &[(u16, u16, &str)] = &[(40, 99, "doc 03 published"), (100, 199, "parse"), (300, 399, "name resolution"), (400, 499, "type inference"), (500, 599, "resolution ambiguity and visibility"), (600, 699, "modes"), (700, 799, "effect rows"), (800, 899, "refinements"), (900, 999, "the sidecar"), (1000, 9999, "lint")]
-  mut it = Code.all!.into_iter ()
+  bands : &[(u16, u16, &str)] = &[(40, 99, "doc 03 published"), (100, 199, "parse"), (300, 399, "name resolution"), (400, 499, "type inference"), (500, 599, "resolution ambiguity and visibility"), (600, 699, "modes"), (700, 799, "effect rows"), (800, 899, "refinements"), (900, 999, "the sidecar"), (1000, 9999, "lint")]
+  it = Code.all!.into_iter!
   loop
-    Some code = it.next () else break
+    Some code = it.next! else break
     n = code.number!
     | code.is_lexical! = assert ((1..=39).contains (&n)) "{code | ?} is {n}, outside VLT0001-0039"
-    | _                = assert (BANDS.iter!.any (b -> b.0 <= n and n <= b.1)) "{code | ?} is {n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
+    | _                = assert (bands.iter!.any (b -> b.0 <= n and n <= b.1)) "{code | ?} is {n}, outside VLT0040-0099, VLT0100-0199, doc 87 §17's VLT0300-0999 bands and the VLT1000+ lint band"
 
 test "every reserved code is one doc 03 published"
-  const PUBLISHED : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
-  mut it = Code.all!.into_iter ()
+  published : &[(u16, &str)] = &[(44, "ReturnInCallbackTail")]
+  it = Code.all!.into_iter!
   loop
-    Some code = it.next () else break
+    Some code = it.next! else break
     n = code.number!
     | not (40..=99).contains (&n) = ()
     | _                           =
       name = format "{code | ?}"
-      assert (PUBLISHED.iter!.any (p -> p.0 == n and p.1 == name)) "{code | ?} is {n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
+      assert (published.iter!.any (p -> p.0 == n and p.1 == name)) "{code | ?} is {n}, inside the band doc 03 §17 reserved, and is not the diagnostic §17 assigned that number to"
 
 test "renders as a four digit code"
   assert_eq Code.TabIndent.text! "VLT0001"
@@ -427,9 +427,9 @@ test "the published spellings are unchanged"
   assert_eq Lint.Unwrap.allow_comment! "voltaic: allow unwrap"
 
 test "every lint round trips through both spellings"
-  mut it = Lint.all!.into_iter ()
+  it = Lint.all!.into_iter!
   loop
-    Some lint = it.next () else break
+    Some lint = it.next! else break
     assert_eq (Lint.from_allow_attribute $ &lint.allow_attribute!) (Some $ *lint)
     assert_eq (Lint.from_allow_comment $ &lint.allow_comment!) (Some $ *lint)
 
@@ -441,9 +441,9 @@ test "every name is unique"
   assert_eq before names.len! "two lints share a pragma name"
 
 test "every name is one lowercase word"
-  mut it = Lint.all!.into_iter ()
+  it = Lint.all!.into_iter!
   loop
-    Some lint = it.next () else break
+    Some lint = it.next! else break
     name = lint.name!
     assert (name.chars!.all (c -> c.is_ascii_lowercase! or c == '_')) "{name} is not a lowercase word"
 
