@@ -391,14 +391,13 @@ fn four_rewrites() -> BTreeSet<String> {
     }
     let text = std::fs::read_to_string(&path).expect("a registry page");
     for line in text.lines() {
-      if let Some(rest) = line.trim().strip_prefix("name: \"") {
-        if let Some(name) = rest
+      if let Some(rest) = line.trim().strip_prefix("name: \"")
+        && let Some(name) = rest
           .split('"')
           .next()
           .filter(|name| name.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
-        {
-          found.insert(name.to_string());
-        }
+      {
+        found.insert(name.to_string());
       }
     }
   }
