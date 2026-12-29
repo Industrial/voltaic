@@ -2,6 +2,9 @@
 
 {{#include ../../../examples/application.vlt.md:2:}}
 
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
 ## Signature, then definition — and the signature is optional
 
 {{#include ../../../examples/inferred.vlt.md:2:}}
@@ -44,9 +47,9 @@ that disagree are rustc's to report: Voltaic writes the type that does unify and
 names the mismatch.
 
 A **method** is written under its type, where the receiver is implicit and the
-fields are in scope by name, or as an equation with a **receiver pattern** and
-no `instance` header: `current (c Counter) = c.value` is an inherent method, and
-`Counter::start n = …` is an associated function with no receiver. Both are
+fields are in scope by name, or as an equation with a **receiver pattern**:
+`current (c Counter) = c.value` is an inherent method, and
+`Counter.start n = …` is an associated function with no receiver. Both are
 shown under [Members under their type](#members-under-their-type) and [Receiver
 patterns](#receiver-patterns) below. The receiver's mode may be left
 to inference, which writes `fn current(&self) -> u32`. It is `&mut Self` where the
@@ -56,9 +59,11 @@ the standard library declares with `&mut self` (`push`, `insert`, `clear`, `sort
 `HashMap`, `BTreeMap`, `HashSet`, `BTreeSet`, `BinaryHeap` or `Option`; a member
 that only reads stays `&Self`. For anything else that needs it, write `&mut Self`
 in the signature. A member of a *class* takes
-its signature from the class declaration; the equation is attached to the class
-by its name and receiver type, and the header that used to say so is gone
-(`VLT0118`; `voltaic migrate --headers` removes it). Where the class is in
+its signature from the class declaration. An instance is a block headed by the
+class's name, written under the type it is for: a `Display` block under
+`data Square` is `impl Display for Square`, with no `instance` keyword (the 3.x
+`instance` header still builds in the window, and `voltaic migrate` moves it
+under its type). Where the class is in
 another file, the parser reads it through the class's sidecar. A member whose
 body does not settle its type is `VLT0128`.
 
@@ -88,16 +93,17 @@ collide.
 
 `x.f y` is `x.f(y)`, **the receiver first**, so a chain reads left to right
 and needs no pipeline operator (`|>`, `>>>` and `<<<` are removed in 3.0 and
-are `VLT0118`; write a lambda). Three forms, and position decides
-which: `recv.name` with nothing after it is a **field read**; `recv.name args`
-is a method call; `recv.name ()` is a method call taking **no** arguments, the
-parentheses being the whole difference from the field read, since `h.items.len`
-would select a field called `len`.
+are `VLT0118`; write a lambda). Three forms: `recv.name` with nothing after it
+is a **field read**; `recv.name args` is a method call; `recv.name!` is a method
+call taking **no** arguments, the `!` being the whole difference from the field
+read, since `h.items.len` would select a field called `len`.
 
 Zero-argument links chain with nothing between them —
-`h.items.len ().count_ones ()`. A link that *carries* arguments needs its
+`h.items.len!.count_ones!`. A link that *carries* arguments needs its
 receiver bracketed, because `(g x).y` is a legitimate expression and there is
-nothing type-free to decline: `((h.items.iter ()).map (\n -> *n * 2)).collect ()`.
+nothing type-free to decline: `(h.items.iter!.map (n -> *n * 2)).collect!`. A
+deeper line that begins with `.name` continues the whole chain, which is the
+usual way to write a long one.
 
 A `.` in **head** position is still a call with the receiver **last**, so
 `.len xs` and `.insert k v m` remain live.
@@ -112,7 +118,7 @@ that assigns a field (`value += 1`) takes `&mut self` in the Rust.
 {{#include ../../../examples/members_under_type.vlt.md:2:}}
 
 `self` is **removed in 3.0**. It is `VLT0118` everywhere but an `import`
-(`import std::fmt::{self, Write}`) and a `self::` path, and `voltaic migrate`
+(`import std.fmt.{self, Write}`) and a `self.` path, and `voltaic migrate`
 respells it: a signature writes the receiver as its type, and a body that needs
 to name the whole receiver calls it `it`. `voltaic migrate --members` then moves
 a receiver equation under its type. The file below is what that pass wrote from
@@ -122,13 +128,14 @@ Rust:
 {{#include ../../../examples/members_receiver_twin.vlt.md:2:}}
 
 A library names its own members, so a member may be named after a Voltaic
-keyword: after `.` and after `::` only a name can stand, and any keyword is
-read as one there.
+keyword: after `.` only a name can stand, and any keyword is read as one there.
+A member, local or parameter inside a member may not reuse a field's name, nor
+`it`: that is `VLT0302`, so a bare name in a member means one thing.
 
 {{#include ../../../examples/keyword_members.vlt.md:2:}}
 
 A member or path segment that Rust reserves is written as Rust's raw
-identifier, so `e.type ()` reaches rustc as `e.r#type()`. So is every name a
+identifier, so `e.type!` reaches rustc as `e.r#type()`. So is every name a
 program *defines* that Rust reserves and Voltaic does not: a function, a
 parameter, a field, a method or a module called `match`, `ref` or `struct`
 reaches rustc as `r#match`, `r#ref` or `r#struct`. A Voltaic keyword as a
@@ -152,18 +159,36 @@ block the receiver may be left out of the signature altogether
 A method may also be an equation whose first parameter is a receiver pattern,
 `area (s Square) = …`, attached to a class by its name and receiver type, or
 inherent when no class declares it. This is the spelling for a type declared in
-another file. `Counter::start n = …` is the associated function with no
-receiver. Called as `s.area ()`, or as `.area s` with the receiver last.
+another file. `Counter.start n = …` is the associated function with no
+receiver. Called as `s.area!`, or as `.area s` with the receiver last.
 
 ## Inferred borrows
 
 {{#include ../../../examples/borrows.vlt.md:2:}}
 
 An unsigned private function takes `&T` for a parameter it only reads, and its
-call sites borrow; a parameter that moves into a callee stays owned. You write
-neither `&` nor a mode. `voltaic sig` prints what was inferred, and an editor's
-inlay hints show it in place. Writing `&` yourself stays valid, and is still
-needed at a call of a function inference has no signature for.
+call sites borrow; a parameter that moves into a callee stays owned. At a call,
+an argument is written bare and the compiler writes `&` or `&mut` from the
+callee's parameter type: `head ys` to `head : &[i64] -> i64` is `head(&ys)`, for
+a function of the file, one a sibling publishes in its sidecar, or a
+dependency's imported signature. `&` stays in types. `voltaic sig` prints what
+was inferred, and an editor's inlay hints show it in place. Writing `&x` yourself
+stays valid, and is still needed at a call Voltaic has no signature for, where
+rustc's `E0308` is mapped back with *"write `&xs`"*.
+
+## `mut`, `move`, `async` and `const` are inferred
+
+A binding is `mut` in the Rust when something mutates it: an assignment, a
+compound assignment, a write through a field or index, a `&mut` borrow, or a
+method taking `&mut self`, closures included. A closure is `move` where it
+escapes the frame that owns a capture: returned, or passed to
+`std.thread.spawn` or a `'static` parameter. A function that awaits (`<-`) an
+async function of its file is `async`; one that must be async but awaits
+nothing takes `@async` above its signature. A private, pure, total function on
+primitives is emitted `const fn`, and a module-scope value `NAME : T = v` is a
+`const`. None of the four is written; where Voltaic cannot see what it needs
+(a method's receiver, a callee that keeps a closure), rustc's error comes back
+with a help naming `x@unique` or `x@owned`.
 
 ## Saying the mode at a use
 
@@ -186,9 +211,16 @@ currying and does not pay for it.
 
 ## Closures
 
-`\x -> e` is a closure. A parameter is a **bare name** — not a pattern and not
-an annotated binding — which is worth knowing because the Rust you are
-translating from often annotates its closure parameters for inference.
+`x -> e` is a closure, and `-> e` one with no parameters. It stands unbracketed
+at the start of an expression slot, after `(`, `[`, `,`, `=`, `$`, `->`, `else`
+or `move`, or at the start of a line, so a closure passed as an argument is
+bracketed: `xs.map (x -> x * 2)`, `spawn $ -> work 1`. A parameter is a **bare
+name** — not a pattern — and a typed one is bracketed with its type,
+`(c : char) -> c.is_ascii!`. `xs.map x -> x * 2`, an unbracketed typed
+parameter, and a constructor as a parameter are each `VLT0171`. A function
+*type* is an arrow too: `(i32 -> i32)` is `impl Fn(i32) -> i32` as a parameter
+or a result and a `fn` pointer in a field or a variant; `fn (…)`, `dyn (…)` and
+`impl FnMut (…)` say which.
 
 ## Short lambdas
 

@@ -14,12 +14,12 @@ recorded with reasoning, in `docs/DECLINED.md`.
 | Declined | Reasoning |
 |---|---|
 | Default arguments | Labelled arguments already cover the readable cases; defaults add an invisible second signature |
-| `...` rest patterns | Field punning and `..` cover the uses; the spelling collided with range syntax |
+| `...` rest patterns | Field punning and `..` cover the uses; the spelling collided with range syntax. `...base` at the end of a *construction* is the record spread (#515), not a pattern |
 | Optional chaining (`?.`) | Shipped, then retired by plan 57 — it overlapped `??` (itself removed in 3.0) and the receiver-last method call |
 | The panic family | Shipped, then retired by plan 64 |
 | `voltaic lean` and the Lean proofs | Shipped in 2.0, removed in 3.0: the model was generated, but every theorem about it had to be stated and proved by hand |
 | Implicit cloning | When no assignment of modes satisfies every use the answer is a diagnostic, never a clone; `x@clone` is how you ask for one |
-| Converting a string literal to `String` | A plain literal is a `&str`; write `.to_string ()` or interpolate |
+| Converting a string literal to `String` | A plain literal is a `&str`; write `.to_string!` or interpolate |
 | A borrow checker | Rust has one. Two checkers means two that can disagree |
 | An exhaustiveness checker | As above |
 | Deciding whether a program is well-typed | As above. Voltaic infers types to write them into the generated Rust; rustc is the one that accepts or rejects |

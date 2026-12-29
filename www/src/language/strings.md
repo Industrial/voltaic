@@ -32,9 +32,10 @@ The `#{x:spec}` spelling is **removed in 3.0**; `voltaic migrate
 
 `print` takes a string literal and prints it as a line. A literal with no hole
 stays a `&'static str`, a literal with a hole is a `format!`, and one passed
-straight to `print` becomes `println!` with no intermediate `String`. It is the
-short form of `println! \-> "…"`, which stays valid, and it takes a literal
-only: to print a `String` you already hold, interpolate it, `print "{line}"`.
+straight to `print` becomes `println!` with no intermediate `String`. `print` is
+a macro called like a function, as every macro is in Voltaic 4: `format "…"`,
+`assert_eq a b`, `write f "…"`. Rust's newline-less `print!` is `std.print`. To
+print a `String` you already hold, interpolate it, `print "{line}"`.
 
 ## Literal kinds
 
@@ -54,13 +55,13 @@ ones, as `examples/reachability.vlt.md` does around its function body.
 
 A plain string literal is a `&str`. Where a `String` is expected, as in `Err "fixed text"` in a
 function returning `Result _ String`, Voltaic does not convert it, and rustc reports the
-mismatch. Write `Err "fixed text".to_string ()`, or interpolate (`Err "fixed {name}"`), which
+mismatch. Write `Err "fixed text".to_string!`, or interpolate (`Err "fixed {name}"`), which
 builds a `String`. This is declined on purpose: see `docs/DECLINED.md`, *A plain string
 literal is not converted to `String`*.
 
 ## The string macros have types
 
-`format!` is a `String`, and `concat!` and `stringify!` are `&'static str`, so a function
+`format` is a `String`, and `concat` and `stringify` are `&'static str`, so a function
 whose result is one of them needs no signature.
 
 {{#include ../../../examples/macro_types.vlt.md:2:}}

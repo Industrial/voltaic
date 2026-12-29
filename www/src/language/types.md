@@ -6,74 +6,84 @@ rustc checks it.
 
 {{#include ../../../examples/generic.vlt.md:2:}}
 
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
 ## Type expressions
 
 Rust's types: paths, references, tuples, slices, `impl Trait`, `dyn Trait`.
 Type arguments are **juxtaposed**, `Vec i32` and `Result u8 String`, with
 brackets for a nested application, `Option (Vec u8)`;
 [Data declarations](data.md#type-arguments-by-juxtaposition) has the example.
-Written in signatures after `:` and between `->`s. A function type nested
-inside another type is written as Rust writes it, `impl Fn(A) -> B` or
-`Box (dyn Fn(A) -> B)`: a Voltaic arrow there, as in `Vec (u8 -> u8)`, is
-`VLT0136`.
+Written in signatures after `:` and between `->`s. A function type is a
+parenthesised arrow, and its position decides the Rust type: in a parameter or
+a result `(A -> B)` is `impl Fn(A) -> B`, and anywhere else (a field, a variant,
+a type argument, an arrow inside an arrow) it is a `fn` pointer. A prefix
+overrides that: `fn (A -> B)` is a pointer anywhere, `dyn (A -> B)` is
+`dyn Fn(A) -> B`, and `impl FnMut (A -> B)` or `dyn FnOnce (A -> B)` name
+their trait. A multi-argument function is curried in the arrow and uncurried in
+the Rust. A local binding's ascription with an arrow is still `VLT0136` in the
+window. `impl`, `dyn` and `fn` are contextual words, not keywords.
 
 {{#include ../../../examples/ascription.vlt.md:2:}}
 
 Ascription pins a type at an expression. The parenthesis in
-`(Box::new h) : T` is load-bearing in the *source* — it ascribes the call
+`(Box.new h) : T` is load-bearing in the *source* — it ascribes the call
 rather than `h` — and is not needed in the output.
 
 ## Function pointers
 
-`fn(A) -> B` is Rust's function pointer type, written as Rust writes it. In a
-record field or a constructor's argument it needs no parentheses, and a field
-holding one is called by bracketing the field: `(op.f) x`. Unbracketed,
-`op.f x` is the method call `op.f(x)`.
+In a record field or a constructor's argument an arrow is Rust's function
+pointer: `f (t -> t)` is `f: fn(T) -> T`, and `Fold (i32 -> i32 -> i32)` is a
+variant holding `fn(i32, i32) -> i32`. A field holding one is called by
+bracketing the field: `(op.f) x`. Unbracketed, `op.f x` is the method call
+`op.f(x)`. The 3.x spelling `fn(A) -> B`, which the sample uses, still builds in
+the window.
 
 {{#include ../../../examples/function_pointer.vlt.md:2:}}
 
 ## `where`, in its other role
 
 In a signature, `where` carries Rust's predicates verbatim:
-`where I::IntoIter: Clone`. Position is what distinguishes this from the
+`where i::IntoIter: Clone`, and a lifetime bound, `where 'b: 'a`. Position is what distinguishes this from the
 local-definition `where` of [Functions](functions.md), and the two cannot
 appear in the same place.
 
-## `given` — the verbatim generic list
+## Generic lists are synthesised, and bounds go before `=>`
 
 {{#include ../../../examples/binder.vlt.md:2:}}
 
-Normally the generic list is **synthesised**: a lowercase type name is a type
-variable, and the list is the order of first appearance. That covers every
-signature in every other example here, and it is still the default.
+The generic list is **synthesised**: a lowercase type name is a type variable,
+and the list is the order of first appearance. A bound is a clause entry before
+`=>`, with the variable last and any type arguments juxtaposed:
+`Into String t => t -> String`, `?Sized t => &t -> usize`,
+`IntoIterator (Item = u64) i => i -> u64`. A lifetime bound, or a bound on a
+path, goes in the signature's `where`. An `ALL_CAPS` array length that names no
+constant in scope is a const parameter, so `[u8; N] -> u8` declares
+`const N: usize`. The clause emits a Rust `where`.
 
-`given <…>` is the hatch for the shapes synthesis cannot reach —
-`given <const N: usize> [u8; N] -> u8`, `given <T: ?Sized>`,
-`given <U: From<T>, T>` where the declaration order is not the appearance
-order. The clause is Rust's own parameter list, verbatim, so every present and
-future Rust binder form is reachable and nothing can drift.
-
-The rule is **all or nothing per signature**: a signature carrying `given` gets
-no synthesised generic list, no `=>` bounds and no type rewrite, so its
-lowercase atoms are ordinary verbatim Rust types. That is what makes the `N` in
-`[u8; N]` the one the author declared.
+`given <…>`, the 3.x hatch that carried Rust's parameter list verbatim, is
+retired in Voltaic 4; the sample still uses it, and `voltaic migrate` hoists its
+bounds into the clause.
 
 ## Classes and instances
 
 {{#include ../../../examples/class.vlt.md:2:}}
 
-`class` is `trait`. A Voltaic class has **no `instance` header**: a member is
-written under its `data`, in a block headed by the class's name (`Shape`, then
-`area = side * side` indented beneath it), or as an equation whose **receiver
-pattern** names the type, `area (s Square) = …`. A member with no receiver is
-written the way it is called, `Counter::start n = …`. The same notation serves an inherent block, with an
-associated constant or type owned by its type: `const SIDES Square : u32 = 4`,
-`type Item Square = f64`. The old `instance C T` header for a Voltaic class or an
-inherent block is `VLT0118`, and `voltaic migrate --headers` removes it.
+`class` is `trait`. There is **no `instance` keyword**: an instance is a
+block under its `data`, headed by the class and its arguments (`Shape`, then
+`area = side * side` indented beneath it), or an equation whose **receiver
+pattern** names the type, `area (s Square) = …`. A foreign class keeps its path,
+a `std.fmt.Display` block under `data Square`; a class with arguments heads its
+block with them, `Scale f64`; a constrained instance keeps its clause on the
+header, `Display a => Display` under `data Shouted a`; and an attribute on the
+inherent impl goes on a `Self` block. A member with no receiver is written the
+way it is called, `Counter.start n = …`. An associated constant or type is owned
+by its type: `SIDES Square : u32 = 4`, `type Item Square = f64`.
 
-The header stays where nothing else can say what it says: a trait named by path
-such as `std::fmt::Display`, a `* -> *` class such as `Monad`, a class with more
-than one parameter, `unsafe instance`, and a constrained or attributed block. A
+An instance for a type declared in another file, a foreign type or a type
+constructor (`Monad Option`) still uses the 3.x `instance` header until #530;
+`unsafe` traits and impls are written in a `rust` block. A
 member whose body does not settle its type is `VLT0128`, *"cannot infer a
 signature"*; see [Functions](functions.md).
 
@@ -126,7 +136,7 @@ the function you name. Neither has an example in this book;
 `unit m` declares a unit and `unit N = kg·m/s²` derives one. A quantity is a
 number and its unit, `9.81 m/s²`, and a type puts the unit after its number
 type, `f64 m/s`. A unit is written without spaces, so `x / s` is still
-division. Each unit becomes a `#[repr(transparent)]` newtype with the operator
+division. Each unit becomes a `#[repr(transparent)]` wrapper struct with the operator
 impls the file needs, so seconds passed where metres belong is a rustc error on
 your line, and the compiled code is plain `f64` arithmetic.
 
@@ -142,11 +152,11 @@ unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
 
 {{#include ../../../examples/ranged.vlt.md:2:}}
 
-`data Percent = 0..=100` is a newtype over the smallest integer that holds the
+`data Percent = 0..=100` is a wrapper over the smallest integer that holds the
 range, here `u8`; a type after the range, as in `data Port = 1..=65535 u16`,
 picks it instead. A literal is checked against the range where you write it, so
 `p : Percent = 150` is an error on your line. Any other value goes through
-`Percent::new`, which returns `None` outside the range, and `get` reads the
+`Percent.new`, which returns `None` outside the range, and `get` reads the
 value back. There are no operators on the type: do arithmetic on `get` and pass
 the result back through `new`. The design is
 `docs/111 - 113 - Ranged Integers.md`. Ranged integers are part of the
@@ -162,7 +172,7 @@ at each use and the compiler then **erases**:
 - a postcondition on the result, `withdraw : u64 -> u64 -> u64 where result <=
   balance`, which the body must establish and a caller then knows;
 - a refined `data` with one unnamed field, `data Port u16 where it.0 >= 1`,
-  with `@voltaic::refine check = Port::parse` above it naming the function
+  with `@voltaic::refine check = Port.parse` above it naming the function
   that checks a value at run time where it enters the program.
 
 A call the solver cannot prove is `VLT0803`, and a predicate outside the
@@ -199,7 +209,8 @@ in Voltaic**, filed as one — not a mistake on your part.
 An effect is a `class` whose members take `&Self` or `&mut Self`. Those
 members are its operations, and code calls them by their bare names, with no
 receiver. A handler is any value of a type with an instance of the class, and
-`with h`, then the code indented below it, runs that code under the handler.
+`do h`, then the code indented below it, runs that code under the handler (the
+sample's `with h` is the 3.x spelling).
 
 {{#include ../../../examples/effects.vlt.md:2:}}
 
@@ -221,8 +232,12 @@ it with the answer, once. `docs/114 - 116 - User-Declared Effects.md` and
 
 {{#include ../../../examples/async.vlt.md:2:}}
 
-`async` and `await` as Rust's, with no executor supplied. Pick one from
-crates.io — the same answer Voltaic gives for every library question.
+Rust's async, with no executor supplied. Pick one from crates.io — the same
+answer Voltaic gives for every library question. `async` is not written: a
+function that awaits (`<-`) a call to an async function of its file is emitted
+`async fn`, to a fixed point along a chain of them. `@async` above a signature
+marks one that must be async but awaits nothing, and above a binding a block
+that is a future value; the attribute never reaches the Rust.
 
 ### One function, sync or async
 
@@ -238,7 +253,7 @@ await you did not write.
 
 A function that calls itself with its own callback is refused (`VLT0706`): its
 async copy would be a recursive `async fn`, which Rust builds only behind
-`Box::pin`, and Voltaic inserts no allocation you did not write. A call that
+`Box.pin`, and Voltaic inserts no allocation you did not write. A call that
 reaches the async copy without `<-` is `VLT0707`, and a function whose
 `_async` name is already taken is `VLT0708`. `docs/107 - 109 - Colourless
 Async.md` has the details.

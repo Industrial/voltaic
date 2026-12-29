@@ -5,8 +5,10 @@ normal case. There are three levels, and you will almost always want the first.
 
 ## Just call it
 
-Rust paths, types, traits and macros are available as themselves. `import`
-brings a path into scope exactly as `use` does.
+Rust paths, types, traits and macros are available as themselves, with `.` as
+the only path separator: `std.fs.read_to_string path`, `Vec.new!`, `u32.MAX`. The
+generated Rust has the `::`. `import std.fmt.Write` brings a path into scope
+exactly as `use` does.
 
 {{#include ../../../examples/reachability.vlt.md:2:}}
 
@@ -16,10 +18,12 @@ and it is in CI, so it is the honest answer rather than an aspiration.
 ## Method calls put the receiver first
 
 `x.max 3` is `x.max(3)`: the receiver leads, so a chain reads left to right.
-For a call with no arguments write the `()`: `x.len ()`. Those parentheses are
-the whole difference from a field read, since `x.len` on its own would select a
-field called `len`, unless inference can tell that `len` is a method you
-declared, which it can for your own types but not for `std`'s.
+For a call with no arguments write `!` after the name: `x.len!`, and a chain
+reads `xs.iter!.copied!.sum!`. The `!` is the whole difference from a field
+read, since `x.len` on its own selects a field called `len`. The same `!` calls
+a function of no arguments, `answer!`, and a field holding a function,
+`(s.on_click)!`. An argument is written bare: where the parameter is `&T` or
+`&mut T` the compiler writes the borrow.
 
 A `.` in **head** position is the older receiver-last form and still works:
 `.len xs` is `xs.len()` too. That is what lets a method compose with parenless
