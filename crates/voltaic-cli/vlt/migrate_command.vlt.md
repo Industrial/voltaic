@@ -20,14 +20,14 @@ slice of the registry.
 ```voltaic
 @!voltaic::propagate
 
-import std::path::Path
-import std::process::Command
+import std.path.Path
+import std.process.Command
 
-import serde_json::{Map, Value}
-import voltaic_driver::{Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
+import serde_json.{Map, Value}
+import voltaic_driver.{Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
 
-import crate::run::usage
-import crate::sig_command::built_from
+import crate.run.usage
+import crate.sig_command.built_from
 ```
 
 `REMOVED_IN` is the release that stopped reading `.sdx`. `MigrateArgs` is the parsed
@@ -71,119 +71,121 @@ pub(crate) migrate_command : &[String] -> Result () String
 migrate_command args =
   parsed = parse_migrate_args args
   files  = sources $ &parsed.inputs
-  | files.is_empty () =
-    return Err $ String::from "error: migrate found no .vlt, .vlt.md or .sdx under the paths it was given"
+  | files.is_empty! =
+    return Err $ String.from "error: migrate found no .vlt, .vlt.md or .sdx under the paths it was given"
 
-  | parsed.json && (parsed.simplify || parsed.imports || parsed.interpolation || parsed.propagate || parsed.respell_it || parsed.receivers || parsed.members || parsed.headers) =
-    return Err $ String::from "error: --json reports the classification and the default pass; it cannot be combined with a rewrite flag"
+  | parsed.json and (parsed.simplify or parsed.imports or parsed.interpolation or parsed.propagate or parsed.respell_it or parsed.receivers or parsed.members or parsed.headers) =
+    return Err $ String.from "error: --json reports the classification and the default pass; it cannot be combined with a rewrite flag"
 
   | parsed.simplify =
-    return crate::simplify_command::simplify_command (&files) parsed.dry_run
+    return crate.simplify_command.simplify_command (&files) parsed.dry_run
 
   | parsed.imports =
-    return crate::imports_command::imports_command (&files) parsed.dry_run
+    return crate.imports_command.imports_command (&files) parsed.dry_run
 
   | parsed.interpolation =
-    return ~interpolation_files (files.as_slice ()) parsed.dry_run parsed.strict $ &parsed.original
+    return ~interpolation_files files.as_slice! parsed.dry_run parsed.strict $ &parsed.original
 
   | parsed.propagate =
-    return crate::propagate_command::propagate_command (&files) parsed.dry_run
+    return crate.propagate_command.propagate_command (&files) parsed.dry_run
 
   | parsed.respell_it =
-    return ~crate::it_command::it_command (files.as_slice ()) parsed.dry_run
+    return ~crate.it_command.it_command files.as_slice! parsed.dry_run
 
   | parsed.receivers =
-    return ~crate::receivers_command::receivers_command (files.as_slice ()) parsed.dry_run
+    return ~crate.receivers_command.receivers_command files.as_slice! parsed.dry_run
 
   | parsed.members =
-    return ~crate::members_command::members_command (files.as_slice ()) parsed.dry_run
+    return ~crate.members_command.members_command files.as_slice! parsed.dry_run
 
   | parsed.headers =
-    return ~unheader_files (files.as_slice ()) parsed.dry_run
+    return ~unheader_files files.as_slice! parsed.dry_run
 
-  files = uncrossed (parsed.inputs.as_slice ()) files
-  only = parsed.only.as_deref ()
-  upto = parsed.upto.as_deref ()
-  rewrites = voltaic_driver::selected only upto
-  mut tally = Tally::new ()
-  mut written = 0
-  mut refused : Vec String = Vec::new ()
-  mut checklist = String::new ()
-  mut entries : Vec Value = Vec::new ()
-  mut it = files.iter ()
+  files = uncrossed parsed.inputs.as_slice! files
+  only = parsed.only.as_deref!
+  upto = parsed.upto.as_deref!
+  rewrites = voltaic_driver.selected only upto
+  mut tally = Tally.new!
+  written = 0
+  refused : Vec String = Vec.new!
+  mut checklist = String.new!
+  entries : Vec Value = Vec.new!
+  mut it = files.iter!
   loop
     Some path = it.next () else break
-    shown  = path.display ().to_string ()
-    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-    | voltaic_driver::is_literate path =
-      mut entry = Map::new ()
-      crate::diagnostics_json::put (&mut entry) "path" $ Value::String $ shown.clone ()
-      | !parsed.json = println! \-> "{shown}: page"
-      turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
-      | &turned is Err reason                 = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
-      | &turned is Ok true && !parsed.dry_run = written += 1
-      | _                                     = ()
-      entries.push $ Value::Object entry
-      continue
-    verdict = classify_code $ &source
-    tally.record verdict.kind
-    | !parsed.json = ~report path (&verdict)
-    checklist.push_str (&checked path (&verdict))
-    mut entry = file_json (&shown) $ &verdict
-    | parsed.dry_run =
-      | verdict.kind != Class::Manual && (~rewritten path (&source)).is_ok_and (\text -> text == source) =
-        turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
-        | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
-      entries.push $ Value::Object entry
-      continue
+    shown  = path.display!.to_string!
+    source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
+    | voltaic_driver.is_literate path =
+      mut entry = Map.new!
+      crate.diagnostics_json.put (&mut entry) "path" $ Value.String $ shown.clone!
+      | not parsed.json = print "{shown}: page"
+      turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
+      | &turned is Err reason                     = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+      | &turned is Ok true and not parsed.dry_run = written += 1
+      | _                                         = ()
+      entries.push $ Value.Object entry
+      ()
+    | _                               =
+      verdict = classify_code $ &source
+      tally.record verdict.kind
+      | not parsed.json = ~report path (&verdict)
+      checklist.push_str (&checked path (&verdict))
+      mut entry = file_json (&shown) $ &verdict
+      | parsed.dry_run =
+        | verdict.kind != Class.Manual and (~rewritten path (&source)).is_ok_and (text -> text == source) =
+          turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
+          | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+        entries.push $ Value.Object entry
+        ()
+      | _              =
+        | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Ok done    =
+          | &done.1 is Some note =
+            crate.diagnostics_json.put (&mut entry) "review" $ Value.String $ note.clone!
+            | not parsed.json = print "  review: {note}"
+          crate.diagnostics_json.put (&mut entry) "written" $ Value.Bool done.0
+          | done.0     =
+            written += 1
+            renamed = ~inner_shadows_renamed path (&parsed) $ &mut entry
+            | &renamed is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+          | not done.0 =
+            turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
+            | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
+            | &turned is Ok true    = written += 1
+            | _                     = ()
+        | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Err reason =
+          | not parsed.json = print "  refused: {reason}"
+          crate.diagnostics_json.put (&mut entry) "refused" $ Value.String reason
+          refused.push shown
+        entries.push $ Value.Object entry
+        ()
 
-    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Ok done    =
-      | &done.1 is Some note =
-        crate::diagnostics_json::put (&mut entry) "review" $ Value::String $ note.clone ()
-        | !parsed.json = println! \-> "  review: {note}"
-      crate::diagnostics_json::put (&mut entry) "written" $ Value::Bool done.0
-      | done.0  =
-        written += 1
-        renamed = ~inner_shadows_renamed path (&parsed) $ &mut entry
-        | &renamed is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
-      | !done.0 =
-        turned = ~fourth path (&source) (rewrites.as_slice ()) (&parsed) $ &mut entry
-        | &turned is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
-        | &turned is Ok true    = written += 1
-        | _                     = ()
-    | migrate_one path (&source) (&verdict) parsed.strict (&parsed.original) is Err reason =
-      | !parsed.json = println! \-> "  refused: {reason}"
-      crate::diagnostics_json::put (&mut entry) "refused" $ Value::String reason
-      refused.push shown
-    entries.push $ Value::Object entry
-
-  auto = tally.count Class::Auto
-  review = tally.count Class::Review
-  manual = tally.count Class::Manual
+  auto = tally.count Class.Auto
+  review = tally.count Class.Review
+  manual = tally.count Class.Manual
   total  = tally.files
-  | !parsed.json = println! \-> "{total} files: {auto} auto, {review} review, {manual} manual"
-  left = sites_left $ entries.as_slice ()
-  | !parsed.json && left > 0 = println! \-> "{left} sites left for a hand edit, each listed above as `manual:`"
+  | not parsed.json = print "{total} files: {auto} auto, {review} review, {manual} manual"
+  left = sites_left $ entries.as_slice!
+  | not parsed.json and left > 0 = print "{left} sites left for a hand edit, each listed above as `manual:`"
 
   | parsed.review is Some listed =
-    named = listed.display ().to_string ()
-    ((std::fs::write listed (&checklist)).map_err (\e -> format! \-> "error: cannot write {named}: {e}"))?
-    | !parsed.json = println! \-> "review checklist: {named}"
+    named = listed.display!.to_string!
+    ((std.fs.write listed (&checklist)).map_err (e -> format "error: cannot write {named}: {e}"))?
+    | not parsed.json = print "review checklist: {named}"
 
   | parsed.json =
-    crate::diagnostics_json::show $ &crate::diagnostics_json::answer (Vec::new ()) (vec! \-> ("files", Value::Array entries) \-> ("auto", Value::from auto) \-> ("review", Value::from review) \-> ("manual", Value::from manual) \-> ("written", Value::from written) \-> ("refused", Value::from $ refused.len ()) \-> ("manual_sites", Value::from left) \-> ("dry_run", Value::Bool parsed.dry_run))
-    | refused.is_empty () =
+    crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("files", Value.Array entries) ("auto", Value.from auto) ("review", Value.from review) ("manual", Value.from manual) ("written", Value.from written) ("refused", Value.from $ refused.len!) ("manual_sites", Value.from left) ("dry_run", Value.Bool parsed.dry_run))
+    | refused.is_empty! =
       return Ok ()
-    return Err $ String::new ()
+    return Err $ String.new!
 
   | parsed.dry_run =
-    println! \-> "dry run: nothing was written"
+    print "dry run: nothing was written"
     return Ok ()
-  turned_away = refused.len ()
-  println! \-> "{written} written, {turned_away} refused and left untouched"
-  | refused.is_empty () =
+  turned_away = refused.len!
+  print "{written} written, {turned_away} refused and left untouched"
+  | refused.is_empty! =
     return Ok ()
-  Err $ format! \-> "error: not migrated: {turned_away}"
+  Err $ format "error: not migrated: {turned_away}"
 ```
 
 `checked` writes a file's review and manual findings as checklist lines, `file_json` as a
@@ -192,54 +194,56 @@ JSON entry, and `report` prints them.
 ```voltaic
 pub(crate) checked : &Path -> &Verdict -> String
 checked path verdict =
-  shown   = path.display ().to_string ()
-  mut out = String::new ()
-  mut it = verdict.findings.iter ()
+  shown = path.display!.to_string!
+  out   = String.new!
+  mut it = verdict.findings.iter!
   loop
     Some finding = it.next () else break
-    | finding.kind == Class::Auto =
-      continue
-    line      = finding.line
-    found     = finding.kind
-    construct = finding.construct.as_str ()
-    entry     = format! \-> "- [ ] {shown}:{line}: {found}: {construct}\n"
-    out.push_str (&entry)
+    | finding.kind == Class.Auto = ()
+    | _                          =
+      line      = finding.line
+      found     = finding.kind
+      construct = finding.construct.as_str!
+      entry     = format "- [ ] {shown}:{line}: {found}: {construct}\n"
+      out.push_str (&entry)
+      ()
   out
 
 file_json : &str -> &Verdict -> Map String Value
 file_json shown verdict =
-  mut entry = Map::new ()
-  crate::diagnostics_json::put (&mut entry) "path" $ Value::String $ shown.to_string ()
-  crate::diagnostics_json::put (&mut entry) "class" $ Value::String $ verdict.kind.to_string ()
-  mut findings : Vec Value = Vec::new ()
-  mut it = verdict.findings.iter ()
+  entry = Map.new!
+  crate.diagnostics_json.put (&mut entry) "path" $ Value.String $ shown.to_string!
+  crate.diagnostics_json.put (&mut entry) "class" $ Value.String $ verdict.kind.to_string!
+  findings : Vec Value = Vec.new!
+  mut it = verdict.findings.iter!
   loop
     Some finding = it.next () else break
-    | finding.kind == Class::Auto =
-      continue
-    mut one = Map::new ()
-    crate::diagnostics_json::put (&mut one) "line" $ Value::from finding.line
-    crate::diagnostics_json::put (&mut one) "class" $ Value::String $ finding.kind.to_string ()
-    crate::diagnostics_json::put (&mut one) "construct" $ Value::String $ finding.construct.clone ()
-    findings.push $ Value::Object one
-  crate::diagnostics_json::put (&mut entry) "findings" $ Value::Array findings
+    | finding.kind == Class.Auto = ()
+    | _                          =
+      mut one = Map.new!
+      crate.diagnostics_json.put (&mut one) "line" $ Value.from finding.line
+      crate.diagnostics_json.put (&mut one) "class" $ Value.String $ finding.kind.to_string!
+      crate.diagnostics_json.put (&mut one) "construct" $ Value.String $ finding.construct.clone!
+      findings.push $ Value.Object one
+      ()
+  crate.diagnostics_json.put (&mut entry) "findings" $ Value.Array findings
   entry
 
 report : &Path -> &Verdict -> ()
 report path verdict =
-  shown = path.display ().to_string ()
+  shown = path.display!.to_string!
   kind  = verdict.kind
-  println! \-> "{shown}: {kind}"
-  mut it = verdict.findings.iter ()
+  print "{shown}: {kind}"
+  mut it = verdict.findings.iter!
   loop
     Some finding = it.next () else break
-    | finding.kind == Class::Auto =
-      continue
-    line      = finding.line
-    found     = finding.kind
-    construct = finding.construct.as_str ()
-    println! \-> "  {shown}:{line}: {found}: {construct}"
-  ()
+    | finding.kind == Class.Auto = ()
+    | _                          =
+      line      = finding.line
+      found     = finding.kind
+      construct = finding.construct.as_str!
+      print "  {shown}:{line}: {found}: {construct}"
+      ()
 ```
 
 `migrate_one` refuses a manual file, and otherwise migrates it as written; when that is
@@ -252,32 +256,32 @@ every inner-scope `=` binding, under `ShadowReading`
 ```voltaic
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result (bool, Option String) String
 migrate_one path source verdict strict original =
-  | verdict.kind == Class::Manual =
-    return Err $ String::from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
-  _reading = voltaic_driver::ShadowReading::enter ()
+  | verdict.kind == Class.Manual =
+    return Err $ String.from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
+  _reading = voltaic_driver.ShadowReading.enter!
   plain    = ~migrated_from path source source strict original
-  moved    = voltaic_driver::legacy_interpolation source
-  | plain.is_ok () || moved == source =
-    return plain.map_err (\reason -> relowered_note source reason)
+  moved    = voltaic_driver.legacy_interpolation source
+  | plain.is_ok! or moved == source =
+    return plain.map_err (reason -> relowered_note source reason)
   again = ~migrated_from path source (&moved) strict original
-  | again.is_ok () =
+  | again.is_ok! =
     return again
-  plain.map_err (\reason -> relowered_note source $ both_readings reason $ again.err ())
+  plain.map_err (reason -> relowered_note source $ both_readings reason $ again.err!)
 
 pub(crate) const RELOWERED : &str = "3.0 lowers it differently from 2.0, so the migrated file cannot generate the Rust the original did: make the change under 2.0 first, then migrate (docs/MIGRATION.md §6.7)"
 
 relowered_note : &str -> String -> String
 relowered_note source reason =
-  held = voltaic_driver::relowered source
-  | held.is_empty () =
+  held = voltaic_driver.relowered source
+  | held.is_empty! =
     return reason
   named = held.join ", "
-  format! \-> "manual: the file holds {named}: {RELOWERED}\n  {reason}"
+  format "manual: the file holds {named}: {RELOWERED}\n  {reason}"
 
 both_readings : String -> Option String -> String
 both_readings reason other =
   Some second = other else return reason
-  format! \-> "{reason}\n  with its strings read by the 2.0 rules (`#{{x}}` holes, literal braces), it is refused as well: {second}"
+  format "{reason}\n  with its strings read by the 2.0 rules (`#{{x}}` holes, literal braces), it is refused as well: {second}"
 ```
 
 A file an older pass has just written is 3.x, and #511 changed what an inner-scope `=`
@@ -294,59 +298,59 @@ compares, built as `voltaic sig` builds it. `refusal_noted` reports a refusal an
 the file's name for the list of refused files.
 
 ```voltaic
-fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
+fourth : &Path -> &str -> &[voltaic_driver.Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
 fourth path source rewrites parsed entry =
-  history           = voltaic_driver::ledger_of path
-  outcome           = voltaic_driver::migrate_after path source rewrites sidecar_rendered $ history.as_slice ()
-  names : Vec Value = (outcome.applied.iter ().map (\name -> Value::String $ name.to_string ())).collect ()
-  crate::diagnostics_json::put entry "rewrites" $ Value::Array names
-  left : Vec Value = (outcome.manual.iter ().map (\site -> Value::String $ site_left site)).collect ()
-  | !parsed.json      = left.iter ().for_each (\site -> println! \-> "  manual: {(site.as_str ().unwrap_or_default ())}")
+  history           = voltaic_driver.ledger_of path
+  outcome           = voltaic_driver.migrate_after path source rewrites sidecar_rendered $ history.as_slice!
+  names : Vec Value = (outcome.applied.iter!.map (name -> Value.String $ name.to_string!)).collect!
+  crate.diagnostics_json.put entry "rewrites" $ Value.Array names
+  left : Vec Value = (outcome.manual.iter!.map (site -> Value.String $ site_left site)).collect!
+  | not parsed.json = left.iter!.for_each (site -> print "  manual: {(site.as_str!.unwrap_or_default!)}")
 
-  | !left.is_empty () = crate::diagnostics_json::put entry "manual" $ Value::Array left
+  | not left.is_empty! = crate.diagnostics_json.put entry "manual" $ Value.Array left
   changed = outcome.text != source
-  | !parsed.json && !outcome.applied.is_empty () =
+  | not parsed.json and not outcome.applied.is_empty! =
     listed = outcome.applied.join ", "
-    println! \-> "  4.0 rewrites: {listed}"
+    print "  4.0 rewrites: {listed}"
 
-  | changed && !parsed.dry_run =
+  | changed and not parsed.dry_run =
     (replace path $ &outcome.text)?
-    crate::diagnostics_json::put entry "written" $ Value::Bool true
-    | (crate::sig_command::sidecar_path path).exists () = (crate::sig_command::write_sidecar $ &path.to_path_buf ())?
+    crate.diagnostics_json.put entry "written" $ Value.Bool true
+    | (crate.sig_command.sidecar_path path).exists! = (crate.sig_command.write_sidecar $ &path.to_path_buf!)?
 
-  | !parsed.dry_run && (changed || !history.is_empty ()) && outcome.ran != history = (voltaic_driver::write_ledger path (outcome.ran.as_slice ()))?
+  | not parsed.dry_run and (changed or not history.is_empty!) and outcome.ran != history = (voltaic_driver.write_ledger path outcome.ran.as_slice!)?
   Some stopped = outcome.stopped else return Ok changed
-  at = (stopped.refusal.line.map (\line -> format! \-> " at line {line}")).unwrap_or_default ()
-  Err $ format! \-> "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"
+  at = (stopped.refusal.line.map (line -> format " at line {line}")).unwrap_or_default!
+  Err $ format "the 4.0 rewrite `{stopped.rewrite}` refused{at}: {stopped.refusal.reason}; the rewrites before it were kept"
 
-site_left : &(&str, voltaic_driver::Refusal) -> String
+site_left : &(&str, voltaic_driver.Refusal) -> String
 site_left site =
-  at     = (site.1.line.map (\line -> format! \-> "line {line}, ")).unwrap_or_default ()
+  at     = (site.1.line.map (line -> format "line {line}, ")).unwrap_or_default!
   reason = (site.1.reason.strip_prefix "manual: ").unwrap_or (&site.1.reason)
-  format! \-> "{at}`{site.0}`: {reason}"
+  format "{at}`{site.0}`: {reason}"
 
 sites_left : &[Value] -> usize
-sites_left entries = (entries.iter ().map (\entry -> ((entry.get "manual").and_then Value::as_array).map_or 0 Vec::len)).sum ()
+sites_left entries = (entries.iter!.map (entry -> ((entry.get "manual").and_then Value.as_array).map_or 0 Vec.len)).sum!
 
 inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map String Value -> Result bool String
 inner_shadows_renamed path parsed entry =
   target   = path.with_extension "vlt"
-  shown    = target.display ().to_string ()
-  written  = (std::fs::read_to_string $ &target).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-  rewrites = voltaic_driver::selected (Some "inner_shadow_rename") None
-  ~fourth (&target) (&written) (rewrites.as_slice ()) parsed entry
+  shown    = target.display!.to_string!
+  written  = (std.fs.read_to_string $ &target).map_err (e -> format "error: cannot read {shown}: {e}")
+  rewrites = voltaic_driver.selected (Some "inner_shadow_rename") None
+  ~fourth (&target) (&written) rewrites.as_slice! parsed entry
 
 sidecar_rendered : &Path -> &str -> Result String String
 sidecar_rendered path text =
-  shown = path.display ().to_string ()
+  shown = path.display!.to_string!
   built = ~built_from (&shown) text
-  Ok $ voltaic_lattice::render_sidecar $ &(built?)
+  Ok $ voltaic_lattice.render_sidecar $ &(built?)
 
 refusal_noted : &str -> &String -> bool -> &mut Map String Value -> String
 refusal_noted shown reason json entry =
-  | !json = println! \-> "  refused: {reason}"
-  crate::diagnostics_json::put entry "refused" $ Value::String $ reason.clone ()
-  shown.to_string ()
+  | not json = print "  refused: {reason}"
+  crate.diagnostics_json.put entry "refused" $ Value.String $ reason.clone!
+  shown.to_string!
 ```
 
 `migrated_from` rewrites a file, renaming a `.sdx` to `.vlt`, judges the result against
@@ -356,28 +360,28 @@ formatting of pass 1.
 ```voltaic
 migrated_from : &Path -> &str -> &str -> bool -> &Option PathBuf -> Result (bool, Option String) String
 migrated_from path source spelled strict original =
-  shown    = path.display ().to_string ()
+  shown    = path.display!.to_string!
   migrated = rewritten path spelled
   target   = path.with_extension "vlt"
-  renaming = target.as_path () != path
-  | migrated == source && !renaming =
+  renaming = target.as_path! != path
+  | migrated == source and not renaming =
     return Ok (false, None)
 
-  | renaming && target.exists () =
-    taken = target.display ().to_string ()
-    return Err $ format! \-> "{taken} already exists"
-  noted = (judged path source (&migrated) strict original).map_err (\reason -> unformatted path source reason)
-  (replace (&target) $ &migrated)?
-  | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar $ &target
+  | renaming and target.exists! =
+    taken = target.display!.to_string!
+    return Err $ format "{taken} already exists"
+  noted = (judged path source migrated strict original).map_err (reason -> unformatted path source reason)
+  (replace (&target) $ migrated)?
+  | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar $ &target
 
-  | renaming = (std::fs::remove_file path).map_err (\e -> format! \-> "cannot remove {shown}: {e}")
+  | renaming = (std.fs.remove_file path).map_err (e -> format "cannot remove {shown}: {e}")
   Ok (true, noted)
 
 pub(crate) rewritten : &Path -> &str -> Result String String
 rewritten path source =
-  respelled = voltaic_driver::respell source
-  program   = (voltaic_parser::parse_source_legacy $ &respelled).map_err (\failure -> unreadable path (&respelled) $ &failure)
-  Ok $ voltaic_fmt::format_keeping_ladders (&program) (&respelled)
+  respelled = voltaic_driver.respell source
+  program   = (voltaic_parser.parse_source_legacy $ &respelled).map_err (failure -> unreadable path (&respelled) $ &failure)
+  Ok $ voltaic_fmt.format_keeping_ladders (&program) (&respelled)
 ```
 
 `interpolation_gate` and `interpolation_files` are the `--interpolation` pass, which
@@ -388,53 +392,54 @@ compiler, so the gate compares against the Rust recorded beside the file or buil
 ```voltaic
 interpolation_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 interpolation_gate path moved strict original =
-  | original.is_none () && (recorded_beside path).is_none () =
-    return Err $ String::from "no .xrs or .vrs beside it records the Rust it generated, and this compiler reads its strings by the 3.0 rules, so it cannot say what they meant; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
+  | original.is_none! and (recorded_beside path).is_none! =
+    return Err $ String.from "no .xrs or .vrs beside it records the Rust it generated, and this compiler reads its strings by the 3.0 rules, so it cannot say what they meant; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
   ~recorded_gate path moved strict original
 
 interpolation_files : &[PathBuf] -> bool -> bool -> &Option PathBuf -> Result () String
 interpolation_files files dry_run strict original =
-  mut written = 0
-  mut left = 0
-  mut refused : Vec String = Vec::new ()
+  written = 0
+  left = 0
+  refused : Vec String = Vec.new!
   mut it = files.into_iter ()
   loop
     Some path = it.next () else break
-    shown  = path.display ().to_string ()
-    source = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
-    moved  = voltaic_driver::legacy_interpolation $ &source
-    | moved == source                                                                          =
-      continue
-    | (voltaic_parser::parse_source $ &moved).is_err () && (~rewritten path (&moved)).is_ok () =
-      println! \-> "{shown}: left for the default pass: it holds another retired spelling, and `voltaic migrate` respells its strings with the rest"
+    shown  = path.display!.to_string!
+    source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
+    moved  = voltaic_driver.legacy_interpolation $ &source
+    | moved == source                                                                      = ()
+    | (voltaic_parser.parse_source $ &moved).is_err! and (~rewritten path (&moved)).is_ok! =
+      print "{shown}: left for the default pass: it holds another retired spelling, and `voltaic migrate` respells its strings with the rest"
       left += 1
-      continue
-    | (voltaic_parser::parse_source $ &moved).is_err ()                                        =
-      println! \-> "{shown}: refused: the rewritten source does not parse"
+      ()
+    | (voltaic_parser.parse_source $ &moved).is_err!                                       =
+      print "{shown}: refused: the rewritten source does not parse"
       refused.push shown
-      continue
-    judged = ~interpolation_gate path (&moved) strict original
-    | &judged is Err reason     =
-      println! \-> "{shown}: refused: {reason}"
-      refused.push shown
-      continue
-    | &judged is Ok (Some note) = println! \-> "{shown}: review: {note}"
-    | _                         = ()
+      ()
+    | _                                                                                    =
+      judged = ~interpolation_gate path (&moved) strict original
+      | &judged is Err reason     =
+        print "{shown}: refused: {reason}"
+        refused.push shown
+        continue
+      | &judged is Ok (Some note) = print "{shown}: review: {note}"
+      | _                         = ()
 
-    | dry_run                             =
-      println! \-> "{shown}: would rewrite"
-      written += 1
-      continue
-    | replace path (&moved) is Err reason =
-      println! \-> "{shown}: refused: {reason}"
-      refused.push shown
-      continue
-    written += 1
-  turned_away = refused.len ()
-  println! \-> "{written} rewritten, {left} left for the default pass, {turned_away} refused and left untouched"
-  | refused.is_empty () =
+      | dry_run                             =
+        print "{shown}: would rewrite"
+        written += 1
+        ()
+      | replace path (&moved) is Err reason =
+        print "{shown}: refused: {reason}"
+        refused.push shown
+        ()
+      | _                                   =
+        written += 1
+  turned_away = refused.len!
+  print "{written} rewritten, {left} left for the default pass, {turned_away} refused and left untouched"
+  | refused.is_empty! =
     return Ok ()
-  Err $ format! \-> "error: not rewritten: {turned_away}"
+  Err $ format "error: not rewritten: {turned_away}"
 ```
 
 `unheader_files` and `unheader_one` are the `--headers` pass: they remove the `instance`
@@ -445,103 +450,103 @@ refuse a rewrite that is not canonical or loses a comment. `spliced`, `block_end
 ```voltaic
 unheader_files : &[PathBuf] -> bool -> Result () String
 unheader_files files dry_run =
-  mut written = 0
-  mut refused : Vec String = Vec::new ()
+  written = 0
+  refused : Vec String = Vec.new!
   mut it = files.into_iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ().to_string ()
+    shown = path.display!.to_string!
     | unheader_one path dry_run is Ok changed =
       | changed =
         written += 1
     | unheader_one path dry_run is Err reason =
-      println! \-> "{shown}: refused: {reason}"
+      print "{shown}: refused: {reason}"
       refused.push shown
-  turned_away = refused.len ()
+  turned_away = refused.len!
   | dry_run =
-    println! \-> "dry run: {written} would be rewritten, {turned_away} refused"
+    print "dry run: {written} would be rewritten, {turned_away} refused"
     return Ok ()
-  println! \-> "{written} rewritten, {turned_away} refused and left untouched"
-  | refused.is_empty () =
+  print "{written} rewritten, {turned_away} refused and left untouched"
+  | refused.is_empty! =
     return Ok ()
-  Err $ format! \-> "error: not rewritten: {turned_away}"
+  Err $ format "error: not rewritten: {turned_away}"
 
 pub(crate) unheader_one : &PathBuf -> bool -> Result bool String
 unheader_one path dry_run =
-  shown    = path.display ().to_string ()
-  source   = (std::fs::read_to_string path).map_err (\e -> format! \-> "cannot read {shown}: {e}")
-  program  = (voltaic_parser::parse_source_accepting_self $ &source).map_err (\failure -> unreadable path (&source) $ &failure)
-  upstream = voltaic_driver::upstream_requirements (&program) path
-  found    = voltaic_driver::unheader (&program) (&upstream)
-  mut it = found.1.iter ()
+  shown    = path.display!.to_string!
+  source   = (std.fs.read_to_string path).map_err (e -> format "cannot read {shown}: {e}")
+  program  = (voltaic_parser.parse_source_accepting_self $ &source).map_err (failure -> unreadable path (&source) $ &failure)
+  upstream = voltaic_driver.upstream_requirements (&program) path
+  found    = voltaic_driver.unheader (&program) (&upstream)
+  mut it = found.1.iter!
   loop
     Some held = it.next () else break
-    line = 1 + (source[0..held.span.0].matches '\n').count ()
-    println! \-> "{shown}:{line}: kept the `{held.target}` header: {held.reason}"
-  | found.0.is_empty () =
+    line = 1 + (source[0..held.span.0].matches '\n').count!
+    print "{shown}:{line}: kept the `{held.target}` header: {held.reason}"
+  | found.0.is_empty! =
     return Ok false
-  migrated = spliced (&source) $ found.0.as_slice ()
-  | settled (&source) && !settled (&migrated) =
-    return Err $ String::from "the rewritten source is not a formatter fixpoint"
+  migrated = spliced (&source) $ found.0.as_slice!
+  | settled (&source) and not settled migrated =
+    return Err $ String.from "the rewritten source is not a formatter fixpoint"
 
-  | comment_lines (&source) != comment_lines (&migrated) =
-    return Err $ String::from "a comment inside an `instance` block did not survive the rewrite"
-  noted = compared path (&source) $ &migrated
-  | noted is Some note = println! \-> "{shown}: review: {note}"
+  | comment_lines (&source) != comment_lines migrated =
+    return Err $ String.from "a comment inside an `instance` block did not survive the rewrite"
+  noted = compared path (&source) $ migrated
+  | noted is Some note = print "{shown}: review: {note}"
 
   | dry_run =
-    println! \-> "{shown}: would rewrite"
+    print "{shown}: would rewrite"
     return Ok true
-  (replace path $ &migrated)?
-  | (crate::sig_command::sidecar_path path).exists () = crate::sig_command::write_sidecar path
-  println! \-> "{shown}: rewritten"
+  (replace path $ migrated)?
+  | (crate.sig_command.sidecar_path path).exists! = crate.sig_command.write_sidecar path
+  print "{shown}: rewritten"
   Ok true
 
-pub(crate) spliced : &str -> &[voltaic_driver::Spread] -> String
+pub(crate) spliced : &str -> &[voltaic_driver.Spread] -> String
 spliced source spreads =
-  mut out  = String::new ()
-  mut from = 0
+  out  = String.new!
+  from = 0
   mut it = spreads.into_iter ()
   loop
     Some spread = it.next () else break
     start  = spread.span.0
-    column = start - (source[0..start].rfind '\n').map_or 0 (\at -> at + 1)
+    column = start - (source[0..start].rfind '\n').map_or 0 (at -> at + 1)
     end    = block_end source start spread.span.1 column
     out.push_str (&source[from..start])
     out.push_str (&members_text spread source column)
-    from := end
-  out.push_str (&source[from..source.len ()])
+    from = end
+  out.push_str (&source[from..source.len!])
   out
 
 block_end : &str -> usize -> usize -> usize -> usize
 block_end source start end column =
-  mut last = (source[start..end].find '\n').map_or end (\at -> start + at)
-  mut at   = last
+  last = (source[start..end].find '\n').map_or end (at -> start + at)
+  at   = last
   loop
     | at >= end =
       break
     from = at + 1
-    upto = (source[from..end].find '\n').map_or end (\cut -> from + cut)
+    upto = (source[from..end].find '\n').map_or end (cut -> from + cut)
     line = &source[from..upto]
-    at := upto
-    | line.trim ().is_empty () =
-      continue
-
-    | line.len () - line.trim_start ().len () <= column =
-      break
-    last := upto
+    at   = upto
+    | line.trim!.is_empty! = ()
+    | _                    =
+      | line.len! - line.trim_start!.len! <= column =
+        break
+      last = upto
+      ()
   last
 
 comment_lines : &str -> usize
-comment_lines text = (text.lines ().filter (\line -> line.trim_start ().starts_with "--")).count ()
+comment_lines text = (text.lines!.filter (line -> line.trim_start!.starts_with "--")).count!
 
-members_text : &voltaic_driver::Spread -> &str -> usize -> String
+members_text : &voltaic_driver.Spread -> &str -> usize -> String
 members_text spread source column =
-  printed = voltaic_fmt::format_items (&spread.items) source
+  printed = voltaic_fmt.format_items (&spread.items) source
   pad     = " ".repeat column
-  lines : Vec String = ((printed.trim_end_matches '\n').lines ().enumerate ().map (\pair ->
-    | pair.0 == 0 || pair.1.is_empty () = pair.1.to_string ()
-    | _                                 = format! \-> "{pad}{pair.1}")).collect ()
+  lines : Vec String = ((printed.trim_end_matches '\n').lines!.enumerate!.map (pair ->
+    | pair.0 == 0 or pair.1.is_empty! = pair.1.to_string!
+    | _                               = format "{pad}{pair.1}")).collect!
   lines.join "\n"
 ```
 
@@ -554,74 +559,75 @@ difference. `compounded` and its helpers rewrite assignments to their compound f
 ```voltaic
 pub(crate) compared : &Path -> &str -> &str -> Result (Option String) String
 compared path original migrated =
-  Ok before = voltaic_driver::transpile path original else return Ok $ Some $ String::from "the original does not compile, so no generated Rust was compared"
-  after = (voltaic_driver::transpile path migrated).map_err (\problems -> format! \-> "the rewritten source does not compile: {(.len problems)} diagnostics")
+  Ok before = voltaic_driver.transpile path original else return Ok $ Some $ String.from "the original does not compile, so no generated Rust was compared"
+  after = (voltaic_driver.transpile path migrated).map_err (problems -> format "the rewritten source does not compile: {(.len problems)} diagnostics")
   | before == after =
     return Ok None
 
   | uncommented (&before) == uncommented (&after) =
-    return Ok $ Some $ String::from "the generated Rust differs only in where a comment sits"
+    return Ok $ Some $ String.from "the generated Rust differs only in where a comment sits"
 
   | regrouped (&before) == regrouped (&after)   =
-    return Ok $ Some $ String::from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
+    return Ok $ Some $ String.from "two `instance` blocks for one target became one `impl`, so the generated Rust holds the same lines in another grouping"
   | compounded (&before) == compounded (&after) =
-    return Ok $ Some $ String::from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
-  Err $ (voltaic_driver::compare (&before) (&after)).explain ()
+    return Ok $ Some $ String.from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
+  Err $ (voltaic_driver.compare (&before) (&after)).explain!
 
 compounded_alike : &Path -> &str -> &str -> bool
 compounded_alike path original migrated =
-  Ok before = voltaic_driver::transpile path original else return false
-  Ok after = voltaic_driver::transpile path migrated else return false
+  Ok before = voltaic_driver.transpile path original else return false
+  Ok after = voltaic_driver.transpile path migrated else return false
   compounded (&before) == compounded (&after)
 
 recorded_alike : &Path -> &str -> &str -> bool
 recorded_alike path recorded migrated =
-  Ok after = voltaic_driver::transpile path migrated else return false
+  Ok after = voltaic_driver.transpile path migrated else return false
   compounded recorded == compounded (&after)
 
 compounded : &str -> String
 compounded text =
-  lines : Vec String = (text.lines ().map compound_line).collect ()
+  lines : Vec String = (text.lines!.map compound_line).collect!
   lines.join "\n"
 
 compound_line : &str -> String
 compound_line line =
-  trimmed = line.trim_start ()
-  indent  = (line.split_at (line.len () - trimmed.len ())).0
-  Some pair = trimmed.split_once " = " else return line.to_string ()
+  trimmed = line.trim_start!
+  indent  = (line.split_at (line.len! - trimmed.len!)).0
+  Some pair = trimmed.split_once " = " else return line.to_string!
   place = pair.0
   rest  = pair.1
   | place.contains ' ' =
-    return line.to_string ()
+    return line.to_string!
   ops   = ["+", "-", "*", "/", "%", "^", "&", "|", "<<", ">>"]
-  found = ops.iter ().find_map (\op -> compound_with indent place rest op)
-  found.unwrap_or (line.to_string ())
+  found = ops.iter!.find_map (op -> compound_with indent place rest op)
+  found.unwrap_or line.to_string!
 
 compound_with : &str -> &str -> &str -> &str -> Option String
 compound_with indent place rest op =
-  prefix = format! \-> "{place} {op} "
+  prefix = format "{place} {op} "
   weak   = [" + ", " - ", " << ", " >> ", " & ", " | ", " ^ ", " == ", " != ", " < ", " > ", " <= ", " >= ", " && ", " || ", " as "]
   strong = [" * ", " / ", " % "]
-  | rest.strip_prefix (prefix.as_str ()) is Some tail =
-    | weak.iter ().any (\bar -> tail.contains bar) || (op == "*" || op == "/" || op == "%") && strong.iter ().any (\bar -> tail.contains bar) = None
-    | _                                                                                                                                       = Some $ format! \-> "{indent}{place} {op}= {tail}"
-  | _                                                 = None
+  | rest.strip_prefix prefix.as_str! is Some tail =
+    | weak.iter!.any (bar -> tail.contains bar) or (op == "*" or op == "/" or op == "%") and strong.iter!.any (bar -> tail.contains bar) = None
+    | _                                                                                                                                  = Some $ format "{indent}{place} {op}= {tail}"
+  | _                                             = None
 
 regrouped : &str -> Vec String
 regrouped text =
-  mut kept : Vec String = Vec::new ()
-  mut it = text.lines ()
+  kept : Vec String = Vec.new!
+  mut it = text.lines!
   loop
     Some line = it.next () else break
-    | line.trim ().is_empty () || line.trim_start ().starts_with "//" || line == "}}" || line.starts_with "impl " && line.ends_with '{' =
-      continue
-    kept.push (line.to_string ())
-  kept.sort ()
+    | line.trim!.is_empty! or line.trim_start!.starts_with "//" or line == "}}" or line.starts_with "impl " and line.ends_with '{' = ()
+    | _                                                                                                                            =
+      kept.push line.to_string!
+      ()
+  kept.sort!
   kept
 
 uncommented : &str -> String
 uncommented text =
-  kept : Vec (&str) = (text.lines ().filter (\line -> !line.trim_start ().starts_with "//")).collect ()
+  kept : Vec (&str) = (text.lines!.filter (line -> not line.trim_start!.starts_with "//")).collect!
   kept.join "\n"
 ```
 
@@ -631,20 +637,20 @@ formatting alone changes its Rust, and a file the compiler cannot parse.
 ```voltaic
 unformatted : &Path -> &str -> String -> String
 unformatted path source reason =
-  Ok program = voltaic_parser::parse_source_accepting_self source else return reason
-  canonical = voltaic_fmt::format_keeping_ladders (&program) source
+  Ok program = voltaic_parser.parse_source_accepting_self source else return reason
+  canonical = voltaic_fmt.format_keeping_ladders (&program) source
   | canonical == source =
     return reason
   verdict = gate path source (&canonical)
-  | verdict.passed () || compounded_alike path source (&canonical) =
+  | verdict.passed! or compounded_alike path source (&canonical) =
     return reason
-  explained = verdict.explain ()
-  format! \-> "the file is not in `voltaic fmt`'s canonical form, and formatting alone changes its generated Rust — {explained}\n  run `voltaic fmt` on it, review and commit that, then migrate"
+  explained = verdict.explain!
+  format "the file is not in `voltaic fmt`'s canonical form, and formatting alone changes its generated Rust — {explained}\n  run `voltaic fmt` on it, review and commit that, then migrate"
 
-unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String
+unreadable : &Path -> &str -> &voltaic_parser.ParseFailure -> String
 unreadable path source failure =
-  rendered = voltaic_diag::render (&voltaic_driver::diagnose path source failure) true
-  format! \-> "the compiler cannot read it, so pass 1 cannot translate it:\n{rendered}"
+  rendered = voltaic_diag.render (&voltaic_driver.diagnose path source failure) true
+  format "the compiler cannot read it, so pass 1 cannot translate it:\n{rendered}"
 ```
 
 `judged` is the default pass's gate: the migrated file must be canonical and build to the
@@ -657,31 +663,31 @@ formatter's fixpoint.
 ```voltaic
 pub(crate) judged : &Path -> &str -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 judged path original migrated strict binary =
-  | !settled_keeping_ladders migrated =
-    return Err $ String::from "the migrated source is not a formatter fixpoint"
+  | not settled_keeping_ladders migrated =
+    return Err $ String.from "the migrated source is not a formatter fixpoint"
   verdict = gate_with strict path original migrated
-  | verdict.original_unreadable () =
+  | verdict.original_unreadable! =
     return ~recorded_gate path migrated strict binary
 
-  | !verdict.passed () && !compounded_alike path original migrated =
-    return Err $ verdict.explain ()
+  | not verdict.passed! and not compounded_alike path original migrated =
+    return Err $ verdict.explain!
   Some note = (sidecar_change path original migrated)? else return Ok $ spelling_note path original migrated strict
   Ok $ Some note
 
 spelling_note : &Path -> &str -> &str -> bool -> Option String
 spelling_note path original migrated strict =
-  | strict || (gate path original migrated).passed () = None
-  | _                                                 = Some $ String::from "the generated Rust differs from the original in spelling only (whitespace, parentheses, braces, commas, import order); `--strict` demands byte identity"
+  | strict or (gate path original migrated).passed! = None
+  | _                                               = Some $ String.from "the generated Rust differs from the original in spelling only (whitespace, parentheses, braces, commas, import order); `--strict` demands byte identity"
 
 pub(crate) settled : &str -> bool
 settled text =
-  | voltaic_parser::parse_source_accepting_self text is Ok program = voltaic_fmt::format (&program) text == text
-  | voltaic_parser::parse_source_accepting_self text is Err _      = false
+  | voltaic_parser.parse_source_accepting_self text is Ok program = voltaic_fmt.format (&program) text == text
+  | voltaic_parser.parse_source_accepting_self text is Err _      = false
 
 settled_keeping_ladders : &str -> bool
 settled_keeping_ladders text =
-  | voltaic_parser::parse_source_accepting_self text is Ok program = voltaic_fmt::format_keeping_ladders (&program) text == text
-  | voltaic_parser::parse_source_accepting_self text is Err _      = false
+  | voltaic_parser.parse_source_accepting_self text is Ok program = voltaic_fmt.format_keeping_ladders (&program) text == text
+  | voltaic_parser.parse_source_accepting_self text is Err _      = false
 ```
 
 `sidecar_change` and `sidecar_difference` compare the sidecar of the original with that
@@ -692,27 +698,27 @@ release wrote, and `recorded_note` compares against it.
 ```voltaic
 sidecar_change : &Path -> &str -> &str -> Result (Option String) String
 sidecar_change path original migrated =
-  shown  = path.display ().to_string ()
+  shown  = path.display!.to_string!
   before = built_from (&shown) original
-  was    = voltaic_lattice::render_sidecar $ &before
+  was    = voltaic_lattice.render_sidecar $ &before
   ~sidecar_difference path (&was) migrated
 
 sidecar_difference : &Path -> &str -> &str -> Result (Option String) String
 sidecar_difference path was migrated =
-  shown   = path.display ().to_string ()
+  shown   = path.display!.to_string!
   after   = built_from (&shown) migrated
-  now     = voltaic_lattice::render_sidecar $ &after
+  now     = voltaic_lattice.render_sidecar $ &after
   renamed = (was.replace "@ self " "@ it ").replace ", self " ", it "
-  Some found = voltaic_driver::first_difference (&renamed) (&now) else return Ok None
+  Some found = voltaic_driver.first_difference (&renamed) (&now) else return Ok None
   line    = found.0
   earlier = found.1
   later   = found.2
-  Ok $ Some $ format! \-> "the Rust is identical, but the inferred signature changes at line {line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: {earlier}\n    now: {later}"
+  Ok $ Some $ format "the Rust is identical, but the inferred signature changes at line {line} of the sidecar; one spelling's inference is wrong, so read it:\n    was: {earlier}\n    now: {later}"
 
 rendered_part : &str -> String
 rendered_part text =
-  mut out = String::new ()
-  mut it = text.lines ()
+  out = String.new!
+  mut it = text.lines!
   loop
     Some line = it.next () else break
     | line.starts_with '|' =
@@ -722,16 +728,16 @@ rendered_part text =
   out
 
 recorded_sidecar : &Path -> Option String
-recorded_sidecar path = ~(std::fs::read_to_string $ crate::sig_command::sidecar_path path).ok ()
+recorded_sidecar path = ~(std.fs.read_to_string $ crate.sig_command.sidecar_path path).ok!
 
 staged_sidecar : &Path -> &Path -> &Path -> Option String
 staged_sidecar binary path staged =
-  ran = ((((Command::new binary).arg "sig").arg "--emit").arg staged).output ()
+  ran = ((((Command.new binary).arg "sig").arg "--emit").arg staged).output!
   Ok output = ran else return ~recorded_sidecar path
-  read = std::fs::read_to_string $ crate::sig_command::sidecar_path staged
-  | !output.status.success () = ~recorded_sidecar path
-  | read is Ok text           = Some text
-  | _                         = ~recorded_sidecar path
+  read = std.fs.read_to_string $ crate.sig_command.sidecar_path staged
+  | not output.status.success! = ~recorded_sidecar path
+  | read is Ok text            = Some text
+  | _                          = ~recorded_sidecar path
 
 recorded_note : &Path -> &str -> Option String -> Result (Option String) String
 recorded_note path migrated sidecar =
@@ -746,47 +752,47 @@ the migrated file against that Rust, or against the `.xrs` or `.vrs` that
 
 ```voltaic
 original_record binary path =
-  shown = binary.display ().to_string ()
-  | !binary.is_file () =
-    return Err $ format! \-> "--original {shown} is not a file; pass the voltaic binary of the release the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
-  scratch = (std::env::temp_dir ()).join (format! \-> "voltaic-migrate-original-{std::process::id ()}")
+  shown = binary.display!.to_string!
+  | not binary.is_file! =
+    return Err $ format "--original {shown} is not a file; pass the voltaic binary of the release the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
+  scratch = std.env.temp_dir ().join (format "voltaic-migrate-original-{std.process.id ()}")
   built   = built_in binary path $ &scratch
-  (std::fs::remove_dir_all $ &scratch).ok ()
+  (std.fs.remove_dir_all $ &scratch).ok!
   built
 
 built_in : &Path -> &Path -> &Path -> Result (String, Option String) String
 built_in binary path scratch =
-  shown = binary.display ().to_string ()
-  Some name = path.file_name () else return Err $ String::from "cannot name the file to build"
-  ((std::fs::create_dir_all scratch).map_err (\e -> format! \-> "cannot make a scratch directory for {shown}: {e}"))?
+  shown = binary.display!.to_string!
+  Some name = path.file_name! else return Err $ String.from "cannot name the file to build"
+  ((std.fs.create_dir_all scratch).map_err (e -> format "cannot make a scratch directory for {shown}: {e}"))?
   staged = scratch.join name
-  ((std::fs::copy path (&staged)).map_err (\e -> format! \-> "cannot copy the original for {shown}: {e}"))?
-  ran    = (((Command::new binary).arg "build").arg (&staged)).output ()
-  output = ran.map_err (\e -> format! \-> "cannot run {shown}: {e}")
-  | !output.status.success () =
-    detail = String::from_utf8_lossy $ &output.stderr
-    return Err $ format! \-> "{shown} build failed on the original:\n{detail}"
-  recorded = ~(std::fs::read_to_string $ staged.with_extension "vrs").map_err (\e -> format! \-> "{shown} build wrote no .vrs: {e}")
+  ((std.fs.copy path (&staged)).map_err (e -> format "cannot copy the original for {shown}: {e}"))?
+  ran    = (((Command.new binary).arg "build").arg (&staged)).output!
+  output = ran.map_err (e -> format "cannot run {shown}: {e}")
+  | not output.status.success! =
+    detail = String.from_utf8_lossy $ &output.stderr
+    return Err $ format "{shown} build failed on the original:\n{detail}"
+  recorded = ~(std.fs.read_to_string $ staged.with_extension "vrs").map_err (e -> format "{shown} build wrote no .vrs: {e}")
   Ok (recorded?, staged_sidecar binary path $ &staged)
 
 recorded_gate : &Path -> &str -> bool -> &Option PathBuf -> Result (Option String) String
 recorded_gate path migrated strict original =
   | original is Some binary =
     built   = (original_record binary path)?
-    named   = binary.display ().to_string ()
+    named   = binary.display!.to_string!
     verdict = gate_recorded_with strict path (&built.0) migrated
-    | verdict.passed () || recorded_alike path (&built.0) migrated =
+    | verdict.passed! or recorded_alike path (&built.0) migrated =
       return ~recorded_note path migrated built.1
-    explained = verdict.explain ()
-    return Err $ format! \-> "against the Rust {named} builds: {explained}"
-  Some record = recorded_beside path else return Err $ String::from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
-  shown   = record.display ().to_string ()
-  before  = (std::fs::read_to_string $ &record).map_err (\e -> format! \-> "cannot read {shown}: {e}")
+    explained = verdict.explain!
+    return Err $ format "against the Rust {named} builds: {explained}"
+  Some record = recorded_beside path else return Err $ String.from "the compiler cannot read the original, and no .xrs or .vrs beside it records the Rust it generated; pass `--original <the voltaic binary of the release it was written for>` (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree) to build it"
+  shown   = record.display!.to_string!
+  before  = (std.fs.read_to_string $ &record).map_err (e -> format "cannot read {shown}: {e}")
   verdict = gate_recorded_with strict path (&before) migrated
-  | verdict.passed () || recorded_alike path (&before) migrated =
+  | verdict.passed! or recorded_alike path (&before) migrated =
     return ~recorded_note path migrated (recorded_sidecar path)
-  explained = verdict.explain ()
-  Err $ format! \-> "against {shown}: {explained}"
+  explained = verdict.explain!
+  Err $ format "against {shown}: {explained}"
 
 pub(crate) recorded_beside : &Path -> Option PathBuf
 recorded_beside path =
@@ -794,7 +800,7 @@ recorded_beside path =
   loop
     Some extension = it.next () else break
     candidate = path.with_extension extension
-    | candidate.is_file () =
+    | candidate.is_file! =
       return Some candidate
   None
 ```
@@ -808,78 +814,77 @@ command other than `migrate` gives for a `.sdx`.
 ```voltaic
 pub(crate) replace : &Path -> &str -> Result () String
 replace target text =
-  mut staged = target.as_os_str ().to_os_string ()
+  mut staged = target.as_os_str!.to_os_string!
   staged.push ".migrating"
-  temporary = PathBuf::from staged
-  shown     = target.display ().to_string ()
-  ((std::fs::write (&temporary) text).map_err (\e -> format! \-> "cannot write {shown}: {e}"))?
-  ((std::fs::rename (&temporary) target).map_err (\e -> format! \-> "cannot move the migration into {shown}: {e}"))?
+  temporary = PathBuf.from staged
+  shown     = target.display!.to_string!
+  ((std.fs.write (&temporary) text).map_err (e -> format "cannot write {shown}: {e}"))?
+  ((std.fs.rename (&temporary) target).map_err (e -> format "cannot move the migration into {shown}: {e}"))?
   Ok ()
 
 pub(crate) sources : &[PathBuf] -> Result (Vec PathBuf) String
 sources inputs =
-  mut found = Vec::new ()
+  found = Vec.new!
   mut it = inputs.into_iter ()
   loop
     Some input = it.next () else break
-    | input.is_dir () =
-      (walk_into input $ &mut found)?
-      continue
-    found.push (input.clone ())
-  found.sort ()
-  found.dedup ()
+    | input.is_dir! =
+      (walk_into input $ found)?
+      ()
+    | _             =
+      found.push input.clone!
+      ()
+  found.sort!
+  found.dedup!
   Ok found
 
 walk_into : &Path -> &mut Vec PathBuf -> Result () String
 walk_into dir found =
-  shown   = dir.display ().to_string ()
-  entries = (std::fs::read_dir dir).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-  mut it = entries.filter_map Result::ok
+  shown   = dir.display!.to_string!
+  entries = (std.fs.read_dir dir).map_err (e -> format "error: cannot read {shown}: {e}")
+  mut it = entries.filter_map Result.ok
   loop
     Some entry = it.next () else break
-    path   = entry.path ()
-    hidden = path.file_name ().is_some_and (\n -> n.to_string_lossy ().starts_with '.')
-    | hidden =
-      continue
-
-    | path.is_dir () =
+    path   = entry.path!
+    hidden = path.file_name!.is_some_and (n -> n.to_string_lossy!.starts_with '.')
+    | hidden            = ()
+    | path.is_dir!      =
       (walk_into (&path) found)?
-      continue
-
+      ()
     | is_source $ &path = found.push path
   Ok ()
 
 uncrossed : &[PathBuf] -> Vec PathBuf -> Vec PathBuf
-uncrossed inputs files = (files.into_iter ().filter (\f -> inputs.contains f || !crossed f)).collect ()
+uncrossed inputs files = (files.into_iter!.filter (f -> inputs.contains f or not crossed f)).collect!
 
 pub(crate) crossed : &Path -> bool
 crossed path =
-  full = path.canonicalize ().unwrap_or_else (\_ -> path.to_path_buf ())
-  mut it = full.ancestors ()
+  full = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
+  mut it = full.ancestors!
   loop
     Some dir = it.next () else break
-    Ok listed = std::fs::read_to_string $ dir.join "seed/GENERATION" else continue
-    Ok rest = full.strip_prefix dir else return false
-    parts : Vec String = (rest.components ().map (\c -> c.as_os_str ().to_string_lossy ().to_string ())).collect ()
-    | parts.len () < 3 || parts[0] != "crates" =
-      return false
-    return listed.lines ().any (\line -> crossed_row line $ &parts[1])
+    | (std.fs.read_to_string $ dir.join "seed/GENERATION") is Ok listed =
+      Ok rest = full.strip_prefix dir else return false
+      parts : Vec String = (rest.components!.map (c -> c.as_os_str!.to_string_lossy!.to_string!)).collect!
+      | parts.len! < 3 or parts[0] != "crates" =
+        return false
+      return listed.lines!.any (line -> crossed_row line $ &parts[1])
   false
 
 crossed_row : &str -> &str -> bool
 crossed_row line name =
-  words : Vec (&str) = line.split_whitespace ().collect ()
-  !line.starts_with '#' && words.len () >= 3 && words[0] == name && words[2] == "g4"
+  words : Vec (&str) = line.split_whitespace!.collect!
+  not line.starts_with '#' and words.len! >= 3 and words[0] == name and words[2] == "g4"
 
 pub(crate) is_source : &Path -> bool
-is_source path = voltaic_driver::is_literate path || path.extension ().is_some_and (\x -> x == "vlt" || x == "sdx")
+is_source path = voltaic_driver.is_literate path or path.extension!.is_some_and (x -> x == "vlt" or x == "sdx")
 
 pub(crate) sdx_note : &Path -> Option String
 sdx_note path =
-  | !path.extension ().is_some_and (\e -> e == "sdx") =
+  | not path.extension!.is_some_and (e -> e == "sdx") =
     return None
-  shown = path.display ().to_string ()
-  Some $ format! \-> "error: Voltaic {REMOVED_IN} no longer reads `.sdx`; `voltaic migrate {shown}` renames it to `.vlt` and migrates it"
+  shown = path.display!.to_string!
+  Some $ format "error: Voltaic {REMOVED_IN} no longer reads `.sdx`; `voltaic migrate {shown}` renames it to `.vlt` and migrates it"
 ```
 
 `parse_migrate_args` reads the inputs and the flags.
@@ -887,175 +892,171 @@ sdx_note path =
 ```voltaic
 pub(crate) parse_migrate_args : &[String] -> Result MigrateArgs String
 parse_migrate_args args =
-  mut inputs         = Vec::new ()
-  mut dry_run        = false
-  mut simplify       = false
-  mut review         = None
-  mut wants_review   = false
-  mut headers        = false
-  mut imports        = false
-  mut propagate      = false
-  mut interpolation  = false
-  mut members        = false
-  mut respell_it     = false
-  mut receivers      = false
-  mut strict         = false
-  mut json           = false
-  mut original       = None
-  mut wants_original = false
-  mut only           = None
-  mut upto           = None
-  mut wants_only     = false
-  mut wants_until    = false
+  inputs         = Vec.new!
+  dry_run        = false
+  simplify       = false
+  review         = None
+  wants_review   = false
+  headers        = false
+  imports        = false
+  propagate      = false
+  interpolation  = false
+  members        = false
+  respell_it     = false
+  receivers      = false
+  strict         = false
+  json           = false
+  original       = None
+  wants_original = false
+  only           = None
+  upto           = None
+  wants_only     = false
+  wants_until    = false
 
   mut it = args.into_iter ()
   loop
     Some arg = it.next () else break
-    | wants_review =
-      review := Some $ PathBuf::from arg
-      wants_review := false
-      continue
-
+    | wants_review   =
+      review       = Some $ PathBuf.from arg
+      wants_review = false
+      ()
     | wants_original =
-      original := Some $ PathBuf::from arg
-      wants_original := false
-      continue
-
-    | wants_only =
-      only := Some $ arg.clone ()
-      wants_only := false
-      continue
-
-    | wants_until =
-      upto := Some $ arg.clone ()
-      wants_until := false
-      continue
-
-    | arg.as_str () is "--dry-run"                  =
-      dry_run := true
-    | arg.as_str () is "--strict"                   =
-      strict := true
-    | arg.as_str () is "--json"                     =
-      json := true
-    | arg.as_str () is "--headers"                  =
-      headers := true
-    | arg.as_str () is "--simplify"                 =
-      simplify := true
-    | arg.as_str () is "--imports"                  =
-      imports := true
-    | arg.as_str () is "--it"                       =
-      respell_it := true
-    | arg.as_str () is "--receivers"                =
-      receivers := true
-    | arg.as_str () is "--members"                  =
-      members := true
-    | arg.as_str () is "--interpolation"            =
-      interpolation := true
-    | arg.as_str () is "--propagate"                =
-      propagate := true
-    | arg.as_str () is "--original"                 =
-      wants_original := true
-    | arg.as_str () is "--review"                   =
-      wants_review := true
-    | arg.as_str () is "--only"                     =
-      wants_only := true
-    | arg.as_str () is "--until"                    =
-      wants_until := true
-    | arg.as_str () is flag && flag.starts_with '-' =
-      help = usage ()
-      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str () is path                         = inputs.push (PathBuf::from path)
+      original       = Some $ PathBuf.from arg
+      wants_original = false
+      ()
+    | wants_only     =
+      only       = Some $ arg.clone!
+      wants_only = false
+      ()
+    | wants_until    =
+      upto        = Some $ arg.clone!
+      wants_until = false
+      ()
+    | _              =
+      | arg.as_str! is "--dry-run"                   =
+        dry_run = true
+      | arg.as_str! is "--strict"                    =
+        strict = true
+      | arg.as_str! is "--json"                      =
+        json = true
+      | arg.as_str! is "--headers"                   =
+        headers = true
+      | arg.as_str! is "--simplify"                  =
+        simplify = true
+      | arg.as_str! is "--imports"                   =
+        imports = true
+      | arg.as_str! is "--it"                        =
+        respell_it = true
+      | arg.as_str! is "--receivers"                 =
+        receivers = true
+      | arg.as_str! is "--members"                   =
+        members = true
+      | arg.as_str! is "--interpolation"             =
+        interpolation = true
+      | arg.as_str! is "--propagate"                 =
+        propagate = true
+      | arg.as_str! is "--original"                  =
+        wants_original = true
+      | arg.as_str! is "--review"                    =
+        wants_review = true
+      | arg.as_str! is "--only"                      =
+        wants_only = true
+      | arg.as_str! is "--until"                     =
+        wants_until = true
+      | arg.as_str! is flag and flag.starts_with '-' =
+        help = usage!
+        return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+      | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
   | wants_review =
-    return Err $ String::from "error: --review needs a path for the checklist"
+    return Err $ String.from "error: --review needs a path for the checklist"
 
   | wants_original =
-    return Err $ String::from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
+    return Err $ String.from "error: --original needs the path of the voltaic binary the source was written for (0.x for a Voltaic 1 tree, 2.0.0 for a 2.0 tree)"
 
-  | wants_only || wants_until =
-    return Err $ String::from "error: --only and --until need the name of a 4.0 rewrite"
+  | wants_only or wants_until =
+    return Err $ String.from "error: --only and --until need the name of a 4.0 rewrite"
 
-  | inputs.is_empty () =
-    help = usage ()
-    return Err $ format! \-> "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
+  | inputs.is_empty! =
+    help = usage!
+    return Err $ format "error: migrate needs a .vlt, a .vlt.md, a .sdx or a directory\n\n{help}"
 
-  Ok (MigrateArgs {
-    inputs,
-    dry_run,
-    simplify,
-    review,
-    headers,
-    imports,
-    propagate,
-    interpolation,
-    members,
-    respell_it,
-    receivers,
-    strict,
-    original,
-    json,
-    only,
-    upto,
-  })
+  Ok (MigrateArgs
+    inputs: inputs
+    dry_run: dry_run
+    simplify: simplify
+    review: review
+    headers: headers
+    imports: imports
+    propagate: propagate
+    interpolation: interpolation
+    members: members
+    respell_it: respell_it
+    receivers: receivers
+    strict: strict
+    original: original
+    json: json
+    only: only
+    upto: upto)
 
 test "migrate needs an input"
-  empty : Vec String = Vec::new ()
+  empty : Vec String = Vec.new!
   err = (parse_migrate_args $ &empty).expect_err "should fail"
-  assert! \-> err.contains "needs a .vlt" \-> "{err}"
+  assert (err.contains "needs a .vlt") "{err}"
 
 test "the dry run and the simplify flags are read"
-  args   = ["--dry-run".to_string (), "src".to_string (), "--simplify".to_string ()]
+  args   = ["--dry-run".to_string!, "src".to_string!, "--simplify".to_string!]
   parsed = (parse_migrate_args $ &args).expect "should parse"
-  assert! \-> parsed.dry_run && parsed.simplify
-  assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
+  assert $ parsed.dry_run and parsed.simplify
+  assert_eq parsed.inputs (vec $ PathBuf.from "src")
 
 test "--strict is off unless asked for"
-  plain  = ["src".to_string ()]
-  strict = ["--strict".to_string (), "src".to_string ()]
-  assert! \-> !((parse_migrate_args $ &plain).expect "should parse").strict
-  assert! \-> ((parse_migrate_args $ &strict).expect "should parse").strict
+  plain  = ["src".to_string!]
+  strict = ["--strict".to_string!, "src".to_string!]
+  assert $ not ((parse_migrate_args $ &plain).expect "should parse").strict
+  assert ((parse_migrate_args $ &strict).expect "should parse").strict
 
 test "the review flag takes the checklist's path"
-  args   = ["--review".to_string (), "REVIEW.md".to_string (), "src".to_string ()]
+  args   = ["--review".to_string!, "REVIEW.md".to_string!, "src".to_string!]
   parsed = (parse_migrate_args $ &args).expect "should parse"
-  assert_eq! \-> parsed.review \-> Some $ PathBuf::from "REVIEW.md"
-  dangling = ["src".to_string (), "--review".to_string ()]
+  assert_eq parsed.review (Some $ PathBuf.from "REVIEW.md")
+  dangling = ["src".to_string!, "--review".to_string!]
   err      = (parse_migrate_args $ &dangling).expect_err "should fail"
-  assert! \-> err.contains "needs a path" \-> "{err}"
+  assert (err.contains "needs a path") "{err}"
 
 test "an unknown flag is refused"
-  args = ["--force".to_string ()]
+  args = ["--force".to_string!]
   err  = (parse_migrate_args $ &args).expect_err "should fail"
-  assert! \-> err.contains "unknown flag" \-> "{err}"
+  assert (err.contains "unknown flag") "{err}"
 
 test "only a .sdx is refused, and the refusal names the release that removed it"
-  assert! \-> (sdx_note $ Path::new "main.vlt").is_none ()
-  note = (sdx_note $ Path::new "main.sdx").expect "a .sdx is refused"
-  assert! \-> note.contains REMOVED_IN \-> "{note}"
-  assert! \-> note.contains "voltaic migrate main.sdx" \-> "{note}"
+  assert $ (sdx_note $ Path.new "main.vlt").is_none!
+  note = (sdx_note $ Path.new "main.sdx").expect "a .sdx is refused"
+  assert (note.contains REMOVED_IN) "{note}"
+  assert (note.contains "voltaic migrate main.sdx") "{note}"
 
 test "both generations' extensions are sources"
-  assert! \-> is_source $ Path::new "a/b.vlt"
-  assert! \-> is_source $ Path::new "a/b.sdx"
-  assert! \-> !(is_source $ Path::new "a/b.vrs")
+  assert $ is_source $ Path.new "a/b.vlt"
+  assert $ is_source $ Path.new "a/b.sdx"
+  assert $ not (is_source $ Path.new "a/b.vrs")
 
 test "a literate page is a source and its sidecar is not"
-  assert! \-> is_source $ Path::new "a/b.vlt.md"
-  assert! \-> !(is_source $ Path::new "a/b.vlt.md.sig")
-  assert! \-> !(is_source $ Path::new "a/README.md")
+  assert $ is_source $ Path.new "a/b.vlt.md"
+  assert $ not (is_source $ Path.new "a/b.vlt.md.sig")
+  assert $ not (is_source $ Path.new "a/README.md")
 
 test "--only and --until take a rewrite's name"
-  args   = ["--only".to_string (), "probe_rename".to_string (), "src".to_string ()]
+  args   = ["--only".to_string!, "probe_rename".to_string!, "src".to_string!]
   parsed = (parse_migrate_args $ &args).expect "should parse"
-  assert_eq! \-> parsed.only \-> Some $ String::from "probe_rename"
-  assert_eq! \-> parsed.inputs \-> vec! \-> PathBuf::from "src"
-  dangling = ["src".to_string (), "--until".to_string ()]
+  assert_eq parsed.only (Some $ String.from "probe_rename")
+  assert_eq parsed.inputs (vec $ PathBuf.from "src")
+  dangling = ["src".to_string!, "--until".to_string!]
   err      = (parse_migrate_args $ &dangling).expect_err "should fail"
-  assert! \-> err.contains "4.0 rewrite" \-> "{err}"
+  assert (err.contains "4.0 rewrite") "{err}"
 
 test "a crate has crossed when its generation line reads g4"
-  assert! \-> crossed_row "voltaic-diag 73 g4" "voltaic-diag"
-  assert! \-> !(crossed_row "voltaic-lexer 74 g2" "voltaic-lexer")
-  assert! \-> !(crossed_row "voltaic-diag 73 g4" "voltaic-diagnostics")
-  assert! \-> !(crossed_row "# voltaic-diag 73 g4" "voltaic-diag")
+  assert $ crossed_row "voltaic-diag 73 g4" "voltaic-diag"
+  assert $ not (crossed_row "voltaic-lexer 74 g2" "voltaic-lexer")
+  assert $ not (crossed_row "voltaic-diag 73 g4" "voltaic-diagnostics")
+  assert $ not (crossed_row "# voltaic-diag 73 g4" "voltaic-diag")
 ```

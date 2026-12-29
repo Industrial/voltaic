@@ -53,5 +53,5 @@ voltaic-bench 76 g4
 voltaic-mcp 77 g4
 voltaic-lsp 78 g4
 voltaic-dap 129 g4
-voltaic-cli 79 g2
-voltaic-seed 83 g2
+voltaic-cli 79 g4
+voltaic-seed 83 g4

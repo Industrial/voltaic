@@ -10,15 +10,15 @@ the language server runs the same two passes from
 ```voltaic
 @!voltaic::propagate
 
-import std::sync::mpsc
-import std::sync::mpsc::RecvTimeoutError
-import std::time::{Duration, Instant}
+import std.sync.mpsc
+import std.sync.mpsc.RecvTimeoutError
+import std.time.{Duration, Instant}
 
-import notify::{RecursiveMode, Watcher}
-import voltaic_diag::Diagnostic
-import voltaic_driver::{Provisional, RustcPass}
+import notify.{RecursiveMode, Watcher}
+import voltaic_diag.Diagnostic
+import voltaic_driver.{Provisional, RustcPass}
 
-import crate::watch_command::{Target, is_change, is_relevant}
+import crate.watch_command.{Target, is_change, is_relevant}
 ```
 
 `DEBOUNCE_MS` is the wait before rustc starts, and `VOLTAIC_CHECK_DEBOUNCE_MS`
@@ -36,43 +36,43 @@ begins. Every tick advances the current cycle.
 ```voltaic
 pub(crate) check_watch : &Path -> bool -> Result () String
 check_watch input plain =
-  target      = (Target::resolve input)?
-  debounce    = Duration::from_millis $ debounce_ms ()
-  channel     = mpsc::channel ()
+  target      = (Target.resolve input)?
+  debounce    = Duration.from_millis $ debounce_ms!
+  channel     = mpsc.channel ()
   tx          = channel.0
   rx          = channel.1
-  mut watcher = (notify::recommended_watcher $ move \event -> drop $ tx.send event).map_err (\e -> format! \-> "error: cannot start the file watcher: {e}")
+  mut watcher = (notify.recommended_watcher $ move event -> drop $ tx.send event).map_err (e -> format "error: cannot start the file watcher: {e}")
 
-  dir_shown = target.dir.display ().to_string ()
-  watched = watcher.watch (&target.dir) RecursiveMode::NonRecursive
-  (watched.map_err (\e -> format! \-> "error: cannot watch {dir_shown}: {e}"))?
-  shown = input.display ().to_string ()
-  ms    = debounce.as_millis ()
-  eprintln! \-> "checking {shown} on every save: Lattice at once, rustc {ms} ms after the last save — press ctrl-c to stop"
+  dir_shown = target.dir.display!.to_string!
+  watched = watcher.watch (&target.dir) RecursiveMode.NonRecursive
+  (watched.map_err (e -> format "error: cannot watch {dir_shown}: {e}"))?
+  shown = input.display!.to_string!
+  ms    = debounce.as_millis!
+  eprintln "checking {shown} on every save: Lattice at once, rustc {ms} ms after the last save — press ctrl-c to stop"
 
-  mut cycle = Cycle::begin input plain
-  mut dirty = false
+  cycle = Cycle.begin input plain
+  dirty = false
   loop
-    received = rx.recv_timeout $ Duration::from_millis 10
-    | received is Ok (Ok event)                        =
-      | is_change (&event.kind) && event.paths.iter ().any (\p -> is_relevant p || voltaic_driver::is_sidecar p) =
-        cycle.cancel ()
-        dirty := true
-    | received is Ok (Err e)                           = eprintln! \-> "error: the file watcher reported: {e}"
-    | received is Err (RecvTimeoutError::Timeout)      =
+    received = rx.recv_timeout $ Duration.from_millis 10
+    | received is Ok (Ok event)                       =
+      | is_change (&event.kind) and event.paths.iter!.any (p -> is_relevant p or voltaic_driver.is_sidecar p) =
+        cycle.cancel!
+        dirty = true
+    | received is Ok (Err e)                          = eprintln "error: the file watcher reported: {e}"
+    | received is Err (RecvTimeoutError.Timeout)      =
       | dirty =
-        cycle := Cycle::begin input plain
-        dirty := false
-    | received is Err (RecvTimeoutError::Disconnected) =
+        cycle = Cycle.begin input plain
+        dirty = false
+    | received is Err (RecvTimeoutError.Disconnected) =
       break
     cycle.advance debounce plain
   Ok ()
 
 pub(crate) debounce_ms : u64
-debounce_ms = ((std::env::var DEBOUNCE_VARIABLE).ok ().and_then (\v -> v.parse ().ok ())).unwrap_or DEBOUNCE_MS
+debounce_ms = ((std.env.var DEBOUNCE_VARIABLE).ok!.and_then (v -> v.parse!.ok!)).unwrap_or DEBOUNCE_MS
 
 test "the debounce is about three hundred milliseconds"
-  assert_eq! \-> DEBOUNCE_MS \-> 300
+  assert_eq DEBOUNCE_MS 300
 ```
 
 A `Cycle` is one save's check: when it began, the provisional findings, the pass
@@ -90,64 +90,53 @@ data Cycle
 
   cancel : &mut Self -> ()
   cancel =
-    | running.as_mut () is Some pass = pass.cancel ()
-    running := None
-    pending := None
-    ()
+    | it.running.as_mut! is Some pass = pass.cancel!
+    running = None
+    pending = None
 
   advance : &mut Self -> Duration -> bool -> ()
   advance debounce plain =
-    | pending.is_some () && saved.elapsed () >= debounce =
-      Some pass = pending.take () else return ()
-      | RustcPass::start_warm pass is Ok started    = running := Some started
-      | RustcPass::start_warm pass is Err complaint = eprintln! \-> "{complaint}"
+    | pending.is_some! and saved.elapsed! >= debounce =
+      Some pass = pending.take! else return ()
+      | RustcPass.start_warm pass is Ok started    =
+        running = Some started
+      | RustcPass.start_warm pass is Err complaint = eprintln "{complaint}"
       return ()
-    Some running_local = running.as_mut () else return ()
-    Some verdict = running_local.poll () else return ()
-    pass = running_local.label ().to_string ()
-    running := None
-    elapsed = saved.elapsed ().as_millis ()
-    | verdict is Err complaint = eprintln! \-> "{pass}: could not answer ({elapsed} ms)\n{complaint}"
+    Some running_local = it.running.as_mut! else return ()
+    Some verdict = running_local.poll! else return ()
+    pass    = running_local.label!.to_string!
+    running = None
+    elapsed = saved.elapsed!.as_millis!
+    | verdict is Err complaint = eprintln "{pass}: could not answer ({elapsed} ms)\n{complaint}"
     | verdict is Ok outcome    =
-      confirmed = voltaic_driver::confirmed (lattice.as_slice ()) (&outcome)
+      confirmed = voltaic_driver.confirmed lattice.as_slice! (&outcome)
       heading =
         | outcome.failed = "failed"
         | _              = "clean"
-      eprintln! \-> "{pass}: {heading} ({elapsed} ms)"
-      | !confirmed.is_empty () = eprint! \-> "{(voltaic_diag::render (&confirmed) plain)}"
-    ()
+      eprintln "{pass}: {heading} ({elapsed} ms)"
+      | not confirmed.is_empty! = eprint "{(voltaic_diag.render (&confirmed) plain)}"
 
-Cycle::begin : &Path -> bool -> Cycle
-Cycle::begin input plain =
-  saved = Instant::now ()
-  shown = input.display ().to_string ()
-  read  = std::fs::read_to_string input
+Cycle.begin : &Path -> bool -> Cycle
+Cycle.begin input plain =
+  saved = Instant.now!
+  shown = input.display!.to_string!
+  read  = std.fs.read_to_string input
   | read is Err e =
-    eprintln! \-> "error: cannot read {shown}: {e}"
-    return Cycle {
-      saved,
-      lattice = Vec::new (),
-      pending = None,
-      running = None,
-    }
-  source  = voltaic_driver::voltaic_text input (read.unwrap_or_default ())
-  pass    = voltaic_driver::provisional input (&source)
-  elapsed = saved.elapsed ().as_millis ()
-  found   = pass.diagnostics.len ()
+    eprintln "error: cannot read {shown}: {e}"
+    return Cycle saved: saved lattice: Vec.new! pending: None running: None
+  source  = voltaic_driver.voltaic_text input read.unwrap_or_default!
+  pass    = voltaic_driver.provisional input (&source)
+  elapsed = saved.elapsed!.as_millis!
+  found   = pass.diagnostics.len!
   state =
-    | pass.failed      = "failed, before rustc"
-    | pass.is_final () = "final"
-    | _                = "provisional"
-  eprintln! \-> "lattice: {found} finding(s), {state} ({elapsed} ms)"
-  | !pass.diagnostics.is_empty () = eprint! \-> "{(voltaic_diag::render (&pass.diagnostics) plain)}"
-  lattice = pass.diagnostics.clone ()
+    | pass.failed    = "failed, before rustc"
+    | pass.is_final! = "final"
+    | _              = "provisional"
+  eprintln "lattice: {found} finding(s), {state} ({elapsed} ms)"
+  | not pass.diagnostics.is_empty! = eprint "{(voltaic_diag.render (&pass.diagnostics) plain)}"
+  lattice = pass.diagnostics.clone!
   pending =
-    | pass.is_final () = None
-    | _                = Some pass
-  Cycle {
-    saved,
-    lattice,
-    pending,
-    running = None,
-  }
+    | pass.is_final! = None
+    | _              = Some pass
+  Cycle saved: saved lattice: lattice pending: pending running: None
 ```

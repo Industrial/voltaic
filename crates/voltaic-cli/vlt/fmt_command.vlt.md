@@ -8,10 +8,10 @@ current.
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_driver::diagnose
+import voltaic_driver.diagnose
 
-import crate::build_command::parse_build_args
-import crate::run::usage
+import crate.build_command.parse_build_args
+import crate.run.usage
 ```
 
 `check_command` takes `build`'s flags, refuses the two that only `build` means, and
@@ -22,38 +22,38 @@ diagnostics, and fails when any is fatal.
 ```voltaic
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
-  watching          = args.iter ().any (== "--watch")
-  rest : Vec String = (args.iter ().filter (\a -> a.as_str () != "--watch")).cloned ().collect ()
-  parsed            = parse_build_args $ &rest
+  watching          = args.iter!.any (== "--watch")
+  rest : Vec String = (args.iter!.filter (a -> a.as_str! != "--watch")).cloned!.collect!
+  parsed            = parse_build_args $ rest
   | parsed.verifiable =
-    return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
+    return Err $ String.from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
 
   | parsed.kani =
-    return Err $ String::from "error: `--kani` is a `build` flag; `check` compiles the default output"
+    return Err $ String.from "error: `--kani` is a `build` flag; `check` compiles the default output"
 
   | watching =
-    return crate::check_watch::check_watch (&parsed.input) parsed.plain
+    return crate.check_watch.check_watch (&parsed.input) parsed.plain
 
-  | crate::migrate_command::sdx_note (&parsed.input) is Some note = return Err note
-  shown  = parsed.input.display ().to_string ()
-  raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-  source = voltaic_driver::voltaic_text (&parsed.input) raw
+  | crate.migrate_command.sdx_note (&parsed.input) is Some note = return Err note
+  shown  = parsed.input.display!.to_string!
+  raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
+  source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-  outcome = voltaic_driver::check (&parsed.input) (&source)
+  outcome = voltaic_driver.check (&parsed.input) (&source)
   | parsed.json =
-    crate::diagnostics_json::show $ &crate::diagnostics_json::document (&outcome.diagnostics)
-    | outcome.failed = return Err $ String::new ()
+    crate.diagnostics_json.show $ &crate.diagnostics_json.document (&outcome.diagnostics)
+    | outcome.failed = return Err $ String.new!
     return Ok ()
   ~report (&outcome) parsed.plain
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
 report outcome plain =
-  | outcome.diagnostics.is_empty () =
+  | outcome.diagnostics.is_empty! =
     return Ok ()
-  rendered = voltaic_diag::render (&outcome.diagnostics) plain
+  rendered = voltaic_diag.render (&outcome.diagnostics) plain
   | outcome.failed =
     return Err rendered
-  eprintln! \-> "{rendered}"
+  eprintln "{rendered}"
   Ok ()
 ```
 
@@ -74,51 +74,51 @@ or `--sidecars` asks for it. Sidecars are
 pub(crate) fmt_command : &[String] -> Result () String
 fmt_command args =
   parsed = parse_fmt_args args
-  mut unformatted : Vec String = Vec::new ()
-  mut stale : Vec voltaic_diag::Diagnostic = Vec::new ()
+  unformatted : Vec String = Vec.new!
+  stale : Vec voltaic_diag.Diagnostic = Vec.new!
 
   mut it = (&parsed.inputs).into_iter ()
   loop
     Some path = it.next () else break
-    shown  = path.display ().to_string ()
-    source = (std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
-    text   = voltaic_driver::voltaic_text path (source.clone ())
+    shown  = path.display!.to_string!
+    source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
+    text   = voltaic_driver.voltaic_text path source.clone!
 
-    program = (voltaic_parser::parse_source $ &text).map_err (\failure -> crate::diagnostics_json::refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
-    mut read = program.clone ()
-    _        = voltaic_driver::reassign $ &mut read
-    shadows  = voltaic_driver::field_shadows $ &mut read
-    | !shadows.is_empty () =
-      return Err $ crate::diagnostics_json::refuse (&voltaic_driver::refusals path (&text) (shadows.as_slice ())) parsed.plain parsed.json
+    program = (voltaic_parser.parse_source $ &text).map_err (failure -> crate.diagnostics_json.refuse (&diagnose path (&text) (&failure)) parsed.plain parsed.json)
+    mut read = program.clone!
+    _        = voltaic_driver.reassign $ &mut read
+    shadows  = voltaic_driver.field_shadows $ &mut read
+    | not shadows.is_empty! =
+      return Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals path (&text) shadows.as_slice!) parsed.plain parsed.json
 
     formatted =
-      | voltaic_driver::is_literate path = format_literate $ &source
-      | _                                = voltaic_fmt::format (&program) (&text)
-    | parsed.check                                                           =
-      | (crate::sig_command::sidecar_disagreement path (&text))? is Some found = stale.push found
-    | !parsed.sidecars && !(crate::sig_command::sidecar_path path).exists () = ()
-    | _                                                                      = crate::sig_command::write_sidecar path
+      | voltaic_driver.is_literate path = format_literate $ &source
+      | _                               = voltaic_fmt.format (&program) (&text)
+    | parsed.check                                                              =
+      | (crate.sig_command.sidecar_disagreement path (&text))? is Some found = stale.push found
+    | not parsed.sidecars and not (crate.sig_command.sidecar_path path).exists! = ()
+    | _                                                                         = crate.sig_command.write_sidecar path
     | formatted == source =
       continue
 
     | parsed.check = unformatted.push shown
-    | _            = (std::fs::write path (&formatted)).map_err (\e -> format! \-> "error: cannot write {shown}: {e}")
+    | _            = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
 
   | parsed.json =
-    crate::diagnostics_json::show $ &crate::diagnostics_json::document_with (&stale) "unformatted" (unformatted.clone ())
-    | unformatted.is_empty () && stale.is_empty () = return Ok ()
-    return Err $ String::new ()
+    crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&stale) "unformatted" unformatted.clone!
+    | unformatted.is_empty! and stale.is_empty! = return Ok ()
+    return Err $ String.new!
 
-  | unformatted.is_empty () && stale.is_empty () =
+  | unformatted.is_empty! and stale.is_empty! =
     return Ok ()
 
-  | unformatted.is_empty () =
-    return Err $ voltaic_diag::render (&stale) parsed.plain
+  | unformatted.is_empty! =
+    return Err $ voltaic_diag.render (&stale) parsed.plain
 
-  | !stale.is_empty () = eprintln! \-> "{(voltaic_diag::render (&stale) parsed.plain)}"
-  indented : Vec String = (unformatted.iter ().map (\p -> format! \-> "  {p}")).collect ()
+  | not stale.is_empty! = eprintln "{(voltaic_diag.render (&stale) parsed.plain)}"
+  indented : Vec String = (unformatted.iter!.map (p -> format "  {p}")).collect!
   listed = indented.join "\n"
-  Err $ format! \-> "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
+  Err $ format "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
 ```
 
 A literate page is formatted block by block: `format_literate` keeps the prose as
@@ -128,28 +128,28 @@ that does not parse alone.
 ```voltaic
 pub(crate) format_literate : &str -> String
 format_literate source =
-  lines : Vec (&str) = (source.split '\n').collect ()
-  mut out : Vec String = Vec::new ()
-  mut at = 0
-  mut it = (voltaic_driver::code_blocks source).into_iter ()
+  lines : Vec (&str) = (source.split '\n').collect!
+  out : Vec String = Vec.new!
+  at = 0
+  mut it = (voltaic_driver.code_blocks source).into_iter ()
   loop
     Some block = it.next () else break
-    out.extend (lines[at..block.0].iter ().map (\l -> l.to_string ()))
+    out.extend (lines[at..block.0].iter!.map (l -> l.to_string!))
     code      = lines[block.0..block.1].join "\n"
     formatted = format_block $ &code
-    out.extend ((formatted.split '\n').map (\l -> l.to_string ()))
-    at := block.1
-  out.extend (lines[at..lines.len ()].iter ().map (\l -> l.to_string ()))
+    out.extend ((formatted.split '\n').map (l -> l.to_string!))
+    at = block.1
+  out.extend (lines[at..lines.len!].iter!.map (l -> l.to_string!))
   out.join "\n"
 
 format_block : &str -> String
 format_block code =
-  | code.trim ().is_empty () =
-    return code.to_string ()
-  source = format! \-> "{code}\n"
-  Ok program = voltaic_parser::parse_source $ &source else return code.to_string ()
-  formatted = voltaic_fmt::format (&program) (&source)
-  (formatted.trim_end_matches '\n').to_string ()
+  | code.trim!.is_empty! =
+    return code.to_string!
+  source = format "{code}\n"
+  Ok program = voltaic_parser.parse_source $ &source else return code.to_string!
+  formatted = voltaic_fmt.format (&program) (&source)
+  (formatted.trim_end_matches '\n').to_string!
 ```
 
 `FmtArgs` is the parsed command line. `parse_fmt_args` accepts `--existing-sidecars`,
@@ -166,38 +166,32 @@ pub(crate) data FmtArgs
 
 pub(crate) parse_fmt_args : &[String] -> Result FmtArgs String
 parse_fmt_args args =
-  mut inputs   = Vec::new ()
-  mut check    = false
-  mut plain    = false
-  mut sidecars = false
-  mut json     = false
+  inputs   = Vec.new!
+  check    = false
+  plain    = false
+  sidecars = false
+  json     = false
 
   mut it = args.into_iter ()
   loop
     Some arg = it.next () else break
-    | arg.as_str () is "--check"                    =
-      check := true
-    | arg.as_str () is "--plain"                    =
-      plain := true
-    | arg.as_str () is "--sidecars"                 =
-      sidecars := true
-    | arg.as_str () is "--existing-sidecars"        = ()
-    | arg.as_str () is "--json"                     =
-      json := true
-    | arg.as_str () is flag && flag.starts_with '-' =
-      help = usage ()
-      return Err $ format! \-> "error: unknown flag `{flag}`\n\n{help}"
-    | arg.as_str () is path                         = inputs.push (PathBuf::from path)
+    | arg.as_str! is "--check"                     =
+      check = true
+    | arg.as_str! is "--plain"                     =
+      plain = true
+    | arg.as_str! is "--sidecars"                  =
+      sidecars = true
+    | arg.as_str! is "--existing-sidecars"         = ()
+    | arg.as_str! is "--json"                      =
+      json = true
+    | arg.as_str! is flag and flag.starts_with '-' =
+      help = usage!
+      return Err $ format "error: unknown flag `{flag}`\n\n{help}"
+    | arg.as_str! is path                          = inputs.push (PathBuf.from path)
 
-  | inputs.is_empty () =
-    help = usage ()
-    return Err $ format! \-> "error: fmt needs at least one .vlt\n\n{help}"
+  | inputs.is_empty! =
+    help = usage!
+    return Err $ format "error: fmt needs at least one .vlt\n\n{help}"
 
-  Ok (FmtArgs {
-    inputs,
-    check,
-    plain,
-    sidecars,
-    json,
-  })
+  Ok (FmtArgs inputs: inputs check: check plain: plain sidecars: sidecars json: json)
 ```

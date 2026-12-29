@@ -187,7 +187,12 @@ fn migrate_flags() -> BTreeSet<String> {
   let source = read("crates/voltaic-cli/vlt/migrate_command.vlt.md");
   let found: BTreeSet<String> = source
     .lines()
-    .filter_map(|line| line.trim().strip_prefix("| arg.as_str () is \"--"))
+    .filter_map(|line| {
+      let line = line.trim();
+      line
+        .strip_prefix("| arg.as_str () is \"--")
+        .or_else(|| line.strip_prefix("| arg.as_str! is \"--"))
+    })
     .filter_map(|rest| rest.split('"').next())
     .map(|name| format!("--{name}"))
     .collect();

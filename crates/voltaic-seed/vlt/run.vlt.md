@@ -9,8 +9,8 @@ the driver leaves behind.
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_diag::render
-import voltaic_driver::compile_dir_with
+import voltaic_diag.render
+import voltaic_driver.compile_dir_with
 ```
 
 `run` returns the process's exit status. It answers `2` with a usage line when the
@@ -26,34 +26,34 @@ wrong path and not a success
 ```voltaic
 pub(crate) run : i32
 run =
-  Some paths = arguments () else
-    eprintln! \-> "usage: voltaic-seed <src-dir> <out-dir>"
+  Some paths = arguments! else
+    eprintln "usage: voltaic-seed <src-dir> <out-dir>"
     return 2
-  src = paths.0
-  out = paths.1
-  mut diagnostics = Vec::new ()
-  mut failed = false
-  mut written : usize = 0
+  src             = paths.0
+  out             = paths.1
+  mut diagnostics = Vec.new!
+  failed          = false
+  written : usize = 0
   mut it = (walk (&src) $ &out).into_iter ()
   loop
     Some pair = it.next () else break
     from = pair.0
     into = pair.1
     | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
-      written += compiled.outputs.len ()
+      written += compiled.outputs.len!
       report $ &compiled
     | compile_dir_with (&from) (&into) (&Silent) is Err found   =
-      failed := true
+      failed = true
       diagnostics.extend found
     tidy $ &into
   | failed =
     rendered = render (&diagnostics) true
-    eprintln! \-> "{rendered}"
+    eprintln "{rendered}"
     return 1
 
   | written == 0 =
-    shown = src.display ()
-    eprintln! \-> "error: no .vlt found under {shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
+    shown = src.display!
+    eprintln "error: no .vlt found under {shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
     return 1
   0
 ```
@@ -64,15 +64,15 @@ there are more than two. Its test calls it under the test harness's own argument
 ```voltaic
 pub(crate) arguments : Option (PathBuf, PathBuf)
 arguments =
-  mut args = (std::env::args_os ()).skip 1
-  src      = args.next ()
-  out      = args.next ()
-  | args.next ().is_some () =
+  mut args = std.env.args_os ().skip 1
+  src      = args.next!
+  out      = args.next!
+  | args.next!.is_some! =
     return None
-  Some (PathBuf::from src, PathBuf::from out)
+  Some (PathBuf.from src, PathBuf.from out)
 
 test "it does not panic on the harness arguments"
-  _dropped = arguments ()
+  _dropped = arguments!
 ```
 
 `report` prints the path of every file one compilation wrote, one a line, which is
@@ -85,14 +85,12 @@ report compiled =
   mut it = (&compiled.outputs).into_iter ()
   loop
     Some path = it.next () else break
-    shown = path.display ()
-    println! \-> "{shown}"
-  ()
+    shown = path.display!
+    print "{shown}"
 
 pub(crate) tidy : &Path -> ()
 tidy dir =
-  _dropped = std::fs::remove_dir_all $ dir.join ".voltaic-cache"
-  ()
+  _dropped = std.fs.remove_dir_all $ dir.join ".voltaic-cache"
 ```
 
 `walk` lists the source root and every directory beneath it, each paired with the
@@ -106,36 +104,36 @@ The test builds a nested tree and checks that each level is mirrored.
 ```voltaic
 pub(crate) walk : &Path -> &Path -> Vec (PathBuf, PathBuf)
 walk src out =
-  mut pairs = vec! \-> (src.to_path_buf (), out.to_path_buf ())
-  mut at    = 0
+  pairs = vec (src.to_path_buf!, out.to_path_buf!)
+  at    = 0
   loop
-    | !(at < pairs.len ()) =
+    | not (at < pairs.len!) =
       break
-    pair = pairs[at].clone ()
+    pair = pairs[at].clone!
     from = pair.0
     into = pair.1
     at += 1
-    Ok entries = std::fs::read_dir $ &from else continue
-    mut children : Vec PathBuf = ((entries.flatten ().map (\e -> e.path ())).filter (\p -> p.is_dir ())).collect ()
-    children.sort ()
-    mut it = children.into_iter ()
-    loop
-      Some child = it.next () else break
-      Some name = child.file_name () else continue
-      target = into.join name
-      pairs.push (child, target)
+    | (std.fs.read_dir $ &from) is Ok entries =
+      mut children : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
+      children.sort!
+      mut it = children.into_iter ()
+      loop
+        Some child = it.next () else break
+        | child.file_name! is Some name =
+          target = into.join name
+          pairs.push (child, target)
   pairs
 
 test "it mirrors a nested tree"
-  pid  = std::process::id ()
-  root = (std::env::temp_dir ()).join (format! \-> "voltaic-seed-walk-{pid}")
-  .expect "should create" $ std::fs::create_dir_all $ root.join "inner/deeper"
+  pid  = std.process.id ()
+  root = std.env.temp_dir ().join (format "voltaic-seed-walk-{pid}")
+  .expect "should create" $ std.fs.create_dir_all $ root.join "inner/deeper"
 
-  pairs = walk (&root) $ std::path::Path::new "/out"
-  _dropped = (std::fs::remove_dir_all $ &root).ok ()
+  pairs = walk (&root) $ std.path.Path.new "/out"
+  _dropped = (std.fs.remove_dir_all $ &root).ok!
 
-  assert_eq! \-> pairs.len () \-> 3 \-> "the root plus the two directories beneath it, got {pairs | ?}"
-  shown = pairs[1].1.display ()
-  assert! \-> pairs[1].1.starts_with "/out" \-> "every output directory mirrors under the root it was given, got {shown}"
-  assert! \-> pairs[2].1.ends_with "deeper" \-> "the deepest directory is reached, got {pairs | ?}"
+  assert_eq pairs.len! 3 "the root plus the two directories beneath it, got {pairs | ?}"
+  shown = pairs[1].1.display!
+  assert (pairs[1].1.starts_with "/out") "every output directory mirrors under the root it was given, got {shown}"
+  assert (pairs[2].1.ends_with "deeper") "the deepest directory is reached, got {pairs | ?}"
 ```
