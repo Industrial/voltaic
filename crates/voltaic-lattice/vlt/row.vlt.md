@@ -27,14 +27,14 @@ pub data Row
   pub join : &Self -> &Row -> Row
   join other =
     effects_local = it.effects.clone!
-    mut each = other.effects.iter!
+    each = other.effects.iter!
     loop
-      Some e = each.next () else break
+      Some e = each.next! else break
       effects_local.insert e.clone!
     variables_local = it.variables.clone!
-    mut each = other.variables.iter!
+    each = other.variables.iter!
     loop
-      Some v = each.next () else break
+      Some v = each.next! else break
       variables_local.insert v.clone!
     Row effects: effects_local variables: variables_local
 
@@ -47,9 +47,9 @@ pub data Row
   pub discharge_fallible : &Self -> Row
   discharge_fallible =
     effects_local = BTreeSet.new!
-    mut each = it.effects.iter!
+    each = it.effects.iter!
     loop
-      Some e = each.next () else break
+      Some e = each.next! else break
       | not e.is_fallible! = effects_local.insert e.clone!
     Row effects: effects_local variables: it.variables.clone!
 
@@ -71,9 +71,9 @@ pub data Row
   pub labels : Vec String
   labels =
     shown = (effects.iter!.map (e -> e.to_string!)).collect! : Vec String
-    mut each = variables.iter!
+    each = variables.iter!
     loop
-      Some v = each.next () else break
+      Some v = each.next! else break
       shown.push v.to_string!
     shown
 
@@ -83,9 +83,9 @@ pub data Row
   pub instantiated : &Self -> &str -> &[Row] -> Row
   instantiated owner arguments =
     found = Row effects: it.effects.clone! variables: BTreeSet.new!
-    mut each = it.variables.iter!
+    each = it.variables.iter!
     loop
-      Some v = each.next () else break
+      Some v = each.next! else break
       | v.owner != owner                       =
         found.variables.insert v.clone!
         ()
@@ -119,9 +119,9 @@ Row.variable held =
 pub Row.from_effects : Vec Effect -> Self
 Row.from_effects every =
   effects = BTreeSet.new!
-  mut it = every.into_iter ()
+  it = every.into_iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     effects.insert e
   Row effects: effects variables: BTreeSet.new!
 ```
@@ -132,10 +132,10 @@ A row prints as its labels joined with ` + `, and the empty row as `pure`.
 instance Display Row
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it.is_empty! =
-      return write f "pure"
-    shown = it.labels!
-    write f "{(.join " + " (.as_slice shown))}"
+    | it.is_empty! = write f "pure"
+    | _            =
+      shown = it.labels!
+      write f "{(.join " + " (.as_slice shown))}"
 
 test "an effect variable prints after the effects and keeps the row from being pure"
   v = Row.variable $ EffectVariable.of_parameter "map" 0 0

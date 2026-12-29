@@ -22,36 +22,30 @@ write_type t =
   | t is Ty.Hole _                 = None
   | t is Ty.Apply { .. }           = None
   | t is Ty.Con { name, args, .. } =
-    | name == crate.ty.ARROW =
-      return None
-
-    | name == crate.ty.TUPLE =
+    | name == crate.ty.ARROW                             = None
+    | name == crate.ty.TUPLE                             =
       mut parts = Vec.new!
-      mut it = args.iter!
+      it = args.iter!
       loop
-        Some a = it.next () else break
+        Some a = it.next! else break
         parts.push (write_type a)
-      | parts.len! == 1 =
-        return Some $ format "({parts[0]},)"
-      return Some $ format "({(.join ", " (.as_slice parts))})"
-
-    | args.is_empty! =
-      return Some $ name.clone!
-
+      | parts.len! == 1 = Some $ format "({parts[0]},)"
+      | _               = Some $ format "({(.join ", " (.as_slice parts))})"
+    | args.is_empty!                                     = Some $ name.clone!
     | (name == "&" or name == "&mut") and args.len! == 1 =
       inner = write_type $ &args[0]
       separator =
         | name == "&mut" = " "
         | _              = ""
-      return Some $ format "{name}{separator}{inner}"
-    mut shown = Vec.new!
-    mut it = args.iter!
-    loop
-      Some a = it.next () else break
-      shown.push (write_type a)
-    | args.len! == 1 and impl_bound name is Some bound =
-      return Some $ format "{bound.0}<{bound.1} = {shown[0]}>"
-    Some $ format "{name}<{(.join ", " (.as_slice shown))}>"
+      Some $ format "{name}{separator}{inner}"
+    | _                                                  =
+      mut shown = Vec.new!
+      it = args.iter!
+      loop
+        Some a = it.next! else break
+        shown.push (write_type a)
+      | args.len! == 1 and impl_bound name is Some bound = Some $ format "{bound.0}<{bound.1} = {shown[0]}>"
+      | _                                                = Some $ format "{name}<{(.join ", " (.as_slice shown))}>"
 ```
 
 `type_variables` lists a signature's type parameters: the generics it declares, without
@@ -64,9 +58,9 @@ type_variables sig =
   depth : i32          = 0
   name : Option String = None
   previous             = ' '
-  mut it = (sig.r#given.as_deref!.unwrap_or "").chars!
+  it = (sig.r#given.as_deref!.unwrap_or "").chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c.is_alphanumeric! or c == '_'                                         =
       | name.as_mut! is Some held = held.push c
     | not (c.is_whitespace! and name.as_ref!.is_some_and (n -> n.is_empty!)) =
@@ -138,47 +132,44 @@ from_text text =
   from_text_under trimmed $ &[]
 
 pub from_text_under : &str -> &[(String, Variable)] -> Ty
-from_text_under text constructors =
+from_text_under text constructors = 'done
   trimmed = text.trim!
-  | trimmed.is_empty! or trimmed == "()" =
-    return Ty.unit!
+  | trimmed.is_empty! or trimmed == "()" = Ty.unit!
+  | _                                    =
+    | split_arrow trimmed is Some at =
+      right = from_text_under trimmed[at + 2..trimmed.len!].trim! constructors
+      | closure_arguments trimmed[0..at].trim! is Some inner =
+        built = right
+        it = (split_arguments inner constructors).into_iter!.rev!
+        loop
+          Some a = it.next! else break
+          built = Ty.arrow a built
+        built
+      | _                                                    =
+        left = from_text_under trimmed[0..at].trim! constructors
+        Ty.arrow left right
+    | _                              =
+      | trimmed.starts_with '(' and trimmed.ends_with ')' =
+        inner = trimmed[1..trimmed.len! - 1].trim!
+        | balanced inner and has_top_comma inner and not inner.contains '\'' =
+          break 'done Ty.tuple $ split_arguments inner constructors
 
-  | split_arrow trimmed is Some at =
-    right = from_text_under trimmed[at + 2..trimmed.len!].trim! constructors
-    | closure_arguments trimmed[0..at].trim! is Some inner =
-      built = right
-      mut it = (split_arguments inner constructors).into_iter!.rev!
-      loop
-        Some a = it.next () else break
-        built = Ty.arrow a built
-      return built
-    left = from_text_under trimmed[0..at].trim! constructors
-    return Ty.arrow left right
+        | balanced inner and (split_arrow inner).is_some! =
+          break 'done ~from_text_under inner constructors
 
-  | trimmed.starts_with '(' and trimmed.ends_with ')' =
-    inner = trimmed[1..trimmed.len! - 1].trim!
-    | balanced inner and has_top_comma inner and not inner.contains '\'' =
-      return Ty.tuple $ split_arguments inner constructors
-
-    | balanced inner and (split_arrow inner).is_some! =
-      return from_text_under inner constructors
-
-  | trimmed.starts_with '&' =
-    inner = without_lifetime $ trimmed[1..trimmed.len!].trim!
-    | inner.starts_with "mut " =
-      return Ty.applied "&mut" (vec $ from_text_under inner[4..inner.len!].trim! constructors)
-    return Ty.applied "&" (vec $ from_text_under inner constructors)
-
-  | trimmed.ends_with '>' and trimmed.find '<' is Some open =
-    head = trimmed[0..open].trim!
-    body = trimmed[open + 1..trimmed.len! - 1].trim!
-    | head.starts_with "impl " and associated body is Some bound =
-      return Ty.applied (&format "{head}<{bound.0}>") (vec $ from_text_under bound.1 constructors)
-    args = split_arguments body constructors
-    | constructors.iter!.find (c -> c.0 == head) is Some found =
-      return Ty.apply found.1 args
-    return Ty.applied head args
-  Ty.named trimmed
+      | trimmed.starts_with '&'                                 =
+        inner = without_lifetime $ trimmed[1..trimmed.len!].trim!
+        | inner.starts_with "mut " = Ty.applied "&mut" (vec $ from_text_under inner[4..inner.len!].trim! constructors)
+        | _                        = Ty.applied "&" (vec $ from_text_under inner constructors)
+      | trimmed.ends_with '>' and trimmed.find '<' is Some open =
+        head = trimmed[0..open].trim!
+        body = trimmed[open + 1..trimmed.len! - 1].trim!
+        | head.starts_with "impl " and associated body is Some bound = Ty.applied (&format "{head}<{bound.0}>") (vec $ from_text_under bound.1 constructors)
+        | _                                                          =
+          args = split_arguments body constructors
+          | constructors.iter!.find (c -> c.0 == head) is Some found = Ty.apply found.1 args
+          | _                                                        = Ty.applied head args
+      | _                                                       = Ty.named trimmed
 ```
 
 The rest are the scanner's helpers. `associated` reads a single `Name = T` binding and
@@ -193,79 +184,78 @@ whether a byte closes a bracket, a `>` counting only when it is not part of `->`
 ```voltaic
 associated : &str -> Option (&str, &str)
 associated body =
-  | has_top_comma body =
-    return None
-  pair = body.split_once '='
-  name = pair.0.trim!
-  | name.is_empty! or not name.chars!.all (c -> c.is_alphanumeric! or c == '_') or pair.1.starts_with '>' =
-    return None
-  Some (name, pair.1.trim!)
+  | has_top_comma body = None
+  | _                  =
+    pair = body.split_once '='
+    name = pair.0.trim!
+    | name.is_empty! or not name.chars!.all (c -> c.is_alphanumeric! or c == '_') or pair.1.starts_with '>' = None
+    | _                                                                                                     = Some (name, pair.1.trim!)
 
 pub impl_bound : &str -> Option (&str, &str)
 impl_bound name =
-  | not name.starts_with "impl " or not name.ends_with '>' =
-    return None
-  open = name.find '<'
-  Some (name[0..open].trim!, name[open + 1..name.len! - 1].trim!)
+  | not name.starts_with "impl " or not name.ends_with '>' = None
+  | _                                                      =
+    open = name.find '<'
+    Some (name[0..open].trim!, name[open + 1..name.len! - 1].trim!)
 
 closure_arguments : &str -> Option (&str)
-closure_arguments text =
-  mut it = ["impl Fn(", "impl FnMut(", "impl FnOnce("].into_iter ()
+closure_arguments text = 'done
+  it = ["impl Fn(", "impl FnMut(", "impl FnOnce("].into_iter!
   loop
-    Some head = it.next () else break
+    Some head = it.next! else break
     | text.starts_with head and text.ends_with ')' =
       inner = text[head.len!..text.len! - 1].trim!
       | inner.is_empty! or not balanced inner =
-        return None
-      return Some inner
+        break 'done None
+      break 'done Some inner
   None
 
 balanced : &str -> bool
 balanced text =
   depth = 0
-  mut it = text.as_bytes!.iter!
-  loop
-    Some byte = it.next () else break
-    | *byte == b'(' =
-      depth += 1
+  'done
+    it = text.as_bytes!.iter!
+    loop
+      Some byte = it.next! else break
+      | *byte == b'(' =
+        depth += 1
 
-    | *byte == b')' =
-      | depth == 0 =
-        return false
-      depth -= 1
-  depth == 0
+      | *byte == b')' =
+        | depth == 0 =
+          break 'done false
+        depth -= 1
+    depth == 0
 
 without_lifetime : &str -> &str
 without_lifetime text =
-  | not text.starts_with '\'' =
-    return text
-
-  | text.find ' ' is Some at =
-    return text[at + 1..text.len!].trim!
-  text
+  | not text.starts_with '\'' = text
+  | _                         =
+    | text.find ' ' is Some at = text[at + 1..text.len!].trim!
+    | _                        = text
 
 split_arrow : &str -> Option usize
 split_arrow text =
   depth = 0
   index = 0
   bytes = text.as_bytes!
-  loop
-    | not (index + 1 < bytes.len!) =
-      break
-    byte = bytes[index]
-    | byte == b'<' or byte == b'(' or byte == b'[' =
-      depth += 1
+  'done
+    loop
+      | not (index + 1 < bytes.len!) =
+        break
+      byte = bytes[index]
+      | byte == b'<' or byte == b'(' or byte == b'[' =
+        depth += 1
 
-    | byte == b'>' and index > 0 and bytes[index - 1] != b'-' =
-      depth -= 1
+      | byte == b'>' and index > 0 and bytes[index - 1] != b'-' =
+        depth -= 1
 
-    | byte == b')' or byte == b']' =
-      depth -= 1
+      | byte == b')' or byte == b']' =
+        depth -= 1
 
-    | depth == 0 and byte == b'-' and bytes[index + 1] == b'>' =
-      return Some index
-    index += 1
-  None
+      | depth == 0 and byte == b'-' and bytes[index + 1] == b'>' =
+        break 'done Some index
+      index += 1
+    None
 
 split_arguments : &str -> &[(String, Variable)] -> Vec Ty
 split_arguments body constructors =
@@ -296,20 +286,21 @@ has_top_comma text =
   depth = 0
   index = 0
   bytes = text.as_bytes!
-  loop
-    | not (index < bytes.len!) =
-      break
-    byte = bytes[index]
-    | byte == b'<' or byte == b'(' or byte == b'[' =
-      depth += 1
+  'done
+    loop
+      | not (index < bytes.len!) =
+        break
+      byte = bytes[index]
+      | byte == b'<' or byte == b'(' or byte == b'[' =
+        depth += 1
 
-    | closes bytes index =
-      depth -= 1
+      | closes bytes index =
+        depth -= 1
 
-    | depth == 0 and byte == b',' =
-      return true
-    index += 1
-  false
+      | depth == 0 and byte == b',' =
+        break 'done true
+      index += 1
+    false
 
 closes : &[u8] -> usize -> bool
 closes bytes index =

@@ -29,9 +29,9 @@ raise_receivers definitions program known =
       break
     changed = false
     rounds += 1
-    mut it = calls.iter!
+    it = calls.iter!
     loop
-      Some edge = it.next () else break
+      Some edge = it.next! else break
       | receiver_mode definitions (&edge.0) edge.1.as_deref! is Some needed and raise_in definitions (&edge.2) edge.3.as_deref! (&edge.4) needed =
         changed = true
 ```
@@ -63,12 +63,12 @@ raise_rows definitions program outcome unions receivers =
     rounds += 1
     mut known = row_table definitions unions program
     known.extend (imported.iter!.cloned!)
-    mut it = program.items.iter!
+    it = program.items.iter!
     loop
-      Some item = it.next () else break
-      mut it1 = (methods_of item).into_iter ()
+      Some item = it.next! else break
+      it1 = (methods_of item).into_iter!
       loop
-        Some f = it1.next () else break
+        Some f = it1.next! else break
         mut local = parameters_of parameters.as_slice! $ &f.name.text
         local.extend (known.iter!.cloned!)
         plain = crate.infer_row.clause_row_with f.clauses.as_slice! local.as_slice!
@@ -94,19 +94,19 @@ can name the row of the function it is passed
 pub(crate) effect_parameters : &[Inferred] -> &Program -> &crate.driver.Outcome -> Vec (String, Vec (String, crate.row.Row))
 effect_parameters definitions program outcome =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
-    mut it1 = (methods_of item).into_iter ()
+    Some item = it.next! else break
+    it1 = (methods_of item).into_iter!
     loop
-      Some f = it1.next () else break
+      Some f = it1.next! else break
       | definitions.iter!.find (d -> d.name == f.name.text) is Some definition =
         mut rest    = definition.judged outcome
         mut entries = Vec.new!
         mut rank    = 0
-        mut it2 = f.sig.params.iter!.enumerate!
+        it2 = f.sig.params.iter!.enumerate!
         loop
-          Some p = it2.next () else break
+          Some p = it2.next! else break
           Ty::Con {
             args,
             ..
@@ -144,15 +144,16 @@ pub(crate) written_parameters : &str -> &voltaic_ast.Signature -> Vec (String, c
 written_parameters name sig =
   found = Vec.new!
   rank  = 0
-  mut it = sig.params.iter!.enumerate!
-  loop
-    Some p = it.next () else break
-    Some written = p.1.ty.as_ref! else return Vec.new!
-    | (crate.annotation.read written).is_arrow! =
-      held = crate.effect_variable.EffectVariable.of_parameter name p.0 rank
-      found.push ((crate.infer_mode.binder_of $ &p.1.name.text).to_string!, crate.row.Row.variable held)
-      rank += 1
-  found
+  'done
+    it = sig.params.iter!.enumerate!
+    loop
+      Some p = it.next! else break
+      Some written = p.1.ty.as_ref! else break 'done Vec.new!
+      | (crate.annotation.read written).is_arrow! =
+        held = crate.effect_variable.EffectVariable.of_parameter name p.0 rank
+        found.push ((crate.infer_mode.binder_of $ &p.1.name.text).to_string!, crate.row.Row.variable held)
+        rank += 1
+    found
 ```
 
 `row_scope` hands the driver the row table and the effect parameters, so the rows can
@@ -169,12 +170,12 @@ row_scope definitions unions program outcome =
   (known, effect_parameters definitions program outcome)
 
 pub parameters_of : &[(String, Vec (String, crate.row.Row))] -> &str -> Vec (String, crate.row.Row)
-parameters_of parameters name =
-  mut it = parameters.iter!
+parameters_of parameters name = 'done
+  it = parameters.iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     | entry.0 == name =
-      return entry.1.clone!
+      break 'done ~entry.1.clone!
   Vec.new!
 ```
 
@@ -190,9 +191,9 @@ row_table : &[Inferred] -> &[crate.error_union.ErrorUnion] -> &Program -> Vec (S
 row_table definitions unions program =
   members = members_of program
   found   = vec $ (crate.infer_row.MEMBERS.to_string!, crate.row.Row.empty!)
-  mut it = definitions.iter!
+  it = definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     shown =
       | unions.iter!.find (u -> u.function == definition.name and definition.owner.is_none!) is Some held = held.presented $ &definition.row
       | _                                                                                                 = definition.row.clone!
@@ -205,9 +206,9 @@ row_table definitions unions program =
 members_of : &Program -> Vec voltaic_ast.Span
 members_of program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and (f.owner.is_some! or f.member) = found.push f.span
     | item is Item.Fn _                                    = ()
     | _                                                    = found.extend ((methods_of item).iter!.map (f -> f.span))
@@ -216,9 +217,9 @@ members_of program =
 join_into : &mut [Inferred] -> &str -> &crate.row.Row -> bool
 join_into definitions name reached =
   changed = false
-  mut it = definitions.iter_mut!
+  it = definitions.iter_mut!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.name == name and not reached.is_subrow_of (&definition.row) =
       definition.row = definition.row.join reached
       changed = true
@@ -235,16 +236,16 @@ type Edge = (String, Option String, String, Option String, String)
 call_edges : &Program -> &Declarations -> Vec Edge
 call_edges program known =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     owner = owner_in item
-    mut it1 = (methods_of item).into_iter ()
+    it1 = (methods_of item).into_iter!
     loop
-      Some f = it1.next () else break
-      mut it2 = (crate.infer_mode.reached_on $ f.clauses.as_slice!).into_iter ()
+      Some f = it1.next! else break
+      it2 = (crate.infer_mode.reached_on $ f.clauses.as_slice!).into_iter!
       loop
-        Some call = it2.next () else break
+        Some call = it2.next! else break
         target = receiver_type f owner.as_deref! call.1.as_slice! known
         found.push (call.0, target, f.name.text.clone!, owner.clone!, call.1[0].clone!)
   found
@@ -268,33 +269,30 @@ receiver_type f owner path known =
   at =
     | root == "self" and owner is Some target = Ty.named target
     | _                                       = written_parameter f root owner
-  mut it = path.iter!.skip 1
-  loop
-    Some step = it.next () else break
-    Ty::Con {
-      name,
-      ..
-    } = known.expand (&(referent $ &at)) else return None
-    | not known.is_field (&name) step =
-      return None
-    declared = known.member (&name) step
-    at       = declared.clone!
-  Ty::Con {
-    name,
-    ..
-  } = known.expand (&(referent $ &at)) else return None
-  | known.knows (&name) =
-    return Some name
-  None
+  'done
+    it = path.iter!.skip 1
+    loop
+      Some step = it.next! else break
+      Ty::Con {
+        name,
+        ..
+      } = known.expand (&(referent $ &at)) else break 'done None
+      | not known.is_field (&name) step =
+        break 'done None
+      declared = known.member (&name) step
+      at       = declared.clone!
+    | known.expand (&(referent $ &at)) is Ty.Con { name, .. } =
+      | known.knows (&name) = Some name
+      | _                   = None
+    | _                                                       = None
 
 written_parameter : &voltaic_ast.FnDecl -> &str -> Option (&str) -> Option Ty
 written_parameter f root owner =
   p       = f.sig.params.iter!.find (p -> crate.infer_mode.binder_of (&p.name.text) == root)
   written = p.ty.as_ref!?
   read    = crate.annotation.read written
-  | owner is Some target =
-    return Some $ crate.annotation.with_owner (&read) target
-  Some read
+  | owner is Some target = Some $ crate.annotation.with_owner (&read) target
+  | _                    = Some read
 
 referent : &Ty -> Ty
 referent t =
@@ -311,14 +309,14 @@ methods_of item =
   found = Vec.new!
   | item is Item.Fn f           = found.push f
   | item is Item.Instance block =
-    mut it = block.members.iter!
+    it = block.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = found.push f
   | item is Item.Class block    =
-    mut it = block.members.iter!
+    it = block.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = found.push f
   | _                           = ()
   found
@@ -333,21 +331,20 @@ changed.
 pub(crate) receiver_mode : &[Inferred] -> &str -> Option (&str) -> Option crate.mode.Mode
 receiver_mode definitions name target =
   | target is Some head =
-    | definitions.iter!.find (d -> d.name == name and d.owner.as_deref! == Some head) is Some held =
-      return held.receiver!
-    return (definitions.iter!.find (d -> d.name == name and d.owner.is_none! and d.inferred_receiver!.is_some!)).and_then (d -> d.inferred_receiver!)
-  (definitions.iter!.find (d -> d.name == name and d.inferred_receiver!.is_some!)).and_then (d -> d.inferred_receiver!)
+    | definitions.iter!.find (d -> d.name == name and d.owner.as_deref! == Some head) is Some held = held.receiver!
+    | _                                                                                            = (definitions.iter!.find (d -> d.name == name and d.owner.is_none! and d.inferred_receiver!.is_some!)).and_then (d -> d.inferred_receiver!)
+  | _                   = (definitions.iter!.find (d -> d.name == name and d.inferred_receiver!.is_some!)).and_then (d -> d.inferred_receiver!)
 
 raise_in : &mut [Inferred] -> &str -> Option (&str) -> &str -> crate.mode.Mode -> bool
 raise_in definitions caller owner binder needed =
   changed = false
-  mut it = definitions.iter_mut!
+  it = definitions.iter_mut!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.name == caller and definition.owner.as_deref! == owner =
-      mut it1 = definition.modes.iter_mut!
+      it1 = definition.modes.iter_mut!
       loop
-        Some pair = it1.next () else break
+        Some pair = it1.next! else break
         | pair.0 == binder and pair.1 < needed =
           pair.1 = needed
           changed = true

@@ -76,9 +76,9 @@ pub data Store
   pub chain : &Self -> usize -> Vec Provenance
   chain index =
     walked = Vec.new!
-    mut each = (it.chain_indices index).into_iter ()
+    each = (it.chain_indices index).into_iter!
     loop
-      Some i = each.next () else break
+      Some i = each.next! else break
       | constraints.get i is Some c = walked.push c.provenance
     walked
 
@@ -218,9 +218,9 @@ test "every constraint in the store carries a span and a reason"
     name: "pos".to_string!
     args: Vec.new!
     result: Ty.named "usize") (7, 10) Reason.FieldAccess
-  mut it = s.all!.into_iter ()
+  it = s.all!.into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     assert (c.provenance.span.1 >= c.provenance.span.0) "{c | ?} has no span"
     assert (not c.provenance.reason.label!.is_empty!) "{c | ?} has no reason"
 

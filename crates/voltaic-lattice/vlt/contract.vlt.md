@@ -77,51 +77,53 @@ pub data Measure
 
   ranged : &Self -> Term -> &mut Vec Predicate -> ()
   ranged subject found =
-    | not integer_kind (&kind) =
-      return ()
-    low  = Predicate.compare subject.clone! Comparison.AtLeast (lowest $ &kind)
-    high = Predicate.compare subject Comparison.AtMost (highest $ &kind)
-    | found.contains (&low) =
-      return ()
-    found.push low
-    found.push high
+    | not integer_kind (&kind) = ()
+    | _                             =
+      low  = Predicate.compare subject.clone! Comparison.AtLeast (lowest $ &kind)
+      high = Predicate.compare subject Comparison.AtMost (highest $ &kind)
+      | found.contains (&low) = ()
+      | _                     =
+        found.push low
+        found.push high
+        ()
+      ()
 
   pub instances : &Self -> &[Predicate] -> Vec Predicate
   instances among =
-    | not among.iter!.any (p -> p.functions!.iter!.any (f -> f.0 == name)) =
-      return Vec.new!
-    mut built = Vec.new!
-    mut each = among.iter!
-    loop
-      Some p = each.next () else break
-      mut calls = p.applications!.into_iter ()
+    | not among.iter!.any (p -> p.functions!.iter!.any (f -> f.0 == name)) = Vec.new!
+    | _                                                                         =
+      mut built = Vec.new!
+      each = among.iter!
       loop
-        Some call = calls.next () else break
-        | not built.contains (&call) = built.push call
-    found = Vec.new!
-    mut each = equations.iter!
-    loop
-      Some equation = each.next () else break
-      constant = vec $ Term.variable $ &equation.constructor
-      | equation.fields.is_empty! = found.push (Predicate.compare (Term.application (&name) constant) Comparison.Same equation.body.clone!)
-    mut each = built.iter!
-    loop
-      Some call = each.next () else break
-      | equations.iter!.find (e -> e.constructor == call.function and not e.fields.is_empty! and e.fields.len! == call.args.len!) is Some equation =
-        mut map = BTreeMap.new!
-        mut pairs = equation.fields.iter!.zip call.args.iter!
+        Some p = each.next! else break
+        calls = p.applications!.into_iter!
         loop
-          Some pair = pairs.next () else break
-          map.insert pair.0.clone! pair.1.clone!
-        value    = Term.application (&call.function) call.args.clone!
-        measured = Term.application (&name) (vec value)
-        it.ranged measured.clone! (&mut found)
-        found.push (Predicate.compare measured Comparison.Same (equation.body.substituted $ &map))
-    mut each = built.iter!
-    loop
-      Some call = each.next () else break
-      | call.function == name = it.ranged (Term.application (&call.function) call.args.clone!) (&mut found)
-    found
+          Some call = calls.next! else break
+          | not built.contains (&call) = built.push call
+      found = Vec.new!
+      each = equations.iter!
+      loop
+        Some equation = each.next! else break
+        constant = vec $ Term.variable $ &equation.constructor
+        | equation.fields.is_empty! = found.push (Predicate.compare (Term.application (&name) constant) Comparison.Same equation.body.clone!)
+      each = built.iter!
+      loop
+        Some call = each.next! else break
+        | equations.iter!.find (e -> e.constructor == call.function and not e.fields.is_empty! and e.fields.len! == call.args.len!) is Some equation =
+          mut map = BTreeMap.new!
+          pairs = equation.fields.iter!.zip call.args.iter!
+          loop
+            Some pair = pairs.next! else break
+            map.insert pair.0.clone! pair.1.clone!
+          value    = Term.application (&call.function) call.args.clone!
+          measured = Term.application (&name) (vec value)
+          it.ranged measured.clone! (&mut found)
+          found.push (Predicate.compare measured Comparison.Same (equation.body.substituted $ &map))
+      each = built.iter!
+      loop
+        Some call = each.next! else break
+        | call.function == name = it.ranged (Term.application (&call.function) call.args.clone!) (&mut found)
+      found
 ```
 
 `measures` finds every function marked `@voltaic::measure` and reads each with
@@ -133,9 +135,9 @@ requires exactly one equation per constructor. `data_named` finds the declaratio
 pub measures : &Program -> Vec (String, Result Measure Problem)
 measures program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.leading.iter!.any (t -> t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim! == "voltaic::measure") = found.push (f.name.text.clone!, measure_of f program)
     | _                                                                                                                                  = ()
   found
@@ -145,38 +147,42 @@ INTEGERS : [&str; 12] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16"
 measure_of : &FnDecl -> &Program -> Result Measure Problem
 measure_of f program =
   name = &f.name.text
-  | f.sig.params.len! != 1 =
-    return Err $ problem (format "the measure `{name}` must take exactly one parameter, a value of a `data` declared in this file") f.name.span true
-  Some written = &f.sig.params[0].ty else return Err $ problem (format "the measure `{name}` must write its parameter's type, a `data` declared in this file") f.name.span true
-  Some ret = &f.sig.ret else return Err $ problem (format "the measure `{name}` must write its result type, an integer type or `bool`") f.name.span true
-  result  = ret.text.trim!
-  boolean = result == "bool"
-  | not boolean and not INTEGERS.contains (&result) =
-    return Err $ problem (format "the measure `{name}` must return an integer type or `bool`, not `{result}`") ret.span true
-  type_name = (written.text.trim!.trim_start_matches '&').trim!
-  Some d = data_named program type_name else return Err $ problem (format "the measure `{name}` must take a `data` declared in this file, and `{type_name}` is not one") written.span true
-  equations : Vec Equation = Vec.new!
-  mut it = f.clauses.iter!
-  loop
-    Some clause = it.next () else break
-    equation = equation_of name clause d boolean result
-    | equations.iter!.any (e -> e.constructor == equation.constructor) =
-      return Err $ problem (format "the measure `{name}` has two equations for `{equation.constructor}`: a measure has exactly one per constructor") clause.span true
-    equations.push equation
-  mut it = d.constructors.iter!
-  loop
-    Some constructor = it.next () else break
-    | not equations.iter!.any (e -> e.constructor == constructor.name.text) =
-      return Err $ problem (format "the measure `{name}` has no equation for `{constructor.name.text}`: a measure has exactly one per constructor of `{type_name}`") f.name.span true
-  Ok (Measure name: name.clone! equations: equations span: f.span kind: result.to_string!)
+  | f.sig.params.len! != 1 = Err $ problem (format "the measure `{name}` must take exactly one parameter, a value of a `data` declared in this file") f.name.span true
+  | _                      =
+    | &f.sig.params[0].ty is Some written =
+      | &f.sig.ret is Some ret =
+        result  = ret.text.trim!
+        boolean = result == "bool"
+        | not boolean and not INTEGERS.contains (&result) = Err $ problem (format "the measure `{name}` must return an integer type or `bool`, not `{result}`") ret.span true
+        | _                                               =
+          type_name = (written.text.trim!.trim_start_matches '&').trim!
+          | data_named program type_name is Some d =
+            equations : Vec Equation = Vec.new!
+            'done
+              it = f.clauses.iter!
+              loop
+                Some clause = it.next! else break
+                equation = equation_of name clause d boolean result
+                | equations.iter!.any (e -> e.constructor == equation.constructor) =
+                  break 'done Err $ problem (format "the measure `{name}` has two equations for `{equation.constructor}`: a measure has exactly one per constructor") clause.span true
+                equations.push equation
+              it = d.constructors.iter!
+              loop
+                Some constructor = it.next! else break
+                | not equations.iter!.any (e -> e.constructor == constructor.name.text) =
+                  break 'done Err $ problem (format "the measure `{name}` has no equation for `{constructor.name.text}`: a measure has exactly one per constructor of `{type_name}`") f.name.span true
+              Ok (Measure name: name.clone! equations: equations span: f.span kind: result.to_string!)
+          | _                                      = Err $ problem (format "the measure `{name}` must take a `data` declared in this file, and `{type_name}` is not one") written.span true
+      | _                      = Err $ problem (format "the measure `{name}` must write its result type, an integer type or `bool`") f.name.span true
+    | _                                   = Err $ problem (format "the measure `{name}` must write its parameter's type, a `data` declared in this file") f.name.span true
 
 data_named : &'a Program -> &str -> Option (&'a DataDecl)
-data_named program name =
-  mut it = program.items.iter!
+data_named program name = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and d.name.text == name =
-      return Some d
+      break 'done Some d
     | _                                           = ()
   None
 ```
@@ -193,32 +199,32 @@ equation_of : &str -> &Clause -> &DataDecl -> bool -> &str -> Result Equation Pr
 equation_of name clause d boolean kind =
   shape = format "each equation of the measure `{name}` must match one constructor of `{d.name.text}`, naming each field or writing `_`, and be one expression with no guard"
   | clause.patterns.as_slice! is [pattern] and &clause.body is ClauseBody.Plain block and block.stmts.len! == 1 and clause.wheres.is_empty! =
-    Some pair = constructor_of pattern else return Err $ problem shape clause.span true
-    Some declared = d.constructors.iter!.find (c -> c.name.text == pair.0) else return Err $ problem shape clause.span true
-    | field_count declared != Some pair.1.len! =
-      return Err $ problem shape clause.span true
-    body = body_of name (&block.stmts[0].expr) boolean kind
-    | stray_in name (&body) (&pair.1) is Some subterm =
-      return Err $ problem (format "the measure `{name}` may name only the fields its equation binds, and recurse only on one of them, a direct sub-term of the value it matches: `{subterm}` is neither") block.stmts[0].expr.span! true
-    return Ok (Equation constructor: pair.0 fields: pair.1 body: body)
-  Err $ problem shape clause.span true
+    | constructor_of pattern is Some pair =
+      | d.constructors.iter!.find (c -> c.name.text == pair.0) is Some declared =
+        | field_count declared != Some pair.1.len! = Err $ problem shape clause.span true
+        | _                                        =
+          body = body_of name (&block.stmts[0].expr) boolean kind
+          | stray_in name (&body) (&pair.1) is Some subterm = Err $ problem (format "the measure `{name}` may name only the fields its equation binds, and recurse only on one of them, a direct sub-term of the value it matches: `{subterm}` is neither") block.stmts[0].expr.span! true
+          | _                                               = Ok (Equation constructor: pair.0 fields: pair.1 body: body)
+      | _                                                                       = Err $ problem shape clause.span true
+    | _                                   = Err $ problem shape clause.span true
+  | _                                                                                                                                       = Err $ problem shape clause.span true
 
 constructor_of : &Pattern -> Option (String, Vec String)
-constructor_of pattern =
-  | pattern is Pattern.Binding name =
-    return Some (name.text.clone!, Vec.new!)
-
-  | pattern is Pattern.Apply { path, args, .. } =
-    mut fields = Vec.new!
-    mut it = args.iter!.enumerate!
-    loop
-      Some pair = it.next () else break
-      | pair.1 is Pattern.Binding field and not is_constructor (&field.text) = fields.push field.text.clone!
-      | pair.1 is Pattern.Wildcard _                                         = fields.push (format "__vlt_f{pair.0}")
-      | _                                                                    =
-        return None
-    return Some (path.clone!, fields)
-  None
+constructor_of pattern = 'done
+  | pattern is Pattern.Binding name = Some (name.text.clone!, Vec.new!)
+  | _                               =
+    | pattern is Pattern.Apply { path, args, .. } =
+      mut fields = Vec.new!
+      it = args.iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        | pair.1 is Pattern.Binding field and not is_constructor (&field.text) = fields.push field.text.clone!
+        | pair.1 is Pattern.Wildcard _                                         = fields.push (format "__vlt_f{pair.0}")
+        | _                                                                    =
+          break 'done None
+      Some (path.clone!, fields)
+    | _                                           = None
 
 field_count : &Constructor -> Option usize
 field_count constructor =
@@ -229,26 +235,22 @@ field_count constructor =
 body_of : &str -> &Expr -> bool -> &str -> Result Term Problem
 body_of name e boolean kind =
   | boolean and e is Expr.Bool { value, .. } =
-    | *value =
-      return Ok $ Term.literal 1
-    return Ok $ Term.literal 0
-
-  | boolean                  =
-    return Err $ problem (format "each equation of the `bool` measure `{name}` must be `true` or `false`") e.span! true
-  | term_of e is Err refusal =
-    return Err $ problem (format "the measure `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
-  Ok $ (term_of e).unwrap_or_default!.typed (&[]) kind
+    | *value = Ok $ Term.literal 1
+    | _      = Ok $ Term.literal 0
+  | boolean                                  = Err $ problem (format "each equation of the `bool` measure `{name}` must be `true` or `false`") e.span! true
+  | term_of e is Err refusal                 = Err $ problem (format "the measure `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
+  | _                                        = Ok $ (term_of e).unwrap_or_default!.typed (&[]) kind
 
 stray_in : &str -> &Term -> &[String] -> Option String
-stray_in name body fields =
-  | body.weights.keys!.find (w -> not fields.contains w) is Some w =
-    return Some $ w.clone!
-  mut it = body.applied.keys!
-  loop
-    Some call = it.next () else break
-    | call.function != name or call.args.len! != 1 or not sub_term (&call.args[0]) fields =
-      return Some $ call.to_string!
-  None
+stray_in name body fields = 'done
+  | body.weights.keys!.find (w -> not fields.contains w) is Some w = Some $ w.clone!
+  | _                                                              =
+    it = body.applied.keys!
+    loop
+      Some call = it.next! else break
+      | call.function != name or call.args.len! != 1 or not sub_term (&call.args[0]) fields =
+        break 'done Some $ call.to_string!
+    None
 
 sub_term : &Term -> &[String] -> bool
 sub_term arg fields = arg.constant == 0 and arg.applied.is_empty! and arg.weights.len! == 1 and arg.weights.iter!.all (w -> *w.1 == 1 and fields.contains w.0)
@@ -275,48 +277,49 @@ file whose result is `Option` or `Result` of the type.
 pub checked_types : &Program -> Vec (Result Checked Problem)
 checked_types program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and checked_type d program is Some one = found.push one
   found
 
 checked_type : &DataDecl -> &Program -> Option (Result Checked Problem)
 checked_type d program =
   name = &d.name.text
-  | d.range.is_some! =
-    return (ranged_check d).map Ok
-  hook = ~d.leading.iter!.find (t -> t.is_refine_hook!)
-  | d.refinement.is_none! and hook.is_none! =
-    return None
-  Some refined = &d.refinement else return Some $ Err $ problem (format "`{name}` names a checking constructor but states no predicate: write `where` and the predicate after its field, as in `data {name} u16 where it.0 >= 1`") (hook.map_or d.span (t -> t.span)) false
-  Some hooked = hook else return Some $ Err $ problem (format "`{name}` states a refinement but names no checking constructor: write `@voltaic::refine check = {name}::parse` above it, naming the function that checks a value where it enters the program") d.name.span false
-  Some check = hooked.refine_check! else return Some $ Err $ problem "`@voltaic::refine` takes one argument, `check = Type::function`, naming the checking constructor".to_string! hooked.span false
-  | not single_field d =
-    return Some $ Err $ problem (format "only a type with one constructor and one unnamed field can be refined, because the predicate is about that field, `it.0`, and `{name}` is not one") d.name.span false
-  constructor = d.constructors[0].name.text.clone!
-  | read (&refined.predicate) is Err refusal =
-    return Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
-  predicate = ((read $ &refined.predicate).unwrap_or_else (_ -> Predicate.always!)).trusted!
-  stray     = ~predicate.mentions!.into_iter!.find (m -> m != SUBJECT and *m != (format! \-> "{LEN}{SUBJECT}"))
-  | stray is Some m =
-    return Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{m}`: a type's refinement may mention only its field, `{SUBJECT}`") refined.predicate.span! true
-
-  | predicate.functions!.first! is Some called =
-    return Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{called.0}`: a type's refinement may not name a function") refined.predicate.span! true
-
-  | predicate.is_bitwise! =
-    return Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment: a type's refinement may not use a bit operation yet") refined.predicate.span! true
-  Some f = checker program check else return Some $ Err $ problem (format "`{check}`, the checking constructor `{name}` names, is not a function in this file") hooked.span false
-  | not returns_checked (&f.sig) name =
-    return Some $ Err $ problem (format "`{check}` must return `Option {name}` or `Result {name} _`, so that a value it refuses never becomes a `{name}`") f.name.span false
-  Some $ Ok (Checked
-    type_name: name.clone!
-    constructor: constructor
-    check: check.to_string!
-    predicate: predicate
-    span: d.span
-    ranged: false)
+  | d.range.is_some! = (ranged_check d).map Ok
+  | _                =
+    hook = ~d.leading.iter!.find (t -> t.is_refine_hook!)
+    | d.refinement.is_none! and hook.is_none! = None
+    | _                                       =
+      | &d.refinement is Some refined =
+        | hook is Some hooked =
+          | hooked.refine_check! is Some check =
+            | not single_field d = Some $ Err $ problem (format "only a type with one constructor and one unnamed field can be refined, because the predicate is about that field, `it.0`, and `{name}` is not one") d.name.span false
+            | _                  =
+              constructor = d.constructors[0].name.text.clone!
+              | read (&refined.predicate) is Err refusal = Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{refusal.subterm}`: {refusal.rule}") refusal.span true
+              | _                                        =
+                predicate = ((read $ &refined.predicate).unwrap_or_else (_ -> Predicate.always!)).trusted!
+                stray     = ~predicate.mentions!.into_iter!.find (m -> m != SUBJECT and *m != (format "{LEN}{SUBJECT}"))
+                | stray is Some m = Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{m}`: a type's refinement may mention only its field, `{SUBJECT}`") refined.predicate.span! true
+                | _               =
+                  | predicate.functions!.first! is Some called = Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment at `{called.0}`: a type's refinement may not name a function") refined.predicate.span! true
+                  | _                                          =
+                    | predicate.is_bitwise! = Some $ Err $ problem (format "the refinement on `{name}` is outside the decidable fragment: a type's refinement may not use a bit operation yet") refined.predicate.span! true
+                    | _                     =
+                      | checker program check is Some f =
+                        | not returns_checked (&f.sig) name = Some $ Err $ problem (format "`{check}` must return `Option {name}` or `Result {name} _`, so that a value it refuses never becomes a `{name}`") f.name.span false
+                        | _                                 = Some $ Ok (Checked
+                          type_name: name.clone!
+                          constructor: constructor
+                          check: check.to_string!
+                          predicate: predicate
+                          span: d.span
+                          ranged: false)
+                      | _                               = Some $ Err $ problem (format "`{check}`, the checking constructor `{name}` names, is not a function in this file") hooked.span false
+          | _                                  = Some $ Err $ problem "`@voltaic::refine` takes one argument, `check = Type::function`, naming the checking constructor".to_string! hooked.span false
+        | _                   = Some $ Err $ problem (format "`{name}` states a refinement but names no checking constructor: write `@voltaic::refine check = {name}::parse` above it, naming the function that checks a value where it enters the program") d.name.span false
+      | _                             = Some $ Err $ problem (format "`{name}` names a checking constructor but states no predicate: write `where` and the predicate after its field, as in `data {name} u16 where it.0 >= 1`") (hook.map_or d.span (t -> t.span)) false
 ```
 
 `ranged_check` restates a ranged type's bounds as a predicate, so a ranged type is checked
@@ -340,9 +343,8 @@ ranged_check d =
 
 single_field : &DataDecl -> bool
 single_field d =
-  | d.constructors.as_slice! is [only] and &only.fields is ConstructorFields.Tuple fields =
-    return fields.len! == 1
-  false
+  | d.constructors.as_slice! is [only] and &only.fields is ConstructorFields.Tuple fields = fields.len! == 1
+  | _                                                                                     = false
 
 problem : String -> Span -> bool -> Problem
 problem message span fragment = Problem message: message span: span fragment: fragment
@@ -355,44 +357,44 @@ function's owner and name, and `returns_checked` reads whether a written result 
 
 ```voltaic
 checker : &'a Program -> &str -> Option (&'a FnDecl)
-checker program check =
-  mut it = program.items.iter!
+checker program check = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and qualified f == check                                                =
-      return Some f
+      break 'done Some f
     | item is Item.Instance block and block.r#class.is_none! and inherent block check is Some f =
-      return Some f
+      break 'done Some f
     | _                                                                                         = ()
   None
 
 inherent : &'a InstanceDecl -> &str -> Option (&'a FnDecl)
-inherent block check =
+inherent block check = 'done
   halves = (check.rsplit_once "::")?
-  | block.target.head.text != halves.0 =
-    return None
-  mut it = block.members.iter!
-  loop
-    Some member = it.next () else break
-    | member is ClassMember.Method f and f.name.text == halves.1 =
-      return Some f
-    | _                                                          = ()
-  None
+  | block.target.head.text != halves.0 = None
+  | _                                  =
+    it = block.members.iter!
+    loop
+      Some member = it.next! else break
+      | member is ClassMember.Method f and f.name.text == halves.1 =
+        break 'done Some f
+      | _                                                          = ()
+    None
 
 qualified : &FnDecl -> String
 qualified f =
-  | &f.owner is Some owner =
-    return format "{owner.text}::{f.name.text}"
-  f.name.text.clone!
+  | &f.owner is Some owner = format "{owner.text}::{f.name.text}"
+  | _                      = f.name.text.clone!
 
 returns_checked : &Signature -> &str -> bool
 returns_checked sig name =
-  Some ret = &sig.ret else return false
-  spaced = ((((ret.text.replace "<" " ").replace ">" " ").replace "," " ").replace "(" " ").replace ")" " "
-  words  = spaced.split_whitespace!.collect! : Vec (&str)
-  | words.as_slice! is ["Option", inner]     = *inner == name
-  | words.as_slice! is ["Result", inner, ..] = *inner == name
-  | _                                        = false
+  | &sig.ret is Some ret =
+    spaced = ((((ret.text.replace "<" " ").replace ">" " ").replace "," " ").replace "(" " ").replace ")" " "
+    words  = spaced.split_whitespace!.collect! : Vec (&str)
+    | words.as_slice! is ["Option", inner]     = *inner == name
+    | words.as_slice! is ["Result", inner, ..] = *inner == name
+    | _                                        = false
+  | _                    = false
 ```
 
 `renamed` substitutes a name and its length for the subject and its length. `schema_of`
@@ -419,42 +421,39 @@ schema_of predicate subject =
 collect_schema : &Predicate -> &str -> &mut Schema -> ()
 collect_schema predicate subject out =
   | predicate is Predicate.All every        =
-    mut it = every.iter!
+    it = every.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       collect_schema p subject out
-    return ()
+    ()
   | bound predicate subject is Some keyword =
     out.keywords.push keyword
-    return ()
-  out.unmapped.push predicate.to_string!
+    ()
+  | _                                       =
+    out.unmapped.push predicate.to_string!
+    ()
 
 bound : &Predicate -> &str -> Option (String, i64)
 bound predicate subject =
-  Predicate::Compare {
-    left,
-    op,
-    right,
-  } = predicate else return None
-  difference = left.minus right
-  | difference.weights.len! != 1 or not difference.applied.is_empty! =
-    return None
-  pair   = difference.weights.iter!.next!
-  weight = *pair.1
-  | weight != 1 and weight != -1 =
-    return None
-  relation =
-    | weight == 1 = *op
-    | _           = mirrored $ *op
-  value =
-    | weight == 1 = -difference.constant
-    | _           = difference.constant
-  length = format "{LEN}{subject}"
-  | pair.0.as_str! == subject =
-    return keyword_of relation value "minimum" "exclusiveMinimum" "maximum" "exclusiveMaximum"
-  | *pair.0 == length         =
-    return keyword_of relation value "minLength" "" "maxLength" ""
-  None
+  | predicate is Predicate.Compare { left, op, right } =
+    difference = left.minus right
+    | difference.weights.len! != 1 or not difference.applied.is_empty! = None
+    | _                                                                =
+      pair   = difference.weights.iter!.next!
+      weight = *pair.1
+      | weight != 1 and weight != -1 = None
+      | _                            =
+        relation =
+          | weight == 1 = *op
+          | _           = mirrored $ *op
+        value =
+          | weight == 1 = -difference.constant
+          | _           = difference.constant
+        length = format "{LEN}{subject}"
+        | pair.0.as_str! == subject = keyword_of relation value "minimum" "exclusiveMinimum" "maximum" "exclusiveMaximum"
+        | *pair.0 == length         = keyword_of relation value "minLength" "" "maxLength" ""
+        | _                         = None
+  | _                                                  = None
 
 keyword_of : Comparison -> i64 -> &str -> &str -> &str -> &str -> Option (String, i64)
 keyword_of relation value least above most below =

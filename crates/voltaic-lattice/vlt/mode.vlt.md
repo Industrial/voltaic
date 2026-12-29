@@ -26,9 +26,8 @@ pub data Mode
 
   pub join : Self -> Mode -> Self
   join other =
-    | other > it =
-      return other
-    it
+    | other > it = other
+    | _            = it
 
   pub permits : Self -> Mode -> bool
   permits needed = it >= needed
@@ -61,25 +60,17 @@ Mode.greatest = Mode.Owned
 pub Mode.of_receiver : &str -> Option Self
 Mode.of_receiver name =
   trimmed = name.trim!
-  | trimmed == "&mut self" =
-    return Some Mode.Unique
-
-  | trimmed == "&self" =
-    return Some Mode.Shared
-
-  | trimmed == "self" =
-    return Some Mode.Owned
-  None
+  | trimmed == "&mut self" = Some Mode.Unique
+  | trimmed == "&self"     = Some Mode.Shared
+  | trimmed == "self"      = Some Mode.Owned
+  | _                      = None
 
 pub Mode.of_written : &Ty -> Self
 Mode.of_written written =
   | written is Ty.Con { name, args, .. } =
-    | name == "&" and args.len! == 1 =
-      return Mode.Shared
-
-    | name == "&mut" and args.len! == 1 =
-      return Mode.Unique
-    Mode.Owned
+    | name == "&" and args.len! == 1    = Mode.Shared
+    | name == "&mut" and args.len! == 1 = Mode.Unique
+    | _                                 = Mode.Owned
   | _                                    = Mode.Owned
 ```
 
@@ -103,14 +94,14 @@ test "join is the greater of the two"
 
 test "join is commutative, idempotent and has shared as its identity"
   every = [Mode.Shared, Mode.Unique, Mode.Owned]
-  mut it = every.into_iter ()
+  it = every.into_iter!
   loop
-    Some a = it.next () else break
+    Some a = it.next! else break
     assert_eq (a.join a) a
     assert_eq (a.join Mode.Shared) a
-    mut it1 = every.into_iter ()
+    it1 = every.into_iter!
     loop
-      Some b = it1.next () else break
+      Some b = it1.next! else break
       assert_eq (a.join b) (b.join a)
 
 test "a mode permits everything at or below it"

@@ -35,29 +35,29 @@ pub hypotheses_checked : &FnDecl -> usize -> &[Checked] -> Vec Predicate
 hypotheses_checked declaration at checks = hypotheses_known declaration at checks $ &[]
 
 pub hypotheses_known : &FnDecl -> usize -> &[Checked] -> &[Ensured] -> Vec Predicate
-hypotheses_known declaration at checks ensured =
-  mut it = declaration.clauses.iter!
+hypotheses_known declaration at checks ensured = 'done
+  it = declaration.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     steady   = steady_in declaration clause checks
     written  = kinds declaration clause
     typing   = (written.iter!.filter (k -> steady.contains (&k.0))).cloned!.collect! : Vec (String, String)
     weak     = is_checked declaration
     mut held = Vec.new!
-    mut it1 = declaration.sig.params.iter!.zip clause.patterns.iter!
+    it1 = declaration.sig.params.iter!.zip clause.patterns.iter!
     loop
-      Some pair = it1.next () else break
+      Some pair = it1.next! else break
       | &pair.0.ty is Some written and pair.1 is Pattern.Binding name and ranged_of checks (&written.text) is Some one = spread (one.granted $ &name.text) $ &mut held
-    mut it1 = clause.refinements.iter!
+    it1 = clause.refinements.iter!
     loop
-      Some refined = it1.next () else break
+      Some refined = it1.next! else break
       | weak and admitted (&refined.predicate) is Some p = spread (p.typed $ written.as_slice!) $ &mut held
       | admitted (&refined.predicate) is Some p          = spread p.trusted! $ &mut held
     found =
       | &clause.body is ClauseBody.Plain block  = in_block block at (&mut held) (&steady) checks ensured
       | &clause.body is ClauseBody.Guarded rows = in_rows rows at (&mut held) (&steady) checks ensured
     | found =
-      return (held.iter!.map (p -> p.typed $ typing.as_slice!)).collect!
+      break 'done ~(held.iter!.map (p -> p.typed $ typing.as_slice!)).collect!
   Vec.new!
 ```
 
@@ -71,9 +71,9 @@ written type.
 pub kinds : &FnDecl -> &Clause -> Vec (String, String)
 kinds declaration clause =
   found = Vec.new!
-  mut it = declaration.sig.params.iter!.zip clause.patterns.iter!
+  it = declaration.sig.params.iter!.zip clause.patterns.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | &pair.0.ty is Some written and integer_kind (&written.text) and pair.1 is Pattern.Binding name = found.push (name.text.clone!, written.text.trim!.to_string!)
   found
 
@@ -82,28 +82,30 @@ clause_at declaration at = declaration.clauses.iter!.find (c -> contains c.span 
 
 pub kinds_at : &FnDecl -> usize -> &[Checked] -> Vec (String, String)
 kinds_at declaration at checks =
-  Some clause = clause_at declaration at else return Vec.new!
-  steady = steady_in declaration clause checks
-  ((kinds declaration clause).into_iter!.filter (k -> steady.contains (&k.0))).collect!
+  | clause_at declaration at is Some clause =
+    steady = steady_in declaration clause checks
+    ((kinds declaration clause).into_iter!.filter (k -> steady.contains (&k.0))).collect!
+  | _                                       = Vec.new!
 
 pub ranges_at : &FnDecl -> usize -> &[Checked] -> Vec Predicate
 ranges_at declaration at checks =
-  Some clause = clause_at declaration at else return Vec.new!
-  steady = steady_in declaration clause checks
-  found  = Vec.new!
-  mut it = declaration.sig.params.iter!.zip clause.patterns.iter!
-  loop
-    Some pair = it.next () else break
-    | &pair.0.ty is Some written and pair.1 is Pattern.Binding name and steady.contains (&name.text) =
-      | integer_kind $ &written.text =
-        kind = written.text.trim!
-        found.push (Predicate.compare (Term.variable $ &name.text) Comparison.AtLeast (lowest kind))
-        found.push (Predicate.compare (Term.variable $ &name.text) Comparison.AtMost (highest kind))
+  | clause_at declaration at is Some clause =
+    steady = steady_in declaration clause checks
+    found  = Vec.new!
+    it = declaration.sig.params.iter!.zip clause.patterns.iter!
+    loop
+      Some pair = it.next! else break
+      | &pair.0.ty is Some written and pair.1 is Pattern.Binding name and steady.contains (&name.text) =
+        | integer_kind $ &written.text =
+          kind = written.text.trim!
+          found.push (Predicate.compare (Term.variable $ &name.text) Comparison.AtLeast (lowest kind))
+          found.push (Predicate.compare (Term.variable $ &name.text) Comparison.AtMost (highest kind))
 
-      | collection $ &written.text =
-        found.push (Predicate.compare (Term.length_of $ &name.text) Comparison.AtLeast (Term.literal 0))
-        | sequence $ &written.text = found.push (Predicate.compare (Term.length_of $ &name.text) Comparison.AtMost (highest "isize"))
-  found
+        | collection $ &written.text =
+          found.push (Predicate.compare (Term.length_of $ &name.text) Comparison.AtLeast (Term.literal 0))
+          | sequence $ &written.text = found.push (Predicate.compare (Term.length_of $ &name.text) Comparison.AtMost (highest "isize"))
+    found
+  | _                                       = Vec.new!
 
 collection : &str -> bool
 collection text =
@@ -113,12 +115,12 @@ collection text =
 sequence : &str -> bool
 sequence text =
   bare = (text.trim!.trim_start_matches '&').trim_start!
-  | bare == "str" or bare == "String" =
-    return true
-  listed  = (bare.strip_prefix '[').map (rest -> (rest.split ([';', ']'])).next!.unwrap_or "")
-  vector  = (bare.strip_prefix "Vec ").or_else (-> (bare.strip_prefix "Vec<").map (rest -> rest.trim_end_matches '>'))
-  element = (listed.or vector).unwrap_or ""
-  integer_kind element or ["bool", "char", "f32", "f64"].contains (&element.trim!)
+  | bare == "str" or bare == "String" = true
+  | _                                 =
+    listed  = (bare.strip_prefix '[').map (rest -> (rest.split ([';', ']'])).next!.unwrap_or "")
+    vector  = (bare.strip_prefix "Vec ").or_else (-> (bare.strip_prefix "Vec<").map (rest -> rest.trim_end_matches '>'))
+    element = (listed.or vector).unwrap_or ""
+    integer_kind element or ["bool", "char", "f32", "f64"].contains (&element.trim!)
 ```
 
 A steady name is a parameter whose value does not change in the clause: its written
@@ -139,45 +141,43 @@ ranged_of checks written = checks.iter!.find (c -> c.ranged and c.type_name == w
 steady_in : &FnDecl -> &Clause -> &[Checked] -> Vec String
 steady_in declaration clause checks =
   found = Vec.new!
-  mut it = declaration.sig.params.iter!.zip clause.patterns.iter!
+  it = declaration.sig.params.iter!.zip clause.patterns.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | &pair.0.ty is Some written and (unchanging (&written.text) or (ranged_of checks $ &written.text).is_some!) and pair.1 is Pattern.Binding name = found.push name.text.clone!
-  mut names  = Vec.new!
+  names      = Vec.new!
   understood = clause.wheres.iter!.all (s -> touch (&s.expr) (&mut names) $ found)
   | &clause.body is ClauseBody.Plain block  =
     understood = understood and touch_block block (&mut names) found
   | &clause.body is ClauseBody.Guarded rows =
     understood = understood and touch_rows rows (&mut names) found
 
-  | not understood =
-    return Vec.new!
-  found.retain (n -> not names.contains n)
-  found
+  | not understood = Vec.new!
+  | _              =
+    found.retain (n -> not names.contains n)
+    found
 
 unchanging : &str -> bool
-unchanging text =
+unchanging text = 'done
   trimmed = text.trim!
-  | ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "bool", "char"].contains (&trimmed) =
-    return true
-  Some rest = trimmed.strip_prefix '&' else return false
-  body = rest.trim_start!
-  | body.starts_with "'" =
-    Some pair = body.split_once ' ' else return false
-    body = pair.1.trim_start!
+  | ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "bool", "char"].contains (&trimmed) = true
+  | _                                                                                                                            =
+    | trimmed.strip_prefix '&' is Some rest =
+      body = rest.trim_start!
+      | body.starts_with "'" =
+        Some pair = body.split_once ' ' else break 'done false
+        body = pair.1.trim_start!
 
-  | body.strip_prefix "mut" is Some after and not after.chars!.next!.is_some_and (c -> c.is_alphanumeric! or c == '_') =
-    return false
-  not body.is_empty!
+      | body.strip_prefix "mut" is Some after and not after.chars!.next!.is_some_and (c -> c.is_alphanumeric! or c == '_') = false
+      | _                                                                                                                  = not body.is_empty!
+    | _                                     = false
 
 kept : &Expr -> &[String] -> bool
 kept e steady =
-  | e is Expr.Ident name =
-    return steady.contains (&name.text)
-
-  | e is Expr.Paren { inner, .. } =
-    return kept inner steady
-  false
+  | e is Expr.Ident name = steady.contains (&name.text)
+  | _                    =
+    | e is Expr.Paren { inner, .. } = kept inner steady
+    | _                             = false
 
 pub admitted : &Expr -> Option Predicate
 admitted e =
@@ -185,9 +185,8 @@ admitted e =
   | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Not                            = Some $ (admitted operand).negated!
   | e is Expr.Binary { op, lhs, rhs, .. } and (*op == BinaryOp.And or *op == BinaryOp.Or) =
     pair = vec (admitted lhs) (admitted rhs)
-    | *op == BinaryOp.And =
-      return Some $ Predicate.All pair
-    Some $ Predicate.Any pair
+    | *op == BinaryOp.And = Some $ Predicate.All pair
+    | _                   = Some $ Predicate.Any pair
   | _                                                                                     = ~(read e).ok!
 ```
 
@@ -219,12 +218,12 @@ within : &Condition -> usize -> bool
 within condition at = condition.operands.iter!.any (o -> contains (source_of o).span! at)
 
 in_block : &Block -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> &[Ensured] -> bool
-in_block block at held steady checks ensured =
-  mut it = block.stmts.iter!
+in_block block at held steady checks ensured = 'done
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | contains stmt.expr.span! at =
-      return in_expr (&stmt.expr) at held steady checks ensured
+      break 'done ~in_expr (&stmt.expr) at held steady checks ensured
     forget held (&stmt.expr) steady
     after_exit (&stmt.expr) held steady
     after_binding (&stmt.expr) held ensured
@@ -237,28 +236,27 @@ after_check e held checks =
 
 vouched : &Pattern -> &Expr -> &[Checked] -> Option Predicate
 vouched pattern source checks =
-  | constructed pattern source is Some p =
-    return Some p
-
-  | pattern is Pattern.Apply { path, args, .. } and (path == "Some" or path == "Ok") and args.as_slice! is [Pattern.Binding name] =
-    callee = called source
-    found  = checks.iter!.find (c -> c.check == callee)
-    return Some $ found.granted $ &name.text
-  None
+  | constructed pattern source is Some p = Some p
+  | _                                    =
+    | pattern is Pattern.Apply { path, args, .. } and (path == "Some" or path == "Ok") and args.as_slice! is [Pattern.Binding name] =
+      callee = called source
+      found  = checks.iter!.find (c -> c.check == callee)
+      Some $ found.granted $ &name.text
+    | _                                                                                                                             = None
 
 constructed : &Pattern -> &Expr -> Option Predicate
-constructed pattern source =
+constructed pattern source = 'done
   | term_of source is Ok subject and sole_name (&subject) is Some root =
     | pattern is Pattern.Binding name and is_constructor (&name.text) =
-      return Some $ Predicate.compare subject Comparison.Same (Term.variable $ &name.text)
+      break 'done Some $ Predicate.compare subject Comparison.Same (Term.variable $ &name.text)
 
     | pattern is Pattern.Apply { path, args, .. } and is_constructor path =
       mut terms = Vec.new!
-      mut it = args.iter!.enumerate!
+      it = args.iter!.enumerate!
       loop
-        Some pair = it.next () else break
+        Some pair = it.next! else break
         terms.push (field_term pair.1 (&root) pair.0)
-      return Some $ Predicate.compare subject Comparison.Same (Term.application path terms)
+      break 'done Some $ Predicate.compare subject Comparison.Same (Term.application path terms)
   None
 
 field_term : &Pattern -> &str -> usize -> Term
@@ -269,12 +267,11 @@ field_term pattern root index =
 
 sole_name : &Term -> Option String
 sole_name term =
-  | term.constant != 0 or not term.applied.is_empty! or term.weights.len! != 1 =
-    return None
-  pair = term.weights.iter!.next!
-  | *pair.1 != 1 =
-    return None
-  Some $ pair.0.clone!
+  | term.constant != 0 or not term.applied.is_empty! or term.weights.len! != 1 = None
+  | _                                                                          =
+    pair = term.weights.iter!.next!
+    | *pair.1 != 1 = None
+    | _            = Some $ pair.0.clone!
 
 pub is_constructor : &str -> bool
 is_constructor name = name.chars!.next!.is_some_and (c -> c.is_uppercase!) and not name.contains ':' and not ["Some", "None", "Ok", "Err"].contains (&name)
@@ -296,21 +293,19 @@ after_binding e held ensured =
 
 promised : &Expr -> &str -> &[Ensured] -> Option Predicate
 promised value binder ensured =
-  Expr::Call {
-    callee,
-    args,
-    ..
-  } = value else return None
-  Expr.Ident name = callee.as_ref! else return None
-  found = ensured.iter!.find (e -> e.function == name.text)
-  ~found.at_call binder args
+  | value is Expr.Call { callee, args, .. } =
+    | callee.as_ref! is Expr.Ident name =
+      found = ensured.iter!.find (e -> e.function == name.text)
+      ~found.at_call binder args
+    | _                                 = None
+  | _                                       = None
 
 built : &Expr -> Option Term
 built value =
-  Ok term = term_of value else return None
-  | term.applied.keys!.any (call -> is_constructor $ &call.function) or (sole_name $ &term).is_some_and (name -> is_constructor $ &name) =
-    return Some term
-  None
+  | term_of value is Ok term =
+    | term.applied.keys!.any (call -> is_constructor $ &call.function) or (sole_name $ &term).is_some_and (name -> is_constructor $ &name) = Some term
+    | _                                                                                                                                    = None
+  | _                        = None
 
 listed : &Expr -> Option i64
 listed (Expr.List { items, .. }) = ~(i64.try_from $ items.len!).ok!
@@ -324,9 +319,8 @@ after_exit e held steady =
 
 leaves : &Block -> bool
 leaves block =
-  | block.stmts.last! is Some stmt =
-    return exits $ &stmt.expr
-  false
+  | block.stmts.last! is Some stmt = exits $ &stmt.expr
+  | _                              = false
 
 exits : &Expr -> bool
 exits (Expr.Return { .. } or Expr.Break { .. } or Expr.Continue { .. }) = true
@@ -364,17 +358,17 @@ skip_arm arm subject held steady =
   | &arm.r#guard is Some condition =
     | arm.pattern is Pattern.Wildcard _ = refute condition held steady
     | _                                 = forget_condition held condition steady
-    return ()
-
-  | subject is Some t and matched (&arm.pattern) t is Some p = spread p.negated! held
-  | subject is Some t and nullary (&arm.pattern) t is Some p = spread p.negated! held
-  | _                                                        = ()
+    ()
+  | _                              =
+    | subject is Some t and matched (&arm.pattern) t is Some p = spread p.negated! held
+    | subject is Some t and nullary (&arm.pattern) t is Some p = spread p.negated! held
+    | _                                                        = ()
+    ()
 
 nullary : &Pattern -> &Term -> Option Predicate
 nullary pattern subject =
-  | pattern is Pattern.Binding name and is_constructor (&name.text) and (sole_name subject).is_some! =
-    return Some $ Predicate.compare subject.clone! Comparison.Same (Term.variable $ &name.text)
-  None
+  | pattern is Pattern.Binding name and is_constructor (&name.text) and (sole_name subject).is_some! = Some $ Predicate.compare subject.clone! Comparison.Same (Term.variable $ &name.text)
+  | _                                                                                                = None
 
 range_of : &str -> &Expr -> Option Predicate
 range_of binder source =
@@ -383,25 +377,24 @@ range_of binder source =
     low    = (term_of lhs).ok!
     high   = (term_of rhs).ok!
     shared = (Predicate.compare low.clone! Comparison.Same high.clone!).mentions!
-    | shared.iter!.any (m -> root_of m == binder) =
-      return None
-    top = Comparison.Below
-    | *op == BinaryOp.RangeInclusive =
-      top = Comparison.AtMost
-    item = Term.variable binder
-    Some $ Predicate.All $ vec (Predicate.compare low Comparison.AtMost item.clone!) (Predicate.compare item top high)
+    | shared.iter!.any (m -> root_of m == binder) = None
+    | _                                           =
+      top = Comparison.Below
+      | *op == BinaryOp.RangeInclusive =
+        top = Comparison.AtMost
+      item = Term.variable binder
+      Some $ Predicate.All $ vec (Predicate.compare low Comparison.AtMost item.clone!) (Predicate.compare item top high)
   | _                                                                                                        = None
 
 counted : &str -> &Expr -> &Block -> &[String] -> Vec String
 counted binder source body steady =
   mut inner = steady.to_vec!
-  | (range_of binder source).is_none! =
-    return inner
-  inner.push binder.to_string!
-  mut names = Vec.new!
-  | touch_block body (&mut names) (&inner) and not names.iter!.any (n -> n == binder) =
-    return inner
-  steady.to_vec!
+  | (range_of binder source).is_none! = inner
+  | _                                 =
+    inner.push binder.to_string!
+    names = Vec.new!
+    | touch_block body (&mut names) (&inner) and not names.iter!.any (n -> n == binder) = inner
+    | _                                                                                 = steady.to_vec!
 
 bounds_of binder source body held steady =
   | range_of binder source is Some bounds =
@@ -418,130 +411,129 @@ expression. An expression it has no rule for clears every hypothesis.
 
 ```voltaic
 in_rows : &[Guard] -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> &[Ensured] -> bool
-in_rows rows at held steady checks ensured =
-  mut it = rows.iter!
+in_rows rows at held steady checks ensured = 'done
+  it = rows.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     inside = holds (&row.body) at
     | &row.condition is Some condition =
       | within condition at =
-        return in_condition condition at held steady checks ensured
+        break 'done ~in_condition condition at held steady checks ensured
 
       | inside =
         assume condition held steady checks
-        return in_block (&row.body) at held steady checks ensured
+        break 'done ~in_block (&row.body) at held steady checks ensured
       refute condition held steady
 
     | inside =
-      return in_block (&row.body) at held steady checks ensured
+      break 'done ~in_block (&row.body) at held steady checks ensured
   false
 
 in_condition : &Condition -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> &[Ensured] -> bool
-in_condition condition at held steady checks ensured =
-  mut it = condition.operands.iter!
+in_condition condition at held steady checks ensured = 'done
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     source = source_of operand
     | contains source.span! at =
-      return in_expr source at held steady checks ensured
+      break 'done ~in_expr source at held steady checks ensured
     assume_operand operand held steady checks
   true
 
 in_arm : &CaseArm -> usize -> &mut Vec Predicate -> &[String] -> &[Checked] -> &[Ensured] -> Option Predicate -> bool
 in_arm arm at held steady checks ensured granted =
   drop_names held $ &arm.pattern.binders!
-  | granted is Some p              = spread p held
-  | &arm.r#guard is Some condition =
-    | within condition at =
-      return in_condition condition at held steady checks ensured
-    assume condition held steady checks
-  in_expr (&arm.body) at held steady checks ensured
-
-in_expr e at held steady checks ensured =
-  | not contains e.span! at =
-    return false
-
-  | e is Expr.If { condition, then_block, r#otherwise, .. }       =
-    | within condition at =
-      return in_condition condition at held steady checks ensured
-
-    | holds then_block at =
+  'done
+    | granted is Some p              = spread p held
+    | &arm.r#guard is Some condition =
+      | within condition at =
+        break 'done ~in_condition condition at held steady checks ensured
       assume condition held steady checks
-      return in_block then_block at held steady checks ensured
+    in_expr (&arm.body) at held steady checks ensured
 
-    | r#otherwise is Some other and holds other at =
-      refute condition held steady
-      return in_block other at held steady checks ensured
-    true
-  | e is Expr.Case { scrutinee, arms, .. }                        =
-    | contains scrutinee.span! at =
-      return in_expr scrutinee at held steady checks ensured
-    forget held scrutinee steady
-    subject = (term_of scrutinee).ok!
-    mut it = arms.iter!
-    loop
-      Some arm = it.next () else break
-      | contains arm.span at =
-        | &subject is Some t and matched (&arm.pattern) t is Some p = spread p held
-        granted = ~vouched (&arm.pattern) scrutinee checks
-        return in_arm arm at held steady checks ensured granted
-      skip_arm arm subject.as_ref! held steady
-    true
-  | e is Expr.Ladder { rows, .. }                                 =
-    in_rows rows at held steady checks ensured
-    true
-  | e is Expr.Block { body, .. } or Expr.UnsafeBlock { body, .. } =
-    in_block body at held steady checks ensured
-    true
-  | e is Expr.For { binder, source, body, .. }                    =
-    | contains source.span! at =
-      return in_expr source at held steady checks ensured
-    forget held source steady
-    inner = counted (&binder.text) source body steady
-    forget_block held body $ &inner
-    drop_names held $ std.slice.from_ref $ &binder.text
-    bounds_of (&binder.text) source body held $ &inner
-    in_block body at held (&inner) checks ensured
-    true
-  | e is Expr.Loop { body, .. }                                   =
-    forget_block held body steady
-    in_block body at held steady checks ensured
-    true
-  | e is Expr.Lambda { params, body, .. }                         =
-    forget held body steady
-    names = (params.iter!.map (p -> p.name.text.clone!)).collect! : Vec String
-    drop_names held $ &names
-    in_expr body at held steady checks ensured
-    true
-  | e is Expr.Binding b                                           =
-    | contains b.value.span! at =
-      return in_expr (&b.value) at held steady checks ensured
-    forget held (&b.value) steady
-    | &b.r#otherwise is Some other = in_block other at held steady checks ensured
-    true
-  | _                                                             =
-    | e is Expr.Assign { .. } and operands e is Some list =
-      mut it = list.iter!
-      loop
-        Some child = it.next () else break
-        | contains child.span! at =
-          mut it1 = list.iter!
+in_expr e at held steady checks ensured = 'done
+  | not contains e.span! at = false
+  | _                       =
+    | e is Expr.If { condition, then_block, r#otherwise, .. }       =
+      | within condition at = in_condition condition at held steady checks ensured
+      | holds then_block at =
+        assume condition held steady checks
+        in_block then_block at held steady checks ensured
+      | _                   =
+        | r#otherwise is Some other and holds other at =
+          refute condition held steady
+          in_block other at held steady checks ensured
+        | _                                            = true
+    | e is Expr.Case { scrutinee, arms, .. }                        =
+      | contains scrutinee.span! at = in_expr scrutinee at held steady checks ensured
+      | _                           =
+        forget held scrutinee steady
+        subject = (term_of scrutinee).ok!
+        it = arms.iter!
+        loop
+          Some arm = it.next! else break
+          | contains arm.span at =
+            | &subject is Some t and matched (&arm.pattern) t is Some p = spread p held
+            granted = ~vouched (&arm.pattern) scrutinee checks
+            break 'done ~in_arm arm at held steady checks ensured granted
+          skip_arm arm subject.as_ref! held steady
+        true
+    | e is Expr.Ladder { rows, .. }                                 =
+      in_rows rows at held steady checks ensured
+      true
+    | e is Expr.Block { body, .. } or Expr.UnsafeBlock { body, .. } =
+      in_block body at held steady checks ensured
+      true
+    | e is Expr.For { binder, source, body, .. }                    =
+      | contains source.span! at = in_expr source at held steady checks ensured
+      | _                        =
+        forget held source steady
+        inner = counted (&binder.text) source body steady
+        forget_block held body $ &inner
+        drop_names held $ std.slice.from_ref $ &binder.text
+        bounds_of (&binder.text) source body held $ &inner
+        in_block body at held (&inner) checks ensured
+        true
+    | e is Expr.Loop { body, .. }                                   =
+      forget_block held body steady
+      in_block body at held steady checks ensured
+      true
+    | e is Expr.Lambda { params, body, .. }                         =
+      forget held body steady
+      names = (params.iter!.map (p -> p.name.text.clone!)).collect! : Vec String
+      drop_names held $ &names
+      in_expr body at held steady checks ensured
+      true
+    | e is Expr.Binding b                                           =
+      | contains b.value.span! at = in_expr (&b.value) at held steady checks ensured
+      | _                         =
+        forget held (&b.value) steady
+        | &b.r#otherwise is Some other = in_block other at held steady checks ensured
+        true
+    | _                                                             =
+      | e is Expr.Assign { .. } and operands e is Some list =
+        it = list.iter!
+        loop
+          Some child = it.next! else break
+          | contains child.span! at =
+            it1 = list.iter!
+            loop
+              Some other = it1.next! else break
+              | other.span! != child.span! = forget held other steady
+            break 'done ~in_expr child at held steady checks ensured
+        true
+      | _                                                   =
+        | operands e is Some list =
+          it = list.iter!
           loop
-            Some other = it1.next () else break
-            | other.span! != child.span! = forget held other steady
-          return in_expr child at held steady checks ensured
-      return true
-
-    | operands e is Some list =
-      mut it = list.iter!
-      loop
-        Some child = it.next () else break
-        | contains child.span! at =
-          return in_expr child at held steady checks ensured
-        forget held child steady
-      return true
-    held.clear!
-    true
+            Some child = it.next! else break
+            | contains child.span! at =
+              break 'done ~in_expr child at held steady checks ensured
+            forget held child steady
+          true
+        | _                       =
+          held.clear!
+          true
 ```
 
 `assume` adds a condition's conjuncts and a pattern's vouched fact. `refute` adds the
@@ -551,9 +543,9 @@ conjunctions into separate hypotheses.
 ```voltaic
 assume : &Condition -> &mut Vec Predicate -> &[String] -> &[Checked] -> ()
 assume condition held steady checks =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     assume_operand operand held steady checks
 
 assume_operand : &ConditionOperand -> &mut Vec Predicate -> &[String] -> &[Checked] -> ()
@@ -569,9 +561,9 @@ assume_operand operand held steady checks =
 refute condition held steady =
   mut parts = Vec.new!
   whole     = true
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr source    =
       | admitted source is Some p = parts.push p
       | _                         =
@@ -593,14 +585,14 @@ conjuncts e held =
 spread : Predicate -> &mut Vec Predicate -> ()
 spread p held =
   | p is Predicate.All parts                     =
-    mut it = parts.into_iter ()
+    it = parts.into_iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       spread part held
   | p is Predicate.Any parts and parts.len! == 1 =
-    mut it = parts.into_iter ()
+    it = parts.into_iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       spread part held
   | p is other                                   = held.push other
 ```
@@ -665,9 +657,9 @@ operands e =
 interpolated : &[StrInterpPart] -> Vec (&Expr)
 interpolated parts =
   out = Vec.new!
-  mut it = parts.iter!
+  it = parts.iter!
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     | part is StrInterpPart.Interp { expr, .. } = out.push expr
   out
 ```
@@ -688,50 +680,50 @@ name_root e out =
   | _                                                           = ()
 
 passed : &[Expr] -> &mut Vec String -> &[String] -> bool
-passed args out steady =
-  mut it = args.iter!
+passed args out steady = 'done
+  it = args.iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | not kept arg steady = name_root arg out
 
     | not touch arg out steady =
-      return false
+      break 'done false
   true
 
 touch_block : &Block -> &mut Vec String -> &[String] -> bool
-touch_block block out steady =
-  mut it = block.stmts.iter!
+touch_block block out steady = 'done
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | not touch (&stmt.expr) out steady =
-      return false
+      break 'done false
   true
 
 touch_condition : &Condition -> &mut Vec String -> &[String] -> bool
-touch_condition condition out steady =
-  mut it = condition.operands.iter!
+touch_condition condition out steady = 'done
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Pattern { pattern, .. } = out.extend pattern.binders!
 
     | not touch (source_of operand) out steady =
-      return false
+      break 'done false
   true
 
 touch_rows : &[Guard] -> &mut Vec String -> &[String] -> bool
-touch_rows rows out steady =
-  mut it = rows.iter!
+touch_rows rows out steady = 'done
+  it = rows.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | &row.condition is Some condition and not touch_condition condition out steady =
-      return false
+      break 'done false
 
     | not touch_block (&row.body) out steady =
-      return false
+      break 'done false
   true
 
 touch : &Expr -> &mut Vec String -> &[String] -> bool
-touch e out steady =
+touch e out steady = 'done
   | e is Expr.Ident _ or Expr.Num { .. } or Expr.Bool { .. } or Expr.Char { .. } or Expr.StrLit { .. } or Expr.RawLit { .. } or Expr.Unit { .. } or Expr.Path { .. } or Expr.MethodRef { .. } or Expr.Continue { .. } = true
   | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. } or Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. } or Expr.ModeAscribe { inner, .. } or Expr.Try { inner, .. }                                       = touch inner out steady
   | e is Expr.Field { recv, .. }                                                                                                                                                                                      = touch recv out steady
@@ -749,54 +741,50 @@ touch e out steady =
     touch recv out steady and passed args out steady
   | e is Expr.MacroCall { args, .. }                                                                                                                                                                                  = passed args out steady
   | e is Expr.StrInterp { parts, .. }                                                                                                                                                                                 =
-    mut it = (interpolated parts).into_iter ()
+    it = (interpolated parts).into_iter!
     loop
-      Some inner = it.next () else break
+      Some inner = it.next! else break
       | not touch inner out steady =
-        return false
+        break 'done false
     true
   | e is Expr.Assign { target, value, .. }                                                                                                                                                                            =
     name_root target out
     touch target out steady and touch value out steady
   | e is Expr.Tuple { items, .. } or Expr.List { items, .. }                                                                                                                                                          = passed items out steady
   | e is Expr.Return { value, .. } or Expr.Break { value, .. }                                                                                                                                                        =
-    | value is Some inner =
-      return touch inner out steady
-    true
+    | value is Some inner = touch inner out steady
+    | _                   = true
   | e is Expr.Binding b                                                                                                                                                                                               =
     out.extend b.pattern.binders!
-    | &b.r#otherwise is Some other and not touch_block other out steady =
-      return false
-    touch (&b.value) out steady
+    | &b.r#otherwise is Some other and not touch_block other out steady = false
+    | _                                                                 = touch (&b.value) out steady
   | e is Expr.If { condition, then_block, r#otherwise, .. }                                                                                                                                                           =
-    | not (touch_condition condition out steady and touch_block then_block out steady) =
-      return false
-
-    | r#otherwise is Some other =
-      return touch_block other out steady
-    true
+    | not (touch_condition condition out steady and touch_block then_block out steady) = false
+    | _                                                                                =
+      | r#otherwise is Some other = touch_block other out steady
+      | _                         = true
   | e is Expr.Case { scrutinee, arms, .. }                                                                                                                                                                            =
-    | not touch scrutinee out steady =
-      return false
-    mut it = arms.iter!
-    loop
-      Some arm = it.next () else break
-      out.extend arm.pattern.binders!
-      | &arm.r#guard is Some condition and not touch_condition condition out steady =
-        return false
+    | not touch scrutinee out steady = false
+    | _                              =
+      it = arms.iter!
+      loop
+        Some arm = it.next! else break
+        out.extend arm.pattern.binders!
+        | &arm.r#guard is Some condition and not touch_condition condition out steady =
+          break 'done false
 
-      | not touch (&arm.body) out steady =
-        return false
-    true
+        | not touch (&arm.body) out steady =
+          break 'done false
+      true
   | e is Expr.Ladder { rows, .. }                                                                                                                                                                                     = touch_rows rows out steady
   | e is Expr.Block { body, .. } or Expr.UnsafeBlock { body, .. } or Expr.Loop { body, .. }                                                                                                                           = touch_block body out steady
   | e is Expr.For { binder, source, body, .. }                                                                                                                                                                        =
     out.push binder.text.clone!
     touch source out steady and touch_block body out steady
   | e is Expr.Lambda { params, body, .. }                                                                                                                                                                             =
-    mut it = params.iter!
+    it = params.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       out.push p.name.text.clone!
     touch body out steady
   | _                                                                                                                                                                                                                 = false

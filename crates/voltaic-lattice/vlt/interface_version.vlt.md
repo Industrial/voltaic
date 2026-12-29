@@ -27,13 +27,15 @@ pub interface_version : &str -> InterfaceVersion
 interface_version text =
   legacy = InterfaceVersion major: 0 minor: 0
   first  = text.lines!.next!.unwrap_or ""
-  Some rest = first.strip_prefix "# voltaic interface " else return legacy
-  number = rest.split_whitespace!.next!.unwrap_or ""
-  Some pair = number.split_once '.' else return legacy
-  major : Option u32 = pair.0.parse!.ok!
-  minor : Option u32 = pair.1.parse!.ok!
-  | major is Some m and minor is Some n = InterfaceVersion major: m minor: n
-  | _                                   = legacy
+  | first.strip_prefix "# voltaic interface " is Some rest =
+    number = rest.split_whitespace!.next!.unwrap_or ""
+    | number.split_once '.' is Some pair =
+      major : Option u32 = pair.0.parse!.ok!
+      minor : Option u32 = pair.1.parse!.ok!
+      | major is Some m and minor is Some n = InterfaceVersion major: m minor: n
+      | _                                   = legacy
+    | _                                  = legacy
+  | _                                                      = legacy
 
 @derive Debug Clone PartialEq Eq
 pub data Assessment
@@ -69,22 +71,18 @@ pub data Fact
 
 pub fact_line : &str -> Option Fact
 fact_line line =
-  | line.contains " : " =
-    return None
-  words : Vec (&str) = (line.split ' ').collect!
-  | words.len! == 2 and words[1] == "macro" and not words[0].contains '.' =
-    return Some $ Fact.MacroLine words[0].to_string!
-  | words.len! == 2 and words[0] == "edition"                             =
-    return Some $ Fact.EditionLine words[1].to_string!
-  | words.len! == 3 and words[0] == "hash" and words[1].starts_with "vh"  =
-    return Some $ Fact.HashLine (words[1].to_string!, words[2].to_string!)
-  | line.strip_prefix "instance " is Some rest                            =
-    return (top_level_split rest " ").map (halves -> Fact.InstanceLine (halves.0, halves.1))
-  | words.len! == 3 and words[1] == "variant" and words[0].contains '.'   =
-    path = words[0].split_once '.'
-    arity : Option usize = words[2].parse!.ok!
-    return arity.map (count -> Fact.VariantLine (VariantRow owner: path.0.to_string! name: path.1.to_string! arity: count))
-  None
+  | line.contains " : " = None
+  | _                   =
+    words : Vec (&str) = (line.split ' ').collect!
+    | words.len! == 2 and words[1] == "macro" and not words[0].contains '.' = Some $ Fact.MacroLine words[0].to_string!
+    | words.len! == 2 and words[0] == "edition"                             = Some $ Fact.EditionLine words[1].to_string!
+    | words.len! == 3 and words[0] == "hash" and words[1].starts_with "vh"  = Some $ Fact.HashLine (words[1].to_string!, words[2].to_string!)
+    | line.strip_prefix "instance " is Some rest                            = (top_level_split rest " ").map (halves -> Fact.InstanceLine (halves.0, halves.1))
+    | words.len! == 3 and words[1] == "variant" and words[0].contains '.'   =
+      path = words[0].split_once '.'
+      arity : Option usize = words[2].parse!.ok!
+      arity.map (count -> Fact.VariantLine (VariantRow owner: path.0.to_string! name: path.1.to_string! arity: count))
+    | _                                                                     = None
 
 pub recognised : &str -> bool
 recognised line =
@@ -99,9 +97,9 @@ recognised line =
 pub unknown_kinds : &str -> Vec String
 unknown_kinds text =
   found : Vec String = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | recognised line = ()
     | _               =
       words : Vec (&str) = (line.trim!.split ' ').collect!

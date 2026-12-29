@@ -34,20 +34,20 @@ pub data Application
   collect_functions out =
     entry = (function.clone!, args.len!)
     | not out.contains (&entry) = out.push entry
-    mut each = args.iter!
+    each = args.iter!
     loop
-      Some arg = each.next () else break
+      Some arg = each.next! else break
       arg.collect_functions out
 
   orphaned : Vec Fit
   orphaned =
     found = Vec.new!
-    mut each = args.iter!
+    each = args.iter!
     loop
-      Some arg = each.next () else break
-      mut lost = arg.all_fits!.into_iter ()
+      Some arg = each.next! else break
+      lost = arg.all_fits!.into_iter!
       loop
-        Some fit = lost.next () else break
+        Some fit = lost.next! else break
         | fit.kind.is_empty! = found.push (Fit {
           term = fit.term,
           kind = UNRESOLVED.to_string!,
@@ -64,9 +64,9 @@ instance Display Application
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
     parts = vec $ it.function.clone!
-    mut each = it.args.iter!
+    each = it.args.iter!
     loop
-      Some arg = each.next () else break
+      Some arg = each.next! else break
       shown = arg.to_string!
       | shown.contains ' ' = parts.push (format "({shown})")
       | _                  = parts.push shown
@@ -97,9 +97,8 @@ pub data Fit
 
   pub described : String
   described =
-    | integer_kind $ &kind =
-      return format "`{term}` in `{kind}`"
-    format "`{term}`, whose integer type is not written"
+    | integer_kind $ &kind = format "`{term}` in `{kind}`"
+    | _                         = format "`{term}`, whose integer type is not written"
 ```
 
 A `Term` keeps its names and applications in ordered maps from each to its weight, so two
@@ -129,18 +128,18 @@ pub data Term
     fits_local = it.fits.clone!
     fits_local.extend (other.fits.iter!.cloned!)
     weights_local = it.weights.clone!
-    mut each = other.weights.iter!
+    each = other.weights.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       running = (weights_local.get pair.0).copied!.unwrap_or 0
       total   = running + *pair.1
       | total == 0 = weights_local.remove pair.0
       | _          = weights_local.insert pair.0.clone! total
       ()
     applied_local = it.applied.clone!
-    mut each = other.applied.iter!
+    each = other.applied.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       running = (applied_local.get pair.0).copied!.unwrap_or 0
       total   = running + *pair.1
       | total == 0 =
@@ -159,29 +158,30 @@ pub data Term
   scaled factor =
     | factor == 0 =
       mut kept = it.fits.clone!
-      mut each = it.applied.keys!
+      each = it.applied.keys!
       loop
-        Some call = each.next () else break
+        Some call = each.next! else break
         kept.extend call.orphaned!
-      return (Term.literal 0).with_fits (&kept)
-    weights_local = BTreeMap.new!
-    mut each = it.weights.iter!
-    loop
-      Some pair = each.next () else break
-      weights_local.insert pair.0.clone! (*pair.1 * factor)
-      ()
-    applied_local = BTreeMap.new!
-    mut each = it.applied.iter!
-    loop
-      Some pair = each.next () else break
-      applied_local.insert pair.0.clone! (*pair.1 * factor)
-      ()
-    Term {
-      weights = weights_local,
-      applied = applied_local,
-      constant = it.constant * factor,
-      fits = it.fits.clone!,
-    }
+      (Term.literal 0).with_fits (&kept)
+    | _           =
+      weights_local = BTreeMap.new!
+      each = it.weights.iter!
+      loop
+        Some pair = each.next! else break
+        weights_local.insert pair.0.clone! (*pair.1 * factor)
+        ()
+      applied_local = BTreeMap.new!
+      each = it.applied.iter!
+      loop
+        Some pair = each.next! else break
+        applied_local.insert pair.0.clone! (*pair.1 * factor)
+        ()
+      Term {
+        weights = weights_local,
+        applied = applied_local,
+        constant = it.constant * factor,
+        fits = it.fits.clone!,
+      }
 
   with_fits : &Self -> &BTreeSet Fit -> Self
   with_fits more =
@@ -191,14 +191,14 @@ pub data Term
 
   pub fitting : &Self -> &str -> Self
   fitting kind =
-    | it.is_constant! and constant >= 0 and constant <= 127 =
-      return it.clone!
-    out = it.clone!
-    out.fits.insert (Fit {
-      term = it.trusted!,
-      kind = kind.to_string!,
-    })
-    out
+    | it.is_constant! and constant >= 0 and constant <= 127 = it.clone!
+    | _                                                                 =
+      out = it.clone!
+      out.fits.insert (Fit {
+        term = it.trusted!,
+        kind = kind.to_string!,
+      })
+      out
 
   pub trusted : Self
   trusted =
@@ -208,9 +208,9 @@ pub data Term
       constant = it.constant,
       fits = BTreeSet.new!,
     }
-    mut each = it.applied.iter!
+    each = it.applied.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       args = (pair.0.args.iter!.map (a -> a.trusted!)).collect! : Vec Term
       out.applied.insert (Application {
         function = pair.0.function.clone!,
@@ -219,15 +219,15 @@ pub data Term
     out
 
   pub kind_in : &Self -> &[(String, String)] -> Option String
-  kind_in env =
-    mut each = weights.keys!
+  kind_in env = 'done
+    each = weights.keys!
     loop
-      Some name = each.next () else break
+      Some name = each.next! else break
       | name.starts_with LEN =
-        return Some $ "usize".to_string!
+        break 'done Some $ "usize".to_string!
 
       | env.iter!.find (e -> e.0 == *name) is Some entry =
-        return Some $ entry.1.clone!
+        break 'done Some $ entry.1.clone!
     None
 
   pub typed : &Self -> &[(String, String)] -> &str -> Self
@@ -239,17 +239,17 @@ pub data Term
       constant = it.constant,
       fits = BTreeSet.new!,
     }
-    mut each = it.applied.iter!
+    each = it.applied.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       args = (pair.0.args.iter!.map (a -> a.typed env "")).collect! : Vec Term
       out.applied.insert (Application {
         function = pair.0.function.clone!,
         args,
       }) (*pair.1)
-    mut each = it.fits.iter!
+    each = it.fits.iter!
     loop
-      Some fit = each.next () else break
+      Some fit = each.next! else break
       | not fit.kind.is_empty! = out.fits.insert fit.clone!
       | _                      = out.fits.insert (Fit {
         term = fit.term.clone!,
@@ -260,12 +260,12 @@ pub data Term
   pub all_fits : Vec Fit
   all_fits =
     found : Vec Fit = fits.iter!.cloned!.collect!
-    mut each = applied.keys!
+    each = applied.keys!
     loop
-      Some call = each.next () else break
-      mut args = call.args.iter!
+      Some call = each.next! else break
+      args = call.args.iter!
       loop
-        Some arg = args.next () else break
+        Some arg = args.next! else break
         found.extend arg.all_fits!
     found
 
@@ -278,16 +278,16 @@ pub data Term
   pub mentions : Vec (&String)
   mentions =
     found : Vec (&String) = weights.keys!.collect!
-    mut each = applied.keys!
+    each = applied.keys!
     loop
-      Some call = each.next () else break
-      mut args = call.args.iter!
+      Some call = each.next! else break
+      args = call.args.iter!
       loop
-        Some arg = args.next () else break
+        Some arg = args.next! else break
         found.extend arg.mentions!
-    mut held = fits.iter!
+    held = fits.iter!
     loop
-      Some fit = held.next () else break
+      Some fit = held.next! else break
       found.extend fit.term.mentions!
     found
 
@@ -299,47 +299,47 @@ pub data Term
 
   collect_functions : &Self -> &mut Vec (String, usize) -> ()
   collect_functions out =
-    mut each = applied.keys!
+    each = applied.keys!
     loop
-      Some call = each.next () else break
+      Some call = each.next! else break
       call.collect_functions out
-    mut held = fits.iter!
+    held = fits.iter!
     loop
-      Some fit = held.next () else break
+      Some fit = held.next! else break
       fit.term.collect_functions out
 
   pub collect_applications : &Self -> &mut Vec Application -> ()
   collect_applications out =
-    mut each = applied.keys!
+    each = applied.keys!
     loop
-      Some call = each.next () else break
+      Some call = each.next! else break
       | not out.contains call = out.push call.clone!
-      mut args = call.args.iter!
+      args = call.args.iter!
       loop
-        Some arg = args.next () else break
+        Some arg = args.next! else break
         arg.collect_applications out
-    mut held = fits.iter!
+    held = fits.iter!
     loop
-      Some fit = held.next () else break
+      Some fit = held.next! else break
       fit.term.collect_applications out
 
   pub substituted : &Self -> &BTreeMap String Term -> Term
   substituted map =
     out = Term.literal constant
-    mut each = weights.iter!
+    each = weights.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       replacement = (map.get pair.0).cloned!.unwrap_or_else (-> Term.variable pair.0)
       out         = out.plus (&replacement.scaled (*pair.1))
-    mut each = applied.iter!
+    each = applied.iter!
     loop
-      Some pair = each.next () else break
+      Some pair = each.next! else break
       args = (pair.0.args.iter!.map (a -> a.substituted map)).collect! : Vec Term
       call = Term.application (&pair.0.function) args
       out  = out.plus (&call.scaled (*pair.1))
-    mut each = fits.iter!
+    each = fits.iter!
     loop
-      Some fit = each.next () else break
+      Some fit = each.next! else break
       moved = fit.term.substituted map
       out.fits.extend moved.all_fits!
       out.fits.insert (Fit {
@@ -395,21 +395,21 @@ A term prints as its parts joined with ` + `, a weight other than one written in
 instance Display Term
   fmt : &Self -> &mut Formatter<'_> -> Result
   fmt it f =
-    | it.is_constant! =
-      return write f "{it.constant}"
-    mut parts = Vec.new!
-    mut each = it.weights.iter!
-    loop
-      Some pair = each.next () else break
-      | *pair.1 == 1 = parts.push pair.0.clone!
-      | _            = parts.push (format "{pair.1}*{pair.0}")
-    mut each = it.applied.iter!
-    loop
-      Some pair = each.next () else break
-      | *pair.1 == 1 = parts.push pair.0.to_string!
-      | _            = parts.push (format "{pair.1}*({pair.0})")
-    | it.constant != 0 = parts.push (format "{it.constant}")
-    write f "{(.join " + " (.as_slice parts))}"
+    | it.is_constant! = write f "{it.constant}"
+    | _               =
+      mut parts = Vec.new!
+      each = it.weights.iter!
+      loop
+        Some pair = each.next! else break
+        | *pair.1 == 1 = parts.push pair.0.clone!
+        | _            = parts.push (format "{pair.1}*{pair.0}")
+      each = it.applied.iter!
+      loop
+        Some pair = each.next! else break
+        | *pair.1 == 1 = parts.push pair.0.to_string!
+        | _            = parts.push (format "{pair.1}*({pair.0})")
+      | it.constant != 0 = parts.push (format "{it.constant}")
+      write f "{(.join " + " (.as_slice parts))}"
 ```
 
 A `Comparison` is one of the six relations. `label` is its operator and `negated` its
@@ -479,12 +479,9 @@ pub data Bits
 
 pub Bits.of_term : &Term -> Self
 Bits.of_term term =
-  | term.applied.is_empty! and term.weights.is_empty! =
-    return Bits.Constant $ i128.from term.constant
-
-  | term.applied.is_empty! and term.constant == 0 and term.weights.len! == 1 and term.weights.values!.all (w -> *w == 1) =
-    return Bits.Word $ term.weights.keys!.next!.cloned!.unwrap_or_default!
-  Bits.Word $ term.to_string!
+  | term.applied.is_empty! and term.weights.is_empty!                                                                    = Bits.Constant $ i128.from term.constant
+  | term.applied.is_empty! and term.constant == 0 and term.weights.len! == 1 and term.weights.values!.all (w -> *w == 1) = Bits.Word $ term.weights.keys!.next!.cloned!.unwrap_or_default!
+  | _                                                                                                                    = Bits.Word $ term.to_string!
 ```
 
 Bits print in Rust's spelling, a wrapping operation as a method call.
@@ -556,14 +553,14 @@ pub data Predicate
   collect_fits : &Self -> &mut Vec Fit -> ()
   collect_fits out =
     | it is Predicate.Compare { left, right, .. }      =
-      mut each = left.all_fits!.into_iter!.chain right.all_fits!
+      each = left.all_fits!.into_iter!.chain right.all_fits!
       loop
-        Some fit = each.next () else break
+        Some fit = each.next! else break
         | not out.contains (&fit) = out.push fit
     | it is Predicate.All every or Predicate.Any every =
-      mut each = every.iter!
+      each = every.iter!
       loop
-        Some p = each.next () else break
+        Some p = each.next! else break
         p.collect_fits out
     | _                                                  = ()
 
@@ -594,14 +591,14 @@ pub data Predicate
   collect_functions : &Self -> &mut Vec (String, usize) -> ()
   collect_functions out =
     | it is Predicate.Compare { left, right, .. }      =
-      mut each = left.functions!.into_iter!.chain right.functions!
+      each = left.functions!.into_iter!.chain right.functions!
       loop
-        Some entry = each.next () else break
+        Some entry = each.next! else break
         | not out.contains (&entry) = out.push entry
     | it is Predicate.All every or Predicate.Any every =
-      mut each = every.iter!
+      each = every.iter!
       loop
-        Some p = each.next () else break
+        Some p = each.next! else break
         p.collect_functions out
     | _                                                  = ()
 
@@ -617,9 +614,9 @@ pub data Predicate
       left.collect_applications out
       right.collect_applications out
     | it is Predicate.All every or Predicate.Any every =
-      mut each = every.iter!
+      each = every.iter!
       loop
-        Some p = each.next () else break
+        Some p = each.next! else break
         p.collect_applications out
     | _                                                  = ()
 
@@ -637,26 +634,26 @@ pub data Predicate
   collect_mentions : &Self -> &mut Vec String -> ()
   collect_mentions out =
     | it is Predicate.Compare { left, right, .. } =
-      mut each = left.mentions!.into_iter ()
+      each = left.mentions!.into_iter!
       loop
-        Some name = each.next () else break
+        Some name = each.next! else break
         | not out.contains name = out.push name.clone!
-      mut each = right.mentions!.into_iter ()
+      each = right.mentions!.into_iter!
       loop
-        Some name = each.next () else break
+        Some name = each.next! else break
         | not out.contains name = out.push name.clone!
     | it is Predicate.Bitwise { left, right, .. } =
       left.collect_words out
       right.collect_words out
     | it is Predicate.All every                   =
-      mut each = every.iter!
+      each = every.iter!
       loop
-        Some p = each.next () else break
+        Some p = each.next! else break
         p.collect_mentions out
     | it is Predicate.Any every                   =
-      mut each = every.iter!
+      each = every.iter!
       loop
-        Some p = each.next () else break
+        Some p = each.next! else break
         p.collect_mentions out
 ```
 
@@ -688,21 +685,20 @@ instance Display Predicate
     | it is Predicate.Compare { left, op, right } = write f "{left} {(.label (*op))} {right}"
     | it is Predicate.Bitwise { left, op, right } = write f "{left} {(.label (*op))} {right}"
     | it is Predicate.All every                   =
-      | every.is_empty! =
-        return write f "true"
-      shown = (every.iter!.map conjunct).collect! : Vec String
-      write f "{(.join " and " (.as_slice shown))}"
+      | every.is_empty! = write f "true"
+      | _               =
+        shown = (every.iter!.map conjunct).collect! : Vec String
+        write f "{(.join " and " (.as_slice shown))}"
     | it is Predicate.Any every                   =
-      | every.is_empty! =
-        return write f "false"
-      shown = (every.iter!.map (p -> p.to_string!)).collect! : Vec String
-      write f "{(.join " or " (.as_slice shown))}"
+      | every.is_empty! = write f "false"
+      | _               =
+        shown = (every.iter!.map (p -> p.to_string!)).collect! : Vec String
+        write f "{(.join " or " (.as_slice shown))}"
 
 conjunct : &Predicate -> String
 conjunct p =
-  | p is Predicate.Any every and every.len! > 1 =
-    return format "({p})"
-  p.to_string!
+  | p is Predicate.Any every and every.len! > 1 = format "({p})"
+  | _                                           = p.to_string!
 
 test "a disjunction inside a conjunction keeps its parentheses"
   either = Predicate.Any $ vec (Predicate.compare (Term.variable "i") Comparison.Same (Term.literal 0)) (Predicate.compare (Term.variable "i") Comparison.AtLeast (Term.literal 5))
@@ -748,9 +744,9 @@ test "scaling distributes over a sum"
 
 test "every comparison has a label and a negation that is its own inverse"
   every = [Comparison.Below, Comparison.AtMost, Comparison.Same, Comparison.Different, Comparison.AtLeast, Comparison.Above]
-  mut it = every.into_iter ()
+  it = every.into_iter!
   loop
-    Some op = it.next () else break
+    Some op = it.next! else break
     assert $ not op.label!.is_empty!
     assert_eq (op.negated!.negated!) op
 

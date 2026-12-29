@@ -35,9 +35,9 @@ pub data ErrorUnion
   pub presented : &Self -> &Row -> Row
   presented row =
     found = row.clone!
-    mut it1 = row.effects!.into_iter ()
+    it1 = row.effects!.into_iter!
     loop
-      Some effect = it1.next () else break
+      Some effect = it1.next! else break
       | effect.error_type!.is_some! =
         found = found.without effect
     found.join (&Row.single (Effect.Fails $ error.clone!))
@@ -52,9 +52,9 @@ enum is named by `union_name`.
 pub error_unions : &[crate.generate.Inferred] -> &Program -> &crate.driver.Outcome -> Vec ErrorUnion
 error_unions definitions program outcome =
   found = Vec.new!
-  mut it = definitions.iter!
+  it = definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.written.is_some! or definition.owner.is_some! or not definition.row.variables!.is_empty! or not program.items.iter!.any (item -> unsigned item $ &definition.name) or (open_error $ &definition.judged outcome).is_none! = ()
     | _                                                                                                                                                                                                                                   =
       fails : Vec Ty = (definition.row.effects!.into_iter!.filter_map (e -> e.error_type!)).cloned!.collect!
@@ -93,15 +93,11 @@ open_error whole =
       ..
     } = ret.clone! else break
     ret = args[1].clone!
-  Ty::Con {
-    name,
-    args,
-  } = ret else return None
-  | name != "Result" or args.len! != 2 =
-    return None
-  | &args[1] is Ty.Hole _              =
-    return Some $ args[1].clone!
-  None
+  | ret is Ty.Con { name, args } =
+    | name != "Result" or args.len! != 2 = None
+    | &args[1] is Ty.Hole _              = Some $ args[1].clone!
+    | _                                  = None
+  | _                            = None
 ```
 
 `union_name` turns `read_config` into `ReadConfigError`. `variant_name` names a member
@@ -113,9 +109,9 @@ name, when two members would share a variant, or when a member is the union itse
 pub union_name : &str -> String
 union_name function =
   found = String.new!
-  mut it = function.split '_'
+  it = function.split '_'
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     mut chars = part.chars!
     | chars.next! is Some first =
       found.push first.to_ascii_uppercase!
@@ -125,31 +121,28 @@ union_name function =
 
 pub variant_name : &Ty -> Option String
 variant_name held =
-  Ty::Con {
-    name,
-    ..
-  } = held else return None
-  last  = (name.rsplit "::").next!
-  first = last.chars!.next!
-  | not first.is_ascii_uppercase! or not last.chars!.all (c -> c.is_ascii_alphanumeric! or c == '_') =
-    return None
-  | last.strip_suffix "Error" is Some stem and not stem.is_empty!                                    =
-    return Some $ stem.to_string!
-  Some $ last.to_string!
+  | held is Ty.Con { name, .. } =
+    last  = (name.rsplit "::").next!
+    first = last.chars!.next!
+    | not first.is_ascii_uppercase! or not last.chars!.all (c -> c.is_ascii_alphanumeric! or c == '_') = None
+    | last.strip_suffix "Error" is Some stem and not stem.is_empty!                                    = Some $ stem.to_string!
+    | _                                                                                                = Some $ last.to_string!
+  | _                           = None
 
 variants_of : &[Ty] -> &str -> &Program -> Option (Vec (String, Ty))
 variants_of fails name program =
-  | declares program name =
-    return None
-  found : Vec (String, Ty) = Vec.new!
-  mut it = fails.iter!
-  loop
-    Some held = it.next () else break
-    variant = variant_name held
-    | found.iter!.any (f -> f.0 == variant) or (held.to_string!.rsplit "::").next! == Some name =
-      return None
-    found.push (variant, held.clone!)
-  Some found
+  | declares program name = None
+  | _                     =
+    found : Vec (String, Ty) = Vec.new!
+    'done
+      it = fails.iter!
+      loop
+        Some held = it.next! else break
+        variant = variant_name held
+        | found.iter!.any (f -> f.0 == variant) or (held.to_string!.rsplit "::").next! == Some name =
+          break 'done None
+        found.push (variant, held.clone!)
+      Some found
 ```
 
 `unsigned` finds a function item with no return type, and `declares` and `declared_name`
@@ -181,17 +174,18 @@ unite definitions program solved receivers =
   initial : Vec crate.row.Row = (definitions.iter!.map (d -> d.row.clone!)).collect!
   unions = Vec.new!
   rounds = 0
-  loop
-    crate.raise.raise_rows definitions program solved unions.as_slice! receivers
-    next = error_unions definitions program solved
-    rounds += 1
-    | next == unions or rounds > definitions.len! =
-      return next
-    unions = next
-    mut it = definitions.iter_mut!.zip initial.iter!
+  'done
     loop
-      Some pair = it.next () else break
-      pair.0.row = pair.1.clone!
+      crate.raise.raise_rows definitions program solved unions.as_slice! receivers
+      next = error_unions definitions program solved
+      rounds += 1
+      | next == unions or rounds > definitions.len! =
+        break 'done next
+      unions = next
+      it = definitions.iter_mut!.zip initial.iter!
+      loop
+        Some pair = it.next! else break
+        pair.0.row = pair.1.clone!
 ```
 
 `bind_unions` adds a constraint unifying each function's open error with its union's type,
@@ -201,9 +195,9 @@ are open.
 ```voltaic
 pub(crate) bind_unions : &mut crate.store.Store -> &[crate.generate.Inferred] -> &[ErrorUnion] -> &crate.driver.Outcome -> ()
 bind_unions store definitions unions solved =
-  mut it = unions.iter!
+  it = unions.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | definitions.iter!.find (d -> d.name == held.function and d.owner.is_none!) is Some definition and (open_error $ &definition.judged solved) is Some open = store.require (crate.constraint.Obligation.Unify left: open right: held.error.clone!) held.span crate.reason.Reason.ReturnPosition
 
 test "a function's union is named after it"

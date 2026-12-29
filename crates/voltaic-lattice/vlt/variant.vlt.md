@@ -28,9 +28,9 @@ pub(crate) data Variant
   pub(crate) instantiate : &mut crate.store.Store -> (Ty, Vec (String, Ty))
   instantiate store =
     variables = Vec.new!
-    mut each = generics.iter!
+    each = generics.iter!
     loop
-      Some name_local = each.next () else break
+      Some name_local = each.next! else break
       variables.push (name_local.clone!, store.fresh_hole!)
     shape = Ty.applied (&owner) (variables.iter!.map (v -> v.1.clone!)).collect!
     (shape, variables)
@@ -43,13 +43,13 @@ the prelude's three constructors that the program does not declare itself.
 pub(crate) variants_of : &Program -> Vec Variant
 variants_of program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d =
-      mut it1 = d.constructors.iter!
+      it1 = d.constructors.iter!
       loop
-        Some c = it1.next () else break
+        Some c = it1.next! else break
         | &c.fields is ConstructorFields.Tuple every = found.push (Variant
           name: c.name.text.clone!
           owner: d.name.text.clone!
@@ -64,9 +64,9 @@ variants_of program =
           fields: (every.iter!.map (f -> annotation.read $ &f.ty)).collect!
           labels: Some $ (every.iter!.map (f -> f.name.text.clone!)).collect!)
   prelude = [("Some", "Option", "T"), ("Ok", "Result", "T"), ("Err", "Result", "E")]
-  mut it = prelude.into_iter ()
+  it = prelude.into_iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | not declares_constructor program held.0 =
       generics =
         | held.1 == "Option" = vec $ "T".to_string!
@@ -90,9 +90,9 @@ get no scheme.
 pub(crate) constructor_schemes : &[Variant] -> &mut crate.store.Store -> Vec crate.scheme.Generic
 constructor_schemes variants store =
   found = Vec.new!
-  mut it = variants.iter!
+  it = variants.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | held.labels.is_some! or held.generics.iter!.any (g -> g.starts_with '\'') or held.owner == "Option" or held.owner == "Result" = ()
     | _                                                                                                                             =
       variables : Vec (String, Ty) = (held.generics.iter!.map (g -> (g.clone!, store.fresh_hole!))).collect!
@@ -114,16 +114,14 @@ which matches the last segment and, when there is one, the owning type before it
 pub(crate) variant_of : &[Variant] -> &str -> usize -> Option Variant
 variant_of variants path count =
   held = named_by variants path false
-  | held.fields.len! != count =
-    return None
-  Some held
+  | held.fields.len! != count = None
+  | _                         = Some held
 
 pub(crate) record_of : &[Variant] -> &str -> Option Variant
 record_of variants path =
   held = named_by variants path true
-  | held.generics.iter!.any (g -> g.starts_with '\'') =
-    return None
-  Some held
+  | held.generics.iter!.any (g -> g.starts_with '\'') = None
+  | _                                                 = Some held
 
 named_by : &[Variant] -> &str -> bool -> Option Variant
 named_by variants path record =
@@ -133,9 +131,8 @@ named_by variants path record =
     | pieces.len! > 1 = Some pieces[pieces.len! - 2]
     | _               = None
   matching : Vec (&Variant) = (variants.iter!.filter (v -> v.name == named and v.labels.is_some! == record and owner.is_none_or (o -> o == v.owner or o == "Self"))).collect!
-  | matching.len! != 1 =
-    return None
-  Some $ matching[0].clone!
+  | matching.len! != 1 = None
+  | _                  = Some $ matching[0].clone!
 
 pub(crate) declares_constructor : &Program -> &str -> bool
 declares_constructor program name = program.items.iter!.any (item ->

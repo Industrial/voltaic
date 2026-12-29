@@ -58,9 +58,9 @@ instantiate scheme store = (instantiate_with scheme store).0
 pub instantiate_with : &Scheme -> &mut Store -> (Ty, Substitution)
 instantiate_with scheme store =
   mut fresh = Substitution.new!
-  mut it = scheme.quantified.iter!
+  it = scheme.quantified.iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     replacement = store.fresh_hole!
     | replacement != Ty.hole (*v) = fresh.bind (*v) replacement
   made = fresh.resolve (&scheme.body)
@@ -140,9 +140,9 @@ declare.
 pub(crate) generic_functions : &Program -> &[String] -> Vec (String, Signature)
 generic_functions program skipped =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and not skipped.contains (&f.name.text) and not (crate.annotation.type_variables $ &f.sig).is_empty! and (crate.generate.signature_type (&f.sig) None).is_some! = found.push (f.name.text.clone!, f.sig.clone!)
   found
 
@@ -151,14 +151,14 @@ pub(crate) type Generic = (String, Scheme, Vec (String, Ty))
 pub(crate) generic_schemes : &[(String, Signature)] -> &mut Store -> Vec Generic
 generic_schemes generic store =
   found = Vec.new!
-  mut it = generic.iter!
+  it = generic.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | crate.generate.signature_type (&held.1) None is Some written =
       mut variables = Vec.new!
-      mut it1 = (crate.annotation.type_variables $ &held.1).into_iter ()
+      it1 = (crate.annotation.type_variables $ &held.1).into_iter!
       loop
-        Some name = it1.next () else break
+        Some name = it1.next! else break
         variables.push (name, store.fresh_hole!)
       body = quantified (&written) variables.as_slice! store
       found.push (held.0.clone!, crate.scheme.generalise (&body) (&[]), variables)
@@ -167,9 +167,9 @@ generic_schemes generic store =
 pub(crate) external_schemes : &[(String, Ty, Vec String)] -> &mut Store -> Vec Generic
 external_schemes imported store =
   found = Vec.new!
-  mut it = imported.iter!
+  it = imported.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     variables : Vec (String, Ty) = (held.2.iter!.map (name -> (name.clone!, store.fresh_hole!))).collect!
     body = quantified (&held.1) variables.as_slice! store
     found.push (held.0.clone!, crate.scheme.generalise (&body) (&[]), variables)
@@ -185,46 +185,42 @@ holds such an application anywhere.
 
 ```voltaic
 pub(crate) quantified : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
-quantified t variables store =
+quantified t variables store = 'done
   | t is Ty.Con { name, args, .. }   =
     | args.is_empty! =
       | variables.iter!.find (v -> &v.0 == name) is Some held =
-        return held.1.clone!
+        break 'done ~held.1.clone!
 
       | variables.iter!.any (v -> mentions name $ &v.0) =
-        return store.fresh_hole!
+        break 'done ~store.fresh_hole!
     mut inner = Vec.new!
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       inner.push (quantified a variables store)
     Ty.applied name inner
   | t is Ty.Apply { head, args, .. } =
     mut inner = Vec.new!
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       inner.push (quantified a variables store)
     Ty.apply (*head) inner
   | _                                = t.clone!
 
 pub(crate) wrapped : &Ty -> &[(String, Ty)] -> &mut Store -> Ty
 wrapped t variables store =
-  Ty::Con {
-    name,
-    args,
-    ..
-  } = t else return quantified t variables store
-  | args.is_empty! =
-    return quantified t variables store
-  mut inner = Vec.new!
-  mut it = args.iter!
-  loop
-    Some a = it.next () else break
-    inner.push (wrapped a variables store)
-  | variables.iter!.find (v -> &v.0 == name) is Some held and &held.1 is Ty.Hole head =
-    return Ty.apply (*head) inner
-  Ty.applied name inner
+  | t is Ty.Con { name, args, .. } =
+    | args.is_empty! = quantified t variables store
+    | _              =
+      mut inner = Vec.new!
+      it = args.iter!
+      loop
+        Some a = it.next! else break
+        inner.push (wrapped a variables store)
+      | variables.iter!.find (v -> &v.0 == name) is Some held and &held.1 is Ty.Hole head = Ty.apply (*head) inner
+      | _                                                                                 = Ty.applied name inner
+  | _                              = quantified t variables store
 
 pub(crate) applies_hole : &Ty -> bool
 applies_hole (Ty.Apply { .. }) = true
@@ -277,55 +273,53 @@ pub(crate) const SCHEME_BASE : u32 = 1073741824
 pub(crate) type Answered = (Substitution, Option Ty)
 
 pub(crate) member_call : usize -> &Ty -> &Ty -> &[Ty] -> &crate.declarations.Declarations -> &Substitution -> usize -> Option Answered
-member_call at scheme receiver args known subst depth =
-  | depth > 3 =
-    return None
-  made   = copied scheme at depth
-  parts  = (~peeled (&made) $ args.len!)?
-  local  = Substitution.new!
-  opened = 0
-  | (crate.unify.unify (&unprojected (&parts.0) at depth (&mut opened)) (&stripped receiver) (&mut local)).is_err! =
-    return None
-  at1 = 0
-  loop
-    | not (at1 < args.len!)                                                                =
-      break
-    | projected (&local.resolve (&parts.1[at1])) at known subst local depth is Some wanted =
-      | (crate.unify.unify (&wanted) (&subst.resolve (&args[at1])) (&mut local)).is_err! =
-        return None
-      at1 += 1
-    | _                                                                                    =
-      at1 += 1
-  answer = (projected (&local.resolve (&parts.2)) at known subst local depth).filter (t -> unquantified $ &local.resolve t)
-  Some (local, answer)
+member_call at scheme receiver args known subst depth = 'done
+  | depth > 3 = None
+  | _         =
+    made   = copied scheme at depth
+    parts  = (~peeled (&made) $ args.len!)?
+    local  = Substitution.new!
+    opened = 0
+    | (crate.unify.unify (&unprojected (&parts.0) at depth (&mut opened)) (&stripped receiver) (&mut local)).is_err! = None
+    | _                                                                                                              =
+      at1 = 0
+      loop
+        | not (at1 < args.len!)                                                                =
+          break
+        | projected (&local.resolve (&parts.1[at1])) at known subst local depth is Some wanted =
+          | (crate.unify.unify (&wanted) (&subst.resolve (&args[at1])) (&mut local)).is_err! =
+            break 'done None
+          at1 += 1
+        | _                                                                                    =
+          at1 += 1
+      answer = (projected (&local.resolve (&parts.2)) at known subst local depth).filter (t -> unquantified $ &local.resolve t)
+      Some (local, answer)
 
 pub(crate) unquantified : &Ty -> bool
 unquantified t = t.holes!.iter!.all (v -> v.index! < SCHEME_BASE)
 
 copied : &Ty -> usize -> usize -> Ty
 copied t at depth =
-  | t is Ty.Con { name, args, .. } and args.is_empty! and letter_of name is Some index =
-    return Ty.hole $ numbered at depth index
-
-  | t is Ty.Con { name, args, .. } =
-    return Ty.applied name (args.iter!.map (a -> copied a at depth)).collect!
-  t.clone!
+  | t is Ty.Con { name, args, .. } and args.is_empty! and letter_of name is Some index = Ty.hole $ numbered at depth index
+  | _                                                                                  =
+    | t is Ty.Con { name, args, .. } = Ty.applied name (args.iter!.map (a -> copied a at depth)).collect!
+    | _                              = t.clone!
 
 unprojected : &Ty -> usize -> usize -> &mut u32 -> Ty
 unprojected t at depth opened =
   | t is Ty.Con { name, .. } and (name == PROJECTION or name == POINTEE or name == INTO_ITER) =
     index = 26 + (*opened).min 5
     *opened += 1
-    return Ty.hole $ numbered at depth index
-
-  | t is Ty.Con { name, args, .. } =
-    mut inner = Vec.new!
-    mut it = args.iter!
-    loop
-      Some a = it.next () else break
-      inner.push (unprojected a at depth opened)
-    return Ty.applied name inner
-  t.clone!
+    Ty.hole $ numbered at depth index
+  | _                                                                                         =
+    | t is Ty.Con { name, args, .. } =
+      mut inner = Vec.new!
+      it = args.iter!
+      loop
+        Some a = it.next! else break
+        inner.push (unprojected a at depth opened)
+      Ty.applied name inner
+    | _                              = t.clone!
 
 numbered : usize -> usize -> u32 -> Variable
 numbered at depth index =
@@ -336,35 +330,31 @@ letter_of : &str -> Option u32
 letter_of name =
   mut letters = name.chars!
   first       = letters.next!
-  | letters.next!.is_some! or not first.is_ascii_lowercase! =
-    return None
-  Some $ u32.from first - u32.from 'a'
+  | letters.next!.is_some! or not first.is_ascii_lowercase! = None
+  | _                                                       = Some $ u32.from first - u32.from 'a'
 
 peeled : &Ty -> usize -> Option (Ty, Vec Ty, Ty)
 peeled t count =
-  | not t.is_arrow! =
-    return None
-  Ty::Con {
-    args,
-    ..
-  } = t else return None
-  receiver = args[0].clone!
-  rest     = args[1].clone!
-  params   = Vec.new!
-  loop
-    | count > 0 and params.len! == count =
-      break
-    Ty::Con {
-      args = inner,
-      ..
-    } = rest.clone! else break
-    | not rest.is_arrow! =
-      break
-    params.push inner[0].clone!
-    rest = inner[1].clone!
-  | count > 0 and params.len! != count or rest.is_arrow! =
-    return None
-  Some (receiver, params, rest)
+  | not t.is_arrow! = None
+  | _               =
+    | t is Ty.Con { args, .. } =
+      receiver = args[0].clone!
+      rest     = args[1].clone!
+      params   = Vec.new!
+      loop
+        | count > 0 and params.len! == count =
+          break
+        Ty::Con {
+          args = inner,
+          ..
+        } = rest.clone! else break
+        | not rest.is_arrow! =
+          break
+        params.push inner[0].clone!
+        rest = inner[1].clone!
+      | count > 0 and params.len! != count or rest.is_arrow! = None
+      | _                                                    = Some (receiver, params, rest)
+    | _                        = None
 
 stripped : &Ty -> Ty
 stripped t =
@@ -373,25 +363,18 @@ stripped t =
 
 projected : &Ty -> usize -> &crate.declarations.Declarations -> &Substitution -> &Substitution -> usize -> Option Ty
 projected t at known subst local depth =
-  Ty::Con {
-    name,
-    args,
-    ..
-  } = t else return Some $ t.clone!
-  | name == PROJECTION and args.len! == 1 =
-    return ~item_of (&(projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth)?) at known subst (depth + 1)
-
-  | name == POINTEE and args.len! == 1 =
-    return ~pointee $ &(projected (&args[0]) at known subst local depth)?
-
-  | name == INTO_ITER and args.len! == 1 =
-    return ~into_iter_of (&(projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth)?) known
-  mut mapped = Vec.new!
-  mut it = args.iter!
-  loop
-    Some a = it.next () else break
-    mapped.push (projected a at known subst local depth)
-  Some $ Ty.applied name mapped
+  | t is Ty.Con { name, args, .. } =
+    | name == PROJECTION and args.len! == 1 = ~item_of (&projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth) at known subst (depth + 1)
+    | name == POINTEE and args.len! == 1    = ~pointee $ &projected (&args[0]) at known subst local depth
+    | name == INTO_ITER and args.len! == 1  = ~into_iter_of (&projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth) known
+    | _                                     =
+      mut mapped = Vec.new!
+      it = args.iter!
+      loop
+        Some a = it.next! else break
+        mapped.push (projected a at known subst local depth)
+      Some $ Ty.applied name mapped
+  | _                              = Some $ t.clone!
 
 item_of : &Ty -> usize -> &crate.declarations.Declarations -> &Substitution -> usize -> Option Ty
 item_of t at known subst depth =
@@ -400,30 +383,25 @@ item_of t at known subst depth =
   supplied =
     | &under is Ty.Con { args, .. } = args.clone!
     | _                             = Vec.new!
-  | known.foreign_method_at (&owner) "next" supplied.as_slice! is Some yielded =
-    return ~payload $ &yielded
-
-  | known.foreign_scheme (&owner) "next" is Some scheme and member_call at scheme under (&[]) known subst depth is Some (_, Some yielded) =
-    return ~payload $ &yielded
-
-  | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator and depth < 4 =
-    return ~item_of (&iterator) at known subst $ depth + 1
-  None
+  | known.foreign_method_at (&owner) "next" supplied.as_slice! is Some yielded = ~payload $ &yielded
+  | _                                                                          =
+    | known.foreign_scheme (&owner) "next" is Some scheme and member_call at scheme under (&[]) known subst depth is Some (_, Some yielded) = ~payload $ &yielded
+    | _                                                                                                                                     =
+      | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator and depth < 4 = ~item_of (&iterator) at known subst $ depth + 1
+      | _                                                                                              = None
 
 into_iter_of : &Ty -> &crate.declarations.Declarations -> Option Ty
 into_iter_of t known =
-  | t is Ty.Con { name, .. } and (name == "&" or name == "&mut") =
-    return None
-  owner = (crate.driver.owner_of t)?
-  supplied =
-    | t is Ty.Con { args, .. } = args.clone!
-    | _                        = Vec.new!
-  | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator =
-    return Some iterator
-
-  | (known.foreign_method_at (&owner) "next" supplied.as_slice!).is_some! =
-    return Some t.clone!
-  None
+  | t is Ty.Con { name, .. } and (name == "&" or name == "&mut") = None
+  | _                                                            =
+    owner = (crate.driver.owner_of t)?
+    supplied =
+      | t is Ty.Con { args, .. } = args.clone!
+      | _                        = Vec.new!
+    | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator = Some iterator
+    | _                                                                                =
+      | (known.foreign_method_at (&owner) "next" supplied.as_slice!).is_some! = Some t.clone!
+      | _                                                                     = None
 
 pointee : &Ty -> Option Ty
 pointee t =

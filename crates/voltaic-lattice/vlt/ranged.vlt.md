@@ -43,9 +43,9 @@ be read.
 pub ranged_types : &Program -> Vec Ranged
 ranged_types program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and ranged_type d is Some one = found.push one
   found
 
@@ -75,9 +75,9 @@ once per span.
 pub ranged_literals : &Store -> &Outcome -> &[Ranged] -> Vec RangedLiteral
 ranged_literals store outcome table =
   found : Vec RangedLiteral = Vec.new!
-  mut it = store.literals!.iter!
+  it = store.literals!.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     resolved = outcome.resolved $ &site.1
     | &resolved is Ty.Con { name, args } and args.is_empty! and table.iter!.find (r -> &r.name == name) is Some owner and not found.iter!.any (f -> f.span == site.0) = found.push (RangedLiteral span: site.0 owner: owner.clone!)
   found

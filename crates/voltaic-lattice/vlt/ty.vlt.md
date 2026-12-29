@@ -104,16 +104,16 @@ pub data Ty
     | it is Ty.Hole v                   =
       | not out.contains v = out.push (*v)
     | it is Ty.Con { args, .. }         =
-      mut each = args.iter!
+      each = args.iter!
       loop
-        Some a = each.next () else break
+        Some a = each.next! else break
         a.collect_holes out
     | it is Ty.Nil                      = ()
     | it is Ty.Apply { head, args, .. } =
       | not out.contains head = out.push (*head)
-      mut each = args.iter!
+      each = args.iter!
       loop
-        Some a = each.next () else break
+        Some a = each.next! else break
         a.collect_holes out
 ```
 
@@ -151,29 +151,24 @@ with `::` as the only boundary.
 
 ```voltaic
 pub congruent : &Ty -> &Ty -> bool
-congruent left right =
-  | left == right =
-    return true
-
-  | left is Ty.Con { name = left_name, args = left_args, .. } and right is Ty.Con { name = right_name, args = right_args, .. } =
-    | not same_name left_name right_name or left_args.len! != right_args.len! =
-      return false
-    mut it = right_args.iter!.zip left_args.iter!
-    loop
-      Some pair = it.next () else break
-      | not congruent pair.0 pair.1 =
-        return false
-    return true
-  false
+congruent left right = 'done
+  | left == right = true
+  | _             =
+    | left is Ty.Con { name = left_name, args = left_args, .. } and right is Ty.Con { name = right_name, args = right_args, .. } =
+      | not same_name left_name right_name or left_args.len! != right_args.len! = false
+      | _                                                                       =
+        it = right_args.iter!.zip left_args.iter!
+        loop
+          Some pair = it.next! else break
+          | not congruent pair.0 pair.1 =
+            break 'done false
+        true
+    | _                                                                                                                          = false
 
 same_name : &str -> &str -> bool
 same_name left right =
-  | left == right =
-    return true
-
-  | left.ends_with (&format "::{right}") =
-    return true
-  right.ends_with (&format "::{left}")
+  | left == right or left.ends_with (&format "::{right}") = true
+  | _                                                     = right.ends_with (&format "::{left}")
 ```
 
 A type displays the way Rust writes it, with angle brackets, `&` and `&mut`, and an
@@ -186,29 +181,21 @@ instance Display Ty
     | it is Ty.Hole v                   = write f "{v}"
     | it is Ty.Nil                      = write f "()"
     | it is Ty.Con { name, args, .. }   =
-      | name == ARROW and args.len! == 2 =
-        | args[0].is_arrow! =
-          return write f "({args[0]}) -> {args[1]}"
-        return write f "{args[0]} -> {args[1]}"
-
+      | name == ARROW and args.len! == 2                   =
+        | args[0].is_arrow! = write f "({args[0]}) -> {args[1]}"
+        | _                 = write f "{args[0]} -> {args[1]}"
       | (name == "&" or name == "&mut") and args.len! == 1 =
         separator =
           | name == "&mut" = " "
           | _              = ""
-        return write f "{name}{separator}{args[0]}"
-
-      | name == TUPLE and args.len! == 1 =
-        return write f "({args[0]},)"
-      shown = (args.iter!.map (a -> a.to_string!)).collect! : Vec String
-      | name == TUPLE =
-        return write f "({(.join ", " (.as_slice shown))})"
-
-      | args.is_empty! =
-        return write f "{name}"
-
-      | args.len! == 1 and crate.annotation.impl_bound name is Some bound =
-        return write f "{bound.0}<{bound.1} = {shown[0]}>"
-      write f "{name}<{(.join ", " (.as_slice shown))}>"
+        write f "{name}{separator}{args[0]}"
+      | name == TUPLE and args.len! == 1                   = write f "({args[0]},)"
+      | _                                                  =
+        shown = (args.iter!.map (a -> a.to_string!)).collect! : Vec String
+        | name == TUPLE                                                     = write f "({(.join ", " (.as_slice shown))})"
+        | args.is_empty!                                                    = write f "{name}"
+        | args.len! == 1 and crate.annotation.impl_bound name is Some bound = write f "{bound.0}<{bound.1} = {shown[0]}>"
+        | _                                                                 = write f "{name}<{(.join ", " (.as_slice shown))}>"
     | it is Ty.Apply { head, args, .. } =
       shown = (args.iter!.map (a -> a.to_string!)).collect! : Vec String
       write f "{head}<{(.join ", " (.as_slice shown))}>"

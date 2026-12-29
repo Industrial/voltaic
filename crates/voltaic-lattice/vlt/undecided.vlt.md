@@ -39,9 +39,8 @@ pub data Undecided
     every = open.clone!
     | definition.written.is_none! = gather disputed.clone! $ &mut every
     typed = marked (&definition.ty) outcome $ every.as_slice!
-    | definition.owner.as_deref! is Some target =
-      return crate.annotation.with_owner (&typed) target
-    typed
+    | definition.owner.as_deref! is Some target = crate.annotation.with_owner (&typed) target
+    | _                                         = typed
 ```
 
 `of` builds the lists from an `Outcome`. Each failed constraint contributes the holes it
@@ -54,21 +53,21 @@ pub Undecided.of : &Store -> &Outcome -> Self
 Undecided.of store outcome =
   mut open     = Vec.new!
   mut disputed = Vec.new!
-  mut it = outcome.failures.iter!
+  it = outcome.failures.iter!
   loop
-    Some failure = it.next () else break
+    Some failure = it.next! else break
     | store.at failure.at is Some held =
       | held.provenance.reason == Reason.Ascribed = gather (contested $ &held.obligation) $ open
 
       | held.provenance.reason != Reason.Ascribed = gather (contested $ &held.obligation) $ disputed
       residual held outcome $ open
-  mut it = outcome.deferred.iter!
+  it = outcome.deferred.iter!
   loop
-    Some at = it.next () else break
+    Some at = it.next! else break
     | store.at (*at) is Some held = residual held outcome $ open
-  mut it = store.all!.iter!
+  it = store.all!.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | &held.obligation is Obligation.Element { collection, .. } and (outcome.resolved collection).drawn!.is_none! = residual held outcome $ open
   Undecided open: open disputed: disputed
 ```
@@ -89,16 +88,16 @@ contested obligation =
 
 residual : &Constraint -> &Outcome -> &mut Vec Variable -> ()
 residual held outcome found =
-  mut it = held.types!.into_iter ()
+  it = held.types!.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     gather (outcome.resolved t).holes! found
 
 gather : Vec Variable -> &mut Vec Variable -> ()
 gather holes found =
-  mut it = holes.into_iter ()
+  it = holes.into_iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     | not found.contains (&v) = found.push v
 ```
 
@@ -110,21 +109,18 @@ in a type.
 pub marked : &Ty -> &Outcome -> &[Variable] -> Ty
 marked t outcome open =
   | t is Ty.Hole v                 =
-    | open.contains v =
-      return Ty.named UNDECIDED
-
-    | outcome.substitution.get v is Some bound and bound != t =
-      return marked bound outcome open
-    t.clone!
+    | open.contains v = Ty.named UNDECIDED
+    | _               =
+      | outcome.substitution.get v is Some bound and bound != t = marked bound outcome open
+      | _                                                       = t.clone!
   | t is Ty.Con { name, args, .. } = Ty.Con name: name.clone! args: (args.iter!.map (a -> marked a outcome open)).collect!
   | t is Ty.Nil                    = Ty.Nil
   | t is Ty.Apply { head, .. }     =
-    | open.contains head =
-      return Ty.named UNDECIDED
-    resolved = outcome.resolved t
-    | &resolved is Ty.Apply { head = root, args = rest, .. } =
-      return Ty.apply (*root) (rest.iter!.map (a -> marked a outcome open)).collect!
-    marked (&resolved) outcome open
+    | open.contains head = Ty.named UNDECIDED
+    | _                  =
+      resolved = outcome.resolved t
+      | &resolved is Ty.Apply { head = root, args = rest, .. } = Ty.apply (*root) (rest.iter!.map (a -> marked a outcome open)).collect!
+      | _                                                      = marked (&resolved) outcome open
 
 pub blanks : &Ty -> usize
 blanks t =

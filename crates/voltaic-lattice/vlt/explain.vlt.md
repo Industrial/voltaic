@@ -32,9 +32,9 @@ steps index store =
   walked = store.chain_indices index
   found  = Vec.new!
   total  = walked.len!
-  mut it = walked.iter!.copied!.enumerate!
+  it = walked.iter!.copied!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | store.at pair.1 is Some held = found.push (Step
       depth: total - pair.0
       phrasing: held.provenance.reason.phrasing!
@@ -50,27 +50,27 @@ numbered, with the line and column in the source.
 pub explain : usize -> &Store -> String
 explain index store =
   walked = steps index store
-  | walked.is_empty! =
-    return "no constraint at that index".to_string!
-  out = String.new!
-  mut it = walked.iter!
-  loop
-    Some step = it.next () else break
-    out.push_str (&format "{step.phrasing} at {step.span.0}..{step.span.1}\n")
-  out
+  | walked.is_empty! = "no constraint at that index".to_string!
+  | _                =
+    out = String.new!
+    it = walked.iter!
+    loop
+      Some step = it.next! else break
+      out.push_str (&format "{step.phrasing} at {step.span.0}..{step.span.1}\n")
+    out
 
 pub rendered : usize -> &Store -> &str -> String
 rendered index store source =
   walked = steps index store
-  | walked.is_empty! =
-    return "no constraint at that index\n".to_string!
-  out = String.new!
-  mut it = walked.iter!
-  loop
-    Some step = it.next () else break
-    at = voltaic_diag.line_col source step.span.0
-    out.push_str (&format "{step.depth}. {step.phrasing}\n   {at.0}:{at.1}  {step.summary}\n")
-  out
+  | walked.is_empty! = "no constraint at that index\n".to_string!
+  | _                =
+    out = String.new!
+    it = walked.iter!
+    loop
+      Some step = it.next! else break
+      at = voltaic_diag.line_col source step.span.0
+      out.push_str (&format "{step.depth}. {step.phrasing}\n   {at.0}:{at.1}  {step.summary}\n")
+    out
 ```
 
 `summarise` words each kind of obligation as a sentence about its types.

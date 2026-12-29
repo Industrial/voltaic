@@ -34,9 +34,9 @@ prelude_constructors program deep store =
   result = Ty.applied "Result" (vec value.clone! error.clone!)
   typed  = [("Some", Ty.arrow value.clone! option.clone!), ("None", option), ("Ok", Ty.arrow value result.clone!), ("Err", Ty.arrow error result)]
   found  = Vec.new!
-  mut it = typed.into_iter ()
+  it = typed.into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | not declares_constructor program pair.0 and (deep or not propagates program) = found.push (pair.0.to_string!, crate.scheme.generalise (&pair.1) (&[]))
   found
 ```

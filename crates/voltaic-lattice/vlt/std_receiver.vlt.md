@@ -47,13 +47,11 @@ takes_unique head method = STD_UNIQUE.iter!.any (row -> row.0 == head and row.1.
 
 pub takes_unique_by : &str -> &str -> &Declarations -> bool
 takes_unique_by head method known =
-  | takes_unique (last_segment head) method =
-    return true
-
-  | known.knows head =
-    return false
-  short = last_segment head
-  STD_TRAIT_UNIQUE.iter!.any (row -> row.1.contains (&method) and (known.implements.iter!.any (pair -> last_segment (&pair.0) == short and pair.1 == row.0) or row.0 == ITERATOR_WITNESS.0 and known.foreign.iter!.any (m -> m.name == ITERATOR_WITNESS.1 and m.kind == crate.declarations.MemberKind.Method and last_segment (&m.owner) == short and STD_ROOTS.iter!.any (root -> m.owner.starts_with root))))
+  | takes_unique (last_segment head) method = true
+  | known.knows head                        = false
+  | _                                       =
+    short = last_segment head
+    STD_TRAIT_UNIQUE.iter!.any (row -> row.1.contains (&method) and (known.implements.iter!.any (pair -> last_segment (&pair.0) == short and pair.1 == row.0) or row.0 == ITERATOR_WITNESS.0 and known.foreign.iter!.any (m -> m.name == ITERATOR_WITNESS.1 and m.kind == crate.declarations.MemberKind.Method and last_segment (&m.owner) == short and STD_ROOTS.iter!.any (root -> m.owner.starts_with root))))
 
 pub ITERATOR_WITNESS : (&str, &str) = ("std::iter::Iterator", "next")
 
@@ -68,14 +66,14 @@ when `mutates_field` finds a call on a field that takes `&mut self`.
 pub(crate) raise_std_receivers : &mut [Inferred] -> &Program -> &Declarations -> ()
 raise_std_receivers definitions program known =
   imports = crate.infer_row.imported_leaves program
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block =
       owner = block.target.head.text.clone!
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f and inferred_receiver f and mutates_field f (&owner) program known imports.as_slice! = raise_one definitions (&f.name.text) $ &owner
 
 inferred_receiver : &FnDecl -> bool
@@ -90,58 +88,53 @@ is std's, by its path, an import, or the prelude.
 
 ```voltaic
 mutates_field : &FnDecl -> &str -> &Program -> &Declarations -> &[(String, String)] -> bool
-mutates_field f owner program known imports =
-  mut it = (crate.infer_mode.reached_on $ f.clauses.as_slice!).into_iter ()
+mutates_field f owner program known imports = 'done
+  it = (crate.infer_mode.reached_on $ f.clauses.as_slice!).into_iter!
   loop
-    Some call = it.next () else break
+    Some call = it.next! else break
     | call.1.len! > 1 and call.1[0] == "self" and reached_head (&call.1[1..call.1.len!]) owner known imports is Some head and takes_unique_by (&head) (&call.0) known and not shadowed program known (&head) (&call.0) =
-      return true
+      break 'done true
   false
 
 reached_head : &[String] -> &str -> &Declarations -> &[(String, String)] -> Option String
 reached_head path owner known imports =
   at = Ty.named owner
-  mut it = path.iter!
-  loop
-    Some step = it.next () else break
-    Ty::Con {
-      name,
-      args,
-    } = known.expand (&at) else return None
-    | step == crate.infer_mode.INDEXED =
-      head = std_head (&name) known imports
-      | not SEQUENCES.contains (&head.as_str!) or args.len! != 1 =
-        return None
-      at = args[0].clone!
-    | _                                =
-      | not known.is_field (&name) step =
-        return None
-      declared = known.member (&name) step
-      at       = declared.clone!
-  Ty::Con {
-    name,
-    ..
-  } = known.expand (&at) else return None
-  std_head (&name) known imports
+  'done
+    it = path.iter!
+    loop
+      Some step = it.next! else break
+      Ty::Con {
+        name,
+        args,
+      } = known.expand (&at) else break 'done None
+      | step == crate.infer_mode.INDEXED =
+        head = std_head (&name) known imports
+        | not SEQUENCES.contains (&head.as_str!) or args.len! != 1 =
+          break 'done None
+        at = args[0].clone!
+      | _                                =
+        | not known.is_field (&name) step =
+          break 'done None
+        declared = known.member (&name) step
+        at       = declared.clone!
+    | known.expand (&at) is Ty.Con { name, .. } = std_head (&name) known imports
+    | _                                         = None
 
 std_head : &str -> &Declarations -> &[(String, String)] -> Option String
 std_head name known imports =
-  | known.knows name =
-    return None
-  last = ((name.rsplit "::").next!.unwrap_or name).to_string!
-  | name.contains "::" =
-    | STD_ROOTS.iter!.any (root -> name.starts_with root) =
-      return Some last
-    return None
-
-  | imports.iter!.find (leaf -> leaf.0 == name) is Some leaf =
-    | STD_ROOTS.iter!.any (root -> leaf.1.starts_with root) =
-      return Some $ ((leaf.1.rsplit "::").next!.unwrap_or name).to_string!
-    return None
-
-  | PRELUDED.contains (&name) =
-    return Some last
-  None
+  | known.knows name = None
+  | _                =
+    last = ((name.rsplit "::").next!.unwrap_or name).to_string!
+    | name.contains "::" =
+      | STD_ROOTS.iter!.any (root -> name.starts_with root) = Some last
+      | _                                                   = None
+    | _                  =
+      | imports.iter!.find (leaf -> leaf.0 == name) is Some leaf =
+        | STD_ROOTS.iter!.any (root -> leaf.1.starts_with root) = Some $ ((leaf.1.rsplit "::").next!.unwrap_or name).to_string!
+        | _                                                     = None
+      | _                                                        =
+        | PRELUDED.contains (&name) = Some last
+        | _                         = None
 ```
 
 `shadowed` is true when the file or a dependency implements a class requirement of that
@@ -155,9 +148,8 @@ shadowed program known head method =
 
 implements_here : &Item -> &str -> &str -> bool
 implements_here item head method =
-  | item is Item.Instance block and block.target.head.text == head =
-    return block.members.iter!.any (member -> names_method member method)
-  false
+  | item is Item.Instance block and block.target.head.text == head = block.members.iter!.any (member -> names_method member method)
+  | _                                                              = false
 
 names_method : &ClassMember -> &str -> bool
 names_method (ClassMember.Method f) method = f.name.text == method
@@ -170,13 +162,13 @@ has no written signature and its receiver is below it.
 ```voltaic
 raise_one : &mut [Inferred] -> &str -> &str -> ()
 raise_one definitions name owner =
-  mut it = definitions.iter_mut!
+  it = definitions.iter_mut!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.name == name and definition.owner.as_deref! == Some owner and definition.written.is_none! =
-      mut it1 = definition.modes.iter_mut!
+      it1 = definition.modes.iter_mut!
       loop
-        Some pair = it1.next () else break
+        Some pair = it1.next! else break
         | pair.0 == "self" and pair.1 < Mode.Unique =
           pair.1 = Mode.Unique
 

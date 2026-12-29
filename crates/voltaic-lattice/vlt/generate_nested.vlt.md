@@ -59,9 +59,9 @@ record_type head fields base span store env =
     labels = held.labels.clone!.unwrap_or_default!
     (shape, variables) = held.instantiate store
     store.record span shape.clone!
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       value = field_type field store env
       | labels.iter!.position (l -> l == &field.name.text) is Some at =
         declared = crate.scheme.wrapped (&held.fields[at]) variables.as_slice! store
@@ -70,35 +70,37 @@ record_type head fields base span store env =
     | base is Some spread =
       seen = expr_type spread store env
       store.require (Obligation.Unify left: seen right: shape.clone!) span Reason.FieldValue
-    return Some shape
-
-  | base.is_some! =
-    return None
-  seen = expr_type head store env
-  mut it = fields.iter!
-  loop
-    Some field = it.next () else break
-    value = field_type field store env
-    store.require (Obligation.Member recv: seen.clone! name: field.name.text.clone! args: Vec.new! result: value) field.span Reason.FieldValue
-  Some seen
+    Some shape
+  | _                                  =
+    | base.is_some! = None
+    | _             =
+      seen = expr_type head store env
+      it = fields.iter!
+      loop
+        Some field = it.next! else break
+        value = field_type field store env
+        store.require (Obligation.Member
+          recv: seen.clone!
+          name: field.name.text.clone!
+          args: Vec.new!
+          result: value) field.span Reason.FieldValue
+      Some seen
 
 field_type : &voltaic_ast.FieldInit -> &mut Store -> &Scope -> Ty
 field_type field store env =
-  | field.value.as_ref! is Some held =
-    return expr_type held store env
-  lookup (&field.name.text) field.name.span store env
+  | field.value.as_ref! is Some held = expr_type held store env
+  | _                                = lookup (&field.name.text) field.name.span store env
 
 constructor_path : &Expr -> Option (&str)
-constructor_path head =
+constructor_path head = 'done
   text =
     | head is Expr.Ident name        = name.text.as_str!
     | head is Expr.Path { text, .. } = text.as_str!
     | _                              =
-      return None
+      break 'done None
   last = (text.rsplit "::").next!
-  | last.chars!.next!.is_some_and char.is_uppercase =
-    return Some text
-  None
+  | last.chars!.next!.is_some_and char.is_uppercase = Some text
+  | _                                               = None
 ```
 
 `tuple_type` builds a tuple of the items' types, the unit when there are none, and
@@ -107,14 +109,14 @@ constructor_path head =
 ```voltaic
 pub(crate) tuple_type : &[Expr] -> &mut Store -> &Scope -> Ty
 tuple_type items store env =
-  | items.is_empty! =
-    return Ty.unit!
-  mut parts = Vec.new!
-  mut it = items.iter!
-  loop
-    Some item = it.next () else break
-    parts.push (expr_type item store env)
-  Ty.tuple parts
+  | items.is_empty! = Ty.unit!
+  | _               =
+    mut parts = Vec.new!
+    it = items.iter!
+    loop
+      Some item = it.next! else break
+      parts.push (expr_type item store env)
+    Ty.tuple parts
 
 pub(crate) holds_do : &Expr -> bool
 holds_do (Expr.Do { .. }) = true
@@ -133,9 +135,9 @@ do_type body span store env =
   whole = Ty.apply m (vec $ store.fresh_hole!)
   inner = env.within body.span
   count = body.stmts.len!
-  mut it = body.stmts.iter!.enumerate!
+  it = body.stmts.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | &pair.1.expr is Expr.Await { pattern, value, span, .. } =
       element = store.fresh_hole!
       seen    = expr_type value store $ &inner
@@ -161,9 +163,9 @@ pub(crate) deep_block : &Block -> &mut Store -> &Scope -> Ty
 deep_block block store env =
   inner = env.within block.span
   last  = Ty.unit!
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     last = statement_type (&stmt.expr) store $ &mut inner
   crate.generate.tail_type block last
 
@@ -205,9 +207,9 @@ bind_statement b store env =
 
 pub(crate) condition_scope : &voltaic_ast.Condition -> &mut Store -> &mut Scope -> ()
 condition_scope condition store env =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr held                   =
       _ = expr_type held store env
       ()
@@ -243,9 +245,9 @@ deeper e store env =
   | e is Expr.Case { scrutinee, arms, .. }                                                                                                                    =
     seen   = expr_type scrutinee store env
     result = store.fresh_hole!
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       mut inner = env.within arm.span
       bind_pattern (&arm.pattern) seen.clone! store (&mut inner)
       | arm.r#guard.as_ref! is Some held = condition_scope held store $ &mut inner
@@ -254,26 +256,26 @@ deeper e store env =
     result
   | e is Expr.Ladder { rows, .. }                                                                                                                             =
     result = store.fresh_hole!
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       mut inner = env.within row.span
       | row.condition.as_ref! is Some held = condition_scope held store $ &mut inner
       found = block_type (&row.body) store $ &inner
       store.require (Obligation.Unify left: result.clone! right: found) row.span Reason.EquationBody
     result
   | e is Expr.StrInterp { parts, .. }                                                                                                                         =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } =
         _ = expr_type expr store env
     Ty.named "String"
   | e is Expr.Lambda { params, body, span, .. }                                                                                                               =
     mut inner = env.within $ *span
-    mut it = params.iter!
+    it = params.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       seen =
         | p.ty.as_ref! is Some written = annotation.read written
         | _                            = store.fresh_hole!
@@ -285,25 +287,25 @@ deeper e store env =
     called_method (&name.text) recv typed (*span) store env
   | e is Expr.Call { callee, args, span, .. }                                                                                                                 =
     typed = Vec.new!
-    mut it = args.iter!.take (args.len! - 1)
+    it = args.iter!.take (args.len! - 1)
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       typed.push (argument_type a store env)
     method_result callee args.as_slice! (without_unit typed) (*span) store env
   | e is Expr.MacroCall { name, args, .. }                                                                                                                    = crate.typed_macro.macro_type name args.as_slice! store env
   | e is Expr.Tuple { items, .. }                                                                                                                             = tuple_type items.as_slice! store env
   | e is Expr.List { items, .. }                                                                                                                              = each items.as_slice! store env
   | e is Expr.Record { head, fields, base, span }                                                                                                             =
-    | record_type head fields.as_slice! base.as_deref! (*span) store env is Some typed =
-      return typed
-    mut it = fields.iter!
-    loop
-      Some field = it.next () else break
-      | field.value.as_ref! is Some held =
+    | record_type head fields.as_slice! base.as_deref! (*span) store env is Some typed = typed
+    | _                                                                                =
+      it = fields.iter!
+      loop
+        Some field = it.next! else break
+        | field.value.as_ref! is Some held =
+          _ = expr_type held store env
+      | (*base).as_ref! is Some held =
         _ = expr_type held store env
-    | (*base).as_ref! is Some held =
-      _ = expr_type held store env
-    store.fresh_hole!
+      store.fresh_hole!
   | e is Expr.Try { inner, span }                                                                                                                             = tried_type inner (*span) store env
   | e is Expr.Unary { op, operand, .. }                                                                                                                       =
     inner = expr_type operand store env
@@ -323,14 +325,14 @@ deeper e store env =
     _ = expr_type count store env
     store.fresh_hole!
   | e is Expr.BinaryBuild { fields, tail, .. }                                                                                                                =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       _ = expr_type (&field.value) store env
     | tail is Some rest =
       _ = expr_type rest store env
-      return Ty.applied "Vec" (vec $ Ty.named "u8")
-    store.fresh_hole!
+      Ty.applied "Vec" (vec $ Ty.named "u8")
+    | _                 = store.fresh_hole!
   | e is Expr.Return { value, .. } or Expr.Break { value, .. }                                                                                                =
     | (*value).as_ref! is Some held =
       _ = expr_type held store env
@@ -347,9 +349,9 @@ deeper e store env =
     store.fresh_hole!
   | e is Expr.Comprehension { element, qualifiers, span, .. }                                                                                                 =
     inner = env.within $ *span
-    mut it = qualifiers.iter!
+    it = qualifiers.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, source } =
         collection = expr_type source store $ &inner
         held       = store.fresh_hole!
@@ -362,9 +364,9 @@ deeper e store env =
     store.fresh_hole!
   | e is Expr.Over { selector, function, place, .. }                                                                                                          =
     field = expr_type place store env
-    mut it = selector.iter!
+    it = selector.iter!
     loop
-      Some name = it.next () else break
+      Some name = it.next! else break
       result = store.fresh_hole!
       store.require (Obligation.Member recv: field name: name.text.clone! args: Vec.new! result: result.clone!) name.span Reason.FieldAccess
       field = result
@@ -418,9 +420,9 @@ called_method name recv args span store env =
 pub(crate) arguments : &[Expr] -> bool -> &mut Store -> &Scope -> Vec Ty
 arguments items trailing store env =
   found = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     found.push (argument_type item store env)
   | trailing =
     _hole = store.fresh_hole!
@@ -437,30 +439,26 @@ argument_type e store env =
 
 typed_lambda : &Expr -> &mut Store -> &Scope -> (Ty, Ty)
 typed_lambda e store env =
-  Expr::Lambda {
-    params,
-    body,
-    span,
-    ..
-  } = e else return (store.fresh_hole!, store.fresh_hole!)
-  mut inner = env.within $ *span
-  mut seen  = Vec.new!
-  mut it = params.iter!
-  loop
-    Some p = it.next () else break
-    held =
-      | p.ty.as_ref! is Some written = annotation.read written
-      | _                            = store.fresh_hole!
-    inner.bind (&p.name) held.clone! Site.Parameter store
-    seen.push held
-  arrow    = expr_type body store $ &inner
-  trailing = store.fresh_hole!
-  store.typed e.span! trailing.clone!
-  mut it1 = seen.into_iter!.rev!
-  loop
-    Some p = it1.next () else break
-    arrow = Ty.arrow p arrow
-  (arrow, trailing)
+  | e is Expr.Lambda { params, body, span, .. } =
+    mut inner = env.within $ *span
+    mut seen  = Vec.new!
+    it = params.iter!
+    loop
+      Some p = it.next! else break
+      held =
+        | p.ty.as_ref! is Some written = annotation.read written
+        | _                            = store.fresh_hole!
+      inner.bind (&p.name) held.clone! Site.Parameter store
+      seen.push held
+    arrow    = expr_type body store $ &inner
+    trailing = store.fresh_hole!
+    store.typed e.span! trailing.clone!
+    it1 = seen.into_iter!.rev!
+    loop
+      Some p = it1.next! else break
+      arrow = Ty.arrow p arrow
+    (arrow, trailing)
+  | _                                           = (store.fresh_hole!, store.fresh_hole!)
 
 without_unit : Vec Ty -> Vec Ty
 without_unit found =
@@ -473,9 +471,9 @@ is_method_ref _ = false
 
 each : &[Expr] -> &mut Store -> &Scope -> Ty
 each items store env =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     _ = expr_type item store env
   store.fresh_hole!
 

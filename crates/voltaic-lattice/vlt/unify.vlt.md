@@ -29,20 +29,19 @@ pub data Mismatch
 
   pub is_ground_conflict : bool
   is_ground_conflict =
-    | occurs =
-      return false
-
-    | &left is Ty.Con { name = left_name, args = left_args, .. } and &right is Ty.Con { name = right_name, args = right_args, .. } =
-      return left_args.is_empty! and right_args.is_empty! and left_name != right_name
-    false
+    | occurs = false
+    | _           =
+      | &left is Ty.Con { name = left_name, args = left_args, .. } and &right is Ty.Con { name = right_name, args = right_args, .. } = left_args.is_empty! and right_args.is_empty! and left_name != right_name
+      | _                                                                                                                                      = false
 
   pub is_scalar_conflict : bool
   is_scalar_conflict =
-    | occurs =
-      return false
-    Some one = scalar_under $ &left else return false
-    Some other = scalar_under $ &right else return false
-    one != other
+    | occurs = false
+    | _           =
+      | (scalar_under $ &left) is Some one =
+        | (scalar_under $ &right) is Some other = one != other
+        | _                                          = false
+      | _                                       = false
 ```
 
 `scalar_under` strips references and answers the name of a numeric type, `bool`, `char`
@@ -53,12 +52,10 @@ SCALARS : [&str; 3] = ["bool", "char", "str"]
 
 scalar_under : &Ty -> Option (&str)
 scalar_under t =
-  | t is Ty.Con { name, args, .. } and (name == "&" or name == "&mut") and args.len! == 1 =
-    return ~scalar_under $ &args[0]
-
-  | t is Ty.Con { name, args, .. } and args.is_empty! and (crate.driver.NUMERIC.contains (&name.as_str!) or SCALARS.contains (&name.as_str!)) =
-    return Some $ name.as_str!
-  None
+  | t is Ty.Con { name, args, .. } and (name == "&" or name == "&mut") and args.len! == 1 = ~scalar_under $ &args[0]
+  | _                                                                                     =
+    | t is Ty.Con { name, args, .. } and args.is_empty! and (crate.driver.NUMERIC.contains (&name.as_str!) or SCALARS.contains (&name.as_str!)) = Some $ name.as_str!
+    | _                                                                                                                                         = None
 ```
 
 `between` builds an ordinary mismatch and `cycle` one from the occurs check.
@@ -85,27 +82,19 @@ pub unify : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
 unify left right subst =
   l = subst.resolve left
   r = subst.resolve right
-  | l == r =
-    return Ok ()
-
-  | l is Ty.Hole v =
-    return ~bind v (&r) subst
-
-  | r is Ty.Hole v =
-    return ~bind v (&l) subst
-
-  | may_alias (&l) $ &r =
-    return ~rename left (&r) subst
-
-  | may_alias (&r) $ &l =
-    return ~rename right (&l) subst
-
-  | &l is Ty.Apply { head, args, .. } =
-    return ~unify_applied (*head) args.as_slice! (&r) subst
-
-  | &r is Ty.Apply { head, args, .. } =
-    return ~unify_applied (*head) args.as_slice! (&l) subst
-  ~unify_constructors (&l) (&r) subst
+  | l == r = Ok ()
+  | _      =
+    | l is Ty.Hole v = ~bind v (&r) subst
+    | _              =
+      | r is Ty.Hole v = ~bind v (&l) subst
+      | _              =
+        | may_alias (&l) $ &r = ~rename left (&r) subst
+        | may_alias (&r) $ &l = ~rename right (&l) subst
+        | _                   =
+          | &l is Ty.Apply { head, args, .. } = ~unify_applied (*head) args.as_slice! (&r) subst
+          | _                                 =
+            | &r is Ty.Apply { head, args, .. } = ~unify_applied (*head) args.as_slice! (&l) subst
+            | _                                 = ~unify_constructors (&l) (&r) subst
 ```
 
 `may_alias` says whether a resolved type, a tuple or a constructor with tuples inside,
@@ -116,13 +105,13 @@ never bound to a type that contains it.
 
 ```voltaic
 may_alias : &Ty -> &Ty -> bool
-may_alias seen named =
+may_alias seen named = 'done
   | seen is Ty.Con { name, args, .. } and named is Ty.Con { name = other, args = rest, .. } =
     | name == TUPLE =
-      return other != TUPLE and other != ARROW and other != "&" and other != "&mut"
+      break 'done ~other != TUPLE and other != ARROW and other != "&" and other != "&mut"
 
     | name == other and args.len! == rest.len! =
-      return (args.iter!.zip rest.iter!).all (p -> p.0 == p.1 or may_alias p.0 p.1)
+      break 'done ~(args.iter!.zip rest.iter!).all (p -> p.0 == p.1 or may_alias p.0 p.1)
   false
 
 rename : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
@@ -133,17 +122,16 @@ rename side named subst =
 root : &Ty -> &Substitution -> Option Variable
 root t subst =
   | t is Ty.Hole v =
-    | subst.get v is Some next and next is Ty.Hole _ and next != t =
-      return ~root next subst
-    return Some $ *v
-  None
+    | subst.get v is Some next and next is Ty.Hole _ and next != t = ~root next subst
+    | _                                                            = Some $ *v
+  | _              = None
 
 bind : Variable -> &Ty -> &mut Substitution -> Result () Mismatch
 bind v t subst =
-  | t.holes!.contains (&v) =
-    return Err $ Mismatch.cycle v t
-  subst.bind v t.clone!
-  Ok ()
+  | t.holes!.contains (&v) = Err $ Mismatch.cycle v t
+  | _                      =
+    subst.bind v t.clone!
+    Ok ()
 ```
 
 `unify_applied` unifies `f a1 … an` with another type. Against a constructor with at least
@@ -157,16 +145,15 @@ unify_applied : Variable -> &[Ty] -> &Ty -> &mut Substitution -> Result () Misma
 unify_applied head args other subst =
   arity = args.len!
   | other is Ty.Con { name, args = rest, .. }                      =
-    | rest.len! < arity =
-      return Err $ Mismatch.between (&Ty.apply head args.to_vec!) other
-    (bind head (&Ty.applied name rest[arity..rest.len!].to_vec!) subst)?
-    ~unify_all args (&rest[0..arity]) subst
+    | rest.len! < arity = Err $ Mismatch.between (&Ty.apply head args.to_vec!) other
+    | _                 =
+      (bind head (&Ty.applied name rest[arity..rest.len!].to_vec!) subst)?
+      ~unify_all args (&rest[0..arity]) subst
   | other is Ty.Apply { head = other_head, args = other_args, .. } =
-    | other_args.len! != arity =
-      return Err $ Mismatch.between (&Ty.apply head args.to_vec!) other
-
-    | *other_head != head = bind head (&Ty.hole (*other_head)) subst
-    ~unify_all args other_args.as_slice! subst
+    | other_args.len! != arity = Err $ Mismatch.between (&Ty.apply head args.to_vec!) other
+    | _                        =
+      | *other_head != head = bind head (&Ty.hole (*other_head)) subst
+      ~unify_all args other_args.as_slice! subst
   | _                                                              = Err $ Mismatch.between (&Ty.apply head args.to_vec!) other
 ```
 
@@ -179,24 +166,24 @@ length.
 unify_constructors : &Ty -> &Ty -> &mut Substitution -> Result () Mismatch
 unify_constructors l r subst =
   | l is Ty.Con { name = left_name, args = left_args, .. } and r is Ty.Con { name = right_name, args = right_args, .. } =
-    | left_name != right_name or left_args.len! != right_args.len! =
-      return Err $ Mismatch.between l r
-    mut it = left_args.iter!.zip right_args.iter!
-    loop
-      Some pair = it.next () else break
-      unify pair.0 pair.1 subst
-    return Ok ()
-  Err $ Mismatch.between l r
+    | left_name != right_name or left_args.len! != right_args.len! = Err $ Mismatch.between l r
+    | _                                                            =
+      it = left_args.iter!.zip right_args.iter!
+      loop
+        Some pair = it.next! else break
+        unify pair.0 pair.1 subst
+      Ok ()
+  | _                                                                                                                   = Err $ Mismatch.between l r
 
 pub unify_all : &[Ty] -> &[Ty] -> &mut Substitution -> Result () Mismatch
 unify_all left right subst =
-  | left.len! != right.len! =
-    return Err $ Mismatch.between (&Ty.applied "..." left.to_vec!) (&Ty.applied "..." right.to_vec!)
-  mut it = left.iter!.zip right.iter!
-  loop
-    Some pair = it.next () else break
-    unify pair.0 pair.1 subst
-  Ok ()
+  | left.len! != right.len! = Err $ Mismatch.between (&Ty.applied "..." left.to_vec!) (&Ty.applied "..." right.to_vec!)
+  | _                       =
+    it = left.iter!.zip right.iter!
+    loop
+      Some pair = it.next! else break
+      unify pair.0 pair.1 subst
+    Ok ()
 
 test "a tuple meets a name it may be an alias of, and the name is kept"
   mut s = Substitution.new!

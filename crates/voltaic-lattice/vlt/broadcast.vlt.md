@@ -61,11 +61,9 @@ pub data Broadcast
   pub shape : &Self -> &Outcome -> Result BroadcastShape (String, String)
   shape outcome =
     spelled = op.voltaic_text!
-    | left_form == Form.Nested  =
-      return Err $ nested spelled "left"
-    | right_form == Form.Nested =
-      return Err $ nested spelled "right"
-    ~shape_of op (operand_of (&outcome.resolved (&left)) left_form) $ operand_of (&outcome.resolved (&right)) right_form
+    | left_form == Form.Nested  = Err $ nested spelled "left"
+    | right_form == Form.Nested = Err $ nested spelled "right"
+    | _                              = ~shape_of op (operand_of (&outcome.resolved (&left)) left_form) $ operand_of (&outcome.resolved (&right)) right_form
 ```
 
 `Operand` classifies a resolved operand type, and `BroadcastShape` is the lowering chosen:
@@ -191,14 +189,14 @@ record e left right store =
 
 pub(crate) raise_panics : &mut [Inferred] -> &Store -> &Outcome -> ()
 raise_panics definitions store outcome =
-  mut it = store.broadcasts!.iter!
+  it = store.broadcasts!.iter!
   loop
-    Some b = it.next () else break
+    Some b = it.next! else break
     | (b.shape outcome).is_ok_and (s -> not s.panics!) = ()
     | _                                                =
-      mut each = definitions.iter_mut!
+      each = definitions.iter_mut!
       loop
-        Some d = each.next () else break
+        Some d = each.next! else break
         | d.span.0 <= b.span.0 and b.span.1 <= d.span.1 =
           d.row = d.row.join (&Row.single Effect.Panics)
 ```

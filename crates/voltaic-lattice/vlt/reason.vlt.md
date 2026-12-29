@@ -65,9 +65,9 @@ pub data Reason
 
 test "every reason has a label"
   reasons = [ParameterUse, FieldAccess, CallCallee, CallArgument 0, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall]
-  mut it = reasons.into_iter ()
+  it = reasons.into_iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     assert (not r.label!.is_empty!) "{r | ?} has no label"
 
 test "a call argument's phrasing names which argument, counting from one"
@@ -75,9 +75,9 @@ test "a call argument's phrasing names which argument, counting from one"
   assert_eq (CallArgument 2).phrasing! "passed as argument 3 here"
 
 test "every other reason's phrasing is its label"
-  mut it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall].into_iter ()
+  it = [ParameterUse, FieldAccess, CallCallee, LiteralKind, EquationBody, GuardCondition, ReturnPosition, Ascribed, ClassRequirement, Discharged, ElementOf, PayloadOf, FieldValue, MethodCall].into_iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     assert_eq r.phrasing! r.label! "{r | ?}"
 
 test "only a call argument carries an index"

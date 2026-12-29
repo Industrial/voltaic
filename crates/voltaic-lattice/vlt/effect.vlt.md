@@ -75,9 +75,9 @@ instance Display Effect
 test "every effect in the alphabet has a label"
   every = [Effect.Fails (Ty.named "String"), Effect.Absent, Effect.Suspends, Effect.Performs, Effect.Mutates $ "self".to_string!, Effect.Panics, Effect.Diverges]
   assert_eq every.len! ALPHABET "the alphabet is closed at {ALPHABET} by doc 86 §5.1"
-  mut it = every.iter!
+  it = every.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     assert (not e.label!.is_empty!) "{e | ?} has no label"
 
 test "only fail and none are fallible"

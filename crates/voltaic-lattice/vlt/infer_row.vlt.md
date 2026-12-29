@@ -44,20 +44,20 @@ clause_row clauses = clause_row_with clauses NO_CALLEES
 pub clause_row_with : &[voltaic_ast.Clause] -> &[(String, Row)] -> Row
 clause_row_with clauses known =
   found = Row.empty!
-  mut it = clauses.iter!
+  it = clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &clause.body is ClauseBody.Plain block  =
       found = found.join (&block_row_with block known)
       ()
     | &clause.body is ClauseBody.Guarded arms =
-      mut it1 = arms.iter!
+      it1 = arms.iter!
       loop
-        Some arm = it1.next () else break
+        Some arm = it1.next! else break
         | arm.condition.as_ref! is Some condition =
-          mut it2 = condition.sources!.into_iter ()
+          it2 = condition.sources!.into_iter!
           loop
-            Some held = it2.next () else break
+            Some held = it2.next! else break
             found = found.join (&expr_row_with held known)
         found = found.join (&block_row_with (&arm.body) known)
   found
@@ -68,9 +68,9 @@ block_row block = block_row_with block NO_CALLEES
 pub block_row_with : &Block -> &[(String, Row)] -> Row
 block_row_with block known =
   found = Row.empty!
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     found = found.join (&expr_row_with (&stmt.expr) known)
   found
 ```
@@ -99,9 +99,9 @@ expr_row_with e known =
   | e is Expr.AsyncBlock { body, .. }                                                            = (block_row_with body known).join (&Row.single Effect.Suspends)
   | e is Expr.MacroCall { name, args, .. }                                                       =
     found = Row.empty!
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       found = found.join (&consumed (expr_row_with a known) known)
     | performs_io $ name.as_str! =
       found = found.join (&Row.single Effect.Performs)
@@ -117,16 +117,15 @@ expr_row_with e known =
       form =
         | rhs.as_ref! is Expr.Lambda { .. } = crate.discharge.Discharge.Handler
         | _                                 = crate.discharge.Discharge.Fallback
-      return (form.applied (&expr_row_with lhs known)).join (&expr_row_with rhs known)
-    | *op == BinaryOp.Catch or *op == BinaryOp.Coalesce =
-      return both.discharge_fallible!
-    both
+      (form.applied (&expr_row_with lhs known)).join (&expr_row_with rhs known)
+    | *op == BinaryOp.Catch or *op == BinaryOp.Coalesce = both.discharge_fallible!
+    | _                                                 = both
   | e is Expr.Call { callee, args, .. }                                                          =
     found      = Row.empty!
     mut passed = Vec.new!
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       found = found.join (&consumed (expr_row_with a known) known)
       passed.push (argument_row a known)
     | callee.as_ref! is Expr.Ident name =
@@ -139,27 +138,23 @@ expr_row_with e known =
   | e is Expr.Dot { recv, name, args, .. }                                                       =
     found  = consumed (expr_row_with recv known) known
     passed = vec $ found.clone!
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       found = found.join (&consumed (expr_row_with a known) known)
       passed.push (argument_row a known)
-    | PANICKING.contains (&name.text.as_str!) =
-      return found.join (&Row.single Effect.Panics)
-    found.join (&(called_member (&name.text) known).instantiated (&name.text) passed.as_slice!)
+    | PANICKING.contains (&name.text.as_str!) = found.join (&Row.single Effect.Panics)
+    | _                                       = found.join (&(called_member (&name.text) known).instantiated (&name.text) passed.as_slice!)
   | e is Expr.Ident name                                                                         =
     mentioned = (called_name (&name.text) known).instantiated (&name.text) (&[])
-    | imported_io (&name.text) known =
-      return mentioned.join (&Row.single Effect.Performs)
-    mentioned
+    | imported_io (&name.text) known = mentioned.join (&Row.single Effect.Performs)
+    | _                              = mentioned
   | e is Expr.Path { text, .. }                                                                  =
-    | io_path text or imported_io text known =
-      return Row.single Effect.Performs
-    Row.empty!
+    | io_path text or imported_io text known = Row.single Effect.Performs
+    | _                                      = Row.empty!
   | e is Expr.MethodRef { name, .. }                                                             =
-    | PANICKING.contains (&name.text.as_str!) =
-      return Row.single Effect.Panics
-    called_member (&name.text) known
+    | PANICKING.contains (&name.text.as_str!) = Row.single Effect.Panics
+    | _                                       = called_member (&name.text) known
   | e is Expr.Field { recv, .. }                                                                 = expr_row_with recv known
   | e is Expr.Index { recv, index, .. }                                                          = (expr_row_with recv known).join (&expr_row_with index known)
   | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. }                                       = expr_row_with inner known
@@ -170,9 +165,8 @@ expr_row_with e known =
   | e is Expr.Do { body, .. }                                                                    = (do_row_with body known).discharge_fallible!
   | e is Expr.Draw { value, .. }                                                                 = expr_row_with value known
   | e is Expr.Return { value, .. }                                                               =
-    | (*value).as_ref! is Some held =
-      return expr_row_with held known
-    Row.empty!
+    | (*value).as_ref! is Some held = expr_row_with held known
+    | _                             = Row.empty!
   | e is Expr.If { condition, then_block, r#otherwise, .. }                                      =
     found = (condition_row_with condition known).join (&block_row_with then_block known)
     | (*r#otherwise).as_ref! is Some other =
@@ -188,9 +182,9 @@ expr_row_with e known =
   | e is Expr.Over { function, place, .. }                                                       = (expr_row_with function known).join (&expr_row_with place known)
   | e is Expr.StrInterp { parts, .. }                                                            =
     found = Row.empty!
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       reached =
         | part is StrInterpPart.Interp { expr, .. } = expr_row_with expr known
         | part is StrInterpPart.Text _              = Row.empty!
@@ -201,18 +195,18 @@ expr_row_with e known =
   | e is Expr.ArrayRepeat { value, count, .. }                                                   = (expr_row_with value known).join (&expr_row_with count known)
   | e is Expr.BinaryBuild { fields, tail, .. }                                                   =
     found = Row.empty!
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       found = found.join (&expr_row_with (&field.value) known)
     | tail is Some rest =
       found = found.join (&expr_row_with rest known)
     found
   | e is Expr.Record { fields, base, .. }                                                        =
     found = Row.empty!
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | field.value.as_ref! is Some held =
         found = found.join (&expr_row_with held known)
     | (*base).as_ref! is Some held =
@@ -220,30 +214,29 @@ expr_row_with e known =
     found
   | e is Expr.Comprehension { element, qualifiers, parallel, .. }                                =
     found = expr_row_with element known
-    mut it = qualifiers.iter!
+    it = qualifiers.iter!
     loop
-      Some qualifier = it.next () else break
+      Some qualifier = it.next! else break
       reached =
         | qualifier is Qualifier.Draw { source, .. } = expr_row_with source known
         | qualifier is Qualifier.Guard held          = expr_row_with held known
       found = found.join (&reached)
-    | *parallel =
-      return found.join (&Row.single Effect.Panics)
-    found
+    | *parallel = found.join (&Row.single Effect.Panics)
+    | _         = found
   | e is Expr.Case { scrutinee, arms, .. }                                                       =
     found = consumed (expr_row_with scrutinee known) known
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       | arm.r#guard.as_ref! is Some held =
         found = found.join (&condition_row_with held known)
       found = found.join (&expr_row_with (&arm.body) known)
     found
   | e is Expr.Ladder { rows, .. }                                                                =
     found = Row.empty!
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       | row.condition.as_ref! is Some held =
         found = found.join (&condition_row_with held known)
       found = found.join (&block_row_with (&row.body) known)
@@ -282,9 +275,9 @@ pub parallel_body_row : &Expr -> &[Qualifier] -> &[(String, Row)] -> Row
 parallel_body_row element qualifiers known =
   found      = expr_row_with element known
   first_seen = false
-  mut it = qualifiers.iter!
+  it = qualifiers.iter!
   loop
-    Some qualifier = it.next () else break
+    Some qualifier = it.next! else break
     | qualifier is Qualifier.Draw { .. } and not first_seen =
       first_seen = true
     | qualifier is Qualifier.Draw { source, .. }            =
@@ -308,9 +301,9 @@ argument_row argument known =
 condition_row_with : &Condition -> &[(String, Row)] -> Row
 condition_row_with condition known =
   found = Row.empty!
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     reached =
       | operand is ConditionOperand.Expr held              = expr_row_with held known
       | operand is ConditionOperand.Pattern { source, .. } = consumed (expr_row_with source known) known
@@ -320,18 +313,18 @@ condition_row_with condition known =
 all_rows_with : &[Expr] -> &[(String, Row)] -> Row
 all_rows_with items known =
   found = Row.empty!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     found = found.join (&expr_row_with item known)
   found
 
 do_row_with : &Block -> &[(String, Row)] -> Row
 do_row_with body known =
   found = Row.empty!
-  mut it = body.stmts.iter!
+  it = body.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     reached =
       | &stmt.expr is Expr.Await { value, .. } = expr_row_with value known
       | &stmt.expr is other                    = expr_row_with other known
@@ -404,18 +397,18 @@ called_name name known =
   | _                                                                                = called name known
 
 called : &str -> &[(String, Row)] -> Row
-called name known =
-  | tried known =
-    return Row.empty!
-  mut it = known.iter!
-  loop
-    Some pair = it.next () else break
-    | pair.0 == name and escaping known =
-      return pair.1.without (&Effect.Diverges)
+called name known = 'done
+  | tried known = Row.empty!
+  | _           =
+    it = known.iter!
+    loop
+      Some pair = it.next! else break
+      | pair.0 == name and escaping known =
+        break 'done ~pair.1.without (&Effect.Diverges)
 
-    | pair.0 == name =
-      return pair.1.clone!
-  Row.empty!
+      | pair.0 == name =
+        break 'done ~pair.1.clone!
+    Row.empty!
 ```
 
 `io_path` asks whether a path is one of the `io` paths or below one, `under` is that
@@ -433,32 +426,31 @@ io_path text =
 
 under : &str -> &str -> bool
 under text entry =
-  | text.strip_prefix entry is Some rest =
-    return rest.is_empty! or rest.starts_with "::"
-  false
+  | text.strip_prefix entry is Some rest = rest.is_empty! or rest.starts_with "::"
+  | _                                    = false
 
 imported_io : &str -> &[(String, Row)] -> bool
-imported_io text known =
-  mut it = known.iter!
+imported_io text known = 'done
+  it = known.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0.strip_prefix "::" is Some alias and under text alias and pair.1.holds (&Effect.Performs) =
-      return true
+      break 'done true
   false
 
 pub io_imports : &Program -> Vec (String, Row)
 io_imports program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl =
-      mut it1 = (leaves_of decl).iter!
+      it1 = (leaves_of decl).iter!
       loop
-        Some named = it1.next () else break
-        mut it2 = (io_aliases (&named.0) $ &named.1).into_iter ()
+        Some named = it1.next! else break
+        it2 = (io_aliases (&named.0) $ &named.1).into_iter!
         loop
-          Some alias = it2.next () else break
+          Some alias = it2.next! else break
           found.push (format "::{alias}", Row.single Effect.Performs)
   found
 
@@ -473,33 +465,35 @@ leaves_of decl =
 pub(crate) imported_leaves : &Program -> Vec (String, String)
 imported_leaves program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl = found.extend (leaves_of decl)
   found
 
 expand : &str -> &str -> &mut Vec (String, String) -> ()
 expand prefix text found =
   trimmed = text.trim!
-  Some opened = trimmed.split_once '{' else
+  | trimmed.split_once '{' is Some opened =
+    head  = joined prefix $ opened.0.trim_end_matches "::"
+    inner = (opened.1.trim_end!.strip_suffix '}').unwrap_or opened.1
+    it = (top_level_parts inner).into_iter!
+    loop
+      Some part = it.next! else break
+      expand head (&part) found
+    ()
+  | _                                     =
     | leaf prefix trimmed is Some named = found.push named
-    return ()
-  head  = joined prefix $ opened.0.trim_end_matches "::"
-  inner = (opened.1.trim_end!.strip_suffix '}').unwrap_or opened.1
-  mut it = (top_level_parts inner).into_iter ()
-  loop
-    Some part = it.next () else break
-    expand head (&part) found
+    ()
 
 top_level_parts : &str -> Vec String
 top_level_parts text =
   parts       = Vec.new!
   depth : i32 = 0
   current     = String.new!
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == '{' =
       depth += 1
 
@@ -515,22 +509,19 @@ top_level_parts text =
 
 leaf : &str -> &str -> Option (String, String)
 leaf prefix text =
-  | text.is_empty! or text == "*" =
-    return None
-
-  | text.split_once " as " is Some renamed =
-    return Some (renamed.1.trim!.to_string!, joined prefix $ renamed.0.trim!)
-
-  | text == "self" =
-    return Some (last_segment prefix, prefix.to_string!)
-  full = joined prefix text
-  Some (last_segment $ full, full)
+  | text.is_empty! or text == "*" = None
+  | _                             =
+    | text.split_once " as " is Some renamed = Some (renamed.1.trim!.to_string!, joined prefix $ renamed.0.trim!)
+    | _                                      =
+      | text == "self" = Some (last_segment prefix, prefix.to_string!)
+      | _              =
+        full = joined prefix text
+        Some (last_segment $ full, full)
 
 joined : &str -> &str -> String
 joined prefix text =
-  | prefix.is_empty! =
-    return text.to_string!
-  format "{prefix}::{text}"
+  | prefix.is_empty! = text.to_string!
+  | _                = format "{prefix}::{text}"
 
 last_segment : &str -> String
 last_segment path = ((path.rsplit "::").next!.unwrap_or path).to_string!
@@ -540,13 +531,14 @@ io_aliases local full =
   found = Vec.new!
   | io_path full =
     found.push local.to_string!
-    return found
-  marker = format "{full}::"
-  mut it = IO_PATHS.iter!
-  loop
-    Some entry = it.next () else break
-    | entry.strip_prefix marker.as_str! is Some rest = found.push (format "{local}::{rest}")
-  found
+    found
+  | _            =
+    marker = format "{full}::"
+    it = IO_PATHS.iter!
+    loop
+      Some entry = it.next! else break
+      | entry.strip_prefix marker.as_str! is Some rest = found.push (format "{local}::{rest}")
+    found
 ```
 
 `root_of` names the variable at the root of an assigned place, `self` for a field of
@@ -571,12 +563,9 @@ discards _ = false
 pub fail_of : &Ty -> Option Effect
 fail_of declared =
   | declared is Ty.Con { name, args, .. } =
-    | name == "Result" and args.len! == 2 =
-      return Some $ Effect.Fails $ args[1].clone!
-
-    | name == "Option" and args.len! == 1 =
-      return Some Effect.Absent
-    None
+    | name == "Result" and args.len! == 2 = Some $ Effect.Fails $ args[1].clone!
+    | name == "Option" and args.len! == 1 = Some Effect.Absent
+    | _                                   = None
   | _                                     = None
 
 test "a pure body has a pure row"

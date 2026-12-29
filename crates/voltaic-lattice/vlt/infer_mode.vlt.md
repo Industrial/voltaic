@@ -39,9 +39,9 @@ pub mode_with : &str -> &[voltaic_ast.Clause] -> bool -> Mode
 mode_with name clauses unit =
   wanted = binder_of name
   found  = Mode.least!
-  mut it = (demands_with clauses unit).into_iter ()
+  it = (demands_with clauses unit).into_iter!
   loop
-    Some demand = it.next () else break
+    Some demand = it.next! else break
     | demand.name == wanted =
       found = found.join demand.mode
   found
@@ -49,15 +49,10 @@ mode_with name clauses unit =
 pub binder_of : &str -> &str
 binder_of name =
   trimmed = name.trim!
-  | trimmed.starts_with "&mut " =
-    return trimmed[5..trimmed.len!].trim!
-
-  | trimmed.starts_with '&' =
-    return trimmed[1..trimmed.len!].trim!
-
-  | trimmed.starts_with "mut " =
-    return trimmed[4..trimmed.len!].trim!
-  trimmed
+  | trimmed.starts_with "&mut " = trimmed[5..trimmed.len!].trim!
+  | trimmed.starts_with '&'     = trimmed[1..trimmed.len!].trim!
+  | trimmed.starts_with "mut "  = trimmed[4..trimmed.len!].trim!
+  | _                           = trimmed
 ```
 
 `reached_on` lists the method calls whose receiver is a binder path: the method's name,
@@ -73,24 +68,24 @@ pub type Reached = (String, Vec String, voltaic_ast::Span)
 pub reached_on : &[voltaic_ast.Clause] -> Vec Reached
 reached_on clauses =
   found = Vec.new!
-  mut it = clauses.iter!
+  it = clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &clause.body is ClauseBody.Plain block  =
       collect_calls_block block $ &mut found
       ()
     | &clause.body is ClauseBody.Guarded arms =
-      mut it1 = arms.iter!
+      it1 = arms.iter!
       loop
-        Some arm = it1.next () else break
+        Some arm = it1.next! else break
         collect_calls_block (&arm.body) $ &mut found
   found
 
 collect_calls_block : &Block -> &mut Vec Reached -> ()
 collect_calls_block block found =
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     collect_calls (&stmt.expr) found
 
 collect_calls : &Expr -> &mut Vec Reached -> ()
@@ -100,16 +95,16 @@ collect_calls e found =
     | &**callee is Expr.Field { recv, name, .. } and root_path recv is Some path                                   = found.push (name.text.clone!, path, *span)
     | _                                                                                                            = ()
     collect_calls callee found
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       collect_calls a found
   | e is Expr.Dot { recv, name, args, span, .. }                                                 =
     | root_path recv is Some path = found.push (name.text.clone!, path, *span)
     collect_calls recv found
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       collect_calls a found
   | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. }                                       = collect_calls inner found
   | e is Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. } or Expr.ModeAscribe { inner, .. } = collect_calls inner found
@@ -126,9 +121,9 @@ collect_calls e found =
     collect_calls value found
   | e is Expr.Block { body, .. }                                                                 = collect_calls_block body found
   | e is Expr.If { condition, then_block, r#otherwise, .. }                                      =
-    mut it = condition.sources!.into_iter ()
+    it = condition.sources!.into_iter!
     loop
-      Some held = it.next () else break
+      Some held = it.next! else break
       collect_calls held found
     collect_calls_block then_block found
     | (*r#otherwise).as_ref! is Some other = collect_calls_block other found
@@ -138,31 +133,31 @@ collect_calls e found =
   | e is Expr.Return { value, .. }                                                               =
     | (*value).as_ref! is Some held = collect_calls held found
   | e is Expr.MacroCall { args, .. }                                                             =
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       collect_calls a found
   | e is Expr.Tuple { items, .. }                                                                =
-    mut it = items.iter!
+    it = items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       collect_calls item found
   | e is Expr.List { items, .. }                                                                 =
-    mut it = items.iter!
+    it = items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       collect_calls item found
   | e is Expr.BinaryBuild { fields, tail, .. }                                                   =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       collect_calls (&field.value) found
     | tail is Some rest = collect_calls rest found
   | e is Expr.Record { head, fields, base, .. }                                                  =
     collect_calls head found
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some f = it.next () else break
+      Some f = it.next! else break
       | f.value.as_ref! is Some held = collect_calls held found
     | base is Some spread = collect_calls spread found
   | e is Expr.Break { value, .. }                                                                =
@@ -173,9 +168,9 @@ collect_calls e found =
   | e is Expr.Loop { body, .. }                                                                  = collect_calls_block body found
   | e is Expr.Case { scrutinee, arms, .. }                                                       =
     collect_calls scrutinee found
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       collect_calls (&arm.body) found
   | e is Expr.Lambda { body, .. }                                                                = collect_calls body found
   | e is Expr.Binding b                                                                          =
@@ -204,20 +199,20 @@ pub demands_with : &[voltaic_ast.Clause] -> bool -> Vec Demand
 demands_with clauses unit =
   tail      = not unit
   mut found = Vec.new!
-  mut it = clauses.iter!
+  it = clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &clause.body is ClauseBody.Plain block  =
       walk_block block found tail
       ()
     | &clause.body is ClauseBody.Guarded arms =
-      mut it1 = arms.iter!
+      it1 = arms.iter!
       loop
-        Some arm = it1.next () else break
+        Some arm = it1.next! else break
         | arm.condition.as_ref! is Some condition =
-          mut it2 = condition.sources!.into_iter ()
+          it2 = condition.sources!.into_iter!
           loop
-            Some held = it2.next () else break
+            Some held = it2.next! else break
             walk_expr held found false
         walk_block (&arm.body) found tail
   found
@@ -232,9 +227,9 @@ walk_block : &Block -> &mut Vec Demand -> bool -> ()
 walk_block block found escaping =
   n     = block.stmts.len!
   index = 0
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     index += 1
     tail = escaping and index == n
     walk_expr (&stmt.expr) found tail
@@ -265,53 +260,53 @@ walk_expr e found escaping =
   | e is Expr.Unary { operand, .. }                                                     = walk_expr operand found false
   | e is Expr.Call { callee, args, .. } and is_method_ref callee and not args.is_empty! =
     | args.last! is Some recv = walk_expr recv found false
-    mut it = args.iter!.take (args.len! - 1)
+    it = args.iter!.take (args.len! - 1)
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       walk_expr a found escaping
   | e is Expr.Call { callee, args, .. }                                                 =
     walk_expr callee found false
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       walk_expr a found escaping
   | e is Expr.Dot { recv, args, .. }                                                    =
     walk_expr recv found false
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       walk_expr a found escaping
   | e is Expr.Record { head, fields, base, .. }                                         =
     walk_expr head found false
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some f = it.next () else break
+      Some f = it.next! else break
       | f.value.as_ref! is Some held = walk_expr held found true
       | _                            = found.push (Demand name: f.name.text.clone! mode: Mode.Owned span: f.name.span)
     | base is Some spread = walk_expr spread found true
   | e is Expr.Tuple { items, .. }                                                       =
-    mut it = items.iter!
+    it = items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       walk_expr item found true
   | e is Expr.List { items, .. }                                                        =
-    mut it = items.iter!
+    it = items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       walk_expr item found true
   | e is Expr.BinaryBuild { fields, tail, .. }                                          =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       walk_expr (&field.value) found false
     | tail is Some rest = walk_expr rest found false
   | e is Expr.Return { value, .. }                                                      =
     | (*value).as_ref! is Some held = walk_expr held found true
   | e is Expr.Block { body, .. }                                                        = walk_block body found escaping
   | e is Expr.If { condition, then_block, r#otherwise, .. }                             =
-    mut it = condition.sources!.into_iter ()
+    it = condition.sources!.into_iter!
     loop
-      Some held = it.next () else break
+      Some held = it.next! else break
       walk_expr held found false
     walk_block then_block found escaping
     | (*r#otherwise).as_ref! is Some other = walk_block other found escaping
@@ -319,14 +314,14 @@ walk_expr e found escaping =
   | e is Expr.Await { value, .. }                                                       = walk_expr value found escaping
   | e is Expr.Draw { value, .. }                                                        = walk_expr value found false
   | e is Expr.StrInterp { parts, .. }                                                   =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is voltaic_ast.StrInterpPart.Interp { expr, .. } = walk_expr expr found false
   | e is Expr.MacroCall { args, .. }                                                    =
-    mut it = args.iter!
+    it = args.iter!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       walk_expr a found false
   | e is Expr.Break { value, .. }                                                       =
     | (*value).as_ref! is Some held = walk_expr held found false
@@ -336,9 +331,9 @@ walk_expr e found escaping =
   | e is Expr.Loop { body, .. }                                                         = walk_block body found false
   | e is Expr.Case { scrutinee, arms, .. }                                              =
     walk_expr scrutinee found false
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       walk_expr (&arm.body) found escaping
   | e is Expr.Lambda { body, .. }                                                       = walk_expr body found false
   | e is Expr.Binding b                                                                 =
@@ -382,14 +377,14 @@ binding `mut` too.
 pub mutations_of : &[voltaic_ast.Clause] -> Vec Mutation
 mutations_of clauses =
   mut found = Vec.new!
-  mut it = clauses.iter!
+  it = clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &clause.body is ClauseBody.Plain block  = mutated_block block $ found
     | &clause.body is ClauseBody.Guarded arms =
-      mut it1 = arms.iter!
+      it1 = arms.iter!
       loop
-        Some arm = it1.next () else break
+        Some arm = it1.next! else break
         | arm.condition.as_ref! is Some condition = mutated_condition condition $ found
         mutated_block (&arm.body) $ found
   found
@@ -402,23 +397,23 @@ mutations_in e =
 
 mutated_block : &Block -> &mut Vec Mutation -> ()
 mutated_block block found =
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     mutated (&stmt.expr) found
 
 mutated_condition : &voltaic_ast.Condition -> &mut Vec Mutation -> ()
 mutated_condition condition found =
-  mut it = condition.sources!.into_iter ()
+  it = condition.sources!.into_iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     mutated held found
 
 mutated_all : &[Expr] -> &mut Vec Mutation -> ()
 mutated_all items found =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     mutated item found
 
 mutated : &Expr -> &mut Vec Mutation -> ()
@@ -455,15 +450,15 @@ mutated e found =
     | (*value).as_ref! is Some held = mutated held found
   | e is Expr.MacroCall { args = items, .. } or Expr.Tuple { items, .. } or Expr.List { items, .. } = mutated_all items.as_slice! found
   | e is Expr.StrInterp { parts, .. }                                                               =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is voltaic_ast.StrInterpPart.Interp { expr, .. } = mutated expr found
   | e is Expr.Record { head, fields, base, .. }                                                     =
     mutated head found
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some f = it.next () else break
+      Some f = it.next! else break
       | f.value.as_ref! is Some held = mutated held found
     | base is Some spread = mutated spread found
   | e is Expr.Block { body, .. } or Expr.Loop { body, .. } or Expr.UnsafeBlock { body, .. }         = mutated_block body found
@@ -474,9 +469,9 @@ mutated e found =
     mutated_block then_block found
     | (*r#otherwise).as_ref! is Some other = mutated_block other found
   | e is Expr.Ladder { rows, .. }                                                                   =
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       | row.condition.as_ref! is Some condition = mutated_condition condition found
       mutated_block (&row.body) found
   | e is Expr.For { source, body, .. }                                                              =
@@ -484,9 +479,9 @@ mutated e found =
     mutated_block body found
   | e is Expr.Case { scrutinee, arms, .. }                                                          =
     mutated scrutinee found
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       | arm.r#guard.as_ref! is Some condition = mutated_condition condition found
       mutated (&arm.body) found
   | e is Expr.Lambda { body, .. }                                                                   = mutated body found
@@ -516,9 +511,9 @@ note_place target found =
   | target is Expr.Ident id            = found.push (Mutation name: id.text.clone! at: id.span place: id.span touch: Touch.Rebinds)
   | root_ident target is Some id       = found.push (Mutation name: id.text.clone! at: id.span place: target.span! touch: Touch.Through)
   | target is Expr.Tuple { items, .. } =
-    mut it = items.iter!
+    it = items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       note_place item found
     ()
   | _                                  = ()
@@ -558,18 +553,11 @@ may_need_mut chars start end =
   after : String  = chars[end..(end + 4).min chars.len!].iter!.collect!
   head            = before.trim_end!
   tail            = after.trim_start!
-  | head.ends_with '.' and not head.ends_with ".." =
-    return false
-
-  | head.ends_with "&mut" or head.ends_with "!(" =
-    return true
-
-  | tail.starts_with "==" or tail.starts_with "=>" or tail.starts_with ".." =
-    return false
-
-  | tail.starts_with '.' =
-    return member_may_need_mut chars end
-  tail.starts_with '=' or tail.starts_with '[' or COMPOUND_ASSIGN.iter!.any (op -> tail.starts_with (*op))
+  | head.ends_with '.' and not head.ends_with ".."                          = false
+  | head.ends_with "&mut" or head.ends_with "!("                            = true
+  | tail.starts_with "==" or tail.starts_with "=>" or tail.starts_with ".." = false
+  | tail.starts_with '.'                                                    = member_may_need_mut chars end
+  | _                                                                       = tail.starts_with '=' or tail.starts_with '[' or COMPOUND_ASSIGN.iter!.any (op -> tail.starts_with (*op))
 
 member_may_need_mut : &[char] -> usize -> bool
 member_may_need_mut chars end =
@@ -578,14 +566,14 @@ member_may_need_mut chars end =
     | at >= chars.len! or chars[at] == '.' =
       break
     at += 1
-  | at >= chars.len! =
-    return false
-  at += 1
-  loop
-    | at >= chars.len! or not_word chars[at] =
-      break
+  | at >= chars.len! = false
+  | _                =
     at += 1
-  may_need_mut chars at at or (chars[at..chars.len!].iter!.find (c -> not c.is_whitespace!)).is_some_and (c -> *c == '(')
+    loop
+      | at >= chars.len! or not_word chars[at] =
+        break
+      at += 1
+    may_need_mut chars at at or (chars[at..chars.len!].iter!.find (c -> not c.is_whitespace!)).is_some_and (c -> *c == '(')
 
 COMPOUND_ASSIGN : [&str; 10] = ["+=", "-=", "*=", "/=", "%=", "|=", "&=", "^=", "<<=", ">>="]
 
@@ -608,9 +596,8 @@ argument off a function's type.
 ```voltaic
 pub returns_unit : &voltaic_ast.Signature -> &[voltaic_ast.Clause] -> &[(String, Ty)] -> bool
 returns_unit sig clauses globals =
-  | sig.ret.as_ref! is Some written =
-    return crate.annotation.read written == Ty.unit!
-  not clauses.is_empty! and clauses.iter!.all (c -> unit_clause c globals)
+  | sig.ret.as_ref! is Some written = crate.annotation.read written == Ty.unit!
+  | _                               = not clauses.is_empty! and clauses.iter!.all (c -> unit_clause c globals)
 
 unit_clause : &voltaic_ast.Clause -> &[(String, Ty)] -> bool
 unit_clause clause globals =
@@ -619,8 +606,8 @@ unit_clause clause globals =
 
 unit_last : &Block -> &[(String, Ty)] -> bool
 unit_last block globals =
-  Some stmt = block.stmts.last! else return false
-  unit_expr (&stmt.expr) globals
+  | block.stmts.last! is Some stmt = unit_expr (&stmt.expr) globals
+  | _                              = false
 
 unit_expr : &Expr -> &[(String, Ty)] -> bool
 unit_expr e globals =
@@ -633,18 +620,19 @@ ends_in_unit : &Ty -> usize -> bool
 ends_in_unit t arity =
   at   = t.clone!
   left = arity
-  loop
-    | left == 0 =
-      break
-    Ty::Con {
-      name,
-      args,
-    } = at.clone! else return false
-    | name != crate.ty.ARROW or args.len! != 2 =
-      return false
-    at = args[1].clone!
-    left -= 1
-  at == Ty.unit!
+  'done
+    loop
+      | left == 0 =
+        break
+      Ty::Con {
+        name,
+        args,
+      } = at.clone! else break 'done false
+      | name != crate.ty.ARROW or args.len! != 2 =
+        break 'done false
+      at = args[1].clone!
+      left -= 1
+    at == Ty.unit!
 ```
 
 `is_method_ref` says whether a callee is a method reference. `root_name` is the binder
@@ -682,18 +670,18 @@ test "a name that is only read wants the cheapest mode"
 
 test "join over several demands takes the greatest"
   mut found = Mode.least!
-  mut it = [Mode.Shared, Mode.Unique, Mode.Shared].into_iter ()
+  it = [Mode.Shared, Mode.Unique, Mode.Shared].into_iter!
   loop
-    Some mode = it.next () else break
+    Some mode = it.next! else break
     found = found.join mode
   assert_eq found Mode.Unique
 
 test "a demand for a name nobody asked about does not raise the mode"
   demands   = [Demand name: "other".to_string! mode: Mode.Owned span: (0, 1)]
   mut found = Mode.least!
-  mut it = demands.into_iter ()
+  it = demands.into_iter!
   loop
-    Some demand = it.next () else break
+    Some demand = it.next! else break
     | demand.name == "n" =
       found = found.join demand.mode
   assert_eq found Mode.Shared
