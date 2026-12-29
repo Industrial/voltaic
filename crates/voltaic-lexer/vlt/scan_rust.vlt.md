@@ -368,7 +368,7 @@ turns them into Rust's argument list.
 
 ```voltaic
 is_path_char : char -> bool
-is_path_char c = c.is_ascii_alphanumeric! or c == '_' or c == ':'
+is_path_char c = c.is_ascii_alphanumeric! or c == '_' or c == ':' or c == '.'
 
 valid_attribute_path : &str -> bool
 valid_attribute_path path = (path.split "::").all (segment -> segment.chars!.next!.is_some_and is_ident_start and segment.chars!.all (c -> c.is_ascii_alphanumeric! or c == '_'))
@@ -473,7 +473,9 @@ render_attribute_args toks =
 
 `attribute_text` turns the Voltaic spelling into the Rust attribute text: `@derive Debug
 Clone` is `derive(Debug, Clone)`, a single string argument is `path = "…"`, and a
-parenthesised tail is kept as written. It answers `None` for a body that is not an
+parenthesised tail is kept as written. A path may be dotted, `@!voltaic.edition "4.0"`, and
+is read into Rust's `::` spelling, which is the one the compiler keeps inside
+([doc 141 §1.1](<../../../docs/141 - Names, Records and Declarations.md>)). It answers `None` for a body that is not an
 attribute, so the lexer can leave that `@` to the parser.
 
 ```voltaic
@@ -481,13 +483,14 @@ pub(crate) attribute_text : &str -> Option String
 attribute_text body =
   trimmed  = body.trim!
   path_end = (trimmed.find (c -> not is_path_char c)).unwrap_or trimmed.len!
-  path     = (trimmed.get (0..path_end)).unwrap_or ""
+  written  = (trimmed.get (0..path_end)).unwrap_or ""
+  path     = written.replace "." "::"
   tail     = (trimmed.get (path_end..trimmed.len!)).unwrap_or ""
 
   | not path.chars!.next!.is_some_and is_ident_start =
     return None
 
-  | not valid_attribute_path path =
+  | not valid_attribute_path (&path) =
     return None
 
   | tail.starts_with '(' =
@@ -501,7 +504,7 @@ attribute_text body =
   toks = tokenise_attribute tail
   items = render_attribute_args $ &toks
   | items.is_empty! =
-    return Some $ path.to_string!
+    return Some path
   joined = items.join ", "
   | items.len! == 1 and items.first!.is_some_and (s -> s.starts_with '"') =
     return Some $ format "{path} = {joined}"

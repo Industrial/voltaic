@@ -77,7 +77,8 @@ fmt_command args =
   unformatted : Vec String = Vec.new!
   stale : Vec voltaic_diag.Diagnostic = Vec.new!
 
-  mut it = (&parsed.inputs).into_iter ()
+  files = fmt_sources $ parsed.inputs.as_slice!
+  mut it = files.iter!
   loop
     Some path = it.next () else break
     shown  = path.display!.to_string!
@@ -119,6 +120,29 @@ fmt_command args =
   indented : Vec String = (unformatted.iter!.map (p -> format "  {p}")).collect!
   listed = indented.join "\n"
   Err $ format "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
+```
+
+`fmt_sources` reads a directory among the inputs as every `.vlt` and `.vlt.md` file under
+it, skipping hidden entries, as `voltaic migrate` gathers its own
+([`sources`](migrate_command.vlt.md)), so `voltaic fmt src/` formats a tree
+([`docs/MIGRATION.md`](<../../../docs/MIGRATION.md>)). A file named on the command line is
+formatted whatever its extension.
+
+```voltaic
+fmt_sources : &[PathBuf] -> Result (Vec PathBuf) String
+fmt_sources inputs =
+  mut found = Vec.new!
+  mut it = inputs.iter!
+  loop
+    Some input = it.next () else break
+    | not input.is_dir! =
+      found.push input.clone!
+      ()
+    | _                 =
+      walked = (crate.migrate_command.sources $ std.slice.from_ref input)?
+      found.extend (walked.into_iter!.filter (p -> not p.extension!.is_some_and (e -> e == "sdx")))
+      ()
+  Ok found
 ```
 
 A literate page is formatted block by block: `format_literate` keeps the prose as

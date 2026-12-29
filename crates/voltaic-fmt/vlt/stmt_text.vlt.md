@@ -415,7 +415,10 @@ chained_row block =
 
 `indent_text` is the indentation for a depth, `label_text` a loop label, and `trivia_text`
 one comment, attribute or blank line, with `attribute_line` writing an attribute in the
-`@` spelling.
+`@` spelling. The trivium holds the attribute's path in Rust's `::` spelling, so
+`dotted_head` keeps the dotted path the source wrote, `@!voltaic.edition "4.0"`, as
+`dotted` does for a path in code
+([doc 141 §1.1](<../../../docs/141 - Names, Records and Declarations.md#11-the-40-spelling>)).
 
 ```voltaic
 pub(crate) indent_text : usize -> String
@@ -435,16 +438,26 @@ trivia_text trivium indent =
   | trivium.kind is TriviaKind.DocComment                                                               = with_marker pad "-- |" $ &trivium.text
   | trivium.kind is TriviaKind.InnerDocComment                                                          = with_marker pad "-- !" $ &trivium.text
   | trivium.kind is TriviaKind.FencedComment                                                            = format "{pad}{{- {trivium.text} -}}"
-  | trivium.kind is TriviaKind.Attribute                                                                = attribute_line pad false $ &trivium.text
-  | trivium.kind is TriviaKind.InnerAttribute                                                           = attribute_line pad true $ &trivium.text
+  | trivium.kind is TriviaKind.Attribute                                                                = attribute_line pad false (&trivium.text) trivium.span
+  | trivium.kind is TriviaKind.InnerAttribute                                                           = attribute_line pad true (&trivium.text) trivium.span
 
-pub(crate) attribute_line : &str -> bool -> &str -> String
-attribute_line pad inner text =
+pub(crate) attribute_line : &str -> bool -> &str -> Span -> String
+attribute_line pad inner text span =
   bang =
     | inner = "!"
     | _     = ""
-  | attribute_spelling text is Some spelled = format "{pad}@{bang}{spelled}"
+  marker  = format "@{bang}"
+  written = ArityScope.written span
+  body    = (written.strip_prefix (&marker)).unwrap_or ""
+  | attribute_spelling text is Some spelled = format "{pad}@{bang}{(dotted_head (&spelled) body)}"
   | _                                       = format "{pad}#{bang}[{text}]"
+
+dotted_head : &str -> &str -> String
+dotted_head spelled body =
+  end  = (spelled.find ([' ', '('])).unwrap_or spelled.len!
+  head = spelled[0..end].replace "::" "."
+  | head != spelled[0..end] and body.starts_with (&head) = format "{head}{(&spelled[end..spelled.len!])}"
+  | _                                                    = spelled.to_string!
 
 pub(crate) with_marker : &str -> &str -> &str -> String
 with_marker pad marker text =

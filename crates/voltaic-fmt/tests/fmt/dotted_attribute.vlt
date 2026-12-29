@@ -1,0 +1,13 @@
+@!voltaic.propagate
+
+@voltaic.opaque
+data Token
+  value u32
+
+@derive Debug Clone
+data Kept
+  count u32
+
+@voltaic::opaque
+data Plain
+  count u32

@@ -147,3 +147,20 @@ fn an_equation_head_keeps_its_own_spelling() {
   let source = read("dotted_heads.vlt");
   assert_eq!(format(&source), source);
 }
+
+/// #749: a `type` alias keeps a function type in the arrow spelling, as a
+/// signature does, rather than printing the tree's Rust `dyn Fn() -> v`; one
+/// written in Rust's spelling keeps that.
+#[test]
+fn an_alias_keeps_the_arrow_spelling() {
+  let source = read("arrow_alias.vlt");
+  assert_eq!(format(&source), source);
+}
+
+/// #748: an attribute whose path is dotted, `@!voltaic.propagate`, is printed
+/// dotted (doc 141 §1.1), and one written with `::` keeps `::`.
+#[test]
+fn an_attribute_keeps_its_dotted_path() {
+  let source = read("dotted_attribute.vlt");
+  assert_eq!(format(&source), source);
+}
