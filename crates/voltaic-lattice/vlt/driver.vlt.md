@@ -325,6 +325,9 @@ is_tuple _ = false
 
 `receiver_owner` names the type whose member is accessed at a span, which is how the
 emitter finds a method's owner, and `owner_of` reads that name through references.
+`receivers` lists every method call whose receiver's type is solved, with that type's name,
+so termination can tell a method of the receiver's own type from a same-named method of
+another type ([#737](https://github.com/Industrial/voltaic/issues/737)).
 `declared_conflict` is a ground conflict between two types the program declares, which is
 when `apply` keeps the call's spine.
 
@@ -337,6 +340,15 @@ receiver_owner store outcome at =
     | &c.obligation is Obligation.Member { recv, .. } and c.provenance.span == at =
       return ~owner_of $ &outcome.resolved recv
   None
+
+pub receivers : &Store -> &Outcome -> Vec (Span, String)
+receivers store outcome =
+  found = Vec.new!
+  mut it = store.all!.into_iter ()
+  loop
+    Some c = it.next () else break
+    | &c.obligation is Obligation.Member { recv, .. } and c.provenance.reason == Reason.MethodCall and owner_of (&outcome.resolved recv) is Some owner = found.push (c.provenance.span, owner)
+  found
 
 pub owner_of : &Ty -> Option String
 owner_of resolved =

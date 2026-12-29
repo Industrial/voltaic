@@ -352,7 +352,7 @@ deny_one input denied =
   program = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members $ &mut program
   found     = analysed (&program) input
-  unfounded = voltaic_lattice.witnesses $ &program
+  unfounded = voltaic_lattice.witnesses_with (&program) $ found.receivers!.as_slice!
   offending = 0
   mut it = found.definitions.iter!
   loop

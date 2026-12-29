@@ -178,13 +178,13 @@ unions, and stops when they no longer change, resetting the rows between rounds.
 bound of one per definition keeps it finite.
 
 ```voltaic
-pub(crate) unite : &mut [crate.generate.Inferred] -> &Program -> &crate.driver.Outcome -> Vec ErrorUnion
-unite definitions program solved =
+pub(crate) unite : &mut [crate.generate.Inferred] -> &Program -> &crate.driver.Outcome -> &[(voltaic_ast.Span, String)] -> Vec ErrorUnion
+unite definitions program solved receivers =
   initial : Vec crate.row.Row = (definitions.iter!.map (d -> d.row.clone!)).collect!
   unions = Vec.new!
   rounds = 0
   loop
-    crate.raise.raise_rows definitions program solved unions.as_slice!
+    crate.raise.raise_rows definitions program solved unions.as_slice! receivers
     next = error_unions definitions program solved
     rounds += 1
     | next == unions or rounds > definitions.len! =

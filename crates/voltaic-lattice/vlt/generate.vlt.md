@@ -91,7 +91,8 @@ owned t owner =
 
 A `Report` is the result of a walk: the store, the definitions, the declarations in scope,
 the published constants, the error unions, and the global functions whose types were
-settled. `find` looks a definition up by name.
+settled. `find` looks a definition up by name, and `receivers` solves the store again for
+the type of each method call's receiver, which termination reads.
 
 ```voltaic
 @derive Debug Clone
@@ -105,6 +106,9 @@ pub data Report
 
   pub find : &str -> Option (&Inferred)
   find name = ~definitions.iter!.find (d -> d.name == name)
+
+  pub receivers : &Self -> Vec (voltaic_ast.Span, String)
+  receivers = crate.driver.receivers (&store) (&crate.driver.solve_with (&store) (&known))
 ```
 
 `GLOBAL_ROUNDS` bounds how many times the walk regenerates with more globals settled.
@@ -156,7 +160,8 @@ walk_with program imported =
     raise_receivers definitions.as_mut_slice! program (&known)
     solved = crate.driver.solve_with (&store) (&known)
     crate.broadcast.raise_panics definitions.as_mut_slice! (&store) (&solved)
-    unions = crate.error_union.unite definitions.as_mut_slice! program (&solved)
+    receivers = crate.driver.receivers (&store) (&solved)
+    unions    = crate.error_union.unite definitions.as_mut_slice! program (&solved) $ receivers.as_slice!
     crate.error_union.bind_unions (&mut store) definitions.as_slice! unions.as_slice! (&solved)
     united += 1
     grown =

@@ -44,24 +44,26 @@ parameters, then recomputes each function's row from its clauses. A function wit
 written return type also takes the row of what it tries. A function that recurses
 without a witness of termination adds `Diverges`, and one with run-time contract checks
 adds `Panics`. A row that grew is joined into the definition, and the loop ends when no
-row grows. Why the bound is the number of definitions is
+row grows. Termination reads `receivers`, the type of each method call's receiver, so a
+method call of another type's same-named method is not taken for recursion
+([#737](https://github.com/Industrial/voltaic/issues/737)). Why the bound is the number of definitions is
 [doc 93 §10.10](<../../../docs/93 - 95 - Effect Rows.md#1010-the-round-bound-counted-the-wrong-thing-industrialvoltaic196>).
 
 ```voltaic
-pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate.driver.Outcome -> &[crate.error_union.ErrorUnion] -> ()
-raise_rows definitions program outcome unions =
+pub(crate) raise_rows : &mut [Inferred] -> &Program -> &crate.driver.Outcome -> &[crate.error_union.ErrorUnion] -> &[(voltaic_ast.Span, String)] -> ()
+raise_rows definitions program outcome unions receivers =
   bound      = definitions.len! + 1
   rounds     = 0
   changed    = true
   imported   = crate.infer_row.io_imports program
   parameters = effect_parameters definitions program outcome
-  unfounded  = crate.termination.witnesses program
+  unfounded  = crate.termination.witnesses_with program receivers
   loop
     | not (changed and rounds < bound) =
       break
     changed = false
     rounds += 1
-    mut known = row_table definitions unions
+    mut known = row_table definitions unions program
     known.extend (imported.iter!.cloned!)
     mut it = program.items.iter!
     loop
@@ -164,7 +166,7 @@ pub type RowTable = Vec (String, crate::row::Row)
 
 pub row_scope : &[Inferred] -> &[crate.error_union.ErrorUnion] -> &Program -> &crate.driver.Outcome -> (RowTable, Vec (String, RowTable))
 row_scope definitions unions program outcome =
-  known = row_table definitions unions
+  known = row_table definitions unions program
   known.extend (crate.infer_row.io_imports program)
   (known, effect_parameters definitions program outcome)
 
@@ -179,20 +181,38 @@ parameters_of parameters name =
 ```
 
 `row_table` lists every definition's row, presenting a generated error union in place
-of the failures it gathers. `join_into` joins a reached row into a definition's, and
+of the failures it gathers. It is marked `MEMBERS`, and keys a member by `member_key`, so a
+method call never reads a free function's row
+([#737](https://github.com/Industrial/voltaic/issues/737)); `members_of` lists the spans of
+the program's members. `join_into` joins a reached row into a definition's, and
 says whether it grew.
 
 ```voltaic
-row_table : &[Inferred] -> &[crate.error_union.ErrorUnion] -> Vec (String, crate.row.Row)
-row_table definitions unions =
-  found = Vec.new!
+row_table : &[Inferred] -> &[crate.error_union.ErrorUnion] -> &Program -> Vec (String, crate.row.Row)
+row_table definitions unions program =
+  members = members_of program
+  found   = vec $ (crate.infer_row.MEMBERS.to_string!, crate.row.Row.empty!)
   mut it = definitions.iter!
   loop
     Some definition = it.next () else break
     shown =
       | unions.iter!.find (u -> u.function == definition.name and definition.owner.is_none!) is Some held = held.presented $ &definition.row
       | _                                                                                                 = definition.row.clone!
-    found.push (definition.name.clone!, shown)
+    key =
+      | definition.owner.is_some! or members.contains (&definition.span) = crate.infer_row.member_key $ &definition.name
+      | _                                                                = definition.name.clone!
+    found.push (key, shown)
+  found
+
+members_of : &Program -> Vec voltaic_ast.Span
+members_of program =
+  found = Vec.new!
+  mut it = program.items.iter!
+  loop
+    Some item = it.next () else break
+    | item is Item.Fn f and (f.owner.is_some! or f.member) = found.push f.span
+    | item is Item.Fn _                                    = ()
+    | _                                                    = found.extend ((methods_of item).iter!.map (f -> f.span))
   found
 
 join_into : &mut [Inferred] -> &str -> &crate.row.Row -> bool
