@@ -7,7 +7,7 @@ Rust's `::` (`infix 4 <=> = u32.max`, #512).
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_lexer.{TokenKind, Trivia}
+import voltaic_lexer.{Span, TokenKind, Trivia}
 
 import crate.ParseError
 import crate.block.return_in_tail
@@ -48,8 +48,12 @@ margin, with a capitalised name or a path, holds no `:` or `=`, and has an inden
 under it, whose last capitalised name is a type this file declares, with `VLT0148`: the
 block belongs under the type's `data`, which is its one home
 ([doc 141 §4.6](<../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
-A top-level block for a type declared elsewhere is #530's, and is left to the parse it has
-today.
+`foreign_class_block` recognises the same header when its type is **not** declared here:
+a type of another file or crate, a foreign type, or a type constructor (`Monad (Result e)`).
+That block is `instance` with the word deleted, and the parser reads it as one
+([doc 141 §4.1](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), #530).
+`class_block_header` is the scan both share: it gives the header's last capitalised name and
+where it stands, for a header of at least two words.
 
 `value_decl` reads #521's module-scope value, `NAME : T = v` on one line with no keyword
 ([doc 140 §10.1](<../../../docs/140 - 141 - What Is Implicit.md#101-the-40-spelling-q15>)):
@@ -120,6 +124,19 @@ binds_a_value p =
 
 pub(crate) own_type_class_block : &Parser -> Option ParseError
 own_type_class_block p =
+  found = (class_block_header p)?
+  | not p.declares_data (&found.0) =
+    return None
+  message = format "the block for `{found.0}` belongs under `data {found.0}`, which this file declares"
+  Some $ ParseError.with_help Code.OwnTypeClassBlock message "a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared in another file or crate, a foreign type, or a type constructor (#530)" found.1
+
+pub(crate) foreign_class_block : &Parser -> bool
+foreign_class_block p =
+  | class_block_header p is Some found = not (p.declares_data (&found.0))
+  | _                                  = false
+
+class_block_header : &Parser -> Option (String, Span)
+class_block_header p =
   | not p.starts_a_line! or p.owner_path!.is_some! =
     return None
   TokenKind.Ident first = &p.peek!.kind else return None
@@ -141,10 +158,9 @@ own_type_class_block p =
       last = name
       span = t.span
     n += 1
-  | not p.declares_data (&last) =
+  | n < 2 =
     return None
-  message = format "the block for `{last}` belongs under `data {last}`, which this file declares"
-  Some $ ParseError.with_help Code.OwnTypeClassBlock message "a class block for a type the file declares is written indented under its `data`, the class as the block's header and no `instance`: one home per instance. A top-level class block is for a type declared elsewhere (#530)" span
+  Some (last, span)
 
 not_a_header : &TokenKind -> bool
 not_a_header (TokenKind.Colon or TokenKind.Eq) = true

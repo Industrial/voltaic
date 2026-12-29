@@ -6,7 +6,9 @@ check refuses the uses that could not compile, each with help that says what is
 required.
 
 `check` first lists every data type with whether it can act as a wrapper, then walks
-the items for the attribute.
+the items for the attribute. A wrapper the file imports, from another file of the crate or
+from another crate, is taken as one: its declaration is not in view, and whether
+`W(&self.0)` can be built is a check rustc makes on the emitted impl (#530).
 
 ```voltaic
 @!voltaic::propagate
@@ -29,6 +31,10 @@ pub(crate) check : &Program -> Vec Unresolved
 check program =
   mut wrappers : Vec (String, bool) = Vec.new!
   gather wrappers $ program.items.as_slice!
+  mut imports = (crate.dependency.imported_paths program).into_iter ()
+  loop
+    Some pair = imports.next () else break
+    | not wrappers.iter!.any (w -> w.0 == pair.1) = wrappers.push (pair.1, true)
   mut found : Vec Unresolved = Vec.new!
   walk found wrappers.as_slice! $ program.items.as_slice!
   found

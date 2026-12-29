@@ -4,7 +4,7 @@ An instance is a class block, and when the file declares the type it sits **unde
 type, indented below its `data`
 ([doc 141 §4.6](<../../../../docs/141 - Names, Records and Declarations.md#46-diagnostics>)).
 A top-level block whose header names `Square`, declared above, has a second home, so it is
-`VLT0148`. A top-level block for a type declared elsewhere is #530's.
+`VLT0148`. A top-level block for a type declared elsewhere is that type's instance, `instance` with the word deleted (#530).
 
 ```voltaic
 data Square

@@ -199,7 +199,9 @@ std_path name = (STD_NAMES.iter!.find (row -> row.0 == name)).map (row -> row.1)
 ```
 
 `taken_names` lists the names the file already has: imported, declared, or exported by
-a module it globs. `imported_names` takes the last segment of each name an import
+a module it globs, and a class a template's import copied in, whose import was erased
+(`crate.publish.inject`): a top-level `Monad (Result e)` block names it bare, and it
+must not gain back the `use` of a trait that is never emitted (#530). `imported_names` takes the last segment of each name an import
 brings in, whether the path is written with `::` or with dots (#702): a dotted
 `pub import inner.Thing` in a dependency's `lib` re-exports `Thing`, not `inner.Thing`.
 
@@ -213,6 +215,8 @@ taken_names program source =
     | item is Item.Import decl =
       taken.extend (imported_names $ decl.path.as_str!)
       | &decl.alias is Some a = taken.push a.text.clone!
+    | item is Item.Class c     = taken.push c.name.text.clone!
+    | _                        = ()
   taken
 
 imported_names : &str -> Vec String

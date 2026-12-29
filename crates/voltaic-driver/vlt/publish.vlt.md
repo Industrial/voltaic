@@ -25,12 +25,23 @@ pub data Imported
 
 `published_source` returns the source text of every item a file publishes, each with
 the attributes written above it. A file with no class over a type constructor
-publishes nothing.
+publishes nothing. `published_source_with` also counts the classes over a type
+constructor that the file imports, `extra`, so an instance of one written in this file,
+away from its class, is published too: an instance may live in any file (#530, the
+owner's ruling of 2026-12-28 that lifts *an instance sits in its class's file*).
+`kinded_of` lists those classes among the items an import brings in.
 
 ```voltaic
 pub published_source : &Program -> &str -> String
-published_source program source =
-  kinded = crate.lowering.kinded_classes program
+published_source program source = published_source_with program source $ &[]
+
+pub published_source_with : &Program -> &str -> &[String] -> String
+published_source_with program source extra =
+  mut kinded = crate.lowering.kinded_classes program
+  mut each = extra.iter!
+  loop
+    Some named = each.next () else break
+    | not kinded.contains named = kinded.push named.clone!
   | kinded.is_empty! =
     return String.new!
   out = String.new!
@@ -47,11 +58,21 @@ published_source program source =
       out.push_str (slice source $ item.span!)
       out.push_str "\n\n"
   out
+
+kinded_of : &[Item] -> Vec String
+kinded_of items =
+  found = Vec.new!
+  mut it = items.iter!
+  loop
+    Some item = it.next () else break
+    | item is Item.Class declared and voltaic_lattice.is_higher_kinded declared = found.push declared.name.text.clone!
+  found
 ```
 
 `sidecar_text` appends that source to a rendered sidecar, one `|`-prefixed line per
 line of source, followed by a record of the names the templates use from outside
-themselves.
+themselves, then the marker fields of each public state-indexed type
+(`crate.typestate.marker_lines`).
 
 ```voltaic
 pub sidecar_text : String -> &Path -> String
@@ -59,10 +80,9 @@ sidecar_text rendered input =
   Ok raw = std.fs.read_to_string input else return rendered
   source = voltaic_text input raw
   Ok program = voltaic_parser.parse_source $ &source else return rendered
-  text = published_source (&program) $ &source
-  | text.is_empty! =
-    return rendered
-  out = rendered
+  extra = kinded_of (import_templates (&program) input).items.as_slice!
+  text  = published_source_with (&program) (&source) $ extra.as_slice!
+  out   = rendered
   mut it = text.trim_end!.lines!
   loop
     Some line = it.next () else break
@@ -77,6 +97,8 @@ sidecar_text rendered input =
   loop
     Some pair = it1.next () else break
     out.push_str (&format "|! {pair.0} names {pair.1}\n")
+  markers = crate.typestate.marker_lines (&program)
+  out.push_str (&markers)
   out
 ```
 
@@ -121,17 +143,23 @@ slice source at =
 
 `import_templates` follows each import to the file that declares it, a sibling for
 `crate::` paths and an upstream workspace crate otherwise, and collects the published
-items the import reaches.
+items the import reaches. It reaches every home first, so that a class over a type
+constructor declared in one home is known while another home is read: an instance of it
+published from a file other than its class's is reached by importing the class's name
+from that file, `import up::result_monad::Monad`, and the import is erased like the
+template's.
 
 ```voltaic
 pub import_templates : &Program -> &Path -> Imported
 import_templates program from =
-  mut found     = Imported items: Vec.new! erased: Vec.new! refused: Vec.new! text: String.new!
-  root          = crate_root from
-  workspace     = crate.resolve.workspace_above from
-  offset        = end_of program
-  own_kinded    = crate.lowering.kinded_classes program
+  mut found = Imported items: Vec.new! erased: Vec.new! refused: Vec.new! text: String.new!
+  root = crate_root from
+  workspace = crate.resolve.workspace_above from
+  offset = end_of program
+  own_kinded = crate.lowering.kinded_classes program
   own_instances = crate.lowering.declared_instances program
+  mut kinded = own_kinded.clone!
+  homes : Vec (Span, String, Home) = Vec.new!
   mut it = program.items.iter!
   loop
     Some item = it.next () else break
@@ -140,49 +168,59 @@ import_templates program from =
         | decl.path.starts_with "crate::" = root.as_ref!.and_then (at -> sibling_home at $ &decl.path)
         | _                               = workspace.as_ref!.and_then (at -> upstream_home at $ &decl.path)
       | reached is Some found_home =
-        source = found_home.source
-        home   = found_home.program
-        kinded = crate.lowering.kinded_classes $ &home
-        | kinded.is_empty! = ()
-        | _                =
-          templates           = templates_of (&home) $ kinded.as_slice!
-          wanted : Vec String = (found_home.names.iter!.filter (n -> templates.contains n or kinded.contains n)).cloned!.collect!
-          | wanted.is_empty!                                                        = ()
-          | found_home.escaped.iter!.find (e -> wanted.contains (&e.0)) is Some bad =
-            found.refused.push (Unresolved
-              name: bad.0.clone!
-              shown: format "`{bad.0}` is a template in `{(home_path $ &decl.path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none"
-              span: decl.span
-              code: Code.TemplateEscape
-              related: Vec.new!)
-            ()
-          | _                                                                       =
-            mut text = String.new!
-            mut it1 = home.items.iter!
-            loop
-              Some one = it1.next () else break
-              | not published one kinded.as_slice! = ()
-              | _                                  =
-                | one is Item.Class c and own_kinded.contains (&c.name.text) = ()
-                | _                                                          =
-                  | one is Item.Instance i and i.r#class.as_ref!.is_some_and (named -> own_instances.iter!.any (d -> d.0 == named.head.text and d.1 == i.target.head.text)) = ()
-                  | _                                                                                                                                                       =
-                    mut it2 = (voltaic_ast.leading one).into_iter ()
-                    loop
-                      Some t = it2.next () else break
-                      | t.kind == TriviaKind.Attribute and t.span.1 <= one.span!.0 =
-                        text.push_str (slice (&source) t.span)
-                        text.push '\n'
-                    whole = one.span!
-                    text.push_str (slice (&source) whole)
-                    text.push_str "\n\n"
-            blank  = "\n".repeat offset
-            padded = format "{blank}{text}"
-            | (voltaic_parser.parse_source $ &padded) is Ok parsed =
-              offset = padded.len! + 1
-              found.text.push_str (&text)
-              found.erased.extend (wanted.iter!.cloned!)
-              found.items.extend parsed.items
+        mut each = (crate.lowering.kinded_classes $ &found_home.program).into_iter ()
+        loop
+          Some named = each.next () else break
+          | not kinded.contains (&named) = kinded.push named
+        homes.push (decl.span, decl.path.clone!, found_home)
+  | kinded.is_empty! =
+    return found
+  mut it = homes.into_iter ()
+  loop
+    Some reached = it.next () else break
+    span = reached.0
+    path = reached.1
+    found_home = reached.2
+    source = found_home.source
+    home = found_home.program
+    templates = templates_of (&home) $ kinded.as_slice!
+    wanted : Vec String = (found_home.names.iter!.filter (n -> templates.contains n or kinded.contains n)).cloned!.collect!
+    | wanted.is_empty!                                                        = ()
+    | found_home.escaped.iter!.find (e -> wanted.contains (&e.0)) is Some bad =
+      found.refused.push (Unresolved
+        name: bad.0.clone!
+        shown: format "`{bad.0}` is a template in `{(home_path $ &path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none"
+        span: span
+        code: Code.TemplateEscape
+        related: Vec.new!)
+      ()
+    | _                                                                       =
+      mut text = String.new!
+      mut it1 = home.items.iter!
+      loop
+        Some one = it1.next () else break
+        | not published one kinded.as_slice! = ()
+        | _                                  =
+          | one is Item.Class c and own_kinded.contains (&c.name.text) = ()
+          | _                                                          =
+            | one is Item.Instance i and i.r#class.as_ref!.is_some_and (named -> own_instances.iter!.any (d -> d.0 == named.head.text and d.1 == i.target.head.text)) = ()
+            | _                                                                                                                                                       =
+              mut it2 = (voltaic_ast.leading one).into_iter ()
+              loop
+                Some t = it2.next () else break
+                | t.kind == TriviaKind.Attribute and t.span.1 <= one.span!.0 =
+                  text.push_str (slice (&source) t.span)
+                  text.push '\n'
+              whole = one.span!
+              text.push_str (slice (&source) whole)
+              text.push_str "\n\n"
+      blank  = "\n".repeat offset
+      padded = format "{blank}{text}"
+      | (voltaic_parser.parse_source $ &padded) is Ok parsed =
+        offset = padded.len! + 1
+        found.text.push_str (&text)
+        found.erased.extend (wanted.iter!.cloned!)
+        found.items.extend parsed.items
   found
 ```
 

@@ -1313,7 +1313,7 @@ the parameter list and is otherwise the same.
 | `given <'a, 'b: 'a> &'a str -> &'b str -> usize` | `&'a str -> &'b str -> usize where 'b: 'a` | `migrate4/given` |
 | `given <const N: usize> [u8; N] -> u8` | `[u8; N] -> u8` | `migrate4/given` |
 | `given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone` | `IntoIterator (Item = u64) i => i -> u64 where i::IntoIter: Clone` | `migrate4/given` |
-| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | unchanged until #530 | **manual** |
+| an instance for a type declared in another file, a foreign type or a type constructor (`Monad Option`) | a top-level class block, `instance` with the word deleted (#530) | **manual** |
 | a body that names a type parameter, `U::from t` | rename it in the body by hand, then rerun | **manual** |
 
 A top-level class block for a type this file declares is `VLT0148`, reserved for the
