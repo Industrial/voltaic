@@ -44,11 +44,12 @@ emit_program bytes =
     | (voltaic_parser.parse_source $ &text) is Err _ =
       return ()
   analysis = voltaic_driver.analyse_with (&mut program) (std.path.Path.new "") false
-  | not analysis.open.is_empty! =
-    return ()
-  scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  _dropped = voltaic_emit.emit $ &program
-  drop scope
+  | not analysis.open.is_empty! = ()
+  | _                           =
+    scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+    _dropped = voltaic_emit.emit $ &program
+    drop scope
+    ()
 ```
 
 `lex_source` runs the lexer alone, and `parse_program` the lexer and the parser.
@@ -76,12 +77,12 @@ roundtrip bytes =
   text     = String.from_utf8_lossy bytes
   program  = (voltaic_parser.parse_source $ &text).ok!
   analysis = voltaic_driver.analyse_with (&mut program) (std.path.Path.new "") false
-  | not analysis.open.is_empty! =
-    return None
-  scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  rendered = voltaic_emit.emit $ &program
-  drop scope
-  Some rendered
+  | not analysis.open.is_empty! = None
+  | _                           =
+    scope    = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+    rendered = voltaic_emit.emit $ &program
+    drop scope
+    Some rendered
 ```
 
 `solve_program` parses the input, walks it into a constraint store with
