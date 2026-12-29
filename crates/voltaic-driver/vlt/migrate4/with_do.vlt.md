@@ -42,7 +42,7 @@ with_rewrite _path text =
     Some at = last_bind lines.as_slice! cursor else break
     lambda_bind lines at
     cursor = at
-  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 ```
 
 A handler line is `with` and an expression with no `=` binder after a name: `with Console`,

@@ -51,7 +51,7 @@ rewrite _path text =
       break
     now = next
     rounds += 1
-  Ok (Rewritten text: now renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: now renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 pass : &str -> Result String Refusal
 pass text =

@@ -50,7 +50,7 @@ newtype_rewrite _path text =
       | _                                   =
         out.push line.to_string!
         at += 1
-  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 indent_of : &str -> usize
 indent_of line = line.len! - line.trim_start!.len!

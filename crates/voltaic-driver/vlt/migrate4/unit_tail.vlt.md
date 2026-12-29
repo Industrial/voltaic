@@ -40,9 +40,13 @@ tail_rewrite path text =
   lines : Vec (&str) = (text.split '\n').collect!
   found = tail_candidates $ lines.as_slice!
   | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   kept = kept_deletions path lines.as_slice! found.as_slice! $ &was
-  Ok (Rewritten text: (without lines.as_slice! $ kept.as_slice!) renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten
+    text: without lines.as_slice! $ kept.as_slice!
+    renames: Vec.new!
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 kept_deletions : &Path -> &[&str] -> &[usize] -> &(String, String) -> Vec usize
 kept_deletions path lines found was =

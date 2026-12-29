@@ -1,5 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 continue_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut cursor + mut depth + mut end + mut first + mut i + mut lines + mut quoted + diverge @ _path shared, text shared
+sites_left : &[String] -> Vec<Refusal> ! mut at + diverge @ lines shared
+LEFT : &str
 last_site : &[String] -> usize -> Option<usize> ! none + mut at + diverge @ lines shared, before shared
 names_continue : &str -> bool @ line shared
 rewritten_site : &mut Vec<String> -> usize -> bool ! mut at + mut depth + mut end + mut first + mut i + mut lines + mut quoted + diverge @ lines owned, at owned
@@ -8,14 +10,24 @@ rest_of : &[String] -> usize -> usize -> (usize, usize) ! mut end + mut i + dive
 guard_indent_of : &str -> usize @ line shared
 deeper : &[String] -> usize -> Vec<String> @ lines shared, by shared
 deepened : &String -> &str -> String @ line shared, pad shared
-guard_site : &mut Vec<String> -> usize -> bool ! mut depth + mut end + mut i + mut quoted + diverge @ lines shared, at shared
+guard_site : &mut Vec<String> -> usize -> bool ! mut at + mut depth + mut end + mut i + mut quoted + diverge @ lines shared, at shared
+joined_guard : &[String] -> usize -> Option<String> ! none @ moved shared, base shared
+shallower : &[String] -> usize -> Vec<String> @ lines shared, by shared
 guard_binding : &str -> Option<(String, String)> ! none + mut depth + mut i + mut quoted + diverge @ line shared
 top_level_equals : &str -> Option<usize> ! none + mut depth + mut i + mut quoted + diverge @ text shared
+follows_ladder : &[String] -> usize -> usize -> bool ! mut i + diverge @ lines shared, at shared, depth shared
+ends_in_unit : &[String] -> usize -> bool ! mut at + mut i + diverge @ lines shared, base shared
+trailing_rows : &[String] -> usize -> usize -> Vec<usize> ! mut at + mut i + diverge @ lines shared, end shared, base shared
+row_is_unit : &[String] -> bool ! mut at + mut i + diverge @ row shared
+unit_value : &str -> bool @ value shared
 balanced : &str -> bool @ text shared
 tested : &str -> String @ value shared
 opens_bracket : char -> bool @ c shared
 closes_bracket : char -> bool @ c shared
 ladder_site : &mut Vec<String> -> usize -> bool ! mut at + mut end + mut first + mut i + mut lines + diverge @ lines unique, at shared
+merged_rows : &[String] -> &[Row] -> &str -> Vec<String> @ lines shared, rows shared, pad shared
+flushed : &[String] -> &mut Vec<Row> -> &mut Vec<String> -> &str -> () @ lines shared, run shared, out shared, pad shared
+skip_condition : &[String] -> &Row -> Option<String> ! none @ lines shared, row shared
 row_of : &[String] -> usize -> Option<usize> ! none + mut i + diverge @ lines shared, at owned
 ladder_rows : &[String] -> usize -> usize -> Vec<Row> ! mut at + mut end + mut first + mut i + diverge @ lines shared, head shared, depth shared
 is_row : &str -> usize -> bool @ line shared, depth shared

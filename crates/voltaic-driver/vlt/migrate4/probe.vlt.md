@@ -30,7 +30,8 @@ probe_rename _path text =
   Ok (Rewritten
     text: lines.join "\n"
     renames: [("probe_local".to_string!, "probe_renamed".to_string!)].to_vec!
-    dropped: Vec.new!)
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 renamed_line : &str -> String
 renamed_line line =

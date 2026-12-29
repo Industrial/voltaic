@@ -36,11 +36,12 @@ move_rewrite path text =
     reason: "the file does not parse, so no `move` can be held to an inference".to_string!)
   found = crate.capture.written_moves (&inferred.0) $ &inferred.1
   | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
     text: crate.migrate4.mutable.formatted text $ without_move text $ found.as_slice!
     renames: Vec.new!
-    dropped: Vec.new!)
+    dropped: Vec.new!
+    manual: Vec.new!)
 
 without_move : &str -> &[voltaic_ast.Span] -> String
 without_move text found =

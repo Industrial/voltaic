@@ -71,11 +71,11 @@ borrow_rewrite path text =
     reason: "the file does not parse, so no `&` can be held to an inference".to_string!)
   program = inferred.0
   calls   = crate.borrow.written_borrows (&mut program) path $ &inferred.1
-  Some plain = without_std path text else return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+  Some plain = without_std path text else return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   found = consistent text $ (shared_with calls $ plain.0.as_slice!).as_slice!
   loop
     | found.is_empty! =
-      return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+      return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
     bare     = bare_arguments text $ found.as_slice!
     mut kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
     kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
@@ -83,7 +83,8 @@ borrow_rewrite path text =
       return Ok (Rewritten
         text: crate.migrate4.mutable.formatted text bare
         renames: Vec.new!
-        dropped: Vec.new!)
+        dropped: Vec.new!
+        manual: Vec.new!)
     found.retain (site -> not kept.contains site)
 
 without_std : &Path -> &str -> Option (Vec (voltaic_ast.Span, voltaic_ast.Span), voltaic_lattice.Query)

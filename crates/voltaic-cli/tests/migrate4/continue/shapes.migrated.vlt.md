@@ -11,9 +11,8 @@ guards items =
   mut it = items.into_iter ()
   loop
     Some item = it.next () else break
-    | (item.or $ None) is Some value =
-      | value.checked_mul 2 is Some doubled =
-        total += doubled
+    | (item.or $ None) is Some value and value.checked_mul 2 is Some doubled =
+      total += doubled
   total
 
 ladder : Vec u32 -> u32

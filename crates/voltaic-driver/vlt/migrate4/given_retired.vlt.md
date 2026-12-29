@@ -45,7 +45,7 @@ given_rewrite _path text =
       break
     out.push (given_line lines.as_slice! at)
     at += 1
-  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: (out.join "\n") renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 manual : usize -> String -> Refusal
 manual at reason = Refusal

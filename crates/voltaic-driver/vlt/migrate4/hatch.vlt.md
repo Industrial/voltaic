@@ -83,10 +83,11 @@ hatch_rewrite path text =
   Ok (Rewritten
     text: out.join "\n"
     renames: Vec.new!
-    dropped: (items.iter!.flat_map (item -> item.names.iter!.cloned!)).collect!)
+    dropped: (items.iter!.flat_map (item -> item.names.iter!.cloned!)).collect!
+    manual: Vec.new!)
 
 hatch_unchanged : &str -> Rewritten
-hatch_unchanged text = Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!
+hatch_unchanged text = Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!
 
 hatch_refused : Option usize -> &str -> Refusal
 hatch_refused line reason = Refusal line: line reason: reason.to_string!

@@ -42,14 +42,14 @@ dotted_rewrite path text =
   mut found : Vec (usize, usize) = Vec.new!
   separators tokens.as_slice! $ found
   | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   next  = respelled text $ found.as_slice!
   clash = (transpile path next).err!.and_then (problems -> problems.into_iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.DottedHeadAmbiguous))
   | clash is Some found =
     return Err (Refusal
       line: Some $ line_of text found.span.0
       reason: format "VLT0502: {found.message}; rename the local and run the rewrite again")
-  Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 separators : &[Token] -> &mut Vec (usize, usize) -> ()
 separators tokens found =

@@ -21,7 +21,9 @@ A `Rewrite` is one entry in the registry: its name, its ticket, what it reads, t
 shape it declares and the function that does it. `run` returns the rewritten text with
 the renames it made, which only the `AlphaIdentical` shape reads, and the names whose
 sidecar lines it removes, `dropped`, or a `Refusal` naming a line and a reason, for a
-construct the rewrite has no mechanical answer to. `admits` lists
+construct the rewrite has no mechanical answer to. A rewrite that does what it can and
+leaves the rest of a file for a person lists each site it left in `manual`, a `Refusal`
+per site, and the run reports them without discarding the work it did (#710). `admits` lists
 the codes of the refusals the gate ignores on the side before the rewrite: a rewrite that
 removes a shape the compiler now refuses could not otherwise read the file it exists to
 fix, and such a rule refuses without adding to the Rust.
@@ -65,6 +67,7 @@ pub data Rewritten
   pub text    String
   pub renames (Vec (String, String))
   pub dropped (Vec String)
+  pub manual  (Vec Refusal)
 
 @derive Debug Clone Copy
 pub data Rewrite
@@ -77,8 +80,9 @@ pub data Rewrite
 ```
 
 A run over one file ends in an `Outcome`: the text with every rewrite that passed applied,
-the names of the ones that changed it, when one refused, a `Stopped` naming it, and
-`ran`, the file's ledger after the run (below).
+the names of the ones that changed it, when one refused, a `Stopped` naming it,
+`ran`, the file's ledger after the run (below), and `manual`, each site a rewrite that
+passed left for a hand edit, with the rewrite's name.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -92,6 +96,7 @@ pub data Outcome
   pub applied (Vec (&'static str))
   pub ran     (Vec (String, bool))
   pub stopped (Option Stopped)
+  pub manual  (Vec (&'static str, Refusal))
 ```
 
 `migrate_text` is the run ([doc 142 §2.4](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)):
@@ -126,6 +131,7 @@ migrate_after path page rewrites sidecar history =
   text = page.to_string!
   applied : Vec (&'static str) = Vec.new!
   ran : Vec (String, bool) = history.to_vec!
+  manual : Vec (&'static str, Refusal) = Vec.new!
   mut it = rewrites.iter!
   loop
     Some rewrite = it.next () else break
@@ -137,6 +143,7 @@ migrate_after path page rewrites sidecar history =
           text,
           applied,
           ran,
+          manual,
           stopped = Some (Stopped {
             rewrite = rewrite.name,
             refusal,
@@ -148,24 +155,29 @@ migrate_after path page rewrites sidecar history =
           text,
           applied,
           ran,
+          manual,
           stopped = Some (Stopped {
             rewrite = rewrite.name,
             refusal,
           }),
         }
 
-      | stepped is Ok next and next != text =
+      | &stepped is Ok next = manual.extend (next.1.iter!.map (site -> (rewrite.name, site.clone!)))
+      | _                   = ()
+
+      | stepped is Ok next and next.0 != text =
         applied.push rewrite.name
-        text = next
+        text = next.0
         | at is Some upto =
           ran.retain (held -> held.1 or rank (&held.0) <= Some upto)
           ran.push (rewrite.name.to_string!, true)
-      | at.is_some!                         = ran.push (rewrite.name.to_string!, false)
+      | at.is_some!                           = ran.push (rewrite.name.to_string!, false)
   Outcome {
     text,
     applied,
     ran,
     stopped = None,
+    manual,
   }
 
 rank : &str -> Option usize
@@ -234,19 +246,45 @@ under the same shape, and the result must be a formatter fixpoint. A refusal fro
 them leaves the text as it was before this rewrite. A rewrite that moves items, the
 `ItemSet` shape's `headers`, is refused as manual when the move would cross a block's edge
 (`moved_across`): an instance on one page is often several blocks below its type, with the
-prose that explains it between them, and moving it would leave that prose behind.
+prose that explains it between them, and moving it would leave that prose behind. The
+sites a rewrite leaves for a hand edit name lines of its own text, so when the formatter's
+layout is taken they are moved to the lines they hold in it (`relined`).
 
 ```voltaic
-pub step : &Path -> &Rewrite -> &str -> fn (&Path -> &str -> Result String String) -> Result String Refusal
+pub step : &Path -> &Rewrite -> &str -> fn (&Path -> &str -> Result String String) -> Result (String, Vec Refusal) Refusal
 step path rewrite page sidecar =
   before = voltaic_text path $ page.to_string!
   done   = ((rewrite.run) path (&before))?
   | done.text == before =
-    return Ok $ page.to_string!
+    return Ok (page.to_string!, done.manual)
   laid = canonical (&before) $ &done.text
   | laid != done.text and gated path rewrite page (&before) (&done) laid sidecar is Ok migrated =
-    return Ok migrated
-  gated path rewrite page (&before) (&done) (&done.text) sidecar
+    return Ok (migrated, relined (&done.text) (&laid) done.manual)
+  migrated = (gated path rewrite page (&before) (&done) (&done.text) sidecar)?
+  Ok (migrated, done.manual)
+
+relined : &str -> &str -> Vec Refusal -> Vec Refusal
+relined was now sites =
+  old : Vec (&str) = (was.split '\n').collect!
+  new : Vec (&str) = (now.split '\n').collect!
+  changes          = hunks old.as_slice! $ new.as_slice!
+  (sites.into_iter!.map (site -> Refusal line: (site.line.map (line -> moved_line changes.as_slice! line)) reason: site.reason)).collect!
+
+moved_line : &[Hunk] -> usize -> usize
+moved_line changes line =
+  at     = line - 1
+  grown  = 0
+  shrunk = 0
+  mut it = changes.iter!
+  loop
+    Some hunk = it.next () else break
+    | hunk.start > at =
+      break
+    | hunk.end > at   =
+      return hunk.start + grown - shrunk + 1
+    grown += hunk.lines.len!
+    shrunk += hunk.end - hunk.start
+  at + grown - shrunk + 1
 
 gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> fn (&Path -> &str -> Result String String) -> Result String Refusal
 gated path rewrite page before done text sidecar =
@@ -413,6 +451,13 @@ place to reformat a file, and a page's prose, which is comment lines in its tran
 its fences, which are blank lines there, are never the formatter's to move. A blank line the
 formatter would add or remove is therefore left as the rewrite wrote it.
 
+Some of the formatter's hunks only make sense together: flattening a `| _ =` row's nested ladder
+adds the flattened rows in one hunk and removes the nested ones in another, and taking the
+first without the second leaves a dead copy of a row that still builds and still passes a
+`Tests` gate (#710). So the text with only some hunks taken is kept only when it formats to
+the same text as the rewrite's own does, which is to say it is the same program; otherwise
+the rewrite's text is gated as it is.
+
 ```voltaic
 pub canonical : &str -> &str -> String
 canonical before after =
@@ -435,7 +480,11 @@ canonical before after =
       out.extend hunk.lines
       at = hunk.end
   out.extend (now[at..now.len!].iter!.map (line -> line.to_string!))
-  out.join "\n"
+  laid = out.join "\n"
+  Ok again = voltaic_parser.parse_source_accepting_self (&laid) else return after.to_string!
+  | voltaic_fmt.format (&again) (&laid) != shaped =
+    return after.to_string!
+  laid
 
 changed_runs : &[&str] -> &[&str] -> Vec bool
 changed_runs was now =
