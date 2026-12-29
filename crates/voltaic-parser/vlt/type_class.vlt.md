@@ -510,13 +510,19 @@ angle_group p =
   Some text
 ```
 
-`instance_decl` reads an `instance` with its class, target, constraints and members, and
+`instance_decl` reads an `instance` with its class, target, constraints and members.
+`instance_body` is everything after the keyword, which is also the whole of a top-level class
+block for a type the file does not declare (#530): the same header with `instance` deleted.
 `walk_member_for_tails` checks its members for `return` in callback tails.
 
 ```voltaic
 pub(crate) instance_decl : &mut Parser -> Vec Trivia -> usize -> Result InstanceDecl ParseError
 instance_decl p leading start =
   (p.expect (&TokenKind.Kw Keyword.Instance) "expected `instance`")?
+  ~instance_body p leading start
+
+pub(crate) instance_body : &mut Parser -> Vec Trivia -> usize -> Result InstanceDecl ParseError
+instance_body p leading start =
   binder = given_clause p
   limits =
     | binder.is_some! = Vec.new!

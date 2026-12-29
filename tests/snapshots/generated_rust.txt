@@ -26653,7 +26653,7 @@ pub struct Borrowed<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Tagged<U: Unit> {
     pub count: u32,
-    __vlt_u: std::marker::PhantomData<U>,
+    pub __vlt_u: std::marker::PhantomData<U>,
 }
 
 pub struct Short {

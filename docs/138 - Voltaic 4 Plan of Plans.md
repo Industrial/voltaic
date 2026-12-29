@@ -654,6 +654,36 @@ recommendation is this plan's; none is a ruling.
   is **kept by the owner's decision on #79 Q4**, *"because nothing here needs it lifted"*,
   while #530 asks for class instances across files. #530's survey needs that decision
   revisited explicitly, not lifted by implication.
+  **Ruled 2026-12-28 (owner, relayed to #530's agent):** the rule is **lifted for 4.0**.
+  An instance may live in any file; its header and members travel through the sidecar
+  (the interface file once #529 lands). A type of another file or crate, a foreign type
+  and a type constructor take doc 141 §4.1's top-level class block; an instance of a
+  class over a type constructor away from its class is published in its own file's
+  sidecar and reached by importing the class's name from that file. `AGENTS.md`'s two
+  bullets record it; `crates/voltaic-cli/tests/cross_file_features.rs` pins it.
+
+  **#530's survey, as far as the first pass went (2026-12-28).** What crosses a file and a
+  crate boundary now, each with a case in `cross_file_features.rs`, and the fact it travels
+  by:
+
+  | feature | the fact | where it is read |
+  |---|---|---|
+  | a class's requirements | `Class.member requires …` (#33) | `settle_members_at`; a block under a type for a class of another file is lowered like a same-file class's when it writes no signature |
+  | an instance for a type declared elsewhere | none: the top-level block is `instance` with the word deleted | the parser (`foreign_class_block`) |
+  | a constructor-class instance away from its class | its source, as `| ` lines | `import_templates`, reached by importing the class's name from that file |
+  | a template | its source (#79, #262) | `import_templates` |
+  | a state-indexed literal | `|: markers Door __vlt_s` | `crate.typestate.mark_markers`, then the emitter's `PhantomTable`; the marker is as visible as the fields |
+  | `@derive … via` a wrapper | none: an imported wrapper is accepted and rustc checks `W(&self.0)` | `crate.via.check` |
+
+  **Not yet, and why.** *Units of measure* are read by the parser from the file's own
+  tokens (`UnitTable.scan`), so an imported unit needs the parser seeded from outside, and
+  a dimension named in declaration order (`MPerS2`) must be named in the declaring file's
+  order everywhere; across crates, `*` and `/` between two upstream units for a dimension
+  the upstream never wrote are an orphan impl, so the upstream must publish every
+  dimension it will answer for. *Open records* generate a trait in the declaring file and
+  an impl per record in the calling file, so the caller needs the opening (trait name and
+  fields) published, and Lattice needs the opened signature. Both want #529's interface
+  file rather than two more sidecar lines, and #530 stays open for them.
 - **Q21. Function types (#525).** *Recommend* the design propose `u8 -> u8` as `impl Fn` in
   argument position and `fn` pointer elsewhere, with `Box (dyn …)` reachable through
   contextual `dyn`; no recommendation on return-position `impl Trait` without the design.

@@ -1,6 +1,8 @@
 # voltaic 2 signature sidecar — generated, do not edit
 published_source : &Program -> &str -> String @ program shared, source shared
-sidecar_text : String -> &Path -> String ! io @ rendered owned, input shared
+published_source_with : &Program -> &str -> &[String] -> String @ program shared, source shared, extra shared
+kinded_of : &[Item] -> Vec<String> @ items shared
+sidecar_text : String -> &Path -> String ! io + mut climbed + mut end + mut here + mut offset + diverge @ rendered owned, input shared
 read_published : &str -> (String, Vec<(String, String)>) @ text shared
 published : &Item -> &[String] -> bool @ item owned, kinded owned
 slice : &str -> Span -> &str @ source shared, at shared

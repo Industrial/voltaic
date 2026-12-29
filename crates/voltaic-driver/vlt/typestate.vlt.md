@@ -55,3 +55,70 @@ between text open close =
   inside = (after.split_once close).0
   Some $ inside.to_string!
 ```
+
+## Across files
+
+A record literal of a state-indexed type fills in its marker fields, and a file that
+imports the type cannot see them in its own declarations. `marker_lines` publishes them
+in the sidecar, one `|: markers Door __vlt_s` line per public state-indexed type, and
+`mark_markers` reads the sidecars an import reaches, as `crate.lazy.mark_imports` does,
+and hands each imported type's markers to the emitter as a `voltaic::markers` attribute
+on the first import (#530).
+
+```voltaic
+pub marker_lines : &Program -> String
+marker_lines program =
+  out = String.new!
+  mut walk = program.items.iter!
+  loop
+    Some item = walk.next () else break
+    | item is Item.Data d and d.visibility != voltaic_ast.Visibility.Private and not d.phantoms!.is_empty! =
+      fields : Vec String = (d.phantoms!.iter!.map (p -> format "__vlt_{(.to_lowercase p)}")).collect!
+      out.push_str (&format "|: markers {d.name.text} {(.join " " fields)}\n")
+  out
+
+pub(crate) mark_markers : &mut Program -> &std.path.Path -> ()
+mark_markers program from =
+  imports = crate.dependency.imported_paths program
+  | imports.is_empty! =
+    return ()
+  root = crate.resolve.workspace_above from
+  marks : Vec String = Vec.new!
+  mut it = imports.iter!
+  loop
+    Some pair = it.next () else break
+    head = (pair.0.split "::").next!.unwrap_or ""
+    last = (pair.0.rsplit "::").next!.unwrap_or ""
+    mut paths : Vec std.path.PathBuf = Vec.new!
+    | head == "crate"                                                             =
+      | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
+    | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =
+      paths = crate.resolve.sidecars_of top $ named.as_str!
+    mut each = paths.iter!
+    loop
+      Some path = each.next () else break
+      | (std.fs.read_to_string path).ok!.and_then (text -> markers_in (&text) last) is Some fields =
+        marks.push $ format "voltaic::markers {pair.1} {fields}"
+        break
+  | marks.is_empty! =
+    return ()
+  mut walk = program.items.iter_mut!
+  loop
+    Some item = walk.next () else break
+    | item is Item.Import _ =
+      leading = crate.lowering.leading_mut item
+      mut each = marks.iter!
+      loop
+        Some text = each.next () else break
+        leading.push (voltaic_lexer.Trivia kind: voltaic_lexer.TriviaKind.Attribute text: text.clone! span: (0, 0))
+      break
+
+markers_in : &str -> &str -> Option String
+markers_in text named =
+  mut lines = text.lines!
+  loop
+    Some line = lines.next () else break
+    | (line.strip_prefix "|: markers ").and_then (rest -> rest.split_once ' ') is Some split and split.0 == named =
+      return Some $ split.1.trim!.to_string!
+  None
+```

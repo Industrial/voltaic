@@ -50,7 +50,9 @@ the one `instance` emits ([doc 141 §4.3](<../../../docs/141 - Names, Records an
 A member whose signature takes the receiver (`&Self ->`) gets the receiver `it` and reads
 the fields by name, as a record's own members do; any other line goes through as written.
 Members carry their signatures, because a foreign class has no head in this file to lend
-them.
+them. An imported class whose block writes no signature at all (`writes_signatures`) is a
+Voltaic class of another file or crate instead: its members are lowered like a same-file
+class's, and the driver signs them from the requirements the class's sidecar publishes (#530).
 
 ```voltaic
 instance_like : &mut Parser -> &[String] -> bool
@@ -69,7 +71,30 @@ instance_like p vars =
   owned = named.clone!
   | (state_args p (&owned) vars).is_some! or declared_class p (&owned) =
     return false
-  PRELUDE_TRAITS.contains (&owned.as_str!) or imported_name p (&owned)
+  PRELUDE_TRAITS.contains (&owned.as_str!) or imported_name p (&owned) and writes_signatures p i
+
+writes_signatures : &Parser -> usize -> bool
+writes_signatures p from =
+  i     = from + 1
+  depth = 0
+  start = false
+  loop
+    Some t = p.peek_at i else return false
+    | t.kind == TokenKind.Indent                =
+      depth += 1
+      start = depth == 1
+    | t.kind == TokenKind.Dedent and depth <= 1 =
+      return false
+    | t.kind == TokenKind.Dedent                =
+      depth -= 1
+    | t.kind == TokenKind.Newline               =
+      start = depth == 1
+    | start                                     =
+      | (p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Colon) =
+        return true
+      start = false
+    | _                                         = ()
+    i += 1
 
 PRELUDE_TRAITS : [&str; 29] = ["Clone", "Copy", "Default", "Drop", "Eq", "PartialEq", "Ord", "PartialOrd", "Iterator", "IntoIterator", "DoubleEndedIterator", "ExactSizeIterator", "Extend", "From", "Into", "TryFrom", "TryInto", "FromIterator", "AsRef", "AsMut", "ToString", "ToOwned", "Send", "Sync", "Sized", "Unpin", "Fn", "FnMut", "FnOnce"]
 

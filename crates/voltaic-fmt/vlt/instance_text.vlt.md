@@ -31,6 +31,10 @@ owned_signature decl signature =
 
 pub(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
+  | unwritten decl source and not indented decl source =
+    mut bare = decl.clone!
+    bare.leading = Vec.new!
+    return class_block_text (&bare) indent source
   constraints =
     | decl.constraints.is_empty! = String.new!
     | _                          =
@@ -256,13 +260,25 @@ constrained class or a `Self` block with an attribute, is parsed as the `instanc
 wrote by hand ([doc 141 §4](<../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)),
 whose span starts at the block's own header. `class_block_instance` tells such an instance
 from one written with `instance` by the text there, and `class_block_text` prints it back
-under its type: the header as written, then its members a level deeper.
+under its type: the header as written, then its members a level deeper. A block with no
+`instance` that starts at the left margin is a top-level class block for a type declared
+elsewhere (#530): `indented` tells it from one under a type, so it stays where it is and
+`instance_text` prints it the same way, without the keyword; its attributes are printed
+above it with every item's, so the copy it prints from has none.
 
 ```voltaic
 pub(crate) class_block_instance : &InstanceDecl -> &str -> bool
-class_block_instance decl source =
+class_block_instance decl source = unwritten decl source and indented decl source
+
+unwritten : &InstanceDecl -> &str -> bool
+unwritten decl source =
   line = block_header decl source
   not line.is_empty! and not line.starts_with "instance" and not line.starts_with "unsafe instance"
+
+indented : &InstanceDecl -> &str -> bool
+indented decl source =
+  before = (source.get (0..decl.span.0)).unwrap_or ""
+  before.ends_with ' '
 
 block_header : &InstanceDecl -> &str -> String
 block_header decl source =

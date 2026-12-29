@@ -110,6 +110,7 @@ analyse_with program from refining =
   macros = crate.macro_names.recognise_macros program
   crate.awaited.infer_async program
   crate.lazy.mark_imports program from
+  crate.typestate.mark_markers program from
   prepared      = crate.resumable_machine.prepare program
   found         = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
   mut published = crate.resolve.upstream program from

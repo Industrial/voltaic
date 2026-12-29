@@ -4,6 +4,8 @@ const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDe
 value_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
 binds_a_value : &Parser -> bool ! mut depth + mut n + diverge @ p shared
 own_type_class_block : &Parser -> Option<ParseError> ! none + mut last + mut n + mut span + diverge @ p shared
+foreign_class_block : &Parser -> bool ! mut last + mut n + mut span + diverge @ p shared
+class_block_header : &Parser -> Option<(String, Span)> ! none + mut last + mut n + mut span + diverge @ p shared
 not_a_header : &TokenKind -> bool @ __vlt_a0 shared
 capitalised : &TokenKind -> Option<String> ! none @ kind shared
 starts_a_signature : &Parser -> bool @ p shared
