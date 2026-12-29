@@ -10,8 +10,10 @@ it deletes one candidate at a time and keeps the deletion only when the generate
 byte for byte what it was, and so is the sidecar the page's gate also compares. A
 deletion it does not keep is a `()` that means something to the compiler.
 
-`UNIT_TAIL` is the registry's entry, gated `Identical`, and `tail_rewrite` its run. A file that
-does not build refuses, since there is no Rust to hold the deletions to. `tail_candidates`
+`UNIT_TAIL` is the registry's entry, gated `Identical`, and `tail_rewrite` its run. A file with
+no candidate comes back unchanged without being built, so an error fixture with nothing to
+delete is not refused for an edit it never proposed; one with a candidate that does not
+build refuses, since there is no Rust to hold the deletions to. `tail_candidates`
 lists the lines it may delete, the `()` lines that close a block first and then the
 signatures whose whole type is `()`; `kept_deletions` tries them all at once, which is the
 usual outcome, and one at a time only when that changes the Rust or the sidecar. `tail_built`
@@ -34,13 +36,13 @@ pub UNIT_TAIL : Rewrite = Rewrite
 
 tail_rewrite : &Path -> &str -> Result Rewritten Refusal
 tail_rewrite path text =
-  Some was = tail_built path text else return Err (Refusal
-    line: None
-    reason: "the file does not build, so no deletion can be held to its Rust".to_string!)
   lines : Vec (&str) = (text.split '\n').collect!
   found = tail_candidates $ lines.as_slice!
   | found.is_empty! =
     return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  Some was = tail_built path text else return Err (Refusal
+    line: None
+    reason: "the file does not build, so no deletion can be held to its Rust".to_string!)
   kept = kept_deletions path lines.as_slice! found.as_slice! $ &was
   Ok (Rewritten
     text: without lines.as_slice! $ kept.as_slice!
