@@ -301,7 +301,7 @@ rename source uri at wanted =
   Some found = uses_at source uri at else return Err $ "there is no name to rename here".to_string!
   | refusal (&found) wanted is Some held =
     return Err $ refused held.0 $ &held.1
-  renaming = renaming_of found
+  renaming             = renaming_of found
   edits : Vec TextEdit = (renaming.spans.into_iter!.map (s -> TextEdit range: (range_of source s) new_text: wanted.to_string!)).collect!
   mut changes          = HashMap.new!
   changes.insert uri.clone! edits
@@ -312,11 +312,7 @@ renaming_of found =
   mut spans = found.used.clone!
   spans.extend (found.declared.iter!.copied!)
   spans.sort!
-  Renaming
-    name: found.name
-    spans: spans
-    elsewhere: found.elsewhere
-    defined: found.defined
+  Renaming name: found.name spans: spans elsewhere: found.elsewhere defined: found.defined
 ```
 
 `Renaming` is the rename the command line makes: the old name, the spans to edit, the

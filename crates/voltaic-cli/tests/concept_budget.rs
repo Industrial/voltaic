@@ -16,8 +16,10 @@
 use std::path::PathBuf;
 
 /// The reachable constructs after #536's census removed operator declarations,
-/// pattern synonyms, `over` and broadcasting (154 before, on 2026-12-28).
-const BUDGET: usize = 150;
+/// pattern synonyms, `over` and broadcasting (154 before, on 2026-12-28), plus
+/// the `voltaic::edition` attribute #532 added under the owner's ruling of
+/// 2026-12-23 (doc 143 §3, Q22–Q24), which landed beside #536.
+const BUDGET: usize = 151;
 
 /// The rows #536 removed, which must stay unreachable: each still parses so
 /// that `voltaic migrate` can read it, and is `VLT0118` everywhere else.
@@ -47,8 +49,11 @@ fn graded(text: &str) -> Vec<(String, String)> {
         .map(|cell| cell.replace('\u{0}', "|"))
         .collect();
       let grade = cells.get(1)?.trim().trim_matches('`').to_owned();
-      matches!(grade.as_str(), "SUGARED" | "PASSTHROUGH" | "HATCHED" | "UNREACHABLE")
-        .then(|| (cells[0].trim().to_owned(), grade))
+      matches!(
+        grade.as_str(),
+        "SUGARED" | "PASSTHROUGH" | "HATCHED" | "UNREACHABLE"
+      )
+      .then(|| (cells[0].trim().to_owned(), grade))
     })
     .collect()
 }

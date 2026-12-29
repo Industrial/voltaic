@@ -33,9 +33,7 @@ pub OVER_ASSIGN : Rewrite = Rewrite
   admits: &[]
   run: over_rewrite
 
-OVER_MUT_ROW : Difference = Difference
-  name: "the assigned place's `mut` in a signature's row"
-  accepts: over_mut_row
+OVER_MUT_ROW : Difference = Difference name: "the assigned place's `mut` in a signature's row" accepts: over_mut_row
 
 over_mut_row : &str -> &str -> bool
 over_mut_row was now =
@@ -62,7 +60,7 @@ over_rewrite _path text =
       return Err (Refusal
         line: Some $ ((text.split_at at).0.matches '\n').count! + 1
         reason: "manual: `over` through a place that is not a name or a path of fields; bind the place first, then assign through it".to_string!)
-  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 ```
 
 `over_assigned` writes one use. `over_place` is a name or a path of fields, the places an

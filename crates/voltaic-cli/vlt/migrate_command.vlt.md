@@ -207,7 +207,6 @@ written_and_partly entries =
     wrote = entry.get "written" == Some (&Value.Bool true)
     | wrote and (entry.get "refused").is_some! = partly += 1
     | wrote                                    = whole += 1
-    | _                                        = ()
   (whole, partly)
 ```
 

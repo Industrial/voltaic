@@ -209,7 +209,10 @@ same_under was now old new =
 
 `with_api` turns a row into an `api` row when a finding of the rule table names its
 definition with a bump, and adds a row for each finding about a fact that is not a
-definition of its own, such as a member.
+definition of its own, such as a member. A moved hash is not an `api` finding here: the
+interface file carries the hashes ([`docs/INTERFACE.md`](<../../../docs/INTERFACE.md>)),
+and the rows above already sort a definition by its hash into `unchanged`, `changed` or
+`renamed`.
 
 ```voltaic
 with_api : &str -> Vec Row -> &[Finding] -> Vec Row
@@ -218,7 +221,7 @@ with_api file rows findings =
   mut it = findings.iter!
   loop
     Some found = it.next () else break
-    | found.bump == Bump.Nothing                                                                        = ()
+    | found.bump == Bump.Nothing or found.rule == "hash moved"                                          = ()
     | out.iter!.position (r -> r.name == found.name or r.from.as_ref! == Some (&found.name)) is Some at =
       | out[at].bump.is_none_or (b -> b.0 < found.bump) =
         out[at].bump = Some (found.bump, found.rule)

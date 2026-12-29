@@ -382,7 +382,8 @@ contracts file was now =
 `@export` and `macro`: any difference is major, because `@export` is an ABI and the others
 change the generated Rust of every caller. `hashes` reports each moved, new or dropped hash
 as a patch, so that a change with no other row says the behaviour may differ and the API
-does not.
+does not. A side with no hash section at all, such as an interface recorded before the
+hashes moved into it, says nothing about behaviour, so no hash is compared.
 
 ```voltaic
 markers : &str -> &str -> &[String] -> &[String] -> Vec Finding
@@ -401,6 +402,8 @@ markers file marker was now =
 hashes : &str -> &Interface -> &Interface -> Vec Finding
 hashes file was now =
   out = Vec.new!
+  | was.hashes.is_empty! or now.hashes.is_empty! =
+    return out
   mut it = was.hashes.iter!
   loop
     Some pair = it.next () else break

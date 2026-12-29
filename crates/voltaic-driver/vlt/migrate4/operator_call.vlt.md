@@ -58,7 +58,8 @@ operator_rewrite _path text =
     Some use_site = found.iter!.find (e -> e is Expr.UserBinary { .. }) else return Ok (Rewritten
       text: operator_undeclared (&current) program.items.as_slice!
       renames: Vec.new!
-      dropped: Vec.new!)
+      dropped: Vec.new!
+      manual: Vec.new!)
     current = operator_called (&current) use_site
 ```
 
@@ -115,7 +116,7 @@ line there could not be told from the blank lines around it.
 ```voltaic
 operator_undeclared : &str -> &[Item] -> String
 operator_undeclared text items =
-  spans : Vec Span = (items.iter!.filter_map (item -> operator_declared item)).collect!
+  spans : Vec Span = (items.iter!.filter_map operator_declared).collect!
   mut current      = text.to_string!
   mut it = spans.iter!.rev!
   loop

@@ -394,10 +394,10 @@ sidecar_kept shape admits done path before after sidecar =
   kept_set = in_line_order $ kept
   now_set  = in_line_order $ &now
   verdict =
-    | shape is GateShape.AlphaIdentical = alpha_renamed done.renames.as_slice! kept $ &now
-    | shape is GateShape.ItemSet        = compare (&kept_set) $ now_set
+    | shape is GateShape.AlphaIdentical             = alpha_renamed done.renames.as_slice! kept $ &now
+    | shape is GateShape.ItemSet                    = compare (&kept_set) $ now_set
     | shape is GateShape.NamedDifference difference = named_difference difference.accepts kept $ &now
-    | _                                 = compare kept $ &now
+    | _                                             = compare kept $ &now
   | verdict.passed! =
     return Ok ()
   explained = verdict.explain!
