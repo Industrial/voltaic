@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 758 | 576 |
-| `voltaic-cli` | 16921 | 35656 |
+| `voltaic-cli` | 16954 | 35694 |
 | `voltaic-dap` | 1224 | 308 |
 | `voltaic-diag` | 1550 | 176 |
-| `voltaic-driver` | 52150 | 3115 |
+| `voltaic-driver` | 52441 | 3115 |
 | `voltaic-emit` | 6507 | 4847 |
 | `voltaic-fmt` | 4659 | 3093 |
-| `voltaic-fuzz` | 107 | 468 |
-| `voltaic-lattice` | 22131 | 5630 |
+| `voltaic-fuzz` | 108 | 468 |
+| `voltaic-lattice` | 22185 | 5638 |
 | `voltaic-lexer` | 3558 | 1444 |
 | `voltaic-lift` | 3367 | 515 |
-| `voltaic-lsp` | 4901 | 3653 |
+| `voltaic-lsp` | 4902 | 3653 |
 | `voltaic-mcp` | 650 | 1337 |
 | `voltaic-parser` | 14030 | 1252 |
-| `voltaic-seed` | 176 | 1738 |
+| `voltaic-seed` | 176 | 1764 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **136671** | **64121** |
+| **total** | **137051** | **64193** |
 
 ---
 
@@ -74,8 +74,8 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `examples/*.vlt`, `*.vlt.md` | 101 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 100 | the generated Rust, as exact text |
 | `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 286 | the diagnostic a bad program gets |
-| `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
-| `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
+| `crates/voltaic-cli/tests/lint/*.vlt` | 22 | the warning a questionable program gets |
+| `crates/voltaic-cli/tests/run/*.stdout` | 210 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 10 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 7 | the gaps below, asserted to **still fail** |
@@ -114,7 +114,7 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 | `voltaic-cli` | 5 | 116 | argument parsing and the directory walks are cursor `loop`s (`diverge`); `panic` is `.expect` on values a previous step guarantees |
 | `voltaic-dap` | 0 | 8 | `diverge` only: the debug adapter's message loop is meant not to return, and its helpers walk with `loop` |
 | `voltaic-diag` | 0 | 5 | `diverge` only: the snippet, path and source-map scans are `loop`s, and `render` reaches them |
-| `voltaic-driver` | 16 | 709 | the passes walk the tree recursively and iterate with `loop` (`diverge`), and many reach a diverging callee; `panic` is `.expect` and `.unwrap` on invariants an earlier pass established |
+| `voltaic-driver` | 16 | 710 | the passes walk the tree recursively and iterate with `loop` (`diverge`), and many reach a diverging callee; `panic` is `.expect` and `.unwrap` on invariants an earlier pass established |
 | `voltaic-emit` | 1 | 116 | `diverge`: the printer recurses over the tree and its sinks loop; `panic` is one `.expect` in `nest`, on a generator list its caller checked is not empty |
 | `voltaic-fmt` | 0 | 78 | `diverge` only: the formatter recurses over the tree and loops over lines |
 | `voltaic-fuzz` | 0 | 0 | certified: no exception |
@@ -126,7 +126,7 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 | `voltaic-parser` | 89 | 234 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
 | `voltaic-seed` | 0 | 2 | `diverge` only: the wasm entry point reads its input in a `loop` |
 | `voltaic-ts` | 0 | 14 | `diverge` only: a type's shape is read by mutual recursion (`shape_of`, `referent`, `product`, …), which Lattice accepts as structural only within one function, and `print` loops; `arity` is a false positive, its `.map` call read as the local `map` |
-| **total** | **130** | **1700** | |
+| **total** | **130** | **1701** | |
 
 The rows are Lattice's, so a clean count is clean **as inferred**: `panic` counts `unwrap`, `expect`, `unwrap_err`, `must`, a `!` discharge, a broadcast whose shapes may not match and a runtime-checked promise, not indexing or overflow, and every blind spot doc 93 §10.12 restates (a `rust` block, a verbatim macro body, a method Lattice does not know) passes unseen. `diverge` errs the other way: a `loop` with no termination proof counts, and so does recursion that is not structural within one function.
 

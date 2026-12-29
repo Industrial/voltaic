@@ -232,8 +232,8 @@ generation 3 (doc 97 wave 9's dated correction).
 | built from commit | `v4/integrate-1`'s `fix: integration` commit (2026-12-29): the tree with the fourteen integrated v4 PRs, refreshed because #745's parser reads a labelled construction as ending at `and` and its `record` rewrite writes that spelling, which the previous blob refused in the migrated `examples/borrows.vlt.md` (`the_g4_blob_and_the_tree_agree_on_the_4_0_examples`). The blob before it was built at T1 of the 4.0 turn (doc 142 §5.2), on `v4/t1` off `v4/g1-order` (`8c55cb28`): the tree as batch 6 left it, with `GENERATIONS` at `["g2", "g4"]` and `ACCEPTS` still `"g2"`. Built twice, from an emptied `target/wasm32-wasip1/release`, with the same sha256 (`a18bdae894e0de8d2f0377f99f0fe584ae5c44112fe3aa5fd202a3b0386873e0`) |
 | compiles | g4 |
 | built by | g2: the g2-written tree at the commit that carries this blob |
-| size | 3808009 bytes |
-| blake3 | `ee055b5a30a36c071f2e5e0cdef86a99183f8b6dd07a126c140cd48360d76187` |
+| size | 3810035 bytes |
+| blake3 | `ffad01fab7507058af2d8d7a4d40418493e5cc14b1ec47063723a63661928418` |
 
 This is doc 100 §1.2's invariant in its **strict** form, as g2's own first table
 was: the compiler in the tree reads the 4.0 spelling beside the 3.x one, and every
