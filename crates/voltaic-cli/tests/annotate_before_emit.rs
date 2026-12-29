@@ -30,8 +30,14 @@
 
 use std::path::{Path, PathBuf};
 
-/// The two ways to reach the emitter.
-const EMIT_CALLS: &[&str] = &["voltaic_emit::emit_with_map", "voltaic_emit::emit "];
+/// The ways to reach the emitter.
+/// Both spellings of each call: a crate still in the 3.x surface writes the path
+/// with `::`, and one that has crossed to generation 4 writes it dotted.
+const EMIT_CALLS: &[&str] = &[
+  "voltaic_emit::emit_with_map",
+  "voltaic_emit.emit_with_map",
+  "voltaic_emit.emit ",
+];
 
 /// Files that emit without annotating, and why that is right.
 const EXEMPT: &[(&str, &str)] = &[(
@@ -137,7 +143,7 @@ fn every_emit_site_also_installs_the_method_scope() {
     if !emits(&text) || exempt.contains(&shown.as_str()) {
       continue;
     }
-    if !text.contains("MethodScope::enter") {
+    if !text.contains("MethodScope::enter") && !text.contains("MethodScope.enter") {
       offenders.push(shown);
     }
   }

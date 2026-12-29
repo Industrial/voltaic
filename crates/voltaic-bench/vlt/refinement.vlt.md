@@ -9,17 +9,17 @@ programs. The stage itself is
 ```voltaic
 @!voltaic::propagate
 
-import voltaic_driver::refine_in
+import voltaic_driver.refine_in
 
-import crate::throughput::throughput
+import crate.throughput.throughput
 ```
 
 `EDIT_FROM` and `EDIT_TO` are the edit made for the last measurement: one literal in
 each program that holds it gains an element.
 
 ```voltaic
-pub const EDIT_FROM : &str = "[4, 5, 6]"
-pub const EDIT_TO : &str = "[4, 5, 6, 7]"
+pub EDIT_FROM : &str = "[4, 5, 6]"
+pub EDIT_TO : &str = "[4, 5, 6, 7]"
 ```
 
 A `Refinements` is the result: the number of files, the summed transpile time, the
@@ -47,39 +47,38 @@ pub data Refinements
 
 pub refinements : &[(String, String)] -> &Path -> Result Refinements String
 refinements corpus cache =
-  solver = Solver::discover ()
-  _      = ~std::fs::remove_dir_all cache
-  mut out = Refinements {
-    files = corpus.len (),
-    transpile = Duration::ZERO,
-    cold = Duration::ZERO,
-    warm = Duration::ZERO,
-    cold_queries = Queries::default (),
-    warm_queries = Queries::default (),
-    edited_queries = Queries::default (),
-  }
-  mut it = corpus.iter ()
+  solver = Solver.discover!
+  _      = ~std.fs.remove_dir_all cache
+  out = Refinements
+    files: corpus.len!
+    transpile: Duration.ZERO
+    cold: Duration.ZERO
+    warm: Duration.ZERO
+    cold_queries: Queries.default!
+    warm_queries: Queries.default!
+    edited_queries: Queries.default!
+  mut it = corpus.iter!
   loop
     Some entry = it.next () else break
-    timed = (throughput (&entry.1) 20).ok_or (format! \-> "{entry.0} does not transpile")
+    timed = (throughput (&entry.1) 20).ok_or (format "{entry.0} does not transpile")
     out.transpile += timed.1
-    program = (voltaic_parser::parse_source $ &entry.1).map_err (\_ -> format! \-> "{entry.0} does not parse")
-    started = Instant::now ()
-    cold    = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
-    out.cold += started.elapsed ()
-    again = Instant::now ()
-    warm  = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
-    out.warm += again.elapsed ()
-    out.cold_queries := added out.cold_queries cold.1
-    out.warm_queries := added out.warm_queries warm.1
-  mut it = corpus.iter ()
+    program = (voltaic_parser.parse_source $ &entry.1).map_err (_ -> format "{entry.0} does not parse")
+    started = Instant.now!
+    cold    = refine_in (&program) (&solver) (Some $ cache.to_path_buf!)
+    out.cold += started.elapsed!
+    again = Instant.now!
+    warm  = refine_in (&program) (&solver) (Some $ cache.to_path_buf!)
+    out.warm += again.elapsed!
+    out.cold_queries = added out.cold_queries cold.1
+    out.warm_queries = added out.warm_queries warm.1
+  mut it = corpus.iter!
   loop
     Some entry = it.next () else break
     edited  = entry.1.replace EDIT_FROM EDIT_TO
-    program = (voltaic_parser::parse_source $ &edited).map_err (\_ -> format! \-> "{entry.0} does not parse once edited")
-    after   = refine_in (&program) (&solver) (Some $ cache.to_path_buf ())
-    out.edited_queries := added out.edited_queries after.1
-  _ = ~std::fs::remove_dir_all cache
+    program = (voltaic_parser.parse_source $ &edited).map_err (_ -> format "{entry.0} does not parse once edited")
+    after   = refine_in (&program) (&solver) (Some $ cache.to_path_buf!)
+    out.edited_queries = added out.edited_queries after.1
+  _ = ~std.fs.remove_dir_all cache
   Ok out
 ```
 
@@ -88,17 +87,16 @@ remembered and not asked, and is `1.0` when there were none.
 
 ```voltaic
 added : Queries -> Queries -> Queries
-added left right = Queries {
-  asked = left.asked + right.asked,
-  remembered = left.remembered + right.remembered,
-}
+added left right = Queries
+  asked: left.asked + right.asked
+  remembered: left.remembered + right.remembered
 
 pub hit_rate : Queries -> f64
 hit_rate queries =
   total = queries.asked + queries.remembered
   | total == 0 =
     return 1.0
-  numerator   = f64::from $ (u32::try_from queries.remembered).unwrap_or u32::MAX
-  denominator = f64::from $ (u32::try_from total).unwrap_or u32::MAX
+  numerator   = f64.from $ (u32.try_from queries.remembered).unwrap_or u32.MAX
+  denominator = f64.from $ (u32.try_from total).unwrap_or u32.MAX
   numerator / denominator
 ```

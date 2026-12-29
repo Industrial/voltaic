@@ -5,6 +5,8 @@ A `Hatch` is one place kept as Rust: its line and column, what was kept, and why
 removes the indentation a block of text shares.
 
 ```voltaic
+@!voltaic::propagate
+
 @derive Debug Clone PartialEq Eq
 pub data Hatch
   pub line   usize
@@ -12,45 +14,44 @@ pub data Hatch
   pub what   String
   pub reason String
 
-pub hatch_at : proc_macro2::Span -> &str -> &str -> Hatch
+pub hatch_at : proc_macro2.Span -> &str -> &str -> Hatch
 hatch_at span what reason =
-  start = span.start ()
-  Hatch {
-    line = start.line,
-    column = start.column + 1,
-    what = what.to_string (),
-    reason = reason.to_string (),
-  }
+  start = span.start!
+  Hatch
+    line: start.line
+    column: start.column + 1
+    what: what.to_string!
+    reason: reason.to_string!
 
 pub slice : &str -> usize -> usize -> String
-slice source from to = ((source.get (from..to)).unwrap_or "").to_string ()
+slice source from to = ((source.get (from..to)).unwrap_or "").to_string!
 
-pub spanned : &str -> proc_macro2::Span -> String
+pub spanned : &str -> proc_macro2.Span -> String
 spanned source span =
-  range = span.byte_range ()
-  pad   = " ".repeat (span.start ().column)
-  format! \-> "{pad}{(slice source range.start range.end)}"
+  range = span.byte_range!
+  pad   = " ".repeat (span.start!.column)
+  format "{pad}{(slice source range.start range.end)}"
 
 pub dedented : &str -> Vec String
 dedented text =
-  lines : Vec (&str) = text.lines ().collect ()
-  mut least          = usize::MAX
-  mut it = lines.iter ()
+  lines : Vec (&str) = text.lines!.collect!
+  least = usize.MAX
+  mut it = lines.iter!
   loop
     Some line = it.next () else break
-    | !line.trim ().is_empty () =
-      lead = line.len () - line.trim_start ().len ()
+    | not line.trim!.is_empty! =
+      lead = line.len! - line.trim_start!.len!
       | lead < least =
-        least := lead
+        least = lead
 
-  mut out : Vec String = Vec::new ()
-  mut each = lines.iter ()
+  out : Vec String = Vec.new!
+  mut each = lines.iter!
   loop
     Some line = each.next () else break
-    | line.trim ().is_empty () = out.push (String::new ())
-    | _                        =
-      kept = (line.get (least..line.len ())).unwrap_or line
-      out.push (kept.trim_end ().to_string ())
+    | line.trim!.is_empty! = out.push String.new!
+    | _                    =
+      kept = (line.get (least..line.len!)).unwrap_or line
+      out.push (kept.trim_end!.to_string!)
   out
 ```
 
@@ -64,70 +65,70 @@ item_hatch text = expr_hatch text 0
 
 pub expr_hatch : &str -> usize -> String
 expr_hatch text indent =
-  pad     = " ".repeat (indent + 2)
-  mut out = format! \-> "{(" ".repeat indent)}rust"
+  pad = " ".repeat (indent + 2)
+  out = format "{(" ".repeat indent)}rust"
   mut it = (dedented text).into_iter ()
   loop
     Some line = it.next () else break
     out.push '\n'
-    | !line.is_empty () =
+    | not line.is_empty! =
       out.push_str (&pad)
       out.push_str (&line)
   out
 
 pub has_comment : &str -> bool
 has_comment text =
-  chars : Vec char = text.chars ().collect ()
-  count            = chars.len ()
-  mut i            = 0
-  mut quoted       = false
+  chars : Vec char = text.chars!.collect!
+  count = chars.len!
+  i = 0
+  quoted = false
   loop
     | i >= count = break
     c = chars[i]
-    | quoted && c == '\\' =
+    | quoted and c == '\\' =
       i += 2
-      continue
-
-    | c == '"'                                                                              =
-      quoted := !quoted
-    | !quoted && c == '/' && i + 1 < count && (chars[i + 1] == '/' || chars[i + 1] == '*')  =
-      return true
-    | !quoted && c == '\'' && i + 2 < count && chars[i + 2] == '\''                         =
-      i += 2
-    | !quoted && c == '\'' && i + 3 < count && chars[i + 1] == '\\' && chars[i + 3] == '\'' =
-      i += 3
-    i += 1
+      ()
+    | _                    =
+      | c == '"'                                                                                     =
+        quoted = not quoted
+      | not quoted and c == '/' and i + 1 < count and (chars[i + 1] == '/' or chars[i + 1] == '*')   =
+        return true
+      | not quoted and c == '\'' and i + 2 < count and chars[i + 2] == '\''                          =
+        i += 2
+      | not quoted and c == '\'' and i + 3 < count and chars[i + 1] == '\\' and chars[i + 3] == '\'' =
+        i += 3
+      i += 1
   false
 
 pub gap_comments : &str -> usize -> Vec String
 gap_comments text indent =
   pad = " ".repeat indent
-  mut out : Vec String = Vec::new ()
-  mut it = text.lines ()
+  out : Vec String = Vec.new!
+  mut it = text.lines!
   loop
     Some line = it.next () else break
-    held = line.trim ()
-    | held.starts_with "//" && !held.starts_with "///" && !held.starts_with "//!" =
-      body = (held.get (2..held.len ())).unwrap_or ""
-      out.push (format! \-> "{pad}--{body}")
+    held = line.trim!
+    | held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!" =
+      body = (held.get (2..held.len!)).unwrap_or ""
+      out.push (format "{pad}--{body}")
   out
 
 pub gap_is_plain : &str -> bool
 gap_is_plain text =
-  mut it = text.lines ()
+  mut it = text.lines!
   loop
     Some line = it.next () else break
-    held = line.trim ()
-    | !held.is_empty () && !(held.starts_with "//" && !held.starts_with "///" && !held.starts_with "//!") = return false
+    held = line.trim!
+    | not held.is_empty! and not (held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!") = return false
   true
 
-pub shorten : &impl std::fmt::Display -> String
+pub shorten : &impl std.fmt.Display -> String
 shorten shown =
-  text = shown.to_string ()
-  | text.chars ().count () <= 48 = text
-  | _                            =
-    head : String = (text.chars ().take 45).collect ()
-    format! \-> "{head}…"
+  text = shown.to_string!
+  | text.chars!.count! <= 48 = text
+  | _                        =
+    head : String = (text.chars!.take 45).collect!
+    format "{head}…"
 ```
 
 `Forced` is what the round trip has learned so far: whether idiomatic output was asked
@@ -151,25 +152,25 @@ kept_reason forced start =
   | _                               = None
 
 pub idiom_at : &Forced -> usize -> bool
-idiom_at forced start = forced.idiomatic && !forced.literal.contains (&start) && !forced.plain.iter ().any (\r -> r.0 <= start && start < r.1) && (kept_reason forced start).is_none ()
+idiom_at forced start = forced.idiomatic and not forced.literal.contains (&start) and not forced.plain.iter!.any (r -> r.0 <= start and start < r.1) and (kept_reason forced start).is_none!
 
 pub plain_range : &mut Forced -> usize -> usize -> bool
 plain_range forced from to =
-  | !forced.idiomatic || forced.plain.contains (&(from, to)) = false
-  | _                                                        =
+  | not forced.idiomatic or forced.plain.contains (&(from, to)) = false
+  | _                                                           =
     forced.plain.push (from, to)
     true
 
 pub escalate : &mut Forced -> usize -> bool -> bool
 escalate forced start broken =
-  | forced.idiomatic && !forced.literal.contains (&start) =
+  | forced.idiomatic and not forced.literal.contains (&start) =
     forced.literal.push start
     true
-  | (kept_reason forced start).is_some ()                 = false
-  | broken                                                =
+  | (kept_reason forced start).is_some!                       = false
+  | broken                                                    =
     forced.broken.push start
     true
-  | _                                                     =
+  | _                                                         =
     forced.differ.push start
     true
 ```
@@ -179,28 +180,28 @@ error on that line can be traced back. `mark` adds the marks and `unmark` remove
 returning the clean text and where each marked line landed.
 
 ```voltaic
-pub const MARK : char = '\x01'
+pub MARK : char = '\x01'
 
 pub mark : Vec String -> usize -> Vec String
-mark lines start = (lines.into_iter ().map (\line -> format! \-> "{line}{MARK}{start}{MARK}")).collect ()
+mark lines start = (lines.into_iter!.map (line -> format "{line}{MARK}{start}{MARK}")).collect!
 
 pub unmark : &[String] -> usize -> (String, Vec (usize, usize, usize))
 unmark lines base =
-  mut out = String::new ()
-  mut marks : Vec (usize, usize, usize) = Vec::new ()
-  mut it = lines.iter ().enumerate ()
+  out = String.new!
+  marks : Vec (usize, usize, usize) = Vec.new!
+  mut it = lines.iter!.enumerate!
   loop
     Some pair = it.next () else break
     | pair.0 > 0 = out.push '\n'
 
-    parts : Vec (&str) = (pair.1.split MARK).collect ()
-    from = base + out.len ()
-    out.push_str (parts.first ().copied ().unwrap_or "")
-    to = base + out.len ()
-    mut rest = parts.iter ().skip 1
+    parts : Vec (&str) = (pair.1.split MARK).collect!
+    from = base + out.len!
+    out.push_str (parts.first!.copied!.unwrap_or "")
+    to = base + out.len!
+    mut rest = parts.iter!.skip 1
     loop
       Some part = rest.next () else break
-      parsed : Result usize std::num::ParseIntError = part.parse ()
+      parsed : Result usize std.num.ParseIntError = part.parse!
       | parsed is Ok start = marks.push (from, to, start)
 
   (out, marks)
@@ -212,26 +213,26 @@ is the message for a name with the generated `__vlt_` prefix.
 ```voltaic
 pub one_line : &str -> String
 one_line text =
-  words : Vec (&str) = text.split_whitespace ().collect ()
+  words : Vec (&str) = text.split_whitespace!.collect!
   words.join " "
 
 pub rename_word : &str -> &str -> &str -> String
 rename_word text from to =
-  mut out  = String::new ()
-  mut word = String::new ()
-  mut it   = text.chars ()
+  out      = String.new!
+  mut word = String.new!
+  mut it   = text.chars!
   loop
-    next = it.next ()
-    | next is Some c && (c.is_alphanumeric () || c == '_' || c == ':' || c == '\'') =
+    next = it.next!
+    | next is Some c and (c.is_alphanumeric! or c == '_' or c == ':' or c == '\'') =
       word.push c
-      continue
-
-    | word == from = out.push_str to
-    | _            = out.push_str (&word)
-    word.clear ()
-    Some c = next else break
-    out.push c
+      ()
+    | _                                                                            =
+      | word == from = out.push_str to
+      | _            = out.push_str (&word)
+      word.clear!
+      Some c = next else break
+      out.push c
   out
 
-pub const RESERVED : &str = "a name beginning `__vlt_` is reserved for the names the compiler generates"
+pub RESERVED : &str = "a name beginning `__vlt_` is reserved for the names the compiler generates"
 ```

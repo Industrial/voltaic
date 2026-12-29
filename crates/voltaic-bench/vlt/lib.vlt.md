@@ -17,14 +17,16 @@ Why the claim is an equality of IR and not a timing is
 [doc 38 §1.2](<../../../docs/38 - 44 - Zero-cost Benchmarks.md#12-within-noise-is-the-wrong-assertion-and-the-register-should-say-so>).
 
 ```voltaic
+@!voltaic::propagate
+
 module ir
 module pair
 module refinement
 module throughput
 
-pub import ir::{function_asm, function_ir, module_ir}
-pub import pair::{Pair, pairs}
-pub import refinement::{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements}
-pub import throughput::{throughput, transpile}
-pub import voltaic_driver::rustc_path
+pub import ir.{function_asm, function_ir, module_ir}
+pub import pair.{Pair, pairs}
+pub import refinement.{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements}
+pub import throughput.{throughput, transpile}
+pub import voltaic_driver.rustc_path
 ```

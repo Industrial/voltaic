@@ -6,20 +6,23 @@ version and returns when it is given `--version` or `-V`. Otherwise it starts a
 the session. A failure to start is written to standard error before it is returned.
 
 ```voltaic
-import rmcp::ServiceExt
+@!voltaic::propagate
+
+import rmcp.ServiceExt
 
 @tokio::main
-main : async Result () (Box (dyn std::error::Error))
+@async
+main : Result () (Box (dyn std.error.Error))
 main =
-  wants_version = ((std::env::args ()).skip 1).any (\arg -> arg == "--version" || arg == "-V")
+  wants_version = (std.env.args ().skip 1).any (arg -> arg == "--version" or arg == "-V")
   | wants_version =
-    version = env! \-> "CARGO_PKG_VERSION"
-    println! \-> "voltaic-mcp {version}"
+    version = env "CARGO_PKG_VERSION"
+    print "voltaic-mcp {version}"
     return Ok ()
 
-  started <- (voltaic_mcp::Server::new ()).serve (rmcp::transport::stdio ())
-  service = (started.inspect_err (\e -> eprintln! \-> "voltaic-mcp: cannot start: {e}"))?
-  closed <- service.waiting ()
+  started <- voltaic_mcp.Server.new!.serve (rmcp.transport.stdio ())
+  service = (started.inspect_err (e -> eprintln "voltaic-mcp: cannot start: {e}"))?
+  closed <- service.waiting!
   closed?
   Ok ()
 ```

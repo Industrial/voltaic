@@ -44,7 +44,7 @@ build request =
 
   analysis = voltaic_driver::analyse_at (&mut program) (std::path::Path::new $ &request.path)
   open = analysis.open
-  | !open.is_empty () =
+  | not open.is_empty () =
     return Ok (BuildResponse {
       schema = voltaic_diag::WIRE_SCHEMA,
       ok = false,
@@ -108,7 +108,7 @@ check request =
   outcome = voltaic_driver::check path (&source)
   Ok (CheckResponse {
     schema = voltaic_diag::WIRE_SCHEMA,
-    ok = !outcome.failed,
+    ok = not outcome.failed,
     diagnostics = (outcome.diagnostics.iter ().map diagnostic_from_voltaic).collect (),
   })
 
@@ -176,7 +176,7 @@ answers the section named, or `index` when none is, and an unknown name is an er
 that lists the names there are.
 
 ```voltaic
-pub const SECTIONS : &[(&str, &str)] = &[("index", include_str! \-> "../reference/index.md"), ("lexical-structure", include_str! \-> "../reference/lexical-structure.md"), ("items", include_str! \-> "../reference/items.md"), ("types", include_str! \-> "../reference/types.md"), ("expressions", include_str! \-> "../reference/expressions.md"), ("patterns", include_str! \-> "../reference/patterns.md"), ("statements-and-control-flow", include_str! \-> "../reference/statements-and-control-flow.md"), ("beyond-the-grammar", include_str! \-> "../reference/beyond-the-grammar.md"), ("diagnostic-codes", include_str! \-> "../reference/diagnostic-codes.md")]
+pub const SECTIONS : &[(&str, &str)] = &[("index", include_str "../reference/index.md"), ("lexical-structure", include_str "../reference/lexical-structure.md"), ("items", include_str "../reference/items.md"), ("types", include_str "../reference/types.md"), ("expressions", include_str "../reference/expressions.md"), ("patterns", include_str "../reference/patterns.md"), ("statements-and-control-flow", include_str "../reference/statements-and-control-flow.md"), ("beyond-the-grammar", include_str "../reference/beyond-the-grammar.md"), ("diagnostic-codes", include_str "../reference/diagnostic-codes.md")]
 
 pub reference : &ReferenceRequest -> Result ReferenceResponse String
 reference request =
@@ -233,7 +233,7 @@ source_map request =
   })
   | map.resolve request.line column is None    =
     reason =
-      | request.line == 0 || request.line > map.len () = "out-of-range: the .vrs has no such line"
+      | request.line == 0 or request.line > map.len () = "out-of-range: the .vrs has no such line"
       | _                                              = "synthetic: Voltaic emitted this line and no .vlt line is behind it"
     Ok (SourceMapResponse {
       source = Some $ map.source_path.clone (),
@@ -283,7 +283,7 @@ skeleton request =
   command.arg "--json"
   shown = voltaic.display ().to_string ()
   out   = command.output ().map_err (\e -> format! \-> "cannot run {shown}: {e}")
-  | !out.status.success () =
+  | not out.status.success () =
     said = String::from_utf8_lossy $ &out.stderr
     return Err $ said.trim_end ().to_string ()
   text = String::from_utf8_lossy $ &out.stdout
@@ -297,7 +297,7 @@ skeleton request =
 
 pub voltaic_binary : Option PathBuf
 voltaic_binary =
-  | std::env::var_os "VOLTAIC" is Some named && (Path::new $ &named).is_file () =
+  | std::env::var_os "VOLTAIC" is Some named and (Path::new $ &named).is_file () =
     return Some $ PathBuf::from named
   here   = (std::env::current_exe ()).unwrap_or_default ()
   beside = ~(here.parent ().into_iter ().flat_map (\dir -> [dir.join "voltaic", dir.join "../voltaic"])).find (\p -> p.is_file ())
