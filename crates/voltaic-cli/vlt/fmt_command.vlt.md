@@ -16,20 +16,29 @@ import crate.run.usage
 
 `check_command` takes `build`'s flags, refuses the two that only `build` means, and
 hands `--watch` to [`check_watch`](check_watch.vlt.md). Otherwise it runs the driver's
-check once and reports, as a JSON document with `--json`. `report` prints the
-diagnostics, and fails when any is fatal.
+check once and reports, as a JSON document with `--json`. `--hints par` also reports
+the `VLT1007` lint, which is `allow` by default: each list comprehension that could run
+in parallel, the sites the language server offers `par` on
+([doc 141 §8](<../../../docs/141 - Names, Records and Declarations.md>)).
+`report` prints the diagnostics, and fails when any is fatal.
 
 ```voltaic
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
-  watching          = args.iter!.any (== "--watch")
-  rest : Vec String = (args.iter!.filter (a -> a.as_str! != "--watch")).cloned!.collect!
-  parsed            = parse_build_args $ rest
+  watching = args.iter!.any (== "--watch")
+  unwatched : Vec String = (args.iter!.filter (a -> a.as_str! != "--watch")).cloned!.collect!
+  hints = take_hints $ unwatched
+  rest = hints.0
+  hinting = hints.1
+  parsed = parse_build_args $ &rest
   | parsed.verifiable =
     return Err $ String.from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
 
   | parsed.kani =
     return Err $ String.from "error: `--kani` is a `build` flag; `check` compiles the default output"
+
+  | watching and hinting =
+    return Err $ String.from "error: `--hints` is not read by `--watch`; run `voltaic check --hints par <path>` once"
 
   | watching =
     return crate.check_watch.check_watch (&parsed.input) parsed.plain
@@ -39,7 +48,9 @@ check_command args =
   raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
   source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-  outcome = voltaic_driver.check (&parsed.input) (&source)
+  mut outcome = voltaic_driver.check (&parsed.input) (&source)
+  | hinting = outcome.diagnostics.extend $ voltaic_driver.par_hint_diagnostics (&parsed.input) (&source)
+
   | parsed.json =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document (&outcome.diagnostics)
     | outcome.failed = return Err $ String.new!
@@ -55,6 +66,42 @@ report outcome plain =
     return Err rendered
   eprintln "{rendered}"
   Ok ()
+```
+
+`take_hints` removes each `--hints <name>` from the arguments and answers whether `par`
+was asked for. `par` is the one hint there is, so any other name is refused.
+
+```voltaic
+pub(crate) take_hints : &[String] -> Result (Vec String, bool) String
+take_hints args =
+  rest : Vec String = Vec.new!
+  par = false
+  i = 0
+  loop
+    | not (i < args.len!) =
+      break
+
+    | args[i].as_str! is "--hints" =
+      name = (args.get (i + 1)).ok_or_else (-> "error: --hints requires a name, as in `--hints par`".to_string!)
+      | name.as_str! != "par" =
+        return Err $ format "error: unknown hint `{name}`; the one hint is `par`"
+      par = true
+      i += 2
+    | _                            =
+      rest.push $ args[i].clone!
+      i += 1
+  Ok (rest, par)
+
+test "takes the par hint out of the arguments"
+  args  = ["--hints".to_string!, "par".to_string!, "a.vlt".to_string!]
+  taken = .expect "should parse" $ take_hints $ &args
+  assert_eq taken (vec $ "a.vlt".to_string!, true)
+
+test "refuses an unknown hint and a missing name"
+  unknown = ["--hints".to_string!, "fast".to_string!]
+  assert $ (take_hints $ &unknown).is_err!
+  missing = ["--hints".to_string!]
+  assert (take_hints $ &missing).is_err!
 ```
 
 `fmt_command` parses each input, refusing one that does not parse, and formats it. It also

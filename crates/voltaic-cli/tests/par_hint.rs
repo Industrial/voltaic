@@ -90,3 +90,83 @@ fn applying_the_action_builds_and_prints_the_same() {
   std::fs::remove_dir_all(&dir).ok();
   assert_eq!(parallel, sequential);
 }
+
+/// Run `voltaic check --hints par <args>` on a lint case, and answer its
+/// stdout and stderr with the case's path replaced by its name.
+fn check_with_hints(name: &str, extra: &[&str]) -> (String, String) {
+  let path = case(name);
+  let out = std::process::Command::new(env!("CARGO_BIN_EXE_voltaic"))
+    .arg("check")
+    .args(["--hints", "par", "--plain"])
+    .args(extra)
+    .arg(&path)
+    .output()
+    .expect("should run the voltaic binary");
+  assert!(
+    out.status.success(),
+    "a hint is not fatal, so `check --hints par` must succeed on {name}: {}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  let shown = path.display().to_string();
+  let clean = |bytes: &[u8]| String::from_utf8_lossy(bytes).replace(&shown, name);
+  (clean(&out.stdout), clean(&out.stderr))
+}
+
+/// Compare `actual` with the file beside the case, or rewrite that file under
+/// `VOLTAIC_UPDATE`, failing so the change is reviewed.
+fn expect_beside(name: &str, ext: &str, actual: &str) {
+  let expected_path = support::beside(&case(name), ext);
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected_path, actual).expect("should write the expectation");
+    panic!(
+      "rewrote {}; re-run without VOLTAIC_UPDATE",
+      expected_path.display()
+    );
+  }
+  assert_eq!(
+    actual,
+    read(&expected_path),
+    "{} differs",
+    expected_path.display()
+  );
+}
+
+#[test]
+fn check_with_hints_par_lists_the_eligible_site() {
+  if support::skip_without_rustc("check_with_hints_par_lists_the_eligible_site") {
+    return;
+  }
+  let (stdout, stderr) = check_with_hints("par_eligible.vlt.md", &[]);
+  assert!(
+    stdout.is_empty(),
+    "a diagnostic belongs on stderr: {stdout}"
+  );
+  expect_beside("par_eligible.vlt.md", "hints", &stderr);
+}
+
+#[test]
+fn check_with_hints_par_reports_the_site_in_json() {
+  if support::skip_without_rustc("check_with_hints_par_reports_the_site_in_json") {
+    return;
+  }
+  let (stdout, _) = check_with_hints("par_eligible.vlt.md", &["--json"]);
+  assert!(
+    stdout.contains("VLT1007"),
+    "the JSON report carries the hint: {stdout}"
+  );
+  expect_beside("par_eligible.vlt.md", "hints.json", &stdout);
+}
+
+#[test]
+fn check_with_hints_par_is_silent_where_nothing_is_eligible() {
+  if support::skip_without_rustc("check_with_hints_par_is_silent_where_nothing_is_eligible") {
+    return;
+  }
+  for name in ["par_io.vlt.md", "par_rc.vlt.md", "par_trivial.vlt.md"] {
+    let (stdout, stderr) = check_with_hints(name, &[]);
+    assert!(
+      stdout.is_empty() && stderr.is_empty(),
+      "{name}: {stdout}{stderr}"
+    );
+  }
+}

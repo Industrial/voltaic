@@ -176,7 +176,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State.Ready,
 }, Command {
   name = "check",
-  summary = "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after",
+  summary = "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after; --hints par lists the comprehensions that could run in parallel",
   state = State.Ready,
 }, Command {
   name = "cargo-check",
@@ -335,6 +335,7 @@ synopsis name =
   | name == "explain"     = return "<function> [<path>...] | --all <path>... [--json]"
   | name == "eval"        = return "<expression> [--load <file>] [--session <name>] [--json]"
   | name == "watch"       = return "<path> [--plain]"
+  | name == "check"       = return "[flags] [--watch] [--hints par] [--json] <path>"
   "[flags] <path>..."
 
 pub(crate) command_help : &Command -> String
