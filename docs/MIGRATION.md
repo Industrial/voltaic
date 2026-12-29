@@ -1374,7 +1374,8 @@ named difference in the Rust.
 #### `with` becomes `do h` or a lambda, and `continue` goes (#526)
 
 `with` had two meanings and each has its replacement; `continue` is culled (Q19), so the
-rest of a loop body is written under the condition that lets it run. `return` stays.
+rest of a loop body is written under the condition that lets it run. `return` is culled
+too, by the owner's ruling of 2026-12-28: an early exit becomes the function's result.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
@@ -1384,12 +1385,37 @@ rest of a loop body is written under the condition that lets it run. `return` st
 | a ladder whose rows exit, one with `continue` + rest | each `continue` is `()`; rest under `\| _ =` | `migrate4/continue` |
 | `\| c = continue` + rest | `\| c = ()`, rest under `\| _ =` | `migrate4/continue` |
 | `continue` nested in an arm, `continue 'outer` | restructured, or a labelled block with `break 'label` | **manual** |
+| `P = e else return v` + rest | `\| e is P =` + rest indented, then `\| _ = v` | `migrate4/return` |
+| a ladder whose rows all exit with `return v` | each `return v` is `v`; rest under `\| _ =` | `migrate4/return` |
+| `return v` as the last statement | `v` | `migrate4/return` |
+| a value `return` out of a loop, inside a binding or a lambda, or nested | a labelled block's `break 'label v`, or restructured | **manual** |
 
 The examples are `crates/voltaic-cli/tests/migrate4/with/both.vlt.md` and
 `crates/voltaic-cli/tests/migrate4/continue/shapes.vlt.md`, each beside its
 `.migrated.vlt.md`. The `continue` rewrite changes the Rust (`let … else { continue }`
 becomes `if let`), so it is held to the crate's tests rather than to identity, and it runs
 after the shadow rename (#511).
+The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, beside its
+`.migrated.vlt.md`) is held to the tests the same way and runs after `continue`, with
+`voltaic migrate --only return`; a file with a site it cannot rewrite is refused, naming
+the first one.
+
+#### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
+
+The construct census removed four constructs no file of the compiler or of the dotfiles
+tools used ([`DECLINED.md`](DECLINED.md)). Each still parses so the migrator can read it,
+and is `VLT0118` everywhere else.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| `infixl 6 <+> = merge` and `a <+> b` | the call, `merge a b`; the declaration deleted | `migrate4/operator` |
+| `pattern Centre = (0, 0)` and its uses | the pattern written out at each use; the declaration deleted | `migrate4/synonym` |
+| `over (.a.b) f x` | `x.a.b = f x.a.b` | `migrate4/over` |
+| `xs .+ ys` | an iterator chain written by hand | **manual** |
+
+The examples are `crates/voltaic-cli/tests/migrate4/culled/operator.vlt.md`,
+`crates/voltaic-cli/tests/migrate4/culled/synonym.vlt.md` and
+`crates/voltaic-cli/tests/migrate4/culled/over.vlt.md`, each beside its `.migrated.vlt.md`.
 
 #### The `par` hint (#528)
 
@@ -1436,9 +1462,9 @@ then it is a proposal, and this table is corrected with #527.
 
 | | |
 |---|---|
-| keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false`, and `return` unless #527 culls it |
+| keywords | `data` `class` `type` `where` `pub` `import` `module` `test` `rust` `do` `loop` `break` `else` `is` `or` `and` `not` `Self` `true` `false` |
 | contextual words, never reserved | `as` `dyn` `fn` `impl` `mut` (in a type) `from` `raw` `in` `ref` `par` `via` `unit` `pattern` `over` `infix` `infixl` `infixr` `extern` (the export marker) |
-| retired, each `VLT0118` at 4.0.0 | `newtype` `errors` `given` `instance` (the same-file case; the rest with #530) `union` `extern` (the block) `static` `unsafe` `continue` `with` `deriving` `mut` `move` `async` `const`, and the operator `:=` |
+| retired, each `VLT0118` at 4.0.0 | `newtype` `errors` `given` `instance` (the same-file case; the rest with #530) `union` `extern` (the block) `static` `unsafe` `continue` `return` `with` `deriving` `mut` `move` `async` `const`, and the operator `:=` |
 
 A name that was a keyword in 3.x and is not one in 4.0 (`with`, `static`, `union` and the
 rest) is an ordinary name; a name that becomes a keyword (`and`, `not`) has to be renamed

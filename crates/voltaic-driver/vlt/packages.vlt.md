@@ -50,7 +50,10 @@ lock file's bytes, so an edit to `Cargo.lock` asks again and nothing else does. 
 build script, where `OUT_DIR` is set, it never runs cargo, since cargo is already
 running: it reads the cache `voltaic sig --import` or an earlier analysis left, or finds
 nothing. A package named twice at different versions is left out, as
-[`dependency`](dependency.vlt.md) leaves out a sidecar it cannot choose.
+[`dependency`](dependency.vlt.md) leaves out a sidecar it cannot choose. When cargo
+answers nothing, because it is missing, fails, or cannot be started at all (the seed runs
+under WASI, which has no processes), nothing is cached, so a later run with cargo asks
+again.
 
 ```voltaic
 pub package_dirs : &Path -> Vec (String, String, PathBuf)
@@ -67,8 +70,10 @@ package_dirs from =
 pub refresh_packages : &Path -> &Path -> Vec (String, String, PathBuf)
 refresh_packages root cache =
   printed = cargo_metadata root
-  listed  = unique $ located $ manifests_of $ &printed
-  text    = render_packages $ listed.as_slice!
+  | printed.is_empty! =
+    return Vec.new!
+  listed = unique $ located $ manifests_of $ &printed
+  text   = render_packages $ listed.as_slice!
   | cache.parent! is Some dir and (std.fs.create_dir_all dir).is_ok! =
     scratch = cache.with_extension (format "{(std.process.id ())}.tmp")
     | (std.fs.write (&scratch) text).is_ok! =

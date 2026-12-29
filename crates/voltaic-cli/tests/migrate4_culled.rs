@@ -33,7 +33,10 @@ fn migrates(name: &str, rewrite: Rewrite, gone: &str) {
   let path = fixture(&format!("{name}.vlt.md"));
   let page = read(&path);
   let outcome = migrate_text(&path, &page, &[rewrite], no_sidecar);
-  assert_eq!(outcome.stopped, None, "{name}: the rewrite should pass its gate");
+  assert_eq!(
+    outcome.stopped, None,
+    "{name}: the rewrite should pass its gate"
+  );
   assert_eq!(outcome.applied, vec![rewrite.name]);
   assert_eq!(
     prose_of(&path, &outcome.text),

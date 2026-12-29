@@ -36,10 +36,7 @@ fn every_fixture_runs_and_prints_its_expectation() {
   if support::skip_without_rustc("every_fixture_runs_and_prints_its_expectation") {
     return;
   }
-  for name in [
-    "literate_receiver_prose",
-    "literate_bare_cr",
-  ] {
+  for name in ["literate_receiver_prose", "literate_bare_cr"] {
     let source = fixture(&format!("{name}.vlt.md"));
     let expected = std::fs::read_to_string(source.with_file_name(format!("{name}.stdout")))
       .expect("should read the expectation");

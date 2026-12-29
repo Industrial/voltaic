@@ -49,7 +49,7 @@ synonym_rewrite _path text =
     reason: "the file does not parse, so its pattern synonyms cannot be found".to_string!)
   synonyms : Vec Synonym = (parsed.items.iter!.filter_map (item -> synonym_declared text item)).collect!
   | synonyms.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new!)
+    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok tokens = voltaic_lexer.lex text else return Err (Refusal
     line: None
     reason: "the file does not lex, so its pattern synonyms cannot be found".to_string!)
@@ -70,7 +70,7 @@ synonym_rewrite _path text =
   loop
     Some edit = it.next () else break
     current.replace_range (edit.0..edit.1) edit.2.as_str!
-  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new!)
+  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 synonym_declared : &str -> &Item -> Option Synonym
 synonym_declared text item =
@@ -92,8 +92,8 @@ token itself, or through its closing bracket.
 synonym_use : &str -> &[Token] -> usize -> &[Synonym] -> Option (usize, usize, String)
 synonym_use text tokens at synonyms =
   TokenKind.Ident name = tokens[at].kind.clone! else return None
-  Some synonym = synonyms.iter!.find (s -> s.name == name) else return None
-  start = tokens[at].span.0
+  synonym = (synonyms.iter!.find (s -> s.name == name))?
+  start   = tokens[at].span.0
   | synonyms.iter!.any (s -> s.span.0 <= start and start < s.span.1) =
     return None
   arguments : Vec String = Vec.new!
@@ -102,7 +102,7 @@ synonym_use text tokens at synonyms =
   loop
     | arguments.len! == synonym.params.len! =
       break
-    Some last = synonym_argument tokens next else return None
+    last = (synonym_argument tokens next)?
     arguments.push text[tokens[next].span.0..tokens[last].span.1].to_string!
     end  = tokens[last].span.1
     next = last + 1
@@ -117,7 +117,7 @@ synonym_use text tokens at synonyms =
 
 synonym_argument : &[Token] -> usize -> Option usize
 synonym_argument tokens at =
-  Some first = tokens.get at else return None
+  first = (tokens.get at)?
   | first.kind is TokenKind.Ident _ or TokenKind.Int _ or TokenKind.Float _ or TokenKind.Char _ or TokenKind.Str { .. } =
     return Some at
   | not (first.kind is TokenKind.LParen or TokenKind.LBracket)                                                          =
@@ -125,7 +125,7 @@ synonym_argument tokens at =
   depth = 0
   i     = at
   loop
-    Some t = tokens.get i else return None
+    t = (tokens.get i)?
     | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
       depth += 1
     | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
