@@ -141,6 +141,50 @@ fn lsp_providers(root: &Path) -> Vec<String> {
   out
 }
 
+/// Per crate with a `vlt/`: its `panic` and `diverge` exception counts and the
+/// reason, from `crates/voltaic-cli/tests/certify/` (#540), plus the totals.
+///
+/// Read from the list rather than measured again: `certify.rs` already holds
+/// the list equal to the compiler's answer, and running `sig --deny` over every
+/// crate twice would double the cost of the gate for the same number.
+#[allow(clippy::type_complexity)]
+fn certification(root: &Path) -> (Vec<(String, usize, usize, String)>, usize, usize) {
+  let dir = root.join("crates/voltaic-cli/tests/certify");
+  let listed = std::fs::read_to_string(dir.join("exceptions.txt")).unwrap_or_default();
+  let reasons = std::fs::read_to_string(dir.join("reasons.txt")).unwrap_or_default();
+  let mut names: Vec<String> = std::fs::read_dir(root.join("crates"))
+    .expect("should read crates/")
+    .flatten()
+    .filter(|e| e.path().join("vlt").is_dir())
+    .map(|e| e.file_name().to_string_lossy().into_owned())
+    .collect();
+  names.sort();
+  let mut out = Vec::new();
+  let (mut panics, mut diverges) = (0, 0);
+  for name in names {
+    let prefix = format!("{name}/");
+    let mut p = 0;
+    let mut d = 0;
+    for line in listed.lines().filter(|l| l.starts_with(&prefix)) {
+      match line.rsplit('\t').next() {
+        Some("panic") => p += 1,
+        Some("diverge") => d += 1,
+        _ => {}
+      }
+    }
+    let why = reasons
+      .lines()
+      .filter(|l| !l.starts_with('#'))
+      .find_map(|l| l.strip_prefix(&format!("{name}\t")))
+      .unwrap_or_default()
+      .to_owned();
+    panics += p;
+    diverges += d;
+    out.push((name, p, d, why));
+  }
+  (out, panics, diverges)
+}
+
 /// Crates per generation, from `seed/GENERATION`, and which generations still
 /// have a blob in `seed/`.
 ///
@@ -426,6 +470,38 @@ fn render(root: &Path) -> String {
     "\nFull grading, with the nearest working alternative for each: \
      `docs/GRAMMAR.md`. Deliberate refusals are a different thing and live in \
      `docs/DECLINED.md`.\n",
+  );
+
+  out.push_str("\n---\n\n## Certification\n\n");
+  let (certified, panics, diverges) = certification(root);
+  let _ = writeln!(
+    out,
+    "The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` \
+     (Industrial/voltaic#540). Each count is a definition whose inferred row carries the \
+     effect, read from `crates/voltaic-cli/tests/certify/exceptions.txt`, which \
+     `crates/voltaic-cli/tests/certify.rs` holds equal to what the compiler infers now. That \
+     test is the **ratchet**: a new exception fails it until it is added to the list by hand, \
+     and a removed one fails it until the list shrinks. Doc 138 §5 sets the 4.0 target at no \
+     increase; driving a crate to zero is 4.x work. The reasons are \
+     `crates/voltaic-cli/tests/certify/reasons.txt`.\n\n\
+     | Crate | `panic` | `diverge` | Why |\n|---|---:|---:|---|"
+  );
+  for (name, p, d, why) in &certified {
+    let why = if why.is_empty() {
+      "certified: no exception"
+    } else {
+      why
+    };
+    let _ = writeln!(out, "| `{name}` | {p} | {d} | {why} |");
+  }
+  let _ = writeln!(out, "| **total** | **{panics}** | **{diverges}** | |");
+  out.push_str(
+    "\nThe rows are Lattice's, so a clean count is clean **as inferred**: `panic` counts \
+     `unwrap`, `expect`, `unwrap_err`, `must`, a `!` discharge, a broadcast whose shapes may not match and a runtime-checked \
+     promise, not indexing or overflow, and every blind spot doc 93 §10.12 restates (a `rust` block, a \
+     verbatim macro body, a method Lattice does not know) passes unseen. `diverge` errs the \
+     other way: a `loop` with no termination proof counts, and so does recursion that is not \
+     structural within one function.\n",
   );
 
   out.push_str(
