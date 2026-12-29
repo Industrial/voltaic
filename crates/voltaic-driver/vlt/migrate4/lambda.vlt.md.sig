@@ -10,4 +10,4 @@ type_end : &[Token] -> usize -> usize ! mut at + mut depth + mut i + diverge @ t
 after_group : &[Token] -> usize -> usize ! mut depth + mut i + diverge @ toks shared, at shared
 applied : &str -> Vec<(usize, usize, String)> -> String @ text shared, edits shared
 LAMBDA : Rewrite
-hash vh1:ac221846bfed4223c478ecc366c6b39ac1abb76680bea338e5bed4c7093bbabe LAMBDA
+hash vh1:d2533b0e75e6be135c6722ac0e7268c3f132c6079d2850baf5d89791b11bc30a LAMBDA

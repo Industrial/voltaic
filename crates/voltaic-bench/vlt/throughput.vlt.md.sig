@@ -2,5 +2,5 @@
 edition 4.0
 throughput : &str -> u32 -> Option<(Duration, Duration)> ! none + io @ source shared, runs shared
 transpile : &str -> Option<String> ! none @ source shared
-hash vh1:5f966072eb046f8c4b2238ae548d5ebbc1e0b22ca30b718bd8f265a56e79103b throughput
-hash vh1:78bb5a78448b398c52defe7f880170ae3c48396225d393b54f8d780c4f763bd4 transpile
+hash vh1:2d79951719d166d608d60ea10b6d8b1f26e8f51560bb6928c5f166003803fa0d throughput
+hash vh1:584f78a53b8fe5a35d6a16470bb66a0a06856f0e26d5bf57b2fb26b1fbb08fce transpile

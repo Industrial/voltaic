@@ -4,4 +4,4 @@ move_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal @ path
 without_move : &str -> &[voltaic_ast::Span] -> String @ text shared, found shared
 keyword_before : &str -> usize -> Option<std::ops::Range<usize>> ! none @ text shared, start shared
 MOVE : Rewrite
-hash vh1:b6e9898983452ef1b3a0dd639bc25123bad6374de55fc885e6020fdf5956c2aa MOVE
+hash vh1:af3986e03c19710de3b8d4fbce9dd3d1263f73fabe6fb059bfc42ae87b196016 MOVE

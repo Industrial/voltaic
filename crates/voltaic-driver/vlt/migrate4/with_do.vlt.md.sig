@@ -6,4 +6,4 @@ bound_name : &str -> Option<(String, String)> ! none @ trimmed shared
 last_bind : &[String] -> usize -> Option<usize> ! none + mut at + diverge @ lines shared, before shared
 lambda_bind : &mut Vec<String> -> usize -> () ! mut end + mut i + diverge @ lines shared, at shared
 WITH_DO : Rewrite
-hash vh1:2e6d9124b76788435119638d4c1c7e312c4a8cf48bbce9f414ee5570c24125c2 WITH_DO
+hash vh1:82b6a88a3941be3f2bd2d667e0a471071aa112660417cd0de00382325286c35a WITH_DO

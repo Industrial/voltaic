@@ -3,7 +3,7 @@ edition 4.0
 published_source : &Program -> &str -> String @ program shared, source shared
 published_source_with : &Program -> &str -> &[String] -> String @ program shared, source shared, extra shared
 kinded_of : &[Item] -> Vec<String> @ items shared
-sidecar_text : String -> &Path -> String ! io + mut climbed + mut end + mut here + mut offset + diverge @ rendered owned, input shared
+sidecar_text : String -> &Path -> String ! io + mut climbed + mut end + mut file + mut here + mut offset + diverge @ rendered owned, input shared
 read_published : &str -> (String, Vec<(String, String)>) @ text shared
 published : &Item -> &[String] -> bool @ item owned, kinded owned
 slice : &str -> Span -> &str @ source shared, at shared
@@ -29,7 +29,8 @@ Home.program field
 Home.names field
 Home.escaped field
 hash vh1:1f896b1613d1f69a8feed8aab45ecac918533ba0addadf9e9253057440a95609 Imported
-hash vh1:a5bc927fa1e40b9e2983fa2c0fe61b173187b09f578e4127a231aaefe1d80a72 published_source
-hash vh1:1803a9b9e50b8826c08b8d93ebe93ce3dedf1e91d28ed3d697bd5d0a1e5ee7eb sidecar_text
-hash vh1:7a994f472cae1a939cccf1052374417fb5f265dc2add922c17894d2d7a235851 import_templates
-hash vh1:3c7b1eb8017138dd67d43d841721ecd2341f7c69936e390ea2ca4bf94f15d982 inject
+hash vh1:66c1a405c3cf48f5f89baf8ba7087c7c17f1d594498e41c0671db840c7b5907b published_source
+hash vh1:12b3f71a5553a79f7fbae0beeacbb287c0227876e6463575427739b3d112537b published_source_with
+hash vh1:0e9e86af37d6860f4539e5f152bea199c48b5486fd7726a6c1cbba8cdb611a3b sidecar_text
+hash vh1:e65518db83d168702f0e8cbd9fb464416b8672eb5dd2a0ffac12ae04ba6b6d6e import_templates
+hash vh1:199683dd1704eb3cd27fc556aa9b6ae01cf65ac9c6f27b1b68fa30c39be32336 inject

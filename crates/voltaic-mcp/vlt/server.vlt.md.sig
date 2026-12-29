@@ -19,4 +19,4 @@ Server.voltaic_reference method
 Server.get_info method
 instance ServerHandler Server
 hash vh1:8b412fc28f9f04ee59993a28a0f9ee3726ae291856baea3d7f0788870c3fe79b Server
-hash vh1:d37557732561fe3a0cfd8eac416fff2d57e150443886691d4ee362cc9670e1ea server_content
+hash vh1:add1bea29ac9d2d0e09f6a391d21d1384a077a313889316d16b5da6444a7d2c2 server_content

@@ -7,5 +7,5 @@ formatted : &str -> String -> String ! mut at + mut end + mut near + mut start +
 blanks_only : &str -> &str -> bool @ left shared, right shared
 touched_runs : &[&str] -> &[&str] -> Vec<bool> ! mut at + mut end + mut near + mut start + diverge @ was shared, now shared
 MUT : Rewrite
-hash vh1:e0f09b234f9064088eaa70134c39d2cfd76567851e75e69e30984492b4daae4a MUT
+hash vh1:542756a44d040a902edb6771286439c61b4bc6b7a15e7dc6d4469fd9511b2d73 MUT
 hash vh1:d4d06a407d9eff96324f9a9c9e72b0b3442bdfe7178133ce3b88e3bfbc1dd022 formatted

@@ -1,6 +1,6 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse : &str -> Option<Port> ! none + diverge @ text shared
+parse : &str -> Option<Port> ! none @ text shared
 Port.0 field
 Port.parse method
 Port refines it.0 >= 1 and it.0 <= 49151 by Port::parse

@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 synonym_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut end + mut i + mut last + mut next + diverge @ _path shared, text shared
 synonym_declared : &str -> &Item -> Option<Synonym> ! none @ text shared, item shared
 synonym_use : &str -> &[Token] -> usize -> &[Synonym] -> Option<(usize, usize, String)> ! none + mut depth + mut end + mut i + mut last + mut next + diverge @ text shared, tokens shared, at shared, synonyms shared
@@ -11,3 +12,4 @@ Synonym.name field
 Synonym.params field
 Synonym.body field
 Synonym.span field
+hash vh1:3cc8feb275ae3dd07697b38496eb3d2d191651090bb9a14fd6799ac2a9447a30 SYNONYM_INLINED
