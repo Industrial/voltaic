@@ -139,16 +139,18 @@ unpublished_members from =
   found
 ```
 
-`declared_elsewhere` lists the types an outcome mentions that are declared as `data`
-in another directory of the crate.
+`declared_elsewhere` adds to `known` the types an outcome's conflicts mention that are
+declared as `data` in another directory of the crate, and the aliases declared there with
+`type`, and answers whether it added any. An alias is taken only under its own name, so
+an import that renames it adds nothing ([#624](https://github.com/Industrial/voltaic/issues/624)).
 
 ```voltaic
-pub declared_elsewhere : &Program -> &Path -> &voltaic_lattice.Outcome -> &Declarations -> Vec String
+pub declared_elsewhere : &Program -> &Path -> &voltaic_lattice.Outcome -> &mut Declarations -> bool
 declared_elsewhere program from outcome known =
   wanted : Vec String = Vec.new!
   found : Vec String  = Vec.new!
   | not outcome.failures.iter!.any (f -> f.mismatch.is_ground_conflict!) =
-    return found
+    return false
   imports = crate.dependency.imported_paths program
   mut it = outcome.failures.iter!
   loop
@@ -160,14 +162,22 @@ declared_elsewhere program from outcome known =
         | not known.types.contains left and not wanted.contains left = wanted.push left.clone!
 
         | not known.types.contains right and not wanted.contains right = wanted.push right.clone!
+  added = false
   mut it2 = imports.into_iter ()
   loop
     Some pair = it2.next () else break
     | not wanted.contains (&pair.1) or found.contains (&pair.1) = ()
     | declaring_dir (&pair.0) from is Some dir                  =
       last = (pair.0.rsplit "::").next!.unwrap_or (&pair.0)
-      | declares_data (&dir) last = found.push pair.1.clone!
-  found
+      found.push pair.1.clone!
+      | declared_in (&dir) last is Some aliases =
+        | aliases.is_empty!      =
+          known.types.push pair.1.clone!
+          added = true
+        | last == pair.1.as_str! =
+          known.aliases.extend aliases
+          added = true
+  added
 
 declaring_dir : &str -> &Path -> Option PathBuf
 declaring_dir path from =
@@ -179,12 +189,20 @@ declaring_dir path from =
   | dir.is_dir! =
     return Some dir
   None
+```
 
-declares_data : &Path -> &str -> bool
-declares_data dir name =
+`declared_in` answers how the sources in a directory declare a name: no aliases for a
+`data` type, the aliases of that name when one declares it with `type`, and nothing when
+none declares it. An alias wins over a `data` of the same name, since reading it as one
+type is what keeps a valid program from a false conflict.
+
+```voltaic
+declared_in : &Path -> &str -> Option (Vec voltaic_lattice.Alias)
+declared_in dir name =
   mut sources : Vec PathBuf = Vec.new!
   gather_all dir $ sources
-  declared = false
+  declared    = false
+  mut aliases = Vec.new!
   mut it = sources.into_iter ()
   loop
     Some path = it.next () else break
@@ -192,16 +210,17 @@ declares_data dir name =
       | not raw.contains name = ()
       | _                     =
         text = crate.literate.voltaic_text (&path) raw
-        Ok program = voltaic_parser.parse_source $ &text else return false
+        Ok program = voltaic_parser.parse_source $ &text else return None
         mut it1 = program.items.iter!
         loop
           Some item = it1.next () else break
-          | item is Item.Type a and a.name.text == name =
-            return false
+          | item is Item.Type a and a.name.text == name = aliases.extend ((voltaic_lattice.collect $ &program).aliases.into_iter!.filter (held -> held.name == name))
 
           | item is Item.Data d and d.name.text == name =
             declared = true
-  declared
+  | not aliases.is_empty! = Some aliases
+  | declared              = Some Vec.new!
+  | _                     = None
 ```
 
 Directory walks, and `written_shape`, which reads the shape off a written return type.

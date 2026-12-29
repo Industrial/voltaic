@@ -1,4 +1,4 @@
--- Industrial/voltaic#624: `Conn` is an alias of `Db` in the sibling file, so the two names are one type and the program is valid Rust. Lattice does not read a sibling's alias, sees two names, and cannot tell this from a conflict; it carries on only where both names are `data` declarations, so this file is still `VLT0168` and the holes want writing.
+-- Industrial/voltaic#624: `Conn` is an alias of `Db` in the sibling file, so the two names are one type and the program is valid Rust. Lattice reads the sibling's alias as it reads the file's own, so the conflict between the two names is gone and the holes take `Db`.
 import crate::caps::{Conn, Db}
 
 data Eff a e r = Eff a (Option e) (Vec r)

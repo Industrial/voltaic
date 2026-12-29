@@ -107,7 +107,7 @@ pub import capability.{Capabilities, Handler, Operation, Reach, capabilities}
 pub import conflict.{ModeConflict, mode_conflicts}
 pub import constraint.{Constraint, Obligation}
 pub import contract.{Checked, Equation, Measure, Problem, SUBJECT, Schema, checked_types, measures, schema_of}
-pub import declarations.{Declarations, Member, MemberKind, Requirement, collect, collect_with}
+pub import declarations.{Alias, Declarations, Member, MemberKind, Requirement, collect, collect_with}
 pub import discharge.{Discharge, Lowering}
 pub import driver.{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, solve, solve_with}
 pub import effect.{ALPHABET, Effect}

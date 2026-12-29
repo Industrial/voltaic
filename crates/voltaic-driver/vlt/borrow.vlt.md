@@ -849,11 +849,10 @@ inferring path text =
   found.known.types.extend (published.types.iter!.cloned!)
   found.known.fallible.extend published.fallible.clone!
   first   = voltaic_lattice.solve_with (&found.store) (&found.known)
-  foreign = crate.resolve.declared_elsewhere (&program) path (&first) (&found.known)
-  found.known.types.extend (foreign.iter!.cloned!)
+  foreign = crate.resolve.declared_elsewhere (&program) path (&first) (&mut found.known)
   outcome =
-    | foreign.is_empty! = first
-    | _                 = voltaic_lattice.solve_with (&found.store) (&found.known)
+    | not foreign = first
+    | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
   | crate.discharge.opted_in (&program) and crate.discharge.unsigned_free (&program) =
     _       = crate.discharge.propagate (&mut program) $ &found.known
     again   = crate.annotate.rewalked (&program) path $ &published
