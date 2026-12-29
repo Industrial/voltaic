@@ -35,10 +35,10 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 754 | 576 |
-| `voltaic-cli` | 12777 | 32641 |
+| `voltaic-cli` | 12777 | 32671 |
 | `voltaic-dap` | 1225 | 308 |
 | `voltaic-diag` | 1538 | 176 |
-| `voltaic-driver` | 48826 | 3056 |
+| `voltaic-driver` | 49059 | 3071 |
 | `voltaic-emit` | 6481 | 4847 |
 | `voltaic-fmt` | 4556 | 3076 |
 | `voltaic-fuzz` | 107 | 468 |
@@ -50,7 +50,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-parser` | 13711 | 1252 |
 | `voltaic-seed` | 178 | 1439 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **127850** | **60614** |
+| **total** | **128083** | **60659** |
 
 ---
 
@@ -71,31 +71,27 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt`, `*.vlt.md` | 101 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 100 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 283 | the diagnostic a bad program gets |
+| `examples/*.vlt`, `*.vlt.md` | 104 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 103 | the generated Rust, as exact text |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 279 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
 | `crates/voltaic-cli/tests/sidecar/*.sig` | 9 | the published signature, as exact text |
-| `tests/unreachable/*.vlt` | 7 | the gaps below, asserted to **still fail** |
-| `benchmarks/pairs/*.vlt` | 25 | generated and hand-written Rust, as identical IR |
+| `tests/unreachable/*.vlt` | 3 | the gaps below, asserted to **still fail** |
+| `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 
-**101 examples and 100 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "101 examples, all green" would be rounding up by exactly one file.
+**104 examples and 103 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "104 examples, all green" would be rounding up by exactly one file.
 
 ---
 
 ## Gaps
 
-7 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
+3 Rust constructs a Voltaic program cannot express. Read out of `docs/GRAMMAR.md`'s `UNREACHABLE` rows rather than listed again here, so the two cannot disagree; each has a fixture that the gate asserts **still fails**, so closing a gap breaks the build until both documents are updated.
 
 | Construct | Fixture |
 |---|---|
-| Broadcasting `.+ .- .* ./` | `tests/unreachable/broadcast.vlt.md` |
-| Functional update through a path | `tests/unreachable/over.vlt.md` |
 | Macro definitions | `tests/unreachable/macro_def.vlt.md` |
-| Operator declaration | `tests/unreachable/operator.vlt.md` |
-| Pattern synonyms | `tests/unreachable/synonym.vlt.md` |
 | Qualified paths `<T as Trait>::f` | `tests/unreachable/qualified_path.vlt.md` |
 | deriving templates | `tests/unreachable/template.vlt.md` |
 
