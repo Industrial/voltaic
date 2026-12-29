@@ -7,8 +7,6 @@ difference between two [interfaces](interface.vlt.md) is one `Finding` with the 
 matched and the bump that row asks for, and the verdict is the largest.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lattice.{Change, Judgement, compare}
 
 import crate.interface.Interface

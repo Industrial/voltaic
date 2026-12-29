@@ -5,8 +5,6 @@ voltaic 4 added to the [`sidecar`](sidecar.vlt.md) format. [`docs/INTERFACE.md`]
 is the format's reference.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.sidecar.{INTERFACE_MAJOR, INTERFACE_MINOR, VariantRow, contract_line, refines_line, required_line, top_level_split}
 ```
 

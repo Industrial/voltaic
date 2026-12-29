@@ -5,8 +5,6 @@ change, until it is stopped. A failed build is reported and the watch goes on. T
 design is [doc 17](<../../../docs/17 - 12 - Watcher.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.sync.mpsc
 
 import notify.event.ModifyKind

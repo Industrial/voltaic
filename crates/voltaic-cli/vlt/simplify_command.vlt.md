@@ -6,8 +6,6 @@ It reports, per file and in total, how many signature lines were deleted and how
 load-bearing, and a file the compiler cannot read is refused.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate_command.{replace, settled}
 ```
 

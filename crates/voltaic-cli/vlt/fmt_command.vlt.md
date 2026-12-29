@@ -6,8 +6,6 @@ layout, or with `--check` lists those that are not, and keeps each file's `.vlt.
 current.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.diagnose
 
 import crate.build_command.parse_build_args

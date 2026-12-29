@@ -4,7 +4,9 @@
 //! the binary over scratch copies of the fixtures in `tests/migrate/` and look
 //! at the files afterwards. A pure test cannot observe a write that did not
 //! happen, which is the property that matters most here: a refused file is left
-//! exactly as it was.
+//! exactly as it was. A 2.0 or 0.x file's 4.0 rewrites now run in the same run as
+//! its 3.0 pass (#513); a test of the 3.0 pass alone stops them with
+//! `--only inner_shadow_rename`, the rename the 3.0 pass always ran after it.
 //!
 //! - `pipeline.vlt` is a Voltaic 1 file whose only change is `|>`; its expected
 //!   migration is `pipeline.migrated.vlt`, byte for byte.
@@ -63,7 +65,10 @@ fn stdout(out: &Output) -> String {
 #[test]
 fn an_auto_file_is_rewritten_to_the_expected_migration() {
   let dir = scratch("auto", &[("pipeline.vlt", "pipeline.vlt")]);
-  let out = voltaic(&["migrate", "pipeline.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "pipeline.vlt"],
+    &dir,
+  );
   assert!(
     out.status.success(),
     "{}{}",
@@ -115,7 +120,10 @@ fn a_file_with_a_do_block_migrates_its_other_spellings() {
       ("do_block.vrs", "do_block.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "do_block.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "do_block.vlt"],
+    &dir,
+  );
   let shown = stdout(&out);
   assert!(out.status.success(), "{shown}");
   assert!(shown.contains("do_block.vlt: auto"), "{shown}");
@@ -154,7 +162,7 @@ fn a_file_with_old_strings_and_another_retired_spelling_migrates_in_the_default_
   ];
   for (name, source, record, migrated) in cases {
     let dir = scratch(name, &[(source, source), (record, record)]);
-    let out = voltaic(&["migrate", source], &dir);
+    let out = voltaic(&["migrate", "--only", "inner_shadow_rename", source], &dir);
     assert!(out.status.success(), "{name}: {}", stdout(&out));
     assert!(
       stdout(&out).contains("1 written, 0 refused"),
@@ -183,7 +191,16 @@ fn the_string_reading_is_chosen_under_strict_as_well() {
       ("mixed_literal.vrs", "mixed_literal.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "--strict", "mixed_literal.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "--strict",
+      "mixed_literal.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("mixed_literal.vlt")),
@@ -346,7 +363,15 @@ fn angle_bracket_type_arguments_are_respelled_by_juxtaposition() {
       ("type_arguments.vrs", "type_arguments.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "type_arguments.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "type_arguments.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("type_arguments.vlt")),
@@ -364,7 +389,15 @@ fn catch_and_coalesce_are_respelled_against_the_recorded_rust() {
       ("retired_else.vrs", "retired_else.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "retired_else.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "retired_else.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("retired_else.vlt")),
@@ -383,7 +416,15 @@ fn a_function_tail_try_is_respelled_against_the_recorded_rust() {
       ("retired_try.vrs", "retired_try.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "retired_try.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "retired_try.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("retired_try.vlt")),
@@ -401,7 +442,10 @@ fn export_is_respelled_to_pub_against_the_recorded_rust() {
       ("export_pub.vrs", "export_pub.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "export_pub.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "export_pub.vlt"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("export_pub.vlt")),
@@ -416,7 +460,15 @@ fn export_is_respelled_to_pub_against_the_recorded_rust() {
 #[test]
 fn self_is_respelled_to_it_and_self_type_with_the_rust_unchanged() {
   let dir = scratch("retired_self", &[("retired_self.vlt", "retired_self.vlt")]);
-  let out = voltaic(&["migrate", "retired_self.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "retired_self.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("retired_self.vlt")),
@@ -455,7 +507,10 @@ fn the_retired_spellings_are_respelled_against_the_recorded_rust() {
       ("retired.vrs", "retired.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "retired.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "retired.vlt"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("retired.vlt")),
@@ -557,7 +612,10 @@ fn a_composition_is_manual_and_a_closing_generic_is_not() {
 #[test]
 fn a_sdx_file_is_renamed_and_migrated() {
   let dir = scratch("sdx", &[("pipeline.vlt", "legacy.sdx")]);
-  let out = voltaic(&["migrate", "legacy.sdx"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "legacy.sdx"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert!(!dir.join("legacy.sdx").exists(), "the .sdx is replaced");
   assert_eq!(
@@ -717,7 +775,15 @@ fn a_pipe_in_a_ladder_condition_and_an_interpolated_scrutinee_migrate_under_the_
       ("ladder_pipe.vrs", "ladder_pipe.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "ladder_pipe.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "ladder_pipe.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("ladder_pipe.vlt")),
@@ -754,7 +820,10 @@ fn a_compound_assignment_is_respelled_under_the_gate() {
       ("compound.vrs", "compound.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "compound.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "compound.vlt"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("compound.vlt")),
@@ -772,7 +841,15 @@ fn a_generic_type_name_keeps_its_angle_brackets() {
       ("assoc_generic.vrs", "assoc_generic.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "assoc_generic.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "assoc_generic.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("assoc_generic.vlt")),
@@ -802,6 +879,8 @@ fn original_builds_the_recorded_rust_when_none_sits_beside_the_file() {
   let out = voltaic(
     &[
       "migrate",
+      "--only",
+      "inner_shadow_rename",
       "--original",
       stand_in.to_str().expect("utf-8 path"),
       "ladder_pipe.vlt",
@@ -886,7 +965,10 @@ fn a_multi_line_pipe_chain_migrates_under_the_gate() {
       ("multi_pipe.vrs", "multi_pipe.vrs"),
     ],
   );
-  let out = voltaic(&["migrate", "multi_pipe.vlt"], &dir);
+  let out = voltaic(
+    &["migrate", "--only", "inner_shadow_rename", "multi_pipe.vlt"],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("multi_pipe.vlt")),
@@ -1386,7 +1468,15 @@ fn a_hole_in_a_triple_quoted_string_is_respelled() {
     "self_triple",
     &[("retired_self_triple.vlt", "retired_self_triple.vlt")],
   );
-  let out = voltaic(&["migrate", "retired_self_triple.vlt"], &dir);
+  let out = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "inner_shadow_rename",
+      "retired_self_triple.vlt",
+    ],
+    &dir,
+  );
   assert!(out.status.success(), "{}", stdout(&out));
   assert_eq!(
     read(&dir.join("retired_self_triple.vlt")),

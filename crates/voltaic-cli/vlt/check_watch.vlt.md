@@ -8,8 +8,6 @@ the language server runs the same two passes from
 `crates/voltaic-lsp/vlt/checks.vlt.md`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.sync.mpsc
 import std.sync.mpsc.RecvTimeoutError
 import std.time.{Duration, Instant}

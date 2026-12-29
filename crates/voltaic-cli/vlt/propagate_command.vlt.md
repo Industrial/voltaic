@@ -10,8 +10,6 @@ Its input is 3.x, so it builds every file under `PropagationReading`, the readin
 only a file carrying the attribute propagates, since from 4.0 every file does.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.gate_with
 
 import crate.migrate_command.replace
@@ -19,10 +17,10 @@ import crate.migrate_command.replace
 pub(crate) propagate_command : &[PathBuf] -> bool -> Result () String
 propagate_command files dry_run =
   _reading = voltaic_lattice.PropagationReading.enter!
-  added   = 0
-  kept    = 0
-  dropped = 0
-  stayed  = 0
+  added    = 0
+  kept     = 0
+  dropped  = 0
+  stayed   = 0
   mut it = files.iter!
   loop
     Some path = it.next () else break

@@ -6,8 +6,6 @@ type that cannot be written makes its row absent rather than wrong. What is writ
 what stays opaque is [doc 112 §3](<../../../docs/112 - 114 - Dependency Signatures.md#3-what-is-imported-and-what-is-opaque>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import rustdoc_types.{Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, ItemEnum, Type, WherePredicate}

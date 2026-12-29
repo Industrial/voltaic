@@ -8,8 +8,6 @@ This page writes the revision's copy of some paths into a scratch directory unde
 `target/voltaic/`, and lists and reads the sources on either side.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 ```
 

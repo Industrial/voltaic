@@ -52,7 +52,8 @@ that file meant no propagation where it did not carry the attribute
 ([doc 140 §7.4](<../../../docs/140 - 141 - What Is Implicit.md#74-the-migrator>)). It is
 ambient and thread-local for the reason the driver's `ShadowReading` is: the migrator's
 build cannot thread a flag through the pipeline it calls, and the suite's parallel tests
-must not see each other's.
+must not see each other's. `legacy_reading` says whether it is held, for a rule only 4.0
+reads.
 
 ```voltaic
 pub WRITTEN : &str
@@ -63,6 +64,9 @@ propagates program =
   | program.items.iter!.any (item -> (voltaic_ast.leading item).iter!.any (t -> t.kind == voltaic_ast.TriviaKind.BlankLines and t.text == WRITTEN)) = false
   | LEGACY_PROPAGATION.get!                                                                                                                         = program.items.iter!.any (item -> (voltaic_ast.leading item).iter!.any (t -> (t.kind == voltaic_ast.TriviaKind.Attribute or t.kind == voltaic_ast.TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate"))
   | _                                                                                                                                               = true
+
+pub legacy_reading : bool
+legacy_reading = LEGACY_PROPAGATION.get!
 
 @derive Debug
 pub data PropagationReading

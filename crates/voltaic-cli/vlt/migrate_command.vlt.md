@@ -10,7 +10,10 @@ gate is the generated Rust is
 and the user's guide is [`docs/MIGRATION.md`](<../../../docs/MIGRATION.md>).
 
 A file the 3.0 pass leaves unchanged is already 3.x, and the default pass then runs the
-4.0 rewrites over it, in the registry's order, writing the prefix that passed and naming
+4.0 rewrites over it; a file the 3.0 pass rewrote gets them in the same run, over the text it
+wrote, so an older file arrives at 4.0 in one `voltaic migrate` and is never left as 3.x
+text that 4.0, where every file propagates its errors (#513), reads differently. They run
+in the registry's order, writing the prefix that passed and naming
 the first rewrite that refused
 ([doc 142 §2.4](<../../../docs/142 - 142 - The Turn to Voltaic 4.md#24-one-run>)). A
 literate `.vlt.md` page is only ever 3.x, so it goes to the 4.0 rewrites directly, which
@@ -18,14 +21,13 @@ change its code blocks and leave its prose byte-identical. `--only` and `--until
 slice of the registry.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 import std.process.Command
 
 import serde_json.{Map, Value}
 import voltaic_driver.{Tally, Verdict, classify_code, gate, gate_recorded_with, gate_with}
 
+import crate.migrate_compare.{compounded, compounded_alike, recorded_alike, regrouped, uncommented}
 import crate.run.usage
 import crate.sig_command.built_from
 ```
@@ -145,7 +147,7 @@ migrate_command args =
           crate.diagnostics_json.put (&mut entry) "written" $ Value.Bool done.0
           | done.0     =
             written += 1
-            renamed = ~inner_shadows_renamed path (&parsed) $ &mut entry
+            renamed = ~inner_shadows_renamed path rewrites.as_slice! (&parsed) $ &mut entry
             | &renamed is Err reason = refused.push $ refusal_noted (&shown) reason parsed.json $ &mut entry
           | not done.0 =
             turned = ~fourth path (&source) rewrites.as_slice! (&parsed) $ &mut entry
@@ -285,7 +287,7 @@ migrate_one path source verdict strict original =
   _reading     = voltaic_driver.ShadowReading.enter!
   _propagation = voltaic_lattice.PropagationReading.enter!
   plain        = ~migrated_from path source source strict original
-  moved    = voltaic_driver.legacy_interpolation source
+  moved        = voltaic_driver.legacy_interpolation source
   | plain.is_ok! or moved == source =
     return plain.map_err (reason -> relowered_note source reason)
   again = ~migrated_from path source (&moved) strict original
@@ -313,7 +315,8 @@ A file an older pass has just written is 3.x, and #511 changed what an inner-sco
 means in 3.x, so `inner_shadows_renamed` runs the inner-shadow half of `shadow_rename`
 over it at once, under its `.vlt` name when the pass renamed a `.sdx`: the file then
 means what it meant when it was written
-([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)).
+([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)),
+and the selected 4.0 rewrites follow it in the same `fourth`.
 `fourth` runs the 4.0 rewrites over a 3.x file and writes what passed, with its sidecar,
 unless `--dry-run`, and the file's ledger, `<file>.migrate4`, the record that keeps a later
 invocation from running a rewrite after one that follows it in the order
@@ -368,12 +371,13 @@ site_left site =
 sites_left : &[Value] -> usize
 sites_left entries = (entries.iter!.map (entry -> ((entry.get "manual").and_then Value.as_array).map_or 0 Vec.len)).sum!
 
-inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map String Value -> Result bool String
-inner_shadows_renamed path parsed entry =
-  target   = path.with_extension "vlt"
-  shown    = target.display!.to_string!
-  written  = (std.fs.read_to_string $ &target).map_err (e -> format "error: cannot read {shown}: {e}")
-  rewrites = voltaic_driver.selected (Some "inner_shadow_rename") None
+inner_shadows_renamed : &Path -> &[voltaic_driver.Rewrite] -> &MigrateArgs -> &mut Map String Value -> Result bool String
+inner_shadows_renamed path selected parsed entry =
+  target       = path.with_extension "vlt"
+  shown        = target.display!.to_string!
+  written      = (std.fs.read_to_string $ &target).map_err (e -> format "error: cannot read {shown}: {e}")
+  mut rewrites = voltaic_driver.selected (Some "inner_shadow_rename") None
+  rewrites.extend (selected.iter!.filter (rewrite -> rewrite.name != "inner_shadow_rename"))
   ~fourth (&target) (&written) rewrites.as_slice! parsed entry
 
 sidecar_rendered : &Path -> &str -> Result String String
@@ -589,8 +593,8 @@ members_text spread source column =
 `compared` is the gate the optional passes share. Equal Rust passes; Rust that differs
 only in where a comment sits, in two `impl` blocks merged into one, or in `x = x op v`
 written `x op= v`, passes with a note; anything else is refused with the first
-difference. `compounded` and its helpers rewrite assignments to their compound form,
-`regrouped` sorts the lines inside `impl` blocks, and `uncommented` drops comments.
+difference. The three readings it compares under are in
+[`migrate_compare`](migrate_compare.vlt.md).
 
 ```voltaic
 pub(crate) compared : &Path -> &str -> &str -> Result (Option String) String
@@ -608,63 +612,6 @@ compared path original migrated =
   | compounded (&before) == compounded (&after) =
     return Ok $ Some $ String.from "the generated Rust differs only in `x = x op v` becoming `x op= v`"
   Err $ (voltaic_driver.compare (&before) (&after)).explain!
-
-compounded_alike : &Path -> &str -> &str -> bool
-compounded_alike path original migrated =
-  Ok before = voltaic_driver.transpile path original else return false
-  Ok after = voltaic_driver.transpile path migrated else return false
-  compounded (&before) == compounded (&after)
-
-recorded_alike : &Path -> &str -> &str -> bool
-recorded_alike path recorded migrated =
-  Ok after = voltaic_driver.transpile path migrated else return false
-  compounded recorded == compounded (&after)
-
-compounded : &str -> String
-compounded text =
-  lines : Vec String = (text.lines!.map compound_line).collect!
-  lines.join "\n"
-
-compound_line : &str -> String
-compound_line line =
-  trimmed = line.trim_start!
-  indent  = (line.split_at (line.len! - trimmed.len!)).0
-  Some pair = trimmed.split_once " = " else return line.to_string!
-  place = pair.0
-  rest  = pair.1
-  | place.contains ' ' =
-    return line.to_string!
-  ops   = ["+", "-", "*", "/", "%", "^", "&", "|", "<<", ">>"]
-  found = ops.iter!.find_map (op -> compound_with indent place rest op)
-  found.unwrap_or line.to_string!
-
-compound_with : &str -> &str -> &str -> &str -> Option String
-compound_with indent place rest op =
-  prefix = format "{place} {op} "
-  weak   = [" + ", " - ", " << ", " >> ", " & ", " | ", " ^ ", " == ", " != ", " < ", " > ", " <= ", " >= ", " && ", " || ", " as "]
-  strong = [" * ", " / ", " % "]
-  | rest.strip_prefix prefix.as_str! is Some tail =
-    | weak.iter!.any (bar -> tail.contains bar) or (op == "*" or op == "/" or op == "%") and strong.iter!.any (bar -> tail.contains bar) = None
-    | _                                                                                                                                  = Some $ format "{indent}{place} {op}= {tail}"
-  | _                                             = None
-
-regrouped : &str -> Vec String
-regrouped text =
-  kept : Vec String = Vec.new!
-  mut it = text.lines!
-  loop
-    Some line = it.next () else break
-    | line.trim!.is_empty! or line.trim_start!.starts_with "//" or line == "}}" or line.starts_with "impl " and line.ends_with '{' = ()
-    | _                                                                                                                            =
-      kept.push line.to_string!
-      ()
-  kept.sort!
-  kept
-
-uncommented : &str -> String
-uncommented text =
-  kept : Vec (&str) = (text.lines!.filter (line -> not line.trim_start!.starts_with "//")).collect!
-  kept.join "\n"
 ```
 
 `unformatted` and `unreadable` explain a refusal: a file not in canonical form whose

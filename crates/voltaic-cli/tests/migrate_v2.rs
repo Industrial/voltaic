@@ -7,9 +7,8 @@
 //! 2.0 binary is needed here.
 //!
 //! Each program is migrated the way `docs/MIGRATION.md` §3.11 says, with
-//! `--interpolation` and then the default pass, run until the 4.0 rewrites have
-//! had their turn, and must then build, compile and print what it printed under
-//! 2.0.
+//! `--interpolation` and then the default pass, and must then build, compile and
+//! print what it printed under 2.0.
 //!
 //! Three hold a construct whose 3.0 lowering differs from 2.0's (`??`, `catch`,
 //! `try`), so no respelling keeps their Rust and the gate refuses them. They must be
@@ -31,10 +30,21 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 
 /// Programs a 4.0 rewrite refuses for a reason its design already names, with the
 /// rewrite. Doc 142 §2.4: the file keeps the prefix of rewrites that passed, so it
-/// must still print what it printed. None today: `strings`, which holds
-/// `String::from("inner")` in a string hole, was refused at `dotted` until the
-/// rewrite opened a space before the bracket (#505).
-const REFUSED_4: [(&str, &str); 0] = [];
+/// must still print what it printed. `strings`, which holds `String::from("inner")`
+/// in a string hole, was refused at `dotted` until the rewrite opened a space before
+/// the bracket (#505). Since `voltaic migrate` runs the 4.0 rewrites over the text its
+/// 3.0 pass wrote, in the same run (#513), these six reach a rewrite that names
+/// what is left for a person: an instance with no home until #530 or whose class is
+/// declared below its type, an impl order, a same-depth `:=`, and an update of an
+/// unnamed record.
+const REFUSED_4: [(&str, &str); 6] = [
+  ("binder", "headers"),
+  ("class", "headers"),
+  ("control", "reassign"),
+  ("receiver", "headers"),
+  ("record", "record"),
+  ("specialised", "headers"),
+];
 
 /// Programs holding a construct #536's census removed (`docs/DECLINED.md`): a
 /// declared operator, `over` and a pattern synonym. The first run's 3.x passes
@@ -95,37 +105,21 @@ fn voltaic(args: &[&str], dir: &Path) -> Output {
 
 /// Migrate `<name>.vlt` in `dir` as the guide says. The answer is the default
 /// pass's: whether it succeeded, and what it printed.
-///
-/// A file the 3.0 pass changes gets the 4.0 rewrites on the next run (doc 142
-/// §2.4), so a pass that succeeds is run once more. Without it the file is 3.x
-/// with no `@!voltaic::propagate`, which a 4.0 compiler reads as propagating
-/// (#513): `fallible`'s `n = s.parse () : Result …` would gain a `?`. That run
-/// keeps the prefix of rewrites that passed when one refuses, so its refusal
-/// does not decide the answer; the program must still print what it printed.
 fn migrate(name: &str, dir: &Path) -> (bool, String) {
   let file = format!("{name}.vlt");
   voltaic(&["migrate", "--interpolation", &file], dir);
-  let out = voltaic(&["migrate", &file], dir);
-  let said = format!(
-    "{}{}",
-    String::from_utf8_lossy(&out.stdout),
-    String::from_utf8_lossy(&out.stderr)
-  );
-  if !out.status.success() {
-    return (false, said);
+  let mut out = voltaic(&["migrate", &file], dir);
+  if CULLED.contains(&name) && out.status.success() {
+    out = voltaic(&["migrate", &file], dir);
   }
-  let again = voltaic(&["migrate", &file], dir);
-  if CULLED.contains(&name) {
-    return (
-      again.status.success(),
-      format!(
-        "{}{}",
-        String::from_utf8_lossy(&again.stdout),
-        String::from_utf8_lossy(&again.stderr)
-      ),
-    );
-  }
-  (true, said)
+  (
+    out.status.success(),
+    format!(
+      "{}{}",
+      String::from_utf8_lossy(&out.stdout),
+      String::from_utf8_lossy(&out.stderr)
+    ),
+  )
 }
 
 /// What the migrated `<name>.vlt` prints, or why it does not get that far.

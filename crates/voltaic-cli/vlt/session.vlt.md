@@ -8,8 +8,6 @@ and runs it. `voltaic eval` and `voltaic repl` are its two callers. The design i
 [doc 86 §8.10](<../../../docs/86 - Voltaic 2.md#810-an-expression-is-answered-by-compiling-it>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.{Command, Output}
 
 import voltaic_ast.{Block, ClauseBody, Expr, FnDecl, Item, Pattern, Program}

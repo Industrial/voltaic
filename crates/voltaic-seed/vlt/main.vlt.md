@@ -7,8 +7,6 @@ returns. What the seed is for, and why it is a separate binary, is
 [doc 66 §1](<../../../docs/66 - 72 - The Seed Compiler.md#1-what-this-plan-is>).
 
 ```voltaic
-@!voltaic::propagate
-
 module run
 
 main : ()

@@ -8,8 +8,6 @@ source is gone. `--check` writes nothing and fails when anything is out of date,
 `--rustfmt` formats the output and realigns its source map.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.Write as _
 import std.process.{Command, Stdio}
 

@@ -105,9 +105,9 @@ pub(crate) refactor_command : &[String] -> Result () String
 refactor_command args =
   parsed = (parse_refactor_args args)?
   made =
-    | parsed.kind == "rename" = renamed (&parsed.words[0]) $ &parsed.words[1]
-    | parsed.kind == "move"   = moved (&parsed.words[0]) $ &parsed.words[1]
-    | _                       = reordered (&parsed.words[0]) $ &parsed.words[1..parsed.words.len!]
+    | parsed.kind == "rename" = ~(renamed (&parsed.words[0]) $ &parsed.words[1])
+    | parsed.kind == "move"   = ~(moved (&parsed.words[0]) $ &parsed.words[1])
+    | _                       = ~(reordered (&parsed.words[0]) $ &parsed.words[1..parsed.words.len!])
   | made is Err message =
     | parsed.json =
       show $ &refusal_document (&parsed.words[0]) (&message)

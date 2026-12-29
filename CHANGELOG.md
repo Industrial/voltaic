@@ -188,7 +188,14 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   `propagate_default` rewrite deletes it, right after `propagate`, gated on identical Rust;
   every rewrite before it reads its file as 3.x read propagation (`PropagationReading`),
   so an unarmed 3.x file still migrates to what it meant. The g4 seed is refreshed and the
-  compiler's crates, examples and fixtures drop the attribute.
+  compiler's crates, examples and fixtures drop the attribute. A written `?` the compiler
+  now supplies is `VLT0118` too (a warning until #504), outside a file with an unsigned
+  function, where the `?` still infers its error union; the language server shows each
+  supplied `?` as an inlay hint. The propagated second walk runs in every file, and
+  `voltaic migrate` runs the 4.0 rewrites over a 2.0 file in the same run as its 3.0 pass.
+  Fixed: a `where` function's tail (#763), a call to an `async` function (#764) and a
+  binding returned just below it (#765) no longer get a `?`; a `?` written on a do-bind,
+  which built to `??`, is reported (#762).
 
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0

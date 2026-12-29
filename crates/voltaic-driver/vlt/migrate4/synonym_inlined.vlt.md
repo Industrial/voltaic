@@ -18,8 +18,6 @@ substitution's. The uses and the declarations' lines are
 edited from the last to the first, so the spans before each still hold.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import voltaic_ast.{Item, Span}

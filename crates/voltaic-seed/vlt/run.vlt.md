@@ -7,8 +7,6 @@ its output directory, `report` prints what was written and `tidy` removes the ca
 the driver leaves behind.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.render
 import voltaic_driver.compile_dir_with
 ```

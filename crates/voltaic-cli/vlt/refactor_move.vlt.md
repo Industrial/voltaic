@@ -478,7 +478,7 @@ dropping_import raw text from name =
         rest : Vec String = (taken.entries.iter!.filter (e -> entry_name e != name)).cloned!.collect!
         | not rest.is_empty! = out.push (import_line $ &Import entries: rest ...taken)
         | _                  =
-          skip = out.last!.is_none_or (l -> l.trim!.is_empty! or l.trim_end! == "```voltaic")
+          skip = (~out.last!).is_none_or (l -> l.trim!.is_empty! or l.trim_end! == "```voltaic")
         ()
   | changed = Some $ out.join "\n"
   | _       = None

@@ -7,8 +7,6 @@ reports how many names went and how many stayed, and a file that changed has its
 sidecar rewritten when it has one. `--dry-run` writes nothing.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.gate_with
 
 import crate.migrate_command.replace

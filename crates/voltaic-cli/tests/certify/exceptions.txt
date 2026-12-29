@@ -296,6 +296,8 @@ voltaic-driver/vlt/dependency.vlt.md	manifest_names	diverge
 voltaic-driver/vlt/dependency.vlt.md	members_in	diverge
 voltaic-driver/vlt/discharge.vlt.md	ambiguous	diverge
 voltaic-driver/vlt/discharge.vlt.md	bare	diverge
+voltaic-driver/vlt/discharge.vlt.md	cover_local_tails	diverge
+voltaic-driver/vlt/discharge.vlt.md	cover_returned_binding	diverge
 voltaic-driver/vlt/discharge.vlt.md	cover_source	diverge
 voltaic-driver/vlt/discharge.vlt.md	cover_tail	diverge
 voltaic-driver/vlt/discharge.vlt.md	cover_tail_block	diverge
@@ -725,7 +727,6 @@ voltaic-driver/vlt/realign.vlt.md	agree	diverge
 voltaic-driver/vlt/realign.vlt.md	realign	diverge
 voltaic-driver/vlt/realign.vlt.md	resync	diverge
 voltaic-driver/vlt/remap.vlt.md	macro_body_note	diverge
-voltaic-driver/vlt/remap.vlt.md	parse	diverge
 voltaic-driver/vlt/remap.vlt.md	parsed_map	panic
 voltaic-driver/vlt/remap.vlt.md	refine_col	diverge
 voltaic-driver/vlt/remap.vlt.md	remap	diverge

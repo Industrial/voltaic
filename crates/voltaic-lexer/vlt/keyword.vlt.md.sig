@@ -43,6 +43,6 @@ Keyword.Rust variant 0
 Keyword.Unsafe variant 0
 Keyword.Extern variant 0
 Keyword.Union variant 0
-hash vh1:cec4742f0c0a5bc823a22d2f205246cfd3429f6ce3fe0a04587feb45a245ab85 Keyword
-hash vh1:fd0bdfc17392792b736b2cbaae518276adb577e9ddd2e2b0d40db457f8be6a5d Keyword::text
+hash vh1:817d53c64830454629f64fa2d69f896d550155e53b810feee9e94027c5bb0930 Keyword
+hash vh1:bc01167890ea53d695cb8b8b3b310757e9bae9f7b954d39b0e0fdfbb75ae3adf Keyword::text
 hash vh1:9592e670fa9e38a431adce5cbc0b4d02ae38e964cb318007298c46cdf5dff985 Keyword::from_text

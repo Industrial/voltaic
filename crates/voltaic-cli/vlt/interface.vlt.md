@@ -8,8 +8,6 @@ commands read a 3.x sidecar now and a 4.0 interface file once one is written
 ([doc 143 §1.3](<../../../docs/143 - The Workspace and the Freeze.md#13-the-format-and-its-version>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lattice.{Sidecar, read_sidecar}
 ```
 

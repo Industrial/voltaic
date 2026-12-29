@@ -103,7 +103,7 @@ prints `reached`, which shows the failure stopped at `failed_parse`.
 ```voltaic
 failed_parse : Result i32 String
 failed_parse =
-  a = (parse_it "no")?
+  a = parse_it "no"
   Ok a
 
 after_a_failed_try : &'static str

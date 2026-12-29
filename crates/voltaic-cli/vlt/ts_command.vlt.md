@@ -7,8 +7,6 @@ what was printed and every declaration that was not, with the reason, on standar
 or as a JSON document with `--json`.
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.Value
 import voltaic_driver.diagnose
 

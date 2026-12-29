@@ -851,9 +851,8 @@ inferring path text =
   outcome =
     | not foreign = first
     | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
-  | crate.discharge.opted_in (&program) and crate.discharge.unsigned_free (&program) =
-    _       = crate.discharge.propagate (&mut program) $ &found.known
-    again   = crate.annotate.rewalked (&program) path $ &published
+  | crate.discharge.opted_in $ &program =
+    again   = crate.annotate.propagated_walk (&mut program) path (&found.known) $ &published
     found   = again.0
     outcome = again.1
   Some (program, voltaic_lattice.Query report: found outcome: outcome)
@@ -984,7 +983,10 @@ closures_of program =
 does not spell, for [the language server's inlay hints](../../voltaic-lsp/vlt/implicit.vlt.md)
 (doc 141 §2): the byte offset, the text the Rust has there, and what inferred it. A borrow
 is `&` or `&mut ` before its argument (#514), a binding made `mut` is `mut ` before its
-binder (#518), and a closure made `move` is `move ` before it (#519). It runs the same
+binder (#518), a closure made `move` is `move ` before it (#519), and a call that passes its
+error up is `?` after it (#513,
+[doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)), at each
+site [`propagation_edits`](discharge.vlt.md) marks. It runs the same
 inferences as the build, in the build's order: the borrows are lent first, because an
 inferred `&mut` is itself a mutating use. A literate page is read through its Voltaic text,
 which keeps every line: an offset there is moved to the same line and column of the page
@@ -1020,6 +1022,11 @@ implicit_marks path source =
   loop
     Some at = moves.next () else break
     found.push (at.0, "move ".to_string!, "this closure escapes and would borrow a capture (#519)")
+  | voltaic_parser.parse_source_accepting_self (&text) is Ok parsed =
+    mut sites = (crate.discharge.propagation_edits (&parsed) path).marks.into_iter ()
+    loop
+      Some site = sites.next () else break
+      found.push (site.1, "?".to_string!, "this call can fail, and its error is passed up (#513)")
   found.sort!
   shown : Vec (usize, String, &'static str) = (found.into_iter!.map (m -> (on_source (&text) source m.0, m.1, m.2))).collect!
   shown

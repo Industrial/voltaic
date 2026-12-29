@@ -1,6 +1,13 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 lint : &Path -> &str -> Option<&Program> -> Vec<Diagnostic> ! diverge @ path shared, source shared, program shared
+PROPAGATE_MESSAGE : &str
+QUESTION_MESSAGE : &str
+QUESTION_HELP : &str
+PROPAGATE_HELP : &str
+supplied_questions : &Program -> &Path -> &str -> Vec<Span> @ program shared, path shared, source shared
+question_at : &str -> (usize, usize) -> Option<Span> ! none @ source shared, site shared
+propagate_attributes : &Program -> Vec<Span> @ program shared
 allow_pragma : &Trivia -> Lint -> bool ! none + diverge @ trivium shared, lint shared
 attribute_pragma : &Trivia -> Option<Lint> ! none @ trivium_attribute_pragma shared
 trivium_attribute_pragma : TriviaKind -> &str -> Trivia @ kind owned, text shared
@@ -12,8 +19,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it unique, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it unique, stmts shared
-item : ?262 -> &Item -> () @ it unique, __vlt_a1 shared
-stmts : ?265 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
+item : ?343 -> &Item -> () @ it unique, __vlt_a1 shared
+stmts : ?346 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
 typo_message : &str -> &(Span, String, String, Span) -> String @ source shared, site shared
 typo_help : &(Span, String, String, Span) -> String @ site shared
 shadow_message : &str -> String @ name shared
@@ -39,7 +46,11 @@ instance ProgramWalk PragmaWalk
 instance ProgramWalk ShadowWalk
 ProgramWalk.item requires &mut self -> &Item -> ()
 ProgramWalk.stmts requires &mut self -> &[Stmt] -> ()
-hash vh1:a1cdce2b7c2230ea67ae3d28c227f3679ded231e14a13b79a5d8dc829ca88b15 lint
+hash vh1:d4ddf7c45583c8ee5c8425a733184b5b29f56061f3b5d123d1778ae93cd04e40 lint
+hash vh1:5c05abfdbd09f0519338217627b11866805a51f3445fa0a6043f9a3063aad370 PROPAGATE_MESSAGE
+hash vh1:6f42c0ebb285f9bb7964cdab4b9f692390aa8c48bbe2b38766c02874c770d0cc QUESTION_MESSAGE
+hash vh1:1527a33e45edc750f955e585894b9a851a1bf8ddbaa58c02c582653a24b952d8 QUESTION_HELP
+hash vh1:e8b81f1222a3058a7c9d6ab79eea8ba1a8a9823f1271aaf3da322720e64bcdcd PROPAGATE_HELP
 hash vh1:da917a2b9ebf990c9ada4ba7d5ad7406ff6d701f47f3a129bcc38f76036d761d allow_pragma
 hash vh1:afab0c31879ffb8b7a92e3247ebc6d7021e77ae94c51dd1a1fbfff11d81fc60e attribute_pragma
 hash vh1:9fc432ab7a9ef24717790883ed05279aaeac5869d3d1e62c61ec62fec56936d9 binding_name

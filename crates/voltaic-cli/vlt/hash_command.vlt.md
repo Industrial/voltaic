@@ -10,8 +10,6 @@ interface file, and `--check` fails when that section is stale
 over.
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 import voltaic_driver.{DefinitionHash, hash_files, hash_sidecar_text, interface_hashes}
 

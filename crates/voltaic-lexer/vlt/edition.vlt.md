@@ -21,8 +21,6 @@ registered in the same page. `every_edition_difference_is_registered` in `voltai
 tests holds the code to that, by refusing a named edition anywhere else.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone Copy PartialEq Eq PartialOrd Ord Hash
 pub data Edition
   = FourZero

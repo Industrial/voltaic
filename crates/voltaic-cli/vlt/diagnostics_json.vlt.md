@@ -6,8 +6,6 @@ those of `voltaic_diag::Wire`, so the CLI and the MCP server write the same entr
 format is [`docs/JSON_OUTPUT.md`](<../../../docs/JSON_OUTPUT.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 
 pub(crate) const SCHEMA : u64 = voltaic_diag.WIRE_SCHEMA

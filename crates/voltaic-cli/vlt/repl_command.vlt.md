@@ -6,8 +6,6 @@ input is a definition, which the session keeps, a value bound to a bare name, an
 expression, or a command starting with `:`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.{BufRead as _, IsTerminal as _, Write as _}
 
 import crate.eval_command.print_answer

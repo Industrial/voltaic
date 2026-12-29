@@ -69,7 +69,9 @@ STD_ABSENT = &["pop", "first", "last", "get", "find", "position", "next", "strip
 ```
 
 How the plan's tables are filled: from Lattice's outcome, from the declarations, and
-from the program's own signatures.
+from the program's own signatures. An `async` function of the file is left out of them
+(`async_names`): a call to it is a future, which only an await resolves to the `Result`, so
+the call itself never propagates (#764).
 
 ```voltaic
 typed_shapes : &Store -> &Outcome -> std.collections.BTreeMap Span u8
@@ -117,12 +119,13 @@ method_shape plan e =
 
 known_with : &Program -> &Declarations -> Vec (String, bool)
 known_with program declared =
-  found = known_in program
+  found        = known_in program
+  asynchronous = async_names program
   mut it = declared.fallible.iter!
   loop
     Some k = it.next () else break
-    | k.1 == 0 or found.iter!.any (f -> f.0 == k.0) = ()
-    | _                                             = found.push (k.0.clone!, k.1 == 1)
+    | k.1 == 0 or found.iter!.any (f -> f.0 == k.0) or asynchronous.contains (&k.0) = ()
+    | _                                                                             = found.push (k.0.clone!, k.1 == 1)
   mut it = (crate.dependency.imported_paths program).into_iter ()
   loop
     Some pair = it.next () else break
@@ -153,13 +156,18 @@ known_in program =
   mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    | item is Item.Fn f =
+    | item is Item.Fn f and not f.sig.is_async =
       | &f.sig.ret is Some ret =
         text = ret.text.trim!
         | text.starts_with "Result<" = found.push (f.name.text.clone!, true)
         | text.starts_with "Option<" = found.push (f.name.text.clone!, false)
-    | _                 = ()
+    | _                                        = ()
   found
+
+async_names : &Program -> Vec String
+async_names program = (program.items.iter!.filter_map (item ->
+  | item is Item.Fn f and f.sig.is_async = Some f.name.text.clone!
+  | _                                    = None)).collect!
 
 rows_of : &[(String, bool)] -> Vec (String, Row)
 rows_of known =
@@ -415,7 +423,11 @@ propagate program declared =
 
 `walk_fns` visits each function with the shape its return type admits, and
 `cover_tails` marks a function's tail expressions as covered, since a fallible tail is
-the function's result.
+the function's result, and those of each local function its `where` defines
+(`cover_local_tails`, #763). A tail that only names the binding just above it,
+`r = parse text` then `r`, returns that call's value, so the call is covered too
+(`cover_returned_binding`, #765); not under 3.x's reading, where such a binding
+propagated and the migrator keeps the `~` that says it does not.
 
 ```voltaic
 walk_fns : &mut Program -> &Propagation -> ()
@@ -444,6 +456,14 @@ cover_tails f plan =
     Some clause = it.next () else break
     | &clause.body is ClauseBody.Plain block  = cover_tail_block block plan
     | &clause.body is ClauseBody.Guarded rows = cover_tail_rows rows plan
+    cover_local_tails clause.wheres.as_slice! plan
+
+cover_local_tails : &[Stmt] -> &Propagation -> ()
+cover_local_tails stmts plan =
+  mut it = stmts.iter!
+  loop
+    Some stmt = it.next () else break
+    | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Fn decl = cover_tails decl plan
 
 cover_tail_rows : &[Guard] -> &Propagation -> ()
 cover_tail_rows rows plan =
@@ -456,6 +476,15 @@ cover_tail_block : &Block -> &Propagation -> ()
 cover_tail_block block plan =
   Some last = block.stmts.last! else return ()
   cover_tail (&last.expr) plan
+  cover_returned_binding block.stmts.as_slice! plan
+
+cover_returned_binding : &[Stmt] -> &Propagation -> ()
+cover_returned_binding stmts plan =
+  | stmts.len! < 2 or not plan.strict or voltaic_lattice.legacy_reading! = return ()
+  Expr.Ident n = bare $ &stmts[stmts.len! - 1].expr else return ()
+  Expr.Binding b = &stmts[stmts.len! - 2].expr else return ()
+  Pattern.Binding name = &b.pattern else return ()
+  | b.ty.is_none! and name.text == n.text and fallible_here (bare $ &b.value) plan = plan.covered.borrow_mut!.push $ (bare $ &b.value).span!
 
 cover_tail : &Expr -> &Propagation -> ()
 cover_tail e plan =
@@ -479,9 +508,8 @@ cover_tail e plan =
 ([doc 140 §7.1](<../../../docs/140 - 141 - What Is Implicit.md#71-the-40-spelling-q12>)),
 except a copy `unarmed` made and, under 3.x's reading, a module without
 `@!voltaic::propagate`: [Lattice's `propagates`](../../voltaic-lattice/vlt/prelude.vlt.md)
-answers for both. `unsigned_free` is true when the module has a free function
-with no written return type, the one place an inferred error union can arise, and
-`unarmed` is a copy of the program marked as already propagated, for
+answers for both. `unsigned_free` is true when the module has a free function with no
+written return type, the one place an inferred error union can arise, and `unarmed` is a copy of the program marked as already propagated, for
 [`annotate`](annotate.vlt.md)'s second walk once the `?` are written: the mark is
 `voltaic_lattice.PROPAGATED`, the text of a blank-lines trivia, which no source can spell.
 

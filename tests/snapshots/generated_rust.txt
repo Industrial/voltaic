@@ -3754,6 +3754,46 @@ fn twice(a: &str) -> Result<i32, String> {
 fn main() {
     println!("{}", twice("1").unwrap_or(0));
 }
+=== crates/voltaic-cli/tests/lint/propagate_written_question.vlt.md
+//! # propagate_written_question
+//!
+//! A `?` written after a call the compiler already propagates says nothing in 4.0, and is the
+//! retired spelling `VLT0118` ([doc 140 §7.5](<../../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)).
+//! In `plain` and in `first` it is only redundant; `first` is
+//! [#759](https://github.com/Industrial/voltaic/issues/759)'s `(f a $ &b)?`, which builds to one
+//! `?` on the whole call. In `quartered` it is worse
+//! ([#762](https://github.com/Industrial/voltaic/issues/762)): a `<-` under a statement-lowered
+//! `bind` already writes the `?`, so the one written after `(halved n)` makes `halved(n)??`. The
+//! warning names both.
+
+fn halved(n: u8) -> Option<u8> {
+    if n % 2 == 0 { Some(n / 2) } else { None }
+}
+
+fn plain(n: u8) -> Option<u8> {
+    let h = halved(n)?;
+    halved(h)
+}
+
+fn picked(at: usize, text: &str) -> Option<char> {
+    text.chars().nth(at)
+}
+
+fn first(text: &str) -> Option<char> {
+    let owned = text.to_string();
+    let c = picked(0, &owned)?;
+    Some(c)
+}
+
+fn quartered(n: u8) -> Option<u8> {
+    let h = halved(n)??;
+    let q = halved(h)?;
+    Some(q)
+}
+
+fn main() {
+    println!("{:?} {:?}", quartered(8), quartered(6));
+}
 === crates/voltaic-cli/tests/lint/shadow_allow_comment.vlt.md
 //! # shadow_allow_comment
 //!
@@ -4553,7 +4593,7 @@ fn required(o: Option<i64>) -> Result<i64, String> {
 }
 
 fn held(n: i64) -> Result<i64, String> {
-    let r = half(n).map_err(|e| e.to_string())?;
+    let r = half(n).map_err(|e| e.to_string());
     r
 }
 === crates/voltaic-cli/tests/migrate/propagate_literal.vlt
@@ -7428,10 +7468,8 @@ fn main() {
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
 //! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
 //! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` stays too:
-//! without the sidecar only `Some out` gives `out` a type, and since errors propagate by
-//! default (#513) the walk that proves a `mut` leaves the prelude's constructors untyped in a
-//! file whose functions are all signed.
+//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
+//! `push` makes it mutable with or without the sidecar.
 
 fn unescaped(written: &str) -> Option<String> {
     let mut out = String::with_capacity(written.len());
@@ -7461,10 +7499,8 @@ fn main() {
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
 //! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
 //! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` stays too:
-//! without the sidecar only `Some out` gives `out` a type, and since errors propagate by
-//! default (#513) the walk that proves a `mut` leaves the prelude's constructors untyped in a
-//! file whose functions are all signed.
+//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
+//! `push` makes it mutable with or without the sidecar.
 
 fn unescaped(written: &str) -> Option<String> {
     let mut out = String::with_capacity(written.len());
@@ -15346,6 +15382,44 @@ fn main() {
     println!("{n} rows");
     println!("{{ braces }}");
 }
+=== crates/voltaic-cli/tests/run/propagate_async_callee.vlt.md
+//! # propagate_async_callee
+//!
+//! [#764](https://github.com/Industrial/voltaic/issues/764): a call to an `async` function is a future, and only awaiting it gives the `Result`, so passing the call on as a value adds no `?`: `block_on $ fetch n` hands `block_on` the future ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+
+use core::future::Future;
+
+use core::task::{Context, Poll, Waker};
+
+async fn fetch(n: u32) -> Result<u64, String> {
+    if n < 2 {
+        Err("busy".to_string())
+    } else {
+        Ok(u64::from(n))
+    }
+}
+
+fn fetched_now(n: u32) -> Result<u64, String> {
+    block_on(fetch(n))
+}
+
+fn block_on<F>(fut: F) -> F::Output
+where
+    F: Future,
+{
+    let mut boxed = Box::pin(fut);
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    loop {
+        if let Poll::Ready(v) = boxed.as_mut().poll(&mut cx) {
+            break v;
+        }
+    }
+}
+
+fn main() {
+    println!("{:?} {:?}", fetched_now(1), fetched_now(5));
+}
 === crates/voltaic-cli/tests/run/propagate_by_default.vlt.md
 //! # propagate_by_default
 //!
@@ -15412,6 +15486,27 @@ fn main() {
         doubled(3, "x").unwrap_or(0)
     );
 }
+=== crates/voltaic-cli/tests/run/propagate_fresh_binding_result.vlt.md
+//! # propagate_fresh_binding_result
+//!
+//! [#765](https://github.com/Industrial/voltaic/issues/765): a binding whose only use is the tail just below it, in a function returning the same `Result`, holds that `Result`, so the call it binds keeps its value and gets no `?`: `r = parse text` then `r` returns `parse`'s `Result` as it is ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn checked(text: &str) -> Result<i32, String> {
+    let r = parse(text);
+    r
+}
+
+fn main() {
+    println!("{} {}", checked("1").is_ok(), checked("2").is_ok());
+}
 === crates/voltaic-cli/tests/run/propagate_kept_value.vlt.md
 //! # propagate_kept_value
 //!
@@ -15448,6 +15543,25 @@ fn main() {
     println!("{}", describe(parse("x")));
     println!("{}", both("1").unwrap_or_else(|_| "no".to_string()));
     println!("{}", both("x").unwrap_or_else(|_| "no".to_string()));
+}
+=== crates/voltaic-cli/tests/run/propagate_local_function_tail.vlt.md
+//! # propagate_local_function_tail
+//!
+//! [#763](https://github.com/Industrial/voltaic/issues/763): the tail of a function a `where` defines is that function's result, as a top-level function's tail is, so a call there whose `Option` the local function returns keeps it and gets no `?` ([doc 140 §7.1](<../../../../docs/140 - 141 - What Is Implicit.md#71-the-40-spelling-q12>)).
+
+fn halved(n: u8) -> Option<u8> {
+    if n % 2 == 0 { Some(n / 2) } else { None }
+}
+
+fn quartered(n: u8) -> Option<u8> {
+    fn twice(m: u8) -> Option<u8> {
+        halved(halved(m)?)
+    }
+    twice(n)
+}
+
+fn main() {
+    println!("{:?} {:?}", quartered(8), quartered(6));
 }
 === crates/voltaic-cli/tests/run/propagate_opt_out.vlt.md
 //! # propagate_opt_out
@@ -15656,7 +15770,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_written_dollar_option.vlt.md
 //! # propagate_written_dollar_option
 //!
-//! [#759](https://github.com/Industrial/voltaic/issues/759): a `?` written after a bracketed `f a $ &b`, where `f` returns an `Option`, applies to the whole call. Propagating, it once went on the partial application `f a` as well, giving `f(a)?(&b)?`, which rustc rejects; `report_site` now covers the callee of the outer call ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+//! [#759](https://github.com/Industrial/voltaic/issues/759): `f a $ &b`, where `f` returns an `Option`, propagates as one call. The survey once also counted the partial application `f a`, giving `f(a)?(&b)?`, which rustc rejects; `report_site` now covers the callee of the outer call. The same line with a written `?` is in [the lint case](../lint/propagate_written_question.vlt.md), where the `?` is `VLT0118` ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
 
 fn picked(at: usize, text: &str) -> Option<char> {
     text.chars().nth(at)

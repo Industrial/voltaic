@@ -8,4 +8,4 @@ binds : &str -> &Forced -> &syn::Signature -> &syn::Block -> usize -> &mut Vec<H
 PRELUDE : &str
 hash vh1:2db620894e72b210f756bf09311b39c96fdb602ce03533ad3034c1bbf4a1ed25 PRELUDE
 hash vh1:07c3145a24f113ce60e93a9790654b15702fa4354b14ca08a9ffaa0771cad445 statement_idiom
-hash vh1:dd0555e67b81c32c274bb5df35f18a7c874dd909cef94b5f614c5a44cbb6192f binds
+hash vh1:54f71f31aaa0602eac2e52cf1c0e6d09763838e50973ece6d8023a4b0efe9bfb binds

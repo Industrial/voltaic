@@ -8,8 +8,6 @@ reads the method table the analysis produced, which is entered for the duration 
 emit.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.diagnose
 
 import crate.run.usage

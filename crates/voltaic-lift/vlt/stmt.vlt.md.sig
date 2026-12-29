@@ -11,7 +11,7 @@ ladder : &str -> &Forced -> &syn::ExprIf -> usize -> &mut Vec<Hatch> -> Result<V
 row : &str -> &str -> Vec<String> -> Vec<String> @ pad shared, check shared, body shared
 arms : &str -> &Forced -> &syn::ExprMatch -> usize -> &mut Vec<Hatch> -> Result<Vec<String>, String> ! fail String + mut check + mut current + mut from + diverge @ source shared, forced shared, m shared, indent shared, hatches shared
 split_guard : &syn::Pat -> (&syn::Pat, Option<&syn::Expr>) @ pat owned
-hash vh1:3ca6abe80a098b619efd000d5ebf7a4537cb07b94febd2c6e04c1dd3f5ba9295 lift_block
+hash vh1:e9588fec4dabefbc3c3b666ed053520a2b4d0ff60680cda825fb5266bbbb2564 lift_block
 hash vh1:033cec1e15de2002163b77753ef30d07e2960c6095c1c8d2070673f2df15f850 block_like
-hash vh1:b9ac1393d2365ec1067145f74a9e3bfddac5ad0f7e9badbb50a58993d31b2573 statement
-hash vh1:31e32d8adb23a28bec3065ed2d04edb172cbab2241f659538b19bb7567ac37ca control
+hash vh1:ece07678788a9e85fc3b5e28fe650efea70bf755b2090ea130b6cd732c9e409d statement
+hash vh1:82cb39032627fea701d67fde4487bf71579be0326b10938d7d123b878b8ac1e1 control

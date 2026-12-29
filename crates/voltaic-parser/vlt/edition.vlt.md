@@ -13,8 +13,6 @@ is set, so no user can write it; an unknown name is `VLT0152`, whose message say
 editions this voltaic reads.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Program
 import voltaic_diag.{Code, Span}
 import voltaic_lexer.{DEFAULT_EDITION, EDITIONS, Edition, StrPart, TEST_EDITION_VARIABLE, Token, TokenKind}

@@ -8,8 +8,6 @@ sources, whose two sides it regenerates with this compiler. `--check <bump>` fai
 the declared bump is smaller than the verdict, and `--json` answers the shared document.
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 
 import crate.base_tree.{checkout_base, repository_root, sources_under}

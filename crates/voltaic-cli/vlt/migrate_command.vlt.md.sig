@@ -11,7 +11,7 @@ both_readings : String -> Option<String> -> String @ reason owned, other shared
 fourth : &Path -> &str -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, source shared, rewrites shared, parsed shared, entry shared
 site_left : &(&str, voltaic_driver::Refusal) -> String @ site shared
 sites_left : &[Value] -> usize @ entries shared
-inner_shadows_renamed : &Path -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, parsed shared, entry shared
+inner_shadows_renamed : &Path -> &[voltaic_driver::Rewrite] -> &MigrateArgs -> &mut Map<String, Value> -> Result<bool, String> ! fail String + io @ path shared, selected shared, parsed shared, entry shared
 sidecar_rendered : &Path -> &str -> Result<String, String> ! fail String @ path shared, text shared
 refusal_noted : &str -> &String -> bool -> &mut Map<String, Value> -> String ! io @ shown shared, reason shared, json shared, entry shared
 migrated_from : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<(bool, Option<String>), String> ! fail String + io @ path shared, source shared, spelled shared, strict shared, original shared
@@ -25,13 +25,6 @@ block_end : &str -> usize -> usize -> usize -> usize ! mut at + mut last + diver
 comment_lines : &str -> usize @ text shared
 members_text : &voltaic_driver::Spread -> &str -> usize -> String @ spread shared, source shared, column shared
 compared : &Path -> &str -> &str -> Result<Option<String>, String> ! fail String @ path shared, original shared, migrated shared
-compounded_alike : &Path -> &str -> &str -> bool @ path shared, original shared, migrated shared
-recorded_alike : &Path -> &str -> &str -> bool @ path shared, recorded shared, migrated shared
-compounded : &str -> String @ text shared
-compound_line : &str -> String @ line shared
-compound_with : &str -> &str -> &str -> &str -> Option<String> ! none @ indent shared, place shared, rest shared, op shared
-regrouped : &str -> Vec<String> @ text shared
-uncommented : &str -> String @ text shared
 unformatted : &Path -> &str -> String -> String @ path shared, source shared, reason owned
 unreadable : &Path -> &str -> &voltaic_parser::ParseFailure -> String @ path shared, source shared, failure shared
 judged : &Path -> &str -> &str -> bool -> &Option<PathBuf> -> Result<Option<String>, String> ! fail String + io @ path owned, original owned, migrated owned, strict owned, binary shared
@@ -77,14 +70,14 @@ MigrateArgs.only field
 MigrateArgs.upto field
 hash vh1:67eb55047cab106c05dacc1f1b4b1d1cc887fc0ae6bc9ec32e9b91a270222368 REMOVED_IN
 hash vh1:c95c0bd97f12308446f96407b306b3ae15aa1d947e1ad39cd0830260d420aed0 MigrateArgs
-hash vh1:a2f1abce0b89bee47826cb4a6026705820a8f06535ea77731ee4931800497fd8 migrate_command
+hash vh1:5d82444ab80ecfc9b3b1d867ca66cd6632b5833fac8fac685e31d0f1a8f35bf4 migrate_command
 hash vh1:511762152656e4b10c1a0df308203066e5cb86bd85ea491dbffcf56e95bc6b6d checked
 hash vh1:662915f8f865e5de613b210a0a318c524ce96611cf9367467ad1e6060674cab0 RELOWERED
 hash vh1:cb7284a2ab1edd55182cf0ff92219f869f75aa37fe40811da82ed8cb1c7c7a37 rewritten
-hash vh1:d72875314af94e48c8c46abcec6054c8eddd1cf0d9bbfb800acee6962b413f7a unheader_one
+hash vh1:ac4d8ea2907fcee7270605fd2f329a778a766c30a20687fac599990705fdc102 unheader_one
 hash vh1:2fd9d8401bd3f90d38c48c25e2ca73ddb67ad603ea9030f767fbd3135a14571d spliced
-hash vh1:40d57c93df9b47ece750dc74ea1f6a4701bf46689c0755ef7b6b8ac10c5b5cbe compared
-hash vh1:816c9b25f3a423ab1484faa8aacdd7543a261085899a4e385be798c0066cde5d judged
+hash vh1:0c65988089cb16322d00aa6a15d3a01c935a2353d626fa64fd3618e55e9abc0d compared
+hash vh1:1125bad3612ca41506ef69f0ceaa75477ead3212f9e22a689119a8764f56aa25 judged
 hash vh1:f4d49f8424263be0534696488dd9173eedad168052f7549da1063d731f719d4a settled
 hash vh1:f6a8ee49360e8bdae651170f1ef84a58ca46b903edca366348d6a082fa35c041 recorded_beside
 hash vh1:7583b1d8c48f7425dfe5212b7fee3044be3e3c28376a3e80c1999f4b1d7d9c04 replace

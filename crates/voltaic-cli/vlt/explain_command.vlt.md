@@ -6,8 +6,6 @@ skeleton, the outline of its signature, effects and calls that
 Rust. The skeleton is [doc 120](<../../../docs/120 - 122 - Program Skeleton.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 
 import crate.run.usage

@@ -765,8 +765,9 @@ command here verbatim from the installed binary). The tree is still in the addit
 every 4.0 spelling below is accepted **beside** its 3.x spelling, which keeps building, and
 batch 10 makes each 3.x spelling `VLT0118`, with the replacement in the help. Until batch 10
 lands, three things differ from what a 4.0.0 install does, and each is marked where it
-applies: `migrate4/propagate` adds `@!voltaic::propagate` to a file rather than relying on
-propagation being the default, a retired spelling still builds, and the version is 3.1.0.
+applies: a retired spelling still builds, `@!voltaic::propagate` and a `?` the compiler
+supplies are warnings rather than errors, and the version is 3.1.0. Propagation is already
+the default (#513).
 
 #### Starting from 3.x, 2.0 or 0.x
 
@@ -854,7 +855,8 @@ What each step is for, and what to know before running it:
   `crates/voltaic-driver/vlt/migrate4.vlt.md` (`DEFAULT_PASS`): `shadow_rename`, `reassign`,
   `macro_call`, `words`, `lambda`, `bang_call`, `unit_tail`, `operator`, `synonym`, `over`,
   `dotted`, `record`, `newtype`, `arrow_type`, `headers`, `given`, `hatch`, `with`,
-  `propagate`, `borrow`, `mut`, `move`, `async`, `const`.
+  `propagate`, `propagate_default`, `borrow`, `mut`, `move`, `async`, `const`. A 2.0 or 0.x
+  file the 3.0 pass rewrites gets them in the same run, over the text that pass wrote.
 - **A rerun resumes.** Each file migrated gets a ledger beside it, `<file>.migrate4`, listing
   the rewrites that have run on it, so a later run never applies a rewrite before one that
   precedes it in the order. Delete the ledgers once the migration is committed and complete.
@@ -1199,21 +1201,22 @@ Fixtures: `crates/voltaic-cli/tests/migrate4/move/written.vlt.md` and its `.migr
 #### Errors propagate by default (#513)
 
 In a function returning `Result` or `Option`, a call Lattice knows can fail, of the same
-kind, passes its failure up with no mark; `~e` keeps the value. In the window this is still
-behind `@!voltaic::propagate`, and `?` stays legal everywhere. Whether a call propagates
+kind, passes its failure up with no mark; `~e` keeps the value. This holds in every file;
+`@!voltaic::propagate` says nothing, and a written `?` the compiler would supply is a
+`VLT0118` warning. Whether a call propagates
 depends on where its value goes (doc 140 §7.1): a statement, the function's tail, `~`, a
 parameter or ascription typed `Result`/`Option`, the scrutinee of `is` and the left of
 `else` keep the value; a payload position or a fresh binding used as the payload
-propagates. An unsigned function under the attribute now gets its inferred error union.
+propagates. An unsigned function gets its inferred error union.
 
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
-| `x = (parse a)?` | `x = parse a` | `migrate4/propagate` (adds `@!voltaic::propagate`) |
+| `x = (parse a)?` | `x = parse a` | `migrate4/propagate` |
 | `r = parse a` then `r is Ok v` | `r = ~parse a` | `migrate4/propagate` |
-| `describe (parse a)` under the attribute, a `Result` parameter | unchanged; no longer propagated (was rustc's `E0308`) | nothing to rewrite |
+| `describe (parse a)`, a `Result` parameter | unchanged; no longer propagated (was rustc's `E0308`) | nothing to rewrite |
 | a call whose type Lattice cannot see, used as the payload | a signed helper or an imported signature | **manual**: no `?` can be inferred |
 | a value used only in `{x:?}` or passed to `assert_eq!` (`VLT0717`, a warning) | `~` or a typed binding | **manual**: a type changes the Rust |
-| `@!voltaic::propagate` | deleted at refusal | `propagate_default`, a rewrite batch 10 registers with the default flip |
+| `@!voltaic::propagate` | deleted (`VLT0118`, a warning until #504) | `migrate4/propagate_default`, after `propagate`, identical Rust |
 
 #### `async` is inferred (#520)
 

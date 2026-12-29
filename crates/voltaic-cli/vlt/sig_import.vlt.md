@@ -9,8 +9,6 @@ also converts JSON files it is given, or with `--std` the standard library. The 
 [§4](<../../../docs/112 - 114 - Dependency Signatures.md#4-the-import>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 
 import rustdoc_types.{AssocItemConstraintKind, Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Term, Type, Visibility}

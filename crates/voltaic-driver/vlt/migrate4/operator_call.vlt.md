@@ -16,8 +16,6 @@ that is not one atom is bracketed, and a bracket inside a call's argument emits 
 the Rust is the operator's. When no use is left, each declaration's line is emptied.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 import std.path.Path
 

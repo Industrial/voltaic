@@ -19,8 +19,6 @@ its own here. [Doc 143 §3.2](<../../../docs/143 - The Workspace and the Freeze.
 design.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{DEFAULT_EDITION, Edition}
 import voltaic_parser.{ParseFailure, edition_named, parse_in}
 

@@ -10,8 +10,6 @@ lists everything as a document. `--import` is [`sig_import`](sig_import.vlt.md).
 sidecar is [doc 98](<../../../docs/98 - 100 - The Signature Sidecar.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 import voltaic_driver.voltaic_text
 import voltaic_parser.parse_source

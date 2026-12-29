@@ -8,8 +8,6 @@ and builds to the same Rust, and the others are reported with their reason. What
 is for is [`docs/MIGRATION.md`](<../../../docs/MIGRATION.md#self-is-no-longer-a-keyword-320>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{Keyword, Token, TokenKind}
 
 import crate.it_command.{closes, column, ends_line, named, opens, opens_line, splice, string_edits}

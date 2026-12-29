@@ -568,7 +568,7 @@ print_outcome r = println! \-> "{(.is_ok r)}"
 
 failed_parse : Result i32 String
 failed_parse =
-  a = (parse_it "no")?
+  a = parse_it "no"
   Ok a
 
 after_a_failed_try : &'static str

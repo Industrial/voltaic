@@ -7,8 +7,6 @@ leaves the file as it was. It reports how many equations moved and, grouped and
 counted, why the others stayed.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate_command.{compared, replace, settled}
 
 pub(crate) members_command : &[PathBuf] -> bool -> Result () String

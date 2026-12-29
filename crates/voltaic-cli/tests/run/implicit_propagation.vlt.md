@@ -32,7 +32,7 @@ widen : i64 -> Result i32 (Box (dyn std::error::Error))
 widen n = Ok $ narrow n + 1
 
 explicit : &str -> Result i32 String
-explicit a = Ok $ (parse a)? + 10
+explicit a = Ok $ parse a + 10
 
 main : ()
 main =
