@@ -34,7 +34,12 @@ An `Inferred` is what Lattice knows about one definition: its type as generated,
 row, the capabilities it needs, the inferred mode of each parameter, the signature and modes
 it was written with, whether it is published or opaque, and its owner when it is a method.
 `declared` and `judged` are the written and the solved type with the owner put back in place
-of `Self`. `inferred_receiver` and `receiver` give the receiver's mode, a written `unique`
+of `Self`. `ascribed` holds the constraint that unifies the body with a written result, and
+the definition's type with that result in place of the body's. `stated` is the type a
+definition publishes: the judged one, unless that constraint failed, when it is the type
+with the written result, so the sidecar says what the source writes and rustc judges the
+body against it ([#768](https://github.com/Industrial/voltaic/issues/768)). A diagnostic
+still quotes `judged`, which is what the body was inferred to be. `inferred_receiver` and `receiver` give the receiver's mode, a written `unique`
 taking precedence, and `shown_modes` is the list `sig` prints.
 
 ```voltaic
@@ -52,6 +57,7 @@ pub data Inferred
   pub opaque        bool
   pub owner         (Option String)
   pub span          voltaic_ast.Span
+  pub ascribed      (Option (usize, Ty))
 
   pub declared : &Self -> Option Ty
   declared =
@@ -60,6 +66,12 @@ pub data Inferred
 
   pub judged : &Self -> &crate.driver.Outcome -> Ty
   judged outcome = self_free (&outcome.resolved (&ty)) it
+
+  pub stated : &Self -> &crate.driver.Outcome -> Ty
+  stated outcome =
+    | &ascribed is Some (at, whole) and outcome.failures.iter!.any (f -> f.at == *at) =
+      return self_free (&outcome.resolved whole) it
+    it.judged outcome
 
   pub inferred_receiver : &Self -> Option crate.mode.Mode
   inferred_receiver = (modes.iter!.find (m -> m.0 == "self")).map (m -> m.1)
@@ -340,7 +352,9 @@ method whose receiver is implicit and whose return type is written keeps that re
 does a written return type that names a `dyn` type anywhere (`unsized`): the body's concrete
 type reaches it by an unsizing coercion, which unification cannot express, so the two are not
 unified and the written type is the definition's result
-([#683](https://github.com/Industrial/voltaic/issues/683)). The definition's whole type is bound
+([#683](https://github.com/Industrial/voltaic/issues/683)). Otherwise the body stays the
+result, so the solved spelling is kept wherever the two agree, and `ascribed` keeps the
+written one for when they do not. The definition's whole type is bound
 in the store, and its row and modes are read from the source.
 
 ```voltaic
@@ -362,7 +376,9 @@ one f owner store scope under =
   declared     = f.sig.ret.as_ref!.map (written -> annotation.opened (&owned (&annotation.read_under written under) owner) store)
   unit_written = f.sig.ret.is_some! and f.sig.returns_unit!
   unsizing     = declared.as_ref!.is_some_and unsized
-  | not unit_written and not unsizing and &declared is Some right = store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
+  ascription =
+    | not unit_written and not unsizing and &declared is Some right = Some $ store.require (Obligation.Unify left: body.clone! right: right.clone!) f.sig.span Reason.Ascribed
+    | _                                                             = None
   holed        = annotation.holed_signature $ &f.sig
   signed       = signature_type (&f.sig) owner
   written      = signed.filter (_ -> not holed)
@@ -371,6 +387,9 @@ one f owner store scope under =
     | (unit_written or receiverless or unsizing) and not holed and &declared is Some stated = stated.clone!
     | _                                                                                     = body
   whole = arrow_of params.as_slice! result
+  ascribed =
+    | not holed and ascription is Some at and &declared is Some stated = Some (at, arrow_of params.as_slice! stated)
+    | _                                                                = None
   store.bind (&f.name.text) f.name.span whole.clone! Site.Defined scope.extent
   Inferred
     name: f.name.text.clone!
@@ -385,6 +404,7 @@ one f owner store scope under =
     opaque: f.leading.iter!.any (t -> t.is_opaque!)
     owner: owner.map (o -> o.to_string!)
     span: f.span
+    ascribed: ascribed
 ```
 
 `is_published` reads a visibility, and `unsized` whether a type names a `dyn` type. `modes_of` infers each parameter's mode from the clauses,

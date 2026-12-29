@@ -10,7 +10,7 @@ remap_file : &RustcMessage -> &SourceMap -> &str -> &str -> Option<Diagnostic> !
 parsed_map : SourceMap ! panic
 map_of : SourceMap
 message_at : usize -> usize -> RustcMessage @ line owned, col owned
-run : &RustcMessage -> Diagnostic ! mut at + mut offset + diverge @ m owned
+run : &RustcMessage -> voltaic_diag::Diagnostic ! mut at + mut offset + diverge @ m owned
 char_offset : &str -> usize -> usize -> Option<usize> ! none + mut offset @ source shared, line shared, col shared
 generated_offset : &str -> usize -> usize -> usize ! mut offset @ source owned, line owned, col owned
 tokens : &str -> Vec<(usize, String)> ! mut at + diverge @ text shared

@@ -1,0 +1,10 @@
+pub data Tag
+  = Named String
+  | Numbered
+    name String
+    at   u32
+
+pub label : &Tag -> &str
+label t =
+  | t is Tag.Named n               = n
+  | t is Tag.Numbered { name, .. } = name

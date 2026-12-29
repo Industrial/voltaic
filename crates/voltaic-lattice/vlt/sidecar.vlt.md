@@ -264,14 +264,15 @@ narrows before after =
   false
 ```
 
-`judgement_of` and `judgement_as` write a definition's judgement: its type, ` ! ` and its row,
+`judgement_of` and `judgement_as` write a definition's judgement: its type as it is
+[`stated`](generate.vlt.md), ` ! ` and its row,
 ` needs ` and its capabilities, and ` @ ` and its modes. The receiver is spelled `it`, which
 `shown_binder`, `read_binder` and `read_effect` translate. `annotated` writes an effect
 variable beside the parameter that carries it, through `marked` and `parameter_text`.
 
 ```voltaic
 pub judgement_of : &crate.generate.Inferred -> &crate.driver.Outcome -> String
-judgement_of definition outcome = judgement_as definition $ &definition.judged outcome
+judgement_of definition outcome = judgement_as definition $ &definition.stated outcome
 
 pub judgement_as : &crate.generate.Inferred -> &Ty -> String
 judgement_as definition typed =
