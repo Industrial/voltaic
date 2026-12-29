@@ -1,0 +1,6 @@
+warning[VLT0909]: `lib.vlt.sig` was written by a newer voltaic (interface 1.7, this reads 1.0); lines of kinds `effect` were skipped
+  --> main.vlt:1:1
+  |
+1 | main : ()
+  | ^
+  = help: run `voltaic fmt` on its source to regenerate it, or build with the voltaic that wrote it

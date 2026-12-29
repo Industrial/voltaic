@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 row : Expr -> &Stmt -> Stmt @ expr owned, was shared
 unpure : &Stmt -> Stmt ! mut b @ stmt shared
 unpure_expr : &Expr -> Expr @ e shared
@@ -21,3 +22,16 @@ is_do : &Stmt -> bool @ stmt shared
 silenced : &mut FnDecl -> () ! mut last @ f shared
 held_in : &[Span] -> &Expr -> bool ! diverge @ marks shared, __vlt_a1 shared
 unsolved_collection : &str -> String @ name shared
+hash vh1:1ff7ced4376785d3d50d018f5b6fa1734fee76dbf299b70afd135c082a6691ff row
+hash vh1:8a811bf192c18a94724a2f6266dac2a9d63f94ea46847a67b95a0ffefd4850f1 unpure
+hash vh1:3d2cff36acbfef51ee5c751b65883d4d71659ac6f4e94a18bf06c1e2dca1c45c unpure_expr
+hash vh1:da4fd2e38b1414fab3ccc25833ce05f2b2843945e9925336f9aee5aa9b798526 mentioned
+hash vh1:a444f4ad2f0560b0bb64d9a489a9c0f0bacf898c09a5a44048c755ca58d16ff0 rust_type
+hash vh1:377dfc5128cf5c8733942b0c40ae28ddcbce042087a58231900819ebb5089657 element_of
+hash vh1:d4dc7a3f6fbfcfca9f8e4a7ac06a04bd7916edf88ab0fecebc7d64a07e503811 head_of
+hash vh1:f4b3cf0381b73aa18c46c1373e7ad7cd247a5e0d5aa6729d7039997e7551529a resumable_fn
+hash vh1:200068632a355176d8a3147b218d8e9bbecd1fd7c84ff6813dc3bb14a80f1f44 prepare
+hash vh1:c50b75dedd60519e1ce3c29b7c8f2ba128ce1e44d3fd1fa58f76317e9635bebe lower
+hash vh1:d566063552a8a81929a92ec5c74bcfcdfeb7f5c2888d5ce18dd60e14ffb16a5a rebound
+hash vh1:d265717c29c5c24c3ec44c7c1973c51a364642143bd61c4efb4e0ad34fe5b817 held_in
+hash vh1:3988979635d1f4a23f81fbec7d1c171e08d6856fb5555d34373893909270cc25 unsolved_collection

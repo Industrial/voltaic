@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 construction_site : &mut Expr -> &RefCell<Vec<Expr>> -> () @ e shared, found shared
 record_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + diverge @ path shared, text owned
 relabelled_all : &str -> &[Expr] -> bool -> String ! diverge @ text owned, braced shared, compact shared
@@ -30,3 +31,5 @@ braced_in : &Expr -> &[Expr] -> bool @ e shared, all shared
 relabel_applied : &str -> Vec<(Span, String)> -> String @ text shared, edits shared
 relabel_line_of : &str -> usize -> usize @ text shared, at shared
 RECORD : Rewrite
+hash vh1:0ca797c50899ceef0bc93e73e9a6f18ab5795df2c5856e69eb9cf3040e88f3fe RECORD
+hash vh1:dad19b20bf682bb5030c24185040c64dcf3d90c8fff86d3349b94b98b0caa3e7 construction_site

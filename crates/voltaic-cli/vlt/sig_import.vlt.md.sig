@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 of : String -> bool -> Own @ text owned, schemed owned
 sig_import : &[String] -> Result<(), String> ! fail String + io + mut cached + mut depth + mut failed + mut imported + mut index + mut out + mut plain + mut previous + mut refused + mut rows + mut std_dir + mut std_only + mut with_std + diverge @ args shared
 convert_files : &[PathBuf] -> &Path -> bool -> Result<(), String> ! fail String + io + mut depth + mut previous + mut refused + mut rows + diverge @ files shared, target shared, plain shared
@@ -50,3 +51,30 @@ Own.assoc field
 Own.schemed field
 Own.equated field
 Own.of method
+hash vh1:540957471ef7c7407270ae42accd1e12e40825f3089d4a469b346748bb924555 PRELUDE
+hash vh1:273d47d03cf4c6a0e58f7e1b311fa6cfe85e1d3e3b78f556d3d2783b3a8806c6 LETTERS
+hash vh1:2626db096c8c31f86e93aebe13c5890300d87e305c6967f151c12ed956b29dc3 Converted
+hash vh1:02b90a5dcc5e44073902fada75ecf496ca6966f48557ec9d047ebdfc0b73da05 CLOSURES
+hash vh1:eb0fef78f85233172f04b912d46de00d9d312590811f71310a2257894660cc57 Own
+hash vh1:f5b09090a13e4d67e372bf34ee2673c9f6889a551c4083383dcd9a8df6c1348a Own::of
+hash vh1:bccbb80ad1ddacb1db62c6aa1dab4801d90a80023524423db0bf2cffb66306b5 sig_import
+hash vh1:8943e3a21fe31683d0f97af88b317d7fcab6037cd0b5db09c209f618c78017b7 convert_one
+hash vh1:0feb9c0924e2e586066483620f494cbccb91dda53e094a86dfc4e17abbf67d27 std_json_dir
+hash vh1:d79210ecf1f6e6e9e903de4ed139ed66e2da544d22fa8a79937db4f5d9b5869f import_std
+hash vh1:6384cf8f03022965ad68c65958e75ebe87ea67961848dac872253ffe0e73f4e1 pinned_std_file
+hash vh1:cff9d32b396ea3ac9044f837b788aadfb0dffb6c8f23b428c1a15f731d78e8c1 convert
+hash vh1:2463b6594c153834d2fc44b423c28bc0eac9e2d56b1941569073962a79cc001d visit
+hash vh1:16778a7048b2839604a5450797b375ac6aa23be8e1dd03cd87c1e691169fae8d rows_of
+hash vh1:9a8c1628dbbe44200f14b16296d1ab2e220ffff3975c7af90b1f68316a562c7c impl_rows
+hash vh1:ec9be0676db4aecb6e227338e58ec3aede9550f2e4a3718b6eb7b5a7240d497e Method
+hash vh1:eec31f10ff7d5fd7977b34c3b1d10d317f0f9bca79e922de37e201d15a842d7f Provided
+hash vh1:b6428a4058dc1d1aa75f794c9f6d956cdedd78207a698ee3d67b78748ecf001c SELF_MARK
+hash vh1:437932b0575eb3041bb4d15bf98e12b47dc00e6f901c43764de80b891da3cdf9 provided_in
+hash vh1:95e3e700a9bdd445a960e37dbcbe99636e64cfcc0e15de54d0fc452291ba744f filled
+hash vh1:e7c4ac00fb53676a571536782321c56aa4d94729c2472a5bdcfed8c0c7caa127 scheme_text
+hash vh1:af2c85793b6ab175d920cf1be535902e9b82681a01a0e2ae905aacab0acc9300 lettered
+hash vh1:ef3fd5fc1e051ff8bef6b6f42251e9c2ca0703a245c86e6b8251004acb7bf988 shifted
+hash vh1:d32c43fb8ccf83135507924bcde00043183706ee1ba78d950f33c6cd4e70340a is_scheme
+hash vh1:91d9455bb4a960ab2326300aa39031a789d350e25749d567b7b84066ab8ea0cb DEREF_MARK
+hash vh1:a4b2c17627658fb43a51d01bd19481934fb59686db4869acafd5ad96dc4a98b2 DEREF
+hash vh1:5a7b065400eb2eae157c95c88ebd4585a40f1416a7a974d3140e1be37d80bbd9 derefed

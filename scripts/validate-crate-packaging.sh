@@ -308,10 +308,31 @@ for crate in "${ORDER[@]}"; do
         echo "ERROR: $archive contains no src/**/*.rs — the published crate would not build"
         echo "  → crates/$crate/src/ is generated and .gitignore'd, so cargo's git file"
         echo "    listing skips it. The manifest needs:"
-        echo "      include = [\"src/**/*.rs\", \"vlt/**/*.vlt\", \"vlt/**/*.vlt.md\", \"Cargo.toml\"]"
+        echo "      include = [\"src/**/*.rs\", \"vlt/**/*.vlt\", \"vlt/**/*.vlt.md\", \"vlt/**/*.sig\", \"Cargo.toml\"]"
         echo "  → See the header of this script, and docs/RELEASING.md."
         failed=1
         continue
+    fi
+
+    # Every source ships its interface file (#529, doc 143 §1.5): a crate that
+    # depends on this one is resolved from the `.sig` beside each `.vlt` or
+    # `.vlt.md`, never from the source, so an archive without them publishes a
+    # crate no Voltaic dependant can read the API of.
+    missing_sig=""
+    while IFS= read -r member; do
+        case "$member" in
+            */vlt/*.vlt | */vlt/*.vlt.md)
+                if ! grep -qxF "$member.sig" <<<"$listing"; then
+                    missing_sig="$missing_sig $member"
+                fi
+                ;;
+        esac
+    done <<<"$listing"
+    if [ -n "$missing_sig" ]; then
+        echo "ERROR: $archive ships sources without their interface files:$missing_sig"
+        echo "  → Add \"vlt/**/*.sig\" to the manifest's include, and run \`voltaic fmt\` on"
+        echo "    each source that has no .sig beside it."
+        failed=1
     fi
 
     # A `.rs.map` is a source map, useful in the repository and noise on

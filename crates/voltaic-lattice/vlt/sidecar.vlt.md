@@ -1,10 +1,14 @@
-# The signature sidecar
+# The interface file
 
-The `.vlt.sig` file beside every source: one line per published definition with the
-judgement Lattice reached for it, plus the members, class requirements, refinements and
-contracts another crate needs to resolve against this one. It is the published API
-([doc 86 §8.3](<../../../docs/86 - Voltaic 2.md#83-the-sidecar-is-the-published-api>)).
-This page renders and reads that text, compares two sidecars for `check --semver`, and lists
+The `.vlt.sig` file beside every source is its interface file: one line per published
+definition with the judgement Lattice reached for it, plus the members, variants,
+instances, class requirements, refinements, contracts, macros and hashes another file or
+crate needs to resolve against this one. It is the published API
+([doc 86 §8.3](<../../../docs/86 - Voltaic 2.md#83-the-sidecar-is-the-published-api>)),
+versioned since 4.0 ([doc 143 §1](<../../../docs/143 - The Workspace and the Freeze.md#1-529--one-interface-file-per-source-file>));
+[`docs/INTERFACE.md`](../../../docs/INTERFACE.md) is the format's reference.
+This page renders and reads that text, with [`interface_version`](interface_version.vlt.md)
+reading its version and the kinds of line voltaic 4 added, compares two sidecars for `check --semver`, and lists
 the published definitions that have no written signature
 ([doc 98 §1.3](<../../../docs/98 - 100 - The Signature Sidecar.md#13-the-format>),
 [§1.4](<../../../docs/98 - 100 - The Signature Sidecar.md#14---require-signatures-and-the-project-dogfoods-it>)).
@@ -14,18 +18,26 @@ the published definitions that have no written signature
 
 import std.fmt.{Display, Formatter, Result}
 
+import crate.interface_version.{Fact, fact_line, interface_version}
 import crate.ty.Ty
 ```
 
-`HEADER` is the first line of every sidecar.
+`HEADER` is the first line of every interface file, and names its version: `major.minor`,
+`INTERFACE_MAJOR` and `INTERFACE_MINOR` for this reader. `LEGACY_HEADER` is the
+unversioned voltaic 3 header, read as version 0. `EDITION` is the edition a file records.
 
 ```voltaic
-pub HEADER : &str = "# voltaic 2 signature sidecar — generated, do not edit"
+pub HEADER : &str = "# voltaic interface 1.0 — generated, do not edit"
+pub LEGACY_HEADER : &str = "# voltaic 2 signature sidecar — generated, do not edit"
+pub INTERFACE_MAJOR : u32 = 1
+pub INTERFACE_MINOR : u32 = 0
+pub EDITION : &str = "4.0"
 ```
 
 A `Published` row is a name and its judgement. A `Member` is a field or method of a declared
-type, a `Required` a class requirement with its written signature when it has one, and a
-`Refines` a refinement type with its predicate and the function that checks it.
+type, a `Required` a class requirement with its written signature when it has one, a
+`Refines` a refinement type with its predicate and the function that checks it, and a
+`VariantRow` one constructor of a published enum with its arity.
 
 ```voltaic
 @derive Debug Clone PartialEq Eq
@@ -50,9 +62,17 @@ pub data Refines
   pub type_name String
   pub predicate String
   pub check     String
+
+@derive Debug Clone PartialEq Eq
+pub data VariantRow
+  pub owner String
+  pub name  String
+  pub arity usize
 ```
 
-A `Sidecar` holds every kind of row, with the lazy cells and exports the driver adds.
+A `Sidecar` holds every kind of row, with the lazy cells and exports the driver adds, and
+the facts the driver reads off the syntax tree: the edition, the variants, the instances as
+class and type, the macros, and the hashes of the published definitions as hash and name.
 `find`, `member` and `declares` look rows up.
 
 ```voltaic
@@ -65,6 +85,11 @@ pub data Sidecar
   pub contracts    (Vec crate.promise.Stated)
   pub lazies       (Vec String)
   pub exports      (Vec String)
+  pub edition      String
+  pub variants     (Vec VariantRow)
+  pub instances    (Vec (String, String))
+  pub macros       (Vec String)
+  pub hashes       (Vec (String, String))
 
   pub find : &str -> Option (&Published)
   find name = ~published.iter!.find (row -> row.name == name)
@@ -90,6 +115,11 @@ Sidecar.new = Sidecar
   contracts: Vec.new!
   lazies: Vec.new!
   exports: Vec.new!
+  edition: String.new!
+  variants: Vec.new!
+  instances: Vec.new!
+  macros: Vec.new!
+  hashes: Vec.new!
 ```
 
 A `Change` is one difference between two sidecars. An addition and a widening break no
@@ -367,6 +397,11 @@ of_report found outcome =
     contracts: found.known.contracts.clone!
     lazies: Vec.new!
     exports: Vec.new!
+    edition: EDITION.to_string!
+    variants: Vec.new!
+    instances: Vec.new!
+    macros: Vec.new!
+    hashes: Vec.new!
 
 pub head_text : &voltaic_ast.SignatureHead -> Option String
 head_text head =
@@ -380,16 +415,33 @@ head_text head =
   Some $ format "{(.join ", " (.as_slice bounds))} => {arrows}"
 ```
 
-`render_sidecar` writes the text, in the order of the rows, and `read_sidecar` reads it back,
-recognising each line by its shape with `contract_line`, `refines_line` and
-`required_line`, and skipping lines it cannot read.
+`render_sidecar` writes the text, in the order of the rows: `render_body` every kind but the
+hashes, and `render_hashes` the hash section, which is last so that a body edit shows only
+there ([doc 143 §1.1](<../../../docs/143 - The Workspace and the Freeze.md#11-what-it-holds>)).
+The driver puts the published templates between the two. `read_sidecar` reads it back,
+recognising each line by its shape with `fact_line`, `contract_line`, `refines_line` and
+`required_line`, and skipping lines it cannot read. A file of a newer major is not read at
+all.
 
 ```voltaic
 pub render_sidecar : &Sidecar -> String
-render_sidecar sidecar =
+render_sidecar sidecar = format "{(render_body sidecar)}{(render_hashes sidecar)}"
+
+pub render_hashes : &Sidecar -> String
+render_hashes sidecar =
+  out = String.new!
+  mut it = sidecar.hashes.iter!
+  loop
+    Some row = it.next () else break
+    out.push_str (&format "hash {row.0} {row.1}\n")
+  out
+
+pub render_body : &Sidecar -> String
+render_body sidecar =
   out = String.new!
   out.push_str HEADER
   out.push '\n'
+  | not sidecar.edition.is_empty! = out.push_str (&format "edition {sidecar.edition}\n")
   mut it = sidecar.published.iter!
   loop
     Some row = it.next () else break
@@ -409,6 +461,14 @@ render_sidecar sidecar =
       | m.is_field = "field"
       | _          = "method"
     out.push_str (&format "{m.owner}.{m.name} {kind}\n")
+  mut it = sidecar.variants.iter!
+  loop
+    Some v = it.next () else break
+    out.push_str (&format "{v.owner}.{v.name} variant {v.arity}\n")
+  mut it = sidecar.instances.iter!
+  loop
+    Some pair = it.next () else break
+    out.push_str (&format "instance {pair.0} {pair.1}\n")
   mut it = sidecar.requirements.iter!
   loop
     Some r = it.next () else break
@@ -422,6 +482,10 @@ render_sidecar sidecar =
   loop
     Some c = it.next () else break
     out.push_str (&format "{c.function} {(clause_word c.ensures)} {c.predicate}\n")
+  mut it = sidecar.macros.iter!
+  loop
+    Some name = it.next () else break
+    out.push_str (&format "{name} macro\n")
   out
 
 clause_word : bool -> &'static str
@@ -431,6 +495,13 @@ clause_word ensures =
 
 pub read_sidecar : &str -> Sidecar
 read_sidecar text =
+  | (interface_version text).major > INTERFACE_MAJOR =
+    return Sidecar.new!
+  edition = String.new!
+  variants : Vec VariantRow = Vec.new!
+  instances : Vec (String, String) = Vec.new!
+  macros : Vec String = Vec.new!
+  hashes : Vec (String, String) = Vec.new!
   rows = Vec.new!
   members = Vec.new!
   requirements = Vec.new!
@@ -443,6 +514,14 @@ read_sidecar text =
     Some line = it.next () else break
     trimmed = line.trim!
     | trimmed.is_empty! or trimmed.starts_with '#' or trimmed.starts_with '|' = ()
+    | fact_line trimmed is Some fact                                          =
+      | fact is Fact.EditionLine named =
+        edition = named
+        ()
+      | fact is Fact.VariantLine row   = variants.push row
+      | fact is Fact.InstanceLine pair = instances.push pair
+      | fact is Fact.MacroLine named   = macros.push named
+      | fact is Fact.HashLine pair     = hashes.push pair
     | _                                                                       =
       | trimmed.strip_prefix "@lazy " is Some named =
         lazies.push $ named.trim!.to_string!
@@ -482,8 +561,13 @@ read_sidecar text =
     contracts: contracts
     lazies: lazies
     exports: exports
+    edition: edition
+    variants: variants
+    instances: instances
+    macros: macros
+    hashes: hashes
 
-contract_line : &str -> Option crate.promise.Stated
+pub(crate) contract_line : &str -> Option crate.promise.Stated
 contract_line line =
   halves = line.split_once ' '
   | halves.0.contains '.' or halves.1.contains " : " =
@@ -499,7 +583,7 @@ contract_line line =
     ensures: true
     predicate: rest.trim!.to_string!)
 
-refines_line : &str -> Option Refines
+pub(crate) refines_line : &str -> Option Refines
 refines_line line =
   halves = line.split_once " refines "
   parts  = (halves.1.rsplit_once " by ")?
@@ -510,7 +594,7 @@ refines_line line =
     predicate: parts.0.trim!.to_string!
     check: parts.1.trim!.to_string!)
 
-required_line : &str -> Option Required
+pub(crate) required_line : &str -> Option Required
 required_line line =
   halves = line.split_once ' '
   path   = halves.0.split_once '.'

@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 root : PathBuf
 main : Result<(), String> ! fail String + io + mut total_bytes + mut total_time
 sources : &Path -> Result<Vec<(String, String)>, String> ! fail String + io @ dir shared

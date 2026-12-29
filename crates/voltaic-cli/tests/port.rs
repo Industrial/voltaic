@@ -455,6 +455,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      to hand it",
   ),
   (
+    "crates/voltaic-driver/vlt/hash.vlt.md",
+    "the same `thread_local!`, for the same reason, over a `RefCell<Vec<…>>`: \
+     `NORMALISED`, each file's normalised definitions remembered with the text \
+     they were read from, so that writing every interface file of a crate in one \
+     run normalises each source once (#529). `hash_files` is reached through \
+     `complete_interface` from the command line, which has no store to hand it",
+  ),
+  (
     "crates/voltaic-driver/vlt/cache.vlt.md",
     "a `static` counter, which 4.0 spells as a `rust` block (doc 141 §5, #524, \
      the migrator's `hatch`): `NEXT`, the test-only `AtomicUsize` that names \

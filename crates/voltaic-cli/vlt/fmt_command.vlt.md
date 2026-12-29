@@ -19,15 +19,22 @@ hands `--watch` to [`check_watch`](check_watch.vlt.md). Otherwise it runs the dr
 check once and reports, as a JSON document with `--json`. `--hints par` also reports
 the `VLT1007` lint, which is `allow` by default: each list comprehension that could run
 in parallel, the sites the language server offers `par` on
-([doc 141 §8](<../../../docs/141 - Names, Records and Declarations.md>)).
-`report` prints the diagnostics, and fails when any is fatal.
+([doc 141 §8](<../../../docs/141 - Names, Records and Declarations.md>)). rustc is skipped
+when nothing it reads has changed since its last clean run on the file (#538): `--no-skip`
+always runs it, `--verify-skip` runs it on a hit too and fails if it disagrees, and
+`--explain-skip` says on stderr whether it ran. `report` prints the diagnostics, and fails
+when any is fatal.
 
 ```voltaic
+pub(crate) const SKIP_FLAGS : &[&str] = &["--watch", "--no-skip", "--verify-skip", "--explain-skip"]
+
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
   watching = args.iter!.any (== "--watch")
-  unwatched : Vec String = (args.iter!.filter (a -> a.as_str! != "--watch")).cloned!.collect!
-  hints = take_hints $ unwatched
+  explain = args.iter!.any (== "--explain-skip")
+  skip = skip_of args
+  unskipped : Vec String = (args.iter!.filter (a -> not SKIP_FLAGS.contains (&a.as_str!))).cloned!.collect!
+  hints = take_hints $ unskipped
   rest = hints.0
   hinting = hints.1
   parsed = parse_build_args $ &rest
@@ -41,14 +48,17 @@ check_command args =
     return Err $ String.from "error: `--hints` is not read by `--watch`; run `voltaic check --hints par <path>` once"
 
   | watching =
-    return crate.check_watch.check_watch (&parsed.input) parsed.plain
+    return crate.check_watch.check_watch (&parsed.input) parsed.plain skip
 
   | crate.migrate_command.sdx_note (&parsed.input) is Some note = return Err note
   shown  = parsed.input.display!.to_string!
   raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
   source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-  mut outcome = voltaic_driver.check (&parsed.input) (&source)
+  checked = (voltaic_driver.check_skipping (&parsed.input) (&source) skip)?
+  | explain and checked.1     = eprintln "rustc: skipped, nothing it reads has changed since its last clean run"
+  | explain and not checked.1 = eprintln "rustc: ran"
+  mut outcome = checked.0
   | hinting = outcome.diagnostics.extend $ voltaic_driver.par_hint_diagnostics (&parsed.input) (&source)
 
   | parsed.json =
@@ -56,6 +66,12 @@ check_command args =
     | outcome.failed = return Err $ String.new!
     return Ok ()
   ~report (&outcome) parsed.plain
+
+pub(crate) skip_of : &[String] -> voltaic_driver.Skip
+skip_of args =
+  | args.iter!.any (== "--no-skip")     = voltaic_driver.Skip.Never
+  | args.iter!.any (== "--verify-skip") = voltaic_driver.Skip.Verified
+  | _                                   = voltaic_driver.Skip.from_env!
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
 report outcome plain =

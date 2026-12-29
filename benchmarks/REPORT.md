@@ -159,3 +159,16 @@ Industrial/voltaic#39 slice 2: `voltaic check --watch` runs Lattice at once on e
 | `crates/voltaic-parser/vlt/parser.vlt.md`, the compiler's largest file | 1,135 | 232–238 ms | 434–484 ms | 235 ms |
 
 **The debounce is most of the verdict for a small file**: rustc's metadata pass on `control.vlt` takes about 45 ms once started, and the other 300 are the wait for a second save. On `parser.vlt` Lattice is slower than the debounce, so rustc starts when Lattice ends, not 300 ms after the save, and its pass takes about 200 ms. `parser.vlt` is one module of a crate, so rustc's verdict there is a failure on its `crate::` imports; the time is still the time a lone-file check takes. A crate-wide `cargo check` was not measured, because the loop does not run one (doc 109 §5.4).
+
+## Edit loop
+
+Industrial/voltaic#538: `voltaic check` skips rustc when nothing rustc reads has changed since its last clean run on the file (doc 143 §5). The key covers the emitted Rust's token stream, the compiler, `rustc --version --verbose`, the arguments and the build flags in the environment. Each figure is the **median of 10** wall-clock `voltaic check` runs, start to exit. *Before* is `--no-skip`, which is what every check did until now; *after* is the default. *No edit* runs the same file again; *layout edit* appends a newline before each run, which changes the source and its hashes but not the Rust's tokens. Measured 2026-12-28 on a 32-core machine under a load average of 28 to 43 (other builds were running), with a debug build of `voltaic`, by `.tmp/bench_skip.sh`, which is not committed. Reported here and asserted nowhere. `crates/voltaic-cli/tests/skip.rs` asserts the behaviour through the reporter (`--explain-skip`), not through time.
+
+| File | Edit | Before | After |
+|---|---|---:|---:|
+| `examples/control.vlt.md` | no edit | 291 ms | 376 ms |
+| `examples/control.vlt.md` | layout edit | 437 ms | 313 ms |
+| `crates/voltaic-parser/vlt/parser.vlt.md` | no edit | 1,831 ms | 2,130 ms |
+| `crates/voltaic-parser/vlt/parser.vlt.md` | layout edit | 1,672 ms | 1,678 ms |
+
+**On a lone file the skip saves less than the noise, and that is the finding.** A single-file check runs rustc with `--emit=metadata`, which *Check loop latency* above measured at about 45 ms once started. The rest of a check is Voltaic's own front end and Lattice, and a hit still runs those, because the key is computed from the emitted Rust. Under this load the run-to-run spread is larger than 45 ms, so the rows above go both ways. `parser.vlt.md` never hits: its lone-file rustc verdict fails on its `crate::` imports, and only a clean run is recorded. The first version of the key hashed the `voltaic` binary's bytes, as `Fingerprint.current` does. A debug binary is 131 MB, and hashing it made every hit about 100 ms *slower* than running rustc. The key now names the binary by its path, size and modification time instead, as cargo names a compiler. The saving the skip was built for is the warm `cargo check` that `check --watch` runs inside a Cargo project (doc 109 §5.4), which costs seconds rather than tens of milliseconds. That pass was not measured here.

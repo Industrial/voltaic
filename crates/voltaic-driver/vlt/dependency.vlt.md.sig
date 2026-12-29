@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 lock_root : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 target_dir : &Path -> PathBuf ! io @ root shared
 sigs_dir : &Path -> PathBuf ! io @ root shared
@@ -47,3 +48,21 @@ Package.dependencies field
 StdHidden.previous field
 StdHidden.enter method
 StdHidden.drop method
+instance Drop StdHidden
+hash vh1:1affc009fd00e1c9f5fe7c3dcc401c89ca2253eadc93b17e10ebf2c9844a960f RUSTDOC_FORMAT
+hash vh1:f157b113045b172124e603703b953e18149befb9f3a1fd8b0056b14f604225e5 Locked
+hash vh1:4f4a328c8f25db80c48e822c46d90c429de2650380733b9319d3b81613139e98 lock_root
+hash vh1:0ec1fb3c6e87f47e201d5daadca2600a47da7defc61d7e99210f6c7daa661ef9 target_dir
+hash vh1:169a4209dc89bccc7712f39fd5b25334278c4e11990d58bc9118ce47885a688b sigs_dir
+hash vh1:7527a461d2b671b74b6a2aeb04c8a32f67da6b23f5c290df14c93e758868cb2f sig_file
+hash vh1:f0d765cc7de634f0c87e4174ee00f746d5d00fbf2082a6f4a66a541f182653ea locked_packages
+hash vh1:6b8536173c21d8c4b0185449718ab919cf97d4f71b685a8d6ace52cde7664e41 direct_dependencies
+hash vh1:8df94e6f11b5126889d8b6222db57106fd45d11dfa3e521b35ff33b2aeedaeb0 dependency_signatures
+hash vh1:f054b8286ce41bd4a1da12b7c08a109c27711025bc95cacab4dcac10bed86744 StdHidden
+hash vh1:717ee196b9b7a05f2cda4b34bff7184603e41d0bf50a9d50d21f3a3fb18e3ae6 StdHidden::enter
+hash vh1:53b9389248a0d201fea47558cb29c8ba594ed82b9fe2e719b69220969adeacab implements_of
+hash vh1:7aa370db4e02c7386e8213815693ef2c58eb91afa7270b011374f8bff6723df4 std_sig_files
+hash vh1:7beb6d9da8b609e36be56d0142477ca180af5916e3bf5d2b5ec74096d28ef439 conversions_of
+hash vh1:5ef2a3e4f38e452598c9448ac968e215916fefe715bfe0c1ca261a19825de708 imported_paths
+hash vh1:68c9da7a06b170ee90a5b5a424cbfb636e699d398dd3b4f672157bf03b9dc8f7 local_text
+hash vh1:90309137764cbe192f25e4c1173aaa3186701e5a4536d77fcdc93b9eed8537ed type_variables_of

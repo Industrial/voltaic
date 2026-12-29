@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 render : &[Diagnostic] -> bool -> String ! mut n + diverge @ diagnostics shared, plain shared
 anchor_span : &str -> Span -> Span @ source shared, span owned
 clamped_width : &str -> Span -> usize -> usize @ source shared, span shared, column shared
@@ -29,3 +30,9 @@ Reportable.severity method
 Reportable.help method
 Reportable.source_code method
 Reportable.labels method
+instance Display Reportable
+instance Debug Reportable
+instance Error Reportable
+instance MietteDiagnostic Reportable
+hash vh1:0b1de45de84081940db5b8adfcf0df854cc2861c9b1414bef04c54a8e4ec76e2 render
+hash vh1:c0449dfb685e484efa9b3d45ec4644295de917c793ce014f6bdf99475cefd42f line_col

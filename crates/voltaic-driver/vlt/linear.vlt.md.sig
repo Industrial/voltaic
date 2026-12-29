@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 check : &Program -> Vec<Unresolved> ! mut at + mut c + mut total + diverge @ program shared
 is_linear_mark : &Trivia -> bool @ t shared
 gather : &mut Check -> &[Item] -> () ! diverge @ c shared, items shared
@@ -78,3 +79,4 @@ Check.next field
 Check.log field
 Check.loops field
 Check.found field
+hash vh1:72f739e64b032980f079644112b0c8c9a676fe60122d065cd07adbfbd6e2d1c6 check

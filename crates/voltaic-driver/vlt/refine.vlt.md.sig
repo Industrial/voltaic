@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 cache_dir : Option<PathBuf> ! none + io
 refine : &Program -> &Solver -> &[Inferred] -> Vec<Unresolved> ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program shared, solver shared, definitions shared
 refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program owned, solver owned, cache owned
@@ -60,3 +61,23 @@ Known.pure field
 Known.sizes field
 Known.kinds field
 Known.instantiated method
+hash vh1:27eb4a3756a23f614e72348a1eccf32f2d25d03961e22017773974ba9273361c Use
+hash vh1:e204740ff5a5671aa4b58920e29a809f21cd5fe036a46b3f48f6647b079cd5d7 Refined
+hash vh1:5324aa955394328c07339d17cfb053b4a998b6aaa078ddc3e7f5fc6011360d9d RULE_PARAMETER
+hash vh1:7d7609682265886050e36908dd8b0f21549bba58783c1620f6244c8fdc7f07ea RULE_METHOD
+hash vh1:a40742f6bc573ba50a3e8c64319471006866a9eb304b00b422a681b93055b592 CACHE_VARIABLE
+hash vh1:ba727e5db54be30e0795badd7ae8768b7c08fa3c2bfd0e75ad67370a8807bdff Queries
+hash vh1:86c493bc883b8ed0bb11bbe2ae91ef92dce4dc185ef90ed6db47f8c526182691 cache_dir
+hash vh1:4c56c723496ec072073b56d3be3b5e538d3856d8b473f7867f2d9e82eb20cdb1 refine
+hash vh1:8bf35e1641f5d6ad68f36b407e6ed9d8f76f825a342ba5dedab74c832321daac refine_in
+hash vh1:c98d6554f11455eb1f30ab309394ac3f79e685331e2ab0b0e5369bfb77769521 refine_planned
+hash vh1:5799225b4c65f5b3e8da72686a1156491d5db4c4390e28e07b5e89e3787549d4 admits
+hash vh1:3918a145c99e0682405e275a839bb70f2402ad89892ffdd3bfa03bb0fe49cf05 remembered_verdict
+hash vh1:8eb3d3eb436b6b9e0b3bda0e692f4ed03dbcc02bbdf954eed5b4834b5cc72c17 record
+hash vh1:b1fd4be6088c43b69ddbf49386a33792c8ff04a1bcdea9744448d4989bf1961f RULE_WIDTH
+hash vh1:e007851818cb2e7cda73748bddf93bcc87e8f290b52648255c466404e5f51172 placeholder
+hash vh1:83d2c918cc29d886b63a88606e5f3ebedf8db4a4147772dd619954e3a51cdff5 reroot
+hash vh1:d65abe295f8d52fd272f6c6cab09afe17304eea545475ca41e0760283ada1844 unnamed
+hash vh1:b55d55bd37d5346273dd2a52f1167f72fca7fb1c97eca9de00c8242b705e7d3b substituted
+hash vh1:4e2f1084d969c40cdd9f5c12f367e8421f2ad01ebfffe77922e3d7f4f9e3e361 argument
+hash vh1:f25d2c44556d0ca0952c5709133c2935cded8e502ec574443c1aadedafebf334 refuted_why

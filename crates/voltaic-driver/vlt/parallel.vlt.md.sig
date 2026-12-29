@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 check : &mut Program -> &Report -> &Outcome -> Vec<Unresolved> @ program shared, report shared, outcome shared
 walk_functions : &mut Program -> &Plan -> &[(String, Vec<(String, Row)>)] -> () @ program shared, plan shared, parameters shared
 check_fn : &mut FnDecl -> &Plan -> &[(String, Vec<(String, Row)>)] -> () @ f shared, plan shared, parameters shared
@@ -42,3 +43,11 @@ Plan.candidates field
 ParCandidate.element field
 ParCandidate.qualifiers field
 ParCandidate.span field
+hash vh1:9db6d0243160308f2fa30993f0f77be3c212cb2534b95e9acbf13a42fbe42b9b Plan
+hash vh1:841cb1543469ffdec6a82411d4f43b1b44b930f17ae28a376903d50a7261239f ParCandidate
+hash vh1:c569ab4600f54df3686e95922a920870efc7d02d1f14b7f9219c8a13a7a3c4b7 check
+hash vh1:1187b0e1760dcb8f208def2119b268c3e9fa2d57679123c9b4d8c748e7a7f585 check_site
+hash vh1:60f638fffe8e25d7569b4c21036755c27301db6df1264d37ce427aae6640036d PAR_HINT_MESSAGE
+hash vh1:2aa2bc8fa2271a3f134e2994333a15dd3dc9d983aeed5529420750453602208d PAR_HINT_HELP
+hash vh1:11bd0cb3c5abc7154cdfc231c9a65c872c2e922212cde0ed8320a96fa422882e par_hints
+hash vh1:078144812642adf4e4a06f549c745b78acdc3b6d4884993123257bad15496171 par_hint_diagnostics

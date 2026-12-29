@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 supplies : Handler -> Span -> &str -> bool @ it shared, at shared, effect shared
 operation : Capabilities -> &str -> Option<&Operation> ! none @ it shared, name shared
 needs_of : Capabilities -> &str -> Vec<String> @ it shared, name shared
@@ -55,3 +56,16 @@ Capabilities.handler_at method
 Walk.mentions field
 Walk.binders field
 Walk.scopes field
+hash vh1:68bbbad0a3cb2ad7f47bba42b5ba5367cc394fbca7fb158e86aa65e159281f09 Operation
+hash vh1:2e91f11bd5f471cb546cdb0e33e784b3733cef8098f6744fb1f8a0e3a52dd88c Handler
+hash vh1:f41d80e686010e7db66cb6d8abebb7e488259946498ded0d6a5347d04343391f Handler::supplies
+hash vh1:159c18b2b6d47c8fb9a6fb246da0dd893dc107b3c75389ae55018c6318df00b4 Reach
+hash vh1:6698959a075184cf7e0a81f379a81586e5b4f686745f1538b7d0bdcb08228d97 Capabilities
+hash vh1:c242e68e2f9e1593a7610ab16883d647246745f2e49ee29a6f68ccb7a1c0445b Capabilities::operation
+hash vh1:57f44a40c52301dac64a1ebd874d07f29151226ae9c6be8f412dd2de93f18d2a Capabilities::needs_of
+hash vh1:5cbb9bcaa2e8e52e36a17f9568bd4aaa109709dc1eac72f32df27c2d3144c9e6 Capabilities::unique
+hash vh1:662da166f1ea57cb641bc6ba31413415bdb3d316036e810ea6bd6de573e5ad4a Capabilities::reach_at
+hash vh1:38d47d33adb2411ab25b5a594178f860913941bf75a8355124da327bfc9fe591 Capabilities::handler_at
+hash vh1:9d89aef8787a1b9f83ddf87bdeec49f0c0b923ee095a61753eea7c555a96e11d capabilities
+hash vh1:5b6c81349a4c6c9e87057a7017507efbcc4166c4605607b34209d7bddc1cbdfd attach_needs
+hash vh1:dfb954f0fc64eeb264564686584fdddb512d748704e401a7d363993148560e1c spelled_type

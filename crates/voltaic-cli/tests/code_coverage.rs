@@ -53,6 +53,8 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // live with `lift.rs`.
   // Another since #534: a refused refactoring's certificate is a finding of
   // `voltaic refactor`, whose cases live with `refactor.rs`.
+  // A seventh since #529: an interface file of a newer version is read beside
+  // a source in scratch, and its cases live with `interface.rs`.
   for name in [
     "tests/ui",
     "tests/lint",
@@ -63,6 +65,7 @@ fn codes_in_corpus() -> BTreeSet<String> {
     "../voltaic-dap/tests/refusals",
     "tests/lift",
     "tests/refactor/refused",
+    "tests/interface",
   ] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {

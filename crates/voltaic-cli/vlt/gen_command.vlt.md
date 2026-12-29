@@ -113,7 +113,7 @@ gen_command args =
       Some rel = it1.next () else break
       source  = job.src.join rel
       sidecar = built $ &source
-      text    = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) (&source)
+      text    = voltaic_driver.interface_text (&sidecar) (&source)
       settle (&sidecar_path (&source)) (&text) parsed.check $ &mut tally
     mut it1 = (voltaic_driver.orphan_sidecars $ &job.src).into_iter ()
     loop

@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 bound_in : &mut Item -> Vec<(String, Span)> ! mut end @ item shared
 bound_in_fn : &mut FnDecl -> Vec<(String, Span)> ! mut end @ f shared
 bound_fn : &mut FnDecl -> &RefCell<Vec<(String, Span)>> -> () ! mut end @ f shared, names shared
@@ -73,3 +74,25 @@ Scopes.assigns field
 ShadowReading.previous field
 ShadowReading.enter method
 ShadowReading.drop method
+Reading.Shadows variant 0
+Reading.Flip variant 0
+Reading.Typos variant 0
+instance Drop ShadowReading
+hash vh1:155ba233033bdd78f46bae16f8887a8d601d4e4eb8bdea2211af0d7cde3e1e44 bound_in
+hash vh1:cee247a4fcc9ebf7a2c8018d2af7327b0b1196457ada94bf727be6ad50568518 bound_in_fn
+hash vh1:0dfd2245e367e7decb2b4912f35e63146f0384b8d794f168d1056c3f9aa71ec2 bound_site
+hash vh1:85e889f45201f4c0927205256e95235c680192e53075756ae052a0e8c0e2464d field_shadows
+hash vh1:54a596bda32415a94d52967560c903002d7009146ef52c3648a766f62fa28ffd receives
+hash vh1:8c8182958ad40a1cee27f4be5d069eddeffd183d4a22fbed419c647f1acda79a record_fields
+hash vh1:4c7798ef984ce55a0f8cfaf8d7a2bf54ae2997a974238777655447a9db0d5f25 field_reads
+hash vh1:7aeb24d19dcc42046d3d930b1d1b270be76babffc7bda9670e2f96340b39b4fe member_names
+hash vh1:18aae97fb237264f0d3a0d4418d94b47bac18060844282ce23573fe1d0e50a64 binder_site
+hash vh1:aa7baec026a75208d016ed0c75485601c22e894a564fefef6def7e7c829d8814 Reading
+hash vh1:80283275c9dcaf78319dd96b54d52b171891fbcdd1c8766784ac93187c89b330 Shadow
+hash vh1:73d1e2dd3dd67aa2aa65e59c39c4bb58ff43e1a1e29eaeaee3daeda739ab6434 Scopes
+hash vh1:1569767315a9af3b0c153b58680cdb8717b5de3e6f4f6babed04f748da2b5639 scopes_of
+hash vh1:ebd008cccc5e825f59ec2b17624bceb126bafd947feebc0474dcb97d9d99fd8b reassign
+hash vh1:7d5fda0dc586a7ac14bcb8e3ff9de0ba2a56aac145a21bda2ed5e381a9b15b91 ShadowReading
+hash vh1:5bb99d30072065986a3d7fe48ceff6491b99e1b40f8bc9d5eb9ca9b3a5bca82d ShadowReading::enter
+hash vh1:441c0f08da3462f46110ce1f52c6ba1e40dc6e09c1e632320bca445361de435a typo_bindings
+hash vh1:751328ecafd6a75840431d1deddb625a361f4bc27f671dc2dfdef760cf3a4004 edits

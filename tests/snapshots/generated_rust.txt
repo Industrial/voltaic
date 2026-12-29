@@ -2983,6 +2983,14 @@ pub fn base() -> u64 {
 pub fn spare() -> u64 {
     1
 }
+=== crates/voltaic-cli/tests/interface/newer_major/main.vlt
+fn main() {
+    println!("hello");
+}
+=== crates/voltaic-cli/tests/interface/newer_minor/main.vlt
+fn main() {
+    println!("hello");
+}
 === crates/voltaic-cli/tests/kani/refuted/false_promise.vlt.md
 !! rejected VLT0803
 === crates/voltaic-cli/tests/kani/text_parameter.vlt.md
@@ -18293,6 +18301,32 @@ impl Cursor {
 
 fn main() {
     ();
+}
+=== crates/voltaic-cli/tests/skip/base.vlt
+// the answer, printed
+fn main() {
+    let x = 1;
+    println!("{x}");
+}
+=== crates/voltaic-cli/tests/skip/comment.vlt
+// a comment that says something else entirely
+
+fn main() {
+    let x = 1;
+    // and one more
+    println!("{x}");
+}
+=== crates/voltaic-cli/tests/skip/lint.vlt
+// the answer, printed
+fn main() {
+    let xCount = 1;
+    println!("{xCount}");
+}
+=== crates/voltaic-cli/tests/skip/literal.vlt
+// the answer, printed
+fn main() {
+    let x = 2;
+    println!("{x}");
 }
 === crates/voltaic-cli/tests/src_project/src/app.vlt.md
 !! rejected VLT0704

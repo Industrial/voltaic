@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 manifest : Project -> String @ it shared
 read : &Path -> Result<Project, String> ! fail String + io @ root shared
 find_root : &Path -> Option<PathBuf> ! none + mut at + diverge @ start shared
@@ -16,3 +17,9 @@ Project.lock field
 Project.dependencies field
 Project.manifest method
 Project.read method
+hash vh1:ac38965a6a71c868386adf0f1a4a46dc156061ac3ff4fac7e2cfdde8540a8056 Project
+hash vh1:cba9f253022f2aa5e40b8c831420faabe21d742c4464dcdf949b68fbef4d5623 Project::manifest
+hash vh1:3dcedcb7d23532fbad5b3d85a2b3d147303d982ee32844962188cd3ca5ba82d9 find_root
+hash vh1:8f18f9c7e2fa1be907c3842e2f318edb97a692a700d3fb4064e2fbc80ce4a314 Project::read
+hash vh1:77c73ca4b17760aaf622c05c221a82823b1dfca9c6f43f7e5a196826243b96b7 dependency_line
+hash vh1:6657e540879e6a7029047b629d3baebf69c2fbe469c8e0c31156913b33d221dd choose

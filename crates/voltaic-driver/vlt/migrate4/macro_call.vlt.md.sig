@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut now + mut rounds + diverge @ _path shared, text shared
 pass : &str -> Result<String, Refusal> ! fail Refusal + diverge @ text shared
 respellable : &MacroScope -> &Expr -> &str -> bool @ scope shared, e shared, text shared
@@ -11,3 +12,4 @@ spelled_call : &str -> &Expr -> &[Expr] -> String ! diverge @ text shared, e sha
 spelled_within : &str -> Span -> &[Expr] -> String ! diverge @ text owned, span shared, calls owned
 atomic : &Expr -> bool ! diverge @ __vlt_a0 shared
 MACRO_CALL : Rewrite
+hash vh1:6c5b58c171a93646ecc140e42bdebf091a9302ed6171f4002975aad18544d9ff MACRO_CALL

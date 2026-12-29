@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 check : &mut Program -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> @ program shared, store shared, outcome shared, known shared
 mark_site : &mut Expr -> &RefCell<Vec<(Span, bool)>> -> () @ e shared, marks shared
 within : Span -> Span -> bool @ outer shared, inner shared
@@ -18,3 +19,5 @@ from_dependency : &Declarations -> &str -> bool @ known shared, name shared
 same_crate : &str -> &str -> bool @ wanted shared, source shared
 is_standard : &str -> bool @ name shared
 is_result : &Ty -> bool @ __vlt_a0 shared
+hash vh1:c2463161178952ba4308333f8808548fe87e80f9257d25d35429ca75d3fb56d7 check
+hash vh1:534bff527e7f3219ae690fd75de76bcf3d3e71fb2443a29e3ed8ec35b1e9f162 mark_site
