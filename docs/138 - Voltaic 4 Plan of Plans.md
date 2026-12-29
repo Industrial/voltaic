@@ -336,7 +336,9 @@ touched `emit/item.vlt.md`, which is why it is a different batch. Batch 5 B's
 *Corrected 2026-12-23 (doc 141 §7.1, Q19 ruled):* `continue` is culled, so its rewrite is
 written here and runs at the crossing as each crate's second commit (§3.5); it is gated on
 tests, not identity, and must run **after #511's shadow rename**. `return` is decided after
-#513's switch, on a re-census with doc 141 §7.2's shape columns.
+#513's switch, on a re-census with doc 141 §7.2's shape columns. *Ruled 2026-12-28:* the re-census
+was taken (batch 5) and the owner culled `return` from 4.0; doc 141 §7.2 records the ruling
+and measures the rewrite.
 
 **Batch 6 — tools that print or colour the surface, and the whole-corpus dry run**
 
@@ -378,7 +380,8 @@ under its dependants.
 
 Each crate gets a **second** commit for #526's `continue` rewrite (Q19 culled it), gated
 on tests unchanged in count and result rather than on identity, since a guard in place of
-`continue` is different Rust; a third of the same shape if the re-census culls `return`.
+`continue` is different Rust; a third of the same shape for `return`, which the owner culled on 2026-12-28 (doc 141 §7.2;
+the rewrite is `migrate4/return_tail.vlt.md`, `--only return`, run after `continue`'s).
 No change to the compiler's behaviour lands during batches 7–8 and the g2 blob is frozen
 (doc 142 §5.3); the integrator merges in `seed/GENERATION` order whichever agent finishes
 first, `voltaic-seed` last.
@@ -642,7 +645,8 @@ recommendation is this plan's; none is a ruling.
   rewrite in the release, and its gate is weaker (tests, not identity). *Recommend:* cull
   `continue`, `with` and `deriving` in 4.0; decide `return` after #513 lands and the census
   shows how many remain, with keeping it as a recorded exception an acceptable outcome (the
-  ticket allows it).
+  ticket allows it). *Ruled 2026-12-28: `return` is culled* (doc 141 §7.2), after
+  the re-census showed propagation removes under 8% of the sites.
 - **Q20. `instance` and #530.** Foreign-type and constructor-class instances need
   cross-file facts. *Recommend:* #523 retires `instance` for the same-file case in the
   window and the rest with #530; `instance` is the last word to leave the keyword list, in

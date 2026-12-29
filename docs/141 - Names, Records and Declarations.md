@@ -18,7 +18,7 @@ batch's own:
 | Q | Ruling | Where it lands here |
 |---|---|---|
 | Q18 | `unsafe` is not a keyword; it is written in a `rust` block; `examples/unsafe_class.vlt.md` is rewritten to build that way | §5 |
-| Q19 | cull `continue`, `with` and `deriving` in 4.0; decide `return` after #513 lands and its census is taken, with keeping it as a recorded exception an acceptable outcome | §7 |
+| Q19 | cull `continue`, `with` and `deriving` in 4.0; decide `return` after #513 lands and its census is taken, with keeping it as a recorded exception an acceptable outcome; **`return` culled too, by the owner's ruling of 2026-12-28** (§7.2) | §7 |
 | Q20 | #523 retires `instance` for the same-file case in the window and the rest with #530; `instance` is the last word to leave the keyword list | §4 |
 | Q21 | the design proposes `u8 -> u8` as `impl Fn` in argument position and `fn` pointer elsewhere, with `Box (dyn …)` reachable through a contextual `dyn` | §6 |
 
@@ -1075,10 +1075,18 @@ loops and blocks*).
 body under the condition that lets it run, `| e is Some x =` …; `voltaic migrate` does
 this for you."*
 
-### 7.2 `return` (decided after #513, Q19)
+### 7.2 `return` (culled by the owner's ruling of 2026-12-28)
 
-Not culled by this document. It stays a keyword through the window, and #527's list
-carries it as pending. The census the owner will rule on, compiler only:
+**Ruled 2026-12-28: `return` is culled from 4.0.** The owner read the re-census below and
+chose the cull over the recommendation to keep it, so #527's list is the twenty words of
+§9 with no exception for `return`. It keeps working through the window like the other
+retired spellings, and is refused at batch 10. The rest of this section is kept as the
+census the ruling read; the rewrite it describes under *If culled* is now
+[`migrate4/return_tail.vlt.md`](<../crates/voltaic-driver/vlt/migrate4/return_tail.vlt.md>),
+measured at the end of the section.
+
+Until that ruling this section read: not culled by this document; it stays a keyword
+through the window, and #527's list carries it as pending. The census the owner will rule on, compiler only:
 
 | Shape | Sites |
 |---|---|
@@ -1146,6 +1154,30 @@ fallback is `v` (shape A's structure, with the function's tail as the `| _ =` ro
 statement-line `return v` that ends an arm becomes that arm's value, with the statements
 after the ladder moved under `| _ =` (shape B's). Same gate (tests), same #511 ordering
 constraint.
+
+**The rewrite, measured** (2026-12-28, on `main` at 49354530, #526). `voltaic migrate --only
+return` applies the shapes above wherever the `return` is in tail position, plus a guard whose
+fallback is a block ending in the `return`; a file with any other site is refused with the
+first one's class, until #710's per-site report lands. A site is a code line, comments
+excluded, that is a `return` statement or holds `= return` or ` else return`:
+
+| Corpus | Files with `return` | Sites | Rewritten | Left | Files migrated whole |
+|---|---|---|---|---|---|
+| the compiler, `crates/*/vlt/` | 247 of 302 | 3,736 | 2,678 (71.7%) | 1,058 | 57 |
+| `examples/` | 6 of 104 | 11 | 10 | 1 | 5 |
+| `tests/golden/` | none: it holds only the generated `.vrs`; its sources are `examples/` | 0 | | | |
+| the fixtures, `crates/*/tests/` and `tests/` | 49 of 1,428 | 81 | 55 | 26 | 29 |
+
+The compiler's count is higher than the re-census's 3,505 because it counts lines rather than
+shapes and includes `return_tail.vlt.md` itself. Every compiler file and example that migrates
+whole passes the gate; six fixtures do not, and none of their originals builds either (three
+Voltaic 2 inputs under `tests/migrate/v2/`, a `ui/` error case and two formatter fixtures that
+are `VLT0302`). What stops the other files, by the class of the first site left: a value
+return out of a loop (123 compiler files, 1 example, 7 fixtures), a `return` inside a binding's
+value or a lambda (34, 0, 6), a ladder with a row that falls through or a `| _ =` already
+(14, 0, 4), a guard binding with `mut` or a type (10, 0, 1), and shape C (9, 0, 2). The loop
+returns are the hand work the ruling buys: none of them is a ladder row, and each is either
+restructured or ended with a labelled block's `break`.
 
 ### 7.3 `with` (culled, Q19)
 
@@ -1301,8 +1333,9 @@ data  class  type  where  pub  import  module  test  rust  do
 loop  break  else  is  or  and  not  Self  true  false
 ```
 
-plus **`return`**, pending Q19's post-#513 decision, and **`instance`**, until #530 and
-then removed (Q20). So **20** if `return` is culled, **21** if it is kept as an exception.
+plus **`instance`**, until #530 and then removed (Q20). So **20**: `return` is culled by the
+owner's ruling of 2026-12-28 (§7.2). *(Until that ruling this read: plus `return`, pending
+Q19's post-#513 decision, so 20 if culled and 21 if kept as an exception.)*
 
 **Contextual words** (coloured, never reserved), as this document leaves them: `as`,
 `dyn`, `fn`, `impl`, `mut` (type position, Q14), `from` (an error variant's conversion,
