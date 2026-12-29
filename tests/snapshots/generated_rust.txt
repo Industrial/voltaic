@@ -2292,6 +2292,47 @@ fn greeting() -> String {
 const fn twice(n: u64) -> u64 {
     n + n
 }
+=== crates/voltaic-cli/tests/deny/method_not_local.vlt.md
+//! # A method call is not a call of a free function
+//!
+//! A program for `deny.rs`: a method call names a method of its receiver's type, never a free
+//! function or a member of another type that shares its name. `Cursor.starts_with` calls
+//! `str::starts_with`, which is not a recursive call, and `arity` calls `Option::map`, which is
+//! not the file's own `map`, so neither is refused under `--deny diverge`. `map` recurses with
+//! no part of a parameter and is refused
+//! ([#737](https://github.com/Industrial/voltaic/issues/737)).
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cursor {
+    src: String,
+    pos: usize,
+}
+
+impl Cursor {
+    fn starts_with(&self, s: &str) -> bool {
+        self.src
+            .get(self.pos..self.src.len())
+            .unwrap_or("")
+            .starts_with(s)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Known {
+    name: String,
+    arity: usize,
+}
+
+fn arity(known: &[Known], name: &str) -> Option<usize> {
+    known.iter().find(|k| k.name == name).map(|k| k.arity)
+}
+
+fn map(known: &[Known], name: &str) -> usize {
+    match arity(known, name) {
+        Some(count) => count,
+        _ => map(known, name),
+    }
+}
 === crates/voltaic-cli/tests/deny/partial.vlt.md
 //! # partial
 //!
@@ -24916,6 +24957,46 @@ const fn twice(n: u64) -> u64 {
 
 fn larger() -> u64 {
     std::cmp::max(1, 2)
+}
+=== crates/voltaic-lattice/tests/rows/method_not_local.vlt.md
+//! # A method call is not a call of a free function
+//!
+//! A program for `rows.rs`, which solves it with Lattice and checks the case its name gives: a
+//! method call names a method of its receiver's type, never a free function or a member of
+//! another type that shares its name. `Cursor.starts_with` calls `str::starts_with`, which is
+//! not a recursive call, and `arity` calls `Option::map`, which is not the file's own `map`
+//! ([#737](https://github.com/Industrial/voltaic/issues/737)). The member is written with its
+//! owner named, because Lattice alone, with no driver to attach a member written inside its
+//! `data`, sees the owner only that way; `crates/voltaic-cli/tests/deny/method_not_local.vlt.md`
+//! is the same program as the compiler's own crates write it.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cursor {
+    src: String,
+    pos: usize,
+}
+
+impl Cursor {
+    fn starts_with(c: &Cursor, s: &str) -> bool {
+        c.src.get(c.pos..c.src.len()).unwrap_or("").starts_with(s)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Known {
+    name: String,
+    arity: usize,
+}
+
+fn arity(known: &[Known], name: &str) -> Option<usize> {
+    known.iter().find(|k| k.name == name).map(|k| k.arity)
+}
+
+fn map(known: &[Known], name: &str) -> usize {
+    match arity(known, name) {
+        Some(count) => count,
+        _ => map(known, name),
+    }
 }
 === crates/voltaic-lattice/tests/rows/termination.vlt.md
 //! # Termination

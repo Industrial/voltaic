@@ -2,14 +2,21 @@
 is_recursion : Witness -> bool @ it shared
 explained : Witness -> &str -> String @ it shared, shown shared
 witnesses : &Program -> Vec<Witness> ! mut at + mut best + mut changed + mut count + diverge @ program shared
+witnesses_with : &Program -> &[(Span, String)] -> Vec<Witness> ! mut at + mut best + mut changed + mut count + diverge @ program shared, receivers shared
 recurses : &[Witness] -> &str -> bool @ found shared, name shared
 unbounded : &Expr -> bool @ source shared
-functions_of : &Program -> Vec<(&FnDecl, bool)> @ program shared
-walked : &FnDecl -> bool -> Walk ! diverge @ f shared, member owned
+functions_of : &Program -> Vec<(&FnDecl, bool, String)> @ program shared
+walked : &FnDecl -> bool -> &str -> Walk ! diverge @ f shared, member owned, owner shared
 explicit_receiver : &Pattern -> bool @ __vlt_a0 shared
+settled : &mut Walk -> &[(Span, String)] -> () @ walk shared, receivers shared
+owns : &Walk -> Option<&str> -> bool @ walk shared, __vlt_a1 shared
+receiver_at : &[(Span, String)] -> Span -> Option<&str> ! none @ receivers shared, at shared
+evident : &Expr -> Option<String> ! none + diverge @ e shared
 structural : &Walk -> &mut Vec<Witness> -> () ! mut at + mut best + mut count + diverge @ walk shared, found shared
-edges_of : &[Walk] -> Vec<(String, Vec<String>)> @ walks shared
-reaching : &[(String, Vec<String>)] -> &str -> Vec<String> ! mut changed + diverge @ edges shared, target shared
+calls_of : &Walk -> Vec<(String, Span, bool)> @ walk shared
+targets : &[Walk] -> &str -> bool -> Option<&str> -> Vec<usize> @ walks shared, name shared, method shared, receiver shared
+edges_of : &[Walk] -> &[(Span, String)] -> Vec<Vec<usize>> @ walks shared, receivers shared
+reaching : &[Vec<usize>] -> usize -> Vec<usize> ! mut changed + diverge @ edges shared, target shared
 visit_block : &Block -> &mut Walk -> () ! diverge @ block shared, walk shared
 visit_condition : &Condition -> &mut Walk -> () ! diverge @ condition shared, walk shared
 visit_all : &[Expr] -> &mut Walk -> () ! diverge @ items shared, walk shared
@@ -38,5 +45,7 @@ Walk.offset field
 Walk.sizes field
 Walk.locals field
 Walk.recursive field
+Walk.sent_self field
 Walk.calls field
+Walk.sent field
 Walk.loops field

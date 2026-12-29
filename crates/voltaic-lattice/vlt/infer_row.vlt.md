@@ -18,7 +18,10 @@ The tables the walk reads. `performs_io` asks the parser's
 which is the one list of them the compiler keeps, and `IO_PATHS` lists the paths of
 `std` and `tokio` whose use performs `io`; `PANICKING` are the methods that panic.
 `TRIED` and `ESCAPES` are marker entries a caller pushes into the known table to change
-what the walk counts, and `NO_CALLEES` is the empty table.
+what the walk counts, and `NO_CALLEES` is the empty table. `MEMBERS` marks a table whose
+members are keyed by `member_key`, so a method call reads only a member's row and never a
+free function's of the same name
+([#737](https://github.com/Industrial/voltaic/issues/737)).
 
 ```voltaic
 pub performs_io : &str -> bool
@@ -28,6 +31,7 @@ pub IO_PATHS : &[&str] = &["std::fs", "std::net", "std::process::Command", "std:
 pub PANICKING : &[&str] = &["unwrap", "expect", "unwrap_err", "must"]
 pub TRIED : &str = "?"
 pub ESCAPES : &str = "!"
+pub MEMBERS : &str = "."
 pub NO_CALLEES : &[(String, Row)] = &[]
 ```
 
@@ -128,7 +132,7 @@ expr_row_with e known =
       found = found.join (&consumed (expr_row_with a known) known)
       passed.push (argument_row a known)
     | callee.as_ref! is Expr.Ident name =
-      found = found.join (&(called (&name.text) known).instantiated (&name.text) passed.as_slice!)
+      found = found.join (&(called_name (&name.text) known).instantiated (&name.text) passed.as_slice!)
       | imported_io (&name.text) known or name.text == "print" =
         found = found.join (&Row.single Effect.Performs)
     | callee.as_ref! is other           =
@@ -144,9 +148,9 @@ expr_row_with e known =
       passed.push (argument_row a known)
     | PANICKING.contains (&name.text.as_str!) =
       return found.join (&Row.single Effect.Panics)
-    found.join (&(called (&name.text) known).instantiated (&name.text) passed.as_slice!)
+    found.join (&(called_member (&name.text) known).instantiated (&name.text) passed.as_slice!)
   | e is Expr.Ident name                                                                         =
-    mentioned = (called (&name.text) known).instantiated (&name.text) (&[])
+    mentioned = (called_name (&name.text) known).instantiated (&name.text) (&[])
     | imported_io (&name.text) known =
       return mentioned.join (&Row.single Effect.Performs)
     mentioned
@@ -157,7 +161,7 @@ expr_row_with e known =
   | e is Expr.MethodRef { name, .. }                                                             =
     | PANICKING.contains (&name.text.as_str!) =
       return Row.single Effect.Panics
-    called (&name.text) known
+    called_member (&name.text) known
   | e is Expr.Field { recv, .. }                                                                 = expr_row_with recv known
   | e is Expr.Index { recv, index, .. }                                                          = (expr_row_with recv known).join (&expr_row_with index known)
   | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. }                                       = expr_row_with inner known
@@ -274,7 +278,7 @@ awaited reached =
 pub call_row : &str -> &[Expr] -> &[(String, Row)] -> Row
 call_row name args known =
   passed : Vec Row = (args.iter!.map (a -> argument_row a known)).collect!
-  (called name known).instantiated name passed.as_slice!
+  (called_name name known).instantiated name passed.as_slice!
 
 pub parallel_body_row : &Expr -> &[Qualifier] -> &[(String, Row)] -> Row
 parallel_body_row element qualifiers known =
@@ -362,7 +366,10 @@ a `?` in the clauses would propagate ([doc 105](<../../../docs/105 - 107 - Infer
 Under the marker `consumed` keeps an operand's fallible effects instead of discharging
 them, `called` contributes nothing for a callee, and `tried_inner` walks a `?`'s operand
 without the marker. Otherwise `called` looks a callee's row up in the table, dropping
-`diverge` when escapes are being counted.
+`diverge` when escapes are being counted. In a table marked `MEMBERS`, `called_member`
+reads a method call's callee only among the members, and `called_name` reads a call by
+name among the free functions first and the members after, since a member may call
+another bare; `member_key` is a member's key.
 
 ```voltaic
 pub tried_row : &[voltaic_ast.Clause] -> &[(String, Row)] -> Row
@@ -384,6 +391,19 @@ consumed : Row -> &[(String, Row)] -> Row
 consumed reached known =
   | tried known = reached
   | _           = reached.discharge_fallible!
+
+pub member_key : &str -> String
+member_key name = format ".{name}"
+
+called_member : &str -> &[(String, Row)] -> Row
+called_member name known =
+  | known.iter!.any (k -> k.0 == MEMBERS) = called (&member_key name) known
+  | _                                     = called name known
+
+called_name : &str -> &[(String, Row)] -> Row
+called_name name known =
+  | known.iter!.any (k -> k.0 == MEMBERS) and not known.iter!.any (k -> k.0 == name) = called (&member_key name) known
+  | _                                                                                = called name known
 
 called : &str -> &[(String, Row)] -> Row
 called name known =

@@ -7,6 +7,7 @@ shown_modes : Inferred -> Vec<(String, crate::mode::Mode)> ! diverge @ it shared
 self_free : &Ty -> &Inferred -> Ty @ t shared, definition shared
 owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
 find : Report -> &str -> Option<&Inferred> ! none + diverge @ it shared, name shared
+receivers : Report -> Vec<(voltaic_ast::Span, String)> @ it shared
 walk : &Program -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program shared
 walk_with : &Program -> &crate::declarations::Declarations -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program owned, imported shared
 published_constants : &Program -> Vec<(String, Ty)> @ program shared
@@ -57,3 +58,4 @@ Report.constants field
 Report.unions field
 Report.globals field
 Report.find method
+Report.receivers method

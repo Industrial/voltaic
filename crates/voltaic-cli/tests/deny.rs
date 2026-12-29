@@ -146,3 +146,23 @@ fn recursion_that_is_not_structural_is_refused_naming_the_call() {
     "{stderr}"
   );
 }
+
+/// #737: a method call is not a call of a same-named free function or of
+/// another type's member. `Cursor.starts_with` calls `str::starts_with` and
+/// `arity` calls `Option::map`; before #737 both were refused as `diverge`.
+#[test]
+fn a_method_call_is_not_taken_for_a_same_named_local_definition() {
+  let input = fixtures().join("method_not_local.vlt.md");
+  let run = deny("diverge", std::slice::from_ref(&input));
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  assert!(
+    stderr.contains("`map` has diverge"),
+    "the recursive `map` is refused:\n{stderr}"
+  );
+  for name in ["starts_with", "arity"] {
+    assert!(
+      !stderr.contains(&format!("`{name}` has")),
+      "`{name}` makes a method call, not a recursive one:\n{stderr}"
+    );
+  }
+}

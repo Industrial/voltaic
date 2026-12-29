@@ -20,6 +20,9 @@ tried_row : &[voltaic_ast::Clause] -> &[(String, Row)] -> Row ! mut found + dive
 tried : &[(String, Row)] -> bool @ known shared
 tried_inner : &Expr -> &[(String, Row)] -> Row ! mut found + diverge @ inner shared, known shared
 consumed : Row -> &[(String, Row)] -> Row @ reached owned, known shared
+member_key : &str -> String @ name shared
+called_member : &str -> &[(String, Row)] -> Row @ name owned, known owned
+called_name : &str -> &[(String, Row)] -> Row @ name owned, known owned
 called : &str -> &[(String, Row)] -> Row @ name shared, known shared
 io_path : &str -> bool @ text shared
 under : &str -> &str -> bool @ text shared, entry shared
@@ -40,4 +43,5 @@ IO_PATHS : &[&str]
 PANICKING : &[&str]
 TRIED : &str
 ESCAPES : &str
+MEMBERS : &str
 NO_CALLEES : &[(String, Row)]

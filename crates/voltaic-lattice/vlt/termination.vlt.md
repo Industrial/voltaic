@@ -53,8 +53,9 @@ pub data Witness
 
 `Walk` is the state of the walk over one function: its name and owner, whether it is a
 member, the parameter offset of an implicit receiver, which locals are parts of which
-parameter, the recursive calls with the parameters each one shrinks, the other calls, and
-the loops.
+parameter, the recursive calls with the parameters each one shrinks, the method calls of
+its own name whose receiver may be of another type, the other calls by name, the method
+calls, and the loops.
 
 ```voltaic
 @derive Debug Clone Default
@@ -66,35 +67,49 @@ data Walk
   sizes     (Vec (String, usize, bool))
   locals    (Vec String)
   recursive (Vec (Span, Vec usize))
+  sent_self (Vec (Span, Vec usize))
   calls     (Vec (String, Span))
+  sent      (Vec (String, Span))
   loops     (Vec Span)
 ```
 
 `witnesses` walks every function, builds the call graph from the walks, and reports for each
 function its unstructured recursive calls, every call into a function that calls back, and
-every loop. `recurses` asks whether a function has a recursion witness, and `unbounded`
-whether a `for` loop's source is an endless iterator.
+every loop. `witnesses_with` does the same knowing the type of each method call's receiver
+by the call's span, and `witnesses` knows none. A method call reaches only members, and,
+when its receiver's type is known, only members of that type: `(…).starts_with s` on a
+`&str` inside `Cursor.starts_with` is not recursion, and `.map` on an `Option` does not call
+the file's own `map` ([#737](https://github.com/Industrial/voltaic/issues/737)). `recurses`
+asks whether a function has a recursion witness, and `unbounded` whether a `for` loop's
+source is an endless iterator.
 
 ```voltaic
 pub witnesses : &Program -> Vec Witness
-witnesses program =
+witnesses program = witnesses_with program $ &[]
+
+pub witnesses_with : &Program -> &[(Span, String)] -> Vec Witness
+witnesses_with program receivers =
   functions = functions_of program
   mut walks = Vec.new!
   mut it = functions.iter!
   loop
     Some held = it.next () else break
-    walks.push (walked held.0 held.1)
-  edges = edges_of $ walks.as_slice!
+    mut walk = walked held.0 held.1 $ &held.2
+    settled (&mut walk) receivers
+    walks.push walk
+  edges = edges_of walks.as_slice! receivers
   found = Vec.new!
-  mut it1 = walks.iter!
+  mut it1 = walks.iter!.enumerate!
   loop
-    Some walk = it1.next () else break
+    Some pair = it1.next () else break
+    walk = pair.1
     structural walk $ found
-    back = reaching edges.as_slice! $ &walk.name
-    mut it2 = walk.calls.iter!
+    back = reaching edges.as_slice! pair.0
+    mut it2 = (calls_of walk).into_iter ()
     loop
       Some call = it2.next () else break
-      | call.0 != walk.name and back.contains (&call.0) = found.push (Witness function: walk.name.clone! span: call.1 cause: (Cause.Mutual $ call.0.clone!))
+      reached = targets walks.as_slice! (&call.0) call.2 $ receiver_at receivers call.1
+      | reached.iter!.any (t -> *t != pair.0 and back.contains t) = found.push (Witness function: walk.name.clone! span: call.1 cause: (Cause.Mutual $ call.0.clone!))
     mut it3 = walk.loops.iter!
     loop
       Some at = it3.next () else break
@@ -116,39 +131,40 @@ unbounded source =
   | _                                                                               = false
 ```
 
-`functions_of` lists every function of the file, with whether it is a member. `walked` walks
+`functions_of` lists every function of the file, with whether it is a member and the type it
+is a member of, empty for a class's own members, which any type may run. `walked` walks
 one: it binds the receiver and each clause's patterns to their parameter positions, then
 visits the `where` bindings and the body. `explicit_receiver` says whether a clause names its
 receiver.
 
 ```voltaic
-functions_of : &Program -> Vec (&FnDecl, bool)
+functions_of : &Program -> Vec (&FnDecl, bool, String)
 functions_of program =
   found = Vec.new!
   mut it = program.items.iter!
   loop
     Some item = it.next () else break
-    | item is Item.Fn f           = found.push (f, f.owner.is_some! or f.member)
+    | item is Item.Fn f           = found.push (f, f.owner.is_some! or f.member, f.owner.as_ref!.map_or String.new! (o -> o.text.clone!))
     | item is Item.Instance block =
       mut it1 = block.members.iter!
       loop
         Some member = it1.next () else break
-        | member is ClassMember.Method f = found.push (f, true)
+        | member is ClassMember.Method f = found.push (f, true, block.target.head.text.clone!)
     | item is Item.Class block    =
       mut it1 = block.members.iter!
       loop
         Some member = it1.next () else break
-        | member is ClassMember.Method f = found.push (f, true)
+        | member is ClassMember.Method f = found.push (f, true, String.new!)
     | _                           = ()
   found
 
-walked : &FnDecl -> bool -> Walk
-walked f member =
+walked : &FnDecl -> bool -> &str -> Walk
+walked f member owner =
   implicit = member and not f.clauses.iter!.any (c -> c.patterns.first!.is_some_and explicit_receiver)
   mut walk = Walk
     name: f.name.text.clone!
     member: member
-    owner: f.owner.as_ref!.map_or String.new! (o -> o.text.clone!)
+    owner: owner.to_string!
     offset: usize.from implicit
     ...Walk.default!
   mut it = f.clauses.iter!
@@ -182,10 +198,53 @@ explicit_receiver (Pattern.Binding name) = name.text == "it" or name.text == "se
 explicit_receiver _ = false
 ```
 
+`settled` decides each method call of a member's own name: it is a recursive call unless the
+receiver's type is known and is not the member's, in which case it is a method call of that
+other type. `owns` says whether a member may run on a receiver of a type, which holds when
+the type is unknown, is the member's, or is a pointer that derefs to it (`WRAPPERS`), and
+always for a class's own members. `receiver_at` looks a call's receiver type up by its span.
+`evident` is the type a receiver shows in its syntax when Lattice has not solved it: a
+literal's, or the type of the fallback `unwrap_or` is given, which is the type
+`Option.unwrap_or` and `Result.unwrap_or` return. `visit` reads it before deferring a call
+to `settled`, so `((…).unwrap_or "").starts_with s` is a call of `str`'s method.
+
+```voltaic
+WRAPPERS : &[&str] = &["Box", "Rc", "Arc"]
+
+settled : &mut Walk -> &[(Span, String)] -> ()
+settled walk receivers =
+  pending = walk.sent_self.clone!
+  mut it = pending.iter!
+  loop
+    Some call = it.next () else break
+    | owns walk $ receiver_at receivers call.0 = walk.recursive.push call.clone!
+    | _                                        = walk.sent.push (walk.name.clone!, call.0)
+
+owns : &Walk -> Option (&str) -> bool
+owns walk (Some held) = walk.owner.is_empty! or walk.owner == held or WRAPPERS.contains (&held)
+owns _ _ = true
+
+receiver_at : &[(Span, String)] -> Span -> Option (&str)
+receiver_at receivers at = (receivers.iter!.find (r -> r.0 == at)).map (r -> r.1.as_str!)
+
+evident : &Expr -> Option String
+evident e =
+  | e is Expr.Paren { inner, .. }                                                    = evident inner
+  | e is Expr.StrLit { .. }                                                          = Some $ "str".to_string!
+  | e is Expr.StrInterp { .. }                                                       = Some $ "String".to_string!
+  | e is Expr.Bool { .. }                                                            = Some $ "bool".to_string!
+  | e is Expr.Char { .. }                                                            = Some $ "char".to_string!
+  | e is Expr.Dot { name, args, .. } and name.text == "unwrap_or" and args.len! == 1 = evident $ &args[0]
+  | _                                                                                = None
+```
+
 `structural` takes the parameter that the most recursive calls shrink. When every call
 shrinks it the recursion is structural; otherwise each call that does not is a witness.
-`edges_of` builds the call graph among the file's functions and `reaching` lists every
-function that can reach a target.
+`calls_of` lists a walk's calls, each with whether it is a method call, and `targets` the
+functions one can reach: a call by name reaches every function of that name, and a method
+call only the members of that name that `owns` admits. `edges_of` builds the call graph
+among the file's functions, by position so that a free function and a member of one name
+stay apart, and `reaching` lists every function that can reach a target.
 
 ```voltaic
 structural : &Walk -> &mut Vec Witness -> ()
@@ -216,42 +275,60 @@ structural walk found =
         | _                 = Cause.Unstructured
       found.push (Witness function: walk.name.clone! span: call.0 cause: cause)
 
-edges_of : &[Walk] -> Vec (String, Vec String)
-edges_of walks =
-  names : Vec String = (walks.iter!.map (w -> w.name.clone!)).collect!
+calls_of : &Walk -> Vec (String, Span, bool)
+calls_of walk =
+  found : Vec (String, Span, bool) = (walk.calls.iter!.map (c -> (c.0.clone!, c.1, false))).collect!
+  found.extend (walk.sent.iter!.map (c -> (c.0.clone!, c.1, true)))
+  found
+
+targets : &[Walk] -> &str -> bool -> Option (&str) -> Vec usize
+targets walks name method receiver =
+  found = Vec.new!
+  mut it = walks.iter!.enumerate!
+  loop
+    Some pair = it.next () else break
+    | pair.1.name == name and (not method or pair.1.member and owns pair.1 receiver) = found.push pair.0
+  found
+
+edges_of : &[Walk] -> &[(Span, String)] -> Vec (Vec usize)
+edges_of walks receivers =
   found = Vec.new!
   mut it = walks.iter!
   loop
     Some walk = it.next () else break
     mut callees = Vec.new!
-    mut it1 = walk.calls.iter!
+    mut it1 = (calls_of walk).into_iter ()
     loop
       Some call = it1.next () else break
-      | names.contains (&call.0) and not callees.contains (&call.0) = callees.push call.0.clone!
-    found.push (walk.name.clone!, callees)
+      mut it2 = (targets walks (&call.0) call.2 $ receiver_at receivers call.1).into_iter ()
+      loop
+        Some at = it2.next () else break
+        | not callees.contains (&at) = callees.push at
+    found.push callees
   found
 
-reaching : &[(String, Vec String)] -> &str -> Vec String
+reaching : &[Vec usize] -> usize -> Vec usize
 reaching edges target =
-  found   = vec $ target.to_string!
+  found   = vec $ target
   changed = true
   loop
     | not changed =
       break
     changed = false
-    mut it = edges.iter!
+    mut it = edges.iter!.enumerate!
     loop
       Some edge = it.next () else break
       | not found.contains (&edge.0) and edge.1.iter!.any (callee -> found.contains callee) =
-        found.push edge.0.clone!
+        found.push edge.0
         changed = true
   found
 ```
 
 `visit` walks an expression, with `visit_block`, `visit_condition` and `visit_all` for the
 containers. It records each call of the function itself as a recursive call, through a
-plain name for a free function and through a path or a method call for a member, and every
-other call by name. A lambda, a draw and a binding introduce locals; a `for` over an endless
+plain name for a free function and through a path or a method call for a member, a method
+call of a member's own name for `settled` to decide, every other method call as one, and
+every other call by name. A lambda, a draw and a binding introduce locals; a `for` over an endless
 source and a `loop` are recorded as loops, and a `for` binder is a part of its source.
 
 ```voltaic
@@ -305,12 +382,14 @@ visit e walk =
   | e is Expr.Dot { recv, name, args, span, .. }                                                     =
     visit recv walk
     visit_all args.as_slice! walk
-    | name.text == walk.name and walk.member =
+    | name.text == walk.name and walk.member and owns walk (evident recv).as_deref! =
       actual = vec $ recv.as_ref!
       actual.extend args.iter!
       recursive_call walk (*span) 0 actual
+      Some held = walk.recursive.pop () else return ()
+      walk.sent_self.push held
       return ()
-    walk.calls.push (name.text.clone!, *span)
+    walk.sent.push (name.text.clone!, *span)
   | e is Expr.Ident name                                                                             =
     | walk.locals.contains (&name.text) =
       return ()
@@ -323,7 +402,7 @@ visit e walk =
     | name.text == walk.name and walk.member =
       walk.recursive.push (*span, Vec.new!)
       return ()
-    walk.calls.push (name.text.clone!, *span)
+    walk.sent.push (name.text.clone!, *span)
   | e is Expr.UserBinary { target, lhs, rhs, span, .. }                                              =
     visit lhs walk
     visit rhs walk
