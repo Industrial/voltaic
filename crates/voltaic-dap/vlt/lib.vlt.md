@@ -16,13 +16,15 @@ Why the proxy has this shape, and what it deliberately leaves to the adapter, is
 [§5](<../../../docs/127 - 129 - Source Debugging.md#5-the-crate>).
 
 ```voltaic
+@!voltaic::propagate
+
 module maps
 module proxy
 module serve
 module wire
 
-pub import maps::{Mapped, Maps}
-pub import proxy::{Outgoing, Proxy, refusal}
-pub import serve::{dap_command, serve_with}
-pub import wire::{read_message, write_message}
+pub import maps.{Mapped, Maps}
+pub import proxy.{Outgoing, Proxy, refusal}
+pub import serve.{dap_command, serve_with}
+pub import wire.{read_message, write_message}
 ```

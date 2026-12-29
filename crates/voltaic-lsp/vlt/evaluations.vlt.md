@@ -9,19 +9,19 @@ limits are [doc 113 §4](<../../../docs/113 - 115 - Inline Evaluation.md#4-mecha
 [§6](<../../../docs/113 - 115 - Inline Evaluation.md#6-the-cache>).
 
 ```voltaic
-import std::fs::File
-import std::process::{Command, Stdio}
-import std::sync::atomic::{AtomicU64, AtomicUsize, Ordering}
-import std::sync::mpsc
-import std::thread::JoinHandle
-import std::time::Instant
+import std.fs.File
+import std.process.{Command, Stdio}
+import std.sync.atomic.{AtomicU64, AtomicUsize, Ordering}
+import std.sync.mpsc
+import std.thread.JoinHandle
+import std.time.Instant
 
-import crossbeam_channel::Sender as Outbox
-import lsp_server::{Message, Request, RequestId}
-import lsp_types::{CodeLens, Command as LensCommand, Hover, HoverContents, InlayHint, InlayHintLabel, InlayHintTooltip, Position, Range, Uri}
+import crossbeam_channel.Sender as Outbox
+import lsp_server.{Message, Request, RequestId}
+import lsp_types.{CodeLens, Command as LensCommand, Hover, HoverContents, InlayHint, InlayHintLabel, InlayHintTooltip, Position, Range, Uri}
 
-import crate::evaluate::{Candidate, Outcome, candidates, lock_of, read_output, without_main}
-import crate::serve::{offset_of, path_of, position_of}
+import crate.evaluate.{Candidate, Outcome, candidates, lock_of, read_output, without_main}
+import crate.serve.{offset_of, path_of, position_of}
 ```
 
 `COMMAND` is the command a code lens runs, `TIMEOUT_MS` the default limit for a batch,
@@ -47,49 +47,48 @@ pub(crate) data Settings
   pub(crate) command (Vec String)
   pub(crate) refresh bool
 
-pub(crate) Settings::read : &serde_json::Value -> Self
-Settings::read params =
+pub(crate) Settings.read : &serde_json.Value -> Self
+Settings.read params =
   enabled = (flag params "/initializationOptions/inlineEvaluation/enabled").unwrap_or true
   trusted = (flag params "/initializationOptions/inlineEvaluation/trusted").unwrap_or true
-  limit = ((params.pointer "/initializationOptions/inlineEvaluation/timeoutMs").and_then serde_json::Value::as_u64).unwrap_or TIMEOUT_MS
-  listed : Vec String = (((params.pointer "/initializationOptions/inlineEvaluation/command").and_then serde_json::Value::as_array).map (\words -> ((words.iter ().filter_map serde_json::Value::as_str).map str::to_string).collect ())).unwrap_or_default ()
+  limit = ((params.pointer "/initializationOptions/inlineEvaluation/timeoutMs").and_then serde_json.Value.as_u64).unwrap_or TIMEOUT_MS
+  listed : Vec String = (((params.pointer "/initializationOptions/inlineEvaluation/command").and_then serde_json.Value.as_array).map (words -> ((words.iter!.filter_map serde_json.Value.as_str).map str.to_string).collect!)).unwrap_or_default!
   command =
-    | listed.is_empty () = default_command ()
-    | _                  = listed
-  Settings {
-    enabled = enabled && trusted,
-    timeout = Duration::from_millis limit,
-    command,
-    refresh = (flag params "/capabilities/workspace/inlayHint/refreshSupport").unwrap_or false,
-  }
+    | listed.is_empty! = default_command!
+    | _                = listed
+  Settings
+    enabled: enabled and trusted
+    timeout: Duration.from_millis limit
+    command: command
+    refresh: (flag params "/capabilities/workspace/inlayHint/refreshSupport").unwrap_or false
 
-flag : &serde_json::Value -> &str -> Option bool
-flag params at = (params.pointer at).and_then serde_json::Value::as_bool
+flag : &serde_json.Value -> &str -> Option bool
+flag params at = (params.pointer at).and_then serde_json.Value.as_bool
 
 default_command : Vec String
 default_command =
-  beside = (std::env::current_exe ()).ok ().and_then (\exe -> exe.parent ().map (\dir -> dir.join "voltaic"))
-  | &beside is Some path && path.is_file () = vec! \-> path.display ().to_string ()
-  | _                                       = vec! \-> "voltaic".to_string ()
+  beside = std.env.current_exe ().ok!.and_then (exe -> exe.parent!.map (dir -> dir.join "voltaic"))
+  | &beside is Some path and path.is_file! = vec $ path.display!.to_string!
+  | _                                      = vec $ "voltaic".to_string!
 
 test "evaluation is on by default, for two seconds"
-  settings = Settings::read $ &serde_json::Value::Null
-  assert! \-> settings.enabled
-  assert_eq! \-> settings.timeout \-> Duration::from_millis TIMEOUT_MS
-  assert! \-> !settings.refresh
+  settings = Settings.read $ &serde_json.Value.Null
+  assert settings.enabled
+  assert_eq settings.timeout (Duration.from_millis TIMEOUT_MS)
+  assert $ not settings.refresh
 
 test "an untrusted workspace turns evaluation off"
   @voltaic::allow unwrap
-  params : serde_json::Value = .expect "the probe is JSON" $ serde_json::from_str "{{\"initializationOptions\": {{\"inlineEvaluation\": {{\"trusted\": false}}}}}}"
-  assert! \-> !(Settings::read $ &params).enabled
+  params : serde_json.Value = .expect "the probe is JSON" $ serde_json.from_str "{{\"initializationOptions\": {{\"inlineEvaluation\": {{\"trusted\": false}}}}}}"
+  assert $ not (Settings.read $ &params).enabled
 
 test "the limit and the command are configurable"
   @voltaic::allow unwrap
-  params : serde_json::Value = .expect "the probe is JSON" $ serde_json::from_str "{{\"initializationOptions\": {{\"inlineEvaluation\": {{\"timeoutMs\": 500, \"command\": [\"sh\", \"stub.sh\"]}}}}, \"capabilities\": {{\"workspace\": {{\"inlayHint\": {{\"refreshSupport\": true}}}}}}}}"
-  settings = Settings::read $ &params
-  assert_eq! \-> settings.timeout \-> Duration::from_millis 500
-  assert_eq! \-> settings.command \-> vec! \-> "sh".to_string () \-> "stub.sh".to_string ()
-  assert! \-> settings.refresh
+  params : serde_json.Value = .expect "the probe is JSON" $ serde_json.from_str "{{\"initializationOptions\": {{\"inlineEvaluation\": {{\"timeoutMs\": 500, \"command\": [\"sh\", \"stub.sh\"]}}}}, \"capabilities\": {{\"workspace\": {{\"inlayHint\": {{\"refreshSupport\": true}}}}}}}}"
+  settings = Settings.read $ &params
+  assert_eq settings.timeout (Duration.from_millis 500)
+  assert_eq settings.command (vec "sh".to_string! "stub.sh".to_string!)
+  assert settings.refresh
 ```
 
 A `Job` is one batch: the round it belongs to, the document's text, the directory to
@@ -128,119 +127,101 @@ nothing.
 pub(crate) data Evaluations
   cache   (Arc (Mutex (HashMap u64 Outcome)))
   current (Arc AtomicU64)
-  jobs    (Option (mpsc::Sender Job))
+  jobs    (Option (mpsc.Sender Job))
   worker  (Option (JoinHandle ()))
   known   (HashMap Uri (Vec u64))
   root    PathBuf
 
   pub(crate) saved : &mut Self -> &Uri -> &str -> ()
   saved uri source =
-    | jobs.is_none () =
+    | jobs.is_none! =
       return ()
     plan           = candidates source (&lock_of (&path_of uri))
-    keys : Vec u64 = (plan.iter ().map (\c -> c.key)).collect ()
-    previous       = (known.insert (uri.clone ()) (keys.clone ())).unwrap_or_default ()
-    mut wanted     = Vec::new ()
-    mut held       = cache.lock ().unwrap_or_else std::sync::PoisonError::into_inner
-    mut gone = previous.iter ()
+    keys : Vec u64 = (plan.iter!.map (c -> c.key)).collect!
+    previous       = (known.insert uri.clone! keys.clone!).unwrap_or_default!
+    mut wanted     = Vec.new!
+    mut held       = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
+    mut gone = previous.iter!
     loop
       Some key = gone.next () else break
-      | !keys.contains key = held.remove key
+      | not keys.contains key = held.remove key
     mut each = plan.into_iter ()
     loop
       Some one = each.next () else break
-      | one.auto && (held.get (&one.key)).is_none_or (\o -> *o == Outcome::TimedOut) = wanted.push one
+      | one.auto and (held.get (&one.key)).is_none_or (o -> *o == Outcome.TimedOut) = wanted.push one
     drop held
     it.submit uri source wanted
-    ()
 
   pub(crate) commanded : &Self -> &Uri -> &str -> &str -> ()
   commanded uri source name =
-    | jobs.is_none () =
+    | jobs.is_none! =
       return ()
     plan = candidates source (&lock_of (&path_of uri))
-    wanted : Vec Candidate = (plan.into_iter ().filter (\c -> c.name == name)).collect ()
-    | wanted.is_empty () =
+    wanted : Vec Candidate = (plan.into_iter!.filter (c -> c.name == name)).collect!
+    | wanted.is_empty! =
       return ()
-    hoisted : String = (wanted.iter ().map (\c -> c.hoisted.as_str ())).collect ()
-    it.submit uri (&format! \-> "{source}{hoisted}") wanted
-    ()
+    hoisted : String = (wanted.iter!.map (c -> c.hoisted.as_str!)).collect!
+    it.submit uri (&format "{source}{hoisted}") wanted
 
   submit : &Self -> &Uri -> &str -> Vec Candidate -> ()
   submit uri source wanted =
-    round = current.fetch_add 1 Ordering::SeqCst + 1
-    | wanted.is_empty () =
+    round = current.fetch_add 1 Ordering.SeqCst + 1
+    | wanted.is_empty! =
       return ()
-    Some sender = jobs.as_ref () else return ()
+    Some sender = jobs.as_ref! else return ()
     document = path_of uri
     dir =
-      | document.parent ().is_some_and Path::is_dir = document.parent ().map_or (root.clone ()) Path::to_path_buf
-      | _                                           = root.clone ()
-    _sent = sender.send (Job {
-      round,
-      source = source.to_string (),
-      dir,
-      wanted,
-    })
-    ()
+      | document.parent!.is_some_and Path.is_dir = document.parent!.map_or root.clone! Path.to_path_buf
+      | _                                        = root.clone!
+    _sent = sender.send (Job round: round source: source.to_string! dir: dir wanted: wanted)
 
   outcomes : &Self -> &str -> &Uri -> Vec (Candidate, Outcome)
   outcomes source uri =
-    | jobs.is_none () =
-      return Vec::new ()
+    | jobs.is_none! =
+      return Vec.new!
     plan = candidates source (&lock_of (&path_of uri))
-    held = cache.lock ().unwrap_or_else std::sync::PoisonError::into_inner
-    (plan.into_iter ().filter_map (\c -> (held.get (&c.key)).cloned ().map (\o -> (c, o)))).collect ()
+    held = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
+    (plan.into_iter!.filter_map (c -> (held.get (&c.key)).cloned!.map (o -> (c, o)))).collect!
 
   pub(crate) hints : &Self -> &str -> &Uri -> Range -> Vec InlayHint
   hints source uri within =
     low       = offset_of source within.start
     high      = offset_of source within.end
-    mut found = Vec::new ()
+    mut found = Vec.new!
     mut it1 = (it.outcomes source uri).into_iter ()
     loop
       Some pair = it1.next () else break
-      | pair.0.at < low || pair.0.at > high =
-        continue
-      found.push (InlayHint {
-        position = position_of source pair.0.at,
-        label = InlayHintLabel::String $ pair.1.label (),
-        kind = None,
-        text_edits = None,
-        tooltip = Some $ InlayHintTooltip::String $ pair.1.full (),
-        padding_left = Some true,
-        padding_right = None,
-        r#data = None,
-      })
+      | pair.0.at < low or pair.0.at > high = ()
+      | _                                   = found.push (InlayHint
+        position: position_of source pair.0.at
+        label: InlayHintLabel.String $ pair.1.label!
+        kind: None
+        text_edits: None
+        tooltip: Some $ InlayHintTooltip.String $ pair.1.full!
+        padding_left: Some true
+        padding_right: None
+        r#data: None)
     found
 
   pub(crate) lenses : &Self -> &str -> &Uri -> Vec CodeLens
   lenses source uri =
-    | jobs.is_none () =
-      return Vec::new ()
+    | jobs.is_none! =
+      return Vec.new!
     plan      = candidates source (&lock_of (&path_of uri))
-    mut found = Vec::new ()
+    mut found = Vec.new!
     mut each = plan.into_iter ()
     loop
       Some one = each.next () else break
-      | one.auto =
-        continue
-      at = position_of source one.at
-      found.push (CodeLens {
-        range = Range {
-          start = Position {
-            line = at.line,
-            character = 0,
-          },
-          end = at,
-        },
-        command = Some (LensCommand {
-          title = "Evaluate".to_string (),
-          command = COMMAND.to_string (),
-          arguments = Some $ vec! \-> serde_json::Value::String $ uri.as_str ().to_string () \-> serde_json::Value::String one.name,
-        }),
-        r#data = None,
-      })
+      | one.auto = ()
+      | _        =
+        at = position_of source one.at
+        found.push (CodeLens
+          range: Range start: (Position line: at.line character: 0) end: at
+          command: Some (LensCommand
+            title: "Evaluate".to_string!
+            command: COMMAND.to_string!
+            arguments: Some $ vec (serde_json.Value.String $ uri.as_str!.to_string!) (serde_json.Value.String one.name))
+          r#data: None)
     found
 
   pub(crate) annotated : &Self -> Option Hover -> &str -> &Uri -> Position -> Option Hover
@@ -251,9 +232,9 @@ pub(crate) data Evaluations
     mut each = (it.outcomes source uri).into_iter ()
     loop
       Some pair = each.next () else break
-      | offset < pair.0.item.0 || offset > pair.0.item.1    =
+      | offset < pair.0.item.0 or offset > pair.0.item.1   =
         continue
-      | &mut hover.contents is HoverContents::Markup markup = markup.value.push_str (&format! \-> "\n\n```\n{(pair.1.full ())}\n```")
+      | &mut hover.contents is HoverContents.Markup markup = markup.value.push_str (&format "\n\n```\n{(pair.1.full!)}\n```")
     Some hover
 ```
 
@@ -261,37 +242,29 @@ pub(crate) data Evaluations
 instance, and spawns `work` unless evaluation is off.
 
 ```voltaic
-pub(crate) Evaluations::start : Outbox Message -> Settings -> Self
-Evaluations::start outbox settings =
-  n       = NEXT.fetch_add 1 Ordering::Relaxed
-  pid     = std::process::id ()
-  root    = (std::env::temp_dir ()).join (format! \-> "voltaic-lsp-{pid}-{n}")
-  cache   = Arc::new $ Mutex::new $ HashMap::new ()
-  current = Arc::new $ AtomicU64::new 0
-  | !settings.enabled =
-    return Evaluations {
-      cache,
-      current,
-      jobs = None,
-      worker = None,
-      known = HashMap::new (),
-      root,
-    }
-  pair   = mpsc::channel ()
-  shared = Arc::clone $ &cache
-  rounds = Arc::clone $ &current
+pub(crate) Evaluations.start : Outbox Message -> Settings -> Self
+Evaluations.start outbox settings =
+  n       = NEXT.fetch_add 1 Ordering.Relaxed
+  pid     = std.process.id ()
+  root    = std.env.temp_dir ().join (format "voltaic-lsp-{pid}-{n}")
+  cache   = Arc.new $ Mutex.new $ HashMap.new!
+  current = Arc.new $ AtomicU64.new 0
+  | not settings.enabled =
+    return Evaluations cache: cache current: current jobs: None worker: None known: HashMap.new! root: root
+  pair   = mpsc.channel ()
+  shared = Arc.clone $ &cache
+  rounds = Arc.clone $ &current
   chosen = settings
-  dir    = root.clone ()
+  dir    = root.clone!
   queue  = pair.1
-  handle = std::thread::spawn $ move \-> work queue outbox shared rounds chosen dir
-  Evaluations {
-    cache,
-    current,
-    jobs = Some pair.0,
-    worker = Some handle,
-    known = HashMap::new (),
-    root,
-  }
+  handle = std.thread.spawn $ move -> work queue outbox shared rounds chosen dir
+  Evaluations
+    cache: cache
+    current: current
+    jobs: Some pair.0
+    worker: Some handle
+    known: HashMap.new!
+    root: root
 ```
 
 Dropping `Evaluations` cancels the running round, closes the channel, joins the worker
@@ -301,14 +274,13 @@ and removes the scratch directory.
 instance Drop Evaluations
   drop : &mut Self -> ()
   drop it =
-    it.current.fetch_add 1 Ordering::SeqCst
-    drop $ it.jobs.take ()
-    | it.worker.take () is Some handle =
-      _joined = handle.join ()
-    _removed = (std::fs::remove_dir_all $ &it.root).ok ()
-    ()
+    it.current.fetch_add 1 Ordering.SeqCst
+    drop $ it.jobs.take!
+    | it.worker.take! is Some handle =
+      _joined = handle.join!
+    _removed = (std.fs.remove_dir_all $ &it.root).ok!
 
-pub(crate) static NEXT : AtomicUsize = AtomicUsize::new 0
+pub(crate) static NEXT : AtomicUsize = AtomicUsize.new 0
 ```
 
 `work` takes each job that is still the current round, runs its batch, and, if the
@@ -316,29 +288,27 @@ round is still current, stores the outcomes and asks the client to refresh its h
 when it can.
 
 ```voltaic
-work : mpsc::Receiver Job -> Outbox Message -> Arc (Mutex (HashMap u64 Outcome)) -> Arc AtomicU64 -> Settings -> PathBuf -> ()
+work : mpsc.Receiver Job -> Outbox Message -> Arc (Mutex (HashMap u64 Outcome)) -> Arc AtomicU64 -> Settings -> PathBuf -> ()
 work queue outbox cache current settings root =
   mut it = queue.into_iter ()
   loop
     Some job = it.next () else break
-    | current.load Ordering::SeqCst != job.round =
-      continue
-    found = batch (&job) (&settings) (&root) $ &current
-    | current.load Ordering::SeqCst != job.round =
-      continue
-    mut held = cache.lock ().unwrap_or_else std::sync::PoisonError::into_inner
-    mut each = found.into_iter ()
-    loop
-      Some pair = each.next () else break
-      held.insert pair.0 pair.1
-    drop held
-    | settings.refresh =
-      _sent = outbox.send (Message::Request (Request {
-        id = RequestId::from $ format! \-> "voltaic-evaluate-{job.round}",
-        method = REFRESH.to_string (),
-        params = serde_json::Value::Null,
-      }))
-  ()
+    | current.load Ordering.SeqCst != job.round = ()
+    | _                                         =
+      found = batch (&job) (&settings) (&root) $ &current
+      | current.load Ordering.SeqCst != job.round = ()
+      | _                                         =
+        mut held = cache.lock!.unwrap_or_else std.sync.PoisonError.into_inner
+        mut each = found.into_iter ()
+        loop
+          Some pair = each.next () else break
+          held.insert pair.0 pair.1
+        drop held
+        | settings.refresh =
+          _sent = outbox.send (Message.Request (Request
+            id: RequestId.from $ format "voltaic-evaluate-{job.round}"
+            method: REFRESH.to_string!
+            params: serde_json.Value.Null))
 ```
 
 `batch` writes the document, without `main`, to the scratch directory and runs each
@@ -348,30 +318,31 @@ out without running, and a cancelled run ends the batch.
 ```voltaic
 batch : &Job -> &Settings -> &Path -> &AtomicU64 -> Vec (u64, Outcome)
 batch job settings root current =
-  deadline  = Instant::now () + settings.timeout
+  deadline  = Instant.now! + settings.timeout
   loaded    = root.join "document.vlt"
-  mut found = Vec::new ()
-  written   = (std::fs::create_dir_all root).and_then (\_ -> std::fs::write (&loaded) (without_main $ &job.source))
+  mut found = Vec.new!
+  written   = (std.fs.create_dir_all root).and_then (_ -> std.fs.write (&loaded) (without_main $ &job.source))
   | written is Err e =
-    mut each = job.wanted.iter ()
+    mut each = job.wanted.iter!
     loop
       Some one = each.next () else break
-      found.push (one.key, Outcome::Failed $ format! \-> "cannot write the document for evaluation: {e}")
+      found.push (one.key, Outcome.Failed $ format "cannot write the document for evaluation: {e}")
     return found
   mut expired = false
-  mut each = job.wanted.iter ()
+  mut each = job.wanted.iter!
   loop
     Some one = each.next () else break
     | expired =
-      found.push (one.key, Outcome::TimedOut)
-      continue
-    ran = run job settings root (&loaded) (&one.name) deadline current
-    | ran is Ran::Finished outcome = found.push (one.key, outcome)
-    | ran is Ran::Expired          =
-      found.push (one.key, Outcome::TimedOut)
-      expired := true
-    | ran is Ran::Cancelled        =
-      return found
+      found.push (one.key, Outcome.TimedOut)
+      ()
+    | _       =
+      ran = run job settings root (&loaded) (&one.name) deadline current
+      | ran is Ran.Finished outcome = found.push (one.key, outcome)
+      | ran is Ran.Expired          =
+        found.push (one.key, Outcome.TimedOut)
+        expired = true
+      | ran is Ran.Cancelled        =
+        return found
   found
 ```
 
@@ -382,42 +353,42 @@ it exits, the round changes, or the limit passes.
 ```voltaic
 run : &Job -> &Settings -> &Path -> &Path -> &str -> Instant -> &AtomicU64 -> Ran
 run job settings root loaded name deadline current =
-  Some program = settings.command.first () else return Ran::Finished $ Outcome::Failed $ "no command to evaluate with".to_string ()
+  Some program = settings.command.first! else return Ran.Finished $ Outcome.Failed $ "no command to evaluate with".to_string!
   out_path = root.join "stdout"
   err_path = root.join "stderr"
-  Ok out = File::create $ &out_path else return Ran::Finished $ Outcome::Failed $ "cannot capture the evaluation's output".to_string ()
-  Ok err = File::create $ &err_path else return Ran::Finished $ Outcome::Failed $ "cannot capture the evaluation's errors".to_string ()
-  mut command = Command::new program
-  command.args (settings.command.iter ().skip 1)
+  Ok out = File.create $ &out_path else return Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's output".to_string!
+  Ok err = File.create $ &err_path else return Ran.Finished $ Outcome.Failed $ "cannot capture the evaluation's errors".to_string!
+  mut command = Command.new program
+  command.args (settings.command.iter!.skip 1)
   command.args (["eval", "--session"])
   command.arg (root.join "session")
   command.arg "--load"
   command.arg loaded
   command.arg name
   command.current_dir (&job.dir)
-  command.stdin (Stdio::null ())
-  command.stdout (Stdio::from out)
-  command.stderr (Stdio::from err)
-  spawned = command.spawn ()
+  command.stdin Stdio.null!
+  command.stdout (Stdio.from out)
+  command.stderr (Stdio.from err)
+  spawned = command.spawn!
   mut child =
     | spawned is Ok started = started
     | spawned is Err e      =
-      return Ran::Finished $ Outcome::Failed $ format! \-> "cannot run `{program}`: {e}"
+      return Ran.Finished $ Outcome.Failed $ format "cannot run `{program}`: {e}"
   loop
-    | current.load Ordering::SeqCst != job.round =
-      _ = child.kill ()
-      _ = child.wait ()
-      return Ran::Cancelled
-    | Instant::now () >= deadline                =
-      _ = child.kill ()
-      _ = child.wait ()
-      return Ran::Expired
-    waited = child.try_wait ()
-    | waited is Ok None          = std::thread::sleep $ Duration::from_millis 10
+    | current.load Ordering.SeqCst != job.round =
+      _ = child.kill!
+      _ = child.wait!
+      return Ran.Cancelled
+    | Instant.now! >= deadline                  =
+      _ = child.kill!
+      _ = child.wait!
+      return Ran.Expired
+    waited = child.try_wait!
+    | waited is Ok None          = std.thread.sleep $ Duration.from_millis 10
     | waited is Ok (Some status) =
-      return Ran::Finished $ concluded (status.success ()) (&out_path) $ &err_path
+      return Ran.Finished $ concluded status.success! (&out_path) $ &err_path
     | waited is Err e            =
-      return Ran::Finished $ Outcome::Failed $ format! \-> "cannot wait for the evaluation: {e}"
+      return Ran.Finished $ Outcome.Failed $ format "cannot wait for the evaluation: {e}"
 ```
 
 `concluded` reads the captured output of a run that succeeded, and the captured errors
@@ -427,7 +398,7 @@ of one that did not.
 concluded : bool -> &Path -> &Path -> Outcome
 concluded succeeded out_path err_path =
   | succeeded =
-    return read_output $ &(std::fs::read_to_string out_path).unwrap_or_default ()
-  complaint = (std::fs::read_to_string err_path).unwrap_or_default ()
-  Outcome::Failed $ complaint.trim ().to_string ()
+    return read_output $ &(std.fs.read_to_string out_path).unwrap_or_default!
+  complaint = (std.fs.read_to_string err_path).unwrap_or_default!
+  Outcome.Failed $ complaint.trim!.to_string!
 ```

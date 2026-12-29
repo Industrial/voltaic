@@ -11,9 +11,11 @@ closure. It is a different module from the one showing inferred types
 answers the same inferences the build makes.
 
 ```voltaic
-import lsp_types::{InlayHint, InlayHintLabel, InlayHintTooltip, Range, Uri}
+@!voltaic::propagate
 
-import crate::serve::{offset_of, position_of}
+import lsp_types.{InlayHint, InlayHintLabel, InlayHintTooltip, Range, Uri}
+
+import crate.serve.{offset_of, position_of}
 ```
 
 `hints` turns each mark inside the requested range into a hint placed before the text it
@@ -23,24 +25,22 @@ dependency and sibling signatures are read from where the file is.
 ```voltaic
 pub(crate) hints : &str -> &Uri -> Range -> Vec InlayHint
 hints source uri within =
-  low       = offset_of source within.start
-  high      = offset_of source within.end
-  path      = std::path::PathBuf::from $ uri.path ().as_str ()
-  mut found = Vec::new ()
-  mut it = (voltaic_driver::implicit_marks (&path) source).into_iter ()
+  low   = offset_of source within.start
+  high  = offset_of source within.end
+  path  = std.path.PathBuf.from $ uri.path!.as_str!
+  found = Vec.new!
+  mut it = (voltaic_driver.implicit_marks (&path) source).into_iter ()
   loop
     Some mark = it.next () else break
-    | mark.0 < low || mark.0 > high =
-      continue
-    found.push (InlayHint {
-      position = position_of source mark.0,
-      label = InlayHintLabel::String $ mark.1.clone (),
-      kind = None,
-      text_edits = None,
-      tooltip = Some $ InlayHintTooltip::String $ mark.2.to_string (),
-      padding_left = None,
-      padding_right = None,
-      r#data = None,
-    })
+    | mark.0 < low or mark.0 > high = ()
+    | _                             = found.push (InlayHint
+      position: position_of source mark.0
+      label: InlayHintLabel.String $ mark.1.clone!
+      kind: None
+      text_edits: None
+      tooltip: Some $ InlayHintTooltip.String $ mark.2.to_string!
+      padding_left: None
+      padding_right: None
+      r#data: None)
   found
 ```

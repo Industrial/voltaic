@@ -36,7 +36,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 758 | 576 |
 | `voltaic-cli` | 12931 | 32699 |
-| `voltaic-dap` | 1225 | 308 |
+| `voltaic-dap` | 1224 | 308 |
 | `voltaic-diag` | 1538 | 176 |
 | `voltaic-driver` | 48576 | 3071 |
 | `voltaic-emit` | 6481 | 4847 |
@@ -45,12 +45,12 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lattice` | 21520 | 5543 |
 | `voltaic-lexer` | 3426 | 1444 |
 | `voltaic-lift` | 3367 | 515 |
-| `voltaic-lsp` | 4812 | 3623 |
+| `voltaic-lsp` | 4811 | 3623 |
 | `voltaic-mcp` | 650 | 1337 |
 | `voltaic-parser` | 13711 | 1252 |
 | `voltaic-seed` | 178 | 1439 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **127818** | **60687** |
+| **total** | **127816** | **60687** |
 
 ---
 
@@ -58,8 +58,8 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Generation | Crates | Seed |
 |---|---:|---|
-| `g2` | 4 | `seed/voltaic-g2.wasm` |
-| `g4` | 13 | `seed/voltaic-g4.wasm` |
+| `g2` | 2 | `seed/voltaic-g2.wasm` |
+| `g4` | 15 | `seed/voltaic-g4.wasm` |
 
 `seed/GENERATION` is the only copy of which crate is written in which generation, and `seed/` is the only place this repository tracks a binary. A crate's generation **is** a dispatch from doc 142 §5.2 (T1): `bootstrap.sh` runs `seed/voltaic-g2.wasm` for a crate marked `g2` and `seed/voltaic-g4.wasm` for one marked `g4`. Before T1 there was one blob and the column picked nothing, which doc 100 §10.8 records. There was never a `g3`.
 
