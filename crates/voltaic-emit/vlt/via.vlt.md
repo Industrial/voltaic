@@ -16,23 +16,23 @@ pub(crate) const COMPARISONS : &[&str] = &["PartialEq", "Eq", "PartialOrd", "Ord
 pub(crate) delegations : &DataDecl -> Vec (String, String)
 delegations d =
   found : Vec (String, String) = Vec.new!
-  mut it = d.leading.iter!
+  it = d.leading.iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     | voltaic_ast.via_derive t is Some parts and parts.1.len! == 1 =
       wrapper = &parts.1[0]
-      mut each = parts.0.iter!
+      each = parts.0.iter!
       loop
-        Some named = each.next () else break
+        Some named = each.next! else break
         found.push (named.clone!, wrapper.clone!)
   found
 
 pub(crate) delegated : &DataDecl -> Vec String
 delegated d =
   out : Vec String = Vec.new!
-  mut it = (delegations d).into_iter ()
+  it = (delegations d).into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | COMPARISONS.contains (&pair.0.as_str!) = out.extend (COMPARISONS.iter!.map (c -> c.to_string!))
     | _                                      = out.push pair.0
   out
@@ -62,29 +62,31 @@ method_of named mine theirs canonical =
 
 pub(crate) emit_via : &mut Sink<'_> -> &DataDecl -> usize -> ()
 emit_via out d indent =
-  Some field = field_of d else return ()
-  pairs     = delegations d
-  name      = voltaic_ast.rust_word $ &d.name.text
-  canonical = pairs.iter!.any (p -> p.0 == "Ord")
-  mut it = pairs.iter!
-  loop
-    Some pair = it.next () else break
-    mine   = format "{pair.1}(&self.{field})"
-    theirs = format "{pair.1}(&other.{field})"
-    path   = trait_path $ &pair.0
-    out.push '\n'
-    pad out indent
-    | method_of (&pair.0) (&mine) (&theirs) canonical is Some shape =
-      out.push_str (&format "impl {path} for {name} {{\n")
-      pad out (indent + RUST_INDENT)
-      out.push_str (&format "{shape.0} {{\n")
-      pad out (indent + RUST_INDENT * 2)
-      out.push_str (&format "{shape.1}\n")
-      pad out (indent + RUST_INDENT)
-      out.push_str "}}\n"
+  | field_of d is Some field =
+    pairs     = delegations d
+    name      = voltaic_ast.rust_word $ &d.name.text
+    canonical = pairs.iter!.any (p -> p.0 == "Ord")
+    it = pairs.iter!
+    loop
+      Some pair = it.next! else break
+      mine   = format "{pair.1}(&self.{field})"
+      theirs = format "{pair.1}(&other.{field})"
+      path   = trait_path $ &pair.0
+      out.push '\n'
       pad out indent
-      out.push_str "}}\n"
-    | _                                                             = out.push_str (&format "impl {path} for {name} {{}}\n")
+      | method_of (&pair.0) (&mine) (&theirs) canonical is Some shape =
+        out.push_str (&format "impl {path} for {name} {{\n")
+        pad out (indent + RUST_INDENT)
+        out.push_str (&format "{shape.0} {{\n")
+        pad out (indent + RUST_INDENT * 2)
+        out.push_str (&format "{shape.1}\n")
+        pad out (indent + RUST_INDENT)
+        out.push_str "}}\n"
+        pad out indent
+        out.push_str "}}\n"
+      | _                                                             = out.push_str (&format "impl {path} for {name} {{}}\n")
+    ()
+  | _                        = ()
 
 trait_path : &str -> String
 trait_path named =

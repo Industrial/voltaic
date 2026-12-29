@@ -4,7 +4,7 @@ emit_states : &mut Sink<'_> -> &DataDecl -> usize -> () @ out shared, d shared, 
 snake_case : &str -> String @ name shared
 bounded_generics : &DataDecl -> String @ d shared
 with_markers : &DataDecl -> Option<ConstructorFields> ! none @ d shared
-hash vh1:52771c05e513bac380362e9757571f712e97aa71671e1a3a623600e9a7044500 emit_states
-hash vh1:21c139de4bfb757b137a951c9bc30cb53f47cab14444887f018eb4349c5e7e6d snake_case
-hash vh1:43212ed11176135a7be4b2e11060a7e3470be839bbf2aa137bee6adf0ad26ae8 bounded_generics
-hash vh1:2ebb67a7467e4408ec793f761b811857077348fbbb3e94e34a2df786a4af2feb with_markers
+hash vh1:e3a36aa140909b39a3e760d7fa98ed28ff7ca587de694ec4dd29cfb96d62f9fd emit_states
+hash vh1:a804402f19ae2a739095f172d6f97d8b98459f49ec41f6136791bb04adb275ac snake_case
+hash vh1:b01dd8f21b43bb18ed876c53233a7e074b9b01ec0713d4a35bdab8567dac5716 bounded_generics
+hash vh1:9c4b104221d66681823bbbeb867d48d1dcdcbce0b6a57bbc1680974983a6c496 with_markers

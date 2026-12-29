@@ -54,9 +54,9 @@ pub data MemberTable
 
   gather : &mut Self -> &[Item] -> ()
   gather items =
-    mut each = items.into_iter ()
+    each = items.into_iter!
     loop
-      Some item = each.next () else break
+      Some item = each.next! else break
       | item is Item.Fn decl       =
         | decl.owner.is_some! or decl.sig.params.first!.is_some_and (p -> p.name.text == "self") =
           names.insert decl.name.text.clone!
@@ -69,9 +69,9 @@ pub data MemberTable
 
   gather_members : &mut Self -> &[ClassMember] -> ()
   gather_members members =
-    mut each = members.into_iter ()
+    each = members.into_iter!
     loop
-      Some member = each.next () else break
+      Some member = each.next! else break
       | member is ClassMember.Method decl =
         names.insert decl.name.text.clone!
         ()

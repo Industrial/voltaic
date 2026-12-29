@@ -32,24 +32,22 @@ collects_a_sequence _ = false
 
 pub(crate) bind_block : &Ident -> &[Stmt] -> usize -> String
 bind_block method stmts indent =
-  | stmts.is_empty! =
-    return "()".to_string!
-
-  | stmts.len! == 1 =
-    return emit_expr (unparen $ &stmts[0].expr) indent
-  head = &stmts[0]
-  n    = stmts.len!
-  rest = bind_block method (&stmts[1..n]) indent
-  name = &method.text
-  | &head.expr is Expr.Await { pattern, value, .. } =
-    recv = receiver (unparen value) indent
-    binder =
-      | pattern is Some p = pattern_text p
-      | pattern is None   = "_".to_string!
-    format "{recv}.{name}(move |{binder}| {rest})"
-  | &head.expr is other                             =
-    recv = receiver (unparen other) indent
-    format "{recv}.{name}(move |_| {rest})"
+  | stmts.is_empty! = "()".to_string!
+  | stmts.len! == 1 = emit_expr (unparen $ &stmts[0].expr) indent
+  | _               =
+    head = &stmts[0]
+    n    = stmts.len!
+    rest = bind_block method (&stmts[1..n]) indent
+    name = &method.text
+    | &head.expr is Expr.Await { pattern, value, .. } =
+      recv = receiver (unparen value) indent
+      binder =
+        | pattern is Some p = pattern_text p
+        | pattern is None   = "_".to_string!
+      format "{recv}.{name}(move |{binder}| {rest})"
+    | &head.expr is other                             =
+      recv = receiver (unparen other) indent
+      format "{recv}.{name}(move |_| {rest})"
 
 pub(crate) do_block : DoForm -> String
 do_block form =
@@ -59,17 +57,13 @@ do_block form =
 pub(crate) statement_do : &[Stmt] -> Option (&[Stmt], &Stmt, &Block)
 statement_do stmts =
   split = stmts.split_last!?
-  Expr::Do {
-    body,
-    form,
-    ..
-  } = &split.0.expr else return None
-  drawn = split.1.iter!.any (s ->
-    | &s.expr is Expr.Draw { .. } = true
-    | _                           = false)
-  | *form != DoForm.Statement or drawn =
-    return None
-  Some (split.1, split.0, body)
+  | &split.0.expr is Expr.Do { body, form, .. } =
+    drawn = split.1.iter!.any (s ->
+      | &s.expr is Expr.Draw { .. } = true
+      | _                           = false)
+    | *form != DoForm.Statement or drawn = None
+    | _                                  = Some (split.1, split.0, body)
+  | _                                           = None
 
 pub(crate) emit_statement_do : &mut Sink<'_> -> &[Stmt] -> &Stmt -> &Block -> usize -> ()
 emit_statement_do out prefix stmt body indent =
@@ -208,13 +202,13 @@ pub(crate) data BindingTable
 
   gather : &mut Self -> &[Item] -> &[String] -> &mut Vec String -> ()
   gather items prefix ambiguous =
-    mut each = items.into_iter ()
+    each = items.into_iter!
     loop
-      Some item = each.next () else break
+      Some item = each.next! else break
       | item is Item.Import decl                            =
-        mut marked = decl.leading.iter!
+        marked = decl.leading.iter!
         loop
-          Some t = marked.next () else break
+          Some t = marked.next! else break
           | t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim!.strip_prefix "lazy " is Some local = it.insert (local.trim!.to_string!) BindingKind.Lazy ambiguous
       | item is Item.Fn decl and classify decl is Some kind =
         bare = decl.name.text.clone!
@@ -243,28 +237,27 @@ BindingTable.from_items items =
   table     = BindingTable.default!
   ambiguous = Vec.new!
   table.gather items (&[]) (&mut ambiguous)
-  mut it = ambiguous.into_iter ()
+  it = ambiguous.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     table.kinds.remove (&name)
   table
 
 pub(crate) classify : &FnDecl -> Option BindingKind
 classify decl =
-  | not decl.sig.params.is_empty! =
-    return None
-
-  | decl.leading.iter!.any (t -> t.is_lazy!) =
-    return Some BindingKind.Lazy
-  [clause] = decl.clauses.as_slice! else return None
-  | not clause.patterns.is_empty! =
-    return None
-  ClauseBody.Plain block = &clause.body else return Some BindingKind.Called
-  attributed = decl.leading.iter!.any (t -> t.kind == voltaic_ast.TriviaKind.Attribute)
-  shared     = not attributed and clause.wheres.is_empty! and block.stmts.len! == 1 and is_shareable (&block.stmts[0].expr) and is_upper_case (&decl.name.text)
-  | shared =
-    return Some BindingKind.Shared
-  Some BindingKind.Called
+  | not decl.sig.params.is_empty!            = None
+  | decl.leading.iter!.any (t -> t.is_lazy!) = Some BindingKind.Lazy
+  | _                                        =
+    | decl.clauses.as_slice! is [clause] =
+      | not clause.patterns.is_empty! = None
+      | _                             =
+        | &clause.body is ClauseBody.Plain block =
+          attributed = decl.leading.iter!.any (t -> t.kind == voltaic_ast.TriviaKind.Attribute)
+          shared     = not attributed and clause.wheres.is_empty! and block.stmts.len! == 1 and is_shareable (&block.stmts[0].expr) and is_upper_case (&decl.name.text)
+          | shared = Some BindingKind.Shared
+          | _      = Some BindingKind.Called
+        | _                                      = Some BindingKind.Called
+    | _                                  = None
 ```
 
 `binding_text` writes a use of such a name: the `const` itself, a call, or a dereference of
@@ -292,16 +285,15 @@ lazy_text name =
 
 pub(crate) member_word : &str -> String
 member_word name =
-  | name == "union" =
-    return name.to_string!
-  voltaic_ast.rust_word name
+  | name == "union" = name.to_string!
+  | _               = voltaic_ast.rust_word name
 
 pub(crate) path_word : &str -> String
 path_word name =
-  | not name.contains "::" =
-    return voltaic_ast.rust_word name
-  words : Vec String = ((name.split "::").map member_word).collect!
-  words.join "::"
+  | not name.contains "::" = voltaic_ast.rust_word name
+  | _                      =
+    words : Vec String = ((name.split "::").map member_word).collect!
+    words.join "::"
 ```
 
 `emit_bind` writes a draw. `emit_where_locals` writes a `where` group as `let`s in
@@ -329,17 +321,19 @@ pub(crate) emit_where_locals : &mut Sink<'_> -> &[Stmt] -> usize -> ()
 emit_where_locals out wheres indent =
   | wheres.len! < 2 =
     emit_stmts out wheres indent false
-    return ()
-  ordered : Vec Stmt = ((where_order wheres).into_iter!.map (i -> wheres[i].clone!)).collect!
-  emit_stmts out ordered indent false
+    ()
+  | _               =
+    ordered : Vec Stmt = ((where_order wheres).into_iter!.map (i -> wheres[i].clone!)).collect!
+    emit_stmts out ordered indent false
+    ()
 
 pub(crate) one_tail_expression : &Clause -> bool -> Option (&Stmt)
 one_tail_expression clause tail =
-  | not tail =
-    return None
-  plain = clause.body.plain!?
-  | plain.stmts.as_slice! is [stmt] and not stmt.expr.is_statement_form! and stmt.leading.is_empty! and (statement_do $ &plain.stmts).is_none! = Some stmt
-  | _                                                                                                                                          = None
+  | not tail = None
+  | _        =
+    plain = clause.body.plain!?
+    | plain.stmts.as_slice! is [stmt] and not stmt.expr.is_statement_form! and stmt.leading.is_empty! and (statement_do $ &plain.stmts).is_none! = Some stmt
+    | _                                                                                                                                          = None
 
 pub(crate) where_order : &[Stmt] -> Vec usize
 where_order entries =
@@ -347,33 +341,34 @@ where_order entries =
   bindings : Vec usize = ((entries.iter!.enumerate!.filter (pair ->
     | pair.1.expr is Expr.Binding _ = true
     | _                             = false)).map (pair -> pair.0)).collect!
-  | bindings.len! < 2 =
-    return (0..n).collect!
-  graph           = where_edges entries
-  done : Vec bool = Vec.new!
-  done.resize n false
-  visiting : Vec bool = Vec.new!
-  visiting.resize n false
-  mut sorted = Vec.with_capacity $ bindings.len!
-  mut it = (&bindings).into_iter ()
-  loop
-    Some i = it.next () else break
-    visit (*i) (&graph) done visiting $ &mut sorted
-  mut queued = sorted.into_iter!
-  ((0..n).map (i ->
-    | entries[i].expr is Expr.Binding _ = queued.next!.unwrap_or i
-    | _                                 = i)).collect!
+  | bindings.len! < 2 = (0..n).collect!
+  | _                 =
+    graph           = where_edges entries
+    done : Vec bool = Vec.new!
+    done.resize n false
+    visiting : Vec bool = Vec.new!
+    visiting.resize n false
+    sorted = Vec.with_capacity $ bindings.len!
+    it = (&bindings).into_iter!
+    loop
+      Some i = it.next! else break
+      visit (*i) (&graph) done visiting $ &mut sorted
+    mut queued = sorted.into_iter!
+    ((0..n).map (i ->
+      | entries[i].expr is Expr.Binding _ = queued.next!.unwrap_or i
+      | _                                 = i)).collect!
 
 pub(crate) visit : usize -> &[Vec usize] -> &mut [bool] -> &mut [bool] -> &mut Vec usize -> ()
 visit at graph done visiting sorted =
-  | done[at] or visiting[at] =
-    return ()
-  visiting[at] = true
-  mut it = (&graph[at]).into_iter ()
-  loop
-    Some dep = it.next () else break
-    visit (*dep) graph done visiting sorted
-  visiting[at] = false
-  done[at] = true
-  sorted.push at
+  | done[at] or visiting[at] = ()
+  | _                        =
+    visiting[at] = true
+    it = (&graph[at]).into_iter!
+    loop
+      Some dep = it.next! else break
+      visit (*dep) graph done visiting sorted
+    visiting[at] = false
+    done[at] = true
+    sorted.push at
+    ()
 ```

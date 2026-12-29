@@ -16,35 +16,32 @@ pattern_text pattern = (expanded pattern 0).rust_text!
 
 pub(crate) binary_of : &Pattern -> Option BinaryLowering
 binary_of pattern =
-  Pattern::Binary {
-    fields,
-    tail,
-    ..
-  } = expanded pattern 0 else return None
-  (binary_lowering (&fields) tail.as_deref!).ok!
+  | expanded pattern 0 is Pattern.Binary { fields, tail, .. } = (binary_lowering (&fields) tail.as_deref!).ok!
+  | _                                                         = None
 
 pub(crate) field_lets : &Pattern -> Vec String
 field_lets pattern =
-  Some lowered = binary_of pattern else return Vec.new!
-  (lowered.fields.iter!.map (f -> format "let {f.0} = {f.1};")).collect!
+  | binary_of pattern is Some lowered = (lowered.fields.iter!.map (f -> format "let {f.0} = {f.1};")).collect!
+  | _                                 = Vec.new!
 
 pub(crate) arm_pattern_text : &Pattern -> usize -> usize -> String
 arm_pattern_text pattern indent after =
   flat = pattern_text pattern
-  Some lowered = binary_of pattern else return flat
-  | indent + flat.len! + after <= RUST_MAX_WIDTH and flat.len! <= RUST_ARRAY_WIDTH + 2 =
-    return flat
-  inner = " ".repeat (indent + RUST_INDENT)
-  out   = String.from "[\n"
-  mut it = lowered.items.iter!
-  loop
-    Some item = it.next () else break
-    out.push_str (&inner)
-    out.push_str item
-    out.push_str ",\n"
-  out.push_str (&" ".repeat indent)
-  out.push ']'
-  out
+  | binary_of pattern is Some lowered =
+    | indent + flat.len! + after <= RUST_MAX_WIDTH and flat.len! <= RUST_ARRAY_WIDTH + 2 = flat
+    | _                                                                                  =
+      inner = " ".repeat (indent + RUST_INDENT)
+      out   = String.from "[\n"
+      it = lowered.items.iter!
+      loop
+        Some item = it.next! else break
+        out.push_str (&inner)
+        out.push_str item
+        out.push_str ",\n"
+      out.push_str (&" ".repeat indent)
+      out.push ']'
+      out
+  | _                                 = flat
 
 pub(crate) const RUST_MAX_WIDTH : usize = 100
 pub(crate) const RUST_ARRAY_WIDTH : usize = 60
@@ -57,25 +54,25 @@ argument in place of a synonym's parameter.
 ```voltaic
 pub(crate) expanded : &Pattern -> usize -> Pattern
 expanded pattern depth =
-  | depth >= 16 =
-    return pattern.clone!
-
-  | pattern is Pattern.Binding name             =
-    Some decl = SynonymScope.lookup $ &name.text else return pattern.clone!
-    | not decl.params.is_empty! =
-      return pattern.clone!
-    expanded (&decl.body) $ depth + 1
-  | pattern is Pattern.Apply { path, args, .. } =
-    Some decl = SynonymScope.lookup path else return rebuilt pattern depth
-    | decl.params.len! != args.len! =
-      return rebuilt pattern depth
-    body = decl.body.clone!
-    mut it = decl.params.iter!.enumerate!
-    loop
-      Some pair = it.next () else break
-      body = substituted (&body) (&pair.1.text) $ &args[pair.0]
-    expanded (&body) $ depth + 1
-  | _                                           = rebuilt pattern depth
+  | depth >= 16 = pattern.clone!
+  | _           =
+    | pattern is Pattern.Binding name             =
+      | (SynonymScope.lookup $ &name.text) is Some decl =
+        | not decl.params.is_empty! = pattern.clone!
+        | _                         = expanded (&decl.body) $ depth + 1
+      | _                                               = pattern.clone!
+    | pattern is Pattern.Apply { path, args, .. } =
+      | SynonymScope.lookup path is Some decl =
+        | decl.params.len! != args.len! = rebuilt pattern depth
+        | _                             =
+          body = decl.body.clone!
+          it = decl.params.iter!.enumerate!
+          loop
+            Some pair = it.next! else break
+            body = substituted (&body) (&pair.1.text) $ &args[pair.0]
+          expanded (&body) $ depth + 1
+      | _                                     = rebuilt pattern depth
+    | _                                           = rebuilt pattern depth
 
 pub(crate) rebuilt : &Pattern -> usize -> Pattern
 rebuilt pattern depth =
@@ -215,9 +212,9 @@ pub(crate) data SynonymTable
 pub(crate) SynonymTable.from_items : &[Item] -> Self
 SynonymTable.from_items items =
   by_name = std.collections.BTreeMap.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.PatternSynonym decl = by_name.insert decl.name.text.clone! decl.clone!
   SynonymTable {
     by_name,
@@ -269,18 +266,18 @@ pub(crate) data PhantomTable
 
   gather : &mut Self -> &[Item] -> ()
   gather items =
-    mut each = items.iter!
+    each = items.iter!
     loop
-      Some item = each.next () else break
+      Some item = each.next! else break
       | item is Item.Data decl and not decl.phantoms!.is_empty! =
         by_name.insert decl.name.text.clone! (phantom_fields decl)
         ()
       | item is Item.Module decl                                =
         | &decl.items is Some inner = it.gather inner
       | item is Item.Import decl                                =
-        mut marks = decl.leading.iter!
+        marks = decl.leading.iter!
         loop
-          Some t = marks.next () else break
+          Some t = marks.next! else break
           | t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim!.strip_prefix "voltaic::markers " is Some rest =
             words : Vec String = (rest.split_whitespace!.map (w -> w.to_string!)).collect!
             | words.split_first! is Some (named, fields) =
