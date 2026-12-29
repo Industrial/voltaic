@@ -3,7 +3,12 @@
 Types are kept as text, so printing one means respacing it. `type_words` writes a type
 with juxtaposed application. `type_text` prints a type from the words of the source when
 they agree with the tree's text, `field_type` does the same for a field and parenthesises
-an application, and a type with a unit of measure keeps its written form.
+an application, and a type with a unit of measure keeps its written form. `written_type`,
+which prints an alias or an ascription from the tree's text, keeps a function type written
+in the arrow spelling, `dyn (() -> v)`, as a signature does, where the tree holds Rust's
+`dyn Fn() -> v` ([#525](<../../../docs/141 - Names, Records and Declarations.md#61-the-40-spelling>)):
+`arrow_spelled` is a type written with an arrow and no Rust function type whose words are
+the tree's but for the `Fn` or `fn` the arrow lowers to.
 
 ```voltaic
 @!voltaic::propagate
@@ -42,8 +47,17 @@ type_text ty source =
 pub(crate) written_type : &TypeExpr -> &str -> String
 written_type ty source =
   as_written = raw_words ty source
-  | measured $ as_written = type_spacing $ as_written
-  | _                     = type_words $ &ty.text
+  | measured $ as_written                  = type_spacing $ as_written
+  | arrow_spelled (&as_written) $ &ty.text = type_words $ as_written
+  | _                                      = type_words $ &ty.text
+
+arrow_spelled : &str -> &str -> bool
+arrow_spelled written text =
+  rust_form = ["fn(", "Fn(", "FnMut(", "FnOnce("].iter!.any (w -> written.contains w)
+  written.contains "->" and not rust_form and unnamed_words written == unnamed_words text
+
+unnamed_words : &str -> String
+unnamed_words s = ((s.split ((c : char) -> not (c.is_alphanumeric! or c == '_' or c == '&' or c == '\''))).filter (w -> not w.is_empty! and *w != "Fn" and *w != "fn")).collect!
 
 measured : &str -> bool
 measured text =

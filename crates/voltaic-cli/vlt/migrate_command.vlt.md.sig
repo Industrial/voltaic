@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut written + diverge @ args shared
+migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut partly + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut whole + mut written + diverge @ args shared
+written_and_partly : &[Value] -> (usize, usize) ! mut partly + mut whole @ entries shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
 report : &Path -> &Verdict -> () ! io @ path shared, verdict shared

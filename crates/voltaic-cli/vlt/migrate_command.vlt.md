@@ -182,10 +182,33 @@ migrate_command args =
     print "dry run: nothing was written"
     return Ok ()
   turned_away = refused.len!
-  print "{written} written, {turned_away} refused and left untouched"
+  counted     = written_and_partly $ entries.as_slice!
+  untouched   = turned_away - counted.1
+  | counted.1 == 0 = print "{counted.0} written, {untouched} refused and left untouched"
+  | _              = print "{counted.0} written, {untouched} refused and left untouched, {counted.1} partly migrated (written up to the rewrite that refused)"
   | refused.is_empty! =
     return Ok ()
   Err $ format "error: not migrated: {turned_away}"
+```
+
+`written_and_partly` counts the files from their entries: one written with nothing refused,
+and one partly migrated, written and then refused, which is a file whose 4.0 rewrites before
+the one that refused were kept, or whose 3.0 rewrite was written before a later rewrite
+refused. Neither is left untouched, so the summary does not count it among those.
+
+```voltaic
+written_and_partly : &[Value] -> (usize, usize)
+written_and_partly entries =
+  whole  = 0
+  partly = 0
+  mut it = entries.iter!
+  loop
+    Some entry = it.next () else break
+    wrote = entry.get "written" == Some (&Value.Bool true)
+    | wrote and (entry.get "refused").is_some! = partly += 1
+    | wrote                                    = whole += 1
+    | _                                        = ()
+  (whole, partly)
 ```
 
 `checked` writes a file's review and manual findings as checklist lines, `file_json` as a
