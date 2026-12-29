@@ -438,7 +438,10 @@ mark_pattern p mutable =
 
 `uses_in` lists the mutating uses in an item: a function, the methods of an instance or a
 class, or a test. `binding_reached` is the binder of the `let` a use needs `mut` on, when
-it does, and `reached_binder` resolves the use's name to the innermost binder of that name
+it does. It is never the receiver: `self`'s mode is the one its signature spells, and a
+receiver its member's equation leaves implicit shares a span with the first parameter the
+equation does bind, so marking it would mark that parameter
+([#743](https://github.com/Industrial/voltaic/issues/743)). And `reached_binder` resolves the use's name to the innermost binder of that name
 in scope where it is used, as the query layer resolves a reference.
 
 ```voltaic
@@ -466,6 +469,8 @@ uses_in item =
 
 binding_reached : &voltaic_lattice.Mutation -> &voltaic_lattice.Query -> Option Span
 binding_reached used query =
+  | used.name == "self" =
+    return None
   binder = reached_binder used query
   site   = binder.1
   | site != voltaic_lattice.Site.Let and site != voltaic_lattice.Site.Parameter and site != voltaic_lattice.Site.Matched =

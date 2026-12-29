@@ -155,7 +155,7 @@ analyse_in program from refining =
   reached.extend (crate.open_record.close_imported program from (&found.store) (&outcome) (&found.known))
   crate.unite.fallible_unions found.unions.as_slice! (&mut found.known)
   crate.unite.unite program found.unions.as_slice!
-  methods = method_spans (&found.store) (&outcome) $ &found.known
+  methods = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
   asked   = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
   crate.borrow.borrow_arguments program from (&asked)
   crate.borrow.make_mutable program $ crate.borrow.mutable_bindings program (&asked)
@@ -438,17 +438,25 @@ type and modes of a function by name and span. `fill` splits the type along its 
 with `spine_of`, writes each parameter's type with the mode's `&` or `&mut`, writes the
 return type, and returns `false` when the type still holds a variable.
 `name_lifetimes` adds a named lifetime where a borrowed parameter escapes into the result.
+`method_spans` lists the accesses `x.f` that call a method rather than read a field. A
+nullary access inside the member of its own name and type stays a field read
+(`own_access`): as a call it could only recurse forever with nothing changed, so it is the
+field the member returns, as in `name it = it.name` over a field Lattice was not shown
+([#743](https://github.com/Industrial/voltaic/issues/743)).
 
 ```voltaic
-method_spans : &Store -> &Outcome -> &Declarations -> Vec Span
-method_spans store outcome known =
+method_spans : &Store -> &Outcome -> &Declarations -> &[voltaic_lattice.Inferred] -> Vec Span
+method_spans store outcome known definitions =
   found = Vec.new!
   mut it = store.all!.into_iter ()
   loop
     Some c = it.next () else break
     at = c.provenance.span
-    | &c.obligation is Obligation.Member { name, .. } and voltaic_lattice.receiver_owner store outcome at is Some owner and known.is_method (&owner) name = found.push at
+    | &c.obligation is Obligation.Member { name, .. } and voltaic_lattice.receiver_owner store outcome at is Some owner and known.is_method (&owner) name and not (c.provenance.reason == voltaic_lattice.Reason.FieldAccess and own_access definitions (&owner) name at) = found.push at
   found
+
+own_access : &[voltaic_lattice.Inferred] -> &str -> &str -> Span -> bool
+own_access definitions owner name at = definitions.iter!.any (d -> d.name == name and d.owner.as_deref! == Some owner and d.span.0 <= at.0 and at.1 <= d.span.1)
 
 methods_of : &mut Item -> Vec (&mut FnDecl)
 methods_of item =
@@ -701,8 +709,14 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert $ named.contains (&"Cursor.depth".to_string!)
   assert $ named.contains (&"Cursor.pos".to_string!)
 
-test "a self receiver is not resolved, so a method call on self stays a field read"
+test "a borrowed receiver binds self, so a method call on it is resolved"
   source      = "data Cursor = Cursor {{ pos : usize }}\n\npub depth : &Self -> usize\ndepth (it Cursor) = it.pos\n\npub twice : &Self -> usize\ntwice (it Cursor) = it.depth\n"
+  mut program = (voltaic_parser.parse_source source).expect "should parse"
+  analysis    = analyse $ &mut program
+  assert_eq analysis.methods.len! 1
+
+test "a member's nullary access of its own name reads the field, never recurses"
+  source      = "data Tag = Tag {{ name : usize }}\n\npub name : &Self -> usize\nname (it Tag) = it.name\n"
   mut program = (voltaic_parser.parse_source source).expect "should parse"
   analysis    = analyse $ &mut program
   assert $ analysis.methods.is_empty!
