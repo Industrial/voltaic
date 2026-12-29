@@ -1,8 +1,8 @@
 //! The `return` rewrite, #526 (doc 141 §7.2, culled by the owner's ruling of
 //! 2026-12-28): an early exit becomes a ladder row whose value is the result,
 //! with the rest of the body under the row that lets it run, wherever the
-//! `return` is in tail position; anywhere else the file is refused with the
-//! site's class.
+//! `return` is in tail position; every other site is left as it was and
+//! reported as manual with its line and its class.
 //!
 //! The emitted Rust changes (`let … else { return v; }` becomes a `match`), so
 //! the rewrite's gate is `Tests`, and this test holds it to behaviour: the
@@ -89,10 +89,11 @@ fn the_migrated_program_prints_what_the_original_did() {
   assert!(!before.is_empty(), "the fixture prints its results");
 }
 
-/// Each fixture holds one site no shape reaches, and the refusal names its
-/// line and its class; the page is left as it was.
+/// Each fixture holds one site no shape reaches. The rewrite passes, writes
+/// the sites it has a shape for, and reports the one it left as manual, with
+/// its line and its class; the site itself is unchanged.
 #[test]
-fn a_return_out_of_tail_position_refuses_the_file_with_its_class() {
+fn a_return_out_of_tail_position_is_reported_as_manual_with_its_class() {
   let cases = [
     ("loop.vlt.md", 12, "out of a loop"),
     ("binding.vlt.md", 10, "a binding's value"),
@@ -104,22 +105,25 @@ fn a_return_out_of_tail_position_refuses_the_file_with_its_class() {
     let path = fixture(name);
     let page = read(&path);
     let outcome = migrate_text(&path, &page, &[RETURN_TAIL], no_sidecar);
-    let stopped = outcome
-      .stopped
-      .unwrap_or_else(|| panic!("{name}: the rewrite should refuse"));
-    assert_eq!(stopped.rewrite, "return", "{name}");
-    assert_eq!(
-      stopped.refusal.line,
-      Some(line),
-      "{name}: {}",
-      stopped.refusal.reason
-    );
+    assert_eq!(outcome.stopped, None, "{name}: the rewrite should pass");
+    let left: Vec<_> = outcome.manual.iter().collect();
+    assert_eq!(left.len(), 1, "{name}: one site is left: {left:?}");
+    let (rewrite, site) = left[0];
+    assert_eq!(*rewrite, "return", "{name}");
+    assert_eq!(site.line, Some(line), "{name}: {}", site.reason);
     assert!(
-      stopped.refusal.reason.starts_with("manual: 1 `return`")
-        && stopped.refusal.reason.contains(class),
+      site
+        .reason
+        .starts_with("manual: a `return` left for a hand edit")
+        && site.reason.contains(class),
       "{name}: {}",
-      stopped.refusal.reason
+      site.reason
     );
-    assert_eq!(outcome.text, page, "{name}: the page is left as it was");
+    let kept = page.lines().nth(line - 1).expect("the line exists");
+    assert_eq!(
+      outcome.text.lines().nth(line - 1),
+      Some(kept),
+      "{name}: the site is left as it was"
+    );
   }
 }

@@ -867,6 +867,9 @@ pub(crate) data Parser
   pub(crate) mentions_within : &str -> Span -> usize
   mentions_within name within = (toks.iter!.filter (t -> t.span.0 >= within.0 and t.span.1 <= within.1 and t.kind == TokenKind.Ident name.to_string!)).count!
 
+  pub(crate) tokens : &[Token]
+  tokens = toks
+
   pub(crate) rebound_first : &str -> Span -> bool
   rebound_first name within =
     wanted = TokenKind.Ident $ name.to_string!

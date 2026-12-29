@@ -93,9 +93,10 @@ skipped items =
   total
 ```
 
-`left` holds a `continue` at the end of its loop body, after a row that falls through,
-and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
-are reported as manual with their lines.
+`left` holds a `continue` at the end of its loop body, after a row that falls through:
+nothing in the iteration follows it, so it is written `()`. `ranked` holds one inside a
+value ladder, which has no mechanical answer, so it stays and is reported as manual with
+its line.
 
 ```voltaic
 left : Vec u32 -> u32

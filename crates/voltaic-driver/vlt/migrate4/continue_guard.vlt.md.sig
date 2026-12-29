@@ -1,16 +1,20 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-continue_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut cursor + mut depth + mut end + mut first + mut i + mut lines + mut quoted + diverge @ _path shared, text shared
+continue_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut blank + mut cursor + mut depth + mut end + mut first + mut i + mut lines + mut pos + mut quoted + diverge @ _path shared, text shared
 sites_left : &[String] -> Vec<Refusal> ! mut at + diverge @ lines shared
 LEFT : &str
 last_site : &[String] -> usize -> Option<usize> ! none + mut at + diverge @ lines shared, before shared
 names_continue : &str -> bool @ line shared
-rewritten_site : &mut Vec<String> -> usize -> bool ! mut at + mut depth + mut end + mut first + mut i + mut lines + mut quoted + diverge @ lines owned, at owned
+rewritten_site : &mut Vec<String> -> usize -> bool ! mut at + mut blank + mut depth + mut end + mut first + mut i + mut lines + mut pos + mut quoted + diverge @ lines owned, at owned
 loop_body_indent : &[String] -> usize -> Option<usize> ! none + mut i + diverge @ lines shared, at shared
 rest_of : &[String] -> usize -> usize -> (usize, usize) ! mut end + mut i + diverge @ lines shared, from owned, depth shared
 guard_indent_of : &str -> usize @ line shared
 deeper : &[String] -> usize -> Vec<String> @ lines shared, by shared
 deepened : &String -> &str -> String @ line shared, pad shared
+tail_site : &mut Vec<String> -> usize -> bool ! mut blank + mut lines + mut pos @ lines unique, at shared
+in_tail : &[String] -> usize -> bool ! mut blank + mut pos @ lines shared, at shared
+ends_its_block : &[String] -> usize -> bool ! mut blank @ lines shared, pos shared
+opener_of : &[String] -> usize -> Option<usize> ! none @ lines shared, pos shared
 guard_site : &mut Vec<String> -> usize -> bool ! mut at + mut depth + mut end + mut i + mut quoted + diverge @ lines shared, at shared
 joined_guard : &[String] -> usize -> Option<String> ! none @ moved shared, base shared
 shallower : &[String] -> usize -> Vec<String> @ lines shared, by shared
@@ -39,5 +43,5 @@ unit_for : &str -> String @ line shared
 CONTINUE_GUARD : Rewrite
 Row.head field
 Row.last field
-hash vh1:2b6ba2268e4918e87d85f1598845d9dde2caf0396b6cf1072d5959a7b11c863a CONTINUE_GUARD
+hash vh1:0208a11830ec9f41db0cc31d74cb83447eee033d35903b333e452dbcbc4df6dc CONTINUE_GUARD
 hash vh1:8b53027f16dedc9978e93ed3826a37006d318c17db783d1c3704adc1f605412b Row

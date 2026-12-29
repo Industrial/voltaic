@@ -13,9 +13,16 @@ the two shapes that are 96% of the compiler's sites (doc 141 §7.1):
   `| _ =` row. An arm whose whole body is `continue`, `| c = continue`, is the same shape
   (doc 141's B′), so it is written `| c = ()` with the rest under `| _ =`, which needs no `not`.
 
-A `continue` nested deeper than that (doc 141's shape C), a binding with `mut` or a type, a
-multi-line pattern, a labelled `continue`, and a ladder that already has a `| _ =` row or a
-row that falls through are left as they are, for a hand edit. The emitted Rust is not the
+- **The tail**, a `continue` that is the last thing an iteration runs: the last line of a
+  row of a ladder that is the last statement of the loop body, or of a row of a ladder in such
+  a row, at any depth. Nothing follows it in the iteration, so it is written `()`, as
+  `return_tail` writes a tail `return v` as `v`. This is most of the shape C sites the two
+  shapes above leave: a ladder whose other rows fall through, or whose `| _ =` row is the
+  rest of the body already.
+
+A `continue` with more of the iteration after it and nested deeper than the loop body
+(doc 141's shape C), a binding with `mut` or a type, a multi-line pattern and a labelled
+`continue` are left as they are, for a hand edit. The emitted Rust is not the
 same (`let … else { continue }` becomes `if let`), so the gate is `Tests`: the file must
 still build here, and the crate's tests must be unchanged in count and result at the
 crossing ([doc 138 §3.5](<../../../../docs/138 - Voltaic 4 Plan of Plans.md#35-phase-3--the-turn-4-has-the-reasoning>)).
@@ -107,7 +114,7 @@ rewritten_site lines at =
   line    = lines[at].clone!
   trimmed = line.trim!
   | trimmed.starts_with '|' or trimmed == "continue" =
-    return ladder_site lines at
+    return ladder_site lines at or tail_site lines at
   guard_site lines at
 
 loop_body_indent : &[String] -> usize -> Option usize
@@ -154,6 +161,71 @@ deepened : &String -> &str -> String
 deepened line pad =
   | line.trim!.is_empty! = line.clone!
   | _                    = format "{pad}{line}"
+```
+
+The tail. `tail_site` writes a tail `continue` as `()`. `in_tail` walks up from it: each
+line on the way must end its block (`ends_its_block`), a row's block being its ladder, so
+only sibling rows may follow it; the line above that opens the block must be a row, whose
+ladder is then checked the same way, until it is the `loop` itself; each step climbs at least one line, so the walk takes no
+more steps than the page has lines. A blank line before a row starts a new ladder, which is
+more of the block.
+
+```voltaic
+tail_site : &mut Vec String -> usize -> bool
+tail_site lines at =
+  written = unit_for $ &lines[at]
+  | written == lines[at] or not in_tail lines.as_slice! at =
+    return false
+  lines[at] = written
+  true
+
+in_tail : &[String] -> usize -> bool
+in_tail lines at =
+  pos = at
+  mut climb = (0..lines.len!).into_iter!
+  loop
+    Some _ = climb.next! else break
+    | not ends_its_block lines pos =
+      return false
+    Some up = opener_of lines pos else return false
+    above = lines[up].trim!
+    | above == "loop" or above.ends_with " loop"           =
+      return true
+    | not (above.starts_with '|' and above.ends_with " =") =
+      return false
+    pos := up
+  false
+
+ends_its_block : &[String] -> usize -> bool
+ends_its_block lines pos =
+  depth = guard_indent_of $ &lines[pos]
+  row   = lines[pos].trim!.starts_with '|'
+  blank = false
+  mut rest = lines.iter!.skip (pos + 1)
+  loop
+    Some next = rest.next! else break
+    line    = next.as_str!
+    trimmed = line.trim!
+    | trimmed.is_empty!                                        =
+      blank := true
+    | trimmed.starts_with "--" or guard_indent_of line > depth = ()
+    | guard_indent_of line < depth                             =
+      return true
+    | row and not blank and trimmed.starts_with '|'            = ()
+    | _                                                        =
+      return false
+  true
+
+opener_of : &[String] -> usize -> Option usize
+opener_of lines pos =
+  depth = guard_indent_of $ &lines[pos]
+  mut up = (0..pos).rev!
+  loop
+    Some i = up.next! else break
+    above = lines[i].trim!
+    | not (above.is_empty! or above.starts_with "--" or guard_indent_of (&lines[i]) >= depth) =
+      return Some i
+  None
 ```
 
 Shape A. `guard_binding` splits `pat = e else continue` at its first `=` outside brackets,

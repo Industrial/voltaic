@@ -344,6 +344,8 @@ The 4.0 rewrites [`migrate4/macro_call`](migrate4/macro_call.vlt.md) and
 before they respell a call, so that a call is respelled only when its new spelling is read
 the same way. `call_sites` gives them each item's `MacroScope` with the calls inside it,
 which `call_site` collects: every macro call, call and method call, inner ones included.
+`cursor_site` collects the loops the parser folded from a cursor, `mut it = e` and a `loop`
+stepping it, whose `.next ()` and `.into_iter ()` the folded node no longer holds.
 
 ```voltaic
 pub(crate) call_sites : &mut Program -> Vec (MacroScope, Vec Expr)
@@ -375,6 +377,10 @@ sites_in items defined macros =
 pub(crate) call_site : &Expr -> &RefCell (Vec Expr) -> ()
 call_site e found =
   | e is Expr.MacroCall { .. } or Expr.Call { .. } or Expr.Dot { .. } = found.borrow_mut!.push e.clone!
+
+pub(crate) cursor_site : &Expr -> &RefCell (Vec Expr) -> ()
+cursor_site e found =
+  | e is Expr.For { cursor = Some _, .. } = found.borrow_mut!.push e.clone!
 ```
 
 ```voltaic

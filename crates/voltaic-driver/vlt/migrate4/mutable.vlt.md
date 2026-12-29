@@ -16,7 +16,12 @@ writes it back both with the standard library's signatures and without them
 (`without_std`, under [`StdHidden`](../dependency.vlt.md)): `bootstrap.sh` has no
 `target/voltaic/sigs`, so a `mut` only those signatures prove would be lost on a clean clone,
 and the gate, which builds with whatever the directory holds, cannot see that
-([#697](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). `without_muts` deletes the word
+([#697](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). A cursor's `mut` is not the inference's to give: the parser folds the cursor and its `loop`
+into one `for` ([`block`](../../../voltaic-parser/vlt/block.vlt.md)), so the binding never
+reaches the Rust and no inference sees it. The parser folds a cursor written without `mut`
+alike, unless its name is bound in an enclosing block, so `cursor_muts` deletes the `mut` of
+each folded cursor whose loop still folds once every such `mut` is gone, which
+`cursor_starts`, the folded loops' offsets, reads off the text before and after. `without_muts` deletes the word
 `mut` and the blanks after it at the start of each binding it is given, from the last to
 the first so the earlier offsets stay valid, and `formatted` reformats the result, since a
 binding that lost its `mut` can join an aligned run of bindings it was not part of. Only the
@@ -31,6 +36,8 @@ longer parsed (`examples/optic`, `parser/where_clause`, #688).
 
 ```voltaic
 @!voltaic::propagate
+
+import std.cell.RefCell
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
@@ -50,6 +57,7 @@ mut_rewrite path text =
   program = inferred.0
   everywhere = without_std path text
   spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
+  spans.extend (cursor_muts text)
   | spans.is_empty! =
     return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
@@ -57,6 +65,32 @@ mut_rewrite path text =
     renames: Vec.new!
     dropped: Vec.new!
     manual: Vec.new!)
+
+cursor_muts : &str -> Vec voltaic_ast.Span
+cursor_muts text =
+  wanted : Vec usize = ((cursor_starts text).into_iter!.filter (at -> text[*at..text.len!].starts_with "mut ")).collect!
+  wanted.sort!
+  | wanted.is_empty! =
+    return Vec.new!
+  spans : Vec voltaic_ast.Span = (wanted.iter!.map (at -> (*at, *at + 3))).collect!
+  shed = without_muts text spans.as_slice!
+  after = cursor_starts shed.as_str!
+  kept : Vec voltaic_ast.Span = Vec.new!
+  shift = 0
+  mut walk = wanted.iter!
+  loop
+    Some at = walk.next! else break
+    | after.contains (&(*at - shift)) = kept.push (*at, *at + 3)
+    shift += 3 + (text[*at + 3..text.len!].chars!.take_while (c -> *c == ' ')).count!
+  kept
+
+cursor_starts : &str -> Vec usize
+cursor_starts text =
+  Ok parsed = voltaic_parser.parse_source text else return Vec.new!
+  program = parsed
+  found   = RefCell.new $ Vec.new!
+  crate.visit.rewrite_program (&mut program) (crate.visit.Pass.Cursors $ &found)
+  (found.into_inner!.iter!.map (e -> e.span!.0)).collect!
 
 without_std : &Path -> &str -> Vec voltaic_ast.Span
 without_std path text =
