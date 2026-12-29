@@ -3,15 +3,18 @@
 `voltaic hash` prints a content hash for every definition of a source, from the
 driver's `hash_files`: a definition's hash changes when it or anything it reaches
 changes ([doc 112](<../../../docs/112 - 114 - Content Hashes.md>)). `--emit` writes the
-hashes to a sidecar beside each file and `--check` fails when a sidecar is stale;
+hashes of the definitions another file can reach into the hash section of each file's
+interface file, and `--check` fails when that section is stale
+([doc 143 §1.7](<../../../docs/143 - The Workspace and the Freeze.md#17-migration-from-3x-sidecars>));
 `--json` lists them and `--normalised` prints the normalised text each hash is taken
 over.
 
 ```voltaic
 import serde_json::{Map, Value}
-import voltaic_driver::{DefinitionHash, hash_files, hash_sidecar_path, hash_sidecar_text}
+import voltaic_driver::{DefinitionHash, hash_files, hash_sidecar_text, interface_hashes}
 
 import crate::run::usage
+import crate::sig_command::{sidecar_path, write_sidecar}
 ```
 
 `HashArgs` is the parsed command line, and `parse_hash_args` accepts one mode at most and
@@ -98,7 +101,9 @@ gather input found =
   ()
 ```
 
-`emit` writes each sidecar and `check` compares each with what it would hold. `printed`
+`emit` writes each file's interface file, whose last section holds the hashes, and `check`
+compares that section with the hashes the file publishes. The voltaic 3 `<file>.hash` sidecar
+is gone; a test's expected hashes are a `.hash.expect` file it compares with `printed`. `printed`
 writes one file's sidecar text, or a tab-separated line per definition for several
 files, and `listing` and `row` write the JSON list.
 
@@ -108,12 +113,10 @@ emit found =
   mut it = found.iter ()
   loop
     Some pair = it.next () else break
-    file   = &pair.0
-    hashes = &pair.1
-    target = hash_sidecar_path file
-    shown  = target.display ().to_string ()
-    ((std::fs::write (&target) (hash_sidecar_text $ hashes.as_slice ())).map_err (\e -> format! \-> "error: cannot write {shown}: {e}"))?
-    println! \-> "{shown}: {(.len hashes)} definition(s)"
+    file = &pair.0
+    (write_sidecar file)?
+    shown = sidecar_path file
+    println! \-> "{(.display shown)}: {(.len (interface_hashes file))} published hash(es)"
   Ok ()
 
 check : &[(PathBuf, Vec DefinitionHash)] -> Result () String
@@ -123,19 +126,18 @@ check found =
   loop
     Some pair = it.next () else break
     file     = &pair.0
-    hashes   = &pair.1
-    expected = hash_sidecar_text $ hashes.as_slice ()
-    target   = hash_sidecar_path file
+    expected = interface_hashes file
+    target   = sidecar_path file
     shown    = target.display ().to_string ()
-    | (std::fs::read_to_string $ &target) is Ok recorded && recorded == expected =
+    | (std::fs::read_to_string $ &target) is Ok recorded && (voltaic_lattice::read_sidecar $ &recorded).hashes == expected =
       continue
-    | (std::fs::read_to_string $ &target) is Ok _                                = stale.push (format! \-> "  {shown} disagrees with its source")
-    | _                                                                          = stale.push (format! \-> "  {shown} is missing")
+    | (std::fs::read_to_string $ &target) is Ok _                                                                          = stale.push (format! \-> "  {shown}'s hash section disagrees with its source")
+    | _                                                                                                                    = stale.push (format! \-> "  {shown} is missing")
   | stale.is_empty () =
-    println! \-> "{(.len found)} file(s): every hash sidecar is current"
+    println! \-> "{(.len found)} file(s): every interface file's hash section is current"
     return Ok ()
   listed = stale.join "\n"
-  Err $ format! \-> "error: stale hash sidecars:\n{listed}\nrun `voltaic hash --emit` on them\n"
+  Err $ format! \-> "error: stale hash sections:\n{listed}\nrun `voltaic hash --emit` on them\n"
 
 printed : &[(PathBuf, Vec DefinitionHash)] -> Result () String
 printed found =

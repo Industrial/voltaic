@@ -1,0 +1,16 @@
+pub requires : u64 -> u64
+requires n = n + 1
+
+pub ensures : u64 -> u64
+ensures n = n * 2
+
+pub data Shape
+  = Circle f64
+  | Square f64
+
+rust """
+  #[macro_export]
+  macro_rules! loud {{
+      ($e:expr) => {{ $e }};
+  }}
+"""

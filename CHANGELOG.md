@@ -31,6 +31,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   still does. `--no-skip` or `VOLTAIC_NO_SKIP=1` always runs it, `--verify-skip` runs it
   on a hit too and fails if it disagrees, and `--explain-skip` says which happened.
   `check --watch` skips the same way.
+- **A dependency outside the workspace layout is read through its interface files**
+  (#529, doc 143 §1.5). An import of a crate that is not `<root>/crates/<name>/` is
+  resolved from `<package>/vlt/*.sig`, where `<package>` is the directory `cargo metadata`
+  gives for it: a registry crate, a git checkout or a path dependency. The answer is
+  cached under `target/voltaic/`, named for `Cargo.lock`'s hash, so cargo is asked once
+  per lock file, and never from inside a build script. A crate now builds against
+  another's interface files with the other's sources absent.
+- **An imported macro needs no `@voltaic::macro` when its crate publishes it** (#529,
+  doc 139 OQ9): a name the imported crate's interface file lists as `name macro` is
+  called as a macro.
+- **`voltaic hash --emit` and `--check` act on the interface file's hash section**
+  (#529, doc 143 §1.7). No `<file>.hash` sidecar is written any more, and `voltaic
+  migrate` deletes one it finds beside a file it migrates. The plain and `--json` outputs
+  are unchanged; the corpus's expected hashes are now `.hash.expect` files.
+- **The language server skips rustc the way `voltaic check` does** (#538): a save whose
+  emitted Rust and inputs match the last clean rustc run publishes that clean verdict
+  without running rustc. `VOLTAIC_NO_SKIP=1` in the server's environment turns it off.
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

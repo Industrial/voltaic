@@ -1,0 +1,4 @@
+import crate::names::{ensures, requires}
+
+pub both : u64 -> u64
+both n = ensures $ requires n

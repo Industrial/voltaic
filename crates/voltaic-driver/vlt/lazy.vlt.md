@@ -168,7 +168,6 @@ mark_imports program from =
   imports = crate.dependency.imported_paths program
   | imports.is_empty! =
     return ()
-  root = crate.resolve.workspace_above from
   marks : Vec String = Vec.new!
   mut it = imports.iter!
   loop
@@ -176,10 +175,10 @@ mark_imports program from =
     head = (pair.0.split "::").next!.unwrap_or ""
     last = (pair.0.rsplit "::").next!.unwrap_or ""
     mut paths : Vec PathBuf = Vec.new!
-    | head == "crate"                                                             =
+    | head == "crate"                                =
       | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
-    | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =
-      paths = crate.resolve.sidecars_of top $ named.as_str!
+    | crate.resolve.crate_of (&pair.0) is Some named =
+      paths = crate.packages.crate_interfaces from $ named.as_str!
     mut lazy  = false
     mut plain = false
     mut each = paths.iter!

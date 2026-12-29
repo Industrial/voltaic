@@ -244,7 +244,8 @@ gather_sources dir into =
 ```
 
 `upstream_sidecars` lists every sidecar a file's analysis reads, which makes them
-inputs to its cache key.
+inputs to its cache key: the siblings', every workspace crate's, and those of every
+locked package that ships interface files ([`packages`](packages.vlt.md)).
 
 ```voltaic
 pub upstream_sidecars : &Path -> Vec PathBuf
@@ -257,6 +258,10 @@ upstream_sidecars from =
     loop
       Some dirent = it.next () else break
       found.extend (sidecars_of (&root) $ dirent.file_name!.to_string_lossy!.as_ref!)
+  mut it1 = (crate.packages.package_dirs from).into_iter ()
+  loop
+    Some row = it1.next () else break
+    gather (&row.2.join "vlt") $ &mut found
   canonical : Vec PathBuf = ((found.into_iter!.map (p -> p.canonicalize!.unwrap_or p)).filter (p -> p != &own)).collect!
   canonical.sort!
   canonical.dedup!
@@ -264,7 +269,8 @@ upstream_sidecars from =
 ```
 
 `upstream` builds the declarations. For each crate the program imports from, and for
-its own crate, it reads the sidecars and records the members with their owners, the
+its own crate, it reads the interface files, a workspace crate's or a dependency's from
+its package directory ([`packages`](packages.vlt.md)), and records the members with their owners, the
 types, and which published names are fallible and in which shape. The file's own
 sidecar is skipped. From another crate, a function's bare name is taken only when the file
 imports that name from it, or imports the crate's names whole with `*`: a sidecar lists the
@@ -277,7 +283,8 @@ a file imports from a crate, `None` when it takes them all.
 pub upstream : &Program -> &Path -> Declarations
 upstream program from =
   mut known = Declarations.empty!
-  Some root = workspace_above from else return known
+  | workspace_above from is None and crate.dependency.lock_root from is None =
+    return known
   crates : Vec String = Vec.new!
   mut it = program.items.iter!
   loop
@@ -294,7 +301,7 @@ upstream program from =
       paths.retain (p -> p != &own)
       paths.sort!
     | _                =
-      paths = sidecars_of (&root) $ named.as_str!
+      paths = crate.packages.crate_interfaces from $ named.as_str!
     mut it1 = paths.into_iter ()
     loop
       Some path = it1.next () else break
@@ -516,7 +523,6 @@ requirement_sidecars program from =
   found = Vec.new!
   seen : Vec String = Vec.new!
   own = own_sidecar from
-  root = workspace_above from
   mut it = program.items.iter!
   loop
     Some item = it.next () else break
@@ -531,7 +537,7 @@ requirement_sidecars program from =
         | seen.as_slice!.contains (&named) = ()
         | _                                =
           seen.push named.clone!
-          | &root is Some at = found.extend (sidecars_of at $ named.as_str!)
+          found.extend (crate.packages.crate_interfaces from $ named.as_str!)
   found.retain (p -> p != &own)
   found.sort!
   found

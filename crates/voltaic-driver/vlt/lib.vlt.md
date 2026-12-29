@@ -71,6 +71,7 @@ module alpha
 module hash
 module interface
 module skip
+module packages
 module lowering
 module names
 module nested
@@ -119,7 +120,7 @@ pub import dependency.{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_p
 pub import discharge.{Edits, propagation_edits}
 pub import fold::fold_dollars
 pub import hash.{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
-pub import interface.{complete_interface, interface_paths, interface_refusals, interface_text, interface_warnings}
+pub import interface.{complete_interface, interface_hashes, interface_paths, interface_refusals, interface_text, interface_warnings}
 pub import json_schema.{json_builtin, read_json_schema}
 pub import judge.{judge, judgements}
 pub import kani.{KANI_BOUND, kani}
@@ -143,6 +144,7 @@ pub import migrate4::with_do::WITH_DO
 pub import migrate4::words::WORDS
 pub import migrate4.{DEFAULT_PASS, OUTSIDE_THE_PASS}
 pub import migrate.{Gate, Side, alpha_identical, alpha_renamed, apply, bounds_hoisted, compare, compare_with, first_difference, gate, gate_alpha, gate_recorded, gate_recorded_with, gate_with, item_set, named_difference, normalised, transpile, transpile_admitting, transpiled, transpiled_admitting}
+pub import packages.{PACKAGES_FORMAT, crate_interfaces, crate_vlt_dir, package_dirs, packages_cache, refresh_packages}
 pub import parallel.{PAR_HINT_HELP, PAR_HINT_MESSAGE, par_hint_diagnostics, par_hints}
 pub import provide.{Provision, is_schema, module_listing, provide, provided_by, provided_paths, provision_of, watched_by}
 pub import publish.{Imported, import_templates, inject, published_source, sidecar_text}

@@ -17,11 +17,14 @@
 //!   sibling file's definitions through `crate::` paths, and `unit/changed/`
 //!   holds the edited sibling.
 //!
-//! Every fixture also carries its `<file>.vlt.hash` sidecar, which pins the
-//! hashes themselves: the third criterion, *the same on two machines and across
-//! two clean builds*, is CI checking these files on a machine that did not
-//! write them. `VOLTAIC_UPDATE=1` rewrites the sidecars and then fails, so a
-//! changed hash is reviewed rather than absorbed.
+//! Every fixture also carries its `<file>.hash.expect`, the exact output of
+//! `voltaic hash <file>`, which pins the hashes themselves: the third criterion,
+//! *the same on two machines and across two clean builds*, is CI checking these
+//! files on a machine that did not write them. They were `<file>.vlt.hash`
+//! sidecars until voltaic 4 moved a source's hashes into its interface file's
+//! hash section (doc 143 §1.7), and were renamed so that nothing mistakes them
+//! for a format that no longer exists. `VOLTAIC_UPDATE=1` rewrites them and then
+//! fails, so a changed hash is reviewed rather than absorbed.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -163,36 +166,8 @@ fn an_edit_in_a_sibling_file_reaches_its_dependents_across_the_crate() {
   );
 }
 
-#[test]
-fn every_fixture_sidecar_is_current() {
-  let root = corpus();
-  let shown = root.display().to_string();
-  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
-    let before = sidecars(&root);
-    let out = voltaic(&["hash", "--emit", &shown]);
-    assert!(
-      out.status.success(),
-      "{}",
-      String::from_utf8_lossy(&out.stderr)
-    );
-    assert!(
-      before == sidecars(&root),
-      "rewrote the hash sidecars; review the diff and re-run without VOLTAIC_UPDATE"
-    );
-    return;
-  }
-  let out = voltaic(&["hash", "--check", &shown]);
-  assert!(
-    out.status.success(),
-    "a fixture's hash moved, which under the same `vh1` tag is a broken promise \
-     (doc 114 §5): either the normalisation changed, and the tag must be bumped, or \
-     the change is a bug. Regenerate with `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli \
-     --test hash` only after deciding which.\n{}",
-    String::from_utf8_lossy(&out.stderr)
-  );
-}
-
-fn sidecars(dir: &Path) -> Vec<(PathBuf, String)> {
+/// Every `.vlt` and `.vlt.md` of the corpus, sorted.
+fn sources(dir: &Path) -> Vec<PathBuf> {
   let mut found = Vec::new();
   let mut pending = vec![dir.to_path_buf()];
   while let Some(at) = pending.pop() {
@@ -201,11 +176,11 @@ fn sidecars(dir: &Path) -> Vec<(PathBuf, String)> {
       .flatten()
     {
       let path = entry.path();
+      let name = path.to_string_lossy().to_string();
       if path.is_dir() {
         pending.push(path);
-      } else if path.to_string_lossy().ends_with(".hash") {
-        let text = std::fs::read_to_string(&path).expect("should read a sidecar");
-        found.push((path, text));
+      } else if name.ends_with(".vlt") || name.ends_with(".vlt.md") {
+        found.push(path);
       }
     }
   }
@@ -213,30 +188,89 @@ fn sidecars(dir: &Path) -> Vec<(PathBuf, String)> {
   found
 }
 
+fn expectation(source: &Path) -> PathBuf {
+  PathBuf::from(format!("{}.hash.expect", source.display()))
+}
+
+fn printed(source: &Path) -> String {
+  let shown = source.display().to_string();
+  let out = voltaic(&["hash", &shown]);
+  assert!(
+    out.status.success(),
+    "voltaic hash {shown} failed:\n{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  String::from_utf8_lossy(&out.stdout).to_string()
+}
+
 #[test]
-fn check_names_a_missing_sidecar() {
+fn every_fixture_expectation_is_current() {
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  let mut moved = Vec::new();
+  for source in sources(&corpus()) {
+    let target = expectation(&source);
+    let now = printed(&source);
+    let recorded = std::fs::read_to_string(&target).unwrap_or_default();
+    if now == recorded {
+      continue;
+    }
+    if updating {
+      std::fs::write(&target, &now).expect("should write an expectation");
+    }
+    moved.push(target.display().to_string());
+  }
+  assert!(
+    moved.is_empty(),
+    "{}:\n  {}\n{}",
+    if updating {
+      "rewrote these expectations; review the diff and re-run without VOLTAIC_UPDATE"
+    } else {
+      "a fixture's hash moved"
+    },
+    moved.join("\n  "),
+    "under the same `vh1` tag a moved hash is a broken promise (doc 114 §5): either the \
+     normalisation changed, and the tag must be bumped, or the change is a bug. Regenerate \
+     with `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test hash` only after deciding which."
+  );
+}
+
+/// `--emit` writes the hashes into the interface file's hash section, and
+/// `--check` reads that section (doc 143 §1.7): no `.hash` file is written.
+#[test]
+fn emit_and_check_act_on_the_interface_files_hash_section() {
   let scratch = std::env::temp_dir().join(format!("voltaic-hash-check-{}", std::process::id()));
+  let _ = std::fs::remove_dir_all(&scratch);
   std::fs::create_dir_all(&scratch).expect("should create a scratch directory");
-  let copy = scratch.join("a.vlt");
-  std::fs::copy(corpus().join("same/order/a.vlt"), &copy).expect("should copy a fixture");
+  let copy = scratch.join("numbers.vlt");
+  std::fs::copy(corpus().join("unit/vlt/numbers.vlt"), &copy).expect("should copy a fixture");
   let shown = copy.display().to_string();
   let missing = voltaic(&["hash", "--check", &shown]);
   let emitted = voltaic(&["hash", "--emit", &shown]);
   let current = voltaic(&["hash", "--check", &shown]);
+  let interface = std::fs::read_to_string(scratch.join("numbers.vlt.sig")).unwrap_or_default();
+  let legacy = scratch.join("numbers.vlt.hash").exists();
   std::fs::remove_dir_all(&scratch).ok();
   assert!(
     !missing.status.success(),
-    "a missing sidecar must fail the check"
+    "a missing interface file must fail the check"
   );
   assert!(String::from_utf8_lossy(&missing.stderr).contains("is missing"));
-  assert!(emitted.status.success());
+  assert!(
+    emitted.status.success(),
+    "{}",
+    String::from_utf8_lossy(&emitted.stderr)
+  );
   assert!(
     current.status.success(),
     "{}",
     String::from_utf8_lossy(&current.stderr)
   );
+  assert!(
+    interface.starts_with("# voltaic interface ") && interface.contains("\nhash vh1:"),
+    "--emit writes the interface file with its hash section:\n{interface}"
+  );
+  assert!(!legacy, "--emit no longer writes a `.hash` sidecar");
 }
-
 #[test]
 fn json_lists_file_name_and_hash() {
   let file = corpus().join("same/order/a.vlt");

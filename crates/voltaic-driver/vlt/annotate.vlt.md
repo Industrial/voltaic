@@ -110,7 +110,7 @@ analyse_with program from refining =
   imported   = crate.fold.imported_arities program from
   crate.fold.fold_dollars_with program $ imported.as_slice!
   crate.fold.call_bare_nullaries program $ imported.as_slice!
-  macros = crate.macro_names.recognise_macros program
+  macros = crate.macro_names.recognise_macros_at program from
   crate.awaited.infer_async program
   crate.lazy.mark_imports program from
   prepared      = crate.resumable_machine.prepare program
@@ -308,7 +308,7 @@ settle_members_at program from =
   _ = crate.dotted.resolve_dotted program from
   _ = crate.scope.reassign program
   _ = settle program from
-  _ = crate.macro_names.recognise_macros program
+  _ = crate.macro_names.recognise_macros_at program from
 
 settle : &mut Program -> &Path -> Vec Unresolved
 settle program from =
