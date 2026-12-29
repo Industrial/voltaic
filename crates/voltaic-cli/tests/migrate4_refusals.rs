@@ -15,6 +15,10 @@
 //! - `dotted/manifest/app.vlt.md`: a head named by a `Cargo.toml` with no
 //!   `Cargo.lock` beside it, run by the binary in a scratch workspace.
 //!
+//! - `unbuilt/same_diagnostics.vlt.md`: a file that does not compile, held to
+//!   its diagnostics rather than to Rust; `unbuilt/other_diagnostics.vlt.md` is
+//!   one whose diagnostic the rewrite changes, and is refused.
+//!
 //! Refused as manual: `dotted/unknown_head.vlt.md`, `lambda/typed_tuple.vlt.md`,
 //! `lambda/newline_print.vlt.md` and `headers/class_below.vlt.md`.
 //!
@@ -204,4 +208,32 @@ fn a_head_a_manifest_names_resolves_without_a_lock() {
     "{migrated}"
   );
   std::fs::remove_dir_all(&dir).ok();
+}
+
+/// An original that does not compile is held to its diagnostics: the migrated
+/// file reports the same ones, so the macro call is respelled.
+#[test]
+fn a_file_that_does_not_compile_migrates_when_its_diagnostics_are_kept() {
+  rewritten("macro_call", "unbuilt/same_diagnostics.vlt.md");
+}
+
+/// A diagnostic the rewrite changes, here a byte range in its message, refuses
+/// the file, and the reason still reads as the original not compiling.
+#[test]
+fn a_file_whose_diagnostics_change_is_refused() {
+  let name = "unbuilt/other_diagnostics.vlt.md";
+  let (page, outcome) = run_over("words", name);
+  let stopped = outcome.stopped.expect("the file is refused");
+  assert_eq!(stopped.rewrite, "words", "{name}");
+  let reason = &stopped.refusal.reason;
+  assert!(
+    reason.starts_with(
+      "the original does not compile, and the migrated source reports other diagnostics"
+    ),
+    "{name}: {reason}"
+  );
+  assert_eq!(
+    outcome.text, page,
+    "{name}: a refused file is left as it was"
+  );
 }

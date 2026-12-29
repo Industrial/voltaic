@@ -11,8 +11,12 @@ step : &Path -> &Rewrite -> &str -> (fn(&Path, &str) -> Result<String, String> !
 gated : &Path -> &Rewrite -> &str -> &str -> &Rewritten -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<String, Refusal> ! fail Refusal + mut a + mut at + mut b + mut head + mut i + mut j + mut open + mut table + mut tail + diverge + e @ path shared, rewrite shared, page shared, before shared, done shared, text shared, sidecar shared
 moved_across : GateShape -> Refusal -> Refusal @ shape shared, refusal owned
 whole_file : String -> Refusal @ reason owned
-shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape shared, admits shared, renames shared, path owned, original shared, migrated owned
+shaped : GateShape -> &[voltaic_diag::Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate @ shape owned, admits shared, renames shared, path owned, original shared, migrated owned
 built : &Path -> &str -> Gate @ path shared, migrated shared
+unbuilt : GateShape -> &Path -> &str -> Gate -> Gate @ shape shared, path shared, migrated shared, verdict owned
+refused_unbuilt : &str -> Gate @ why shared
+diagnosed : &voltaic_diag::Diagnostic -> String @ problem shared
+line_of : &str -> usize -> usize @ source shared, at shared
 shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate @ shape shared, renames owned, before owned, after owned
 in_order : &str -> &str -> Gate @ before shared, after shared
 sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + e @ shape shared, admits shared, done shared, path shared, before shared, after shared, sidecar shared

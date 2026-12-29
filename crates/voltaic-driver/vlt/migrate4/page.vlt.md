@@ -303,13 +303,24 @@ after and absent before, is a field of such a name (`without_gained`): `newtype`
 sidecars as sets of lines (`in_line_order`), since moving an instance under its type moves
 its entries too.
 
+An original that does not compile has no Rust to hold a rewrite to, and the corpora hold
+many on purpose: a `ui/` fixture is the diagnostic it reports. `unbuilt` gates such a file
+by what it does have. The migrated source must not compile either, and must report the
+same diagnostics, each with its code, line, message, related lines, notes and help
+(`diagnosed`); a column is not compared, since a rewrite that shortens a call moves what
+follows it on the line. A line no diagnostic reaches is held to nothing more than that,
+which is the limit of this gate: building the two sides again with the original's codes
+ignored would compare their Rust too, but the emitter assumes what those refusals guard,
+and panics on an unresolved `do` that `VLT0130` refused. A renaming shape is left out,
+because a rename reaches the names a diagnostic quotes.
+
 ```voltaic
 pub shaped : GateShape -> &[voltaic_diag.Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate
 shaped shape admits renames path original migrated =
   | shape is GateShape.Tests =
     return built path migrated
   both = transpiled_admitting admits path original migrated
-  | both is Err verdict = verdict
+  | both is Err verdict = unbuilt shape path migrated verdict
   | both is Ok pair     = shaped_rust shape renames (&pair.0) $ &pair.1
 
 built : &Path -> &str -> Gate
@@ -319,6 +330,53 @@ built path migrated =
     problems,
   }
   | transpile path migrated is Ok _         = Gate.Identical
+
+unbuilt : GateShape -> &Path -> &str -> Gate -> Gate
+unbuilt shape path migrated verdict =
+  | shape is GateShape.AlphaIdentical =
+    return verdict
+  | not verdict.original_unreadable!  =
+    return verdict
+  Gate::Unreadable {
+    problems,
+    ..
+  } = &verdict else return verdict.clone!
+  Err after = transpile path migrated else return refused_unbuilt "and the migrated source does, so the rewrite changed what the file means"
+  was : Vec String = (problems.iter!.map diagnosed).collect!
+  now : Vec String = (after.iter!.map diagnosed).collect!
+  | was != now =
+    at    = (was.iter!.zip now.iter!).position (pair -> pair.0 != pair.1)
+    first = at.unwrap_or (was.len!.min now.len!)
+    left  = (was.get first).cloned!.unwrap_or (String.from "nothing")
+    right = (now.get first).cloned!.unwrap_or (String.from "nothing")
+    return refused_unbuilt $ &format "and the migrated source reports other diagnostics:\n  was: {left}\n  now: {right}"
+  Gate.Identical
+
+refused_unbuilt : &str -> Gate
+refused_unbuilt why = Gate.Refused {
+  reason = format "the original does not compile, {why}",
+}
+
+diagnosed : &voltaic_diag.Diagnostic -> String
+diagnosed problem =
+  code    = problem.code.text!
+  line    = line_of (&problem.source) problem.span.0
+  message = &problem.message
+  out     = format "{code} at line {line}: {message}"
+  mut related = problem.related.iter!
+  loop
+    Some pair = related.next () else break
+    label = &pair.1
+    out.push_str (&format "; at line {(line_of (&problem.source) pair.0.0)}: {label}")
+  mut notes = problem.notes.iter!
+  loop
+    Some note = notes.next () else break
+    out.push_str (&format "; note: {note}")
+  | problem.help.as_ref! is Some help = out.push_str (&format "; help: {help}")
+  out
+
+line_of : &str -> usize -> usize
+line_of source at = (source.get (0..at)).map_or 0 (head -> (head.matches '\n').count!) + 1
 
 pub shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate
 shaped_rust shape renames before after =

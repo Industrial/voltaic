@@ -13,6 +13,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **A file that does not compile migrates when its diagnostics are kept** (#505). The
+  corpora hold 129 such files on purpose, `ui/` fixtures above all, and the token rewrites
+  (`macro_call`, `words`, `lambda`, `bang_call`, `reassign`) refused every one because
+  there was no Rust to compare. An `Identical` rewrite is now held to the diagnostics
+  instead: the migrated file must fail too, with the same code, line, message, notes and
+  help for each. 128 of the 129 now pass all five; they stop at `unit_tail`, which builds
+  the file itself before it deletes anything. The one left, a `VLT0801` whose message
+  quotes a byte range that `and` lengthens, stays refused.
 - **The dry run's `open` refusals are gone** (#505). Of the 19 the whole-corpus dry run
   listed as rewrite defects, 11 now migrate with identical Rust and 8 are refused as
   manual by name. `record` labels a construction followed by `and`, and the parser ends a
