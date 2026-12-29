@@ -55,9 +55,9 @@ refinements corpus cache =
     cold_queries: Queries.default!
     warm_queries: Queries.default!
     edited_queries: Queries.default!
-  mut it = corpus.iter!
+  it = corpus.iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     timed = (throughput (&entry.1) 20).ok_or (format "{entry.0} does not transpile")
     out.transpile += timed.1
     program = (voltaic_parser.parse_source $ &entry.1).map_err (_ -> format "{entry.0} does not parse")
@@ -69,9 +69,9 @@ refinements corpus cache =
     out.warm += again.elapsed!
     out.cold_queries = added out.cold_queries cold.1
     out.warm_queries = added out.warm_queries warm.1
-  mut it = corpus.iter!
+  it = corpus.iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     edited  = entry.1.replace EDIT_FROM EDIT_TO
     program = (voltaic_parser.parse_source $ &edited).map_err (_ -> format "{entry.0} does not parse once edited")
     after   = refine_in (&program) (&solver) (Some $ cache.to_path_buf!)
@@ -92,9 +92,9 @@ added left right = Queries
 pub hit_rate : Queries -> f64
 hit_rate queries =
   total = queries.asked + queries.remembered
-  | total == 0 =
-    return 1.0
-  numerator   = f64.from $ (u32.try_from queries.remembered).unwrap_or u32.MAX
-  denominator = f64.from $ (u32.try_from total).unwrap_or u32.MAX
-  numerator / denominator
+  | total == 0 = 1.0
+  | _          =
+    numerator   = f64.from $ (u32.try_from queries.remembered).unwrap_or u32.MAX
+    denominator = f64.from $ (u32.try_from total).unwrap_or u32.MAX
+    numerator / denominator
 ```

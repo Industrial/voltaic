@@ -25,9 +25,9 @@ throughput source runs =
   _warm = transpile source
 
   started = Instant.now!
-  mut it = (0..runs).into_iter ()
+  it = (0..runs).into_iter!
   loop
-    Some _run = it.next () else break
+    Some _run = it.next! else break
     _dropped = transpile source
   total = started.elapsed!
   mean  = total / runs.max 1
@@ -43,10 +43,10 @@ pub transpile : &str -> Option String
 transpile source =
   program  = (voltaic_parser.parse_source source).ok!
   analysis = voltaic_driver.analyse_with (&mut program) (Path.new NOWHERE) false
-  | not analysis.open.is_empty! =
-    return None
-  scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  emitted = voltaic_emit.emit $ &program
-  drop scope
-  Some emitted
+  | not analysis.open.is_empty! = None
+  | _                           =
+    scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+    emitted = voltaic_emit.emit $ &program
+    drop scope
+    Some emitted
 ```
