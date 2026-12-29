@@ -2,14 +2,30 @@
 
 {{#include ../../../examples/bindings.vlt.md:2:}}
 
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
 ## Binding, and rebinding
 
-`x = e` binds. `x := e` reassigns, and requires `mut` on the original binding.
+`x = e` reads its target by where the name is bound. Bound at the **same
+depth** (the same statement list), or not bound at all, it binds a new name, a
+Rust shadow, so its type may change. Bound in an **enclosing scope** (an outer
+block, a loop body's parent, a closure's enclosing function) it **assigns** to
+that binding, and the binding is made `let mut` for you; no `mut` is written. A
+function's parameters and the binders a pattern row, a loop or a lambda
+introduces are at the depth of the body they guard, so `text = text.trim!` there
+rebinds. A place that is not a bare name (`p.x`, `xs[i]`, `*r`) is always an
+assignment, and `_ = e` discards. A pattern that would assign some names and
+bind others is `VLT0303`. The 3.x `:=` still builds in the window and is
+`VLT0118` at 4.0.0.
+
 A read-modify-write is a compound assignment, `count += 1`, for each of
-`+ - * / % ^ & | << >>`; `voltaic fmt` rewrites `count := count + 1` into it.
-Shadowing a name with `=` is a warning (`VLT1003`), suppressed with
-`@voltaic::allow shadow` on the line above — the attribute is consumed by
-the compiler and never reaches rustc.
+`+ - * / % ^ & | << >>`; `voltaic fmt` rewrites `count = count + 1` into it.
+An inner `=` that binds a new name nothing reads, within two edits of an outer
+one, is the lint `VLT1008`: *"`cuont` is a new binding and is never read; did
+you mean `count`?"*. `@voltaic::allow shadow` on the line above silences a
+shadowing warning; the attribute is consumed by the compiler and never reaches
+rustc.
 
 ## The early exit is the binding's `else` tail
 
@@ -52,25 +68,32 @@ middle of a body, where multi-clause dispatch cannot reach.
 
 {{#include ../../../examples/else_tail.vlt.md:2:}}
 
-`Some v = .pop (&mut rest) else break` is Rust's let-else, stated explicitly
-like everything else Voltaic emits. The tail takes any diverging statement, and
+`Some v = rest.pop! else break` is Rust's let-else, stated explicitly like
+everything else Voltaic emits (the borrow of `rest` is inferred). The tail takes any diverging statement, and
 `return` is the one that makes this the form for an early exit:
 `Some head = .first xs else return None`.
 
 The same tail is the loop. `for`, `while` and `until` are removed (each is
-`VLT0118`): a cursor loop, `Some p = it.next () else break` as the first
+`VLT0118`): a cursor loop, `Some p = it.next! else break` as the first
 statement of a `loop`, is the `for`, and the emitter folds it back into Rust's
 `for`. A loop's condition is a ladder row at the top of the `loop` that
 `break`s.
 
-## `with` runs a block under a handler
+There is no `continue` in Voltaic 4. The rest of a loop body that should be
+skipped is written **under** the condition that lets it run: `| e is Some s =`
+with the rest indented beneath it, in place of `Some s = e else continue`.
+`voltaic migrate --only continue` restructures the common shapes.
 
-`with h`, then the code indented below it, runs that code with `h` answering
+## `do h` runs a block under a handler
+
+`do h`, then the code indented below it, runs that code with `h` answering
 the operations of a user-declared effect. See
-[Types, generics, async and traits](types.md#user-declared-effects). The older
-`with` block, which made a receiver implicit for a run of mutations, is
-**removed**; a member under its `data` reads and assigns its fields by name
-instead, as [Functions](functions.md) shows.
+[Types, generics, async and traits](types.md#user-declared-effects). `with` is
+retired in Voltaic 4: `with h` is `do h`, and `with v = o.map` over the rest of
+a body is the lambda `o.map $ v ->` with the rest indented. The older `with`
+block, which made a receiver implicit for a run of mutations, was removed in 3.0;
+a member under its `data` reads and assigns its fields by name instead, as
+[Functions](functions.md) shows.
 
 ## Named bind — callback flattening
 

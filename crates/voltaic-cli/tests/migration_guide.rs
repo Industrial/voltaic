@@ -375,3 +375,77 @@ fn nothing_that_has_landed_is_still_announced() {
     );
   }
 }
+
+/// The Voltaic 4 surface and keyword tickets of Industrial/voltaic#503, each of
+/// which §3.12 gives a subsection (#542).
+const FOUR_TICKETS: [&str; 22] = [
+  "#506", "#507", "#508", "#509", "#510", "#511", "#512", "#513", "#514", "#515", "#516", "#518",
+  "#519", "#520", "#521", "#522", "#523", "#524", "#525", "#526", "#527", "#528",
+];
+
+/// The names of the 4.0 rewrites a user runs, read from their registry pages:
+/// every `name: "…"` under `crates/voltaic-driver/vlt/migrate4/`, less the two
+/// the migrator runs on its own behalf.
+fn four_rewrites() -> BTreeSet<String> {
+  let dir = root().join("crates/voltaic-driver/vlt/migrate4");
+  let mut found = BTreeSet::new();
+  for entry in std::fs::read_dir(&dir).expect("the migrate4 registry pages") {
+    let path = entry.expect("a directory entry").path();
+    if !path.to_string_lossy().ends_with(".vlt.md") {
+      continue;
+    }
+    let text = std::fs::read_to_string(&path).expect("a registry page");
+    for line in text.lines() {
+      if let Some(rest) = line.trim().strip_prefix("name: \"")
+        && let Some(name) = rest
+          .split('"')
+          .next()
+          .filter(|name| name.chars().all(|c| c.is_ascii_lowercase() || c == '_'))
+      {
+        found.insert(name.to_string());
+      }
+    }
+  }
+  found.remove("probe_rename");
+  found.remove("inner_shadow_rename");
+  assert!(
+    found.len() >= 20,
+    "the migrate4 registry pages changed shape: only {found:?} were read"
+  );
+  found
+}
+
+#[test]
+fn every_four_rewrite_is_named_and_every_named_one_is_registered() {
+  let text = section(&guide(), "### 3.12 ");
+  let registered = four_rewrites();
+  let named: BTreeSet<String> = spans(&prose(&text))
+    .into_iter()
+    .filter_map(|span| span.strip_prefix("migrate4/").map(str::to_string))
+    .filter(|name| !name.contains('<'))
+    .collect();
+  for name in &registered {
+    assert!(
+      named.contains(name),
+      "the 4.0 rewrite `{name}` is registered, and §3.12 never names `migrate4/{name}`"
+    );
+  }
+  for name in &named {
+    assert!(
+      registered.contains(name),
+      "§3.12 names `migrate4/{name}`, which no registry page under crates/voltaic-driver/vlt/migrate4/ declares"
+    );
+  }
+}
+
+#[test]
+fn every_four_ticket_has_a_subsection() {
+  let text = section(&guide(), "### 3.12 ");
+  let headings: Vec<&str> = text.lines().filter(|l| l.starts_with("#### ")).collect();
+  for ticket in FOUR_TICKETS {
+    assert!(
+      headings.iter().any(|h| h.contains(&format!("({ticket}"))),
+      "§3.12 has no subsection for {ticket}"
+    );
+  }
+}

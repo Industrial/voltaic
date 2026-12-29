@@ -30,6 +30,13 @@ stays `UNREACHABLE`, because it is a decline, not a hatch. Until batch 10 refuse
 3.x spellings these rows used to cite still build, and `voltaic migrate` (`hatch`) moves
 each into a `rust` block holding the Rust it emitted.
 
+**Voltaic 4.** A row whose spelling 4.0 changes names its 4.0 spelling, the ticket and the
+fixture that witnesses it, and keeps its 3.x spelling as history (*"In 3.x: …"*, *"still
+builds in the window"*). Nothing is removed from the language yet: every 3.x spelling these
+rows name still parses until batch 10 of `docs/138 - Voltaic 4 Plan of Plans.md` refuses it
+with `VLT0118`, and the regrading after that batch (doc 138 §3.7, batch 16) deletes the 3.x
+halves. `docs/MIGRATION.md` §3.12 is the same change table read from the user's side.
+
 An `UNREACHABLE` fixture failing is asserted, so when a later row closes a gap the fixture
 starts compiling and the test breaks. It fails when the compiler gets *better*, deliberately
 — the alternative is a document still claiming a gap years after it closed.

@@ -4,7 +4,8 @@
 `v3.1.0` tree (no compiler code differs between `v3.1.0` and the 4.0 branch point). It holds
 three things that are measurements and not designs: the terseness baseline (#541), the
 census that #536 needs before it removes anything (#536 leaf 1), and the survey of where the
-parser's tree is consumed (#535 leaf 1). Nothing here is enforced.
+parser's tree is consumed (#535 leaf 1). Nothing here is enforced. §1.4 adds the mid-turn
+terseness measurement of 2026-12-28.
 
 Batch 13 added two more on 2026-12-28, on the 4.0 branch: the compiler's own
 `panic`/`diverge` baseline (§5, #540), which `crates/voltaic-cli/tests/certify.rs` does
@@ -52,14 +53,21 @@ script. The 4.0 row is produced by the same command (B14 / #541 leaf).
 
 ### 1.2 The table
 
-| Corpus, measure | Generation 1 (doc 86, 2026-11-13) | `v3.0.0` | `v3.1.0` | `4.0.0` |
-|---|---:|---:|---:|---|
-| compiler, lines | 1.544x | 1.499x | 1.500x | to measure |
-| compiler, tokens | 1.179x | 1.203x | 1.203x | to measure |
-| compiler, characters | **1.002x** | **0.977x** | **0.977x** | to measure |
-| examples, lines | 1.290x | 1.713x | 1.712x | to measure |
-| examples, tokens | 1.197x | 2.370x | 2.368x | to measure |
-| examples, characters | 1.045x | 1.799x | 1.798x | to measure |
+| Corpus, measure | Generation 1 (doc 86, 2026-11-13) | `v3.0.0` | `v3.1.0` | 4.0, mid-turn (`49354530`) | `4.0.0` |
+|---|---:|---:|---:|---:|---|
+| compiler, lines | 1.544x | 1.499x | 1.500x | 1.586x | at the release |
+| compiler, tokens | 1.179x | 1.203x | 1.203x | 1.286x | at the release |
+| compiler, characters | **1.002x** | **0.977x** | **0.977x** | **1.006x** | at the release |
+| examples, lines | 1.290x | 1.713x | 1.712x | 1.691x | at the release |
+| examples, tokens | 1.197x | 2.370x | 2.368x | 2.358x | at the release |
+| examples, characters | 1.045x | 1.799x | 1.798x | 1.787x | at the release |
+
+The **mid-turn** column is `python3 scripts/terseness.py` on commit `49354530` (main,
+2026-12-28), run for #541 before the release so the trend is on record. It is not the 4.0
+figure: at that commit 9 of the 17 crates had crossed to the 4.0 surface (`voltaic-diag`
+through `voltaic-driver` in `seed/GENERATION`; batch 8's eight are still 3.x), and the
+examples are still in the 3.x spelling (batch 9). §1.4 separates the two halves. The
+`4.0.0` column is the same command on the release commit, pasted in by the release (§4, question 3).
 
 Absolute counts on `v3.1.0` (17 crates): the compiler is 62,666 lines of Voltaic code, 587,963
 tokens and 2,742,602 characters, against 94,027 lines, 707,362 tokens and 2,680,187 characters of
@@ -87,6 +95,45 @@ ratio runs from 0.873x (`voltaic-fmt`) to 1.057x (`voltaic-seed`).
   seen or not seen. The prediction to check it against is that the compiler's character ratio
   rises above 1.0 and the examples' above 1.8.
 
+
+### 1.4 The mid-turn measurement, split (#541)
+
+Measured 2026-12-28 at `49354530`. The tree was bootstrapped with `./bootstrap.sh`, and the
+`v3.1.0` figures beside it were re-run with the same script on a clean `v3.1.0` worktree,
+reproducing §1.2's absolute counts exactly (62,666 lines of Voltaic, 94,027 of Rust).
+
+| Crates | Measure | `v3.1.0` | mid-turn | |
+|---|---|---:|---:|---|
+| the 9 crossed to 4.0 | lines | 1.498x | **1.602x** | 49,957 → 55,592 lines of Voltaic |
+| the 9 crossed to 4.0 | tokens | 1.202x | **1.305x** | |
+| the 9 crossed to 4.0 | characters | 0.972x | **1.008x** | 2,173,765 → 2,496,521 characters |
+| the 8 still 3.x | lines | 1.508x | 1.517x | |
+| the 8 still 3.x | tokens | 1.208x | 1.208x | |
+| the 8 still 3.x | characters | 0.996x | 0.997x | |
+
+Per crossed crate, characters, `v3.1.0` → mid-turn: `voltaic-diag` 1.006x → 1.048x,
+`voltaic-lexer` 1.022x → 1.064x, `voltaic-ast` 0.882x → 0.918x, `voltaic-parser` 0.988x →
+1.028x, `voltaic-lattice` 0.980x → 1.022x, `voltaic-fmt` 0.873x → 0.896x, `voltaic-ts`
+0.968x → 1.008x, `voltaic-emit` 0.982x → 1.016x, `voltaic-driver` 0.976x → 1.008x. Every
+crossed crate moved up by 2.3 to 4.2 points; the uncrossed ones moved by at most 0.2. The
+absolute sizes grew between the two commits (the driver by 30%, with the 4.0 migrator's own
+rewrites), so the ratios are the comparison, not the counts.
+
+**The examples, projected.** The 104 example sources were copied out of the tree and migrated
+by the in-tree `voltaic migrate` (90 fully, 14 stopping at a rewrite with the prefix that
+passed kept), and measured against the same goldens, which the migration leaves unchanged:
+**1.825x lines, 2.719x tokens and 1.912x characters**, against 1.691x, 2.358x and 1.787x for
+the same files in the 3.x spelling. Each migrated file still carries the window's
+`@!voltaic::propagate` line, so the projection slightly understates what 4.0.0 will show.
+The dry run over the same copy is the example in `docs/MIGRATION.md` §3.12.
+
+**What this says, so far.** §1.3's prediction holds on both corpora: the compiler's character
+ratio crosses 1.0 for the first time (1.008x on the crossed half, where generation 1 was
+1.002x and 3.1 was 0.972x), and the examples' rises above 1.8 (1.912x projected). The
+character saving over the compiler is still small. 4.0's deletions are punctuation and
+markers (`\`, `()`, `::`, `&`, `mut`, `?`), and the types doc 90 named as what is left are
+still written in the compiler's signatures; that is the finding the 4.0.0 row will confirm
+or not.
 ---
 
 ## 2. The construct census (#536 leaf 1)

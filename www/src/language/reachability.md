@@ -12,11 +12,17 @@ Raw borrows, `as` casts, `ref` and `ref mut`, and `|` or-patterns used to
 be on this list; each has a surface in 3.0 (see [Expressions](expressions.md)
 and [Patterns](patterns.md)).
 
-`unsafe trait` and `unsafe impl` are `unsafe class` and `unsafe instance`:
+`unsafe` is written only in a `rust` block in Voltaic 4, and so are `union`,
+`extern` blocks and `static`: the construct sits in a `rust """` item as the
+Rust it is, and the `data` it is about, and the calls to its methods, stay
+Voltaic. The sample below is the 3.x spelling, `unsafe class` and
+`unsafe instance`, which builds until 4.0.0 refuses it and `voltaic migrate`
+moves into a `rust` block (`examples/unsafe_class_v4.vlt.md` is the 4.0 form):
 
 {{#include ../../../examples/unsafe_class.vlt.md:2:}}
 
-and a function C can call carries `extern "C"` in its signature:
+A function C can call keeps `extern "C"` in its signature, a contextual marker
+read only before a string literal, since nothing in it is unsafe:
 
 {{#include ../../../examples/extern_export.vlt.md:2:}}
 

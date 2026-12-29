@@ -2,6 +2,9 @@
 
 {{#include ../../../examples/data.vlt.md:2:}}
 
+*The samples on this page are still written in the 3.x spelling until the examples cross
+to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
+
 ## Type arguments by juxtaposition
 
 {{#include ../../../examples/juxtaposed_types.vlt.md:2:}}
@@ -12,9 +15,11 @@ a head followed by its arguments, each a single word or a bracketed group.
 
 Writing type arguments in `<…>` is **removed in 3.0**: `xs : Vec<i32>` is
 `VLT0118`, and the message shows the juxtaposed spelling. Angle brackets remain
-where juxtaposition has no spelling: a lifetime (`std::fmt::Formatter<'_>`), a
-const argument, an associated-type binding (`Iterator<Item = X>`), and the
-`given <…>` binder, which is Rust's own text.
+where juxtaposition has no spelling: a lifetime (`std.fmt.Formatter<'_>`) and a
+const argument. An associated-type binding is juxtaposed in brackets,
+`IntoIterator (Item = u64) i`, and a bound is a clause entry before `=>` with
+the variable last, `Into String t => t -> String`; the 3.x `given <…>` binder is
+retired, with a lifetime bound moving to the signature's `where`.
 
 ## Fields are `name Type`
 
@@ -32,8 +37,18 @@ declared beside a name.
 
 The braced forms are **removed in 3.0**: `data Point { x f64, y f64 }` and
 `data Point = Point { x : f64, y : f64 }` are each `VLT0118`, and
-`voltaic migrate` respells them. A record *literal* keeps its braces:
-`Point { x = 1.5, y = 2.5 }`.
+`voltaic migrate` respells them.
+
+A record is **built with labels**, like a labelled call: `Point x: 1.5 y: 2.5`
+on one line, or the constructor alone with one `label: value` per indented line
+beneath it. On one line each value is one operand (a name, a literal, a path, a
+bracketed expression, a list or a `!` call); a construction passed as an
+argument is bracketed, `area (Rect w: 3 h: 4)`. A spread comes last,
+`Point y: 7 ...q`, and `x: x` is the shorthand Rust writes `Point { x }`. Fields
+may come in any order and are evaluated in the order written. A positional value
+or labels on a tuple constructor are `VLT0146`; a missing or unknown field is
+rustc's error, reported at the label. **Patterns keep their braces.** The 3.x
+literal `Point { x = 1.5, y = 2.5 }` still builds in the window.
 
 ## One keyword for both
 
@@ -41,15 +56,25 @@ The braced forms are **removed in 3.0**: `data Point { x f64, y f64 }` and
 variants. Every `data` declaration emits `use <Name>::*` so that its
 constructors are in scope unqualified, and that single fact has a consequence
 worth knowing before you organise files: **two enums sharing any variant name
-cannot share a module.** `TokenKind::Or` and `Keyword::Or` in one file is
+cannot share a module.** `TokenKind.Or` and `Keyword.Or` in one file is
 `E0659`, and a pattern match on the bare name then binds instead of matching.
 
 ## Records
 
 {{#include ../../../examples/record.vlt.md:2:}}
 
-Field punning in initialisation as well as in patterns: a field whose value is
-a variable of the same name needs naming only once.
+In a pattern, a field bound to a variable of the same name needs naming only
+once; in a construction it is written `x: x`, and the Rust keeps `Point { x }`.
+
+## One-field wrappers and error types
+
+`newtype` and `errors` are retired in Voltaic 4; both are `data`. A wrapper is a
+one-field `data` with Rust's own layout attribute above it: `@repr transparent`
+then `data Meters f64`. An error type is a `data` whose variants end in their
+message, `= Missing String "missing key: {0}"`, and a variant whose one field
+is introduced by `from`, `| Parse from std.num.ParseIntError "not a number: {0}"`,
+also gets the `impl From` that `?` and propagation use. `from` on a variant
+without exactly one field is `VLT0147`. [Errors](errors.md) has the rest.
 
 ## Updating through a path
 
@@ -95,7 +120,7 @@ Three rules decide what qualifies, and breaking one is `VLT0151`, which names it
 - each class's methods take only `&Self` and none returns `Self`, which
   allows `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Debug` and `Display`, and
   refuses `Clone`, `Default` and the arithmetic classes;
-- the wrapper can be built from a reference: `std::cmp::Reverse` (import it), or a
+- the wrapper can be built from a reference: `std.cmp.Reverse` (import it), or a
   `data` in the same file whose one field's type is its own type parameter.
 
 A delegated class is taken out of the computed set. Delegating any of `PartialEq`,
@@ -160,12 +185,13 @@ record whose wrapper nothing fixes is `VLT0167`.
 *consumed* on every path: passed by value to a function that takes it,
 returned, or destructured by a pattern. Rust lets any value drop, so this is a
 check rustc cannot make, and Voltaic makes it: a value still held at the end of
-its scope, at a `return`, a `break`, a `continue` or a `?` is `VLT0602`, naming
+its scope, at a `return`, a `break` or a propagated error is `VLT0602`, naming
 that exit. A branch that consumes the value while its sibling does not is the
 same error, reported on the sibling. The emitted Rust is the unmarked program's
 plus `#[must_use]` on the type, and nothing else.
 
-Borrowing does not consume: `peek (&tx)` leaves `tx` held. Inside the type's
+Borrowing does not consume: `peek tx`, whose parameter is `&Transaction`,
+leaves `tx` held. Inside the type's
 own members the receiver is where the obligation ends, so `commit` destructures
 `it`. In this first version a linear value is never handed to anything that
 cannot promise to consume it — a generic parameter (including `drop`), a
@@ -186,9 +212,15 @@ checked in the file that declares it.
 
 {{#include ../../../examples/constants.vlt.md:2:}}
 
+A module-scope value is written with its type and no keyword, `LIMIT : u32 = 10`,
+and emitted `const` (`pub const` when published); `const` is inferred, not
+written. A private function that is pure, total and built from const-safe
+operations on primitives is emitted `const fn` with no marker; a published one
+never is.
+
 ## Computed constants
 
-A `const` is evaluated by rustc while it compiles, so a lookup table needs no
+A constant is evaluated by rustc while it compiles, so a lookup table needs no
 build script. A comprehension or a fold in a const's value is written as index
 loops in a block, which a const may run; Voltaic evaluates nothing itself.
 

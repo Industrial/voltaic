@@ -4,17 +4,22 @@
 
 ## `module` and `import`
 
-`module name` declares; `import a::b` is Rust's `use`. Two constraints worth
+`module name` declares; `import a.b` is Rust's `use`. Two constraints worth
 knowing before you name things:
 
 **A module may not be named after a keyword.** `class`, `data`, `test`, `type`
-and `errors` are all keywords, so `module test` is `VLT0103` — and item
+and `module` are all keywords, so `module test` is `VLT0103` — and item
 recovery then reports a dozen `VLT0101`s on the lines *after* it. Read the
 first diagnostic, not the loudest run of them.
 
-**Paths use `::` with no spaces around it.** A spaced separator is its own
-diagnostic rather than a parse failure, because the intent is unambiguous and
-saying so is more useful than failing.
+**`.` is the only path separator.** Modules, types, associated items, fields
+and methods are all reached with it: `std.fs.read_to_string path`, `Vec.new!`,
+`Shape.Circle r`. A chain that starts at a bare name reads its head in order: a
+value in scope (the chain is then a field or method access), a module (`crate`,
+`super`, `std`, a `module` or `import` of the file, a dependency), a type, and
+finally letter case. A head that is both a value in scope and a module or type
+the file claims is `VLT0502`, naming both readings; an unknown lowercase head is
+`VLT0503`. `::` appears only in the generated Rust and inside `rust` blocks.
 
 ## Visibility and names without imports
 
@@ -36,7 +41,7 @@ rustdoc JSON. With no sidecar, a sibling file is read from its source for
 the arity and fallibility of what it defines.
 
 The crate's files are those under its source root: the `src/` beside its
-`Cargo.toml`, which is what `voltaic new` creates. `import crate::store::empty`
+`Cargo.toml`, which is what `voltaic new` creates. `import crate.store.empty`
 in `src/app.vlt` is read from `src/store.vlt`, so a bare `empty` there is the
 same call it is in its own file, and a member `store.vlt` declares has its type
 in `app.vlt` once `store.vlt.sig` is written.
@@ -51,8 +56,8 @@ An attribute is a line that starts with `@`: `@derive Debug Clone` is Rust's
 (`#![...]`). The `#[...]` and `#![...]` spellings are **removed in 3.0**
 (`VLT0118`); `voltaic migrate` respells them. The exceptions to pass-through
 are Voltaic's own `@voltaic::…` attributes, which the compiler consumes:
-`@voltaic::allow` suppresses a lint, `@!voltaic::propagate` turns on implicit
-propagation ([Errors](errors.md)), and `@voltaic::lowering` says how an
+`@voltaic::allow` suppresses a lint, `@!voltaic::propagate` turns on
+propagation in the 4.0 window ([Errors](errors.md)), and `@voltaic::lowering` says how an
 instance's `do` is written ([Types](types.md#specialised-classes)). `@lazy`,
 `@linear`, `@states` and `@derive … via` are covered where their constructs
 are.
@@ -61,17 +66,25 @@ are.
 
 {{#include ../../../examples/macros.vlt.md:2:}}
 
-Macro *invocation* uses `\->` to introduce a token stream. Macro *definition*
-has no Voltaic surface and is reached through the inline-Rust fence.
+A macro is **called like a function**: its name, then its arguments by
+juxtaposition, each an atom, and the compiler writes the `!`. `print "{a} {b}"`,
+`assert_eq (a + 1) b`, `vec 1 2 3`, `write f "…"`. A name in callee position is
+a macro when nothing nearer binds it (a local, a parameter, a function, constant
+or plain import of the file) and it is a `macro_rules!` of the file, a name
+imported under `@voltaic::macro`, or one of Rust's standard macros. A name that
+is both a function and a `macro_rules!` of the file is `VLT0174`. A macro with
+no arguments is a `!` call, `todo!`. The sample's `name! \->` is the 3.x
+spelling, which still builds in the window. Macro *definition* has no Voltaic
+surface and is reached through the inline-Rust fence.
 
 ### Verbatim bodies
 
 {{#include ../../../examples/macro_bodies.vlt.md:2:}}
 
 When a macro's input is not a Voltaic expression — a pattern, an item, a
-DSL like `rsx!` — write its body in Rust. A bracket right after `name!`
-(`{`, `(` or `[`, spaces allowed between) opens a body that runs to its
-matching closer, and a bare `name!` at the end of a line takes the indented
+DSL like `rsx!` — write its body in Rust. A bracket glued to `name!`
+(`name!{…}`, `name!(…)`, `name![…]`; 3.x also allowed spaces between) opens a
+body that runs to its matching closer, and a bare `name!` at the end of a line takes the indented
 block under it as one, emitted as `name! { … }`. The body is copied through
 as written, its bracket kind kept, and each of its lines maps back to its own
 line for diagnostics.
@@ -86,8 +99,9 @@ a raw string, a char or a comment does not count. An unclosed body is
 
 An untyped binding at module scope, `PI = 3.14159`, is `VLT0106`, because Rust
 has no `let` there and silently promoting one to a `static` or a `const` would
-be Voltaic deciding something that is not its to decide. Write
-`const PI : f64 = 3.14159`, or mark a value computed once on first use with
+be Voltaic deciding something that is not its to decide. Write the type,
+`PI : f64 = 3.14159`, which is emitted `const` (the 3.x `const` keyword is
+inferred in Voltaic 4), or mark a value computed once on first use with
 `@lazy` ([Bindings and control flow](bindings.md#lazy-bindings)).
 
 ## Literate files
