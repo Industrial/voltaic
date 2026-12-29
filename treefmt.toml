@@ -112,6 +112,8 @@ includes = ["*.{js,jsx,ts,tsx,json}"]
 # the update writes them back, and the comparison then fails on layout alone.
 # `crates/voltaic-ts/tests/golden/*.ts` (#56) are the same: the exact text
 # `voltaic ts` prints, compared by `golden.rs`.
+# `crates/voltaic-cli/tests/lint/*.hints.json` (#528) are the same: the exact
+# text `voltaic check --hints` prints.
 excludes = [
   "tree-sitter-voltaic/src/*",
   "editors/*/themes/*.json",
@@ -119,6 +121,7 @@ excludes = [
   "crates/voltaic-cli/tests/json/*.json",
   "tests/skeleton/*.json",
   "crates/voltaic-ts/tests/golden/*.ts",
+  "crates/voltaic-cli/tests/lint/*.hints.json",
 ]
 priority = 4
 
