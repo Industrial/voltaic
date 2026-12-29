@@ -6,16 +6,14 @@ fits back onto one line, as in `shout` and `count` here.
 
 ```voltaic
 shout : &str -> String
-shout s = s.trim ().to_uppercase ()
+shout s = s.trim!.to_uppercase!
 
 count : &str -> usize
-count s = s.trim ().to_string ().len ()
+count s = s.trim!.to_string!.len!
 
-main : ()
 main =
-  v     = vec![3, 1, 2]
-  mut w = v.clone ()
-  w.sort ()
-  println! \-> "{shout " hi "} {count " abc "} {w.len ()}"
-  ()
+  v = vec![3, 1, 2]
+  w = v.clone!
+  w.sort!
+  print "{shout " hi "} {count " abc "} {w.len!}"
 ```

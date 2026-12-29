@@ -56,6 +56,72 @@ fn has_an_inferred_move(file: &Source) -> bool {
   is_case(file, "move_returned") && !file.spellings.iter().any(|s| s == "move")
 }
 
+/// A line of a `rust` item that opens with `head`: #524 moved `static`,
+/// `unsafe fn`, `unsafe trait` and `unsafe impl` into the `rust` block, whose
+/// body lexes as one string, so no token run reaches it.
+fn has_a_rust_line(file: &Source, head: &str) -> bool {
+  file
+    .text
+    .lines()
+    .any(|line| line.trim_start().starts_with(head))
+}
+
+/// The 4.0 witness of `unsafe fn`: a `rust` item declaring one.
+pub(crate) const RUST_UNSAFE_FN: Witness =
+  Witness::Shape("a `rust` item line `unsafe fn …`", |f| {
+    has_a_rust_line(f, "unsafe fn ")
+  });
+/// The 4.0 witness of `static`: a `rust` item declaring one.
+pub(crate) const RUST_STATIC: Witness =
+  Witness::Shape("a `rust` item line `static NAME: T`", |f| {
+    has_a_rust_line(f, "static ")
+  });
+/// The 4.0 witness of `unsafe trait`: a `rust` item declaring one.
+pub(crate) const RUST_UNSAFE_TRAIT: Witness =
+  Witness::Shape("a `rust` item line `unsafe trait …`", |f| {
+    has_a_rust_line(f, "unsafe trait ")
+  });
+/// The 4.0 witness of `unsafe impl`: a `rust` item declaring one.
+pub(crate) const RUST_UNSAFE_IMPL: Witness =
+  Witness::Shape("a `rust` item line `unsafe impl …`", |f| {
+    has_a_rust_line(f, "unsafe impl ")
+  });
+
+/// Two class blocks for one class under one type, `  Scale f64` and
+/// `  Scale u32`: the 4.0 spelling of two impls of one trait (#523).
+fn has_two_class_blocks(file: &Source) -> bool {
+  let heads: Vec<(&str, &str)> = file
+    .text
+    .lines()
+    .filter_map(|line| {
+      let rest = line.strip_prefix("  ").filter(|r| !r.starts_with(' '))?;
+      let (class, arg) = rest.trim_end().split_once(' ')?;
+      let upper = class.chars().next().is_some_and(|c| c.is_ascii_uppercase());
+      (upper && !arg.is_empty() && !arg.contains(' ')).then_some((class, arg))
+    })
+    .collect();
+  heads
+    .iter()
+    .any(|(c, a)| heads.iter().any(|(d, b)| c == d && a != b))
+}
+
+/// The 4.0 witness of two impls of one trait for one type.
+pub(crate) const TWO_CLASS_BLOCKS: Witness = Witness::Shape(
+  "two class blocks `  Scale f64` and `  Scale u32` under one type",
+  has_two_class_blocks,
+);
+/// The 4.0 `move` closure, `move x -> …` (#507).
+pub(crate) const MOVE_CLOSURE: Witness = Witness::Toks(&["move", "«id»", "->"]);
+/// The 4.0 assignment to a place that is not a name, `v[0] = 9` (#511).
+pub(crate) const PLACE_ASSIGNMENT: Witness = Witness::Toks(&["]", "=", "«int»"]);
+/// The 4.0 `let` chain, `| o is Some v and v > 2 =`.
+pub(crate) const LET_CHAIN: Witness = Witness::Toks(&["|", "«any»", "is", "«any»", "«any»", "and"]);
+/// `break` and `break 'label value`, with `continue` retired (#526).
+pub(crate) const BREAK_WITH_VALUE: Witness = Witness::All(&[
+  Witness::Toks(&["break"]),
+  Witness::Toks(&["break", "«label»", "«id»"]),
+]);
+
 pub(crate) const FOUR_ZERO: &[Covers] = &[
   Covers {
     row: "const fn inferred",

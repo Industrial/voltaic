@@ -18,25 +18,25 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering statement
-instance Monad Option
+Monad Option
   pure a = Some a
 
   bind m f = f m?
 
 @voltaic::lowering closure
-instance Monad (Result e)
+Monad (Result e)
   pure a = Ok a
 
   bind m f = m.and_then f
 
 @voltaic::lowering closure repeated
-instance Monad Iterator
-  pure a = std::iter::once a
+Monad Iterator
+  pure a = std.iter.once a
 
   bind m f = m.flat_map f
 
 @voltaic::lowering parameter mut
-instance Monad (Counter s)
+Monad (Counter s)
   pure a = a
 
   bind m f = f m
@@ -73,10 +73,10 @@ pairs n = do
   pure (a, b)
 
 pair_list : u32 -> Vec (u32, u32)
-pair_list n = (pairs n).collect ()
+pair_list n = (pairs n).collect!
 
 tick : Counter u32 u32
-tick = \count ->
+tick = count ->
   *count += 1
   *count
 
@@ -86,14 +86,12 @@ twice = do
   b <- tick
   pure (a, b)
 
-main : ()
 main =
-  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
-  println! \-> "{(paired (Some 1) None) | ?}"
-  println! \-> "{(checked (Ok 1) (Err ("no".to_string ()))) | ?}"
-  println! \-> "{(doubled (vec! \-> Some 1 \-> None)) | ?}"
-  println! \-> "{(pair_list 3) | ?}"
-  mut count = 0
-  println! \-> "{(twice (&mut count)) | ?}"
-  ()
+  print "{(paired (Some 1) (Some 'x')) | ?}"
+  print "{(paired (Some 1) None) | ?}"
+  print "{(checked (Ok 1) (Err ("no".to_string!))) | ?}"
+  print "{(doubled (vec (Some 1) None)) | ?}"
+  print "{(pair_list 3) | ?}"
+  count = 0
+  print "{(twice (&mut count)) | ?}"
 ```

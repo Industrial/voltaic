@@ -31,10 +31,8 @@ doubled : Option u64 -> u64
 doubled (Some n) = n * 2
 doubled _        = 0
 
-main : ()
 main =
-  println! \-> "{(describe (Some 1))} {(describe None)}"
-  println! \-> "{(classify (Ok 1) 0)} {(classify (Err 2) 500)}"
-  println! \-> "{(doubled (Some 21))}"
-  ()
+  print "{(describe (Some 1))} {(describe None)}"
+  print "{(classify (Ok 1) 0)} {(classify (Err 2) 500)}"
+  print "{(doubled (Some 21))}"
 ```

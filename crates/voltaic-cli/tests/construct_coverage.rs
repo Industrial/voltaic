@@ -337,10 +337,13 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "unsafe fn",
     spelling: "`unsafe_double : unsafe u32 -> u32`",
-    witness: Witness::Shape(
-      "an `unsafe` marker after a signature's type colon",
-      has_unsafe_marker,
-    ),
+    witness: Witness::Any(&[
+      Witness::Shape(
+        "an `unsafe` marker after a signature's type colon",
+        has_unsafe_marker,
+      ),
+      four_zero::RUST_UNSAFE_FN,
+    ]),
   },
   Covers {
     row: "extern \"C\" fn (export)",
@@ -431,7 +434,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "static items",
     spelling: "`static GREETING : &'static str = …` (3.x; a `rust` block in 4.0, #524)",
-    witness: Witness::Shape("a `static NAME : T` item", has_static_item),
+    witness: Witness::Any(&[
+      Witness::Shape("a `static NAME : T` item", has_static_item),
+      four_zero::RUST_STATIC,
+    ]),
   },
   Covers {
     row: "Traits",
@@ -441,7 +447,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "unsafe trait",
     spelling: "`unsafe class Plain`",
-    witness: Witness::Toks(&["unsafe", "class"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["unsafe", "class"]),
+      four_zero::RUST_UNSAFE_TRAIT,
+    ]),
   },
   Covers {
     row: "Generic traits",
@@ -459,16 +468,22 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "unsafe impl",
     spelling: "`unsafe instance Plain Rgb`",
-    witness: Witness::Toks(&["unsafe", "instance"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["unsafe", "instance"]),
+      four_zero::RUST_UNSAFE_IMPL,
+    ]),
   },
   Covers {
     row: "Two impls of one trait for one type",
     spelling: "`instance Scale f64 Meters` beside `instance Scale u32 Meters`",
-    witness: Witness::Shape(
-      "two `instance` heads agreeing on the class and the implementing type and \
-       differing in between",
-      has_two_impls_for_one_type,
-    ),
+    witness: Witness::Any(&[
+      Witness::Shape(
+        "two `instance` heads agreeing on the class and the implementing type and \
+         differing in between",
+        has_two_impls_for_one_type,
+      ),
+      four_zero::TWO_CLASS_BLOCKS,
+    ]),
   },
   Covers {
     row: "Items in a function body",
@@ -800,7 +815,11 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "Assignment to _",
     spelling: "`_ := pick 1 2` — Rust's discard assignment",
-    witness: Witness::Toks(&["_", ":="]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["_", ":="]),
+      Witness::Toks(&["«nl»", "_", "="]),
+      Witness::Toks(&["«indent»", "_", "="]),
+    ]),
   },
   Covers {
     row: "Blanket impls",
@@ -841,7 +860,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "A bound whose trait has type arguments",
     spelling: "`given <T: Into<String>>` — the trait carries a type argument",
-    witness: Witness::Toks(&["given", "<", "«id»", ":", "«id»", "<"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["given", "<", "«id»", ":", "«id»", "<"]),
+      Witness::Toks(&["«id»", "«id»", "«id»", "=>"]),
+    ]),
   },
   Covers {
     row: "A projection predicate",
@@ -849,7 +871,10 @@ const WITNESSES: &[Covers] = &[
     // definitions, so a `::` directly inside it is the signature-position
     // clause and nothing else.
     spelling: "`where I::IntoIter: Clone` — a predicate whose subject is a path",
-    witness: Witness::Toks(&["where", "«id»", "::"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["where", "«id»", "::"]),
+      Witness::Toks(&["where", "«id»", ".", "«id»", ":"]),
+    ]),
   },
   Covers {
     row: "A relaxed bound ?Sized",
@@ -864,7 +889,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "Const generic parameters",
     spelling: "`given <const N: usize> [u8; N]`",
-    witness: Witness::Toks(&["given", "<", "const"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["given", "<", "const"]),
+      Witness::Toks(&[":", "[", "«id»", ";", "«id»", "]"]),
+    ]),
   },
   Covers {
     row: "Higher-ranked bounds for<'a>",
@@ -997,7 +1025,7 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "move closures",
     spelling: "`move \\n -> …`",
-    witness: Witness::Toks(&["move", "\\"]),
+    witness: Witness::Any(&[Witness::Toks(&["move", "\\"]), four_zero::MOVE_CLOSURE]),
   },
   Covers {
     row: "Blocks as expressions",
@@ -1010,7 +1038,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "async blocks",
     spelling: "`work = async` with an indented body",
-    witness: Witness::Toks(&["=", "async", "«nl»"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["=", "async", "«nl»"]),
+      Witness::Toks(&["=", "async", "move", "«nl»"]),
+    ]),
   },
   Covers {
     row: "unsafe blocks",
@@ -1150,9 +1181,12 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "Assignment",
     spelling: "`x := 1`, and a place that is not a name",
-    witness: Witness::All(&[
-      Witness::Toks(&["«id»", ":=", "«int»"]),
-      Witness::Toks(&["]", ":=", "«int»"]),
+    witness: Witness::Any(&[
+      Witness::All(&[
+        Witness::Toks(&["«id»", ":=", "«int»"]),
+        Witness::Toks(&["]", ":=", "«int»"]),
+      ]),
+      four_zero::PLACE_ASSIGNMENT,
     ]),
   },
   Covers {
@@ -1194,7 +1228,10 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "let chains",
     spelling: "`| o is Some v && v > 2 =`",
-    witness: Witness::Toks(&["|", "«any»", "is", "«any»", "«any»", "&&"]),
+    witness: Witness::Any(&[
+      Witness::Toks(&["|", "«any»", "is", "«any»", "«any»", "&&"]),
+      four_zero::LET_CHAIN,
+    ]),
   },
   Covers {
     row: "while, while let",
@@ -1204,7 +1241,10 @@ const WITNESSES: &[Covers] = &[
     // then `break`, and a binding's `else break` tail.
     spelling: "`loop` / `| !(n > 0) =` / `break` and `loop` / `Some v = stack.pop () else break`",
     witness: Witness::All(&[
-      Witness::Toks(&["|", "!", "("]),
+      Witness::Any(&[
+        Witness::Toks(&["|", "!", "("]),
+        Witness::Toks(&["|", "not", "("]),
+      ]),
       Witness::Toks(&["else", "break"]),
     ]),
   },
@@ -1226,10 +1266,13 @@ const WITNESSES: &[Covers] = &[
   Covers {
     row: "break, continue, with value",
     spelling: "`break`, `continue`, `break 'search c`",
-    witness: Witness::All(&[
-      Witness::Toks(&["break"]),
-      Witness::Toks(&["continue"]),
-      Witness::Toks(&["break", "«label»", "«id»"]),
+    witness: Witness::Any(&[
+      Witness::All(&[
+        Witness::Toks(&["break"]),
+        Witness::Toks(&["continue"]),
+        Witness::Toks(&["break", "«label»", "«id»"]),
+      ]),
+      four_zero::BREAK_WITH_VALUE,
     ]),
   },
   Covers {

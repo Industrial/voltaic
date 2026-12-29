@@ -34,7 +34,7 @@ A method's receiver is its last argument, so in `(show 3).len ()` the receiver i
 
 ```voltaic
 chained : usize
-chained = (show 3).len ()
+chained = (show 3).len!
 ```
 
 `filter`, `map` and `count` chain over an iterator and lower to one Rust method chain. A
@@ -42,14 +42,12 @@ link with arguments ends a chain, so the call it continues is bracketed.
 
 ```voltaic
 evens_doubled : Vec i32 -> usize
-evens_doubled xs = ((xs.iter ().filter (\n -> *n % 2 == 0)).map (\n -> n * 2)).count ()
+evens_doubled xs = ((xs.iter!.filter (n -> *n % 2 == 0)).map (n -> n * 2)).count!
 
-main : ()
 main =
-  println! \-> "{1 + 2}"
-  println! \-> "{sum_of 2 3}"
-  println! \-> "{(nested ())}"
-  println! \-> "{(chained ())}"
-  println! \-> "{(evens_doubled (.to_vec ([1, 2, 3, 4, 5, 6])))}"
-  ()
+  print "{1 + 2}"
+  print "{sum_of 2 3}"
+  print "{(nested!)}"
+  print "{(chained!)}"
+  print "{(evens_doubled (.to_vec ([1, 2, 3, 4, 5, 6])))}"
 ```

@@ -66,10 +66,7 @@ fn offsets(n: u64) -> u64 {
 fn clamped(n: u64) -> u64 {
     let ceiling = 100;
     let margin = 1;
-    if n > ceiling {
-        return ceiling;
-    }
-    n + margin
+    if n > ceiling { ceiling } else { n + margin }
 }
 
 fn main() {

@@ -8,7 +8,7 @@ author, as `Some w` or `once (x, y)`: Voltaic adds no `pure`, so it chooses noth
 the type. [Doc 80](<../docs/80 - 86 - The Named Bind.md>) is the design.
 
 ```voltaic
-import std::iter::once
+import std.iter.once
 ```
 
 `and_then` over `Option`: two binds and a written final row.
@@ -16,8 +16,8 @@ import std::iter::once
 ```voltaic
 first_word : &str -> Option (&str)
 first_word s = do .and_then
-  t <- Some $ s.trim ()
-  w <- ~t.split_whitespace ().next ()
+  t <- Some $ s.trim!
+  w <- ~t.split_whitespace!.next!
   Some w
 ```
 
@@ -26,7 +26,7 @@ reaches this one shape too; `do` reaches any method.
 
 ```voltaic
 grid : Vec (u64, u64)
-grid = pairs.collect ()
+grid = pairs.collect!
   where
     pairs = do .flat_map
       x <- 1u64..3
@@ -55,17 +55,14 @@ data Tally
   -- `examples/bindings.vlt.md`'s `twice : impl Fn() -> u32 -> u32` is the
   -- precedent, and `and_then` needs no visibility because its only caller is
   -- in this file.
-  and_then : Self -> impl Fn(u64) -> Tally -> Tally
+  and_then : Self -> (u64 -> Tally) -> Tally
   and_then f = f value
 
 doubled : Tally
 doubled = do .and_then
-  n <- Tally {
-    value = 5,
-  }
-  Tally {
-    value = n * 2,
-  }
+  n <- Tally value: 5
+  Tally
+    value: n * 2
 ```
 
 A row with no binder sequences: it lowers to the same method with a discarded binder.
@@ -85,12 +82,10 @@ lone : Option u64
 lone = do .and_then
   Some 3
 
-main : ()
 main =
-  println! \-> "{(first_word "  hello world  ") | ?}"
-  println! \-> "{(.len grid)}"
-  println! \-> "{doubled.value}"
-  println! \-> "{checked | ?}"
-  println! \-> "{lone | ?}"
-  ()
+  print "{(first_word "  hello world  ") | ?}"
+  print "{(.len grid)}"
+  print "{doubled.value}"
+  print "{checked | ?}"
+  print "{lone | ?}"
 ```

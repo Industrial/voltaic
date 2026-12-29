@@ -6,13 +6,13 @@
 //! something different once an `else` is attached.
 //! [Doc 24](<../docs/24 - 22 - Draw Arrow in Condition Position.md>) is the design.
 //!
-//! `first_or` tests for `Some v`, a constructor applied to a sub-pattern, and returns `v`.
+//! `first_or` tests for `Some v`, a constructor applied to a sub-pattern, and gives `v`.
 
-fn first_or(o: Option<i32>, fallback: i32) -> i32 {
-    if let Some(v) = o {
-        return v;
+fn first_or(__vlt_a0: Option<i32>, fallback: i32) -> i32 {
+    match (__vlt_a0, fallback) {
+        (Some(v), _) => v,
+        (_, fallback) => fallback,
     }
-    fallback
 }
 
 /// A let-chain: `o is Some v && v > 2` is one condition with two operands, and the second
@@ -36,12 +36,15 @@ fn total(xs: Vec<i32>) -> i32 {
     sum
 }
 
-/// `P = e else …` is let-else. Its `else` must diverge, which rustc checks.
+/// `P = e else …` is let-else. Its `else` must diverge, which rustc checks; here it leaves a
+/// labelled block with the function's value.
 fn halve(o: Option<i32>) -> i32 {
-    let Some(v) = o else {
-        return 0;
-    };
-    v / 2
+    'out: {
+        let Some(v) = o else {
+            break 'out 0;
+        };
+        v / 2
+    }
 }
 
 /// A pattern test in an arm guard lowers to `if let` inside the match guard. `Some (Some v)`

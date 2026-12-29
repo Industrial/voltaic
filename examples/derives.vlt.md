@@ -42,7 +42,7 @@ type yields the empty set.
 ```voltaic
 @derive Debug Clone
 data Rooted
-  at std::path::PathBuf
+  at std.path.PathBuf
 ```
 
 A written `@derive` says what the declaration derives, so nothing is computed on top;
@@ -53,30 +53,17 @@ computing more would be rustc's `E0119`, conflicting implementations.
 data Tagged
   id u64
 
-main : ()
 main =
-  p = Point {
-    x = 1,
-    y = 2,
-  }
-  n = Named {
-    label = String::from "ab",
-  }
-  s = Scaled {
-    ratio = 0.5,
-  }
-  t = Token {
-    kind = 7,
-  }
-  r = Rooted {
-    at = std::path::PathBuf::from "/tmp",
-  }
-  g = Tagged {
-    id = 3,
-  }
-  println! \-> "{p.x} {(.clone (&p)).y}"
-  println! \-> "{n.label} {s.ratio} {t.kind}"
-  println! \-> "{(.is_absolute (&r.at))} {g.id}"
-  println! \-> "{(p == Point { x = 1, y = 2 })}"
-  ()
+  p = Point x: 1 y: 2
+  n = Named
+    label: String.from "ab"
+  s = Scaled ratio: 0.5
+  t = Token kind: 7
+  r = Rooted
+    at: std.path.PathBuf.from "/tmp"
+  g = Tagged id: 3
+  print "{p.x} {(.clone (&p)).y}"
+  print "{n.label} {s.ratio} {t.kind}"
+  print "{(.is_absolute (&r.at))} {g.id}"
+  print "{(p == Point x: 1 y: 2)}"
 ```

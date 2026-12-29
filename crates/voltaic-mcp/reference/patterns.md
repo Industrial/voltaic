@@ -35,7 +35,7 @@ One program per construct, as cited by the rows above first.
 ```voltaic
 label : u32 -> &'static str
 label age =
-  | age is n && n > 65    = "senior"
+  | age is n and n > 65   = "senior"
   @allow unreachable_patterns
   | age is 18..=64        = "adult"  -- the working years
   | age is 13 or 14 or 15 = "young"
@@ -59,29 +59,27 @@ grade score =
 
 evens : u32 -> u32
 evens limit =
-  mut count = 0
-  mut it = (1..limit).into_iter ()
+  count = 0
+  it = (1..limit).into_iter!
   loop
-    Some n = it.next () else break
+    Some n = it.next! else break
     | n % 2 is 0 =
       count += 1
     | _          = ()
   count
 
-main : ()
 main =
-  println! \-> "{(label 80)}"
-  println! \-> "{(label 30)}"
-  println! \-> "{(label 14)}"
-  println! \-> "{(label 5)}"
-  println! \-> "{(label 17)}"
-  println! \-> "{(describe 'e')}"
-  println! \-> "{(describe 'z')}"
-  println! \-> "{(grade 0)}"
-  println! \-> "{(grade 10)}"
-  println! \-> "{(grade 90)}"
-  println! \-> "{(evens 10)}"
-  ()
+  print "{(label 80)}"
+  print "{(label 30)}"
+  print "{(label 14)}"
+  print "{(label 5)}"
+  print "{(label 17)}"
+  print "{(describe 'e')}"
+  print "{(describe 'z')}"
+  print "{(grade 0)}"
+  print "{(grade 10)}"
+  print "{(grade 90)}"
+  print "{(evens 10)}"
 ```
 
 ### `examples/guards.vlt.md`
@@ -110,18 +108,16 @@ pick a 0 = a
 pick 0 a = a
 pick _ _ = 0
 
-main : ()
 main =
-  println! \-> "{(tier 50_000)}"
-  println! \-> "{(tier 5_000)}"
-  println! \-> "{(tier 10)}"
-  println! \-> "{(fib 10)}"
-  println! \-> "{(step 0)}"
-  println! \-> "{(step 500)}"
-  println! \-> "{(step 7)}"
-  println! \-> "{(pick 3 0)}"
-  println! \-> "{(pick 0 4)}"
-  ()
+  print "{(tier 50_000)}"
+  print "{(tier 5_000)}"
+  print "{(tier 10)}"
+  print "{(fib 10)}"
+  print "{(step 0)}"
+  print "{(step 500)}"
+  print "{(step 7)}"
+  print "{(pick 3 0)}"
+  print "{(pick 0 4)}"
 ```
 
 ### `examples/binary_pattern.vlt.md`
@@ -130,31 +126,29 @@ main =
 show : &[u8] -> ()
 show bytes =
   | bytes is <<4:4, ihl:4, _:8, total:16, _:16, flags:3, fragment:13, ttl:8, protocol:8, _:16, source:32, destination:32, options @ ..>> =
-    println! \-> "IPv4, header of {ihl} words, {total} bytes in all"
-    println! \-> "flags {flags}, fragment offset {fragment}"
-    println! \-> "ttl {ttl}, protocol {protocol}"
-    println! \-> "from {(dotted source)} to {(dotted destination)}"
-    println! \-> "{(options.len ())} bytes after the header"
-  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = println! \-> "IPv6, traffic class {traffic}"
-  | bytes is <<version:4, _:4, ..>>                                                                                                      = println! \-> "not IP: version {version}"
-  | _                                                                                                                                    = println! \-> "empty"
+    print "IPv4, header of {ihl} words, {total} bytes in all"
+    print "flags {flags}, fragment offset {fragment}"
+    print "ttl {ttl}, protocol {protocol}"
+    print "from {(dotted source)} to {(dotted destination)}"
+    print "{(options.len!)} bytes after the header"
+  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = print "IPv6, traffic class {traffic}"
+  | bytes is <<version:4, _:4, ..>>                                                                                                      = print "not IP: version {version}"
+  | _                                                                                                                                    = print "empty"
 
 dotted : u32 -> String
 dotted address =
-  octets = address.to_be_bytes ()
-  format! \-> "{(octets[0])}.{(octets[1])}.{(octets[2])}.{(octets[3])}"
+  octets = address.to_be_bytes!
+  format "{(octets[0])}.{(octets[1])}.{(octets[2])}.{(octets[3])}"
 
-main : ()
 main =
-  mut packet : Vec u8 = Vec::new ()
+  packet : Vec u8 = Vec.new!
   packet.extend ([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00])
   packet.extend ([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01])
   packet.extend ([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad])
-  show $ &packet
+  show $ packet
   show $ &[0x6b, 0x80, 0x00, 0x00]
   show $ &[0x20]
   show $ &[]
-  ()
 ```
 
 ### `examples/binary_construction.vlt.md`
@@ -164,26 +158,25 @@ header : u8 -> u16 -> u16 -> [u8; 8]
 header ihl total fragment = <<4:4, ihl:4, 0:8, total:16, 0x1C46:16, 2:3, fragment:13>>
 
 framed : u8 -> &[u8] -> Vec u8
-framed kind payload = <<kind:8, (payload.len ()):24, payload>>
+framed kind payload =
+  size = payload.len!
+  <<kind:8, size:24, payload>>
 
 show : &[u8] -> ()
 show bytes =
-  | bytes is <<version:4, ihl:4, _:8, total:16, ..>> = println! \-> "version {version}, {ihl} words, {total} bytes"
-  | _                                                = println! \-> "too short"
-  | bytes is <<_:48, flags:3, fragment:13, ..>> = println! \-> "flags {flags}, fragment {fragment}"
-  | _                                           = println! \-> "too short"
-  ()
+  | bytes is <<version:4, ihl:4, _:8, total:16, ..>> = print "version {version}, {ihl} words, {total} bytes"
+  | _                                                = print "too short"
+  | bytes is <<_:48, flags:3, fragment:13, ..>> = print "flags {flags}, fragment {fragment}"
+  | _                                           = print "too short"
 
-main : ()
 main =
   built = header 0x15 84 0x1ABC
-  println! \-> "{built | 02x?}"
+  print "{built | 02x?}"
   show $ &built
   frame = framed 7 $ &[0xde, 0xad, 0xbe, 0xef]
-  println! \-> "{frame | 02x?}"
-  | frame.as_slice () is <<kind:8, size:24, body @ ..>> = println! \-> "kind {kind}, {size} bytes: {body | 02x?}"
-  | _                                                   = println! \-> "no frame"
-  ()
+  print "{frame | 02x?}"
+  | frame.as_slice! is <<kind:8, size:24, body @ ..>> = print "kind {kind}, {size} bytes: {body | 02x?}"
+  | _                                                 = print "no frame"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/destructuring.vlt.md` (section `types`), `examples/data.vlt.md` (section `items`).

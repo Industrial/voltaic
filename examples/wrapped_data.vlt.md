@@ -23,37 +23,27 @@ The draft has every field optional; the final record has every field set.
 ```voltaic
 finalise : User Option -> Option (User Id)
 finalise draft =
-  | draft.name.clone () is Some name && draft.email.clone () is Some email = Some $ User {
-    name,
-    email,
-  }
-  | _                                                                      = None
+  | draft.name.clone! is Some name and draft.email.clone! is Some email = Some $ User name: name email: email
+  | _                                                                   = None
 ```
 
 The same fields, collected.
 
 ```voltaic
 entries : User Vec -> usize
-entries many = many.name.len () + many.email.len ()
+entries many = many.name.len! + many.email.len!
 
-main : ()
 main =
-  draft : User Option = User {
-    name = Some $ "Ada".to_string (),
-    email = Some $ "ada@example.org".to_string (),
-  }
-  println! \-> "{(finalise draft) | ?}"
+  draft : User Option = User
+    name: Some $ "Ada".to_string!
+    email: Some $ "ada@example.org".to_string!
+  print "{(finalise draft) | ?}"
 
-  partial : User Option = User {
-    name = Some $ "Grace".to_string (),
-    email = None,
-  }
-  println! \-> "{(finalise partial) | ?}"
+  partial : User Option = User
+    name: Some $ "Grace".to_string!
+    email: None
+  print "{(finalise partial) | ?}"
 
-  many : User Vec = User {
-    name = ["Ada".to_string (), "Grace".to_string ()].to_vec (),
-    email = Vec::new (),
-  }
-  println! \-> "{(entries many)}"
-  ()
+  many : User Vec = User name: (["Ada".to_string!, "Grace".to_string!].to_vec!) email: Vec.new!
+  print "{(entries many)}"
 ```

@@ -1,7 +1,7 @@
 //! # Async
 //!
-//! `async` marks a function or a block, and `x <- f` awaits `f`. Voltaic provides no executor:
-//! `async` passes through to Rust, and the runtime is the program's own choice, so this one
+//! `x <- f` awaits `f`, and a function that awaits is `async` with no marker. Voltaic provides
+//! no executor: `async` passes through to Rust, and the runtime is the program's own choice, so this one
 //! brings a nine-line `block_on`. The last case combines two awaited values, and a lowering
 //! that dropped or reordered one would print a different number.
 //! [Doc 31](<../docs/31 - 39 - Async.md>) is the design and
@@ -28,7 +28,8 @@ where
     }
 }
 
-/// The marker goes after the `:`, before the parameters, as `const` does for a `const fn`.
+/// A function that must be `async` but awaits nothing has nothing to infer from, so it takes
+/// `@async` above its signature. The attribute never reaches the Rust.
 async fn double(n: i32) -> i32 {
     n * 2
 }
@@ -40,7 +41,7 @@ async fn quadruple(n: i32) -> i32 {
     twice
 }
 
-/// `announce` awaits `noop` with `<- noop ()`, which awaits for the effect alone and binds
+/// `announce` awaits `noop` with `<- noop!`, which awaits for the effect alone and binds
 /// nothing.
 async fn noop() {
     ();

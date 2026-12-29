@@ -1,46 +1,60 @@
 //! # Writing the generic parameters
 //!
-//! `given <…>` writes a signature's generic parameter list as Rust text, and a `where` after
-//! the signature writes its predicates. Without it the list is synthesised: a lowercase type
-//! name is a type variable, and the parameters are declared in the order they first appear.
-//! Each function here has a shape synthesis cannot reach. The rule is all or nothing per
-//! signature: one with `given` gets no synthesised list, no `=>` bounds and no rewrite of its
-//! types, so its lowercase names are ordinary Rust types.
-//! [Doc 78](<../docs/78 - 84 - The Binder Escape Hatch.md>) is the design.
+//! A signature's generic parameter list is synthesised: a lowercase type name is a type
+//! variable, the parameters are declared in the order they first appear, and a bound is a
+//! `=>` clause entry with the variable last. A `where` after the signature writes the
+//! predicates a clause cannot: a lifetime bound, a projection, a higher-ranked bound. Each
+//! function here has a shape the plain clause does not reach, and the Rust it becomes states
+//! every parameter and bound. [Doc 141 §4.1](<../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)
+//! is the 4.0 spelling, and [doc 78](<../docs/78 - 84 - The Binder Escape Hatch.md>) the
+//! 3.x `given` it replaced.
 
 use std::fmt::Display;
 
-/// A const generic parameter. Synthesis would read the `N` in `[u8; N]` as a type.
+/// A const generic parameter. An upper-case name used as an array length is synthesised as a
+/// `const N: usize`.
 fn first_of<const N: usize>(xs: [u8; N]) -> u8 {
     xs[0]
 }
 
-/// A bound whose trait has type arguments, which the `=>` clause cannot write.
-fn shout<T: Into<String>>(x: T) -> String {
+/// A bound whose trait has type arguments, written after the trait's name.
+fn shout<T>(x: T) -> String
+where
+    T: Into<String>,
+{
     x.into()
 }
 
-/// A projection predicate, in a signature-position `where`.
-fn total<I: IntoIterator<Item = u64>>(xs: I) -> u64
+/// An associated-type binding, and a projection predicate in a signature-position `where`.
+fn total<I>(xs: I) -> u64
 where
+    I: IntoIterator<Item = u64>,
     I::IntoIter: Clone,
 {
     xs.into_iter().sum()
 }
 
 /// A relaxed bound, `?Sized`.
-fn width<T: ?Sized>(__vlt_a0: &T) -> usize {
+fn width<T>(__vlt_a0: &T) -> usize
+where
+    T: ?Sized,
+{
     4
 }
 
-/// A parameter in a chosen order, `<U, T>`, where synthesis would take the order of first
-/// appearance.
-fn widen<U: From<T>, T>(x: T) -> U {
+/// A bound whose trait argument is another parameter.
+fn widen<T, U>(x: T) -> U
+where
+    U: From<T>,
+{
     x.into()
 }
 
 /// A bound between two lifetimes.
-fn longer<'a, 'b: 'a>(a: &'a str, b: &'b str) -> usize {
+fn longer<'a, 'b>(a: &'a str, b: &'b str) -> usize
+where
+    'b: 'a,
+{
     a.len() + b.len()
 }
 
@@ -53,7 +67,9 @@ where
 }
 
 /// The binder on an instance head, for a blanket implementation: the generic list declares
-/// the target's variable, which synthesis cannot see because it is the target's head.
+/// the target's variable, which synthesis cannot see because it is the target's head. This
+/// block keeps the 3.x `instance given` header: its 4.0 spelling, the top-level block
+/// `Display t => Describe t`, drops the bound today (#782).
 trait Describe {
     fn describe(&self) -> String;
 }

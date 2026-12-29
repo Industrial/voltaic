@@ -27,21 +27,21 @@ A selector one field deep.
 
 ```voltaic
 ages : &[Person] -> Vec u32
-ages people = (people.iter ().map (.age)).collect ()
+ages people = (people.iter!.map (.age)).collect!
 ```
 
 Two fields deep.
 
 ```voltaic
 zips : &[Person] -> Vec Zip
-zips people = (people.iter ().map (.addr.zip)).collect ()
+zips people = (people.iter!.map (.addr.zip)).collect!
 ```
 
 Three fields deep.
 
 ```voltaic
 codes : &[Person] -> Vec u32
-codes people = (people.iter ().map (.addr.zip.code)).collect ()
+codes people = (people.iter!.map (.addr.zip.code)).collect!
 ```
 
 `doubled` is what `main` applies through a path. It uses a selector as a sort key, where
@@ -52,32 +52,17 @@ through the place, which moves and clones nothing.
 doubled : u32 -> u32
 doubled n = n * 2
 
-main : ()
 main =
-  one = Person {
-    age = 36,
-    addr = Address {
-      zip = Zip {
-        code = 22,
-      },
-    },
-  }
-  two = Person {
-    age = 24,
-    addr = Address {
-      zip = Zip {
-        code = 11,
-      },
-    },
-  }
+  one = Person age: 36 addr: (Address zip: (Zip code: 22))
+  two = Person age: 24 addr: (Address zip: (Zip code: 11))
   -- An array collected rather than a `vec!`: plan 84 §10.8 records that
-  -- `vec! \-> x` emits `vec!(x)` where rustfmt writes `vec![x]`, so
+  -- `vec x` emits `vec!(x)` where rustfmt writes `vec![x]`, so
   -- `generated_rust_is_rustfmt_clean` refuses it. Pre-existing, owed to a row
   -- that owns macro emission, and met here for the second time.
-  mut all : Vec Person = [one, two].into_iter ().collect ()
-  println! \-> "{(ages (&all)) | ?}"
-  println! \-> "{(codes (&all)) | ?}"
-  println! \-> "{(.len (zips (&all)))}"
+  all : Vec Person = [one, two].into_iter!.collect!
+  print "{(ages all) | ?}"
+  print "{(codes all) | ?}"
+  print "{(.len (zips all))}"
   -- A selector as a **sort key**, which is the position the construct is
   -- actually for: an adaptor hands the closure its argument, so the type is
   -- known and the selector needs no annotation of its own. Directly applying
@@ -85,9 +70,8 @@ main =
   -- call has nothing to infer its parameter from; that is pre-existing and
   -- true of `(.name)` too.
   (&mut all).sort_by_key (.addr.zip.code)
-  println! \-> "{(codes (&all)) | ?}"
-  mut target = one
+  print "{(codes all) | ?}"
+  target = one
   target.addr.zip.code = doubled target.addr.zip.code
-  println! \-> "{target.addr.zip.code}"
-  ()
+  print "{target.addr.zip.code}"
 ```

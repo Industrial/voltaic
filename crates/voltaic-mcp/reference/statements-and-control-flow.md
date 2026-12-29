@@ -48,7 +48,7 @@ summed xs =
     total = total + xs[i]
     i     = i + 1
   seen = 0
-  xs.iter!.for_each (\x ->
+  xs.iter!.for_each (x ->
     seen = seen + x)
   counts = vec![0]
   counts[0] = seen
@@ -109,50 +109,46 @@ reported n =
     | _       = n
   doubled chosen
 
-main : ()
 main =
-  println! \-> "{(tier 20_000)} {(tier 5_000)} {(tier 10)}"
-  println! \-> "{(settled 9)} {(settled 2)}"
-  println! \-> "{(named (Some 1))} {(named None)}"
-  println! \-> "{(graded 2_000 500)} {(graded 2_000 1)} {(graded 1 1)}"
-  println! \-> "{(reported 7)} {(reported 900)}"
-  ()
+  print "{(tier 20_000)} {(tier 5_000)} {(tier 10)}"
+  print "{(settled 9)} {(settled 2)}"
+  print "{(named (Some 1))} {(named None)}"
+  print "{(graded 2_000 500)} {(graded 2_000 1)} {(graded 1 1)}"
+  print "{(reported 7)} {(reported 900)}"
 ```
 
 ### `examples/draw_condition.vlt.md`
 
 ```voltaic
 first_or : Option i32 -> i32 -> i32
-first_or o fallback =
-  | o is Some v =
-    return v
-  fallback
+first_or (Some v) _ = v
+first_or _ fallback = fallback
 
 describe : Option i32 -> &'static str
 describe o =
-  | o is Some v && v > 2 = "big"
-  | o is Some _          = "small"
-  | _                    = "nothing"
+  | o is Some v and v > 2 = "big"
+  | o is Some _           = "small"
+  | _                     = "nothing"
 
 total : Vec i32 -> i32
 total xs =
-  mut stack = xs
-  mut sum   = 0
+  stack = xs
+  sum   = 0
   loop
-    Some v = stack.pop () else break
+    Some v = stack.pop! else break
     sum += v
   sum
 
 halve : Option i32 -> i32
-halve o =
-  Some v = o else return 0
+halve o = 'out
+  Some v = o else break 'out 0
   v / 2
 
 unwrap_nested : Option (Option i32) -> i32
 unwrap_nested o =
-  | o is y && y is Some (Some v) = v
-  | o is y && y is Some _        = -1
-  | _                            = -2
+  | o is y and y is Some (Some v) = v
+  | o is y and y is Some _        = -1
+  | _                             = -2
 
 label : Option i32 -> &'static str
 label (Some _) = "present"
@@ -162,24 +158,22 @@ doubled : Option i32 -> i32
 doubled (Some n) = n * 2
 doubled _        = 0
 
-main : ()
 main =
-  println! \-> "{(first_or (Some 7) 0)}"
-  println! \-> "{(first_or None 5)}"
-  println! \-> "{(describe (Some 9))}"
-  println! \-> "{(describe (Some 1))}"
-  println! \-> "{(describe None)}"
-  println! \-> "{(total (.to_vec ([1, 2, 3])))}"
-  println! \-> "{(halve (Some 10))}"
-  println! \-> "{(halve None)}"
-  println! \-> "{(unwrap_nested (Some (Some 4)))}"
-  println! \-> "{(unwrap_nested (Some None))}"
-  println! \-> "{(unwrap_nested None)}"
-  println! \-> "{(label (Some 1))}"
-  println! \-> "{(label None)}"
-  println! \-> "{(doubled (Some 6))}"
-  println! \-> "{(doubled None)}"
-  ()
+  print "{(first_or (Some 7) 0)}"
+  print "{(first_or None 5)}"
+  print "{(describe (Some 9))}"
+  print "{(describe (Some 1))}"
+  print "{(describe None)}"
+  print "{(total (.to_vec ([1, 2, 3])))}"
+  print "{(halve (Some 10))}"
+  print "{(halve None)}"
+  print "{(unwrap_nested (Some (Some 4)))}"
+  print "{(unwrap_nested (Some None))}"
+  print "{(unwrap_nested None)}"
+  print "{(label (Some 1))}"
+  print "{(label None)}"
+  print "{(doubled (Some 6))}"
+  print "{(doubled None)}"
 ```
 
 ### `examples/else_tail.vlt.md`
@@ -187,41 +181,37 @@ main =
 ```voltaic
 summed : Vec u64 -> u64
 summed xs =
-  mut rest  = xs
-  mut total = 0
+  rest  = xs
+  total = 0
   loop
-    Some v = (&mut rest).pop () else break
+    Some v = (&mut rest).pop! else break
     total += v
   total
 
 head_if_even : &[u64] -> Option u64
-head_if_even xs =
-  Some head = xs.first () else return None
-  | *head % 2 == 0 =
-    return Some $ *head
-  None
+head_if_even xs = 'found
+  Some head = xs.first! else break 'found None
+  | *head % 2 == 0 = Some $ *head
+  | _              = None
 
 labelled : Option u64 -> &'static str
-labelled held =
+labelled held = 'out
   Some n = held else
-    println! \-> "nothing to label"
-    return "none"
-  | n > 10 =
-    return "big"
-  "small"
+    print "nothing to label"
+    break 'out "none"
+  | n > 10 = "big"
+  | _      = "small"
 
 parsed : &str -> u64
-parsed text =
-  Ok n = (text.parse () : Result u64 _) else return 0
+parsed text = 'out
+  Ok n = (text.parse! : Result u64 _) else break 'out 0
   n
 
-main : ()
 main =
-  println! \-> "{(summed ([1, 2, 3] : Vec u64))}"
-  println! \-> "{(.unwrap_or 0 (head_if_even (&[1, 4, 5])))} {(.unwrap_or 0 (head_if_even (&[])))}"
-  println! \-> "{(labelled (Some 20))} {(labelled (Some 2))} {(labelled None)}"
-  println! \-> "{(parsed "41")} {(parsed "nope")}"
-  ()
+  print "{(summed ([1, 2, 3] : Vec u64))}"
+  print "{(.unwrap_or 0 (head_if_even (&[1, 4, 5])))} {(.unwrap_or 0 (head_if_even (&[])))}"
+  print "{(labelled (Some 20))} {(labelled (Some 2))} {(labelled None)}"
+  print "{(parsed "41")} {(parsed "nope")}"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/expressions.vlt.md` (section `lexical-structure`), `examples/control.vlt.md` (section `expressions`), `examples/case.vlt.md` (section `patterns`), `examples/guards.vlt.md` (section `patterns`).

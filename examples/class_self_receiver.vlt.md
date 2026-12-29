@@ -19,14 +19,9 @@ data Tally
     bump : u32 -> ()
     bump k =
       n += k
-      ()
 
-main : ()
 main =
-  mut t = Tally {
-    n = 1,
-  }
+  t = Tally n: 1
   t.bump 2
-  println! \-> "{t.total ()}"
-  ()
+  print "{t.total!}"
 ```

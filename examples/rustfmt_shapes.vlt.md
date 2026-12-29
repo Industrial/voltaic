@@ -10,19 +10,17 @@ when the chain starts the line, as it does for a function's tail.
 
 ```voltaic
 counted : &Vec i32 -> usize
-counted xs = ((xs.iter ().filter (\x -> matches!(x, &1 | &2))).map (\x -> x + 1)).count ()
+counted xs = ((xs.iter!.filter (x -> matches!(x, &1 | &2))).map (x -> x + 1)).count!
 
-main : ()
 main =
   values        = vec![1, 2, 3]
-  kept          = ((values.iter ().filter (\x -> matches!(x, &1 | &2))).map (\x -> x + 1)).count ()
+  kept          = ((values.iter!.filter (x -> matches!(x, &1 | &2))).map (x -> x + 1)).count!
   alpha_one     = 1
   bravo_two     = 2
   charlie_three = 3
   delta_four    = 4
   echo_five     = 5
   foxtrot_six   = 6
-  println! \-> "{} {} {} {} {} {}" \-> alpha_one \-> bravo_two \-> charlie_three \-> delta_four \-> echo_five \-> foxtrot_six
-  println! \-> "{kept} {(counted &values)}"
-  ()
+  print "{} {} {} {} {} {}" alpha_one bravo_two charlie_three delta_four echo_five foxtrot_six
+  print "{kept} {(counted values)}"
 ```

@@ -15,9 +15,8 @@ and [Patterns](patterns.md)).
 `unsafe` is written only in a `rust` block in Voltaic 4, and so are `union`,
 `extern` blocks and `static`: the construct sits in a `rust """` item as the
 Rust it is, and the `data` it is about, and the calls to its methods, stay
-Voltaic. The sample below is the 3.x spelling, `unsafe class` and
-`unsafe instance`, which builds until 4.0.0 refuses it and `voltaic migrate`
-moves into a `rust` block (`examples/unsafe_class_v4.vlt.md` is the 4.0 form):
+Voltaic. The 3.x spelling, `unsafe class` and `unsafe instance`, is refused
+in 4.0, and `voltaic migrate` moves it into a `rust` block like this one:
 
 {{#include ../../../examples/unsafe_class.vlt.md:2:}}
 

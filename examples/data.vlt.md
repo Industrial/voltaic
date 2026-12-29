@@ -22,7 +22,8 @@ A single-field tuple struct, written both ways. `newtype` carries `#[repr(transp
 [Doc 47](<../docs/47 - 53 - Declaration Hygiene.md>) is the distinction.
 
 ```voltaic
-newtype Meters = Meters f64
+@repr transparent
+data Meters f64
 
 data Celsius f64
 ```
@@ -64,13 +65,11 @@ The marker has nothing to read, so it is used by being taken.
 label : Marker -> &'static str
 label _ = "marker"
 
-main : ()
 main =
-  println! \-> "{(describe Close)}"
-  println! \-> "{(describe Click)}"
-  println! \-> "{(depth (Meters 5.0))}"
-  println! \-> "{(depth (Meters 1.5))}"
-  println! \-> "{(warmer (Celsius 20.0))}"
-  println! \-> "{(label Marker)}"
-  ()
+  print "{(describe Close)}"
+  print "{(describe Click)}"
+  print "{(depth (Meters 5.0))}"
+  print "{(depth (Meters 1.5))}"
+  print "{(warmer (Celsius 20.0))}"
+  print "{(label Marker)}"
 ```

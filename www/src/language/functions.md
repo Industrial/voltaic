@@ -2,9 +2,6 @@
 
 {{#include ../../../examples/application.vlt.md:2:}}
 
-*The samples on this page are still written in the 3.x spelling until the examples cross
-to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
-
 ## Signature, then definition — and the signature is optional
 
 {{#include ../../../examples/inferred.vlt.md:2:}}

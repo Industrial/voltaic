@@ -18,14 +18,14 @@ A variant with no payload still has its message.
 
 ```voltaic
 shown : &ConfigError -> String
-shown e = format! \-> "{e}"
+shown e = format "{e}"
 ```
 
 The `Error` impl lets the type coerce to a `Box<dyn Error>`.
 
 ```voltaic
-boxed : ConfigError -> Box (dyn std::error::Error)
-boxed e = Box::new e
+boxed : ConfigError -> Box (dyn std.error.Error)
+boxed e = Box.new e
 ```
 
 A derive list on an error type is merged with the `Debug` the `Error` impl needs, so
@@ -38,19 +38,17 @@ data FetchError
   | Refused "refused"
 
 retried : &FetchError -> bool
-retried e = e.clone () == Timeout 5
+retried e = e.clone! == Timeout 5
 ```
 
 A variant converting from another error has no `data` form: those conversions come from
 the effect row.
 
 ```voltaic
-main : ()
 main =
-  println! \-> "{(shown (&Missing (String::from "root")))}"
-  println! \-> "{(shown (&Invalid (String::from "x") 12))}"
-  println! \-> "{(shown (&Closed))}"
-  println! \-> "{(boxed (Closed))}"
-  println! \-> "{(retried (&Timeout 5))} {(retried (&Refused))} {(Timeout 5)}"
-  ()
+  print "{(shown (&Missing (String.from "root")))}"
+  print "{(shown (&Invalid (String.from "x") 12))}"
+  print "{(shown (&Closed))}"
+  print "{(boxed (Closed))}"
+  print "{(retried (&Timeout 5))} {(retried (&Refused))} {(Timeout 5)}"
 ```

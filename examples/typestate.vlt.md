@@ -26,27 +26,20 @@ data DoorState s => Door s
   -- A member outside a state block is generic over the state:
   -- `impl<S: DoorState> Door<S>`.
   label : String
-  label = name.clone ()
+  label = name.clone!
 
   Door Closed
     open : Self -> Door Open
-    open = Door {
-      name = it.name,
-      opened = it.opened + 1,
-    }
+    open = Door
+      name: it.name
+      opened: it.opened + 1
 
   Door Open
     close : Self -> Door Closed
-    close = Door {
-      name = it.name,
-      opened = it.opened,
-    }
+    close = Door name: it.name opened: it.opened
 
 shut : String -> Door Closed
-shut name = Door {
-  name,
-  opened = 0,
-}
+shut name = Door name: name opened: 0
 ```
 
 A record pattern needs no `..` for the marker: the emitter adds it.
@@ -55,15 +48,13 @@ A record pattern needs no `..` for the marker: the emitter adds it.
 times : DoorState s => &Door s -> u32
 times (Door { opened }) = *opened
 
-main : ()
 main =
-  door = shut $ "front".to_string ()
-  println! \-> "{door.label ()} is closed"
-  opened = door.open ()
-  println! \-> "{opened.label ()} is open"
-  closed = opened.close ()
-  println! \-> "{closed.label ()} opened {(times (&closed))} time"
-  bare = (String::new (), 0u32)
-  println! \-> "{(std::mem::size_of_val (&closed) == std::mem::size_of_val (&bare))}"
-  ()
+  door = shut $ "front".to_string!
+  print "{door.label!} is closed"
+  opened = door.open!
+  print "{opened.label!} is open"
+  closed = opened.close!
+  print "{closed.label!} opened {(times (&closed))} time"
+  bare = (String.new!, 0u32)
+  print "{(std.mem.size_of_val (&closed) == std.mem.size_of_val (&bare))}"
 ```

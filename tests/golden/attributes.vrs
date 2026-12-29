@@ -15,7 +15,7 @@ struct Point {
     y: f64,
 }
 
-/// On a `newtype` the derive comes first, then the `#[repr(transparent)]` the emitter adds,
+/// With `@repr transparent` the derive comes first, then the `#[repr(transparent)]`,
 /// then the struct.
 #[derive(Debug, Clone, PartialEq)]
 #[repr(transparent)]

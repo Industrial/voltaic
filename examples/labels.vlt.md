@@ -12,12 +12,10 @@ transfer from to amount = from * 100 + to * 10 + amount
 scaled : u64 -> u64 -> u64
 scaled factor n = factor * n
 
-main : ()
 main =
   every  = transfer from: 1 to: 2 amount: 3
   some   = transfer 4 to: 5 6
   triple = scaled factor: 3
   twelve = triple 4
-  println! \-> "{every} {some} {twelve}"
-  ()
+  print "{every} {some} {twelve}"
 ```

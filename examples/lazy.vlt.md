@@ -10,20 +10,18 @@ produced. [Doc 116](<../docs/116 - 118 - Opt-in Laziness.md>) is the design.
 ```voltaic
 expensive : u64 -> u64
 expensive n =
-  println! \-> "computing {n} squared"
+  print "computing {n} squared"
   n * n
 
-main : ()
 main =
   @lazy
   answer = expensive 7
-  println! \-> "nothing computed yet"
-  println! \-> "first use: {answer}"
-  println! \-> "second use: {answer + 1}"
+  print "nothing computed yet"
+  print "first use: {answer}"
+  print "second use: {answer + 1}"
   doubled = answer * 2
-  println! \-> "third use: {doubled}"
+  print "third use: {doubled}"
   @lazy
-  shout = "lazy".to_uppercase ()
-  println! \-> "{(shout.len ())} letters in {(&shout)}"
-  ()
+  shout = "lazy".to_uppercase!
+  print "{(shout.len!)} letters in {(&shout)}"
 ```

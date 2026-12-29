@@ -396,8 +396,8 @@ fn the_generated_rust_always_parses() {
   // and `crates/voltaic-cli/tests/ui/lift_template.vlt.md`. The bound said three
   // files and 27 until the literate conversion (#488) shifted the draw to 28 and
   // showed that the fourth had been carrying a fence all along. Batch 5 (#524)
-  // added three: `examples/extern_export_v4.vlt.md` and
-  // `examples/unsafe_class_v4.vlt.md` hold their hatched items in `rust """`
+  // added three: `examples/extern_export.vlt.md` and
+  // `examples/unsafe_class.vlt.md` hold their hatched items in `rust """`
   // items, and `crates/voltaic-cli/tests/ui/macro_ambiguous.vlt.md` is counted
   // with them, so the ceiling is 7 files × 9 inputs, 63.
   assert!(

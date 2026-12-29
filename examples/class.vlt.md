@@ -3,7 +3,8 @@
 `class` is Rust's `trait`. A type implements one by listing the class under its `data`
 declaration with the members' equations, and the program prints from each, so a receiver
 derived wrongly fails to compile and a default method that did not reach the trait prints
-the wrong word. [Doc 96](<../docs/96 - 98 - Structural Classes.md>) is the design.
+the wrong word. A trait named by path, like `std.fmt.Display`, needs no import.
+[Doc 96](<../docs/96 - 98 - Structural Classes.md>) is the design.
 
 ```voltaic
 data Square
@@ -20,8 +21,12 @@ data Square
     describe = "a square"
 
   Container
-    first : &Self -> Self::Item
+    first : &Self -> Self.Item
     first = side
+
+  std.fmt.Display
+    fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+    fmt it f = write f "square of {it.side}"
 
 data Circle
   radius f64
@@ -66,7 +71,7 @@ class Container
 
   type Pair<T>
 
-  first : &Self -> Self::Item
+  first : &Self -> Self.Item
 ```
 
 A square holds its side.
@@ -84,32 +89,22 @@ and keeps its `pub` and its attributes.
 pub const CORNERS Square : u32 = 4
 ```
 
-A trait named by path needs no import.
+The program prints each member, and the square through its `Display`.
 
 ```voltaic
-instance std::fmt::Display Square
-  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt it f = write! \-> f \-> "square of {it.side}"
-
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  c = Circle {
-    radius = 1.0,
-  }
-  println! \-> "{(.area s)}"
-  println! \-> "{(.describe s)}"
-  println! \-> "{(.perimeter s)}"
-  println! \-> "{(.first s)}"
-  println! \-> "{(.area c)}"
-  println! \-> "{(.describe c)}"
+  s = Square side: 2.0
+  c = Circle radius: 1.0
+  print "{(.area s)}"
+  print "{(.describe s)}"
+  print "{(.perimeter s)}"
+  print "{(.first s)}"
+  print "{(.area c)}"
+  print "{(.describe c)}"
   -- An associated constant, reached through the type. A tight `::` is a path
   -- (doc 18 §5.2), so this needs nothing new.
-  println! \-> "{Square::SIDES}"
-  println! \-> "{Circle::SIDES}"
-  println! \-> "{s}"
-  println! \-> "{Square::CORNERS}"
-  ()
+  print "{Square.SIDES}"
+  print "{Circle.SIDES}"
+  print "{s}"
+  print "{Square.CORNERS}"
 ```

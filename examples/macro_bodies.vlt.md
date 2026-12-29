@@ -7,20 +7,19 @@ the inline-Rust hatch. Inside a body nothing is Voltaic: `--`, `~` and `{…}` m
 Rust says they mean, and a `//` comment is a Rust comment that reaches the `.vrs`.
 
 ```voltaic
-main : ()
 main =
   -- The bracket kind is preserved: `vec![…]`, `matches!(…)`, `format! {…}`.
   sizes = vec![1, 2, 3]
   ready  = matches!(Some(3), Some(n) if n > 2)
   braced = format! { "{}{}", 4, 5 }
-  n      = sizes.len ()
-  m      = braced.len ()
-  println! \-> "{n} {ready} {m}"
+  n      = sizes.len!
+  m      = braced.len!
+  print "{n} {ready} {m}"
 
-  -- An item, which `\->` cannot carry because an argument is an expression.
+  -- An item, which no macro argument can carry because an argument is an expression.
   thread_local! { static MODE: std::cell::Cell<u8> = const { std::cell::Cell::new(7) }; }
-  mode = MODE.get ()
-  println! \-> "{mode}"
+  mode = MODE.get!
+  print "{mode}"
 
   -- The indented form becomes `format! { … }`, its comment kept.
   indented = format!
@@ -28,7 +27,6 @@ main =
     "{}-{}",
     6,
     7
-  k = indented.len ()
-  println! \-> "{k}"
-  ()
+  k = indented.len!
+  print "{k}"
 ```

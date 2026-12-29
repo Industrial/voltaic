@@ -22,29 +22,27 @@ class crosses from the first byte into the second.
 show : &[u8] -> ()
 show bytes =
   | bytes is <<4:4, ihl:4, _:8, total:16, _:16, flags:3, fragment:13, ttl:8, protocol:8, _:16, source:32, destination:32, options @ ..>> =
-    println! \-> "IPv4, header of {ihl} words, {total} bytes in all"
-    println! \-> "flags {flags}, fragment offset {fragment}"
-    println! \-> "ttl {ttl}, protocol {protocol}"
-    println! \-> "from {(dotted source)} to {(dotted destination)}"
-    println! \-> "{(options.len ())} bytes after the header"
-  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = println! \-> "IPv6, traffic class {traffic}"
-  | bytes is <<version:4, _:4, ..>>                                                                                                      = println! \-> "not IP: version {version}"
-  | _                                                                                                                                    = println! \-> "empty"
+    print "IPv4, header of {ihl} words, {total} bytes in all"
+    print "flags {flags}, fragment offset {fragment}"
+    print "ttl {ttl}, protocol {protocol}"
+    print "from {(dotted source)} to {(dotted destination)}"
+    print "{(options.len!)} bytes after the header"
+  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = print "IPv6, traffic class {traffic}"
+  | bytes is <<version:4, _:4, ..>>                                                                                                      = print "not IP: version {version}"
+  | _                                                                                                                                    = print "empty"
 
 dotted : u32 -> String
 dotted address =
-  octets = address.to_be_bytes ()
-  format! \-> "{(octets[0])}.{(octets[1])}.{(octets[2])}.{(octets[3])}"
+  octets = address.to_be_bytes!
+  format "{(octets[0])}.{(octets[1])}.{(octets[2])}.{(octets[3])}"
 
-main : ()
 main =
-  mut packet : Vec u8 = Vec::new ()
+  packet : Vec u8 = Vec.new!
   packet.extend ([0x45, 0x00, 0x00, 0x54, 0x1c, 0x46, 0x40, 0x00])
   packet.extend ([0x40, 0x01, 0xb1, 0xe6, 0xc0, 0xa8, 0x00, 0x01])
   packet.extend ([0xc0, 0xa8, 0x00, 0xc7, 0xde, 0xad])
-  show $ &packet
+  show $ packet
   show $ &[0x6b, 0x80, 0x00, 0x00]
   show $ &[0x20]
   show $ &[]
-  ()
 ```

@@ -5,9 +5,6 @@ boilerplate around them.
 
 {{#include ../../../examples/errors.vlt.md:2:}}
 
-*The samples on this page are still written in the 3.x spelling until the examples cross
-to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
-
 ## Errors propagate by default
 
 {{#include ../../../examples/propagate.vlt.md:2:}}
@@ -73,19 +70,17 @@ not coerce.
 
 A variant with one field introduced by `from`,
 `| Parse from std.num.ParseIntError "not a number: {0}"`, also writes the
-`From` conversion propagation needs. The dedicated `errors` declaration that
-`examples/errors.vlt.md` at the top of this chapter uses is the 3.x spelling of
-the same type; it is retired in Voltaic 4 and `voltaic migrate` respells it as
-`data`.
+`From` conversion propagation needs. The dedicated `errors` declaration of 3.x
+is retired in Voltaic 4, and `voltaic migrate` respells it as `data`.
 
 ## An unwritten error type is inferred
 
 {{#include ../../../examples/error_union.vlt.md:2:}}
 
-A function with no written signature whose `?` sites raise several error types
+A function with no written signature whose fallible calls raise several error types
 gets one generated enum, named after it: `load` above returns
 `Result<u16, LoadError>`, and `LoadError` has a variant per member (`Parse`,
-`Range`, `ParseInt`), a `From` impl per member so each `?` converts unchanged,
+`Range`, `ParseInt`), a `From` impl per member so each error converts unchanged,
 and `Display` and `std::error::Error`. One member is the error itself, and a
 callee's union is one variant of its caller's. Write the error type and it is
 respected.

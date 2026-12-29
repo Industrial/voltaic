@@ -16,9 +16,9 @@ frame whose 24-bit length is little-endian and whose sequence number is big-endi
 ```voltaic
 show : &[u8] -> ()
 show bytes =
-  | bytes is <<0x4D42:16/le, size:32/le, _:32, offset:32/le, ..>> = println! \-> "BMP, {size} bytes, pixels at {offset}"
-  | bytes is <<kind:8, length:24/le, sequence:16/be, ..>>         = println! \-> "frame {kind}, {length} bytes, sequence {sequence}"
-  | _                                                             = println! \-> "too short"
+  | bytes is <<0x4D42:16/le, size:32/le, _:32, offset:32/le, ..>> = print "BMP, {size} bytes, pixels at {offset}"
+  | bytes is <<kind:8, length:24/le, sequence:16/be, ..>>         = print "frame {kind}, {length} bytes, sequence {sequence}"
+  | _                                                             = print "too short"
 ```
 
 The same layout, built: a construction packs a field as a pattern reads it.
@@ -30,14 +30,12 @@ bmp size offset = <<0x4D42:16/le, size:32/le, 0:32, offset:32/le>>
 frame : u8 -> u32 -> u16 -> &[u8] -> Vec u8
 frame kind length sequence body = <<kind:8, length:24/le, sequence:16/be, body>>
 
-main : ()
 main =
   head = bmp 70 54
-  println! \-> "{head | 02x?}"
+  print "{head | 02x?}"
   show $ &head
   sent = frame 7 0x010203 0x0A0B $ &[0xff]
-  println! \-> "{sent | 02x?}"
-  show $ &sent
+  print "{sent | 02x?}"
+  show $ sent
   show $ &[0x42]
-  ()
 ```

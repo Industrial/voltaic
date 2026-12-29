@@ -9,10 +9,6 @@
 
 use std::fmt::Debug;
 
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-#[repr(transparent)]
-struct Meters(f64);
-
 #[derive(Debug)]
 struct Counter {
     value: u32,
@@ -85,9 +81,13 @@ trait Scale<T> {
     fn times(&self, __vlt_a1: T) -> f64;
 }
 
-/// Two instances for one type, differing in the argument. The last name in the head is the
-/// implementing type, so it reads in the order of the `impl Scale<f64> for Meters` it
-/// becomes. Which applies at a call is chosen by rustc from the argument's type.
+/// Two instances for one type, differing in the argument. Each is a block under the type,
+/// headed by the class and its argument, and becomes `impl Scale<f64> for Meters`. Which
+/// applies at a call is chosen by rustc from the argument's type.
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+#[repr(transparent)]
+struct Meters(f64);
+
 impl Scale<f64> for Meters {
     fn times(&self, k: f64) -> f64 {
         self.0 * k

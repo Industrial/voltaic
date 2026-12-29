@@ -196,12 +196,25 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
 }
 
 /// The same comparison over `examples/`, which is the corpus a surface addition
-/// is required to extend.
+/// is required to extend: the **g4** blob against the tree.
 ///
-/// The crates above are all generation 1 today, so they exercise none of
-/// generation 2's additions — `examples/ladder.vlt.md` and `examples/else_tail.vlt.md`
-/// are the only `.vlt` in the repository that do. Without this the test above
-/// would pass with a blob that had never seen a ladder.
+/// This was the g2 blob's test until the examples were written in the 4.0
+/// spelling (batch 9 of doc 138). The frozen g2 blob reads 3.x only, so it can
+/// no longer parse them, and the g2 comparison over the crates above has been
+/// empty since batch 8C. The g4 blob is the compiler that reads this corpus, so
+/// it is the one held to it. Comparing g2 against the few examples it can still
+/// read was the other choice: it would compare a shrinking, unchosen subset and
+/// say nothing about the blob that bootstraps the tree. The g2 blob is retired
+/// with #504.
+///
+/// It also replaces the test that ran the 4.0 default pass over the staged
+/// examples first (doc 142 §5.2 step 8): with the examples in 4.0 spelling there
+/// is nothing left for that pass to rewrite, so the examples are compared as
+/// they are.
+///
+/// `examples/ladder.vlt.md` and `examples/else_tail.vlt.md` are the witnesses
+/// that the corpus holds generation 2's additions, which the crates exercise
+/// too now; they stay as a check that the staging reached the corpus at all.
 ///
 /// # Why the corpus is staged rather than pointed at
 ///
@@ -218,7 +231,7 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
 /// stops compiling drops out of this corpus loudly — `examples.rs`'s
 /// `every_example_has_a_golden_expectation` fails first.
 #[test]
-fn the_g2_blob_and_the_tree_agree_on_the_examples() {
+fn the_g4_blob_and_the_tree_agree_on_the_examples() {
   let root = workspace_root();
   let staged = root.join("target/turn-corpus");
   let _ = std::fs::remove_dir_all(&staged);
@@ -241,50 +254,25 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
     if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
       continue;
     }
-    let text = std::fs::read_to_string(&path).expect("should read an example");
-    std::fs::write(staged.join(&name), armed(&text, name.ends_with(".vlt.md")))
-      .expect("should stage an example");
+    std::fs::copy(&path, staged.join(&name)).expect("should stage an example");
     count += 1;
   }
   assert!(
     count > 40,
-    "staged only {count} examples; the corpus should be every example with a golden, \
-     and there are 47 of those"
+    "staged only {count} examples; the corpus should be every example with a golden"
   );
   for witness in ["ladder", "else_tail"] {
     assert!(
       staged.join(format!("{witness}.vlt")).exists()
         || staged.join(format!("{witness}.vlt.md")).exists(),
-      "examples/{witness}.vlt.md is the only thing in the repository exercising one of \
-       generation 2's additions, and it is not in the staged corpus — so this test \
-       would pass with a blob that had never seen it"
+      "examples/{witness}.vlt.md is not in the staged corpus, so the staging missed \
+       the examples this test exists to compare"
     );
   }
 
-  let mine = generate("turn-g2-examples", &staged, |v, o| by_blob("g2", v, o));
-  let theirs = generate("turn-tree-examples", &staged, by_tree);
-  agree("examples", "g2", &mine, &theirs);
-}
-
-/// An example as the g2 blob must read it: under `@!voltaic::propagate`.
-///
-/// From #513 every file propagates its errors with no attribute, and the frozen g2
-/// blob reads 3.x, where only a file carrying the attribute does. The example says
-/// nothing about it, so it is staged armed — at the head of a plain file, or of the
-/// first code block of a page — and both compilers read the same program: the tree
-/// ignores the attribute (it only warns), and the blob propagates as the tree does.
-fn armed(text: &str, literate: bool) -> String {
-  const ATTRIBUTE: &str = "@!voltaic::propagate\n\n";
-  if !literate {
-    return format!("{ATTRIBUTE}{text}");
-  }
-  match text.find("```voltaic\n") {
-    Some(at) => {
-      let head = at + "```voltaic\n".len();
-      format!("{}{ATTRIBUTE}{}", &text[..head], &text[head..])
-    }
-    None => text.to_string(),
-  }
+  let mine = generate("turn-g4-examples", &staged, |v, o| by_blob("g4", v, o));
+  let theirs = generate("turn-tree4-examples", &staged, by_tree);
+  agree("examples", "g4", &mine, &theirs);
 }
 
 /// Doc 142 §5.2 step 8: the g4 blob is the tree too, over every ported crate.
@@ -313,119 +301,4 @@ fn the_g4_blob_and_the_tree_agree_on_every_ported_crate() {
     let theirs = generate(&format!("turn-tree4-{name}"), &vlt, by_tree);
     agree(name, "g4", &mine, &theirs);
   }
-}
-
-/// The `voltaic` binary that runs the migrator, which this crate cannot name
-/// with `CARGO_BIN_EXE_*`: `VOLTAIC_BIN`, or the workspace's debug build.
-fn voltaic() -> PathBuf {
-  let bin = std::env::var_os("VOLTAIC_BIN")
-    .map(PathBuf::from)
-    .unwrap_or_else(|| workspace_root().join("target/debug/voltaic"));
-  assert!(
-    bin.is_file(),
-    "{} is missing: build it with `cargo build -p voltaic-cli`, or name one in \
-     VOLTAIC_BIN. It runs the 4.0 default pass over the staged examples.",
-    bin.display()
-  );
-  bin
-}
-
-/// Doc 142 §5.2 step 8: the g4 blob and the tree agree on the examples **as the
-/// 4.0 default pass rewrites them**, which is the corpus no ported crate spells
-/// yet at T1.
-///
-/// The examples with a golden are staged and the default pass is run over them
-/// in place. A refused file keeps the prefix of rewrites that passed, which is a
-/// gated program too, so it stays in the corpus. The staging directory is under
-/// `TMPDIR` and must be **outside the repository**: `AGENTS.md`'s `TMPDIR` trap,
-/// where a scratch tree inside it inherits `rustfmt.toml` and git reports nothing.
-#[test]
-fn the_g4_blob_and_the_tree_agree_on_the_4_0_examples() {
-  let root = workspace_root();
-  let staged =
-    std::env::temp_dir().join(format!("voltaic-turn-g4-examples-{}", std::process::id()));
-  let canonical_root = root.canonicalize().expect("the workspace root");
-  let _ = std::fs::remove_dir_all(&staged);
-  std::fs::create_dir_all(&staged).expect("should create the staging directory");
-  assert!(
-    !staged
-      .canonicalize()
-      .expect("the staging directory")
-      .starts_with(&canonical_root),
-    "{} is inside the repository; point TMPDIR outside it (devenv.nix sets \
-     $HOME/.cache/voltaic/tmp)",
-    staged.display()
-  );
-
-  let mut count = 0;
-  for entry in std::fs::read_dir(root.join("examples")).expect("should read examples/") {
-    let path = entry.expect("should read an examples/ entry").path();
-    let name = path
-      .file_name()
-      .expect("an entry has a name")
-      .to_string_lossy()
-      .to_string();
-    let Some(stem) = name
-      .strip_suffix(".vlt.md")
-      .or_else(|| name.strip_suffix(".vlt"))
-    else {
-      continue;
-    };
-    if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
-      continue;
-    }
-    std::fs::copy(&path, staged.join(&name)).expect("should stage an example");
-    count += 1;
-  }
-  assert!(count > 40, "staged only {count} examples");
-  let before: Vec<(PathBuf, String)> = staged_sources(&staged);
-
-  let run = Command::new(voltaic())
-    .arg("migrate")
-    .arg(&staged)
-    .current_dir(&root)
-    .output()
-    .expect("should run voltaic migrate");
-  let after = staged_sources(&staged);
-  let rewritten = before
-    .iter()
-    .zip(&after)
-    .filter(|(a, b)| a.1 != b.1)
-    .count();
-  assert!(
-    rewritten > count / 2,
-    "the 4.0 default pass rewrote only {rewritten} of {count} staged examples, so this \
-     would compare the blobs on mostly 3.x text:\n{}",
-    String::from_utf8_lossy(&run.stdout)
-  );
-  for entry in std::fs::read_dir(&staged).expect("should read the staging directory") {
-    let path = entry.expect("a staged entry").path();
-    if path.extension().is_some_and(|e| e == "migrate4") {
-      std::fs::remove_file(&path).expect("should remove a ledger");
-    }
-  }
-
-  let mine = generate("turn-g4-examples", &staged, |v, o| by_blob("g4", v, o));
-  let theirs = generate("turn-tree4-examples", &staged, by_tree);
-  agree("4.0 examples", "g4", &mine, &theirs);
-  let _ = std::fs::remove_dir_all(&staged);
-}
-
-/// Every staged source with its text, sorted by path.
-fn staged_sources(dir: &Path) -> Vec<(PathBuf, String)> {
-  let mut found: Vec<(PathBuf, String)> = std::fs::read_dir(dir)
-    .expect("should read the staging directory")
-    .flatten()
-    .map(|e| e.path())
-    .filter(|p| {
-      let name = p.to_string_lossy();
-      name.ends_with(".vlt") || name.ends_with(".vlt.md")
-    })
-    .map(|p| {
-      let text = std::fs::read_to_string(&p).expect("should read a staged source");
-      (p, text)
-    })
-    .collect();
-  found.sort();
-  found
 }

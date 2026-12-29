@@ -40,14 +40,14 @@ Links with no arguments chain with nothing between them.
 
 ```voltaic
 bits_of : &str -> u32
-bits_of s = s.len ().count_ones ()
+bits_of s = s.len!.count_ones!
 ```
 
 A mixed chain: only the receiver of the link with arguments needs brackets.
 
 ```voltaic
 trimmed_width : &str -> usize
-trimmed_width s = (s.trim ().replacen "a" "bb" 1).len ()
+trimmed_width s = (s.trim!.replacen "a" "bb" 1).len!
 ```
 
 A hole in an argument makes a closure with the receiver still first: `base.wrapping_add _`
@@ -62,14 +62,12 @@ bumped =
   add        = base.wrapping_add _
   add 5
 
-main : ()
 main =
-  println! \-> "{(raised 1)} {(raised 9)}"
-  println! \-> "{(clamped 1)} {(clamped 5)} {(clamped 99)}"
-  println! \-> "{(.unwrap_or 99 (located "high"))} {(.unwrap_or 99 (located "zzz"))}"
-  println! \-> "{(narrowed 1)} {(narrowed 5)} {(narrowed 99)}"
-  println! \-> "{(bits_of "abc")} {(bits_of "")}"
-  println! \-> "{(trimmed_width "  a  ")} {(trimmed_width "xyz")}"
-  println! \-> "{bumped}"
-  ()
+  print "{(raised 1)} {(raised 9)}"
+  print "{(clamped 1)} {(clamped 5)} {(clamped 99)}"
+  print "{(.unwrap_or 99 (located "high"))} {(.unwrap_or 99 (located "zzz"))}"
+  print "{(narrowed 1)} {(narrowed 5)} {(narrowed 99)}"
+  print "{(bits_of "abc")} {(bits_of "")}"
+  print "{(trimmed_width "  a  ")} {(trimmed_width "xyz")}"
+  print "{bumped}"
 ```

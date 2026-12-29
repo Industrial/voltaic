@@ -16,9 +16,7 @@ wider bytes =
   | bytes is <<one:8, two:8, three:8, four:8, five:8, six:8, seven:8, eight:8, nine:8>> = one as u32 + nine as u32
   | _                                                                                   = 0
 
-main : ()
 main =
-  println! \-> "{(wide (&[1, 2, 3, 4, 5, 6, 7, 8]))}"
-  println! \-> "{(wider (&[1, 2, 3, 4, 5, 6, 7, 8, 9]))}"
-  ()
+  print "{(wide (&[1, 2, 3, 4, 5, 6, 7, 8]))}"
+  print "{(wider (&[1, 2, 3, 4, 5, 6, 7, 8, 9]))}"
 ```

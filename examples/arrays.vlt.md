@@ -15,7 +15,7 @@ zeros = [0u8; 4]
 The count can be a `const` as well as a literal.
 
 ```voltaic
-const WIDTH : usize = 3
+WIDTH : usize = 3
 
 row : [i32; 3]
 row = [7; WIDTH]
@@ -43,7 +43,7 @@ A growable repeat is `vec![0; n]`, an ordinary macro call, or a repeat ascribed 
 
 ```voltaic
 total : usize
-total = (zeros ()).len () + (row ()).len () + (growable ()).len ()
+total = (zeros!).len! + (row!).len! + (growable!).len!
 ```
 
 `(..)` is the full range, passed like any other argument. A link with arguments ends a
@@ -52,21 +52,19 @@ method chain, so the call it continues is bracketed.
 ```voltaic
 drained : Vec u32 -> Vec u32
 drained v =
-  mut w = v
-  (w.drain (..)).collect ()
+  w = v
+  (w.drain (..)).collect!
 
-main : ()
 main =
-  println! \-> "{(.len (zeros ()))}"
+  print "{(.len (zeros!))}"
   -- Bound rather than interpolated so the `) [ «int» ]` run stays visible to
   -- `construct_coverage` — see the note in `examples/expressions.vlt.md`.
-  first = (row ())[0]
-  println! \-> "{first}"
-  println! \-> "{(.len (growable ()))}"
-  println! \-> "{(grid ())[1][0]}"
-  println! \-> "{(.len (lists ()))}"
-  println! \-> "{(total ())}"
-  kept = drained $ (1..4).collect ()
-  println! \-> "{(.len kept)}"
-  ()
+  first = (row!)[0]
+  print "{first}"
+  print "{(.len (growable!))}"
+  print "{(grid!)[1][0]}"
+  print "{(.len (lists!))}"
+  print "{(total!)}"
+  kept = drained $ (1..4).collect!
+  print "{(.len kept)}"
 ```

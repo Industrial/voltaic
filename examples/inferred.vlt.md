@@ -15,8 +15,6 @@ doubled n = scaled n
 
 quadrupled n = doubled $ doubled n
 
-main : ()
 main =
-  println! \-> "{(quadrupled 3)}"
-  ()
+  print "{(quadrupled 3)}"
 ```

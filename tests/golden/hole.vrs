@@ -8,7 +8,7 @@
 //! design.
 //!
 //! `_` has four jobs, and position decides between them: in an argument it is a hole, in a
-//! pattern a wildcard, in a type Rust's inferred type, and as the target of `:=` Rust's
+//! pattern a wildcard, in a type Rust's inferred type, and as the target of `=` Rust's
 //! discard. `main` writes three of them.
 
 use std::cmp::max;
@@ -75,10 +75,10 @@ fn main() {
     // §11.1 lists exactly that as permanently unknown-arity.
     let floor = |__vlt_1| max(__vlt_1, 0);
 
-    // The `:=` discard, which is the one expression position where `_` keeps its
-    // old meaning. It emits Rust's own `_ = …`, and it is here so that the
+    // The `=` discard, which is the one expression position where `_` keeps its
+    // old meaning. It emits Rust's `let _ = …`, and it is here so that the
     // distinction is in the corpus rather than only in a comment.
-    _ = pick(1, 2);
+    let _ = pick(1, 2);
 
     println!(
         "{} {trimmed:?} {:?} {} {shifted} {}",

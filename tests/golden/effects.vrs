@@ -2,7 +2,7 @@
 //!
 //! An effect is a `class` whose members take `&Self` or `&mut Self`: those members are its
 //! operations, and code calls them by their bare names, with no receiver. A handler is any
-//! value of a type with an instance of the class, and `with h` runs the code indented below
+//! value of a type with an instance of the class, and `do h` runs the code indented below
 //! it under that handler.
 //! [Doc 114](<../docs/114 - 116 - User-Declared Effects.md>) is the design.
 //!

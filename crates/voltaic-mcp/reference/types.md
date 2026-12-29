@@ -69,7 +69,7 @@ ends row =
 tail_len : [i32; 5] -> usize
 tail_len row =
   [_head, rest @ ..] = row
-  rest.len ()
+  rest.len!
 
 origin_label : &Point -> i32
 origin_label p =
@@ -100,29 +100,22 @@ first_of (a, _) = a
 
 has_origin : &Option Point -> bool
 has_origin o =
-  | o is Some (Point { x = 0, y = 0, .. }) =
-    return true
-  false
+  | o is Some (Point { x = 0, y = 0, .. }) = true
+  | _                                      = false
 
-main : ()
 main =
-  println! \-> "{(sum_pair (3, 4))}"
-  println! \-> "{(inner_sum (1, (2, 3)))}"
-  println! \-> "{(ends ([1, 2, 3, 4, 5]))}"
-  println! \-> "{(tail_len ([9, 2, 3, 4, 5]))}"
-  p = Point {
-    x = 0,
-    y = 7,
-    label = "o".to_string (),
-  }
-  println! \-> "{(origin_label (&p))}"
-  println! \-> "{(label_of (&p))}"
-  println! \-> "{(area (&Circle { radius = 2 }))}"
-  println! \-> "{(area (&Rect { w = 3, h = 4 }))}"
-  println! \-> "{(describe (&Rect { w = 3, h = 4 }))}"
-  println! \-> "{(first_of (8, 9))}"
-  println! \-> "{(has_origin (&None))}"
-  ()
+  print "{(sum_pair (3, 4))}"
+  print "{(inner_sum (1, (2, 3)))}"
+  print "{(ends ([1, 2, 3, 4, 5]))}"
+  print "{(tail_len ([9, 2, 3, 4, 5]))}"
+  p = Point x: 0 y: 7 label: "o".to_string!
+  print "{(origin_label p)}"
+  print "{(label_of p)}"
+  print "{(area (&Circle radius: 2))}"
+  print "{(area (&Rect w: 3 h: 4))}"
+  print "{(describe (&Rect w: 3 h: 4))}"
+  print "{(first_of (8, 9))}"
+  print "{(has_origin (&None))}"
 ```
 
 ### `examples/arrays.vlt.md`
@@ -131,7 +124,7 @@ main =
 zeros : [u8; 4]
 zeros = [0u8; 4]
 
-const WIDTH : usize = 3
+WIDTH : usize = 3
 
 row : [i32; 3]
 row = [7; WIDTH]
@@ -146,36 +139,34 @@ lists : Vec [u8; 2]
 lists = [[0u8; 2], [1u8; 2]] : Vec [u8; 2]
 
 total : usize
-total = (zeros ()).len () + (row ()).len () + (growable ()).len ()
+total = (zeros!).len! + (row!).len! + (growable!).len!
 
 drained : Vec u32 -> Vec u32
 drained v =
-  mut w = v
-  (w.drain (..)).collect ()
+  w = v
+  (w.drain (..)).collect!
 
-main : ()
 main =
-  println! \-> "{(.len (zeros ()))}"
-  first = (row ())[0]
-  println! \-> "{first}"
-  println! \-> "{(.len (growable ()))}"
-  println! \-> "{(grid ())[1][0]}"
-  println! \-> "{(.len (lists ()))}"
-  println! \-> "{(total ())}"
-  kept = drained $ (1..4).collect ()
-  println! \-> "{(.len kept)}"
-  ()
+  print "{(.len (zeros!))}"
+  first = (row!)[0]
+  print "{first}"
+  print "{(.len (growable!))}"
+  print "{(grid!)[1][0]}"
+  print "{(.len (lists!))}"
+  print "{(total!)}"
+  kept = drained $ (1..4).collect!
+  print "{(.len kept)}"
 ```
 
 ### `examples/function_pointer.vlt.md`
 
 ```voltaic
 data Op
-  f    fn(t) -> t
+  f    (t -> t)
   seed t
 
 data Strategy
-  = Fold fn(i32, i32) -> i32
+  = Fold (i32 -> i32 -> i32)
   | Keep
 
 twice : i32 -> i32
@@ -192,20 +183,15 @@ folded s a b =
   | s is Fold f = f a b
   | s is Keep   = a
 
-lifted : i32 -> (fn(i32) -> i32) -> i32
+lifted : i32 -> fn (i32 -> i32) -> i32
 lifted x g = g x
 
-main : ()
 main =
-  op = Op {
-    f = twice,
-    seed = 21,
-  }
-  println! \-> "{(applied op)}"
-  println! \-> "{(folded (Fold add) 2 3)}"
-  println! \-> "{(folded Keep 2 3)}"
-  println! \-> "{(lifted 4 twice)}"
-  ()
+  op = Op f: twice seed: 21
+  print "{(applied op)}"
+  print "{(folded (Fold add) 2 3)}"
+  print "{(folded Keep 2 3)}"
+  print "{(lifted 4 twice)}"
 ```
 
 ### `examples/units.vlt.md`
@@ -225,15 +211,13 @@ fall t = 9.81 m/s² * t * t / 2.0
 force : f64 kg -> f64 m/s² -> f64 N
 force mass a = mass * a
 
-main : ()
 main =
   v = speed (100.0 m) (9.58 s)
-  println! \-> "{v.0}"
+  print "{v.0}"
   d = fall (2.0 s)
-  println! \-> "{d.0}"
+  print "{d.0}"
   f = force (70.0 kg) (9.81 m/s²)
-  println! \-> "{f.0}"
-  ()
+  print "{f.0}"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/generic.vlt.md` (section `items`), `examples/class.vlt.md` (section `items`), `examples/receiver.vlt.md` (section `items`), `examples/reachability.vlt.md` (section `lexical-structure`), `examples/strings.vlt.md` (section `lexical-structure`), `examples/binder.vlt.md` (section `items`).

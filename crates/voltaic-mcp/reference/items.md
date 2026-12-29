@@ -13,7 +13,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | `const fn` inferred | `SUGARED` | `crates/voltaic-cli/tests/run/const_fn_inferred.vlt.md` — #521, doc 140 §10. A private free function whose row is empty, whose parameters and result are written primitive types and whose body is const-evaluable is emitted `const fn`; a published one is not (`crates/voltaic-cli/tests/run/const_fn_published.vlt.md`, doc 140 Q-F), nor one that fails the rule (`crates/voltaic-cli/tests/run/const_fn_ineligible.vlt.md`). The `migrate4/const` rewrite deletes a written `const` the inference restores |
 | `async fn` | `SUGARED` | **Batch 10 retires** the written `async` marker, wherever the inference writes it back (#520), as `VLT0118`; `@async` marks what it cannot infer. `examples/async.vlt.md` — likewise; plan 39 |
 | `async` inferred, `@async` | `SUGARED` | `crates/voltaic-cli/tests/run/async_inferred.vlt.md`, `crates/voltaic-cli/tests/run/async_block_deferred.vlt.md` — #520, doc 140 §9. A free function that awaits a call to an async function of its file is emitted `async fn`; `@async` above a signature marks one that awaits nothing, and above a binding a block that is a future value. The `migrate4/async` rewrite deletes a written `async` the inference restores |
-| `extern "C" fn` (export) | `SUGARED` | `examples/extern_export.vlt.md`, `examples/extern_export_v4.vlt.md` — issue #44, regraded from `UNREACHABLE`. **Kept in Voltaic 4** as a contextual marker, read only when a string literal follows it (doc 141 §13 Q8, ruled), so an exported function keeps its Voltaic body; `unsafe extern "C"` moves to a `rust` block with the other `unsafe` rows (#524). `extern "C"` is a marker inside the `::` run, after `const`, `async` and `unsafe` in Rust's qualifier order: `callme : extern "C" i32 -> i32` emits `extern "C" fn callme(…)`. The ABI is any string and is copied through. `#[unsafe(no_mangle)]` above the signature keeps the symbol's name, as for any attribute. Plan 45 had shipped only the *import* direction, the `extern` block |
+| `extern "C" fn` (export) | `SUGARED` | `examples/extern_export.vlt.md` — issue #44, regraded from `UNREACHABLE`. **Kept in Voltaic 4** as a contextual marker, read only when a string literal follows it (doc 141 §13 Q8, ruled), so an exported function keeps its Voltaic body; `unsafe extern "C"` moves to a `rust` block with the other `unsafe` rows (#524). `extern "C"` is a marker inside the `::` run, after `const`, `async` and `unsafe` in Rust's qualifier order: `callme : extern "C" i32 -> i32` emits `extern "C" fn callme(…)`. The ABI is any string and is copied through. `#[unsafe(no_mangle)]` above the signature keeps the symbol's name, as for any attribute. Plan 45 had shipped only the *import* direction, the `extern` block |
 | Structs (braced) | `SUGARED` | `examples/data.vlt.md` — one constructor named for the type is a `struct` (doc 18 §2.4) |
 | Tuple structs | `SUGARED` | **Batch 10 retires** `newtype` (#522), as `VLT0118`. `examples/data.vlt.md`, `crates/voltaic-cli/tests/migrate4/newtype/declarations.migrated.vlt.md` — `newtype`, and a constructor with positional fields. 4.0 (#522, doc 141 §3): `newtype` merges into `data`, and a one-field `data` under `@repr transparent` makes the layout promise `newtype` made; `newtype` still builds in the window and `migrate4/newtype` respells it |
 | Unit structs | `SUGARED` | `examples/data.vlt.md` — `data Marker = Marker` |
@@ -67,72 +67,74 @@ One program per construct, as cited by the rows above first.
 ### `examples/constants.vlt.md`
 
 ```voltaic
-const MAX : usize = 1024
+MAX : usize = 1024
 
-static GREETING : &'static str = "hello"
+rust """
+  static GREETING: &'static str = "hello";
+"""
 
-pub const LIMIT : usize = 8
+pub LIMIT : usize = 8
 
 pub(crate) const SCALE : u32 = 3
 
-square : const u32 -> u32
+square : u32 -> u32
 square n = n * n
 
-scaled : const u32 -> u32
+scaled : u32 -> u32
 scaled n = n * SCALE
 
-main : ()
 main =
-  println! \-> "{MAX}"
-  println! \-> "{GREETING}"
-  println! \-> "{LIMIT}"
-  println! \-> "{(square 7)}"
-  println! \-> "{(scaled 4)}"
-  ()
+  print "{MAX}"
+  print "{GREETING}"
+  print "{LIMIT}"
+  print "{(square 7)}"
+  print "{(scaled 4)}"
 ```
 
 ### `examples/async.vlt.md`
 
 ```voltaic
-import core::future::Future
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.task.{Context, Poll, Waker}
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 
-double : async i32 -> i32
+@async
+double : i32 -> i32
 double n = n * 2
 
-quadruple : async i32 -> i32
+quadruple : i32 -> i32
 quadruple n =
   once <- double n
   twice <- double once
   twice
 
-noop : async ()
+@async
+noop : ()
 noop = ()
 
-announce : async ()
+announce : ()
 announce =
-  <- noop ()
-  println! \-> "announced"
-  ()
+  <- noop!
+  print "announced"
 
-combined : async i32
+combined : i32
 combined =
   a <- double 3
   b <- quadruple 5
   a + b
 
-deferred : async i32
+deferred : i32
 deferred =
-  work = async
+  @async
+  work =
     n <- double 7
     n + 1
   n <- work
@@ -140,19 +142,17 @@ deferred =
 
 owned_len : String -> impl Future<Output = usize> + Send + 'static
 owned_len s = async move
-  trimmed = s.trim ()
-  trimmed.len ()
+  trimmed = s.trim!
+  trimmed.len!
 
-main : ()
 main =
-  println! \-> "{(block_on (double 21))}"
-  println! \-> "{(block_on (quadruple 2))}"
-  println! \-> "{(block_on (combined ()))}"
-  println! \-> "{(block_on (deferred ()))}"
-  block_on $ announce ()
-  name = String::from "voltaic"
-  println! \-> "{(block_on (owned_len name))}"
-  ()
+  print "{(block_on (double 21))}"
+  print "{(block_on (quadruple 2))}"
+  print "{(block_on (combined!))}"
+  print "{(block_on (deferred!))}"
+  block_on $ announce!
+  name = String.from "voltaic"
+  print "{(block_on (owned_len name))}"
 ```
 
 ### `examples/extern_export.vlt.md`
@@ -162,16 +162,17 @@ main =
 pub voltaic_increment : extern "C" i32 -> i32
 voltaic_increment n = n + 1
 
-halve : unsafe extern "C" u32 -> u32
-halve n = n / 2
+rust """
+  unsafe extern "C" fn halve(n: u32) -> u32 {{
+      n / 2
+  }}
+"""
 
-main : ()
 main =
-  println! \-> "{(voltaic_increment 41)}"
-  h = unsafe
-    halve 84
-  println! \-> "{h}"
-  ()
+  print "{(voltaic_increment 41)}"
+  h = rust
+    unsafe { halve(84) }
+  print "{h}"
 ```
 
 ### `examples/data.vlt.md`
@@ -182,7 +183,8 @@ data Event
   = Click
   | Close
 
-newtype Meters = Meters f64
+@repr transparent
+data Meters f64
 
 data Celsius f64
 
@@ -203,15 +205,13 @@ warmer c = c.0 + 1.0
 label : Marker -> &'static str
 label _ = "marker"
 
-main : ()
 main =
-  println! \-> "{(describe Close)}"
-  println! \-> "{(describe Click)}"
-  println! \-> "{(depth (Meters 5.0))}"
-  println! \-> "{(depth (Meters 1.5))}"
-  println! \-> "{(warmer (Celsius 20.0))}"
-  println! \-> "{(label Marker)}"
-  ()
+  print "{(describe Close)}"
+  print "{(describe Click)}"
+  print "{(depth (Meters 5.0))}"
+  print "{(depth (Meters 1.5))}"
+  print "{(warmer (Celsius 20.0))}"
+  print "{(label Marker)}"
 ```
 
 ### `examples/typestate.vlt.md`
@@ -228,42 +228,33 @@ data DoorState s => Door s
   opened u32
 
   label : String
-  label = name.clone ()
+  label = name.clone!
 
   Door Closed
     open : Self -> Door Open
-    open = Door {
-      name = it.name,
-      opened = it.opened + 1,
-    }
+    open = Door
+      name: it.name
+      opened: it.opened + 1
 
   Door Open
     close : Self -> Door Closed
-    close = Door {
-      name = it.name,
-      opened = it.opened,
-    }
+    close = Door name: it.name opened: it.opened
 
 shut : String -> Door Closed
-shut name = Door {
-  name,
-  opened = 0,
-}
+shut name = Door name: name opened: 0
 
 times : DoorState s => &Door s -> u32
 times (Door { opened }) = *opened
 
-main : ()
 main =
-  door = shut $ "front".to_string ()
-  println! \-> "{door.label ()} is closed"
-  opened = door.open ()
-  println! \-> "{opened.label ()} is open"
-  closed = opened.close ()
-  println! \-> "{closed.label ()} opened {(times (&closed))} time"
-  bare = (String::new (), 0u32)
-  println! \-> "{(std::mem::size_of_val (&closed) == std::mem::size_of_val (&bare))}"
-  ()
+  door = shut $ "front".to_string!
+  print "{door.label!} is closed"
+  opened = door.open!
+  print "{opened.label!} is open"
+  closed = opened.close!
+  print "{closed.label!} opened {(times (&closed))} time"
+  bare = (String.new!, 0u32)
+  print "{(std.mem.size_of_val (&closed) == std.mem.size_of_val (&bare))}"
 ```
 
 ### `examples/ranged.vlt.md`
@@ -276,21 +267,19 @@ pub data Port = 1..=65535 u16
 data Offset = -12..=14
 
 progress : Percent -> String
-progress p = format! \-> "{(p.get ())}%"
+progress p = format "{(p.get!)}%"
 
-main : ()
 main =
   done : Percent = 100
-  println! \-> "{(progress done)}"
-  half = Percent::new 50
-  println! \-> "{(half.is_some ())}"
-  beyond = Percent::new 101
-  println! \-> "{(beyond.is_none ())}"
+  print "{(progress done)}"
+  half = Percent.new 50
+  print "{(half.is_some!)}"
+  beyond = Percent.new 101
+  print "{(beyond.is_none!)}"
   http : Port = 8080
-  println! \-> "{(u16::from http)}"
+  print "{(u16.from http)}"
   zone : Offset = -5
-  println! \-> "{(zone.get ())}"
-  ()
+  print "{(zone.get!)}"
 ```
 
 ### `examples/generic.vlt.md`
@@ -300,7 +289,7 @@ main =
 largest : Ord t => Option t -> t
 largest xs = best
   where
-    best = xs.into_iter ().max ().unwrap ()
+    best = xs.into_iter!.max!.unwrap!
 
 pick : t -> u -> t
 pick a _ = a
@@ -322,14 +311,14 @@ rust """
 summed : pair![u8] -> u8
 summed p = p.0 + p.1
 
-adder : i32 -> impl Fn(i32) -> i32
-adder n = move \x -> x + n
+adder : i32 -> (i32 -> i32)
+adder n = x -> x + n
 
-apply : impl Fn(i32) -> i32 -> i32 -> i32
+apply : (i32 -> i32) -> i32 -> i32
 apply f x = f x
 
-shown : &dyn std::fmt::Display -> String
-shown d = d.to_string ()
+shown : &dyn std.fmt.Display -> String
+shown d = d.to_string!
 
 area : f64 -> f64 -> f64
 area w h = scaled
@@ -337,17 +326,15 @@ area w h = scaled
     base   = w * h
     scaled = base * 2.0
 
-main : ()
 main =
-  println! \-> "{(add 1 2)}"
-  println! \-> "{(pick 7 "ignored")}"
-  println! \-> "{(first "borrowed")}"
-  println! \-> "{(area 3.0 4.0)}"
-  println! \-> "{(largest (Some 3))}"
-  println! \-> "{(summed (3, 4))}"
-  println! \-> "{(apply (adder 2) 40)}"
-  println! \-> "{(shown (&99))}"
-  ()
+  print "{(add 1 2)}"
+  print "{(pick 7 "ignored")}"
+  print "{(first "borrowed")}"
+  print "{(area 3.0 4.0)}"
+  print "{(largest (Some 3))}"
+  print "{(summed (3, 4))}"
+  print "{(apply (adder 2) 40)}"
+  print "{(shown (&99))}"
 ```
 
 ### `examples/wrapped_data.vlt.md`
@@ -361,35 +348,25 @@ type Id a = a
 
 finalise : User Option -> Option (User Id)
 finalise draft =
-  | draft.name.clone () is Some name && draft.email.clone () is Some email = Some $ User {
-    name,
-    email,
-  }
-  | _                                                                      = None
+  | draft.name.clone! is Some name and draft.email.clone! is Some email = Some $ User name: name email: email
+  | _                                                                   = None
 
 entries : User Vec -> usize
-entries many = many.name.len () + many.email.len ()
+entries many = many.name.len! + many.email.len!
 
-main : ()
 main =
-  draft : User Option = User {
-    name = Some $ "Ada".to_string (),
-    email = Some $ "ada@example.org".to_string (),
-  }
-  println! \-> "{(finalise draft) | ?}"
+  draft : User Option = User
+    name: Some $ "Ada".to_string!
+    email: Some $ "ada@example.org".to_string!
+  print "{(finalise draft) | ?}"
 
-  partial : User Option = User {
-    name = Some $ "Grace".to_string (),
-    email = None,
-  }
-  println! \-> "{(finalise partial) | ?}"
+  partial : User Option = User
+    name: Some $ "Grace".to_string!
+    email: None
+  print "{(finalise partial) | ?}"
 
-  many : User Vec = User {
-    name = ["Ada".to_string (), "Grace".to_string ()].to_vec (),
-    email = Vec::new (),
-  }
-  println! \-> "{(entries many)}"
-  ()
+  many : User Vec = User name: (["Ada".to_string!, "Grace".to_string!].to_vec!) email: Vec.new!
+  print "{(entries many)}"
 ```
 
 ### `examples/class.vlt.md`
@@ -409,8 +386,12 @@ data Square
     describe = "a square"
 
   Container
-    first : &Self -> Self::Item
+    first : &Self -> Self.Item
     first = side
+
+  std.fmt.Display
+    fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+    fmt it f = write f "square of {it.side}"
 
 data Circle
   radius f64
@@ -436,7 +417,7 @@ class Container
 
   type Pair<T>
 
-  first : &Self -> Self::Item
+  first : &Self -> Self.Item
 
 type Item Square = f64
 type Pair<T> Square = (T, T)
@@ -444,37 +425,25 @@ type Pair<T> Square = (T, T)
 @doc alias "vertices"
 pub const CORNERS Square : u32 = 4
 
-instance std::fmt::Display Square
-  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt it f = write! \-> f \-> "square of {it.side}"
-
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  c = Circle {
-    radius = 1.0,
-  }
-  println! \-> "{(.area s)}"
-  println! \-> "{(.describe s)}"
-  println! \-> "{(.perimeter s)}"
-  println! \-> "{(.first s)}"
-  println! \-> "{(.area c)}"
-  println! \-> "{(.describe c)}"
-  println! \-> "{Square::SIDES}"
-  println! \-> "{Circle::SIDES}"
-  println! \-> "{s}"
-  println! \-> "{Square::CORNERS}"
-  ()
+  s = Square side: 2.0
+  c = Circle radius: 1.0
+  print "{(.area s)}"
+  print "{(.describe s)}"
+  print "{(.perimeter s)}"
+  print "{(.first s)}"
+  print "{(.area c)}"
+  print "{(.describe c)}"
+  print "{Square.SIDES}"
+  print "{Circle.SIDES}"
+  print "{s}"
+  print "{Square.CORNERS}"
 ```
 
 ### `examples/receiver.vlt.md`
 
 ```voltaic
-import std::fmt::Debug
-
-newtype Meters = Meters f64
+import std.fmt.Debug
 
 @derive Debug
 data Counter
@@ -487,7 +456,6 @@ data Counter
     bump : ()
     bump =
       value += 1
-      ()
 
     total : Self -> u32
     total = value
@@ -499,7 +467,7 @@ data Counter
     minus n = value - n
 
     label : String
-    label = value.to_string ()
+    label = value.to_string!
 
 class Debug => Tally
   current : &Self -> u32
@@ -515,95 +483,92 @@ class Debug => Tally
 
   label : &Self -> String
 
-Counter::start : u32 -> Self
-Counter::start n = Counter {
-  value = n,
-}
+Counter.start : u32 -> Self
+Counter.start n = Counter value: n
 
 class Scale t
   times : &Self -> t -> f64
 
-instance Scale f64 Meters
-  times : &Self -> f64 -> f64
-  times it k = it.0 * k
+@repr transparent
+data Meters f64
 
-instance Scale u32 Meters
-  times : &Self -> u32 -> f64
-  times it k = it.0 * f64::from k
+  Scale f64
+    times : &Self -> f64 -> f64
+    times k = it.0 * k
 
-main : ()
+  Scale u32
+    times : &Self -> u32 -> f64
+    times k = it.0 * f64.from k
+
 main =
-  mut c = Counter::start 3
-  println! \-> "{(.current c)}"
-  c.bump ()
-  println! \-> "{(.current c)}"
-  println! \-> "{(.plus 10 c)}"
-  println! \-> "{(.minus 1 c)}"
-  println! \-> "{(.label (&c))}"
-  println! \-> "{(.total c)}"
+  mut c = Counter.start 3
+  print "{(.current c)}"
+  c.bump!
+  print "{(.current c)}"
+  print "{(.plus 10 c)}"
+  print "{(.minus 1 c)}"
+  print "{(.label (&c))}"
+  print "{(.total c)}"
   m = Meters 4.0
   wide = 1.5 : f64
-  println! \-> "{(.times wide m)}"
+  print "{(.times wide m)}"
   narrow = 2 : u32
-  println! \-> "{(.times narrow m)}"
-  ()
+  print "{(.times narrow m)}"
 ```
 
 ### `examples/binder.vlt.md`
 
 ```voltaic
-import std::fmt::Display
+import std.fmt.Display
 
-first_of : given <const N: usize> [u8; N] -> u8
+first_of : [u8; N] -> u8
 first_of xs = xs[0]
 
-shout : given <T: Into<String>> T -> String
-shout x = x.into ()
+shout : Into String t => t -> String
+shout x = x.into!
 
-total : given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone
-total xs = xs.into_iter ().sum ()
+total : IntoIterator (Item = u64) i => i -> u64 where i.IntoIter: Clone
+total xs = xs.into_iter!.sum!
 
-width : given <T: ?Sized> &T -> usize
+width : ?Sized t => &t -> usize
 width _ = 4
 
-widen : given <U: From<T>, T> T -> U
-widen x = x.into ()
+widen : From t u => t -> u
+widen x = x.into!
 
-longer : given <'a, 'b: 'a> &'a str -> &'b str -> usize
-longer a b = a.len () + b.len ()
+longer : &'a str -> &'b str -> usize where 'b: 'a
+longer a b = a.len! + b.len!
 
-trimmed : given <F> F -> String where for<'a> F: Fn(&'a str) -> &'a str
-trimmed f = (f "  x  ").to_string ()
+trimmed : f -> String where for<'a> f: Fn(&'a str) -> &'a str
+trimmed f = (f "  x  ").to_string!
 
 class Describe
   describe : &Self -> String
 
 instance given <T: Display> Describe T
   describe : &Self -> String
-  describe it = format! \-> "<{it}>"
+  describe it = format "<{it}>"
 
-main : ()
 main =
   bytes   = [7u8; 3]
   n : u64 = widen 5u32
   nums = [1u64, 2u64, 3u64]
-  println! \-> "{(first_of bytes)}"
-  println! \-> "{(shout "hi")}"
-  println! \-> "{(total nums)}"
-  println! \-> "{(width "abcd")}"
-  println! \-> "{n}"
-  println! \-> "{(longer "ab" "cde")}"
-  println! \-> "{(trimmed str::trim)}"
-  println! \-> "{(.describe (&9))}"
-  ()
+  print "{(first_of bytes)}"
+  print "{(shout "hi")}"
+  print "{(total nums)}"
+  print "{(width "abcd")}"
+  print "{n}"
+  print "{(longer "ab" "cde")}"
+  print "{(trimmed str.trim)}"
+  print "{(.describe (&9))}"
 ```
 
 ### `examples/module.vlt.md`
 
 ```voltaic
-import std::collections::BTreeMap as Sorted
+import std.collections.BTreeMap as Sorted
 
-import std::fmt::{self, Write}
+import std.fmt.{self, Write}
 
 module inner
   pub hello : &'static str
@@ -614,28 +579,26 @@ module inner
     deep = 1
 
   test "inner sees its own module"
-    assert! \-> hello () == "hi"
+    assert $ hello! == "hi"
 
 sizes : usize
-sizes = a.len () + b.len ()
+sizes = a.len! + b.len!
   where
-    a = HashMap::new () : HashMap String u32
-    b = Sorted::new () : Sorted String u32
+    a = HashMap.new! : HashMap String u32
+    b = Sorted.new! : Sorted String u32
 
-write_ok : &mut String -> fmt::Result
+write_ok : &mut String -> fmt.Result
 write_ok s = s.write_str "ok"
 
-main : ()
 main =
-  println! \-> "{sizes}"
-  println! \-> "{inner::hello}"
-  println! \-> "{inner::deeper::deep}"
-  mut buffer = String::new () : String
-  println! \-> "{(.is_ok (write_ok (&mut buffer)))}"
-  ()
+  print "{sizes}"
+  print "{inner.hello}"
+  print "{inner.deeper.deep}"
+  buffer = String.new! : String
+  print "{(.is_ok (write_ok buffer))}"
 
 test "the file has its own test module"
-  assert! \-> sizes == 0
+  assert $ sizes == 0
 ```
 
 ### `examples/local.vlt.md`
@@ -643,15 +606,15 @@ test "the file has its own test module"
 ```voltaic
 describe : i32 -> String
 describe n =
-  import std::cmp::max
+  import std.cmp.max
 
   @derive Debug
   data Shade
     = Pale
     | Deep
 
-  errors Bad
-    Negative u32  "negative: {0}"
+  data Bad
+    = Negative u32 "negative: {0}"
 
   class Named
     name : &Self -> &'static str
@@ -673,11 +636,9 @@ describe n =
 
   "{.name shade} {LIMIT} {Negative 2} {shade | ?}"
 
-main : ()
 main =
-  println! \-> "{(describe 9)}"
-  println! \-> "{(describe 1)}"
-  ()
+  print "{(describe 9)}"
+  print "{(describe 1)}"
 ```
 
 ### `examples/wheres.vlt.md`
@@ -714,7 +675,7 @@ mixed n = trebled
     half k = k / 2
     trebled = doubled * 3
 
-const OFFSET : u64 = 10
+OFFSET : u64 = 10
 
 offsets : u64 -> u64
 offsets n = total
@@ -724,23 +685,20 @@ offsets n = total
 
 clamped : u64 -> u64
 clamped n =
-  | n > ceiling =
-    return ceiling
-  n + margin
+  | n > ceiling = ceiling
+  | _           = n + margin
   where
     ceiling = 100
     margin  = 1
 
-main : ()
 main =
-  println! \-> "{(area 3.0)}"
-  println! \-> "{(chain 5)}"
-  println! \-> "{(parity 4)}"
-  println! \-> "{(parity 5)}"
-  println! \-> "{(mixed 10)}"
-  println! \-> "{(offsets 1)}"
-  println! \-> "{(clamped 7)} {(clamped 500)}"
-  ()
+  print "{(area 3.0)}"
+  print "{(chain 5)}"
+  print "{(parity 4)}"
+  print "{(parity 5)}"
+  print "{(mixed 10)}"
+  print "{(offsets 1)}"
+  print "{(clamped 7)} {(clamped 500)}"
 ```
 
 ### `examples/visibility.vlt.md`
@@ -751,8 +709,11 @@ pub data Point
   pub x f64
   y     f64
 
-pub newtype Qid = Qid (pub u64)
-pub newtype Label = Label (Box<str>)
+@repr transparent
+pub data Qid (pub u64)
+
+@repr transparent
+pub data Label (Box<str>)
 
 pub(crate) type Depth = f64
 
@@ -762,19 +723,14 @@ area p = p.x * p.y
 double : Depth -> Depth
 double d = d * 2.0
 
-main : ()
 main =
-  p = Point {
-    x = 3.0,
-    y = 4.0,
-  }
-  println! \-> "{p.x}"
-  println! \-> "{(area (&p))}"
-  println! \-> "{(double (area (&p)))}"
+  p = Point x: 3.0 y: 4.0
+  print "{p.x}"
+  print "{(area p)}"
+  print "{(double (area p))}"
   q = Qid 7
-  l = Label $ Box::from "seven"
-  println! \-> "{q.0} {l.0}"
-  ()
+  l = Label $ Box.from "seven"
+  print "{q.0} {l.0}"
 ```
 
 ### `examples/attributes.vlt.md`
@@ -788,14 +744,15 @@ data Point
   y f64
 
 @derive Debug Clone PartialEq
-newtype Tally = Tally u32
+@repr transparent
+data Tally u32
 
 @inline
 magnitude : &Point -> f64
 magnitude p = p.x * p.x + p.y * p.y
 
 @allow non_upper_case_globals
-const threshold : f64 = 2.0
+threshold : f64 = 2.0
 
 counted : u32 -> String
 counted n = "{Tally n == Tally 7} {.clone (Tally n) | ?}"
@@ -808,18 +765,13 @@ scaled p = magnitude p * threshold
 pub across : f64 -> f64 -> f64
 across x y = x + y
 
-main : ()
 main =
-  p = Point {
-    x = 3.0,
-    y = 4.0,
-  }
-  println! \-> "{(magnitude (&p))}"
-  println! \-> "{(scaled (&p))}"
-  println! \-> "{(counted 7)}"
-  println! \-> "{(counted 3)}"
-  println! \-> "{(across p.x p.y)}"
-  ()
+  p = Point x: 3.0 y: 4.0
+  print "{(magnitude p)}"
+  print "{(scaled p)}"
+  print "{(counted 7)}"
+  print "{(counted 3)}"
+  print "{(across p.x p.y)}"
 ```
 
 ### `examples/lazy.vlt.md`
@@ -827,22 +779,20 @@ main =
 ```voltaic
 expensive : u64 -> u64
 expensive n =
-  println! \-> "computing {n} squared"
+  print "computing {n} squared"
   n * n
 
-main : ()
 main =
   @lazy
   answer = expensive 7
-  println! \-> "nothing computed yet"
-  println! \-> "first use: {answer}"
-  println! \-> "second use: {answer + 1}"
+  print "nothing computed yet"
+  print "first use: {answer}"
+  print "second use: {answer + 1}"
   doubled = answer * 2
-  println! \-> "third use: {doubled}"
+  print "third use: {doubled}"
   @lazy
-  shout = "lazy".to_uppercase ()
-  println! \-> "{(shout.len ())} letters in {(&shout)}"
-  ()
+  shout = "lazy".to_uppercase!
+  print "{(shout.len!)} letters in {(&shout)}"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/hello.vlt.md` (section `lexical-structure`).

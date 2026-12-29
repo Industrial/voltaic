@@ -31,7 +31,7 @@ summed xs =
     total = total + xs[i]
     i     = i + 1
   seen = 0
-  xs.iter!.for_each (\x ->
+  xs.iter!.for_each (x ->
     seen = seen + x)
   counts = vec![0]
   counts[0] = seen

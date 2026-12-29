@@ -8,9 +8,7 @@ superclass, all three receivers, an associated function, and a class with a para
 its own. [Doc 61](<../docs/61 - 67 - The Marked Receiver.md>) is the design.
 
 ```voltaic
-import std::fmt::Debug
-
-newtype Meters = Meters f64
+import std.fmt.Debug
 
 @derive Debug
 data Counter
@@ -23,7 +21,6 @@ data Counter
     bump : ()
     bump =
       value += 1
-      ()
 
     total : Self -> u32
     total = value
@@ -35,7 +32,7 @@ data Counter
     minus n = value - n
 
     label : String
-    label = value.to_string ()
+    label = value.to_string!
 ```
 
 A superclass goes before the class's name, after `=>`. `plus` and `minus` both take the
@@ -70,10 +67,8 @@ class Debug => Tally
   -- full of methods was ported.
   label : &Self -> String
 
-Counter::start : u32 -> Self
-Counter::start n = Counter {
-  value = n,
-}
+Counter.start : u32 -> Self
+Counter.start n = Counter value: n
 ```
 
 A class with a parameter of its own, the shape of Rust's `From<T>`. The implementing type
@@ -84,38 +79,39 @@ class Scale t
   times : &Self -> t -> f64
 ```
 
-Two instances for one type, differing in the argument. The last name in the head is the
-implementing type, so it reads in the order of the `impl Scale<f64> for Meters` it
-becomes. Which applies at a call is chosen by rustc from the argument's type.
+Two instances for one type, differing in the argument. Each is a block under the type,
+headed by the class and its argument, and becomes `impl Scale<f64> for Meters`. Which
+applies at a call is chosen by rustc from the argument's type.
 
 ```voltaic
-instance Scale f64 Meters
-  times : &Self -> f64 -> f64
-  times it k = it.0 * k
+@repr transparent
+data Meters f64
 
-instance Scale u32 Meters
-  times : &Self -> u32 -> f64
-  times it k = it.0 * f64::from k
+  Scale f64
+    times : &Self -> f64 -> f64
+    times k = it.0 * k
 
-main : ()
+  Scale u32
+    times : &Self -> u32 -> f64
+    times k = it.0 * f64.from k
+
 main =
   -- The associated function, through the type.
-  mut c = Counter::start 3
-  println! \-> "{(.current c)}"
-  c.bump ()
-  println! \-> "{(.current c)}"
-  println! \-> "{(.plus 10 c)}"
-  println! \-> "{(.minus 1 c)}"
+  mut c = Counter.start 3
+  print "{(.current c)}"
+  c.bump!
+  print "{(.current c)}"
+  print "{(.plus 10 c)}"
+  print "{(.minus 1 c)}"
   -- `total : Self -> u32` takes the receiver by value, so this is `c`'s last
   -- use and rustc is the one that knows it.
-  println! \-> "{(.label (&c))}"
-  println! \-> "{(.total c)}"
+  print "{(.label (&c))}"
+  print "{(.total c)}"
   m = Meters 4.0
   -- Which `Scale` impl applies is chosen by the argument's type, which is
   -- rustc's job and not Voltaic's — the ascription is what fixes it here.
   wide = 1.5 : f64
-  println! \-> "{(.times wide m)}"
+  print "{(.times wide m)}"
   narrow = 2 : u32
-  println! \-> "{(.times narrow m)}"
-  ()
+  print "{(.times narrow m)}"
 ```
