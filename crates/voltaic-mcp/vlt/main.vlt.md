@@ -12,15 +12,15 @@ import rmcp.ServiceExt
 @async
 main : Result () (Box (dyn std.error.Error))
 main =
-  wants_version = (std.env.args ().skip 1).any (arg -> arg == "--version" or arg == "-V")
+  wants_version = (std.env.args!.skip 1).any (arg -> arg == "--version" or arg == "-V")
   | wants_version =
     version = env "CARGO_PKG_VERSION"
     print "voltaic-mcp {version}"
-    return Ok ()
-
-  started <- voltaic_mcp.Server.new!.serve (rmcp.transport.stdio ())
-  service = (started.inspect_err (e -> eprintln "voltaic-mcp: cannot start: {e}"))?
-  closed <- service.waiting!
-  closed?
-  Ok ()
+    Ok ()
+  | _             =
+    started <- voltaic_mcp.Server.new!.serve rmcp.transport.stdio!
+    service = (started.inspect_err (e -> eprintln "voltaic-mcp: cannot start: {e}"))?
+    closed <- service.waiting!
+    closed?
+    Ok ()
 ```
