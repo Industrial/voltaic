@@ -6,7 +6,7 @@ analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut found 
 analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared, from shared, refining shared
 analyse_in : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared, from shared, refining shared
 propagated_walk : &mut Program -> &Path -> &voltaic_lattice::Declarations -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program owned, from owned, known shared, published owned
-rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program shared, from shared, published shared
+rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program shared, from owned, published owned
 sidecar_report : &Program -> &Path -> voltaic_lattice::Report @ program shared, from shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () ! diverge @ program shared
@@ -45,13 +45,13 @@ Analysis.methods field
 Analysis.instances field
 hash vh1:67740bfedc527ae89ef209bf43300e1c137471c6375520658b0ca17374ec78b2 Unresolved
 hash vh1:05e52d854307e515a57f3c26df249c9db0b68bea146b2b20e13b276581fe1dc3 Analysis
-hash vh1:8ed2d83db89a14bf06c96a50b22aa17ebb11b132e52687ffbb89509dc47a7f50 annotate
-hash vh1:2d9f4b355a636d8a7424ab0ee02af839a858b2f518185d985a8c6f6c2a90a90c analyse
-hash vh1:a0aea41c954630a7fd336f637ec26cc9e4dd4e33a2e0aaac937301a870f048ce analyse_at
-hash vh1:89764c37e13d524fc9b46001eac2af34689b266e490a1ef4ddac0be2a48fae48 analyse_with
-hash vh1:056aa2d8ea5952bd077cd58d709e486ff10d539f13ad8f990e4fee84417610d7 propagated_walk
-hash vh1:a1d1963f10ed73413a916947eeeb7a86a5cf1dfd51032c8f5e1ae9c7c6409f55 rewalked
-hash vh1:bdb929b230b61d6dd29c197a93977e19040a8fb5aa9fdb922d8e5d110d165fed sidecar_report
+hash vh1:e735b1f14a957d080cde35a9a835bc41f9e36c8412c8068b5e0f65805c8816ea annotate
+hash vh1:e563798b83743d6591bd75453ef324dcb14d88eed1fe3861d82f7e294d85a31c analyse
+hash vh1:a9fdcf4922f12bcb8cf9bf2de3be0bd530f037a808bfa4fc37ac83c0c302473b analyse_at
+hash vh1:e3aeb890dff40d7eed16fbe5371c050d043857d3981d4dd262c208eb03263c1e analyse_with
+hash vh1:09e24f357d548c56c5f407dda020dc5536a02ec1d17f6fa1e02aa9d8f0265c13 propagated_walk
+hash vh1:04db1db2ea255b1735650ecb0d2800d3be94c5b77b47513ded8471cbef2fe37b rewalked
+hash vh1:2b9d6a3de29f5cc801f9f76827e5310c9a11e10c3d90775af587fcda32975a97 sidecar_report
 hash vh1:afb8307edad9018396be348078eea42be53f7c242377f5d0c61a704795256bfc settle_members
 hash vh1:f923a1a6adf8e2da85f324d43e33b1464d353e39b09b95b78203702843ed08f2 settle_members_at
 hash vh1:633e34aee92dd1b3fe523b875613bed1346523cc5e0ed9e75440f207b26dc3e5 refusals

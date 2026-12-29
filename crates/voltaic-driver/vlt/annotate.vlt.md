@@ -128,7 +128,7 @@ analyse_in program from refining =
         crate.lazy.mark_imports program from
         crate.typestate.mark_markers program from
         prepared      = crate.resumable_machine.prepare program
-        found         = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
+        mut found     = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
         mut published = crate.resolve.upstream program from
         published.implements = found.known.implements.clone!
         it = published.members.iter!
@@ -145,6 +145,9 @@ analyse_in program from refining =
         outcome =
           | not foreign = first
           | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
+        refilled = crate.sibling.refilled program from (&published) (found, outcome)
+        found    = refilled.0
+        outcome  = refilled.1
         | crate.discharge.opted_in program =
           again   = propagated_walk program from (&found.known) $ &published
           found   = again.0
@@ -274,17 +277,17 @@ propagated_walk program from known published =
 
 pub(crate) rewalked : &Program -> &Path -> &voltaic_lattice.Declarations -> (voltaic_lattice.Report, Outcome)
 rewalked program from published =
-  copy  = crate.discharge.unarmed program
-  found = voltaic_lattice.walk_with (&copy) (&crate.dependency.dependency_signatures (&copy) from)
+  copy      = crate.discharge.unarmed program
+  mut found = voltaic_lattice.walk_with (&copy) (&crate.dependency.dependency_signatures (&copy) from)
   found.known.members.extend (published.members.iter!.cloned!)
   found.known.types.extend (published.types.iter!.cloned!)
   found.known.fallible.extend (published.fallible.iter!.cloned!)
   first   = voltaic_lattice.solve_with (&found.store) (&found.known)
   foreign = crate.resolve.declared_elsewhere (&copy) from (&first) (&mut found.known)
-  | not foreign = (found, first)
+  | not foreign = crate.sibling.refilled (&copy) from published (found, first)
   | _           =
     outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-    (found, outcome)
+    crate.sibling.refilled (&copy) from published (found, outcome)
 ```
 
 `sidecar_report` is the report a sidecar is rendered from. In a file with an unsigned free

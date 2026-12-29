@@ -806,7 +806,7 @@ wave-1 designs were written and ruled on: #506–#510 in doc 139, #511, #513, #5
 | #541 terseness | 1 (3.1), 14 (4.0) | none | `not-started` |
 | #542 docs | fragments throughout, 14–16 | owner reads guide | `not-started` |
 | #623 imported signatures, remainder | 2 | none beyond #45's rulings | `not-started` |
-| #624 effect holes, remainder | 12 (bar union of `R`) | Q30 | `not-started` |
+| #624 effect holes, remainder | 12 (bar union of `R`, split to #756; dependency types to #757) | Q30 | `done` |
 
 ---
 

@@ -10,6 +10,7 @@ unpublished_fns_in : &Path -> &str -> Vec<(String, usize, u8)> ! io + mut climbe
 module_stem : &Path -> String @ path shared
 unpublished_members : &Path -> Vec<(String, u8)> ! io + mut climbed + mut here + diverge @ from shared
 declared_elsewhere : &Program -> &Path -> &voltaic_lattice::Outcome -> &mut Declarations -> bool ! io + mut added + mut climbed + mut declared + mut here + diverge @ program shared, from shared, outcome shared, known shared
+written_path : &voltaic_lattice::Ty -> &mut Vec<(String, String)> -> () @ side shared, into shared
 declaring_dir : &str -> &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ path shared, from shared
 declared_in : &Path -> &str -> Option<Vec<voltaic_lattice::Alias>> ! none + io + mut declared + diverge @ dir shared, name shared
 gather_all : &Path -> &mut Vec<PathBuf> -> () ! io + diverge @ dir shared, into shared
@@ -47,7 +48,8 @@ hash vh1:2f39fe934dee40c193e70b4e98ec2e52da48f912ba27152a70f5b37070f5ff1e unpubl
 hash vh1:612a2b717bfc212e1e91a56ccb1d17e9ce3e259ad51083b691b11bc827c1c200 unpublished_fns_in
 hash vh1:d85e9313a82c7dba599ce7f8c215156591005356030e99dd71231a97a00cf109 module_stem
 hash vh1:34cc04cf168cf25336ea9b9f62e93ffae349f9065e9953d3201ef75adba1188d unpublished_members
-hash vh1:381878f9a2f331ec3fbd3b53bae70fcbbd2e9275540e44ce255fd82e0ec4ad4c declared_elsewhere
+hash vh1:8d8d4f8ffd7d200d47bfc90a9eabb8f6be25ee32d79034458c188dfed2f098e3 declared_elsewhere
+hash vh1:b3dd81c7e8a6ad6188718025bff3eba31c55b78dbcd2b743b63eb41bc9c734e3 declaring_dir
 hash vh1:23f394fd91669acabcbf970b8c7481dfe3f8a9b8c8ece60df2062372fca04f51 upstream_sidecars
 hash vh1:59d09906cb5221edff8e9b652551ebb84e909e9abddeae2bf48529896f0629ff upstream
 hash vh1:dfdbfe6f54f1d18c2a554f8728badef331609c8cf27b5dfa3939f6e209a5f586 qualified_in

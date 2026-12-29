@@ -668,22 +668,55 @@ expands to `Db`, the conflict is gone, and the holes take `Db`. An import that r
 the alias (`import crate::caps::{Conn as C}`) adds nothing and stays `VLT0168`, since the
 alias would be read under a name the file does not use.
 
+**A name written by its path (v4.0.0).** `crate::caps::Db` written in a signature with no
+`import` (`tests/cross_file_requirements/pathed.vlt`) is read as an import of that path
+under that same name: `declared_elsewhere` adds each path-written side of a conflict whose
+head is `crate` or a workspace crate to the imports it searches, and the second solve fills
+the holes with `crate::caps::Db`. An alias reached by a path adds nothing, for the reason a
+renamed import adds nothing.
+
+**A function whose signature is in another file (v4.0.0).** Lattice gave a call to an
+imported Voltaic function only its members and fallibility (`upstream`), so `and_then (load
+n) load` with both imported (`signed.vlt`) left the holes open. `sibling.vlt.md` now reads
+the signature the function's module publishes in its sidecar — `crate::effects::load` is
+`effects.vlt.sig`'s `load` row, `kin::effects::load` the one under `crates/kin/vlt/` —
+and gives it to Lattice as it gives a Rust dependency's signatures, through
+`Declarations::external`, under the name the file imports. A sidecar's one-letter capitals
+are its type variables, and the row a callback parameter carries (`(A -> B ! e)`) is
+dropped, since a type does not read it. A conflict between two such functions
+(`conflicting.vlt`) is then §12's case, and the holes take what does unify.
+
+The walk with those signatures is **a second walk, taken only when the first leaves a
+written `_` open** (`wants_siblings`): every program that built is walked once, as before,
+so the change touches no generated output that compiled, the compiler's own included. A
+filled hole names the sibling's type as the sibling spells it, so the file must import that
+type for rustc to find it, as `signed.vlt` imports `Db`. A sibling with no sidecar gives
+nothing, and the file stays `VLT0168`; run `voltaic fmt` on the sibling.
+
+**`voltaic sig` (v4.0.0).** `sig`, `sig --emit`, `--json`, `--verify` and `--require` used
+to print the first solve, so a function the build filled was listed with its holes. Each
+now hands that solve to `voltaic_driver::resettled`, which takes the build's two extra
+steps: the types `declared_elsewhere` finds, solved again on a conflict, and the sibling
+signatures, walked again when a written `_` is still open. It does not merge the
+sibling declarations `upstream` gives the build, since a sidecar renders the members it
+holds and would then list every sibling's. A file whose first solve needs neither step is
+printed exactly as before, and no committed sidecar of the compiler changed.
+
 **Still `VLT0168`.**
 
-- A type of a Rust dependency read through `sig --import`. Its rustdoc rows name structs
-  and enums apart from aliases, so the same rule could be given it; it was left out because
-  a dependency's types also meet through `Deref`, which Lattice does not model.
-- A name written by its path with no `import` (`crate::caps::Db` in the signature itself).
-- A function whose **signature** is in another file. Lattice does not read a sibling's or a
-  workspace crate's published signatures as types at all (`upstream` gives it their
-  members and their fallibility), so `and_then (load n) load` with `load` imported is
-  `VLT0168` whether or not anything conflicts. That is the larger gap, and it is not
-  this ticket's.
-- `voltaic sig` prints the first solve. It lists such a function with its holes while the
-  build fills them.
+- A type of a Rust dependency read through `sig --import`. This section used to say its
+  rustdoc rows name structs and enums apart from aliases; they do not. A dependency's
+  sidecar lists a type only through its fields, methods and impls, so a unit struct such as
+  `pub struct Db;`, which is what a requirement usually is, has no row at all
+  (`tests/rustdoc/probe.imported`). Giving it the rule needs a type row in the imported
+  sidecar, which is a change to that format and moves with the interface file (#529);
+  Industrial/voltaic#757 tracks it.
+- An alias renamed by its import or reached by a path, as above.
 
-**The union of `R`.** Not started: it waits on Industrial/id_effect#216, which is open.
+**The union of `R`.** Split out of #624 by the owner's ruling on doc 138 Q30
+(2026-12-23) into Industrial/voltaic#756: it waits on Industrial/id_effect#216, which is
+open, and does not block 4.0.0.
 
-Fixtures: `crates/voltaic-cli/tests/cross_file_requirements/` (`mixed.vlt`, `aliased.vlt`
-and the sibling `caps.vlt`), run by `cross_file_requirements.rs` with and without the
-sibling's sidecar.
+Fixtures: `crates/voltaic-cli/tests/cross_file_requirements/` (`mixed.vlt`, `aliased.vlt`,
+`pathed.vlt`, `signed.vlt` and `conflicting.vlt`, with the siblings `caps.vlt` and
+`effects.vlt`), run by `cross_file_requirements.rs`.

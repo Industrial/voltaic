@@ -61,6 +61,14 @@
 # A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
 ^crates/voltaic-cli/tests/cross_file_requirements/aliased.vlt$
 # A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/effects.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/signed.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/conflicting.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
+^crates/voltaic-cli/tests/cross_file_requirements/pathed.vlt$
+# A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
 ^crates/voltaic-cli/tests/sibling_without_sidecar/ledger.vlt$
 # A sibling the driver finds by scanning for plain .vlt files only (resolve.vlt).
 ^crates/voltaic-cli/tests/sibling_without_sidecar/reader.vlt$

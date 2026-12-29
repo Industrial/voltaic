@@ -153,6 +153,12 @@ declared_elsewhere program from outcome known =
   | not outcome.failures.iter!.any (f -> f.mismatch.is_ground_conflict!) = false
   | _                                                                    =
     imports = crate.dependency.imported_paths program
+    it0 = outcome.failures.iter!
+    loop
+      Some failure = it0.next! else break
+      | failure.mismatch.is_ground_conflict! =
+        written_path (&failure.mismatch.left) $ &mut imports
+        written_path (&failure.mismatch.right) $ &mut imports
     it = outcome.failures.iter!
     loop
       Some failure = it.next! else break
@@ -180,7 +186,13 @@ declared_elsewhere program from outcome known =
             added = true
     added
 
-declaring_dir : &str -> &Path -> Option PathBuf
+written_path : &voltaic_lattice.Ty -> &mut Vec (String, String) -> ()
+written_path side into =
+  | side is voltaic_lattice.Ty.Con { name, .. } and name.contains "::" and not into.iter!.any (p -> &p.1 == name) =
+    head = (name.split "::").next!.unwrap_or ""
+    | head == "crate" or not FOREIGN.contains (&head) = into.push (name.clone!, name.clone!)
+
+pub(crate) declaring_dir : &str -> &Path -> Option PathBuf
 declaring_dir path from =
   head = (path.split "::").next!.unwrap_or ""
   | head == "crate" or head == "super" or head == "self" = ~vlt_above from

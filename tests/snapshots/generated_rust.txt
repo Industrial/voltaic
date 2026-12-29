@@ -2161,7 +2161,30 @@ pub struct Db;
 pub struct Clock;
 
 pub type Conn = Db;
+=== crates/voltaic-cli/tests/cross_file_requirements/conflicting.vlt
+!! rejected VLT0168
+=== crates/voltaic-cli/tests/cross_file_requirements/effects.vlt
+// Industrial/voltaic#624: the sibling of `signed.vlt` and `conflicting.vlt`. It publishes the signatures of `and_then`, `load` and `tick`, which those files import and never restate.
+use crate::caps::{Clock, Db};
+
+pub struct Eff<A, E, R>(A, Option<E>, Vec<R>);
+
+pub fn and_then<A, E, R, B>(first: Eff<A, E, R>, next: impl Fn(A) -> Eff<B, E, R>) -> Eff<B, E, R> {
+    next(first.0)
+}
+
+pub fn load(n: u32) -> Eff<u32, String, Db> {
+    Eff(n + 1, None, vec!(Db))
+}
+
+pub fn tick(n: u32) -> Eff<u32, String, Clock> {
+    Eff(n, None, vec!(Clock))
+}
 === crates/voltaic-cli/tests/cross_file_requirements/mixed.vlt
+!! rejected VLT0168
+=== crates/voltaic-cli/tests/cross_file_requirements/pathed.vlt
+!! rejected VLT0168
+=== crates/voltaic-cli/tests/cross_file_requirements/signed.vlt
 !! rejected VLT0168
 === crates/voltaic-cli/tests/cross_file_template/monad.vlt.md
 //! # monad
