@@ -1,0 +1,5 @@
+exit: success
+major  effect gained: a.vlt.md: load
+  was &str -> Result<u16, LoadError> ! fail ParseError + fail std::num::ParseIntError @ text shared
+  now &str -> Result<u16, LoadError> ! fail ParseError + fail RangeError + fail std::num::ParseIntError @ text shared
+verdict: major

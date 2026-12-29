@@ -227,3 +227,100 @@ fn base_compares_a_revision_with_the_work_tree() {
   assert!(!out.status.success(), "{}", shown(&out));
   let _ = std::fs::remove_dir_all(&repo);
 }
+
+fn source_fixtures() -> Vec<PathBuf> {
+  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
+  let mut found: Vec<PathBuf> = std::fs::read_dir(&dir)
+    .expect("should read tests/semver")
+    .map(|e| e.expect("an entry").path())
+    .filter(|p| p.is_dir())
+    .collect();
+  found.sort();
+  found
+}
+
+/// The fixtures `voltaic sig --semver` had, moved under `voltaic semver` (doc
+/// 143 §2.2). Each `tests/semver/<kind>/` holds `before/`, the interface the
+/// version before recorded, and `after/`, the source with the interface `voltaic
+/// fmt` writes for it, which `sidecars_current.rs` holds current; `verdict` is
+/// what `voltaic semver before after` prints. A kind that breaking callers
+/// named in its name is a major bump, and the rest are not.
+#[test]
+fn every_source_fixture_has_its_verdict_and_bump() {
+  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
+  let mut rewritten = Vec::new();
+  let breaking = [
+    "removed",
+    "narrowed",
+    "union_member",
+    "requires_strengthened",
+    "ensures_weakened",
+  ];
+  let kinds = source_fixtures();
+  assert_eq!(kinds.len(), 9, "the nine `sig --semver` kinds");
+  for case in kinds {
+    let name = case
+      .file_name()
+      .unwrap_or_default()
+      .to_string_lossy()
+      .to_string();
+    let out = voltaic_in(&case, &["semver", "before", "after"]);
+    let said = shown(&out);
+    let expected_path = case.join("verdict");
+    if updating {
+      if std::fs::read_to_string(&expected_path).unwrap_or_default() != said {
+        std::fs::write(&expected_path, &said).expect("should write the verdict");
+        rewritten.push(name);
+      }
+      continue;
+    }
+    let expected = std::fs::read_to_string(&expected_path)
+      .unwrap_or_else(|e| panic!("{name}/verdict is missing ({e}); run with VOLTAIC_UPDATE=1"));
+    assert_eq!(said, expected, "{name}: the verdict changed");
+    let json = voltaic_in(&case, &["semver", "before", "after", "--json"]);
+    let value: serde_json::Value = serde_json::from_slice(&json.stdout).expect("JSON");
+    let major = value["bump"] == "major";
+    assert_eq!(
+      major,
+      breaking.contains(&name.as_str()),
+      "{name}: bump {}",
+      value["bump"]
+    );
+    assert_ne!(value["bump"], "none", "{name}: every kind is a change");
+  }
+  assert!(
+    rewritten.is_empty(),
+    "rewrote the verdicts of {rewritten:?}; review them and run again"
+  );
+}
+
+/// `voltaic sig <source> --semver <recorded>` stays until 5.0 as the one-file
+/// form (doc 143 §2.2): the same rule table and report as `voltaic semver`,
+/// a note that names the new command, and a failure on a major bump.
+#[test]
+fn sig_semver_is_the_one_file_form_of_semver() {
+  for case in source_fixtures() {
+    let name = case
+      .file_name()
+      .unwrap_or_default()
+      .to_string_lossy()
+      .to_string();
+    let semver = voltaic_in(&case, &["semver", "before", "after"]);
+    let one = voltaic_in(
+      &case,
+      &["sig", "after/a.vlt.md", "--semver", "before/a.vlt.md.sig"],
+    );
+    assert_eq!(
+      String::from_utf8_lossy(&one.stdout),
+      String::from_utf8_lossy(&semver.stdout),
+      "{name}: `sig --semver` reported otherwise"
+    );
+    let stderr = String::from_utf8_lossy(&one.stderr);
+    assert!(
+      stderr.contains("one-file form of `voltaic semver`"),
+      "{name}: {stderr}"
+    );
+    let major = String::from_utf8_lossy(&semver.stdout).contains("verdict: major");
+    assert_eq!(!one.status.success(), major, "{name}: {stderr}");
+  }
+}

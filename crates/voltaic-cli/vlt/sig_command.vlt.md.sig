@@ -19,7 +19,7 @@ deny_gate : &[PathBuf] -> &[String] -> Result<(), String> ! fail String + io + m
 gather : &PathBuf -> &mut Vec<PathBuf> -> () ! io + diverge @ input shared, found shared
 deny_one : &PathBuf -> &[String] -> Result<usize, String> ! fail String + io + mut offending + mut told @ input shared, denied shared
 why_diverges : &str -> &[voltaic_lattice::Witness] -> &str -> () ! io + mut told @ source shared, unfounded shared, name shared
-semver : &PathBuf -> &PathBuf -> Result<(), String> ! fail String + io + mut sidecar @ input shared, older shared
+semver : &PathBuf -> &PathBuf -> Result<(), String> ! fail String + io @ input shared, older shared
 self_free : &voltaic_lattice::Ty -> &voltaic_lattice::Inferred -> voltaic_lattice::Ty @ written owned, definition shared
 verify_one : &PathBuf -> Result<Agreement, String> ! fail String + io + mut tally @ input shared
 report : &PathBuf -> Option<&str> -> Result<(), String> ! fail String + io + mut blanks + panic @ input shared, why shared

@@ -1,0 +1,1 @@
+error[VLT0712]: the refactoring changed the generated Rust beyond the substitution, so nothing was written: rustc refuses the crate after the move: sizes.rs:5:20: error[E0603]: function `step` is private: private function

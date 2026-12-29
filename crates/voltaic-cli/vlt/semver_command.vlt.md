@@ -14,7 +14,7 @@ import crate::base_tree::{checkout_base, repository_root, sources_under}
 import crate::diagnostics_json::{answer, put, show}
 import crate::interface::{Interface, read_interface}
 import crate::run::usage
-import crate::semver_rules::{Bump, Finding, bump_of, bump_word, compare_sets, verdict}
+import crate::semver_rules::{Bump, Finding, bump_of, bump_word, compare_interfaces, compare_sets, verdict}
 ```
 
 `SemverArgs` is the parsed command line: the two directories, or the revision and the one
@@ -188,4 +188,26 @@ regenerated dir =
     relative = (file.strip_prefix dir).unwrap_or file
     found.push (relative.display ().to_string (), read)
   Ok found
+```
+
+`one_file` is `voltaic sig <source> --semver <recorded>`, the one-file form that doc 143 §2.2
+keeps until 5.0: the source's interface, built as `voltaic fmt` would write it, against one
+recorded interface file, by the same rule table and with the same report. It fails on a change
+that needs a major release, as `sig --semver` always failed on a breaking change
+([doc 143 §2.2](<../../../docs/143 - The Workspace and the Freeze.md#22-the-command-and-what-happens-to-sig---semver>)).
+
+```voltaic
+pub(crate) one_file : &PathBuf -> &PathBuf -> Result () String
+one_file input older =
+  recorded  = ((std::fs::read_to_string older).map_err (\e -> format! \-> "error: cannot read {(older.display ())}: {e}"))?
+  before    = read_interface $ &recorded
+  sidecar   = (crate::sig_command::built input)?
+  text      = voltaic_driver::sidecar_text (voltaic_lattice::render_sidecar $ &sidecar) input
+  after     = read_interface $ &text
+  shown     = input.file_name ().map_or (input.display ().to_string ()) (\n -> n.to_string_lossy ().to_string ())
+  found     = compare_interfaces (&shown) (&before) $ &after
+  answer_of = verdict $ found.as_slice ()
+  printed (found.as_slice ()) answer_of None
+  | answer_of == Bump::Major = Err $ "error: this change needs a major release".to_string ()
+  | _                        = Ok ()
 ```

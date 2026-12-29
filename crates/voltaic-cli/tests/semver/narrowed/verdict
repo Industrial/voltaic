@@ -1,0 +1,5 @@
+exit: success
+major  a parameter's mode asks for more: a.vlt.md: bump
+  was &mut Counter -> () ! mut c @ c shared
+  now &mut Counter -> () ! mut c @ c unique
+verdict: major

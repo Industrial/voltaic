@@ -1,0 +1,6 @@
+certificate: the generated Rust is identical up to `crate::sizes::double` -> `crate::shapes::double`; 1 hash(es) unchanged
+  with `use` lines set aside, and rustc accepts the crate after the move
+  its hash, or a dependant's, moves with its path: summary, area, grow
+written: vlt/shapes.vlt.md
+written: vlt/sizes.vlt.md
+written: vlt/report.vlt.md

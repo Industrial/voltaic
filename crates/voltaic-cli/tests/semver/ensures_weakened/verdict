@@ -1,0 +1,5 @@
+exit: success
+major  contract changed: a.vlt.md: clamp ensures
+  was result <= n and result <= limit
+  now result <= n
+verdict: major
