@@ -39,5 +39,5 @@ unit_for : &str -> String @ line shared
 CONTINUE_GUARD : Rewrite
 Row.head field
 Row.last field
-hash vh1:bf15549652fc557a7d0a0d477a9c6d9d672694b280f009e5d50cdfaf705b76e6 CONTINUE_GUARD
+hash vh1:2b6ba2268e4918e87d85f1598845d9dde2caf0396b6cf1072d5959a7b11c863a CONTINUE_GUARD
 hash vh1:8b53027f16dedc9978e93ed3826a37006d318c17db783d1c3704adc1f605412b Row

@@ -16,7 +16,7 @@ line_starts : &str -> Vec<usize> @ text shared
 line_of : &[usize] -> usize -> usize @ starts shared, offset shared
 SHADOW_RENAME : Rewrite
 INNER_SHADOW_RENAME : Rewrite
-hash vh1:abda7a8a59733cf757524e8de3cd54005f921bc7010f514623b7c070e07d1184 SHADOW_RENAME
-hash vh1:f54d224d2d66ba68a42bf0804225faa570032bb3c461a67081e18cbc052a206b INNER_SHADOW_RENAME
+hash vh1:04cc159d55928b185291387941bd47e561236450e6ee1bcb59af03f5640f1a62 SHADOW_RENAME
+hash vh1:adaa8b994c8a4a36096fcfc61acaaecdb12ab18d791d871fc1ffdf849f5271ab INNER_SHADOW_RENAME
 hash vh1:56144a463f94895f145ed29bdfba4be4ee8b0ac2e8a05940a0483fdf8d7ab175 shadow_rename
-hash vh1:d21808b0a979de4db5efe28a943db89bebacf4d1cf5c1d0a21427d11a545b7a3 inner_rename
+hash vh1:87c5315ede3ded5d11918f4e2053c3ae90b08f8b6d6d05ade4b0c2066d86d3e8 inner_rename

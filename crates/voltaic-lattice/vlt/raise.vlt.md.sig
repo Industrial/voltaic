@@ -19,12 +19,12 @@ methods_of : &Item -> Vec<&voltaic_ast::FnDecl> @ item shared
 receiver_mode : &[Inferred] -> &str -> Option<&str> -> Option<crate::mode::Mode> ! none @ definitions shared, name shared, target shared
 raise_in : &mut [Inferred] -> &str -> Option<&str> -> &str -> crate::mode::Mode -> bool ! mut changed + mut pair @ definitions shared, caller shared, owner shared, binder shared, needed shared
 hash vh1:cb600a6622ac321875b3994bff87a629d0cb0024539e4d275393d3332f1d5949 raise_receivers
-hash vh1:54dd8c4492d043980085529ae26e3df8a76ec13b4723010e4fe0b62c058c017c raise_rows
+hash vh1:2980a06bd2acbfae9d61dac687c1d51bbbbaaf63e62a02f59fa2b8cfb9ae53a1 raise_rows
 hash vh1:d7af2675a84f8e35cf91b24a0a2d790dcb7b4530a2776654868968247c327b98 effect_parameters
 hash vh1:cd509039790d66f6588854ea9fed7dbd5299388fdfa1f690208bf480ebe51ea1 row_of
 hash vh1:896ab2f863b318a9a8aecf6cd149f0bbf7026e7cf5c18d28f109e18aef1f69b8 written_parameters
 hash vh1:36a2deb4ec122f72e53984c2e76c7d64a81341036134a5657a2bd68f5e4f6c60 RowTable
-hash vh1:0c9d0ab91a37b6ed6d5feb5b09e9a17a39b0a137aa23159161f452cc7261ecbb row_scope
+hash vh1:50fdbe96637ee0e6034ec04c73f1a001e08b734b5a1d16ca804efb9b14aec7cb row_scope
 hash vh1:7bcfaf1dec74a487fff3101dee3bc5cbcdab2328e16b4f0f4a719b4d06b94b43 parameters_of
 hash vh1:a5e40715af5fd206c112d42e783e97744149ce5d870e46f0c1c803f22b6b1499 owner_in
 hash vh1:eec995850eb4c22206af816c82c2dc817214d86ad75b9204e80faf3ce6f82dc4 receiver_type

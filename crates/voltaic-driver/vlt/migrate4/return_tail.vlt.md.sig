@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 return_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut cursor + mut depth + mut end + mut first + mut i + mut last + mut lines + mut prior + mut quoted + mut up + diverge @ _path shared, text shared
 last_site : &[String] -> usize -> Option<usize> ! none + mut at + mut depth + mut i + mut quoted + mut up + diverge @ lines shared, before shared
 remaining : &[String] -> Vec<usize> ! none + mut at + mut depth + mut i + mut quoted + mut up + diverge @ lines shared
@@ -55,3 +56,5 @@ RETURN_TAIL : Rewrite
 Arm.head field
 Arm.last field
 Arm.end field
+hash vh1:674c5e27f4c0f7d50bf4852256a81fa7a2a7d700c12265221a64d677d1899f34 RETURN_TAIL
+hash vh1:ab3e1a0b8dcad1f33ede41f5918d9bddf336d80f0d35609e2d7368cd0ec57dc4 Arm

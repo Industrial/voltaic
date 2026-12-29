@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 test_edition_allowed : bool ! io
 edition_named : &str -> Span -> Result<Edition, ParseError> ! fail ParseError + io @ name shared, span owned
 readable : String
@@ -6,3 +7,8 @@ is_release_name : &str -> bool @ name shared
 file_edition : &[Token] -> Edition -> Result<Edition, Vec<ParseError>> ! fail Vec<ParseError> + io + mut found + mut index + diverge @ toks shared, fallback owned
 edition_differences : &[Token] -> Edition -> Vec<ParseError> ! diverge @ toks shared, edition shared
 parse_in : &str -> Edition -> Result<Program, ParseFailure> ! fail ParseFailure + io + mut found + mut index + diverge @ src shared, fallback shared
+hash vh1:8d08c0c470fc4baaa3205d2ac27b44d9f6d2119da0fb415bd26d8f9d7845274f test_edition_allowed
+hash vh1:ea4fe03bb00b05a708354b0ce6c103f97553a6a6b7a1dc60a91a9e1610649c0c edition_named
+hash vh1:1a49af6ff706fa047522230ffe9b0455fb6b482d2eefc44d6e2c9214cf072b80 file_edition
+hash vh1:3a479fa38d1176d4d1c76de570106cec656da2aac5869dd067a1399af4dd28c9 edition_differences
+hash vh1:9be8b37035a40cd0562a9629992d7e6a42861e229b5cde21fec3d85ed42a059a parse_in

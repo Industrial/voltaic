@@ -1,4 +1,7 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 culled_site : &mut Expr -> &RefCell<Vec<Expr>> -> () @ e shared, found shared
 culled : &mut Program -> Vec<Unresolved> @ program shared
 culled_refusal : Span -> String -> &str -> Unresolved @ span owned, shown owned, help shared
+hash vh1:313f18104e4abac440230ef2ff6aa310f2ac4ad51581c1d916d53f5d7ecb50b3 culled_site
+hash vh1:8808335af94dec1d9dee2cb6033913b8216ec4f7d13c6b8fc0bdfb48dd295fb6 culled

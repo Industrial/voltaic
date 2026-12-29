@@ -10,4 +10,4 @@ closes_block : &[&str] -> usize -> bool ! diverge @ lines shared, at shared
 tail_indent_of : &str -> usize @ line shared
 says_only_unit : &str -> bool @ line shared
 UNIT_TAIL : Rewrite
-hash vh1:0f762016c85cb507d369c4ddd9cf3ce7f10ba6817d1c15290e55d31d27edafcb UNIT_TAIL
+hash vh1:326ca169a7a9be1bcf9e1bf654caf5f07476d5a4e112be09d4ed20ccd5207662 UNIT_TAIL

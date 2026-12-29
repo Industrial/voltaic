@@ -14,7 +14,10 @@ binder_of : &Query -> &str -> usize -> Option<voltaic_lattice::Local> ! none @ q
 heads : &Program -> &str -> &str -> Vec<Span> @ program shared, source shared, name shared
 references : &str -> &Uri -> Position -> bool -> Vec<Location> ! io + mut depth + mut dotted + mut i + diverge @ source owned, uri shared, at shared, declaration shared
 rename : &str -> &Uri -> Position -> &str -> Result<WorkspaceEdit, String> ! fail String + io + mut depth + mut dotted + mut i + diverge @ source owned, uri shared, at shared, wanted shared
+renaming_of : Uses -> Renaming @ found shared
+renaming_at : &str -> &Path -> usize -> &str -> Result<Renaming, String> ! fail String + io + mut depth + mut dotted + mut i + diverge @ source shared, path shared, offset owned, wanted shared
 refusal : &Uses -> &str -> Option<(Code, String)> ! none @ found shared, wanted shared
+refusal_here : &Uses -> &str -> Option<(Code, String)> ! none @ found shared, wanted shared
 copies_meet : &str -> &str -> bool @ other shared, wanted shared
 refused : Code -> &str -> String @ code shared, reason shared
 is_word : &TokenKind -> bool @ __vlt_a0 shared
@@ -31,13 +34,20 @@ Uses.scope field
 Uses.unseen field
 Uses.templates field
 Uses.elsewhere field
+Uses.defined field
+Renaming.name field
+Renaming.spans field
+Renaming.elsewhere field
+Renaming.defined field
 hash vh1:82c83d249b8a2ed66eafc203678354f39a539153995b208bf8210fd24a49adbc GENERATED
-hash vh1:b862b8d600351fa12f4a104cc26a4dfafd8b52623653af0addd0a3753ccb5d1d Uses
-hash vh1:f9bc7709f51be736b0bd9cd471dcbd501e4a70da51e185196033be4985f4cd44 uses_at
-hash vh1:3bc14187eaee91bf132739780ae25144c0498391c5ee714a592cd69fe460ef58 binder_of
-hash vh1:efed5580f91684c4c0410ed1293e14b6a1f6adf13f92c235e05dfd59bc662995 references
-hash vh1:8bc54aeefaac5a58f0ddbd83a6d83a8803122d8853be99cdbf4dfca537dc0d98 rename
-hash vh1:4d9ded12c78e665bd65069572d33e78e584af2c33b69a7016c677170f9160323 refusal
-hash vh1:c3a52159906594ebc46d4736e1446a4ffea4bcf0c7a39d5beb8adaac244eb8cb refused
+hash vh1:8309314882c9b8f6383d803de47fd6a77d848a788aaebaf5d6720adcbbb09ee6 Uses
+hash vh1:100082faab196c696050a1aa47ea028f3c69890d8ca13a43d3945ca6cbb8bfef uses_at
+hash vh1:aeb63e4b671c44e09d3ce59c6bbc15e724ac873dc82c310514899cf5863aada1 binder_of
+hash vh1:7d982eff120f5ce18b760df87cf49b28b2dd689fafe7dd6c780096d149ed7fda references
+hash vh1:870e07a5d3ccea73e165008914cbce53946e5799b91021abbf27baaea9641df0 rename
+hash vh1:424658ca522495dbaf7c9e4d358d194c8d7107ceb03c9d1289e145718d18f791 Renaming
+hash vh1:e22f7db3a3ea02b3618cbd4ce5adbe7ab44d66eecdabe37c5f89dcfbffbfc3d8 renaming_at
+hash vh1:7bd02040ac214dc15c77a3806ef0388680d28d577ab5378777fe7ee74f5dd1d2 refusal
+hash vh1:462dec1987f8b2603cf90f284b3e819c2774c8d7b1cd5b12d1db23d6b6a21d70 refused
 hash vh1:191912739668a856969cefea8a44452f1939458e919d3413d1c75eb252e3b2cd REQUEST_FAILED
-hash vh1:497e89c52d8bd63dac650ac13e61f98611f1223199baf46043bf0a2033a9cf37 answered
+hash vh1:adcd3bdff79af497a20969f1ed889d7e0585f94e3800cce8a66480c3206d8e46 answered

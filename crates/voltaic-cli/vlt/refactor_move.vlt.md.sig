@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 is_module_path : &str -> bool @ place shared
 located_name : &str -> Result<Located, String> ! fail String @ place shared
 crate_root : PathBuf
@@ -38,3 +39,9 @@ Import.lead field
 Import.path field
 Import.entries field
 Import.dotted field
+hash vh1:7aa4e74385e166a34b80d884eaf05f2010faaf2b3c8a96c10575938ff890322e Located
+hash vh1:4079992f36fb0491751fb063686b5e708c99d5d02aa700dc7139236f1318f166 is_module_path
+hash vh1:1fe075b9ab3c0b1ba9bd898334564fe66613a2fc408495abad25081eff932268 located_name
+hash vh1:2d4c4d727fd4312aad5a3b2d351b5950a5269a0f3b838adc5f4c256a20e353fc Import
+hash vh1:aa1b788bad098ae594bb58526745da6b0ed8ea913552b1778e46412ca52a42c5 import_of
+hash vh1:a76fad8413bd74954b20fee1386703a7be780d07f2fdaef5868cbb9ba9503a51 moved

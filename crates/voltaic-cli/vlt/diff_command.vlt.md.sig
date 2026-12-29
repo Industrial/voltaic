@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 diff_command : &[String] -> Result<(), String> ! fail String + io + mut extra + mut out + mut renamed @ args shared
 narrowing : &Path -> &Path -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, here shared, named shared
 changed_files : &Path -> &str -> &[String] -> Result<Vec<String>, String> ! fail String @ root shared, base owned, wanted shared
@@ -24,3 +25,6 @@ Side.hashes field
 Side.texts field
 Side.normalised field
 Side.interface field
+hash vh1:777f8b3bdc5061c6e1296a53d498880c39b8b8fd292b63c81fa99976141cb298 PROVES
+hash vh1:eb462486213bf99a602dcbf73c4379a9ad61080e44e609cbc10288167837f263 Row
+hash vh1:43bf50ace1bb8f75fc53a978a46dfd73fb29ae89d688c8bd71dd5c17f2b992d7 diff_command

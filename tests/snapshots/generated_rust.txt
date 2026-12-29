@@ -2235,6 +2235,47 @@ fn greeting() -> String {
 const fn twice(n: u64) -> u64 {
     n + n
 }
+=== crates/voltaic-cli/tests/deny/method_not_local.vlt.md
+//! # A method call is not a call of a free function
+//!
+//! A program for `deny.rs`: a method call names a method of its receiver's type, never a free
+//! function or a member of another type that shares its name. `Cursor.starts_with` calls
+//! `str::starts_with`, which is not a recursive call, and `arity` calls `Option::map`, which is
+//! not the file's own `map`, so neither is refused under `--deny diverge`. `map` recurses with
+//! no part of a parameter and is refused
+//! ([#737](https://github.com/Industrial/voltaic/issues/737)).
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cursor {
+    src: String,
+    pos: usize,
+}
+
+impl Cursor {
+    fn starts_with(&self, s: &str) -> bool {
+        self.src
+            .get(self.pos..self.src.len())
+            .unwrap_or("")
+            .starts_with(s)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Known {
+    name: String,
+    arity: usize,
+}
+
+fn arity(known: &[Known], name: &str) -> Option<usize> {
+    known.iter().find(|k| k.name == name).map(|k| k.arity)
+}
+
+fn map(known: &[Known], name: &str) -> usize {
+    match arity(known, name) {
+        Some(count) => count,
+        _ => map(known, name),
+    }
+}
 === crates/voltaic-cli/tests/deny/partial.vlt.md
 //! # partial
 //!
@@ -2391,6 +2432,25 @@ pub use outer::Other;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Other {
     pub m: u32,
+}
+=== crates/voltaic-cli/tests/edition/dotted.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/migrated.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/newer.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/edition/older.vlt.md
+//! # An unmarked file, after a newer edition exists
+//!
+//! This file states no edition, so it is `4.0`, the surface 4.0.0 froze
+//! ([doc 143 §3.4](<../../../../docs/143 - The Workspace and the Freeze.md>)). It binds
+//! `probe`, which `4.0` allows as a name and the test edition reserves. It still builds and
+//! runs with the test edition switched on, which is the freeze's promise: a file marked with an
+//! older edition, or with none, builds after a newer edition exists.
+
+fn main() {
+    let probe = 1;
+    println!("probe is {probe}");
 }
 === crates/voltaic-cli/tests/eval/definitions.vlt
 const fn double(x: i32) -> i32 {
@@ -5596,10 +5656,10 @@ fn main() {
 fn guards(items: Vec<Option<u32>>) -> u32 {
     let mut total = 0;
     for item in items {
-        if let Some(value) = item.or(None) {
-            if let Some(doubled) = value.checked_mul(2) {
-                total += doubled;
-            }
+        if let Some(value) = item.or(None)
+            && let Some(doubled) = value.checked_mul(2)
+        {
+            total += doubled;
         }
     }
     total
@@ -5700,6 +5760,280 @@ fn main() {
     let numbers = [1, 2, 7, 5, 99, 3].to_vec();
     let sizes = [1, 15, 25].to_vec();
     println!("{} {} {}", guards(options), ladder(numbers), nested(sizes));
+}
+=== crates/voltaic-cli/tests/migrate4/continue/tricky.migrated.vlt.md
+//! # The `continue` shapes that went wrong at the driver's crossing
+//!
+//! Each function here is a site the rewrite once turned into Rust that did not compile, or
+//! into a program that did something else (#710), and the last two are sites it must leave
+//! alone and report as manual.
+//!
+//! `inserted` ends its loop body with a call whose value is not `()`. Put under a pattern
+//! row, that call became the value of a `match` arm, beside arms whose value is `()`.
+
+use std::collections::BTreeMap;
+
+fn inserted(items: Vec<Option<u32>>) -> usize {
+    let mut map = BTreeMap::new();
+    for item in items {
+        if item == Some(7) {
+            map.insert(7, 0);
+            ();
+        } else if let Some(n) = item {
+            match n.checked_mul(3) {
+                Some(0) => {
+                    map.insert(n, 1);
+                    ()
+                }
+                _ => {
+                    map.insert(n, n * 2);
+                    ()
+                }
+            };
+        }
+    }
+    map.len()
+}
+
+/// `gathered` holds three ladders separated by blank lines. A blank line ends a ladder, so
+/// they are three statements, and the rewrite once copied the second into the `| _ =` row of
+/// the first while leaving it in place.
+fn gathered(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 1 {
+            ();
+        } else if n % 2 == 0 {
+            total += 10;
+            ();
+        } else if n > 2 {
+            total += n;
+        }
+    }
+    total
+}
+
+/// `joined` has a guard on the line after a ladder's last row. Rewritten, the guard's row
+/// joined that ladder and was skipped whenever an earlier row ran.
+fn joined(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n > 4 {
+            total += 100;
+        }
+
+        if let Some(half) = n.checked_div(2) {
+            total += half;
+        }
+    }
+    total
+}
+
+/// `chained` has two guards in a row and `skipped` two rows that only skip. Rewritten one at
+/// a time, they became two nested `if let`s and two `if` rows with the same body, which clippy
+/// refuses (#706); each pair is one row now.
+fn chained(items: Vec<Option<u32>>) -> u32 {
+    let mut total = 0;
+    for item in items {
+        if let Some(n) = item
+            && let Some(doubled) = n.checked_mul(2)
+        {
+            total += doubled;
+        }
+    }
+    total
+}
+
+fn skipped(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 1 || n == 4 {
+            ();
+        } else {
+            total += n;
+        }
+    }
+    total
+}
+
+/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
+/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
+/// are reported as manual with their lines.
+fn left(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 3 {
+            total += 1;
+        }
+        total += n;
+        continue;
+    }
+    total
+}
+
+fn ranked(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        let step = if n > 5 {
+            2
+        } else {
+            continue;
+        };
+        total += step;
+    }
+    total
+}
+
+fn main() {
+    let options = [Some(7), None, Some(0), Some(2), Some(3)].to_vec();
+    let numbers = [1, 2, 3, 4, 5, 6].to_vec();
+    let a = inserted(options.clone());
+    let b = gathered(numbers.clone());
+    let c = joined(numbers.clone());
+    let d = left(numbers.clone());
+    let e = ranked(numbers.clone());
+    let f = chained(options.clone());
+    let g = skipped(numbers);
+    println!("{a} {b} {c} {d} {e} {f} {g}");
+}
+=== crates/voltaic-cli/tests/migrate4/continue/tricky.vlt.md
+//! # The `continue` shapes that went wrong at the driver's crossing
+//!
+//! Each function here is a site the rewrite once turned into Rust that did not compile, or
+//! into a program that did something else (#710), and the last two are sites it must leave
+//! alone and report as manual.
+//!
+//! `inserted` ends its loop body with a call whose value is not `()`. Put under a pattern
+//! row, that call became the value of a `match` arm, beside arms whose value is `()`.
+
+use std::collections::BTreeMap;
+
+fn inserted(items: Vec<Option<u32>>) -> usize {
+    let mut map = BTreeMap::new();
+    for item in items {
+        if item == Some(7) {
+            map.insert(7, 0);
+            continue;
+        }
+        let Some(n) = item else {
+            continue;
+        };
+        if let Some(0) = n.checked_mul(3) {
+            map.insert(n, 1);
+            continue;
+        }
+        map.insert(n, n * 2);
+    }
+    map.len()
+}
+
+/// `gathered` holds three ladders separated by blank lines. A blank line ends a ladder, so
+/// they are three statements, and the rewrite once copied the second into the `| _ =` row of
+/// the first while leaving it in place.
+fn gathered(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 1 {
+            continue;
+        }
+
+        if n % 2 == 0 {
+            total += 10;
+            continue;
+        }
+
+        if n > 2 {
+            total += n;
+        }
+    }
+    total
+}
+
+/// `joined` has a guard on the line after a ladder's last row. Rewritten, the guard's row
+/// joined that ladder and was skipped whenever an earlier row ran.
+fn joined(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n > 4 {
+            total += 100;
+        }
+        let Some(half) = n.checked_div(2) else {
+            continue;
+        };
+        total += half;
+    }
+    total
+}
+
+/// `chained` has two guards in a row and `skipped` two rows that only skip. Rewritten one at
+/// a time, they became two nested `if let`s and two `if` rows with the same body, which clippy
+/// refuses (#706); each pair is one row now.
+fn chained(items: Vec<Option<u32>>) -> u32 {
+    let mut total = 0;
+    for item in items {
+        let Some(n) = item else {
+            continue;
+        };
+        let Some(doubled) = n.checked_mul(2) else {
+            continue;
+        };
+        total += doubled;
+    }
+    total
+}
+
+fn skipped(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 1 {
+            continue;
+        } else if n == 4 {
+            continue;
+        }
+        total += n;
+    }
+    total
+}
+
+/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
+/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
+/// are reported as manual with their lines.
+fn left(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        if n == 3 {
+            total += 1;
+        }
+        total += n;
+        continue;
+    }
+    total
+}
+
+fn ranked(items: Vec<u32>) -> u32 {
+    let mut total = 0;
+    for n in items {
+        let step = if n > 5 {
+            2
+        } else {
+            continue;
+        };
+        total += step;
+    }
+    total
+}
+
+fn main() {
+    let options = [Some(7), None, Some(0), Some(2), Some(3)].to_vec();
+    let numbers = [1, 2, 3, 4, 5, 6].to_vec();
+    let a = inserted(options.clone());
+    let b = gathered(numbers.clone());
+    let c = joined(numbers.clone());
+    let d = left(numbers.clone());
+    let e = ranked(numbers.clone());
+    let f = chained(options.clone());
+    let g = skipped(numbers);
+    println!("{a} {b} {c} {d} {e} {f} {g}");
 }
 === crates/voltaic-cli/tests/migrate4/culled/operator.migrated.vlt.md
 //! # Declared operators
@@ -8158,6 +8492,10 @@ fn main() {
     quiet();
     println!("{}", counts.len());
 }
+=== crates/voltaic-cli/tests/migrate4/unit_tail/unbuilt.vlt.md
+!! rejected VLT0501
+=== crates/voltaic-cli/tests/migrate4/unit_tail/unbuilt_tail.vlt.md
+!! rejected VLT0501
 === crates/voltaic-cli/tests/migrate4/with/both.migrated.vlt.md
 //! # Both meanings of `with`
 //!
@@ -17770,6 +18108,8 @@ pub fn grow(xs: Vec<u8>, k: u8) -> Vec<u8> {
 }
 === crates/voltaic-cli/tests/rustdoc/std_use.vlt.md
 !! rejected VLT0128
+=== crates/voltaic-cli/tests/rustdoc/traits.vlt.md
+!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/use.vlt.md
 !! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/wired.vlt.md
@@ -18594,6 +18934,12 @@ pub fn empty() -> Inventory {
 !! rejected VLT0503
 === crates/voltaic-cli/tests/ui/double_operator.vlt.md
 !! rejected VLT0102
+=== crates/voltaic-cli/tests/ui/edition_after_item.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/ui/edition_test_unset.vlt.md
+!! rejected VLT0152
+=== crates/voltaic-cli/tests/ui/edition_unknown.vlt.md
+!! rejected VLT0152
 === crates/voltaic-cli/tests/ui/effect_handler_shape.vlt.md
 !! rejected VLT0710
 === crates/voltaic-cli/tests/ui/effect_in_member.vlt.md
@@ -21014,6 +21360,16 @@ fn main() {
     let a = 1;
     let a_binding_with_an_extremely_long_name = 2;
 }
+=== crates/voltaic-fmt/tests/fmt/arrow_alias.vlt
+type Thunk<V> = Box<dyn Fn() -> V>;
+
+type Step = Box<dyn FnMut(u32) -> u32>;
+
+type Legacy<V> = Box<dyn Fn() -> V>;
+
+fn run(f: Box<dyn Fn() -> u32>) -> u32 {
+    f()
+}
 === crates/voltaic-fmt/tests/fmt/assoc_generic.canonical.vlt
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/assoc_generic.vlt
@@ -21464,6 +21820,21 @@ fn shout(s: &str) -> String {
 
 fn count(s: &str) -> usize {
     s.trim().to_string().len()
+}
+=== crates/voltaic-fmt/tests/fmt/dotted_attribute.vlt
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Token {
+    value: u32,
+}
+
+#[derive(Debug, Clone)]
+struct Kept {
+    count: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Plain {
+    count: u32,
 }
 === crates/voltaic-fmt/tests/fmt/dotted_heads.vlt
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -25430,6 +25801,46 @@ const fn twice(n: u64) -> u64 {
 
 fn larger() -> u64 {
     std::cmp::max(1, 2)
+}
+=== crates/voltaic-lattice/tests/rows/method_not_local.vlt.md
+//! # A method call is not a call of a free function
+//!
+//! A program for `rows.rs`, which solves it with Lattice and checks the case its name gives: a
+//! method call names a method of its receiver's type, never a free function or a member of
+//! another type that shares its name. `Cursor.starts_with` calls `str::starts_with`, which is
+//! not a recursive call, and `arity` calls `Option::map`, which is not the file's own `map`
+//! ([#737](https://github.com/Industrial/voltaic/issues/737)). The member is written with its
+//! owner named, because Lattice alone, with no driver to attach a member written inside its
+//! `data`, sees the owner only that way; `crates/voltaic-cli/tests/deny/method_not_local.vlt.md`
+//! is the same program as the compiler's own crates write it.
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Cursor {
+    src: String,
+    pos: usize,
+}
+
+impl Cursor {
+    fn starts_with(c: &Cursor, s: &str) -> bool {
+        c.src.get(c.pos..c.src.len()).unwrap_or("").starts_with(s)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Known {
+    name: String,
+    arity: usize,
+}
+
+fn arity(known: &[Known], name: &str) -> Option<usize> {
+    known.iter().find(|k| k.name == name).map(|k| k.arity)
+}
+
+fn map(known: &[Known], name: &str) -> usize {
+    match arity(known, name) {
+        Some(count) => count,
+        _ => map(known, name),
+    }
 }
 === crates/voltaic-lattice/tests/rows/termination.vlt.md
 //! # Termination
