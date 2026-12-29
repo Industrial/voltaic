@@ -8,7 +8,7 @@ as_method : &mut voltaic_ast::Signature -> () @ sig shared
 sign_member : &SignatureHead -> &TypeApp -> &mut FnDecl -> bool ! mut decl @ head shared, target shared, decl unique
 class_supers : &mut Parser -> Result<Vec<Ident>, ParseError> ! fail ParseError + diverge @ p shared
 constraints : &mut Parser -> Result<Vec<Constraint>, ParseError> ! fail ParseError + mut bound + mut depth + mut found + mut i + mut scanning + diverge @ p owned
-wide_constraints : &mut Parser -> Option<Vec<Constraint>> ! none + mut bound + mut depth + mut i + diverge @ p owned
+wide_constraints : &mut Parser -> Option<Vec<Constraint>> ! none + mut bound + mut depth + mut i + diverge @ p shared
 rewound : &mut Parser -> usize -> Option<Vec<Constraint>> ! none @ p shared, mark shared
 closes_before_the_arrow : &Parser -> bool ! mut depth + mut i + diverge @ p shared
 entry_constraint : &[Token] -> Option<Constraint> ! none + mut bound @ toks shared
@@ -22,16 +22,16 @@ instance_decl : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, Pars
 instance_body : &mut Parser -> Vec<Trivia> -> usize -> Result<InstanceDecl, ParseError> ! fail ParseError + mut bound + mut decl + mut depth + mut found + mut i + mut inferred + mut scanning + mut ty + panic + diverge @ p owned, leading owned, start owned
 walk_member_for_tails : &ClassMember -> &mut Vec<ParseError> -> () @ member shared, problems shared
 hash vh1:038f347feb48851724d116eb8890299cb256fbbff1d44b5baf80e2b6e04ecfb5 ClassBody
-hash vh1:483b41aa2e0aefc2c93634ae27489b3da28d65f2ddc8741f8b3b94b0837bec29 class_body
-hash vh1:093aca99247d59df8e12e7fcbafefc73eab9e9e8d8551b156225c91fb08fa75e class_decl
-hash vh1:c51564c7778f7beaec755ae3ae89193fd9a645ea95176678b4607c1805a91bcc class_member
-hash vh1:d9915ac55c385a8406d4b65a0dc54e1c8e86965595ece32723554a2606525023 self_receiver
-hash vh1:598f37a3c706eb8ce68bc528bd45ff0d35a049840ed0323626bca2a29fba9bec as_method
-hash vh1:fe848cca069fe49b4f35f0863a856dc70c0aafc3891dfc985a81aabc741f3dcd sign_member
-hash vh1:1673fb5640eb427f80fe8ef422af621d6d4b78985c1475a2be83d75cca995c50 class_supers
-hash vh1:8d7374fede2222fc3b27efde07249c94e88b2e20ec81b5d962237c84d413e7dc constraints
-hash vh1:6ea436c12415b9cf87887a6ee018dd012f1ddbdcd68f39faf6b5c7f8af1ec652 given_clause
-hash vh1:00efb3cbd9fb7e8455a17ffe6df7fa082459945acb9da114b23dafe8ea9a2a27 angle_group
-hash vh1:e9d32be6c0579a842f36757ab6bf29489398f287934c6fc2d804c382d031e927 instance_decl
-hash vh1:ff117d4934099c6e8cf4087e03332d7b6b217a752866539ac6876cf8bc373e56 instance_body
-hash vh1:d6b2e78aabb54bea765601ba789557eaee70bd98230c66e0200583c3b257fd80 walk_member_for_tails
+hash vh1:e8f32906e67a29011e1fd5c86706dba428c9c2a046ef0df5c270e70e82425b52 class_body
+hash vh1:fd39c02003f4c24c40a7d0619c5db250451b21241317d852d9f37eedf59925fc class_decl
+hash vh1:60ae1ebace6546fda6f3f601022666abe18f5fe3d708dee5efeb1f9bdc9d27fb class_member
+hash vh1:806e3b0dc16c04c62731404cf9cd269a507f095e565c3e1f4e2547db949aa3c7 self_receiver
+hash vh1:8660a00748082df64966b64c5f7dc485366ed55281844c1837b42ffbb9c43ede as_method
+hash vh1:1ce13bc4daceec9395b400437077149e41d9948d0925635935efe31a16206667 sign_member
+hash vh1:a60d9c40e186d05ffc09fada305704b882f81074e58907253c2132e72793f0e4 class_supers
+hash vh1:861494aae1429221a19605d050a6e460761d6020115996272c5d9008638fe577 constraints
+hash vh1:20eb8d05a9ffcfc94848e97d47f179ad44640a1e3406200a6de87ef3ba3dd7ae given_clause
+hash vh1:c07d20604129589f0dc804de5e84cd1c8f569da7231637d2f672bdffba5172a1 angle_group
+hash vh1:ee1e4f9f451e01ad9da4c98e0a0830f6a6152602556e58f0595932999a04de85 instance_decl
+hash vh1:f9700b2f2f3546e7e946869f030ffb40affacdc1cd13baaa30b0fabfca3b2183 instance_body
+hash vh1:35f1db6c854977fb3cb0517208d3558cfccde47936f9b32953eafc79560b3cb9 walk_member_for_tails

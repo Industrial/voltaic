@@ -11,26 +11,27 @@ import crate.ParseError
 pub(crate) owner_args : &Parser -> &[String] -> Vec String
 owner_args p vars =
   out = p.member_params.clone!
-  mut walk = vars.iter!
+  walk = vars.iter!
   loop
-    Some v = walk.next () else break
+    Some v = walk.next! else break
     | not out.contains v = out.push v.clone!
   out
 
 pub(crate) state_args : &Parser -> &str -> &[String] -> Option (Vec String)
 state_args p header vars =
-  Some owner = &p.member_owner else return None
-  | p.member_params.is_empty! =
-    return None
-  words : Vec String = (((header.split ([' ', '<', '>', ','])).filter (w -> not w.is_empty!)).map (w -> w.to_string!)).collect!
-  | words.first! != Some owner =
-    return None
-  out : Vec String = (words.iter!.skip 1).cloned!.collect!
-  mut walk = vars.iter!
-  loop
-    Some v = walk.next () else break
-    | not p.member_params.contains v and not out.contains v = out.push v.clone!
-  Some out
+  | &p.member_owner is Some owner =
+    | p.member_params.is_empty! = None
+    | _                         =
+      words : Vec String = (((header.split ([' ', '<', '>', ','])).filter (w -> not w.is_empty!)).map (w -> w.to_string!)).collect!
+      | words.first! != Some owner = None
+      | _                          =
+        out : Vec String = (words.iter!.skip 1).cloned!.collect!
+        walk = vars.iter!
+        loop
+          Some v = walk.next! else break
+          | not p.member_params.contains v and not out.contains v = out.push v.clone!
+        Some out
+  | _                             = None
 ```
 
 `refuse_state_field` refuses a field written under one state, since a field exists in every

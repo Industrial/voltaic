@@ -53,13 +53,13 @@ is_open t = t.text == "(" or t.text == "["
 
 is_word : &Tok -> bool
 is_word t =
-  Some first = t.text.chars!.next! else return false
-  first.is_alphanumeric! or first == '_' or first == '\''
+  | t.text.chars!.next! is Some first = first.is_alphanumeric! or first == '_' or first == '\''
+  | _                                 = false
 
 is_head : &Tok -> bool
 is_head t =
-  Some first = t.text.chars!.next! else return false
-  (first.is_alphabetic! or first == '_') and not is_keyword (&t.text)
+  | t.text.chars!.next! is Some first = (first.is_alphabetic! or first == '_') and not is_keyword (&t.text)
+  | _                                 = false
 
 starts_arg : &[Tok] -> usize -> usize -> bool
 starts_arg toks k hi = k < hi and toks[k].spaced and (toks[k].text == "&" and k + 1 < hi or is_open (&toks[k]) or is_word (&toks[k]) and not is_keyword (&toks[k].text))
@@ -68,41 +68,43 @@ close_of : &[Tok] -> usize -> usize -> usize
 close_of toks open hi =
   depth : i32 = 0
   i           = open
-  loop
-    | not (i < hi)                                                       =
-      break
-    | toks[i].text == "(" or toks[i].text == "[" or toks[i].text == "{{" =
-      depth += 1
-    | toks[i].text == ")" or toks[i].text == "]" or toks[i].text == "}}" =
-      depth -= 1
-      | depth == 0 =
-        return i
-    | _                                                                  = ()
-    i += 1
-  hi
+  'done
+    loop
+      | not (i < hi)                                                       =
+        break
+      | toks[i].text == "(" or toks[i].text == "[" or toks[i].text == "{{" =
+        depth += 1
+      | toks[i].text == ")" or toks[i].text == "]" or toks[i].text == "}}" =
+        depth -= 1
+        | depth == 0 =
+          break 'done i
+      | _                                                                  = ()
+      i += 1
+    hi
 
 is_single : &[Tok] -> usize -> usize -> bool
 is_single toks lo hi =
-  | lo >= hi =
-    return false
-  depth : i32 = 0
-  i           = lo
-  loop
-    | not (i < hi) =
-      break
-    t = &toks[i]
-    | t.text == "(" or t.text == "[" or t.text == "{{" or t.text == "<" =
-      depth += 1
-    | t.text == ")" or t.text == "]" or t.text == "}}"                  =
-      depth -= 1
-    | t.text == ">"                                                     =
-      | not (i > lo and toks[i - 1].text == "-") =
-        depth -= 1
-    | t.text == "," and depth == 0                                      =
-      return false
-    | _                                                                 = ()
-    i += 1
-  true
+  | lo >= hi = false
+  | _        =
+    depth : i32 = 0
+    i           = lo
+    'done
+      loop
+        | not (i < hi) =
+          break
+        t = &toks[i]
+        | t.text == "(" or t.text == "[" or t.text == "{{" or t.text == "<" =
+          depth += 1
+        | t.text == ")" or t.text == "]" or t.text == "}}"                  =
+          depth -= 1
+        | t.text == ">"                                                     =
+          | not (i > lo and toks[i - 1].text == "-") =
+            depth -= 1
+        | t.text == "," and depth == 0                                      =
+          break 'done false
+        | _                                                                 = ()
+        i += 1
+      true
 
 render : &[Tok] -> usize -> usize -> String
 render toks lo hi =
@@ -184,42 +186,42 @@ render toks lo hi =
 ```voltaic
 pub(crate) juxtapose : &str -> String
 juxtapose text =
-  | not text.contains ' ' =
-    return text.to_string!
-  toks  = tokens text
-  n     = toks.len!
-  whole = render (&toks) 0 n
-  | whole == text =
-    return whole
-  wrapped        = toks[0].text == "(" and close_of (&toks) 0 n == n - 1 and is_single (&toks) 1 (n - 1)
-  inner_first    = toks.get 1
-  holds_a_prefix = inner_first.is_some_and (t -> t.text == "dyn" or t.text == "impl" or t.text == "for")
-  | wrapped and not holds_a_prefix =
-    return render (&toks) 1 $ n - 1
-  whole
+  | not text.contains ' ' = text.to_string!
+  | _                     =
+    toks  = tokens text
+    n     = toks.len!
+    whole = render (&toks) 0 n
+    | whole == text = whole
+    | _             =
+      wrapped        = toks[0].text == "(" and close_of (&toks) 0 n == n - 1 and is_single (&toks) 1 (n - 1)
+      inner_first    = toks.get 1
+      holds_a_prefix = inner_first.is_some_and (t -> t.text == "dyn" or t.text == "impl" or t.text == "for")
+      | wrapped and not holds_a_prefix = render (&toks) 1 $ n - 1
+      | _                              = whole
 
 matching : &[char] -> usize -> usize
 matching chars open =
   depth : i32 = 0
   i           = open
-  loop
-    | not (i < chars.len!) =
-      break
-    c = chars[i]
-    | c == '(' or c == '[' or c == '{' or c == '<' =
-      depth += 1
-    | c == ')' or c == ']' or c == '}'             =
-      depth -= 1
-      | depth == 0 =
-        return i
-    | c == '>'                                     =
-      | not (i > open and chars[i - 1] == '-') =
+  'done
+    loop
+      | not (i < chars.len!) =
+        break
+      c = chars[i]
+      | c == '(' or c == '[' or c == '{' or c == '<' =
+        depth += 1
+      | c == ')' or c == ']' or c == '}'             =
         depth -= 1
         | depth == 0 =
-          return i
-    | _                                            = ()
-    i += 1
-  chars.len!
+          break 'done i
+      | c == '>'                                     =
+        | not (i > open and chars[i - 1] == '-') =
+          depth -= 1
+          | depth == 0 =
+            break 'done i
+      | _                                            = ()
+      i += 1
+    chars.len!
 
 split_args : &[char] -> usize -> usize -> Vec String
 split_args chars lo hi =
@@ -247,20 +249,19 @@ split_args chars lo hi =
 
 has_no_spelling : &str -> bool
 has_no_spelling arg =
-  Some first = arg.chars!.next! else return true
-  first == '\'' or first == '{' or first == '-' or first.is_ascii_digit! or arg.contains '='
+  | arg.chars!.next! is Some first = first == '\'' or first == '{' or first == '-' or first.is_ascii_digit! or arg.contains '='
+  | _                              = true
 
 wrapped : &str -> String
 wrapped s =
   chars : Vec char = s.chars!.collect!
-  | not chars.is_empty! and chars.iter!.all (c -> is_word_char $ *c) or (s.starts_with '(' or s.starts_with '[') and matching chars 0 + 1 == chars.len! =
-    return s.to_string!
-  format "({s})"
+  | not chars.is_empty! and chars.iter!.all (c -> is_word_char $ *c) or (s.starts_with '(' or s.starts_with '[') and matching chars 0 + 1 == chars.len! = s.to_string!
+  | _                                                                                                                                                   = format "({s})"
 
 is_head_word : &str -> bool
 is_head_word word =
-  Some first = word.chars!.next! else return false
-  (first.is_alphabetic! or first == '_') and not word.ends_with ':' and not is_keyword word
+  | word.chars!.next! is Some first = (first.is_alphabetic! or first == '_') and not word.ends_with ':' and not is_keyword word
+  | _                               = false
 ```
 
 `spelled` goes the other way, turning angle brackets into juxtaposition, and `juxtaposed`
@@ -292,9 +293,9 @@ spelled text =
           | args.iter!.any (a -> has_no_spelling a) = out.push_str (&format "{word}<{(inner.join ", ")}>")
           | _                                       =
             out.push_str (&word)
-            mut it = inner.iter!
+            it = inner.iter!
             loop
-              Some a = it.next () else break
+              Some a = it.next! else break
               out.push ' '
               out.push_str (&wrapped a)
           i = close + 1
@@ -314,12 +315,11 @@ without_spaces text = (text.chars!.filter (c -> *c != ' ')).collect!
 
 pub juxtaposed : &str -> String
 juxtaposed text =
-  | not text.contains '<' =
-    return text.to_string!
-  candidate = spelled text
-  | without_spaces (&juxtapose candidate) == without_spaces text =
-    return candidate
-  text.to_string!
+  | not text.contains '<' = text.to_string!
+  | _                     =
+    candidate = spelled text
+    | without_spaces (&juxtapose candidate) == without_spaces text = candidate
+    | _                                                            = text.to_string!
 
 test "a juxtaposed application becomes angle brackets"
   assert_eq (juxtapose "Vec i32") "Vec<i32>"

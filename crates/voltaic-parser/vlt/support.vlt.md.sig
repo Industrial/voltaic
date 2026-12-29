@@ -12,8 +12,11 @@ self_keyworded_parts : &[StrPart] -> Vec<StrPart> ! mut shown + diverge @ parts 
 above_bitor : u8 ! panic
 binary_power : &TokenKind -> Option<(BinaryOp, u8, u8)> ! none @ kind shared
 power : TokenKind -> u8 ! panic @ kind shared
-parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown + diverge @ src shared
-parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut shown + diverge @ src shared
+parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut deepest + mut depth + mut importing + mut index + mut parser + diverge @ toks shared, src_len shared
+parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast::Dimension)] -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut deepest + mut depth + mut importing + mut index + mut parser + diverge @ toks shared, src_len shared, seeds shared
+parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut parser @ toks shared, src_len shared
+parse_source_legacy : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut parser + mut shown + diverge @ src shared
+parse_source_accepting_self : &str -> Result<Program, ParseFailure> ! fail ParseFailure + mut deepest + mut depth + mut importing + mut index + mut parser + mut shown + diverge @ src shared
 parse_source : &str -> Result<Program, ParseFailure> ! fail ParseFailure @ src shared
 MAX_NESTING : usize
 PREFIX_POWER : u8
@@ -38,9 +41,12 @@ hash vh1:cfffadeb1e9f9acb0c8e91fc4ff6a649738026dc0786e27548cfe256affe9225 reserv
 hash vh1:0531c16ac17bca4174339f6a5ae1d29d808e1df1cb4f9c7c76ee00ddfceb9ab0 names_self
 hash vh1:74e504dc1eea83ec7a077490dcf8333865e22777edc92be6ec04c745cb466118 retired_self_uses
 hash vh1:d345d44eeb482c7d78c245966ff0753a78eeae59a93f8e30ccd38a93668f122a self_keyworded
-hash vh1:03efcf49bb4224b49c19e4e2486f6ca2a55caf8399fc17705d5e4c1ad5eb0b0e above_bitor
-hash vh1:4800c6efbc64f32693d3e740fdbbdf569aa61bfcabfa76243b7855ff94cc8752 binary_power
+hash vh1:8d8a320843025982159c5289f235a68b72371ddc4d9fab7da9fef789c3c7a9c2 above_bitor
+hash vh1:6a0d4a9448c3426630b4838edda11f8c9a862a25bca3283594ca445d55224b0f binary_power
 hash vh1:dfc5df298f188a26ae091e0d89b921a222ca0b8484ae629b3037c81d66b53950 PREFIX_POWER
-hash vh1:958aeeef8ec5cd2acbb70c599abf6b087d22c5ef533a605c88e92aa637b0cd10 parse_source_legacy
-hash vh1:a1cbb72ff6948c3e188c98be462796a11d7971331c0f10b47b4af88784f4e7f9 parse_source_accepting_self
+hash vh1:5d9f7a77e180177609c4bd3e581ebe2eeb4891e61aff25bec0183d645084a7b4 parse
+hash vh1:7d3baf2db3517df21f9adc0a3171a80b3ce9e31ba27ad37ce7248d28f4215e24 parse_seeded
+hash vh1:d0ffb5df574531dd61431cd9ca0683995a57d6feba325801f57dcdbdc10431d4 parse_legacy
+hash vh1:21007f2650bf1cf7165938c17b001a897370929aa2cbc88e7056d5ef50511305 parse_source_legacy
+hash vh1:b70b1281f0852ae162fd88d2394a51e613175e2249f8f2e93fdb7f4659e8e8b5 parse_source_accepting_self
 hash vh1:ec8bd207380c0410c591a13574e17ca743efb075e136f80f9030531580fd3b2a parse_source

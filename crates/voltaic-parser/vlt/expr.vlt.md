@@ -21,71 +21,70 @@ pub(crate) const IS_POWER : u8 = 11
 pub(crate) const CAST_POWER : u8 = 24
 
 pub(crate) application : &mut Parser -> Result Expr ParseError
-application p =
-  | opens_an_over p =
-    return Err $ ParseError.with_help Code.OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" p.peek_span!
-  head = atom p
-  | opens_a_labelled_record p (&head)                                      =
-    return labelled_record p head
-  | is_bang_call (&head) and not p.just_dedented! and starts_an_argument p =
-    return Err $ ParseError.with_help Code.ApplyAfterCall "a `!` call takes no arguments" "`(f!) x` applies its result; `f x` passes `x`" p.peek_span!
-  loop
-    | not (not p.just_dedented! and (starts_an_argument p or opens_a_hole p or opens_a_borrow p or opens_a_list_argument p (&head))) =
-      break
-    mut args = Vec.new!
-    mut labelled : Vec (usize, Ident, Span) = Vec.new!
-    loop
-      | not (starts_an_argument p or opens_a_hole p or opens_a_borrow p or args.is_empty! and opens_a_list_argument p (&head)) =
-        break
-      | retired_catch p is Some retired                                                                                        =
-        return Err retired
-      | (bare_lambda_arrow $ p.rest!).is_some!                                                                                 =
-        return Err $ ParseError.with_help Code.LambdaShape "a lambda cannot be a juxtaposed argument" "bracket it, as every argument that is more than one operand is: `xs.map (x -> x * 2)`. A lambda stands unbracketed only at the start of a slot, after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`" p.peek_span!
-      label     = argument_label p
-      at_borrow = opens_a_borrow p
-      borrow_at = p.peek_span!.0
-      mut arg =
-        | at_borrow and unary_op p is Some op =
-          operand = argument p
-          span    = (borrow_at, operand.span!.1)
-          Expr.Unary op: op operand: (Box.new operand) span: span
-        | _                                   = argument p
-      constructs =
-        | &head is Expr.Ident named = named.text.chars!.next!.is_some_and char.is_uppercase
-        | _                         = false
-      unit_next = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
-      | constructs and unit_next and arg is Expr.Field { .. } =
-        opened = p.peek_span!.0
-        p.advance!
-        p.advance!
-        unit = Expr.Unit span: (opened, p.prev_span!.1)
-        | arg is Expr.Field { recv, name, span } =
-          arg = Expr.Dot
-            recv: recv.clone!
-            name: name.clone!
-            args: vec unit
-            span: (span.0, p.prev_span!.1)
-      | label is Some named                                   = labelled.push (args.len!, named, arg.span!)
-      | field_of_a_closure (&arg) is Some at                  =
-        return Err $ ParseError.with_help Code.MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
-      args.push arg
+application p = 'done
+  | opens_an_over p = Err $ ParseError.with_help Code.OverShape "`over` is a statement, not a value" "`over` assigns through the path and has no value of its own, so it cannot be bound, passed or returned. Write it on its own line, where it updates the place — `over (.addr.city) .to_uppercase u` — and read the place afterwards" p.peek_span!
+  | _               =
+    head = atom p
+    | opens_a_labelled_record p (&head)                                      = labelled_record p head
+    | is_bang_call (&head) and not p.just_dedented! and starts_an_argument p = Err $ ParseError.with_help Code.ApplyAfterCall "a `!` call takes no arguments" "`(f!) x` applies its result; `f x` passes `x`" p.peek_span!
+    | _                                                                      =
+      loop
+        | not (not p.just_dedented! and (starts_an_argument p or opens_a_hole p or opens_a_borrow p or opens_a_list_argument p (&head))) =
+          break
+        mut args = Vec.new!
+        mut labelled : Vec (usize, Ident, Span) = Vec.new!
+        loop
+          | not (starts_an_argument p or opens_a_hole p or opens_a_borrow p or args.is_empty! and opens_a_list_argument p (&head)) =
+            break
+          | retired_catch p is Some retired                                                                                        =
+            break 'done Err retired
+          | (bare_lambda_arrow $ p.rest!).is_some!                                                                                 =
+            break 'done Err $ ParseError.with_help Code.LambdaShape "a lambda cannot be a juxtaposed argument" "bracket it, as every argument that is more than one operand is: `xs.map (x -> x * 2)`. A lambda stands unbracketed only at the start of a slot, after `(`, `[`, `,`, `=`, `$`, `->`, `else` or `move`" p.peek_span!
+          label     = argument_label p
+          at_borrow = opens_a_borrow p
+          borrow_at = p.peek_span!.0
+          mut arg =
+            | at_borrow and unary_op p is Some op =
+              operand = argument p
+              span    = (borrow_at, operand.span!.1)
+              Expr.Unary op: op operand: (Box.new operand) span: span
+            | _                                   = argument p
+          constructs =
+            | &head is Expr.Ident named = named.text.chars!.next!.is_some_and char.is_uppercase
+            | _                         = false
+          unit_next = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
+          | constructs and unit_next and arg is Expr.Field { .. } =
+            opened = p.peek_span!.0
+            p.advance!
+            p.advance!
+            unit = Expr.Unit span: (opened, p.prev_span!.1)
+            | arg is Expr.Field { recv, name, span } =
+              arg = Expr.Dot
+                recv: recv.clone!
+                name: name.clone!
+                args: vec unit
+                span: (span.0, p.prev_span!.1)
+          | label is Some named                                   = labelled.push (args.len!, named, arg.span!)
+          | field_of_a_closure (&arg) is Some at                  =
+            break 'done Err $ ParseError.with_help Code.MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
+          args.push arg
 
-    | &head is Expr.MethodRef { name, .. } and args.len! > 1 and args.last! is Some (Expr.Unit { span = at }) =
-      return Err $ ParseError.with_help Code.MethodCallSyntax (format "the receiver of `.{name.text}` is `()` here") (format "a leading-dot method takes its receiver last, and a spaced `()` is an argument of its own, so `s.trim ()` in that place is the two arguments `s.trim` and `()`. Bracket the receiver, `.{name.text} x (s.trim ())`, or write the call receiver-first, `(s.trim ()).{name.text} x`") (*at)
-    span = (head.span!.0, p.prev_span!.1)
-    built =
-      | head is Expr.Field { recv, name, .. }                               = Expr.Dot recv: recv name: name args: args span: span
-      | head is Expr.MacroCall { name, args = bare, .. } and bare.is_empty! = Expr.MacroCall name: name args: args span: span
-      | head is other                                                       = Expr.Call callee: (Box.new other) args: args is_dollar: false span: span
-    record_labels p (&built) labelled
-    head = built
-    loop
-      | (postfix p head)? is Ok grown      =
-        head = grown
-      | (postfix p head)? is Err unchanged =
-        head = unchanged
-        break
-  Ok head
+        | &head is Expr.MethodRef { name, .. } and args.len! > 1 and args.last! is Some (Expr.Unit { span = at }) =
+          break 'done Err $ ParseError.with_help Code.MethodCallSyntax (format "the receiver of `.{name.text}` is `()` here") (format "a leading-dot method takes its receiver last, and a spaced `()` is an argument of its own, so `s.trim ()` in that place is the two arguments `s.trim` and `()`. Bracket the receiver, `.{name.text} x (s.trim ())`, or write the call receiver-first, `(s.trim ()).{name.text} x`") (*at)
+        span = (head.span!.0, p.prev_span!.1)
+        built =
+          | head is Expr.Field { recv, name, .. }                               = Expr.Dot recv: recv name: name args: args span: span
+          | head is Expr.MacroCall { name, args = bare, .. } and bare.is_empty! = Expr.MacroCall name: name args: args span: span
+          | head is other                                                       = Expr.Call callee: (Box.new other) args: args is_dollar: false span: span
+        record_labels p (&built) labelled
+        head = built
+        loop
+          | (postfix p head)? is Ok grown      =
+            head = grown
+          | (postfix p head)? is Err unchanged =
+            head = unchanged
+            break
+      Ok head
 ```
 
 `has_no_fields` and `field_of_a_closure` check what a field read may follow.
@@ -110,23 +109,25 @@ field_of_a_closure e =
 pub(crate) atom : &mut Parser -> Result Expr ParseError
 atom p =
   expr = prefix p
-  loop
-    | (postfix p expr)? is Ok grown      =
-      expr = grown
-    | (postfix p expr)? is Err unchanged =
-      return Ok unchanged
+  'done
+    loop
+      | (postfix p expr)? is Ok grown      =
+        expr = grown
+      | (postfix p expr)? is Err unchanged =
+        break 'done Ok unchanged
 
 argument : &mut Parser -> Result Expr ParseError
 argument p =
   expr = prefix p
-  loop
-    | p.check (&TokenKind.Dot) and p.peek!.fresh_line =
-      return Ok expr
+  'done
+    loop
+      | p.check (&TokenKind.Dot) and p.peek!.fresh_line =
+        break 'done Ok expr
 
-    | (postfix p expr)? is Ok grown      =
-      expr = grown
-    | (postfix p expr)? is Err unchanged =
-      return Ok unchanged
+      | (postfix p expr)? is Ok grown      =
+        expr = grown
+      | (postfix p expr)? is Err unchanged =
+        break 'done Ok unchanged
 
 pub(crate) binary_op : &mut Parser -> Option BinaryOp
 binary_op p =
@@ -208,14 +209,16 @@ retired_catch p =
 
 unbracketed_typed_parameter : &Expr -> &str -> &TokenKind -> bool
 unbracketed_typed_parameter lhs ty next =
-  Expr.Ident name = lhs else return false
-  | next is TokenKind.Arrow =
-    return true
-  Some arrow = ty.rfind "->" else return false
-  result   = (ty.split_at (arrow + 2)).1
-  mentions = (result.split ((c : char) -> not c.is_alphanumeric! and c != '_')).any (word -> word == name.text)
-  ends     = next is TokenKind.RParen or TokenKind.RBracket or TokenKind.Comma or TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof or TokenKind.Eq or TokenKind.ColonEq or TokenKind.Kw (Keyword.Else)
-  mentions or not ends
+  | lhs is Expr.Ident name =
+    | next is TokenKind.Arrow = true
+    | _                       =
+      | ty.rfind "->" is Some arrow =
+        result   = (ty.split_at (arrow + 2)).1
+        mentions = (result.split ((c : char) -> not c.is_alphanumeric! and c != '_')).any (word -> word == name.text)
+        ends     = next is TokenKind.RParen or TokenKind.RBracket or TokenKind.Comma or TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof or TokenKind.Eq or TokenKind.ColonEq or TokenKind.Kw (Keyword.Else)
+        mentions or not ends
+      | _                           = false
+  | _                      = false
 
 ends_a_pattern_run : &Parser -> bool
 ends_a_pattern_run p =
@@ -241,110 +244,111 @@ typed parameter written without its backslash: `unbracketed_typed_parameter` ref
 pub(crate) parse_expr : &mut Parser -> u8 -> Result Expr ParseError
 parse_expr p min =
   lhs = application p
-  loop
-    | min == 0 and p.check (&TokenKind.Colon)                  =
-      p.advance!
-      ty = capture_type p "expected a type after `:`" TypeStop.Greedy
-      at = (lhs.span!.0, ty.span.1)
-      | unbracketed_typed_parameter (&lhs) (&ty.text) $ &p.peek!.kind =
-        return Err $ ParseError.with_help Code.LambdaShape "a typed lambda parameter is bracketed" "write `((c : char) -> …)`: without the brackets, `c : char -> …` reads as `c` ascribed the arrow type `char -> …`" at
-      lhs = Expr.Ascribe inner: (Box.new lhs) ty: ty span: at
-      ()
-    | min <= CAST_POWER and p.check (&TokenKind.Kw Keyword.As) =
-      p.advance!
-      ty = capture_type p "expected a type after `as`" TypeStop.Atom
-      | ty.text.ends_with "*" =
-        return Err $ ParseError.with_help Code.ExpectedType "a `*` cannot follow the type of a cast" "`as T` ends the cast, and `*` is Rust's raw-pointer prefix, as in `*const u8`. Put a space and an operand after the `*` to multiply, or drop it" (ty.span.0, ty.span.1)
-      at  = (lhs.span!.0, ty.span.1)
-      lhs = Expr.Cast inner: (Box.new lhs) ty: ty span: at
-      ()
-    | min <= 1 and p.check (&TokenKind.Dollar)                 =
-      p.advance!
-      arg = parse_expr p 1
-      at  = (lhs.span!.0, arg.span!.1)
-      lhs = Expr.Call callee: (Box.new lhs) args: (vec arg) is_dollar: true span: at
-      ()
-    | _                                                        =
-      | user_rung p is Some declared =
-        | declared.2 < min =
-          return Ok lhs
-        spelling = declared.0
+  'done
+    loop
+      | min == 0 and p.check (&TokenKind.Colon)                  =
         p.advance!
-        rhs  = parse_expr p declared.3
-        span = (lhs.span!.0, rhs.span!.1)
-        | declared.1 == Fixity.NonAssoc and operator_chains p (&spelling) =
-          return Err $ ParseError.with_help Code.NonAssociativeOperator (format "`{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a {spelling.text} b) {spelling.text} c` — or declare it `infixl` or `infixr`" p.peek_span!
-        lhs = Expr.UserBinary
-          spelling: spelling
-          fixity: declared.1
-          precedence: declared.5
-          target: declared.4
-          lhs: Box.new lhs
-          rhs: Box.new rhs
-          span: span
+        ty = capture_type p "expected a type after `:`" TypeStop.Greedy
+        at = (lhs.span!.0, ty.span.1)
+        | unbracketed_typed_parameter (&lhs) (&ty.text) $ &p.peek!.kind =
+          break 'done Err $ ParseError.with_help Code.LambdaShape "a typed lambda parameter is bracketed" "write `((c : char) -> …)`: without the brackets, `c : char -> …` reads as `c` ascribed the arrow type `char -> …`" at
+        lhs = Expr.Ascribe inner: (Box.new lhs) ty: ty span: at
         ()
-      | _                            =
-        | p.just_dedented! and p.check (&TokenKind.Or) =
-          return Ok lhs
-
-        | at_pipe p =
-          return Err $ retired_pipe p
-
-        | p.check (&TokenKind.Kw Keyword.Is) =
-          | IS_POWER < min =
-            return Ok lhs
+      | min <= CAST_POWER and p.check (&TokenKind.Kw Keyword.As) =
+        p.advance!
+        ty = capture_type p "expected a type after `as`" TypeStop.Atom
+        | ty.text.ends_with "*" =
+          break 'done Err $ ParseError.with_help Code.ExpectedType "a `*` cannot follow the type of a cast" "`as T` ends the cast, and `*` is Rust's raw-pointer prefix, as in `*const u8`. Put a space and an operand after the `*` to multiply, or drop it" (ty.span.0, ty.span.1)
+        at  = (lhs.span!.0, ty.span.1)
+        lhs = Expr.Cast inner: (Box.new lhs) ty: ty span: at
+        ()
+      | min <= 1 and p.check (&TokenKind.Dollar)                 =
+        p.advance!
+        arg = parse_expr p 1
+        at  = (lhs.span!.0, arg.span!.1)
+        lhs = Expr.Call callee: (Box.new lhs) args: (vec arg) is_dollar: true span: at
+        ()
+      | _                                                        =
+        | user_rung p is Some declared =
+          | declared.2 < min =
+            break 'done Ok lhs
+          spelling = declared.0
           p.advance!
-          pattern      = pattern_test p
-          at           = pattern.span!
-          alternatives = pattern is Pattern.Or _
-          | alternatives and ends_a_pattern_run p =
-            return Err $ ParseError.with_help Code.OrAfterIs "after `is`, `or` continues the pattern" "so the alternatives here ran on into a value, and the token after them cannot follow a pattern. To test and then take a disjunction, bracket the test: `(x is A) or y > 0`" (lhs.span!.0, p.peek_span!.1)
-          bound : Vec String = (pattern.binders!.into_iter!.filter (name -> names_a_binder name)).collect!
-          listed             = bound.join "`, `"
-          after_or =
-            | alternatives = ". If the `or` was meant as a disjunction, bracket the test: `(x is A) or y`, since after `is` an `or` continues the pattern"
-            | _            = ""
-          | not bound.is_empty! = p.r#errors.push (ParseError.with_help Code.PatternTestBinds (format "this pattern test binds `{listed}`, and a test used as a value cannot bind") (format "a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place{after_or}") at)
-          span = (lhs.span!.0, at.1)
-          lhs  = Expr.Is inner: (Box.new lhs) pattern: pattern span: span
-          ()
-        | _                                  =
-          Some rung = word_power p else
-            | retired_composition p is Some retired =
-              return Err retired
-
-            | retired_coalesce p is Some retired =
-              return Err retired
-
-            | refused_turbofish p is Some refused =
-              return Err refused
-
-            | &p.peek!.kind is TokenKind.UserOp spelling =
-              return Err $ ParseError.with_help Code.UndeclaredOperator (format "`{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 {spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" p.peek_span!
-            return Ok lhs
-          | rung.1 < min or rung.0 == BinaryOp.Else and p.bare_else =
-            return Ok lhs
-          previous = previous_comparison (&lhs) rung.0
-          | &previous is Some (before, _) and (rung.0.ascends!.is_none! or before.ascends! != rung.0.ascends!) =
-            at = p.peek_span!
-            p.advance!
-            _skipped = parse_expr p rung.2
-            return Err $ unchainable (*before) rung.0 at
-          p.advance!
-          rhs =
-            | rung.0 == BinaryOp.Else and handler_head p = handler p
-            | _                                          = parse_expr p rung.2
+          rhs  = parse_expr p declared.3
           span = (lhs.span!.0, rhs.span!.1)
-          | previous is Some (_, middle) =
-            link = Expr.Binary
-              op: rung.0
-              span: (middle.span!.0, rhs.span!.1)
-              lhs: Box.new middle
-              rhs: Box.new rhs
-            lhs = Expr.Binary op: BinaryOp.And lhs: (Box.new lhs) rhs: (Box.new link) span: span
+          | declared.1 == Fixity.NonAssoc and operator_chains p (&spelling) =
+            break 'done Err $ ParseError.with_help Code.NonAssociativeOperator (format "`{spelling.text}` was declared `infix`, so it does not chain") "write the grouping — `(a {spelling.text} b) {spelling.text} c` — or declare it `infixl` or `infixr`" p.peek_span!
+          lhs = Expr.UserBinary
+            spelling: spelling
+            fixity: declared.1
+            precedence: declared.5
+            target: declared.4
+            lhs: Box.new lhs
+            rhs: Box.new rhs
+            span: span
+          ()
+        | _                            =
+          | p.just_dedented! and p.check (&TokenKind.Or) =
+            break 'done Ok lhs
+
+          | at_pipe p =
+            break 'done Err $ retired_pipe p
+
+          | p.check (&TokenKind.Kw Keyword.Is) =
+            | IS_POWER < min =
+              break 'done Ok lhs
+            p.advance!
+            pattern      = pattern_test p
+            at           = pattern.span!
+            alternatives = pattern is Pattern.Or _
+            | alternatives and ends_a_pattern_run p =
+              break 'done Err $ ParseError.with_help Code.OrAfterIs "after `is`, `or` continues the pattern" "so the alternatives here ran on into a value, and the token after them cannot follow a pattern. To test and then take a disjunction, bracket the test: `(x is A) or y > 0`" (lhs.span!.0, p.peek_span!.1)
+            bound : Vec String = (pattern.binders!.into_iter!.filter (name -> names_a_binder name)).collect!
+            listed             = bound.join "`, `"
+            after_or =
+              | alternatives = ". If the `or` was meant as a disjunction, bracket the test: `(x is A) or y`, since after `is` an `or` continues the pattern"
+              | _            = ""
+            | not bound.is_empty! = p.r#errors.push (ParseError.with_help Code.PatternTestBinds (format "this pattern test binds `{listed}`, and a test used as a value cannot bind") (format "a pattern test is a `bool` here, so its pattern may hold constructors, literals and `_` only. To bind a name, make the test a ladder condition — `| e is Some v = …` — where the name is in scope for the row's body, or write `_` in its place{after_or}") at)
+            span = (lhs.span!.0, at.1)
+            lhs  = Expr.Is inner: (Box.new lhs) pattern: pattern span: span
             ()
-          | _                            =
-            lhs = Expr.Binary op: rung.0 lhs: (Box.new lhs) rhs: (Box.new rhs) span: span
+          | _                                  =
+            Some rung = word_power p else
+              | retired_composition p is Some retired =
+                break 'done Err retired
+
+              | retired_coalesce p is Some retired =
+                break 'done Err retired
+
+              | refused_turbofish p is Some refused =
+                break 'done Err refused
+
+              | &p.peek!.kind is TokenKind.UserOp spelling =
+                break 'done Err $ ParseError.with_help Code.UndeclaredOperator (format "`{spelling}` is not declared in this file") "declare it above its first use — `infixl 6 {spelling} = Set::union`. An operator's scope is the file, which is plan 14 decision 4's refusal of name resolution" p.peek_span!
+              break 'done Ok lhs
+            | rung.1 < min or rung.0 == BinaryOp.Else and p.bare_else =
+              break 'done Ok lhs
+            previous = previous_comparison (&lhs) rung.0
+            | &previous is Some (before, _) and (rung.0.ascends!.is_none! or before.ascends! != rung.0.ascends!) =
+              at = p.peek_span!
+              p.advance!
+              _skipped = parse_expr p rung.2
+              break 'done Err $ unchainable (*before) rung.0 at
+            p.advance!
+            rhs =
+              | rung.0 == BinaryOp.Else and handler_head p = handler p
+              | _                                          = parse_expr p rung.2
+            span = (lhs.span!.0, rhs.span!.1)
+            | previous is Some (_, middle) =
+              link = Expr.Binary
+                op: rung.0
+                span: (middle.span!.0, rhs.span!.1)
+                lhs: Box.new middle
+                rhs: Box.new rhs
+              lhs = Expr.Binary op: BinaryOp.And lhs: (Box.new lhs) rhs: (Box.new link) span: span
+              ()
+            | _                            =
+              lhs = Expr.Binary op: rung.0 lhs: (Box.new lhs) rhs: (Box.new rhs) span: span
 
 pub(crate) parse_spine : &mut Parser -> Result (Vec TypeExpr) ParseError
 parse_spine p =
@@ -365,64 +369,54 @@ hole.
 @allow clippy::result_large_err
 pub(crate) postfix : &mut Parser -> Expr -> Result (Result Expr Expr) ParseError
 postfix p lhs =
-  | p.just_dedented! =
-    return Ok $ Err lhs
+  | p.just_dedented! = Ok $ Err lhs
+  | _                =
+    | lhs is Expr.Unit { .. } = Ok $ Err lhs
+    | _                       =
+      start = lhs.span!.0
 
-  | lhs is Expr.Unit { .. } =
-    return Ok $ Err lhs
-  start = lhs.span!.0
-
-  | opens_a_list_argument p $ lhs =
-    return Ok $ Err lhs
-
-  | opens_a_hole p and p.peek!.ws_before =
-    return Ok $ Err lhs
-
-  | p.check (&TokenKind.Question) =
-    glued = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Dot and not t.ws_before)
-    | glued =
-      at = p.peek_span!
-      return Err $ optional_chaining (at.0, at.1 + 1)
-    p.advance!
-    return Ok $ Ok (Expr.Try inner: (Box.new lhs) span: (start, p.prev_span!.1))
-
-  | p.check (&TokenKind.Bang) and not p.peek!.ws_before and takes_a_bang lhs =
-    bang = p.peek_span!
-    p.advance!
-    return Ok $ Ok $ bang_call lhs (start, bang.1) bang
-
-  | p.check (&TokenKind.LBracket) =
-    p.advance!
-    p.skip_layout!
-    index = parse_expr p 0
-    p.skip_layout!
-    (p.expect (&TokenKind.RBracket) "expected `]` to close the index")?
-    return Ok $ Ok (Expr.Index recv: (Box.new lhs) index: (Box.new index) span: (start, p.prev_span!.1))
-
-  | p.check (&TokenKind.LBrace) =
-    braces = p.in_braces
-    p.in_braces = true
-    held = ~record_literal p lhs
-    p.in_braces = braces
-    return ~held.map Ok
-
-  | p.check (&TokenKind.Dot) =
-    p.advance!
-    | &p.peek!.kind is TokenKind.Int digits =
-      index_name = Ident text: digits.clone! span: p.peek_span!
-      p.advance!
-      return Ok $ Ok (Expr.Field recv: (Box.new lhs) name: index_name span: (start, p.prev_span!.1))
-    name = member_name p "expected a field name or a tuple index after `.`"
-    | p.check (&TokenKind.LParen) and not p.peek!.ws_before =
-      return Err $ method_call_syntax (&name.text) (start, name.span.1)
-    return Ok $ Ok (Expr.Field recv: (Box.new lhs) name: name span: (start, p.prev_span!.1))
-
-  | p.check (&TokenKind.At) and not p.peek!.ws_before and glued_mode p is Some mode =
-    p.advance!
-    p.advance!
-    span = (start, mode.span.1)
-    return Ok $ Ok (Expr.ModeAscribe inner: (Box.new lhs) mode: mode span: span)
-  Ok $ Err lhs
+      | (opens_a_list_argument p $ lhs) or opens_a_hole p and p.peek!.ws_before         = Ok $ Err lhs
+      | p.check (&TokenKind.Question)                                                   =
+        glued = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Dot and not t.ws_before)
+        | glued =
+          at = p.peek_span!
+          Err $ optional_chaining (at.0, at.1 + 1)
+        | _     =
+          p.advance!
+          Ok $ Ok (Expr.Try inner: (Box.new lhs) span: (start, p.prev_span!.1))
+      | p.check (&TokenKind.Bang) and not p.peek!.ws_before and takes_a_bang lhs        =
+        bang = p.peek_span!
+        p.advance!
+        Ok $ Ok $ bang_call lhs (start, bang.1) bang
+      | p.check (&TokenKind.LBracket)                                                   =
+        p.advance!
+        p.skip_layout!
+        index = parse_expr p 0
+        p.skip_layout!
+        (p.expect (&TokenKind.RBracket) "expected `]` to close the index")?
+        Ok $ Ok (Expr.Index recv: (Box.new lhs) index: (Box.new index) span: (start, p.prev_span!.1))
+      | p.check (&TokenKind.LBrace)                                                     =
+        braces = p.in_braces
+        p.in_braces = true
+        held = ~record_literal p lhs
+        p.in_braces = braces
+        ~held.map Ok
+      | p.check (&TokenKind.Dot)                                                        =
+        p.advance!
+        | &p.peek!.kind is TokenKind.Int digits =
+          index_name = Ident text: digits.clone! span: p.peek_span!
+          p.advance!
+          Ok $ Ok (Expr.Field recv: (Box.new lhs) name: index_name span: (start, p.prev_span!.1))
+        | _                                     =
+          name = member_name p "expected a field name or a tuple index after `.`"
+          | p.check (&TokenKind.LParen) and not p.peek!.ws_before = Err $ method_call_syntax (&name.text) (start, name.span.1)
+          | _                                                     = Ok $ Ok (Expr.Field recv: (Box.new lhs) name: name span: (start, p.prev_span!.1))
+      | p.check (&TokenKind.At) and not p.peek!.ws_before and glued_mode p is Some mode =
+        p.advance!
+        p.advance!
+        span = (start, mode.span.1)
+        Ok $ Ok (Expr.ModeAscribe inner: (Box.new lhs) mode: mode span: span)
+      | _                                                                               = Ok $ Err lhs
 ```
 
 A `!` glued after a `.member` or a closing `)` is the no-argument call of
@@ -446,11 +440,11 @@ bang_call lhs span bang =
   | lhs is other                         = Expr.Call callee: (Box.new other) args: (vec (Expr.Unit span: bang)) is_dollar: false span: span
 
 is_bang_call : &Expr -> bool
-is_bang_call e =
+is_bang_call e = 'done
   args =
     | e is Expr.Dot { args, .. } or Expr.Call { args, .. } = args
     | _                                                    =
-      return false
+      break 'done false
   | args.as_slice! is [Expr.Unit { span }] = span.1 == span.0 + 1
   | _                                      = false
 ```
@@ -465,26 +459,20 @@ pub(crate) const MODE_NAMES : &[&str] = &["clone", "owned", "shared", "unique"]
 glued_mode : &Parser -> Option Ident
 glued_mode p =
   next = p.peek_at 1
-  | next.ws_before =
-    return None
-
-  | &next.kind is TokenKind.Ident text and MODE_NAMES.contains (&text.as_str!) =
-    return Some (Ident text: text.clone! span: next.span)
-  None
+  | next.ws_before = None
+  | _              =
+    | &next.kind is TokenKind.Ident text and MODE_NAMES.contains (&text.as_str!) = Some (Ident text: text.clone! span: next.span)
+    | _                                                                          = None
 
 pub(crate) prefix : &mut Parser -> Result Expr ParseError
 prefix p =
   start = p.peek_span!.0
-  | opens_a_hole p        =
-    return hole p
-  | unary_op p is Some op =
+  | opens_a_hole p                                                                              = hole p
+  | unary_op p is Some op                                                                       =
     operand = parse_expr p PREFIX_POWER
     span    = (start, operand.span!.1)
-    return Ok (Expr.Unary op: op operand: (Box.new operand) span: span)
-
-  | opens_a_bare_lambda p =
-    return lambda p
-
+    Ok (Expr.Unary op: op operand: (Box.new operand) span: span)
+  | opens_a_bare_lambda p                                                                       = lambda p
   | p.peek!.kind.clone! is TokenKind.Int text or TokenKind.Float text                           =
     span = p.peek_span!
     p.advance!
@@ -494,25 +482,23 @@ prefix p =
     span = p.peek_span!
     p.advance!
     interpolates = false
-    mut it = (&parts).into_iter ()
+    it = (&parts).into_iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrPart.Interp { .. } =
         interpolates = true
       | _                             = ()
-    | interpolates =
-      return ~interpolated_string (&parts) span (&mut p.units) (&mut p.labels)
-
+    | interpolates             = ~interpolated_string (&parts) span (&mut p.units) (&mut p.labels)
     | raw.starts_with "\"\"\"" =
       mut joined = String.new!
-      mut it = (&parts).into_iter ()
+      pieces = (&parts).into_iter!
       loop
-        Some part = it.next () else break
+        Some part = pieces.next! else break
         | part is StrPart.Text text     = joined.push_str text.as_str!
         | part is StrPart.Interp { .. } = unreachable "checked above"
       body = rust_string_body $ &joined
-      return Ok (Expr.StrLit value: (format "\"{body}\"") span: span)
-    Ok (Expr.StrLit value: (unbrace $ &raw) span: span)
+      Ok (Expr.StrLit value: (format "\"{body}\"") span: span)
+    | _                        = Ok (Expr.StrLit value: (unbrace $ &raw) span: span)
   | p.peek!.kind.clone! is TokenKind.RawStr { text, hashes }                                    =
     span = p.peek_span!
     p.advance!
@@ -673,7 +659,7 @@ starts_argument (TokenKind.Kw (Keyword.True or Keyword.False or Keyword.SelfValu
 starts_argument _ = false
 
 pub(crate) unary_op : &mut Parser -> Option UnaryOp
-unary_op p =
+unary_op p = 'done
   op =
     | p.peek!.kind is TokenKind.Minus = UnaryOp.Neg
     | p.peek!.kind is TokenKind.Bang  = UnaryOp.Not
@@ -685,28 +671,29 @@ unary_op p =
       | p.peek!.kind == TokenKind.Ident "raw".to_string! and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Const) =
         p.advance!
         p.advance!
-        return Some UnaryOp.RawConst
+        break 'done Some UnaryOp.RawConst
       | p.peek!.kind == TokenKind.Ident "raw".to_string! and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Mut)   =
         p.advance!
         p.advance!
-        return Some UnaryOp.RawMut
+        break 'done Some UnaryOp.RawMut
       | p.eat_keyword Keyword.Mut                                                                                                  =
-        return Some UnaryOp.RefMut
-      return Some UnaryOp.Ref
+        break 'done Some UnaryOp.RefMut
+      break 'done Some UnaryOp.Ref
     | _                               =
-      return None
+      break 'done None
   p.advance!
   Some op
 
 pub(crate) user_rung : &Parser -> Option (Ident, Fixity, u8, u8, String, u8)
 user_rung p =
-  TokenKind.UserOp text = &p.peek!.kind else return None
-  declared   = p.fixities.get text.as_str!
-  fixity     = declared.0
-  precedence = declared.1
-  powers     = fixity.powers precedence
-  spelling   = Ident text: text.clone! span: p.peek_span!
-  Some (spelling, fixity, powers.0, powers.1, declared.2.clone!, precedence)
+  | &p.peek!.kind is TokenKind.UserOp text =
+    declared   = p.fixities.get text.as_str!
+    fixity     = declared.0
+    precedence = declared.1
+    powers     = fixity.powers precedence
+    spelling   = Ident text: text.clone! span: p.peek_span!
+    Some (spelling, fixity, powers.0, powers.1, declared.2.clone!, precedence)
+  | _                                      = None
 
 group : &mut Parser -> usize -> Result Expr ParseError
 group p start =
@@ -714,34 +701,37 @@ group p start =
   p.skip_layout!
   | p.check (&TokenKind.RParen) =
     p.advance!
-    return Ok (Expr.Unit span: (start, p.prev_span!.1))
-  full_range = p.check (&TokenKind.DotDot) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
-  | full_range =
-    dots = p.peek_span!
-    p.advance!
-    p.advance!
-    everything = Expr.RawLit text: "..".to_string! span: dots
-    return Ok (Expr.Paren inner: (Box.new everything) span: (start, p.prev_span!.1))
-  sectioned = section p start
-  | sectioned is Some found =
-    return Ok found
-  inner = parse_expr p 0
-  p.skip_layout!
-  | p.check (&TokenKind.Comma) =
-    items = vec inner
-    loop
-      | not p.check (&TokenKind.Comma) =
-        break
+    Ok (Expr.Unit span: (start, p.prev_span!.1))
+  | _                           =
+    full_range = p.check (&TokenKind.DotDot) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
+    | full_range =
+      dots = p.peek_span!
       p.advance!
-      p.skip_layout!
-      | p.check (&TokenKind.RParen) =
-        break
-      items.push (parse_expr p 0)
-      p.skip_layout!
-    (p.expect (&TokenKind.RParen) "expected `)` to close the tuple")?
-    return Ok (Expr.Tuple items: items span: (start, p.prev_span!.1))
-  (p.expect (&TokenKind.RParen) "expected `)` to close the group")?
-  Ok (Expr.Paren inner: (Box.new inner) span: (start, p.prev_span!.1))
+      p.advance!
+      everything = Expr.RawLit text: "..".to_string! span: dots
+      Ok (Expr.Paren inner: (Box.new everything) span: (start, p.prev_span!.1))
+    | _          =
+      sectioned = section p start
+      | sectioned is Some found = Ok found
+      | _                       =
+        inner = parse_expr p 0
+        p.skip_layout!
+        | p.check (&TokenKind.Comma) =
+          items = vec inner
+          loop
+            | not p.check (&TokenKind.Comma) =
+              break
+            p.advance!
+            p.skip_layout!
+            | p.check (&TokenKind.RParen) =
+              break
+            items.push (parse_expr p 0)
+            p.skip_layout!
+          (p.expect (&TokenKind.RParen) "expected `)` to close the tuple")?
+          Ok (Expr.Tuple items: items span: (start, p.prev_span!.1))
+        | _                          =
+          (p.expect (&TokenKind.RParen) "expected `)` to close the group")?
+          Ok (Expr.Paren inner: (Box.new inner) span: (start, p.prev_span!.1))
 
 pub(crate) opens_a_borrow : &Parser -> bool
 opens_a_borrow p = p.check (&TokenKind.Amp) and p.peek!.ws_before and (p.peek_at 1).is_some_and (t -> not t.ws_before)
@@ -771,21 +761,22 @@ brackets_a_list : &Parser -> bool
 brackets_a_list p =
   depth : i32 = 0
   at : usize  = 0
-  loop
-    Some t = p.peek_at at else return false
-    | t.kind is TokenKind.Eof =
-      return false
+  'done
+    loop
+      Some t = p.peek_at at else break 'done false
+      | t.kind is TokenKind.Eof =
+        break 'done false
 
-    | t.kind is TokenKind.Comma and depth == 1 =
-      return true
+      | t.kind is TokenKind.Comma and depth == 1 =
+        break 'done true
 
-    | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
-      depth += 1
-    | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
-      depth -= 1
-    | _                                                                    = ()
+      | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
+        depth += 1
+      | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
+        depth -= 1
+      | _                                                                    = ()
 
-    | depth == 0 =
-      return false
-    at += 1
+      | depth == 0 =
+        break 'done false
+      at += 1
 ```

@@ -48,29 +48,40 @@ bound : &mut Parser -> String
 bound p =
   negative = p.check (&TokenKind.Minus)
   | negative = p.advance!
-  Some text = integer_text $ &p.peek!.kind else
+
+  | (integer_text $ &p.peek!.kind) is Some text =
+    p.advance!
+    | negative = format "-{text}"
+    | _        = text
+  | _                                           =
     refuse p "expected an integer bound, as in `data Percent = 0..=100`" $ p.peek_span!
-    return String.new!
-  p.advance!
-  | negative = format "-{text}"
-  | _        = text
+    String.new!
 
 refuse : &mut Parser -> &str -> Span -> ()
 refuse p message at = p.r#errors.push $ ParseError.with_help Code.RangeShape message "a ranged integer is `data Name = low..=high`, with an optional integer type after it, as in `data Port = 1..=65535 u16`" at
 
 check_range : &mut Parser -> &IntRange -> ()
 check_range p found =
-  | found.low.is_empty! or found.high.is_empty! =
-    return ()
-  Some bounds = found.bounds! else
-    refuse p (&format "`{found.low}..={found.high}` has a bound that is not a decimal integer within `i128`") found.span
-    return ()
-  | bounds.0 > bounds.1 =
-    refuse p (&format "`{found.low}..={found.high}` holds no value, because its lower bound is above its upper bound") found.span
-    return ()
-  Some written = &found.repr else return ()
-  Some limits = width_limits $ &written.text else
-    refuse p (&format "`{written.text}` is not an integer type: a ranged integer is represented by one of `u8`, `u16`, `u32`, `u64`, `u128`, `i8`, `i16`, `i32`, `i64` or `i128`") written.span
-    return ()
-  | bounds.0 < limits.0 or bounds.1 > limits.1 = refuse p (&format "`{found.low}..={found.high}` does not fit in `{written.text}`, whose values are `{limits.0}..={limits.1}`") written.span
+  | found.low.is_empty! or found.high.is_empty! = ()
+  | _                                           =
+    | found.bounds! is Some bounds =
+      | bounds.0 > bounds.1 =
+        refuse p (&format "`{found.low}..={found.high}` holds no value, because its lower bound is above its upper bound") found.span
+        ()
+      | _                   =
+        | &found.repr is Some written =
+          | (width_limits $ &written.text) is Some limits =
+            | bounds.0 < limits.0 or bounds.1 > limits.1 = refuse p (&format "`{found.low}..={found.high}` does not fit in `{written.text}`, whose values are `{limits.0}..={limits.1}`") written.span
+            ()
+          | _                                             =
+            refuse p (&format "`{written.text}` is not an integer type: a ranged integer is represented by one of `u8`, `u16`, `u32`, `u64`, `u128`, `i8`, `i16`, `i32`, `i64` or `i128`") written.span
+            ()
+          ()
+        | _                           = ()
+        ()
+      ()
+    | _                            =
+      refuse p (&format "`{found.low}..={found.high}` has a bound that is not a decimal integer within `i128`") found.span
+      ()
+    ()
 ```
