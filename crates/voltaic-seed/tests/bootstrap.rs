@@ -37,6 +37,9 @@
 //! `:test` establish that those bytes compile and pass. Splitting it that way
 //! keeps a clean-clone proof in the gate instead of out of it.
 
+#[path = "../../voltaic-cli/tests/isolated_git/mod.rs"]
+mod isolated_git;
+
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -100,7 +103,7 @@ fn a_clone_without_the_generated_rust_bootstraps_from_the_seed() {
   let clone = root.join("target/voltaic-bootstrap-clone");
   let _ = std::fs::remove_dir_all(&clone);
 
-  let listed = Command::new("git")
+  let listed = isolated_git::git()
     .arg("ls-files")
     .current_dir(&root)
     .output()
@@ -213,7 +216,7 @@ fn the_generated_trees_are_ignored() {
     let dir = format!("crates/{crate_name}/src");
     let path = format!("{dir}/lib.rs");
 
-    let checked = Command::new("git")
+    let checked = isolated_git::git()
       .args(["check-ignore", "-q", &path])
       .current_dir(&root)
       .status()
@@ -225,7 +228,7 @@ fn the_generated_trees_are_ignored() {
        committing ~32,000 lines of output with no author (plan 72 §1.3)."
     );
 
-    let tracked = Command::new("git")
+    let tracked = isolated_git::git()
       .args(["ls-files", "--", &dir])
       .current_dir(&root)
       .output()

@@ -54,6 +54,7 @@
 //! emitter against rustfmt's defaults (plan 04's probe is why). This needs the
 //! opposite, so it runs rustfmt in place.
 
+mod isolated_git;
 mod support;
 
 use std::path::{Path, PathBuf};
@@ -563,7 +564,7 @@ fn every_ported_crates_vlt_is_tracked() {
   let mut missing = Vec::new();
   for (crate_name, _) in &ported() {
     let dir = format!("crates/{crate_name}/vlt");
-    let listed = Command::new("git")
+    let listed = isolated_git::git()
       .args(["ls-files", "--", &dir])
       .current_dir(&root)
       .output()

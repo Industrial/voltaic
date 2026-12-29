@@ -1,0 +1,5 @@
+certificate: the generated Rust is identical up to `crate::sums::total` -> `crate::counts::total`; 2 hash(es) unchanged
+  with `use` lines set aside, and rustc accepts the crate after the move
+  interface: removed crate::counts::total, added crate::sums::total; semver: major
+written: vlt/counts.vlt.md
+written: vlt/sums.vlt.md

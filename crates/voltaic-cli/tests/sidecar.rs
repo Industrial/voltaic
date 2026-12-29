@@ -22,13 +22,18 @@
 //!
 //! # Why `--semver` is the leaf worth having
 //!
+//! Since Industrial/voltaic#534, `sig --semver` is the one-file form of
+//! `voltaic semver` and shares its rule table (doc 143 §2.2); its change-kind
+//! fixtures live under `tests/semver/<kind>/` and `semver.rs` runs them. What
+//! stays here is the one-file form against this corpus's own sidecars.
+//!
 //! Comparing two sidecars classifies every change as an addition, a removal, or
 //! an alteration, and the last two break. Doc 98 §4 calls this a capability
 //! Rust does not have at all, and the reason is exact: a *written* signature
 //! cannot be diffed against the signature it replaced, because the old one was
 //! overwritten by the edit. An inferred one can, because the old one is a file.
 //!
-//! [`a_mode_change_alone_is_breaking`] is the case that shows it earning its
+//! [`a_mode_change_alone_is_an_api_change`] is the case that shows it earning its
 //! keep — the type is byte-identical and the API changed.
 
 use std::path::Path;
@@ -199,13 +204,13 @@ fn an_unchanged_api_compares_clean_and_exits_zero() {
     .expect("the committed sidecar should exist");
   let (ok, said) = semver("unchanged", &source, &recorded);
   assert!(ok, "an unchanged API should exit zero: {said}");
-  assert!(said.contains("no API change"), "{said}");
+  assert!(said.contains("verdict: none"), "{said}");
 }
 
 /// The case that justifies the leaf: the type is byte-identical and the API
 /// changed. The recorded version took `p` owned and the source now borrows it
-/// shared, so callers are asked for less: a widening, reported and not
-/// breaking. The opposite direction is `tests/semver/narrowed.vlt`.
+/// shared, so callers are asked for less: a minor change, reported and not
+/// breaking. The opposite direction is `tests/semver/narrowed/`.
 #[test]
 fn a_mode_change_alone_is_an_api_change() {
   let source = corpus().join("surface.vlt");
@@ -216,8 +221,8 @@ fn a_mode_change_alone_is_an_api_change() {
 
   let (ok, said) = semver("owned", &source, &owned);
   assert!(ok, "owned to shared asks callers for less: {said}");
-  assert!(said.contains("widened"), "{said}");
-  assert!(said.contains("none breaking"), "{said}");
+  assert!(said.contains("a parameter's mode asks for less"), "{said}");
+  assert!(said.contains("verdict: minor"), "{said}");
 }
 
 #[test]
@@ -229,7 +234,10 @@ fn a_removal_breaks_and_an_addition_does_not() {
   let with_extra = format!("{recorded}gone : u64\n");
   let (ok, said) = semver("extra", &source, &with_extra);
   assert!(!ok, "a definition that disappeared is breaking: {said}");
-  assert!(said.contains("removed  gone"), "{said}");
+  assert!(
+    said.contains("definition removed: surface.vlt: gone"),
+    "{said}"
+  );
 
   let without_one = recorded
     .lines()
@@ -238,116 +246,11 @@ fn a_removal_breaks_and_an_addition_does_not() {
     .collect::<String>();
   let (ok, said) = semver("fewer", &source, &without_one);
   assert!(ok, "an addition alone is not breaking: {said}");
-  assert!(said.contains("added    scaled"), "{said}");
-  assert!(said.contains("none breaking"), "{said}");
-}
-
-/// Criterion 4: one fixture per change kind. Each `tests/semver/<kind>.vlt` is
-/// compared against `<kind>.before`, the sidecar of the version before it, and
-/// `<kind>.semver` holds the verdict and the report, blessable with
-/// `VOLTAIC_UPDATE=1`.
-#[test]
-fn every_change_kind_has_a_fixture_and_its_verdict() {
-  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
-  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
-  let mut seen = Vec::new();
-  for kind in ["added", "removed", "widened", "narrowed"] {
-    let source = dir.join(format!("{kind}.vlt.md"));
-    let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
-      .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
-    let (ok, said) = semver(kind, &source, &recorded);
-    let verdict = if ok { "exit: success" } else { "exit: failure" };
-    let actual = format!("{verdict}\n{said}");
-    let expected_path = dir.join(format!("{kind}.semver"));
-    if updating {
-      std::fs::write(&expected_path, &actual).expect("should write the expectation");
-      continue;
-    }
-    let expected = std::fs::read_to_string(&expected_path).unwrap_or_else(|e| {
-      panic!("{kind}.semver is missing ({e}); run with VOLTAIC_UPDATE=1 to record it")
-    });
-    assert_eq!(
-      actual, expected,
-      "{kind}: `--semver` reported something else"
-    );
-    seen.push(kind);
-    assert!(
-      said.lines().any(|l| l.starts_with(kind)),
-      "{kind}.vlt should produce a change of its own kind: {said}"
-    );
-  }
   assert!(
-    !updating,
-    "expectations were rewritten; review them and run again"
+    said.contains("definition added: surface.vlt: scaled"),
+    "{said}"
   );
-  assert_eq!(seen.len(), 4);
-}
-
-/// #140: a function with no written error type publishes its inferred union's
-/// members in its `fail` row, so a new failure source grows the row and is a
-/// breaking change even though the type, `Result<u16, LoadError>`, reads the
-/// same. `union_member.before` is the version whose `load` fails two ways.
-#[test]
-fn a_new_member_of_an_inferred_error_union_is_breaking() {
-  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
-  let recorded = std::fs::read_to_string(dir.join("union_member.before"))
-    .expect("union_member.before should exist");
-  let (ok, said) = semver("union_member", &dir.join("union_member.vlt.md"), &recorded);
-  let actual = format!(
-    "{}\n{said}",
-    if ok { "exit: success" } else { "exit: failure" }
-  );
-  let expected_path = dir.join("union_member.semver");
-  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
-    std::fs::write(&expected_path, &actual).expect("should write the expectation");
-    panic!("union_member.semver was rewritten; review it and run again");
-  }
-  let expected = std::fs::read_to_string(&expected_path)
-    .expect("union_member.semver is missing; run with VOLTAIC_UPDATE=1 to record it");
-  assert_eq!(actual, expected);
-  assert!(!ok, "a new failure source is breaking: {said}");
-  assert!(said.contains("narrowed load"), "{said}");
-}
-
-/// #155: a contract is part of the API, in the direction callers rely on it.
-/// Strengthening a precondition asks more of a caller and weakening a
-/// postcondition promises less, so both break; the opposite changes do not.
-/// Each `<kind>.before` is the sidecar of the version the kind changes from.
-#[test]
-fn a_contract_breaks_when_it_asks_more_or_promises_less() {
-  let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver");
-  let updating = std::env::var_os("VOLTAIC_UPDATE").is_some();
-  for (kind, breaking) in [
-    ("requires_strengthened", true),
-    ("requires_weakened", false),
-    ("ensures_weakened", true),
-    ("ensures_strengthened", false),
-  ] {
-    let recorded = std::fs::read_to_string(dir.join(format!("{kind}.before")))
-      .unwrap_or_else(|e| panic!("{kind}.before should exist: {e}"));
-    let (ok, said) = semver(kind, &dir.join(format!("{kind}.vlt.md")), &recorded);
-    let verdict = if ok { "exit: success" } else { "exit: failure" };
-    let actual = format!("{verdict}\n{said}");
-    let expected_path = dir.join(format!("{kind}.semver"));
-    if updating {
-      std::fs::write(&expected_path, &actual).expect("should write the expectation");
-      continue;
-    }
-    let expected = std::fs::read_to_string(&expected_path).unwrap_or_else(|e| {
-      panic!("{kind}.semver is missing ({e}); run with VOLTAIC_UPDATE=1 to record it")
-    });
-    assert_eq!(
-      actual, expected,
-      "{kind}: `--semver` reported something else"
-    );
-    assert_eq!(!ok, breaking, "{kind}: {said}");
-    let word = kind.split('_').nth(1).expect("a kind names its direction");
-    assert!(said.starts_with(word), "{kind}: {said}");
-  }
-  assert!(
-    !updating,
-    "expectations were rewritten; review them and run again"
-  );
+  assert!(said.contains("verdict: minor"), "{said}");
 }
 
 /// `--semver` takes one source. Two would silently compare only one of them.

@@ -1,0 +1,5 @@
+exit: success
+major  contract changed: a.vlt.md: get requires
+  was i < len xs
+  now i < len xs and i > 0
+verdict: major

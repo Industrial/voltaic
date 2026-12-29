@@ -1,0 +1,5 @@
+exit: success
+minor  a parameter's mode asks for less: a.vlt.md: peek
+  was &Counter -> u64 @ c unique
+  now &Counter -> u64 @ c shared
+verdict: minor

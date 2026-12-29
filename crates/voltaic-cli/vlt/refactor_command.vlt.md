@@ -5,9 +5,10 @@ program does, and refuses to write anything when it cannot. The proof is the mig
 gate offered as a user tool: both versions are built with this compiler and the generated
 Rust must be identical, or identical up to the renamed name
 ([doc 143 §4](<../../../docs/143 - The Workspace and the Freeze.md#4-534--voltaic-refactor-and-voltaic-diff---semantic>)).
-Two refactorings are here: `rename`, which edits a name through the language server's own
-rename, and `reorder`, which rearranges the definitions of a file. A refused certificate is
-`VLT0712`, and a rename the language server would refuse keeps its own code.
+Three refactorings are here: `rename`, which edits a name through the language server's own
+rename, `reorder`, which rearranges the definitions of a file, and `move`, which takes a
+definition to another file of the crate ([its own page](refactor_move.vlt.md)). A refused
+certificate is `VLT0712`, and a rename the language server would refuse keeps its own code.
 
 ```voltaic
 import serde_json.{Map, Value}
@@ -15,6 +16,7 @@ import voltaic_diag.Code
 import voltaic_lexer.TokenKind
 
 import crate.diagnostics_json.{answer, located, put, show}
+import crate.refactor_move.{is_module_path, located_name, moved}
 import crate.run.usage
 ```
 
@@ -46,16 +48,19 @@ parse_refactor_args args =
       return Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                   = words.push arg.clone!
   | words.is_empty! =
-    return Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>` or `reorder <file> <name>...`".to_string!
+    return Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
   kind = words.remove 0
   | kind == "rename" and words.len! != 2 =
-    return Err $ "error: `refactor rename` takes `<path>:<line>:<column>` and the new name".to_string!
+    return Err $ "error: `refactor rename` takes `<path>:<line>:<column>` or `<crate::module::name>`, and the new name".to_string!
+
+  | kind == "move" and words.len! != 2 =
+    return Err $ "error: `refactor move` takes `<crate::module::name>` and the file to move it to".to_string!
 
   | kind == "reorder" and words.len! < 2 =
     return Err $ "error: `refactor reorder` takes a file and the definitions in their new order".to_string!
 
-  | kind != "rename" and kind != "reorder" =
-    return Err $ format "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename` and `reorder` (doc 143 §4.1)"
+  | kind != "rename" and kind != "reorder" and kind != "move" =
+    return Err $ format "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename`, `move` and `reorder` (doc 143 §4.1)"
   Ok (RefactorArgs kind: kind words: words dry_run: dry_run json: json)
 
 test "refactor reads a rename"
@@ -101,6 +106,7 @@ refactor_command args =
   parsed = (parse_refactor_args args)?
   made =
     | parsed.kind == "rename" = renamed (&parsed.words[0]) $ &parsed.words[1]
+    | parsed.kind == "move"   = moved (&parsed.words[0]) $ &parsed.words[1]
     | _                       = reordered (&parsed.words[0]) $ &parsed.words[1..parsed.words.len!]
   | made is Err message =
     | parsed.json =
@@ -137,7 +143,8 @@ pub(crate) refused : &str -> String
 refused reason = format "error[{(Code.RefactorCertificate.text!)}]: the refactoring changed the generated Rust beyond the substitution, so nothing was written: {reason}"
 ```
 
-`renamed` is `refactor rename`. The language server's `renaming_at` finds every span to
+`renamed` is `refactor rename`. The name is given by its place, or by its module path, which
+`place_of` turns into the place of the name in its definition. The language server's `renaming_at` finds every span to
 edit, and refuses as the server would, except for a published name another file imports:
 the command edits that file too, through `importer_edit`. Each edited file is then built
 on both sides and must give the same Rust up to `new → old`, with `new` absent from the
@@ -147,7 +154,7 @@ hash as it was, since locals are not part of a hash.
 ```voltaic
 renamed : &str -> &str -> Result (Vec Edit, Certificate) String
 renamed place wanted =
-  located_at = (position_of place)?
+  located_at = (place_of place)?
   path       = located_at.0
   shown      = path.display!.to_string!
   raw        = ((std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}"))?
@@ -223,13 +230,46 @@ certified edits old wanted =
     semver: "none")
 ```
 
-`position_of` splits `<path>:<line>:<column>`, both numbers from 1. `offset_at` turns a
+`place_of` reads either form of a name's place; for a module path it finds the name's first
+whole-word occurrence in its definition, which is where the definition names it, and
+`word_at` finds that occurrence. `position_of` splits `<path>:<line>:<column>`, both numbers from 1. `offset_at` turns a
 line and a column in characters into a byte offset of the text, and `raw_offset` carries an
 offset in a page's translated text back to the page, which keeps every code line where it
 is ([doc 110 §2](<../../../docs/110 - 112 - Literate Source Files.md#2-the-translation>)).
 `replaced` writes the new name over each span.
 
 ```voltaic
+place_of : &str -> Result (PathBuf, usize, usize) String
+place_of place =
+  | not is_module_path place =
+    return position_of place
+  located = (located_name place)?
+  shown   = located.file.display!.to_string!
+  raw     = ((std.fs.read_to_string $ &located.file).map_err (e -> format "error: cannot read {shown}: {e}"))?
+  text    = voltaic_driver.voltaic_text (&located.file) raw
+  spans   = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+  Some held = spans.iter!.find (s -> s.0 == located.name) else return Err $ format "error: {shown} has no definition named `{located.name}`"
+  span = held.1
+  body = (text.get (span.0..span.1)).unwrap_or ""
+  Some at = word_at body $ &located.name else return Err $ format "error: {shown} has no definition named `{located.name}`"
+  offset = span.0 + at
+  before = (text.get (0..offset)).unwrap_or ""
+  line   = (before.matches '\n').count! + 1
+  column = (before.chars!.rev!.take_while (c -> *c != '\n')).count! + 1
+  Ok (located.file.clone!, line, column)
+
+word_at : &str -> &str -> Option usize
+word_at text name =
+  bytes = text.as_bytes!
+  word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
+  mut each = text.match_indices name
+  loop
+    Some pair = each.next () else break
+    end = pair.0 + name.len!
+    | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
+      return Some pair.0
+  None
+
 pub(crate) position_of : &str -> Result (PathBuf, usize, usize) String
 position_of place =
   wrong = format "error: `{place}` is not `<path>:<line>:<column>`"
@@ -475,7 +515,7 @@ reordered file names =
     semver: "none"
   Ok (vec edit, certificate)
 
-carried : &str -> bool -> usize -> usize
+pub(crate) carried : &str -> bool -> usize -> usize
 carried raw literate start =
   | literate =
     return start
@@ -516,7 +556,11 @@ printed kind edits certificate wrote =
     | certificate.identity == "identical-items" = "the generated Rust holds the same items".to_string!
     | _                                         = "the generated Rust is identical".to_string!
   print "certificate: {verdict}; {certificate.unchanged} hash(es) unchanged"
-  | not certificate.moved.is_empty!   = print "  renamed, so its hash moves: {(.join ", " (.as_slice certificate.moved))}"
+  | kind == "move" = print "  with `use` lines set aside, and rustc accepts the crate after the move"
+
+  | not certificate.moved.is_empty! and kind == "move" = print "  its hash, or a dependant's, moves with its path: {(.join ", " (.as_slice certificate.moved))}"
+  | not certificate.moved.is_empty!                    = print "  renamed, so its hash moves: {(.join ", " (.as_slice certificate.moved))}"
+
   | not certificate.removed.is_empty! = print "  interface: removed {(.join ", " (.as_slice certificate.removed))}, added {(.join ", " (.as_slice certificate.added))}; semver: {certificate.semver}"
   verb =
     | wrote = "written"

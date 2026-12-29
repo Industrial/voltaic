@@ -230,7 +230,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State.Ready,
 }, Command {
   name = "refactor",
-  summary = "rename a name or reorder definitions, writing only when the generated Rust is proven identical up to the rename; --dry-run, --json",
+  summary = "rename a name, move a definition to another file or reorder definitions, writing only when the generated Rust is proven identical up to the change; --dry-run, --json",
   state = State.Ready,
 }, Command {
   name = "repl",
@@ -355,7 +355,7 @@ synopsis name =
   | name == "watch"       = return "<path> [--plain]"
   | name == "check"       = return "[flags] [--watch] [--hints par] [--json] <path>"
   | name == "semver"      = return "<old-dir> <new-dir> | --base <rev> <dir> [--check <bump>] [--json]"
-  | name == "refactor"    = return "rename <path>:<line>:<column> <new> | reorder <file> <name>... [--dry-run] [--json]"
+  | name == "refactor"    = return "rename <path>:<line>:<column>|<crate::module::name> <new> | move <crate::module::name> <file> | reorder <file> <name>... [--dry-run] [--json]"
   | name == "diff"        = return "--semantic <base> [<path>...] [--json]"
   "[flags] <path>..."
 

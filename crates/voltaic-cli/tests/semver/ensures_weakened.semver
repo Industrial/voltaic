@@ -1,5 +1,0 @@
-exit: failure
-weakened clamp ensures
-  was result <= n and result <= limit
-  now result <= n
-error: 1 breaking change(s) of 1

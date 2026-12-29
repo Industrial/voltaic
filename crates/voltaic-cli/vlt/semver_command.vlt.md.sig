@@ -6,6 +6,7 @@ document : &[Finding] -> Bump -> Option<Bump> -> Value @ found shared, answer_of
 change_json : &Finding -> Value @ one shared
 regenerated_sides : &str -> &Path -> Result<(Vec<(String, Interface)>, Vec<(String, Interface)>), String> ! fail String + mut read @ revision shared, dir shared
 regenerated : &Path -> Result<Vec<(String, Interface)>, String> ! fail String + mut read @ dir shared
+one_file : &PathBuf -> &PathBuf -> Result<(), String> ! fail String + io @ input shared, older shared
 SemverArgs.inputs field
 SemverArgs.base field
 SemverArgs.declared field

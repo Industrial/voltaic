@@ -79,7 +79,7 @@ bang_call unbuilt crates/voltaic-cli/tests/rustdoc/provided.vlt.md
 words unbuilt crates/voltaic-cli/tests/rustdoc/std_use.vlt.md
 words unbuilt crates/voltaic-cli/tests/rustdoc/use.vlt.md
 dotted manual crates/voltaic-cli/tests/rustdoc/wired.vlt.md
-propagate manual crates/voltaic-cli/tests/semver/union_member.vlt.md
+propagate manual crates/voltaic-cli/tests/semver/union_member/after/a.vlt.md
 bang_call unbuilt crates/voltaic-cli/tests/sig_json/undecided.vlt.md
 lambda unbuilt crates/voltaic-cli/tests/src_project/src/app.vlt.md
 macro_call unbuilt crates/voltaic-cli/tests/ui/ambiguous_instance.vlt.md
