@@ -13,16 +13,16 @@ import crate.scan.{is_ident_continue, is_ident_start, scan_escape}
 import crate.{LexError, TokenKind}
 
 pub(crate) skip_rust_string : &mut Cursor<'_> -> usize -> Result () LexError
-skip_rust_string cur start =
+skip_rust_string cur start = 'done
   loop
     | cur.bump! is Some '\\' =
       cur.bump!
       ()
     | cur.bump! is Some '"'  =
-      return Ok ()
+      break 'done Ok ()
     | cur.bump! is Some _    = ()
     | cur.bump! is None      =
-      return Err (LexError
+      break 'done Err (LexError
         code: Code.UnterminatedString
         help: None
         message: "unterminated string in a macro body".to_string!
@@ -35,33 +35,35 @@ skip_rust_quote cur =
     cur.bump!
     cur.eat_while (c -> c != '\'' and c != '\n')
     cur.eat "'"
-    return ()
-
-  | cur.peek_at 1 == Some '\'' =
-    cur.bump!
-    cur.bump!
+    ()
+  | _                      =
+    | cur.peek_at 1 == Some '\'' =
+      cur.bump!
+      cur.bump!
+    ()
 
 pub(crate) skip_rust_block_comment : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_block_comment cur start =
   cur.bump!
   depth : i32 = 1
-  loop
-    | not (depth > 0) =
-      break
+  'done
+    loop
+      | not (depth > 0) =
+        break
 
-    | cur.eat "/*"       =
-      depth += 1
-      ()
-    | cur.eat "*/"       =
-      depth -= 1
-      ()
-    | cur.bump!.is_none! =
-      return Err (LexError
-        code: Code.UnterminatedFence
-        help: Some $ "close it with `*/`".to_string!
-        message: "unterminated `/* */` comment in a macro body".to_string!
-        span: (start, start + 2))
-  Ok ()
+      | cur.eat "/*"       =
+        depth += 1
+        ()
+      | cur.eat "*/"       =
+        depth -= 1
+        ()
+      | cur.bump!.is_none! =
+        break 'done Err (LexError
+          code: Code.UnterminatedFence
+          help: Some $ "close it with `*/`".to_string!
+          message: "unterminated `/* */` comment in a macro body".to_string!
+          span: (start, start + 2))
+    Ok ()
 
 pub(crate) skip_rust_word : &mut Cursor<'_> -> usize -> Result () LexError
 skip_rust_word cur start =
@@ -69,39 +71,37 @@ skip_rust_word cur start =
   word   = cur.slice (start, cur.pos!)
   raw    = word == "r" or word == "br" or word == "cr"
   quoted = word == "b" or word == "c"
-  | quoted and cur.eat "\"" =
-    return ~skip_rust_string cur start
-
+  | quoted and cur.eat "\""     = ~skip_rust_string cur start
   | word == "b" and cur.eat "'" =
     skip_rust_quote cur
-    return Ok ()
+    Ok ()
+  | not raw                     = Ok ()
+  | _                           =
+    hashes : usize = 0
+    loop
+      | not (cur.peek_at hashes == Some '#') =
+        break
+      hashes += 1
+    | cur.peek_at hashes != Some '"' = Ok ()
+    | _                              =
+      it = (0..=hashes).into_iter!
+      loop
+        Some _step = it.next! else break
+        cur.bump!
+      pad     = "#".repeat hashes
+      closing = format "\"{pad}"
+      'done
+        loop
+          | not not cur.eat (&closing) =
+            break
 
-  | not raw =
-    return Ok ()
-  hashes : usize = 0
-  loop
-    | not (cur.peek_at hashes == Some '#') =
-      break
-    hashes += 1
-  | cur.peek_at hashes != Some '"' =
-    return Ok ()
-  mut it = (0..=hashes).into_iter ()
-  loop
-    Some _step = it.next () else break
-    cur.bump!
-  pad     = "#".repeat hashes
-  closing = format "\"{pad}"
-  loop
-    | not not cur.eat (&closing) =
-      break
-
-    | cur.bump!.is_none! =
-      return Err (LexError
-        code: Code.UnterminatedRawString
-        help: None
-        message: format "unterminated raw string in a macro body; expected closing `{closing}`"
-        span: (start, start + 1))
-  Ok ()
+          | cur.bump!.is_none! =
+            break 'done Err (LexError
+              code: Code.UnterminatedRawString
+              help: None
+              message: format "unterminated raw string in a macro body; expected closing `{closing}`"
+              span: (start, start + 1))
+        Ok ()
 ```
 
 `scan_string` reads a string literal, `"…"` or the triple-quoted `"""…"""`, and splits it
@@ -119,47 +119,48 @@ scan_string cur =
   cur.eat delim
 
   body_start = cur.pos!
-  loop
-    | cur.is_eof! =
-      return Err (LexError
-        code: Code.UnterminatedString
-        help: None
-        message: format "unterminated string literal; expected closing {delim}"
-        span: (start, cur.pos!))
-
-    | cur.starts_with delim =
-      break
-
-    | cur.starts_with "{{{{" or cur.starts_with "}}}}" =
-      cur.bump!
-      cur.bump!
-      ()
-    | cur.starts_with "{{"                             =
-      (skip_interpolation cur 0)?
-      ()
-    | cur.peek! == Some '\\'                           =
-      cur.bump!
-      cur.bump!
-      ()
-    | _                                                =
-      | not triple and cur.peek! == Some '\n' =
-        return Err (LexError
+  'done
+    loop
+      | cur.is_eof! =
+        break 'done Err (LexError
           code: Code.UnterminatedString
           help: None
-          message: "unterminated string literal: a single-quoted string may not span lines — use \"\"\" for a multi-line string".to_string!
+          message: format "unterminated string literal; expected closing {delim}"
           span: (start, cur.pos!))
-      cur.bump!
-  body_end = cur.pos!
-  cur.eat delim
 
-  raw = (cur.slice (start, cur.pos!)).to_string!
-  body = cur.slice (body_start, body_end)
+      | cur.starts_with delim =
+        break
 
-  owned =
-    | triple = crate.scan_rust.dedent_triple_body body
-    | _      = body.to_string!
+      | cur.starts_with "{{{{" or cur.starts_with "}}}}" =
+        cur.bump!
+        cur.bump!
+        ()
+      | cur.starts_with "{{"                             =
+        (skip_interpolation cur 0)?
+        ()
+      | cur.peek! == Some '\\'                           =
+        cur.bump!
+        cur.bump!
+        ()
+      | _                                                =
+        | not triple and cur.peek! == Some '\n' =
+          break 'done Err (LexError
+            code: Code.UnterminatedString
+            help: None
+            message: "unterminated string literal: a single-quoted string may not span lines — use \"\"\" for a multi-line string".to_string!
+            span: (start, cur.pos!))
+        cur.bump!
+    body_end = cur.pos!
+    cur.eat delim
 
-  Ok (TokenKind.Str parts: (split_parts (&owned) body_start) raw: raw)
+    raw = (cur.slice (start, cur.pos!)).to_string!
+    body = cur.slice (body_start, body_end)
+
+    owned =
+      | triple = crate.scan_rust.dedent_triple_body body
+      | _      = body.to_string!
+
+    Ok (TokenKind.Str parts: (split_parts (&owned) body_start) raw: raw)
 ```
 
 `split_parts` cuts a string body into text and interpolations. Each `{…}` is lexed with
@@ -214,37 +215,38 @@ skip_interpolation cur base =
   body_start = cur.pos!
 
   depth : i32 = 1
-  loop
-    | not (depth > 0) =
-      break
-    ch =
-      | cur.bump! is Some c = c
-      | cur.bump! is None   =
-        return Err (LexError
-          code: Code.UnterminatedInterpolation
-          help: None
-          message: "unterminated interpolation; expected `}}`".to_string!
-          span: (base + start, base + cur.pos!))
-    | ch is '{' =
-      depth += 1
-    | ch is '}' =
-      depth -= 1
-    | ch is '"' =
-      loop
-        | cur.bump! is None      =
-          return Err (LexError
+  'done
+    loop
+      | not (depth > 0) =
+        break
+      ch =
+        | cur.bump! is Some c = c
+        | cur.bump! is None   =
+          break 'done Err (LexError
             code: Code.UnterminatedInterpolation
             help: None
             message: "unterminated interpolation; expected `}}`".to_string!
             span: (base + start, base + cur.pos!))
-        | cur.bump! is Some '\\' =
-          cur.bump!
-          ()
-        | cur.bump! is Some '"'  =
-          break
-        | cur.bump! is Some _    = ()
-    | _         = ()
-  Ok (body_start, cur.pos! - 1)
+      | ch is '{' =
+        depth += 1
+      | ch is '}' =
+        depth -= 1
+      | ch is '"' =
+        loop
+          | cur.bump! is None      =
+            break 'done Err (LexError
+              code: Code.UnterminatedInterpolation
+              help: None
+              message: "unterminated interpolation; expected `}}`".to_string!
+              span: (base + start, base + cur.pos!))
+          | cur.bump! is Some '\\' =
+            cur.bump!
+            ()
+          | cur.bump! is Some '"'  =
+            break
+          | cur.bump! is Some _    = ()
+      | _         = ()
+    Ok (body_start, cur.pos! - 1)
 
 pub(crate) split_format_spec : &str -> (&str, Option (&str))
 split_format_spec body =
@@ -252,42 +254,43 @@ split_format_spec body =
   depth : i32 = 0
   i : usize   = 0
 
-  loop
-    | not (i < bytes.len!) =
-      break
-    byte = (bytes.get i).copied!.unwrap_or 0
-    | byte is b'(' or b'[' or b'{' =
-      depth += 1
-    | byte is b')' or b']' or b'}' =
-      depth -= 1
-    | byte is b'"'                 =
+  'done
+    loop
+      | not (i < bytes.len!) =
+        break
+      byte = (bytes.get i).copied!.unwrap_or 0
+      | byte is b'(' or b'[' or b'{' =
+        depth += 1
+      | byte is b')' or b']' or b'}' =
+        depth -= 1
+      | byte is b'"'                 =
+        i += 1
+        loop
+          | not (i < bytes.len!)         =
+            break
+          | bytes.get i == Some (&b'\\') =
+            i += 2
+            ()
+          | bytes.get i == Some (&b'"')  =
+            break
+          | _                            =
+            i += 1
+      | byte is b'|' and depth == 0  =
+        | i == 0 = ()
+        | _      =
+          before = (bytes.get (i - 1)).copied!.unwrap_or 0
+          after  = (bytes.get (i + 1)).copied!.unwrap_or 0
+          | before.is_ascii_whitespace! and after.is_ascii_whitespace! =
+            len  = body.len!
+            head = (body.get (0..i)).unwrap_or ""
+            tail = (body.get (i + 1..len)).unwrap_or ""
+            break 'done ~(head.trim_end!, Some $ tail.trim!)
+          | _                                                          = ()
+      | _                            = ()
       i += 1
-      loop
-        | not (i < bytes.len!)         =
-          break
-        | bytes.get i == Some (&b'\\') =
-          i += 2
-          ()
-        | bytes.get i == Some (&b'"')  =
-          break
-        | _                            =
-          i += 1
-    | byte is b'|' and depth == 0  =
-      | i == 0 = ()
-      | _      =
-        before = (bytes.get (i - 1)).copied!.unwrap_or 0
-        after  = (bytes.get (i + 1)).copied!.unwrap_or 0
-        | before.is_ascii_whitespace! and after.is_ascii_whitespace! =
-          len  = body.len!
-          head = (body.get (0..i)).unwrap_or ""
-          tail = (body.get (i + 1..len)).unwrap_or ""
-          return (head.trim_end!, Some $ tail.trim!)
-        | _                                                          = ()
-    | _                            = ()
-    i += 1
-  styled = rust_style_spec body
-  | styled is Some pair = (pair.0, Some $ pair.1)
-  | _                   = (body, None)
+    styled = rust_style_spec body
+    | styled is Some pair = (pair.0, Some $ pair.1)
+    | _                   = (body, None)
 
 pub(crate) rust_style_spec : &str -> Option (&str, &str)
 rust_style_spec body =
@@ -375,98 +378,99 @@ tokenise_attribute : &str -> Option (Vec String)
 tokenise_attribute tail =
   mut cur            = Cursor.new tail
   out : (Vec String) = Vec.new!
-  loop
-    cur.eat_spaces!
-    | cur.is_eof!                                               =
-      break
-    | cur.peek! == Some '"'                                     =
-      start = cur.pos!
-      cur.bump!
-      loop
-        | cur.peek!.is_none!     =
-          return None
-        | cur.peek! == Some '\\' =
-          cur.bump!
-          cur.bump!
-          ()
-        | cur.peek! == Some '"'  =
-          cur.bump!
-          break
-        | _                      = cur.bump!
-      out.push $ (cur.slice (start, cur.pos!)).to_string!
-      ()
-    | cur.peek! is Some '(' or Some ')' or Some ',' or Some '=' =
-      ch = cur.bump!.unwrap_or ' '
-      out.push $ ch.to_string!
-      ()
-    | cur.peek!.is_some_and is_path_char                        =
-      span = cur.eat_while is_path_char
-      out.push $ (cur.slice span).to_string!
-      ()
-    | _                                                         =
-      return None
-  Some out
+  'done
+    loop
+      cur.eat_spaces!
+      | cur.is_eof!                                               =
+        break
+      | cur.peek! == Some '"'                                     =
+        start = cur.pos!
+        cur.bump!
+        loop
+          | cur.peek!.is_none!     =
+            break 'done None
+          | cur.peek! == Some '\\' =
+            cur.bump!
+            cur.bump!
+            ()
+          | cur.peek! == Some '"'  =
+            cur.bump!
+            break
+          | _                      = cur.bump!
+        out.push $ (cur.slice (start, cur.pos!)).to_string!
+        ()
+      | cur.peek! is Some '(' or Some ')' or Some ',' or Some '=' =
+        ch = cur.bump!.unwrap_or ' '
+        out.push $ ch.to_string!
+        ()
+      | cur.peek!.is_some_and is_path_char                        =
+        span = cur.eat_while is_path_char
+        out.push $ (cur.slice span).to_string!
+        ()
+      | _                                                         =
+        break 'done None
+    Some out
 
 render_attribute_args : &[String] -> Option (Vec String)
 render_attribute_args toks =
   stack : (Vec (Vec String)) = vec $ Vec.new!
   names : (Vec String) = Vec.new!
   i : usize = 0
-  loop
-    Some tok = toks.get i else break
-    next           = ~toks.get (i + 1)
-    next_is_string = next.is_some_and (n -> n.starts_with '"')
-    next_is_open   = next.is_some_and (n -> n.as_str! == "(")
-    next_is_equals = next.is_some_and (n -> n.as_str! == "=")
-    | tok.as_str! == ","  =
-      i += 1
-      ()
-    | tok.as_str! == "="  =
-      return None
-    | next_is_equals      =
-      value = toks.get (i + 2)
-      | ["(", ")", ",", "="].contains (&value.as_str!) =
-        return None
-      pair = format "{tok} = {value}"
-      (stack.last_mut!.expect "the base group stays").push pair
-      i += 3
-      ()
-    | tok.as_str! == "("  =
-      names.push String.new!
-      stack.push Vec.new!
-      i += 1
-      ()
-    | tok.as_str! == ")"  =
-      | stack.len! < 2 =
-        return None
-      items  = stack.pop!.unwrap_or_default!
-      name   = names.pop!.unwrap_or_default!
-      joined = items.join ", "
-      call   = format "{name}({joined})"
-      (stack.last_mut!.expect "the base group stays").push call
-      i += 1
-      ()
-    | tok.starts_with '"' =
-      (stack.last_mut!.expect "the base group stays").push tok.clone!
-      i += 1
-      ()
-    | next_is_string      =
-      lit  = next.cloned!.unwrap_or_default!
-      pair = format "{tok} = {lit}"
-      (stack.last_mut!.expect "the base group stays").push pair
-      i += 2
-      ()
-    | next_is_open        =
-      names.push tok.clone!
-      stack.push Vec.new!
-      i += 2
-      ()
-    | _                   =
-      (stack.last_mut!.expect "the base group stays").push tok.clone!
-      i += 1
-  | stack.len! != 1 =
-    return None
-  ~stack.pop!
+  'done
+    loop
+      Some tok = toks.get i else break
+      next           = ~toks.get (i + 1)
+      next_is_string = next.is_some_and (n -> n.starts_with '"')
+      next_is_open   = next.is_some_and (n -> n.as_str! == "(")
+      next_is_equals = next.is_some_and (n -> n.as_str! == "=")
+      | tok.as_str! == ","  =
+        i += 1
+        ()
+      | tok.as_str! == "="  =
+        break 'done None
+      | next_is_equals      =
+        value = toks.get (i + 2)
+        | ["(", ")", ",", "="].contains (&value.as_str!) =
+          break 'done None
+        pair = format "{tok} = {value}"
+        (stack.last_mut!.expect "the base group stays").push pair
+        i += 3
+        ()
+      | tok.as_str! == "("  =
+        names.push String.new!
+        stack.push Vec.new!
+        i += 1
+        ()
+      | tok.as_str! == ")"  =
+        | stack.len! < 2 =
+          break 'done None
+        items  = stack.pop!.unwrap_or_default!
+        name   = names.pop!.unwrap_or_default!
+        joined = items.join ", "
+        call   = format "{name}({joined})"
+        (stack.last_mut!.expect "the base group stays").push call
+        i += 1
+        ()
+      | tok.starts_with '"' =
+        (stack.last_mut!.expect "the base group stays").push tok.clone!
+        i += 1
+        ()
+      | next_is_string      =
+        lit  = next.cloned!.unwrap_or_default!
+        pair = format "{tok} = {lit}"
+        (stack.last_mut!.expect "the base group stays").push pair
+        i += 2
+        ()
+      | next_is_open        =
+        names.push tok.clone!
+        stack.push Vec.new!
+        i += 2
+        ()
+      | _                   =
+        (stack.last_mut!.expect "the base group stays").push tok.clone!
+        i += 1
+    | stack.len! != 1 = None
+    | _               = ~stack.pop!
 ```
 
 `attribute_text` turns the Voltaic spelling into the Rust attribute text: `@derive Debug
@@ -485,28 +489,19 @@ attribute_text body =
   path     = written.replace "." "::"
   tail     = (trimmed.get (path_end..trimmed.len!)).unwrap_or ""
 
-  | not path.chars!.next!.is_some_and is_ident_start =
-    return None
-
-  | not valid_attribute_path (&path) =
-    return None
-
-  | tail.starts_with '(' =
-    | tail.ends_with ')' =
-      return Some $ format "{path}{tail}"
-    return None
-
-  | not tail.is_empty! and not tail.starts_with ' ' =
-    return None
-
-  toks = tokenise_attribute tail
-  items = render_attribute_args $ &toks
-  | items.is_empty! =
-    return Some path
-  joined = items.join ", "
-  | items.len! == 1 and items.first!.is_some_and (s -> s.starts_with '"') =
-    return Some $ format "{path} = {joined}"
-  Some $ format "{path}({joined})"
+  | not path.chars!.next!.is_some_and is_ident_start or not valid_attribute_path (&path) = None
+  | tail.starts_with '('                                                                 =
+    | tail.ends_with ')' = Some $ format "{path}{tail}"
+    | _                  = None
+  | not tail.is_empty! and not tail.starts_with ' '                                      = None
+  | _                                                                                    =
+    toks  = tokenise_attribute tail
+    items = render_attribute_args $ &toks
+    | items.is_empty! = Some path
+    | _               =
+      joined = items.join ", "
+      | items.len! == 1 and items.first!.is_some_and (s -> s.starts_with '"') = Some $ format "{path} = {joined}"
+      | _                                                                     = Some $ format "{path}({joined})"
 ```
 
 `attribute_spelling` is the reverse, for tools that respell Rust attributes as Voltaic.
@@ -519,31 +514,24 @@ attribute_spelling body =
   tail     = (body.get (path_end..body.len!)).unwrap_or ""
   want     = Some $ body.to_string!
 
-  | not path.chars!.next!.is_some_and is_ident_start =
-    return None
+  | not path.chars!.next!.is_some_and is_ident_start = None
+  | tail.is_empty!                                   = Some $ path.to_string!
+  | _                                                =
+    inner     = (tail.get (1..tail.len! - 1)).unwrap_or ""
+    joined    = (inner.replace ", " " ").replace " = " " "
+    spaced    = format "{path} {joined}"
+    rest      = (tail.get (3..tail.len!)).unwrap_or ""
+    keyed     = format "{path} {rest}"
+    call      = tail.starts_with '(' and tail.ends_with ')'
+    lit       = tail.starts_with " = \""
+    equated   = format "{path} {(inner.replace ", " " ")}"
+    spaced_ok = ~attribute_text spaced == want
+    keyed_ok  = ~attribute_text keyed == want
+    equal_ok  = ~attribute_text equated == want
 
-  | tail.is_empty! =
-    return Some $ path.to_string!
-
-  inner = (tail.get (1..tail.len! - 1)).unwrap_or ""
-  joined    = (inner.replace ", " " ").replace " = " " "
-  spaced    = format "{path} {joined}"
-  rest      = (tail.get (3..tail.len!)).unwrap_or ""
-  keyed     = format "{path} {rest}"
-  call      = tail.starts_with '(' and tail.ends_with ')'
-  lit       = tail.starts_with " = \""
-  equated   = format "{path} {(inner.replace ", " " ")}"
-  spaced_ok = ~attribute_text spaced == want
-  keyed_ok  = ~attribute_text keyed == want
-  equal_ok  = ~attribute_text equated == want
-
-  | call and spaced_ok =
-    return Some spaced
-  | call and equal_ok  =
-    return Some equated
-  | call               =
-    return Some $ body.to_string!
-  | lit and keyed_ok   =
-    return Some keyed
-  None
+    | call and spaced_ok = Some spaced
+    | call and equal_ok  = Some equated
+    | call               = Some $ body.to_string!
+    | lit and keyed_ok   = Some keyed
+    | _                  = None
 ```

@@ -136,15 +136,15 @@ Keyword.from_text "union"    = Some Union
 Keyword.from_text _          = None
 
 test "round trips every spelling"
-  mut it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "true", "errors"].into_iter ()
+  it = ["mut", "else", "do", "data", "newtype", "deriving", "instance", "module", "or", "loop", "Self", "true", "errors"].into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     kw = .expect "should be reserved" $ Keyword.from_text word
     assert_eq kw.text! word
 
 test "leaves ordinary identifiers alone"
-  mut it = ["self", "it", "main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter ()
+  it = ["self", "it", "main", "print", "iff", "switched", "island", "notable", "Selfish", "and", "use", "defer", "cond", "into", "derive", "mod", "unless", "catch", "switch", "withhold", "then", "otherwise", "until", "when", "not", "implements", "pure", "struct", "enum", "trait", "await", "guard", "if", "case", "of", "for", "in"].into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     assert (Keyword.from_text word).is_none! "{word} should not reserve"
 ```

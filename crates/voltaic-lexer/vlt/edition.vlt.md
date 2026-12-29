@@ -52,9 +52,9 @@ pub EDITIONS : &[Edition] = &[Edition.FourZero, Edition.Test]
 pub TEST_EDITION_VARIABLE : &str = "VOLTAIC_TEST_EDITION"
 
 test "every edition round trips its name"
-  mut it = EDITIONS.iter!
+  it = EDITIONS.iter!
   loop
-    Some edition = it.next () else break
+    Some edition = it.next! else break
     assert_eq (Edition.from_name edition.name!) (Some $ *edition)
 
 test "an unwritten edition is the frozen one, and it is the newest shipped"

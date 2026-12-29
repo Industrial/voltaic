@@ -51,30 +51,30 @@ source_stem path =
 
 pub replace_suffix : &Path -> &str -> PathBuf
 replace_suffix path ext =
-  | not is_literate path =
-    return path.with_extension ext
-  stem = (source_stem path).unwrap_or_default!
-  path.with_file_name (format "{stem}.{ext}")
+  | not is_literate path = path.with_extension ext
+  | _                    =
+    stem = (source_stem path).unwrap_or_default!
+    path.with_file_name (format "{stem}.{ext}")
 
 pub literate_twin : &Path -> Option PathBuf
 literate_twin path =
   stem = source_stem path
-  | not is_literate path and not path.extension!.is_some_and (x -> x == "vlt") =
-    return None
-  twin =
-    | is_literate path = path.with_file_name (format "{stem}.vlt")
-    | _                = path.with_file_name (format "{stem}.vlt.md")
-  | twin.is_file! = Some twin
-  | _             = None
+  | not is_literate path and not path.extension!.is_some_and (x -> x == "vlt") = None
+  | _                                                                          =
+    twin =
+      | is_literate path = path.with_file_name (format "{stem}.vlt")
+      | _                = path.with_file_name (format "{stem}.vlt.md")
+    | twin.is_file! = Some twin
+    | _             = None
 
 pub clash : &Path -> Option String
 clash path =
-  | not is_literate path =
-    return None
-  twin  = literate_twin path
-  shown = path.display!
-  other = twin.display!
-  Some $ format "{shown} and {other} would both generate the same file; rename one of them"
+  | not is_literate path = None
+  | _                    =
+    twin  = literate_twin path
+    shown = path.display!
+    other = twin.display!
+    Some $ format "{shown} and {other} would both generate the same file; rename one of them"
 ```
 
 `voltaic_text` is what every reader calls: it translates a page and passes a `.vlt` through.
@@ -159,9 +159,9 @@ roles_of : &[&str] -> Vec Role
 roles_of lines =
   roles = Vec.new!
   open : Option (char, usize, bool) = None
-  mut it = lines.iter!
+  it = lines.iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     trimmed = line.trim_start_matches ' '
     indent  = line.len! - trimmed.len!
     | open is Some fence and closes trimmed fence.0 fence.1 =
@@ -184,18 +184,17 @@ inside counted role =
 
 fence_of : &str -> usize -> Option (char, usize, String)
 fence_of trimmed indent =
-  | indent > 3 =
-    return None
-  mark = trimmed.chars!.next!
-  | mark != '`' and mark != '~' =
-    return None
-  run = (trimmed.chars!.take_while (c -> *c == mark)).count!
-  | run < 3 =
-    return None
-  info = (trimmed.split_at run).1.trim!
-  | mark == '`' and info.contains '`' =
-    return None
-  Some (mark, run, info.to_string!)
+  | indent > 3 = None
+  | _          =
+    mark = trimmed.chars!.next!
+    | mark != '`' and mark != '~' = None
+    | _                           =
+      run = (trimmed.chars!.take_while (c -> *c == mark)).count!
+      | run < 3 = None
+      | _       =
+        info = (trimmed.split_at run).1.trim!
+        | mark == '`' and info.contains '`' = None
+        | _                                 = Some (mark, run, info.to_string!)
 
 closes : &str -> char -> usize -> bool
 closes trimmed mark least =
@@ -226,33 +225,29 @@ run_end roles start =
 
 marker_for : &[&str] -> &[Role] -> usize -> usize -> &'static str
 marker_for lines roles start end =
-  | (roles.iter!.position (r -> r == &Role.Fence)).is_none_or (at -> at >= start) =
-    return "-- !"
-
-  | not (end < roles.len!) =
-    return "--"
-
-  | opens_with_item lines roles $ end + 1 =
-    return "-- |"
-  "--"
+  | (roles.iter!.position (r -> r == &Role.Fence)).is_none_or (at -> at >= start) = "-- !"
+  | not (end < roles.len!)                                                        = "--"
+  | opens_with_item lines roles $ end + 1                                         = "-- |"
+  | _                                                                             = "--"
 
 opens_with_item : &[&str] -> &[Role] -> usize -> bool
 opens_with_item lines roles start =
   k = start
-  loop
-    | not (k < lines.len!) or roles[k] != Role.Code =
-      return false
+  'done
+    loop
+      | not (k < lines.len!) or roles[k] != Role.Code =
+        break 'done false
 
-    | not lines[k].trim!.is_empty! =
-      return documentable $ lines[k]
-    k += 1
+      | not lines[k].trim!.is_empty! =
+        break 'done ~documentable $ lines[k]
+      k += 1
 
 pub(crate) documentable : &str -> bool
 documentable line =
-  | line.starts_with char.is_whitespace or line.starts_with "--" or line.starts_with "@!" =
-    return false
-  word = line.split_whitespace!.next!.unwrap_or ""
-  word != "import" and word != "test"
+  | line.starts_with char.is_whitespace or line.starts_with "--" or line.starts_with "@!" = false
+  | _                                                                                     =
+    word = line.split_whitespace!.next!.unwrap_or ""
+    word != "import" and word != "test"
 ```
 
 `prose_run` comments a run line by line, leaving its leading and trailing blank lines
@@ -301,15 +296,10 @@ flush run =
 commented : &str -> &str -> bool -> String
 commented marker line bare =
   text = line.trim_end!.replace '\r' " "
-  | text.is_empty! =
-    return marker.to_string!
-
-  | bare =
-    return format "{marker} {text}text"
-
-  | marker == "--" and (text.starts_with '|' or text.starts_with '!') =
-    return format "{marker}  {text}"
-  format "{marker} {text}"
+  | text.is_empty!                                                    = marker.to_string!
+  | bare                                                              = format "{marker} {text}text"
+  | marker == "--" and (text.starts_with '|' or text.starts_with '!') = format "{marker}  {text}"
+  | _                                                                 = format "{marker} {text}"
 
 test "only voltaic and vlt fences count"
   assert $ counts "voltaic"

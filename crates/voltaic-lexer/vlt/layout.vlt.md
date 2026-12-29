@@ -16,9 +16,9 @@ dedent_block body =
   common = ((lines.iter!.filter (l -> not l.trim!.is_empty!)).map (l -> l.len! - (l.trim_start_matches ' ').len!)).min!.unwrap_or 0
 
   out = String.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     i    = pair.0
     line = pair.1
     | i > 0 = out.push '\n'
@@ -57,13 +57,13 @@ pub(crate) lex_fragment : &str -> usize -> Result (Vec Token) LexError
 lex_fragment src base =
   mut toks = (Lexer.new src).run!.map_err (e -> e.offset_by base)
   toks.retain (t -> not t.kind.is_structural! and t.kind != TokenKind.Eof)
-  mut it = toks.iter_mut!
+  it = toks.iter_mut!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     t.span = (t.span.0 + base, t.span.1 + base)
-    mut it1 = t.leading.iter_mut!
+    it1 = t.leading.iter_mut!
     loop
-      Some trivium = it1.next () else break
+      Some trivium = it1.next! else break
       trivium.span = (trivium.span.0 + base, trivium.span.1 + base)
   Ok toks
 ```
