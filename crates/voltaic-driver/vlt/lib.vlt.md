@@ -116,7 +116,7 @@ pub import compile_tree.{Artifact, Emitted, GEN_CACHE_VARIABLE, GenCache, compil
 pub import dependency.{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_paths, local_text, lock_root, locked_packages, sig_file, sigs_dir, std_sig_files, target_dir, type_variables_of}
 pub import discharge.{Edits, propagation_edits}
 pub import fold::fold_dollars
-pub import hash.{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
+pub import hash.{DefinitionHash, HASH_TAG, Normalised, definition_spans, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
 pub import json_schema.{json_builtin, read_json_schema}
 pub import judge.{judge, judgements}
 pub import kani.{KANI_BOUND, kani}

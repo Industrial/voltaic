@@ -206,6 +206,40 @@ definitions_of program =
   out
 ```
 
+`definition_spans` names the same definitions, in the same order and by the same names, with
+the span each covers in the text as written. `voltaic diff --semantic` reads it to tell a
+definition whose text changed from one that did not, and `voltaic refactor reorder` to cut
+definitions out ([doc 143 §4](<../../../docs/143 - The Workspace and the Freeze.md#4-534--voltaic-refactor-and-voltaic-diff---semantic>)).
+
+```voltaic
+pub definition_spans : &str -> Result (Vec (String, Span)) String
+definition_spans text =
+  program = (voltaic_parser.parse_source text).map_err (e -> format "{e | ?}")
+  out : Vec (String, Span) = Vec.new!
+  holder : Option String = None
+  mut it = program.items.iter!
+  loop
+    Some item = it.next () else break
+    | holder_of item is Some named =
+      holder = Some named
+
+    | (definition_name item $ holder.as_deref!) is Some name =
+      taken : Vec String = (out.iter!.map (pair -> pair.0.clone!)).collect!
+      out.push (unique_among taken.as_slice! name, item.span!)
+  Ok out
+
+unique_among : &[String] -> String -> String
+unique_among taken name =
+  | not taken.contains (&name) =
+    return name
+  nth = 2
+  loop
+    candidate = format "{name} #{nth}"
+    | not taken.contains (&candidate) =
+      return candidate
+    nth += 1
+```
+
 How a definition is named: a member by its owner and its own name, a repeated name with
 a suffix.
 

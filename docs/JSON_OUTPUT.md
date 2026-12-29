@@ -54,6 +54,9 @@ message on stderr with no document.
 | `lift` | `text` or `out`; `items`, `kept` (counts); `verified` (whether the round trip held). What it kept is a `warning` per `rust` block; a failed round trip is a `warning`, or an `error` under `--check` |
 | `migrate` | `files`: a list of `path`, `class`, `findings` (each `line`, `class`, `construct`), then `written`, `review` and `refused` once a file was attempted; `auto`, `review`, `manual`, `written`, `refused` (counts); `dry_run`. `--json` cannot be combined with a rewrite flag (`--imports`, `--headers` and the rest) |
 | `new` | `created` (the directory), `files` (the paths written, relative to it) |
+| `semver` | `bump` (`major`, `minor`, `patch` or `none`), `changes`: a list of `bump`, `rule`, `file`, `name`, `was`, `now`; `declared` with `--check` |
+| `refactor` | `refactor`: `kind`, `files` (each `path` and `written`), `certificate` (`rust`, `substitution`, `hashes_unchanged`, `hashes_moved`, `interface` with `removed` and `added`, `semver`). A refusal is one `error` diagnostic |
+| `diff --semantic` | `proves` (what equal hashes say), `definitions`: a list of `file`, `name`, `row`, `before`, `after` (the hashes), `bump` (null but for `api`), `rule`, and `from` for a renamed definition |
 
 `sig --json`, `explain --json` and `hash --json` list judgements, skeletons and hashes, not
 diagnostics, and keep their own documents: `docs/86 - Voltaic 2.md` §8.1, §8.12 and §8.11.

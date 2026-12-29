@@ -8,26 +8,32 @@ named for it.
 ```voltaic
 import std::process::ExitCode
 
+module base_tree
 module build_command
 module check_watch
 module cargo_check_command
 module diagnostics_json
+module diff_command
 module eval_command
 module explain_command
 module fmt_command
 module gen_command
 module hash_command
 module imports_command
+module interface
 module lift_command
 module migrate_command
 module new_command
 module it_command
 module receivers_command
+module refactor_command
 module members_command
 module project
 module propagate_command
 module repl_command
 module run
+module semver_command
+module semver_rules
 module session
 module sig_command
 module sig_bounds

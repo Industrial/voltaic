@@ -13,7 +13,10 @@ binder_of : &Query -> &str -> usize -> Option<voltaic_lattice::Local> ! none @ q
 heads : &Program -> &str -> &str -> Vec<Span> @ program shared, source shared, name shared
 references : &str -> &Uri -> Position -> bool -> Vec<Location> ! io + mut depth + mut dotted + mut i + diverge @ source owned, uri shared, at shared, declaration shared
 rename : &str -> &Uri -> Position -> &str -> Result<WorkspaceEdit, String> ! fail String + io + mut depth + mut dotted + mut i + diverge @ source owned, uri shared, at shared, wanted shared
+renaming_of : Uses -> Renaming @ found shared
+renaming_at : &str -> &Path -> usize -> &str -> Result<Renaming, String> ! fail String + io + mut depth + mut dotted + mut i + diverge @ source shared, path shared, offset owned, wanted shared
 refusal : &Uses -> &str -> Option<(Code, String)> ! none @ found shared, wanted shared
+refusal_here : &Uses -> &str -> Option<(Code, String)> ! none @ found shared, wanted shared
 copies_meet : &str -> &str -> bool @ other shared, wanted shared
 refused : Code -> &str -> String @ code shared, reason shared
 is_word : &TokenKind -> bool @ __vlt_a0 shared
@@ -30,3 +33,8 @@ Uses.scope field
 Uses.unseen field
 Uses.templates field
 Uses.elsewhere field
+Uses.defined field
+Renaming.name field
+Renaming.spans field
+Renaming.elsewhere field
+Renaming.defined field

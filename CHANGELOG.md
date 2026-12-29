@@ -13,6 +13,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **`voltaic semver`, `voltaic refactor` and `voltaic diff --semantic`** (#531, #534, doc
+  143 §2 and §4). `semver <old> <new>` compares two directories of interface files and
+  names the smallest version bump doc 143 §2.1's rule table allows — a gained effect, a
+  mode that asks for more, a new field or variant of a published type are major; an added
+  definition, a lost effect, a dropped `requires` are minor; moved hashes and template
+  source are a patch; a renamed parameter alone is none. `--base <rev> <dir>` regenerates
+  both sides from source with the current compiler, `--check <bump>` fails on a declared
+  bump smaller than the verdict, and `--json` answers the shared document. The reader takes
+  the 3.x sidecar (with a `.hash` file beside it) and the 4.0 interface file's new lines.
+  `refactor rename <path>:<line>:<column> <new>` edits through the language server's own
+  rename, also renames a published name in the files that import it, and writes only when
+  each file's generated Rust is identical up to the substitution (`VLT0712` otherwise);
+  `refactor reorder <file> <name>...` writes only when every hash holds and the Rust holds
+  the same items. `diff --semantic <base>` classifies each definition of the changed files
+  as `unchanged` (text moved, hash held), `renamed`, `changed`, `added`, `removed` or `api`.
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

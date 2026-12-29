@@ -1,0 +1,6 @@
+a.vlt.md:7: twice n = bump $ bump n
+a.vlt.md:9: bump : u64 -> u64
+a.vlt.md:10: bump n = n + 1
+certificate: the generated Rust is identical up to `bump` -> `step`; 0 hash(es) unchanged
+  renamed, so its hash moves: twice, step
+written: a.vlt.md

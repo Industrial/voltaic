@@ -1402,6 +1402,7 @@ dependencies = [
  "voltaic-lattice",
  "voltaic-lexer",
  "voltaic-lift",
+ "voltaic-lsp",
  "voltaic-parser",
  "voltaic-ts",
  "zip",

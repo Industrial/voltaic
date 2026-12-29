@@ -51,6 +51,8 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // `voltaic-dap/tests/proxy.rs`.
   // A sixth since #57: `voltaic lift` reports on a Rust file, and its cases
   // live with `lift.rs`.
+  // Another since #534: a refused refactoring's certificate is a finding of
+  // `voltaic refactor`, whose cases live with `refactor.rs`.
   for name in [
     "tests/ui",
     "tests/lint",
@@ -60,6 +62,7 @@ fn codes_in_corpus() -> BTreeSet<String> {
     "tests/kani",
     "../voltaic-dap/tests/refusals",
     "tests/lift",
+    "tests/refactor/refused",
   ] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {

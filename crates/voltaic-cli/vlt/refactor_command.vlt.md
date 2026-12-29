@@ -1,0 +1,584 @@
+# `voltaic refactor`
+
+`voltaic refactor` makes a change to the source that it can prove does not change what the
+program does, and refuses to write anything when it cannot. The proof is the migrator's
+gate offered as a user tool: both versions are built with this compiler and the generated
+Rust must be identical, or identical up to the renamed name
+([doc 143 §4](<../../../docs/143 - The Workspace and the Freeze.md#4-534--voltaic-refactor-and-voltaic-diff---semantic>)).
+Two refactorings are here: `rename`, which edits a name through the language server's own
+rename, and `reorder`, which rearranges the definitions of a file. A refused certificate is
+`VLT0712`, and a rename the language server would refuse keeps its own code.
+
+```voltaic
+import serde_json::{Map, Value}
+import voltaic_diag::Code
+import voltaic_lexer::TokenKind
+
+import crate::diagnostics_json::{answer, located, put, show}
+import crate::run::usage
+```
+
+`RefactorArgs` is the parsed command line: the refactoring, its words, and the two flags.
+`parse_refactor_args` reads it.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub(crate) data RefactorArgs
+  pub(crate) kind    String
+  pub(crate) words   (Vec String)
+  pub(crate) dry_run bool
+  pub(crate) json    bool
+
+pub(crate) parse_refactor_args : &[String] -> Result RefactorArgs String
+parse_refactor_args args =
+  mut words   = Vec::new ()
+  mut dry_run = false
+  mut json    = false
+  mut it = args.iter ()
+  loop
+    Some arg = it.next () else break
+    | arg == "--dry-run"  =
+      dry_run := true
+    | arg == "--json"     =
+      json := true
+    | arg.starts_with '-' =
+      help = usage ()
+      return Err $ format! \-> "error: unknown flag `{arg}`\n\n{help}"
+    | _                   = words.push (arg.clone ())
+  | words.is_empty () =
+    return Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>` or `reorder <file> <name>...`".to_string ()
+  kind = words.remove 0
+  | kind == "rename" && words.len () != 2 =
+    return Err $ "error: `refactor rename` takes `<path>:<line>:<column>` and the new name".to_string ()
+
+  | kind == "reorder" && words.len () < 2 =
+    return Err $ "error: `refactor reorder` takes a file and the definitions in their new order".to_string ()
+
+  | kind != "rename" && kind != "reorder" =
+    return Err $ format! \-> "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename` and `reorder` (doc 143 §4.1)"
+  Ok (RefactorArgs {
+    kind,
+    words,
+    dry_run,
+    json,
+  })
+
+test "refactor reads a rename"
+  args   = vec! \-> "rename".to_string () \-> "a.vlt:3:5".to_string () \-> "total".to_string () \-> "--dry-run".to_string ()
+  parsed = (parse_refactor_args $ args.as_slice ()).expect "should parse"
+  assert_eq! \-> parsed.kind \-> "rename"
+  assert! \-> parsed.dry_run
+
+test "refactor refuses what it does not make"
+  args = vec! \-> "extract".to_string () \-> "a.vlt".to_string ()
+  assert! \-> (parse_refactor_args $ args.as_slice ()).unwrap_err ().contains "not a refactoring"
+```
+
+An `Edit` is one file's text before and after. A `Certificate` is what the command proved:
+how the Rust compared, the substitution it allowed, the hashes that held and moved, and
+the published names removed and added with the bump that implies.
+
+```voltaic
+@derive Debug Clone PartialEq Eq
+pub(crate) data Edit
+  pub(crate) path   PathBuf
+  pub(crate) before String
+  pub(crate) after  String
+
+@derive Debug Clone PartialEq Eq
+pub(crate) data Certificate
+  pub(crate) identity     &'static str
+  pub(crate) substitution (Option (String, String))
+  pub(crate) unchanged    usize
+  pub(crate) moved        (Vec String)
+  pub(crate) removed      (Vec String)
+  pub(crate) added        (Vec String)
+  pub(crate) semver       &'static str
+```
+
+`refactor_command` runs the refactoring. A refusal is reported with its code and nothing
+is written; otherwise the files are written, and each one's sidecar regenerated when it
+has one, unless `--dry-run` asked only for the edit and the certificate.
+
+```voltaic
+pub(crate) refactor_command : &[String] -> Result () String
+refactor_command args =
+  parsed = (parse_refactor_args args)?
+  made =
+    | parsed.kind == "rename" = renamed (&parsed.words[0]) $ &parsed.words[1]
+    | _                       = reordered (&parsed.words[0]) $ &parsed.words[1..parsed.words.len ()]
+  | made is Err message =
+    | parsed.json =
+      show $ &refusal_document (&parsed.words[0]) (&message)
+      return Err $ String::new ()
+    return Err message
+  Ok outcome = made else return Err $ String::new ()
+  edits       = outcome.0
+  certificate = outcome.1
+  | !parsed.dry_run = (written $ edits.as_slice ())?
+  | parsed.json     =
+    show $ &document (&parsed.kind) (edits.as_slice ()) (&certificate) (!parsed.dry_run)
+    return Ok ()
+  printed (&parsed.kind) (edits.as_slice ()) (&certificate) (!parsed.dry_run)
+  Ok ()
+
+written : &[Edit] -> Result () String
+written edits =
+  mut it = edits.iter ()
+  loop
+    Some edit = it.next () else break
+    ((std::fs::write (&edit.path) (&edit.after)).map_err (\e -> format! \-> "error: cannot write {(.display edit.path)}: {e}"))?
+  mut sidecars = edits.iter ()
+  loop
+    Some edit = sidecars.next () else break
+    | (crate::sig_command::sidecar_path $ &edit.path).exists () = (crate::sig_command::write_sidecar $ &edit.path)?
+  Ok ()
+```
+
+`refused` is a failed certificate's message, under `VLT0712`.
+
+```voltaic
+pub(crate) refused : &str -> String
+refused reason = format! \-> "error[{(Code::RefactorCertificate.text ())}]: the refactoring changed the generated Rust beyond the substitution, so nothing was written: {reason}"
+```
+
+`renamed` is `refactor rename`. The language server's `renaming_at` finds every span to
+edit, and refuses as the server would, except for a published name another file imports:
+the command edits that file too, through `importer_edit`. Each edited file is then built
+on both sides and must give the same Rust up to `new → old`, with `new` absent from the
+old Rust so that the substitution is one to one. A local's rename must also leave every
+hash as it was, since locals are not part of a hash.
+
+```voltaic
+renamed : &str -> &str -> Result (Vec Edit, Certificate) String
+renamed place wanted =
+  located_at = (position_of place)?
+  path       = located_at.0
+  shown      = path.display ().to_string ()
+  raw        = ((std::fs::read_to_string $ &path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
+  text       = voltaic_driver::voltaic_text (&path) (raw.clone ())
+  Some offset = offset_at (&text) located_at.1 located_at.2 else return Err $ format! \-> "error: {shown} has no line {located_at.1}, column {located_at.2}"
+  renaming = (voltaic_lsp::renaming_at (&text) (&path) offset wanted)?
+  old = renaming.name.clone ()
+  mut spans : Vec (usize, usize) = (renaming.spans.iter ().map (\s -> (raw_offset (&raw) (&text) s.0, raw_offset (&raw) (&text) s.1))).collect ()
+  spans.sort ()
+  mut edits = vec! \-> Edit {
+    path = path.clone (),
+    before = raw.clone (),
+    after = replaced (&raw) (spans.as_slice ()) wanted,
+  }
+  published = renaming.defined && publishes_name (&path) (&old)
+  | published =
+    mut others = (importers (&path) $ &old).into_iter ()
+    loop
+      Some other = others.next () else break
+      changed = (importer_edit (&other) (&old) wanted)?
+      | changed is Some edit = edits.push edit
+  kind =
+    | published        = "published"
+    | renaming.defined = "private"
+    | _                = "local"
+  mut certificate = (certified (edits.as_slice ()) (&old) wanted)?
+  | kind == "local" && !certificate.moved.is_empty () =
+    return Err $ refused $ &format! \-> "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
+  | published                                         =
+    certificate.removed := vec! \-> old.clone ()
+    certificate.added := vec! \-> wanted.to_string ()
+    certificate.semver := "major"
+  Ok (edits, certificate)
+```
+
+`certified` builds each edited file on both sides with `gate_alpha`, the migrator's
+renaming gate, and hashes both sides, with an empty substitution for a refactoring that
+renames nothing.
+
+```voltaic
+certified : &[Edit] -> &str -> &str -> Result Certificate String
+certified edits old wanted =
+  renames : Vec (String, String) =
+    | old.is_empty () = Vec::new ()
+    | _               = vec! \-> (old.to_string (), wanted.to_string ())
+  mut unchanged          = 0
+  mut moved : Vec String = Vec::new ()
+  mut it = edits.iter ()
+  loop
+    Some edit = it.next () else break
+    before = voltaic_driver::voltaic_text (&edit.path) (edit.before.clone ())
+    after  = voltaic_driver::voltaic_text (&edit.path) (edit.after.clone ())
+    gate   = voltaic_driver::gate_alpha (renames.as_slice ()) (&edit.path) (&before) $ &after
+    | !gate.passed () =
+      return Err $ refused $ &format! \-> "{(.display edit.path)}: {(gate.explain ())}"
+    was = ((voltaic_driver::hash_source (&edit.path) $ &before).map_err (\e -> format! \-> "error: {e}"))?
+    now = ((voltaic_driver::hash_source (&edit.path) $ &after).map_err (\e -> format! \-> "error: {e}"))?
+    mut each = was.iter ()
+    loop
+      Some one = each.next () else break
+      | now.iter ().any (\n -> n.hash == one.hash) =
+        unchanged += 1
+      | _                                          = moved.push (one.name.clone ())
+  substitution =
+    | renames.is_empty () = None
+    | _                   = Some (wanted.to_string (), old.to_string ())
+  identity =
+    | renames.is_empty () = "identical"
+    | _                   = "identical-up-to"
+  Ok (Certificate {
+    identity,
+    substitution,
+    unchanged,
+    moved,
+    removed = Vec::new (),
+    added = Vec::new (),
+    semver = "none",
+  })
+```
+
+`position_of` splits `<path>:<line>:<column>`, both numbers from 1. `offset_at` turns a
+line and a column in characters into a byte offset of the text, and `raw_offset` carries an
+offset in a page's translated text back to the page, which keeps every code line where it
+is ([doc 110 §2](<../../../docs/110 - 112 - Literate Source Files.md#2-the-translation>)).
+`replaced` writes the new name over each span.
+
+```voltaic
+pub(crate) position_of : &str -> Result (PathBuf, usize, usize) String
+position_of place =
+  wrong = format! \-> "error: `{place}` is not `<path>:<line>:<column>`"
+  Some tail = place.rsplit_once ':' else return Err wrong
+  Some head = tail.0.rsplit_once ':' else return Err wrong
+  Ok line = head.1.parse () else return Err wrong
+  Ok column = tail.1.parse () else return Err wrong
+  | line == 0 || column == 0 =
+    return Err wrong
+  Ok (PathBuf::from head.0, line, column)
+
+pub(crate) offset_at : &str -> usize -> usize -> Option usize
+offset_at text line column =
+  mut start = 0
+  mut row   = 1
+  loop
+    | row == line =
+      break
+    at = ((text.get (start..text.len ())).and_then (\rest -> rest.find '\n'))?
+    start := start + at + 1
+    row += 1
+  rest      = (text.get (start..text.len ())).unwrap_or ""
+  mut taken = 0
+  mut chars = rest.char_indices ()
+  loop
+    Some pair = chars.next () else break
+    | taken + 1 == column =
+      return Some $ start + pair.0
+    | pair.1 == '\n'      =
+      return None
+    taken += 1
+  | taken + 1 == column = Some $ start + rest.len ()
+  | _                   = None
+
+pub(crate) raw_offset : &str -> &str -> usize -> usize
+raw_offset raw text at =
+  before    = (text.get (0..at)).unwrap_or ""
+  row       = (before.matches '\n').count ()
+  column    = at - (before.rfind '\n').map_or 0 (\n -> n + 1)
+  mut start = 0
+  mut seen  = 0
+  loop
+    | seen == row =
+      break
+    Some found = (raw.get (start..raw.len ())).and_then (\rest -> rest.find '\n') else break
+    start := start + found + 1
+    seen += 1
+  start + column
+
+pub(crate) replaced : &str -> &[(usize, usize)] -> &str -> String
+replaced text spans wanted =
+  mut out  = String::new ()
+  mut from = 0
+  mut it = spans.iter ()
+  loop
+    Some span = it.next () else break
+    | span.0 < from =
+      continue
+    out.push_str ((text.get (from..span.0)).unwrap_or "")
+    out.push_str wanted
+    from := span.1
+  out.push_str ((text.get (from..text.len ())).unwrap_or "")
+  out
+
+test "a place reads as a path, a line and a column"
+  assert_eq! \-> position_of "src/a.vlt:3:7" \-> Ok (PathBuf::from "src/a.vlt", 3, 7)
+  assert! \-> (position_of "src/a.vlt:0:7").is_err ()
+  assert! \-> (position_of "src/a.vlt").is_err ()
+
+test "a line and a column find their byte"
+  assert_eq! \-> offset_at "ab\ncd\n" 2 2 \-> Some 4
+  assert_eq! \-> offset_at "ab\ncd\n" 3 1 \-> Some 6
+  assert_eq! \-> offset_at "ab\n" 1 9 \-> None
+
+test "spans are replaced in order"
+  assert_eq! \-> replaced "a + a" (&[(0, 1), (4, 5)]) "b" \-> "b + b"
+```
+
+`publishes_name` is true when the file's sidecar publishes the name. `importers` lists the
+other sources that import it: the file's siblings and, inside a workspace laid out as
+`crates/<name>/vlt/`, every crate's sources. A source imports the name when one of its
+`import` lines names the file's module and the name.
+
+```voltaic
+publishes_name : &Path -> &str -> bool
+publishes_name path name =
+  Ok text = std::fs::read_to_string $ crate::sig_command::sidecar_path path else return false
+  head = format! \-> "{name} :"
+  text.lines ().any (\line -> line.starts_with (head.as_str ()))
+
+importers : &Path -> &str -> Vec PathBuf
+importers path name =
+  Some stem = voltaic_driver::source_stem path else return Vec::new ()
+  own = path.canonicalize ().unwrap_or_else (\_ -> path.to_path_buf ())
+  mut dirs : Vec PathBuf = (path.parent ().map (\p -> p.to_path_buf ())).into_iter ().collect ()
+  | voltaic_driver::workspace_above path is Some root && std::fs::read_dir (root.join "crates") is Ok crates =
+    mut each = crates.flatten ()
+    loop
+      Some entry = each.next () else break
+      vlt = entry.path ().join "vlt"
+      | vlt.is_dir () && !dirs.contains (&vlt) = dirs.push vlt
+  mut found = Vec::new ()
+  mut it = dirs.iter ()
+  loop
+    Some dir = it.next () else break
+    mut files = (crate::base_tree::sources_under dir).into_iter ()
+    loop
+      Some file = files.next () else break
+      | file.canonicalize ().unwrap_or_else (\_ -> file.clone ()) == own =
+        continue
+      Ok raw = std::fs::read_to_string $ &file else continue
+      text = voltaic_driver::voltaic_text (&file) raw
+      | text.lines ().any (\line -> imports_from line (&stem) name) = found.push file
+  found.sort ()
+  found.dedup ()
+  found
+
+imports_from : &str -> &str -> &str -> bool
+imports_from line stem name =
+  trimmed = line.trim_start ()
+  | !trimmed.starts_with "import " && !trimmed.starts_with "pub import " =
+    return false
+  (trimmed.contains (&format! \-> "{stem}::") || trimmed.contains (&format! \-> "{stem}.")) && word_in trimmed name
+
+word_in : &str -> &str -> bool
+word_in text name =
+  bytes = text.as_bytes ()
+  word  = \b : u8 -> b.is_ascii_alphanumeric () || b == b'_'
+  mut each = text.match_indices name
+  loop
+    Some pair = each.next () else break
+    end = pair.0 + name.len ()
+    | (pair.0 == 0 || !word bytes[pair.0 - 1]) && (end >= bytes.len () || !word bytes[end]) =
+      return true
+  false
+
+test "an import names a module and a name"
+  assert! \-> imports_from "import crate::published::total" "published" "total"
+  assert! \-> imports_from "import crate.published.{{total, other}}" "published" "total"
+  assert! \-> !imports_from "import crate::published::totals" "published" "total"
+  assert! \-> !imports_from "total = 1" "published" "total"
+```
+
+`importer_edit` renames the name in an importing file: every identifier token spelled so,
+except one after a `.` outside an `import` line, which is a field or a method of something
+else. The certificate is what proves the edit: had it renamed something that is not the
+import, the Rust would differ beyond the substitution.
+
+```voltaic
+importer_edit : &Path -> &str -> &str -> Result (Option Edit) String
+importer_edit path old wanted =
+  shown = path.display ().to_string ()
+  raw = ((std::fs::read_to_string path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
+  text = voltaic_driver::voltaic_text path (raw.clone ())
+  tokens = ((voltaic_lexer::lex $ &text).map_err (\e -> format! \-> "error: {shown} does not lex: {e | ?}"))?
+  mut spans : Vec (usize, usize) = Vec::new ()
+  mut dotted = false
+  mut it = tokens.iter ()
+  loop
+    Some token = it.next () else break
+    after_dot = dotted
+    dotted := token.kind == TokenKind::Dot
+    | ident_of (&token.kind) != Some old || after_dot && !on_import_line (&text) token.span.0 =
+      continue
+    spans.push (raw_offset (&raw) (&text) token.span.0, raw_offset (&raw) (&text) token.span.1)
+  | spans.is_empty () =
+    return Ok None
+  Ok $ Some (Edit {
+    path = path.to_path_buf (),
+    before = raw.clone (),
+    after = replaced (&raw) (spans.as_slice ()) wanted,
+  })
+
+ident_of : &TokenKind -> Option (&str)
+ident_of (TokenKind::Ident text) = Some $ text.as_str ()
+ident_of _ = None
+
+on_import_line : &str -> usize -> bool
+on_import_line text at =
+  start   = (((text.get (0..at)).unwrap_or "").rfind '\n').map_or 0 (\n -> n + 1)
+  line    = (text.get (start..text.len ())).unwrap_or ""
+  trimmed = line.trim_start ()
+  trimmed.starts_with "import " || trimmed.starts_with "pub import "
+```
+
+`reordered` is `refactor reorder`: the named definitions trade places, each taking the
+place the next name's held, in the order given, and the rest of the file stays where it
+is. In a plain `.vlt` a definition carries the comment lines directly above it. The
+certificate is that every definition keeps its hash and that the Rust holds the same items,
+which is the migrator's `item_set` gate.
+
+```voltaic
+reordered : &str -> &[String] -> Result (Vec Edit, Certificate) String
+reordered file names =
+  path = PathBuf::from file
+  shown = path.display ().to_string ()
+  raw = ((std::fs::read_to_string $ &path).map_err (\e -> format! \-> "error: cannot read {shown}: {e}"))?
+  text = voltaic_driver::voltaic_text (&path) (raw.clone ())
+  spans = ((voltaic_driver::definition_spans $ &text).map_err (\e -> format! \-> "error: {shown} does not parse: {e}"))?
+  mut slots : Vec (usize, usize) = Vec::new ()
+  mut pieces : Vec String = Vec::new ()
+  mut it = names.iter ()
+  loop
+    Some name = it.next () else break
+    held : Vec (&(String, voltaic_ast::Span)) = (spans.iter ().filter (\s -> &s.0 == name)).collect ()
+    | held.len () != 1 =
+      return Err $ format! \-> "error: {shown} has no definition named `{name}`"
+    span  = held[0].1
+    start = carried (&raw) (voltaic_driver::is_literate $ &path) $ raw_offset (&raw) (&text) span.0
+    end   = raw_offset (&raw) (&text) span.1
+    | slots.contains (&(start, end)) =
+      return Err $ format! \-> "error: `{name}` is named twice"
+    slots.push (start, end)
+    piece = (raw.get (start..end)).unwrap_or ""
+    pieces.push (piece.to_string ())
+  mut ordered = slots.clone ()
+  ordered.sort ()
+  mut after = raw.clone ()
+  mut k     = ordered.len ()
+  loop
+    | k == 0 =
+      break
+    k -= 1
+    slot = ordered[k]
+    after.replace_range (slot.0..slot.1) (&pieces[k])
+  edit = Edit {
+    path = path.clone (),
+    before = raw.clone (),
+    after,
+  }
+  before_text = text.clone ()
+  after_text  = voltaic_driver::voltaic_text (&path) (edit.after.clone ())
+  pair        = ((voltaic_driver::transpiled (&path) (&before_text) $ &after_text).map_err (\gate -> refused $ &gate.explain ()))?
+  gate        = voltaic_driver::item_set (&pair.0) $ &pair.1
+  | !gate.passed () =
+    return Err $ refused $ &gate.explain ()
+  mut was = ((voltaic_driver::hash_source (&path) $ &before_text).map_err (\e -> format! \-> "error: {e}"))?
+  mut now = ((voltaic_driver::hash_source (&path) $ &after_text).map_err (\e -> format! \-> "error: {e}"))?
+  was.sort_by_key (\h -> h.name.clone ())
+  now.sort_by_key (\h -> h.name.clone ())
+  | was != now =
+    return Err $ refused "a definition's hash moved"
+  certificate = Certificate {
+    identity = "identical-items",
+    substitution = None,
+    unchanged = was.len (),
+    moved = Vec::new (),
+    removed = Vec::new (),
+    added = Vec::new (),
+    semver = "none",
+  }
+  Ok (vec! \-> edit, certificate)
+
+carried : &str -> bool -> usize -> usize
+carried raw literate start =
+  | literate =
+    return start
+  mut at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (\n -> n + 1)
+  loop
+    | at == 0 =
+      return at
+    previous = (((raw.get (0..at - 1)).unwrap_or "").rfind '\n').map_or 0 (\n -> n + 1)
+    line     = (raw.get (previous..at - 1)).unwrap_or ""
+    | !line.trim_start ().starts_with "--" =
+      return at
+    at := previous
+```
+
+`printed` reports the refactoring: what it changed, the certificate, and what was
+written. `document` is the same as the shared JSON document's `refactor` key
+([doc 143 §4.2](<../../../docs/143 - The Workspace and the Freeze.md#42-command>)), and
+`refusal_document` is a refusal as a diagnostic.
+
+```voltaic
+printed : &str -> &[Edit] -> &Certificate -> bool -> ()
+printed kind edits certificate wrote =
+  mut it = edits.iter ()
+  loop
+    Some edit = it.next () else break
+    shown            = edit.path.display ().to_string ()
+    was : Vec (&str) = edit.before.lines ().collect ()
+    now : Vec (&str) = edit.after.lines ().collect ()
+    mut line         = 0
+    loop
+      | line >= was.len () || line >= now.len () =
+        break
+
+      | was[line] != now[line] && kind == "rename" = println! \-> "{shown}:{(line + 1)}: {now[line]}"
+      line += 1
+  verdict =
+    | &certificate.substitution is Some pair    = format! \-> "the generated Rust is identical up to `{pair.0}` -> `{pair.1}`"
+    | certificate.identity == "identical-items" = "the generated Rust holds the same items".to_string ()
+    | _                                         = "the generated Rust is identical".to_string ()
+  println! \-> "certificate: {verdict}; {certificate.unchanged} hash(es) unchanged"
+  | !certificate.moved.is_empty ()   = println! \-> "  renamed, so its hash moves: {(.join ", " (.as_slice certificate.moved))}"
+  | !certificate.removed.is_empty () = println! \-> "  interface: removed {(.join ", " (.as_slice certificate.removed))}, added {(.join ", " (.as_slice certificate.added))}; semver: {certificate.semver}"
+  verb =
+    | wrote = "written"
+    | _     = "would write (dry run)"
+  mut files = edits.iter ()
+  loop
+    Some edit = files.next () else break
+    println! \-> "{verb}: {(.display edit.path)}"
+  ()
+
+document : &str -> &[Edit] -> &Certificate -> bool -> Value
+document kind edits certificate wrote =
+  files : Vec Value = (edits.iter ().map (\e -> file_json e wrote)).collect ()
+  mut proof         = Map::new ()
+  put (&mut proof) "rust" $ Value::String $ certificate.identity.to_string ()
+  | &certificate.substitution is Some pair = put (&mut proof) "substitution" $ Value::String $ format! \-> "{pair.0} -> {pair.1}"
+  put (&mut proof) "hashes_unchanged" $ Value::from certificate.unchanged
+  put (&mut proof) "hashes_moved" $ strings $ certificate.moved.as_slice ()
+  mut interface = Map::new ()
+  put (&mut interface) "removed" $ strings $ certificate.removed.as_slice ()
+  put (&mut interface) "added" $ strings $ certificate.added.as_slice ()
+  put (&mut proof) "interface" $ Value::Object interface
+  put (&mut proof) "semver" $ Value::String $ certificate.semver.to_string ()
+  mut refactor = Map::new ()
+  put (&mut refactor) "kind" $ Value::String $ kind.to_string ()
+  put (&mut refactor) "files" $ Value::Array files
+  put (&mut refactor) "certificate" $ Value::Object proof
+  answer (Vec::new ()) $ vec! \-> ("refactor", Value::Object refactor)
+
+file_json : &Edit -> bool -> Value
+file_json edit wrote =
+  mut entry = Map::new ()
+  put (&mut entry) "path" $ Value::String $ edit.path.display ().to_string ()
+  put (&mut entry) "written" $ Value::Bool wrote
+  Value::Object entry
+
+strings : &[String] -> Value
+strings every = Value::Array $ (every.iter ().map (\s -> Value::String $ s.clone ())).collect ()
+
+refusal_document : &str -> &str -> Value
+refusal_document place message =
+  rest = (message.strip_prefix "error[").unwrap_or ""
+  code = (rest.split_once ']').map_or (String::new ()) (\pair -> pair.0.to_string ())
+  said = (message.split_once "]: ").map_or (message.to_string ()) (\pair -> pair.1.to_string ())
+  path = (place.split_once ':').map_or place (\pair -> pair.0)
+  answer (vec! \-> located code "error" said path 1 1) (Vec::new ())
+```

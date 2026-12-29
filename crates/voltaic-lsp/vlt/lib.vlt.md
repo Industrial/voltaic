@@ -21,9 +21,9 @@ one editor feature each:
 - [`evaluate`](evaluate.vlt.md) chooses the expressions worth evaluating and
   [`evaluations`](evaluations.vlt.md) runs them and shows the values.
 
-The crate re-exports the entry points and the hole search, which the tests and the
-editor integrations call directly. How the server came to be written in Voltaic is
-[doc 72](<../../../docs/72 - 78 - The Language Server in Voltaic.md>).
+The crate re-exports the entry points, the hole search and the rename that `voltaic
+refactor` shares, which the tests and the editor integrations call directly. How the
+server came to be written in Voltaic is [doc 72](<../../../docs/72 - 78 - The Language Server in Voltaic.md>).
 
 ```voltaic
 module capabilities
@@ -41,5 +41,6 @@ module serve
 
 pub import capabilities::capabilities
 pub import fill::{BUDGET_MS, Candidate, Hole, OFFERED, candidates, candidates_at, holes_in, holes_in_at}
+pub import rename::{Renaming, renaming_at}
 pub import serve::{serve, serve_with}
 ```

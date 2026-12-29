@@ -2357,6 +2357,56 @@ fn sums(xs: Vec<u64>) -> u64 {
     }
     found
 }
+=== crates/voltaic-cli/tests/diff_semantic/base.vlt.md
+//! # base
+//!
+//! The base revision of `diff_semantic.rs`'s scratch repository.
+
+pub fn total(n: u64) -> u64 {
+    n + 1
+}
+
+pub fn step(n: u64) -> u64 {
+    n + 2
+}
+
+pub fn scale(n: u64) -> u64 {
+    n * 3
+}
+
+const fn old_name(n: u64) -> u64 {
+    n * 4
+}
+
+pub fn dropped(n: u64) -> u64 {
+    n * 5
+}
+=== crates/voltaic-cli/tests/diff_semantic/work.vlt.md
+//! # work
+//!
+//! The work tree of `diff_semantic.rs`'s scratch repository: `total` is relaid and its local
+//! renamed, `step`'s body changed, `scale`'s type changed, `old_name` renamed, `dropped` removed
+//! and `fresh` added.
+
+pub fn total(count: u64) -> u64 {
+    count + 1
+}
+
+pub fn step(n: u64) -> u64 {
+    n + 20
+}
+
+pub fn scale(n: u32) -> u32 {
+    n * 3
+}
+
+const fn new_name(n: u64) -> u64 {
+    n * 4
+}
+
+pub fn fresh(n: u64) -> u64 {
+    n * 6
+}
 === crates/voltaic-cli/tests/dotted_reexport/downcrate/show.vlt.md
 //! # The dependant
 //!
@@ -7997,6 +8047,98 @@ impl From<Level> for u8 {
 
 fn main() {
     ();
+}
+=== crates/voltaic-cli/tests/refactor/refused/capture/input/a.vlt.md
+//! # a
+//!
+//! A rename of `n` to `x`, which `other` already spells in the generated Rust, so the substitution would not be one to one: `VLT0712`.
+
+pub fn total(n: u64) -> u64 {
+    n + 1
+}
+
+pub fn other(x: u64) -> u64 {
+    x + 2
+}
+=== crates/voltaic-cli/tests/refactor/refused/keyword/input/a.vlt.md
+//! # a
+//!
+//! A rename to a keyword, which the language server refuses with `VLT0713`.
+
+pub fn total(n: u64) -> u64 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/refactor/rename_local/expected/a.vlt.md
+//! # a
+//!
+//! A local `n` that `refactor.rs` renames to `count`.
+
+pub fn total(count: u64) -> u64 {
+    count + 1
+}
+=== crates/voltaic-cli/tests/refactor/rename_local/input/a.vlt.md
+//! # a
+//!
+//! A local `n` that `refactor.rs` renames to `count`.
+
+pub fn total(n: u64) -> u64 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/refactor/rename_private/expected/a.vlt.md
+//! # a
+//!
+//! A private `step` that `refactor.rs` renames to `bump`.
+
+pub fn twice(n: u64) -> u64 {
+    bump(bump(n))
+}
+
+const fn bump(n: u64) -> u64 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/refactor/rename_private/input/a.vlt.md
+//! # a
+//!
+//! A private `step` that `refactor.rs` renames to `bump`.
+
+pub fn twice(n: u64) -> u64 {
+    step(step(n))
+}
+
+const fn step(n: u64) -> u64 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/refactor/reorder/expected/a.vlt.md
+//! # a
+//!
+//! Three definitions that `refactor.rs` reorders.
+
+pub fn gamma(n: u64) -> u64 {
+    n + 3
+}
+
+pub fn beta(n: u64) -> u64 {
+    n + 2
+}
+
+pub fn alpha(n: u64) -> u64 {
+    n + 1
+}
+=== crates/voltaic-cli/tests/refactor/reorder/input/a.vlt.md
+//! # a
+//!
+//! Three definitions that `refactor.rs` reorders.
+
+pub fn alpha(n: u64) -> u64 {
+    n + 1
+}
+
+pub fn beta(n: u64) -> u64 {
+    n + 2
+}
+
+pub fn gamma(n: u64) -> u64 {
+    n + 3
 }
 === crates/voltaic-cli/tests/refine_overflow/add.vlt.md
 !! rejected VLT0803
@@ -17162,6 +17304,26 @@ struct Counter {
 
 pub fn peek(c: &Counter) -> u64 {
     c.n
+}
+=== crates/voltaic-cli/tests/semver_base/first.vlt.md
+//! # first
+//!
+//! The first commit of `semver.rs`'s scratch repository.
+
+pub fn double(n: u64) -> u64 {
+    n * 2
+}
+=== crates/voltaic-cli/tests/semver_base/second.vlt.md
+//! # second
+//!
+//! The work tree of `semver.rs`'s scratch repository: it adds `triple`.
+
+pub fn double(n: u64) -> u64 {
+    n * 2
+}
+
+pub fn triple(n: u64) -> u64 {
+    n * 3
 }
 === crates/voltaic-cli/tests/shadowed_sibling_name/mine.vlt.md
 //! # mine

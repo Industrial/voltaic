@@ -406,3 +406,33 @@ fn hover_on_an_argument_shows_the_type_of_the_name() {
   let text = hover_text(&hover_at(&session, session.after("sum", 1)));
   assert!(text.contains("sum : u64"), "a use's type, got {text:?}");
 }
+
+/// #534, doc 143 §4.4: `voltaic refactor rename` edits through
+/// `voltaic_lsp::renaming_at`, so on every rename the server accepts the two
+/// must make the same edit.
+#[test]
+fn the_command_line_rename_makes_the_servers_edit() {
+  let session = Session::open("shapes.vlt.md");
+  let text = voltaic_lexer::translate(&session.source);
+  for (needle, to) in [("= total", "sum_of"), ("counted", "tallied")] {
+    let at = session.after(needle, 0);
+    let served = session.rename(at, to).expect("the server renames");
+    let start: usize = text
+      .split_inclusive('\n')
+      .take(at.line as usize)
+      .map(str::len)
+      .sum();
+    let offset = start + at.character as usize;
+    let renaming = voltaic_lsp::renaming_at(&text, Path::new("/navigate-probe.vlt.md"), offset, to)
+      .expect("the command line renames");
+    let made: Vec<String> = renaming
+      .spans
+      .iter()
+      .map(|s| {
+        let line = text[..s.0].matches('\n').count();
+        text.lines().nth(line).expect("a line").trim().to_string()
+      })
+      .collect();
+    assert_eq!(made, served, "{needle} -> {to}");
+  }
+}

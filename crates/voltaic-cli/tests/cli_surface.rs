@@ -99,17 +99,27 @@
 //! command that reads Rust rather than Voltaic: it lifts a `.rs` file into a
 //! `.vlt`, keeps what it cannot express in `rust` blocks, and checks that the
 //! result builds back to the same Rust.
+//!
+//! # `semver`, `refactor` and `diff` are the twentieth to the twenty-second
+//!
+//! Their authority is **doc 143 §2.2 and §4.2** (Industrial/voltaic#531,
+//! #534), accepted by the owner at G0. `semver` names the smallest version bump
+//! two versions of a crate's interface files allow; `refactor` makes a rename or
+//! a reordering only when the generated Rust is proven identical up to it; and
+//! `diff --semantic` tells a reviewer which changed definitions kept their hash.
 
 use std::process::Command;
 
 /// The surface, written out: doc 01 §27's six, doc 86 §8.1's `sig`, §8.5's `gen`,
 /// `cargo-check`, §8.8's `migrate`, §8.9's `new`, §8.10's
-/// `eval` and `repl`, §8.11's `hash`, §8.12's `explain`, #56's `ts`, #43's `dap` and §8.13's `lift`.
+/// `eval` and `repl`, §8.11's `hash`, §8.12's `explain`, #56's `ts`, #43's `dap`, §8.13's `lift`,
+/// and doc 143's `semver`, `refactor` and `diff`.
 const SURFACE: &[&str] = &[
   "build",
   "cargo-check",
   "check",
   "dap",
+  "diff",
   "eval",
   "explain",
   "fmt",
@@ -118,7 +128,9 @@ const SURFACE: &[&str] = &[
   "lift",
   "migrate",
   "new",
+  "refactor",
   "repl",
+  "semver",
   "sig",
   "ts",
   "watch",
