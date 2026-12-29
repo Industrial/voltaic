@@ -13,6 +13,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **The surface freezes, and a file can state its edition** (#532, doc 143 §3).
+  `docs/STABILITY.md` is the policy: for all of 4.x the syntax, what a program means, the
+  diagnostic codes and the interface file's major version are frozen, and the bytes of the
+  generated Rust are not. A later surface change is a new edition, read by every 4.x. A file
+  states one with `@!voltaic.edition "4.0"` before its first item, a crate with
+  `[package.metadata.voltaic] edition = "4.0"` in `Cargo.toml`, the file winning; neither
+  means `4.0`. An edition this voltaic does not read, a marker after the first item and a
+  second marker are `VLT0152`. Every difference between editions is registered on the
+  lexer's and the parser's `edition.vlt.md` pages, which
+  `every_edition_difference_is_registered` enforces. A test-only edition, `test`, read only
+  under `VOLTAIC_TEST_EDITION=1`, reserves `probe` and exercises the dispatch
+  (`crates/voltaic-cli/tests/edition/`). Attribute paths may now be dotted
+  (`@!voltaic.propagate`), read into the `::` spelling the compiler keeps. The generated
+  Rust of every existing program is unchanged.
+
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

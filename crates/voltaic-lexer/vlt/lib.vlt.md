@@ -8,7 +8,8 @@ comments reach the generated Rust. [`lex`](lex.vlt.md) drives the scan, with
 [`cursor`](cursor.vlt.md) underneath it and the scanners for single constructs in
 [`scan`](scan.vlt.md) and [`scan_rust`](scan_rust.vlt.md). [`token`](token.vlt.md),
 [`trivia`](trivia.vlt.md) and [`keyword`](keyword.vlt.md) are the data it produces,
-[`literate`](literate.vlt.md) turns a `.vlt.md` page into the text the lexer reads, and
+[`literate`](literate.vlt.md) turns a `.vlt.md` page into the text the lexer reads,
+[`edition`](edition.vlt.md) names the editions of the surface, and
 [`generation`](generation.vlt.md) names the seed generations. This file declares the
 modules and re-exports the public surface.
 [Doc 07](<../../../docs/07 - 02 - Lexical Surface.md>) is the lexical design and
@@ -18,6 +19,7 @@ modules and re-exports the public surface.
 @!voltaic::propagate
 
 module cursor
+module edition
 module generation
 module keyword
 module layout
@@ -28,6 +30,7 @@ module scan_rust
 module token
 module trivia
 
+pub import edition.{DEFAULT_EDITION, EDITIONS, Edition, NEWEST_EDITION, TEST_EDITION_VARIABLE}
 pub import generation.{ACCEPTS, GENERATIONS, is_generation}
 pub import keyword::Keyword
 pub import lex.{LexError, lex}

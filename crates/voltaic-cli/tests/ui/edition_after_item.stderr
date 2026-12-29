@@ -1,0 +1,7 @@
+error[VLT0152]: the edition is stated after the first item
+  --> edition_after_item.vlt.md:12:1
+   |
+12 | @!voltaic::edition "4.0"
+   | ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write `@!voltaic.edition "…"` before the first item, where it governs the whole file
+

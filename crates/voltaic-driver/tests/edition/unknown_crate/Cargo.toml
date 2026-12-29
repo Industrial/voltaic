@@ -1,0 +1,8 @@
+[package]
+name = "edition-unknown-crate"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata.voltaic]
+edition = "4.7"

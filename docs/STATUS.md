@@ -35,22 +35,22 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3000 | 0 |
 | `voltaic-bench` | 754 | 576 |
-| `voltaic-cli` | 12832 | 32671 |
+| `voltaic-cli` | 12777 | 32710 |
 | `voltaic-dap` | 1225 | 308 |
-| `voltaic-diag` | 1538 | 176 |
-| `voltaic-driver` | 48212 | 3071 |
-| `voltaic-emit` | 6481 | 4847 |
-| `voltaic-fmt` | 4592 | 3093 |
+| `voltaic-diag` | 1541 | 176 |
+| `voltaic-driver` | 48277 | 3130 |
+| `voltaic-emit` | 6483 | 4847 |
+| `voltaic-fmt` | 4556 | 3076 |
 | `voltaic-fuzz` | 107 | 468 |
-| `voltaic-lattice` | 21466 | 5543 |
-| `voltaic-lexer` | 3429 | 1444 |
+| `voltaic-lattice` | 21450 | 5543 |
+| `voltaic-lexer` | 3558 | 1444 |
 | `voltaic-lift` | 3361 | 515 |
 | `voltaic-lsp` | 4812 | 3623 |
 | `voltaic-mcp` | 650 | 1337 |
-| `voltaic-parser` | 13711 | 1252 |
+| `voltaic-parser` | 13905 | 1252 |
 | `voltaic-seed` | 178 | 1439 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **127330** | **60676** |
+| **total** | **127616** | **60757** |
 
 ---
 
@@ -73,11 +73,11 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 |---|---:|---|
 | `examples/*.vlt`, `*.vlt.md` | 104 | the CI-checked source of truth for what works |
 | `tests/golden/*.vrs` | 103 | the generated Rust, as exact text |
-| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 279 | the diagnostic a bad program gets |
+| `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 282 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
-| `crates/voltaic-cli/tests/sidecar/*.sig` | 9 | the published signature, as exact text |
+| `crates/voltaic-cli/tests/sidecar/*.sig` | 8 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 3 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 27 | generated and hand-written Rust, as identical IR |
 

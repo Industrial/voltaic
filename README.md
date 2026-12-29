@@ -321,6 +321,9 @@ rather than absorbed into a green build.
 **[The Voltaic book](https://industrial.github.io/voltaic/)** is the documentation — the tour, the
 install guide and the full language reference. Start there.
 
+**[Stability](docs/STABILITY.md)** is the promise 4.x keeps: the surface froze at 4.0.0, and a
+later surface change is a new *edition* that every 4.x compiler still reads, not a major release.
+
 `docs/` is something else: this repository's own design record, and it is numbered. `01`
 specification, `02` blueprint, `03` surface design, `04` plan of plans, `05 - NN -` one per plan,
 `06` code architecture, plus `COMPILER.md` for toolchain decisions and `CONFORMANCE.md` for what

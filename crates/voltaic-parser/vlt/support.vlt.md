@@ -218,7 +218,8 @@ pub(crate) const PREFIX_POWER : u8 = 25
 ```
 
 The three entry points lex the source and parse it: `parse_source` is the one every stage
-uses, `parse_source_accepting_self` also accepts `self`, and `parse_source_legacy` adds the
+uses, reading the file's edition through [`edition`](edition.vlt.md),
+`parse_source_accepting_self` also accepts `self`, and `parse_source_legacy` adds the
 older `data` spelling.
 
 ```voltaic
@@ -235,7 +236,5 @@ parse_source_accepting_self src =
   .map_err ParseFailure.Parse $ ~parse toks src.len!
 
 pub parse_source : &str -> Result Program ParseFailure
-parse_source src =
-  toks = (voltaic_lexer.lex src).map_err ParseFailure.Lex
-  .map_err ParseFailure.Parse $ ~parse (&toks) src.len!
+parse_source src = ~crate.edition.parse_in src voltaic_lexer.DEFAULT_EDITION
 ```

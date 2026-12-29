@@ -79,12 +79,12 @@ use crate::shape::{
   has_a_binding_else_tail, has_a_block_valued_binding, has_a_local_declaration,
   has_a_main_without_a_signature, has_a_parameterised_class, has_a_receiver_type,
   has_an_associated_function, has_associated_const, has_async_marker, has_const_item,
-  has_const_marker, has_doc_comment, has_export_attribute, has_extern_marker, has_fenced_comment,
-  has_ident, has_inner_attribute, has_interpolation, has_lazy_attribute, has_line_comment,
-  has_lowering_attribute, has_measure_attribute, has_outer_attribute, has_provide_attribute,
-  has_raw_ident, has_receiver_pattern, has_shadowing, has_signature_line, has_static_item,
-  has_tight_path, has_triple_quoted, has_two_impls_for_one_type, has_typed_hole, has_unit_struct,
-  has_unsafe_marker,
+  has_const_marker, has_doc_comment, has_edition_attribute, has_export_attribute,
+  has_extern_marker, has_fenced_comment, has_ident, has_inner_attribute, has_interpolation,
+  has_lazy_attribute, has_line_comment, has_lowering_attribute, has_measure_attribute,
+  has_outer_attribute, has_provide_attribute, has_raw_ident, has_receiver_pattern, has_shadowing,
+  has_signature_line, has_static_item, has_tight_path, has_triple_quoted,
+  has_two_impls_for_one_type, has_typed_hole, has_unit_struct, has_unsafe_marker,
 };
 
 /// The smallest index that can be believed.
@@ -578,6 +578,14 @@ const WITNESSES: &[Covers] = &[
     row: "The lazy attribute",
     spelling: "`@lazy` above a binding (#137)",
     witness: Witness::Shape("a `@lazy` attribute", has_lazy_attribute),
+  },
+  Covers {
+    row: "The voltaic::edition attribute",
+    spelling: "`@!voltaic::edition \"4.0\"` before the first item (#532)",
+    witness: Witness::Shape(
+      "an inner attribute naming `voltaic::edition`",
+      has_edition_attribute,
+    ),
   },
   // --- §1.3 Types ---
   Covers {
