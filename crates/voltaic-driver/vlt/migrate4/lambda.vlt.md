@@ -11,9 +11,13 @@ order.
 It runs after `macro_call` ([§2.2](<../../../../docs/139 - Voltaic 4 Tokens.md#22-order>)):
 a 3.x macro's arguments open with `\->`, and deleting that backslash would leave
 `name! -> a`, which nothing reads. So a file that still holds a `name! \->` call is refused
-with that reason, which is also what pins the order in the fixtures.
+with that reason, which is also what pins the order in the fixtures. Rust's newline-less
+`print!` is the one such call no rewrite will ever take, since neither 4.0 spelling writes
+`print!`, and its refusal says so.
 
-For every other backslash the rewrite deletes it, and where a parameter is typed without
+A typed tuple parameter, `\(a, b) : (i32, i32) ->`, is refused as manual: doc 139 §4.1
+brackets a typed parameter and leaves a tuple bare, and no spelling the parser reads does
+both. For every other backslash the rewrite deletes it, and where a parameter is typed without
 brackets, `\c : char y ->`, it brackets the parameter and its type, `(c : char) y ->`.
 A type there is one atom, as the 3.x parser reads it: an optional borrow, then a bracketed
 group or a path. A 3.x lambda never stood as a juxtaposed argument, so none needs brackets
@@ -41,10 +45,18 @@ type Edit = (usize, usize, String)
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
   Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its lambdas cannot be found".to_string!)
-  | macro_argument tokens.as_slice! is Some at =
+  | macro_argument tokens.as_slice! is Some at and text[0..at].trim_end!.ends_with "print!" and not text[0..at].trim_end!.ends_with "eprint!" =
+    return Err (Refusal
+      line: Some $ ((text.split_at at).0.matches '\n').count! + 1
+      reason: "manual: Rust's newline-less `print! \\->` has no 4.0 spelling with the same Rust: `print` lowers to `println!` and `std.print` to `std::print!`; choose one by hand (doc 139 §7.1)".to_string!)
+  | macro_argument tokens.as_slice! is Some at                                                                                                =
     return Err (Refusal
       line: Some $ ((text.split_at at).0.matches '\n').count! + 1
       reason: "manual: a `name! \\->` macro call `macro_call` leaves (a multi-line argument, a verbatim body or a macro the file does not mark) is still here, and its `\\->` is not a lambda: `macro_call` runs before `lambda` (doc 139 §2.2)".to_string!)
+  | typed_tuple tokens.as_slice! is Some at                                                                                                   =
+    return Err (Refusal
+      line: Some $ ((text.split_at at).0.matches '\n').count! + 1
+      reason: "manual: a typed tuple parameter, `\\(a, b) : (i32, i32) -> …`, has no 4.0 spelling: a typed parameter is bracketed and a tuple parameter is a bare pattern (doc 139 §4.1), and the parser reads no bracketed typed tuple; bind the tuple to a typed name, `(pair : (i32, i32)) -> …`, and take it apart in the body".to_string!)
   mut edits : Vec Edit = Vec.new!
   collect tokens.as_slice! $ edits
   Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
@@ -113,8 +125,31 @@ typed_parameters toks from edits =
     | _                                                                                                 = at += 1
 ```
 
-`type_end` is the index after the type atom that starts at `from`, and `after_group` the
-index after the bracketed group that opens at `at`.
+`typed_tuple` finds a lambda whose parameter list holds a bracketed tuple followed by `:`, a
+typed tuple, which has no 4.0 spelling. `type_end` is the index after the type atom that
+starts at `from`, and `after_group` the index after the bracketed group that opens at `at`.
+
+```voltaic
+typed_tuple : &[Token] -> Option usize
+typed_tuple toks =
+  at = 0
+  loop
+    Some t = toks.get at else break
+    | t.kind == TokenKind.Backslash =
+      mut i = at + 1
+      loop
+        Some p = toks.get i else break
+        | p.kind is TokenKind.Arrow or TokenKind.Newline or TokenKind.Eof =
+          break
+        | p.kind == TokenKind.LParen                                      =
+          i = after_group toks i
+          | (toks.get i).is_some_and (n -> n.kind == TokenKind.Colon) =
+            return Some p.span.0
+        | _                                                               = i += 1
+    | _                             = ()
+    at += 1
+  None
+```
 
 ```voltaic
 type_end : &[Token] -> usize -> usize

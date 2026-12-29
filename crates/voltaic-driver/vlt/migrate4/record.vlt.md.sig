@@ -25,6 +25,7 @@ relabel_bracketed : &Expr -> String -> String ! diverge @ e shared, shown owned
 relabel_operand : &Expr -> bool ! diverge @ e shared
 relabel_spliced : &str -> Span -> &[Expr] -> Option<String> ! none + diverge @ text shared, span shared, all shared
 moved : &str -> Span -> &[Expr] -> usize -> Option<String> ! none + diverge @ text shared, span shared, all shared, inner shared
+on_own_line : &str -> usize -> bool @ text shared, at shared
 braced_in : &Expr -> &[Expr] -> bool @ e shared, all shared
 relabel_applied : &str -> Vec<(Span, String)> -> String @ text shared, edits shared
 relabel_line_of : &str -> usize -> usize @ text shared, at shared

@@ -30,6 +30,7 @@ literal_text : &Expr -> &str -> String @ expr owned, source shared
 stored : &Expr -> String @ __vlt_a0 shared
 macro_call_text : &str -> &[Expr] -> usize -> &str -> String ! mut first + mut text + diverge @ name shared, args shared, indent shared, source shared
 operand : &Expr -> u8 -> usize -> &str -> String ! mut first + mut text + diverge @ expr owned, required owned, indent owned, source owned
+bare_construction : &Expr -> usize -> &str -> bool ! mut first + mut text + diverge @ expr shared, indent shared, source shared
 chain_text : &Expr -> usize -> &str -> String ! mut first + mut text + diverge @ expr shared, indent shared, source shared
 power_of : &Expr -> Option<u8> ! none + diverge @ expr shared
 reaches_right : &Expr -> bool ! diverge @ expr shared
@@ -57,5 +58,6 @@ bare_lambda_text : &[Param] -> &Expr -> bool -> usize -> &str -> String ! mut fi
 bare_param_text : &Param -> String @ param shared
 labelled_record : &Expr -> bool @ expr shared
 labelled_text : &Expr -> &[FieldInit] -> Option<&Expr> -> usize -> &str -> String ! mut first + mut text + diverge @ head shared, fields shared, base shared, indent shared, source shared
+value_below : &Expr -> bool @ held shared
 label_operand : &Expr -> bool ! diverge @ e shared
 implied_field : &Expr -> bool @ __vlt_a0 shared
