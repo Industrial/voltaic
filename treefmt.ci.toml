@@ -114,6 +114,7 @@ excludes = [
   "crates/voltaic-cli/tests/json/*.json",
   "tests/skeleton/*.json",
   "crates/voltaic-ts/tests/golden/*.ts",
+  "crates/voltaic-cli/tests/lint/*.hints.json",
 ]
 priority = 4
 
