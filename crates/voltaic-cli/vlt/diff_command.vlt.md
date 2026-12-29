@@ -49,44 +49,42 @@ pub(crate) diff_command : &[String] -> Result () String
 diff_command args =
   semantic = args.iter!.any (a -> a == "--semantic")
   json = args.iter!.any (a -> a == "--json")
-  mut words : Vec String = Vec.new!
-  mut it = args.iter!
+  words : Vec String = Vec.new!
+  it = args.iter!
   loop
-    Some arg = it.next () else break
-    | arg == "--semantic" or arg == "--json" =
-      continue
+    Some arg = it.next! else break
+    | arg == "--semantic" or arg == "--json" = ()
     | arg.starts_with '-'                    =
       help = usage!
       return Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                                      = words.push arg.clone!
-  | not semantic =
-    return Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
-
-  | words.is_empty! =
-    return Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
-  base = words.remove 0
-  here = (std.env.current_dir ().map_err (e -> format "error: cannot read the current directory: {e}"))?
-  root = (repository_root $ &here)?
-  wanted = (narrowing (&root) (&here) $ words.as_slice!)?
-  files = (changed_files (&root) (&base) $ wanted.as_slice!)?
-  mut dirs : Vec String = Vec.new!
-  mut each = files.iter!
-  loop
-    Some file = each.next () else break
-    dir = (Path.new file).parent!.map_or String.new! (p -> p.display!.to_string!)
-    | not dirs.contains (&dir) = dirs.push dir
-  scratch            = (checkout_base (&root) "diff" (&base) $ dirs.as_slice!)?
-  mut rows : Vec Row = Vec.new!
-  mut it1 = files.iter!
-  loop
-    Some file = it1.next () else break
-    found = (classified file (&scratch.join file) $ &root.join file)?
-    rows.extend found
-  | json =
-    show $ &document rows.as_slice!
-    return Ok ()
-  printed $ rows.as_slice!
-  Ok ()
+  | not semantic    = Err $ "error: `voltaic diff` compares by meaning only: pass `--semantic <base>`; a textual diff is git's".to_string!
+  | words.is_empty! = Err $ "error: `diff --semantic` needs the base revision to compare with".to_string!
+  | _               =
+    base = words.remove 0
+    here = (std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}"))?
+    root = (repository_root $ &here)?
+    wanted = (narrowing (&root) (&here) $ words.as_slice!)?
+    files = (changed_files (&root) (&base) $ wanted.as_slice!)?
+    dirs : Vec String = Vec.new!
+    each = files.iter!
+    loop
+      Some file = each.next! else break
+      dir = (Path.new file).parent!.map_or String.new! (p -> p.display!.to_string!)
+      | not dirs.contains (&dir) = dirs.push dir
+    scratch        = (checkout_base (&root) "diff" (&base) $ dirs.as_slice!)?
+    rows : Vec Row = Vec.new!
+    it1 = files.iter!
+    loop
+      Some file = it1.next! else break
+      found = (classified file (&scratch.join file) $ &root.join file)?
+      rows.extend found
+    | json =
+      show $ &document rows.as_slice!
+      Ok ()
+    | _    =
+      printed $ rows.as_slice!
+      Ok ()
 ```
 
 `narrowing` turns the paths given, relative to the current directory, into paths relative
@@ -96,10 +94,10 @@ the base or are new and untracked, sorted.
 ```voltaic
 narrowing : &Path -> &Path -> &[String] -> Result (Vec String) String
 narrowing root here named =
-  mut out = Vec.new!
-  mut it = named.iter!
+  out = Vec.new!
+  it = named.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     full = (here.join one).canonicalize!.unwrap_or_else (_ -> here.join one)
     Ok inside = full.strip_prefix root else return Err $ format "error: {one} is outside the repository"
     out.push (inside.display!.to_string!)
@@ -107,12 +105,12 @@ narrowing root here named =
 
 changed_files : &Path -> &str -> &[String] -> Result (Vec String) String
 changed_files root base wanted =
-  differ = (git root $ &["diff", "--name-only", base, "--"])?
-  fresh = (git root $ &["ls-files", "--others", "--exclude-standard"])?
-  mut out : Vec String = Vec.new!
-  mut it = differ.lines!.chain fresh.lines!
+  differ           = (git root $ &["diff", "--name-only", base, "--"])?
+  fresh            = (git root $ &["ls-files", "--others", "--exclude-standard"])?
+  out : Vec String = Vec.new!
+  it = differ.lines!.chain fresh.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     wanted_here = wanted.is_empty! or wanted.iter!.any (w -> w.is_empty! or line == w.as_str! or line.starts_with (&format "{w}/"))
     | voltaic_driver.is_voltaic (Path.new line) and wanted_here and not out.iter!.any (o -> o == line) = out.push line.to_string!
   out.sort!
@@ -132,38 +130,38 @@ data Side
 
 side : &Path -> Result Side String
 side path =
-  | not path.exists! =
-    return Ok (Side hashes: Vec.new! texts: Vec.new! normalised: Vec.new! interface: Interface.default!)
-  shown      = path.display!.to_string!
-  raw        = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
-  text       = voltaic_driver.voltaic_text path raw
-  hashes     = ((voltaic_driver.hash_file path).map_err (e -> format "error: {e}"))?
-  spans      = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
-  texts      = (spans.iter!.map (s -> (s.0.clone!, slice_of (&text) s.1))).collect!
-  forms      = ((voltaic_driver.normalise_at path $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
-  normalised = (forms.into_iter!.map (n -> (n.name, n.text))).collect!
-  sidecar    = (crate.sig_command.built $ &path.to_path_buf!)?
-  interface  = read_interface $ &voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) path
-  Ok (Side hashes: hashes texts: texts normalised: normalised interface: interface)
+  | not path.exists! = Ok (Side hashes: Vec.new! texts: Vec.new! normalised: Vec.new! interface: Interface.default!)
+  | _                =
+    shown      = path.display!.to_string!
+    raw        = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    text       = voltaic_driver.voltaic_text path raw
+    hashes     = ((voltaic_driver.hash_file path).map_err (e -> format "error: {e}"))?
+    spans      = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    texts      = (spans.iter!.map (s -> (s.0.clone!, slice_of (&text) s.1))).collect!
+    forms      = ((voltaic_driver.normalise_at path $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    normalised = (forms.into_iter!.map (n -> (n.name, n.text))).collect!
+    sidecar    = (crate.sig_command.built $ &path.to_path_buf!)?
+    interface  = read_interface $ &voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) path
+    Ok (Side hashes: hashes texts: texts normalised: normalised interface: interface)
 
 classified : &str -> &Path -> &Path -> Result (Vec Row) String
 classified file old_path new_path =
   was = (side old_path)?
   now = (side new_path)?
   findings = compare_interfaces file (&was.interface) $ &now.interface
-  mut rows = Vec.new!
-  mut removed : Vec (&DefinitionHash) = Vec.new!
-  mut it = was.hashes.iter!
+  rows = Vec.new!
+  removed : Vec (&DefinitionHash) = Vec.new!
+  it = was.hashes.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | now.hashes.iter!.find (h -> h.name == one.name) is Some held =
       | held.hash != one.hash                                                = rows.push (row file (&one.name) "changed" (&one.hash) $ &held.hash)
       | text_of (&was.texts) (&one.name) != text_of (&now.texts) (&one.name) = rows.push (row file (&one.name) "unchanged" (&one.hash) $ &held.hash)
     | _                                                            = removed.push one
-  mut added : Vec (&DefinitionHash) = (now.hashes.iter!.filter (h -> not was.hashes.iter!.any (w -> w.name == h.name))).collect!
-  mut gone = removed.into_iter ()
+  added : Vec (&DefinitionHash) = (now.hashes.iter!.filter (h -> not was.hashes.iter!.any (w -> w.name == h.name))).collect!
+  gone = removed.into_iter!
   loop
-    Some old = gone.next () else break
+    Some old = gone.next! else break
     partner = added.iter!.position (new -> same_under (&was.normalised) (&now.normalised) (&old.name) $ &new.name)
     | partner is Some at =
       new         = added.remove at
@@ -171,9 +169,9 @@ classified file old_path new_path =
       renamed.from = Some $ old.name.clone!
       rows.push renamed
     | _                  = rows.push (row file (&old.name) "removed" (&old.hash) "")
-  mut fresh = added.into_iter ()
+  fresh = added.into_iter!
   loop
-    Some new = fresh.next () else break
+    Some new = fresh.next! else break
     rows.push (row file (&new.name) "added" "" $ &new.hash)
   Ok $ with_api file rows $ findings.as_slice!
 
@@ -202,9 +200,10 @@ written as the old, which is what makes a removed and an added definition one re
 ```voltaic
 same_under : &[(String, String)] -> &[(String, String)] -> &str -> &str -> bool
 same_under was now old new =
-  Some before = was.iter!.find (n -> n.0 == old) else return false
-  Some after = now.iter!.find (n -> n.0 == new) else return false
-  after.1.replace (&format "\"{new}\"") (&format "\"{old}\"") == before.1
+  | was.iter!.find (n -> n.0 == old) is Some before =
+    | now.iter!.find (n -> n.0 == new) is Some after = after.1.replace (&format "\"{new}\"") (&format "\"{old}\"") == before.1
+    | _                                              = false
+  | _                                               = false
 ```
 
 `with_api` turns a row into an `api` row when a finding of the rule table names its
@@ -217,10 +216,10 @@ and the rows above already sort a definition by its hash into `unchanged`, `chan
 ```voltaic
 with_api : &str -> Vec Row -> &[Finding] -> Vec Row
 with_api file rows findings =
-  mut out = rows
-  mut it = findings.iter!
+  out = rows
+  it = findings.iter!
   loop
-    Some found = it.next () else break
+    Some found = it.next! else break
     | found.bump == Bump.Nothing or found.rule == "hash moved"                                          = ()
     | out.iter!.position (r -> r.name == found.name or r.from.as_ref! == Some (&found.name)) is Some at =
       | out[at].bump.is_none_or (b -> b.0 < found.bump) =
@@ -244,9 +243,9 @@ printed : &[Row] -> ()
 printed rows =
   print "voltaic diff --semantic: {PROVES}"
   | rows.is_empty! = print "no definition differs"
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | &one.from is Some old and one.bump.is_none! = print "{one.row | <9}  {one.file}: {old} -> {one.name}"
     | &one.from is Some old and one.bump.is_some! = print "{one.row | <9}  {one.file}: {old} -> {one.name} ({(bump_word (one.bump.map_or (Bump.Nothing) (p -> p.0)))})"
     | &one.bump is Some pair                      = print "{one.row | <9}  {one.file}: {one.name} ({(bump_word pair.0)}: {pair.1})"
@@ -259,7 +258,7 @@ document rows =
 
 row_json : &Row -> Value
 row_json one =
-  mut entry = Map.new!
+  entry = Map.new!
   put (&mut entry) "file" $ Value.String $ one.file.clone!
   put (&mut entry) "name" $ Value.String $ one.name.clone!
   put (&mut entry) "row" $ Value.String $ one.row.to_string!

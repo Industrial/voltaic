@@ -15,9 +15,9 @@ pub(crate) imports_command : &[PathBuf] -> bool -> Result () String
 imports_command files dry_run =
   removed = 0
   kept    = 0
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown  = path.display!.to_string!
     source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     result = thinned path $ &source
@@ -82,11 +82,11 @@ thinned path source =
 
 tried : &Path -> &str -> &str -> Option String
 tried path before trial =
-  Ok program = voltaic_parser.parse_source trial else return None
-  formatted = voltaic_fmt.format (&program) trial
-  | (gate_with false path before formatted.as_str!).passed! =
-    return Some formatted
-  None
+  | voltaic_parser.parse_source trial is Ok program =
+    formatted = voltaic_fmt.format (&program) trial
+    | (gate_with false path before formatted.as_str!).passed! = Some formatted
+    | _                                                       = None
+  | _                                               = None
 ```
 
 `spelled_in_opaque_text` is true when a name appears where the gate cannot see a use:
@@ -97,9 +97,9 @@ and constructor names that are candidates.
 spelled_in_opaque_text : &str -> &str -> bool
 spelled_in_opaque_text text name =
   inside = false
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.trim!.starts_with "rust \"\"\""                                                                                                                                   =
       inside = true
       ()
@@ -128,25 +128,23 @@ split_import : &str -> (String, Vec String, bool)
 split_import line =
   body = (line.trim_start_matches "import ").trim!
   none : Vec String = Vec.new!
-  | body.contains '*' or body.contains " as " or body.contains "self" or (body.matches '{').count! > 1 =
-    return (String.new!, none, false)
+  | body.contains '*' or body.contains " as " or body.contains "self" or (body.matches '{').count! > 1 = (String.new!, none, false)
   | body.find '{' is Some open                                                                         =
-    | not body.ends_with '}' =
-      return (String.new!, none, false)
-    inner = (body.split_at (open + 1)).1.trim_end_matches '}'
-    entries : Vec String = (((inner.split ',').map (e -> e.trim!.to_string!)).filter (e -> not e.is_empty!)).collect!
-    return ((body.split_at open).0.to_string!, entries, true)
-  | body.rsplit_once "::" is Some pair                                                                 =
-    return (format "{pair.0}::", vec $ pair.1.to_string!, false)
-  (String.new!, none, false)
+    | not body.ends_with '}' = (String.new!, none, false)
+    | _                      =
+      inner = (body.split_at (open + 1)).1.trim_end_matches '}'
+      entries : Vec String = (((inner.split ',').map (e -> e.trim!.to_string!)).filter (e -> not e.is_empty!)).collect!
+      ((body.split_at open).0.to_string!, entries, true)
+  | body.rsplit_once "::" is Some pair                                                                 = (format "{pair.0}::", vec $ pair.1.to_string!, false)
+  | _                                                                                                  = (String.new!, none, false)
 
 trial_text : &str -> usize -> &str -> &[String] -> bool -> String
 trial_text text nth prefix rest braced =
   out : Vec String = Vec.new!
   seen             = 0
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.starts_with "import " =
       at = seen
       seen += 1
@@ -161,6 +159,6 @@ import_line : &str -> &[String] -> bool -> String
 import_line prefix rest braced =
   | braced =
     names = rest.join ", "
-    return format "import {prefix}{{{names}}}"
-  format "import {prefix}{rest[0]}"
+    format "import {prefix}{{{names}}}"
+  | _      = format "import {prefix}{rest[0]}"
 ```

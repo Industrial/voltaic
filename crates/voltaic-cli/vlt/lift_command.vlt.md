@@ -21,26 +21,26 @@ construct kept in a `rust` block is a `LiftKept` warning, and an unverified resu
 pub(crate) lift_command : &[String] -> Result () String
 lift_command args =
   parsed = (parse_lift_args args)?
-  Some path = &parsed.input else
+  | &parsed.input is Some path =
+    shown  = path.display!.to_string!
+    source = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    target =
+      | &parsed.out is Some file = file.clone!
+      | _                        = path.with_extension "vlt"
+    lifted = ~voltaic_lift.lift_as (&source) (&target) (not parsed.unverified) parsed.idiomatic
+    | parsed.json = lift_json parsed (&shown) lifted
+    | _           =
+      result = (lifted.map_err (e -> format "error[{(code_text voltaic_diag.Code.LiftInput)}]: {shown}: {e}"))?
+      | &parsed.out is Some file =
+        written = file.display!.to_string!
+        ((std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}"))?
+      | _                        = std.print "{result.text}"
+      eprintln "{(report (&shown) (&result))}"
+      | parsed.check and not result.verified = Err $ format "error[{(code_text voltaic_diag.Code.LiftUnverified)}]: {shown}: the lifted file does not build to the same Rust"
+      | _                                    = Ok ()
+  | _                          =
     help = usage!
-    return Err $ format "error: lift needs a .rs file\n\n{help}"
-  shown  = path.display!.to_string!
-  source = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
-  target =
-    | &parsed.out is Some file = file.clone!
-    | _                        = path.with_extension "vlt"
-  lifted = ~voltaic_lift.lift_as (&source) (&target) (not parsed.unverified) parsed.idiomatic
-  | parsed.json =
-    return lift_json (&parsed) (&shown) lifted
-  result = (lifted.map_err (e -> format "error[{(code_text voltaic_diag.Code.LiftInput)}]: {shown}: {e}"))?
-  | &parsed.out is Some file =
-    written = file.display!.to_string!
-    ((std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}"))?
-  | _                        = print! \-> "{result.text}"
-  eprintln "{(report (&shown) (&result))}"
-  | parsed.check and not result.verified =
-    return Err $ format "error[{(code_text voltaic_diag.Code.LiftUnverified)}]: {shown}: the lifted file does not build to the same Rust"
-  Ok ()
+    Err $ format "error: lift needs a .rs file\n\n{help}"
 
 lift_json : &LiftArgs -> &str -> Result voltaic_lift.Lifted String -> Result () String
 lift_json parsed shown lifted =
@@ -55,14 +55,13 @@ lift_json parsed shown lifted =
     severity =
       | failed = "error"
       | _      = "warning"
-    mut found : Vec Value = (result.hatches.iter!.map (h -> crate.diagnostics_json.located (code_text voltaic_diag.Code.LiftKept) "warning" (format "kept {h.what} in a `rust` block: {h.reason}") shown h.line h.column)).collect!
+    found : Vec Value = (result.hatches.iter!.map (h -> crate.diagnostics_json.located (code_text voltaic_diag.Code.LiftKept) "warning" (format "kept {h.what} in a `rust` block: {h.reason}") shown h.line h.column)).collect!
     | result.verified           = ()
     | &result.note is Some note = found.push (crate.diagnostics_json.located (code_text voltaic_diag.Code.LiftUnverified) severity (format "the round trip does not hold: {note}") shown 1 1)
     | _                         = found.push (crate.diagnostics_json.located (code_text voltaic_diag.Code.LiftUnverified) severity "the round trip does not hold".to_string! shown 1 1)
     crate.diagnostics_json.show $ &crate.diagnostics_json.answer found (vec (crate.diagnostics_json.output (&parsed.out) (&result.text)) ("items", Value.from result.items) ("kept", Value.from result.kept) ("verified", Value.Bool result.verified))
-    | failed =
-      return Err $ String.new!
-    Ok ()
+    | failed = Err $ String.new!
+    | _      = Ok ()
 ```
 
 `report` is the human summary: items lifted, items kept whole in `rust` blocks, each
@@ -71,10 +70,10 @@ construct kept inline with its position, and whether the round trip held.
 ```voltaic
 pub(crate) report : &str -> &voltaic_lift.Lifted -> String
 report shown result =
-  mut out = format "lift: {result.items} item(s), {result.kept} kept whole in `rust` blocks, {(result.hatches.len!)} kept in all"
-  mut it = result.hatches.iter!
+  out = format "lift: {result.items} item(s), {result.kept} kept whole in `rust` blocks, {(result.hatches.len!)} kept in all"
+  it = result.hatches.iter!
   loop
-    Some hatch = it.next () else break
+    Some hatch = it.next! else break
     out.push_str (&format "\nwarning[{(code_text voltaic_diag.Code.LiftKept)}]: {shown}:{hatch.line}:{hatch.column}: kept {hatch.what} in a `rust` block: {hatch.reason}")
   | result.verified           = out.push_str "\nlift: the lifted file builds to the same Rust"
   | &result.note is Some note = out.push_str (&format "\nwarning[{(code_text voltaic_diag.Code.LiftUnverified)}]: {shown}: the round trip does not hold: {note}")
@@ -97,17 +96,17 @@ pub(crate) data LiftArgs
 
 pub(crate) parse_lift_args : &[String] -> Result LiftArgs String
 parse_lift_args args =
-  mut input : Option PathBuf = None
-  mut out : Option PathBuf = None
-  mut check = false
-  mut unverified = false
-  mut idiomatic = false
-  mut json = false
-  mut wants_out = false
+  input : Option PathBuf = None
+  out : Option PathBuf = None
+  check = false
+  unverified = false
+  idiomatic = false
+  json = false
+  wants_out = false
 
-  mut it = args.into_iter ()
+  it = args.into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | wants_out =
       out       = Some $ PathBuf.from arg
       wants_out = false
@@ -129,13 +128,9 @@ parse_lift_args args =
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 
-  | idiomatic and unverified =
-    return Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
-
-  | wants_out =
-    return Err $ String.from "error: --out needs a path"
-
-  Ok (LiftArgs input: input out: out check: check unverified: unverified idiomatic: idiomatic json: json)
+  | idiomatic and unverified = Err $ String.from "error: --idiomatic needs the round trip, so it cannot be combined with --unverified"
+  | wants_out                = Err $ String.from "error: --out needs a path"
+  | _                        = Ok (LiftArgs input: input out: out check: check unverified: unverified idiomatic: idiomatic json: json)
 
 test "reads an input, an output and the check flag"
   parsed = .expect "should parse" $ parse_lift_args $ &[String.from "a.rs", String.from "--out", String.from "a.vlt", String.from "--check"]

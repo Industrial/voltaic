@@ -33,12 +33,12 @@ pub(crate) data RefactorArgs
 
 pub(crate) parse_refactor_args : &[String] -> Result RefactorArgs String
 parse_refactor_args args =
-  mut words   = Vec.new!
-  mut dry_run = false
-  mut json    = false
-  mut it = args.iter!
+  words   = Vec.new!
+  dry_run = false
+  json    = false
+  it = args.iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | arg == "--dry-run"  =
       dry_run = true
     | arg == "--json"     =
@@ -47,21 +47,14 @@ parse_refactor_args args =
       help = usage!
       return Err $ format "error: unknown flag `{arg}`\n\n{help}"
     | _                   = words.push arg.clone!
-  | words.is_empty! =
-    return Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
-  kind = words.remove 0
-  | kind == "rename" and words.len! != 2 =
-    return Err $ "error: `refactor rename` takes `<path>:<line>:<column>` or `<crate::module::name>`, and the new name".to_string!
-
-  | kind == "move" and words.len! != 2 =
-    return Err $ "error: `refactor move` takes `<crate::module::name>` and the file to move it to".to_string!
-
-  | kind == "reorder" and words.len! < 2 =
-    return Err $ "error: `refactor reorder` takes a file and the definitions in their new order".to_string!
-
-  | kind != "rename" and kind != "reorder" and kind != "move" =
-    return Err $ format "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename`, `move` and `reorder` (doc 143 §4.1)"
-  Ok (RefactorArgs kind: kind words: words dry_run: dry_run json: json)
+  | words.is_empty! = Err $ "error: refactor needs a refactoring: `rename <path>:<line>:<column> <new>`, `move <crate::module::name> <file>` or `reorder <file> <name>...`".to_string!
+  | _               =
+    kind = words.remove 0
+    | kind == "rename" and words.len! != 2                      = Err $ "error: `refactor rename` takes `<path>:<line>:<column>` or `<crate::module::name>`, and the new name".to_string!
+    | kind == "move" and words.len! != 2                        = Err $ "error: `refactor move` takes `<crate::module::name>` and the file to move it to".to_string!
+    | kind == "reorder" and words.len! < 2                      = Err $ "error: `refactor reorder` takes a file and the definitions in their new order".to_string!
+    | kind != "rename" and kind != "reorder" and kind != "move" = Err $ format "error: `{kind}` is not a refactoring; `voltaic refactor` makes `rename`, `move` and `reorder` (doc 143 §4.1)"
+    | _                                                         = Ok (RefactorArgs kind: kind words: words dry_run: dry_run json: json)
 
 test "refactor reads a rename"
   args   = vec "rename".to_string! "a.vlt:3:5".to_string! "total".to_string! "--dry-run".to_string!
@@ -111,27 +104,29 @@ refactor_command args =
   | made is Err message =
     | parsed.json =
       show $ &refusal_document (&parsed.words[0]) (&message)
-      return Err $ String.new!
-    return Err message
-  Ok outcome = made else return Err $ String.new!
-  edits       = outcome.0
-  certificate = outcome.1
-  | not parsed.dry_run = (written $ edits.as_slice!)?
-  | parsed.json        =
-    show $ &document (&parsed.kind) edits.as_slice! (&certificate) (not parsed.dry_run)
-    return Ok ()
-  printed (&parsed.kind) edits.as_slice! (&certificate) $ not parsed.dry_run
-  Ok ()
+      Err $ String.new!
+    | _           = Err message
+  | _                   =
+    | made is Ok outcome =
+      edits       = outcome.0
+      certificate = outcome.1
+      | not parsed.dry_run = (written $ edits.as_slice!)?
+      | parsed.json        =
+        show $ &document (&parsed.kind) edits.as_slice! (&certificate) (not parsed.dry_run)
+        return Ok ()
+      printed (&parsed.kind) edits.as_slice! (&certificate) $ not parsed.dry_run
+      Ok ()
+    | _                  = Err $ String.new!
 
 written : &[Edit] -> Result () String
 written edits =
-  mut it = edits.iter!
+  it = edits.iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     ((std.fs.write (&edit.path) (&edit.after)).map_err (e -> format "error: cannot write {(.display edit.path)}: {e}"))?
-  mut sidecars = edits.iter!
+  sidecars = edits.iter!
   loop
-    Some edit = sidecars.next () else break
+    Some edit = sidecars.next! else break
     | (crate.sig_command.sidecar_path $ &edit.path).exists! = (crate.sig_command.write_sidecar $ &edit.path)?
   Ok ()
 ```
@@ -159,31 +154,32 @@ renamed place wanted =
   shown      = path.display!.to_string!
   raw        = ((std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}"))?
   text       = voltaic_driver.voltaic_text (&path) raw.clone!
-  Some offset = offset_at (&text) located_at.1 located_at.2 else return Err $ format "error: {shown} has no line {located_at.1}, column {located_at.2}"
-  renaming = (voltaic_lsp.renaming_at (&text) (&path) offset wanted)?
-  old = renaming.name.clone!
-  mut spans : Vec (usize, usize) = (renaming.spans.iter!.map (s -> (raw_offset (&raw) (&text) s.0, raw_offset (&raw) (&text) s.1))).collect!
-  spans.sort!
-  mut edits = vec (Edit path: path.clone! before: raw.clone! after: (replaced (&raw) spans.as_slice! wanted))
-  published = renaming.defined and publishes_name (&path) (&old)
-  | published =
-    mut others = (importers (&path) $ &old).into_iter ()
-    loop
-      Some other = others.next () else break
-      changed = (importer_edit (&other) (&old) wanted)?
-      | changed is Some edit = edits.push edit
-  kind =
-    | published        = "published"
-    | renaming.defined = "private"
-    | _                = "local"
-  mut certificate = (certified edits.as_slice! (&old) wanted)?
-  | kind == "local" and not certificate.moved.is_empty! =
-    return Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
-  | published                                           =
-    certificate.removed = vec $ old.clone!
-    certificate.added = vec $ wanted.to_string!
-    certificate.semver = "major"
-  Ok (edits, certificate)
+  | offset_at (&text) located_at.1 located_at.2 is Some offset =
+    renaming = (voltaic_lsp.renaming_at (&text) (&path) offset wanted)?
+    old = renaming.name.clone!
+    spans : Vec (usize, usize) = (renaming.spans.iter!.map (s -> (raw_offset (&raw) (&text) s.0, raw_offset (&raw) (&text) s.1))).collect!
+    spans.sort!
+    edits     = vec (Edit path: path.clone! before: raw.clone! after: (replaced (&raw) spans.as_slice! wanted))
+    published = renaming.defined and publishes_name path (&old)
+    | published =
+      others = (importers path $ &old).into_iter!
+      loop
+        Some other = others.next! else break
+        changed = (importer_edit (&other) (&old) wanted)?
+        | changed is Some edit = edits.push edit
+    kind =
+      | published        = "published"
+      | renaming.defined = "private"
+      | _                = "local"
+    certificate = (certified edits.as_slice! (&old) wanted)?
+    | kind == "local" and not certificate.moved.is_empty! =
+      return Err $ refused $ &format "renaming a local moved the hash of {(.join ", " (.as_slice certificate.moved))}"
+    | published                                           =
+      certificate.removed = vec $ old.clone!
+      certificate.added = vec $ wanted.to_string!
+      certificate.semver = "major"
+    Ok (edits, certificate)
+  | _                                                          = Err $ format "error: {shown} has no line {located_at.1}, column {located_at.2}"
 ```
 
 `certified` builds each edited file on both sides with `gate_alpha`, the migrator's
@@ -196,11 +192,11 @@ certified edits old wanted =
   renames : Vec (String, String) =
     | old.is_empty! = Vec.new!
     | _             = vec (old.to_string!, wanted.to_string!)
-  mut unchanged          = 0
-  mut moved : Vec String = Vec.new!
-  mut it = edits.iter!
+  unchanged          = 0
+  moved : Vec String = Vec.new!
+  it = edits.iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     before = voltaic_driver.voltaic_text (&edit.path) edit.before.clone!
     after  = voltaic_driver.voltaic_text (&edit.path) edit.after.clone!
     gate   = voltaic_driver.gate_alpha renames.as_slice! (&edit.path) (&before) $ &after
@@ -208,9 +204,9 @@ certified edits old wanted =
       return Err $ refused $ &format "{(.display edit.path)}: {(gate.explain!)}"
     was = ((voltaic_driver.hash_source (&edit.path) $ &before).map_err (e -> format "error: {e}"))?
     now = ((voltaic_driver.hash_source (&edit.path) $ &after).map_err (e -> format "error: {e}"))?
-    mut each = was.iter!
+    each = was.iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       | now.iter!.any (n -> n.hash == one.hash) =
         unchanged += 1
       | _                                       = moved.push one.name.clone!
@@ -241,30 +237,32 @@ is ([doc 110 §2](<../../../docs/110 - 112 - Literate Source Files.md#2-the-tran
 ```voltaic
 place_of : &str -> Result (PathBuf, usize, usize) String
 place_of place =
-  | not is_module_path place =
-    return position_of place
-  located = (located_name place)?
-  shown   = located.file.display!.to_string!
-  raw     = ((std.fs.read_to_string $ &located.file).map_err (e -> format "error: cannot read {shown}: {e}"))?
-  text    = voltaic_driver.voltaic_text (&located.file) raw
-  spans   = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
-  Some held = spans.iter!.find (s -> s.0 == located.name) else return Err $ format "error: {shown} has no definition named `{located.name}`"
-  span = held.1
-  body = (text.get (span.0..span.1)).unwrap_or ""
-  Some at = word_at body $ &located.name else return Err $ format "error: {shown} has no definition named `{located.name}`"
-  offset = span.0 + at
-  before = (text.get (0..offset)).unwrap_or ""
-  line   = (before.matches '\n').count! + 1
-  column = (before.chars!.rev!.take_while (c -> *c != '\n')).count! + 1
-  Ok (located.file.clone!, line, column)
+  | not is_module_path place = position_of place
+  | _                        =
+    located = (located_name place)?
+    shown   = located.file.display!.to_string!
+    raw     = ((std.fs.read_to_string $ &located.file).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    text    = voltaic_driver.voltaic_text (&located.file) raw
+    spans   = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
+    | spans.iter!.find (s -> s.0 == located.name) is Some held =
+      span = held.1
+      body = (text.get (span.0..span.1)).unwrap_or ""
+      | (word_at body $ &located.name) is Some at =
+        offset = span.0 + at
+        before = (text.get (0..offset)).unwrap_or ""
+        line   = (before.matches '\n').count! + 1
+        column = (before.chars!.rev!.take_while (c -> *c != '\n')).count! + 1
+        Ok (located.file.clone!, line, column)
+      | _                                         = Err $ format "error: {shown} has no definition named `{located.name}`"
+    | _                                                        = Err $ format "error: {shown} has no definition named `{located.name}`"
 
 word_at : &str -> &str -> Option usize
 word_at text name =
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
-  mut each = text.match_indices name
+  each = text.match_indices name
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     end = pair.0 + name.len!
     | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
       return Some pair.0
@@ -273,29 +271,32 @@ word_at text name =
 pub(crate) position_of : &str -> Result (PathBuf, usize, usize) String
 position_of place =
   wrong = format "error: `{place}` is not `<path>:<line>:<column>`"
-  Some tail = place.rsplit_once ':' else return Err wrong
-  Some head = tail.0.rsplit_once ':' else return Err wrong
-  Ok line = head.1.parse! else return Err wrong
-  Ok column = tail.1.parse! else return Err wrong
-  | line == 0 or column == 0 =
-    return Err wrong
-  Ok (PathBuf.from head.0, line, column)
+  | place.rsplit_once ':' is Some tail =
+    | tail.0.rsplit_once ':' is Some head =
+      | head.1.parse! is Ok line =
+        | tail.1.parse! is Ok column =
+          | line == 0 or column == 0 = Err wrong
+          | _                        = Ok (PathBuf.from head.0, line, column)
+        | _                          = Err wrong
+      | _                        = Err wrong
+    | _                                   = Err wrong
+  | _                                  = Err wrong
 
 pub(crate) offset_at : &str -> usize -> usize -> Option usize
 offset_at text line column =
-  mut start = 0
-  mut row   = 1
+  start = 0
+  row   = 1
   loop
     | row == line =
       break
     at    = ((text.get (start..text.len!)).and_then (rest -> rest.find '\n'))?
     start = start + at + 1
     row += 1
-  rest      = (text.get (start..text.len!)).unwrap_or ""
-  mut taken = 0
-  mut chars = rest.char_indices!
+  rest  = (text.get (start..text.len!)).unwrap_or ""
+  taken = 0
+  chars = rest.char_indices!
   loop
-    Some pair = chars.next () else break
+    Some pair = chars.next! else break
     | taken + 1 == column =
       return Some $ start + pair.0
     | pair.1 == '\n'      =
@@ -306,11 +307,11 @@ offset_at text line column =
 
 pub(crate) raw_offset : &str -> &str -> usize -> usize
 raw_offset raw text at =
-  before    = (text.get (0..at)).unwrap_or ""
-  row       = (before.matches '\n').count!
-  column    = at - (before.rfind '\n').map_or 0 (n -> n + 1)
-  mut start = 0
-  mut seen  = 0
+  before = (text.get (0..at)).unwrap_or ""
+  row    = (before.matches '\n').count!
+  column = at - (before.rfind '\n').map_or 0 (n -> n + 1)
+  start  = 0
+  seen   = 0
   loop
     | seen == row =
       break
@@ -321,11 +322,11 @@ raw_offset raw text at =
 
 pub(crate) replaced : &str -> &[(usize, usize)] -> &str -> String
 replaced text spans wanted =
-  mut out  = String.new!
-  mut from = 0
-  mut it = spans.iter!
+  out  = String.new!
+  from = 0
+  it = spans.iter!
   loop
-    Some span = it.next () else break
+    Some span = it.next! else break
     | span.0 < from = ()
     | _             =
       out.push_str ((text.get (from..span.0)).unwrap_or "")
@@ -357,50 +358,51 @@ other sources that import it: the file's siblings and, inside a workspace laid o
 ```voltaic
 publishes_name : &Path -> &str -> bool
 publishes_name path name =
-  Ok text = std.fs.read_to_string $ crate.sig_command.sidecar_path path else return false
-  head = format "{name} :"
-  text.lines!.any (line -> line.starts_with head.as_str!)
+  | (std.fs.read_to_string $ crate.sig_command.sidecar_path path) is Ok text =
+    head = format "{name} :"
+    text.lines!.any (line -> line.starts_with head.as_str!)
+  | _                                                                        = false
 
 importers : &Path -> &str -> Vec PathBuf
 importers path name =
-  Some stem = voltaic_driver.source_stem path else return Vec.new!
-  own = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
-  mut dirs : Vec PathBuf = (path.parent!.map (p -> p.to_path_buf!)).into_iter!.collect!
-  | voltaic_driver.workspace_above path is Some root and std.fs.read_dir (root.join "crates") is Ok crates =
-    mut each = crates.flatten!
+  | voltaic_driver.source_stem path is Some stem =
+    own = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
+    dirs : Vec PathBuf = (path.parent!.map (p -> p.to_path_buf!)).into_iter!.collect!
+    | voltaic_driver.workspace_above path is Some root and std.fs.read_dir (root.join "crates") is Ok crates =
+      each = crates.flatten!
+      loop
+        Some entry = each.next! else break
+        vlt = entry.path!.join "vlt"
+        | vlt.is_dir! and not dirs.contains (&vlt) = dirs.push vlt
+    found = Vec.new!
+    it = dirs.iter!
     loop
-      Some entry = each.next () else break
-      vlt = entry.path!.join "vlt"
-      | vlt.is_dir! and not dirs.contains (&vlt) = dirs.push vlt
-  mut found = Vec.new!
-  mut it = dirs.iter!
-  loop
-    Some dir = it.next () else break
-    mut files = (crate.base_tree.sources_under dir).into_iter ()
-    loop
-      Some file = files.next () else break
-      | file.canonicalize!.unwrap_or_else (_ -> file.clone!) == own = ()
-      | (std.fs.read_to_string $ &file) is Ok raw                   =
-        text = voltaic_driver.voltaic_text (&file) raw
-        | text.lines!.any (line -> imports_from line (&stem) name) = found.push file
-  found.sort!
-  found.dedup!
-  found
+      Some dir = it.next! else break
+      files = (crate.base_tree.sources_under dir).into_iter!
+      loop
+        Some file = files.next! else break
+        | file.canonicalize!.unwrap_or_else (_ -> file.clone!) == own = ()
+        | (std.fs.read_to_string $ &file) is Ok raw                   =
+          text = voltaic_driver.voltaic_text (&file) raw
+          | text.lines!.any (line -> imports_from line (&stem) name) = found.push file
+    found.sort!
+    found.dedup!
+    found
+  | _                                            = Vec.new!
 
 imports_from : &str -> &str -> &str -> bool
 imports_from line stem name =
   trimmed = line.trim_start!
-  | not trimmed.starts_with "import " and not trimmed.starts_with "pub import " =
-    return false
-  (trimmed.contains (&format "{stem}::") or trimmed.contains (&format "{stem}.")) and word_in trimmed name
+  | not trimmed.starts_with "import " and not trimmed.starts_with "pub import " = false
+  | _                                                                           = (trimmed.contains (&format "{stem}::") or trimmed.contains (&format "{stem}.")) and word_in trimmed name
 
 word_in : &str -> &str -> bool
 word_in text name =
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
-  mut each = text.match_indices name
+  each = text.match_indices name
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     end = pair.0 + name.len!
     | (pair.0 == 0 or not word bytes[pair.0 - 1]) and (end >= bytes.len! or not word bytes[end]) =
       return true
@@ -425,20 +427,19 @@ importer_edit path old wanted =
   raw = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
   text = voltaic_driver.voltaic_text path raw.clone!
   tokens = ((voltaic_lexer.lex $ &text).map_err (e -> format "error: {shown} does not lex: {e | ?}"))?
-  mut spans : Vec (usize, usize) = Vec.new!
-  mut dotted = false
-  mut it = tokens.iter!
+  spans : Vec (usize, usize) = Vec.new!
+  dotted = false
+  it = tokens.iter!
   loop
-    Some token = it.next () else break
+    Some token = it.next! else break
     after_dot = dotted
     dotted    = token.kind == TokenKind.Dot
     | ident_of (&token.kind) != Some old or after_dot and not on_import_line (&text) token.span.0 = ()
     | _                                                                                           =
       spans.push (raw_offset (&raw) (&text) token.span.0, raw_offset (&raw) (&text) token.span.1)
       ()
-  | spans.is_empty! =
-    return Ok None
-  Ok $ Some (Edit path: path.to_path_buf! before: raw.clone! after: (replaced (&raw) spans.as_slice! wanted))
+  | spans.is_empty! = Ok None
+  | _               = Ok $ Some (Edit path: path.to_path_buf! before: raw.clone! after: (replaced (&raw) spans.as_slice! wanted))
 
 ident_of : &TokenKind -> Option (&str)
 ident_of (TokenKind.Ident text) = Some $ text.as_str!
@@ -466,11 +467,11 @@ reordered file names =
   raw = ((std.fs.read_to_string $ &path).map_err (e -> format "error: cannot read {shown}: {e}"))?
   text = voltaic_driver.voltaic_text (&path) raw.clone!
   spans = ((voltaic_driver.definition_spans $ &text).map_err (e -> format "error: {shown} does not parse: {e}"))?
-  mut slots : Vec (usize, usize) = Vec.new!
-  mut pieces : Vec String = Vec.new!
-  mut it = names.iter!
+  slots : Vec (usize, usize) = Vec.new!
+  pieces : Vec String = Vec.new!
+  it = names.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     held : Vec (&(String, voltaic_ast.Span)) = (spans.iter!.filter (s -> &s.0 == name)).collect!
     | held.len! != 1 =
       return Err $ format "error: {shown} has no definition named `{name}`"
@@ -484,8 +485,8 @@ reordered file names =
     pieces.push piece.to_string!
   mut ordered = slots.clone!
   ordered.sort!
-  mut after = raw.clone!
-  mut k     = ordered.len!
+  after = raw.clone!
+  k     = ordered.len!
   loop
     | k == 0 =
       break
@@ -497,37 +498,37 @@ reordered file names =
   after_text  = voltaic_driver.voltaic_text (&path) edit.after.clone!
   pair        = ((voltaic_driver.transpiled (&path) (&before_text) $ &after_text).map_err (gate -> refused $ &gate.explain!))?
   gate        = voltaic_driver.item_set (&pair.0) $ &pair.1
-  | not gate.passed! =
-    return Err $ refused $ &gate.explain!
-  mut was = ((voltaic_driver.hash_source (&path) $ &before_text).map_err (e -> format "error: {e}"))?
-  mut now = ((voltaic_driver.hash_source (&path) $ &after_text).map_err (e -> format "error: {e}"))?
-  was.sort_by_key (h -> h.name.clone!)
-  now.sort_by_key (h -> h.name.clone!)
-  | was != now =
-    return Err $ refused "a definition's hash moved"
-  certificate = Certificate
-    identity: "identical-items"
-    substitution: None
-    unchanged: was.len!
-    moved: Vec.new!
-    removed: Vec.new!
-    added: Vec.new!
-    semver: "none"
-  Ok (vec edit, certificate)
+  | not gate.passed! = Err $ refused $ &gate.explain!
+  | _                =
+    mut was = ((voltaic_driver.hash_source (&path) $ &before_text).map_err (e -> format "error: {e}"))?
+    mut now = ((voltaic_driver.hash_source (&path) $ &after_text).map_err (e -> format "error: {e}"))?
+    was.sort_by_key (h -> h.name.clone!)
+    now.sort_by_key (h -> h.name.clone!)
+    | was != now = Err $ refused "a definition's hash moved"
+    | _          =
+      certificate = Certificate
+        identity: "identical-items"
+        substitution: None
+        unchanged: was.len!
+        moved: Vec.new!
+        removed: Vec.new!
+        added: Vec.new!
+        semver: "none"
+      Ok (vec edit, certificate)
 
 pub(crate) carried : &str -> bool -> usize -> usize
 carried raw literate start =
-  | literate =
-    return start
-  mut at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
-  loop
-    | at == 0 =
-      return at
-    previous = (((raw.get (0..at - 1)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
-    line     = (raw.get (previous..at - 1)).unwrap_or ""
-    | not line.trim_start!.starts_with "--" =
-      return at
-    at = previous
+  | literate = start
+  | _        =
+    at = (((raw.get (0..start)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
+    loop
+      | at == 0 =
+        return at
+      previous = (((raw.get (0..at - 1)).unwrap_or "").rfind '\n').map_or 0 (n -> n + 1)
+      line     = (raw.get (previous..at - 1)).unwrap_or ""
+      | not line.trim_start!.starts_with "--" =
+        return at
+      at = previous
 ```
 
 `printed` reports the refactoring: what it changed, the certificate, and what was
@@ -538,9 +539,9 @@ written. `document` is the same as the shared JSON document's `refactor` key
 ```voltaic
 printed : &str -> &[Edit] -> &Certificate -> bool -> ()
 printed kind edits certificate wrote =
-  mut it = edits.iter!
+  it = edits.iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     shown            = edit.path.display!.to_string!
     was : Vec (&str) = edit.before.lines!.collect!
     now : Vec (&str) = edit.after.lines!.collect!
@@ -565,25 +566,25 @@ printed kind edits certificate wrote =
   verb =
     | wrote = "written"
     | _     = "would write (dry run)"
-  mut files = edits.iter!
+  files = edits.iter!
   loop
-    Some edit = files.next () else break
+    Some edit = files.next! else break
     print "{verb}: {(.display edit.path)}"
 
 document : &str -> &[Edit] -> &Certificate -> bool -> Value
 document kind edits certificate wrote =
   files : Vec Value = (edits.iter!.map (e -> file_json e wrote)).collect!
-  mut proof         = Map.new!
+  proof             = Map.new!
   put (&mut proof) "rust" $ Value.String $ certificate.identity.to_string!
   | &certificate.substitution is Some pair = put (&mut proof) "substitution" $ Value.String $ format "{pair.0} -> {pair.1}"
   put (&mut proof) "hashes_unchanged" $ Value.from certificate.unchanged
   put (&mut proof) "hashes_moved" $ strings $ certificate.moved.as_slice!
-  mut interface = Map.new!
+  interface = Map.new!
   put (&mut interface) "removed" $ strings $ certificate.removed.as_slice!
   put (&mut interface) "added" $ strings $ certificate.added.as_slice!
   put (&mut proof) "interface" $ Value.Object interface
   put (&mut proof) "semver" $ Value.String $ certificate.semver.to_string!
-  mut refactor = Map.new!
+  refactor = Map.new!
   put (&mut refactor) "kind" $ Value.String $ kind.to_string!
   put (&mut refactor) "files" $ Value.Array files
   put (&mut refactor) "certificate" $ Value.Object proof
@@ -591,7 +592,7 @@ document kind edits certificate wrote =
 
 file_json : &Edit -> bool -> Value
 file_json edit wrote =
-  mut entry = Map.new!
+  entry = Map.new!
   put (&mut entry) "path" $ Value.String $ edit.path.display!.to_string!
   put (&mut entry) "written" $ Value.Bool wrote
   Value.Object entry

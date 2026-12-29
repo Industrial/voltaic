@@ -31,13 +31,10 @@ pub(crate) data Input
 pub(crate) classify : &str -> Input
 classify text =
   trimmed = text.trim!
-  | trimmed.starts_with ':'                                                        =
-    return Input.Command $ trimmed.to_string!
-  | bound_name text is Some name                                                   =
-    return Input.Value name: name text: text.to_string!
-  | voltaic_parser.parse_source text is Ok program and not program.items.is_empty! =
-    return Input.Definition $ text.to_string!
-  Input.Expression $ text.to_string!
+  | trimmed.starts_with ':'                                                        = Input.Command $ trimmed.to_string!
+  | bound_name text is Some name                                                   = Input.Value name: name text: text.to_string!
+  | voltaic_parser.parse_source text is Ok program and not program.items.is_empty! = Input.Definition $ text.to_string!
+  | _                                                                              = Input.Expression $ text.to_string!
 
 pub(crate) bound_name : &str -> Option String
 bound_name text =
@@ -45,12 +42,11 @@ bound_name text =
   split = first.split_once '='
   name  = split.0.trim!
   rest  = split.1
-  | rest.starts_with '=' or rest.starts_with '>' or name.is_empty! =
-    return None
-  mut chars = name.chars!
-  | chars.next! is Some head and (head.is_ascii_lowercase! or head == '_') and chars.all (c -> c.is_ascii_alphanumeric! or c == '_') =
-    return Some $ name.to_string!
-  None
+  | rest.starts_with '=' or rest.starts_with '>' or name.is_empty! = None
+  | _                                                              =
+    mut chars = name.chars!
+    | chars.next! is Some head and (head.is_ascii_lowercase! or head == '_') and chars.all (c -> c.is_ascii_alphanumeric! or c == '_') = Some $ name.to_string!
+    | _                                                                                                                                = None
 
 test "a bare name bound to a value is a prompt value"
   assert_eq (bound_name "x = 1 + 2") (Some $ "x".to_string!)
@@ -81,9 +77,10 @@ opens_block line =
 
 pub(crate) is_signature : &str -> bool
 is_signature line =
-  Some split = line.split_once " : " else return false
-  name = split.0.trim!
-  not name.is_empty! and not line.contains " = " and name.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':')
+  | line.split_once " : " is Some split =
+    name = split.0.trim!
+    not name.is_empty! and not line.contains " = " and name.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':')
+  | _                                   = false
 
 test "a signature opens a block"
   assert $ opens_block "double : i32 -> i32"
@@ -128,9 +125,9 @@ pub(crate) repl_command : &[String] -> Result () String
 repl_command args =
   parsed      = parse_repl_args args
   session     = parsed.open!
-  interactive = std.io.stdin ().is_terminal!
+  interactive = std.io.stdin!.is_terminal!
   | interactive = eprintln "voltaic repl: every input is compiled through rustc. :quit leaves, :reset forgets."
-  stdin     = std.io.stdin ()
+  stdin     = std.io.stdin!
   mut lines = stdin.lock!.lines!
   loop
     prompt interactive "vlt> "
@@ -163,8 +160,8 @@ handle session text =
 prompt : bool -> &str -> ()
 prompt interactive text =
   | interactive =
-    print! \-> "{text}"
-    _flushed = std.io.stdout ().flush!.ok!
+    std.print "{text}"
+    _flushed = std.io.stdout!.flush!.ok!
 ```
 
 `step` answers one input: `:quit` and `:reset`, a definition by printing its judged
@@ -182,9 +179,9 @@ step session text =
     | _                                     = Err $ format "error: unknown command `{command}`; the commands are :quit and :reset"
   | classify text is Input.Definition definition =
     judged = (session.define $ &definition)?
-    mut it = judged.iter!
+    it = judged.iter!
     loop
-      Some line = it.next () else break
+      Some line = it.next! else break
       print "{line}"
     Ok false
   | classify text is Input.Value { name, text }  =

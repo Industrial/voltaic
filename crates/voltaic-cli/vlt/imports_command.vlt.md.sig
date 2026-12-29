@@ -9,5 +9,5 @@ nth_import : &str -> usize -> Option<String> ! none @ text shared, n shared
 split_import : &str -> (String, Vec<String>, bool) @ line shared
 trial_text : &str -> usize -> &str -> &[String] -> bool -> String ! mut seen @ text shared, nth shared, prefix shared, rest shared, braced shared
 import_line : &str -> &[String] -> bool -> String @ prefix shared, rest shared, braced shared
-hash vh1:953e75c0337cf830ec4cbced558b2ba7f8b316018746f7db9d59ca03e27c6179 imports_command
-hash vh1:435ce9bf0632a9f694470a2a6a6958837e25667231d7855c9bedd249f2655ea6 thinned
+hash vh1:f74c9de2077477ca46b317a30e762f2fc543f0090a43d2207065a387f2f6731b imports_command
+hash vh1:7c8fe8b0f015be0915cf7bdccb8bcf0fedd456a4e90b3ada2e3af7d4e02587a4 thinned

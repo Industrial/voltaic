@@ -31,9 +31,9 @@ pub(crate) data Project
   manifest =
     out = String.from "[package]\nname = \"voltaic-session\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n[[bin]]\nname = \"session\"\npath = \"session.vrs\"\n\n[dependencies]\n"
     | library = out.push_str (&format "{(quoted (&name))} = {{ path = {(quoted (&root.display!.to_string!))} }}\n")
-    mut each = dependencies.iter!
+    each = dependencies.iter!
     loop
-      Some line = each.next () else break
+      Some line = each.next! else break
       out.push_str line
       out.push '\n'
     out.push_str "\n[workspace]\n\n[profile.dev]\nopt-level = 0\ndebug = 0\nstrip = \"debuginfo\"\nincremental = true\n"
@@ -70,26 +70,30 @@ Project.read root =
   out = command.output!.map_err (e -> format "error: cannot run cargo metadata: {e}")
   | not out.status.success! =
     reason = String.from_utf8_lossy $ &out.stderr
-    return Err $ format "error: cargo metadata failed for {shown}:\n{(.trim_end reason)}"
-  document : Value = (serde_json.from_slice $ &out.stdout).map_err (e -> format "error: cargo metadata printed something that is not JSON: {e}")
-  canonical        = manifest.canonicalize!.map_err (e -> format "error: cannot resolve {shown}: {e}")
-  Some packages = (document.get "packages").and_then (p -> p.as_array!) else return Err $ format "error: cargo metadata listed no packages for {shown}"
-  Some package = packages.iter!.find (p -> is_manifest p $ &canonical) else return Err $ format "error: {shown} declares no package, only a workspace; start the session inside one of its members"
-  Some name = text_at package "name" else return Err $ "error: cargo metadata named no package".to_string!
-  library = ((package.get "targets").and_then (t -> t.as_array!)).is_some_and (targets -> targets.iter!.any is_library)
-  dependencies : Vec String = ((package.get "dependencies").and_then (d -> d.as_array!)).map_or Vec.new! (all -> (all.iter!.filter_map dependency_line).collect!)
-  lock = ((text_at document "workspace_root").map (w -> (PathBuf.from w).join "Cargo.lock")).filter (l -> l.is_file!)
-  Ok (Project
-    root: canonical.parent!.map_or root.to_path_buf! Path.to_path_buf
-    name: name
-    library: library
-    lock: lock
-    dependencies: dependencies)
+    Err $ format "error: cargo metadata failed for {shown}:\n{(.trim_end reason)}"
+  | _                       =
+    document : Value = (serde_json.from_slice $ &out.stdout).map_err (e -> format "error: cargo metadata printed something that is not JSON: {e}")
+    canonical        = manifest.canonicalize!.map_err (e -> format "error: cannot resolve {shown}: {e}")
+    | (document.get "packages").and_then (p -> p.as_array!) is Some packages =
+      | packages.iter!.find (p -> is_manifest p $ &canonical) is Some package =
+        | text_at package "name" is Some name =
+          library = ((package.get "targets").and_then (t -> t.as_array!)).is_some_and (targets -> targets.iter!.any is_library)
+          dependencies : Vec String = ((package.get "dependencies").and_then (d -> d.as_array!)).map_or Vec.new! (all -> (all.iter!.filter_map dependency_line).collect!)
+          lock = ((text_at document "workspace_root").map (w -> (PathBuf.from w).join "Cargo.lock")).filter (l -> l.is_file!)
+          Ok (Project
+            root: canonical.parent!.map_or root.to_path_buf! Path.to_path_buf
+            name: name
+            library: library
+            lock: lock
+            dependencies: dependencies)
+        | _                                   = Err $ "error: cargo metadata named no package".to_string!
+      | _                                                                     = Err $ format "error: {shown} declares no package, only a workspace; start the session inside one of its members"
+    | _                                                                      = Err $ format "error: cargo metadata listed no packages for {shown}"
 
 is_manifest : &Value -> &Path -> bool
 is_manifest package canonical =
-  Some written = text_at package "manifest_path" else return false
-  (Path.new $ &written).canonicalize!.is_ok_and (p -> p == canonical)
+  | text_at package "manifest_path" is Some written = (Path.new $ &written).canonicalize!.is_ok_and (p -> p == canonical)
+  | _                                               = false
 
 is_library : &Value -> bool
 is_library target = ((target.get "kind").and_then (k -> k.as_array!)).is_some_and (kinds -> kinds.iter!.any (k -> k.as_str! == Some "lib" or k.as_str! == Some "rlib"))
@@ -108,19 +112,19 @@ requirement), and its features. Dev and build dependencies are left out.
 ```voltaic
 pub(crate) dependency_line : &Value -> Option String
 dependency_line dependency =
-  | not (dependency.get "kind").is_some_and (k -> k.is_null!) =
-    return None
-  name       = text_at dependency "name"
-  key        = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
-  mut fields = Vec.new!
-  | key != name = fields.push (format "package = {(quoted (&name))}")
-  located = ~located_at dependency
-  | located is Some field = fields.push field
-  defaults = (dependency.get "uses_default_features").and_then (d -> d.as_bool!)
-  | defaults == Some false = fields.push "default-features = false".to_string!
-  features : Vec String = ((dependency.get "features").and_then (f -> f.as_array!)).map_or Vec.new! (all -> (all.iter!.filter_map (f -> f.as_str!.map quoted)).collect!)
-  | not features.is_empty! = fields.push (format "features = [{(.join ", " (.as_slice features))}]")
-  Some $ format "{(quoted (&key))} = {{ {(.join ", " (.as_slice fields))} }}"
+  | not (dependency.get "kind").is_some_and (k -> k.is_null!) = None
+  | _                                                         =
+    name       = text_at dependency "name"
+    key        = (text_at dependency "rename").unwrap_or_else (-> name.clone!)
+    mut fields = Vec.new!
+    | key != name = fields.push (format "package = {(quoted (&name))}")
+    located = ~located_at dependency
+    | located is Some field = fields.push field
+    defaults = (dependency.get "uses_default_features").and_then (d -> d.as_bool!)
+    | defaults == Some false = fields.push "default-features = false".to_string!
+    features : Vec String = ((dependency.get "features").and_then (f -> f.as_array!)).map_or Vec.new! (all -> (all.iter!.filter_map (f -> f.as_str!.map quoted)).collect!)
+    | not features.is_empty! = fields.push (format "features = [{(.join ", " (.as_slice features))}]")
+    Some $ format "{(quoted (&key))} = {{ {(.join ", " (.as_slice fields))} }}"
 
 located_at : &Value -> Option String
 located_at dependency =
@@ -140,19 +144,21 @@ that cannot be read is reported and the session runs outside it.
 ```voltaic
 pub(crate) choose : Option PathBuf -> bool -> Result (Option Project) String
 choose named standalone =
-  | standalone         =
-    return Ok None
+  | standalone         = Ok None
   | &named is Some dir =
     found = Project.read dir
-    return found.map Some
-  Ok here = std.env.current_dir () else return Ok None
-  Some root = find_root $ &here else return Ok None
-  | Project.read (&root) is Ok found    =
-    | not found.library = eprintln "note: `{found.name}` has no library target, so the session sees its dependencies but not its own items"
-    Ok $ Some found
-  | Project.read (&root) is Err message =
-    eprintln "{message}\nnote: the session runs outside the project"
-    Ok None
+    found.map Some
+  | _                  =
+    | std.env.current_dir! is Ok here =
+      | (find_root $ &here) is Some root =
+        | Project.read (&root) is Ok found    =
+          | not found.library = eprintln "note: `{found.name}` has no library target, so the session sees its dependencies but not its own items"
+          Ok $ Some found
+        | Project.read (&root) is Err message =
+          eprintln "{message}\nnote: the session runs outside the project"
+          Ok None
+      | _                                = Ok None
+    | _                               = Ok None
 
 test "a renamed path dependency keeps its package, path and features"
   dependency : Value = .expect "should parse" $ serde_json.from_str "{{\"name\": \"units\", \"rename\": \"u\", \"kind\": null, \"path\": \"/p/units\", \"req\": \"*\", \"features\": [\"fast\"], \"uses_default_features\": false}}"

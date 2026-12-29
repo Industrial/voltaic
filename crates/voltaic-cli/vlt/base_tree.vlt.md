@@ -21,8 +21,8 @@ git dir args =
   out   = (((Command.new "git").args args).current_dir dir).output!.map_err (e -> format "error: cannot run git {shown}: {e}")
   | not out.status.success! =
     complaint = String.from_utf8_lossy $ &out.stderr
-    return Err $ format "error: git {shown} failed: {(.trim complaint)}"
-  Ok $ (String.from_utf8_lossy $ &out.stdout).to_string!
+    Err $ format "error: git {shown} failed: {(.trim complaint)}"
+  | _                       = Ok $ (String.from_utf8_lossy $ &out.stdout).to_string!
 
 pub(crate) repository_root : &Path -> Result PathBuf String
 repository_root path =
@@ -50,19 +50,19 @@ checkout_base root purpose revision paths =
   ((std.fs.create_dir_all $ &scratch).map_err (e -> format "error: cannot create {(scratch.display!)}: {e}"))?
   listed = (~git root $ &["ls-tree", "-r", "--name-only", revision])?
   present : Vec (&str) = (listed.lines!.filter (line -> paths.iter!.any (p -> *line == p.as_str! or line.starts_with (&format "{p}/")))).collect!
-  | present.is_empty! =
-    return Ok scratch
-  archive           = scratch.join "base.tar"
-  shown             = archive.display!.to_string!
-  args : Vec (&str) = vec "archive" "--format=tar" "-o" shown.as_str! revision "--"
-  args.extend (present.iter!.copied!)
-  (~git root $ args.as_slice!)?
-  scratch_shown = scratch.display!.to_string!
-  out           = ((Command.new "tar").args (["-xf", shown.as_str!, "-C", scratch_shown.as_str!])).output!.map_err (e -> format "error: cannot run tar: {e}")
-  | not out.status.success! =
-    return Err $ format "error: cannot unpack {shown}: {(String.from_utf8_lossy (&out.stderr))}"
-  ((std.fs.remove_file $ &archive).map_err (e -> format "error: cannot remove {shown}: {e}"))?
-  Ok scratch
+  | present.is_empty! = Ok scratch
+  | _                 =
+    archive           = scratch.join "base.tar"
+    shown             = archive.display!.to_string!
+    args : Vec (&str) = vec "archive" "--format=tar" "-o" shown.as_str! revision "--"
+    args.extend (present.iter!.copied!)
+    (~git root $ args.as_slice!)?
+    scratch_shown = scratch.display!.to_string!
+    out           = ((Command.new "tar").args (["-xf", shown.as_str!, "-C", scratch_shown.as_str!])).output!.map_err (e -> format "error: cannot run tar: {e}")
+    | not out.status.success! = Err $ format "error: cannot unpack {shown}: {(String.from_utf8_lossy (&out.stderr))}"
+    | _                       =
+      ((std.fs.remove_file $ &archive).map_err (e -> format "error: cannot remove {shown}: {e}"))?
+      Ok scratch
 ```
 
 `sources_under` lists the Voltaic sources under a directory, sorted, leaving out the
@@ -78,13 +78,14 @@ sources_under dir =
 
 collect_sources : &Path -> &mut Vec PathBuf -> ()
 collect_sources dir found =
-  Ok entries = std.fs.read_dir dir else return ()
-  mut it = entries.flatten!
-  loop
-    Some entry = it.next () else break
-    path = entry.path!
-    | path.is_dir! and path.file_name!.is_some_and (n -> n == "target" or n == ".git") =
-      continue
-    | path.is_dir!                                                                     = collect_sources (&path) found
-    | voltaic_driver.is_voltaic $ &path                                                = found.push path
+  | std.fs.read_dir dir is Ok entries =
+    it = entries.flatten!
+    loop
+      Some entry = it.next! else break
+      path = entry.path!
+      | path.is_dir! and path.file_name!.is_some_and (n -> n == "target" or n == ".git") = ()
+      | path.is_dir!                                                                     = collect_sources (&path) found
+      | voltaic_driver.is_voltaic $ &path                                                = found.push path
+    ()
+  | _                                 = ()
 ```

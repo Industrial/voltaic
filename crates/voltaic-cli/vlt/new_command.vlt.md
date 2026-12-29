@@ -16,38 +16,42 @@ new_command raw =
   json = raw.iter!.any (a -> a == "--json")
   plain = raw.iter!.any (a -> a == "--plain")
   args : Vec String = (raw.iter!.filter (a -> a.as_str! != "--json" and a.as_str! != "--plain")).cloned!.collect!
-  Some target = args.first! else
+  | args.first! is Some target =
+    | args.len! > 1 =
+      help = usage!
+      Err $ format "error: new takes one directory\n\n{help}"
+    | _             =
+      root  = Path.new target
+      shown = root.display!.to_string!
+      | occupied root = Err $ format "error: {shown} exists and is not empty; new writes only into an empty directory"
+      | _             =
+        | root.file_name!.and_then (s -> s.to_str!) is Some name =
+          | not valid_name name = Err $ format "error: `{name}` is not a package name: use ASCII letters, digits, `-` and `_`, starting with a letter"
+          | _                   =
+            version = env "CARGO_PKG_VERSION"
+            program = (template plain)[3].0
+            it = (template plain).into_iter!
+            loop
+              Some file = it.next! else break
+              (relative, text) = file
+              path             = root.join relative
+              written          = path.display!.to_string!
+              | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! =
+                return Err $ format "error: cannot create the directory of {written}"
+              filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
+              | std.fs.write (&path) filled is Err e =
+                return Err $ format "error: cannot write {written}: {e}"
+            | json =
+              files : Vec Value = ((template plain).iter!.map (f -> Value.String $ f.0.to_string!)).collect!
+              crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("created", Value.String $ shown.clone!) ("files", Value.Array files))
+              Ok ()
+            | _    =
+              print "created {shown}; run it with: cd {shown} && cargo run"
+              Ok ()
+        | _                                                      = Err $ format "error: cannot name a project after {shown}"
+  | _                          =
     help = usage!
-    return Err $ format "error: new needs a directory\n\n{help}"
-  | args.len! > 1 =
-    help = usage!
-    return Err $ format "error: new takes one directory\n\n{help}"
-  root  = Path.new target
-  shown = root.display!.to_string!
-  | occupied root =
-    return Err $ format "error: {shown} exists and is not empty; new writes only into an empty directory"
-  Some name = root.file_name!.and_then (s -> s.to_str!) else return Err $ format "error: cannot name a project after {shown}"
-  | not valid_name name =
-    return Err $ format "error: `{name}` is not a package name: use ASCII letters, digits, `-` and `_`, starting with a letter"
-  version = env "CARGO_PKG_VERSION"
-  program = (template plain)[3].0
-  mut it = (template plain).into_iter ()
-  loop
-    Some file = it.next () else break
-    (relative, text) = file
-    path             = root.join relative
-    written          = path.display!.to_string!
-    | path.parent! is Some parent and (std.fs.create_dir_all parent).is_err! =
-      return Err $ format "error: cannot create the directory of {written}"
-    filled = ((text.replace "{{{{name}}}}" name).replace "{{{{voltaic_version}}}}" version).replace "{{{{program}}}}" program
-    | std.fs.write (&path) filled is Err e =
-      return Err $ format "error: cannot write {written}: {e}"
-  | json =
-    files : Vec Value = ((template plain).iter!.map (f -> Value.String $ f.0.to_string!)).collect!
-    crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec ("created", Value.String $ shown.clone!) ("files", Value.Array files))
-    return Ok ()
-  print "created {shown}; run it with: cd {shown} && cargo run"
-  Ok ()
+    Err $ format "error: new needs a directory\n\n{help}"
 ```
 
 `template` is the five files, `occupied` is true for a file or a directory with
@@ -63,18 +67,15 @@ template plain =
 
 pub(crate) occupied : &Path -> bool
 occupied root =
-  | root.is_file!                      =
-    return true
-  | std.fs.read_dir root is Ok entries =
-    return entries.count! > 0
-  false
+  | root.is_file!                      = true
+  | std.fs.read_dir root is Ok entries = entries.count! > 0
+  | _                                  = false
 
 pub(crate) valid_name : &str -> bool
 valid_name name =
   mut chars = name.chars!
-  | chars.next! is Some first and first.is_ascii_alphabetic! =
-    return chars.all (c -> c.is_ascii_alphanumeric! or c == '-' or c == '_')
-  false
+  | chars.next! is Some first and first.is_ascii_alphabetic! = chars.all (c -> c.is_ascii_alphanumeric! or c == '-' or c == '_')
+  | _                                                        = false
 
 test "refuses a name cargo would refuse"
   assert $ not valid_name "1st"
@@ -83,9 +84,9 @@ test "refuses a name cargo would refuse"
   assert $ valid_name "my-service_2"
 
 test "every template file is embedded"
-  mut it = (template false).into_iter!.chain (template true)
+  it = (template false).into_iter!.chain (template true)
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     (relative, text) = file
     assert (not text.is_empty!) "{relative} is empty"
 

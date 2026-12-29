@@ -36,34 +36,28 @@ check_command args =
   rest = hints.0
   hinting = hints.1
   parsed = parse_build_args $ &rest
-  | parsed.verifiable =
-    return Err $ String.from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
+  | parsed.verifiable    = Err $ String.from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
+  | parsed.kani          = Err $ String.from "error: `--kani` is a `build` flag; `check` compiles the default output"
+  | watching and hinting = Err $ String.from "error: `--hints` is not read by `--watch`; run `voltaic check --hints par <path>` once"
+  | watching             = crate.check_watch.check_watch (&parsed.input) parsed.plain skip
+  | _                    =
+    | crate.migrate_command.sdx_note (&parsed.input) is Some note = Err note
+    | _                                                           =
+      shown  = parsed.input.display!.to_string!
+      raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
+      source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-  | parsed.kani =
-    return Err $ String.from "error: `--kani` is a `build` flag; `check` compiles the default output"
+      checked = (voltaic_driver.check_skipping (&parsed.input) (&source) skip)?
+      | explain and checked.1     = eprintln "rustc: skipped, nothing it reads has changed since its last clean run"
+      | explain and not checked.1 = eprintln "rustc: ran"
+      mut outcome = checked.0
+      | hinting = outcome.diagnostics.extend $ voltaic_driver.par_hint_diagnostics (&parsed.input) (&source)
 
-  | watching and hinting =
-    return Err $ String.from "error: `--hints` is not read by `--watch`; run `voltaic check --hints par <path>` once"
-
-  | watching =
-    return crate.check_watch.check_watch (&parsed.input) parsed.plain skip
-
-  | crate.migrate_command.sdx_note (&parsed.input) is Some note = return Err note
-  shown  = parsed.input.display!.to_string!
-  raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
-  source = voltaic_driver.voltaic_text (&parsed.input) raw
-
-  checked = (voltaic_driver.check_skipping (&parsed.input) (&source) skip)?
-  | explain and checked.1     = eprintln "rustc: skipped, nothing it reads has changed since its last clean run"
-  | explain and not checked.1 = eprintln "rustc: ran"
-  mut outcome = checked.0
-  | hinting = outcome.diagnostics.extend $ voltaic_driver.par_hint_diagnostics (&parsed.input) (&source)
-
-  | parsed.json =
-    crate.diagnostics_json.show $ &crate.diagnostics_json.document (&outcome.diagnostics)
-    | outcome.failed = return Err $ String.new!
-    return Ok ()
-  ~report (&outcome) parsed.plain
+      | parsed.json =
+        crate.diagnostics_json.show $ &crate.diagnostics_json.document (&outcome.diagnostics)
+        | outcome.failed = Err $ String.new!
+        | _              = Ok ()
+      | _           = ~report (&outcome) parsed.plain
 
 pub(crate) skip_of : &[String] -> voltaic_driver.Skip
 skip_of args =
@@ -73,13 +67,13 @@ skip_of args =
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
 report outcome plain =
-  | outcome.diagnostics.is_empty! =
-    return Ok ()
-  rendered = voltaic_diag.render (&outcome.diagnostics) plain
-  | outcome.failed =
-    return Err rendered
-  eprintln "{rendered}"
-  Ok ()
+  | outcome.diagnostics.is_empty! = Ok ()
+  | _                             =
+    rendered = voltaic_diag.render (&outcome.diagnostics) plain
+    | outcome.failed = Err rendered
+    | _              =
+      eprintln "{rendered}"
+      Ok ()
 ```
 
 `take_hints` removes each `--hints <name>` from the arguments and answers whether `par`
@@ -139,9 +133,9 @@ fmt_command args =
   stale : Vec voltaic_diag.Diagnostic = Vec.new!
 
   files = fmt_sources $ parsed.inputs.as_slice!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown  = path.display!.to_string!
     source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     text   = voltaic_driver.voltaic_text path source.clone!
@@ -166,21 +160,17 @@ fmt_command args =
     | parsed.check = unformatted.push shown
     | _            = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
 
-  | parsed.json =
+  | parsed.json                               =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&stale) "unformatted" unformatted.clone!
-    | unformatted.is_empty! and stale.is_empty! = return Ok ()
-    return Err $ String.new!
-
-  | unformatted.is_empty! and stale.is_empty! =
-    return Ok ()
-
-  | unformatted.is_empty! =
-    return Err $ voltaic_diag.render (&stale) parsed.plain
-
-  | not stale.is_empty! = eprintln "{(voltaic_diag.render (&stale) parsed.plain)}"
-  indented : Vec String = (unformatted.iter!.map (p -> format "  {p}")).collect!
-  listed = indented.join "\n"
-  Err $ format "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
+    | unformatted.is_empty! and stale.is_empty! = Ok ()
+    | _                                         = Err $ String.new!
+  | unformatted.is_empty! and stale.is_empty! = Ok ()
+  | unformatted.is_empty!                     = Err $ voltaic_diag.render (&stale) parsed.plain
+  | _                                         =
+    | not stale.is_empty! = eprintln "{(voltaic_diag.render (&stale) parsed.plain)}"
+    indented : Vec String = (unformatted.iter!.map (p -> format "  {p}")).collect!
+    listed = indented.join "\n"
+    Err $ format "error: not formatted:\n{listed}\nrun `voltaic fmt` on them\n"
 ```
 
 `fmt_sources` reads a directory among the inputs as every `.vlt` and `.vlt.md` file under
@@ -193,9 +183,9 @@ formatted whatever its extension.
 fmt_sources : &[PathBuf] -> Result (Vec PathBuf) String
 fmt_sources inputs =
   mut found = Vec.new!
-  mut it = inputs.iter!
+  it = inputs.iter!
   loop
-    Some input = it.next () else break
+    Some input = it.next! else break
     | not input.is_dir! =
       found.push input.clone!
       ()
@@ -216,9 +206,9 @@ format_literate source =
   lines : Vec (&str) = (source.split '\n').collect!
   out : Vec String = Vec.new!
   at = 0
-  mut it = (voltaic_driver.code_blocks source).into_iter ()
+  it = (voltaic_driver.code_blocks source).into_iter!
   loop
-    Some block = it.next () else break
+    Some block = it.next! else break
     out.extend (lines[at..block.0].iter!.map (l -> l.to_string!))
     code      = lines[block.0..block.1].join "\n"
     formatted = format_block $ &code
@@ -229,12 +219,13 @@ format_literate source =
 
 format_block : &str -> String
 format_block code =
-  | code.trim!.is_empty! =
-    return code.to_string!
-  source = format "{code}\n"
-  Ok program = voltaic_parser.parse_source $ &source else return code.to_string!
-  formatted = voltaic_fmt.format (&program) (&source)
-  (formatted.trim_end_matches '\n').to_string!
+  | code.trim!.is_empty! = code.to_string!
+  | _                    =
+    source = format "{code}\n"
+    | (voltaic_parser.parse_source $ &source) is Ok program =
+      formatted = voltaic_fmt.format (&program) (&source)
+      (formatted.trim_end_matches '\n').to_string!
+    | _                                                     = code.to_string!
 ```
 
 `FmtArgs` is the parsed command line. `parse_fmt_args` accepts `--existing-sidecars`,
@@ -257,9 +248,9 @@ parse_fmt_args args =
   sidecars = false
   json     = false
 
-  mut it = args.into_iter ()
+  it = args.into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | arg.as_str! is "--check"                     =
       check = true
     | arg.as_str! is "--plain"                     =
@@ -276,7 +267,6 @@ parse_fmt_args args =
 
   | inputs.is_empty! =
     help = usage!
-    return Err $ format "error: fmt needs at least one .vlt\n\n{help}"
-
-  Ok (FmtArgs inputs: inputs check: check plain: plain sidecars: sidecars json: json)
+    Err $ format "error: fmt needs at least one .vlt\n\n{help}"
+  | _                = Ok (FmtArgs inputs: inputs check: check plain: plain sidecars: sidecars json: json)
 ```

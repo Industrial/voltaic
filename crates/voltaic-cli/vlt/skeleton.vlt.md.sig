@@ -26,7 +26,7 @@ nodes_of : &Expr -> &Context -> &Scope -> Vec<Value> ! mut best + mut inner + di
 each_into : &[Expr] -> &Context -> &mut Scope -> &mut Vec<Value> -> () ! mut best + mut inner + diverge @ items shared, context shared, scope shared, out shared
 arguments_of : &[Expr] -> &Context -> &Scope -> Value ! diverge @ args shared, context shared, scope shared
 is_constructor : &str -> bool @ text shared
-call_into : &Expr -> &[Expr] -> Span -> &Context -> &mut Scope -> &mut Vec<Value> -> () ! mut best + mut inner + diverge @ callee shared, args owned, at shared, context owned, scope owned, out owned
+call_into : &Expr -> &[Expr] -> Span -> &Context -> &mut Scope -> &mut Vec<Value> -> () ! mut best + mut inner + diverge @ callee shared, args shared, at shared, context shared, scope shared, out shared
 unknown_into : &str -> Span -> &Context -> &mut Vec<Value> -> () @ reason shared, at shared, context shared, out shared
 bind_into : &str -> Vec<String> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form shared, names shared, value shared, at shared, context shared, out shared
 bind_through : &str -> Option<&str> -> Vec<String> -> Vec<Value> -> Span -> &Context -> &mut Vec<Value> -> () @ form shared, method shared, names shared, value shared, at shared, context shared, out shared
@@ -60,6 +60,6 @@ hash vh1:a20b7045f49e0afc1b87558f78cc5eab79998f8e4c3b30b4f3af223ca11f259c Contex
 hash vh1:d53c4d8dc6591158e1287afa940da62f28e6b4ad59d900f16651f91dd0a0deee Context::span_of
 hash vh1:0016d4f4e354b698a459f60a35f09042c42ddcb5470152b85e4e62aec420f400 function_names
 hash vh1:7e7eb38c910a4e43e7bee2c76282d84b02951cad4942f0e02f921825966e7d0a context_of
-hash vh1:6c6d72130ba2be6a70eaae77d4ed92f46a9ece1f59bd43b2d50b287f462faca3 skeleton_of
-hash vh1:478ecd3884849530cabeaf18d0bdfdd3a01bdb41ac0082a0e013b56e6b2d0501 function_of
-hash vh1:278a6ea1d0fb344eb9c1fa6e98ee706264bad08ce0eaa1c1889c107154bf1659 outline
+hash vh1:3b264611f9f093e41701ca04640c7d5ccf11b0cc0423654a010c44031608268f skeleton_of
+hash vh1:e105ca12139cc01700e6ea7aa8a6a5d62e5bf58c2593c3a8feb5a9171ae4a7f2 function_of
+hash vh1:424fa1ac45085648cb1a5282b9c4eab989ee1cebddf2ed42236fd8177be7876b outline

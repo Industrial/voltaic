@@ -15,26 +15,28 @@ import crate.run.usage
 pub(crate) ts_command : &[String] -> Result () String
 ts_command args =
   parsed = parse_ts_args args
-  Some path = &parsed.input else
-    help = usage!
-    return Err $ format "error: ts needs a .vlt\n\n{help}"
-  shown   = path.display!.to_string!
-  raw     = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
-  source  = voltaic_driver.voltaic_text path raw
-  program = (voltaic_parser.parse_source $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose path (&source) (&failure)) parsed.plain parsed.json)
-  result  = voltaic_ts.print $ &program
-  | &parsed.out is Some target =
-    written = target.display!.to_string!
-    (std.fs.write target (&result.text)).map_err (e -> format "error: cannot write {written}: {e}")
-  | parsed.json                = ()
-  | _                          = print! \-> "{result.text}"
+  | &parsed.input is Some path =
+    shown   = path.display!.to_string!
+    raw     = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
+    source  = voltaic_driver.voltaic_text path raw
+    program = (voltaic_parser.parse_source $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose path (&source) (&failure)) parsed.plain parsed.json)
+    result  = voltaic_ts.print $ &program
+    | &parsed.out is Some target =
+      written = target.display!.to_string!
+      (std.fs.write target (&result.text)).map_err (e -> format "error: cannot write {written}: {e}")
+    | parsed.json                = ()
+    | _                          = std.print "{result.text}"
 
-  | parsed.json =
-    skipped : Vec Value = (result.outcomes.iter!.filter_map (o -> o.reason.as_ref!.map (reason -> crate.diagnostics_json.skipped o.kind (&o.name) reason))).collect!
-    crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec (crate.diagnostics_json.output (&parsed.out) (&result.text)) ("printed", Value.from $ result.printed!) ("not_printed", Value.Array skipped))
-    return Ok ()
-  eprintln "{(ts_summary (&result))}"
-  Ok ()
+    | parsed.json =
+      skipped : Vec Value = (result.outcomes.iter!.filter_map (o -> o.reason.as_ref!.map (reason -> crate.diagnostics_json.skipped o.kind (&o.name) reason))).collect!
+      crate.diagnostics_json.show $ &crate.diagnostics_json.answer Vec.new! (vec (crate.diagnostics_json.output (&parsed.out) (&result.text)) ("printed", Value.from $ result.printed!) ("not_printed", Value.Array skipped))
+      Ok ()
+    | _           =
+      eprintln "{(ts_summary (&result))}"
+      Ok ()
+  | _                          =
+    help = usage!
+    Err $ format "error: ts needs a .vlt\n\n{help}"
 ```
 
 `ts_summary` is that report.
@@ -43,9 +45,9 @@ ts_command args =
 pub(crate) ts_summary : &voltaic_ts.Printed -> String
 ts_summary result =
   out = format "ts: {(.printed result)} printed, {(.skipped result)} not printed"
-  mut it = (&result.outcomes).into_iter ()
+  it = (&result.outcomes).into_iter!
   loop
-    Some outcome = it.next () else break
+    Some outcome = it.next! else break
     | &outcome.reason is Some reason = out.push_str (&format "\n  not printed: {outcome.kind} {outcome.name}: {reason}")
     | &outcome.reason is None        = ()
   out
@@ -64,15 +66,15 @@ pub(crate) data TsArgs
 
 pub(crate) parse_ts_args : &[String] -> Result TsArgs String
 parse_ts_args args =
-  mut input : Option PathBuf = None
-  mut out : Option PathBuf = None
-  mut plain = false
-  mut json = false
-  mut wants_out = false
+  input : Option PathBuf = None
+  out : Option PathBuf = None
+  plain = false
+  json = false
+  wants_out = false
 
-  mut it = args.into_iter ()
+  it = args.into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     | wants_out =
       out       = Some $ PathBuf.from arg
       wants_out = false
@@ -90,10 +92,8 @@ parse_ts_args args =
       | arg.as_str! is path                          =
         input = Some $ PathBuf.from path
 
-  | wants_out =
-    return Err $ String.from "error: --out needs a path"
-
-  Ok (TsArgs input: input out: out plain: plain json: json)
+  | wants_out = Err $ String.from "error: --out needs a path"
+  | _         = Ok (TsArgs input: input out: out plain: plain json: json)
 
 test "reads an input and an output"
   parsed = .expect "should parse" $ parse_ts_args $ &[String.from "a.vlt", String.from "--out", String.from "a.ts"]

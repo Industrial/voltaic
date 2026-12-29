@@ -45,7 +45,7 @@ pub(crate) cargo_check_command : &[String] -> Result () String
 cargo_check_command args =
   parsed      = parse_cargo_check_args args
   cargo       = (cargo_path!).ok_or_else (-> "error: no cargo found. `voltaic cargo-check` runs `cargo check`, so it needs the Rust toolchain on PATH.".to_string!)
-  here        = std.env.current_dir ().map_err (e -> format "error: cannot read the current directory: {e}")
+  here        = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
   shown_cargo = cargo.display!.to_string!
   invoked     = (((Command.new $ &cargo).args (["check", "--message-format=json"])).args (&parsed.forwarded)).output!
   out         = invoked.map_err (e -> format "error: cannot run {shown_cargo}: {e}")
@@ -53,9 +53,9 @@ cargo_check_command args =
   stdout = String.from_utf8_lossy $ &out.stdout
   diagnostics : Vec Diagnostic = Vec.new!
   loose : Vec String           = Vec.new!
-  mut it = stdout.lines!
+  it = stdout.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | compiler_message line (&here) is Some (Reported.Located found) = diagnostics.push found
     | compiler_message line (&here) is Some (Reported.Loose text)    = loose.push text
     | compiler_message line (&here) is None                          = ()
@@ -68,9 +68,9 @@ cargo_check_command args =
   | not diagnostics.is_empty! =
     rendered = voltaic_diag.render (&diagnostics) parsed.plain
     eprintln "{rendered}"
-  mut it = (&loose).into_iter ()
+  it = (&loose).into_iter!
   loop
-    Some text = it.next () else break
+    Some text = it.next! else break
     eprint "{text}"
 
   stderr = String.from_utf8_lossy $ &out.stderr
@@ -78,12 +78,11 @@ cargo_check_command args =
   | _                                         =
     mut it = stderr.lines!
     loop
-      Some line = it.next () else break
+      Some line = it.next! else break
       | not line.starts_with ' ' = eprintln "{line}"
 
-  | out.status.success! =
-    return Ok ()
-  std.process.exit $ out.status.code!.unwrap_or 1
+  | out.status.success! = Ok ()
+  | _                   = std.process.exit $ out.status.code!.unwrap_or 1
 ```
 
 `compiler_message` reads one line of cargo's output. Only an error or warning from the
@@ -96,58 +95,58 @@ has no source line.
 pub(crate) compiler_message : &str -> &Path -> Option Reported
 compiler_message line here =
   value : Value = (serde_json.from_str line).ok!
-  | (~text_at value "reason").as_deref! != Some "compiler-message" =
-    return None
-  message = value.get "message"
-  level   = text_at message "level"
-  | level != "error" and level != "warning" =
-    return None
+  | (~text_at value "reason").as_deref! != Some "compiler-message" = None
+  | _                                                              =
+    message = value.get "message"
+    level   = text_at message "level"
+    | level != "error" and level != "warning" = None
+    | _                                       =
+      primary = ((message.get "spans").and_then (s -> s.as_array!)).and_then (spans -> spans.iter!.find (s -> is_primary s))
+      | primary is Some span =
 
-  primary = ((message.get "spans").and_then (s -> s.as_array!)).and_then (spans -> spans.iter!.find (s -> is_primary s))
-  Some span = primary else
-    said = (text_at message "message").unwrap_or_default!
-    | said.starts_with "aborting due to" or said.ends_with "emitted" =
-      return None
-    rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
-    return Some $ Reported.Loose rendered
+        file = text_at span "file_name"
+        manifest  = ~text_at value "manifest_path"
+        generated = resolve_rust (&file) (manifest.as_deref!.map Path.new) here
+        code      = (message.get "code").and_then (c -> text_at c "code")
+        rustc = RustcMessage
+          path: generated.display!.to_string!
+          line: number_at span "line_start"
+          col: number_at span "column_start"
+          level: level.clone!
+          code: code
+          message: (text_at message "message").unwrap_or_default!
+        help = ~help_of message
 
-  file = text_at span "file_name"
-  manifest  = ~text_at value "manifest_path"
-  generated = resolve_rust (&file) (manifest.as_deref!.map Path.new) here
-  code      = (message.get "code").and_then (c -> text_at c "code")
-  rustc = RustcMessage
-    path: generated.display!.to_string!
-    line: number_at span "line_start"
-    col: number_at span "column_start"
-    level: level.clone!
-    code: code
-    message: (text_at message "message").unwrap_or_default!
-  help = ~help_of message
-
-  | mapped (&rustc) generated here is Some found =
-    mut located = found
-    located.help = help
-    return Some $ Reported.Located located
-
-  start = number_at span "byte_start"
-  end = (number_at span "byte_end").max (start + 1)
-  note =
-    | (map_beside $ &generated).is_file! = Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string!
-    | _                                  = help
-  severity =
-    | level == "warning" = voltaic_diag.Severity.Warning
-    | _                  = voltaic_diag.Severity.Error
-  source = (std.fs.read_to_string $ &generated).unwrap_or_default!
-  Some $ Reported.Located (Diagnostic
-    code: DiagnosticCode.Foreign $ rustc.code.clone!.unwrap_or_else (-> level.clone!)
-    severity: severity
-    message: rustc.message
-    span: (start, end)
-    related: Vec.new!
-    notes: Vec.new!
-    help: note
-    path: shown generated here
-    source: source)
+        | mapped (&rustc) generated here is Some found =
+          mut located = found
+          located.help = help
+          Some $ Reported.Located located
+        | _                                            =
+          start = number_at span "byte_start"
+          end   = (number_at span "byte_end").max (start + 1)
+          note =
+            | (map_beside $ &generated).is_file! = Some $ "this is on a line Voltaic generated, so it has no place in your source".to_string!
+            | _                                  = help
+          severity =
+            | level == "warning" = voltaic_diag.Severity.Warning
+            | _                  = voltaic_diag.Severity.Error
+          source = (std.fs.read_to_string $ &generated).unwrap_or_default!
+          Some $ Reported.Located (Diagnostic
+            code: DiagnosticCode.Foreign $ rustc.code.clone!.unwrap_or_else (-> level.clone!)
+            severity: severity
+            message: rustc.message
+            span: (start, end)
+            related: Vec.new!
+            notes: Vec.new!
+            help: note
+            path: shown generated here
+            source: source)
+      | _                    =
+        said = (text_at message "message").unwrap_or_default!
+        | said.starts_with "aborting due to" or said.ends_with "emitted" =
+          return None
+        rendered = (text_at message "rendered").unwrap_or_else (-> format "{level}: {said}\n")
+        Some $ Reported.Loose rendered
 ```
 
 The helpers read fields of cargo's JSON: a string, a number, whether a span is primary,
@@ -179,17 +178,16 @@ or under the current directory, and `shown` prints a path relative to it.
 pub(crate) resolve_rust : &str -> Option (&Path) -> &Path -> PathBuf
 resolve_rust file manifest here =
   named = Path.new file
-  | named.is_absolute! =
-    return named.to_path_buf!
-
-  | manifest is Some at =
-    mut it = at.ancestors!.into_iter ()
-    loop
-      Some dir = it.next () else break
-      candidate = dir.join named
-      | candidate.is_file! =
-        return candidate
-  here.join named
+  | named.is_absolute! = named.to_path_buf!
+  | _                  =
+    | manifest is Some at =
+      it = at.ancestors!.into_iter!
+      loop
+        Some dir = it.next! else break
+        candidate = dir.join named
+        | candidate.is_file! =
+          return candidate
+    here.join named
 
 mapped : &RustcMessage -> &Path -> &Path -> Option Diagnostic
 mapped message generated here =
@@ -202,22 +200,20 @@ mapped message generated here =
 pub(crate) source_of : &str -> &Path -> &Path -> Option PathBuf
 source_of recorded generated here =
   named = Path.new recorded
-  mut it = generated.ancestors!.skip 1
+  it = generated.ancestors!.skip 1
   loop
-    Some dir = it.next () else break
+    Some dir = it.next! else break
     candidate = dir.join named
     | candidate.is_file! =
       return Some candidate
   candidate = here.join named
-  | candidate.is_file! =
-    return Some candidate
-  None
+  | candidate.is_file! = Some candidate
+  | _                  = None
 
 shown : &Path -> &Path -> String
 shown path here =
-  | path.strip_prefix here is Ok rel =
-    return rel.display!.to_string!
-  path.display!.to_string!
+  | path.strip_prefix here is Ok rel = rel.display!.to_string!
+  | _                                = path.display!.to_string!
 ```
 
 `cargo_path` finds cargo from `CARGO`, beside the verified rustc, or on `PATH`, keeping
@@ -227,7 +223,7 @@ the first candidate that answers `--version` like cargo.
 pub(crate) cargo_path : Option PathBuf
 cargo_path =
   from_env = ((std.env.var_os "CARGO").map PathBuf.from).into_iter!
-  sibling  = (voltaic_driver.rustc_path ().and_then (r -> r.parent!.map (d -> d.join "cargo"))).into_iter!
+  sibling  = (voltaic_driver.rustc_path!.and_then (r -> r.parent!.map (d -> d.join "cargo"))).into_iter!
   from_path = (std.env.var_os "PATH").into_iter!.flat_map (paths ->
     dirs : Vec PathBuf = ((std.env.split_paths $ &paths).map (dir -> dir.join "cargo")).collect!
     dirs)
@@ -235,10 +231,10 @@ cargo_path =
 
 pub(crate) is_real_cargo : &Path -> bool
 is_real_cargo candidate =
-  | not candidate.is_file! =
-    return false
-  probed = ((Command.new candidate).arg "--version").output!
-  probed.is_ok_and (o -> o.status.success! and (String.from_utf8_lossy $ &o.stdout).starts_with "cargo ")
+  | not candidate.is_file! = false
+  | _                      =
+    probed = ((Command.new candidate).arg "--version").output!
+    probed.is_ok_and (o -> o.status.success! and (String.from_utf8_lossy $ &o.stdout).starts_with "cargo ")
 
 test "the plain flag is voltaic's and is not forwarded"
   args   = vec "-p".to_string! "beta".to_string! "--plain".to_string!

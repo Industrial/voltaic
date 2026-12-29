@@ -13,14 +13,15 @@ import std.path.Path
 
 pub(crate) compounded_alike : &Path -> &str -> &str -> bool
 compounded_alike path original migrated =
-  Ok before = voltaic_driver.transpile path original else return false
-  Ok after = voltaic_driver.transpile path migrated else return false
-  compounded (&before) == compounded (&after)
+  | voltaic_driver.transpile path original is Ok before =
+    | voltaic_driver.transpile path migrated is Ok after = compounded (&before) == compounded (&after)
+    | _                                                  = false
+  | _                                                   = false
 
 pub(crate) recorded_alike : &Path -> &str -> &str -> bool
 recorded_alike path recorded migrated =
-  Ok after = voltaic_driver.transpile path migrated else return false
-  compounded recorded == compounded (&after)
+  | voltaic_driver.transpile path migrated is Ok after = compounded recorded == compounded (&after)
+  | _                                                  = false
 
 pub(crate) compounded : &str -> String
 compounded text =
@@ -31,14 +32,15 @@ compound_line : &str -> String
 compound_line line =
   trimmed = line.trim_start!
   indent  = (line.split_at (line.len! - trimmed.len!)).0
-  Some pair = trimmed.split_once " = " else return line.to_string!
-  place = pair.0
-  rest  = pair.1
-  | place.contains ' ' =
-    return line.to_string!
-  ops   = ["+", "-", "*", "/", "%", "^", "&", "|", "<<", ">>"]
-  found = ops.iter!.find_map (op -> compound_with indent place rest op)
-  found.unwrap_or line.to_string!
+  | trimmed.split_once " = " is Some pair =
+    place = pair.0
+    rest  = pair.1
+    | place.contains ' ' = line.to_string!
+    | _                  =
+      ops   = ["+", "-", "*", "/", "%", "^", "&", "|", "<<", ">>"]
+      found = ops.iter!.find_map (op -> compound_with indent place rest op)
+      found.unwrap_or line.to_string!
+  | _                                     = line.to_string!
 
 compound_with : &str -> &str -> &str -> &str -> Option String
 compound_with indent place rest op =
@@ -53,9 +55,9 @@ compound_with indent place rest op =
 pub(crate) regrouped : &str -> Vec String
 regrouped text =
   kept : Vec String = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.trim!.is_empty! or line.trim_start!.starts_with "//" or line == "}}" or line.starts_with "impl " and line.ends_with '{' = ()
     | _                                                                                                                            =
       kept.push line.to_string!

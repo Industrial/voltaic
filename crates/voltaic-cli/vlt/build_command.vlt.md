@@ -15,39 +15,40 @@ import crate.run.usage
 pub(crate) build_command : &[String] -> Result () String
 build_command args =
   parsed = parse_build_args args
-  | crate.migrate_command.sdx_note (&parsed.input) is Some note = return Err note
-  shown = parsed.input.display!.to_string!
-  (twin_clash (&parsed.input) $ &parsed.output)?
-  raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
-  source = voltaic_driver.voltaic_text (&parsed.input) raw
+  | crate.migrate_command.sdx_note (&parsed.input) is Some note = Err note
+  | _                                                           =
+    shown = parsed.input.display!.to_string!
+    (twin_clash (&parsed.input) $ &parsed.output)?
+    raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
+    source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-  program = (voltaic_parser.parse_source $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain parsed.json)
-  written  = crate.skeleton.function_names $ &program
-  analysis = voltaic_driver.analyse_with (&mut program) (&parsed.input) parsed.refine
-  | not analysis.open.is_empty! =
-    return Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals (&parsed.input) (&source) analysis.open.as_slice!) parsed.plain parsed.json
-  exported =
-    | parsed.kani = voltaic_driver.kani (&mut program) parsed.bound
-    | _           = Vec.new!
-  | not exported.is_empty! =
-    return Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals (&parsed.input) (&source) exported.as_slice!) parsed.plain parsed.json
-  warnings = voltaic_driver.lint (&parsed.input) (&source) (Some $ &program)
-  | parsed.json or not warnings.is_empty! = crate.diagnostics_json.warn (&warnings) parsed.plain parsed.json
+    program = (voltaic_parser.parse_source $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain parsed.json)
+    written  = crate.skeleton.function_names $ &program
+    analysis = voltaic_driver.analyse_with (&mut program) (&parsed.input) parsed.refine
+    | not analysis.open.is_empty! = Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals (&parsed.input) (&source) analysis.open.as_slice!) parsed.plain parsed.json
+    | _                           =
+      exported =
+        | parsed.kani = voltaic_driver.kani (&mut program) parsed.bound
+        | _           = Vec.new!
+      | not exported.is_empty! = Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals (&parsed.input) (&source) exported.as_slice!) parsed.plain parsed.json
+      | _                      =
+        warnings = voltaic_driver.lint (&parsed.input) (&source) (Some $ &program)
+        | parsed.json or not warnings.is_empty! = crate.diagnostics_json.warn (&warnings) parsed.plain parsed.json
 
-  (crate.explain_command.write_skeleton (&parsed.output) (&program) (&source) (&parsed.input) written.as_slice!)?
-  | parsed.verifiable = voltaic_driver.verifiable $ &mut program
+        (crate.explain_command.write_skeleton (&parsed.output) (&program) (&source) (&parsed.input) written.as_slice!)?
+        | parsed.verifiable = voltaic_driver.verifiable $ &mut program
 
-  scope = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  emitted = voltaic_emit.emit_with_map (&program) (&source) (&shown)
-  drop scope
+        scope = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+        emitted = voltaic_emit.emit_with_map (&program) (&source) (&shown)
+        drop scope
 
-  out_shown = parsed.output.display!.to_string!
-  ((std.fs.write (&parsed.output) (&emitted.0)).map_err (e -> format "error: cannot write {out_shown}: {e}"))?
+        out_shown = parsed.output.display!.to_string!
+        ((std.fs.write (&parsed.output) (&emitted.0)).map_err (e -> format "error: cannot write {out_shown}: {e}"))?
 
-  sidecar = map_path $ &parsed.output
-  sidecar_shown = sidecar.display!.to_string!
-  ((std.fs.write (&sidecar) (voltaic_diag.render_map $ &emitted.1)).map_err (e -> format "error: cannot write {sidecar_shown}: {e}"))?
-  Ok ()
+        sidecar = map_path $ &parsed.output
+        sidecar_shown = sidecar.display!.to_string!
+        ((std.fs.write (&sidecar) (voltaic_diag.render_map $ &emitted.1)).map_err (e -> format "error: cannot write {sidecar_shown}: {e}"))?
+        Ok ()
 ```
 
 `BuildArgs` is the parsed command line. `twin_clash` refuses to build a `.vlt` to the
@@ -69,24 +70,23 @@ pub(crate) data BuildArgs
 
 pub(crate) twin_clash : &Path -> &Path -> Result () String
 twin_clash input output =
-  | output != default_output input =
-    return Ok ()
-  Some twin = voltaic_driver.literate_twin input else return Ok ()
-  shown      = input.display!
-  twin_shown = twin.display!
-  out_shown  = output.display!
-  Err $ format "error: {shown} and {twin_shown} would both be built to {out_shown}; rename one of them, or pass -o"
+  | output != default_output input = Ok ()
+  | _                              =
+    | voltaic_driver.literate_twin input is Some twin =
+      shown      = input.display!
+      twin_shown = twin.display!
+      out_shown  = output.display!
+      Err $ format "error: {shown} and {twin_shown} would both be built to {out_shown}; rename one of them, or pass -o"
+    | _                                               = Ok ()
 
 pub(crate) default_output : &Path -> PathBuf
 default_output input =
-  | voltaic_driver.is_literate input =
-    return voltaic_driver.replace_suffix input "vrs"
-
-  | input.extension!.is_some_and (e -> e == "vlt" or e == "sdx") =
-    return input.with_extension "vrs"
-  mut name = input.as_os_str!.to_os_string!
-  name.push ".vrs"
-  PathBuf.from name
+  | voltaic_driver.is_literate input                             = voltaic_driver.replace_suffix input "vrs"
+  | input.extension!.is_some_and (e -> e == "vlt" or e == "sdx") = input.with_extension "vrs"
+  | _                                                            =
+    mut name = input.as_os_str!.to_os_string!
+    name.push ".vrs"
+    PathBuf.from name
 
 test "maps vlt to vrs"
   assert_eq (default_output $ Path.new "main.vlt") (PathBuf.from "main.vrs")
@@ -174,19 +174,20 @@ parse_build_args args =
         return Err $ format "error: unexpected second input `{path}`"
       input = Some $ PathBuf.from path
       i += 1
-  Some resolved = input else
+  | input is Some resolved =
+    out = output.unwrap_or_else (-> default_output $ &resolved)
+    Ok (BuildArgs
+      input: resolved
+      output: out
+      plain: plain
+      verifiable: verifiable
+      refine: refine
+      kani: kani
+      json: json
+      bound: bound)
+  | _                      =
     help = usage!
-    return Err $ format "error: no input file\n\n{help}"
-  out = output.unwrap_or_else (-> default_output $ &resolved)
-  Ok (BuildArgs
-    input: resolved
-    output: out
-    plain: plain
-    verifiable: verifiable
-    refine: refine
-    kani: kani
-    json: json
-    bound: bound)
+    Err $ format "error: no input file\n\n{help}"
 
 test "rejects an unknown flag"
   args = ["--nope".to_string!]
@@ -211,9 +212,9 @@ test "rejects a dangling output flag"
 test "accepts the plain flag before or after the input"
   before = ["--plain".to_string!, "a.vlt".to_string!]
   after  = ["a.vlt".to_string!, "--plain".to_string!]
-  mut it = [before, after].into_iter ()
+  it = [before, after].into_iter!
   loop
-    Some args = it.next () else break
+    Some args = it.next! else break
     parsed = .expect "should parse" $ parse_build_args $ &args
     assert parsed.plain
     assert_eq parsed.input.to_str! (Some "a.vlt")

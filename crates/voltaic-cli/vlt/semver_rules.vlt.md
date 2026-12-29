@@ -39,9 +39,9 @@ bump_of text =
   | _               = None
 
 test "a bump reads back as itself"
-  mut it = [Bump.Nothing, Bump.Patch, Bump.Minor, Bump.Major].into_iter ()
+  it = [Bump.Nothing, Bump.Patch, Bump.Minor, Bump.Major].into_iter!
   loop
-    Some bump = it.next () else break
+    Some bump = it.next! else break
     assert_eq (bump_of $ bump_word bump) (Some bump)
 
 test "the bumps are ordered"
@@ -85,15 +85,15 @@ pub(crate) compare_sets : &[(String, Interface)] -> &[(String, Interface)] -> Re
 compare_sets before after =
   empty = Interface.default!
   files : Vec String = (before.iter!.map (p -> p.0.clone!)).collect!
-  mut later = after.iter!
+  later = after.iter!
   loop
-    Some pair = later.next () else break
+    Some pair = later.next! else break
     | not files.contains (&pair.0) = files.push pair.0.clone!
   files.sort!
   mut out = Vec.new!
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some file = it.next () else break
+    Some file = it.next! else break
     was = (before.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
     now = (after.iter!.find (p -> &p.0 == file)).map_or (&empty) (p -> &p.1)
     | was.version is Some old and now.version is Some new and old.0 != new.0 =
@@ -136,15 +136,15 @@ renamed parameter alone asks for no release
 judgements : &str -> &Interface -> &Interface -> Vec Finding
 judgements file was now =
   out = Vec.new!
-  mut it = was.sidecar.published.iter!
+  it = was.sidecar.published.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | now.sidecar.find (&row.name) is None                                          = out.push (finding Bump.Major "definition removed" file (&row.name) (&row.judgement) "")
     | now.sidecar.find (&row.name) is Some held and held.judgement != row.judgement = out.extend (judgement_changes file (&row.name) (&row.judgement) $ &held.judgement)
     | _                                                                             = ()
-  mut added = now.sidecar.published.iter!
+  added = now.sidecar.published.iter!
   loop
-    Some row = added.next () else break
+    Some row = added.next! else break
     | (was.sidecar.find (&row.name)).is_none! = out.push (finding Bump.Minor "definition added" file (&row.name) "" $ &row.judgement)
   out
 
@@ -155,34 +155,34 @@ judgement_changes file name before after =
   out = Vec.new!
   | arity (&was.ty) != arity (&now.ty) or was.modes.len! != now.modes.len! =
     out.push (finding Bump.Major "parameter added or removed" file name before after)
-    return out
+    out
+  | _                                                                      =
+    | was.ty != now.ty = out.push (finding Bump.Major "type text changed" file name before after)
 
-  | was.ty != now.ty = out.push (finding Bump.Major "type text changed" file name before after)
+    gained = now.row.iter!.any (e -> not was.row.contains e) or now.needs.iter!.any (e -> not was.needs.contains e)
+    lost = was.row.iter!.any (e -> not now.row.contains e) or was.needs.iter!.any (e -> not now.needs.contains e)
+    | gained = out.push (finding Bump.Major "effect gained" file name before after)
 
-  gained = now.row.iter!.any (e -> not was.row.contains e) or now.needs.iter!.any (e -> not was.needs.contains e)
-  lost = was.row.iter!.any (e -> not now.row.contains e) or was.needs.iter!.any (e -> not now.needs.contains e)
-  | gained = out.push (finding Bump.Major "effect gained" file name before after)
+    | lost = out.push (finding Bump.Minor "effect lost" file name before after)
+    more = false
+    less = false
+    i    = 0
+    loop
+      | i >= was.modes.len! =
+        break
+      before_rank = mode_rank $ &was.modes[i].1
+      after_rank  = mode_rank $ &now.modes[i].1
+      | after_rank > before_rank =
+        more = true
+      | after_rank < before_rank =
+        less = true
+      i += 1
+    | more = out.push (finding Bump.Major "a parameter's mode asks for more" file name before after)
 
-  | lost = out.push (finding Bump.Minor "effect lost" file name before after)
-  more = false
-  less = false
-  i    = 0
-  loop
-    | i >= was.modes.len! =
-      break
-    before_rank = mode_rank $ &was.modes[i].1
-    after_rank  = mode_rank $ &now.modes[i].1
-    | after_rank > before_rank =
-      more = true
-    | after_rank < before_rank =
-      less = true
-    i += 1
-  | more = out.push (finding Bump.Major "a parameter's mode asks for more" file name before after)
+    | less = out.push (finding Bump.Minor "a parameter's mode asks for less" file name before after)
 
-  | less = out.push (finding Bump.Minor "a parameter's mode asks for less" file name before after)
-
-  | out.is_empty! = out.push (finding Bump.Nothing "parameter renamed only" file name before after)
-  out
+    | out.is_empty! = out.push (finding Bump.Nothing "parameter renamed only" file name before after)
+    out
 
 mode_rank : &str -> u8
 mode_rank mode =
@@ -243,20 +243,19 @@ fields come with the type, which is an addition.
 members : &str -> &Interface -> &Interface -> Vec Finding
 members file was now =
   out = Vec.new!
-  mut it = was.sidecar.members.iter!
+  it = was.sidecar.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     shown = format "{m.owner}.{m.name}"
     | now.sidecar.member (&m.owner) (&m.name) is None and m.is_field                       = out.push (finding Bump.Major "field removed" file (&shown) "field" "")
     | now.sidecar.member (&m.owner) (&m.name) is None                                      = out.push (finding Bump.Major "method removed" file (&shown) "method" "")
     | now.sidecar.member (&m.owner) (&m.name) is Some held and held.is_field != m.is_field = out.push (finding Bump.Major "field removed" file (&shown) (kind_of m.is_field) $ kind_of held.is_field)
     | _                                                                                    = ()
-  mut added = now.sidecar.members.iter!
+  added = now.sidecar.members.iter!
   loop
-    Some m = added.next () else break
+    Some m = added.next! else break
     shown = format "{m.owner}.{m.name}"
-    | (was.sidecar.member (&m.owner) (&m.name)).is_some! =
-      continue
+    | (was.sidecar.member (&m.owner) (&m.name)).is_some! = ()
     | m.is_field and was.sidecar.declares (&m.owner)     = out.push (finding Bump.Major "field added to a record" file (&shown) "" "field")
     | m.is_field                                         = out.push (finding Bump.Minor "definition added" file (&shown) "" "field")
     | _                                                  = out.push (finding Bump.Minor "method added" file (&shown) "" "method")
@@ -276,20 +275,19 @@ an added instance as minor and a removed one as major.
 variants : &str -> &Interface -> &Interface -> Vec Finding
 variants file was now =
   out = Vec.new!
-  mut it = was.variants.iter!
+  it = was.variants.iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     shown = format "{v.0}.{v.1}"
     held  = now.variants.iter!.find (w -> w.0 == v.0 and w.1 == v.1)
     | held is None                  = out.push (finding Bump.Major "variant removed" file (&shown) (&v.2.to_string!) "")
     | held is Some w and w.2 != v.2 = out.push (finding Bump.Major "variant arity changed" file (&shown) (&v.2.to_string!) $ &w.2.to_string!)
     | _                             = ()
-  mut added = now.variants.iter!
+  added = now.variants.iter!
   loop
-    Some v = added.next () else break
+    Some v = added.next! else break
     shown = format "{v.0}.{v.1}"
-    | was.variants.iter!.any (w -> w.0 == v.0 and w.1 == v.1) =
-      continue
+    | was.variants.iter!.any (w -> w.0 == v.0 and w.1 == v.1) = ()
     | was.variants.iter!.any (w -> w.0 == v.0)                = out.push (finding Bump.Major "variant added" file (&shown) "" $ &v.2.to_string!)
     | _                                                       = out.push (finding Bump.Minor "definition added" file (&shown) "" $ &v.2.to_string!)
   out
@@ -297,13 +295,13 @@ variants file was now =
 instances : &str -> &Interface -> &Interface -> Vec Finding
 instances file was now =
   out = Vec.new!
-  mut it = was.instances.iter!
+  it = was.instances.iter!
   loop
-    Some i = it.next () else break
+    Some i = it.next! else break
     | not now.instances.contains i = out.push (finding Bump.Major "instance removed" file (&format "instance {i}") "" "")
-  mut added = now.instances.iter!
+  added = now.instances.iter!
   loop
-    Some i = added.next () else break
+    Some i = added.next! else break
     | not was.instances.contains i = out.push (finding Bump.Minor "instance added" file (&format "instance {i}") "" "")
   out
 ```
@@ -316,18 +314,18 @@ requirement has a default, so an added one is read as having none, which is majo
 requirements : &str -> &Interface -> &Interface -> Vec Finding
 requirements file was now =
   out = Vec.new!
-  mut it = was.sidecar.requirements.iter!
+  it = was.sidecar.requirements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     shown  = format "{r.class_name}.{r.name}"
     before = r.signature.clone!.unwrap_or_default!
     held   = now.sidecar.requirements.iter!.find (q -> q.class_name == r.class_name and q.name == r.name)
     | held is None                                  = out.push (finding Bump.Major "class requirement removed" file (&shown) (&before) "")
     | held is Some q and q.signature != r.signature = out.push (finding Bump.Major "requirement signature changed" file (&shown) (&before) $ &q.signature.clone!.unwrap_or_default!)
     | _                                             = ()
-  mut added = now.sidecar.requirements.iter!
+  added = now.sidecar.requirements.iter!
   loop
-    Some r = added.next () else break
+    Some r = added.next! else break
     | not was.sidecar.requirements.iter!.any (q -> q.class_name == r.class_name and q.name == r.name) = out.push (finding Bump.Major "class requirement added" file (&format "{r.class_name}.{r.name}") "" $ &r.signature.clone!.unwrap_or_default!)
   out
 ```
@@ -340,17 +338,17 @@ solver's, and until it is asked an undecided change is major, as doc 143 §2.1 s
 refinements : &str -> &Interface -> &Interface -> Vec Finding
 refinements file was now =
   out = Vec.new!
-  mut it = was.sidecar.refinements.iter!
+  it = was.sidecar.refinements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     held = now.sidecar.refinements.iter!.find (q -> q.type_name == r.type_name)
     | held is None                                                      = out.push (finding Bump.Major "definition removed" file (&r.type_name) (&r.predicate) "")
     | held is Some q and spaced (&q.predicate) != spaced (&r.predicate) = out.push (finding Bump.Major "refinement predicate changed" file (&r.type_name) (&r.predicate) $ &q.predicate)
     | held is Some q and q.check != r.check                             = out.push (finding Bump.Major "refinement check changed" file (&r.type_name) (&r.check) $ &q.check)
     | _                                                                 = ()
-  mut added = now.sidecar.refinements.iter!
+  added = now.sidecar.refinements.iter!
   loop
-    Some r = added.next () else break
+    Some r = added.next! else break
     | not was.sidecar.refinements.iter!.any (q -> q.type_name == r.type_name) = out.push (finding Bump.Minor "definition added" file (&r.type_name) "" $ &r.predicate)
   out
 
@@ -367,9 +365,9 @@ precondition or adding a postcondition is minor, and any other change is major.
 contracts : &str -> &Interface -> &Interface -> Vec Finding
 contracts file was now =
   out = Vec.new!
-  mut it = (compare (&was.sidecar) (&now.sidecar)).into_iter ()
+  it = (compare (&was.sidecar) (&now.sidecar)).into_iter!
   loop
-    Some change = it.next () else break
+    Some change = it.next! else break
     | &change is Change.Contract { name, clause, before, after, breaking, .. } and *breaking = out.push (finding Bump.Major "contract changed" file (&format "{name} {clause}") before after)
     | &change is Change.Contract { name, clause, before, after, .. }                         = out.push (finding Bump.Minor "requires dropped or ensures added" file (&format "{name} {clause}") before after)
     | _                                                                                      = ()
@@ -387,31 +385,31 @@ hashes moved into it, says nothing about behaviour, so no hash is compared.
 markers : &str -> &str -> &[String] -> &[String] -> Vec Finding
 markers file marker was now =
   out = Vec.new!
-  mut it = was.iter!
+  it = was.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     | not now.contains name = out.push (finding Bump.Major "`@lazy`, `@export` or `macro` changed" file name marker "")
-  mut added = now.iter!
+  added = now.iter!
   loop
-    Some name = added.next () else break
+    Some name = added.next! else break
     | not was.contains name = out.push (finding Bump.Major "`@lazy`, `@export` or `macro` changed" file name "" marker)
   out
 
 hashes : &str -> &Interface -> &Interface -> Vec Finding
 hashes file was now =
   out = Vec.new!
-  | was.hashes.is_empty! or now.hashes.is_empty! =
-    return out
-  mut it = was.hashes.iter!
-  loop
-    Some pair = it.next () else break
-    held = now.hashes.iter!.find (h -> h.0 == pair.0)
-    | held is None                     = out.push (finding Bump.Patch "hash moved" file (&pair.0) (&pair.1) "")
-    | held is Some h and h.1 != pair.1 = out.push (finding Bump.Patch "hash moved" file (&pair.0) (&pair.1) $ &h.1)
-    | _                                = ()
-  mut added = now.hashes.iter!
-  loop
-    Some pair = added.next () else break
-    | not was.hashes.iter!.any (h -> h.0 == pair.0) = out.push (finding Bump.Patch "hash moved" file (&pair.0) "" $ &pair.1)
-  out
+  | was.hashes.is_empty! or now.hashes.is_empty! = out
+  | _                                            =
+    it = was.hashes.iter!
+    loop
+      Some pair = it.next! else break
+      held = now.hashes.iter!.find (h -> h.0 == pair.0)
+      | held is None                     = out.push (finding Bump.Patch "hash moved" file (&pair.0) (&pair.1) "")
+      | held is Some h and h.1 != pair.1 = out.push (finding Bump.Patch "hash moved" file (&pair.0) (&pair.1) $ &h.1)
+      | _                                = ()
+    added = now.hashes.iter!
+    loop
+      Some pair = added.next! else break
+      | not was.hashes.iter!.any (h -> h.0 == pair.0) = out.push (finding Bump.Patch "hash moved" file (&pair.0) "" $ &pair.1)
+    out
 ```

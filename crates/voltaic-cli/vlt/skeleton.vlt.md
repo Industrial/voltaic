@@ -68,9 +68,9 @@ writes `Owner::name` for a member.
 pub(crate) function_names : &Program -> Vec String
 function_names program =
   names = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f = names.push (qualified f None)
   names
 
@@ -79,19 +79,19 @@ context_of program source at written =
   imported = voltaic_driver.dependency_signatures program at
   known    = voltaic_lattice.collect_with program (&imported)
   defined  = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           = defined.push (qualified f None)
     | item is Item.Instance block =
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = defined.push (qualified f $ Some $ &block.target.head.text)
     | item is Item.Extern block   =
-      mut it1 = block.decls.iter!
+      it1 = block.decls.iter!
       loop
-        Some f = it1.next () else break
+        Some f = it1.next! else break
         defined.push f.name.text.clone!
     | _                           = ()
   members = ((known.members.iter!.chain known.foreign.iter!).map (m -> m.name.clone!)).collect! : Vec String
@@ -122,14 +122,14 @@ pub(crate) skeleton_of : &Program -> &str -> &Path -> String -> &[String] -> Val
 skeleton_of program source at shown written =
   context       = context_of program source at written
   mut functions = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           = functions.push (function_of f None context $ shown)
     | item is Item.Instance block =
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = functions.push (function_of f (Some $ &block.target.head.text) context $ shown)
     | _                           = ()
   document = Map.new!
@@ -154,9 +154,9 @@ function_of f target context shown =
     block_into only context scope $ &mut body
   | _                                                                                               =
     mut arms = Vec.new!
-    mut it = f.clauses.iter!
+    it = f.clauses.iter!
     loop
-      Some clause = it.next () else break
+      Some clause = it.next! else break
       mut inner = scope.clone!
       inner.arguments.extend (binders_of $ &clause.patterns)
       mut nodes = Vec.new!
@@ -165,9 +165,9 @@ function_of f target context shown =
         block_into block context (&mut inner) $ &mut nodes
         arms.push (arm clause.span nodes context)
       | &clause.body is ClauseBody.Guarded rows =
-        mut it1 = rows.iter!
+        it1 = rows.iter!
         loop
-          Some row = it1.next () else break
+          Some row = it1.next! else break
           mut guarded = nodes.clone!
           mut again   = inner.clone!
           guard_into row context (&mut again) $ &mut guarded
@@ -183,28 +183,27 @@ origin_of : &str -> Span -> &Context -> Option Value
 origin_of name at context =
   copied   = name.starts_with "__vlt_"
   imported = at.1 > context.source.len!
-  | not copied and not imported =
-    return None
-  origin = Map.new!
-  held =
-    | copied = template_of name context
-    | _      = name.to_string!
-  put (&mut origin) "template" $ Value.String $ held.clone!
-  | copied = put (&mut origin) "instance" $ Value.String $ name["__vlt_".len! + held.len! + 1..name.len!].to_string!
-  from =
-    | (context.imports.iter!.find (pair -> pair.1 == held)).map (pair -> pair.0.clone!) is Some path = path
-    | _                                                                                              = "local".to_string!
-  put (&mut origin) "from" $ Value.String from
-  Some $ Value.Object origin
+  | not copied and not imported = None
+  | _                           =
+    origin = Map.new!
+    held =
+      | copied = template_of name context
+      | _      = name.to_string!
+    put (&mut origin) "template" $ Value.String $ held.clone!
+    | copied = put (&mut origin) "instance" $ Value.String $ name["__vlt_".len! + held.len! + 1..name.len!].to_string!
+    from =
+      | (context.imports.iter!.find (pair -> pair.1 == held)).map (pair -> pair.0.clone!) is Some path = path
+      | _                                                                                              = "local".to_string!
+    put (&mut origin) "from" $ Value.String from
+    Some $ Value.Object origin
 
 template_of : &str -> &Context -> Option String
 template_of name context =
   best : Option String = None
-  mut it = (context.defined.iter!.chain context.written.iter!).chain (context.imports.iter!.map (pair -> &pair.1))
+  it = (context.defined.iter!.chain context.written.iter!).chain (context.imports.iter!.map (pair -> &pair.1))
   loop
-    Some candidate = it.next () else break
-    | candidate.starts_with "__vlt_" or not name.starts_with (&format "__vlt_{candidate}_") =
-      continue
+    Some candidate = it.next! else break
+    | candidate.starts_with "__vlt_" or not name.starts_with (&format "__vlt_{candidate}_") = ()
     | best.as_ref!.is_none_or (b -> b.len! < candidate.len!)                                =
       best = Some $ candidate.clone!
   best
@@ -216,15 +215,15 @@ and span, a field, and a list of strings.
 ```voltaic
 params_of : &FnDecl -> Vec String
 params_of f =
-  Some first = f.clauses.first! else return Vec.new!
-  binders_of $ first.patterns.as_slice!
+  | f.clauses.first! is Some first = binders_of $ first.patterns.as_slice!
+  | _                              = Vec.new!
 
 binders_of : &[voltaic_ast.Pattern] -> Vec String
 binders_of patterns =
   names = Vec.new!
-  mut it = patterns.iter!
+  it = patterns.iter!
   loop
-    Some pattern = it.next () else break
+    Some pattern = it.next! else break
     names.extend pattern.binders!
   names
 
@@ -258,16 +257,16 @@ of nodes.
 ```voltaic
 wheres_into : &[Stmt] -> &Context -> &mut Scope -> &mut Vec Value -> ()
 wheres_into wheres context scope out =
-  mut it = wheres.iter!
+  it = wheres.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     expr_into (&stmt.expr) context scope out
 
 block_into : &Block -> &Context -> &mut Scope -> &mut Vec Value -> ()
 block_into block context scope out =
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     expr_into (&stmt.expr) context scope out
 
 scoped_block : &Block -> &Context -> &Scope -> Vec Value
@@ -292,9 +291,9 @@ guard_into row context scope out =
 
 condition_into : &Condition -> &Context -> &mut Scope -> &mut Vec Value -> ()
 condition_into condition context scope out =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr e                          = expr_into e context scope out
     | operand is ConditionOperand.Pattern { pattern, source, .. } =
       expr_into source context scope out
@@ -309,9 +308,9 @@ nodes_of e context scope =
 
 each_into : &[Expr] -> &Context -> &mut Scope -> &mut Vec Value -> ()
 each_into items context scope out =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     expr_into item context scope out
 
 arguments_of : &[Expr] -> &Context -> &Scope -> Value
@@ -334,42 +333,42 @@ call_into callee args at context scope out =
     | callee is Expr.Path { text, .. } = Some $ text.clone!
     | callee is Expr.Ident i           = Some $ i.text.clone!
     | _                                = None
-  | &named is Some text and is_constructor text =
-    return each_into args context scope out
-
-  mut call = node "call" at context
-  | callee is Expr.MethodRef { name, .. } and not args.is_empty! =
-    last = args.len! - 1
-    put call "callee" $ Value.String $ name.text.clone!
-    put call "via" $ Value.String $ "method".to_string!
-    put call "resolved" $ Value.Bool $ context.members.contains (&name.text)
-    put call "receiver" $ Value.Array $ nodes_of (&args[last]) context scope
-    put call "arguments" $ arguments_of (&args[0..last]) context scope
-    out.push (Value.Object call)
-    return ()
-
-  | &named is Some text and (scope.arguments.contains text or scope.values.contains text) =
-    via =
-      | scope.arguments.contains text = "argument"
-      | _                             = "value"
-    put call "callee" Value.Null
-    put call "via" $ Value.String $ via.to_string!
-    put call "resolved" $ Value.Bool false
-    put call "through" $ Value.String $ text.clone!
-  | &named is Some text                                                                   =
-    put call "callee" $ Value.String $ text.clone!
-    put call "via" $ Value.String $ "direct".to_string!
-    put call "resolved" $ Value.Bool $ context.resolves text or scope.functions.contains text
-    | context.path_of text is Some path = put call "path" $ Value.String path
-    copied = text.starts_with "__vlt_"
-    | copied and origin_of text (0, 0) context is Some origin = put call "instance" origin
-  | _                                                                                     =
-    put call "callee" Value.Null
-    put call "via" $ Value.String $ "value".to_string!
-    put call "resolved" $ Value.Bool false
-    put call "target" $ Value.Array $ nodes_of callee context scope
-  put call "arguments" $ arguments_of args context scope
-  out.push (Value.Object call)
+  | &named is Some text and is_constructor text = each_into args context scope out
+  | _                                           =
+    mut call = node "call" at context
+    | callee is Expr.MethodRef { name, .. } and not args.is_empty! =
+      last = args.len! - 1
+      put call "callee" $ Value.String $ name.text.clone!
+      put call "via" $ Value.String $ "method".to_string!
+      put call "resolved" $ Value.Bool $ context.members.contains (&name.text)
+      put call "receiver" $ Value.Array $ nodes_of (&args[last]) context scope
+      put call "arguments" $ arguments_of (&args[0..last]) context scope
+      out.push (Value.Object call)
+      ()
+    | _                                                            =
+      | &named is Some text and (scope.arguments.contains text or scope.values.contains text) =
+        via =
+          | scope.arguments.contains text = "argument"
+          | _                             = "value"
+        put call "callee" Value.Null
+        put call "via" $ Value.String $ via.to_string!
+        put call "resolved" $ Value.Bool false
+        put call "through" $ Value.String $ text.clone!
+      | &named is Some text                                                                   =
+        put call "callee" $ Value.String $ text.clone!
+        put call "via" $ Value.String $ "direct".to_string!
+        put call "resolved" $ Value.Bool $ context.resolves text or scope.functions.contains text
+        | context.path_of text is Some path = put call "path" $ Value.String path
+        copied = text.starts_with "__vlt_"
+        | copied and origin_of text (0, 0) context is Some origin = put call "instance" origin
+      | _                                                                                     =
+        put call "callee" Value.Null
+        put call "via" $ Value.String $ "value".to_string!
+        put call "resolved" $ Value.Bool false
+        put call "target" $ Value.Array $ nodes_of callee context scope
+      put call "arguments" $ arguments_of args context scope
+      out.push (Value.Object call)
+      ()
 ```
 
 `unknown_into` records a construct the skeleton does not describe, with the reason, and
@@ -460,9 +459,9 @@ expr_into e context scope out =
   | e is Expr.Case { scrutinee, arms, span }                                                                                                                                    =
     tested = nodes_of scrutinee context scope
     taken  = Vec.new!
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some one = it.next () else break
+      Some one = it.next! else break
       mut inner = scope.clone!
       inner.values.extend one.pattern.binders!
       mut nodes = Vec.new!
@@ -472,9 +471,9 @@ expr_into e context scope out =
     branch_into tested taken (*span) context out
   | e is Expr.Ladder { rows, span }                                                                                                                                             =
     taken = Vec.new!
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       mut inner = scope.clone!
       mut nodes = Vec.new!
       guard_into row context (&mut inner) $ &mut nodes
@@ -489,9 +488,9 @@ expr_into e context scope out =
   | e is Expr.Comprehension { element, qualifiers, span, .. }                                                                                                                   =
     inner    = scope.clone!
     mut from = Vec.new!
-    mut it = qualifiers.iter!
+    it = qualifiers.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, source } =
         expr_into source context (&mut inner) $ from
         inner.values.extend pattern.binders!
@@ -544,18 +543,18 @@ expr_into e context scope out =
   | e is Expr.Paren { inner, .. } or Expr.Is { inner, .. } or Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. } or Expr.ModeAscribe { inner, .. } or Expr.Try { inner, .. } = expr_into inner context scope out
   | e is Expr.Quantity { value, .. }                                                                                                                                            = expr_into value context scope out
   | e is Expr.StrInterp { parts, .. }                                                                                                                                           =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = expr_into expr context scope out
   | e is Expr.Tuple { items, .. } or Expr.List { items, .. }                                                                                                                    = each_into items.as_slice! context scope out
   | e is Expr.ArrayRepeat { value, count, .. }                                                                                                                                  =
     expr_into value context scope out
     expr_into count context scope out
   | e is Expr.Record { fields, base, .. }                                                                                                                                       =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | &field.value is Some value = expr_into value context scope out
     | base is Some spread = expr_into spread context scope out
   | e is Expr.Section { section, .. }                                                                                                                                           =
@@ -586,22 +585,24 @@ outline function =
 
 placed : &Value -> String
 placed held =
-  Some at = held.get "span" else return String.new!
-  Some line = (at.get "line").and_then Value.as_u64 else return "  (elsewhere)".to_string!
-  column = ((at.get "column").and_then Value.as_u64).unwrap_or 0
-  format "  {line}:{column}"
+  | held.get "span" is Some at =
+    | (at.get "line").and_then Value.as_u64 is Some line =
+      column = ((at.get "column").and_then Value.as_u64).unwrap_or 0
+      format "  {line}:{column}"
+    | _                                                  = "  (elsewhere)".to_string!
+  | _                          = String.new!
 
 lines_of : &[Value] -> usize -> &mut String -> ()
 lines_of nodes depth out =
   indent = "  ".repeat depth
-  mut it = nodes.iter!
+  it = nodes.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     kind = ((one.get "kind").and_then Value.as_str).unwrap_or "?"
     out.push_str (&format "{indent}{kind}{(described one)}{(placed one)}\n")
-    mut it1 = ["condition", "source", "receiver", "target", "value", "body"].iter!
+    it1 = ["condition", "source", "receiver", "target", "value", "body"].iter!
     loop
-      Some key = it1.next () else break
+      Some key = it1.next! else break
       | (one.get key).and_then Value.as_array is Some inner and not inner.is_empty! =
         out.push_str (&format "{indent}  {key}:\n")
         lines_of inner.as_slice! (depth + 2) out
@@ -631,8 +632,8 @@ described_origin origin =
 
 texts : &Value -> &str -> Vec String
 texts one key =
-  Some held = (one.get key).and_then Value.as_array else return Vec.new!
-  ((held.iter!.filter_map Value.as_str).map str.to_string).collect!
+  | (one.get key).and_then Value.as_array is Some held = ((held.iter!.filter_map Value.as_str).map str.to_string).collect!
+  | _                                                  = Vec.new!
 
 described : &Value -> String
 described one =

@@ -93,7 +93,7 @@ sig_import args =
     | _                   =
       files.push (PathBuf.from arg)
       index += 1
-  here = std.env.current_dir ().map_err (e -> format "error: cannot read the current directory: {e}")
+  here = std.env.current_dir!.map_err (e -> format "error: cannot read the current directory: {e}")
   root = voltaic_driver.lock_root $ &here
   target =
     | &out is Some chosen = chosen.clone!
@@ -101,20 +101,21 @@ sig_import args =
     | _                   =
       return Err $ "error: no Cargo.lock above the current directory, so there is no target/ to cache signatures in; pass `--out <dir>`".to_string!
   ((std.fs.create_dir_all $ &target).map_err (e -> format "error: cannot create {(.display target)}: {e}"))?
-  | std_only =
+  | std_only            =
     chosen =
       | std_dir.is_some! = std_dir
       | _                = std_json_dir!
-    Some dir = chosen else return Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
-    written = import_std (&dir) (&target) plain
-    print "{written}"
-    return Ok ()
-
-  | not files.is_empty! =
-    return ~convert_files files.as_slice! (&target) plain
-  Some at = root else return Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
-  | with_std = default_std (&target) plain
-  ~import_locked (&at) (&target) plain
+    | chosen is Some dir =
+      written = import_std (&dir) (&target) plain
+      print "{written}"
+      Ok ()
+    | _                  = Err $ "error: `sig --import --std` reads the `rust-docs-json` component of the nightly the devenv shell pins (VOLTAIC_RUSTDOC_TOOLCHAIN), or the directory you name: `--std <dir>` holding core.json, alloc.json and std.json. The import is optional: without it a call into the standard library stays unresolved.".to_string!
+  | not files.is_empty! = ~convert_files files.as_slice! (&target) plain
+  | _                   =
+    | root is Some at =
+      | with_std = default_std (&target) plain
+      ~import_locked (&at) (&target) plain
+    | _               = Err $ "error: no Cargo.lock above the current directory, so there are no dependencies to import".to_string!
 ```
 
 `convert_files` converts the files named, and reports how many were refused.
@@ -123,9 +124,9 @@ sig_import args =
 convert_files : &[PathBuf] -> &Path -> bool -> Result () String
 convert_files files target plain =
   refused = 0
-  mut it = files.iter!
+  it = files.iter!
   loop
-    Some json = it.next () else break
+    Some json = it.next! else break
     | convert_one json target plain is Ok written  = print "{written}"
     | convert_one json target plain is Err message =
       eprintln "{message}"
@@ -147,52 +148,51 @@ import_locked root target plain =
   packages = voltaic_driver.locked_packages $ &lock
   cached = 0
   missing : Vec voltaic_driver.Locked = Vec.new!
-  mut it = packages.into_iter ()
+  it = packages.into_iter!
   loop
-    Some package = it.next () else break
-    | not package.direct or package.local and voltaic_driver.publishes_sidecars root (&package.name) =
-      continue
-
-    | (target.join (voltaic_driver.sig_file (&package.name) (&package.version))).is_file! =
+    Some package = it.next! else break
+    | not package.direct or package.local and voltaic_driver.publishes_sidecars root (&package.name) = ()
+    | (target.join (voltaic_driver.sig_file (&package.name) (&package.version))).is_file!            =
       cached += 1
-      continue
-    missing.push package
+    | _                                                                                              = missing.push package
   | missing.is_empty! =
     print "{cached} cached, 0 imported"
-    return Ok ()
-  Ok toolchain = std.env.var "VOLTAIC_RUSTDOC_TOOLCHAIN" else return Err $ format "error: {(.len missing)} dependency signature file(s) are missing, and importing them needs the nightly the devenv shell pins, named by VOLTAIC_RUSTDOC_TOOLCHAIN. The import is optional: without it a call into a dependency stays unresolved."
-  bin      = (PathBuf.from toolchain).join "bin"
-  docs     = ((voltaic_driver.target_dir root).join "voltaic").join "rustdoc"
-  imported = 0
-  failed   = 0
-  mut it = missing.iter!
-  loop
-    Some package = it.next () else break
-    spec        = format "{package.name}@{package.version}"
-    mut command = Command.new $ bin.join "cargo"
-    command.args (["rustdoc", "--lib", "--quiet", "-p"])
-    command.arg (&spec)
-    command.arg "--target-dir"
-    command.arg (&docs)
-    command.args (["--", "-Z", "unstable-options", "--output-format", "json"])
-    command.env "RUSTC" (bin.join "rustc")
-    command.env "RUSTDOC" (bin.join "rustdoc")
-    command.env_remove "RUSTC_WRAPPER"
-    command.env "RUST_BACKTRACE" "0"
-    command.current_dir root
-    ran = command.status!
-    | not ran.as_ref!.is_ok_and (s -> s.success!) =
-      eprintln "warning: rustdoc failed for {spec}, so a call into it stays unresolved"
-      failed += 1
-      continue
-    stem = package.name.replace "-" "_"
-    json = (docs.join "doc").join (format "{stem}.json")
-    | convert_one (&json) target plain is Ok _        = imported += 1
-    | convert_one (&json) target plain is Err message =
-      eprintln "{message}"
-      failed += 1
-  print "{cached} cached, {imported} imported, {failed} failed"
-  Ok ()
+    Ok ()
+  | _                 =
+    | std.env.var "VOLTAIC_RUSTDOC_TOOLCHAIN" is Ok toolchain =
+      bin      = (PathBuf.from toolchain).join "bin"
+      docs     = ((voltaic_driver.target_dir root).join "voltaic").join "rustdoc"
+      imported = 0
+      failed   = 0
+      each = missing.iter!
+      loop
+        Some package = each.next! else break
+        spec        = format "{package.name}@{package.version}"
+        mut command = Command.new $ bin.join "cargo"
+        command.args (["rustdoc", "--lib", "--quiet", "-p"])
+        command.arg (&spec)
+        command.arg "--target-dir"
+        command.arg (&docs)
+        command.args (["--", "-Z", "unstable-options", "--output-format", "json"])
+        command.env "RUSTC" (bin.join "rustc")
+        command.env "RUSTDOC" (bin.join "rustdoc")
+        command.env_remove "RUSTC_WRAPPER"
+        command.env "RUST_BACKTRACE" "0"
+        command.current_dir root
+        ran = command.status!
+        | not ran.as_ref!.is_ok_and (s -> s.success!) =
+          eprintln "warning: rustdoc failed for {spec}, so a call into it stays unresolved"
+          failed += 1
+        | _                                           =
+          stem = package.name.replace "-" "_"
+          json = (docs.join "doc").join (format "{stem}.json")
+          | convert_one (&json) target plain is Ok _        = imported += 1
+          | convert_one (&json) target plain is Err message =
+            eprintln "{message}"
+            failed += 1
+      print "{cached} cached, {imported} imported, {failed} failed"
+      Ok ()
+    | _                                                       = Err $ format "error: {(.len missing)} dependency signature file(s) are missing, and importing them needs the nightly the devenv shell pins, named by VOLTAIC_RUSTDOC_TOOLCHAIN. The import is optional: without it a call into a dependency stays unresolved."
 ```
 
 `convert_one` converts one JSON file and writes its signature file. `read_crate` refuses a
@@ -214,9 +214,8 @@ read_crate json plain =
   text  = (std.fs.read_to_string json).map_err (e -> format "error: cannot read {shown}: {e}")
   value = (serde_json.from_str $ &text : Result Value serde_json::Error).map_err (e -> format "error: {shown} is not JSON: {e}")
   found = ((value.get "format_version").and_then (v -> v.as_u64!)).unwrap_or 0
-  | found != u64.from voltaic_driver.RUSTDOC_FORMAT =
-    return Err $ refusal (&shown) found plain
-  ~(serde_json.from_value value : Result Crate serde_json::Error).map_err (e -> format "error: {shown} says rustdoc format {found} but does not read as it: {e}")
+  | found != u64.from voltaic_driver.RUSTDOC_FORMAT = Err $ refusal (&shown) found plain
+  | _                                               = ~(serde_json.from_value value : Result Crate serde_json::Error).map_err (e -> format "error: {shown} says rustdoc format {found} but does not read as it: {e}")
 ```
 
 `std_json_dir` is the nightly's `rust-docs-json` directory, and `import_std` converts
@@ -234,15 +233,15 @@ std_json_dir =
 pub(crate) import_std : &Path -> &Path -> bool -> Result String String
 import_std dir target plain =
   mut krates = Vec.new!
-  mut it = FAMILY.iter!
+  it = FAMILY.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     krates.push (read_crate (&dir.join (format "{name}.json")) plain)
   converted = convert_family $ krates.as_slice!
   stale     = voltaic_driver.std_sig_files target
-  mut it = stale.iter!
+  it = stale.iter!
   loop
-    Some old = it.next () else break
+    Some old = it.next! else break
     _gone = (std.fs.remove_file old).ok!
   path = target.join (voltaic_driver.sig_file (&converted.name) (&converted.version))
   ((std.fs.write (&path) (&converted.text)).map_err (e -> format "error: cannot write {(.display path)}: {e}"))?
@@ -259,24 +258,26 @@ component it says so and goes on, since the import is optional.
 ```voltaic
 default_std : &Path -> bool -> ()
 default_std target plain =
-  Some dir = std_json_dir! else
-    eprintln "note: the standard library is not imported: VOLTAIC_RUSTDOC_TOOLCHAIN names no `rust-docs-json` component (the devenv shell pins one), so a call into it stays unresolved"
-    return ()
-  | (pinned_std_file!).is_some_and (name -> (target.join name).is_file!) =
-    return ()
-  outcome = import_std (&dir) target plain
-  | &outcome is Ok written  = print "{written}"
-  | &outcome is Err message = eprintln "{message}"
+  | std_json_dir! is Some dir =
+    | (pinned_std_file!).is_some_and (name -> (target.join name).is_file!) = ()
+    | _                                                                    =
+      outcome = import_std (&dir) target plain
+      | &outcome is Ok written  = print "{written}"
+      | &outcome is Err message = eprintln "{message}"
+      ()
+    ()
+  | _                         = eprintln "note: the standard library is not imported: VOLTAIC_RUSTDOC_TOOLCHAIN names no `rust-docs-json` component (the devenv shell pins one), so a call into it stays unresolved"
 
 pub(crate) pinned_std_file : Option String
 pinned_std_file =
   toolchain   = (std.env.var_os "VOLTAIC_RUSTDOC_TOOLCHAIN")?
   mut command = Command.new $ (PathBuf.from toolchain).join "bin/rustc"
   command.arg "--version"
-  Ok output = command.output! else return None
-  banner  = (String.from_utf8_lossy $ &output.stdout).to_string!
-  version = banner.trim!.strip_prefix "rustc "
-  Some $ voltaic_driver.sig_file "std" $ &crate.sig_bounds.std_version version
+  | command.output! is Ok output =
+    banner  = (String.from_utf8_lossy $ &output.stdout).to_string!
+    version = banner.trim!.strip_prefix "rustc "
+    Some $ voltaic_driver.sig_file "std" $ &crate.sig_bounds.std_version version
+  | _                            = None
 
 refusal : &str -> u64 -> bool -> String
 refusal shown found plain =
@@ -307,20 +308,19 @@ convert krate std =
   provided = provided_in krate reached.as_slice! name $ &[]
   provided.extend (std.iter!.map (s -> s.1.clone!))
   rows : Vec String = Vec.new!
-  mut it = reached.iter!
+  it = reached.iter!
   loop
-    Some pair = it.next () else break
-    Some item = krate.index.get (&pair.0) else continue
-    rows.extend (rows_of krate item (&pair.1) reached.as_slice! name (&[], provided.as_slice!))
+    Some pair = it.next! else break
+    | krate.index.get (&pair.0) is Some item = rows.extend (rows_of krate item (&pair.1) reached.as_slice! name (&[], provided.as_slice!))
   rows := derefed $ rows.as_slice!
   rows := (rows.iter!.map (row -> respelled row std)).collect!
   rows.sort!
   rows.dedup!
   text = voltaic_lattice.render_sidecar $ &voltaic_lattice.Sidecar.new!
   text.push_str (&format "# imported from rustdoc JSON: {name} {version}, format {voltaic_driver.RUSTDOC_FORMAT}\n")
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     text.push_str row
     text.push '\n'
   Converted name: name version: version text: text
@@ -333,48 +333,58 @@ segment to a path.
 ```voltaic
 pub(crate) visit : &Crate -> Id -> &str -> &str -> u32 -> &mut Vec (Id, String) -> ()
 visit krate id prefix named depth reached =
-  | depth > 16 =
-    return ()
-  Some item = krate.index.get (&id) else return ()
-  | id == krate.root and &item.inner is ItemEnum.Module m =
-    mut it = m.items.iter!
-    loop
-      Some child = it.next () else break
-      visit krate (*child) "" "" (depth + 1) reached
-    return ()
-
-  | item.visibility != Visibility.Public =
-    return ()
-  own =
-    | named.is_empty! = item.name.clone!.unwrap_or_default!
-    | _               = named.to_string!
-  path = joined prefix $ &own
-  | &item.inner is ItemEnum.Module m =
-    mut it = m.items.iter!
-    loop
-      Some child = it.next () else break
-      visit krate (*child) path "" (depth + 1) reached
-    return ()
-
-  | &item.inner is ItemEnum.Use u =
-    Some target = u.id else return ()
-    | not u.is_glob =
-      visit krate target prefix (&u.name) (depth + 1) reached
-      return ()
-    Some found = krate.index.get (&target) else return ()
-    | &found.inner is ItemEnum.Module m =
-      mut it = m.items.iter!
-      loop
-        Some child = it.next () else break
-        visit krate (*child) prefix "" (depth + 1) reached
-    return ()
-  previous = reached.iter!.position (r -> r.0 == id)
-  | previous is Some at and reached[at].1.len! <= path.len! =
-    return ()
-
-  | previous is Some at =
-    _gone = reached.remove at
-  reached.push (id, path)
+  | depth > 16 = ()
+  | _          =
+    | krate.index.get (&id) is Some item =
+      | id == krate.root and &item.inner is ItemEnum.Module m =
+        it = m.items.iter!
+        loop
+          Some child = it.next! else break
+          visit krate (*child) "" "" (depth + 1) reached
+        ()
+      | _                                                     =
+        | item.visibility != Visibility.Public = ()
+        | _                                    =
+          own =
+            | named.is_empty! = item.name.clone!.unwrap_or_default!
+            | _               = named.to_string!
+          path = joined prefix $ &own
+          | &item.inner is ItemEnum.Module m =
+            it = m.items.iter!
+            loop
+              Some child = it.next! else break
+              visit krate (*child) path "" (depth + 1) reached
+            ()
+          | _                                =
+            | &item.inner is ItemEnum.Use u =
+              | u.id is Some target =
+                | not u.is_glob = visit krate target prefix (&u.name) (depth + 1) reached
+                | _             =
+                  | krate.index.get (&target) is Some found =
+                    | &found.inner is ItemEnum.Module m =
+                      it = m.items.iter!
+                      loop
+                        Some child = it.next! else break
+                        visit krate (*child) prefix "" (depth + 1) reached
+                    ()
+                  | _                                       = ()
+                  ()
+                ()
+              | _                   = ()
+            | _                             =
+              previous = reached.iter!.position (r -> r.0 == id)
+              | previous is Some at and reached[at].1.len! <= path.len! = ()
+              | _                                                       =
+                | previous is Some at =
+                  _gone = reached.remove at
+                reached.push (id, path)
+              ()
+            ()
+          ()
+        ()
+      ()
+    | _                                  = ()
+    ()
 
 joined : &str -> &str -> String
 joined prefix name =
@@ -401,17 +411,16 @@ rows_of krate item path reached crate_name tables =
     | function_text krate f (&[]) (&nobody) reached crate_name family is Some typed = rows.push (format "{path} : {typed}")
   | &item.inner is ItemEnum.Struct s    =
     | &s.kind is StructKind.Plain { fields, .. } and variables_of (&s.generics) is Some own =
-      mut it = fields.iter!
+      it = fields.iter!
       loop
-        Some field_id = it.next () else break
-        Some field = krate.index.get field_id else continue
-        | field.visibility != Visibility.Public =
-          continue
-        ItemEnum.StructField ty = &field.inner else continue
-        field_name = field.name.clone!.unwrap_or_default!
-        | map_type krate ty own.as_slice! (&nobody) reached crate_name family is Some typed =
-          rows.push (format "{path}.{field_name} : {typed}")
-          rows.push (format "{path}.{field_name} field")
+        Some field_id = it.next! else break
+        | krate.index.get field_id is Some field =
+          | field.visibility != Visibility.Public   = ()
+          | &field.inner is ItemEnum.StructField ty =
+            field_name = field.name.clone!.unwrap_or_default!
+            | map_type krate ty own.as_slice! (&nobody) reached crate_name family is Some typed =
+              rows.push (format "{path}.{field_name} : {typed}")
+              rows.push (format "{path}.{field_name} field")
     rows.extend (impl_rows krate item.id s.impls.as_slice! path reached crate_name tables)
   | &item.inner is ItemEnum.Enum e      = rows.extend (impl_rows krate item.id e.impls.as_slice! path reached crate_name tables)
   | &item.inner is ItemEnum.Primitive p = rows.extend (impl_rows krate item.id p.impls.as_slice! path reached crate_name tables)
@@ -424,65 +433,55 @@ impl_rows krate owner impls path reached crate_name tables =
   provided = tables.1
   rows = Vec.new!
   methods : Vec Method = Vec.new!
-  mut it = impls.iter!
+  it = impls.iter!
   loop
-    Some impl_id = it.next () else break
-    Some item = krate.index.get impl_id else continue
-    ItemEnum.Impl block = &item.inner else continue
-    | block.is_synthetic or block.is_negative or block.blanket_impl.is_some! or not (is_for owner (&block.for_) or is_primitive_for krate owner (&block.for_)) =
-      continue
-
-    | block.trait_.as_ref! is Some named and is_from krate named =
-      rows.push (format "{path} from {(converted_from krate named reached crate_name family)}")
-      continue
-
-    | block.trait_.as_ref! is Some named and not trait_reachable krate named reached =
-      continue
-
-    | block.trait_.as_ref! is Some named and trait_text krate named reached crate_name family is Some shown = rows.push (format "{path} implements {shown}")
-    inherent = block.trait_.is_none!
-    Some outer = variables_of $ &block.generics else continue
-    nobody = Own.default!
-    placed = positions_of $ &block.for_
-    Some self_text = map_type krate (&block.for_) outer.as_slice! (&nobody) reached crate_name family else continue
-    Some placed_text = map_type krate (&block.for_) placed.as_slice! (&nobody) reached crate_name family else continue
-    scheme_own  = assoc_of krate block outer.as_slice! (Own.of self_text.clone! false) reached crate_name family
-    member_own  = assoc_of krate block placed.as_slice! (Own.of placed_text false) reached crate_name family
-    schemed_own = schemed krate block outer.as_slice! self_text reached crate_name family
-    | block.trait_.as_ref! is Some named and is_deref krate named and deref_row krate block placed.as_slice! (&member_own) reached crate_name family is Some target = rows.push (format "{path}{DEREF_MARK}{target}")
-    mut it1 = block.items.iter!
-    loop
-      Some member_id = it1.next () else break
-      Some member = krate.index.get member_id else continue
-      ItemEnum.Function f = &member.inner else continue
-      | inherent and member.visibility != Visibility.Public =
-        continue
-      member_name = member.name.clone!.unwrap_or_default!
-      | f.sig.inputs.first!.is_some_and (input -> input.0 == "self") =
-        positional =
-          | (function_text krate f outer.as_slice! (&scheme_own) reached crate_name family).is_none! = None
-          | &f.sig.output is Some ty                                                                 = map_type krate ty placed.as_slice! (&member_own) reached crate_name family
-          | _                                                                                        = Some $ "()".to_string!
-        returned =
-          | positional.is_some! = positional
-          | _                   = scheme_text krate f outer.as_slice! (&schemed_own) reached crate_name family
-        methods.push (member_name, returned, inherent, false)
-        continue
-
-      | inherent and function_text krate f outer.as_slice! (&scheme_own) reached crate_name family is Some typed = rows.push (format "{path}::{member_name} : {typed}")
-    Some named = block.trait_.as_ref! else continue
-    Some summary = krate.paths.get (&named.id) else continue
-    key = summary.path.join "::"
-    mut it2 = block.provided_trait_methods.iter!
-    loop
-      Some wanted = it2.next () else break
-      | block.items.iter!.any (id -> (krate.index.get id).is_some_and (m -> m.name.as_deref! == Some wanted.as_str!)) =
-        continue
-      Some template = provided.iter!.find (p -> p.0 == key and &p.1 == wanted) else continue
-      typed =
-        | template.2.is_some! = template.2.as_ref!.and_then (t -> filled t $ &member_own)
-        | _                   = (template.3.as_ref!.and_then (t -> shifted t $ outer.len!)).and_then (t -> filled (&t) $ &schemed_own)
-      methods.push (wanted.clone!, typed, false, true)
+    Some impl_id = it.next! else break
+    | krate.index.get impl_id is Some item and &item.inner is ItemEnum.Impl block =
+      | block.is_synthetic or block.is_negative or block.blanket_impl.is_some! or not (is_for owner (&block.for_) or is_primitive_for krate owner (&block.for_)) = ()
+      | _                                                                                                                                                        =
+        | block.trait_.as_ref! is Some named and is_from krate named = rows.push (format "{path} from {(converted_from krate named reached crate_name family)}")
+        | _                                                          =
+          | block.trait_.as_ref! is Some named and not trait_reachable krate named reached = ()
+          | _                                                                              =
+            | block.trait_.as_ref! is Some named and trait_text krate named reached crate_name family is Some shown = rows.push (format "{path} implements {shown}")
+            inherent = block.trait_.is_none!
+            | (variables_of $ &block.generics) is Some outer =
+              nobody = Own.default!
+              placed = positions_of $ &block.for_
+              | map_type krate (&block.for_) outer.as_slice! (&nobody) reached crate_name family is Some self_text and map_type krate (&block.for_) placed.as_slice! (&nobody) reached crate_name family is Some placed_text =
+                scheme_own  = assoc_of krate block outer.as_slice! (Own.of self_text.clone! false) reached crate_name family
+                member_own  = assoc_of krate block placed.as_slice! (Own.of placed_text false) reached crate_name family
+                schemed_own = schemed krate block outer.as_slice! self_text reached crate_name family
+                | block.trait_.as_ref! is Some named and is_deref krate named and deref_row krate block placed.as_slice! (&member_own) reached crate_name family is Some target = rows.push (format "{path}{DEREF_MARK}{target}")
+                it1 = block.items.iter!
+                loop
+                  Some member_id = it1.next! else break
+                  | krate.index.get member_id is Some member and &member.inner is ItemEnum.Function f =
+                    | inherent and member.visibility != Visibility.Public = ()
+                    | _                                                   =
+                      member_name = member.name.clone!.unwrap_or_default!
+                      | f.sig.inputs.first!.is_some_and (input -> input.0 == "self")                                             =
+                        positional =
+                          | (function_text krate f outer.as_slice! (&scheme_own) reached crate_name family).is_none! = None
+                          | &f.sig.output is Some ty                                                                 = map_type krate ty placed.as_slice! (&member_own) reached crate_name family
+                          | _                                                                                        = Some $ "()".to_string!
+                        returned =
+                          | positional.is_some! = positional
+                          | _                   = scheme_text krate f outer.as_slice! (&schemed_own) reached crate_name family
+                        methods.push (member_name, returned, inherent, false)
+                      | inherent and function_text krate f outer.as_slice! (&scheme_own) reached crate_name family is Some typed = rows.push (format "{path}::{member_name} : {typed}")
+                | block.trait_.as_ref! is Some named and krate.paths.get (&named.id) is Some summary =
+                  key = summary.path.join "::"
+                  it2 = block.provided_trait_methods.iter!
+                  loop
+                    Some wanted = it2.next! else break
+                    | block.items.iter!.any (id -> (krate.index.get id).is_some_and (m -> m.name.as_deref! == Some wanted.as_str!)) = ()
+                    | provided.iter!.find (p -> p.0 == key and &p.1 == wanted) is Some template                                     =
+                      typed =
+                        | template.2.is_some! = template.2.as_ref!.and_then (t -> filled t $ &member_own)
+                        | _                   = (template.3.as_ref!.and_then (t -> shifted t $ outer.len!)).and_then (t -> filled (&t) $ &schemed_own)
+                      methods.push (wanted.clone!, typed, false, true)
+                  ()
   rows.extend (method_rows path $ methods.as_slice!)
   rows
 ```
@@ -507,43 +506,38 @@ implementing type.
 pub(crate) provided_in : &Crate -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec Provided
 provided_in krate reached crate_name family =
   found : Vec Provided = Vec.new!
-  mut it = reached.iter!
+  it = reached.iter!
   loop
-    Some pair = it.next () else break
-    Some item = krate.index.get (&pair.0) else continue
-    ItemEnum.Trait t = &item.inner else continue
-    Some summary = krate.paths.get (&pair.0) else continue
-    key = summary.path.join "::"
-    | found.iter!.any (p -> p.0 == key) =
-      continue
-    mut own = Own
-      text: Some $ SELF_MARK.to_string!
-      assoc: Vec.new!
-      schemed: false
-      equated: Vec.new!
-    mut it1 = t.items.iter!
-    loop
-      Some member_id = it1.next () else break
-      Some member = krate.index.get member_id else continue
-      ItemEnum.AssocType { .. } = &member.inner else continue
-      Some name = member.name.clone! else continue
-      own.assoc.push (name.clone!, format "@Self::{name}@")
-    mut it2 = t.items.iter!
-    loop
-      Some member_id = it2.next () else break
-      Some member = krate.index.get member_id else continue
-      ItemEnum.Function f = &member.inner else continue
-      | not f.has_body or not f.sig.inputs.first!.is_some_and (input -> input.0 == "self") =
-        continue
-      returned =
-        | (function_text krate f (&[]) (&own) reached crate_name family).is_none! = None
-        | &f.sig.output is Some ty                                                = map_type krate ty (&[]) (&own) reached crate_name family
-        | _                                                                       = Some $ "()".to_string!
-      schemed_self = Own text: own.text.clone! assoc: own.assoc.clone! schemed: true equated: Vec.new!
-      scheme =
-        | returned.is_some! = None
-        | _                 = scheme_text krate f (&[]) (&schemed_self) reached crate_name family
-      found.push (key.clone!, member.name.clone!.unwrap_or_default!, returned, scheme)
+    Some pair = it.next! else break
+    | krate.index.get (&pair.0) is Some item and &item.inner is ItemEnum.Trait t and krate.paths.get (&pair.0) is Some summary =
+      key = summary.path.join "::"
+      | found.iter!.any (p -> p.0 == key) = ()
+      | _                                 =
+        mut own = Own
+          text: Some $ SELF_MARK.to_string!
+          assoc: Vec.new!
+          schemed: false
+          equated: Vec.new!
+        it1 = t.items.iter!
+        loop
+          Some member_id = it1.next! else break
+          | krate.index.get member_id is Some member and &member.inner is ItemEnum.AssocType { .. } and member.name.clone! is Some name = own.assoc.push (name.clone!, format "@Self::{name}@")
+        it2 = t.items.iter!
+        loop
+          Some member_id = it2.next! else break
+          | krate.index.get member_id is Some member and &member.inner is ItemEnum.Function f =
+            | not f.has_body or not f.sig.inputs.first!.is_some_and (input -> input.0 == "self") = ()
+            | _                                                                                  =
+              returned =
+                | (function_text krate f (&[]) (&own) reached crate_name family).is_none! = None
+                | &f.sig.output is Some ty                                                = map_type krate ty (&[]) (&own) reached crate_name family
+                | _                                                                       = Some $ "()".to_string!
+              schemed_self = Own text: own.text.clone! assoc: own.assoc.clone! schemed: true equated: Vec.new!
+              scheme =
+                | returned.is_some! = None
+                | _                 = scheme_text krate f (&[]) (&schemed_self) reached crate_name family
+              found.push (key.clone!, member.name.clone!.unwrap_or_default!, returned, scheme)
+        ()
   found
 
 pub(crate) filled : &str -> &Own -> Option String
@@ -570,16 +564,16 @@ names its element.
 method_rows : &str -> &[Method] -> Vec String
 method_rows path methods =
   rows = Vec.new!
-  mut it = methods.iter!
+  it = methods.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     inherent = methods.iter!.any (m -> m.0 == one.0 and m.2)
     rivals   = (methods.iter!.filter (m -> m.0 == one.0 and m.2 == inherent)).count!
     typed    = one.2 == inherent and rivals == 1 and one.1.is_some!
-    | one.3 and not typed =
-      continue
-    rows.push (format "{path}.{one.0} method")
-    | typed and &one.1 is Some shown = rows.push (format "{path}.{one.0} : {shown}")
+    | one.3 and not typed = ()
+    | _                   =
+      rows.push (format "{path}.{one.0} method")
+      | typed and &one.1 is Some shown = rows.push (format "{path}.{one.0} : {shown}")
   rows
 
 positions_of : &Type -> Vec String
@@ -587,24 +581,24 @@ positions_of for_ =
   found = Vec.new!
   | for_ is Type.Slice inner and inner.as_ref! is Type.Generic n =
     found.push n.clone!
-    return found
-  Type.ResolvedPath p = for_ else return found
-  Some written = &p.args else return found
-  GenericArgs::AngleBracketed {
-    args,
-    ..
-  } = written.as_ref! else return found
-  mut it = args.iter!
-  loop
-    Some arg = it.next () else break
-    | arg is GenericArg.Lifetime _ =
-      continue
-
-    | arg is GenericArg.Type inner and inner is Type.Generic n =
-      found.push n.clone!
-      continue
-    found.push String.new!
-  found
+    found
+  | _                                                            =
+    | for_ is Type.ResolvedPath p =
+      | &p.args is Some written =
+        GenericArgs::AngleBracketed {
+          args,
+          ..
+        } = written.as_ref! else return found
+        it = args.iter!
+        loop
+          Some arg = it.next! else break
+          | arg is GenericArg.Lifetime _ = ()
+          | _                            =
+            | arg is GenericArg.Type (Type.Generic n) = found.push n.clone!
+            | _                                       = found.push String.new!
+        found
+      | _                       = found
+    | _                           = found
 ```
 
 A **member scheme** is the row of a method whose return type names a variable of its own,
@@ -640,54 +634,51 @@ schemed krate block outer self_text reached crate_name family =
 
 pub(crate) scheme_text : &Crate -> &Function -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 scheme_text krate f outer own reached crate_name family =
-  | f.header.is_async or f.sig.is_c_variadic =
-    return None
-  receiver      = own.text.clone!?
-  mine          = variables_of $ &f.generics
-  mut variables = outer.to_vec!
-  variables.extend mine
-  | variables.len! > LETTERS.len! =
-    return None
-  parts : Vec String = Vec.new!
-  parts.push receiver
-  mut it = f.sig.inputs.iter!.skip 1
-  loop
-    Some input = it.next () else break
-    held = bounds_of (&f.generics) $ &input.1
-    | closure_of held.as_slice! is Some called and arrow_text krate called variables.as_slice! own reached crate_name family is Some shown =
-      parts.push shown
-      continue
-    parts.push (map_type krate (&input.1) variables.as_slice! own reached crate_name family)
-  returned =
-    | &f.sig.output is Some ty = map_type krate ty variables.as_slice! own reached crate_name family
-    | _                        = "()".to_string!
-  parts.push returned
-  closures = closures_of krate (&f.generics) variables.as_slice! own reached crate_name family
-  closures.extend (own.equated.iter!.cloned!)
-  Some $ lettered (&parts.join " -> ") $ closures.as_slice!
+  | f.header.is_async or f.sig.is_c_variadic = None
+  | _                                        =
+    receiver      = own.text.clone!?
+    mine          = variables_of $ &f.generics
+    mut variables = outer.to_vec!
+    variables.extend mine
+    | variables.len! > LETTERS.len! = None
+    | _                             =
+      parts : Vec String = Vec.new!
+      parts.push receiver
+      it = f.sig.inputs.iter!.skip 1
+      loop
+        Some input = it.next! else break
+        held = bounds_of (&f.generics) $ &input.1
+        | closure_of held.as_slice! is Some called and arrow_text krate called variables.as_slice! own reached crate_name family is Some shown = parts.push shown
+        | _                                                                                                                                    = parts.push (map_type krate (&input.1) variables.as_slice! own reached crate_name family)
+      returned =
+        | &f.sig.output is Some ty = map_type krate ty variables.as_slice! own reached crate_name family
+        | _                        = "()".to_string!
+      parts.push returned
+      closures = closures_of krate (&f.generics) variables.as_slice! own reached crate_name family
+      closures.extend (own.equated.iter!.cloned!)
+      Some $ lettered (&parts.join " -> ") $ closures.as_slice!
 
 equated_of : &Generics -> &[String] -> &[String] -> Vec (String, String)
 equated_of generics variables placed =
   found = Vec.new!
-  mut it = variables.iter!
+  it = variables.iter!
   loop
-    Some name = it.next () else break
-    Some from = variables.iter!.position (v -> v == name) else continue
-    head = voltaic_lattice.PROJECTION
-    item = format "{head}<{(&LETTERS[from..from + 1])}>"
-    mut it1 = (bounds_on generics name).into_iter ()
-    loop
-      Some bound = it1.next () else break
-      Some ty = item_equation $ &bound else continue
-      Some (target, behind) = equated_variable ty else continue
-      | placed.contains (&target) =
-        continue
-      Some at = variables.iter!.position (v -> *v == target) else continue
-      pointee = voltaic_lattice.POINTEE
-      shown =
-        | behind = format "{pointee}<{item}>"
-        | _      = item.clone!
-      found.push (LETTERS[at..at + 1].to_string!, shown)
+    Some name = it.next! else break
+    | variables.iter!.position (v -> v == name) is Some from =
+      head = voltaic_lattice.PROJECTION
+      item = format "{head}<{(&LETTERS[from..from + 1])}>"
+      it1 = (bounds_on generics name).into_iter!
+      loop
+        Some bound = it1.next! else break
+        | (item_equation $ &bound) is Some ty and equated_variable ty is Some (target, behind) =
+          | placed.contains (&target)                               = ()
+          | variables.iter!.position (v -> *v == target) is Some at =
+            pointee = voltaic_lattice.POINTEE
+            shown =
+              | behind = format "{pointee}<{item}>"
+              | _      = item.clone!
+            found.push (LETTERS[at..at + 1].to_string!, shown)
+      ()
   found
 
 item_equation : &GenericBound -> Option (&Type)
@@ -696,15 +687,15 @@ item_equation bound =
     trait_,
     ..
   } = bound else return None
-  | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") =
-    return None
-  GenericArgs::AngleBracketed {
-    constraints,
-    ..
-  } = trait_.args.as_deref!? else return None
-  held = constraints.iter!.find (c -> c.name == "Item")
-  AssocItemConstraintKind.Equality (Term.Type ty) = &held.binding else return None
-  Some ty
+  | not (trait_.path.rsplit "::").next!.is_some_and (last -> last.ends_with "Iterator") = None
+  | _                                                                                   =
+    GenericArgs::AngleBracketed {
+      constraints,
+      ..
+    } = trait_.args.as_deref!? else return None
+    held = constraints.iter!.find (c -> c.name == "Item")
+    | &held.binding is AssocItemConstraintKind.Equality (Term.Type ty) = Some ty
+    | _                                                                = None
 
 equated_variable : &Type -> Option (String, bool)
 equated_variable ty =
@@ -715,15 +706,12 @@ equated_variable ty =
 closures_of : &Crate -> &Generics -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Vec (String, String)
 closures_of krate generics variables own reached crate_name family =
   found = Vec.new!
-  mut it = generics.params.iter!
+  it = generics.params.iter!
   loop
-    Some param = it.next () else break
-    GenericParamDefKind.Type { .. } = &param.kind else continue
-    Some at = variables.iter!.position (v -> *v == param.name) else continue
-    held = bounds_on generics $ &param.name
-    Some called = closure_of $ held.as_slice! else continue
-    Some shown = arrow_text krate called variables own reached crate_name family else continue
-    found.push (LETTERS[at..at + 1].to_string!, shown)
+    Some param = it.next! else break
+    | &param.kind is GenericParamDefKind.Type { .. } and variables.iter!.position (v -> *v == param.name) is Some at =
+      held = bounds_on generics $ &param.name
+      | (closure_of $ held.as_slice!) is Some called and arrow_text krate called variables own reached crate_name family is Some shown = found.push (LETTERS[at..at + 1].to_string!, shown)
   found
 ```
 
@@ -740,13 +728,12 @@ lettered text table =
   mut it   = text.chars!
   loop
     next = it.next!
-    | next.is_some_and is_word =
-      word.extend next
-      continue
-    out.push_str (&swapped (&word) table)
-    word.clear!
-    Some c = next else break
-    out.push c
+    | next.is_some_and is_word = word.extend next
+    | _                        =
+      out.push_str (&swapped (&word) table)
+      word.clear!
+      Some c = next else break
+      out.push c
   out
 
 swapped : &str -> &[(String, String)] -> String
@@ -776,9 +763,9 @@ pub(crate) is_scheme : &str -> bool
 is_scheme text =
   depth : i32 = 0
   previous    = ' '
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == '>' and previous == '-' and depth == 0 =
       return true
     | c == '>' and previous == '-'                = ()
@@ -805,41 +792,36 @@ is_deref krate named = (krate.paths.get (&named.id)).is_some_and (s -> s.path.jo
 
 deref_row : &Crate -> &rustdoc_types.Impl -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 deref_row krate block placed own reached crate_name family =
-  mut it = block.items.iter!
+  it = block.items.iter!
   loop
-    Some member_id = it.next () else break
-    Some member = krate.index.get member_id else continue
-    ItemEnum::AssocType {
-      type_,
-      ..
-    } = &member.inner else continue
-    | member.name.as_deref! != Some "Target" =
-      continue
-    Some ty = type_ else continue
-    shown = map_type krate ty placed own reached crate_name family
-    return Some shown
+    Some member_id = it.next! else break
+    | krate.index.get member_id is Some member =
+      ItemEnum::AssocType {
+        type_,
+        ..
+      } = &member.inner else continue
+      | member.name.as_deref! != Some "Target" = ()
+      | type_ is Some ty                       =
+        shown = map_type krate ty placed own reached crate_name family
+        return Some shown
   None
 
 pub(crate) derefed : &[String] -> Vec String
 derefed rows =
   index : std.collections.BTreeMap String (Vec String) = std.collections.BTreeMap.new!
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some row = it.next () else break
-    | row.contains DEREF_MARK =
-      continue
-    Some owner = owner_of_row row else continue
-    (index.entry owner).or_default!.push row.clone!
+    Some row = it.next! else break
+    | row.contains DEREF_MARK        = ()
+    | owner_of_row row is Some owner = (index.entry owner).or_default!.push row.clone!
   kept : Vec String  = (rows.iter!.filter (r -> not r.contains DEREF_MARK)).cloned!.collect!
   empty : Vec String = Vec.new!
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some row = it.next () else break
-    Some halves = row.split_once DEREF_MARK else continue
-    Some source = deref_source halves.1 else continue
-    Some lines = index.get (&source.0) else continue
-    own = (index.get halves.0).unwrap_or (&empty)
-    kept.extend (inherited halves.0 lines.as_slice! own.as_slice! (&source.0) $ &source.1)
+    Some row = it.next! else break
+    | row.split_once DEREF_MARK is Some halves and deref_source halves.1 is Some source and index.get (&source.0) is Some lines =
+      own = (index.get halves.0).unwrap_or (&empty)
+      kept.extend (inherited halves.0 lines.as_slice! own.as_slice! (&source.0) $ &source.1)
   kept
 
 owner_of_row : &str -> Option String
@@ -860,18 +842,18 @@ inherited owner lines own source letter =
   found  = Vec.new!
   table  = vec ("a".to_string!, letter.to_string!)
   prefix = format "{source}."
-  mut it = lines.iter!
+  it = lines.iter!
   loop
-    Some line = it.next () else break
-    Some name = (line.strip_prefix prefix.as_str!).and_then (rest -> rest.strip_suffix " method") else continue
-    mine = format "{owner}.{name} "
-    | name.contains ' ' or own.iter!.any (o -> o.starts_with mine.as_str!) =
-      continue
-    found.push (format "{owner}.{name} method")
-    typed = format "{prefix}{name} : "
-    Some row = lines.iter!.find (l -> l.starts_with typed.as_str!) else continue
-    shown = &row[typed.len!..row.len!]
-    | not is_scheme shown = found.push (format "{owner}.{name} : {(lettered shown $ table.as_slice!)}")
+    Some line = it.next! else break
+    | (line.strip_prefix prefix.as_str!).and_then (rest -> rest.strip_suffix " method") is Some name =
+      mine = format "{owner}.{name} "
+      | name.contains ' ' or own.iter!.any (o -> o.starts_with mine.as_str!) = ()
+      | _                                                                    =
+        found.push (format "{owner}.{name} method")
+        typed = format "{prefix}{name} : "
+        | lines.iter!.find (l -> l.starts_with typed.as_str!) is Some row =
+          shown = &row[typed.len!..row.len!]
+          | not is_scheme shown = found.push (format "{owner}.{name} : {(lettered shown $ table.as_slice!)}")
   found
 
 test "a one-letter word is re-lettered and a longer one is not"
