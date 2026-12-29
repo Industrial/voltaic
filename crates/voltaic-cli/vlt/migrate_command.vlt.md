@@ -315,7 +315,10 @@ means what it meant when it was written
 `fourth` runs the 4.0 rewrites over a 3.x file and writes what passed, with its sidecar,
 unless `--dry-run`, and the file's ledger, `<file>.migrate4`, the record that keeps a later
 invocation from running a rewrite after one that follows it in the order
-([`page`](<../../voltaic-driver/vlt/migrate4/page.vlt.md>)); it answers whether the file changed, or the refusal of the rewrite that
+([`page`](<../../voltaic-driver/vlt/migrate4/page.vlt.md>)). A voltaic 3 `<file>.hash`
+sidecar beside the file is deleted in the same run, which writes the interface file whose
+hash section replaces it
+([doc 143 §1.7](<../../../docs/143 - The Workspace and the Freeze.md#17-migration-from-3x-sidecars>)). It answers whether the file changed, or the refusal of the rewrite that
 stopped the run, the rewrites before it kept. `sidecar_rendered` is the sidecar the gate
 compares, built as `voltaic sig` builds it. `refusal_noted` reports a refusal and answers
 the file's name for the list of refused files.
@@ -340,6 +343,14 @@ fourth path source rewrites parsed entry =
     (replace path $ &outcome.text)?
     crate.diagnostics_json.put entry "written" $ Value.Bool true
     | (crate.sig_command.sidecar_path path).exists! = (crate.sig_command.write_sidecar $ &path.to_path_buf!)?
+
+  hashes = voltaic_driver.hash_sidecar_path path
+  | hashes.is_file! and not parsed.dry_run =
+    (crate.sig_command.write_sidecar $ &path.to_path_buf!)?
+    ((std.fs.remove_file $ &hashes).map_err (e -> format "error: cannot remove {(.display hashes)}: {e}"))?
+    crate.diagnostics_json.put entry "hash_sidecar_removed" $ Value.Bool true
+    | not parsed.json = print "  removed {(.display hashes)}: its hashes are the interface file's hash section now"
+  | hashes.is_file! and not parsed.json    = print "  {(.display hashes)} would be removed: its hashes are the interface file's hash section now"
 
   | not parsed.dry_run and (changed or not history.is_empty!) and outcome.ran != history = (voltaic_driver.write_ledger path outcome.ran.as_slice!)?
   Some stopped = outcome.stopped else return Ok changed

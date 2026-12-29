@@ -1,0 +1,13 @@
+pub data Point
+  x f64
+  y f64
+
+pub depth : &Self -> f64
+depth (it Point) = it.y
+
+rust """
+  #[macro_export]
+  macro_rules! loud {{
+      ($e:expr) => {{ $e }};
+  }}
+"""

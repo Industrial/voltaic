@@ -78,7 +78,6 @@ imported_arities program from =
   imports = crate.dependency.imported_paths program
   | imports.is_empty! =
     return found
-  root = crate.resolve.workspace_above from
   deps = None
   mut it = imports.iter!
   loop
@@ -87,15 +86,15 @@ imported_arities program from =
     last = (pair.0.rsplit "::").next!.unwrap_or ""
     mut paths : Vec PathBuf = Vec.new!
     mut arities : Vec usize = Vec.new!
-    | head == "crate"                                                             =
+    | head == "crate"                                =
       segments : Vec &str = (pair.0.split "::").collect!
       unit = (segments.get $ segments.len!.saturating_sub 2).copied!.unwrap_or ""
       | segments.len! >= 3 =
         arities = crate_arities from unit last
       | _                  =
         arities = crate_arities from "" last
-    | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =
-      paths = crate.resolve.sidecars_of top $ named.as_str!
+    | crate.resolve.crate_of (&pair.0) is Some named =
+      paths = crate.packages.crate_interfaces from $ named.as_str!
     mut it1 = paths.iter!
     loop
       Some path = it1.next () else break

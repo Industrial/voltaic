@@ -25,6 +25,18 @@ parse the text itself.
 | tracked | yes, in git (doc 138 Q25). A merge conflict in one is never resolved by hand: run `voltaic fmt` on the merged source |
 | published | yes: every crate's `include` lists `vlt/**/*.sig`, so a packaged crate carries its interface |
 | read by | every analysis of a sibling file or of a crate that imports this one, through `voltaic-driver`'s `resolve`, `dependency`, `publish` and the passes that read published facts |
+| found at | for an imported crate: `<root>/crates/<name>/vlt/` inside a workspace laid out like this one, otherwise `<package>/vlt/`, where `<package>` is the directory `cargo metadata` gives for the crate (§1.1) |
+
+### 1.1 A dependency's interface files
+
+`voltaic_driver::crate_vlt_dir` decides where an imported crate's files are read from
+(doc 143 §1.5): the workspace layout first, then the package directory of the locked
+package of that name, which covers a registry crate, a git checkout and a path dependency
+alike. The package directories are asked of `cargo metadata --offline` once per lock file
+and cached in `target/voltaic/packages-<hash of Cargo.lock>.txt`; a package that holds no
+`vlt/` is not listed, and a name locked at two versions is left out. Inside a build script
+(`OUT_DIR` set) cargo is never run, and only an existing cache is read. A dependency with
+no interface files falls back to the rustdoc import, `target/voltaic/sigs/`.
 
 The extension stayed `.sig` (doc 143 OQ2); the file is called *the interface file* in
 prose. The rustdoc import cache, `target/voltaic/sigs/*.vlt.sig`, is the same format,
@@ -74,7 +86,7 @@ hash vh1:9e41… bump
 | requirement | `Class.name requires sig` / `Class.name requires` | a class requirement, with its written signature when it has one |
 | refinement | `Type refines predicate by check` | a refinement type, its predicate and the function that checks it |
 | contract | `name requires pred` / `name ensures pred` | a stated contract clause |
-| macro | `name macro` | a `macro_rules!` the file publishes with `#[macro_export]` |
+| macro | `name macro` | a `macro_rules!` the file publishes with `#[macro_export]`. A file that imports the name from this crate calls it as a macro, with no `@voltaic::macro` mark |
 | unit | reserved | for #530's cross-file units; a 1.x minor will define it |
 | template | `\| line` and `\|! template names helper` | the Voltaic source of each published template, re-parsed by an importing file, and the unpublished names it uses. Every line that starts with `\|` belongs to this section and is carried through as it is, so a sub-kind such as #530's `\|: markers Type fields…` (typestate marker fields) and the published source of a kinded instance need no change to the reader |
 | hash | `hash vh1:<hex> name` | the content hash of a definition another file can reach (any visibility but private), named as `voltaic hash` names it (`Type::method` for a member) |
@@ -93,7 +105,10 @@ misreading it (doc 143 §1.8): no new line contains ` : `; a hash puts the hash 
 name and a macro puts the name first, so neither has `requires` or `ensures` as its second
 word (which the old reader takes as a contract); an instance's first word has no `.`; a
 variant's second word is neither `field` nor `method`. A new kind added in a later minor
-must keep these properties, or bring a seed refresh.
+must keep these properties, or bring a seed refresh. `crates/voltaic-seed/tests/interface_reader.rs`
+(`the_seed_reads_every_interface_file`) holds it: each seed compiles every crate against
+the tracked interface files and against the same files cut down to the voltaic 3 kinds, and
+the generated Rust must not differ by a byte.
 
 ### 2.3 Templates
 
@@ -118,7 +133,7 @@ and `INTERFACE_MINOR` are this reader's version; `voltaic_lattice::assess(&text)
 `Current`, `Legacy`, `NewerMinor(version, kinds)` or `NewerMajor(version)`.
 
 Which files a build checks: the sibling interface files in the source's `vlt/` directory and
-those of every workspace crate it imports (`voltaic_driver::interface_paths`).
+those of every crate it imports, found as §1.1 says (`voltaic_driver::interface_paths`).
 
 ## 4. Diagnostics
 
@@ -135,5 +150,8 @@ those of every workspace crate it imports (`voltaic_driver::interface_paths`).
 - Compare two with `voltaic_lattice::compare` (what `voltaic sig --semver` prints). It
   compares judgements and contracts today; members, variants, instances, requirements and
   refinements are carried for the rule table #531 adds.
-- Hashes are `(hash, name)` pairs in `Sidecar::hashes`, in source order.
+- Hashes are `(hash, name)` pairs in `Sidecar::hashes`, in source order. `voltaic hash
+  --emit` writes the interface file and `voltaic hash --check` compares its hash section
+  with the source; the voltaic 3 `<file>.hash` sidecar is gone, and `voltaic migrate`
+  deletes one it finds.
 - Never write one by hand: a file that disagrees with its source is `VLT0901`.

@@ -142,19 +142,18 @@ slice source at =
 ```
 
 `import_templates` follows each import to the file that declares it, a sibling for
-`crate::` paths and an upstream workspace crate otherwise, and collects the published
-items the import reaches. It reaches every home first, so that a class over a type
-constructor declared in one home is known while another home is read: an instance of it
-published from a file other than its class's is reached by importing the class's name
-from that file, `import up::result_monad::Monad`, and the import is erased like the
-template's.
+`crate::` paths and an upstream crate otherwise, a workspace crate or a dependency's
+package ([`packages`](packages.vlt.md)), and collects the published items the import
+reaches. It reaches every home first, so that a class over a type constructor declared in
+one home is known while another home is read: an instance of it published from a file
+other than its class's is reached by importing the class's name from that file,
+`import up::result_monad::Monad`, and the import is erased like the template's.
 
 ```voltaic
 pub import_templates : &Program -> &Path -> Imported
 import_templates program from =
   mut found = Imported items: Vec.new! erased: Vec.new! refused: Vec.new! text: String.new!
   root = crate_root from
-  workspace = crate.resolve.workspace_above from
   offset = end_of program
   own_kinded = crate.lowering.kinded_classes program
   own_instances = crate.lowering.declared_instances program
@@ -166,7 +165,7 @@ import_templates program from =
     | item is Item.Import decl =
       reached =
         | decl.path.starts_with "crate::" = root.as_ref!.and_then (at -> sibling_home at $ &decl.path)
-        | _                               = workspace.as_ref!.and_then (at -> upstream_home at $ &decl.path)
+        | _                               = upstream_home from $ &decl.path
       | reached is Some found_home =
         mut each = (crate.lowering.kinded_classes $ &found_home.program).into_iter ()
         loop
@@ -262,7 +261,7 @@ pruned decl erased =
 ```
 
 Where a path's home is: `sibling_home` inside the crate, `upstream_home` in another
-workspace crate.
+crate, read from its interface files.
 
 ```voltaic
 names_in : &str -> Vec String
@@ -289,11 +288,11 @@ sibling_home root path =
   Some (Home source: source program: program names: target.1 escaped: escaped)
 
 upstream_home : &Path -> &str -> Option Home
-upstream_home workspace path =
+upstream_home from path =
   named = (crate.resolve.crate_of path)?
   split = path.split_once "::"
   inner = (split.1.rsplit_once "::")?
-  file  = ((workspace.join "crates").join named).join "vlt"
+  file  = crate.packages.crate_vlt_dir from (&named)
   mut it = inner.0.split "::"
   loop
     Some segment = it.next () else break

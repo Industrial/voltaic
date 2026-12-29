@@ -118,8 +118,10 @@ test "the rustc pass waits about three hundred milliseconds"
 waiting job and cancels any running pass for its document; a job with text then waits
 until its debounce is due. A closed channel cancels every running pass and ends the
 loop. Each tick it starts the jobs that are due: it runs the provisional pass, skips a
-document whose provisional pass produced no Rust to build (its diagnostics are already published), and
-starts rustc warm. It then polls each running pass, and publishes the verdict of every
+document whose provisional pass produced no Rust to build (its diagnostics are already published),
+publishes a reused clean verdict when nothing rustc reads has changed since its last clean
+run on the file, and otherwise starts rustc warm, keyed so that a clean answer is recorded
+for the next save. It then polls each running pass, and publishes the verdict of every
 one that has finished.
 
 ```voltaic
@@ -158,9 +160,15 @@ work queue outbox debounce =
       Some one = starting.next () else break
       pass    = voltaic_driver.provisional (&path_of (&one.uri)) (&one.source)
       lattice = pass.diagnostics.clone!
-      | pass.is_final!                          =
+      | pass.is_final! =
         continue
-      | RustcPass.start_warm pass is Ok started = running.push (Running uri: one.uri source: one.source lattice: lattice pass: started)
+      key =
+        | voltaic_driver.Skip.from_env! == voltaic_driver.Skip.Never = None
+        | _                                                          = pass.skip_key true
+      | key.as_deref!.is_some_and (k -> voltaic_driver.is_recorded (&path_of (&one.uri)) k) =
+        _sent = outbox.send (published (&one.uri) (reused lattice.as_slice! $ &one.source))
+        continue
+      | RustcPass.start_warm pass is Ok started                                             = running.push (Running uri: one.uri source: one.source lattice: lattice pass: (started.with_key key))
     mut finished : Vec usize = Vec.new!
     mut polled = running.iter_mut!.enumerate!
     loop
@@ -187,6 +195,19 @@ verdict_of one verdict =
     mut found : Vec Diagnostic = ((voltaic_driver.standing one.lattice.as_slice! (&outcome)).iter!.map (d -> labelled d (&one.source) (source_of d))).collect!
     found.extend (outcome.diagnostics.iter!.map (d -> labelled d (&one.source) RUSTC))
     found
+```
+
+`reused` is the verdict of a skipped pass: nothing rustc reads has changed since its last
+clean run on the file, so rustc's verdict is clean and the provisional diagnostics that
+stand against a clean build are published
+([doc 143 §5](<../../../docs/143 - The Workspace and the Freeze.md#5-538--skipping-rustc>)).
+`VOLTAIC_NO_SKIP=1` in the server's environment always runs rustc.
+
+```voltaic
+reused : &[voltaic_diag.Diagnostic] -> &str -> Vec Diagnostic
+reused lattice source =
+  clean = voltaic_driver.CheckOutcome diagnostics: Vec.new! failed: false
+  ((voltaic_driver.standing lattice (&clean)).iter!.map (d -> labelled d source (source_of d))).collect!
 ```
 
 `source_of` labels a diagnostic `voltaic-lattice` when it is provisional and

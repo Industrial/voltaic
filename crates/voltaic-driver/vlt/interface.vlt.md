@@ -58,7 +58,7 @@ complete_interface sidecar program at =
     | item is Item.InlineRust r                                                   = sidecar.macros.extend (exported_macros $ &r.code)
     | _                                                                           = ()
   | not at.as_os_str!.is_empty! =
-    sidecar.hashes = published_hashes at
+    sidecar.hashes = interface_hashes at
     ()
 
 enumerated : &voltaic_ast.DataDecl -> bool
@@ -69,8 +69,8 @@ arity_of (ConstructorFields.Unit)         = 0
 arity_of (ConstructorFields.Tuple every)  = every.len!
 arity_of (ConstructorFields.Record every) = every.len!
 
-published_hashes : &Path -> Vec (String, String)
-published_hashes at =
+pub interface_hashes : &Path -> Vec (String, String)
+interface_hashes at =
   Ok raw = std.fs.read_to_string at else return Vec.new!
   Ok parsed = voltaic_parser.parse_source (&crate.literate.voltaic_text at raw) else return Vec.new!
   names = crate.hash.published_names $ &parsed
@@ -111,11 +111,10 @@ interface_paths program from =
   found : Vec PathBuf = Vec.new!
   | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut found
   own = crate.resolve.own_sidecar from
-  | crate.resolve.workspace_above from is Some root =
-    mut it = program.items.iter!
-    loop
-      Some item = it.next () else break
-      | item is Item.Import decl and crate.resolve.import_crate (&decl.path) is Some named and named != "crate" = found.extend (crate.resolve.sidecars_of (&root) $ &named)
+  mut it = program.items.iter!
+  loop
+    Some item = it.next () else break
+    | item is Item.Import decl and crate.resolve.import_crate (&decl.path) is Some named and named != "crate" = found.extend (crate.packages.crate_interfaces from $ &named)
   canonical : Vec PathBuf = ((found.into_iter!.map (p -> p.canonicalize!.unwrap_or p)).filter (p -> p != &own)).collect!
   canonical.sort!
   canonical.dedup!
