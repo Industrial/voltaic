@@ -5,6 +5,8 @@ written : &[Edit] -> Result<(), String> ! fail String + io @ edits shared
 refused : &str -> String @ reason shared
 renamed : &str -> &str -> Result<(Vec<Edit>, Certificate), String> ! fail String + io + mut certificate + mut dotted + mut from + mut row + mut seen + mut start + mut taken + mut unchanged + diverge @ place shared, wanted owned
 certified : &[Edit] -> &str -> &str -> Result<Certificate, String> ! fail String + mut unchanged @ edits shared, old shared, wanted shared
+place_of : &str -> Result<(PathBuf, usize, usize), String> ! fail String + io @ place owned
+word_at : &str -> &str -> Option<usize> ! none @ text shared, name shared
 position_of : &str -> Result<(PathBuf, usize, usize), String> ! fail String @ place shared
 offset_at : &str -> usize -> usize -> Option<usize> ! none + mut row + mut start + mut taken + diverge @ text shared, line shared, column shared
 raw_offset : &str -> &str -> usize -> usize ! mut seen + mut start + diverge @ raw shared, text shared, at shared

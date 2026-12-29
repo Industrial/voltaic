@@ -17789,7 +17789,7 @@ fn main() {
 pub fn copied(a: &i32, b: &i32, c: &i32) -> i32 {
     *a + *b + *c
 }
-=== crates/voltaic-cli/tests/semver/added.vlt.md
+=== crates/voltaic-cli/tests/semver/added/after/a.vlt.md
 //! # added
 //!
 //! The new version of a crate's surface: `kept` as before and a new `fresh`. Adding an item is a minor change.
@@ -17801,25 +17801,25 @@ pub fn kept() -> u64 {
 pub fn fresh() -> u64 {
     2
 }
-=== crates/voltaic-cli/tests/semver/ensures_strengthened.vlt.md
+=== crates/voltaic-cli/tests/semver/ensures_strengthened/after/a.vlt.md
 //! # ensures_strengthened
 //!
 //! #155: a postcondition that grows a conjunct promises more to every caller,
-//! so it is not breaking. `ensures_strengthened.before` promised only `result <= n`.
+//! so it is not breaking. The version recorded in `before/` promised only `result <= n`.
 
 pub fn clamp(n: u64, limit: u64) -> u64 {
     if n <= limit { n } else { limit }
 }
-=== crates/voltaic-cli/tests/semver/ensures_weakened.vlt.md
+=== crates/voltaic-cli/tests/semver/ensures_weakened/after/a.vlt.md
 //! # ensures_weakened
 //!
 //! #155: a postcondition that loses a conjunct promises less to every caller,
-//! so it is breaking. `ensures_weakened.before` promised `result <= limit` too.
+//! so it is breaking. The version recorded in `before/` promised `result <= limit` too.
 
 pub fn clamp(n: u64, limit: u64) -> u64 {
     if n <= limit { n } else { limit }
 }
-=== crates/voltaic-cli/tests/semver/narrowed.vlt.md
+=== crates/voltaic-cli/tests/semver/narrowed/after/a.vlt.md
 //! # narrowed
 //!
 //! `bump` now takes `&mut Counter` where an earlier version took a shared borrow, which narrows what callers may pass: a breaking change.
@@ -17832,7 +17832,7 @@ struct Counter {
 pub fn bump(c: &mut Counter) {
     c.n += 1;
 }
-=== crates/voltaic-cli/tests/semver/removed.vlt.md
+=== crates/voltaic-cli/tests/semver/removed/after/a.vlt.md
 //! # removed
 //!
 //! Only `kept` remains. The item an earlier version published is gone: a breaking change.
@@ -17840,25 +17840,25 @@ pub fn bump(c: &mut Counter) {
 pub fn kept() -> u64 {
     1
 }
-=== crates/voltaic-cli/tests/semver/requires_strengthened.vlt.md
+=== crates/voltaic-cli/tests/semver/requires_strengthened/after/a.vlt.md
 //! # requires_strengthened
 //!
 //! #155: a precondition that grows a conjunct asks more of every caller, so
-//! it is breaking. `requires_strengthened.before` is the version without `i > 0`.
+//! it is breaking. The recorded interface in `before/` is that of the version without `i > 0`.
 
 pub fn get(xs: &[i64], i: usize) -> i64 {
     xs[i]
 }
-=== crates/voltaic-cli/tests/semver/requires_weakened.vlt.md
+=== crates/voltaic-cli/tests/semver/requires_weakened/after/a.vlt.md
 //! # requires_weakened
 //!
 //! #155: a precondition that loses a conjunct asks less of every caller, so
-//! it is not breaking. `requires_weakened.before` is the version with `i > 0`.
+//! it is not breaking. The recorded interface in `before/` is that of the version with `i > 0`.
 
 pub fn get(xs: &[i64], i: usize) -> i64 {
     xs[i]
 }
-=== crates/voltaic-cli/tests/semver/union_member.vlt.md
+=== crates/voltaic-cli/tests/semver/union_member/after/a.vlt.md
 //! # union_member
 //!
 //! Three functions returning different error types, `ParseError`, `std::num::ParseIntError` and `RangeError`, so a union of the three is what a caller of all of them sees; the test adds and removes a member to classify the change.
@@ -17958,7 +17958,7 @@ pub fn load(text: &str) -> Result<u16, LoadError> {
     let m = bounded(n)?;
     Ok(m * 2)
 }
-=== crates/voltaic-cli/tests/semver/widened.vlt.md
+=== crates/voltaic-cli/tests/semver/widened/after/a.vlt.md
 //! # widened
 //!
 //! `peek` takes `&Counter` where an earlier version took `&mut Counter`, which widens what callers may pass: a compatible change.

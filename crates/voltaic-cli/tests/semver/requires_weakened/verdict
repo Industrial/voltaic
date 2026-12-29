@@ -1,0 +1,5 @@
+exit: success
+minor  requires dropped or ensures added: a.vlt.md: get requires
+  was i < len xs and i > 0
+  now i < len xs
+verdict: minor

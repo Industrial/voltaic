@@ -4,5 +4,6 @@ vlt/importer.vlt.md:6: import crate::published::sum
 vlt/importer.vlt.md:9: twice n = sum $ sum n
 certificate: the generated Rust is identical up to `sum` -> `total`; 0 hash(es) unchanged
   renamed, so its hash moves: total, twice
+  interface: removed total, added sum; semver: major
 written: vlt/published.vlt.md
 written: vlt/importer.vlt.md

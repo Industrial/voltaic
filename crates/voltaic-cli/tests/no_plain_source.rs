@@ -9,6 +9,8 @@
 //! The list's lines are extended regular expressions, matched by `grep -E`
 //! exactly as `convert.sh` matches them, so no second regex dialect is involved.
 
+mod isolated_git;
+
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -32,7 +34,7 @@ fn stay_pattern(root: &Path) -> String {
 #[test]
 fn no_plain_source_outside_the_list() {
   let root = root();
-  let listed = Command::new("git")
+  let listed = isolated_git::git()
     .args(["ls-files", "--", "*.vlt"])
     .current_dir(&root)
     .output()

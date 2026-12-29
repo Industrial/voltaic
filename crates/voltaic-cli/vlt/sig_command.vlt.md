@@ -384,29 +384,17 @@ why_diverges source unfounded name =
   | told == 0 = eprintln "  it calls a definition whose row has diverge"
 ```
 
-`semver` compares the source's sidecar with an older one and fails on a breaking change.
+`semver` is the one-file form of [`voltaic semver`](semver_command.vlt.md): it compares the
+source's interface with a recorded one by the same rule table, and fails on a change that
+needs a major release.
 `self_free` writes a member's signature with its owner in place of `Self`, so
 `verify_one` can compare a written signature with the inferred one.
 
 ```voltaic
 semver : &PathBuf -> &PathBuf -> Result () String
 semver input older =
-  recorded = (std.fs.read_to_string older).map_err (e -> format "error: cannot read {(.display older)}: {e}")
-  before   = voltaic_lattice.read_sidecar $ &recorded
-  after    = built input
-  changes  = voltaic_lattice.compare (&before) (&after)
-  | changes.is_empty! =
-    print "no API change"
-    return Ok ()
-  mut it = changes.iter!
-  loop
-    Some change = it.next () else break
-    print "{change}"
-  count = voltaic_lattice.breaking $ changes.as_slice!
-  | count == 0 =
-    print "{(.len changes)} change(s), none breaking"
-    Ok ()
-  | _          = Err $ format "error: {count} breaking change(s) of {(.len changes)}"
+  eprintln "note: `sig --semver` is the one-file form of `voltaic semver`, kept until 5.0; `voltaic semver --base <rev> <dir>` compares a whole crate"
+  ~crate.semver_command.one_file input older
 
 self_free : &voltaic_lattice.Ty -> &voltaic_lattice.Inferred -> voltaic_lattice.Ty
 self_free written definition =

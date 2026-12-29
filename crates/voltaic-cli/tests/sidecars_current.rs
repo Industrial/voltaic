@@ -108,6 +108,19 @@ fn committed_sidecars() -> Vec<PathBuf> {
 /// including 4.0 line kinds no 3.x source can produce yet.
 const FROZEN: &[&str] = &["crates/voltaic-cli/tests/semver_rules"];
 
+/// `crates/voltaic-cli/tests/semver/<kind>/before/`: the recorded interface of
+/// the version before each `voltaic semver` source fixture, the old `sig
+/// --semver` fixtures moved under the new command (doc 143 §2.2). Its source is
+/// the earlier version, which the fixture does not keep, and the `after/`
+/// beside it is held current like any other sidecar.
+fn frozen_before(path: &Path) -> bool {
+  path.file_name().is_some_and(|n| n == "before")
+    && path
+      .parent()
+      .and_then(Path::parent)
+      .is_some_and(|p| p == repo_root().join("crates/voltaic-cli/tests/semver"))
+}
+
 fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
   let Ok(entries) = std::fs::read_dir(dir) else {
     return;
@@ -120,7 +133,7 @@ fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
       if name.starts_with('.') || name == "target" || name == "node_modules" {
         continue;
       }
-      if FROZEN.iter().any(|f| path == repo_root().join(f)) {
+      if FROZEN.iter().any(|f| path == repo_root().join(f)) || frozen_before(&path) {
         continue;
       }
       walk_sidecars(&path, into);

@@ -92,7 +92,6 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   (and the formatter keeps that block beneath it). Manual: a typed tuple lambda parameter,
   Rust's newline-less `print!`, and an instance whose class is declared below its type.
 
-
 - **`voltaic semver`, `voltaic refactor` and `voltaic diff --semantic`** (#531, #534, doc
   143 §2 and §4). `semver <old> <new>` compares two directories of interface files and
   names the smallest version bump doc 143 §2.1's rule table allows — a gained effect, a
@@ -108,6 +107,26 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   `refactor reorder <file> <name>...` writes only when every hash holds and the Rust holds
   the same items. `diff --semantic <base>` classifies each definition of the changed files
   as `unchanged` (text moved, hash held), `renamed`, `changed`, `added`, `removed` or `api`.
+- **`voltaic refactor move`, renaming by module path, and `sig --semver` as the one-file
+  `semver`** (#534, doc 143 §2.2 and §4). `refactor move <crate::module::name> <file>` cuts
+  a definition from its file, adds it to another existing file of the same crate, and moves
+  the imports with it: the target gains the imports and sibling definitions it reads, the
+  file it left imports it back when it still uses it, and every other source importing it
+  from the old module imports it from the new one. It writes only when the whole crate's
+  Rust holds the same items once `use` lines are set aside and the new path reads as the
+  old, and rustc then accepts the crate (`VLT0712` otherwise, naming rustc's first error —
+  a move that needs a private sibling is refused this way). Moving a `pub` definition is
+  reported as a major bump. `refactor rename` also takes `crate::module::name` (or
+  `crate.module.name`) in place of `<path>:<line>:<column>`. `sig <source> --semver
+  <recorded>` now uses `voltaic semver`'s rule table and report, notes that it is the
+  one-file form kept until 5.0, and fails on a major bump; its fixtures moved to
+  `crates/voltaic-cli/tests/semver/<kind>/{before,after}/`, run by `semver.rs`.
+
+- Tests that start git clear `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`,
+  `GIT_COMMON_DIR` and every `GIT_CONFIG*` variable from the child's environment through one
+  helper, `crates/voltaic-cli/tests/isolated_git/`, so a test run from a git hook no longer
+  acts on the hook's repository; `git_isolation.rs` reproduces the accident and fails on a
+  test that starts git any other way.
 
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0

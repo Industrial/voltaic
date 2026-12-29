@@ -1,0 +1,5 @@
+exit: success
+minor  requires dropped or ensures added: a.vlt.md: clamp ensures
+  was result <= n
+  now result <= n and result <= limit
+verdict: minor

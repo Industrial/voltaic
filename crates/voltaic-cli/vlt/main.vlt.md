@@ -29,6 +29,7 @@ module new_command
 module it_command
 module receivers_command
 module refactor_command
+module refactor_move
 module members_command
 module project
 module propagate_command

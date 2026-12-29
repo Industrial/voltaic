@@ -3,10 +3,13 @@
 //! Each case under `tests/refactor/<case>/` is a refactoring that is made:
 //! `input/` is copied to a scratch directory, `voltaic refactor <args>` runs in
 //! it, and the tree afterwards must equal `expected/` file for file, with the
-//! report equal to `stdout`. `tests/refactor/refused/<case>/` is one that is
-//! refused: the input must be left untouched and the refusal must equal
-//! `refused/<case>.stderr`, which `code_coverage.rs` reads as a corpus.
-//! `VOLTAIC_UPDATE=1` rewrites the expectations and then fails.
+//! report equal to `stdout`. `move` is a crate of three modules whose
+//! `double` moves between two of them, and `rename_by_path` names its
+//! definition as `crate::published::total` instead of by its place.
+//! `tests/refactor/refused/<case>/` is one that is refused: the input must
+//! be left untouched and the refusal must equal `refused/<case>.stderr`, which
+//! `code_coverage.rs` reads as a corpus. `VOLTAIC_UPDATE=1` rewrites the
+//! expectations and then fails.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -81,6 +84,9 @@ fn each_refactoring_writes_its_expected_tree_and_certificate() {
     "rename_local",
     "rename_private",
     "rename_published",
+    "rename_by_path",
+    "move",
+    "move_published",
     "reorder",
   ] {
     let case = corpus().join(kind);
@@ -132,7 +138,7 @@ fn tree_or_empty(dir: &Path) -> BTreeMap<String, String> {
 fn a_refused_refactoring_writes_nothing_and_names_its_code() {
   let mut rewritten = Vec::new();
   let refused = corpus().join("refused");
-  for kind in ["capture", "keyword"] {
+  for kind in ["capture", "keyword", "move_private"] {
     let case = refused.join(kind);
     let dir = scratch(&format!("refused-{kind}"));
     copy_tree(&case.join("input"), &dir);
@@ -191,4 +197,44 @@ fn a_dry_run_reports_the_certificate_as_json_and_writes_nothing() {
     serde_json::json!([])
   );
   assert_eq!(refactor["certificate"]["semver"], "none");
+}
+
+/// `refactor move`'s certificate in the shared document: the Rust is identical
+/// up to the moved name's path, and a `pub(crate)` move changes no published
+/// interface (doc 143 §4.1, §4.2).
+#[test]
+fn a_move_reports_its_paths_as_json() {
+  let case = corpus().join("move");
+  let dir = scratch("move-json");
+  copy_tree(&case.join("input"), &dir);
+  let out = refactor_in(&dir, &args_of(&case), &["--dry-run", "--json"]);
+  assert!(
+    out.status.success(),
+    "{}",
+    String::from_utf8_lossy(&out.stderr)
+  );
+  assert_eq!(
+    tree(&dir),
+    tree(&case.join("input")),
+    "a dry run wrote a file"
+  );
+  let value: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON");
+  let refactor = &value["refactor"];
+  assert_eq!(refactor["kind"], "move");
+  assert_eq!(refactor["certificate"]["rust"], "identical-up-to");
+  assert_eq!(
+    refactor["certificate"]["substitution"],
+    "crate::sizes::double -> crate::shapes::double"
+  );
+  assert_eq!(refactor["certificate"]["semver"], "none");
+  let files: Vec<String> = refactor["files"]
+    .as_array()
+    .expect("files")
+    .iter()
+    .map(|f| f["path"].as_str().unwrap_or_default().to_string())
+    .collect();
+  assert_eq!(
+    files,
+    ["vlt/shapes.vlt.md", "vlt/sizes.vlt.md", "vlt/report.vlt.md"]
+  );
 }
