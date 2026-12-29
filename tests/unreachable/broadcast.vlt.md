@@ -18,20 +18,20 @@ is an iterator, which the caller collects or sums.
 
 ```voltaic
 revenue : &[f64] -> &[f64] -> f64
-revenue prices quantities = (prices .* quantities).sum ()
+revenue prices quantities = (prices .* quantities).sum!
 
 spread : Vec i64 -> Vec i64 -> Vec i64
-spread highs lows = (highs .- lows).collect ()
+spread highs lows = (highs .- lows).collect!
 ```
 
 A number on one side maps over the other.
 
 ```voltaic
 discounted : &[f64] -> f64 -> Vec f64
-discounted prices rate = (prices .* rate).collect ()
+discounted prices rate = (prices .* rate).collect!
 
 reciprocals : &[f64] -> Vec f64
-reciprocals xs = (1.0 ./ xs).collect ()
+reciprocals xs = (1.0 ./ xs).collect!
 ```
 
 Two arrays build an array with `std::array::from_fn`. A length mismatch is a rustc error
@@ -44,15 +44,13 @@ summed a b = a .+ b
 tripled : [i32; 3] -> [i32; 3]
 tripled a = a .* 3
 
-main : ()
 main =
-  println! \-> "{(revenue (&[1.5, 2.0]) (&[2.0, 3.0]))}"
-  println! \-> "{(spread (vec! [10, 20]) (vec! [3, 5])) | ?}"
-  println! \-> "{(discounted (&[10.0, 20.0]) 0.5) | ?}"
-  println! \-> "{(reciprocals (&[2.0, 4.0])) | ?}"
+  print "{(revenue (&[1.5, 2.0]) (&[2.0, 3.0]))}"
+  print "{(spread (vec! [10, 20]) (vec! [3, 5])) | ?}"
+  print "{(discounted (&[10.0, 20.0]) 0.5) | ?}"
+  print "{(reciprocals (&[2.0, 4.0])) | ?}"
   a = [1, 2, 3]
   b = [10, 20, 30]
-  println! \-> "{(summed a b) | ?}"
-  println! \-> "{(tripled a) | ?}"
-  ()
+  print "{(summed a b) | ?}"
+  print "{(tripled a) | ?}"
 ```

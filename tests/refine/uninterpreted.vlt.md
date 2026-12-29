@@ -7,7 +7,7 @@ same number.
 
 ```voltaic
 capacity : &[i64] -> usize
-capacity xs = xs.len () + 4
+capacity xs = xs.len! + 4
 
 fill : &[i64] -> usize -> usize
 fill xs (n where n <= capacity xs) = capacity xs - n
@@ -17,9 +17,7 @@ grow xs n =
   | n <= capacity xs = fill xs n
   | _                = 0
 
-main : ()
 main =
   ys = [1, 2]
-  println! \-> "{(grow (&ys) 3)} {(grow (&ys) 9)}"
-  ()
+  print "{(grow (&ys) 3)} {(grow (&ys) 9)}"
 ```

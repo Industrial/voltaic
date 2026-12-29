@@ -15,9 +15,7 @@ get xs (i where i < xs.len) = xs[i]
 second : &[i64] -> i64
 second (xs where len > 1) = xs[1]
 
-main : ()
 main =
   ys = [4, 5, 6]
-  println! \-> "{(head (&ys))} {(get (&ys) 2)} {(second (&ys))}"
-  ()
+  print "{(head (&ys))} {(get (&ys) 2)} {(second (&ys))}"
 ```

@@ -299,7 +299,7 @@ pub fn doubled(n: u32) -> u32 {
 //! # An effect handler with state
 //!
 //! A handler with state. `Tally`'s operation takes `&mut Self`, so the capability is threaded
-//! as `&mut impl Tally`, and `with counter` lends the local in place rather than moving it,
+//! as `&mut impl Tally`, and `do counter` lends the local in place rather than moving it,
 //! so `counted` reads its total after the scope. The `.rs` half passes `&mut counter` by
 //! hand.
 
@@ -402,11 +402,11 @@ where
 //! `P = e else <diverging>` is Rust's let-else, which is what doc 03 §7.1 chose it for: the
 //! else branch must diverge, and rustc enforces that.
 
-fn halve(o: Option<i32>) -> i32 {
-    let Some(v) = o else {
-        return 0;
-    };
-    v / 2
+fn halve(__vlt_a0: Option<i32>) -> i32 {
+    match __vlt_a0 {
+        Some(v) => v / 2,
+        _ => 0,
+    }
 }
 === benchmarks/pairs/hole.vlt.md
 //! # The application hole
@@ -578,7 +578,7 @@ fn run_checkout(count: u64) -> u64 {
     let mut state = checkout(count);
     loop {
         if let Checkout::Done(value) = state {
-            return value;
+            break value;
         }
         state = state.step();
     }
@@ -27768,9 +27768,1309 @@ pub struct Order {
     pub nothing: (),
 }
 === docs/canonical/canonical.vlt
-!! rejected VLT0118
+//! The canonical layout of every construct `voltaic fmt` prints.
+//!
+//! This file is a fixed point: `voltaic fmt --check docs/canonical/canonical.vlt`
+//! exits 0, and `variants.vlt` beside it formats to this file byte for byte.
+//! It is a layout reference, not a program: it parses and lowers, and it
+//! names functions and types nothing defines.
+#![allow(dead_code)]
+
+// 1. Imports. One path per line, or one brace group; `, ` inside the braces.
+
+use std::collections::HashMap;
+
+use std::fmt::{Display, Write};
+
+use std::io as stdio;
+
+pub(crate) use crate::shapes::Circle;
+
+pub use crate::shapes::Shape;
+
+// 2. Visibility. Private is unspelled; the other four forms are prefixes.
+
+pub fn public(n: u32) -> u32 {
+    n
+}
+
+pub(crate) fn in_crate(n: u32) -> u32 {
+    n
+}
+
+pub(super) fn to_parent(n: u32) -> u32 {
+    n
+}
+
+pub(in crate.shapes) fn to_path(n: u32) -> u32 {
+    n
+}
+
+// 3. Functions. A signature line, then equations. The body follows the `=` on
+// the same line when it is one expression, and is indented under it when it
+// is a block.
+
+const fn add(a: u32, b: u32) -> u32 {
+    a + b
+}
+
+const fn increment(n: u32) -> u32 {
+    let next = n + 1;
+    next
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+unsafe fn raw_double(n: u32) -> u32 {
+    n * 2
+}
+
+fn pick<T>(o: Option<T>) -> Option<T> {
+    o
+}
+
+fn largest<T>(o: Option<T>) -> T
+where
+    T: Ord,
+{
+    pick(o).unwrap_or(fallback)
+}
+
+fn first_of<const N: usize>(xs: [u8; N]) -> u8 {
+    xs[0]
+}
+
+fn total<I>(xs: I) -> u64
+where
+    I: IntoIterator<Item = u64>,
+    I::IntoIter: Clone,
+{
+    xs.into_iter().sum()
+}
+
+// Several equations, one per pattern.
+
+fn fib(n: u64) -> u64 {
+    match n {
+        0 => 0,
+        1 => 1,
+        n => fib(n - 1) + fib(n - 2),
+    }
+}
+
+// Guards: one `|` row per line, indented once under the head.
+
+const fn sign(n: i32) -> i32 {
+    if n > 0 {
+        1
+    } else if n < 0 {
+        -1
+    } else {
+        0
+    }
+}
+
+// `where` is indented once, its bindings twice.
+
+fn scaled(n: u32) -> u32 {
+    let factor = 2;
+    n * factor
+}
+
+#[inline]
+fn fast(x: u32) -> u32 {
+    x
+}
+
+// 4. Data. A self-named single constructor drops its `= Name`; anything else
+// puts each constructor on its own line, `=` first and `|` after.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marker;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Empty;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Account {
+    pub id: u64,
+    pub(crate) balance: i64,
+    /// Never shown.
+    secret: String,
+}
+
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+enum Shape {
+    Circle(f64),
+    Rect(f64, f64),
+    Labelled { name: String, side: f64 },
+    Unknown,
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
+#[allow(unused_imports)]
+use Color::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Cell {
+    /// The empty cell.
+    Blank,
+    /// A filled cell.
+    Filled(u8),
+}
+#[allow(unused_imports)]
+use Cell::*;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Handle {
+    fd: i32,
+}
+
+trait Scale<T> {
+    fn scale(&self, __vlt_a1: T) -> Self;
+}
+
+#[derive(Debug, Clone, Copy)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Scale<f64> for Meters {
+    fn scale(&self, k: f64) -> Self {
+        Meters(self.0 * k)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
+pub struct Qid(pub u64);
+
+union Bits {
+    i: u32,
+    f: f32,
+}
+
+type Grid = Vec<Vec<u8>>;
+
+type Step = fn(u32) -> u32;
+
+pub(crate) type Depth = f64;
+
+// 5. Constants.
+
+const LIMIT: u32 = 10;
+
+static NAME: &str = "voltaic";
+
+pub const ORIGIN: (i32, i32) = (0, 0);
+
+// 6. Errors. A `data` whose variants end in their message.
+
+#[derive(Debug)]
+enum ParseError {
+    Empty,
+    BadDigit(char),
+    Int(std::num::ParseIntError),
+}
+
+#[allow(unused_imports)]
+use ParseError::*;
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ParseError::Empty => write!(f, "empty input"),
+            ParseError::BadDigit(_0) => write!(f, "bad digit {{0}}"),
+            ParseError::Int(_0) => write!(f, "int: {{0}}"),
+        }
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+impl From<std::num::ParseIntError> for ParseError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        ParseError::Int(e)
+    }
+}
+
+// 7. Classes and instances.
+
+trait Container {
+    /// What the container holds.
+    type Item;
+
+    type Pair<T>;
+
+    const SIDES: u32;
+
+    fn first(&self) -> Self::Item;
+
+    fn describe(&self) -> &'static str {
+        "a container"
+    }
+}
+
+trait Tally: Debug {
+    fn tally(&mut self, __vlt_a1: u32);
+}
+
+impl Container for Square {
+    type Item = f64;
+    type Pair<T> = (T, T);
+
+    const SIDES: u32 = 4;
+
+    fn first(&self) -> Self::Item {
+        self.side
+    }
+}
+
+impl Square {
+    pub const CORNERS: u32 = 4;
+
+    pub fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+}
+
+impl<T: Ord> Show for Holder<T> {
+    fn show(&self) -> &str {
+        "holder"
+    }
+}
+
+impl<T: Display> Describe for T {
+    fn describe(&self) -> String {
+        format!("<{}>", self)
+    }
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+impl Display for Wrapper {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        Display::fmt(&self.0, f)
+    }
+}
+
+// 8. Modules and inline Rust.
+
+pub mod geometry {
+    pub fn area(r: f64) -> f64 {
+        r * r
+    }
+}
+
+mod loaded;
+
+unsafe extern "C" {
+    fn abs(x: i32) -> i32;
+}
+
+fn verbatim() -> u32 {{
+    7
+}}
+
+// 9. Expressions. Binary operators take one space each side; a parenthesis
+// survives only where precedence needs it.
+
+fn expressions(xs: Vec<u32>) -> u32 {
+    let grouped = (1 + 2) * 3;
+    let loose = 1 * 2 + 3;
+    let negated = -1;
+    let inverted = !true;
+    let borrowed = &xs;
+    let derefd = *borrowed;
+    let indexed = xs[0];
+    let projected = pair.0;
+    let ranged = 0..10;
+    let inclusive = 0..=10;
+    let list = [1, 2, 3];
+    let pair = (1, 2);
+    let single = (1,);
+    let unit = ();
+    let repeated = [0; 4];
+    let string = "plain";
+    let interpolated = format!("n is {grouped}");
+    let character = 'c';
+    let boolean = false;
+    let hex = 0x1F;
+    let suffixed = 7u8;
+    let multiline = "first line\nsecond line";
+    grouped + loose
+}
+
+// Every binary operator, loosest first. Each takes one space on each side.
+
+fn binary(a: u32, b: u32) -> bool {
+    let coalesced = a.checked_add(1).unwrap_or(b);
+    let caught = b.checked_sub(a).unwrap_or(b);
+    let either = a > 1 || b > 1;
+    let both = a > 1 && b > 1;
+    let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
+    let bits = a | b ^ a & b;
+    let shifted = a << 1 >> 2;
+    let arithmetic = a + b - a * b / a % b;
+    let forward = |x| wrap(trim(x));
+    let backward = |x| shout(wrap(x));
+    both
+}
+
+// Application is parenless; a compound argument is parenthesised, and `$`
+// replaces a final parenthesised argument.
+
+fn application(n: u32, xs: &[u32], point: Point, h: &Bag, first: Option<u32>, s: &str) -> u32 {
+    let direct = add(n, 1);
+    let nested = add(add(n, 1), 2);
+    let dollar = add(n, add(n, 1));
+    let holed = |__vlt_1| add(__vlt_1, 2);
+    let rust_path = String::from("x");
+    let qualified = u32::max(n, 4);
+    let receiver = xs.len();
+    let field = point.x;
+    let chained = h.items.len().count_ones();
+    let bracketed = h.items.iter().map(|n| *n * 2).collect();
+    let keyword_member = first.or(fallback);
+    let tried = s.parse()?;
+    let ascribed: Result<u32, ParseIntError> = s.parse();
+    let unit_argument = consume(());
+    dollar + nested
+}
+
+// Closures and sections.
+
+fn closures(n: u32, words: Vec<String>) -> u32 {
+    let one = |x| x + 1;
+    let two = |x, y| x * y;
+    let moved = move |x| x;
+    let nullary = || 0;
+    let blocky = |x| {
+        let y = x + 1;
+        y * 2
+    };
+    let right = |__vlt_1| __vlt_1 + 1;
+    let left = |__vlt_1| 1 + __vlt_1;
+    let selector = |__vlt_1| __vlt_1.name;
+    let path = |__vlt_1| __vlt_1.addr.city;
+    let method = words.map(|__vlt_1| __vlt_1.trim());
+    one(n)
+}
+
+// Pipelines: one stage per line, indented once, however short.
+
+fn pipelines(xs: Vec<u32>) -> usize {
+    let short = xs.len();
+    xs.iter().filter(|n| **n > 1).count()
+}
+
+// Records: built with `label: value`, a spread last.
+
+fn records(base: Point) -> Point {
+    let empty = Point;
+    let built = Point { x: 1.0, y: 2.0 };
+    let punned = Point { x, y };
+    let spread = Point { x: 3.0, ..base };
+    spread
+}
+
+// Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
+
+fn comprehension(xs: Vec<u32>) -> Vec<u32> {
+    xs.into_iter()
+        .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
+        .collect()
+}
+
+// Macros are called like functions; `\->` opens a block argument, and a
+// verbatim body keeps its bracket.
+
+fn macros(n: u32) {
+    println!("n is {n}");
+    assert_eq!(add(1, 2), 3);
+    spawn!({
+        work(n)
+    });
+    let m = matches!(n, 1 | 2);
+    let v = vec![1, 2, 3];
+    let d = thread_local! { static K: u32 = 0; };
+    let t = html! {
+        <p>{ n }</p>
+    };
+}
+
+// A field assigned in place.
+
+fn operators(mut p: Point) -> Point {
+    let merged = merge(a, b);
+    p.addr.zip.code = doubled(p.addr.zip.code);
+    p
+}
+
+// 10. Blocks. Every modifier opens an indented block on the next line.
+
+fn blocks(n: u32) -> u32 {
+    let plain = {
+        1
+    };
+    let labelled = 'outer: {
+        break 'outer 2;
+    };
+    let pending = async {
+        fetch(n)
+    };
+    let moved = async move {
+        fetch(n)
+    };
+    let raw = unsafe { raw_double(n) };
+    let summed = first.and_then(move |x| second(x).and_then(move |y| Some(x + y)));
+    let hatch = let q = 1;
+        q;
+    let ladder = if n > 1 { 1 } else { 2 };
+    n
+}
+
+// 11. Statements and control flow.
+
+fn statements(n: u32) -> u32 {
+    let bound = n;
+    let mut counter = 0;
+    let typed: u32 = 4;
+    counter += 2;
+    counter -= 1;
+    counter *= 3;
+    counter /= 2;
+    counter %= 5;
+    let _ = counter;
+    let (left, right) = pair;
+    match maybe {
+        Some(held) => match maybe {
+            Some(other) => {
+                let value = fetch(n).await;
+                ping().await;
+                counter // a trailing comment keeps two spaces
+            }
+            _ => {
+                log(n);
+                0
+            }
+        },
+        _ => 0,
+    }
+}
+
+fn conditionals(o: Option<i32>) -> &'static str {
+    match o {
+        Some(v) if v > 2 => "big",
+        Some(_) => "small",
+        _ => "nothing",
+    }
+}
+
+fn guarded(o: Option<i32>) -> i32 {
+    let Some(v) = o else {
+        panic!("missing");
+    };
+    v
+}
+
+fn loops(xs: Vec<i32>) -> i32 {
+    let mut stack = xs;
+    let mut sum = 0;
+    'outer: for i in 0..10 {
+        if i == 9 {
+            break 'outer;
+        } else if i != 3 {
+            sum += i;
+        }
+    }
+    while let Some(v) = stack.pop() {
+        sum += v;
+    }
+    while sum > 100 {
+        sum -= 1;
+    }
+    loop {
+        break;
+    }
+    sum
+}
+
+fn returning(xs: Vec<u32>) -> Option<u32> {
+    let mut it = xs.into_iter();
+    loop {
+        let Some(x) = it.next() else {
+            break None;
+        };
+        if x > 3 {
+            break Some(x);
+        }
+    }
+}
+
+fn callbacks(n: u32) -> u32 {
+    open(path)(|h| {
+        h.read()
+    })
+}
+
+// 12. Case. One arm per line; the body follows `->` when it is one
+// expression and is indented under it when it is a block.
+
+fn describe(o: Option<u32>) -> &'static str {
+    match o {
+        Some(0) => "zero",
+        Some(n) if n > 5 => "big", // a trailing comment keeps two spaces
+        Some(1..=3) => "small",
+        Some(n) => {
+            let n: Option<u32> = n;
+            "typed"
+        }
+        Some(_) => {
+            log(1);
+            "other"
+        }
+        None => "none",
+    }
+}
+
+// 13. Patterns.
+
+fn patterns(__vlt_a0: Shape) -> u32 {
+    match __vlt_a0 {
+        Circle(_) => 0,
+        Rect(w, h) => 1,
+        Labelled { name, side: 1.0 } => 2,
+        Labelled { name, .. } => 3,
+        Point {  } => 4,
+        whole @ Unknown => 5,
+        (a, b) => 6,
+        (only,) => 7,
+        [first, .., last] => 8,
+        [head, tail @ ..] => 9,
+        0..=9 => 10,
+        'a'..'z' => 11,
+        1 | 2 => 12,
+        Some(Ok(x)) => 13,
+        Shape::Circle(r) => 14,
+        Point { x: 0, y: 0 } => 15,
+        _ => 16,
+    }
+}
+
+// 14. Comments and attributes.
+
+// A line comment sits directly above what it describes.
+/// A doc comment, for the item below.
+/* A fenced comment. */
+#[must_use]
+#[allow(clippy::identity_op)]
+fn documented(n: u32) -> u32 {
+    n
+}
+
+fn main() {
+    println!("{}", add(1, 2));
+}
+
+// A multi-statement body stays indented
+fn box_area(p: &Point) -> f64 {
+    let w = p.x * 2.0;
+    let h = p.y * 2.0;
+    w * h
+}
+
+// Ladders as values
+const fn clamp(n: i32) -> i32 {
+    let capped = if n > 100 { 100 } else { n };
+    capped
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    // 15. Tests.
+
+    #[test]
+    fn adds_two_numbers() {
+        assert_eq!(add(1, 2), 3);
+    }
+}
 === docs/canonical/variants.vlt
-!! rejected VLT0118
+//! The canonical layout of every construct `voltaic fmt` prints.
+//!
+//! This file is a fixed point: `voltaic fmt --check docs/canonical/canonical.vlt`
+//! exits 0, and `variants.vlt` beside it formats to this file byte for byte.
+//! It is a layout reference, not a program: it parses and lowers, and it
+//! names functions and types nothing defines.
+#![allow(dead_code)]
+
+// 1. Imports. One path per line, or one brace group; `, ` inside the braces.
+
+use std::collections::HashMap;
+
+use std::fmt::{Display, Write};
+
+use std::io as stdio;
+
+pub(crate) use crate::shapes::Circle;
+
+pub use crate::shapes::Shape;
+
+// 2. Visibility. Private is unspelled; the other four forms are prefixes.
+
+pub fn public(n: u32) -> u32 {
+    n
+}
+
+pub(crate) fn in_crate(n: u32) -> u32 {
+    n
+}
+
+pub(super) fn to_parent(n: u32) -> u32 {
+    n
+}
+
+pub(in crate.shapes) fn to_path(n: u32) -> u32 {
+    n
+}
+
+// 3. Functions. A signature line, then equations. The body follows the `=` on
+// the same line when it is one expression, and is indented under it when it
+// is a block.
+
+const fn add(a: u32, b: u32) -> u32 {
+    a + b
+}
+
+const fn increment(n: u32) -> u32 {
+    let next = n + 1;
+    next
+}
+
+async fn double(n: i32) -> i32 {
+    n * 2
+}
+
+const fn square(n: u32) -> u32 {
+    n * n
+}
+
+unsafe fn raw_double(n: u32) -> u32 {
+    n * 2
+}
+
+fn pick<T>(o: Option<T>) -> Option<T> {
+    o
+}
+
+fn largest<T>(o: Option<T>) -> T
+where
+    T: Ord,
+{
+    pick(o).unwrap_or(fallback)
+}
+
+fn first_of<const N: usize>(xs: [u8; N]) -> u8 {
+    xs[0]
+}
+
+fn total<I>(xs: I) -> u64
+where
+    I: IntoIterator<Item = u64>,
+    I::IntoIter: Clone,
+{
+    xs.into_iter().sum()
+}
+
+// Several equations, one per pattern.
+
+fn fib(n: u64) -> u64 {
+    match n {
+        0 => 0,
+        1 => 1,
+        n => fib(n - 1) + fib(n - 2),
+    }
+}
+
+// Guards: one `|` row per line, indented once under the head.
+
+const fn sign(n: i32) -> i32 {
+    if n > 0 {
+        1
+    } else if n < 0 {
+        -1
+    } else {
+        0
+    }
+}
+
+// `where` is indented once, its bindings twice.
+
+fn scaled(n: u32) -> u32 {
+    let factor = 2;
+    n * factor
+}
+
+#[inline]
+fn fast(x: u32) -> u32 {
+    x
+}
+
+// 4. Data. A self-named single constructor drops its `= Name`; anything else
+// puts each constructor on its own line, `=` first and `|` after.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Marker;
+
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+struct Point {
+    x: f64,
+    y: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Empty;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Account {
+    pub id: u64,
+    pub(crate) balance: i64,
+    /// Never shown.
+    secret: String,
+}
+
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
+enum Shape {
+    Circle(f64),
+    Rect(f64, f64),
+    Labelled { name: String, side: f64 },
+    Unknown,
+}
+#[allow(unused_imports)]
+use Shape::*;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Color {
+    Red,
+    Green,
+    Blue,
+}
+#[allow(unused_imports)]
+use Color::*;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Cell {
+    /// The empty cell.
+    Blank,
+    /// A filled cell.
+    Filled(u8),
+}
+#[allow(unused_imports)]
+use Cell::*;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Handle {
+    fd: i32,
+}
+
+trait Scale<T> {
+    fn scale(&self, __vlt_a1: T) -> Self;
+}
+
+#[derive(Debug, Clone, Copy)]
+#[repr(transparent)]
+struct Meters(f64);
+
+impl Scale<f64> for Meters {
+    fn scale(&self, k: f64) -> Self {
+        Meters(self.0 * k)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
+pub struct Qid(pub u64);
+
+union Bits {
+    i: u32,
+    f: f32,
+}
+
+type Grid = Vec<Vec<u8>>;
+
+type Step = fn(u32) -> u32;
+
+pub(crate) type Depth = f64;
+
+// 5. Constants.
+
+const LIMIT: u32 = 10;
+
+static NAME: &str = "voltaic";
+
+pub const ORIGIN: (i32 ,i32) = (0, 0);
+
+// 6. Errors. A `data` whose variants end in their message.
+
+#[derive(Debug)]
+enum ParseError {
+    Empty,
+    BadDigit(char),
+    Int(std::num::ParseIntError),
+}
+
+#[allow(unused_imports)]
+use ParseError::*;
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ParseError::Empty => write!(f, "empty input"),
+            ParseError::BadDigit(_0) => write!(f, "bad digit {{0}}"),
+            ParseError::Int(_0) => write!(f, "int: {{0}}"),
+        }
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+impl From<std::num::ParseIntError> for ParseError {
+    fn from(e: std::num::ParseIntError) -> Self {
+        ParseError::Int(e)
+    }
+}
+
+// 7. Classes and instances.
+
+trait Container {
+    /// What the container holds.
+    type Item;
+
+    type Pair<T>;
+
+    const SIDES: u32;
+
+    fn first(&self) -> Self::Item;
+
+    fn describe(&self) -> &'static str {
+        "a container"
+    }
+}
+
+trait Tally: Debug {
+    fn tally(&mut self, __vlt_a1: u32);
+}
+
+impl Container for Square {
+    type Item = f64;
+    type Pair<T> = (T,T);
+
+    const SIDES: u32 = 4;
+
+    fn first(&self) -> Self::Item {
+        self.side
+    }
+}
+
+impl Square {
+    pub const CORNERS: u32 = 4;
+
+    pub fn perimeter(&self) -> f64 {
+        4.0 * self.side
+    }
+}
+
+impl<T: Ord> Show for Holder<T> {
+    fn show(&self) -> &str {
+        "holder"
+    }
+}
+
+impl<T: Display> Describe for T {
+    fn describe(&self) -> String {
+        format!("<{}>", self)
+    }
+}
+
+impl std::fmt::Display for Square {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "square of {}", self.side)
+    }
+}
+
+impl Display for Wrapper {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        Display::fmt(&self.0, f)
+    }
+}
+
+// 8. Modules and inline Rust.
+
+pub mod geometry {
+    pub fn area(r: f64) -> f64 {
+        r * r
+    }
+}
+
+mod loaded;
+
+unsafe extern "C" {
+    fn abs(x: i32) -> i32;
+}
+
+fn verbatim() -> u32 {{
+    7
+}}
+
+// 9. Expressions. Binary operators take one space each side; a parenthesis
+// survives only where precedence needs it.
+
+fn expressions(xs: Vec<u32>) -> u32 {
+    let grouped = ((1 + 2)) * 3;
+    let loose = (1 * 2) + 3;
+    let negated = -1;
+    let inverted = !true;
+    let borrowed = &xs;
+    let derefd = *borrowed;
+    let indexed = xs[0];
+    let projected = pair.0;
+    let ranged = 0..10;
+    let inclusive = 0..=10;
+    let list = [1, 2, 3];
+    let pair = (1, 2);
+    let single = (1,);
+    let unit = ();
+    let repeated = [0; 4];
+    let string = "plain";
+    let interpolated = format!("n is {grouped}");
+    let character = 'c';
+    let boolean = false;
+    let hex = 0x1F;
+    let suffixed = 7u8;
+    let multiline = "first line\nsecond line";
+    grouped + loose
+}
+
+// Every binary operator, loosest first. Each takes one space on each side.
+
+fn binary(a: u32, b: u32) -> bool {
+    let coalesced = a.checked_add(1).unwrap_or(b);
+    let caught = b.checked_sub(a).unwrap_or(b);
+    let either = a > 1 || b > 1;
+    let both = a > 1 && b > 1;
+    let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
+    let bits = a | b ^ a & b;
+    let shifted = a << 1 >> 2;
+    let arithmetic = a + b - a * b / a % b;
+    let forward = |x| wrap(trim(x));
+    let backward = |x| shout(wrap(x));
+    both
+}
+
+// Application is parenless; a compound argument is parenthesised, and `$`
+// replaces a final parenthesised argument.
+
+fn application(n: u32, xs: &[u32], point: Point, h: &Bag, first: Option<u32>, s: &str) -> u32 {
+    let direct = add(n, 1);
+    let nested = add(add(n, 1), 2);
+    let dollar = add(n, add(n, 1));
+    let holed = |__vlt_1| add(__vlt_1, 2);
+    let rust_path = String::from("x");
+    let qualified = u32::max(n, 4);
+    let receiver = xs.len();
+    let field = point.x;
+    let chained = h.items.len().count_ones();
+    let bracketed = h.items.iter().map(|n| *n * 2).collect();
+    let keyword_member = first.or(fallback);
+    let tried = s.parse()?;
+    let ascribed: Result<u32, ParseIntError> = s.parse();
+    let unit_argument = consume(());
+    dollar + nested
+}
+
+// Closures and sections.
+
+fn closures(n: u32, words: Vec<String>) -> u32 {
+    let one = |x| x + 1;
+    let two = |x, y| x * y;
+    let moved = move |x| x;
+    let nullary = || 0;
+    let blocky = |x| {
+        let y = x + 1;
+        y * 2
+    };
+    let right = |__vlt_1| __vlt_1 + 1;
+    let left = |__vlt_1| 1 + __vlt_1;
+    let selector = |__vlt_1| __vlt_1.name;
+    let path = |__vlt_1| __vlt_1.addr.city;
+    let method = words.map(|__vlt_1| __vlt_1.trim());
+    one(n)
+}
+
+// Pipelines: one stage per line, indented once, however short.
+
+fn pipelines(xs: Vec<u32>) -> usize {
+    let short = xs.len();
+    xs.iter().filter(|n| **n > 1).count()
+}
+
+// Records: built with `label: value`, a spread last.
+
+fn records(base: Point) -> Point {
+    let empty = Point;
+    let built = Point { x: 1.0, y: 2.0 };
+    let punned = Point { x, y };
+    let spread = Point { x: 3.0, ..base };
+    spread
+}
+
+// Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
+
+fn comprehension(xs: Vec<u32>) -> Vec<u32> {
+    xs.into_iter()
+        .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
+        .collect()
+}
+
+// Macros are called like functions; `\->` opens a block argument, and a
+// verbatim body keeps its bracket.
+
+fn macros(n: u32) {
+    println!("n is {n}");
+    assert_eq!(add(1, 2), 3);
+    spawn!({
+        work(n)
+    });
+    let m = matches!(n, 1 | 2);
+    let v = vec![1, 2, 3];
+    let d = thread_local! { static K: u32 = 0; };
+    let t = html! {
+        <p>{ n }</p>
+    };
+}
+
+// A field assigned in place.
+
+fn operators(mut p: Point) -> Point {
+    let merged = merge(a, b);
+    p.addr.zip.code = doubled(p.addr.zip.code);
+    p
+}
+
+// 10. Blocks. Every modifier opens an indented block on the next line.
+
+fn blocks(n: u32) -> u32 {
+    let plain = {
+        1
+    };
+    let labelled = 'outer: {
+        break 'outer 2;
+    };
+    let pending = async {
+        fetch(n)
+    };
+    let moved = async move {
+        fetch(n)
+    };
+    let raw = unsafe { raw_double(n) };
+    let summed = first.and_then(move |x| second(x).and_then(move |y| Some(x + y)));
+    let hatch = let q = 1;
+        q;
+    let ladder = if n > 1 { 1 } else { 2 };
+    n
+}
+
+// 11. Statements and control flow.
+
+fn statements(n: u32) -> u32 {
+    let bound = n;
+    let mut counter = 0;
+    let typed: u32 = 4;
+    counter += 2;
+    counter -= 1;
+    counter *= 3;
+    counter /= 2;
+    counter %= 5;
+    let _ = counter;
+    let (left, right) = pair;
+    match maybe {
+        Some(held) => match maybe {
+            Some(other) => {
+                let value = fetch(n).await;
+                ping().await;
+                counter // a trailing comment keeps two spaces
+            }
+            _ => {
+                log(n);
+                0
+            }
+        },
+        _ => 0,
+    }
+}
+
+fn conditionals(o: Option<i32>) -> &'static str {
+    match o {
+        Some(v) if v > 2 => "big",
+        Some(_) => "small",
+        _ => "nothing",
+    }
+}
+
+fn guarded(o: Option<i32>) -> i32 {
+    let Some(v) = o else {
+        panic!("missing");
+    };
+    v
+}
+
+fn loops(xs: Vec<i32>) -> i32 {
+    let mut stack = xs;
+    let mut sum = 0;
+    'outer: for i in 0..10 {
+        if i == 9 {
+            break 'outer;
+        } else if i != 3 {
+            sum += i;
+        }
+    }
+    while let Some(v) = stack.pop() {
+        sum += v;
+    }
+    while sum > 100 {
+        sum -= 1;
+    }
+    loop {
+        break;
+    }
+    sum
+}
+
+fn returning(xs: Vec<u32>) -> Option<u32> {
+    let mut it = xs.into_iter();
+    loop {
+        let Some(x) = it.next() else {
+            break None;
+        };
+        if x > 3 {
+            break Some(x);
+        }
+    }
+}
+
+fn callbacks(n: u32) -> u32 {
+    open(path)(|h| {
+        h.read()
+    })
+}
+
+// 12. Case. One arm per line; the body follows `->` when it is one
+// expression and is indented under it when it is a block.
+
+fn describe(o: Option<u32>) -> &'static str {
+    match o {
+        Some(0) => "zero",
+        Some(n) if n > 5 => "big", // a trailing comment keeps two spaces
+        Some(1..=3) => "small",
+        Some(n) => {
+            let n: Option<u32> = n;
+            "typed"
+        }
+        Some(_) => {
+            log(1);
+            "other"
+        }
+        None => "none",
+    }
+}
+
+// 13. Patterns.
+
+fn patterns(__vlt_a0: Shape) -> u32 {
+    match __vlt_a0 {
+        Circle(_) => 0,
+        Rect(w, h) => 1,
+        Labelled { name, side: 1.0 } => 2,
+        Labelled { name, .. } => 3,
+        Point {  } => 4,
+        whole @ Unknown => 5,
+        (a, b) => 6,
+        (only,) => 7,
+        [first, .., last] => 8,
+        [head, tail @ ..] => 9,
+        0..=9 => 10,
+        'a'..'z' => 11,
+        1 | 2 => 12,
+        Some(Ok(x)) => 13,
+        Shape::Circle(r) => 14,
+        Point { x: 0, y: 0 } => 15,
+        _ => 16,
+    }
+}
+
+// 14. Comments and attributes.
+
+// A line comment sits directly above what it describes.
+/// A doc comment, for the item below.
+/* A fenced comment. */
+#[must_use]
+#[allow(clippy::identity_op)]
+fn documented(n: u32) -> u32 {
+    n
+}
+
+fn main() {
+    println!("{}", add(1, 2));
+}
+
+// A multi-statement body stays indented
+fn box_area(p: &Point) -> f64 {
+    let w = p.x * 2.0;
+    let h = p.y * 2.0;
+    w * h
+}
+
+// Ladders as values
+const fn clamp(n: i32) -> i32 {
+    let capped = if n > 100 { 100 } else { n };
+    capped
+}
+
+#[cfg(test)]
+mod __vlt_tests {
+    use super::*;
+
+    // 15. Tests.
+
+    #[test]
+    fn adds_two_numbers() {
+        assert_eq!(add(1, 2), 3);
+    }
+}
 === tests/probes/dioxus/cfg_wasm.vlt.md
 //! # `cfg` on imports, items, statements and arms
 //!
@@ -28051,10 +29351,7 @@ pub fn moved(p: P) -> P {
 // gap: G11
 pub fn ratio(num: u64, den: u64) -> Option<u64> {
     let scaled = num * 100 / den;
-    if den == 0 {
-        return None;
-    }
-    Some(scaled)
+    if den == 0 { None } else { Some(scaled) }
 }
 === tests/probes/gaps/g14_triple_dash.vlt.md
 //! # The `-- |` doc comment
@@ -28439,13 +29736,15 @@ struct Port(u16);
 
 impl Port {
     fn parse(text: &str) -> Option<Port> {
-        let Ok(n) = text.parse() else {
-            return None;
-        };
-        if n >= 1 && n <= 49151 {
-            Some(Port(n))
-        } else {
-            None
+        match text.parse() {
+            Ok(n) => {
+                if n >= 1 && n <= 49151 {
+                    Some(Port(n))
+                } else {
+                    None
+                }
+            }
+            _ => None,
         }
     }
 }
@@ -28471,10 +29770,13 @@ fn main() {
     println!("{}", describe("0"));
     println!("{}", describe("50000"));
     println!("{}", describe("70000"));
-    let Some(admin) = Port::parse("8443") else {
-        return ();
+    match Port::parse("8443") {
+        Some(admin) => {
+            println!("admin: registered {}", registered(admin));
+            ()
+        }
+        _ => (),
     };
-    println!("admin: registered {}", registered(admin));
 }
 === tests/refine/early_exit.vlt.md
 //! # An early return
@@ -28486,10 +29788,7 @@ fn head(xs: &[i64]) -> i64 {
 }
 
 fn first_or_zero(xs: &[i64]) -> i64 {
-    if xs.len() == 0 {
-        return 0;
-    }
-    head(xs)
+    if xs.len() == 0 { 0 } else { head(xs) }
 }
 
 fn main() {

@@ -18,14 +18,8 @@ data Person
 doubled : u32 -> u32
 doubled n = n * 2
 
-main : ()
 main =
-  mut target = Person {
-    addr = Address {
-      code = 21,
-    },
-  }
+  mut target = Person addr: (Address code: 21)
   over (.addr.code) doubled target
-  println! \-> "{target.addr.code}"
-  ()
+  print "{target.addr.code}"
 ```

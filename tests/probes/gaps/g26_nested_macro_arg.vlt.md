@@ -6,5 +6,5 @@ A macro argument that is itself a macro call.
 -- leaf: v9
 -- gap: G26
 pub check : ()
-check = assert_eq! \-> (env! \-> "CARGO_PKG_NAME") \-> "x"
+check = assert_eq (env "CARGO_PKG_NAME") "x"
 ```

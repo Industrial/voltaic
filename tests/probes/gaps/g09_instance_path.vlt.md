@@ -8,7 +8,7 @@ An instance of a trait named by path.
 data Pt
   x u32
 
-instance std::fmt::Display Pt
-  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt it f = write! \-> f \-> "pt"
+  std::fmt::Display
+    fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+    fmt it f = write f "pt"
 ```

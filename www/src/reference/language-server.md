@@ -35,7 +35,7 @@ Completion tries the text as it is, then without the partial word, then with
 References follow binders, not spellings. A local that shadows another keeps
 its own uses, and a top-level definition's references are its signature, every
 equation head and every call. A name used inside a string interpolation
-(`"{count}"`) or a macro argument (`assert! \-> n > 0`) is a reference like any
+(`"{count}"`) or a macro argument (`assert (n > 0)`) is a reference like any
 other. The declaration is included when the editor asks for it.
 
 ## Rename

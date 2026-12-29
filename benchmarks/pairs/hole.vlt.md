@@ -6,7 +6,7 @@ nothing. [Doc 79](<../../docs/79 - 85 - The Application Hole.md>) is the design.
 
 ```voltaic
 shifted : Vec i32 -> i32
-shifted xs = (xs.into_iter ().map (sub 100 _)).sum () : i32
+shifted xs = (xs.into_iter!.map (sub 100 _)).sum! : i32
 
 sub : i32 -> i32 -> i32
 sub a b = a - b

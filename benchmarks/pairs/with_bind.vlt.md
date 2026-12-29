@@ -8,7 +8,6 @@ whole difference, and this pair shows it costs nothing. [Doc 30
 
 ```voltaic
 scale : Option i32 -> Option i32
-scale o =
-  with v = o.map
+scale o = o.map $ v ->
   v * 2
 ```

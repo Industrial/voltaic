@@ -22,8 +22,8 @@ pub norm : Point -> f64
 norm p = p.x * p.x + p.y * p.y
 
 @voltaic::export pyo3
-pub checked : i64 -> Result i64 pyo3::PyErr
+pub checked : i64 -> Result i64 pyo3.PyErr
 checked n =
-  | n < 0 = Err $ pyo3::exceptions::PyValueError::new_err "negative"
+  | n < 0 = Err $ pyo3.exceptions.PyValueError.new_err "negative"
   | _     = Ok n
 ```

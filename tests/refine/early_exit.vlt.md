@@ -8,14 +8,11 @@ head (xs where len > 0) = xs[0]
 
 first_or_zero : &[i64] -> i64
 first_or_zero xs =
-  | xs.len () == 0 =
-    return 0
-  head xs
+  | xs.len! == 0 = 0
+  | _            = head xs
 
-main : ()
 main =
   ys = [7, 8]
   empty : [i64; 0] = []
-  println! \-> "{(first_or_zero (&ys))} {(first_or_zero (&empty))}"
-  ()
+  print "{(first_or_zero (&ys))} {(first_or_zero (&empty))}"
 ```

@@ -5,7 +5,6 @@ else branch must diverge, and rustc enforces that.
 
 ```voltaic
 halve : Option i32 -> i32
-halve o =
-  Some v = o else return 0
-  v / 2
+halve (Some v) = v / 2
+halve _        = 0
 ```

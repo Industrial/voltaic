@@ -7,6 +7,6 @@
 -- gap: G10
 pub drain_all : Vec u32 -> Vec u32
 drain_all v =
-  mut w = v
-  (w.drain (..)).collect ()
+  w = v
+  (w.drain (..)).collect!
 ```

@@ -11,8 +11,8 @@ pack (high where high & 0xF0 == 0) (low where low & 0xF0 == 0) = high << 4 | low
 
 packed : u8 -> u8 -> u8
 packed high low =
-  | high & 0xF0 == 0 && low & 0xF0 == 0 = pack high low
-  | _                                   = 0
+  | high & 0xF0 == 0 and low & 0xF0 == 0 = pack high low
+  | _                                    = 0
 
 bump : u8 -> u8
 bump (x where x.wrapping_add 1 > x) = x + 1
@@ -22,8 +22,6 @@ next x =
   | x < 255 = bump x
   | _       = x
 
-main : ()
 main =
-  println! \-> "{(packed 3 10)} {(next 41)} {(next 255)}"
-  ()
+  print "{(packed 3 10)} {(next 41)} {(next 255)}"
 ```

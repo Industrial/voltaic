@@ -7,6 +7,6 @@
 -- gap: G17
 pub lengths : Option String -> Option usize
 lengths x =
-  n = x? .len ()
+  n = x? .len!
   Some n
 ```

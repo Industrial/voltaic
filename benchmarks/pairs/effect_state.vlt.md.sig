@@ -8,4 +8,4 @@ Counter.total field
 Counter.bump method
 instance Tally Counter
 Tally.bump requires &mut self -> u32 -> ()
-hash vh1:67ab689b0b34d23cf79b1fa9b9b3365d8c0e55cbf8bdaba4900e259de044b6aa counted
+hash vh1:57bdc19b3559b02f6e511b805e13939a2662dda0ab9c2ae2444b6354bdec950c counted

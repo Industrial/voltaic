@@ -16,16 +16,14 @@ second (xs where len > 1) = get xs 1 + head xs
 
 total : &[i64] -> i64
 total xs =
-  mut sum = 0
-  mut it = (0..xs.len ()).into_iter ()
+  sum = 0
+  it = (0..xs.len!).into_iter!
   loop
-    Some i = it.next () else break
+    Some i = it.next! else break
     sum += get xs i
   sum
 
-main : ()
 main =
   ys = [4, 5, 6]
-  println! \-> "{(second (&ys))} {(total (&ys))}"
-  ()
+  print "{(second (&ys))} {(total (&ys))}"
 ```

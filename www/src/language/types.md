@@ -82,7 +82,8 @@ way it is called, `Counter.start n = …`. An associated constant or type is own
 by its type: `SIDES Square : u32 = 4`, `type Item Square = f64`.
 
 An instance for a type declared in another file, a foreign type or a type
-constructor (`Monad Option`) still uses the 3.x `instance` header until #530;
+constructor is a **top-level** class block, the 3.x `instance` header with the
+word deleted (#530): `Shape u32`, `std.fmt.Display Square`, `Monad Option`.
 `unsafe` traits and impls are written in a `rust` block. A
 member whose body does not settle its type is `VLT0128`, *"cannot infer a
 signature"*; see [Functions](functions.md).

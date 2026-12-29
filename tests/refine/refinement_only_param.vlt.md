@@ -7,9 +7,7 @@ and rustc reports no unused variable.
 clamp : &[i64] -> usize -> usize
 clamp xs (i where i < xs.len) = i
 
-main : ()
 main =
   ys = [10, 20, 30]
-  println! \-> "{(clamp (&ys) 1)}"
-  ()
+  print "{(clamp (&ys) 1)}"
 ```

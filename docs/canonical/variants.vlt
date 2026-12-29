@@ -8,12 +8,12 @@
 
 -- 1. Imports. One path per line, or one brace group; `, ` inside the braces.
 
-import std::collections::HashMap
-import std::fmt::{Display,Write}
-import std::io as stdio
+import std.collections.HashMap
+import std.fmt.{Display,Write}
+import std.io as stdio
 
-pub(crate) import crate::shapes::Circle
-pub import crate::shapes::Shape
+pub(crate) import crate.shapes.Circle
+pub import crate.shapes.Shape
 
 -- 2. Visibility. Private is unspelled; the other four forms are prefixes.
 
@@ -26,7 +26,7 @@ in_crate n = n
 pub(super) to_parent : u32 -> u32
 to_parent n = n
 
-pub(in crate::shapes) to_path : u32 -> u32
+pub(in crate.shapes) to_path : u32 -> u32
 to_path n = n
 
 -- 3. Functions. A signature line, then equations. The body follows the `=` on
@@ -41,14 +41,18 @@ increment n =
   next = n + 1
   next
 
-double : async i32 -> i32
+@async
+double : i32 -> i32
 double n = n * 2
 
-square : const u32 -> u32
+square : u32 -> u32
 square n = n * n
 
-raw_double : unsafe u32 -> u32
-raw_double n = n * 2
+rust """
+  unsafe fn raw_double(n: u32) -> u32 {{
+      n * 2
+  }}
+"""
 
 pick : Option t -> Option t
 pick o = o
@@ -56,11 +60,11 @@ pick o = o
 largest : Ord t => Option t -> t
 largest o = (pick o else fallback)
 
-first_of : given <const N: usize> [u8; N] -> u8
+first_of : [u8; N] -> u8
 first_of xs = xs[0]
 
-total : given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone
-total xs = xs.into_iter ().sum ()
+total : IntoIterator (Item = u64) i => i -> u64 where i.IntoIter: Clone
+total xs = xs.into_iter!.sum!
 
 -- Several equations, one per pattern.
 
@@ -126,34 +130,48 @@ data Cell
 data !Copy Handle
   fd i32
 
+class Scale t
+  scale : &Self -> t -> Self
+
 @derive Debug Clone Copy
-newtype Meters = Meters f64
+@repr transparent
+data Meters f64
 
-pub newtype Qid = Qid (pub u64)
+  Scale f64
+    scale : &Self -> f64 -> Self
+    scale k = Meters $ it.0 * k
 
-union Bits
-  i u32
-  f f32
+@repr transparent
+pub data Qid (pub u64)
+
+rust """
+  union Bits {{
+      i: u32,
+      f: f32,
+  }}
+"""
 
 type Grid = Vec (Vec u8)
-type Step = fn(u32)->u32
+type Step = fn (u32->u32)
 
 pub(crate) type Depth = f64
 
 -- 5. Constants.
 
-const LIMIT : u32 = 10
+LIMIT : u32 = 10
 
-static NAME : &str = "voltaic"
+rust """
+  static NAME: &str = "voltaic";
+"""
 
-pub const ORIGIN : (i32 ,i32) = (0, 0)
+pub ORIGIN : (i32 ,i32) = (0, 0)
 
--- 6. Errors. Heads are padded to one column, two spaces before the message.
+-- 6. Errors. A `data` whose variants end in their message.
 
-errors ParseError
-  Empty  "empty input"
-  BadDigit char "bad digit {{0}}"
-  from std::num::ParseIntError as Int "int: {{0}}"
+data ParseError
+  = Empty  "empty input"
+  | BadDigit char   "bad digit {{0}}"
+  | Int from std::num::ParseIntError "int: {{0}}"
 
 -- 7. Classes and instances.
 
@@ -165,16 +183,13 @@ class Container
 
   const SIDES : u32
 
-  first : &Self -> Self::Item
+  first : &Self -> Self.Item
 
   describe : &Self -> &'static str
   describe it = "a container"
 
 class Debug => Tally
   tally : &mut Self -> u32 -> ()
-
-class Scale t
-  scale : &Self -> t -> Self
 
 type Item Square = f64
 type Pair<T> Square = (T,T)
@@ -188,25 +203,22 @@ pub const CORNERS Square : u32 = 4
 pub perimeter : &Self -> f64
 perimeter (it Square) = 4.0 * it.side
 
-instance Scale f64 Meters
-  scale it k = Meters $ it.0 * k
-
-instance Ord t => Show (Holder t)
+Ord t => Show (Holder t)
   show it = "holder"
 
 instance given <T: Display> Describe T
   describe : &Self -> String
-  describe it = format! \-> "<{it}>"
+  describe it = format "<{it}>"
 
-instance std::fmt::Display Square
-  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt it f = write! \-> f \-> "square of {it.side}"
+std.fmt.Display Square
+  fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+  fmt it f = write f "square of {it.side}"
 
-instance Display Wrapper
+Display Wrapper
   fmt : &Self -> &mut Formatter<'_> -> Result
-  fmt it f = Display::fmt (&it.0) f
+  fmt it f = Display.fmt (&it.0) f
 
--- 8. Modules, operators, pattern synonyms, extern blocks, inline Rust.
+-- 8. Modules and inline Rust.
 
 pub module geometry
   pub area : f64 -> f64
@@ -214,18 +226,11 @@ pub module geometry
 
 module loaded
 
-infixl 6 <+> = merge
-
-infixr 2 <-> = diff
-
-infix 4 <=> = u32::max
-
-pattern Origin = Point { x = 0, y = 0 }
-
-pattern Pinned x = Point { x, y = 0 }
-
-extern "C"
-  abs : i32 -> i32
+rust """
+  unsafe extern "C" {{
+      fn abs(x: i32) -> i32;
+  }}
+"""
 
 rust """
   fn verbatim() -> u32 {{{{
@@ -241,7 +246,7 @@ expressions xs =
   grouped      = ((1+2))*3
   loose        = (1 * 2) + 3
   negated      = - 1
-  inverted     = !true
+  inverted     = not true
   borrowed     = &xs
   derefd       = *borrowed
   indexed      = xs[0]
@@ -271,47 +276,46 @@ binary : u32 -> u32 -> bool
 binary a b =
   coalesced  = (a.checked_add 1 else b)
   caught     = (b.checked_sub a else b)
-  either     = a > 1 || b > 1
-  both       = a > 1 && b > 1
-  compared   = a == b && a != b && a < b && a > b && a <= b && a >= b
+  either     = a > 1 or b > 1
+  both       = a > 1 and b > 1
+  compared   = a == b and a != b and a < b and a > b and a <= b and a >= b
   bits       = a | b ^ a & b
   shifted    = a << 1 >> 2
   arithmetic = a + b - a * b / a % b
-  forward    = \x -> wrap $ trim x
-  backward   = \x -> shout $ wrap x
+  forward    = x -> wrap $ trim x
+  backward   = x -> shout $ wrap x
   both
 
 -- Application is parenless; a compound argument is parenthesised, and `$`
 -- replaces a final parenthesised argument.
 
-application : u32 -> u32
-application n =
+application : u32 -> &[u32] -> Point -> &Bag -> Option u32 -> &str -> u32
+application n xs point h first s =
   direct         = add n 1
   nested         = add (add n 1) 2
   dollar         = add n (add n 1)
   holed          = add _ 2
-  rust_path      = String::from "x"
-  qualified      = u32::max n 4
-  receiver_first = xs.len ( )
-  receiver_last  = xs.len ()
+  rust_path      = String.from "x"
+  qualified      = u32.max n 4
+  receiver       = xs.len!
   field          = point.x
-  chained        = h.items.len ().count_ones ()
-  bracketed      = (h.items.iter ().map (\n -> *n * 2)).collect ()
+  chained        = h.items.len!.count_ones!
+  bracketed      = (h.items.iter!.map (n -> *n * 2)).collect!
   keyword_member = first.or fallback
-  tried          = s.parse ()?
-  ascribed       = (s.parse ()) : Result u32 ParseIntError
+  tried          = s.parse!?
+  ascribed       = (s.parse!) : Result u32 ParseIntError
   unit_argument  = consume (())
   dollar + nested
 
 -- Closures and sections.
 
-closures : u32 -> u32
-closures n =
-  one     = \x->x+1
-  two     = \ x y  ->  x*y
-  moved   = move \x -> x
-  nullary = \-> 0
-  blocky = \x ->
+closures : u32 -> Vec String -> u32
+closures n words =
+  one     = x->x+1
+  two     =  x y  ->  x*y
+  moved   = move x -> x
+  nullary = -> 0
+  blocky = x ->
     y = x + 1
     y * 2
   right    = (+ 1)
@@ -325,26 +329,17 @@ closures n =
 
 pipelines : Vec u32 -> usize
 pipelines xs =
-  short = xs.len ()
-  (xs.iter ().filter (\n -> **n > 1)).count ()
+  short = xs.len!
+  (xs.iter!.filter (n -> **n > 1)).count!
 
--- Records: one field per line, a trailing comma, `}` back at the head.
+-- Records: built with `label: value`, a spread last.
 
 records : Point -> Point
 records base =
-  empty = Point {}
-  built = Point {
-    x = 1.0,
-    y = 2.0,
-  }
-  punned = Point {
-    x,
-    y,
-  }
-  spread = Point {
-    x = 3.0,
-    ...base
-  }
+  empty  = Point
+  built  = Point x: 1.0 y: 2.0
+  punned = Point x: x y: y
+  spread = Point x: 3.0 ...base
   spread
 
 -- Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
@@ -352,12 +347,13 @@ records base =
 comprehension : Vec u32 -> Vec u32
 comprehension xs = [ x * 2 | x in xs, x > 1 ]
 
--- Macros: `\->` opens each argument; a verbatim body keeps its bracket.
+-- Macros are called like functions; `\->` opens a block argument, and a
+-- verbatim body keeps its bracket.
 
 macros : u32 -> ()
 macros n =
-  println! \-> "n is {n}"
-  assert_eq! \-> add 1 2 \-> 3
+  print "n is {n}"
+  assert_eq (add 1 2) 3
   spawn! \->
     work n
   m = matches! (n, 1 | 2)
@@ -365,14 +361,13 @@ macros n =
   d = thread_local! { static K: u32 = 0; }
   t = html!
     <p>{ n }</p>
-  ()
 
--- User operators and `over`.
+-- A field assigned in place.
 
 operators : Point -> Point
 operators p =
-  merged = a <+> b
-  over (.addr.zip.code) doubled p
+  merged = merge a b
+  p.addr.zip.code = doubled p.addr.zip.code
   p
 
 -- 10. Blocks. Every modifier opens an indented block on the next line.
@@ -383,12 +378,13 @@ blocks n =
     1
   labelled = 'outer
     break 'outer 2
-  pending = async
+  @async
+  pending =
     fetch n
   moved = async move
     fetch n
-  raw = unsafe
-    raw_double n
+  raw = rust
+    unsafe { raw_double(n) }
   summed = do .and_then
     x <- first
     y <- second x
@@ -406,53 +402,52 @@ blocks n =
 statements : u32 -> u32
 statements n =
   bound       = n
-  mut counter = 0
+  counter     = 0
   typed : u32 = 4
-  counter := 1
   counter += 2
   counter -= 1
   counter *= 3
   counter /= 2
   counter %= 5
-  _ := counter
+  _             = counter
   (left, right) = pair
-  Some held = maybe else return 0
-  Some other = maybe else
-    log n
-    return 0
-  value <- fetch n
-  <- ping ()
-  counter        -- a trailing comment keeps two spaces
+  | maybe is Some held =
+    | maybe is Some other =
+      value <- fetch n
+      <- ping ()
+      counter        -- a trailing comment keeps two spaces
+    | _                   =
+      log n
+      0
+  | _                  = 0
 
 conditionals : Option i32 -> &'static str
 conditionals o =
-  | o is Some v && v > 2 = "big"
-  | o is Some _          = "small"
-  | _                    = "nothing"
+  | o is Some v and v > 2 = "big"
+  | o is Some _           = "small"
+  | _                     = "nothing"
 
 guarded : Option i32 -> i32
 guarded o =
-  Some v = o else panic! \-> "missing"
+  Some v = o else panic "missing"
   v
 
 loops : Vec i32 -> i32
 loops xs =
-  mut stack = xs
-  mut sum   = 0
-  mut cursor = (0..10).into_iter ()
+  stack = xs
+  sum   = 0
+  cursor = (0..10).into_iter!
   'outer loop
-    Some i = cursor.next () else break
-    | i == 3 =
-      continue 'outer
+    Some i = cursor.next! else break
     | i == 9 =
       break 'outer
-    | _      =
+    | i != 3 =
       sum += i
   loop
-    Some v = stack.pop () else break
+    Some v = stack.pop! else break
     sum += v
   loop
-    | !(sum > 100) =
+    | not (sum > 100) =
       break
     sum -= 1
   loop
@@ -461,33 +456,31 @@ loops xs =
 
 returning : Vec u32 -> Option u32
 returning xs =
-  mut it = xs.into_iter ()
+  it = xs.into_iter!
   loop
-    Some x = it.next () else break
+    Some x = it.next! else break None
     | x > 3 =
-      return Some x
-  None
+      break Some x
 
 callbacks : u32 -> u32
-callbacks n =
-  with h = open path
-  h.read ()
+callbacks n = open path $ h ->
+  h.read!
 
 -- 12. Case. One arm per line; the body follows `->` when it is one
 -- expression and is indented under it when it is a block.
 
 describe : Option u32 -> &'static str
 describe o =
-  | o is Some 0          = "zero"
-  | o is Some n && n > 5 = "big"  -- a trailing comment keeps two spaces
-  | o is Some (1..=3)    = "small"
-  | o is Some n          =
+  | o is Some 0           = "zero"
+  | o is Some n and n > 5 = "big"  -- a trailing comment keeps two spaces
+  | o is Some (1..=3)     = "small"
+  | o is Some n           =
     n : Option u32 = n
     "typed"
-  | o is Some _          =
+  | o is Some _           =
     log 1
     "other"
-  | o is None            = "none"
+  | o is None             = "none"
 
 -- 13. Patterns.
 
@@ -506,8 +499,8 @@ patterns (0..=9) = 10
 patterns ('a'..'z') = 11
 patterns (1 or 2) = 12
 patterns (Some (Ok x)) = 13
-patterns (Shape::Circle r) = 14
-patterns Origin = 15
+patterns (Shape.Circle r) = 14
+patterns (Point { x = 0, y = 0 }) = 15
 patterns _ = 16
 
 -- 14. Comments and attributes.
@@ -523,14 +516,12 @@ documented n = n
 -- 15. Tests.
 
 test "adds two numbers"
-  assert_eq! \-> add 1 2 \-> 3
+  assert_eq (add 1 2) 3
 
 
 
-main : ()
 main =
-  println! \-> "{(add 1 2)}"
-  ()
+  print "{(add 1 2)}"
 
 -- A multi-statement body stays indented
 box_area : &Point -> f64

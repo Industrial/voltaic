@@ -8,9 +8,7 @@ first_or xs fallback (i where i < xs.len) =
   | fallback == None = xs[i]
   | _                = xs[i]
 
-main : ()
 main =
   ys = [10, 20, 30]
-  println! \-> "{(first_or (&ys) None 2)}"
-  ()
+  print "{(first_or (&ys) None 2)}"
 ```

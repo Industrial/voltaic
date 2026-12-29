@@ -47,12 +47,10 @@ holds_origin : Option (i32, i32) -> bool
 holds_origin (Some Origin) = true
 holds_origin _             = false
 
-main : ()
 main =
-  println! \-> "{(describe (0, 0))}"
-  println! \-> "{(describe (1, 2))}"
-  println! \-> "{(added (Some 3, Some 4))}"
-  println! \-> "{(added (None, Some 4))}"
-  println! \-> "{(holds_origin (Some (0, 0)))}"
-  ()
+  print "{(describe (0, 0))}"
+  print "{(describe (1, 2))}"
+  print "{(added (Some 3, Some 4))}"
+  print "{(added (None, Some 4))}"
+  print "{(holds_origin (Some (0, 0)))}"
 ```

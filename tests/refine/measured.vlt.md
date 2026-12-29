@@ -25,9 +25,7 @@ below (s where depth s > 1) =
   | s is Push _ rest = top rest
   | _                = 0
 
-main : ()
 main =
   s = Push 1 (Box::new $ Push 2 (Box::new Empty))
-  println! \-> "{(top (&s))} {(below (&s))}"
-  ()
+  print "{(top (&s))} {(below (&s))}"
 ```

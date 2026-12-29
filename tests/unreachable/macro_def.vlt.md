@@ -8,8 +8,6 @@ later spelling for macros would turn it into a pass and the inventory would noti
 macro twice
   ($e:expr) => { $e + $e }
 
-main : ()
 main =
-  println! \-> "{1}"
-  ()
+  print "{1}"
 ```

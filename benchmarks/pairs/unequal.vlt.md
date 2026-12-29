@@ -10,5 +10,5 @@ body to compare rather than an empty one.
 
 ```voltaic
 unequal : Vec String -> usize
-unequal xs = xs.len ()
+unequal xs = xs.len!
 ```

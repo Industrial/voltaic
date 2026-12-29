@@ -10,9 +10,7 @@ head (xs where len > 0) = xs[0]
 first : &[i64] -> i64
 first (xs where len >= 1) = head xs
 
-main : ()
 main =
   ys = [3]
-  println! \-> "{(first (&ys))}"
-  ()
+  print "{(first (&ys))}"
 ```
