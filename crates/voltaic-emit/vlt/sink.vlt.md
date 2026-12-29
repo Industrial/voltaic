@@ -517,7 +517,8 @@ test "pop removes the line it removes"
 
 `emit_trivia` writes the comments and attributes above an item: doc comments as `///` and
 `//!`, line comments as `//`, fenced comments as `/* */`, and attributes as `#[…]` and
-`#![…]`.
+`#![…]`. The attributes only the compiler reads are not written, the file's edition marker
+among them ([doc 143 §3.2](<../../../docs/143 - The Workspace and the Freeze.md>)).
 `emit_trailing_trivia` writes the comments after the last item, and `line` writes one
 indented line.
 
@@ -531,8 +532,8 @@ emit_trivia out trivia indent =
     is_attribute =
       | t.kind is TriviaKind.Attribute = true
       | _                              = false
-    | is_attribute and (Lint.from_allow_attribute $ t.text.trim!).is_some! or (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" or t.is_opaque! or t.is_lazy! or t.is_lazy_import! or t.is_refine_hook! or t.is_checked_contract! = ()
-    | _                                                                                                                                                                                                                                                                                          =
+    | is_attribute and (Lint.from_allow_attribute $ t.text.trim!).is_some! or (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" or t.is_opaque! or t.is_lazy! or t.is_lazy_import! or t.is_refine_hook! or t.is_checked_contract! or t.is_edition! = ()
+    | _                                                                                                                                                                                                                                                                                                           =
       | t.kind is TriviaKind.BlankLines = out.unmark!
       | _                               = out.mark t.span
 

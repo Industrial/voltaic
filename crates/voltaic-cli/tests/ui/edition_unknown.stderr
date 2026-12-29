@@ -1,0 +1,7 @@
+error[VLT0152]: this voltaic does not read edition `4.7`; it reads 4.0
+  --> edition_unknown.vlt.md:8:1
+  |
+8 | @!voltaic::edition "4.7"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: an edition is named after the voltaic release that introduced it: upgrade voltaic to one that reads it, or state an edition this one reads
+

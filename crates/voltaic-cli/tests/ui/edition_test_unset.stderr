@@ -1,0 +1,7 @@
+error[VLT0152]: edition `test` exists only for the compiler's own tests
+  --> edition_test_unset.vlt.md:9:1
+  |
+9 | @!voltaic::edition "test"
+  | ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: set VOLTAIC_TEST_EDITION=1 to read it; this voltaic reads 4.0
+

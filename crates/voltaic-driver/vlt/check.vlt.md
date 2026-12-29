@@ -38,8 +38,8 @@ pub provisional : &Path -> &str -> Provisional
 provisional path source =
   vlt_path = path.display!.to_string!
   program =
-    | voltaic_parser.parse_source source is Ok parsed   = parsed
-    | voltaic_parser.parse_source source is Err failure =
+    | crate.edition.parse_at path source is Ok parsed   = parsed
+    | crate.edition.parse_at path source is Err failure =
       return Provisional
         diagnostics: diagnose path source $ &failure
         failed: true

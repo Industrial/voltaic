@@ -135,6 +135,18 @@ pub(crate) fn has_lazy_attribute(file: &Source) -> bool {
   has_attribute_text(file, "lazy")
 }
 
+/// #532's `@!voltaic::edition "…"`, a file's edition marker.
+pub(crate) fn has_edition_attribute(file: &Source) -> bool {
+  file
+    .tokens
+    .iter()
+    .flat_map(|token| token.leading.iter().chain(token.trailing.iter()))
+    .any(|trivium| {
+      trivium.kind == TriviaKind::InnerAttribute
+        && trivium.text.trim().starts_with("voltaic::edition")
+    })
+}
+
 /// Whether any token carries a `@voltaic::measure` attribute (#134).
 pub(crate) fn has_measure_attribute(file: &Source) -> bool {
   file

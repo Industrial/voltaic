@@ -1221,6 +1221,19 @@ prove safe to run in parallel, as the hint `VLT1007` with a code action; the lin
 | Voltaic 3.x | Voltaic 4.0 | Rewritten by |
 |---|---|---|
 | none | the `par` hint and its action | nothing to rewrite |
+
+#### The surface freeze, and editions (#532)
+
+Nothing to migrate. 4.0.0 freezes the surface for all of 4.x
+([`STABILITY.md`](STABILITY.md)), and a file may state its edition. An unmarked file is
+`4.0`, so no 4.0 file needs a marker until a later edition exists. Voltaic 3 is not an
+edition; it reaches 4.0 through this guide. An attribute path may now be dotted, so the
+marker is written `@!voltaic.edition "4.0"` or `@!voltaic::edition "4.0"`, and
+`voltaic fmt` prints the `::` spelling it keeps for every attribute today.
+
+| Voltaic 3.x | Voltaic 4.0 | Rewritten by |
+|---|---|---|
+| none | `@!voltaic.edition "…"` before the first item, or `[package.metadata.voltaic] edition = "…"` in `Cargo.toml`, when a later edition exists | nothing to rewrite |
 ---
 
 ## 4. What you gain

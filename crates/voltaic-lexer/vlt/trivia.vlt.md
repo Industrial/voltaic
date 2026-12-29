@@ -4,6 +4,8 @@
 attribute or a run of blank lines, with its text and span. The predicates on it recognise
 the attributes later stages act on: `@voltaic::opaque`, `@lazy`, `@lazy` on an import,
 `@checked`, and `@voltaic::refine`, whose `check = …` argument `refine_check` reads.
+`edition_named` reads the edition a file's `@!voltaic::edition "…"` marker names, and
+`is_edition` asks whether a trivium is that marker ([`edition`](edition.vlt.md)).
 
 ```voltaic
 @!voltaic::propagate
@@ -40,6 +42,22 @@ pub data Trivia
 
   pub is_refine_hook : bool
   is_refine_hook = kind == TriviaKind.Attribute and (text.trim! == "voltaic::refine" or text.trim!.starts_with "voltaic::refine(")
+
+  pub edition_named : Option (&str)
+  edition_named =
+    | kind != TriviaKind.InnerAttribute =
+      return None
+    rest = text.trim!.strip_prefix "voltaic::edition"
+    | not (rest.is_empty! or rest.starts_with ' ' or rest.starts_with '=' or rest.starts_with '(') =
+      return None
+    bare   = rest.trim!
+    opened = (bare.strip_prefix '(').and_then (r -> r.strip_suffix ')')
+    inner  = (opened.unwrap_or bare).trim!
+    valued = (inner.strip_prefix '=').unwrap_or inner
+    Some $ valued.trim!.trim_matches '"'
+
+  pub is_edition : bool
+  is_edition = it.edition_named!.is_some!
 ```
 
 `Trivia::comment` makes a comment or attribute and `Trivia::blank` a blank-line run.

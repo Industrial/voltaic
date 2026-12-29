@@ -11,6 +11,23 @@ their maintainers, so there is no downstream bump to automate and no
 Nix delivery path, it builds from the seed, and it needs nothing from a
 release.
 
+## The surface freeze
+
+From 4.0.0 a release keeps [`docs/STABILITY.md`](STABILITY.md): the syntax, the meaning of
+a program, the diagnostic codes and the interface file's major version are frozen for all of
+4.x; the bytes of the generated Rust are not. Release notes quote that page. Before tagging:
+
+- **A surface change is a new edition, not a break.** A change that would make a file that
+  built under the last release stop building, in the same edition, cannot ship in 4.x. Ship
+  it as a new edition named after the release (`4.3`), registered on the two edition pages
+  the policy names, with its `voltaic migrate --edition` rewrite, and list it in the release
+  notes and `CHANGELOG.md`.
+- **No shipped diagnostic code changes meaning.** A code may be added or retired; a retired
+  one stays listed. `docs/STATUS.md`'s list at the release commit is what is frozen.
+- **The interface file stays major 1.** A new line kind is a minor bump of the format.
+- **A narrowed judgement for unchanged source is an edition change.** If a release makes an
+  untouched crate's interface file narrower, it belongs behind a new edition.
+
 ## The translation-validation gate
 
 A silent drop of a source construct is release-blocking (#42, #329). Four

@@ -1,0 +1,14 @@
+error[VLT0114]: `probe` is reserved in edition `test`
+  --> newer.vlt.md:13:3
+   |
+13 |   probe = 1
+   |   ^^^^^
+  = help: rename it: edition `4.0` allows `probe` as a name, and edition `test` reserves it
+
+error[VLT0114]: `probe` is reserved in edition `test`
+  --> newer.vlt.md:14:27
+   |
+14 |   println! \-> "probe is {probe}"
+   |                           ^^^^^
+  = help: rename it: edition `4.0` allows `probe` as a name, and edition `test` reserves it
+

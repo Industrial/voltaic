@@ -33,6 +33,7 @@
 - [Grammar](reference/grammar.md)
 - [Diagnostic codes](reference/codes.md)
 - [Declined and unreachable](reference/declined.md)
+- [Stability and editions](reference/stability.md)
 - [Content hashes](reference/hash.md)
 - [TypeScript declarations](reference/typescript.md)
 - [Lifting Rust](reference/lift.md)
