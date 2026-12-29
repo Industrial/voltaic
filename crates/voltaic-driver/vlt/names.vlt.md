@@ -21,8 +21,6 @@ import, the gate saw the same Rust on both sides, and the written file lost the 
 (#708).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 import voltaic_lexer.{Trivia, TriviaKind}
 

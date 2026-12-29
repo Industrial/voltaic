@@ -10,8 +10,6 @@ declaration that gathers the exports. [doc 119, Python Bindings](<../../../docs/
 its name, its binding crate and its span.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 import voltaic_ast.{ConstructorFields, DataDecl, FnDecl, Ident, ImportDecl, InlineRust, Item, ModuleDecl, Program, Span, Trivia, TriviaKind, Visibility}

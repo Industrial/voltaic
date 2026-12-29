@@ -11,8 +11,6 @@ never make a false one
 ([§10.4](<../../../docs/95 - 97 - Refinements.md#104-leaf-4-path-constraints-and-why-a-missing-hypothesis-is-the-safe-error>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.contract.Checked

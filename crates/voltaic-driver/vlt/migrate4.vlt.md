@@ -16,7 +16,8 @@ then the names and declarations phase's [`dotted`](migrate4/dotted.vlt.md),
 [`arrow_type`](migrate4/arrow_type.vlt.md), [`headers`](migrate4/headers.vlt.md),
 [`given`](migrate4/given_retired.vlt.md), [`hatch`](migrate4/hatch.vlt.md) and
 [`with`](migrate4/with_do.vlt.md) (rows 8 to 15), then the inference deletions (rows 16
-to 21): [`propagate`](migrate4/propagate.vlt.md), [`borrow`](migrate4/borrow.vlt.md),
+to 21): [`propagate`](migrate4/propagate.vlt.md) with, at refusal,
+[`propagate_default`](migrate4/propagate_default.vlt.md) right after it, [`borrow`](migrate4/borrow.vlt.md),
 [`mut`](migrate4/mutable.vlt.md),
 [`move`](migrate4/moving.vlt.md), [`async`](migrate4/async_inferred.vlt.md) and
 [`const`](migrate4/const_inferred.vlt.md). `OUTSIDE_THE_PASS` holds the rewrites that run
@@ -29,8 +30,6 @@ which runs after it as a third (#526). [`page`](migrate4/page.vlt.md) is the fra
 itself: the rewrite's interface, the page layer, the gate shapes and the run.
 
 ```voltaic
-@!voltaic::propagate
-
 pub module page
 
 module arrow_type
@@ -53,6 +52,7 @@ pub module operator_call
 pub module over_assign
 
 module probe
+module propagate_default
 module reassign
 
 pub module async_inferred
@@ -72,6 +72,6 @@ pub module words
 
 import crate.migrate4.page.Rewrite
 
-pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, operator_call.OPERATOR_CALL, synonym_inlined.SYNONYM_INLINED, over_assign.OVER_ASSIGN, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
+pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, operator_call.OPERATOR_CALL, synonym_inlined.SYNONYM_INLINED, over_assign.OVER_ASSIGN, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, propagate_default.PROPAGATE_DEFAULT, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
 pub OUTSIDE_THE_PASS : &[Rewrite] = &[probe.PROBE_RENAME, shadow_rename.INNER_SHADOW_RENAME, continue_guard.CONTINUE_GUARD, return_tail.RETURN_TAIL]
 ```

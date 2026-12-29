@@ -11,8 +11,6 @@ as the caller's own parameter, as a local bound by a handler block, as a place, 
 already borrowed.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{Block, Expr, FnDecl, Ident, Item, Param, Pattern, Program, Span, TypeExpr, UnaryOp}

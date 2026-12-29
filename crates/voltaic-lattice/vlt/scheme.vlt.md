@@ -9,8 +9,6 @@ so a scheme's quantifiers are always outermost; generalisation and instantiation
 [leaf 3](<../../../docs/92 - 94 - The Lattice Crate.md#leaf-3--unification-generalisation-instantiation>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Item, Program, Signature}
 
 import crate.ty.Ty

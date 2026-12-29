@@ -6,8 +6,6 @@ receiver, so this page raises such a method's `self` to `unique`
 ([doc 94 §10.12](<../../../docs/94 - 96 - Mode Inference.md#1012-a-mut-self-method-of-std-called-on-a-field-industrialvoltaic647>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.declarations.Declarations
 import crate.mode.Mode
 import crate.ty.Ty

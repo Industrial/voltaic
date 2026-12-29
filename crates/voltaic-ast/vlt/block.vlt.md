@@ -5,8 +5,6 @@ parser gives the binding that holds an effect handler, so a block whose first st
 binds it is a handled block ([doc 114](<../../../docs/114 - 116 - User-Declared Effects.md>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Expr, Item, Pattern, TypeExpr}
 
 pub HANDLER : &str = "__vlt_with"

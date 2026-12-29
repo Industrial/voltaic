@@ -1985,7 +1985,7 @@ fn main() {
 === crates/voltaic-cli/tests/crate_without_sidecar/app.vlt.md
 //! # app
 //!
-//! Implicit propagation into another crate of the workspace that has no sidecar. `kin::port` is called by its path and `first` by an imported name, and each gets its `?` from the return type `kin`'s source writes: `listen` and `initial` propagate. `kin::length` cannot fail and gets none, as `measured` shows. The file opts in with `@!voltaic::propagate`; see [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>).
+//! Implicit propagation into another crate of the workspace that has no sidecar. `kin::port` is called by its path and `first` by an imported name, and each gets its `?` from the return type `kin`'s source writes: `listen` and `initial` propagate. `kin::length` cannot fail and gets none, as `measured` shows. Errors propagate by default; see [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>).
 
 use kin::first;
 
@@ -3705,9 +3705,9 @@ const fn plain(n: i32, m: i32) -> i32 {
 //! # propagate_ambiguous
 //!
 //! #513 (doc 140 §7.1, §7.3): a propagated call whose value goes where either the `Result` or
-//! its payload would fit is `VLT0717`, a warning in the window. `n` is used only in a `{n:?}`
+//! its payload would fit is `VLT0717`, still a warning. `n` is used only in a `{n:?}`
 //! hole, and `parse a` is passed straight to `assert_eq!`; 3.x propagates both, and so does
-//! this file, but the flip will refuse them. `shown` uses its value as the payload and is
+//! this file, but the refusal will reject them. `shown` uses its value as the payload and is
 //! silent.
 
 fn parse(text: &str) -> Result<i32, String> {
@@ -3729,6 +3729,30 @@ fn show(a: &str) -> Result<(), String> {
 
 fn main() {
     println!("{}", show("1").is_ok());
+}
+=== crates/voltaic-cli/tests/lint/propagate_attribute.vlt.md
+//! # propagate_attribute
+//!
+//! #513 (doc 140 §7.5): errors propagate by default, so `@!voltaic::propagate` says nothing,
+//! and it is the retired spelling `VLT0118`, with `voltaic migrate --only propagate_default`
+//! in the help. It is a warning while the crates the frozen g2 seed compiles still carry it.
+//! `twice` propagates `parse a` with or without it.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let n = parse(a)?;
+    Ok(n * 2)
+}
+
+fn main() {
+    println!("{}", twice("1").unwrap_or(0));
 }
 === crates/voltaic-cli/tests/lint/shadow_allow_comment.vlt.md
 //! # shadow_allow_comment
@@ -4469,7 +4493,7 @@ fn half(n: i64) -> Result<i64, String> {
 }
 
 fn kept(n: i64) -> Result<i64, String> {
-    let first = half(n);
+    let first = half(n)?;
     match first {
         Ok(v) => Ok(v),
         _ => half(n),
@@ -7404,8 +7428,10 @@ fn main() {
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
 //! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
 //! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
-//! `push` makes it mutable with or without the sidecar.
+//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` stays too:
+//! without the sidecar only `Some out` gives `out` a type, and since errors propagate by
+//! default (#513) the walk that proves a `mut` leaves the prelude's constructors untyped in a
+//! file whose functions are all signed.
 
 fn unescaped(written: &str) -> Option<String> {
     let mut out = String::with_capacity(written.len());
@@ -7435,8 +7461,10 @@ fn main() {
 //! the test runs this page beside `std-sig.txt`, a standard-library sidecar cut down to
 //! `str.chars` and `Chars.next`, laid out as `target/voltaic/sigs` beside a `Cargo.lock`. With
 //! that sidecar the inference makes `chars` mutable from `chars.next ()`; without it, as on a
-//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` goes: its
-//! `push` makes it mutable with or without the sidecar.
+//! clean clone's bootstrap, it does not, so `mut chars` stays written. `mut out` stays too:
+//! without the sidecar only `Some out` gives `out` a type, and since errors propagate by
+//! default (#513) the walk that proves a `mut` leaves the prelude's constructors untyped in a
+//! file whose functions are all signed.
 
 fn unescaped(written: &str) -> Option<String> {
     let mut out = String::with_capacity(written.len());
@@ -7683,6 +7711,68 @@ fn main() {
 //!
 //! A 3.x file that writes its `?`. `twice` propagates `parse a` by hand, and `kept` binds the
 //! `Result` and tests it, so once the file propagates by default that call needs `~`.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a)?;
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/armed.migrated.vlt.md
+//! # Propagation by default
+//!
+//! A file `propagate` armed: it carries `@!voltaic::propagate`, `twice` propagates `parse a`
+//! with no `?`, and `kept` keeps its `Result` with `~`. From 4.0 every file propagates, so the
+//! attribute says nothing and `propagate_default` deletes it, with the blank line after it.
+
+fn parse(text: &str) -> Result<i32, String> {
+    if text == "1" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn twice(a: &str) -> Result<i32, String> {
+    let x = parse(a)?;
+    Ok(x * 2)
+}
+
+fn kept(a: &str) -> Result<i32, String> {
+    let r = parse(a);
+    match r {
+        Ok(v) => Ok(v + 100),
+        _ => Err("kept an error".to_string()),
+    }
+}
+
+fn main() {
+    println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
+}
+=== crates/voltaic-cli/tests/migrate4/propagate_default/armed.vlt.md
+//! # Propagation by default
+//!
+//! A file `propagate` armed: it carries `@!voltaic::propagate`, `twice` propagates `parse a`
+//! with no `?`, and `kept` keeps its `Result` with `~`. From 4.0 every file propagates, so the
+//! attribute says nothing and `propagate_default` deletes it, with the blank line after it.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -8520,48 +8610,6 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.vlt.md
 !! rejected VLT0302
-=== crates/voltaic-cli/tests/migrate4/shapes.armed.vlt.md
-//! # Every shape a page holds
-//!
-//! The input `migrate4.rs` runs the 4.0 framework over, with each Markdown shape a page can
-//! hold, by [doc 142 §2.6](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#26-tests-batch-2-a-adds>).
-//! The probe rewrite renames `probe_local` on code lines only, so this prose keeps the name.
-//!
-//! `twice` doubles its argument through a local, and this paragraph documents it.
-
-pub fn twice(n: u64) -> u64 {
-    let probe_local = n + n;
-    probe_local
-}
-
-/// A Rust sample, which is prose to the migrator:
-///
-/// ```rust
-/// let probe_local = 1;
-/// ```
-///
-/// A block the compiler does not read:
-///
-/// ```voltaic ignore
-/// probe_local = 2
-/// ```
-pub fn fence() -> &'static str {
-    "```"
-}
-
-#[cfg(test)]
-mod __vlt_tests {
-    use super::*;
-
-    // This paragraph sits above a test, which takes no documentation.
-
-    #[test]
-    fn twice_doubles() {
-        twice(2) == 4;
-    }
-}
-
-// And this one has no item after it at all.
 === crates/voltaic-cli/tests/migrate4/shapes.migrated.vlt.md
 //! # Every shape a page holds
 //!
@@ -8989,7 +9037,7 @@ pub fn thing(n: u32) -> u32 {
 === crates/voltaic-cli/tests/propagate_cross_file/far.vlt.md
 //! # far
 //!
-//! Under `@!voltaic::propagate`, `double` calls `geo::lib::parse_num`, a function in another crate, and propagates its error as if the function were in the same file.
+//! `double` calls `geo::lib::parse_num`, a function in another crate, and propagates its error as if the function were in the same file.
 
 use geo::lib::parse_num;
 
@@ -11725,7 +11773,7 @@ fn main() {
 //! message is an error type, and `from` before a variant's one field gives the `From`
 //! conversion that lets a failure of that type propagate into it. `@repr transparent` above a
 //! one-field `data` is the layout promise `newtype` made, written where `newtype` wrote it.
-//! The file opens with `@!voltaic::propagate`, so `parsed` propagates `ParseIntError` with
+//! Errors propagate by default, so `parsed` propagates `ParseIntError` with
 //! no `?`, through the generated `From`.
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
@@ -15301,7 +15349,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_by_default.vlt.md
 //! # propagate_by_default
 //!
-//! With `#![voltaic::propagate]` a call known to be fallible whose value is used propagates without a `?`: `twice` unwraps `parse a` and carries the error out, and a method that is known to fail (`text.parse ()` in `number`) does the same. A leading `~` (`kept`) keeps the `Result` as a value instead. `main` prints each outcome with `else` fallbacks. See [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>) and `#332`.
+//! A call known to be fallible whose value is used propagates without a `?`: `twice` unwraps `parse a` and carries the error out, and a method that is known to fail (`text.parse ()` in `number`) does the same. A leading `~` (`kept`) keeps the `Result` as a value instead. `main` prints each outcome with `else` fallbacks. See [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>) and `#332`.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -15341,7 +15389,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_dollar_argument.vlt.md
 //! # propagate_dollar_argument
 //!
-//! `scaled k $ &spelled` and `scaled k (&text)` are one call, which is what `voltaic fmt` relies on when it rewrites one spelling as the other. Under `#![voltaic::propagate]` the `?` goes on the whole call, not on `scaled k`; `doubled` shows the failing and succeeding case through `main`.
+//! `scaled k $ &spelled` and `scaled k (&text)` are one call, which is what `voltaic fmt` relies on when it rewrites one spelling as the other. Propagating, the `?` goes on the whole call, not on `scaled k`; `doubled` shows the failing and succeeding case through `main`.
 
 fn scaled(k: i32, text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -15367,7 +15415,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_kept_value.vlt.md
 //! # propagate_kept_value
 //!
-//! #513 (doc 140 §7.1): under `@!voltaic::propagate` a call whose value goes where a `Result`
+//! #513 (doc 140 §7.1): a call whose value goes where a `Result`
 //! is expected keeps the `Result`. `describe (parse a)` passes it to a parameter typed
 //! `Result i32 String`, `held : Result i32 String = parse a` ascribes it, and
 //! `parse a is Ok _` tests it; none of the three is propagated. `n = parse a` is a fresh
@@ -15404,8 +15452,10 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_opt_out.vlt.md
 //! # propagate_opt_out
 //!
-//! #332 PR 2b, run. Without `#![voltaic::propagate]` the rule is unchanged: a
-//! call kept as a value stays a Result, with no `?` added.
+//! #332 PR 2b, run, and #513 (doc 140 §7.1): errors propagate by default, so a call whose
+//! `Result` is kept as a value is written with `~`, and stays a `Result` with no `?` added.
+//! A fresh binding is read as the payload, so without the `~` the binding here would
+//! propagate.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -15426,7 +15476,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_statement_discard.vlt.md
 //! # propagate_statement_discard
 //!
-//! Under `#![voltaic::propagate]` a known-fallible call in statement position, its value discarded, is never propagated. `walk` and `peek` call `parse` and `head` for effect, under `@allow unused_must_use`, add no early return, and carry on to their own result even after the call failed.
+//! A known-fallible call in statement position, its value discarded, is never propagated. `walk` and `peek` call `parse` and `head` for effect, under `@allow unused_must_use`, add no early return, and carry on to their own result even after the call failed.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -15459,7 +15509,7 @@ fn main() {
 === crates/voltaic-cli/tests/run/propagate_tail.vlt.md
 //! # propagate_tail
 //!
-//! Under `#![voltaic::propagate]` a known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early `return`; `main` prints each combination.
+//! A known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early `return`; `main` prints each combination.
 
 fn parse(text: &str) -> Result<i32, String> {
     if text == "1" {
@@ -15602,6 +15652,25 @@ fn main() {
     println!("{}", shown(load("1")));
     println!("{}", shown(load("x")));
     println!("{}", shown(load("900")));
+}
+=== crates/voltaic-cli/tests/run/propagate_written_dollar_option.vlt.md
+//! # propagate_written_dollar_option
+//!
+//! [#759](https://github.com/Industrial/voltaic/issues/759): a `?` written after a bracketed `f a $ &b`, where `f` returns an `Option`, applies to the whole call. Propagating, it once went on the partial application `f a` as well, giving `f(a)?(&b)?`, which rustc rejects; `report_site` now covers the callee of the outer call ([doc 140 §7.2](<../../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+
+fn picked(at: usize, text: &str) -> Option<char> {
+    text.chars().nth(at)
+}
+
+fn first_two(text: &str) -> Option<(char, char)> {
+    let owned = text.to_string();
+    let a = picked(0, &owned)?;
+    let b = picked(1, &owned)?;
+    Some((a, b))
+}
+
+fn main() {
+    println!("{} {}", first_two("ab").is_some(), first_two("a").is_some());
 }
 === crates/voltaic-cli/tests/run/qualified_constructor_test.vlt.md
 //! # qualified_constructor_test
@@ -18592,7 +18661,7 @@ pub fn triple(n: u64) -> u64 {
 === crates/voltaic-cli/tests/shadowed_sibling_name/mine.vlt.md
 //! # mine
 //!
-//! `mine` defines its own `argument`, a plain function, and `width` calls it under `@!voltaic::propagate`. A sibling file defines a fallible `argument` too; the local one shadows it, so `width` does not propagate.
+//! `mine` defines its own `argument`, a plain function, and `width` calls it. A sibling file defines a fallible `argument` too; the local one shadows it, so `width` does not propagate.
 
 fn argument(s: &str) -> usize {
     s.len()
@@ -18641,7 +18710,7 @@ pub fn risky(n: i32) -> Result<i32, String> {
 === crates/voltaic-cli/tests/sibling_without_sidecar/top.vlt.md
 //! # top
 //!
-//! Under `@!voltaic::propagate`, `go` calls `shape` with a borrowed `&a` and `$ &b` and then `risky`, whose `Result` it propagates; both callees come from `sib.vlt.md`, which has no sidecar.
+//! `go` calls `shape` with a borrowed `&a` and `$ &b` and then `risky`, whose `Result` it propagates; both callees come from `sib.vlt.md`, which has no sidecar.
 
 use crate::sib::{risky, shape};
 

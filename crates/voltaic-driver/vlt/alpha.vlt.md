@@ -13,8 +13,6 @@ definition and `methods` every method called, which is what the hash's dependenc
 are read from.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Binding, Pattern, Qualifier, Section, StrInterpPart}
 
 @derive Debug Clone Default PartialEq Eq

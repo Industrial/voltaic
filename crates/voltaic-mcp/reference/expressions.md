@@ -518,8 +518,6 @@ main =
 ### `examples/fallible.vlt.md`
 
 ```voltaic
-@!voltaic::propagate
-
 newtype Tag = Tag String
 
 data Profile

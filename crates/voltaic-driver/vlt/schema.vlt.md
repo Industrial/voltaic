@@ -11,8 +11,6 @@ labels. A `Schema` is both lists, and a `SchemaError` a line with a message.
 `SqlToken` is one token with its line.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone PartialEq Eq
 pub data Column
   pub name     String

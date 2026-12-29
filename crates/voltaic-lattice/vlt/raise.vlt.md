@@ -8,8 +8,6 @@ callees. This module runs both to a fixed point over the call graph: modes in
 rows in [doc 93 §1.3](<../../../docs/93 - 95 - Effect Rows.md#13-propagation-up-discharge-down>).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.declarations.Declarations
 import crate.ty.Ty
 ```

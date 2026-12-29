@@ -44,8 +44,6 @@ a crate that has an interface
 [doc 143 §1.1](<../../../docs/143 - The Workspace and the Freeze.md#11-what-it-holds>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 import voltaic_ast.{Span, Trivia, TriviaKind}

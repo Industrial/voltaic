@@ -9,8 +9,6 @@ the file and line, so the gap is visible.
 source describes, and `unread_site` is the hook that records each call of one.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 import voltaic_ast.Span

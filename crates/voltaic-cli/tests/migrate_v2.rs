@@ -7,8 +7,9 @@
 //! 2.0 binary is needed here.
 //!
 //! Each program is migrated the way `docs/MIGRATION.md` §3.11 says, with
-//! `--interpolation` and then the default pass, and must then build, compile and
-//! print what it printed under 2.0.
+//! `--interpolation` and then the default pass, run until the 4.0 rewrites have
+//! had their turn, and must then build, compile and print what it printed under
+//! 2.0.
 //!
 //! Three hold a construct whose 3.0 lowering differs from 2.0's (`??`, `catch`,
 //! `try`), so no respelling keeps their Rust and the gate refuses them. They must be
@@ -94,21 +95,37 @@ fn voltaic(args: &[&str], dir: &Path) -> Output {
 
 /// Migrate `<name>.vlt` in `dir` as the guide says. The answer is the default
 /// pass's: whether it succeeded, and what it printed.
+///
+/// A file the 3.0 pass changes gets the 4.0 rewrites on the next run (doc 142
+/// §2.4), so a pass that succeeds is run once more. Without it the file is 3.x
+/// with no `@!voltaic::propagate`, which a 4.0 compiler reads as propagating
+/// (#513): `fallible`'s `n = s.parse () : Result …` would gain a `?`. That run
+/// keeps the prefix of rewrites that passed when one refuses, so its refusal
+/// does not decide the answer; the program must still print what it printed.
 fn migrate(name: &str, dir: &Path) -> (bool, String) {
   let file = format!("{name}.vlt");
   voltaic(&["migrate", "--interpolation", &file], dir);
-  let mut out = voltaic(&["migrate", &file], dir);
-  if CULLED.contains(&name) && out.status.success() {
-    out = voltaic(&["migrate", &file], dir);
+  let out = voltaic(&["migrate", &file], dir);
+  let said = format!(
+    "{}{}",
+    String::from_utf8_lossy(&out.stdout),
+    String::from_utf8_lossy(&out.stderr)
+  );
+  if !out.status.success() {
+    return (false, said);
   }
-  (
-    out.status.success(),
-    format!(
-      "{}{}",
-      String::from_utf8_lossy(&out.stdout),
-      String::from_utf8_lossy(&out.stderr)
-    ),
-  )
+  let again = voltaic(&["migrate", &file], dir);
+  if CULLED.contains(&name) {
+    return (
+      again.status.success(),
+      format!(
+        "{}{}",
+        String::from_utf8_lossy(&again.stdout),
+        String::from_utf8_lossy(&again.stderr)
+      ),
+    );
+  }
+  (true, said)
 }
 
 /// What the migrated `<name>.vlt` prints, or why it does not get that far.

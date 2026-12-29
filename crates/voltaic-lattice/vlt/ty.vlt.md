@@ -9,8 +9,6 @@ and a function type is a constructor named `->` rather than a variant of its own
 ([§10.3](<../../../docs/92 - 94 - The Lattice Crate.md#103-fun-as-a-separate-variant-was-wrong>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 
 import crate.variable.Variable

@@ -7,8 +7,6 @@ the type schemes that put them in scope
 ([doc 92 §14](<../../../docs/92 - 94 - The Lattice Crate.md#14-constructor-and-vector-results-industrialvoltaic585-2026-12-21>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.annotation
 import crate.ty.Ty
 ```

@@ -11,8 +11,6 @@ line is one Voltaic generated, and the diagnostic points into the generated file
 says so.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 
 pub remap : &RustcMessage -> &SourceMap -> &str -> &str -> &str -> &str -> Diagnostic

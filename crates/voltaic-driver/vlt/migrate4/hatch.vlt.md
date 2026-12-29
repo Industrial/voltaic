@@ -22,8 +22,6 @@ of a moved class, instance or `extern` block, in its `dropped` (`item_names`), a
 gate forgives exactly those entries.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import voltaic_ast.{ClassMember, Item, Program}

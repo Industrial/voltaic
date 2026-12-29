@@ -17,8 +17,6 @@ unmarked, so the gate keeps its keyword.
 that keeps the Rust, and otherwise one at a time.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 import crate.migrate.transpile
 

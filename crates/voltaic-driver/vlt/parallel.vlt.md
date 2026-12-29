@@ -11,8 +11,6 @@ comprehension whose body the same rule would admit, as a `ParCandidate`, for
 [the hint](#the-par-hint) below.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 import std.path.Path
 

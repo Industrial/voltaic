@@ -13,8 +13,6 @@ both. `voltaic_text` returns the code of a file's text, `translate` the code of 
 and `code_blocks` the byte ranges of a page's blocks.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 pub is_literate : &Path -> bool

@@ -7,8 +7,6 @@ programs. The stage itself is
 [doc 95](<../../../docs/95 - 97 - Refinements.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.refine_in
 
 import crate.throughput.throughput

@@ -10,8 +10,6 @@ The lint is `allow` by default, so a build never prints it; the editor shows it 
 the hint is.
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_types.{CodeAction, CodeActionKind, CodeActionOrCommand, Diagnostic, DiagnosticSeverity, NumberOrString, Range, TextEdit, Uri, WorkspaceEdit}
 
 import crate.serve.{offset_of, path_of, position_of, range_of}

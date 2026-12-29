@@ -14,8 +14,6 @@ the published definitions that have no written signature
 [§1.4](<../../../docs/98 - 100 - The Signature Sidecar.md#14---require-signatures-and-the-project-dogfoods-it>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 
 import crate.interface_version.{Fact, fact_line, interface_version}

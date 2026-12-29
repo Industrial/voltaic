@@ -35,8 +35,6 @@ and, where a reflow kept the line count, spliced halves of two layouts into a fi
 longer parsed (`examples/optic`, `parser/where_clause`, #688).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

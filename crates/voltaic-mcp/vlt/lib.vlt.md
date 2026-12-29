@@ -14,8 +14,6 @@ The binary is [`main`](main.vlt.md). The design is
 [doc 44](<../../../docs/44 - 50 - MCP Server.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 module diagnostic
 module server
 module tools

@@ -7,8 +7,6 @@ applications of a type variable and for tuples that may be a type alias
 [§10.7](<../../../docs/92 - 94 - The Lattice Crate.md#107-the-occurs-check-is-not-enough-on-its-own>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ty.{ARROW, TUPLE, Ty}
 ```
 

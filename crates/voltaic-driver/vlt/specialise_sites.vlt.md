@@ -10,8 +10,6 @@ cannot be used together in one copy, such as an instance argument with the same 
 as one of the template's type variables.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, TriviaKind}
 import voltaic_lattice.{Outcome, Store, Ty}
 

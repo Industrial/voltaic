@@ -29,7 +29,7 @@ lift_command args =
   target =
     | &parsed.out is Some file = file.clone!
     | _                        = path.with_extension "vlt"
-  lifted = voltaic_lift.lift_as (&source) (&target) (not parsed.unverified) parsed.idiomatic
+  lifted = ~voltaic_lift.lift_as (&source) (&target) (not parsed.unverified) parsed.idiomatic
   | parsed.json =
     return lift_json (&parsed) (&shown) lifted
   result = (lifted.map_err (e -> format "error[{(code_text voltaic_diag.Code.LiftInput)}]: {shown}: {e}"))?

@@ -5,8 +5,6 @@ This file reads `data` and `newtype` declarations and `errors` blocks.
 `constructor` reads one alternative of a `data`: its name, fields and an optional message.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{Span, Trivia}
 
 import crate.ParseError

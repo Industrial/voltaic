@@ -4,8 +4,6 @@ A trait `impl` lifts to an `instance`. `binder`, `where_text` and `type_vars` re
 generics, and `rename_vars` writes its type variables in Voltaic's lowercase.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.spanned.Spanned
 import syn.{GenericArgument, GenericParam, ImplItem, PathArguments, Type}

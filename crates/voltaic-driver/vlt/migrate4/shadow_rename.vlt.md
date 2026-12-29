@@ -35,8 +35,6 @@ page translates to, whose code lines are the page's own lines unchanged, so each
 placed by line and column and the prose is never touched.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lexer.TokenKind
 

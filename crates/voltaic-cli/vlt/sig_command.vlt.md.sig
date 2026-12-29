@@ -9,7 +9,7 @@ built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String + io 
 built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ shown shared, source shared
 built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ at shared, shown shared, source shared
 built_with : bool -> &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ accepting shared, at shared, shown shared, source shared
-analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report @ program owned, at shared
+analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report @ program owned, at owned
 write_sidecar : &PathBuf -> Result<(), String> ! fail String + io + mut sidecar @ input shared
 sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String> ! fail String + io + mut sidecar @ input shared, source shared
 publishes : &Path -> bool @ input shared

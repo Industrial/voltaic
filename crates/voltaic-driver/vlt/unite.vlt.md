@@ -8,8 +8,6 @@ function as fallible so its callers are judged accordingly. [doc 105, Inferred E
 design.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ErrorVariant, ErrorsDecl, Ident, Item, Program, TypeExpr}
 import voltaic_lattice.{Declarations, ErrorUnion}
 

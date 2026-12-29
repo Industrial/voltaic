@@ -11,8 +11,6 @@ reference to a plan with `RefCell` fields the hook records into, which is what l
 `Pass` be `Copy` and be handed down the tree by value.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 @derive Debug Clone Copy PartialEq Eq

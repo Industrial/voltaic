@@ -8,8 +8,6 @@ client's parameters parse as `InitializeParams`, and passes the raw parameters t
 drops the connection and joins the threads that read and write the pipes.
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_server.Connection
 import lsp_types.InitializeParams
 

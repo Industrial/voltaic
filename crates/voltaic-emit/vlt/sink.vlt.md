@@ -8,8 +8,6 @@ the template as `{name}` and passing anything else as an argument. The functions
 decide which holes can be inlined.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.Write
 
 import voltaic_diag.Span

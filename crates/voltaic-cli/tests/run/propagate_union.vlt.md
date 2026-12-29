@@ -6,8 +6,6 @@ gets its inferred error union. `twice` propagates one failure, so its error is `
 value is its payload, and its failure joins the function's `fail` row.
 
 ```voltaic
-@!voltaic::propagate
-
 data RangeError
   = TooLarge u16 "{0} is out of range"
 

@@ -8,8 +8,6 @@ the argument before it is, when there is one, and `constructs` marks the first l
 record construction, whose callee is the constructor.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ArgLabel, ConstructorFields, Expr, FieldInit, FnDecl, Ident, Item, Pattern}
 import voltaic_diag.Code
 import voltaic_lexer.{Span, TokenKind}

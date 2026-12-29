@@ -9,8 +9,6 @@ constructor as its name in a string and any other as an object with one key, whi
 serde encodes an enum by default.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.shape.{Scope, Shape, guard_of, integer, shape, shape_of, within}
 import crate.value.literal
 

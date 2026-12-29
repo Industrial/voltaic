@@ -6,8 +6,6 @@ other languages or from earlier Voltaic, `let`, `match`, `if`, `while`, `for`, `
 `guard` and the old `case`, and refuse them with the current spelling in the help.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Code
 import voltaic_lexer.{Span, Trivia}
 

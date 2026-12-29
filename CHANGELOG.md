@@ -180,6 +180,16 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   emitted Rust and inputs match the last clean rustc run publishes that clean verdict
   without running rustc. `VOLTAIC_NO_SKIP=1` in the server's environment turns it off.
 
+- **Errors propagate by default (#513, doc 140 §7).** A fallible call whose value is used
+  passes its failure up with no `?` in every file, not only under `@!voltaic::propagate`;
+  `~e` keeps the `Result` or `Option` as a value. The attribute says nothing any more and
+  is reported as `VLT0118` with the replacement in its help (a warning until the g2 seed
+  retires with #504, then an error). `voltaic migrate`'s new
+  `propagate_default` rewrite deletes it, right after `propagate`, gated on identical Rust;
+  every rewrite before it reads its file as 3.x read propagation (`PropagationReading`),
+  so an unarmed 3.x file still migrates to what it meant. The g4 seed is refreshed and the
+  compiler's crates, examples and fixtures drop the attribute.
+
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

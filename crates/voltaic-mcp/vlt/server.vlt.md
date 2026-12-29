@@ -5,8 +5,6 @@ about and answers. The work is in [`tools`](tools.vlt.md); this module gives eac
 function a name, a description an agent reads, and a place to run.
 
 ```voltaic
-@!voltaic::propagate
-
 import rmcp.handler.server.wrapper.Parameters
 import rmcp.model.{CallToolResult, Implementation, ServerCapabilities, ServerConfig}
 import rmcp.{ErrorData, ServerHandler, tool, tool_handler, tool_router}

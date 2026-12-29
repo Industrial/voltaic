@@ -5,8 +5,6 @@ The alphabet of effects a row can hold. It is closed at seven
 keeps a row finite and the effect solve bounded.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 
 import crate.ty.Ty

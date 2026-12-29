@@ -10,8 +10,6 @@ source. The map is written beside the `.vrs` in a small text format, read back b
 the syntax tree carries one. `VERSION` is the map format this compiler writes.
 
 ```voltaic
-@!voltaic::propagate
-
 pub type Span = (usize, usize)
 
 pub VERSION : u32 = 2

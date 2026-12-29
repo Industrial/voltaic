@@ -20,8 +20,6 @@ and which argument, if any, is its format string. `std_macro` finds a row by the
 own name, with no path in front of it.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone Copy PartialEq Eq
 pub data StdMacro
   pub name        &'static str

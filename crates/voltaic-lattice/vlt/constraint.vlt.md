@@ -7,8 +7,6 @@ This module is the vocabulary: an `Obligation` says what must hold, and a `Const
 pairs it with the `Provenance` that says where it came from.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ty.Ty
 ```
 

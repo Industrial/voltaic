@@ -9,8 +9,6 @@ suspension, one more arm keeps such a state as it is, since only `resume` moves 
 machine.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, Trivia, TriviaKind}
 
 import crate.resumable.{DONE, Machine, STEP, State, variant}

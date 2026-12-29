@@ -25,8 +25,6 @@ unarmed file, where `~` changes nothing; `dropped` deletes each written `?` on a
 now propagates, held to the armed file.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub PROPAGATE : Rewrite = Rewrite

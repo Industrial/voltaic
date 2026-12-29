@@ -5,8 +5,6 @@ reads the right side of an operator declaration, a function path, where a glued 
 Rust's `::` (`infix 4 <=> = u32.max`, #512).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{Span, TokenKind, Trivia}
 
 import crate.ParseError

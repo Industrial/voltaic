@@ -7,8 +7,6 @@ attempt at rendering, with the byte regions each item occupies so a build error 
 traced back to the item that caused it.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.Item
 import syn.spanned.Spanned

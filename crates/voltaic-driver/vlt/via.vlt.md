@@ -11,8 +11,6 @@ from another crate, is taken as one: its declaration is not in view, and whether
 `W(&self.0)` can be built is a check rustc makes on the emitted impl (#530).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ConstructorFields, DataDecl, Item, Program, Span}
 import voltaic_diag.Code
 import voltaic_lexer.Trivia

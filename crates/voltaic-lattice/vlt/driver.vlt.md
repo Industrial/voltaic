@@ -7,8 +7,6 @@ deferred to the next round rather than guessed at
 ([doc 92 Leaf 2](<../../../docs/92 - 94 - The Lattice Crate.md#leaf-2--the-fixed-point-driver>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.ty.Ty

@@ -6,8 +6,6 @@ is Rust's strict and reserved keywords, and `UNESCAPABLE` the four words a raw i
 cannot spell, which are written unchanged.
 
 ```voltaic
-@!voltaic::propagate
-
 pub RUST_KEYWORDS : &[&str] = &["abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return", "static", "struct", "trait", "true", "try", "type", "typeof", "union", "unsafe", "unsized", "use", "virtual", "where", "while", "yield"]
 pub UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
 

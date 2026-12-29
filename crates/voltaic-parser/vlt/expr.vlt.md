@@ -5,8 +5,6 @@ a head and the arguments juxtaposed after it, with argument labels and borrows. 
 reads one operand, and `argument` an operand in argument position.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.Span
 
 import crate.ParseError

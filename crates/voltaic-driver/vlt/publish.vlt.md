@@ -9,8 +9,6 @@ them into the importing program. [doc 103, Specialised Classes](<../../../docs/1
 erased from the Rust, any refusals, and the text of it all for the cache key.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, TriviaKind}
 
 import crate.literate.voltaic_text

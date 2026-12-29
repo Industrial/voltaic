@@ -10,7 +10,7 @@ retry attempts op =
 
 doubled : (u32 -> Result u64 String) -> Result u64 String
 doubled op =
-  got <- retry 3 op
+  got <- ~retry 3 op
   got
 
 fetch : async u32 -> Result u64 String
@@ -21,7 +21,7 @@ flaky n = Ok $ u64::from n
 
 fetched : async Result u64 String
 fetched =
-  got <- retry 3 fetch
+  got <- ~retry 3 fetch
   got
 
 direct : Result u64 String

@@ -11,8 +11,6 @@ A type is always a path, so a `.` glued between two names in one is Rust's `::`
 imports, associated definitions, constructor patterns, instance heads and `deriving`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.primitive_type
 import voltaic_diag.Span
 import voltaic_lexer.{TokenKind, Trivia, TriviaKind}

@@ -52,8 +52,6 @@ first, skipping one that lies inside another already replaced, and `placed` says
 replaced operand now sits. The result is reformatted as [`mutable`](mutable.vlt.md) does.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub BORROW : Rewrite = Rewrite

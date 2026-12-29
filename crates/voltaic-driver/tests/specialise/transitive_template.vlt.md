@@ -23,7 +23,7 @@ both ma mb = do
 
 triple : Monad m => m a -> m b -> m c -> m (a, b, c)
 triple ma mb mc = do
-  (a, b) <- both ma mb
+  (a, b) <- ~both ma mb
   c <- mc
   pure (a, b, c)
 

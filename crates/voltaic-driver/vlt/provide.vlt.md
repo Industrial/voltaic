@@ -9,8 +9,6 @@ A `Provision` is the attribute read: the schema's path and any mappings from a s
 type to a Rust type.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 import voltaic_ast.{Constructor, ConstructorFields, DataDecl, FieldDecl, Ident, Item, ModuleDecl, Program, Span, TypeExpr, Visibility}

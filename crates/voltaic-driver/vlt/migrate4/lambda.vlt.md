@@ -24,8 +24,6 @@ group or a path. A 3.x lambda never stood as a juxtaposed argument, so none need
 added. Interpolations are rewritten in place, as their tokens carry offsets into the file.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import voltaic_lexer.{Keyword, StrPart, Token, TokenKind}

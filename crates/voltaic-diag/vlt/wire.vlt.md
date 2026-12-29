@@ -6,8 +6,6 @@
 reference is checked against.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.diagnostic.Diagnostic
 import crate.render.line_col
 

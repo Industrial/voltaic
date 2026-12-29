@@ -8,8 +8,6 @@ which functions get one, names it and its variants, and binds the function's ope
 it.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Item, Program}
 
 import crate.effect.Effect

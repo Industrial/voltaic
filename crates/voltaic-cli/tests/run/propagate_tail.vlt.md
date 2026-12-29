@@ -1,11 +1,9 @@
 # propagate_tail
 
-Under `#![voltaic::propagate]` a known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early `return`; `main` prints each combination.
+A known-fallible call in tail position, inside a function that returns the same kind, is already the function's value and is returned as it is with no `?` added. `forward` and `either` return `Result`, `chosen` returns `Option` and also has an early `return`; `main` prints each combination.
 
 
 ```voltaic
-@!voltaic::propagate
-
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1

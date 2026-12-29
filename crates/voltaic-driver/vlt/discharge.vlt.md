@@ -10,8 +10,6 @@ write: a call known to be fallible gets one. [doc 26, Catch, Optional Chaining a
 method returns, the shape Lattice found at each span, and the refusals.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Lowering, Outcome, Store, Ty}
 
@@ -477,14 +475,19 @@ cover_tail e plan =
   | plan.strict and fallible_here tail plan         = plan.covered.borrow_mut!.push $ tail.span!
 ```
 
-`opted_in` is true for a module that carries `@!voltaic::propagate`. `unsigned_free` is true
-when it also has a free function with no written return type, the one place an inferred
-error union can arise, and `unarmed` is a copy of the program without the attribute, for
-[`annotate`](annotate.vlt.md)'s second walk once the `?` are written.
+`opted_in` is true for every module, since errors propagate by default
+([doc 140 §7.1](<../../../docs/140 - 141 - What Is Implicit.md#71-the-40-spelling-q12>)),
+except a copy `unarmed` made and, under 3.x's reading, a module without
+`@!voltaic::propagate`: [Lattice's `propagates`](../../voltaic-lattice/vlt/prelude.vlt.md)
+answers for both. `unsigned_free` is true when the module has a free function
+with no written return type, the one place an inferred error union can arise, and
+`unarmed` is a copy of the program marked as already propagated, for
+[`annotate`](annotate.vlt.md)'s second walk once the `?` are written: the mark is
+`voltaic_lattice.PROPAGATED`, the text of a blank-lines trivia, which no source can spell.
 
 ```voltaic
 pub(crate) opted_in : &Program -> bool
-opted_in program = program.items.iter!.any (item -> (voltaic_ast.leading item).iter!.any (t -> (t.kind == voltaic_ast.TriviaKind.Attribute or t.kind == voltaic_ast.TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate"))
+opted_in program = voltaic_lattice.propagates program
 
 pub(crate) unsigned_free : &Program -> bool
 unsigned_free program = program.items.iter!.any unsigned_item
@@ -496,10 +499,11 @@ unsigned_item _           = false
 pub(crate) unarmed : &Program -> Program
 unarmed program =
   mut copy = program.clone!
-  mut it = copy.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    (crate.lowering.leading_mut item).retain (t -> t.text.trim! != "voltaic::propagate")
+  Some first = copy.items.first_mut! else return copy
+  (crate.lowering.leading_mut first).push $ voltaic_ast.Trivia
+    kind: voltaic_ast.TriviaKind.BlankLines
+    text: voltaic_lattice.PROPAGATED.to_string!
+    span: (0, 0)
   copy
 
 fn_shape : &FnDecl -> u8
@@ -741,7 +745,9 @@ word_byte b = b.is_ascii_alphanumeric! or b == b'_'
 
 What makes an expression fallible at a site: the shape of its callee by path or by
 method, a field read, an arithmetic operand. `report_site` refuses a fallible call in a
-function whose return type admits no failure.
+function whose return type admits no failure. The callee of a call is never a site of its
+own: `f a $ b` applies `f a` to `b`, so only the whole call can fail. Nor is an awaited
+call: its value is a future, and only what it resolves to can fail.
 
 ```voltaic
 bare : &Expr -> &Expr
@@ -839,6 +845,7 @@ report_site e plan =
   | e is Expr.Return { value, .. }                                                     = held.push $ bare $ value.as_deref!.unwrap_or e
   | plan.strict and e is Expr.Case { scrutinee, .. }                                   = held.push $ bare $ scrutinee.as_ref!
   | plan.strict and e is Expr.Draw { value, .. }                                       = held.push $ bare $ value.as_ref!
+  | e is Expr.Await { value, .. }                                                      = held.push $ bare $ value.as_ref!
   | plan.strict and e is Expr.Is { inner, .. }                                         = held.push $ bare $ inner.as_ref!
   | e is Expr.Binding b and b.ty.as_ref!.is_some_and (t -> written_shape t != 0)       = held.push $ bare $ &b.value
   | plan.strict and e is Expr.Binding b and b.ty.is_none!                              =
@@ -849,7 +856,8 @@ report_site e plan =
       loop
         Some arg = it.next () else break
         | fallible_here (bare arg) plan = plan.doubtful.borrow_mut!.push $ (bare arg).span!
-  | e is Expr.Call { args, .. }                                                        =
+  | e is Expr.Call { callee, args, .. }                                                =
+    held.push $ bare $ callee.as_ref!
     mut it = (slotted plan e $ args.len!).into_iter ()
     loop
       Some at = it.next () else break

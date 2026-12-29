@@ -6,8 +6,6 @@ parameters in scope. `SAFE` is the largest integer a JSON number holds exactly, 
 `integer` clamps an integer type's range to it.
 
 ```voltaic
-@!voltaic::propagate
-
 pub SAFE : i128 = 9007199254740991
 
 @derive Debug Clone PartialEq Eq

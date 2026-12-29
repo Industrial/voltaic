@@ -104,7 +104,7 @@ mutated_at f owner binder definitions known =
     Some call = it.next () else break
     | call.1[0] != binder = ()
     | _                   =
-      target = crate.raise.receiver_type f owner call.1.as_slice! known
+      target = ~crate.raise.receiver_type f owner call.1.as_slice! known
       | crate.raise.receiver_mode definitions (&call.0) target.as_deref! == Some Mode.Unique =
         return Some call.2
   None

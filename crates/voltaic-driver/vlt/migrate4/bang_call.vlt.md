@@ -35,8 +35,6 @@ stops changing: once the first row is respelled the rows no longer fold, every r
 is in the tree, and the next pass respells the rest, after which they fold again.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import crate.macro_names.{MacroScope, call_sites, names_a_function}

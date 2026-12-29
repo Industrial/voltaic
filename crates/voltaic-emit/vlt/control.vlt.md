@@ -5,8 +5,6 @@ expression. `ascribed_arm` and `ascribed_list` carry a type ascription into the 
 the literal, and `assert_call` writes an assertion macro.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.binding.{annotated_binding, emit_bind, emit_where_locals, one_tail_expression}
 import crate.expr.{at_line_start, chain, emit_expr, expr_list, receiver, sole_expression, unparen}
 import crate.item.{emit_body, emit_item}

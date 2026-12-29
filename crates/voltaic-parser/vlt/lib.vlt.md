@@ -16,8 +16,6 @@ editions.
 [doc 76](<../../../docs/76 - 82 - The Parser in Voltaic.md>) the port of this crate.
 
 ```voltaic
-@!voltaic::propagate
-
 module block
 module datatype
 module edition

@@ -11,8 +11,6 @@ design.
 a fence of a counted block, or code.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 @derive Debug Clone Copy PartialEq Eq

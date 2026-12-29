@@ -7,8 +7,6 @@ free function whose written return type is a `Result` or an `Option`, under the 
 `Result`, two for `Option`. [doc 112, Dependency Signatures](<../../../docs/112 - 114 - Dependency Signatures.md>) describes how the shapes are used.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 pub fallible_in : &Path -> &str -> Vec (String, u8)

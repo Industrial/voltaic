@@ -5,8 +5,6 @@ value. `bind_block` writes `do .method` with a body, and the functions after it 
 `do` block lowers ([doc 30](<../../../docs/30 - Bind.md>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.{Cell, RefCell}
 
 import voltaic_ast.where_edges

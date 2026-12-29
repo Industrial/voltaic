@@ -7,8 +7,6 @@ unit, which is computed here once both sides are known
 ([doc 104 §4](<../../../docs/104 - 106 - Units of Measure.md#4-lattice>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BinaryOp, Dimension, Span, UnitExpr}
 
 import crate.constraint.Obligation

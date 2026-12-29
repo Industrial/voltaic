@@ -9,8 +9,6 @@ design.
 `Json` is a JSON value and `Node` a value with its line. A number keeps its text.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.schema.{Column, Enumeration, Schema, SchemaError, Table}
 
 KINDS : &[&str] = &["integer", "number", "string", "boolean"]

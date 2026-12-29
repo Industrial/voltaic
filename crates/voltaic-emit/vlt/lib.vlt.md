@@ -15,8 +15,6 @@ names nothing outside `core`, `alloc` and `std` beyond what the program itself i
 ([doc 09](<../../../docs/09 - 04 - Emitter Determinism.md>)).
 
 ```voltaic
-@!voltaic::propagate
-
 module binding
 module control
 module datatype

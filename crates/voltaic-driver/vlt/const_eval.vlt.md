@@ -9,8 +9,6 @@ functions, members and traits, the locals in scope, a counter for fresh names an
 refusals.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.{Cell, RefCell}
 
 import voltaic_ast.{BinaryOp, Binding, Block, ClassMember, Condition, ConstDecl, Container, Expr, Ident, Item, Pattern, Program, Qualifier, Span, Stmt, TypeExpr, UnaryOp}

@@ -5,8 +5,6 @@ a slice pattern over bytes followed by `let`s computing its fields, which `binar
 `field_lets` produce. `arm_pattern_text` writes an arm's pattern, breaking a wide one.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.binary_lowering

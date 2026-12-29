@@ -9,8 +9,6 @@ program that states every type; [doc 92, The Lattice Crate](<../../../docs/92 - 
 `Filled` is one inferred signature waiting to be written down.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Mode, Outcome, Store, Ty}
 
@@ -254,6 +252,23 @@ rewalked program from published =
     return (found, first)
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   (found, outcome)
+```
+
+`sidecar_report` is the report a sidecar is rendered from. In a file with an unsigned free
+function it is `rewalked`'s, over a copy whose `?` `propagate` has written, as `analyse_with`
+does, with nothing from upstream added, since a sidecar lists only the file's own: since every file propagates errors, the first walk leaves the prelude's constructors
+untyped, and a function whose body is `Some x` would publish no type for it, which #585 fixed
+([doc 140 §7.2](<../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+
+```voltaic
+pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
+sidecar_report program from =
+  found = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
+  | not (crate.discharge.opted_in program and crate.discharge.unsigned_free program) =
+    return found
+  mut copy = program.clone!
+  _        = crate.discharge.propagate (&mut copy) $ &found.known
+  (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
 ```
 
 `pinned_below` reports each mode conflict Lattice found: a parameter or receiver whose

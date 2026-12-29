@@ -9,8 +9,6 @@ outputs cannot drift apart
 ([doc 44 §1.3](<../../../docs/44 - 50 - MCP Server.md#13-the-json-is-a-projection-of-diagnostic-not-a-serialization-of-it>)).
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone PartialEq Eq serde::Serialize schemars::JsonSchema
 pub data Diagnostic
   pub code       String

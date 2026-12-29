@@ -8,8 +8,6 @@ the walk over the call graph to a fixed point
 [Leaf 2](<../../../docs/93 - 95 - Effect Rows.md#leaf-2--propagation>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ty.Ty
 ```
 

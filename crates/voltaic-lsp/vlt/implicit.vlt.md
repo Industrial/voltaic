@@ -11,8 +11,6 @@ closure. It is a different module from the one showing inferred types
 answers the same inferences the build makes.
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_types.{InlayHint, InlayHintLabel, InlayHintTooltip, Range, Uri}
 
 import crate.serve.{offset_of, position_of}

@@ -6,8 +6,6 @@ it for exhaustiveness. `one_scrutinee` decides that from the token text of each 
 scrutinee, allowing a last row with no condition.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, CaseArm, Condition, ConditionOperand, Expr, Pattern}
 import voltaic_lexer.{TokenKind, Trivia}
 

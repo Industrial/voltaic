@@ -5,8 +5,6 @@ and `transpile` is the work it times. The refinement stage is left out here and 
 on its own in [`refinement`](refinement.vlt.md).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 import std.time.{Duration, Instant}
 ```

@@ -10,8 +10,6 @@ line, and `slice` reads a span back. Every read past the end answers empty rathe
 panicking.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.Span
 
 pub(crate) data Cursor

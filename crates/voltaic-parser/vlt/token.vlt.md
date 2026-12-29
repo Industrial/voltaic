@@ -6,8 +6,6 @@ Helpers that work on tokens or token text rather than on the grammar.
 `Parser` of its own, sharing the unit table and the label list with the enclosing file.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{Span, Trivia, verbatim_triple}
 
 import crate.ParseError

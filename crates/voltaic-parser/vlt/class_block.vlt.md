@@ -7,8 +7,6 @@ before parsing it, so the rest of the compiler sees what it would have seen writ
 `class_line` recognises a class name opening an indented block.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.Span
 
 import crate.ParseError

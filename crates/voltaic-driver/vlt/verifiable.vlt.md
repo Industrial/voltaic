@@ -9,8 +9,6 @@ early, since the `?` operator's desugaring is harder on a model checker.
 A `Flavour` says which `match` to write, from the function's return type.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.visit.rewrite_fn

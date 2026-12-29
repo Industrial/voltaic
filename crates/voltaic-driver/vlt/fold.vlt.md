@@ -10,8 +10,6 @@ name declared twice with different arities is left out, and an imported name nev
 replaces a local one.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.PathBuf
 
 import voltaic_lattice.Ty

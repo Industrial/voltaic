@@ -273,15 +273,18 @@ refused, it tries again with the file's strings read by the old interpolation ru
 A refusal names the constructs that 3.0 lowers differently, when the file holds any.
 The file and the Rust it is gated against are older than #511, so both are read with
 every inner-scope `=` binding, under `ShadowReading`
-([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)).
+([doc 140 §5.3](<../../../docs/140 - 141 - What Is Implicit.md#53-both-spellings-phase>)),
+and with propagation only under `@!voltaic::propagate`, under `PropagationReading`
+([doc 140 §7.4](<../../../docs/140 - 141 - What Is Implicit.md#74-the-migrator>)).
 
 ```voltaic
 migrate_one : &Path -> &str -> &Verdict -> bool -> &Option PathBuf -> Result (bool, Option String) String
 migrate_one path source verdict strict original =
   | verdict.kind == Class.Manual =
     return Err $ String.from "a manual construct has no mechanical answer (docs/MIGRATION.md §6)"
-  _reading = voltaic_driver.ShadowReading.enter!
-  plain    = ~migrated_from path source source strict original
+  _reading     = voltaic_driver.ShadowReading.enter!
+  _propagation = voltaic_lattice.PropagationReading.enter!
+  plain        = ~migrated_from path source source strict original
   moved    = voltaic_driver.legacy_interpolation source
   | plain.is_ok! or moved == source =
     return plain.map_err (reason -> relowered_note source reason)

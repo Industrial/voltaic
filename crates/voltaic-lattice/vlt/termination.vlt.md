@@ -8,8 +8,6 @@ and a function with none is total
 [§3](<../../../docs/106 - 108 - Total Functions.md#3-loops>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Item, Pattern, Program, Qualifier, Span, StrInterpPart, UnaryOp}
 ```
 

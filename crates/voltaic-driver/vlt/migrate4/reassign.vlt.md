@@ -25,8 +25,6 @@ is the spelling plan 60 retired for a pattern test, and the parser refuses it as
 the layout the formatter gives a row whose body is a statement.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{Difference, GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub REASSIGN : Rewrite = Rewrite

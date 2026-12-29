@@ -6,8 +6,6 @@
 errors.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 
 import crate.parse

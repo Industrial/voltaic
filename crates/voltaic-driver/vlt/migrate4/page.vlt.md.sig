@@ -2,6 +2,7 @@
 edition 4.0
 migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
 migrate_after : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> &[(String, bool)] -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared, history shared
+reading_for : &str -> &[(String, bool)] -> Option<voltaic_lattice::PropagationReading> ! none @ name shared, ran shared
 rank : &str -> Option<usize> ! none @ name shared
 out_of_order : &str -> &[(String, bool)] -> Option<Refusal> ! none @ name shared, ran shared
 ledger_path : &Path -> PathBuf @ path shared

@@ -6,8 +6,6 @@ This file prints runs of items and members and decides the blank lines between t
 head's type.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.ConstructorFields
 import voltaic_lexer.{Trivia, TriviaKind}
 

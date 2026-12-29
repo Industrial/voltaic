@@ -9,8 +9,6 @@ the dependency sidecars record. This module resolves the second case, so
 `through` maps every slot of every site through `behind`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 pub STANDARD : &[&str] = &["std", "core", "alloc"]

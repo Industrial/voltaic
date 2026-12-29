@@ -5,8 +5,6 @@ A `Hatch` is one place kept as Rust: its line and column, what was kept, and why
 removes the indentation a block of text shares.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone PartialEq Eq
 pub data Hatch
   pub line   usize

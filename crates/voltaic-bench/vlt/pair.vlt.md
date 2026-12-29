@@ -14,8 +14,6 @@ is missing, or declares no public function, is left out. A missing directory is 
 empty list.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 @derive Debug Clone

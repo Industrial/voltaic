@@ -43,7 +43,7 @@ bind_pattern : &Pattern -> &mut Scopes -> () ! diverge @ p shared, walk shared
 lookup : &Scopes -> &str -> Option<(usize, Option<usize>, Span)> ! none + mut depth + diverge @ walk shared, name shared
 is_outer : &Scopes -> &str -> usize -> bool ! mut depth + diverge @ walk shared, name shared, top shared
 scope_stmts : &mut [Stmt] -> &mut Scopes -> () ! mut ? + mut arm + mut best + mut depth + mut i + mut j + mut previous + mut row + mut stmt + mut walk + diverge @ stmts shared, walk shared
-scope_binding : &Binding -> &mut Scopes -> Option<Expr> ! none + mut best + mut depth + mut i + mut j + mut previous + mut row + diverge @ b owned, walk owned
+scope_binding : &Binding -> &mut Scopes -> Option<Expr> ! none + mut best + mut depth + mut i + mut j + mut previous + mut row + diverge @ b owned, walk shared
 assignable : &Binding -> Option<Vec<Ident>> ! none @ b shared
 assignment : &Binding -> Expr @ b shared
 tuple_target : &Pattern -> Expr @ p shared

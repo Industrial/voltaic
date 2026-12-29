@@ -6,8 +6,6 @@ is a definition such as `m / s²`, a product of `UnitFactor`s with exponents.
 [Doc 104](<../../../docs/104 - 106 - Units of Measure.md>) is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Ident, Visibility}
 
 @derive Debug Clone PartialEq Eq

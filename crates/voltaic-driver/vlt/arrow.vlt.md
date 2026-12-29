@@ -9,8 +9,6 @@ message that says which case it is.
 carries a type, and returns one refusal for each, in source order.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_emit.{curried_arrow, voltaic_arrow}
 

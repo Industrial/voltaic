@@ -8,8 +8,6 @@ printable is [doc 86 §8.1](<../../../docs/86 - Voltaic 2.md#81-every-solver-cho
 provenance is [doc 92 §1.3](<../../../docs/92 - 94 - The Lattice Crate.md#13-provenance-is-a-correctness-requirement-not-a-debug-feature>).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.constraint.Obligation
 import crate.store.Store
 ```

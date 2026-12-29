@@ -7,8 +7,6 @@ a `ref` binding, alternatives, a typed receiver, and a binary pattern `<<a:4, b:
 `rust_text` writes it in Rust, and `binders` lists the names it binds.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.Ident
 import crate.rust_word.rust_word
 

@@ -25,8 +25,6 @@ The modules fall into groups:
 The file declares the modules and re-exports the crate's public names.
 
 ```voltaic
-@!voltaic::propagate
-
 module cache
 module check
 module capture
@@ -111,7 +109,7 @@ module via
 module visit
 module wrapped
 
-pub import annotate.{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
+pub import annotate.{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at, sidecar_report}
 pub import borrow::implicit_marks
 pub import cache.{CacheReporter, Fingerprint, Silent}
 pub import check.{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, cargo_project, check, check_skipping, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}

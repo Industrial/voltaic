@@ -10,8 +10,6 @@ A `Mark` is one non-whitespace character with its line and column. `marks` lists
 text's marks in order.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.SourceMap
 
 WINDOW : usize = 48

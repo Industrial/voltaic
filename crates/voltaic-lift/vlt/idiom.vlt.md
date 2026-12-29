@@ -7,8 +7,6 @@ else, and withdrawn if it does not build to the same Rust
 `Monad` class with its `Option` and `Result` instances that a rewrite into `do` needs.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.spanned.Spanned
 import syn.{Expr, Lit, Pat, ReturnType, Stmt, Type}

@@ -22,8 +22,6 @@ argument. A line inside a string or a `rust` block that spans lines (`verbatim_s
 off the lexer's tokens) is Rust or text, and is left as it is.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub ARROW_TYPE : Rewrite = Rewrite

@@ -6,8 +6,6 @@
 `stands_alone` whether it does, and `record_field_text` one field of a record pattern.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Pattern, RecordPatternField}
 
 import crate.format.dotted

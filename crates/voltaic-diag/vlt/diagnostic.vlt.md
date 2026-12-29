@@ -7,8 +7,6 @@ anywhere without going back to the file. [`render`](render.vlt.md) prints it and
 [`wire`](wire.vlt.md) flattens it for `--json`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.error.Error
 import std.fmt.{Display, Formatter, Result}
 ```

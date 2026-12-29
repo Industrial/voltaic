@@ -7,8 +7,6 @@ effects each form removes, what row is left, and which Rust shape the emitter wr
 [§1.4](<../../../docs/93 - 95 - Effect Rows.md#14-else-is-not-catch-and-the-difference-is-the-whole-reversal>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.effect.Effect
 import crate.row.Row
 ```

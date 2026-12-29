@@ -10,8 +10,6 @@ message from `stated`, the span from `reported`, both sides of the conflict as r
 spans, the enclosing definition's inferred signature as a note, and `advice` as help.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 pub judge : &Path -> &str -> &Program -> Vec Diagnostic

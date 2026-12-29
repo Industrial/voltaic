@@ -10,8 +10,6 @@ logic, bit operations over fixed-width words. This page reads an expression into
 [§10.17](<../../../docs/95 - 97 - Refinements.md#1017-bit-vectors-a-second-logic-one-per-query-134>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BinaryOp, Expr, UnaryOp}
 
 import crate.predicate.{Bits, Comparison, Predicate, Term}

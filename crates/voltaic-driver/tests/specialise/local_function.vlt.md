@@ -25,7 +25,7 @@ paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = joined x y
   where
     joined : Option u8 -> Option char -> Option (u8, char)
-    joined a b = both a b
+    joined a b = ~both a b
 
 main : ()
 main =

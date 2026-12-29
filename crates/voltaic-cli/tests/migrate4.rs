@@ -352,6 +352,7 @@ fn the_default_pass_follows_doc_142s_order() {
       "hatch",
       "with",
       "propagate",
+      "propagate_default",
       "borrow",
       "mut",
       "move",
@@ -579,9 +580,10 @@ fn migrate_runs_the_probe_over_a_page_and_writes_its_code_alone() {
 
 #[test]
 /// Since batch 4 registered `propagate` (doc 142 §3.1 row 16), the default pass arms
-/// every file it reaches with `@!voltaic::propagate`, so a page no other rewrite touches
-/// gains that one line and nothing else.
-fn migrate_with_no_flag_only_arms_a_page_no_other_rewrite_changes() {
+/// every file it reaches with `@!voltaic::propagate`, and since #513's flip
+/// `propagate_default` deletes the attribute again right after, so a page no other
+/// rewrite touches comes out as it went in.
+fn migrate_with_no_flag_leaves_a_page_no_other_rewrite_changes() {
   let dir = scratch("default");
   let page = copied(&dir, "shapes.vlt.md");
   let out = voltaic(&["migrate", "."], &dir);
@@ -590,7 +592,7 @@ fn migrate_with_no_flag_only_arms_a_page_no_other_rewrite_changes() {
     "{}",
     String::from_utf8_lossy(&out.stdout)
   );
-  assert_eq!(read(&page), read(&fixture("shapes.armed.vlt.md")));
+  assert_eq!(read(&page), read(&fixture("shapes.vlt.md")));
   std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -635,6 +637,13 @@ fn respelled_by(rewrite: &str, name: &str) {
     prose_of(&fixture(name), &page),
     "{name}: the prose is untouched"
   );
+}
+
+/// #513 (doc 140 §7.4): at refusal the attribute `propagate` wrote says nothing, so
+/// `propagate_default` deletes it, and the Rust is the same.
+#[test]
+fn propagate_default_deletes_the_attribute() {
+  respelled_by("propagate_default", "propagate_default/armed.vlt.md");
 }
 
 /// #510 (doc 139 §7.4): `name! \-> a \-> b` becomes `name a b`, bracketing an

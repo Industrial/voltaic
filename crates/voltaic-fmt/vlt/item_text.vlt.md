@@ -4,8 +4,6 @@
 dispatching on the item's kind.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.ConstructorFields
 import voltaic_lexer.{Trivia, TriviaKind}
 

@@ -6,8 +6,6 @@ newtype by delegating to its field.
 derives written with `via`, and `delegated` names the traits handled this way.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ConstructorFields, DataDecl}
 
 import crate.binding.member_word

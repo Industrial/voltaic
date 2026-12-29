@@ -674,7 +674,7 @@ kept with its nearest outer neighbour.
 scope_binding : &Binding -> &mut Scopes -> Option Expr
 scope_binding b walk =
   top     = walk.frames.len!.saturating_sub 1
-  names   = assignable b
+  names   = ~assignable b
   written = names.is_some! and b.ty.is_none! and b.r#otherwise.is_none!
   | not written =
     bind_pattern (&b.pattern) walk
@@ -684,7 +684,7 @@ scope_binding b walk =
     mut it = targets.into_iter ()
     loop
       Some target = it.next () else break
-      found = lookup walk $ &target.text
+      found = ~(lookup walk $ &target.text)
       outer = found.is_some_and (held -> held.0 < top)
       again = found.is_some_and (held -> held.0 == top and held.1.is_some!)
       | not outer and not again =
@@ -721,7 +721,7 @@ scope_binding b walk =
       uses: Vec.new!
       shorthand: Vec.new!
       nested: false
-      near: neighbour walk (&name.text) top)
+      near: ~(neighbour walk (&name.text) top))
     bind walk (&name.text) (Some id) name.span
     return None
   bind_pattern (&b.pattern) walk

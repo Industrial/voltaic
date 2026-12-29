@@ -5,8 +5,6 @@ An `EffectVariable` stands for the row of a function a definition takes as a par
 ([doc 93 §1.6](<../../../docs/93 - 95 - Effect Rows.md#16-effect-polymorphism-in-one-form>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 ```
 

@@ -29,8 +29,6 @@ refuses it as manual and names the head; a crate named in a `Cargo.toml` above t
 or a module the file imports, resolves, and the rewrite then goes through.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{StrPart, Token, TokenKind}
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

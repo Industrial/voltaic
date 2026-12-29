@@ -6,8 +6,6 @@ records that queries, the emitter and the diagnostics read once solving is done
 ([doc 92 Leaf 1](<../../../docs/92 - 94 - The Lattice Crate.md#leaf-1--the-constraint-store>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Binding, Pattern, Span}
 
 import crate.ty.Ty

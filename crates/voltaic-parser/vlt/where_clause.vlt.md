@@ -5,8 +5,6 @@ in dependency order ([doc 55](<../../../docs/55 - 61 - Where Independence.md>)).
 `where_entry_is_a_function` tells a local function from a binding by what follows its name.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.where_cycle
 
 import crate.ParseError

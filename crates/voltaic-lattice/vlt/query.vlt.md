@@ -8,8 +8,6 @@ together. The interface is
 table of locals it reads is [§3](<../../../docs/109 - 111 - The Query Layer.md#3-one-table-generalised>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Program, Span}
 
 import crate.driver.Outcome

@@ -56,15 +56,15 @@ emit_dot recv name args indent =
 
 chain_link : &Expr -> usize -> Option (String, &Expr)
 chain_link e indent =
-  | e is Expr.Dot { recv, name, args, .. } and (holes args).is_empty! =
+  | e is Expr.Dot { recv, name, args, .. } and (~holes args).is_empty! =
     listed = expr_list args indent
     Some (format ".{(member_word (&name.text))}({listed})", unparen recv)
-  | e is Expr.Field { recv, name, span }                              =
+  | e is Expr.Field { recv, name, span }                               =
     called =
       | crate.method.MethodScope.is_method $ *span = "()"
       | _                                          = ""
     Some (format ".{(member_word (&name.text))}{called}", unparen recv)
-  | _                                                                 = None
+  | _                                                                  = None
 ```
 
 `emit_application` writes a call. A call that supplies fewer arguments than the function's
@@ -556,7 +556,7 @@ woven arg rest indent =
   mixed = taken > 0 and parts.iter!.any (part -> is_computed_hole part indent)
   | not mixed or rest.len! > taken =
     return None
-  built        = format_template parts indent false
+  built        = ~format_template parts indent false
   mut computed = built.1.into_iter!
   mut fills    = rest.iter!
   out          = vec $ format "\"{built.0}\""
@@ -666,7 +666,7 @@ Rust's precedence needs, and the synthetic expressions the other emitters build.
 
 ```voltaic
 pub(crate) sole_expression : &Guard -> usize -> Option String
-sole_expression row indent = .map (e -> emit_expr (unparen e) indent) $ row.body.sole_expression!
+sole_expression row indent = .map (e -> emit_expr (unparen e) indent) $ ~(row.body.sole_expression!)
 
 pub(crate) parenthesised_field : &Expr -> bool
 parenthesised_field callee =

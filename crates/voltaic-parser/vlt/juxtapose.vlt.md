@@ -6,8 +6,6 @@ tokenizer splits the text into words and brackets, and `render` writes a run of 
 angle brackets, grouping each argument.
 
 ```voltaic
-@!voltaic::propagate
-
 data Tok
   text   String
   spaced bool

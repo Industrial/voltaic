@@ -8,8 +8,6 @@ evaluates the construction during compilation. [doc 111, Ranged Integers](<../..
 refusals.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{Expr, Program, Span, UnaryOp}

@@ -4,8 +4,6 @@ Whether `(.f)` is a method call or a field read depends on whether `f` is a meth
 `STD_METHODS` lists the standard methods Voltaic treats as known.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.Span

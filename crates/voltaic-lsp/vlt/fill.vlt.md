@@ -6,8 +6,6 @@ search and its ranking are [doc 126 §3](<../../../docs/126 - 128 - Hole Filling
 the code action that offers the result is [§4](<../../../docs/126 - 128 - Hole Filling.md#4-the-code-action>).
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_types.{CodeAction, CodeActionKind, CodeActionOrCommand, Range, TextEdit, Uri, WorkspaceEdit}
 import voltaic_lattice.{Named, Query, Site, Ty}
 

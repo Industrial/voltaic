@@ -7,7 +7,7 @@ specialiser exactly as it came in. `do .and_then` keeps its own node.
 first_word : &str -> Option (&str)
 first_word s = do .and_then
   t <- Some $ s.trim ()
-  w <- t.split_whitespace ().next ()
+  w <- ~t.split_whitespace ().next ()
   Some w
 
 doubled : u32 -> u32

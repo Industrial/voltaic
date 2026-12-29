@@ -5,8 +5,6 @@ The store hands them out in order, and unification binds each one to a type or t
 another variable ([doc 92 §1.1](<../../../docs/92 - 94 - The Lattice Crate.md#11-one-crate-four-engines-one-solve-loop>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 ```
 

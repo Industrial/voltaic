@@ -11,8 +11,6 @@ a class as a list of requirements is
 [doc 96 leaf 1](<../../../docs/96 - 98 - Structural Classes.md#leaf-1--class-as-a-requirement-list>).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.annotation
 import crate.ty.Ty
 ```

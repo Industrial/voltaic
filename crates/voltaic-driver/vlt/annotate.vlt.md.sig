@@ -5,6 +5,7 @@ analyse : &mut Program -> Analysis ! mut cursor + mut f + mut found + mut outcom
 analyse_at : &mut Program -> &Path -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program owned, from owned
 analyse_with : &mut Program -> &Path -> bool -> Analysis ! mut cursor + mut f + mut found + mut outcome + mut pair + mut positions + mut published + mut reaching + mut shown + mut taken + mut written + diverge @ program shared, from shared, refining shared
 rewalked : &Program -> &Path -> &voltaic_lattice::Declarations -> (voltaic_lattice::Report, Outcome) @ program shared, from shared, published shared
+sidecar_report : &Program -> &Path -> voltaic_lattice::Report @ program shared, from shared
 pinned_below : &Program -> &[voltaic_lattice::Inferred] -> Vec<Unresolved> @ program shared, definitions shared
 settle_members : &mut Program -> () ! diverge @ program shared
 settle_members_at : &mut Program -> &Path -> () ! diverge @ program shared, from shared

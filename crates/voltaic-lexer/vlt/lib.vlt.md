@@ -16,8 +16,6 @@ modules and re-exports the public surface.
 [doc 68](<../../../docs/68 - 74 - The Lexer in Voltaic.md>) the port of this crate.
 
 ```voltaic
-@!voltaic::propagate
-
 module cursor
 module edition
 module generation

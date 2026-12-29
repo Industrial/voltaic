@@ -6,8 +6,6 @@ and not tokens, because the text it reads is in a spelling the current lexer doe
 accept.
 
 ```voltaic
-@!voltaic::propagate
-
 pub legacy_interpolation : &str -> String
 legacy_interpolation source =
   chars : Vec char = source.chars!.collect!

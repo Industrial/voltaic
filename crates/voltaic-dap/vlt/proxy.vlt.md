@@ -18,8 +18,6 @@ Four things are translated, and everything else passes through untouched:
   ([§4.4](<../../../docs/127 - 129 - Source Debugging.md#44-locals>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.collections.HashMap
 import std.path.{Path, PathBuf}
 

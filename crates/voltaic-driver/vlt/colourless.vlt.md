@@ -10,8 +10,6 @@ general and whether this call suspends. A `Plan` is the state of one walk, over 
 copy being made or an ordinary caller.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Effect, Inferred, Row}
 
@@ -206,7 +204,8 @@ needs_of sites = ((sites.iter!.filter (s -> s.copied)).map (s -> (s.callee.clone
 `colour_site` is the hook for [`visit`](visit.vlt.md). At a call of a candidate or of
 an effectful parameter it records a `Site` and, when the call suspends, renames the
 callee to its `_async` copy. At an await inside the synchronous copy it removes the
-await when the awaited effect is the copy's own variable, leaving the binding.
+await when the awaited effect is the copy's own variable, leaving the binding. A `~` before
+the awaited call keeps its `Result` as a value (#513), and the call is found through it.
 
 ```voltaic
 pub(crate) colour_site : &mut Expr -> &Plan -> ()
@@ -255,6 +254,7 @@ called_at _ = None
 
 bare : &Expr -> &Expr
 bare (Expr.Paren { inner, .. }) = bare inner
+bare (Expr.Unary { op = UnaryOp.Reify, operand, .. }) = bare operand
 bare other = other
 ```
 

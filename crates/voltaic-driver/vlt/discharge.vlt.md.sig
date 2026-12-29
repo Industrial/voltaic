@@ -25,7 +25,7 @@ cover_tails : &FnDecl -> &Propagation -> () ! diverge @ f shared, plan shared
 cover_tail_rows : &[Guard] -> &Propagation -> () ! diverge @ rows shared, plan shared
 cover_tail_block : &Block -> &Propagation -> () ! diverge @ block shared, plan shared
 cover_tail : &Expr -> &Propagation -> () ! diverge @ e shared, plan shared
-opted_in : &Program -> bool @ program shared
+opted_in : &Program -> bool @ program owned
 unsigned_free : &Program -> bool @ program shared
 unsigned_item : &Item -> bool @ __vlt_a0 shared
 unarmed : &Program -> Program @ program shared

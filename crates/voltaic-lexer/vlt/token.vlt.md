@@ -4,8 +4,6 @@
 opens a continuation line, the trivia above it, and a trailing comment on its line.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Span, Trivia}
 
 @derive Debug Clone PartialEq Eq

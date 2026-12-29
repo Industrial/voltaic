@@ -20,8 +20,6 @@ disk ([`names`](names.vlt.md)'s `SourceInHand`), so the migrated side is not len
 original's imports (#708).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.check.diagnose

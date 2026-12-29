@@ -15,8 +15,6 @@ binding of a plain name as it passes, with its binder, its value and whether it 
 what forces one; `closures` collects every closure.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.Ty
 

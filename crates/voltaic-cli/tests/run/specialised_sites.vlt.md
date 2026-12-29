@@ -42,7 +42,7 @@ joined : Option u8 -> Option char -> Option (u8, char)
 joined x y = inner x y
   where
     inner : Option u8 -> Option char -> Option (u8, char)
-    inner a b = both a b
+    inner a b = ~both a b
 
 refill : &mut Slot -> ()
 refill s =

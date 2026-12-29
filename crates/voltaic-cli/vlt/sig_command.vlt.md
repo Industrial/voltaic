@@ -255,7 +255,7 @@ built_with accepting at shown source =
   Ok sidecar
 
 pub(crate) analysed : &voltaic_ast.Program -> &Path -> voltaic_lattice.Report
-analysed program at = voltaic_lattice.walk_with program (&voltaic_driver.dependency_signatures program at)
+analysed program at = voltaic_driver.sidecar_report program at
 
 pub(crate) write_sidecar : &PathBuf -> Result () String
 write_sidecar input =

@@ -5,8 +5,6 @@
 the `=` followed by an integer bound, possibly negative.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{IntRange, width_limits}
 import voltaic_lexer.{Span, TokenKind}
 
