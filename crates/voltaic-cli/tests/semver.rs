@@ -16,29 +16,11 @@
 //! scratch repository.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
-/// A git hook exports `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE` for the
-/// repository being committed to, and a test run from one inherits them: every
-/// git call below, and the `voltaic` that calls git, would then act on that
-/// repository instead of the scratch one. Each command drops them.
-const GIT_ENVIRONMENT: &[&str] = &[
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_COMMON_DIR",
-  "GIT_PREFIX",
-];
+mod isolated_git;
 
-fn isolated(program: &str) -> Command {
-  let mut command = Command::new(program);
-  for name in GIT_ENVIRONMENT {
-    command.env_remove(name);
-  }
-  command
-}
+use isolated_git::isolated;
 
 fn corpus() -> PathBuf {
   Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/semver_rules")

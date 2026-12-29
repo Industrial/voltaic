@@ -23,6 +23,7 @@
 //! So a missing tool prints a line naming what was skipped and why, and the
 //! test returns.
 
+mod isolated_git;
 mod support;
 
 use std::path::{Path, PathBuf};
@@ -1155,7 +1156,7 @@ fn every_path_a_config_names_exists() {
 /// Caught by `git status` refusing to stage it, which is luck. This asks git.
 #[test]
 fn every_path_a_config_names_is_tracked() {
-  let out = Command::new("git")
+  let out = isolated_git::git()
     .current_dir(root())
     .args(["ls-files", "--", "editors"])
     .output()

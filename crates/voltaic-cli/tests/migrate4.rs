@@ -22,6 +22,8 @@
 //!   A plain `.vlt` takes the same path as a page, so the tests also write
 //!   `items.vlt.md`'s Voltaic text to a scratch `.vlt` and run over that.
 
+mod isolated_git;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -180,7 +182,7 @@ fn times_two(was: &str, now: &str) -> bool {
 #[test]
 fn translate_keeps_every_code_line_at_its_index() {
   let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-  let listed = Command::new("git")
+  let listed = isolated_git::git()
     .args(["ls-files", "--", "*.vlt.md"])
     .current_dir(&root)
     .output()

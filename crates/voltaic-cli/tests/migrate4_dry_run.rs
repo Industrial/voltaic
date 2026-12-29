@@ -35,6 +35,8 @@
 //! --test migrate4_dry_run --run-ignored all`. `VOLTAIC_DRY_RUN_BIN` names a
 //! (release) binary to use instead of the test's own.
 
+mod isolated_git;
+
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -89,7 +91,7 @@ fn without(lines: &str, pattern: &str) -> String {
 }
 
 fn corpus(root: &Path) -> Vec<String> {
-  let listed = Command::new("git")
+  let listed = isolated_git::git()
     .args(["ls-files", "--", "*.vlt", "*.vlt.md"])
     .current_dir(root)
     .output()

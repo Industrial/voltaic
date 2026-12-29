@@ -28,6 +28,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `refactor reorder <file> <name>...` writes only when every hash holds and the Rust holds
   the same items. `diff --semantic <base>` classifies each definition of the changed files
   as `unchanged` (text moved, hash held), `renamed`, `changed`, `added`, `removed` or `api`.
+- Tests that start git clear `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`,
+  `GIT_COMMON_DIR` and every `GIT_CONFIG*` variable from the child's environment through one
+  helper, `crates/voltaic-cli/tests/isolated_git/`, so a test run from a git hook no longer
+  acts on the hook's repository; `git_isolation.rs` reproduces the accident and fails on a
+  test that starts git any other way.
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report
