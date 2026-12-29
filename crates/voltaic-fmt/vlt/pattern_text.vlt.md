@@ -22,9 +22,9 @@ pattern_text pattern =
     format "{lo}{dots}{hi}"
   | pattern is Pattern.Apply { path, args, span }          =
     out = dotted path (*span)
-    mut it = args.into_iter ()
+    it = args.into_iter!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       out.push ' '
       out.push_str (&pattern_argument arg)
     out
@@ -56,18 +56,14 @@ pattern_text pattern =
 
 pub(crate) binding_pattern_text : &Pattern -> usize -> String
 binding_pattern_text pattern indent =
-  Pattern::Record {
-    path,
-    fields,
-    rest,
-    ..
-  } = pattern else return pattern_text pattern
-  | fields.is_empty! =
-    return pattern_text pattern
-  pad = "  ".repeat $ indent + 1
-  lines : Vec String = (fields.iter!.map (field -> format "{pad}{(record_field_text field)},")).collect!
-  | *rest = lines.push (format "{pad}..")
-  format "{path} {{\n{(.join "\n" lines)}\n{("  ".repeat indent)}}}"
+  | pattern is Pattern.Record { path, fields, rest, .. } =
+    | fields.is_empty! = pattern_text pattern
+    | _                =
+      pad = "  ".repeat $ indent + 1
+      lines : Vec String = (fields.iter!.map (field -> format "{pad}{(record_field_text field)},")).collect!
+      | *rest = lines.push (format "{pad}..")
+      format "{path} {{\n{(.join "\n" lines)}\n{("  ".repeat indent)}}}"
+  | _                                                    = pattern_text pattern
 
 pub(crate) beside_a_keyword : &Pattern -> String
 beside_a_keyword pattern =

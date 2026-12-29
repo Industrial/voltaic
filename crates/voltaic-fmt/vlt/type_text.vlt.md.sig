@@ -14,10 +14,10 @@ type_spacing : &str -> String ! mut comma + mut end + mut named + mut spaced @ t
 token_spacing : &str -> bool -> String ! mut comma + mut end + mut named + mut spaced @ line shared, named_already shared
 same_words : &str -> &str -> bool @ a shared, b shared
 word_chars : &str -> String @ s shared
-hash vh1:1c569a884b94b3205c1a0bc1dd156e9eb66eafd8511a07e6894ca488c585ed97 type_words
-hash vh1:4c1b3f8bb6e51cc4a000a266c9913d1d52c7cb56031a976d0ed8dfa815ee9a07 field_type
-hash vh1:1895d7549bedf728d2c965b20085536a442c1e7d0120049084e5e6d86d9a11b5 type_text
-hash vh1:ff49532d929c874cc435f85b5dc149f7fd2263b2efd32bf8b5145d04730d82df written_type
-hash vh1:bba8f5fd411a096b3710191689cd7c5cebe941d81100ad793da61433dcfc764c signature_types
-hash vh1:aa8c90e8a8f8359985568b5b4a73c17f07a10156cb8c18aa8809cf789734904c signature_spacing
-hash vh1:13ce4394a7ff8f0cff061db771b8a7c6257e9b06a43935113c795d47b6bbb9ea type_spacing
+hash vh1:b526863ebec7d6d27b0866083bb94fefe0dc19db991229818ce626bbc8895d40 type_words
+hash vh1:1e733e485364391b524e2c56c352706d7454a55435d19a1ddba9c2f657d848f5 field_type
+hash vh1:c7e40df5b490a06ae4a4561000166d3f18c75e536e977402363e25dfd3809e32 type_text
+hash vh1:9230ea233738d66fa32e48b0a12d0b027607252ee9ada95699fdd8f3f6336dd6 written_type
+hash vh1:546dfcada5135ba4384820d4b873b370f2558fdffdaaa34fa6f314f17fbe7afd signature_types
+hash vh1:bd5bf4605453da0f5b48aa85e1760a544579f823cd0eb132ee50101fb28540e5 signature_spacing
+hash vh1:9b1384be7cc22e6b4a3002893ea67d29ce1723e637bc1fcb2d9b770276c85bc9 type_spacing

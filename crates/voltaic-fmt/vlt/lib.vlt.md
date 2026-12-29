@@ -21,9 +21,9 @@ module pattern_text
 module stmt_text
 module type_text
 
-pub import expr_text::expr_text
+pub import expr_text.expr_text
 pub import format.{Render, format, format_items, format_keeping_ladders}
-pub import item_text::item_text
-pub import pattern_text::pattern_text
-pub import stmt_text::stmt_text
+pub import item_text.item_text
+pub import pattern_text.pattern_text
+pub import stmt_text.stmt_text
 ```

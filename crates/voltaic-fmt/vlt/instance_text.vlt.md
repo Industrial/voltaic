@@ -17,50 +17,52 @@ import crate.type_text.{signature_spacing, signature_types, type_words}
 
 pub(crate) owned_signature : &FnDecl -> String -> String
 owned_signature decl signature =
-  Some owner = &decl.owner else return signature
-  named = format "{owner.text}::{decl.name.text}"
-  | signature.contains (&named) or signature.contains (&format "{owner.text}.{decl.name.text}") =
-    return signature
-  bare = format "{decl.name.text} :"
-  Some at = signature.find (&bare) else return signature
-  before = &signature[0..at]
-  after  = &signature[at..signature.len!]
-  format "{before}{owner.text}::{after}"
+  | &decl.owner is Some owner =
+    named = format "{owner.text}::{decl.name.text}"
+    | signature.contains (&named) or signature.contains (&format "{owner.text}.{decl.name.text}") = signature
+    | _                                                                                           =
+      bare = format "{decl.name.text} :"
+      | signature.find (&bare) is Some at =
+        before = &signature[0..at]
+        after  = &signature[at..signature.len!]
+        format "{before}{owner.text}::{after}"
+      | _                                 = signature
+  | _                         = signature
 
 pub(crate) instance_text : &InstanceDecl -> usize -> &str -> String
 instance_text decl indent source =
   | unwritten decl source and not indented decl source =
     mut bare = decl.clone!
     bare.leading = Vec.new!
-    return class_block_text (&bare) indent source
-  constraints =
-    | decl.constraints.is_empty! = String.new!
-    | _                          =
-      printed : Vec String = (decl.constraints.iter!.map (c -> format "{c.trait_name.text} {c.var.text}")).collect!
-      format "{(.join ", " printed)} => "
-  r#class =
-    | &decl.r#class is Some r#class = format "{(target_text r#class)} "
-    | &decl.r#class is None         = String.new!
-  target =
-    | decl.target.args.is_empty! = target_text $ &decl.target
-    | _                          = format "({(target_text (&decl.target))})"
-  binder =
-    | &decl.r#given is Some text = format "given {text} "
-    | &decl.r#given is None      = String.new!
-  marker =
-    | decl.is_unsafe = "unsafe "
-    | _              = ""
-  header = format "{marker}instance {binder}{constraints}{r#class}{target}"
-  | decl.members.is_empty! =
-    return header
-  format "{header}\n{(members_text (&decl.members) (indent + 1) source)}"
+    class_block_text (&bare) indent source
+  | _                                                  =
+    constraints =
+      | decl.constraints.is_empty! = String.new!
+      | _                          =
+        printed : Vec String = (decl.constraints.iter!.map (c -> format "{c.trait_name.text} {c.var.text}")).collect!
+        format "{(.join ", " printed)} => "
+    r#class =
+      | &decl.r#class is Some r#class = format "{(target_text r#class)} "
+      | &decl.r#class is None         = String.new!
+    target =
+      | decl.target.args.is_empty! = target_text $ &decl.target
+      | _                          = format "({(target_text (&decl.target))})"
+    binder =
+      | &decl.r#given is Some text = format "given {text} "
+      | &decl.r#given is None      = String.new!
+    marker =
+      | decl.is_unsafe = "unsafe "
+      | _              = ""
+    header = format "{marker}instance {binder}{constraints}{r#class}{target}"
+    | decl.members.is_empty! = header
+    | _                      = format "{header}\n{(members_text (&decl.members) (indent + 1) source)}"
 
 pub(crate) target_text : &TypeApp -> String
 target_text target =
   out = target.head.text.clone!
-  mut it = (&target.args).into_iter ()
+  it = (&target.args).into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     out.push ' '
     out.push_str (&arg.text)
   out
@@ -75,9 +77,9 @@ documentation is always followed by one.
 pub(crate) leading_lines : &[Trivia] -> usize -> String
 leading_lines lead indent =
   out = String.new!
-  mut it = lead.iter!
+  it = lead.iter!
   loop
-    Some trivium = it.next () else break
+    Some trivium = it.next! else break
     out.push_str (&trivia_text trivium indent)
     out.push '\n'
   out
@@ -99,9 +101,9 @@ pub(crate) settled_leading : &[Trivia] -> Vec Trivia
 settled_leading lead =
   out : Vec Trivia = Vec.new!
   pending          = false
-  mut it = lead.iter!
+  it = lead.iter!
   loop
-    Some trivium = it.next () else break
+    Some trivium = it.next! else break
     | trivium.kind is TriviaKind.BlankLines =
       pending = true
     | _                                     =
@@ -119,11 +121,11 @@ printed pieces, putting a blank line between two that do not share a key.
 
 ```voltaic
 pub(crate) split_visibility : &str -> (String, String)
-split_visibility text =
+split_visibility text = 'done
   word =
     | text.starts_with "pub " or text.starts_with "pub(" = 3
     | _                                                  =
-      return (String.new!, text.to_string!)
+      break 'done ~(String.new!, text.to_string!)
   end =
     | text[word..text.len!].starts_with "(" = (text.find ") ").map_or (word + 1) (at -> at + 2)
     | _                                     = word + 1
@@ -177,9 +179,9 @@ pub(crate) spaced : Vec (String, Option String, Option String) -> String
 spaced pieces =
   out = String.new!
   previous : Option String = None
-  mut it = pieces.into_iter ()
+  it = pieces.into_iter!
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     | not out.is_empty! =
       out.push '\n'
       | not (piece.1.is_some! and piece.1 == previous) = out.push '\n'
@@ -189,14 +191,17 @@ spaced pieces =
 
 flush_group : &mut Vec (String, Option String, Option String) -> &mut Vec (String, Option String, Option String) -> &Option String -> usize -> ()
 flush_group owned group open indent =
-  | group.is_empty! =
-    return ()
-  taken = std.mem.take group
-  | open is Some name =
-    pad = "  ".repeat (indent + 1)
-    owned.push $ (format "{pad}{(voltaic_parser.juxtaposed name)}\n{(spaced taken)}", None, None)
-    return ()
-  owned.extend taken
+  | group.is_empty! = ()
+  | _               =
+    taken = std.mem.take group
+    | open is Some name =
+      pad = "  ".repeat (indent + 1)
+      owned.push $ (format "{pad}{(voltaic_parser.juxtaposed name)}\n{(spaced taken)}", None, None)
+      ()
+    | _                 =
+      owned.extend taken
+      ()
+    ()
 ```
 
 `items_text` prints a run of items. `field_names` lists a record's fields.
@@ -246,11 +251,12 @@ items_text items indent source =
 
 pub(crate) field_names : &DataDecl -> Vec String
 field_names decl =
-  | decl.is_union =
-    return Vec.new!
-  Some only = decl.constructors.first! else return Vec.new!
-  | &only.fields is ConstructorFields.Record fields = (fields.iter!.map (f -> f.name.text.clone!)).collect!
-  | _                                               = Vec.new!
+  | decl.is_union = Vec.new!
+  | _             =
+    | decl.constructors.first! is Some only =
+      | &only.fields is ConstructorFields.Record fields = (fields.iter!.map (f -> f.name.text.clone!)).collect!
+      | _                                               = Vec.new!
+    | _                                     = Vec.new!
 ```
 
 A class block under its type that the class machinery cannot attach, a foreign or a
@@ -289,12 +295,12 @@ pub(crate) class_block_text : &InstanceDecl -> usize -> &str -> String
 class_block_text decl indent source =
   lead = settled_leading $ &decl.leading
   head = format "{(leading_lines lead indent)}{(indent_text indent)}{(block_header decl source)}"
-  | decl.members.is_empty! =
-    return head
-  outer   = ArityScope.block true
-  members = members_text (&decl.members) (indent + 1) source
-  _inner  = ArityScope.block outer
-  format "{head}\n{members}"
+  | decl.members.is_empty! = head
+  | _                      =
+    outer   = ArityScope.block true
+    members = members_text (&decl.members) (indent + 1) source
+    _inner  = ArityScope.block outer
+    format "{head}\n{members}"
 ```
 
 The functions after it respell a receiver equation's body: `unqualify` renames the
@@ -313,43 +319,45 @@ bare_use text word =
   chars : Vec char = text.chars!.collect!
   quoted           = false
   at : usize       = 0
-  loop
-    Some c = chars.get at else break
-    | quoted                                =
-      | *c == '"' and chars[at - 1] != '\\' =
-        quoted = false
-    | *c == '"' and not char_quote chars at =
-      quoted = true
-    | spells chars at word                  =
-      before = chars[0..at].last!
-      after  = chars.get (at + word.len!)
-      joined = before.is_some_and (b -> ident_char (*b) or *b == '.') or after.is_some_and (n -> ident_char $ *n)
-      | not joined =
-        return true
-    at += 1
-  false
+  'done
+    loop
+      Some c = chars.get at else break
+      | quoted                                =
+        | *c == '"' and chars[at - 1] != '\\' =
+          quoted = false
+      | *c == '"' and not char_quote chars at =
+        quoted = true
+      | spells chars at word                  =
+        before = chars[0..at].last!
+        after  = chars.get (at + word.len!)
+        joined = before.is_some_and (b -> ident_char (*b) or *b == '.') or after.is_some_and (n -> ident_char $ *n)
+        | not joined =
+          break 'done true
+      at += 1
+    false
 
 receiver_name : &str -> &str -> Option String
 receiver_name text owner =
   chars : Vec char = text.chars!.collect!
   at : usize       = 0
-  loop
-    Some c = chars.get at else break
-    at += 1
-    | *c != ' ' or not (chars.get at).is_some_and (n -> *n == '(') = ()
-    | _                                                            =
-      mut end = at + 1
-      loop
-        Some d = chars.get end else break
-        | not ident_char (*d) =
-          break
-        end += 1
-      | end == at + 1 or not (chars.get end).is_some_and (n -> *n == ' ') or not spells chars (end + 1) owner = ()
-      | _                                                                                                     =
-        after = ~chars.get (end + 1 + owner.len!)
-        | after.is_some_and (n -> *n == ')' or *n == '<' or *n == ' ') =
-          return Some $ chars[at + 1..end].iter!.collect!
-  None
+  'done
+    loop
+      Some c = chars.get at else break
+      at += 1
+      | *c != ' ' or not (chars.get at).is_some_and (n -> *n == '(') = ()
+      | _                                                            =
+        mut end = at + 1
+        loop
+          Some d = chars.get end else break
+          | not ident_char (*d) =
+            break
+          end += 1
+        | end == at + 1 or not (chars.get end).is_some_and (n -> *n == ' ') or not spells chars (end + 1) owner = ()
+        | _                                                                                                     =
+          after = ~chars.get (end + 1 + owner.len!)
+          | after.is_some_and (n -> *n == ')' or *n == '<' or *n == ' ') =
+            break 'done Some $ chars[at + 1..end].iter!.collect!
+    None
 
 renamed_to_self : &str -> &str -> String
 renamed_to_self text name =
@@ -407,39 +415,39 @@ signature_row chars at =
 
 itify : &str -> String
 itify text =
-  | bare_use text "it" =
-    return text.to_string!
-  chars : Vec char = text.chars!.collect!
-  out = String.new!
-  quoted = false
-  commented = false
-  signed = false
-  at : usize = 0
-  loop
-    Some c = chars.get at else break
-    | at == 0 or chars[at - 1] == '\n' =
-      signed = signature_row chars at
-    read  = (chars.get (at + 4)).is_some_and (n -> *n == '.')
-    range = at > 1 and chars[at - 1] == '.' and chars[at - 2] == '.'
-    swap  = not signed and not quoted and not commented and *c == 's' and spells chars at "self" and (at == 0 or not (ident_char chars[at - 1] or chars[at - 1] == '.' and not range or chars[at - 1] == '&' and not read or at > 4 and spells chars (at - 4) "mut " and not (read and chars[at - 5] == '&'))) and not (chars.get (at + 4)).is_some_and (n -> ident_char $ *n)
-    | swap = out.push_str "it"
-    | _    = out.push (*c)
-    step =
-      | swap = 4
-      | _    = 1
-    ahead = at + 1 < chars.len! and chars[at + 1] == '-'
-    | commented                             =
-      | *c == '\n' =
-        commented = false
-    | quoted                                =
-      | *c == '"' and chars[at - 1] != '\\' =
-        quoted = false
-    | *c == '"' and not char_quote chars at =
-      quoted = true
-    | *c == '-' and ahead                   =
-      commented = true
-    at += step
-  out
+  | bare_use text "it" = text.to_string!
+  | _                  =
+    chars : Vec char = text.chars!.collect!
+    out = String.new!
+    quoted = false
+    commented = false
+    signed = false
+    at : usize = 0
+    loop
+      Some c = chars.get at else break
+      | at == 0 or chars[at - 1] == '\n' =
+        signed = signature_row chars at
+      read  = (chars.get (at + 4)).is_some_and (n -> *n == '.')
+      range = at > 1 and chars[at - 1] == '.' and chars[at - 2] == '.'
+      swap  = not signed and not quoted and not commented and *c == 's' and spells chars at "self" and (at == 0 or not (ident_char chars[at - 1] or chars[at - 1] == '.' and not range or chars[at - 1] == '&' and not read or at > 4 and spells chars (at - 4) "mut " and not (read and chars[at - 5] == '&'))) and not (chars.get (at + 4)).is_some_and (n -> ident_char $ *n)
+      | swap = out.push_str "it"
+      | _    = out.push (*c)
+      step =
+        | swap = 4
+        | _    = 1
+      ahead = at + 1 < chars.len! and chars[at + 1] == '-'
+      | commented                             =
+        | *c == '\n' =
+          commented = false
+      | quoted                                =
+        | *c == '"' and chars[at - 1] != '\\' =
+          quoted = false
+      | *c == '"' and not char_quote chars at =
+        quoted = true
+      | *c == '-' and ahead                   =
+        commented = true
+      at += step
+    out
 ```
 
 `members_text` prints the members of a class or instance, each with its comments by
@@ -451,9 +459,9 @@ on one line where it was, `signature_line` finds a function's signature text, an
 pub(crate) members_text : &[ClassMember] -> usize -> &str -> String
 members_text members indent source =
   pieces : Vec (String, Option String, Option String) = Vec.new!
-  mut it = members.iter!
+  it = members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     lead = settled_leading $ member_leading member
     text = member_text_led member (&lead) indent source
     keys = member_keys member (&lead) $ &text
@@ -501,10 +509,10 @@ signature_line decl source =
   n     = source.len!
   end   = (source[start..n].find '\n').map_or n (at -> start + at)
   line  = source[start..end].trim_end!.to_string!
-  Some clause = decl.clauses.first! else return Some $ signature_types $ &line
-  | clause.span.0 <= end =
-    return None
-  Some $ signature_types $ &(signature_spacing $ &line)
+  | decl.clauses.first! is Some clause =
+    | clause.span.0 <= end = None
+    | _                    = Some $ signature_types $ &(signature_spacing $ &line)
+  | _                                  = Some $ signature_types $ &line
 
 pub(crate) visibility_text : &Visibility -> String
 visibility_text visibility =

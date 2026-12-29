@@ -8,7 +8,7 @@ pattern_argument : &Pattern -> String ! diverge @ pattern owned
 stands_alone : &Pattern -> bool @ pattern shared
 record_field_text : &RecordPatternField -> String ! diverge @ field shared
 hash vh1:ca27c1456e9fd6fe7f918e9b5a53ac9224f045b0ae510bb53894ed3a80e7df72 pattern_text
-hash vh1:ab436b2c355c233ace9de00feee2a361613ae53d5d7e63aa3acb9b55da3358f6 binding_pattern_text
+hash vh1:3a6cd5f9c6f88847a3d4cf9e5eb597f1fff08aca2726b74fc3e126a7d6cafa4b binding_pattern_text
 hash vh1:145c5d96ee7d7cd4930e4f81a25266aaf0dfdb6447de28f9c86ee625228a6a90 beside_a_keyword
 hash vh1:73c13ea5016c5d96d049cd8180c10a2e82dad799d7f05af40213baa063912b10 joined
 hash vh1:a7a512f28907d524f08ef40771b90a27ca372f3c2f2deb24bb89406a0b90f2da pattern_argument

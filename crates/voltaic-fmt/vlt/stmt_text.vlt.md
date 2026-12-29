@@ -45,12 +45,11 @@ stmts_text stmts indent source =
 
 pub(crate) binding_run_head : &Stmt -> &str -> &str -> Option usize
 binding_run_head stmt printed source =
-  Expr.Binding binding = &stmt.expr else return None
-  | not stmt.leading.is_empty! or binding.r#otherwise.is_some! or printed.contains '\n'                           =
-    return None
-  | &binding.value is Expr.Block { label = None, .. } or Expr.Ladder { .. } or Expr.If { .. } or Expr.Case { .. } =
-    return None
-  Some $ (binding_head binding 0 source).chars!.count!
+  | &stmt.expr is Expr.Binding binding =
+    | not stmt.leading.is_empty! or binding.r#otherwise.is_some! or printed.contains '\n'                           = None
+    | &binding.value is Expr.Block { label = None, .. } or Expr.Ladder { .. } or Expr.If { .. } or Expr.Case { .. } = None
+    | _                                                                                                             = Some $ (binding_head binding 0 source).chars!.count!
+  | _                                  = None
 
 pub(crate) column_targets : &[Option usize] -> Vec usize
 column_targets heads =
@@ -89,18 +88,15 @@ run so the comments line up, and `last_width` measures the last line of a text.
 ```voltaic
 pub(crate) stmt_parts : &Stmt -> usize -> &str -> (String, Option String)
 stmt_parts stmt indent source =
-  Expr::Item {
-    item,
-    ..
-  } = &stmt.expr else
+  | &stmt.expr is Expr.Item { item, .. } = (item_text item indent source, None)
+  | _                                    =
     lines : Vec String = Vec.new!
-    mut it = (&stmt.leading).into_iter ()
+    it = (&stmt.leading).into_iter!
     loop
-      Some trivium = it.next () else break
+      Some trivium = it.next! else break
       lines.push (trivia_text trivium indent)
     lines.push (format "{(indent_text indent)}{(code_text (&stmt.expr) indent source)}")
-    return (lines.join "\n", comment_text $ &stmt.trailing)
-  (item_text item indent source, None)
+    (lines.join "\n", comment_text $ &stmt.trailing)
 
 pub(crate) comment_text : &Option Trivia -> Option String
 comment_text trailing = trailing.as_ref!.map (t -> (trivia_text t 0).trim_start!.to_string!)
@@ -108,9 +104,9 @@ comment_text trailing = trailing.as_ref!.map (t -> (trivia_text t 0).trim_start!
 pub(crate) aligned_text : &[(String, Option String)] -> String
 aligned_text lines =
   widest = 0
-  mut it = lines.into_iter ()
+  it = lines.into_iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.1.is_some! =
       widest = (last_width $ &line.0).max widest
   parts : Vec String = (lines.iter!.map (line ->
@@ -160,11 +156,12 @@ binding_text binding indent source =
 
 bracketed_binder : &str -> bool
 bracketed_binder text =
-  | text.starts_with '(' or text.starts_with '[' =
-    return false
-  Some at = text.find ' ' else return false
-  rest = (text.split_at (at + 1)).1
-  not rest.starts_with '{'
+  | text.starts_with '(' or text.starts_with '[' = false
+  | _                                            =
+    | text.find ' ' is Some at =
+      rest = (text.split_at (at + 1)).1
+      not rest.starts_with '{'
+    | _                        = false
 ```
 
 `block_text` prints an indented block, and `case_text` a `case` with its arms aligned.
@@ -178,14 +175,14 @@ case_text scrutinee arms indent source =
   pad = indent_text indent
   last = arms.len! - 1
   rows : Vec (String, Option String) = Vec.new!
-  mut it = arms.iter!.enumerate!
+  it = arms.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     at  = pair.0
     arm = pair.1
-    mut it1 = (&arm.leading).into_iter ()
+    it1 = (&arm.leading).into_iter!
     loop
-      Some trivium = it1.next () else break
+      Some trivium = it1.next! else break
       | trivium.kind != TriviaKind.BlankLines = rows.push (trivia_text trivium indent, None)
     wildcard =
       | &arm.pattern is Pattern.Wildcard _ = arm.r#guard.is_none! and at == last and at > 0
@@ -239,25 +236,23 @@ pure_place expr =
 
 compound_text : &Expr -> &Expr -> usize -> &str -> Option String
 compound_text target value indent source =
-  Expr::Binary {
-    op,
-    lhs,
-    rhs,
-    ..
-  } = value else return None
-  | not compound_op op or not pure_place target = None
-  | _                                           =
-    place   = expr_text target 0 indent source
-    operand = expr_text rhs 0 indent source
-    | expr_text lhs 0 indent source != place or operand.contains '\n' = None
-    | _                                                               = Some $ format "{place} {op.voltaic_text!}= {operand}"
+  | value is Expr.Binary { op, lhs, rhs, .. } =
+    | not compound_op op or not pure_place target = None
+    | _                                           =
+      place   = expr_text target 0 indent source
+      operand = expr_text rhs 0 indent source
+      | expr_text lhs 0 indent source != place or operand.contains '\n' = None
+      | _                                                               = Some $ format "{place} {op.voltaic_text!}= {operand}"
+  | _                                         = None
 
 pub(crate) handler_text : &Block -> usize -> &str -> String
 handler_text body indent source =
-  Some bound = body.handler! else return block_text body (indent + 1) source
-  Some split = body.stmts.split_first! else return block_text body (indent + 1) source
-  rest = stmts_text split.1 (indent + 1) source
-  format "{(handler_word source split.0.span.0)} {(expr_text (&bound.value) 0 indent source)}\n{rest}"
+  | body.handler! is Some bound =
+    | body.stmts.split_first! is Some split =
+      rest = stmts_text split.1 (indent + 1) source
+      format "{(handler_word source split.0.span.0)} {(expr_text (&bound.value) 0 indent source)}\n{rest}"
+    | _                                     = block_text body (indent + 1) source
+  | _                           = block_text body (indent + 1) source
 
 handler_word : &str -> usize -> &'static str
 handler_word source at =
@@ -365,9 +360,9 @@ condition_text condition indent source =
     | operand is ConditionOperand.Pattern { pattern, source = from } = format "{(expr_text from required indent source)} is {(pattern_text pattern)}")).collect!
   spans : Vec Span = (condition.operands.iter!.map operand_span).collect!
   out = String.new!
-  mut it = parts.iter!.enumerate!
+  it = parts.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0 > 0 and joined_by_and spans[pair.0 - 1] spans[pair.0] = out.push_str " and "
     | pair.0 > 0                                                   = out.push_str " && "
     | _                                                            = ()
@@ -403,15 +398,19 @@ ladder_rows expr indent source rows =
   } = expr else unreachable "a ladder row is an `if`"
   pad = indent_text indent
   rows.push (format "{pad}| {(condition_text condition indent source)}", Some $ ladder_arm then_block r#otherwise.is_none! indent source)
-  Some other = r#otherwise else return ()
-  | chained_row other is Some next =
-    mut it = (&other.stmts[0].leading).into_iter ()
-    loop
-      Some trivium = it.next () else break
-      | trivium.kind != TriviaKind.BlankLines = rows.push (trivia_text trivium indent, None)
-    ladder_rows next indent source rows
-    return ()
-  rows.push (format "{pad}| _", Some $ ladder_arm other true indent source)
+  | r#otherwise is Some other =
+    | chained_row other is Some next =
+      it = (&other.stmts[0].leading).into_iter!
+      loop
+        Some trivium = it.next! else break
+        | trivium.kind != TriviaKind.BlankLines = rows.push (trivia_text trivium indent, None)
+      ladder_rows next indent source rows
+      ()
+    | _                              =
+      rows.push (format "{pad}| _", Some $ ladder_arm other true indent source)
+      ()
+    ()
+  | _                         = ()
 
 pub(crate) ladder_arm : &Block -> bool -> usize -> &str -> String
 ladder_arm body last indent source =

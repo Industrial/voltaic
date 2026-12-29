@@ -39,9 +39,9 @@ format_with program source kept =
   | not out.is_empty! =
     out.push '\n'
     | not trailing.is_empty! = out.push '\n'
-  mut it = (&trailing).into_iter ()
+  it = (&trailing).into_iter!
   loop
-    Some trivium = it.next () else break
+    Some trivium = it.next! else break
     out.push_str (&trivia_text trivium 0)
     out.push '\n'
   trimmed_tail out
@@ -76,9 +76,9 @@ pub(crate) merged_imports : &[Item] -> Vec Item
 merged_imports items =
   out : Vec Item       = Vec.new!
   run : Vec ImportDecl = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl = run.push decl.clone!
     | _                        =
       out.extend (import_run $ std.mem.take $ &mut run)
@@ -88,41 +88,42 @@ merged_imports items =
 
 pub(crate) import_run : Vec ImportDecl -> Vec Item
 import_run run =
-  Some first = run.first! else return Vec.new!
-  cut = (first.leading.iter!.rposition stays_on_top).map_or 0 (at -> at + 1)
-  head : Vec Trivia = first.leading[0..cut].to_vec!
-  groups : Vec ImportDecl = Vec.new!
-  members : Vec (Vec String) = Vec.new!
-  kept : Vec ImportDecl = Vec.new!
-  mut it = run.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    mut decl = pair.1.clone!
-    skip =
-      | pair.0 == 0 = cut
-      | _           = 0
-    decl.leading = ((decl.leading.iter!.skip skip).filter (t -> t.kind != TriviaKind.BlankLines)).cloned!.collect!
-    | (mergeable $ &decl) is Some split =
-      found = groups.iter!.position (g -> g.path == split.0 and g.visibility == decl.visibility)
-      | found is Some at =
-        groups[at].leading.extend decl.leading
-        members[at].extend split.1
-      | found is None    =
-        decl.path = split.0
-        groups.push decl
-        members.push split.1
-    | (mergeable $ &decl) is None       = kept.push decl
-  mut it = groups.iter_mut!.zip members
-  loop
-    Some pair = it.next () else break
-    pair.0.path = braced (&pair.0.path) pair.1
-  kept.extend groups
-  kept.sort_by_key (d -> (import_group d, d.path.clone!, visibility_text $ &d.visibility))
-  | kept.first_mut! is Some top =
-    leading = head
-    leading.append (&mut top.leading)
-    top.leading = leading
-  (kept.into_iter!.map Item.Import).collect!
+  | run.first! is Some first =
+    cut = (first.leading.iter!.rposition stays_on_top).map_or 0 (at -> at + 1)
+    head : Vec Trivia = first.leading[0..cut].to_vec!
+    groups : Vec ImportDecl = Vec.new!
+    members : Vec (Vec String) = Vec.new!
+    kept : Vec ImportDecl = Vec.new!
+    it = run.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      mut decl = pair.1.clone!
+      skip =
+        | pair.0 == 0 = cut
+        | _           = 0
+      decl.leading = ((decl.leading.iter!.skip skip).filter (t -> t.kind != TriviaKind.BlankLines)).cloned!.collect!
+      | (mergeable $ &decl) is Some split =
+        found = groups.iter!.position (g -> g.path == split.0 and g.visibility == decl.visibility)
+        | found is Some at =
+          groups[at].leading.extend decl.leading
+          members[at].extend split.1
+        | found is None    =
+          decl.path = split.0
+          groups.push decl
+          members.push split.1
+      | (mergeable $ &decl) is None       = kept.push decl
+    it = groups.iter_mut!.zip members
+    loop
+      Some pair = it.next! else break
+      pair.0.path = braced (&pair.0.path) pair.1
+    kept.extend groups
+    kept.sort_by_key (d -> (import_group d, d.path.clone!, visibility_text $ &d.visibility))
+    | kept.first_mut! is Some top =
+      leading = head
+      leading.append (&mut top.leading)
+      top.leading = leading
+    (kept.into_iter!.map Item.Import).collect!
+  | _                        = Vec.new!
 
 pub(crate) stays_on_top : &Trivia -> bool
 stays_on_top trivium =
@@ -132,30 +133,30 @@ stays_on_top trivium =
 pub(crate) mergeable : &ImportDecl -> Option (String, Vec String)
 mergeable decl =
   attributed = decl.leading.iter!.any (t -> t.kind == TriviaKind.Attribute)
-  | decl.alias.is_some! or attributed or decl.path.contains " as " =
-    return None
-  path = decl.path.as_str!
-  | path.ends_with '}' =
-    open   = path.find '{'
-    prefix = path[0..open].strip_suffix "::"
-    inner  = &path[open + 1..path.len! - 1]
-    | prefix.is_empty! or inner.contains '{' =
-      return None
-    names : Vec String = (((inner.split ',').map (name -> name.trim!.to_string!)).filter (name -> not name.is_empty!)).collect!
-    return Some (prefix.to_string!, names)
-  split = (path.rsplit_once "::")?
-  | split.0.is_empty! or split.1 == "*" =
-    return None
-  Some (split.0.to_string!, vec $ split.1.to_string!)
+  | decl.alias.is_some! or attributed or decl.path.contains " as " = None
+  | _                                                              =
+    path = decl.path.as_str!
+    | path.ends_with '}' =
+      open   = path.find '{'
+      prefix = path[0..open].strip_suffix "::"
+      inner  = &path[open + 1..path.len! - 1]
+      | prefix.is_empty! or inner.contains '{' = None
+      | _                                      =
+        names : Vec String = (((inner.split ',').map (name -> name.trim!.to_string!)).filter (name -> not name.is_empty!)).collect!
+        Some (prefix.to_string!, names)
+    | _                  =
+      split = (path.rsplit_once "::")?
+      | split.0.is_empty! or split.1 == "*" = None
+      | _                                   = Some (split.0.to_string!, vec $ split.1.to_string!)
 
 pub(crate) braced : &str -> Vec String -> String
 braced prefix names =
   names = names
   names.sort_by_key (name -> (name != "self", name.clone!))
   names.dedup!
-  | names.as_slice! is [only] and only != "self" = format! \-> "{prefix}::{only}"
+  | names.as_slice! is [only] and only != "self" = std.format "{prefix}::{only}"
   | _                                            =
-    mut out = format! \-> "{prefix}::"
+    out = std.format "{prefix}::"
     out.push '{'
     out.push_str (&names.join ", ")
     out.push '}'
@@ -252,9 +253,9 @@ pub(crate) data ArityTable
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
-    mut each = items.into_iter ()
+    each = items.into_iter!
     loop
-      Some item = each.next () else break
+      Some item = each.next! else break
       | item is Item.Fn decl     =
         arity = decl.sig.params.len!
         clash = (arities.insert decl.name.text.clone! arity).is_some_and (!= arity)
@@ -272,9 +273,9 @@ pub(crate) data ArityTable
   pub(crate) labelled : Self -> &[ArgLabel] -> Self
   labelled found =
     mut table = it
-    mut each = found.iter!
+    each = found.iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       table.labels.insert one.span one.name.text.clone!
     table
 
@@ -283,9 +284,9 @@ ArityTable.from_items items =
   table     = ArityTable.default!
   ambiguous = Vec.new!
   table.gather items (&mut ambiguous)
-  mut it = ambiguous.into_iter ()
+  it = ambiguous.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     table.arities.remove (&name)
   table
 ```
