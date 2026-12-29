@@ -47,9 +47,8 @@ lift_expr expr =
     left  = lift_expr $ &b.left
     right = lift_expr $ &b.right
     op    = b.op.to_token_stream!.to_string!
-    | op.ends_with '=' and op != "==" and op != "!=" and op != "<=" and op != ">=" =
-      return Err $ format "a compound assignment `{op}` is a statement, not a value"
-    Ok $ format "{left} {op} {right}"
+    | op.ends_with '=' and op != "==" and op != "!=" and op != "<=" and op != ">=" = Err $ format "a compound assignment `{op}` is a statement, not a value"
+    | _                                                                            = Ok $ format "{left} {op} {right}"
   | expr is Expr.Unary u                                                                     =
     operand = lift_expr $ &u.expr
     op      = u.op.to_token_stream!.to_string!
@@ -116,24 +115,24 @@ needs them, and `is_atomic` decides whether it does. `receiver`, `callee`, `reco
 exprs : Vec (&syn.Expr) -> Result (Vec String) String
 exprs items =
   out : Vec String = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     shown = lift_expr one
     out.push shown
   Ok out
 
 arguments : Vec (&syn.Expr) -> Result String String
 arguments items =
-  | items.is_empty! =
-    return Ok $ String.from "()"
-  out : Vec String = Vec.new!
-  mut it = items.into_iter ()
-  loop
-    Some one = it.next () else break
-    shown = argument one
-    out.push shown
-  Ok $ out.join " "
+  | items.is_empty! = Ok $ String.from "()"
+  | _               =
+    out : Vec String = Vec.new!
+    it = items.into_iter!
+    loop
+      Some one = it.next! else break
+      shown = argument one
+      out.push shown
+    Ok $ out.join " "
 
 pub argument : &syn.Expr -> Result String String
 argument expr =
@@ -181,9 +180,9 @@ record : &syn.ExprStruct -> Result String String
 record s =
   head = type_path $ &s.path
   fields : Vec String = Vec.new!
-  mut it = s.fields.iter!
+  it = s.fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     name = member $ &field.member
     | field.colon_token.is_none! = fields.push name
     | _                          =
@@ -194,30 +193,29 @@ record s =
 
 closure : &syn.ExprClosure -> Result String String
 closure c =
-  | c.asyncness.is_some! or c.constness.is_some! or c.lifetimes.is_some! =
-    return Err $ String.from "an `async`, `const` or higher-ranked closure has no lifted form yet"
-
-  | &c.output is ReturnType.Type _ _ =
-    return Err $ String.from "a closure with a written return type has no lifted form yet"
-  params : Vec String = Vec.new!
-  mut it = c.inputs.iter!
-  loop
-    Some one = it.next () else break
-    | one is Pat.Type _ =
-      return Err $ String.from "a closure parameter with a written type has no lifted form yet"
-    shown = lift_pat one
-    params.push (crate.ty.atom $ &shown)
-  body = lift_expr $ &c.body
-  head =
-    | c.capture.is_some! = "move "
-    | _                  = ""
-  | params.is_empty! = Ok $ format "{head}\\-> {body}"
-  | _                = Ok $ format "{head}\\{(params.join " ")} -> {body}"
+  | c.asyncness.is_some! or c.constness.is_some! or c.lifetimes.is_some! = Err $ String.from "an `async`, `const` or higher-ranked closure has no lifted form yet"
+  | _                                                                    =
+    | &c.output is ReturnType.Type _ _ = Err $ String.from "a closure with a written return type has no lifted form yet"
+    | _                                =
+      params : Vec String = Vec.new!
+      it = c.inputs.iter!
+      loop
+        Some one = it.next! else break
+        | one is Pat.Type _ =
+          return Err $ String.from "a closure parameter with a written type has no lifted form yet"
+        shown = lift_pat one
+        params.push (crate.ty.atom $ &shown)
+      body = lift_expr $ &c.body
+      head =
+        | c.capture.is_some! = "move "
+        | _                  = ""
+      | params.is_empty! = Ok $ format "{head}\\-> {body}"
+      | _                = Ok $ format "{head}\\{(params.join " ")} -> {body}"
 
 pub lift_macro : &syn.Macro -> Result String String
 lift_macro mac =
-  Some text = mac.span!.source_text! else return Err $ String.from "a macro call with no source text has no lifted form"
-  | text.contains '\n' =
-    return Err $ String.from "a macro call over several lines has no lifted form yet"
-  Ok text
+  | mac.span!.source_text! is Some text =
+    | text.contains '\n' = Err $ String.from "a macro call over several lines has no lifted form yet"
+    | _                  = Ok text
+  | _                                   = Err $ String.from "a macro call with no source text has no lifted form"
 ```

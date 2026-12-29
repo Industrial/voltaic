@@ -12,9 +12,9 @@ member_fn : &str -> &Forced -> &syn::ImplItemFn -> &mut Vec<Hatch> -> Result<Vec
 member_type : &str -> &syn::ImplItemType -> Result<Vec<String>, String> ! fail String @ source shared, t shared
 member_const : &str -> &syn::ImplItemConst -> Result<Vec<String>, String> ! fail String @ source shared, c shared
 with_it : Vec<String> -> Vec<String> ! mut seen @ lines shared
-hash vh1:46c4485cb4fb2bb3f6f18512cabff9e839df6ebcba98e35d5db1ffc4abb5b46c binder
-hash vh1:89ca4c2c80856656c09396bda0fec8b6c7c36823c30fff525c42b20f3c76e0d5 where_text
-hash vh1:89435659bb730a7d0a7cb9082296ad52bca2e762b88ff70bda0e85018839d511 type_vars
+hash vh1:859e46ca3414a0e8b7a2fd1d7e8e25f6a262a2ef7a9dc21db48f3e1109021ca0 binder
+hash vh1:738c19fe5c5445b86e60f2c6d0b2f3d95429dd354d6af1011e4b14cdb2b32fda where_text
+hash vh1:6035cb90b4ffc7f63b38c6e77169e01d85345ac465341f57c82b89215e0e3f7d type_vars
 hash vh1:3e56f269871fc4c9c965241cea6c10234e5c41813387435644dfa6715e37c86d rename_vars
 hash vh1:95e206dfe9a0978908f5fc580e674824ec1aff1eff02e9ddec16b2cc74a9fbca impl_header
-hash vh1:a0207ac16254ba6e0e0a5fee87d6232c507463265e33fc641adb3a515b022dcb lift_instance
+hash vh1:141085697e0b0a4c790d57e84afc4296575acfa663b182680e9e217665feda4b lift_instance

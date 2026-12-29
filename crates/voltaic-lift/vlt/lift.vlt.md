@@ -79,15 +79,15 @@ lift_as source path verify idiomatic =
       Ok emitted = syn.parse_file $ &generated else return Ok $ finish rendered count false (Some $ String.from "the generated Rust does not parse") ""
       found       = compare (&file) (&emitted)
       mut changed = false
-      mut it = found.0.iter!
+      it = found.0.iter!
       loop
-        Some index = it.next () else break
+        Some index = it.next! else break
         | forced[*index].is_some! = ()
         | _                       =
           mut moved = false
-          mut each = (crate.verify.refine (&file.items[*index]) (&emitted)).into_iter ()
+          each = (crate.verify.refine (&file.items[*index]) (&emitted)).into_iter!
           loop
-            Some start = each.next () else break
+            Some start = each.next! else break
             | escalate (&mut state) start false =
               moved = true
 
@@ -128,9 +128,9 @@ finish rendered count verified note generated =
 
 narrow : &[(usize, usize, usize)] -> usize -> &mut Forced -> bool
 narrow marks offset state =
-  mut it = marks.iter!
+  it = marks.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | offset >= held.0 and offset <= held.1 and escalate state held.2 true =
       return true
 
@@ -138,9 +138,9 @@ narrow marks offset state =
 
 owner : &[(usize, usize, usize)] -> usize -> &[Option String] -> Option usize
 owner regions offset forced =
-  mut it = regions.iter!
+  it = regions.iter!
   loop
-    Some region = it.next () else break
+    Some region = it.next! else break
     | offset >= region.1 and offset < region.2 and forced[region.0].is_none! =
       return Some region.0
 
@@ -177,9 +177,9 @@ render source file forced stmts =
   count = file.items.len!
   lifted_impls : Vec (Option (Members, Vec Hatch)) = ((0..count).map (_ -> None)).collect!
   impl_reasons : Vec (Option String) = ((0..count).map (_ -> None)).collect!
-  mut it = file.items.iter!.enumerate!
+  it = file.items.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | forced[pair.0].is_none! and pair.1 is Item.Impl i and (impl_type i).is_some! =
       mut local : Vec Hatch = Vec.new!
       outcome = ~lift_impl source stmts i (&mut local)
@@ -193,9 +193,9 @@ render source file forced stmts =
   data_reasons : Vec (Option String)    = ((0..count).map (_ -> None)).collect!
   data_impl : Vec (Option usize)        = ((0..count).map (_ -> None)).collect!
   lifted_types : Vec String             = Vec.new!
-  mut each = file.items.iter!.enumerate!
+  each = file.items.iter!.enumerate!
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     | type_name pair.1 is Some name =
       | forced[pair.0].is_some! = ()
       | _                       =
@@ -238,9 +238,9 @@ render source file forced stmts =
     out.push_str "\n\n"
     from = end
 
-  mut walk = file.items.iter!.enumerate!
+  walk = file.items.iter!.enumerate!
   loop
-    Some pair = walk.next () else break
+    Some pair = walk.next! else break
     index = pair.0
     item  = pair.1
     range = item.span!.byte_range!
@@ -295,9 +295,9 @@ render source file forced stmts =
 
 first_impl : &syn.File -> &str -> Option usize
 first_impl file name =
-  mut it = file.items.iter!.enumerate!
+  it = file.items.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 is Item.Impl i and impl_type i == Some name.to_string! =
       return Some pair.0
 
@@ -306,9 +306,9 @@ first_impl file name =
 constructor_import : &syn.Item -> &[String] -> bool
 constructor_import item types =
   shown = (tokens item).replace " " ""
-  mut it = types.iter!
+  it = types.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     | shown == format "#[allow(unused_imports)]use{name}::*;" =
       return true
 

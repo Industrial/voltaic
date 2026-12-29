@@ -8,9 +8,9 @@ refine : &syn::Item -> &syn::File -> Vec<usize> @ item shared, emitted shared
 members : &syn::ItemImpl -> &syn::ItemImpl -> Vec<usize> @ original shared, emitted shared
 statements : &syn::Signature -> &syn::Block -> &syn::Signature -> &syn::Block -> Vec<usize> @ a_sig shared, a shared, b_sig shared, b shared
 canonical : &str -> &str -> &Path -> Option<String> ! none @ text shared, generated shared, path shared
-hash vh1:6afbb1696803d36a2e3452d7156eb4769eb1cf4e8a8163ef35911a6e8f4cda26 build
+hash vh1:127081fe94cc5d48380df644d44efa82bd74ea1713198c96fbec1f4d727cc624 build
 hash vh1:ceebd1a5e4c7bd67aff04d6c8fdf575701a4a9ee73680717f270ccac90e515e5 tokens
 hash vh1:68bb3d9376024dee6fcf1a64ef666ceca7e7c6bc0b13f1684128fb399b4b376b is_constructor_import
-hash vh1:e6f3d1fa89aec7947e2ac9c4c3811003c4b6e9900329f2d2874a003e1a7ffa07 compare
-hash vh1:23aba214fe6c7deefc4aa8449b875a80bba0300ce6662c4decccd5412358f879 refine
-hash vh1:00714ce04e9c71a31a9dad3dac961281ea2316049a03c59eb5b21c70a869ea5f canonical
+hash vh1:d7b4da90a10a3b369d0a9e93d72d07435b8164873763006e23914313795fa995 compare
+hash vh1:c45c4c6fc48cb1c4ae9aa423bafc6f1fc8687190fa0868277764a0a04c08457d refine
+hash vh1:4293d9b739d7b2fc61e85e065b3ddd7ed9f8a7b30993465768bce6066eba7f14 canonical

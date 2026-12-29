@@ -34,18 +34,18 @@ pub dedented : &str -> Vec String
 dedented text =
   lines : Vec (&str) = text.lines!.collect!
   least = usize.MAX
-  mut it = lines.iter!
+  it = lines.iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | not line.trim!.is_empty! =
       lead = line.len! - line.trim_start!.len!
       | lead < least =
         least = lead
 
   out : Vec String = Vec.new!
-  mut each = lines.iter!
+  each = lines.iter!
   loop
-    Some line = each.next () else break
+    Some line = each.next! else break
     | line.trim!.is_empty! = out.push String.new!
     | _                    =
       kept = (line.get (least..line.len!)).unwrap_or line
@@ -65,9 +65,9 @@ pub expr_hatch : &str -> usize -> String
 expr_hatch text indent =
   pad = " ".repeat (indent + 2)
   out = format "{(" ".repeat indent)}rust"
-  mut it = (dedented text).into_iter ()
+  it = (dedented text).into_iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     out.push '\n'
     | not line.is_empty! =
       out.push_str (&pad)
@@ -102,9 +102,9 @@ pub gap_comments : &str -> usize -> Vec String
 gap_comments text indent =
   pad = " ".repeat indent
   out : Vec String = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     held = line.trim!
     | held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!" =
       body = (held.get (2..held.len!)).unwrap_or ""
@@ -113,9 +113,9 @@ gap_comments text indent =
 
 pub gap_is_plain : &str -> bool
 gap_is_plain text =
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     held = line.trim!
     | not held.is_empty! and not (held.starts_with "//" and not held.starts_with "///" and not held.starts_with "//!") = return false
   true
@@ -187,18 +187,18 @@ pub unmark : &[String] -> usize -> (String, Vec (usize, usize, usize))
 unmark lines base =
   out = String.new!
   marks : Vec (usize, usize, usize) = Vec.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0 > 0 = out.push '\n'
 
     parts : Vec (&str) = (pair.1.split MARK).collect!
     from = base + out.len!
     out.push_str (parts.first!.copied!.unwrap_or "")
     to = base + out.len!
-    mut rest = parts.iter!.skip 1
+    rest = parts.iter!.skip 1
     loop
-      Some part = rest.next () else break
+      Some part = rest.next! else break
       parsed : Result usize std.num.ParseIntError = part.parse!
       | parsed is Ok start = marks.push (from, to, start)
 
