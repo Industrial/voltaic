@@ -86,7 +86,10 @@ unheader_items items known spreads kept =
 ```
 
 `header_of` decides one block. It keeps a header that is `unsafe`, constrained,
-attributed, over a type variable, or for a class with arguments or parameters. It is
+attributed, over a type variable, or for a class with arguments or parameters, and a
+block with no `instance` written at all, whose class starts where the block does: a
+top-level class block for a type declared elsewhere, Voltaic 4's spelling (#530), or a
+block under a type. It is
 stuck when a member would attach to a different class once the header is gone, when a
 member takes no `self` and the target cannot be written as an owner, or when the
 target has arguments and no member's receiver can carry them.
@@ -98,6 +101,9 @@ header_of block classes =
     return Header.Keeps
 
   | block.leading.iter!.any (t -> t.kind == TriviaKind.Attribute) =
+    return Header.Keeps
+
+  | block.r#class.as_ref!.is_some_and (named -> named.head.span.0 <= block.span.0) =
     return Header.Keeps
 
   | TypeApp.is_var $ &block.target.head.text =

@@ -1,6 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
 owned_signature : &FnDecl -> String -> String @ decl shared, signature owned
-instance_text : &InstanceDecl -> usize -> &str -> String ! mut pending + mut previous @ decl shared, indent shared, source shared
+instance_text : &InstanceDecl -> usize -> &str -> String ! mut bare + mut pending + mut previous @ decl shared, indent owned, source owned
 target_text : &TypeApp -> String @ target shared
 leading_lines : &[Trivia] -> usize -> String @ lead shared, indent shared
 blank_trivium : usize -> Trivia @ _at shared
@@ -20,6 +20,8 @@ flush_group : &mut Vec<(String, Option<String>, Option<String>)> -> &mut Vec<(St
 items_text : &[Item] -> usize -> &str -> String ! mut at + mut commented + mut end + mut open + mut out + mut pending + mut previous + mut quoted + mut rest + mut signed + mut text + diverge @ items shared, indent shared, source owned
 field_names : &DataDecl -> Vec<String> @ decl shared
 class_block_instance : &InstanceDecl -> &str -> bool @ decl shared, source shared
+unwritten : &InstanceDecl -> &str -> bool @ decl shared, source shared
+indented : &InstanceDecl -> &str -> bool @ decl shared, source shared
 block_header : &InstanceDecl -> &str -> String @ decl shared, source shared
 class_block_text : &InstanceDecl -> usize -> &str -> String ! mut pending + mut previous @ decl shared, indent shared, source shared
 char_quote : &[char] -> usize -> bool @ chars shared, at shared

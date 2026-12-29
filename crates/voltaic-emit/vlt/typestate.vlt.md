@@ -65,6 +65,9 @@ emit_states out d indent =
 
 `snake_case` names the sealing module, `bounded_generics` writes a declaration's generics
 with their state bounds, and `with_markers` adds the marker fields for phantom parameters.
+A marker is as visible as the fields written beside it when they all agree, so a record
+whose fields are `pub` can be built in another file or crate, where the literal is filled
+in from the sidecar (#530); otherwise it is private.
 
 ```voltaic
 pub(crate) snake_case : &str -> String
@@ -95,13 +98,16 @@ with_markers d =
   fields : Vec FieldDecl =
     | d.constructors.first! is Some c and &c.fields is ConstructorFields.Record fs = fs.clone!
     | _                                                                            = Vec.new!
+  seen =
+    | not fields.is_empty! and fields.iter!.all (f -> f.visibility == fields[0].visibility) = fields[0].visibility.clone!
+    | _                                                                                     = Visibility.Private
   mut walk = phantoms.iter!
   loop
     Some p = walk.next () else break
     fields.push (FieldDecl
       name: Ident text: (format "__vlt_{(.to_lowercase p)}") span: d.span
       ty: TypeExpr text: (format "std::marker::PhantomData<{p}>") span: d.span
-      visibility: Visibility.Private
+      visibility: seen.clone!
       leading: Vec.new!
       span: d.span)
   Some $ ConstructorFields.Record fields

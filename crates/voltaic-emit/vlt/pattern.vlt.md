@@ -236,7 +236,9 @@ rust """
 
 A state-indexed record carries a marker field for each phantom parameter. `PhantomTable`
 records those fields by type, so a record literal or pattern can fill them in, and
-`PhantomScope` installs it.
+`PhantomScope` installs it. A type imported from another file or crate has its fields in a
+`voltaic::markers Door __vlt_s` attribute the driver put on the import, read from the
+sidecar of the file that declares it (#530).
 
 ```voltaic
 pub(crate) data PhantomScope
@@ -277,6 +279,15 @@ pub(crate) data PhantomTable
         ()
       | item is Item.Module decl                                =
         | &decl.items is Some inner = it.gather inner
+      | item is Item.Import decl                                =
+        mut marks = decl.leading.iter!
+        loop
+          Some t = marks.next () else break
+          | t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim!.strip_prefix "voltaic::markers " is Some rest =
+            words : Vec String = (rest.split_whitespace!.map (w -> w.to_string!)).collect!
+            | words.split_first! is Some (named, fields) =
+              by_name.insert named.clone! fields.to_vec!
+              ()
       | _                                                       = ()
 
 pub(crate) PhantomTable.from_items : &[Item] -> Self

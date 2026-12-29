@@ -1,6 +1,7 @@
 # voltaic 2 signature sidecar — generated, do not edit
 class_line : &Parser -> bool ! mut i + diverge @ p shared
-instance_like : &mut Parser -> &[String] -> bool ! none + mut found + mut i + mut importing + mut named + diverge @ p shared, vars shared
+instance_like : &mut Parser -> &[String] -> bool ! none + mut depth + mut found + mut i + mut importing + mut named + mut start + diverge @ p shared, vars shared
+writes_signatures : &Parser -> usize -> bool ! mut depth + mut i + mut start + diverge @ p shared, from shared
 imported_name : &mut Parser -> &str -> bool ! mut found + mut i + mut importing + diverge @ p shared, name shared
 declared_class : &mut Parser -> &str -> bool ! none + mut found + mut i + mut named + diverge @ p shared, name shared
 class_named : &Parser -> usize -> Option<String> ! none + mut i + mut named + diverge @ p shared, from shared
@@ -8,7 +9,7 @@ instance_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut at + mut a
 target_tokens : &str -> &[String] -> Span -> Vec<Token> @ owner shared, args shared, span shared
 self_receiver_head : &[Token] -> bool @ head shared
 binds_it : &[Token] -> bool @ taken shared
-class_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! none + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut importing + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut named + mut parens + mut public + mut public_start + mut receiver + mut seen + mut shown + mut sub + mut t + mut typed + panic + diverge @ p shared, fields shared, vars shared
+class_block : &mut Parser -> &[FieldDecl] -> &[String] -> () ! none + mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut found + mut head + mut i + mut importing + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut named + mut parens + mut public + mut public_start + mut receiver + mut seen + mut shown + mut start + mut sub + mut t + mut typed + panic + diverge @ p shared, fields shared, vars shared
 take_member : &mut Parser -> Vec<Token> ! mut depth + diverge @ p shared
 synthetic : TokenKind -> Span -> bool -> Token @ kind owned, span owned, ws_before owned
 receiver_slot : &[Token] -> usize ! mut arrows + mut depth + mut index + diverge @ head shared

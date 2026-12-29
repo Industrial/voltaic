@@ -531,8 +531,8 @@ emit_trivia out trivia indent =
     is_attribute =
       | t.kind is TriviaKind.Attribute = true
       | _                              = false
-    | is_attribute and (Lint.from_allow_attribute $ t.text.trim!).is_some! or (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" or t.is_opaque! or t.is_lazy! or t.is_lazy_import! or t.is_refine_hook! or t.is_checked_contract! = ()
-    | _                                                                                                                                                                                                                                                                                          =
+    | is_attribute and (Lint.from_allow_attribute $ t.text.trim!).is_some! or (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" or t.is_opaque! or t.is_lazy! or t.is_lazy_import! or t.text.trim!.starts_with "voltaic::markers " or t.is_refine_hook! or t.is_checked_contract! = ()
+    | _                                                                                                                                                                                                                                                                                                                                          =
       | t.kind is TriviaKind.BlankLines = out.unmark!
       | _                               = out.mark t.span
 

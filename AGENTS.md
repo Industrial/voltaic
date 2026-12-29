@@ -624,7 +624,9 @@ result, which is why they are written down rather than rediscovered.
     `fn describe(&self) -> &str` against a class's `&'static str`, and **rustc** rejects the
     impl (*"`impl` item signature doesn't match `trait` item signature"*).
 
-  So keep an instance beside its class, or restate the member's signature. Measured at #185
+  So publish the class's sidecar (`voltaic fmt --sidecars`), or restate the member's
+  signature; since 2026-12-28 an instance may live in any file (the next bullet).
+  Measured at #185
   (2026-12-06) against both the tree's compiler and `seed/voltaic-g2.wasm`, and pinned by
   `crates/voltaic-parser/tests/cross_file_instance.rs`.
 
@@ -637,16 +639,31 @@ result, which is why they are written down rather than rediscovered.
   class requirements published in `.vlt.sig`, so another file can read them (#31's
   triage, #33).
 
-- **A template crosses files; an instance still does not leave its class's file.** Since #79
-  an `import crate::a::both` copies `a.vlt`'s published template in the importing file (doc
+- **A template crosses files, and so does an instance.** Since #79 an
+  `import crate::a::both` copies `a.vlt`'s published template in the importing file (doc
   103 §6.6): the class, its instances and the template travel together as `a.vlt`'s
-  published source. The rule that an `instance` sits in its `class`'s file is **kept**, by
-  the owner's decision on #79 Q4, because nothing here needs it lifted. A template that calls
-  an unpublished helper beside it is `VLT0135`; publish the helper or keep the template in
-  the caller. Since #262 an `import other_crate::a::both` copies it from the **committed**
-  `crates/other-crate/vlt/a.vlt.sig` (its `| ` lines, and `|! both names helper` for an
-  escape), never from the upstream `.vlt`, so a stale sidecar copies a stale body: refresh it
-  with `voltaic sig --emit` after editing an exported template.
+  published source. **The rule that an `instance` sits in its `class`'s file is lifted**,
+  by the owner's ruling of 2026-12-28 for 4.0 (#530, #523; doc 138 Q20), which reverses the
+  decision on #79 Q4 that kept it *"because nothing here needs it lifted"* — 4.0's
+  retirement of `instance` needed it. An instance may now live in any file:
+  - for a type the file declares, as a class block under its `data`; when the class is a
+    Voltaic class of another file and the block writes no signature, its members are signed
+    from the class's published requirements;
+  - for a type of another file or crate, a foreign type or a type constructor, as a
+    **top-level class block**, `instance` with the word deleted (`Shape u32`,
+    `std.fmt.Display Square`, `Monad (Result e)`);
+  - an instance of a class over a type constructor written away from its class is
+    published in its own file's sidecar, and another file reaches it by importing the
+    class's name from that file (`import up::result_monad::Monad`), which is erased like
+    the template's import. `crates/voltaic-cli/tests/cross_file_features.rs` pins every
+    case.
+
+  A template that calls an unpublished helper beside it is `VLT0135`; publish the helper or
+  keep the template in the caller. Since #262 an `import other_crate::a::both` copies it
+  from the **committed** `crates/other-crate/vlt/a.vlt.sig` (its `| ` lines, and
+  `|! both names helper` for an escape), never from the upstream `.vlt`, so a stale sidecar
+  copies a stale body: refresh it with `voltaic sig --emit` after editing an exported
+  template.
 
 - **`module <keyword>` cannot parse, and the diagnostic cascades past the cause.** `class`,
   `data`, `test`, `type` and `errors` are all keywords, so a module may not be named after

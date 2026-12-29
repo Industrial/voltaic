@@ -619,7 +619,10 @@ and is followed by an indented block of member equations is not otherwise a decl
 (top-level items start with a keyword, `@`, a lowercase name, or `Type.member`), so the
 parse is unambiguous. **`AGENTS.md`'s *an instance sits in its class's file* is not lifted
 by this document**: doc 138 Q20 notes it is kept by the owner's decision on #79 Q4, and
-#530's survey must revisit it explicitly.
+#530's survey must revisit it explicitly. **Revisited and lifted, 2026-12-28:** the owner ruled the rule
+lifted for 4.0 (doc 138 Q20), and #530 implements this row: the parser reads a top-level
+block whose type the file does not declare as `instance` with the word deleted
+(`foreign_class_block`, `crates/voltaic-parser/vlt/item.vlt.md`).
 
 **`given` (RESEARCH 2).** Every `given` binder becomes one of three spellings that exist
 or are extended here, and the binder is retired:

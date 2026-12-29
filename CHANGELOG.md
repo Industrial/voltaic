@@ -13,6 +13,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **An instance may live in any file, and more features cross files and crates** (#530,
+  #523; the owner's ruling of 2026-12-28 lifts *an instance sits in its class's file*,
+  doc 138 Q20). A top-level class block for a type the file does not declare — a type of
+  another file or crate, a foreign type, a type constructor — is `instance` with the word
+  deleted: `Shape u32`, `Label Square`, `Monad (Result e)`; for a type the file declares
+  it is still `VLT0148`. A class block under a type for a Voltaic class of another file
+  that writes no signature takes the class's published signatures. An instance of a class
+  over a type constructor written away from its class is published in its own file's
+  sidecar and reached by importing the class's name from that file. A state-indexed record
+  whose fields are all `pub` gets a `pub` marker, publishes it as `|: markers Door
+  __vlt_s` in its sidecar, and a literal in another file or crate is filled in from it.
+  `@derive … via` accepts an imported wrapper and leaves `W(&self.0)` to rustc. Units of
+  measure and open records still work per file. `crates/voltaic-cli/tests/cross_file_features.rs`
+  builds and runs a two-crate workspace that uses each from both sides.
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report
