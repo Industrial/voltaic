@@ -38,12 +38,12 @@ serve connection = serve_with connection $ &serde_json.Value.Null
 
 pub serve_with : &Connection -> &serde_json.Value -> Result () String
 serve_with connection params =
-  mut documents   = Documents.new!
-  mut evaluations = Evaluations.start connection.sender.clone! (Settings.read params)
-  checks          = Checks.start connection.sender.clone! (Checks.debounce params)
-  mut it = (&connection.receiver).into_iter ()
+  documents   = Documents.new!
+  evaluations = Evaluations.start connection.sender.clone! (Settings.read params)
+  checks      = Checks.start connection.sender.clone! (Checks.debounce params)
+  it = (&connection.receiver).into_iter!
   loop
-    Some message = it.next () else break
+    Some message = it.next! else break
     | message is Message.Request request           =
       stopping = (connection.handle_shutdown (&request)).map_err (e -> e.to_string!)
       | stopping =
@@ -68,25 +68,22 @@ whose diagnostics should be republished.
 pub(crate) absorb : &Notification -> &mut Documents -> Option Uri
 absorb notification documents =
   method = notification.method.as_str!
-  | method == DidOpenTextDocument.METHOD =
+  | method == DidOpenTextDocument.METHOD   =
     params : lsp_types.DidOpenTextDocumentParams = (serde_json.from_value $ notification.params.clone!).ok!
     uri = params.text_document.uri.clone!
     documents.set uri.clone! params.text_document.text
-    return Some uri
-
+    Some uri
   | method == DidChangeTextDocument.METHOD =
     params : lsp_types.DidChangeTextDocumentParams = (serde_json.from_value $ notification.params.clone!).ok!
     last_change = params.content_changes.into_iter!.last!
     uri = params.text_document.uri.clone!
     documents.set uri.clone! last_change.text
-    return Some uri
-
-  | method == DidCloseTextDocument.METHOD =
+    Some uri
+  | method == DidCloseTextDocument.METHOD  =
     params : lsp_types.DidCloseTextDocumentParams = (serde_json.from_value $ notification.params.clone!).ok!
     documents.close (&params.text_document.uri)
-    return None
-
-  None
+    None
+  | _                                      = None
 ```
 
 `saved` stores the text a save carries and hands the document to inline evaluation.
@@ -94,14 +91,17 @@ absorb notification documents =
 ```voltaic
 pub(crate) saved : &Notification -> &mut Documents -> &mut Evaluations -> ()
 saved notification documents evaluations =
-  | notification.method != DidSaveTextDocument.METHOD =
-    return ()
-  got : Result DidSaveTextDocumentParams serde_json.Error = serde_json.from_value $ notification.params.clone!
-  Ok params = got else return ()
-  uri = params.text_document.uri.clone!
-  | &params.text is Some text = documents.set uri.clone! text.clone!
-  source = (documents.text (&uri)).unwrap_or_default!.to_string!
-  evaluations.saved (&uri) (&source)
+  | notification.method != DidSaveTextDocument.METHOD = ()
+  | _                                                 =
+    got : Result DidSaveTextDocumentParams serde_json.Error = serde_json.from_value $ notification.params.clone!
+    | got is Ok params =
+      uri = params.text_document.uri.clone!
+      | &params.text is Some text = documents.set uri.clone! text.clone!
+      source = (documents.text (&uri)).unwrap_or_default!.to_string!
+      evaluations.saved (&uri) (&source)
+      ()
+    | _                = ()
+    ()
 ```
 
 `commanded` runs the `voltaic.evaluate` command a code lens sends, with the document
@@ -110,13 +110,14 @@ and binding name it carries.
 ```voltaic
 pub(crate) commanded : &ExecuteCommandParams -> &Documents -> &Evaluations -> Option serde_json.Value
 commanded params documents evaluations =
-  | params.command != COMMAND =
-    return None
-  written = (params.arguments.first!.and_then serde_json.Value.as_str)?
-  Ok uri = Uri.from_str written else return None
-  name = ((params.arguments.get 1).and_then serde_json.Value.as_str)?
-  evaluations.commanded (&uri) (documents.text (&uri)).unwrap_or_default! name
-  None
+  | params.command != COMMAND = None
+  | _                         =
+    written = (params.arguments.first!.and_then serde_json.Value.as_str)?
+    | Uri.from_str written is Ok uri =
+      name = ((params.arguments.get 1).and_then serde_json.Value.as_str)?
+      evaluations.commanded (&uri) (documents.text (&uri)).unwrap_or_default! name
+      None
+    | _                              = None
 ```
 
 `answer` dispatches a request on its method. A request whose parameters do not parse,
@@ -130,90 +131,78 @@ answer request documents evaluations =
   id     = request.id.clone!
   method = request.method.as_str!
 
-  | method == DocumentSymbolRequest.METHOD =
+  | method == DocumentSymbolRequest.METHOD     =
     got : Result DocumentSymbolParams (ExtractError Request) = cast request DocumentSymbolRequest.METHOD
-    return reply id got $ params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default!
-
-  | method == Formatting.METHOD =
+    reply id got $ params -> symbols $ (documents.text (&params.text_document.uri)).unwrap_or_default!
+  | method == Formatting.METHOD                =
     got : Result DocumentFormattingParams (ExtractError Request) = cast request Formatting.METHOD
-    return reply id got $ params -> formatting_of documents $ &params.text_document.uri
-
+    reply id got $ params -> formatting_of documents $ &params.text_document.uri
   | method == SemanticTokensFullRequest.METHOD =
     got : Result SemanticTokensParams (ExtractError Request) = cast request SemanticTokensFullRequest.METHOD
-    return reply id got $ params -> tokens_of documents $ &params.text_document.uri
-
-  | method == HoverRequest.METHOD =
+    reply id got $ params -> tokens_of documents $ &params.text_document.uri
+  | method == HoverRequest.METHOD              =
     got : Result HoverParams (ExtractError Request) = cast request HoverRequest.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       uri  = &params.text_document_position_params.text_document.uri
       text = (documents.text uri).unwrap_or_default!
       at   = params.text_document_position_params.position
       evaluations.annotated (hover text at) text uri at)
-
-  | method == GotoDefinition.METHOD =
+  | method == GotoDefinition.METHOD            =
     got : Result GotoDefinitionParams (ExtractError Request) = cast request GotoDefinition.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       uri  = params.text_document_position_params.text_document.uri.clone!
       text = (documents.text (&uri)).unwrap_or_default!
       definition text (&uri) params.text_document_position_params.position)
-
-  | method == FoldingRangeRequest.METHOD =
+  | method == FoldingRangeRequest.METHOD       =
     got : Result FoldingRangeParams (ExtractError Request) = cast request FoldingRangeRequest.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default!
       folding text)
-
-  | method == InlayHintRequest.METHOD =
+  | method == InlayHintRequest.METHOD          =
     got : Result InlayHintParams (ExtractError Request) = cast request InlayHintRequest.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       text      = (documents.text (&params.text_document.uri)).unwrap_or_default!
       mut found = crate.inferred.hints text params.range
       found.extend (crate.implicit.hints text (&params.text_document.uri) params.range)
       found.extend (evaluations.hints text (&params.text_document.uri) params.range)
       found)
-
-  | method == CodeLensRequest.METHOD =
+  | method == CodeLensRequest.METHOD           =
     got : Result CodeLensParams (ExtractError Request) = cast request CodeLensRequest.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       text = (documents.text (&params.text_document.uri)).unwrap_or_default!
       evaluations.lenses text (&params.text_document.uri))
-
-  | method == ExecuteCommand.METHOD =
+  | method == ExecuteCommand.METHOD            =
     got : Result ExecuteCommandParams (ExtractError Request) = cast request ExecuteCommand.METHOD
-    return reply id got $ params -> commanded (&params) documents evaluations
-
-  | method == Completion.METHOD =
+    reply id got $ params -> commanded (&params) documents evaluations
+  | method == Completion.METHOD                =
     got : Result CompletionParams (ExtractError Request) = cast request Completion.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       uri  = params.text_document_position.text_document.uri.clone!
       text = (documents.text (&uri)).unwrap_or_default!
       crate.complete.completion text (&uri) params.text_document_position.position)
-
-  | method == References.METHOD =
+  | method == References.METHOD                =
     got : Result ReferenceParams (ExtractError Request) = cast request References.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       uri  = params.text_document_position.text_document.uri.clone!
       text = (documents.text (&uri)).unwrap_or_default!
       crate.rename.references text (&uri) params.text_document_position.position params.context.include_declaration)
-
-  | method == Rename.METHOD =
+  | method == Rename.METHOD                    =
     got : Result RenameParams (ExtractError Request) = cast request Rename.METHOD
-    Ok params = got else return reply id got $ _ -> serde_json.Value.Null
-    uri  = params.text_document_position.text_document.uri.clone!
-    text = (documents.text (&uri)).unwrap_or_default!
-    return crate.rename.answered id (crate.rename.rename text (&uri) params.text_document_position.position (&params.new_name))
-
-  | method == CodeActionRequest.METHOD =
+    | got is Ok params =
+      uri  = params.text_document_position.text_document.uri.clone!
+      text = (documents.text (&uri)).unwrap_or_default!
+      crate.rename.answered id (crate.rename.rename text (&uri) params.text_document_position.position (&params.new_name))
+    | _                = reply id got $ _ -> serde_json.Value.Null
+  | method == CodeActionRequest.METHOD         =
     got : Result CodeActionParams (ExtractError Request) = cast request CodeActionRequest.METHOD
-    return reply id got (params ->
+    reply id got (params ->
       uri       = params.text_document.uri.clone!
       text      = (documents.text (&uri)).unwrap_or_default!
       mut found = crate.inferred.actions text (&uri) params.range
       found.extend (crate.fill.actions text (&uri) params.range)
       found.extend (crate.parallel.actions text (&uri) params.range)
       found)
-
-  Response {
+  | _                                          = Response {
     id,
     response_result = Ok serde_json.Value.Null,
   }
@@ -255,24 +244,25 @@ declared item =
 
 pub(crate) definition : &str -> &Uri -> Position -> Option GotoDefinitionResponse
 definition source uri at =
-  Ok program = voltaic_parser.parse_source source else return None
-  offset = offset_of source at
-  | crate.dotted.dotted_definition (&program.items) source offset is Some named =
-    return Some $ GotoDefinitionResponse.Scalar (Location {
-      uri = uri.clone!,
-      range = to_range source named,
-    })
-  wanted = word_at source offset
-  mut it = (&program.items).into_iter ()
-  loop
-    Some item = it.next () else break
-    | declared item is Some pair and pair.1 == wanted =
-      at_item = item.span!
+  | voltaic_parser.parse_source source is Ok program =
+    offset = offset_of source at
+    | crate.dotted.dotted_definition (&program.items) source offset is Some named =
       return Some $ GotoDefinitionResponse.Scalar (Location {
         uri = uri.clone!,
-        range = to_range source at_item,
+        range = to_range source named,
       })
-  None
+    wanted = word_at source offset
+    it = (&program.items).into_iter!
+    loop
+      Some item = it.next! else break
+      | declared item is Some pair and pair.1 == wanted =
+        at_item = item.span!
+        return Some $ GotoDefinitionResponse.Scalar (Location {
+          uri = uri.clone!,
+          range = to_range source at_item,
+        })
+    None
+  | _                                                = None
 ```
 
 `word_at` is the identifier at or just before an offset, with the lexer's idea of an
@@ -283,10 +273,10 @@ pub(crate) word_at : &str -> usize -> Option String
 word_at source offset =
   chars : Vec (usize, char) = source.char_indices!.collect!
   is_word : fn(char) -> bool = ch -> ch.is_ascii_alphanumeric! or ch == '_'
-  mut index = chars.len!
-  mut it = chars.iter!.enumerate!
+  index = chars.len!
+  it = chars.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     entry = pair.1
     | entry.0 >= offset =
       index = pair.0
@@ -294,23 +284,23 @@ word_at source offset =
   | index >= chars.len! or not is_word chars[index].1 =
     index = index.checked_sub 1
 
-  | index >= chars.len! or not is_word chars[index].1 =
-    return None
-  mut lo = index
-  loop
-    | not (lo > 0 and is_word chars[lo - 1].1) =
-      break
-    lo -= 1
-  mut hi = index
-  loop
-    | not (hi + 1 < chars.len! and is_word chars[hi + 1].1) =
-      break
-    hi += 1
-  | chars[lo].1.is_ascii_digit! =
-    return None
-  start = chars[lo].0
-  end   = chars[hi].0 + chars[hi].1.len_utf8!
-  (source.get (start..end)).map (text -> text.to_string!)
+  | index >= chars.len! or not is_word chars[index].1 = None
+  | _                                                 =
+    lo = index
+    loop
+      | not (lo > 0 and is_word chars[lo - 1].1) =
+        break
+      lo -= 1
+    hi = index
+    loop
+      | not (hi + 1 < chars.len! and is_word chars[hi + 1].1) =
+        break
+      hi += 1
+    | chars[lo].1.is_ascii_digit! = None
+    | _                           =
+      start = chars[lo].0
+      end   = chars[hi].0 + chars[hi].1.len_utf8!
+      (source.get (start..end)).map (text -> text.to_string!)
 
 test "the word boundary matches the lexer"
   source = "a_b1 + c"
@@ -340,16 +330,16 @@ error or a warning by its severity, its code, and the given source label.
 pub(crate) diagnostics : &Uri -> &str -> Vec Diagnostic
 diagnostics uri source =
   pass = voltaic_driver.provisional (&path_of uri) source
-  mut found : Vec Diagnostic = (pass.diagnostics.iter!.map (d -> labelled d source $ crate.checks.source_of d)).collect!
+  found : Vec Diagnostic = (pass.diagnostics.iter!.map (d -> labelled d source $ crate.checks.source_of d)).collect!
   found.extend (crate.parallel.hints uri source)
   found
 
 pub(crate) labelled : &voltaic_diag.Diagnostic -> &str -> &str -> Diagnostic
 labelled diagnostic source label =
   mut message = diagnostic.message.clone!
-  mut it = diagnostic.notes.iter!
+  it = diagnostic.notes.iter!
   loop
-    Some note = it.next () else break
+    Some note = it.next! else break
     message.push_str (&format "\n{note}")
   | &diagnostic.help is Some help = message.push_str (&format "\nhelp: {help}")
   severity =
@@ -422,28 +412,29 @@ token to the last line before its `Dedent`.
 ```voltaic
 pub(crate) folding : &str -> Vec FoldingRange
 folding source =
-  Ok toks = voltaic_lexer.lex source else return Vec.new!
-  mut found          = Vec.new!
-  mut open : Vec u32 = Vec.new!
-  mut last           = 0 : u32
-  mut it = (&toks).into_iter ()
-  loop
-    Some tok = it.next () else break
-    line = (position_of source tok.span.0).line
-    | &tok.kind is TokenKind.Indent                   = open.push last
-    | &tok.kind is TokenKind.Dedent                   =
-      | open.pop! is Some start and last > start = found.push (FoldingRange {
-        start_line = start,
-        start_character = None,
-        end_line = last,
-        end_character = None,
-        kind = Some FoldingRangeKind.Region,
-        collapsed_text = None,
-      })
-    | &tok.kind is TokenKind.Newline or TokenKind.Eof = ()
-    | _                                               =
-      last = line
-  found
+  | voltaic_lexer.lex source is Ok toks =
+    found          = Vec.new!
+    open : Vec u32 = Vec.new!
+    last           = 0 : u32
+    it = (&toks).into_iter!
+    loop
+      Some tok = it.next! else break
+      line = (position_of source tok.span.0).line
+      | &tok.kind is TokenKind.Indent                   = open.push last
+      | &tok.kind is TokenKind.Dedent                   =
+        | open.pop! is Some start and last > start = found.push (FoldingRange {
+          start_line = start,
+          start_character = None,
+          end_line = last,
+          end_character = None,
+          kind = Some FoldingRangeKind.Region,
+          collapsed_text = None,
+        })
+      | &tok.kind is TokenKind.Newline or TokenKind.Eof = ()
+      | _                                               =
+        last = line
+    found
+  | _                                   = Vec.new!
 ```
 
 `formatting` replaces the whole document with `voltaic fmt`'s output, or answers no
@@ -454,19 +445,19 @@ pub(crate) formatting : &str -> Option (Vec TextEdit)
 formatting source =
   program   = (voltaic_parser.parse_source source).ok!
   formatted = voltaic_fmt.format (&program) source
-  | formatted == source =
-    return Some $ Vec.new!
-  edit = TextEdit {
-    range = Range {
-      start = Position {
-        line = 0,
-        character = 0,
+  | formatted == source = Some $ Vec.new!
+  | _                   =
+    edit = TextEdit {
+      range = Range {
+        start = Position {
+          line = 0,
+          character = 0,
+        },
+        end = to_position source source.len!,
       },
-      end = to_position source source.len!,
-    },
-    new_text = formatted,
-  }
-  Some $ vec edit
+      new_text = formatted,
+    }
+    Some $ vec edit
 ```
 
 `hover` shows a local's inferred type when the cursor is on one, what a segment of a
@@ -477,36 +468,35 @@ innermost declaration around the cursor, by keyword and name with its first line
 ```voltaic
 pub(crate) hover : &str -> Position -> Option Hover
 hover source at =
-  Ok program = voltaic_parser.parse_source source else return None
-  offset = offset_of source at
-  | local_hover source offset is Some shown =
-    return Some shown
-
-  | crate.dotted.dotted_hover (&program.items) source offset is Some shown =
-    return Some shown
-
-  found = innermost (&program.items) offset
-  heading = found.0
-  name    = found.1
-  span    = found.2
-  first   = (((source.get (span.0..source.len!)).unwrap_or "").lines!.next!.unwrap_or "").trim!
-  body =
-    | first.is_empty! = format "```voltaic\n{heading} {name}\n```"
-    | _               = format "```voltaic\n{heading} {name}\n```\n\n```voltaic\n{first}\n```"
-  Some (Hover {
-    contents = HoverContents.Markup (MarkupContent {
-      kind = MarkupKind.Markdown,
-      value = body,
-    }),
-    range = Some $ to_range source span,
-  })
+  | voltaic_parser.parse_source source is Ok program =
+    offset = offset_of source at
+    | local_hover source offset is Some shown = Some shown
+    | _                                       =
+      | crate.dotted.dotted_hover (&program.items) source offset is Some shown = Some shown
+      | _                                                                      =
+        found   = innermost (&program.items) offset
+        heading = found.0
+        name    = found.1
+        span    = found.2
+        first   = (((source.get (span.0..source.len!)).unwrap_or "").lines!.next!.unwrap_or "").trim!
+        body =
+          | first.is_empty! = format "```voltaic\n{heading} {name}\n```"
+          | _               = format "```voltaic\n{heading} {name}\n```\n\n```voltaic\n{first}\n```"
+        Some (Hover {
+          contents = HoverContents.Markup (MarkupContent {
+            kind = MarkupKind.Markdown,
+            value = body,
+          }),
+          range = Some $ to_range source span,
+        })
+  | _                                                = None
 
 pub(crate) innermost : &[Item] -> usize -> Option (&'static str, String, (usize, usize))
 innermost items offset =
-  mut best : Option (&'static str, String, (usize, usize)) = None
-  mut it = items.into_iter ()
+  best : Option (&'static str, String, (usize, usize)) = None
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     span = item.span!
     | offset < span.0 or offset > span.1 = ()
     | _                                  =
@@ -525,18 +515,18 @@ positions, which count UTF-16 units within a line.
 pub(crate) offset_of : &str -> Position -> usize
 offset_of source at =
   wanted_line = at.line : u32
-  mut offset  = 0 : usize
-  mut it = (source.split_inclusive '\n').enumerate!
+  offset      = 0 : usize
+  it = (source.split_inclusive '\n').enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     line : u32 = (u32.try_from pair.0).ok!.unwrap_or u32.MAX
     text       = pair.1
     | line == wanted_line =
       mut units  = 0 : u32
       mut within = 0 : usize
-      mut it1 = text.chars!
+      it1 = text.chars!
       loop
-        Some ch = it1.next () else break
+        Some ch = it1.next! else break
         | units >= at.character =
           break
 
@@ -625,12 +615,12 @@ semantic_tokens source =
       })
 
   fields = field_spans source
-  mut collected : Vec SemanticToken = Vec.new!
-  mut last_line : u32 = 0
-  mut last_start : u32 = 0
-  mut it = (&tokens).into_iter ()
+  collected : Vec SemanticToken = Vec.new!
+  last_line : u32 = 0
+  last_start : u32 = 0
+  it = (&tokens).into_iter!
   loop
-    Some token = it.next () else break
+    Some token = it.next! else break
     picked =
       | fields.contains (&token.span) = Some FIELD
       | _                             = token_index $ &token.kind
@@ -658,13 +648,14 @@ semantic_tokens source =
     r#data = collected,
   })
 
-const FIELD : u32 = 8
+FIELD : u32 = 8
 
 field_spans : &str -> Vec (usize, usize)
 field_spans source =
-  Ok parsed = voltaic_parser.parse_source source else return Vec.new!
-  mut program = parsed
-  voltaic_driver.field_reads $ &mut program
+  | voltaic_parser.parse_source source is Ok parsed =
+    program = parsed
+    voltaic_driver.field_reads $ &mut program
+  | _                                               = Vec.new!
 
 pub(crate) token_index : &TokenKind -> Option u32
 token_index (TokenKind.Kw _) = Some 0
@@ -751,9 +742,8 @@ screen is not the Voltaic the features read.
 ```voltaic
 pub(crate) formatting_of : &Documents -> &Uri -> Option (Vec TextEdit)
 formatting_of documents uri =
-  | voltaic_driver.is_literate $ &path_of uri =
-    return None
-  formatting $ (documents.text uri).unwrap_or_default!
+  | voltaic_driver.is_literate $ &path_of uri = None
+  | _                                         = formatting $ (documents.text uri).unwrap_or_default!
 
 pub(crate) tokens_of : &Documents -> &Uri -> SemanticTokensResult
 tokens_of documents uri =
@@ -771,48 +761,49 @@ type has no holes left. `word_span` is the identifier around an offset.
 ```voltaic
 local_hover : &str -> usize -> Option Hover
 local_hover source offset =
-  Ok parsed = voltaic_parser.parse_source source else return None
-  mut program = parsed
-  voltaic_driver.settle_members $ &mut program
-  query = voltaic_lattice.Query.of $ &program
-  local = (crate.rename.binder_of (&query) source offset)?
-  | local.site == voltaic_lattice.Site.Defined or local.site == voltaic_lattice.Site.Reference =
-    return None
-  span = (word_span source offset)?
-  | &source[span.0..span.1] != local.name.as_str! =
-    return None
-  ty = query.outcome.resolved $ &local.ty
-  | not ty.holes!.is_empty! =
-    return None
-  name = &local.name
-  Some (Hover {
-    contents = HoverContents.Markup (MarkupContent {
-      kind = MarkupKind.Markdown,
-      value = format "```voltaic\n{name} : {ty}\n```",
-    }),
-    range = Some $ to_range source span,
-  })
+  | voltaic_parser.parse_source source is Ok parsed =
+    program = parsed
+    voltaic_driver.settle_members $ &mut program
+    query = voltaic_lattice.Query.of $ &program
+    local = (crate.rename.binder_of (&query) source offset)?
+    | local.site == voltaic_lattice.Site.Defined or local.site == voltaic_lattice.Site.Reference = None
+    | _                                                                                          =
+      span = word_span source offset
+      | &source[span.0..span.1] != local.name.as_str! = None
+      | _                                             =
+        ty = query.outcome.resolved $ &local.ty
+        | not ty.holes!.is_empty! = None
+        | _                       =
+          name = &local.name
+          Some (Hover {
+            contents = HoverContents.Markup (MarkupContent {
+              kind = MarkupKind.Markdown,
+              value = format "```voltaic\n{name} : {ty}\n```",
+            }),
+            range = Some $ to_range source span,
+          })
+  | _                                               = None
 
 word_span : &str -> usize -> Option (usize, usize)
 word_span source offset =
-  bytes  = source.as_bytes!
-  mut at = offset.min $ bytes.len!
+  bytes = source.as_bytes!
+  at    = offset.min $ bytes.len!
   | (at >= bytes.len! or not is_ident_byte bytes[at]) and at > 0 =
     at -= 1
 
-  | at >= bytes.len! or not is_ident_byte bytes[at] =
-    return None
-  mut lo = at
-  loop
-    | not (lo > 0 and is_ident_byte bytes[lo - 1]) =
-      break
-    lo -= 1
-  mut hi = at + 1
-  loop
-    | not (hi < bytes.len! and is_ident_byte bytes[hi]) =
-      break
-    hi += 1
-  Some (lo, hi)
+  | at >= bytes.len! or not is_ident_byte bytes[at] = None
+  | _                                               =
+    lo = at
+    loop
+      | not (lo > 0 and is_ident_byte bytes[lo - 1]) =
+        break
+      lo -= 1
+    hi = at + 1
+    loop
+      | not (hi < bytes.len! and is_ident_byte bytes[hi]) =
+        break
+      hi += 1
+    Some (lo, hi)
 
 is_ident_byte : u8 -> bool
 is_ident_byte b = b.is_ascii_alphanumeric! or b == 95

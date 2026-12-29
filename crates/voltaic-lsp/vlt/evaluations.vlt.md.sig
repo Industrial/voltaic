@@ -19,7 +19,6 @@ concluded : bool -> &Path -> &Path -> Outcome ! io @ succeeded shared, out_path 
 COMMAND : &str
 TIMEOUT_MS : u64
 REFRESH : &str
-NEXT : AtomicUsize
 Settings.enabled field
 Settings.timeout field
 Settings.command field
@@ -57,10 +56,9 @@ hash vh1:31c09b45e76e34a9c88fe63f98169e4797438eb0db581c906af4df0afb02f365 Settin
 hash vh1:5de4d273e87cd567dc150165d9019e828b233b485a329560b37efa69ff9a2153 Job
 hash vh1:6bebf82a023e6a39ef84f08d468bf25d29b1fe1ca1749b82fc698f0f45652042 Ran
 hash vh1:c292173e640cf2663652631c90c0e4a59c994bfdd61a8b8f7c3f6963e18a764c Evaluations
-hash vh1:5c9fbb3735dd299af473cf0171bf3c5e55abbfd5a737b3de0fc39a3269394953 Evaluations::saved
-hash vh1:c3a2f944109acc967398d8d390af78a6daee608b2906b87a52dac1646177444d Evaluations::commanded
-hash vh1:5aa7ab9395c62e8b30f5379e675cd756f57d3f2fb8160be568fb1d49aee5bc25 Evaluations::hints
-hash vh1:8e15af9cb7f208a15cc2f0835f7ce83454696f60848869f415b05b4e133e9d49 Evaluations::lenses
-hash vh1:af156076864c3a0f0a2869ca25f312079cd09dd5f70b8e78b9c7d274ecca5bf7 Evaluations::annotated
-hash vh1:d6f9d327a2f26eee4de10fe775e0e11594df582a496cb61e8d4ab8c369e744d5 Evaluations::start
-hash vh1:e5fbbe9d7f2d138ad0c69d2ee827c60a25782e9d0e1b17612a9663297c81b532 NEXT
+hash vh1:79b312fe816341939411bc4440f0e311fe805144e2de6d005ca671e978ff2ebb Evaluations::saved
+hash vh1:e329b72f04675e50428171c72c5bc5e44b5e21c37414ac25c736fcc31f0ac820 Evaluations::commanded
+hash vh1:29f02eac64cec704767a298b1cd6e0779f3fa079113b9e56a5ecee80ac7b561d Evaluations::hints
+hash vh1:21783835264080604d268fe161509d57f0701a872fb923f1440c0d0a48d88f36 Evaluations::lenses
+hash vh1:687b7e2a99356110d3e08dfeb42c2b6be6e01d1964c5a1492aea8305edc95d3a Evaluations::annotated
+hash vh1:b8600042edfbc7cfc3ed626205c62e40eb23df2425ce5cc66a01e3c82ea120b5 Evaluations::start

@@ -28,9 +28,9 @@ hints source uri within =
   high  = offset_of source within.end
   path  = std.path.PathBuf.from $ uri.path!.as_str!
   found = Vec.new!
-  mut it = (voltaic_driver.implicit_marks (&path) source).into_iter ()
+  it = (voltaic_driver.implicit_marks (&path) source).into_iter!
   loop
-    Some mark = it.next () else break
+    Some mark = it.next! else break
     | mark.0 < low or mark.0 > high = ()
     | _                             = found.push (InlayHint
       position: position_of source mark.0

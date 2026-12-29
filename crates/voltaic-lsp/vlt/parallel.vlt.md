@@ -54,9 +54,9 @@ actions source uri within =
   low   = offset_of source within.start
   high  = offset_of source within.end
   out   = Vec.new!
-  mut it = found.iter!
+  it = found.iter!
   loop
-    Some span = it.next () else break
+    Some span = it.next! else break
     | high < span.0 or low > span.1 = ()
     | _                             =
       at          = position_of source span.0

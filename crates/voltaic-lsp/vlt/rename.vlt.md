@@ -90,9 +90,9 @@ specialised into copies.
 templates_of : &Program -> Vec String
 templates_of program =
   found : Vec String = Vec.new!
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some declared = items.next () else break
+    Some declared = items.next! else break
     | declared is Item.Fn f and f.owner.is_none! and not f.sig.bounds.is_empty! = found.push f.name.text.clone!
   found
 ```
@@ -106,31 +106,32 @@ that imports the name.
 used_elsewhere : &Path -> &str -> Option String
 used_elsewhere path name =
   sidecar = PathBuf.from $ format "{(path.display!)}.sig"
-  Ok published = std.fs.read_to_string $ &sidecar else return None
-  head = format "{name} :"
-  | not published.lines!.any (l -> l.starts_with head.as_str!) =
-    return None
-  own = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
-  dirs : Vec PathBuf = (own.parent!.map (p -> p.to_path_buf!)).into_iter!.collect!
-  mut sidecars = (voltaic_driver.upstream_sidecars path).into_iter ()
-  loop
-    Some other = sidecars.next () else break
-    | other.parent! is Some dir and not dirs.iter!.any (d -> d == dir) = dirs.push dir.to_path_buf!
-  mut each = dirs.iter!
-  loop
-    Some dir = each.next () else break
-    | std.fs.read_dir dir is Ok entries =
-      mut files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
-      files.sort!
-      mut it = files.iter!
+  | (std.fs.read_to_string $ &sidecar) is Ok published =
+    head = format "{name} :"
+    | not published.lines!.any (l -> l.starts_with head.as_str!) = None
+    | _                                                          =
+      own = path.canonicalize!.unwrap_or_else (_ -> path.to_path_buf!)
+      dirs : Vec PathBuf = (own.parent!.map (p -> p.to_path_buf!)).into_iter!.collect!
+      sidecars = (voltaic_driver.upstream_sidecars path).into_iter!
       loop
-        Some source = it.next () else break
-        | source == &own or not voltaic_driver.is_voltaic source = ()
-        | std.fs.read_to_string source is Ok raw                 =
-          text = voltaic_driver.voltaic_text source raw
-          | imports (&text) name =
-            return Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
-  None
+        Some other = sidecars.next! else break
+        | other.parent! is Some dir and not dirs.iter!.any (d -> d == dir) = dirs.push dir.to_path_buf!
+      each = dirs.iter!
+      loop
+        Some dir = each.next! else break
+        | std.fs.read_dir dir is Ok entries =
+          mut files : Vec PathBuf = (entries.flatten!.map (e -> e.path!)).collect!
+          files.sort!
+          it = files.iter!
+          loop
+            Some source = it.next! else break
+            | source == &own or not voltaic_driver.is_voltaic source = ()
+            | std.fs.read_to_string source is Ok raw                 =
+              text = voltaic_driver.voltaic_text source raw
+              | imports (&text) name =
+                return Some $ source.file_name!.map_or String.new! (n -> n.to_string_lossy!.to_string!)
+      None
+  | _                                                  = None
 ```
 
 `imports` is true when a line is an `import` naming the name, or a path ending in it.
@@ -138,9 +139,9 @@ used_elsewhere path name =
 ```voltaic
 imports : &str -> &str -> bool
 imports text name =
-  mut lines = text.lines!
+  lines = text.lines!
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     | line.trim_start!.starts_with "import " and mentions line name or (mentioned_at line name).iter!.any (at -> line[0..*at].ends_with "::") =
       return true
   false
@@ -154,27 +155,28 @@ macro body.
 ```voltaic
 unfollowed : &str -> &str -> &[Span] -> &[Span] -> Vec Span
 unfollowed source name recorded declared =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
-  found : Vec Span = Vec.new!
-  dotted           = false
-  mut each = tokens.iter!
-  loop
-    Some token = each.next () else break
-    after_dot = dotted
-    dotted    = token.kind == TokenKind.Dot
-    | ident_of (&token.kind) == Some name =
-      | not after_dot and not recorded.contains (&token.span) and not declared.contains (&token.span) = found.push token.span
-      ()
-    | _                                   =
-      text = (source.get (token.span.0..token.span.1)).unwrap_or ""
-      | is_text $ &token.kind                          =
-        mut held = (mentioned_at text name).into_iter ()
-        loop
-          Some at = held.next () else break
-          span = (token.span.0 + at, token.span.0 + at + name.len!)
-          | in_hole text at and not recorded.contains (&span) = found.push span
-      | is_opaque (&token.kind) and mentions text name = found.push token.span
-  found
+  | voltaic_lexer.lex source is Ok tokens =
+    found : Vec Span = Vec.new!
+    dotted           = false
+    each = tokens.iter!
+    loop
+      Some token = each.next! else break
+      after_dot = dotted
+      dotted    = token.kind == TokenKind.Dot
+      | ident_of (&token.kind) == Some name =
+        | not after_dot and not recorded.contains (&token.span) and not declared.contains (&token.span) = found.push token.span
+        ()
+      | _                                   =
+        text = (source.get (token.span.0..token.span.1)).unwrap_or ""
+        | is_text $ &token.kind                          =
+          held = (mentioned_at text name).into_iter!
+          loop
+            Some at = held.next! else break
+            span = (token.span.0 + at, token.span.0 + at + name.len!)
+            | in_hole text at and not recorded.contains (&span) = found.push span
+        | is_opaque (&token.kind) and mentions text name = found.push token.span
+    found
+  | _                                     = Vec.new!
 ```
 
 `is_text` and `is_opaque` classify those tokens. `mentioned_at` finds the name as a
@@ -198,9 +200,9 @@ mentioned_at text name =
   bytes = text.as_bytes!
   word  = (b : u8) -> b.is_ascii_alphanumeric! or b == b'_'
   found = Vec.new!
-  mut each = text.match_indices name
+  each = text.match_indices name
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     start = pair.0
     end   = start + name.len!
     | (start == 0 or not word bytes[start - 1]) and (end >= bytes.len! or not word bytes[end]) = found.push start
@@ -241,14 +243,13 @@ the word there.
 ```voltaic
 pub(crate) binder_of : &Query -> &str -> usize -> Option voltaic_lattice.Local
 binder_of query source offset =
-  | query.binder_at offset is Some found =
-    return Some found
-
-  | offset > 0 and query.binder_at (offset - 1) is Some found =
-    return Some found
-  word    = word_at source offset
-  defined = query.definition_of (&word)
-  query.binder_at defined.0
+  | query.binder_at offset is Some found = Some found
+  | _                                    =
+    | offset > 0 and query.binder_at (offset - 1) is Some found = Some found
+    | _                                                         =
+      word    = word_at source offset
+      defined = query.definition_of (&word)
+      query.binder_at defined.0
 ```
 
 `heads` finds where each equation of a top-level function spells its name.
@@ -257,16 +258,16 @@ binder_of query source offset =
 heads : &Program -> &str -> &str -> Vec Span
 heads program source name =
   found : Vec Span = Vec.new!
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some declared = items.next () else break
+    Some declared = items.next! else break
     | declared is Item.Fn f =
       | f.name.text != name or f.owner.is_some! = ()
       | _                                       =
         found.push f.name.span
-        mut clauses = f.clauses.iter!
+        clauses = f.clauses.iter!
         loop
-          Some clause = clauses.next () else break
+          Some clause = clauses.next! else break
           before = (source.get (0..clause.span.0)).unwrap_or ""
           line   = (before.rfind '\n').map_or 0 (+ 1)
           start  = line + ((source.get (line..clause.span.0)).unwrap_or "").len! - ((source.get (line..clause.span.0)).unwrap_or "").trim_start!.len!
@@ -281,11 +282,12 @@ as locations in the document.
 ```voltaic
 pub(crate) references : &str -> &Uri -> Position -> bool -> Vec Location
 references source uri at declaration =
-  Some found = uses_at source uri at else return Vec.new!
-  spans = found.used
-  | declaration = spans.extend found.declared
-  spans.sort!
-  (spans.into_iter!.map (s -> Location uri: uri.clone! range: (range_of source s))).collect!
+  | uses_at source uri at is Some found =
+    spans = found.used
+    | declaration = spans.extend found.declared
+    spans.sort!
+    (spans.into_iter!.map (s -> Location uri: uri.clone! range: (range_of source s))).collect!
+  | _                                   = Vec.new!
 ```
 
 `rename` refuses with the first reason that applies, or answers one edit per use and
@@ -296,18 +298,19 @@ reads too.
 @allow clippy::mutable_key_type reason "lsp_types' WorkspaceEdit keys its changes by Uri"
 pub(crate) rename : &str -> &Uri -> Position -> &str -> Result WorkspaceEdit String
 rename source uri at wanted =
-  Some found = uses_at source uri at else return Err $ "there is no name to rename here".to_string!
-  | refusal (&found) wanted is Some held =
-    return Err $ refused held.0 $ &held.1
-  renaming             = renaming_of found
-  edits : Vec TextEdit = (renaming.spans.into_iter!.map (s -> TextEdit range: (range_of source s) new_text: wanted.to_string!)).collect!
-  mut changes          = HashMap.new!
-  changes.insert uri.clone! edits
-  Ok $ WorkspaceEdit.new changes
+  | uses_at source uri at is Some found =
+    | refusal (&found) wanted is Some held = Err $ refused held.0 $ &held.1
+    | _                                    =
+      renaming             = renaming_of found
+      edits : Vec TextEdit = (renaming.spans.into_iter!.map (s -> TextEdit range: (range_of source s) new_text: wanted.to_string!)).collect!
+      mut changes          = HashMap.new!
+      changes.insert uri.clone! edits
+      Ok $ WorkspaceEdit.new changes
+  | _                                   = Err $ "there is no name to rename here".to_string!
 
 renaming_of : Uses -> Renaming
 renaming_of found =
-  mut spans = found.used.clone!
+  spans = found.used.clone!
   spans.extend (found.declared.iter!.copied!)
   spans.sort!
   Renaming name: found.name spans: spans elsewhere: found.elsewhere defined: found.defined
@@ -330,12 +333,13 @@ pub data Renaming
 pub renaming_at : &str -> &Path -> usize -> &str -> Result Renaming String
 renaming_at source path offset wanted =
   shown = path.display!.to_string!
-  Ok uri = Uri.from_str $ &format "file://{shown}" else return Err $ format "`{shown}` is not a path a URI can name"
-  at = (range_of source (offset, offset)).start
-  Some found = uses_at source (&uri) at else return Err $ "there is no name to rename here".to_string!
-  | refusal_here (&found) wanted is Some held =
-    return Err $ refused held.0 $ &held.1
-  Ok $ renaming_of found
+  | (Uri.from_str $ &format "file://{shown}") is Ok uri =
+    at = (range_of source (offset, offset)).start
+    | uses_at source (&uri) at is Some found =
+      | refusal_here (&found) wanted is Some held = Err $ refused held.0 $ &held.1
+      | _                                         = Ok $ renaming_of found
+    | _                                      = Err $ "there is no name to rename here".to_string!
+  | _                                                   = Err $ format "`{shown}` is not a path a URI can name"
 ```
 
 `refusal` checks, in order: a generated name, a new name that is a keyword or not a
@@ -347,32 +351,21 @@ the template case.
 ```voltaic
 pub(crate) refusal : &Uses -> &str -> Option (Code, String)
 refusal found wanted =
-  | refusal_here found wanted is Some held =
-    return Some held
-
-  | found.elsewhere.as_ref! is Some other =
-    return Some (Code.RenameUnreachable, format "`{found.name}` is published in this file's `.vlt.sig` and imported by `{other}`, which this rename cannot edit")
-  None
+  | refusal_here found wanted is Some held = Some held
+  | _                                      = found.elsewhere.as_ref!.map (other -> (Code.RenameUnreachable, format "`{found.name}` is published in this file's `.vlt.sig` and imported by `{other}`, which this rename cannot edit"))
 
 refusal_here : &Uses -> &str -> Option (Code, String)
 refusal_here found wanted =
-  | found.name.starts_with GENERATED or wanted.starts_with GENERATED =
-    return Some (Code.RenameGenerated, format "names beginning `{GENERATED}` are generated by the compiler and cannot be renamed to or from")
-  lexed = (voltaic_lexer.lex wanted).ok!.unwrap_or_default!
-  words : Vec (&TokenKind) = ((lexed.iter!.map (t -> &t.kind)).filter (k -> is_word k)).collect!
-  | words.len! == 1 and is_keyword words[0]                           =
-    return Some (Code.RenameName, format "`{wanted}` is a keyword")
-  | words.len! != 1 or ident_of words[0] != Some wanted               =
-    return Some (Code.RenameName, format "`{wanted}` is not a name")
-  | wanted != found.name and found.scope.iter!.any (n -> n == wanted) =
-    return Some (Code.RenameCollision, format "`{wanted}` is already in scope here")
-
-  | found.templates.contains (&found.name) and found.templates.iter!.any (t -> t != &found.name and copies_meet t wanted) =
-    return Some (Code.RenameGenerated, format "`{found.name}` is specialised, and its copies would be named `{GENERATED}{wanted}_…`, which another template's copies can also spell (doc 103 §3.3)")
-
-  | not found.unseen.is_empty! =
-    return Some (Code.RenameUnreachable, format "`{found.name}` is also written where Lattice does not follow names (a verbatim macro body, a `rust` block or a format string it cannot read), so renaming it here would miss a use")
-  None
+  | found.name.starts_with GENERATED or wanted.starts_with GENERATED = Some (Code.RenameGenerated, format "names beginning `{GENERATED}` are generated by the compiler and cannot be renamed to or from")
+  | _                                                                =
+    lexed = (voltaic_lexer.lex wanted).ok!.unwrap_or_default!
+    words : Vec (&TokenKind) = ((lexed.iter!.map (t -> &t.kind)).filter (k -> is_word k)).collect!
+    | words.len! == 1 and is_keyword words[0]                                                                               = Some (Code.RenameName, format "`{wanted}` is a keyword")
+    | words.len! != 1 or ident_of words[0] != Some wanted                                                                   = Some (Code.RenameName, format "`{wanted}` is not a name")
+    | wanted != found.name and found.scope.iter!.any (n -> n == wanted)                                                     = Some (Code.RenameCollision, format "`{wanted}` is already in scope here")
+    | found.templates.contains (&found.name) and found.templates.iter!.any (t -> t != &found.name and copies_meet t wanted) = Some (Code.RenameGenerated, format "`{found.name}` is specialised, and its copies would be named `{GENERATED}{wanted}_…`, which another template's copies can also spell (doc 103 §3.3)")
+    | not found.unseen.is_empty!                                                                                            = Some (Code.RenameUnreachable, format "`{found.name}` is also written where Lattice does not follow names (a verbatim macro body, a `rust` block or a format string it cannot read), so renaming it here would miss a use")
+    | _                                                                                                                     = None
 
 copies_meet : &str -> &str -> bool
 copies_meet other wanted = wanted.starts_with (&format "{other}_") or other.starts_with (&format "{wanted}_")
