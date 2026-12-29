@@ -335,7 +335,9 @@ The side before is read under the same `admits`, so a rewrite that admits the 3.
 `VLT1003` has its sidecar built with every `=` binding too. A line of the side before that
 is absent after is forgiven when it is the entry of a name the rewrite says it `dropped`
 (`without_dropped`): `hatch` moves a `static` or an `unsafe fn` into a `rust` block, whose
-Rust is the same but whose items no sidecar lists. The `ItemSet` shape compares the
+Rust is the same but whose items no sidecar lists. The one row forgiven the other way, present
+after and absent before, is a field of such a name (`without_gained`): `newtype` turns an
+`errors` block into a `data`, whose variants publish their fields where the block's did not. The `ItemSet` shape compares the
 sidecars as sets of lines (`in_line_order`), since moving an instance under its type moves
 its entries too.
 
@@ -383,8 +385,9 @@ sidecar_kept shape admits done path before after sidecar =
     | _                                                    = None
   was = (sidecar path before).map_err whole_file
   drop reading
-  now      = (sidecar path after).map_err whole_file
-  kept     = without_dropped (&was) (&now) $ done.dropped.as_slice!
+  written  = (sidecar path after).map_err whole_file
+  kept     = without_dropped (&was) (&written) $ done.dropped.as_slice!
+  now      = without_gained (&written) (&was) $ done.dropped.as_slice!
   kept_set = in_line_order $ kept
   now_set  = in_line_order $ &now
   verdict =
@@ -409,6 +412,20 @@ without_dropped was now dropped =
     | not named or now.lines!.any (other -> other == line) = kept.push line
   out = kept.join "\n"
   | was.ends_with '\n' = out.push '\n'
+  out
+
+without_gained : &str -> &str -> &[String] -> String
+without_gained now was dropped =
+  | dropped.is_empty! =
+    return now.to_string!
+  kept : Vec (&str) = Vec.new!
+  mut it = now.lines!
+  loop
+    Some line = it.next () else break
+    field = line.ends_with " field" and dropped.iter!.any (name -> line.starts_with (&format "{name}."))
+    | not field or was.lines!.any (other -> other == line) = kept.push line
+  out = kept.join "\n"
+  | now.ends_with '\n' = out.push '\n'
   out
 
 in_line_order : &str -> String

@@ -77,6 +77,21 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   `UNREACHABLE`, and `concept_budget.rs` asserts the 150 reachable constructs that remain,
   so a new construct needs one deleted.
 
+- **The dry run's `open` refusals are gone** (#505). Of the 19 the whole-corpus dry run
+  listed as rewrite defects, 11 now migrate with identical Rust and 8 are refused as
+  manual by name. `record` labels a construction followed by `and`, and the parser ends a
+  labelled construction at `and` as it does at `&&`; a ladder given as a field's value
+  stays on the line under its label, and the formatter prints a block value there.
+  `newtype` forgives the field row a merged `errors` block's `data` publishes in the
+  sidecar. `dotted` opens a space in `{String::from("x")}` so the hole does not read as a
+  method call, and refuses as manual a head nothing above the file names. A crate's
+  dependencies and workspace members are read from its `Cargo.toml` when there is no
+  `Cargo.lock`, so a never-built workspace can name a sibling crate. `arrow_type` keeps
+  the brackets of `Box (dyn Fn() -> v)` and leaves a multi-line `rust` block alone.
+  `macro_call` takes a last argument that runs below the call, a block written after `$`
+  (and the formatter keeps that block beneath it). Manual: a typed tuple lambda parameter,
+  Rust's newline-less `print!`, and an instance whose class is declared below its type.
+
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

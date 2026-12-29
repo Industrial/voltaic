@@ -1,5 +1,6 @@
 # voltaic 2 signature sidecar — generated, do not edit
-arrow_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut depth + mut end + mut i + mut piece + mut ret + diverge @ _path shared, text shared
+arrow_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut depth + mut end + mut i + mut piece + mut ret + mut start + diverge @ _path shared, text shared
+verbatim_spans : &str -> Vec<(usize, usize)> @ text shared
 arrowed_line : &str -> String ! mut depth + mut end + mut i + mut piece + mut ret + diverge @ line shared
 string_end : &[char] -> usize -> usize ! mut i + diverge @ chars shared, open shared
 signature_like : &str -> bool @ line shared

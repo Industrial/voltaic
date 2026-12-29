@@ -30,10 +30,10 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 
 /// Programs a 4.0 rewrite refuses for a reason its design already names, with the
 /// rewrite. Doc 142 §2.4: the file keeps the prefix of rewrites that passed, so it
-/// must still print what it printed. `strings` holds `String::from` inside a string
-/// hole, which `dotted` respells to a method call the hole then reads as one
-/// (batch 6's formatter and hole work, #512).
-const REFUSED_4: [(&str, &str); 1] = [("strings", "dotted")];
+/// must still print what it printed. None today: `strings`, which holds
+/// `String::from("inner")` in a string hole, was refused at `dotted` until the
+/// rewrite opened a space before the bracket (#505).
+const REFUSED_4: [(&str, &str); 0] = [];
 
 /// Programs holding a construct #536's census removed (`docs/DECLINED.md`): a
 /// declared operator, `over` and a pattern synonym. The first run's 3.x passes

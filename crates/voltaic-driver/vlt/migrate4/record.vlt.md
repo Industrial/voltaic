@@ -127,7 +127,8 @@ relabel_encloses outer inner = outer != inner and outer.0 <= inner.0 and inner.1
 line after `=`, or as a whole line, it may take the block form beneath its head;
 anywhere else it is one line, bracketed unless the text around it already brackets it or
 is a place a whole expression stands: after `=`, `(`, `[`, `,`, `$`, `->`, `return` or a
-binary operator, and before the end of the line, `)`, `]`, `,` or a binary operator. A
+binary operator, and before the end of the line, `)`, `]`, `,` or a binary operator, `and`
+and `or` included, since `words` has already respelled `&&` and `||`. A
 construction holding a comment, or one whose shape the labelled form cannot hold on its
 line, is left braced, which still builds: the window reads both spellings. A borrow glued
 in front, `&Circle { … }`, goes inside the brackets with it, `(&Circle radius: 2)`, so the
@@ -180,7 +181,7 @@ opens_a_whole lead = lead.is_empty! or relabel_binds lead or lead.ends_with '(' 
 closes_a_whole : &str -> bool
 closes_a_whole rest = rest.is_empty! or rest.starts_with ')' or rest.starts_with ']' or rest.starts_with ',' or rest.starts_with "--" or OPERATORS.iter!.any (op -> rest == *op or rest.starts_with (&format "{op} "))
 
-OPERATORS : &[&str] = &["==", "!=", "<", ">", "<=", ">=", "&&", "||", "+", "-", "*", "/", "%"]
+OPERATORS : &[&str] = &["==", "!=", "<", ">", "<=", ">=", "&&", "||", "and", "or", "+", "-", "*", "/", "%"]
 ```
 
 `laid_out` picks the form: one line when every value is one operand and the line stays
@@ -190,7 +191,9 @@ one line can hold the construction. `relabel_one_line` writes
 construction with no fields and no spread is its head alone, as the braced one already
 emits. `relabel_block` writes the head and then one field per line, two columns deeper, a value
 that is itself a construction opening a block of its own beneath its label, and any
-further lines of a value moved by the same amount its first line moved.
+further lines of a value moved by the same amount its first line moved. A value the 3.x
+text began on its own line, a ladder under `a =`, stays on its own line, two columns under
+its label (`on_own_line`), since `a: | n > 1 = 1` is not a value the parser reads.
 
 ```voltaic
 laid_out : &str -> &Expr -> &[Expr] -> bool -> usize -> usize -> Option String
@@ -244,12 +247,15 @@ relabel_block text e all compact indent =
     | redundant field =
       return None
     label = format "{field.name.text}: "
+    below = field.value.as_ref!.is_some_and (held -> on_own_line text (held.span!.0))
     value =
+      | below and &field.value is Some held                              = ~moved text held.span! all $ inner + 2
       | &field.value is Some inner_record and braced_in inner_record all = ~laid_out text inner_record all compact inner $ inner + label.len!
       | &field.value is Some held                                        = ~moved text held.span! all inner
       | _                                                                = Some $ field.name.text.clone!
     shown = value?
-    out.push_str (&format "\n{pad}{label}{shown}")
+    | below = out.push_str (&format "\n{pad}{field.name.text}:\n{pad}  {shown}")
+    | _     = out.push_str (&format "\n{pad}{label}{shown}")
   | base.as_deref! is Some spread =
     shown = moved text spread.span! all inner
     out.push_str (&format "\n{pad}...{shown}")
@@ -353,6 +359,11 @@ moved text span all inner =
         return None
       out.push pair.1[cut..pair.1.len!].to_string!
   Some $ out.join "\n"
+
+on_own_line : &str -> usize -> bool
+on_own_line text at =
+  opened = (text[0..at].rfind '\n').map_or 0 (found -> found + 1)
+  opened > 0 and text[opened..at].trim!.is_empty!
 
 braced_in : &Expr -> &[Expr] -> bool
 braced_in e all = all.iter!.any (other -> other.span! == e.span!)

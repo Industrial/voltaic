@@ -19,6 +19,7 @@ shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate @ shape s
 in_order : &str -> &str -> Gate @ before shared, after shared
 sidecar_kept : GateShape -> &[voltaic_diag::Code] -> &Rewritten -> &Path -> &str -> &str -> (fn(&Path, &str) -> Result<String, String> ! e) -> Result<(), Refusal> ! fail Refusal + e @ shape shared, admits shared, done shared, path shared, before shared, after shared, sidecar shared
 without_dropped : &str -> &str -> &[String] -> String @ was shared, now shared, dropped shared
+without_gained : &str -> &str -> &[String] -> String @ now shared, was shared, dropped shared
 in_line_order : &str -> String @ text shared
 fixpoint : &str -> bool @ text shared
 built_both : &Path -> &str -> Option<(String, String)> ! none @ path shared, text shared

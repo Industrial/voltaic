@@ -3,7 +3,8 @@ rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut now +
 pass : &str -> Result<String, Refusal> ! fail Refusal + diverge @ text shared
 respellable : &MacroScope -> &Expr -> &str -> bool @ scope shared, e shared, text shared
 arrowed : &str -> &str -> Span -> bool @ text shared, name shared, span shared
-one_line : &str -> Span -> bool @ text shared, span shared
+laid_out : &str -> &[Expr] -> Span -> bool @ text shared, args shared, span shared
+below : &str -> &Expr -> bool @ text shared, arg shared
 respelled : &str -> &[Expr] -> String ! diverge @ text shared, calls shared
 strictly_inside : Span -> Span -> bool @ inner shared, outer shared
 spelled_call : &str -> &Expr -> &[Expr] -> String ! diverge @ text shared, e shared, calls shared

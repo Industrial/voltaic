@@ -15,7 +15,7 @@ import voltaic_diag.Code
 import voltaic_lexer.{Span, TokenKind}
 
 import crate.ParseError
-import crate.expr.{postfix, prefix, starts_argument, unary_op}
+import crate.expr.{postfix, prefix, starts_an_argument, unary_op}
 
 @derive Debug Clone
 pub(crate) data LabelUse
@@ -146,7 +146,8 @@ as an argument is: a name, a literal, a path, a bracketed expression, a list or 
 with `!`, so anything larger takes brackets or the form below. Beneath the head, each line
 is one field and its value runs to the end of the line, so a value may be a whole
 expression or a construction with a block of its own. The spread `...base` comes last in
-either form. A value where a label belongs, a positional field, is `VLT0146`. The first
+either form. A value where a label belongs, a positional field, is `VLT0146`; the word `and`
+after the last field is the operator, as `&&` is, and ends the construction. The first
 label is recorded so `check_labels` can refuse labels on a tuple constructor.
 
 ```voltaic
@@ -185,7 +186,7 @@ labelled_record p head =
       Some label = argument_label p else break
       value = label_value p
       fields.push (field_init label value)
-    | not p.at_statement_end! and starts_argument (&p.peek!.kind) =
+    | not p.at_statement_end! and starts_an_argument p =
       return Err $ positional_field p $ head
 
   | fields.first! is Some first = p.labels.push (LabelUse

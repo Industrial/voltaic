@@ -16,7 +16,10 @@ nothing in it is manual; the gate is `Identical`.
 `arrowed_line` finds each Rust function type in a line, `rust_type_at` measures one (its
 family, its arguments and its result, which runs to the next arrow or closing bracket of
 the spine), and `in_spine` decides whether it is a whole element of a signature's spine,
-including one written inside its own brackets, which the arrow then replaces.
+including one written inside its own brackets, which the arrow then replaces. Outside a
+spine the brackets go only when the arrow brings its own: `Box (dyn Fn() -> v)` keeps them, since `dyn (() -> v)` is not one
+argument. A line inside a string or a `rust` block that spans lines (`verbatim_spans`, read
+off the lexer's tokens) is Rust or text, and is left as it is.
 
 ```voltaic
 @!voltaic::propagate
@@ -33,8 +36,28 @@ pub ARROW_TYPE : Rewrite = Rewrite
 
 arrow_rewrite : &Path -> &str -> Result Rewritten Refusal
 arrow_rewrite _path text =
-  lines : Vec String = ((text.split '\n').map arrowed_line).collect!
+  verbatim = verbatim_spans text
+  lines : Vec String = Vec.new!
+  start = 0
+  mut it = text.split '\n'
+  loop
+    Some line = it.next () else break
+    inside = verbatim.iter!.any (span -> span.0 < start and start < span.1)
+    | inside = lines.push line.to_string!
+    | _      = lines.push (arrowed_line line)
+    start += line.len! + 1
   Ok (Rewritten text: (lines.join "\n") renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+
+verbatim_spans : &str -> Vec (usize, usize)
+verbatim_spans text =
+  Ok tokens = voltaic_lexer.lex text else return Vec.new!
+  found = Vec.new!
+  mut it = tokens.iter!
+  loop
+    Some token = it.next () else break
+    text_kind = token.kind is voltaic_lexer.TokenKind.Str { .. } or voltaic_lexer.TokenKind.RawStr { .. } or voltaic_lexer.TokenKind.RustBlock _ or voltaic_lexer.TokenKind.MacroBody { .. }
+    | text_kind and (text.get (token.span.0..token.span.1)).is_some_and (s -> s.contains '\n') = found.push token.span
+  found
 
 data Found
   start  usize
@@ -64,10 +87,13 @@ arrowed_line line =
       ()
     | rust_type_at chars.as_slice! i is Some found =
       whole   = signed and in_spine chars.as_slice! found.start found.end
-      wrapped = out.ends_with '(' and chars.get found.end == Some (&')') and (in_spine chars.as_slice! (found.start - 1) (found.end + 1) or not signed)
+      spined  = signed and found.start > 0 and found.end < chars.len! and in_spine chars.as_slice! (found.start - 1) (found.end + 1)
+      bracket = out.ends_with '(' and chars.get found.end == Some (&')') and (spined or not signed)
+      arrow   = arrow_of (&found) $ whole or bracket and signed
+      wrapped = bracket and (spined or arrow.starts_with '(')
       | wrapped =
         _ = out.pop!
-      out.push_str (&arrow_of (&found) (whole or wrapped and signed))
+      out.push_str (&arrow)
       next =
         | wrapped = found.end + 1
         | _       = found.end

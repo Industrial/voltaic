@@ -5,7 +5,13 @@ sigs_dir : &Path -> PathBuf ! io @ root shared
 sig_file : &str -> &str -> String @ name shared, version shared
 locked_packages : &str -> Vec<Locked> ! mut last + mut listing @ text shared
 unquoted : &str -> String @ line shared
-direct_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut last + mut listing + diverge @ from shared
+direct_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut last + mut listing + mut section + diverge @ from shared
+manifest_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut listing + mut section + diverge @ from shared
+manifest_names : &Path -> &str -> Vec<String> ! io + mut listing + mut section + diverge @ dir shared, text shared
+is_dependency_section : &str -> bool @ section shared
+dependency_table : &str -> Option<String> ! none @ section shared
+members_in : &Path -> &str -> Vec<String> ! io + mut section + diverge @ dir shared, line shared
+member_name : &Path -> String ! io + mut section @ dir shared
 dependency_signatures : &Program -> &Path -> Declarations ! io + mut ? + mut climbed + mut here + mut kept + mut last + mut listing + diverge @ program shared, from shared
 enter : StdHidden
 drop : StdHidden -> () @ it unique

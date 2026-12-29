@@ -121,13 +121,123 @@ its library by name), spelled as Rust spells them (`-` read as `_`).
 [`dotted`](dotted.vlt.md) reads them as modules at the head of a dotted path; only the
 name is needed, never the dependency's signatures.
 
+A workspace that has never been built has no `Cargo.lock`, and a 4.0 file in it could not
+name a sibling crate or a dependency at all, so the manifests are read as well
+(`manifest_dependencies`): every `Cargo.toml` from the source up to the first that declares
+a `[workspace]`, each giving its dependency tables' keys, and the workspace its members'
+package names.
+
 ```voltaic
 pub direct_dependencies : &Path -> Vec String
 direct_dependencies from =
-  Some root = lock_root from else return Vec.new!
-  Ok text = std.fs.read_to_string $ root.join "Cargo.lock" else return Vec.new!
+  found = manifest_dependencies from
+  Some root = lock_root from else return found
+  Ok text = std.fs.read_to_string $ root.join "Cargo.lock" else return found
   locked = locked_packages $ &text
-  ((locked.iter!.filter (l -> l.direct or l.local)).map (l -> l.name.replace "-" "_")).collect!
+  found.extend ((locked.iter!.filter (l -> l.direct or l.local)).map (l -> l.name.replace "-" "_"))
+  found
+```
+
+`manifest_dependencies` climbs as `lock_root` does. `manifest_names` reads one manifest: a
+key under a dependency table (`[dependencies]`, `[dev-dependencies]`,
+`[build-dependencies]`, `[workspace.dependencies]` or a target's), a `[dependencies.name]`
+table, and a workspace's `members`, a trailing `/*` read as every directory beneath.
+`member_name` is a member's `[package]` name, or its directory's when it has no manifest.
+
+```voltaic
+pub manifest_dependencies : &Path -> Vec String
+manifest_dependencies from =
+  found : Vec String = Vec.new!
+  | from.as_os_str!.is_empty! =
+    return found
+  here    = from.canonicalize!.unwrap_or_else (_ -> from.to_path_buf!)
+  climbed = 0
+  loop
+    | not (climbed < 16) =
+      break
+    manifest = here.join "Cargo.toml"
+    | manifest.is_file! and std.fs.read_to_string (&manifest) is Ok text =
+      found.extend (manifest_names (&here) $ &text)
+      | text.lines!.any (line -> line.trim! == "[workspace]") =
+        break
+    Some parent = here.parent! else break
+    here = parent.to_path_buf!
+    climbed += 1
+  found
+
+manifest_names : &Path -> &str -> Vec String
+manifest_names dir text =
+  found : Vec String = Vec.new!
+  section            = String.new!
+  listing            = false
+  mut it = text.lines!
+  loop
+    Some raw = it.next () else break
+    line = raw.trim!
+    | listing                                                                                  =
+      found.extend (members_in dir line)
+      | line.contains ']' =
+        listing = false
+    | line.starts_with '['                                                                     =
+      section = (line.trim_matches (c -> c == '[' or c == ']')).trim!.to_string!
+      | dependency_table section.as_str! is Some named = found.push (named.replace "-" "_")
+    | section == "workspace" and line.starts_with "members"                                    =
+      after = (line.split_once '=').map_or "" (pair -> pair.1)
+      found.extend (members_in dir after)
+      listing = not after.contains ']'
+    | is_dependency_section section.as_str! and line.contains '=' and not line.starts_with '#' =
+      key   = (line.split_once '=').map_or "" (pair -> pair.0)
+      named = key.trim!.trim_matches '"'
+      | not named.is_empty! and not named.contains '.' = found.push (named.replace "-" "_")
+    | _                                                                                        = ()
+  found
+
+is_dependency_section : &str -> bool
+is_dependency_section section = section == "dependencies" or section == "dev-dependencies" or section == "build-dependencies" or section == "workspace.dependencies" or section.starts_with "target." and (section.ends_with ".dependencies" or section.ends_with "-dependencies")
+
+dependency_table : &str -> Option String
+dependency_table section =
+  heads = ["dependencies.", "dev-dependencies.", "build-dependencies.", "workspace.dependencies."]
+  mut it = heads.iter!
+  loop
+    Some head = it.next () else break
+    | section.strip_prefix (*head) is Some named and not named.contains '.' =
+      return Some (named.trim_matches '"').to_string!
+  None
+
+members_in : &Path -> &str -> Vec String
+members_in dir line =
+  found : Vec String = Vec.new!
+  mut it = line.split '"'
+  _ = it.next!
+  loop
+    Some member = it.next () else break
+    _ = it.next!
+    | member.ends_with "/*" and std.fs.read_dir (dir.join (member.trim_end_matches "/*")) is Ok entries =
+      mut it1 = entries.flatten!
+      loop
+        Some entry = it1.next () else break
+        | entry.path!.is_dir! = found.push (member_name $ &entry.path!)
+    | not member.is_empty! and not member.ends_with "/*"                                                = found.push (member_name $ &dir.join member)
+    | _                                                                                                 = ()
+  found
+
+member_name : &Path -> String
+member_name dir =
+  folder = (dir.file_name!.map (n -> n.to_string_lossy!.to_string!)).unwrap_or_default!
+  Ok text = std.fs.read_to_string $ dir.join "Cargo.toml" else return folder.replace "-" "_"
+  section = String.new!
+  mut it = text.lines!
+  loop
+    Some raw = it.next () else break
+    line = raw.trim!
+    | line.starts_with '['                               =
+      section = line.to_string!
+    | section == "[package]" and line.starts_with "name" =
+      value = (line.split_once '=').map_or "" (pair -> pair.1)
+      return (value.trim!.trim_matches '"').replace "-" "_"
+    | _                                                  = ()
+  folder.replace "-" "_"
 ```
 
 `dependency_signatures` builds the declarations for one program. For each crate the

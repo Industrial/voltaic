@@ -21,7 +21,10 @@ expr_text expr required indent source =
       args: args[0..last].to_vec!
       is_dollar: false
       span: *span
-    format "{(head_text (&head) indent source)} $ {(expr_text (unparen $ &args[last]) 0 indent source)}"
+    gap =
+      | unparen (&args[last]) is Expr.Block { label = None, .. } = "\n"
+      | _                                                        = " "
+    format "{(head_text (&head) indent source)} ${gap}{(expr_text (unparen $ &args[last]) 0 indent source)}"
   | expr is Expr.Call { .. }                                                                                                             = head_text expr indent source
   | expr is Expr.MethodRef { name, .. }                                                                                                  = format ".{name.text}"
   | expr is Expr.Dot { recv, name, args, .. }                                                                                            =
@@ -200,7 +203,7 @@ can_drop_paren inner required =
 ```
 
 `comma_list`, `comprehension_text` and `list_text` print lists and comprehensions.
-`dollar_text` prints `f $ x`, and `head_text` and `function_text` the head of a call.
+`dollar_text` prints `f $ x`, with a block after the `$` on the lines beneath it, and `head_text` and `function_text` the head of a call.
 
 ```voltaic
 pub(crate) comma_list : &[Expr] -> usize -> &str -> String
@@ -238,7 +241,8 @@ dollar_text callee arg indent source =
     | callee is Expr.Call { is_dollar = false, .. } and (method_parts callee).is_none! = head_text callee indent source
     | _                                                                                = (field_callee_text callee indent source).unwrap_or_else (-> (function_text callee 0 indent source).unwrap_or_else (-> expr_text callee 0 indent source))
   right = expr_text arg 0 indent source
-  format "{left} $ {right}"
+  | arg is Expr.Block { label = None, .. } = format "{left} $\n{right}"
+  | _                                      = format "{left} $ {right}"
 
 pub(crate) head_text : &Expr -> usize -> &str -> String
 head_text expr indent source =
@@ -435,7 +439,9 @@ macro_call_text name args indent source =
   out
 ```
 
-`operand` prints one side of an operator. `power_of` gives an expression's binding power,
+`operand` prints one side of an operator. A labelled construction on one line stands bare
+there (`bare_construction`): its fields end at any operator, `and` included, and brackets
+written around it would reach the Rust. `power_of` gives an expression's binding power,
 and `reaches_right` and `open_on_the_right` whether its right end would swallow what
 follows, which is when it needs parentheses.
 
@@ -444,7 +450,11 @@ pub(crate) operand : &Expr -> u8 -> usize -> &str -> String
 operand expr required indent source =
   | expr is Expr.Paren { .. }                  = expr_text expr required indent source
   | expr is _ and can_drop_paren expr required = expr_text expr required indent source
+  | bare_construction expr indent source       = expr_text expr 0 indent source
   | _                                          = format "({(expr_text expr 0 indent source)})"
+
+bare_construction : &Expr -> usize -> &str -> bool
+bare_construction expr indent source = labelled_record expr and not (expr_text expr 0 indent source).contains '\n'
 
 chain_text : &Expr -> usize -> &str -> String
 chain_text expr indent source =
@@ -704,7 +714,8 @@ A record built with labels, `Point x: 10 y: 20`, is
 spelling, and `labelled_record` tells it from the braced one by the text after its head.
 `labelled_text` prints it on one line when every value is one operand and the line fits in
 a hundred columns, and otherwise one field per line beneath the head, the rule the
-migrator's `record` rewrite follows. `label_operand` is that operand test, the set the
+migrator's `record` rewrite follows. A value that opens a block of its own, a ladder, a
+`case` or a block, starts on the line under its label, as it does under a binding's `=`. `label_operand` is that operand test, the set the
 parser reads as one value. A labelled record is not one operand itself, so `power_of` gives
 it the loosest power and it is bracketed as an argument or a receiver.
 
@@ -739,9 +750,15 @@ labelled_text head fields base indent source =
     value =
       | &field.value is Some held = expr_text held 0 (indent + 1) source
       | &field.value is None      = field.name.text.clone!
-    lines.push (format "{pad}{field.name.text}: {value}")
+    separator =
+      | field.value.as_ref!.is_some_and value_below = ":\n"
+      | _                                           = ": "
+    lines.push (format "{pad}{field.name.text}{separator}{value}")
   | base is Some spread = lines.push (format "{pad}...{(expr_text spread 0 (indent + 1) source)}")
   lines.join "\n"
+
+value_below : &Expr -> bool
+value_below held = held is Expr.Block { label = None, .. } or Expr.Ladder { .. } or Expr.If { .. } or Expr.Case { .. }
 
 label_operand : &Expr -> bool
 label_operand e =

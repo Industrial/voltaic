@@ -1,8 +1,8 @@
 # Macro calls in the 3.x spelling
 
 What `migrate4/macro_call` respells: an argument that gains brackets, `println!` written
-`print`, a nested macro, and a lambda inside an argument. A multi-line argument keeps its
-3.x spelling, which the window still reads.
+`print`, a nested macro, and a lambda inside an argument. A block argument on the lines
+under the call is written after `$`, `loud $`, with the block beneath.
 
 ```voltaic
 rust """

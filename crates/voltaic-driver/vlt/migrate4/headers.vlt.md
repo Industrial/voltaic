@@ -17,7 +17,9 @@ order, so those `instance` headers stay.
 **Manual**, refused by name: an instance for a type this file does not declare (another
 file's type, a foreign type, or a type constructor such as `Monad Option`), which is
 [#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)'s;
-a blanket instance over a variable; a header whose type arguments are not the type's own
+a blanket instance over a variable; an instance of a class this file declares below the
+type, since a block under the type reads only the classes above it and its members would
+read as the type's methods; a header whose type arguments are not the type's own
 parameters; a `given` bound with type arguments; and an instance of a class that carries an
 attribute (`@cfg test instance CacheReporter Collect` in `driver/cache`), whose attribute a
 block under the type does not pass to its `impl` (doc 142 §6.4, found by the dry run). A
@@ -55,6 +57,7 @@ headers_rewrite _path text =
   Ok program = voltaic_parser.parse_source_accepting_self text else return Err (Refusal line: None reason: "the file does not parse, so its instances cannot be found".to_string!)
   lines : Vec (&str) = (text.split '\n').collect!
   classes : Vec String = (program.items.iter!.filter_map class_name_of).collect!
+  declared : Vec (String, usize) = (program.items.iter!.filter_map class_at).collect!
   removed : Vec (usize, usize) = Vec.new!
   placed : Vec (usize, Vec String) = Vec.new!
   mut it = program.items.iter!
@@ -65,6 +68,9 @@ headers_rewrite _path text =
       | _                                                                                                 =
         at = header_line text decl.span.0
         Some owner = owning_data program.items.as_slice! decl else return Err $ manual at "this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home"
+        later = decl.r#class.as_ref!.is_some_and (c -> declared.iter!.any (d -> d.0 == c.head.text and d.1 > owner.span.0))
+        | later =
+          return Err $ manual at "this instance's class is declared below its type, and a block under the type reads only the classes above it, so its members would read as methods of the type; move the class above the type by hand, which moves its trait ahead of the type in the Rust"
         start = leading_start lines.as_slice! at
         end   = block_end lines.as_slice! at
         block = moved_block lines.as_slice! decl owner classes.as_slice! start at end
@@ -124,6 +130,10 @@ block_end lines at =
 class_name_of : &Item -> Option String
 class_name_of (Item.Class c) = Some $ c.name.text.clone!
 class_name_of _ = None
+
+class_at : &Item -> Option (String, usize)
+class_at (Item.Class c) = Some (c.name.text.clone!, c.span.0)
+class_at _ = None
 
 owning_data : &'a [Item] -> &InstanceDecl -> Option (&'a voltaic_ast.DataDecl)
 owning_data items decl =
