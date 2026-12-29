@@ -170,8 +170,8 @@ inline Rust, and `macro_verbatim` writes a verbatim macro body.
 ```voltaic
 pub(crate) rust_escapes : &str -> String
 rust_escapes raw =
-  out   = String.with_capacity $ raw.len!
-  chars = raw.chars!
+  out       = String.with_capacity $ raw.len!
+  mut chars = raw.chars!
   loop
     Some ch = chars.next! else break
     | ch != '\\' =

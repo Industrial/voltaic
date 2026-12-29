@@ -94,8 +94,8 @@ escape_path path =
 
 unescape_path : &str -> Option String
 unescape_path written = 'done
-  mut out = String.with_capacity $ written.len!
-  chars   = written.chars!
+  mut out   = String.with_capacity $ written.len!
+  mut chars = written.chars!
   loop
     Some ch = chars.next! else break
     | ch != '\\' =
