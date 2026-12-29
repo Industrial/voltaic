@@ -1,0 +1,14 @@
+error[VLT0118]: `pattern Origin` is removed in Voltaic 4: a pattern synonym was replaced by its pattern when the Rust was written
+  --> retired_synonym.vlt.md:8:1
+  |
+8 | pattern Origin = (0, 0)
+  | ^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the pattern out where the synonym is used: under `pattern Both a b = (Some a, Some b)`, `Both l r` is `(Some l, Some r)`. `voltaic migrate` substitutes every use and deletes the declaration (#536, docs/DECLINED.md)
+
+error[VLT0118]: `pattern Both` is removed in Voltaic 4: a pattern synonym was replaced by its pattern when the Rust was written
+  --> retired_synonym.vlt.md:10:1
+   |
+10 | pattern Both a b = (Some a, Some b)
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the pattern out where the synonym is used: under `pattern Both a b = (Some a, Some b)`, `Both l r` is `(Some l, Some r)`. `voltaic migrate` substitutes every use and deletes the declaration (#536, docs/DECLINED.md)
+

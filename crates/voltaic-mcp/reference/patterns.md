@@ -11,8 +11,7 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Literal and wildcard patterns | `PASSTHROUGH` | `examples/case.vlt.md` |
 | Identifier and binding patterns | `SUGARED` | `examples/destructuring.vlt.md` |
 | `@` bindings | `PASSTHROUGH` | `examples/case.vlt.md` |
-| Pattern synonyms | `SUGARED` | `examples/synonym.vlt.md` — plan 87. **Rust has no pattern abstraction at all**: a pattern cannot be named, reused or parameterised, and `macro_rules!` does not reach the ergonomics, which is why the RFC has stood unaccepted for years. The lowering is **textual substitution at emit time**, so rustc performs every check it would have on the written-out form — exhaustiveness, field names, types, binding modes — and doc 03 §2's corollary holds both ways. Reaches an equation head, a pattern row and a position **nested inside another pattern**. Parameters are *formal*, so every binder is written at the use site, which is the one property separating this from `docs/DECLINED.md`'s refusal of `RecordWildCards`; `VLT0121` refuses a body that binds anything else. `pattern` is Voltaic's **second contextual keyword** after `from` — reserving it was tried and reverted, because it is a field name in four of this compiler's own declarations |
-| A bare constructor as a clause's whole pattern | `SUGARED` | `examples/synonym.vlt.md`'s `describe` — `describe Origin = …`. Graded 2026-11-11 by plan 87, which **fixed it**: an upper-case `Binding` is a constructor and not a binder, and `signature_from` was lending its name to the parameter — so `pick None = 0` emitted `fn pick(None: Option<i32>)`, a refutable pattern in argument position that rustc answers with `E0005`. Pre-existing, and no corpus file had one, because every existing clause pattern is an `Apply` or a `Record`. The parameter now takes `__vlt_a0` and the constructor moves into the `match` |
+| A bare constructor as a clause's whole pattern | `SUGARED` | `examples/data.vlt.md`'s `describe` — `describe Close = …` (until #536 removed pattern synonyms, the synonym example's `describe Origin = …`). Graded 2026-11-11 by plan 87, which **fixed it**: an upper-case `Binding` is a constructor and not a binder, and `signature_from` was lending its name to the parameter — so `pick None = 0` emitted `fn pick(None: Option<i32>)`, a refutable pattern in argument position that rustc answers with `E0005`. Pre-existing, and no corpus file had one, because every existing clause pattern is an `Apply` or a `Record`. The parameter now takes `__vlt_a0` and the constructor moves into the `match` |
 | Parameter names of a multi-equation function | `SUGARED` | `examples/guards.vlt.md` — leaf v5 (gap G4). Position *i* takes the first lower-case binder from **any** equation, so `fib 0 = 0; fib n = …` is `fn fib(n: u64)`, but only when every other equation binds that name in that position or never mentions it; otherwise, and for a name bound in two positions (`pick`), it is `__vlt_aN`. `crates/voltaic-cli/tests/check/clause_scope.vlt.md` is the program that proves an arm cannot read a name it did not bind. A required class member has no equation and keeps `__vlt_aN` by design. Doc 87 §2.2 |
 | Struct and record patterns | `SUGARED` | `examples/destructuring.vlt.md` |
 | Tuple patterns | `PASSTHROUGH` | `examples/destructuring.vlt.md` |
@@ -22,6 +21,10 @@ A grade of `PASSTHROUGH` means the Rust construct is written unchanged; `SUGARED
 | Range patterns | `PASSTHROUGH` | `examples/case.vlt.md` |
 | `ref` and `ref mut` | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/ref_pattern.vlt.md` — Industrial/voltaic#289 wave 9 (shipped in 3.0). `ref` stays an ordinary word: a pattern that starts with `ref` followed by a name (or `mut` and a name) is a `ref` binder, as in `(ref a, _) = pair` and `(ref mut a, _) = t`, and `ref in` and a lone `ref` read as before. Emitted verbatim. Additive: no existing program changes its generated Rust |
 | `\|` or-patterns | `PASSTHROUGH` | `crates/voltaic-cli/tests/run/or_pattern.vlt` — Industrial/voltaic#289 wave 9 (shipped in 3.0). A `|` that follows a pattern on the same line joins alternatives (`| n is 1 \| 2 \| 3 = true`, `(1 \| 2, _)`); a `|` at the start of a line still opens a ladder row, so the two never meet. `or` keeps working and the spellings mix. Lowers to Rust's `|`. Additive: no existing program changes its generated Rust |
+
+## Constructs a program cannot write
+
+- Pattern synonyms (`UNREACHABLE`)
 
 ## Examples
 
@@ -81,35 +84,6 @@ main =
   ()
 ```
 
-### `examples/synonym.vlt.md`
-
-```voltaic
-pattern Origin = (0, 0)
-
-pattern Both a b = (Some a, Some b)
-
-describe : (i32, i32) -> &'static str
-describe Origin = "the origin"
-describe _      = "elsewhere"
-
-added : (Option i32, Option i32) -> i32
-added (Both l r) = l + r
-added _          = 0
-
-holds_origin : Option (i32, i32) -> bool
-holds_origin (Some Origin) = true
-holds_origin _             = false
-
-main : ()
-main =
-  println! \-> "{(describe (0, 0))}"
-  println! \-> "{(describe (1, 2))}"
-  println! \-> "{(added (Some 3, Some 4))}"
-  println! \-> "{(added (None, Some 4))}"
-  println! \-> "{(holds_origin (Some (0, 0)))}"
-  ()
-```
-
 ### `examples/guards.vlt.md`
 
 ```voltaic
@@ -153,8 +127,6 @@ main =
 ### `examples/binary_pattern.vlt.md`
 
 ```voltaic
-pattern Ipv6 traffic = <<6:4, traffic:8, _:4, ..>>
-
 show : &[u8] -> ()
 show bytes =
   | bytes is <<4:4, ihl:4, _:8, total:16, _:16, flags:3, fragment:13, ttl:8, protocol:8, _:16, source:32, destination:32, options @ ..>> =
@@ -163,7 +135,7 @@ show bytes =
     println! \-> "ttl {ttl}, protocol {protocol}"
     println! \-> "from {(dotted source)} to {(dotted destination)}"
     println! \-> "{(options.len ())} bytes after the header"
-  | bytes is Ipv6 traffic                                                                                                                = println! \-> "IPv6, traffic class {traffic}"
+  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = println! \-> "IPv6, traffic class {traffic}"
   | bytes is <<version:4, _:4, ..>>                                                                                                      = println! \-> "not IP: version {version}"
   | _                                                                                                                                    = println! \-> "empty"
 
@@ -214,4 +186,4 @@ main =
   ()
 ```
 
-Also cited above, and shown in the section that cites it first: `examples/destructuring.vlt.md` (section `types`).
+Also cited above, and shown in the section that cites it first: `examples/destructuring.vlt.md` (section `types`), `examples/data.vlt.md` (section `items`).

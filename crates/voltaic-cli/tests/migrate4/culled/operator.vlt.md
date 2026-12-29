@@ -4,7 +4,7 @@
 emits no item: `a <+> b` becomes `merge(a, b)`, so nothing is declared or renamed. `infixl`
 and `infixr` associate left and right, and `infix` does not chain at all, so
 `a <=> b <=> c` is `VLT0125`. Every declared operator binds more loosely than arithmetic.
-[Doc 84](<../docs/84 - 90 - Operator Declaration.md>) is the design.
+[Doc 84](<../../../../../docs/84 - 90 - Operator Declaration.md>) is the design.
 
 `merge` extends one set with another. `union` is a Voltaic keyword, so the method is not
 called by that name.

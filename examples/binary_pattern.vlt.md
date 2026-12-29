@@ -14,15 +14,9 @@ the tail binds the rest of the slice.
 A literal field is a pattern, never a guard: `4:4` is the range `0x40..=0x4F` on the first
 byte, so the row tests the version inside rustc's coverage check.
 
-`Ipv6` is a pattern synonym, which names a layout: the version nibble is a literal, and the
-traffic class crosses from the first byte into the second.
-
-```voltaic
-pattern Ipv6 traffic = <<6:4, traffic:8, _:4, ..>>
-```
-
 `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
-them. Its second row uses `Ipv6`.
+them. Its second row is the IPv6 layout: the version nibble is a literal, and the traffic
+class crosses from the first byte into the second.
 
 ```voltaic
 show : &[u8] -> ()
@@ -33,7 +27,7 @@ show bytes =
     println! \-> "ttl {ttl}, protocol {protocol}"
     println! \-> "from {(dotted source)} to {(dotted destination)}"
     println! \-> "{(options.len ())} bytes after the header"
-  | bytes is Ipv6 traffic                                                                                                                = println! \-> "IPv6, traffic class {traffic}"
+  | bytes is <<6:4, traffic:8, _:4, ..>>                                                                                                 = println! \-> "IPv6, traffic class {traffic}"
   | bytes is <<version:4, _:4, ..>>                                                                                                      = println! \-> "not IP: version {version}"
   | _                                                                                                                                    = println! \-> "empty"
 

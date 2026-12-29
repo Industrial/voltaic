@@ -37,7 +37,6 @@ const FIXTURES: &[&str] = &[
   "comprehension_element",
   "section_operand",
   "local_function",
-  "over_field",
   "explicit_bind",
   "named_function_argument",
   "comprehension_draw",
@@ -266,20 +265,6 @@ fn a_template_call_off_the_old_walk_calls_the_copy() {
       "{name}: the template is still called:\n{text}"
     );
   }
-}
-
-/// Issue #87: in `over (.held) (\x -> kept x x) s`, nothing but the selected
-/// field says what `x` is, so the copy exists only if Lattice typed the
-/// lambda's parameter as that field.
-#[test]
-fn an_over_lambda_takes_the_selected_fields_type() {
-  let text = code("over_field");
-  assert!(text.contains("fn __vlt_kept_option<"), "{text}");
-  let rest = text.replace("__vlt_kept_option(", "");
-  assert!(
-    !rest.contains("kept("),
-    "the template is still called:\n{text}"
-  );
 }
 
 /// A `do` in a `case` arm takes the declared return's constructor through the

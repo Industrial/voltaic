@@ -76,11 +76,12 @@ is introduced by `from`, `| Parse from std.num.ParseIntError "not a number: {0}"
 also gets the `impl From` that `?` and propagation use. `from` on a variant
 without exactly one field is `VLT0147`. [Errors](errors.md) has the rest.
 
-## Updating through a path
+## Selecting through a path
 
-`over` updates a nested field and returns the updated value, which is the
-construct that replaces a chain of intermediate bindings. It is also the only
-place the grammar reaches a method reference.
+`(.a.b.c)` selects a nested field. Updating one is an assignment through the
+place, `p.addr.zip.code = doubled p.addr.zip.code`: `over`, which wrote the path
+once, was removed in Voltaic 4 by the construct census (#536,
+`docs/DECLINED.md`), and `voltaic migrate` writes the assignment.
 
 {{#include ../../../examples/optic.vlt.md:2:}}
 

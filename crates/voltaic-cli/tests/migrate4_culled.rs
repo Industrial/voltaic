@@ -1,0 +1,74 @@
+//! The three rewrites of the constructs #536's census removed
+//! (`docs/CONSTRUCT_CENSUS.md`, `docs/DECLINED.md`): `operator` writes each use
+//! of a declared operator as the call it lowered to and deletes the
+//! declaration, `synonym` writes each pattern synonym out where it is used and
+//! deletes it, and `over` writes the assignment through the place. Each is gated
+//! on byte-identical Rust.
+//!
+//! The fixtures are `migrate4/culled/<name>.vlt.md`, copies of the examples the
+//! constructs had, and `<name>.migrated.vlt.md` the expected text.
+//! `VOLTAIC_UPDATE=1` rewrites the expectations and then fails.
+
+use std::path::{Path, PathBuf};
+
+use voltaic_driver::{
+  OPERATOR_CALL, OVER_ASSIGN, Rewrite, SYNONYM_INLINED, migrate_text, prose_of,
+};
+
+fn fixture(name: &str) -> PathBuf {
+  Path::new(env!("CARGO_MANIFEST_DIR"))
+    .join("tests/migrate4/culled")
+    .join(name)
+}
+
+fn read(path: &Path) -> String {
+  std::fs::read_to_string(path).unwrap_or_else(|e| panic!("should read {}: {e}", path.display()))
+}
+
+fn no_sidecar(_: &Path, _: &str) -> Result<String, String> {
+  Ok(String::new())
+}
+
+fn migrates(name: &str, rewrite: Rewrite, gone: &str) {
+  let path = fixture(&format!("{name}.vlt.md"));
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[rewrite], no_sidecar);
+  assert_eq!(outcome.stopped, None, "{name}: the rewrite should pass its gate");
+  assert_eq!(outcome.applied, vec![rewrite.name]);
+  assert_eq!(
+    prose_of(&path, &outcome.text),
+    prose_of(&path, &page),
+    "{name}: the prose is untouched"
+  );
+  let expected = fixture(&format!("{name}.migrated.vlt.md"));
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let code: String = voltaic_driver::voltaic_text(&path, outcome.text.clone());
+  assert!(
+    !code.lines().any(|line| line.trim_start().starts_with(gone)),
+    "{name}: no line of code starts with `{gone}`"
+  );
+  let again = migrate_text(&path, &outcome.text, &[rewrite], no_sidecar);
+  assert!(
+    again.applied.is_empty(),
+    "{name}: a migrated file is unchanged by a second run"
+  );
+}
+
+#[test]
+fn a_declared_operator_becomes_the_call_it_lowered_to() {
+  migrates("operator", OPERATOR_CALL, "infix");
+}
+
+#[test]
+fn a_pattern_synonym_is_written_out_where_it_is_used() {
+  migrates("synonym", SYNONYM_INLINED, "pattern ");
+}
+
+#[test]
+fn over_becomes_the_assignment_through_the_place() {
+  migrates("over", OVER_ASSIGN, "over (");
+}

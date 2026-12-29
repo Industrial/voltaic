@@ -41,7 +41,7 @@ transpile_admitting admitted path text =
   mut it = analysis.open.iter!
   loop
     Some one = it.next () else break
-    retired = one.name == crate.annotate.RETIRED_HEADER and one.code == voltaic_diag.Code.RetiredSpelling
+    retired = one.code == voltaic_diag.Code.RetiredSpelling
     | not retired and not admitted.contains (&one.code) = open.push one.clone!
   | not open.is_empty! =
     return Err $ crate.annotate.refusals path text open.as_slice!

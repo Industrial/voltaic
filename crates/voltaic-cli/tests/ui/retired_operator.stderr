@@ -1,0 +1,7 @@
+error[VLT0118]: `infixl` is removed in Voltaic 4: an operator declaration only gave a function a second spelling
+  --> retired_operator.vlt.md:12:1
+   |
+12 | infixl 6 <+> = merge
+   | ^^^^^^^^^^^^^^^^^^^^
+  = help: call the function the operator names: under `infixl 6 <+> = merge`, `a <+> b` is `merge a b`. `voltaic migrate` rewrites every use and deletes the declaration (#536, docs/DECLINED.md)
+

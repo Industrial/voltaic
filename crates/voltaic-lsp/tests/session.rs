@@ -592,7 +592,7 @@ fn an_unknown_method_is_answered_with_null() {
 #[test]
 fn hover_names_the_declaration_under_the_cursor() {
   let session = Session::start();
-  let source = code("examples/operator.vlt.md");
+  let source = code("tests/unreachable/operator.vlt.md");
   session.open(&uri(), &source);
 
   let at = position_of(&source, "merge a b =");
@@ -670,7 +670,7 @@ fn hover_outside_a_declaration_is_none() {
 #[test]
 fn definition_finds_the_declaration_in_this_file() {
   let session = Session::start();
-  let source = code("examples/operator.vlt.md");
+  let source = code("tests/unreachable/operator.vlt.md");
   session.open(&uri(), &source);
 
   // The `merge` on the `infixl` line is a **use**; the declaration is above it.
@@ -744,7 +744,7 @@ fn definition_of_a_name_this_file_does_not_declare_is_none() {
 #[test]
 fn folding_ranges_are_the_indented_blocks() {
   let session = Session::start();
-  let source = code("examples/operator.vlt.md");
+  let source = code("tests/unreachable/operator.vlt.md");
   session.open(&uri(), &source);
 
   let value = session.request(
