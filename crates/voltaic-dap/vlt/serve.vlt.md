@@ -45,8 +45,8 @@ from the arguments with `adapter_of`, then serves standard input and output.
 pub dap_command : &[String] -> Result () String
 dap_command args =
   adapter = adapter_of args
-  input : Box (dyn Read + Send) = Box.new $ std.io.stdin ()
-  output = std.io.stdout ()
+  input : Box (dyn Read + Send) = Box.new $ std.io.stdin!
+  output = std.io.stdout!
   ~serve_with adapter.as_slice! input $ &mut output
 
 pub(crate) adapter_of : &[String] -> Result (Vec String) String
@@ -78,36 +78,39 @@ pub serve_with : &[String] -> Box (dyn Read + Send) -> &mut dyn Write -> Result 
 serve_with adapter input output =
   | adapter.is_empty! =
     unnamed = "no debug adapter was named".to_string!
-    return Err $ refusal Code.DebugAdapterMissing unnamed
-  program     = adapter[0].as_str!
-  mut command = Command.new program
-  command.args (adapter.iter!.skip 1)
-  command.stdin Stdio.piped!
-  command.stdout Stdio.piped!
-  command.stderr Stdio.inherit!
-  spawned = command.spawn!
-  mut child =
-    | spawned is Ok started = started
-    | spawned is Err e      =
-      failed = format "cannot start the debug adapter `{program}`: {e}; install lldb, which ships `lldb-dap`, or name another adapter with `--adapter`"
-      return Err $ refusal Code.DebugAdapterMissing failed
-  Some taken = child.stdin.take! else return Err $ "the debug adapter's input could not be opened".to_string!
-  Some answers = child.stdout.take! else return Err $ "the debug adapter's output could not be opened".to_string!
-  backend = taken
-  pair = mpsc.channel ()
-  arrivals = pair.1
-  to_client = pair.0.clone!
-  to_main = pair.0
-  from_backend : Box (dyn Read + Send) = Box.new answers
-  _client_pump = std.thread.spawn $ move -> pump input to_client true
-  _backend_pump = std.thread.spawn $ move -> pump from_backend to_main false
-  proxy = Proxy.new!
-  | std.env.current_dir () is Ok cwd = proxy.add_root (&cwd)
-  outcome = ~relay (&mut proxy) arrivals (&mut backend) output
-  drop backend
-  _killed = child.kill!
-  _waited = child.wait!
-  outcome
+    Err $ refusal Code.DebugAdapterMissing unnamed
+  | _                 =
+    program     = adapter[0].as_str!
+    mut command = Command.new program
+    command.args (adapter.iter!.skip 1)
+    command.stdin Stdio.piped!
+    command.stdout Stdio.piped!
+    command.stderr Stdio.inherit!
+    spawned = command.spawn!
+    mut child =
+      | spawned is Ok started = started
+      | spawned is Err e      =
+        failed = format "cannot start the debug adapter `{program}`: {e}; install lldb, which ships `lldb-dap`, or name another adapter with `--adapter`"
+        return Err $ refusal Code.DebugAdapterMissing failed
+    | child.stdin.take! is Some taken =
+      | child.stdout.take! is Some answers =
+        backend = taken
+        pair = mpsc.channel!
+        arrivals = pair.1
+        to_client = pair.0.clone!
+        to_main = pair.0
+        from_backend : Box (dyn Read + Send) = Box.new answers
+        _client_pump = std.thread.spawn $ move -> pump input to_client true
+        _backend_pump = std.thread.spawn $ move -> pump from_backend to_main false
+        proxy = Proxy.new!
+        | std.env.current_dir! is Ok cwd = proxy.add_root (&cwd)
+        outcome = ~relay (&mut proxy) arrivals (&mut backend) output
+        drop backend
+        _killed = child.kill!
+        _waited = child.wait!
+        outcome
+      | _                                  = Err $ "the debug adapter's output could not be opened".to_string!
+    | _                               = Err $ "the debug adapter's input could not be opened".to_string!
 ```
 
 `pump` is the body of a reading thread. It turns one stream into `Arrival`s and sends
@@ -136,17 +139,17 @@ messages, or none when the proxy is holding an event back.
 ```voltaic
 pub(crate) relay : &mut Proxy -> mpsc.Receiver Arrival -> &mut dyn Write -> &mut dyn Write -> Result () String
 relay proxy arrivals backend client =
-  mut each = arrivals.into_iter ()
+  each = arrivals.into_iter!
   loop
-    Some arrival = each.next () else break
+    Some arrival = each.next! else break
     outgoing =
       | arrival is Arrival.FromClient message  = proxy.from_client message
       | arrival is Arrival.FromBackend message = proxy.from_backend message
       | _                                      =
         return Ok ()
-    mut sends = outgoing.into_iter ()
+    sends = outgoing.into_iter!
     loop
-      Some one = sends.next () else break
+      Some one = sends.next! else break
       | one is Outgoing.ToClient message  =
         sent = &message
         write_message client sent

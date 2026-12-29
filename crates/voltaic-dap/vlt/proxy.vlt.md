@@ -108,28 +108,23 @@ pub data Proxy
 
   pub from_client : &mut Self -> Value -> Vec Outgoing
   from_client message =
-    | text_of (&message) "type" != "request" =
-      return vec $ Outgoing.ToBackend message
-    command = text_of (&message) "command"
-    | command == "launch" or command == "attach"                                   =
-      it.configure (&message)
-      return vec $ Outgoing.ToBackend message
-    | command == "setBreakpoints" and is_voltaic (&message)                        =
-      return it.breakpoints message
-    | command == "breakpointLocations" and is_voltaic (&message)                   =
-      return vec $ Outgoing.ToClient $ it.locations (&message)
-    | (command == "next" or command == "stepIn") and not by_instruction (&message) =
-      return it.begin_step message
-    vec $ Outgoing.ToBackend message
+    | text_of (&message) "type" != "request" = vec $ Outgoing.ToBackend message
+    | _                                      =
+      command = text_of (&message) "command"
+      | command == "launch" or command == "attach"                                   =
+        it.configure (&message)
+        vec $ Outgoing.ToBackend message
+      | command == "setBreakpoints" and is_voltaic (&message)                        = it.breakpoints message
+      | command == "breakpointLocations" and is_voltaic (&message)                   = vec $ Outgoing.ToClient $ it.locations (&message)
+      | (command == "next" or command == "stepIn") and not by_instruction (&message) = it.begin_step message
+      | _                                                                            = vec $ Outgoing.ToBackend message
 
   pub from_backend : &mut Self -> Value -> Vec Outgoing
   from_backend message =
     kind = text_of (&message) "type"
-    | kind == "response" =
-      return it.response message
-    | kind == "event"    =
-      return it.event message
-    vec $ Outgoing.ToClient message
+    | kind == "response" = it.response message
+    | kind == "event"    = it.event message
+    | _                  = vec $ Outgoing.ToClient message
 
   configure : &mut Self -> &Value -> ()
   configure message =
@@ -137,9 +132,9 @@ pub data Proxy
     | (message.pointer "/arguments/cwd").and_then Value.as_str is Some cwd                                                    = maps.add_root (Path.new cwd)
     | (message.pointer "/arguments/program").and_then Value.as_str is Some program and (Path.new program).parent! is Some dir = maps.add_root dir
     | (message.pointer "/arguments/mapRoots").and_then Value.as_array is Some listed                                          =
-      mut each = listed.iter!
+      each = listed.iter!
       loop
-        Some one = each.next () else break
+        Some one = each.next! else break
         | one.as_str! is Some root = maps.add_root (Path.new root)
 
   seq : &mut Self -> i64
@@ -166,33 +161,34 @@ pub data Proxy
     path     = PathBuf.from $ source_path $ &message
     original = (message.pointer "/arguments/source").cloned!.unwrap_or Value.Null
     wanted   = requested_lines $ &message
-    Some found = maps.for_source (&path) else
+    | maps.for_source (&path) is Some found =
+      shown_path = path.display!.to_string!
+      placements : Vec Placement = (wanted.iter!.map (pair -> placement (&found) pair.0 $ &shown_path)).collect!
+      forwarded : Vec Value = Vec.new!
+      each = wanted.iter!.zip placements.iter!
+      loop
+        Some pair = each.next! else break
+        | pair.1 is Placement.Placed _ and found.placed pair.0.0 is Some at =
+          mut one = pair.0.1.clone!
+          | one.as_object_mut! is Some fields =
+            fields.insert "line".to_string! (Value.from at.0)
+            fields.remove "column"
+          forwarded.push one
+      mut rewritten = message.clone!
+      generated     = found.generated.display!.to_string!
+      name          = (found.generated.file_name!.map (n -> n.to_string_lossy!.to_string!)).unwrap_or_default!
+      | rewritten.pointer_mut "/arguments" is Some arguments and arguments.as_object_mut! is Some fields =
+        fields.insert "source".to_string! (object $ vec ("name", Value.from name) ("path", Value.from generated))
+        fields.insert "breakpoints".to_string! (Value.Array forwarded)
+        fields.remove "lines"
+      seq = ((message.get "seq").and_then Value.as_i64).unwrap_or 0
+      pending.insert seq (Pending.Breakpoints original placements)
+      vec $ Outgoing.ToBackend rewritten
+    | _                                          =
       shown   = path.display!
       refused = (wanted.iter!.map (_ -> Placement.Refused $ refusal Code.DebugMapMissing $ format "no source map was found for `{shown}`; build it with `voltaic build` or `voltaic gen` first")).collect!
       body    = merged (&original) refused (&[]) None
-      return vec $ it.reply (&message) body
-    shown_path = path.display!.to_string!
-    placements : Vec Placement = (wanted.iter!.map (pair -> placement (&found) pair.0 $ &shown_path)).collect!
-    forwarded : Vec Value = Vec.new!
-    mut each = wanted.iter!.zip placements.iter!
-    loop
-      Some pair = each.next () else break
-      | pair.1 is Placement.Placed _ and found.placed pair.0.0 is Some at =
-        mut one = pair.0.1.clone!
-        | one.as_object_mut! is Some fields =
-          fields.insert "line".to_string! (Value.from at.0)
-          fields.remove "column"
-        forwarded.push one
-    mut rewritten = message.clone!
-    generated     = found.generated.display!.to_string!
-    name          = (found.generated.file_name!.map (n -> n.to_string_lossy!.to_string!)).unwrap_or_default!
-    | rewritten.pointer_mut "/arguments" is Some arguments and arguments.as_object_mut! is Some fields =
-      fields.insert "source".to_string! (object $ vec ("name", Value.from name) ("path", Value.from generated))
-      fields.insert "breakpoints".to_string! (Value.Array forwarded)
-      fields.remove "lines"
-    seq = ((message.get "seq").and_then Value.as_i64).unwrap_or 0
-    pending.insert seq (Pending.Breakpoints original placements)
-    vec $ Outgoing.ToBackend rewritten
+      vec $ it.reply (&message) body
 
   locations : &mut Self -> &Value -> Value
   locations message =
@@ -213,22 +209,23 @@ pub data Proxy
 
   begin_step : &mut Self -> Value -> Vec Outgoing
   begin_step message =
-    Some thread = (message.pointer "/arguments/threadId").and_then Value.as_i64 else return vec $ Outgoing.ToBackend message
-    | steps.contains_key (&thread) =
-      return vec $ Outgoing.ToBackend message
-    arguments = object $ vec ("threadId", Value.from thread) ("startFrame", Value.from 0) ("levels", Value.from 1)
-    vec $ it.request "stackTrace" arguments (Pending.StepStart thread message)
+    | (message.pointer "/arguments/threadId").and_then Value.as_i64 is Some thread =
+      | steps.contains_key (&thread) = vec $ Outgoing.ToBackend message
+      | _                                 =
+        arguments = object $ vec ("threadId", Value.from thread) ("startFrame", Value.from 0) ("levels", Value.from 1)
+        vec $ it.request "stackTrace" arguments (Pending.StepStart thread message)
+    | _                                                                            = vec $ Outgoing.ToBackend message
 
   response : &mut Self -> Value -> Vec Outgoing
   response message =
     request_seq = ((message.get "request_seq").and_then Value.as_i64).unwrap_or 0
-    | pending.remove (&request_seq) is Some pending_local =
-      return it.answered pending_local message
-    command    = text_of (&message) "command"
-    translated = message
-    | command == "stackTrace" = it.frames (&mut translated)
-    | command == "variables"  = it.variables (&mut translated)
-    vec $ Outgoing.ToClient translated
+    | pending.remove (&request_seq) is Some pending_local = it.answered pending_local message
+    | _                                                        =
+      command    = text_of (&message) "command"
+      translated = message
+      | command == "stackTrace" = it.frames (&mut translated)
+      | command == "variables"  = it.variables (&mut translated)
+      vec $ Outgoing.ToClient translated
 
   answered : &mut Self -> Pending -> Value -> Vec Outgoing
   answered pending_local message =
@@ -247,16 +244,18 @@ pub data Proxy
 
   check_step : &mut Self -> i64 -> &Value -> Vec Outgoing
   check_step thread message =
-    Some step = (steps.get (&thread)).cloned! else return Vec.new!
-    here  = it.top_place message
-    again = here.as_ref!.is_some_and (p -> *p == step.origin) or here.is_none! and it.in_mapped_file message
-    | again and step.count < STEP_LIMIT =
-      | steps.get_mut (&thread) is Some live =
-        live.count += 1
-      arguments = object $ vec ("threadId", Value.from thread)
-      return vec $ it.request (&step.command) arguments Pending.Swallow
-    steps.remove (&thread)
-    (step.held.into_iter!.map Outgoing.ToClient).collect!
+    | (steps.get (&thread)).cloned! is Some step =
+      here  = it.top_place message
+      again = here.as_ref!.is_some_and (p -> *p == step.origin) or here.is_none! and it.in_mapped_file message
+      | again and step.count < STEP_LIMIT =
+        | steps.get_mut (&thread) is Some live =
+          live.count += 1
+        arguments = object $ vec ("threadId", Value.from thread)
+        vec $ it.request (&step.command) arguments Pending.Swallow
+      | _                                 =
+        steps.remove (&thread)
+        (step.held.into_iter!.map Outgoing.ToClient).collect!
+    | _                                               = Vec.new!
 
   event : &mut Self -> Value -> Vec Outgoing
   event message =
@@ -294,50 +293,70 @@ pub data Proxy
 
   in_mapped_file : &mut Self -> &Value -> bool
   in_mapped_file message =
-    Some path = (message.pointer "/body/stackFrames/0/source/path").and_then Value.as_str else return false
-    (maps.for_generated (Path.new path)).is_some!
+    | (message.pointer "/body/stackFrames/0/source/path").and_then Value.as_str is Some path = (maps.for_generated (Path.new path)).is_some!
+    | _                                                                                      = false
 
   frames : &mut Self -> &mut Value -> ()
   frames message =
-    Some listed = (message.pointer_mut "/body/stackFrames").and_then Value.as_array_mut else return ()
-    mut each = listed.iter_mut!
-    loop
-      Some frame = each.next () else break
-      it.locate frame
+    | (message.pointer_mut "/body/stackFrames").and_then Value.as_array_mut is Some listed =
+      each = listed.iter_mut!
+      loop
+        Some frame = each.next! else break
+        it.locate frame
+      ()
+    | _                                                                                    = ()
 
   locate : &mut Self -> &mut Value -> ()
   locate frame =
-    Some path = (frame.pointer "/source/path").and_then Value.as_str else return ()
-    Some mapped = maps.for_generated (Path.new path) else return ()
-    line = as_usize $ ((frame.get "line").and_then Value.as_u64).unwrap_or 0
-    Some shown = mapped.line_of line else return ()
-    Some fields = frame.as_object_mut! else return ()
-    fields.insert "line".to_string! (Value.from shown)
-    fields.insert "column".to_string! (Value.from 1)
-    fields.remove "endLine"
-    fields.remove "endColumn"
-    fields.insert "source".to_string! (source_object $ &mapped.source)
+    | (frame.pointer "/source/path").and_then Value.as_str is Some path =
+      | maps.for_generated (Path.new path) is Some mapped =
+        line = as_usize $ ((frame.get "line").and_then Value.as_u64).unwrap_or 0
+        | mapped.line_of line is Some shown =
+          | frame.as_object_mut! is Some fields =
+            fields.insert "line".to_string! (Value.from shown)
+            fields.insert "column".to_string! (Value.from 1)
+            fields.remove "endLine"
+            fields.remove "endColumn"
+            fields.insert "source".to_string! (source_object $ &mapped.source)
+            ()
+          | _                                   = ()
+          ()
+        | _                                 = ()
+        ()
+      | _                                                      = ()
+      ()
+    | _                                                                 = ()
 
   breakpoint_back : &mut Self -> &mut Value -> ()
   breakpoint_back breakpoint =
-    Some path = (breakpoint.pointer "/source/path").and_then Value.as_str else return ()
-    Some mapped = maps.for_generated (Path.new path) else return ()
-    line = as_usize $ ((breakpoint.get "line").and_then Value.as_u64).unwrap_or 0
-    Some fields = breakpoint.as_object_mut! else return ()
-    | mapped.line_of line is Some shown = fields.insert "line".to_string! (Value.from shown)
-    fields.remove "column"
-    fields.insert "source".to_string! (source_object $ &mapped.source)
+    | (breakpoint.pointer "/source/path").and_then Value.as_str is Some path =
+      | maps.for_generated (Path.new path) is Some mapped =
+        line = as_usize $ ((breakpoint.get "line").and_then Value.as_u64).unwrap_or 0
+        | breakpoint.as_object_mut! is Some fields =
+          | mapped.line_of line is Some shown = fields.insert "line".to_string! (Value.from shown)
+          fields.remove "column"
+          fields.insert "source".to_string! (source_object $ &mapped.source)
+          ()
+        | _                                        = ()
+        ()
+      | _                                                      = ()
+      ()
+    | _                                                                      = ()
 
   variables : &mut Self -> &mut Value -> ()
   variables message =
-    Some listed = (message.pointer_mut "/body/variables").and_then Value.as_array_mut else return ()
-    | not show_generated =
-      listed.retain (v -> not is_generated v)
-      return ()
-    mut each = listed.iter_mut!
-    loop
-      Some one = each.next () else break
-      | is_generated one and one.as_object_mut! is Some fields = fields.insert "presentationHint".to_string! (object $ vec ("kind", Value.from "virtual"))
+    | (message.pointer_mut "/body/variables").and_then Value.as_array_mut is Some listed =
+      | not show_generated =
+        listed.retain (v -> not is_generated v)
+        ()
+      | _                       =
+        each = listed.iter_mut!
+        loop
+          Some one = each.next! else break
+          | is_generated one and one.as_object_mut! is Some fields = fields.insert "presentationHint".to_string! (object $ vec ("kind", Value.from "virtual"))
+        ()
+      ()
+    | _                                                                                  = ()
 ```
 
 The free functions below are the parts with no state. `refusal` writes a diagnostic
@@ -363,12 +382,12 @@ merged : &Value -> Vec Placement -> &[Value] -> Option (&Mapped) -> Value
 merged original placements returned mapped =
   out : Vec Value = Vec.new!
   mut answers     = returned.iter!
-  mut each = placements.into_iter ()
+  each = placements.into_iter!
   loop
-    Some placement = each.next () else break
+    Some placement = each.next! else break
     | placement is Placement.Refused message =
       out.push (object $ vec ("verified", Value.Bool false) ("message", Value.from message) ("source", original.clone!))
-      continue
+      ()
     | placement is Placement.Placed line     =
       asked      = mapped.and_then (m -> m.placed line)
       planned    = (asked.map (a -> a.1)).unwrap_or line
@@ -389,11 +408,9 @@ merged original placements returned mapped =
 
 requested_lines : &Value -> Vec (usize, Value)
 requested_lines message =
-  | (message.pointer "/arguments/breakpoints").and_then Value.as_array is Some listed =
-    return (listed.iter!.map (b -> (as_usize $ ((b.get "line").and_then Value.as_u64).unwrap_or 0, b.clone!))).collect!
-  | (message.pointer "/arguments/lines").and_then Value.as_array is Some listed       =
-    return (listed.iter!.map (l -> (as_usize $ l.as_u64!.unwrap_or 0, object $ vec ("line", l.clone!)))).collect!
-  Vec.new!
+  | (message.pointer "/arguments/breakpoints").and_then Value.as_array is Some listed = (listed.iter!.map (b -> (as_usize $ ((b.get "line").and_then Value.as_u64).unwrap_or 0, b.clone!))).collect!
+  | (message.pointer "/arguments/lines").and_then Value.as_array is Some listed       = (listed.iter!.map (l -> (as_usize $ l.as_u64!.unwrap_or 0, object $ vec ("line", l.clone!)))).collect!
+  | _                                                                                 = Vec.new!
 
 is_voltaic : &Value -> bool
 is_voltaic message = (source_path message).ends_with ".vlt" or (source_path message).ends_with ".vlt.md"
@@ -421,9 +438,9 @@ as_usize n = (usize.try_from n).unwrap_or usize.MAX
 pub(crate) object : Vec (&str, Value) -> Value
 object fields =
   mut map = Map.new!
-  mut each = fields.into_iter ()
+  each = fields.into_iter!
   loop
-    Some pair = each.next () else break
+    Some pair = each.next! else break
     map.insert pair.0.to_string! pair.1
   Value.Object map
 ```
