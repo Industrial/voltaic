@@ -674,16 +674,32 @@ recommendation is this plan's; none is a ruling.
   | a template | its source (#79, #262) | `import_templates` |
   | a state-indexed literal | `|: markers Door __vlt_s` | `crate.typestate.mark_markers`, then the emitter's `PhantomTable`; the marker is as visible as the fields |
   | `@derive … via` a wrapper | none: an imported wrapper is accepted and rustc checks `W(&self.0)` | `crate.via.check` |
+  | a unit of measure | `|: unit m 0:m:1` per public unit and `|: dimension 0:m:1 1:s:-1` per dimension the file declares a type for | `crate.units`: the parser is seeded with the imported units (`parse_seeded`), keeping their file's base order so `MPerS2` is named alike everywhere |
+  | a function over an open record | `|: opens greet 0 __vlt_record_name name: String` | `crate.open_record.close_imported` |
 
-  **Not yet, and why.** *Units of measure* are read by the parser from the file's own
-  tokens (`UnitTable.scan`), so an imported unit needs the parser seeded from outside, and
-  a dimension named in declaration order (`MPerS2`) must be named in the declaring file's
-  order everywhere; across crates, `*` and `/` between two upstream units for a dimension
-  the upstream never wrote are an orphan impl, so the upstream must publish every
-  dimension it will answer for. *Open records* generate a trait in the declaring file and
-  an impl per record in the calling file, so the caller needs the opening (trait name and
-  fields) published, and Lattice needs the opened signature. Both want #529's interface
-  file rather than two more sidecar lines, and #530 stays open for them.
+  **Units and open records, the second pass (2026-12-29).** The two the first pass left
+  are done, each with a two-file and a two-crate case in `cross_file_features.rs`, and
+  both travel as lines of the interface file #529 made of the sidecar. *Units:* the
+  dimension's wrapper and its operators are declared **once, by the file whose units it is
+  made of**, for every dimension that file uses or derives; an importer imports the types
+  it names and writes no operator. That is what keeps two importers from writing
+  `impl Div<S<T>> for M<T>` twice and a downstream crate from writing an orphan impl
+  between two upstream types, and its one cost is stated: a dimension the unit's file
+  never wrote, or one combining units of two files, has no type, and an importer that
+  measures one is refused (`VLT0141`) with the help to derive it there. *Open records:*
+  the trait is published, and the file that **declares a record** implements it when it
+  calls the function with that record, which is a foreign trait for a local type across
+  crates and one writer per record within one. A record declared in a third file, called
+  through the function by a file that does not declare it, is implemented by nobody and
+  rustc reports the missing bound; the copied form (a body that moves a field out) is
+  already refused when public.
+
+  **What stays per file, and why.** `@linear` (#144) tracks a value from where its type
+  is written in the file, and a linear type is checked in the file that declares it: a
+  use in another file is not tracked. That is a property of the check, not of the
+  interface file — the check would have to follow values through other files' bodies —
+  and it is recorded here rather than lifted. `voltaic build` of a single file reads no
+  imported units (it parses as before); `voltaic gen`, `check` and the crate paths do.
 - **Q21. Function types (#525).** *Recommend* the design propose `u8 -> u8` as `impl Fn` in
   argument position and `fn` pointer elsewhere, with `Box (dyn …)` reachable through
   contextual `dyn`; no recommendation on return-position `impl Trait` without the design.

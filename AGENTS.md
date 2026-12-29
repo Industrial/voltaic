@@ -609,14 +609,15 @@ result, which is why they are written down rather than rediscovered.
   sidecar carries one `Class.member requires <signature>` line per requirement, and
   `settle_members_at` reads the sidecars an `import` reaches — the importing crate's own
   `vlt/` for `crate::`, the named crate's otherwise — so the member is signed from the
-  class as it is in the same file (doc 98 §10.16, `crates/voltaic-cli/tests/cross_file_class.rs`).
-  With no sidecar beside the class — `voltaic fmt` not yet run, or `VLT0901` ignored —
-  the old behaviour below still applies. An unsigned instance member is signed by
-  `voltaic_driver::settle_members` from the class's `Requirement` (#187, doc 96 §10.8),
-  which only knows the classes **declared earlier in the same file** — so an unsigned
-  member takes the class's signature only when the class is above it in that file.
-  Elsewhere it stays unsigned (doc 97 §10.44) and Lattice infers it alone. Two symptoms follow,
-  neither of which names the cause:
+  class wherever the class is declared (doc 98 §10.16, `crates/voltaic-cli/tests/cross_file_class.rs`,
+  `cross_file_features.rs`). `voltaic gen` refreshes every sidecar before it emits, so this
+  holds on a clean tree. **Only where no sidecar is published for the class's file** —
+  `voltaic build` of one file whose class's file has never been generated, or `VLT0901`
+  ignored — does the fallback below apply: `voltaic_driver::settle_members` signs an
+  unsigned member from the class's `Requirement` (#187, doc 96 §10.8) only for a class it
+  has already read, one declared above the block in the block's own file. Any other member
+  stays unsigned (doc 97 §10.44) and Lattice infers it alone. Two symptoms follow, neither
+  of which names the cause:
 
   - a member whose body reaches no type — `scaled self k = …`, `next Red = Green` — fails
     with `VLT0128` *"cannot infer a signature"*, which reads as an inference gap;
@@ -657,6 +658,14 @@ result, which is why they are written down rather than rediscovered.
     class's name from that file (`import up::result_monad::Monad`), which is erased like
     the template's import. `crates/voltaic-cli/tests/cross_file_features.rs` pins every
     case.
+
+  Units of measure and functions over open records cross files and crates the same way
+  (#530). A unit's file publishes `|: unit` and `|: dimension` lines and is the **only**
+  file that declares a dimension's type and arithmetic, so an importer writes none of them
+  and a dimension its home never wrote is `VLT0141`
+  (`crates/voltaic-driver/vlt/units.vlt.md`). A public function over an open record
+  publishes `|: opens`, and the file that declares a record implements the trait when it
+  calls the function with it (`open_record.vlt.md`, *Across files*).
 
   A template that calls an unpublished helper beside it is `VLT0135`; publish the helper or
   keep the template in the caller. Since #262 an `import other_crate::a::both` copies it

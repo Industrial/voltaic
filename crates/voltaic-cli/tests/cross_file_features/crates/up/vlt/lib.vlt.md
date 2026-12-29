@@ -10,5 +10,7 @@ pub module monad
 pub module result_monad
 pub module door
 pub module wrap
+pub module measure
+pub module named
 pub module uses
 ```

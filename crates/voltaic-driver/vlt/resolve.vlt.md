@@ -560,8 +560,9 @@ requirement_sidecars program from =
   found
 ```
 
-Where things are: a file's own sidecar, the `vlt/` directory above a file, and the
-crate an import path names.
+Where things are: a file's own sidecar, the sidecar of the module an import path names
+(`home_sidecar`, a sibling's for `crate::`, a workspace crate's or a dependency's
+otherwise), the `vlt/` directory above a file, and the crate an import path names.
 
 ```voltaic
 pub(crate) own_sidecar : &Path -> PathBuf
@@ -569,6 +570,20 @@ own_sidecar from =
   mut shown = (from.canonicalize!.unwrap_or_else (_ -> from.to_path_buf!)).into_os_string!
   shown.push ".sig"
   PathBuf.from shown
+
+pub(crate) home_sidecar : &Path -> &str -> Option PathBuf
+home_sidecar from named =
+  split = (named.split_once "::")?
+  mut file =
+    | split.0 == "crate" = vlt_above from
+    | _                  = crate.packages.crate_vlt_dir from (&(crate_of named)?)
+  mut it = split.1.split "::"
+  loop
+    Some segment = it.next () else break
+    file = file.join segment
+  plain = file.with_extension "vlt.sig"
+  | plain.is_file! = Some plain
+  | _              = Some $ file.with_extension "vlt.md.sig"
 
 pub(crate) vlt_above : &Path -> Option PathBuf
 vlt_above from =

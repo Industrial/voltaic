@@ -70,14 +70,17 @@ kinded_of items =
 `sidecar_text` appends that source to a rendered sidecar, one `|`-prefixed line per
 line of source, followed by a record of the names the templates use from outside
 themselves, then the marker fields of each public state-indexed type
-(`crate.typestate.marker_lines`).
+(`crate.typestate.marker_lines`), the opening of each public function over an open
+record (`crate.open_record.opening_lines`) and the file's public units and the dimensions
+it declares types for (`crate.units.unit_lines`). The file is parsed knowing the units it
+imports, as it is when it is generated.
 
 ```voltaic
 pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
   Ok raw = std.fs.read_to_string input else return rendered
   source = voltaic_text input raw
-  Ok program = voltaic_parser.parse_source $ &source else return rendered
+  Ok program = crate.edition.parse_at input (&source) else return rendered
   extra = kinded_of (import_templates (&program) input).items.as_slice!
   text  = published_source_with (&program) (&source) $ extra.as_slice!
   out   = rendered
@@ -97,6 +100,10 @@ sidecar_text rendered input =
     out.push_str (&format "|! {pair.0} names {pair.1}\n")
   markers = crate.typestate.marker_lines (&program)
   out.push_str (&markers)
+  opened = crate.open_record.opening_lines (&program)
+  out.push_str (&opened)
+  units = crate.units.unit_lines (&program) input
+  out.push_str (&units)
   out
 ```
 

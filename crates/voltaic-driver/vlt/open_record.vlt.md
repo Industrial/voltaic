@@ -14,6 +14,7 @@ copied per record. `Plan` is the state of the walk over one function's body, and
 
 ```voltaic
 import std.cell.RefCell
+import std.path.Path
 
 import voltaic_ast.{BinaryOp, Expr, FnDecl, Ident, InlineRust, Item, Pattern, Program, Span, StrInterpPart, TypeExpr, UnaryOp, Visibility, primitive_type}
 import voltaic_diag.Code
@@ -542,4 +543,137 @@ declare program openings trait_name owners =
 
 refusal : Span -> String -> String -> Unresolved
 refusal span shown help = Unresolved name: help shown: shown span: span code: Code.RecordShape related: Vec.new!
+```
+
+## Across files
+
+A public function over an open record is called from other files and crates, which
+cannot see its opening. `opening_lines` publishes each one in the sidecar as
+`|: opens greet 0 __vlt_record_name name: String`: the function, the parameter's
+position, the trait and its fields, the fields separated by ` | `. A copied function is
+refused when public, so only the trait's openings are published.
+
+```voltaic
+pub opening_lines : &Program -> String
+opening_lines program =
+  mut copy = program.clone!
+  found    = (open $ &mut copy).0
+  out      = String.new!
+  mut it = found.iter!
+  loop
+    Some opening = it.next () else break
+    | opening.public and not opening.copies =
+      fields : Vec String = (opening.fields.iter!.map (x -> format "{x.name}: {x.ty}")).collect!
+      out.push_str (&format "|: opens {opening.function} {opening.index} {opening.trait_name} {(fields.join " | ")}\n")
+  out
+```
+
+`close_imported` is `close` for the openings a file imports: each call of an imported
+function whose argument is a record this file declares gets the trait implemented for
+that record, here, with the trait named through the import's module. The
+implementation is written where the record is declared, never where only the call is,
+so two files calling with one record cannot both write it, and a record of this crate
+called through a function of another crate is an implementation of a foreign trait for
+a local type, which Rust's orphan rule allows (#530). A record declared elsewhere is
+implemented by its own file when that file calls the function; otherwise rustc reports
+the missing bound.
+
+```voltaic
+pub(crate) close_imported : &mut Program -> &Path -> &Store -> &Outcome -> &Declarations -> Vec Unresolved
+close_imported program from store outcome known =
+  imported = imported_openings program from
+  refused : Vec Unresolved = Vec.new!
+  | imported.is_empty! =
+    return refused
+  local : Vec String = Vec.new!
+  mut walk = program.items.iter!
+  loop
+    Some item = walk.next () else break
+    | item is Item.Data d = local.push d.name.text.clone!
+  calls = RefCell.new $ Vec.new!
+  crate.visit.rewrite_program program (Pass.Calls $ &calls)
+  wanted : Vec (String, Opening, String, Span) = Vec.new!
+  mut it = calls.into_inner!.into_iter ()
+  loop
+    Some call = it.next () else break
+    | &call is Expr.Call { callee, args, span, .. } and &**callee is Expr.Ident id and imported.iter!.find (o -> o.1.function == id.text) is Some held and args.get held.1.index is Some arg and record_at store outcome known arg is Some owner and local.contains (&owner) =
+      | lacking (&held.1) (&owner) known is Some shown                                                     = refused.push (Unresolved
+        name: FIELD_HELP.to_string!
+        shown: shown
+        span: arg.span!
+        code: Code.MissingField
+        related: Vec.new!)
+      | not wanted.iter!.any (w -> w.0 == held.0 and w.1.trait_name == held.1.trait_name and w.2 == owner) = wanted.push (held.0.clone!, held.1.clone!, owner, *span)
+  | not refused.is_empty! =
+    return refused
+  mut each = wanted.into_iter ()
+  loop
+    Some one = each.next () else break
+    mut code = format "#[allow(non_camel_case_types)]\nimpl {one.0}::{one.1.trait_name} for {one.2} {{\n"
+    mut fields = one.1.fields.iter!.enumerate!
+    loop
+      Some pair = fields.next () else break
+      | pair.0 > 0 = code.push '\n'
+      code.push_str (&format "    fn __vlt_{pair.1.name}(&self) -> &{pair.1.ty} {{\n        &self.{pair.1.name}\n    }}\n")
+    code.push_str "}\n"
+    program.items.push (Item.InlineRust (InlineRust code: code span: one.3 leading: Vec.new!))
+  refused
+```
+
+`imported_openings` reads the opening of every imported name from the sidecar of the
+module it is imported from, with that module's path, and `opening_in` reads one line.
+`record_at` is the record an argument passes, looking through a borrow, whose own type
+Lattice leaves open where the parameter it meets is an open record, and taking a local's
+type from its binding when its mention was not typed.
+
+```voltaic
+imported_openings : &Program -> &Path -> Vec (String, Opening)
+imported_openings program from =
+  found : Vec (String, Opening) = Vec.new!
+  mut it = (crate.dependency.imported_paths program).into_iter ()
+  loop
+    Some pair = it.next () else break
+    | pair.0.rsplit_once "::" is Some split and crate.resolve.home_sidecar from split.0 is Some home and (std.fs.read_to_string home).ok!.and_then (text -> opening_in (&text) split.1 $ &pair.1) is Some opening = found.push (split.0.to_string!, opening)
+  found
+
+opening_in : &str -> &str -> &str -> Option Opening
+opening_in text named local =
+  mut lines = text.lines!
+  loop
+    Some line = lines.next () else break
+    | line.strip_prefix "|: opens " is Some rest =
+      words : Vec (&str) = (rest.splitn 4 ' ').collect!
+      | words.len! == 4 and words[0] == named =
+        parsed : Result usize std.num.ParseIntError = words[1].parse!
+        Ok index = parsed else return None
+        mut fields : Vec Field = Vec.new!
+        mut each = words[3].split " | "
+        loop
+          Some one = each.next () else break
+          | one.split_once ": " is Some pair = fields.push (Field name: (pair.0.trim!.to_string!) ty: (pair.1.trim!.to_string!))
+        return Some (Opening
+          function: local.to_string!
+          index: index
+          generic: String.new!
+          prefix: String.new!
+          fields: fields
+          trait_name: words[2].to_string!
+          span: (0, 0)
+          copies: false
+          public: true)
+  None
+
+record_at : &Store -> &Outcome -> &Declarations -> &Expr -> Option String
+record_at store outcome known arg =
+  | arg is Expr.Unary { op, operand, .. } and (*op == UnaryOp.Ref or *op == UnaryOp.RefMut) =
+    return ~record_at store outcome known operand
+
+  | arg is Expr.Paren { inner, .. } =
+    return ~record_at store outcome known inner
+  at = arg.span!
+  typed =
+    | store.expressions!.iter!.find (e -> e.0 == at) is Some held                                                                                               = Some held.1.clone!
+    | arg is Expr.Ident id and store.locals!.iter!.find (l -> l.name == id.text and l.is_binder! and l.visible.0 <= at.0 and at.1 <= l.visible.1) is Some bound = Some bound.ty.clone!
+    | _                                                                                                                                                         = None
+  record_of (&outcome.resolved (&typed?)) known
 ```

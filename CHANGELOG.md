@@ -139,9 +139,19 @@ surface save 1.008x of the characters of the Rust they generate, where the same 
   sidecar and reached by importing the class's name from that file. A state-indexed record
   whose fields are all `pub` gets a `pub` marker, publishes it as `|: markers Door
   __vlt_s` in its sidecar, and a literal in another file or crate is filled in from it.
-  `@derive … via` accepts an imported wrapper and leaves `W(&self.0)` to rustc. Units of
-  measure and open records still work per file. `crates/voltaic-cli/tests/cross_file_features.rs`
-  builds and runs a two-crate workspace that uses each from both sides.
+  `@derive … via` accepts an imported wrapper and leaves `W(&self.0)` to rustc.
+  `crates/voltaic-cli/tests/cross_file_features.rs` builds and runs a two-crate workspace
+  that uses each from both sides.
+
+- **Units of measure and open records cross files and crates** (#530). A `pub unit` is
+  imported like any name, `import crate::measure::{m, s}`; its file publishes `|: unit` and
+  `|: dimension` lines in its sidecar and stays the one file that declares each dimension's
+  wrapper and arithmetic, so the importer imports `M`, `S`, `MPerS` and writes no operator,
+  and two importers or a downstream crate can never write one twice or break the orphan
+  rule. A dimension the unit's file never declares is `VLT0141`, with the help to derive it
+  there. A `pub` function over an open record publishes its opening as `|: opens greet 0
+  __vlt_record_name name: String`, and a file that calls it with a record it declares
+  implements the published trait for that record, in that file.
 
 - **The `.vlt.sig` sidecar is a versioned interface file** (#529, doc 143 §1). It opens
   with `# voltaic interface 1.0`, carries `edition 4.0`, and now holds every fact another

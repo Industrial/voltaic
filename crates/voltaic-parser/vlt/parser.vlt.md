@@ -25,12 +25,16 @@ import crate.where_clause.{ensures_clause, where_predicates}
 ```
 
 `parse` refuses input that nests brackets past `MAX_NESTING` or uses a reserved
-`__vlt_` name or the retired `self` keyword, then runs a `Parser`. `parse_legacy` parses
-the older `data` spelling, for `voltaic migrate`.
+`__vlt_` name or the retired `self` keyword, then runs a `Parser`. `parse_seeded` starts
+it knowing the units another file declares, which this file imports (#530).
+`parse_legacy` parses the older `data` spelling, for `voltaic migrate`.
 
 ```voltaic
 pub parse : &[Token] -> usize -> Result Program (Vec ParseError)
-parse toks src_len =
+parse toks src_len = ~parse_seeded toks src_len $ &[]
+
+pub parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast.Dimension)] -> Result Program (Vec ParseError)
+parse_seeded toks src_len seeds =
   deepest = nesting_depth toks
   | deepest > MAX_NESTING =
     message = format "this input nests brackets {deepest} deep, and the limit is {MAX_NESTING}: deeper than that overflows the parser's stack"
@@ -39,7 +43,9 @@ parse toks src_len =
   reserved.extend (retired_self_uses toks)
   | not reserved.is_empty! =
     return Err reserved
-  .run src_len $ Parser.new toks
+  mut parser = Parser.new toks
+  parser.units = crate.unit.UnitTable.seeded seeds
+  ~parser.run src_len
 
 pub parse_legacy : &[Token] -> usize -> Result Program (Vec ParseError)
 parse_legacy toks src_len =
@@ -76,7 +82,7 @@ pub(crate) data Parser
 
   pub(crate) run : mut Self -> usize -> Result Program (Vec ParseError)
   run src_len =
-    it.units = crate.unit.UnitTable.scan toks
+    it.units = crate.unit.UnitTable.scan_from (std.mem.take $ &mut it.units) toks
     items = it.program!
     | it.r#errors.is_empty! =
       probe = Program

@@ -9,7 +9,8 @@ is_empty : UnitTable -> bool @ it shared
 dimensions : UnitTable -> Vec<Dimension> @ it shared
 declare_base : UnitTable -> String -> () ! mut it + diverge @ it unique, name shared
 declare : UnitTable -> String -> Dimension -> () ! diverge @ it unique, name owned, dimension owned
-scan : &[Token] -> UnitTable ! mut at + mut below + mut depth + mut digits + mut dimension + mut exponent + mut i + mut pending + mut progress + mut it + mut sign + mut value + diverge @ toks shared
+seeded : &[(String, Dimension)] -> UnitTable ! mut table @ seeds shared
+scan_from : UnitTable -> &[Token] -> UnitTable ! mut at + mut below + mut depth + mut digits + mut dimension + mut exponent + mut i + mut pending + mut progress + mut it + mut sign + mut table + mut value + diverge @ seeded shared, toks shared
 starts_an_item : &[Token] -> usize -> bool @ toks shared, i shared
 past_visibility : &[Token] -> usize -> usize ! mut at + diverge @ toks shared, i owned
 declared_name : &[Token] -> usize -> Option<String> ! none @ toks shared, at shared
@@ -43,7 +44,8 @@ UnitTable.is_empty method
 UnitTable.dimensions method
 UnitTable.declare_base method
 UnitTable.declare method
-UnitTable.scan method
+UnitTable.seeded method
+UnitTable.scan_from method
 Reading.factors field
 Reading.dimension field
 Reading.text field
@@ -58,7 +60,8 @@ hash vh1:c0757cc7ffb4e83efe00b03e21a7a0a8612c9aa913afeee51001f8148ddb4abe UnitTa
 hash vh1:0a9c4c260d6755bd4835127fe6a3f5d1e4a8410c60951a32791a20d3e06c6e30 UnitTable::find
 hash vh1:81709f3bd9e32e89316353682e0b008177e363a9ea625d21ed02b2fcaf115250 UnitTable::is_empty
 hash vh1:5f214060dc8a8aa7acb0103ce60a42e880d80e9a4c490189a2939dc2b94401e6 UnitTable::dimensions
-hash vh1:cf7931dbf2fb5e7cbcfba0f61fe2ed95ffbea9903d60045001c188626da968b9 UnitTable::scan
+hash vh1:6e68de790ace1a1df4b192f6ac41ebe722086fd4bed95b76cc5585ffe1393f71 UnitTable::seeded
+hash vh1:4b10d7fd2f59358da5398003f5a1dc32a155607e2dc3e282732d56531f234e9a UnitTable::scan_from
 hash vh1:4a2bf2018911afeac607bd7e19ce38c1531244b832ac48982a5faf76f560a57d Reading
 hash vh1:b06e29a5899de70ea095929549e366ddb55d3c8be99c4d352b3cb538423cd042 Reading::expr
 hash vh1:ee30782067785918e01c2429b64669886883c3c5555ad1a0936c62170c68300c read

@@ -16,10 +16,11 @@
 //! | a constructor-class instance away from its class | `monad` | `result_monad` | `main`, through `result_monad` |
 //! | a state-indexed literal | `door` | `uses` | `main` |
 //! | `@derive … via` a wrapper of another file | `wrap` | `uses` | `main` |
+//! | units of measure, with arithmetic between them | `measure` | `uses` | `main` |
+//! | a function over an open record | `named` | `uses` (`Pet`) | `main` (`City`) |
 //!
-//! Units of measure and open records are not here yet: `docs/138 - Voltaic 4
-//! Plan of Plans.md`, under Q20, records what each still needs (#530 stays open
-//! for them).
+//! `refused/` is not part of the workspace: one test copies its file into `up`
+//! to show that a dimension no file declares is refused.
 //!
 //! Its manifests are stored as `workspace.toml` and `crate.toml`, as
 //! `cargo_check.rs`'s are, so nothing scanning this repository takes the
@@ -213,4 +214,79 @@ fn a_state_indexed_literal_in_another_file_fills_its_marker() {
     );
     assert!(!text.contains("#[voltaic::markers"), "{file}: {text}");
   }
+}
+
+/// A unit's file publishes its units and the dimensions it declares types for,
+/// and a file importing them writes none of those types or operators: it imports
+/// the types it names, from another file and from another crate.
+#[test]
+fn units_are_declared_once_in_their_file_and_imported_elsewhere() {
+  let root = generated("units");
+  let sidecar = rust(&root, "crates/up/vlt/measure.vlt.md.sig");
+  let uses = rust(&root, "crates/up/src/uses.rs");
+  let main = rust(&root, "crates/down/src/main.rs");
+  let _ = std::fs::remove_dir_all(&root);
+  assert!(sidecar.contains("|: unit m 0:m:1\n"), "{sidecar}");
+  assert!(sidecar.contains("|: dimension 0:m:1 1:s:-1\n"), "{sidecar}");
+  assert!(
+    uses.contains("use crate::measure::{M, S, MPerS};"),
+    "{uses}"
+  );
+  assert!(main.contains("use up::measure::{M, S};"), "{main}");
+  for (file, text) in [("uses", &uses), ("main", &main)] {
+    assert!(!text.contains("pub struct M<T>"), "{file}: {text}");
+    assert!(!text.contains("for M<T>"), "{file}: {text}");
+  }
+}
+
+/// A public function over an open record publishes its opening, and a file
+/// that calls it with a record it declares implements the published trait for
+/// that record, in that file, through the import's module.
+#[test]
+fn an_open_record_function_of_another_file_takes_this_files_records() {
+  let root = generated("records");
+  let sidecar = rust(&root, "crates/up/vlt/named.vlt.md.sig");
+  let uses = rust(&root, "crates/up/src/uses.rs");
+  let main = rust(&root, "crates/down/src/main.rs");
+  let _ = std::fs::remove_dir_all(&root);
+  assert!(
+    sidecar.contains("|: opens greet 0 __vlt_record_name name: String\n"),
+    "{sidecar}"
+  );
+  assert!(
+    uses.contains("impl crate::named::__vlt_record_name for Pet"),
+    "{uses}"
+  );
+  assert!(
+    main.contains("impl up::named::__vlt_record_name for City"),
+    "{main}"
+  );
+}
+
+/// A dimension the units' own file never declares has no type anywhere, so a
+/// file that measures one is refused rather than declaring it a second time.
+#[test]
+fn a_dimension_its_units_file_does_not_declare_is_refused() {
+  let root = repo_root()
+    .join("target/cross-file-features")
+    .join(format!("refused-{}", std::process::id()));
+  let _ = std::fs::remove_dir_all(&root);
+  copy_tree(&fixture(), &root);
+  std::fs::copy(
+    fixture().join("refused/accel.vlt.md"),
+    root.join("crates/up/vlt/accel.vlt.md"),
+  )
+  .expect("should copy the refused file");
+  let mut last = None;
+  for _ in 0..2 {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_voltaic"));
+    command.args(["gen", "--workspace"]);
+    last = Some(clean(command, &root));
+  }
+  let _ = std::fs::remove_dir_all(&root);
+  let out = last.expect("gen ran");
+  let shown = stderr(&out);
+  assert!(!out.status.success(), "gen should refuse accel.vlt.md");
+  assert!(shown.contains("VLT0141"), "{shown}");
+  assert!(shown.contains("`MPerS2` is measured here"), "{shown}");
 }
