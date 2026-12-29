@@ -119,7 +119,7 @@ pub import dependency.{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_p
 pub import discharge.{Edits, propagation_edits}
 pub import edition.{crate_edition, edition_key, manifest_edition, metadata_edition, parse_at}
 pub import fold::fold_dollars
-pub import hash.{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
+pub import hash.{DefinitionHash, HASH_TAG, Normalised, definition_spans, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
 pub import json_schema.{json_builtin, read_json_schema}
 pub import judge.{judge, judgements}
 pub import kani.{KANI_BOUND, kani}

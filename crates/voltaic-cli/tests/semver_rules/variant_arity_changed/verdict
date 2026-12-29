@@ -1,0 +1,5 @@
+exit: success
+major  variant arity changed: a.vlt.md: Shape.Circle
+  was 1
+  now 2
+verdict: major

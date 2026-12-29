@@ -1,0 +1,5 @@
+exit: success
+major  requirement signature changed: a.vlt.md: Shape.area
+  was &self -> f64
+  now &self -> f32
+verdict: major

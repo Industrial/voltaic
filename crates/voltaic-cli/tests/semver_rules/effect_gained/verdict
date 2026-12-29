@@ -1,0 +1,5 @@
+exit: success
+major  effect gained: a.vlt.md: load
+  was &str -> u64
+  now &str -> u64 ! io
+verdict: major

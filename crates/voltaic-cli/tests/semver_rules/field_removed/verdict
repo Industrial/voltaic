@@ -1,0 +1,4 @@
+exit: success
+major  field removed: a.vlt.md: Point.y
+  was field
+verdict: major

@@ -1,0 +1,5 @@
+exit: success
+none   edition line changed: a.vlt.md: edition
+  was 4.0
+  now 4.1
+verdict: none, no release needed

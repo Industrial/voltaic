@@ -1,0 +1,4 @@
+exit: success
+major  method removed: a.vlt.md: Point.area
+  was method
+verdict: major

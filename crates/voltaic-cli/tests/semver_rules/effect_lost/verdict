@@ -1,0 +1,5 @@
+exit: success
+minor  effect lost: a.vlt.md: load
+  was &str -> u64 ! io + panic
+  now &str -> u64 ! io
+verdict: minor

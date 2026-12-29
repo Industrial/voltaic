@@ -1,0 +1,4 @@
+exit: success
+minor  definition added: a.vlt.md: peek
+  now u64 -> u64
+verdict: minor

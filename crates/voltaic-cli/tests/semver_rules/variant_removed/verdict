@@ -1,0 +1,4 @@
+exit: success
+major  variant removed: a.vlt.md: Shape.Square
+  was 1
+verdict: major

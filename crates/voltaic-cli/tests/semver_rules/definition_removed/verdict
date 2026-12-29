@@ -1,0 +1,4 @@
+exit: success
+major  definition removed: a.vlt.md: peek
+  was u64 -> u64
+verdict: major
