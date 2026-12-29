@@ -16,7 +16,7 @@ import std::process::Command
 import rustdoc_types::{AssocItemConstraintKind, Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, Item, ItemEnum, StructKind, Term, Type, Visibility}
 import serde_json::Value
 
-import crate::sig_bounds::{FAMILY, arrow_text, assoc_of, bounds_of, bounds_on, closure_of, convert_family, converted_from, function_text, is_for, is_from, is_primitive_for, map_type, trait_reachable, trait_text, variables_of}
+import crate::sig_bounds::{FAMILY, arrow_text, assoc_of, bounds_of, bounds_on, closure_of, convert_family, converted_from, function_text, is_for, is_from, is_primitive_for, map_type, respelled, std_traits, trait_reachable, trait_text, variables_of}
 ```
 
 `PRELUDE` lists the standard types written bare, and `LETTERS` supplies the names of
@@ -206,7 +206,7 @@ diagnostic.
 pub(crate) convert_one : &Path -> &Path -> bool -> Result String String
 convert_one json target plain =
   krate     = read_crate json plain
-  converted = convert $ &krate
+  converted = convert (&krate) $ (std_traits target).as_slice ()
   path      = target.join (voltaic_driver::sig_file (&converted.name) (&converted.version))
   ((std::fs::write (&path) (&converted.text)).map_err (\e -> format! \-> "error: cannot write {(.display path)}: {e}"))?
   Ok $ path.display ().to_string ()
@@ -303,13 +303,14 @@ refusal shown found plain =
 and writes them, sorted, under a header naming the crate, its version and the format.
 
 ```voltaic
-pub(crate) convert : &Crate -> Converted
-convert krate =
+pub(crate) convert : &Crate -> &[(String, Provided)] -> Converted
+convert krate std =
   name = ((krate.index.get (&krate.root)).and_then (\i -> i.name.clone ())).unwrap_or_default ()
   version = krate.crate_version.clone ().unwrap_or_else (\-> "0.0.0".to_string ())
   mut reached : Vec (Id, String) = Vec::new ()
   visit krate krate.root "" "" 0 $ &mut reached
-  provided = provided_in krate (reached.as_slice ()) (&name) $ &[]
+  mut provided = provided_in krate (reached.as_slice ()) (&name) $ &[]
+  provided.extend (std.iter ().map (\s -> s.1.clone ()))
   mut rows : Vec String = Vec::new ()
   mut it = reached.iter ()
   loop
@@ -317,6 +318,7 @@ convert krate =
     Some item = krate.index.get (&pair.0) else continue
     rows.extend (rows_of krate item (&pair.1) (reached.as_slice ()) (&name) (&[], provided.as_slice ()))
   rows := derefed $ rows.as_slice ()
+  rows := (rows.iter ().map (\row -> respelled row std)).collect ()
   rows.sort ()
   rows.dedup ()
   mut text = voltaic_lattice::render_sidecar $ &voltaic_lattice::Sidecar::new ()

@@ -8,6 +8,8 @@ what stays opaque is [doc 112 §3](<../../../docs/112 - 114 - Dependency Signatu
 ```voltaic
 @!voltaic::propagate
 
+import std::path::Path
+
 import rustdoc_types::{Crate, Function, GenericArg, GenericArgs, GenericBound, GenericParamDefKind, Generics, Id, ItemEnum, Type, WherePredicate}
 
 import crate::sig_import::{CLOSURES, Converted, LETTERS, Own, PRELUDE, Provided, derefed, impl_rows, provided_in, rows_of, visit}
@@ -180,7 +182,7 @@ function_text krate f outer self_text reached crate_name family =
 
 `map_type` writes one type: a path, a type variable as a letter, a reference, a tuple, a
 slice or array, `Self` or one of its associated types, in a member scheme a variable's
-`Item` as the projection `PROJECTION`, and declines anything else. `path_text` writes a path with its type arguments, and `type_head` names the type
+`Item` as the projection `PROJECTION` and `IntoIter` as `INTO_ITER` (`projection_head`, [#681](https://github.com/Industrial/voltaic/issues/681) item 4), and declines anything else. `path_text` writes a path with its type arguments, and `type_head` names the type
 a path resolves to, under the name a caller of this crate uses.
 
 ```voltaic
@@ -219,12 +221,17 @@ map_type krate t variables self_text reached crate_name family =
     | self_type.as_ref () is Type::Generic n && n == "Self" =
       return ~(self_text.assoc.iter ().find (\a -> a.0 == *name)).map (\a -> a.1.clone ())
 
-    | self_text.schemed && name == "Item" && self_type.as_ref () is Type::Generic n =
-      at   = (variables.iter ().position (\v -> v == n))?
-      head = voltaic_lattice::PROJECTION
+    | self_text.schemed && projection_head name is Some head && self_type.as_ref () is Type::Generic n =
+      at = (variables.iter ().position (\v -> v == n))?
       return Some $ format! \-> "{head}<{(&LETTERS[at..at + 1])}>"
     None
   | _                                                = None
+
+projection_head : &str -> Option (&'static str)
+projection_head name =
+  | name == "Item"     = Some voltaic_lattice::PROJECTION
+  | name == "IntoIter" = Some voltaic_lattice::INTO_ITER
+  | _                  = None
 
 path_text : &Crate -> &rustdoc_types::Path -> &[String] -> &Own -> &[(Id, String)] -> &str -> &[(String, String)] -> Option String
 path_text krate p variables self_text reached crate_name family =
@@ -325,6 +332,13 @@ the rows of every public item outside `HIDDEN`. `[T]`'s methods are rows of `sli
 (`loose_slice_impls`, read for `SLICE_ANY`), and `derefed` then gives them to `Vec`. The file is stamped with the toolchain's
 version, which `std_version` turns into a word fit for a file name.
 
+`provided_rows` also writes each provided method as a template a dependency's import
+fills: `std::iter::Iterator.map provided core::iter::traits::iterator::Iterator schemes …`,
+with `SELF_MARK` and `@Self::Item@` left in. The defining path is the key, because it is
+what a dependency's rustdoc JSON names when one of its types implements the trait. A
+reader of sidecars passes the line by, since its verb is neither `field` nor `method`
+([#681](https://github.com/Industrial/voltaic/issues/681) item 2).
+
 ```voltaic
 pub(crate) convert_family : &[Crate] -> Converted
 convert_family krates =
@@ -372,6 +386,7 @@ convert_family krates =
     | !loose.is_empty () = rows.extend (impl_rows krate SLICE_ANY (loose.as_slice ()) "slice" (reachable[at].as_slice ()) (&name) (family.as_slice (), provided.as_slice ()))
     at += 1
   rows := derefed $ rows.as_slice ()
+  rows.extend (provided_rows (provided.as_slice ()) $ family.as_slice ())
   rows.sort ()
   rows.dedup ()
   std      = krates.last ()
@@ -391,6 +406,20 @@ convert_family krates =
   }
 
 pub(crate) const SLICE_ANY : Id = Id u32::MAX
+
+provided_rows : &[Provided] -> &[(String, String)] -> Vec String
+provided_rows provided family =
+  mut rows = Vec::new ()
+  mut it = provided.iter ()
+  loop
+    Some p = it.next () else break
+    Some named = family.iter ().find (\f -> f.0 == p.0) else continue
+    | HIDDEN.iter ().any (\h -> named.1.starts_with h) =
+      continue
+
+    | &p.2 is Some returned = rows.push (format! \-> "{named.1}.{p.1} provided {p.0} returns {returned}")
+    | &p.3 is Some scheme   = rows.push (format! \-> "{named.1}.{p.1} provided {p.0} schemes {scheme}")
+  rows
 
 loose_slice_impls : &Crate -> Vec Id
 loose_slice_impls krate =
@@ -425,4 +454,37 @@ test "the standard library's version is a file-name word"
 test "core, alloc and std are one family"
   assert! \-> is_family "core" && is_family "alloc" && is_family "std"
   assert! \-> !is_family "probe"
+```
+
+A dependency's JSON names the standard traits its types implement but not their provided
+methods, so `std_traits` reads them from the imported standard library's file, which
+writes each as a template under the trait's defining path. `convert` fills them for every
+impl of that trait the way it fills the crate's own traits, so a dependency's iterator has
+`map` and `filter`. `respelled` writes an `implements` row under the trait's `std` path,
+which is the spelling Lattice's receiver table reads. Without a standard library file
+neither happens ([#681](https://github.com/Industrial/voltaic/issues/681) item 2).
+
+```voltaic
+pub(crate) std_traits : &Path -> Vec (String, Provided)
+std_traits target =
+  mut found = Vec::new ()
+  files     = voltaic_driver::std_sig_files target
+  | files.len () != 1 =
+    return found
+  Ok text = std::fs::read_to_string $ &files[0] else return found
+  mut it = text.lines ()
+  loop
+    Some line = it.next () else break
+    Some (head, rest) = line.split_once " provided " else continue
+    Some (named, method) = head.rsplit_once '.' else continue
+    Some (key, tail) = rest.split_once ' ' else continue
+    Some (verb, template) = tail.split_once ' ' else continue
+    | verb == "returns" = found.push (named.to_string (), (key.to_string (), method.to_string (), Some $ template.to_string (), None))
+    | verb == "schemes" = found.push (named.to_string (), (key.to_string (), method.to_string (), None, Some $ template.to_string ()))
+  found
+
+pub(crate) respelled : &str -> &[(String, Provided)] -> String
+respelled row std =
+  | row.split_once " implements " is Some halves && std.iter ().find (\s -> s.1.0 == halves.1) is Some found = format! \-> "{halves.0} implements {found.0}"
+  | _                                                                                                        = row.to_string ()
 ```

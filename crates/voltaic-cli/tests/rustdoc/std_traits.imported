@@ -1,0 +1,5 @@
+# voltaic 2 signature sidecar — generated, do not edit
+# the three provided-method templates of Iterator that probe_traits.imported reaches, from the real std import
+std::iter::Iterator.count provided core::iter::traits::iterator::Iterator returns usize
+std::iter::Iterator.filter provided core::iter::traits::iterator::Iterator schemes @Self@ -> (&@Self::Item@ -> bool) -> std::iter::Filter<@Self@, (&@Self::Item@ -> bool)>
+std::iter::Iterator.map provided core::iter::traits::iterator::Iterator schemes @Self@ -> (@Self::Item@ -> a) -> std::iter::Map<@Self@, (@Self::Item@ -> a)>

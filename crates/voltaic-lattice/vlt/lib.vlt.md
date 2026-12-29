@@ -132,7 +132,7 @@ pub import raise.{parameters_of, row_scope}
 pub import ranged.{Ranged, RangedLiteral, ranged_literals, ranged_type, ranged_types}
 pub import reason::Reason
 pub import row::Row
-pub import scheme.{POINTEE, PROJECTION, Scheme, generalise, instantiate, instantiate_with}
+pub import scheme.{INTO_ITER, POINTEE, PROJECTION, Scheme, generalise, instantiate, instantiate_with}
 pub import sidecar.{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver.{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, bits_fit, encode, encode_bits, query, query_bits}
 pub import std_receiver.{takes_unique, takes_unique_by}

@@ -262,13 +262,17 @@ iterator's `next` yields (`item_of`), through its own row or scheme, or through
 reference points to, so `__vlt_Pointee<__vlt_Item<a>>` is the `T` of an iterator whose
 `Item` is `&T`, which is what `Copied` and `Cloned` yield; `projected` reads it by reading the
 projection inside and taking off one `&` (`pointee`)
-([#681](https://github.com/Industrial/voltaic/issues/681) item 3). In the receiver a
-projection is only a hole (`unprojected`), since the receiver already holds what it stands
+([#681](https://github.com/Industrial/voltaic/issues/681) item 3). `INTO_ITER` is what `U::IntoIter` names, so
+`zip` has a row: it reads a type's own `into_iter`, or the type itself when it is an iterator
+with a `next` of its own, and nothing for a reference, whose `IntoIterator` is not its
+referent's (`into_iter_of`, item 4). In the receiver any of the three
+projections is only a hole (`unprojected`), since the receiver already holds what it stands
 for; a parameter is unified once its projections are read, and skipped while they are not.
 
 ```voltaic
 pub PROJECTION : &str = "__vlt_Item"
 pub POINTEE : &str = "__vlt_Pointee"
+pub INTO_ITER : &str = "__vlt_IntoIter"
 
 pub(crate) const SCHEME_BASE : u32 = 1073741824
 
@@ -311,7 +315,7 @@ copied t at depth =
 
 unprojected : &Ty -> usize -> usize -> &mut u32 -> Ty
 unprojected t at depth opened =
-  | t is Ty.Con { name, .. } and name == PROJECTION =
+  | t is Ty.Con { name, .. } and (name == PROJECTION or name == POINTEE or name == INTO_ITER) =
     index = 26 + (*opened).min 5
     *opened += 1
     return Ty.hole $ numbered at depth index
@@ -377,10 +381,13 @@ projected t at known subst local depth =
     ..
   } = t else return Some $ t.clone!
   | name == PROJECTION and args.len! == 1 =
-    return ~item_of (&subst.resolve (&local.resolve (&args[0]))) at known subst (depth + 1)
+    return ~item_of (&(projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth)?) at known subst (depth + 1)
 
   | name == POINTEE and args.len! == 1 =
     return ~pointee $ &(projected (&args[0]) at known subst local depth)?
+
+  | name == INTO_ITER and args.len! == 1 =
+    return ~into_iter_of (&(projected (&subst.resolve (&local.resolve (&args[0]))) at known subst local depth)?) known
   mut mapped = Vec.new!
   mut it = args.iter!
   loop
@@ -403,6 +410,21 @@ item_of t at known subst depth =
 
   | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator and depth < 4 =
     return ~item_of (&iterator) at known subst $ depth + 1
+  None
+
+into_iter_of : &Ty -> &crate.declarations.Declarations -> Option Ty
+into_iter_of t known =
+  | t is Ty.Con { name, .. } and (name == "&" or name == "&mut") =
+    return None
+  owner = (crate.driver.owner_of t)?
+  supplied =
+    | t is Ty.Con { args, .. } = args.clone!
+    | _                        = Vec.new!
+  | known.foreign_method_at (&owner) "into_iter" supplied.as_slice! is Some iterator =
+    return Some iterator
+
+  | (known.foreign_method_at (&owner) "next" supplied.as_slice!).is_some! =
+    return Some t.clone!
   None
 
 pointee : &Ty -> Option Ty
