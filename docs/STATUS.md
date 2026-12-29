@@ -42,7 +42,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-emit` | 6507 | 4847 |
 | `voltaic-fmt` | 4659 | 3093 |
 | `voltaic-fuzz` | 107 | 468 |
-| `voltaic-lattice` | 22103 | 5572 |
+| `voltaic-lattice` | 22131 | 5630 |
 | `voltaic-lexer` | 3558 | 1444 |
 | `voltaic-lift` | 3367 | 515 |
 | `voltaic-lsp` | 4901 | 3653 |
@@ -50,7 +50,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-parser` | 14030 | 1252 |
 | `voltaic-seed` | 176 | 1738 |
 | `voltaic-ts` | 982 | 313 |
-| **total** | **136643** | **64063** |
+| **total** | **136671** | **64121** |
 
 ---
 
@@ -77,7 +77,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `crates/voltaic-cli/tests/lint/*.vlt` | 20 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 206 | what a program prints |
 | `crates/voltaic-cli/tests/explain/*.why` | 9 | the constraint chain behind an inference |
-| `crates/voltaic-cli/tests/sidecar/*.sig` | 9 | the published signature, as exact text |
+| `crates/voltaic-cli/tests/sidecar/*.sig` | 10 | the published signature, as exact text |
 | `tests/unreachable/*.vlt` | 7 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 25 | generated and hand-written Rust, as identical IR |
 

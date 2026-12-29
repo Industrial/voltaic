@@ -9,6 +9,6 @@ binary_type : BinaryOp -> Ty -> Ty -> voltaic_ast::Span -> &mut Store -> Ty @ op
 is_comparison : BinaryOp -> bool @ __vlt_a0 shared
 is_arithmetic : BinaryOp -> bool @ __vlt_a0 shared
 hash vh1:fe8e711d575dce66477249dad9a241f99acb3e906a20eddfa7b492386e4c16fa quantity_type
-hash vh1:8fca069b42f92bab1ded2c351fb1ae7f101b04229eb6285152fa760f7500c0e8 arithmetic
-hash vh1:b0115ca7dbaadef5db3c7f35e638e4f59fe2e09fd989794c84242c3d7efca84d settled
+hash vh1:7a1485206cded9678704e8db3e650ec080b80767bc678d0f17836adb3bb3317d arithmetic
+hash vh1:1b670173710f59787a57acb2275accfb8a6265f322bcf56c9ccb3930f6f48d83 settled
 hash vh1:58abf80286125daf2ac9f723766d836148864c69116da25583a8ee6c7ab6af0e binary_type

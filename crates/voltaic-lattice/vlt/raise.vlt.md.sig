@@ -18,15 +18,15 @@ referent : &Ty -> Ty ! diverge @ t shared
 methods_of : &Item -> Vec<&voltaic_ast::FnDecl> @ item shared
 receiver_mode : &[Inferred] -> &str -> Option<&str> -> Option<crate::mode::Mode> ! none @ definitions shared, name shared, target shared
 raise_in : &mut [Inferred] -> &str -> Option<&str> -> &str -> crate::mode::Mode -> bool ! mut changed + mut pair @ definitions shared, caller shared, owner shared, binder shared, needed shared
-hash vh1:cb600a6622ac321875b3994bff87a629d0cb0024539e4d275393d3332f1d5949 raise_receivers
-hash vh1:2980a06bd2acbfae9d61dac687c1d51bbbbaaf63e62a02f59fa2b8cfb9ae53a1 raise_rows
-hash vh1:d7af2675a84f8e35cf91b24a0a2d790dcb7b4530a2776654868968247c327b98 effect_parameters
+hash vh1:7a3dfaf94ef433c5024207310567451f95cace5ff4ea5e85ec4aea5ffa8d2d60 raise_receivers
+hash vh1:c2f7689e74a88700bbb7212ff49b1818db8f6a5a0f0a1589f60c0b66d370b7b2 raise_rows
+hash vh1:73817b2b4f4ca9fbf44415b9fe8a3c3fdc8e35a18904a587310a43d4dd0c051d effect_parameters
 hash vh1:cd509039790d66f6588854ea9fed7dbd5299388fdfa1f690208bf480ebe51ea1 row_of
 hash vh1:896ab2f863b318a9a8aecf6cd149f0bbf7026e7cf5c18d28f109e18aef1f69b8 written_parameters
 hash vh1:36a2deb4ec122f72e53984c2e76c7d64a81341036134a5657a2bd68f5e4f6c60 RowTable
-hash vh1:50fdbe96637ee0e6034ec04c73f1a001e08b734b5a1d16ca804efb9b14aec7cb row_scope
+hash vh1:d33c001a3bdbb3b58343957a3eb85f7ad09ae1c3a13bfc661eb2fcb977dc5642 row_scope
 hash vh1:7bcfaf1dec74a487fff3101dee3bc5cbcdab2328e16b4f0f4a719b4d06b94b43 parameters_of
 hash vh1:a5e40715af5fd206c112d42e783e97744149ce5d870e46f0c1c803f22b6b1499 owner_in
-hash vh1:eec995850eb4c22206af816c82c2dc817214d86ad75b9204e80faf3ce6f82dc4 receiver_type
+hash vh1:150139c4741e2f8ae7184ad13985fe767290be68c3bc363c89fe081ea3bc81ac receiver_type
 hash vh1:e5006cd5ac60c6a9b43f3ae937006a525859dc3bc2453831961e084937446570 methods_of
-hash vh1:09ea775c4ec5eb98a5045db84a8f06c7c4c8112219a90811c3c90feeb69d48a1 receiver_mode
+hash vh1:42c139be561e4d4a706bd1ed0a040a092b3957e46d119c157fb99a78189d41ec receiver_mode

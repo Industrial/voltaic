@@ -2,6 +2,7 @@
 edition 4.0
 declared : Inferred -> Option<Ty> ! none @ it shared
 judged : Inferred -> &crate::driver::Outcome -> Ty @ it shared, outcome shared
+stated : Inferred -> &crate::driver::Outcome -> Ty @ it shared, outcome owned
 inferred_receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it shared
 receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it shared
 shown_modes : Inferred -> Vec<(String, crate::mode::Mode)> ! diverge @ it shared
@@ -47,8 +48,10 @@ Inferred.published field
 Inferred.opaque field
 Inferred.owner field
 Inferred.span field
+Inferred.ascribed field
 Inferred.declared method
 Inferred.judged method
+Inferred.stated method
 Inferred.inferred_receiver method
 Inferred.receiver method
 Inferred.shown_modes method
@@ -60,21 +63,22 @@ Report.unions field
 Report.globals field
 Report.find method
 Report.receivers method
-hash vh1:113da62f95f4c5a35a9ccfdf13de8c23e8cf81a0fa42eae7bc2526c0e4d7620c Inferred
-hash vh1:902bd1b35da709ffa5ea8df63e2276fa182ca49f5efff516aa7ab69441bc32df Inferred::declared
-hash vh1:2a999d7486272163097ead983ea3428ae217c97eb25ade9dafe4e23e675686ba Inferred::judged
-hash vh1:36a7794db447ec70ce88c041ea4fc3c6db82a4175c9d929c74cc966a67350df3 Inferred::inferred_receiver
-hash vh1:bb504ed6756b6d67d58bac4b06ffef99fd07d0178eaa9a197278debb6ea4033e Inferred::receiver
-hash vh1:e27068615bbac1cd5df9d12338206460305c8365d1fdf67fbbf06ba644494fe4 Inferred::shown_modes
+hash vh1:5c7ea7bc1a762811fd604edb420b0e4eb3ac5ba36189827a5b19ef911ed51322 Inferred
+hash vh1:42b325bb59566f9677e379a5394340659874fba10de30efc811a8a85a5fea821 Inferred::declared
+hash vh1:c04c3c8c396b71a6073bed9937e90fa6f8b97a9c17be609d798313f95cb9fc08 Inferred::judged
+hash vh1:8aafed0e3c7ee0acfa9cf4176d22be6fe7e2294817fdfedb64247f7610c86626 Inferred::stated
+hash vh1:b11642c894ab642dfbcd0423b5164aac21a9b0846dfe6269c15dc1809d3a2c11 Inferred::inferred_receiver
+hash vh1:b1bf0e04333b1f4cca461aa9ad0f802b31f1e68e8ab78f5cd8f2e65bb46f67e6 Inferred::receiver
+hash vh1:21a1e3c93757de41bc96f3b5a4c00b011aaeff52bc66f33e958355a2eef18537 Inferred::shown_modes
 hash vh1:0811b66abc396672e26a145f0a5899476d3f7cb63b79771408634edcb539dbca Report
-hash vh1:c3747edb831a42c57dfa2c2458cef5aa02c93cf2da6c6de4b7f5513ff8259272 Report::find
+hash vh1:2e43db3262d49747935cca5c57cf6328e2eca4873a1c08acb98213d6103e37db Report::find
 hash vh1:3aca6affa7eb28344fb4c5b01688409cd4a1ffdfdd0f7458a88f909db72ba081 Report::receivers
 hash vh1:112421fbae0e2639ad43dce9f7fd7b7ce02bd966cfd4577bc74b1481bcf993d1 GLOBAL_ROUNDS
-hash vh1:e2174d04dda2cdbab903a21c3dea0b4c26e54b5860b85ca210fd55927ca0130b walk
-hash vh1:9d19343a14692b6a1f1b1b57f0cdc268d672066dcbe6bba0a5847fc5f842bbed walk_with
-hash vh1:8ff2b59a7f6cbc4ee88862a6bc3033b48101aa8f447bae6087a553b16e6b7f42 one
+hash vh1:70108ad0d6fdd9ef1e7bbc33134d17edd7ff5a3a7576cac87b8bad505432e0d7 walk
+hash vh1:c2b560f02958813f50c1d322e5ae19ae8ca42795fd70142d6cf55a7032c9e535 walk_with
+hash vh1:f2f325320336c11f33cf946b5b977a5198a3e687a85e3c7ae05b06cd1d771408 one
 hash vh1:1740492b59c28c27e46d2f06c3213c202fa21bd955947e878c36163ee78e64c1 signature_type
-hash vh1:b0433918ac93e9e03d47b901cd08b3366aa7758762ba79384095d71472cd718b block_type
+hash vh1:fd5edc887742e3625b0d1bbd5d43824c0cb3ee0fa9196aa9d0ce48eec03bd5dc block_type
 hash vh1:dd9b1b7b9549256215297ecbe683a59cb3d21a750b52a880f68f0ad0073e6ad2 tail_type
-hash vh1:13e911db2ad98c8be568693dfda77a9bbde23ff20195e05066d9e052c0b6717f plain_statement
-hash vh1:8708cd1629c0b590ff13eacc17255dd5853b61d4233df68003c033b681a0484d expr_type
+hash vh1:ac70f0f805c7d460ff7422261cc830bf055a071911a7cfd0ac5e53ca46d03e92 plain_statement
+hash vh1:80e59d039deb398d05e8629a674fb8adc4f51d078a56dae0f121ef78f163f0d3 expr_type

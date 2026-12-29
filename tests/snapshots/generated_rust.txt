@@ -18656,6 +18656,21 @@ fn go(n: i32) -> Result<i32, String> {
 fn main() {
     ();
 }
+=== crates/voltaic-cli/tests/sidecar/coerced_written.vlt
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tag {
+    Named(String),
+    Numbered { name: String, at: u32 },
+}
+#[allow(unused_imports)]
+use Tag::*;
+
+pub fn label(t: &Tag) -> &str {
+    match t {
+        Tag::Named(n) => n,
+        Tag::Numbered { name, .. } => name,
+    }
+}
 === crates/voltaic-cli/tests/sidecar/constants.vlt
 // An exported `const` or `static` is published API exactly as a function is,
 // so its sidecar row carries its type. A private one is not published.
@@ -26236,6 +26251,39 @@ fn wrong(n: u32) -> (u32, bool) {
 }
 === crates/voltaic-lattice/tests/undecided/positions.vlt.md
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/written_result/aliased.vlt.md
+//! # aliased
+//!
+//! `Depth` is an alias of `f64`, so the body and the written result unify, and the
+//! definition's type is spelled the way the solver resolved it.
+
+pub type Depth = f64;
+
+pub fn deepest(n: u32) -> Depth {
+    1.5
+}
+=== crates/voltaic-lattice/tests/written_result/coerced.vlt.md
+//! # coerced
+//!
+//! Each arm of `label` reads a `String` through a borrowed `Tag`, so the body is a
+//! `&String`. The written result is `&str`, which rustc reaches by a deref
+//! coercion that unification cannot express
+//! ([#768](https://github.com/Industrial/voltaic/issues/768)).
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Tag {
+    Named(String),
+    Numbered { name: String, at: u32 },
+}
+#[allow(unused_imports)]
+use Tag::*;
+
+pub fn label(t: &Tag) -> &str {
+    match t {
+        Tag::Named(n) => n,
+        Tag::Numbered { name, .. } => name,
+    }
+}
 === crates/voltaic-lexer/tests/macro_body/braced.vlt
 !! rejected VLT0106
 === crates/voltaic-lexer/tests/macro_body/indented.vlt
