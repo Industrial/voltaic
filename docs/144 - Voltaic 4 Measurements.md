@@ -6,6 +6,11 @@ three things that are measurements and not designs: the terseness baseline (#541
 census that #536 needs before it removes anything (#536 leaf 1), and the survey of where the
 parser's tree is consumed (#535 leaf 1). Nothing here is enforced.
 
+Batch 13 added two more on 2026-12-28, on the 4.0 branch: the compiler's own
+`panic`/`diverge` baseline (§5, #540), which `crates/voltaic-cli/tests/certify.rs` does
+enforce as a ratchet, and `voltaic lift`'s coverage of five real dependencies (§6, #533
+leaf 1), which is a measurement only.
+
 ---
 
 ## 1. The terseness baseline (#541)
@@ -239,3 +244,181 @@ stopped moving.
    corpus is in-tree.
 3. **Where does the 4.0 terseness row come from?** *Recommend:* the same script at the
    release commit, pasted into §1.2 by the batch that closes #541.
+
+---
+
+## 5. The compiler's own certificate (#540)
+
+Doc 138 §5 reduced #540 for 4.0 to a baseline per crate, a ratchet that fails on any
+increase, and the exception list in `docs/STATUS.md`; driving a crate to zero is 4.x work.
+That is what was built, and this section is the baseline it starts from. #500 is closed and
+the solver stayed: `voltaic sig --deny` and Lattice's row walk are both in the tree.
+
+### 5.1 What is measured
+
+`voltaic sig --deny panic,diverge crates/<crate>/vlt` for every crate with a `vlt/`, in one
+run. Each refusal names a definition and the denied effects its inferred row carries. One
+line per definition and effect is recorded in `crates/voltaic-cli/tests/certify/exceptions.txt`,
+keyed by file and definition name, not line, so an edit above a definition does not move it.
+
+| | |
+|---|---|
+| the gate | `crates/voltaic-cli/tests/certify.rs`, in `voltaic-cli`'s `:test`, so CI runs it; its moon inputs already include `/crates/*/vlt/**/*` |
+| a new exception | fails; `VOLTAIC_UPDATE` will not add it, so it is written into the list by hand and reviewed as a line in the diff |
+| an exception that is gone | fails; `VOLTAIC_UPDATE=1 cargo test -p voltaic-cli --test certify` removes it, then fails like every updatable corpus |
+| the reasons | `crates/voltaic-cli/tests/certify/reasons.txt`, one per crate with an exception, checked to match the list |
+| the table | `docs/STATUS.md` § Certification, rendered by `status.rs` from the two files |
+| its cost | one debug `voltaic sig` run over all 17 crates: 7–10 s on this machine, measured in the test |
+
+### 5.2 The baseline, 2026-12-28
+
+| Crate | `panic` | `diverge` |
+|---|---:|---:|
+| `voltaic-ast` | 0 | 10 |
+| `voltaic-bench` | 0 | 6 |
+| `voltaic-cli` | 5 | 87 |
+| `voltaic-dap` | 0 | 8 |
+| `voltaic-diag` | 0 | 5 |
+| `voltaic-driver` | 16 | 635 |
+| `voltaic-emit` | 1 | 116 |
+| `voltaic-fmt` | 0 | 77 |
+| `voltaic-fuzz` | 0 | 0 |
+| `voltaic-lattice` | 0 | 274 |
+| `voltaic-lexer` | 18 | 39 |
+| `voltaic-lift` | 0 | 27 |
+| `voltaic-lsp` | 0 | 59 |
+| `voltaic-mcp` | 1 | 0 |
+| `voltaic-parser` | 89 | 230 |
+| `voltaic-seed` | 0 | 2 |
+| `voltaic-ts` | 0 | 16 |
+| **total** | **130** | **1,591** |
+
+1,624 definitions are refused in all. `voltaic-fuzz` passes both. `voltaic-mcp` passes
+`--deny diverge`, and eleven crates pass `--deny panic`.
+
+### 5.3 What the numbers say
+
+- **`diverge` has three sources, in similar shares.** Of the 1,591 definitions, 472 hold a
+  `loop` with no termination proof, 544 recurse in a way Lattice does not read as structural
+  (51 do both), and 626 only reach a diverging callee. The compiler iterates with cursor
+  `loop`s and walks its trees by mutual recursion, so `diverge` freedom needs a bounded
+  iteration form and a termination argument that crosses functions. Neither is a 4.0 change,
+  which is why doc 138 §5 moved the targets out.
+- **At least two `diverge` witnesses are false positives, and they are Lattice bugs.** In
+  `voltaic-lexer`, `Cursor.starts_with` calls `str::starts_with` on a slice and is read as
+  recursing on itself; in `voltaic-ts`, `arity` calls `Option::map` and is read as calling
+  the file's own `map`. A method call is matched to a same-named definition by name alone.
+  Fixing it shrinks the list, which the ratchet then asks to be recorded.
+- **`panic` counts calls, not operations.** It is `unwrap`, `expect`, `unwrap_err`, `must`,
+  a `!` discharge, a broadcast whose shapes may not match, and a runtime-checked promise
+  (`PANICKING` in `crates/voltaic-lattice/vlt/infer_row.vlt.md`). Indexing, slicing and
+  arithmetic overflow are not counted, so the eleven crates at zero are
+  panic-free *as inferred*, not panic-free.
+- **The parser holds two thirds of the `panic` rows** (89 of 130): `.expect` on token-stream
+  invariants deep in the descent, inherited by every caller that reaches one. Its `diverge`
+  count is the one #540's honest limit already expected: a parser loops and recurses.
+
+### 5.4 Choices made without a ruling
+
+The owner ruled on 2026-12-28 that #540's targets follow doc 138–144 as written; these are
+the choices that implementing them needed, each open to veto at review:
+
+1. **The target is the baseline**, not zero, per doc 138 §5. No crate is rewritten.
+2. **The ratchet is per definition and effect**, not a count per crate, so trading one
+   panicking definition for another fails too.
+3. **A shrink must be recorded**, not merely allowed: the list is held equal to the tree, so
+   `STATUS.md`'s numbers are always the compiler's.
+4. **The gate is a test in `voltaic-cli`'s `:test`**, not a new moon task or CI job, because
+   that task already runs in CI with the right inputs and a second task would duplicate them.
+5. **Reasons are per crate**, written by hand. Lattice gives `diverge` a witness but `panic` no
+   provenance (doc 93 §10.12), so a per-definition reason could not be generated.
+
+---
+
+## 6. `voltaic lift` on five dependencies (#533 leaf 1)
+
+#533 asks whether `sig --deny` can cover a crate's dependency closure by lifting each
+dependency and inferring its rows, with anything unliftable counted as unknown. Its leaf 1 is
+to measure what fraction of a real dependency lifts before designing anything; the owner then
+decides whether to continue or record a decline.
+
+### 6.1 Method
+
+`scripts/lift_coverage.py` copies each crate's `src/` from the local cargo registry and runs
+`voltaic lift --json` (the tree's compiler, 2026-12-28) on every file, then reads the lift's
+own report and the lifted `.vlt`:
+
+```bash
+python3 scripts/lift_coverage.py --voltaic target/debug/voltaic --out .tmp/lift \
+  ~/.cargo/registry/src/index.crates.io-*/{itoa-1.0.19,serde_core-1.0.230,smallvec-1.16.5,strsim-0.11.1,unicode-ident-1.0.27}
+```
+
+The five are in this repository's own `Cargo.lock`, and were chosen for spread: two the
+ticket names (`itoa`, and `serde_core`, which holds serde's traits since serde split), a
+crate built on `unsafe` and generics (`smallvec`), a plain algorithmic crate (`strsim`), and
+one that is mostly tables (`unicode-ident`).
+
+### 6.2 Results
+
+| Crate | Files | Rust lines | Items | Kept whole | Statements kept | Round trip | Lines in `rust` | Definitions clean | Definitions with `rust` | `fn`s kept whole |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `itoa-1.0.19` | 2 | 439 | 40 | 33 (82%) | 2 | 2/2 | 96% | 2 | 1 | 13 |
+| `serde_core-1.0.230` | 19 | 10873 | 481 | 411 (85%) | 6 | 19/19 | 98% | 44 | 4 | 536 |
+| `smallvec-1.16.5` | 4 | 3769 | 191 | 110 (58%) | 48 | 4/4 | 82% | 56 | 36 | 172 |
+| `strsim-0.11.1` | 1 | 1109 | 42 | 16 (38%) | 6 | 1/1 | 93% | 10 | 3 | 105 |
+| `unicode-ident-1.0.27` | 2 | 962 | 18 | 7 (39%) | 2 | 2/2 | 98% | 0 | 2 | 0 |
+| **total** | **28** | **17152** | **772** | **577 (75%)** | **64** | **28/28** | **94%** | **112** | **46** | **826** |
+
+*Lines in `rust`* is the share of the lifted `.vlt`'s code lines (comments and blank lines
+out) that sit inside a `rust` block; *definitions* are the lifted signatures, split by
+whether their body holds a `rust` block; *`fn`s kept whole* counts the functions inside
+items kept whole. The definition counts read the `.vlt`'s layout, not a parse.
+
+| Why kept | `itoa` | `serde_core` | `smallvec` | `strsim` | `unicode-ident` | total |
+|---|---:|---:|---:|---:|---:|---:|
+| macro definition or call | 18 | 145 | 13 | 0 | 0 | 176 |
+| impl or type with a `where` clause | 0 | 110 | 31 | 4 | 0 | 145 |
+| attribute (`cfg`, `inline`, `cfg_attr`, …) | 8 | 61 | 26 | 0 | 0 | 95 |
+| generics the surface cannot spell | 0 | 26 | 19 | 5 | 0 | 50 |
+| statement: path, expression or pattern with no lifted form | 2 | 4 | 34 | 1 | 2 | 43 |
+| lifted form does not build, or not to the same Rust | 0 | 7 | 19 | 11 | 1 | 38 |
+| type with no `#[derive]` | 2 | 24 | 2 | 0 | 2 | 30 |
+| trait | 2 | 21 | 4 | 0 | 0 | 27 |
+| module | 2 | 17 | 4 | 1 | 1 | 25 |
+| other | 1 | 2 | 6 | 0 | 3 | 12 |
+
+### 6.3 What the numbers say
+
+- **Every file round-trips, and almost nothing is lifted.** 28 of 28 files build back to the
+  same Rust, which is doc 129's guarantee working. But 94% of the lifted code is still Rust
+  in a `rust` block, 75% of the items are kept whole, and 826 functions sit inside kept items
+  against 158 lifted definitions. By lines, `voltaic lift` turns about 6% of these
+  dependencies into Voltaic.
+- **What keeps it is not the expression fragment.** Macros (176), `where` clauses on impls
+  and types (145) and attributes such as `#[inline]` and `#[cfg]` (95) are 64% of what is
+  kept. All three are item-level forms doc 129 §7 does not list as next steps; real crates
+  lean on them far more than the goldens §6.1 there was measured on.
+- **A lifted definition's row is not yet a certificate.** `voltaic sig --deny panic,diverge`
+  over the lifted `strsim` reports *"no definition carries panic, diverge"*, yet
+  `generic_hamming` holds a `loop` inside its `rust` block: the row walker does not see
+  into a block, which doc 93 §10.12 lists as a blind spot. Of `strsim`'s ten clean
+  definitions, eight reach a kept item through a call. For #533 a `rust` block, and every
+  definition that reaches one, must count as unknown, and on these five crates that is
+  nearly all of them.
+- **RESEARCH 2's answer, for today's lifter:** the result is almost everything unknown.
+  `smallvec` comes closest to useful, with 56 clean definitions, because its methods are
+  ordinary code inside impls that do lift.
+
+### 6.4 Where this stops
+
+Leaf 1's gate is an owner decision: proceed to leaf 2 or record a decline. Docs 138–144
+propose no threshold for it (doc 138 §5 says only that *"a decline is recorded"*), so this
+document does not make it. What the decision needs:
+
+- **Proceed** means widening `voltaic lift` to macros, `where` clauses and attributes first,
+  since on these numbers row inference over lifted dependencies would certify close to
+  nothing, and making `sig --deny` treat a `rust` block as unknown, without which the gate
+  would certify code it has not read.
+- **Decline** would record in `docs/DECLINED.md` that rows stop at the crates.io boundary,
+  with this measurement as the reason, and leave rustdoc import (#45) as the only source of
+  dependency facts (types, not effects).
