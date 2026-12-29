@@ -1,0 +1,5 @@
+exit: success
+major  a parameter's mode asks for more: a.vlt.md: size
+  was String -> usize @ text shared
+  now String -> usize @ text owned
+verdict: major

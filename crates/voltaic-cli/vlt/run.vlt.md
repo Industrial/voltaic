@@ -10,6 +10,7 @@ import std.fmt.Write as _
 
 import crate.build_command.build_command
 import crate.cargo_check_command.cargo_check_command
+import crate.diff_command.diff_command
 import crate.eval_command.eval_command
 import crate.explain_command.explain_command
 import crate.fmt_command.{check_command, fmt_command}
@@ -18,7 +19,9 @@ import crate.hash_command.hash_command
 import crate.lift_command.lift_command
 import crate.migrate_command.migrate_command
 import crate.new_command.new_command
+import crate.refactor_command.refactor_command
 import crate.repl_command.repl_command
+import crate.semver_command.semver_command
 import crate.sig_command.sig_command
 import crate.ts_command.ts_command
 import crate.watch_command.watch_command
@@ -64,6 +67,7 @@ run args =
   | command.name is "cargo-check" = ~cargo_check_command rest
   | command.name is "check"       = ~check_command rest
   | command.name is "dap"         = ~voltaic_dap.dap_command rest
+  | command.name is "diff"        = ~diff_command rest
   | command.name is "eval"        = ~eval_command rest
   | command.name is "explain"     = ~explain_command rest
   | command.name is "fmt"         = ~fmt_command rest
@@ -72,7 +76,9 @@ run args =
   | command.name is "lift"        = ~lift_command rest
   | command.name is "migrate"     = ~migrate_command rest
   | command.name is "new"         = ~new_command rest
+  | command.name is "refactor"    = ~refactor_command rest
   | command.name is "repl"        = ~repl_command rest
+  | command.name is "semver"      = ~semver_command rest
   | command.name is "sig"         = ~sig_command rest
   | command.name is "ts"          = ~ts_command rest
   | command.name is "watch"       = ~watch_command rest
@@ -167,7 +173,7 @@ pub(crate) data State
     id   &'static str
 ```
 
-`COMMANDS` is the surface: seventeen entries, in the order the usage prints them.
+`COMMANDS` is the surface: twenty-one entries, in the order the usage prints them.
 
 ```voltaic
 pub(crate) const COMMANDS : &[Command] = &[Command {
@@ -185,6 +191,10 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
 }, Command {
   name = "dap",
   summary = "a Debug Adapter Protocol proxy in front of lldb-dap, with breakpoints and stack frames on .vlt lines; --adapter",
+  state = State.Ready,
+}, Command {
+  name = "diff",
+  summary = "--semantic <base>: per definition of the files changed since a git revision, unchanged (text moved, hash held), renamed, changed, added, removed or api; --json",
   state = State.Ready,
 }, Command {
   name = "eval",
@@ -219,8 +229,16 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   summary = "create a Voltaic project in an empty directory: Cargo.toml, build.rs and a literate src/app.vlt.md with its tests; --plain writes src/app.vlt; --json",
   state = State.Ready,
 }, Command {
+  name = "refactor",
+  summary = "rename a name or reorder definitions, writing only when the generated Rust is proven identical up to the rename; --dry-run, --json",
+  state = State.Ready,
+}, Command {
   name = "repl",
   summary = "an interactive session: every input is compiled and run, and earlier definitions stay in scope",
+  state = State.Ready,
+}, Command {
+  name = "semver",
+  summary = "the smallest version bump two versions of a crate's interface files allow; --base <rev>, --check <bump>, --json",
   state = State.Ready,
 }, Command {
   name = "sig",
@@ -250,8 +268,8 @@ test "every command has a summary"
     Some command = it.next () else break
     assert (not command.summary.is_empty!) "{command.name} has no summary"
 
-test "the surface has seventeen entries"
-  assert_eq COMMANDS.len! 18 "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 added `lean` and Industrial/voltaic#500 removed it, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37), §8.10 adds `eval` and `repl` (Industrial/voltaic#40), §8.11 adds `hash` (Industrial/voltaic#55), §8.12 adds `explain` (Industrial/voltaic#50), docs/TYPESCRIPT.md adds `ts` (Industrial/voltaic#56), `voltaic dap` adds `dap` (Industrial/voltaic#43) and §8.13 adds `lift` (Industrial/voltaic#57); adding a nineteenth is a decision, not a patch"
+test "the surface has twenty-one entries"
+  assert_eq COMMANDS.len! 21 "doc 01 §27 listed six commands, doc 86 §8.1 adds `sig`, §8.5 adds `gen`, v4 adds `cargo-check`, Industrial/voltaic#65 added `lean` and Industrial/voltaic#500 removed it, §8.8 adds `migrate` (Industrial/voltaic#35), §8.9 adds `new` (Industrial/voltaic#37), §8.10 adds `eval` and `repl` (Industrial/voltaic#40), §8.11 adds `hash` (Industrial/voltaic#55), §8.12 adds `explain` (Industrial/voltaic#50), docs/TYPESCRIPT.md adds `ts` (Industrial/voltaic#56), `voltaic dap` adds `dap` (Industrial/voltaic#43) §8.13 adds `lift` (Industrial/voltaic#57), and doc 143 §2.2 and §4.2 add `semver`, `refactor` and `diff` (Industrial/voltaic#531, #534); adding a twenty-second is a decision, not a patch"
 ```
 
 `lookup` finds the command an argument selects.
@@ -272,7 +290,7 @@ test "an unknown argument selects nothing"
   assert $ (lookup "").is_none!
 
 test "no two commands claim the same argument"
-  mut it = ["build", "cargo-check", "check", "eval", "dap", "explain", "fmt", "gen", "hash", "lift", "migrate", "new", "repl", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
+  mut it = ["build", "cargo-check", "check", "diff", "eval", "dap", "explain", "fmt", "gen", "hash", "lift", "migrate", "new", "refactor", "repl", "semver", "sig", "ts", "watch", "--version", "-V", "--help", "-h", "help"].into_iter ()
   loop
     Some arg = it.next () else break
     claimants = (COMMANDS.iter!.filter (c -> c.matches arg)).count!
@@ -316,7 +334,7 @@ test "no command advertises a plan"
 test "fits on one screen"
   text  = usage!
   lines = text.lines!.count!
-  assert (lines <= 24) "usage is {lines} lines, which no longer fits a terminal"
+  assert (lines <= 27) "usage is {lines} lines, which no longer fits a terminal"
 
 test "names cargo as the owner of everything else"
   text = usage!
@@ -336,6 +354,9 @@ synopsis name =
   | name == "eval"        = return "<expression> [--load <file>] [--session <name>] [--json]"
   | name == "watch"       = return "<path> [--plain]"
   | name == "check"       = return "[flags] [--watch] [--hints par] [--json] <path>"
+  | name == "semver"      = return "<old-dir> <new-dir> | --base <rev> <dir> [--check <bump>] [--json]"
+  | name == "refactor"    = return "rename <path>:<line>:<column> <new> | reorder <file> <name>... [--dry-run] [--json]"
+  | name == "diff"        = return "--semantic <base> [<path>...] [--json]"
   "[flags] <path>..."
 
 pub(crate) command_help : &Command -> String

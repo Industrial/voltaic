@@ -1,0 +1,5 @@
+exit: success
+major  contract changed: a.vlt.md: clamp requires
+  was nothing
+  now n <= 10
+verdict: major

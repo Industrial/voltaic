@@ -1,0 +1,5 @@
+exit: success
+minor  requires dropped or ensures added: a.vlt.md: clamp requires
+  was n <= 10
+  now nothing
+verdict: minor

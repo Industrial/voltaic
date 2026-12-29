@@ -1,0 +1,2 @@
+exit: failure
+error: a.vlt.md is interface 1.0 on one side and 2.0 on the other; there is no comparison across a migration, so regenerate both with this voltaic (`voltaic semver --base`)

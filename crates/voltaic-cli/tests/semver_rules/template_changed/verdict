@@ -1,0 +1,3 @@
+exit: success
+patch  template source changed: a.vlt.md: templates
+verdict: patch

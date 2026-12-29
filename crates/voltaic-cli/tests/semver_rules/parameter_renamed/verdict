@@ -1,0 +1,5 @@
+exit: success
+none   parameter renamed only: a.vlt.md: size
+  was String -> usize @ text shared
+  now String -> usize @ words shared
+verdict: none, no release needed

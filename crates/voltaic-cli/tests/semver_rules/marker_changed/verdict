@@ -1,0 +1,4 @@
+exit: success
+major  `@lazy`, `@export` or `macro` changed: a.vlt.md: table
+  now @lazy
+verdict: major

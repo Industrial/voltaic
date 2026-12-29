@@ -102,6 +102,7 @@ Section `diagnostic-codes` of the Voltaic language reference: every code Voltaic
 | `VLT0714` | rename generated |
 | `VLT0715` | rename collision |
 | `VLT0716` | rename unreachable |
+| `VLT0712` | refactor certificate |
 | `VLT0191` | debug map missing |
 | `VLT0192` | debug line unmapped |
 | `VLT0193` | debug adapter missing |

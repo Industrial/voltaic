@@ -59,6 +59,9 @@ voltaic-lattice.workspace = true
 # Industrial/voltaic#57: `voltaic lift`.
 voltaic-lift.workspace = true
 voltaic-lexer.workspace = true
+# Industrial/voltaic#534: `voltaic refactor rename` makes the language server's rename,
+# through the same `uses_at` (doc 143 §4.4).
+voltaic-lsp.workspace = true
 voltaic-parser.workspace = true
 # Industrial/voltaic#56: `voltaic ts`.
 voltaic-ts.workspace = true

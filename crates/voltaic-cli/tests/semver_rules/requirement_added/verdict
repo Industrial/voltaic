@@ -1,0 +1,4 @@
+exit: success
+major  class requirement added: a.vlt.md: Shape.name
+  now &self -> String
+verdict: major

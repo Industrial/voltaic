@@ -1,0 +1,5 @@
+exit: success
+patch  hash moved: a.vlt.md: peek
+  was vh1:1111
+  now vh1:2222
+verdict: patch

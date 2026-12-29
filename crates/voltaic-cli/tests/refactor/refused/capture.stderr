@@ -1,0 +1,1 @@
+error[VLT0712]: the refactoring changed the generated Rust beyond the substitution, so nothing was written: a.vlt.md: the rename of `n` to `x` could capture a use: `x` already appears in the Rust before it

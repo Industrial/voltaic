@@ -99,6 +99,15 @@ fn committed_sidecars() -> Vec<PathBuf> {
   found
 }
 
+/// Directories of sidecars that are frozen on purpose, each with its reason.
+///
+/// `crates/voltaic-cli/tests/semver_rules/`: every row is a hand-written pair of
+/// interface files, an old and a new version of one crate's published facts
+/// (Industrial/voltaic#531, doc 143 §2.1). There is no source behind either
+/// side, and there must not be: the fixture is the interface file itself,
+/// including 4.0 line kinds no 3.x source can produce yet.
+const FROZEN: &[&str] = &["crates/voltaic-cli/tests/semver_rules"];
+
 fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
   let Ok(entries) = std::fs::read_dir(dir) else {
     return;
@@ -109,6 +118,9 @@ fn walk_sidecars(dir: &Path, into: &mut Vec<PathBuf>) {
     let name = name.to_string_lossy();
     if path.is_dir() {
       if name.starts_with('.') || name == "target" || name == "node_modules" {
+        continue;
+      }
+      if FROZEN.iter().any(|f| path == repo_root().join(f)) {
         continue;
       }
       walk_sidecars(&path, into);
