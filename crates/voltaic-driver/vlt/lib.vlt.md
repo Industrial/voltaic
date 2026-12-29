@@ -14,10 +14,10 @@ The modules fall into groups:
   a hook for it.
 - **Building.** [`compile_dir`](compile_dir.vlt.md), [`compile_tree`](compile_tree.vlt.md)
   and [`cache`](cache.vlt.md).
-- **Checking.** [`check`](check.vlt.md), [`remap`](remap.vlt.md),
+- **Checking.** [`check`](check.vlt.md), [`skip`](skip.vlt.md), [`remap`](remap.vlt.md),
   [`lint`](lint.vlt.md) and [`judge`](judge.vlt.md).
 - **Across files.** [`resolve`](resolve.vlt.md), [`dependency`](dependency.vlt.md),
-  [`publish`](publish.vlt.md) and [`names`](names.vlt.md).
+  [`publish`](publish.vlt.md), [`interface`](interface.vlt.md) and [`names`](names.vlt.md).
 - **Tools.** [`migrate`](migrate.vlt.md) with [`classify`](classify.vlt.md) and
   [`respell`](respell.vlt.md), [`hash`](hash.vlt.md), [`provide`](provide.vlt.md),
   [`kani`](kani.vlt.md) and [`python`](python.vlt.md).
@@ -69,6 +69,8 @@ module macro_names
 module literate
 module alpha
 module hash
+module interface
+module skip
 module lowering
 module names
 module nested
@@ -109,7 +111,7 @@ module wrapped
 pub import annotate.{Analysis, Unresolved, analyse, analyse_at, analyse_with, annotate, refusals, settle_members, settle_members_at}
 pub import borrow::implicit_marks
 pub import cache.{CacheReporter, Fingerprint, Silent}
-pub import check.{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, cargo_project, check, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}
+pub import check.{CARGO_CHECK_VARIABLE, CheckOutcome, Provisional, RustcPass, cargo_project, check, check_skipping, confirmed, diagnose, is_provisional, provisional, rustc_path, standing}
 pub import classify.{COMPOSITION, Class, Finding, KEPT_AS_WRITTEN, Marker, Tally, Verdict, classify, classify_code, code_only, markers}
 pub import compile_dir.{Compiled, compile_dir, compile_dir_with, compile_included_with}
 pub import compile_tree.{Artifact, Emitted, GEN_CACHE_VARIABLE, GenCache, compile_tree, differs, emit_file, emit_file_beside, emit_file_cached, emit_file_with, gen_cache_dir, map_beside, orphan_sidecars, orphans, prune, vlt_tree, write_changed}
@@ -117,6 +119,7 @@ pub import dependency.{Locked, RUSTDOC_FORMAT, dependency_signatures, imported_p
 pub import discharge.{Edits, propagation_edits}
 pub import fold::fold_dollars
 pub import hash.{DefinitionHash, HASH_TAG, Normalised, hash_file, hash_files, hash_sidecar_path, hash_sidecar_text, hash_source, normalise, normalise_at}
+pub import interface.{complete_interface, interface_paths, interface_refusals, interface_text, interface_warnings}
 pub import json_schema.{json_builtin, read_json_schema}
 pub import judge.{judge, judgements}
 pub import kani.{KANI_BOUND, kani}
@@ -151,6 +154,7 @@ pub import resolve.{publishes_sidecars, upstream, upstream_requirements, upstrea
 pub import respell.{relowered, respell}
 pub import schema.{Column, Enumeration, Schema, SchemaError, Table, parse_schema}
 pub import scope.{ShadowReading, field_reads, field_shadows, reassign, typo_bindings}
+pub import skip.{NO_SKIP_VARIABLE, SKIP_ENVIRONMENT, SKIP_STORE_VARIABLE, Skip, is_recorded, record, rust_tokens, skip_key, skip_store}
 pub import specialise::specialise
 pub import unheader.{Header, Kept, Spread, headers, unheader}
 pub import unread::unread_listing

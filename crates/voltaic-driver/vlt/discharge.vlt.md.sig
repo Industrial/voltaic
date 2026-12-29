@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 discharge : &mut Program -> &Declarations -> &Store -> &Outcome -> Vec<Unresolved> ! mut found @ program owned, declared owned, store owned, outcome owned
 refusal : Span -> Code -> String -> Unresolved @ span owned, code owned, shown owned
 STD_FAILS : &[&str]
@@ -79,3 +80,19 @@ Propagation.bound field
 Propagation.found field
 Edits.marks field
 Edits.drops field
+hash vh1:5272541da86eb682b47185e2007db934370591e1965df2ce9e839e0d1f8561b0 Plan
+hash vh1:77bc038724f58b62191d8417986e88d0412413ab4230807eed0b32a74fbdc6de discharge
+hash vh1:cb078181524ab8a9e04e8fa2065f0a65bab939b32e6622a30f93c009cf585772 discharge_site
+hash vh1:849b530c4e5b2a7d6ad6f4f8acd753e4271daf4aec045cf7f4fc2594063d1be8 Propagation
+hash vh1:f749d66797b3097de24f79fd7d2894f38969e487d209f0e377d5322259c8ebc2 propagate
+hash vh1:55b960e6718ff4acb126b0381372d4da6ad93a637f2df0355685979643a53a6c opted_in
+hash vh1:1abc37d946eb0783a64363cf0f79d3b38ae9686cb8062e40ad4dba2704314494 unsigned_free
+hash vh1:628ac24a6cc5b0b3d0eccae21946946dfd9775a88d199d1c5ed176a1fd37cef5 unarmed
+hash vh1:b790cf2fc4dce3e26dc948866b6ad38072139c591201575a24269ce6a831c676 propagate_site
+hash vh1:40c45907085f6df9b58553a14dd60e577678d35de2da2f189ba67d8ab5208ed0 skips
+hash vh1:ab2998b13440e7cd856ffa2dfa95e2a68be23cfdca1ed6df3e9a898087bdecea Edits
+hash vh1:1d90ce6e07b4343883c3f92c621137822476b83c44ed4a465c60c1225dd55304 propagation_edits
+hash vh1:45cd43dbfc9cbf1aef14e10528d3f8de0cb3e2c64b25620d90842654eb6afd45 AMBIGUOUS_MESSAGE
+hash vh1:4020dd5370b46e3284450a3f79aac552eb2550afd685155347b8d9eb97cc20cf AMBIGUOUS_HELP
+hash vh1:d73f3661f33ef76def60825ec54e2e3e064422f2e858647c440194b3ec203dd8 ambiguous
+hash vh1:0a516b69ffc162654105bd4fd5bcd3b90354bf5a9218f3688864559497ab24b9 cover_source

@@ -34,8 +34,8 @@ cancels the running cycle and marks the file dirty; on the next quiet tick a new
 begins. Every tick advances the current cycle.
 
 ```voltaic
-pub(crate) check_watch : &Path -> bool -> Result () String
-check_watch input plain =
+pub(crate) check_watch : &Path -> bool -> voltaic_driver::Skip -> Result () String
+check_watch input plain skip =
   target      = (Target::resolve input)?
   debounce    = Duration::from_millis $ debounce_ms ()
   channel     = mpsc::channel ()
@@ -65,7 +65,7 @@ check_watch input plain =
         dirty := false
     | received is Err (RecvTimeoutError::Disconnected) =
       break
-    cycle.advance debounce plain
+    cycle.advance debounce plain skip
   Ok ()
 
 pub(crate) debounce_ms : u64
@@ -77,12 +77,14 @@ test "the debounce is about three hundred milliseconds"
 
 A `Cycle` is one save's check: when it began, the provisional findings, the pass
 waiting for its debounce, and the rustc pass running. `advance` starts rustc once the
-debounce has passed, and when rustc answers prints its verdict with the provisional
-findings it confirmed. `Cycle::begin` reads the file, runs and prints the provisional
+debounce has passed, unless nothing rustc reads has changed since its last clean run on
+the file ([#538](<../../../docs/143 - The Workspace and the Freeze.md#5-538--skipping-rustc>)),
+and when rustc answers prints its verdict with the provisional findings it confirmed. `Cycle::begin` reads the file, runs and prints the provisional
 pass, and keeps it for rustc unless it is final.
 
 ```voltaic
 data Cycle
+  path    PathBuf
   saved   Instant
   lattice (Vec Diagnostic)
   pending (Option Provisional)
@@ -95,12 +97,20 @@ data Cycle
     pending := None
     ()
 
-  advance : &mut Self -> Duration -> bool -> ()
-  advance debounce plain =
+  advance : &mut Self -> Duration -> bool -> voltaic_driver::Skip -> ()
+  advance debounce plain skip =
     | pending.is_some () && saved.elapsed () >= debounce =
       Some pass = pending.take () else return ()
-      | RustcPass::start_warm pass is Ok started    = running := Some started
-      | RustcPass::start_warm pass is Err complaint = eprintln! \-> "{complaint}"
+      key =
+        | skip == voltaic_driver::Skip::Never = None
+        | _                                   = pass.skip_key true
+      | skip == voltaic_driver::Skip::Allowed && key.as_deref ().is_some_and (\k -> voltaic_driver::is_recorded (&path) k) =
+        elapsed = saved.elapsed ().as_millis ()
+        eprintln! \-> "rustc: clean, reused: nothing it reads has changed since its last clean run ({elapsed} ms)"
+        return ()
+      outcome = RustcPass::start_warm pass
+      | outcome is Ok started    = running := Some (started.with_key key)
+      | outcome is Err complaint = eprintln! \-> "{complaint}"
       return ()
     Some running_local = running.as_mut () else return ()
     Some verdict = running_local.poll () else return ()
@@ -125,6 +135,7 @@ Cycle::begin input plain =
   | read is Err e =
     eprintln! \-> "error: cannot read {shown}: {e}"
     return Cycle {
+      path = input.to_path_buf (),
       saved,
       lattice = Vec::new (),
       pending = None,
@@ -145,6 +156,7 @@ Cycle::begin input plain =
     | pass.is_final () = None
     | _                = Some pass
   Cycle {
+    path = input.to_path_buf (),
     saved,
     lattice,
     pending,

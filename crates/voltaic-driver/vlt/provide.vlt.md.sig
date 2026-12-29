@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 is_provide : &Trivia -> bool @ t shared
 is_derive : &Trivia -> bool @ t shared
 is_schema : &Path -> bool @ path shared
@@ -29,3 +30,14 @@ fn_shape : &voltaic_ast::FnDecl -> String @ f shared
 provided_by : &Path -> Vec<PathBuf> ! io + mut depth + mut quoted @ source owned
 Provision.path field
 Provision.mappings field
+hash vh1:f4c158f6617df17aa7bdd381d83878d8ca98917f5d7b2748ae6411b219c654c7 Provision
+hash vh1:d7505329e55ac24558f3f8ec10bac3ee0d4720c124fa4784a19bb434081976cd is_provide
+hash vh1:3f6a350d7f80644144d062f7b8470be4d6153fe62acf1bbfe2f0a2bed443fa05 is_schema
+hash vh1:d8bf17845733437b5a0b5da6d8c7e07147caa239735edb82d401b59e5eb28a2c provision_of
+hash vh1:c141693a9a7ecfb766076f514c4e02de4121c10e69ca81bd2cf1c8d57cbe1085 provide
+hash vh1:f585cbbf3ca6ce1bcb835842dc5786426b4a225fbe106cc3147b0598ab16b41f migrations
+hash vh1:f7399981ee2fcf990c4f30380f08d887678585c40106efe6c27e2343315fde74 resolved
+hash vh1:59ccc89e8caa99d0d4d1293b2014378763f8651f7520cbb20fb3f1e521856486 provided_paths
+hash vh1:7b00c1061387942c5a2f90c423b040e5a09305330c166373f9c6d497e82b07b3 watched_by
+hash vh1:94b50f93fb929d96548a35e978e5aa9e331930222c43b5789d8299cfa4080c9c module_listing
+hash vh1:db8cc0c51c6d85fa9d5c2aa9df6757b982ecb64ca5335b86eccaf438a2150adb provided_by

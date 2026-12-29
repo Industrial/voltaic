@@ -19,6 +19,7 @@ include = [
   "src/**/*.rs",
   "vlt/**/*.vlt",
   "vlt/**/*.vlt.md",
+  "vlt/**/*.sig",
   "template/**",
   "scaffold/**",
   "README.md",

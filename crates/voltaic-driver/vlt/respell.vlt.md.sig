@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 respell : &str -> String ! mut at + mut colon + mut depth + mut ds + mut end + mut eq + mut i + mut inside + mut j + mut ls + mut start + mut t + mut typed + diverge @ source shared
 attributes_respelled : &str -> String ! mut inside @ source shared
 attribute_line : &str -> Option<String> ! none @ line shared
@@ -37,3 +38,12 @@ ends_line : &Token -> bool @ token shared
 line_end : &[Token] -> usize -> usize ! mut j + diverge @ tokens shared, from shared
 is_else_spelling : &[Token] -> usize -> bool @ tokens shared, i shared
 else_edits : &[Token] -> usize -> Vec<(usize, usize, String)> ! mut eq + mut j + mut start + diverge @ tokens shared, i shared
+hash vh1:2994771034fd3c80c14701422242daa0476f7df94b8c76ff240c5bd83283f3af respell
+hash vh1:96cc57b9ec942a47844331f873a32069f6f2982d12e2cc53c533019d198f085d reads_in_place
+hash vh1:62e1178c6968b1dd3f8fed5e3afb2a14b6c11e397a70fe1944b085268420f7af closed
+hash vh1:2a521f93217935ef321e9720ba1ddfbd60a0ac83b2f21bb241b7c3c00e2d5a0f hole_tokens
+hash vh1:1e25f7e903f8431c186c53d7fa697e62da33dd304ae17464b4fd0f4089083df7 relowered
+hash vh1:071d26c2d0bcf1d5dbaaa80ac5071338d187f223bc5a57079f677354620204e2 names
+hash vh1:f9698c455be8586fa58c21833c84db109017508e9f12d4c3c63040433cea8517 opens_statement
+hash vh1:2eb12e70516ae6ec5646cc1ed7858b02cf0e8e70bdac2499c26a084ef2b85ec6 ends_line
+hash vh1:9e6b0138c2c00273d9bc9044300bd0a0bdbda6e3b9e5267e79661f1b5ece290c line_end

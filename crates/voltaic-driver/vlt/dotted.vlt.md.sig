@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 resolve_dotted : &mut Program -> &Path -> Vec<Unresolved> ! io + mut file + mut last + mut rest + diverge @ program shared, from owned
 dotted_in : &mut [Item] -> &[String] -> &[String] -> &FileNames -> &RefCell<bool> -> bool -> Vec<Unresolved> ! diverge @ items shared, modules shared, types shared, file shared, legacy shared, detect owned
 gather : &[Item] -> &mut FileNames -> () ! mut file + mut last + mut rest + diverge @ items shared, file shared
@@ -50,3 +51,15 @@ FileNames.members field
 FileNames.root field
 FileNames.contextless field
 FileNames.legacy field
+Reach.Modules variant 0
+Reach.Member variant 0
+Reach.Closed variant 0
+Head.Module variant 0
+Head.Type variant 0
+Head.Value variant 0
+hash vh1:64ec843e60994979dfd6bc784ac8c2670e0c72cab88aadcfd8ec42467b0cd2e8 Reach
+hash vh1:61e1a291aabc51ff484acd0fbe20c5b7a921f52baab64b9dbfb670c93e51e445 Head
+hash vh1:5436fea4de544223ce74574a101f3be1894953490ded8f09868e4f1b656efb61 DotScope
+hash vh1:cd8584db7ce3538c5632a0facedbfd95bb6f3d87459e524473f44da5dcacbcfd resolve_dotted
+hash vh1:e949a61062b339f3de28816fa104eed4735698c417caa8f14a4b34ff3b194063 dotted_site
+hash vh1:cb448b1af7ea710e27b43cc54f3aa0b461e13c2ca5efa4d19e2bcb1a727c6d99 let_names

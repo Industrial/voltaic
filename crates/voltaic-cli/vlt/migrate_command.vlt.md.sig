@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 migrate_command : &[String] -> Result<(), String> ! fail String + io + mut at + mut dry_run + mut from + mut headers + mut imports + mut interpolation + mut json + mut last + mut left + mut members + mut only + mut original + mut propagate + mut receivers + mut respell_it + mut review + mut simplify + mut strict + mut upto + mut wants_only + mut wants_original + mut wants_review + mut wants_until + mut written + diverge @ args shared
 checked : &Path -> &Verdict -> String @ path shared, verdict shared
 file_json : &str -> &Verdict -> Map<String, Value> @ shown shared, verdict shared
@@ -71,3 +72,21 @@ MigrateArgs.original field
 MigrateArgs.json field
 MigrateArgs.only field
 MigrateArgs.upto field
+hash vh1:67eb55047cab106c05dacc1f1b4b1d1cc887fc0ae6bc9ec32e9b91a270222368 REMOVED_IN
+hash vh1:c95c0bd97f12308446f96407b306b3ae15aa1d947e1ad39cd0830260d420aed0 MigrateArgs
+hash vh1:2155b2f13c2f78fd04ca9594418334e16186b10ebdfb010caeb930ea3da8ceba migrate_command
+hash vh1:b7b8db6e5291e9f07a90744b8a195c1b2e046840a1112392e20a5b63a7b08950 checked
+hash vh1:662915f8f865e5de613b210a0a318c524ce96611cf9367467ad1e6060674cab0 RELOWERED
+hash vh1:a6c89a1a2b12265544012832fe8b864e596981de4a431d14a0271c41d758a50d rewritten
+hash vh1:7ffa7e09150226385527bd1079b948ace099b69827592ff1e0be2c31d22eae05 unheader_one
+hash vh1:ca5d8e56ece01bf3a8e339f6e81093ce47cdef9e5ea71c3a167fc081251fa591 spliced
+hash vh1:c7bad8a3e9b82b1c84dcafdcfefd9c3c4f717666f6f25708487a6bb0df25f777 compared
+hash vh1:e4adf912c17395cf9c230e0a96a34755c91b01c8bc6e4c0e2890b256cca621f9 judged
+hash vh1:571c9989389135a3e945a5da88dab4bde8b8599c747b64edc43806bf495cd820 settled
+hash vh1:f6a8ee49360e8bdae651170f1ef84a58ca46b903edca366348d6a082fa35c041 recorded_beside
+hash vh1:aaaeb5bd8544b38d5d101825ce70360b01a18d317d404eccee68b2cd0d5704a7 replace
+hash vh1:e44a1d62560964fdd98a68152f9261026caace0d73e703bb957bff93429009ee sources
+hash vh1:6e6122c50981afc7d1c70641506d145daaa2270e47cf9a8865257fc10beb2b14 crossed
+hash vh1:8734cc71a68b6cdb556328cd5bda53d769d6580150a3a96effc7374d7b150681 is_source
+hash vh1:45ebac1328b9e345b6a3e9c1e8708cc5436a58284379780af1fcac482bfc54a2 sdx_note
+hash vh1:15da4ba0b648d984cf9e2f2e432e1a05fa6270455238ec73194b69260250195b parse_migrate_args

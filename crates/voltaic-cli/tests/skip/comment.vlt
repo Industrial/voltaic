@@ -1,0 +1,7 @@
+-- a comment that says something else entirely
+
+main : ()
+main =
+  x = 1
+  -- and one more
+  print "{x}"

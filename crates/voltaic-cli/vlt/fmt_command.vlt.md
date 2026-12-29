@@ -16,14 +16,20 @@ import crate::run::usage
 
 `check_command` takes `build`'s flags, refuses the two that only `build` means, and
 hands `--watch` to [`check_watch`](check_watch.vlt.md). Otherwise it runs the driver's
-check once and reports, as a JSON document with `--json`. `report` prints the
-diagnostics, and fails when any is fatal.
+check once and reports, as a JSON document with `--json`. rustc is skipped when nothing it
+reads has changed since its last clean run on the file (#538): `--no-skip` always runs it,
+`--verify-skip` runs it on a hit too and fails if it disagrees, and `--explain-skip` says
+on stderr whether it ran. `report` prints the diagnostics, and fails when any is fatal.
 
 ```voltaic
+pub(crate) const SKIP_FLAGS : &[&str] = &["--watch", "--no-skip", "--verify-skip", "--explain-skip"]
+
 pub(crate) check_command : &[String] -> Result () String
 check_command args =
   watching          = args.iter ().any (== "--watch")
-  rest : Vec String = (args.iter ().filter (\a -> a.as_str () != "--watch")).cloned ().collect ()
+  explain           = args.iter ().any (== "--explain-skip")
+  skip              = skip_of args
+  rest : Vec String = (args.iter ().filter (\a -> !SKIP_FLAGS.contains (&a.as_str ()))).cloned ().collect ()
   parsed            = parse_build_args $ &rest
   | parsed.verifiable =
     return Err $ String::from "error: `--verifiable` is a `build` flag; `check` compiles the default lowering"
@@ -32,19 +38,28 @@ check_command args =
     return Err $ String::from "error: `--kani` is a `build` flag; `check` compiles the default output"
 
   | watching =
-    return crate::check_watch::check_watch (&parsed.input) parsed.plain
+    return crate::check_watch::check_watch (&parsed.input) parsed.plain skip
 
   | crate::migrate_command::sdx_note (&parsed.input) is Some note = return Err note
   shown  = parsed.input.display ().to_string ()
   raw    = (std::fs::read_to_string $ &parsed.input).map_err (\e -> format! \-> "error: cannot read {shown}: {e}")
   source = voltaic_driver::voltaic_text (&parsed.input) raw
 
-  outcome = voltaic_driver::check (&parsed.input) (&source)
+  checked = (voltaic_driver::check_skipping (&parsed.input) (&source) skip)?
+  outcome = checked.0
+  | explain && checked.1  = eprintln! \-> "rustc: skipped, nothing it reads has changed since its last clean run"
+  | explain && !checked.1 = eprintln! \-> "rustc: ran"
   | parsed.json =
     crate::diagnostics_json::show $ &crate::diagnostics_json::document (&outcome.diagnostics)
     | outcome.failed = return Err $ String::new ()
     return Ok ()
   ~report (&outcome) parsed.plain
+
+pub(crate) skip_of : &[String] -> voltaic_driver::Skip
+skip_of args =
+  | args.iter ().any (== "--no-skip")     = voltaic_driver::Skip::Never
+  | args.iter ().any (== "--verify-skip") = voltaic_driver::Skip::Verified
+  | _                                     = voltaic_driver::Skip::from_env ()
 
 pub(crate) report : &CheckOutcome -> bool -> Result () String
 report outcome plain =

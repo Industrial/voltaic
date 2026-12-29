@@ -136,6 +136,12 @@ no warning anywhere. An `include` switches cargo from the git listing to a
 filesystem walk, which does see the generated tree — and its `src/**/*.rs` glob
 also leaves the `.rs.map` source maps behind, which is what you want.
 
+Every manifest's `include` also lists `vlt/**/*.sig`: a crate's interface files
+(`docs/INTERFACE.md`) are what a downstream build reads for its types, instances
+and templates, so a package without them builds but cannot be imported from
+Voltaic (#529). `publish_metadata.rs` checks the key, and the script below checks
+the archive.
+
 Two things guard it, because a manifest key that must not be removed and has no
 gate on it will eventually be removed:
 

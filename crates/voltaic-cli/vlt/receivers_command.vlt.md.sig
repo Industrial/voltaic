@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 receivers_command : &[PathBuf] -> bool -> Result<(), String> ! fail String + io + mut at + mut by_ref + mut c + mut changed + mut chosen + mut colon + mut count + mut depth + mut e + mut end + mut f + mut g + mut h + mut i + mut in_class + mut item + mut j + mut k + mut level + mut moved + mut n + mut plain_field + mut recv + mut run + mut selfs + mut skip + mut start + mut top + mut used + diverge @ files shared, dry_run shared
 receivers_one : &PathBuf -> &str -> bool -> Result<(usize, Vec<String>), String> ! fail String + io + mut at + mut by_ref + mut c + mut chosen + mut colon + mut count + mut depth + mut e + mut end + mut f + mut g + mut h + mut i + mut in_class + mut item + mut j + mut k + mut level + mut n + mut plain_field + mut recv + mut selfs + mut skip + mut start + mut top + mut used + diverge @ path shared, source shared, dry_run shared
 remaining : &PathBuf -> bool -> Result<usize, String> ! fail String + io + mut c + mut colon + mut depth + mut e + mut i + mut in_class + diverge @ path shared, dry_run shared
@@ -30,3 +31,5 @@ Sig.chunks field
 Sig.recv field
 Sig.by_ref field
 Sig.odd field
+hash vh1:184d447a41d8ea6098ad5fd0e872711b9f013b856dfb200de475ec541452f6c1 receivers_command
+hash vh1:db32c2fbb989333e98b5af52a2c77e49ec259729dd6162a321ab59f1b7b33254 ident_is

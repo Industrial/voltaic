@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 transpile : &Path -> &str -> Result<String, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ path owned, text owned
 transpile_admitting : &[voltaic_diag::Code] -> &Path -> &str -> Result<String, Vec<Diagnostic>> ! fail Vec<Diagnostic> @ admitted shared, path owned, text owned
 passed : Gate -> bool @ it shared
@@ -74,3 +75,37 @@ Gate.reason field
 Gate.passed method
 Gate.original_unreadable method
 Gate.explain method
+Side.Original variant 0
+Side.Migrated variant 0
+Gate.Identical variant 0
+Gate.Differs variant 3
+Gate.Unreadable variant 2
+Gate.Refused variant 1
+hash vh1:150fe32ace596bf3e1aa6b471c6dc2a57f1150e5f72cb47ced3b7921a61d2801 transpile
+hash vh1:62d662e8cd15f803b08b64bca1b3b54b1a03a8b14e0c657fee0420e4163aee42 transpile_admitting
+hash vh1:11df09033e188e1aee0715fdd8a9f594542f2adb4b15ecba9f0ba49d5a3f5e86 Side
+hash vh1:4c096e75c1cc24a579dc45139766b73adf70e82b9230ded2d1133bbc3e0caffa Gate
+hash vh1:0d55374537fd7fc2a970c45dfcd3c248170dd6b7ba4ac45e4f551428e3cdb972 Gate::passed
+hash vh1:2784222812ad80c8978e68f423392af020df3390985f902f876c5c8118f24682 Gate::original_unreadable
+hash vh1:3ab412a74bda3e3200e020083e9ce6b882d1c7e3220acf012b5bac26a9d7a892 Gate::explain
+hash vh1:3a836046d47eee3214972e0d59ae7b0a4d14cf782a1668daa30d292d0c4586d7 gate
+hash vh1:bf1a626a3f6a86a4c3b6a93e8d4bfbcce6155211963e6f872298da4f49eac8ef gate_with
+hash vh1:cdf7be4cef613aa91c0d5b6b01c46eff74871376a9ae1894eae0301eb3c06543 gate_recorded
+hash vh1:7a5f0e5f6c5b49764bb6a50df6c508bef6088a5236758d7ba8a789a97617a69d gate_recorded_with
+hash vh1:d476b91e5513634376ce3bd1cec077a84f39ffe1983f49664a89ff254f639323 compare_with
+hash vh1:62a6ff2522e467dfd2bcb11c756850d325b1a35b5176922e55edcf70425ea615 normalised
+hash vh1:f142ca537b77484054fb18e60dbd360e8a2396c8e8732776fac207ee5c5f0d0a compare
+hash vh1:99365f8d88a34f0cdbc03aaac27b1e6cd3235967da379b36b4cce6649b5df683 first_difference
+hash vh1:4fa91c449a181cad0db041e873f3b4d8d4b1ef868c9c7ef36b2898f5eb44327b gate_alpha
+hash vh1:9ef5c8f48e780010fea02b44fda4309641b29ac05727886b43dddb95de3c066d transpiled
+hash vh1:bdbef82d1d1d20fc25b07cf67720358bc07b645beebf00e8afeb290df6bb7415 transpiled_admitting
+hash vh1:08c372f2744e7ec50fbd568d2cf7101ef5d7e58cc10fded65ad215aae2210903 alpha_identical
+hash vh1:c9847b3775418e221db31c660884dabcbc1c8a78d2904ed9758a779b2dbcd4f2 alpha_renamed
+hash vh1:45fe91336db437f824d6a0ef7c4566881c1bcd67d56a50347a21f9e79f0def3e code_tokens
+hash vh1:8278176b665da8e6af841146dd7ff73201acee4c6d72c12c3883a65b53951cad rust_tokens
+hash vh1:f8e6d9a64ab01c8df942dc2403962202f237c0f82216ae3dae4feedbe2517c22 named_difference
+hash vh1:d9c9c191c9520f10df2ea3f29c96c3e13204b140beefe54343ce0aad7dc39a0b item_set
+hash vh1:6a488e432d731cd96f1dba0602d551b43ac215bec38f44eee260042f0e1b00e6 rust_items
+hash vh1:39f06f828b41bbc65dc9b9d19bdd20ffb9bb4bdce844480e5d2401524449c090 bounds_hoisted
+hash vh1:635d577a7ee258f0578be3cfe3e0d05729c17351076351e61b03e480a7de79d2 hoisted
+hash vh1:99ecd9690ec5228e22419c9bc5bb88e6ace2619add4bceb31084717816721d27 apply

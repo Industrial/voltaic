@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 expected : impl Into<String> -> Span -> ParseError @ message shared, span owned
 r#with : Code -> impl Into<String> -> Span -> ParseError @ code owned, message shared, span owned
 with_help : Code -> impl Into<String> -> impl Into<String> -> Span -> ParseError @ code owned, message shared, help shared, span owned
@@ -24,3 +25,22 @@ ParseError.expected method
 ParseError.r#with method
 ParseError.with_help method
 ParseFailure.0 field
+ParseFailure.Lex variant 1
+ParseFailure.Parse variant 1
+hash vh1:957d2fe9d2a5f59cc4a9be0fe3567d5d2c673a9e189e1c65fbe34672d145c2d1 ParseError
+hash vh1:83207afa2f7ac6f2047cc3ee30ae3c54ab74f433a42e1560688ef83f3a24bb8a ParseError::expected
+hash vh1:d6f35c1a576e53f4a51a74a8eeb3f8bfd7f16287925a1390e568723d58fc2893 ParseError::r#with
+hash vh1:b690b6d08543b2ccd0950e149075ed0f0d74e883d389386769975261c0555417 ParseError::with_help
+hash vh1:b8ea8ee7fc3b55645108efffb812139ec12f3518a8a506f103e4c765446a5a99 ParseFailure
+hash vh1:35f7f32a125e67dfdde7915085da16502ee61438168ef225c4e59d169be72f4a MAX_NESTING
+hash vh1:7e0c569f9b929394b3384e6b577ba87d9dc08d2b2bdd49b663d8afad205163cc nesting_depth
+hash vh1:cfffadeb1e9f9acb0c8e91fc4ff6a649738026dc0786e27548cfe256affe9225 reserved_prefix_uses
+hash vh1:0531c16ac17bca4174339f6a5ae1d29d808e1df1cb4f9c7c76ee00ddfceb9ab0 names_self
+hash vh1:74e504dc1eea83ec7a077490dcf8333865e22777edc92be6ec04c745cb466118 retired_self_uses
+hash vh1:d345d44eeb482c7d78c245966ff0753a78eeae59a93f8e30ccd38a93668f122a self_keyworded
+hash vh1:03efcf49bb4224b49c19e4e2486f6ca2a55caf8399fc17705d5e4c1ad5eb0b0e above_bitor
+hash vh1:4800c6efbc64f32693d3e740fdbbdf569aa61bfcabfa76243b7855ff94cc8752 binary_power
+hash vh1:dfc5df298f188a26ae091e0d89b921a222ca0b8484ae629b3037c81d66b53950 PREFIX_POWER
+hash vh1:958aeeef8ec5cd2acbb70c599abf6b087d22c5ef533a605c88e92aa637b0cd10 parse_source_legacy
+hash vh1:a1cbb72ff6948c3e188c98be462796a11d7971331c0f10b47b4af88784f4e7f9 parse_source_accepting_self
+hash vh1:7310f2a5d1e48404288f2af50ac4171109cb221042dfcd95f6f3c70a841bef7b parse_source

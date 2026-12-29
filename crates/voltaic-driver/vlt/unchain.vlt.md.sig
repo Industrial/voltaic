@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 unchain_fn : &mut FnDecl -> () ! mut block + mut current + diverge @ f shared
 unchain_block : &mut Block -> bool -> () ! mut block + mut current + diverge @ block unique, returns_vec shared
 replacement : &Stmt -> bool -> Option<Vec<Stmt>> ! none + mut current + diverge @ stmt shared, at_tail shared
@@ -22,3 +23,4 @@ Stage.check field
 Stage.value field
 Chain.source field
 Chain.stages field
+hash vh1:421889fb6e166367fcec4dfc489d97a51b04b022c80653441b2b2bdc36d7cfce unchain_fn

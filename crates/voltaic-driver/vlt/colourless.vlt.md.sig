@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 split : &mut Program -> &[Inferred] -> Vec<Unresolved> ! mut decl + mut ty + diverge @ program shared, definitions shared
 row_table : &[Inferred] -> Vec<(String, Row)> @ definitions shared
 candidates_of : &Program -> &[Inferred] -> &[(String, Row)] -> Vec<Candidate> @ program shared, definitions shared, rows shared
@@ -44,3 +45,8 @@ Copy.name field
 Copy.asynchronous field
 Copy.decl field
 Copy.needs field
+hash vh1:d376b9730caa33b4b0330853d6f180cd22c8a5f0ff3bc348a63b76bbb02aecf0 SUFFIX
+hash vh1:a2e5d54b60e2496b9e91c50119df39908b9db5d0405a262e546b73e5a526a791 Site
+hash vh1:8c921a8c37b0e130d278edefec90ea900dc9948226dafb9fc8c9b9adc63258e8 Plan
+hash vh1:1a7c3fd5c5fb51c248fad1d2b3e9ce80e4af33d1f46f61fa87331b159b539d59 split
+hash vh1:78736912a70a1cdf200c89ec5e188334bb04f0551b83b994f5097e564ceace95 colour_site

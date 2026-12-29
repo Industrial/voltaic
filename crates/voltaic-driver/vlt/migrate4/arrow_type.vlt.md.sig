@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 arrow_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut depth + mut end + mut i + mut piece + mut ret + diverge @ _path shared, text shared
 arrowed_line : &str -> String ! mut depth + mut end + mut i + mut piece + mut ret + diverge @ line shared
 string_end : &[char] -> usize -> usize ! mut i + diverge @ chars shared, open shared
@@ -18,3 +19,4 @@ Found.end field
 Found.family field
 Found.args field
 Found.ret field
+hash vh1:0e86054922b015c8ea8bd6db3ae21fd005e0efaf9f0c2c65818e9d38a3e2baaf ARROW_TYPE

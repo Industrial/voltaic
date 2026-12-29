@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 resolved : Outcome -> &Ty -> Ty @ it shared, t owned
 contradictions : Outcome -> &Store -> Vec<&Failure> @ it shared, store shared
 is_solved : Outcome -> bool @ it shared
@@ -37,3 +38,17 @@ Outcome.instantiations field
 Outcome.resolved method
 Outcome.contradictions method
 Outcome.is_solved method
+hash vh1:ea6318c9f4a4084ce5f80d478043e90e91a2d5e0ff63a132bfb4e1fe1c306352 MAX_ROUNDS
+hash vh1:535221c4a593c55a9cfa033d9886aa67bbe4ce65c18911d1ca94549f0160e6cc Failure
+hash vh1:e24c343cd160ec77c235ecd79ed2cc43c3d91f6147782ba1e7b86f7d253c9272 Outcome
+hash vh1:c90fe28f716b0acf31c0b45a3eaa4452bd6933cd5a54f955f70ad10a7a927ba3 Outcome::resolved
+hash vh1:ac69a74867231bd23eea34104c795da966e7be349ee85905983ff7a3e4652096 Outcome::contradictions
+hash vh1:f557a44d2e23c7770d619ffafa697f281d81b9d021bed0ee94277ee29929ca66 Outcome::is_solved
+hash vh1:689b22b5bf5dcc3f684acfa992ce13e44d9f503c7267fb5e4ef76a4db24f156a solve
+hash vh1:0d88f99354ba1df096c668546f6bd32ee2666dbeda39d63037690a6dab0ec9fa solve_with
+hash vh1:b3ad3a62e8c7e4b73bbbb9de23a02f652ab307595410f540479ba1204da7fd05 borrowed_numeric
+hash vh1:ae1db0a362c1fad554c19d3545dd7233e63c0b2585ab7191119abb00b14bd8f0 NUMERIC
+hash vh1:28b4221d372af3dc8c13d481f22c115d9ab258554e4376ac6c28c98d372f5829 receiver_owner
+hash vh1:d3b43244506c16f1a4e73a8e6f6213968bb3bdadd3df5b5e65db28392f65b882 owner_of
+hash vh1:3e70c0b1bee51e96e4664d2f8b22ffddb6f36a77ea6aaf7b7b02d369c653ed7b is_contradiction
+hash vh1:f84c529734295fb472455029b887ad1f18eb8d4d1c67eb18f3f4c61fb5e3cafd arrow_of

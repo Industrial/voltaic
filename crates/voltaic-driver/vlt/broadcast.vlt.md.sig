@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 lower : &mut Program -> &Store -> &Outcome -> Vec<Unresolved> @ program shared, store shared, outcome owned
 lower_site : &mut Expr -> &Plan -> () ! mut ? @ e shared, plan shared
 refusal : Span -> String -> String -> Unresolved @ span owned, shown owned, help owned
@@ -21,3 +22,7 @@ var : &str -> Span -> Expr @ text owned, at owned
 name : &str -> Span -> Ident @ text shared, at owned
 Plan.shapes field
 Plan.refused field
+hash vh1:a815570a6acb9ec7548efff6a06575a55b1a102ff4e012d633856ac5b365a457 Found
+hash vh1:401e31d9647ae7dab2ebb912c090b29cfeab80bb87c7bfdff6be6f878d0e9868 Plan
+hash vh1:eba00ceddf57b1e00f09d1a98fde2708fed02ebd98bab9ae2d3c25b3a99636a8 lower
+hash vh1:b979f36dcb8b879e952c2b1e960c3d3e45a6dfb83b5d2377fa6d368cda55f950 lower_site

@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 alias_target : &mut Parser -> &Ident -> Result<String, ParseError> ! fail ParseError + diverge @ p shared, spelling shared
 const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
 value_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
@@ -27,3 +28,24 @@ synonym_params : &mut Parser -> Option<String> ! none + diverge @ p shared
 retired_export : &Parser -> ParseError @ p shared
 visibility : &mut Parser -> Result<Visibility, ParseError> ! fail ParseError + panic + diverge @ p shared
 walk_item_for_tails : &Item -> &mut Vec<ParseError> -> () ! diverge @ item shared, problems shared
+hash vh1:6ad4ed436f32ef456085b93066e59c1ec4d901f03cbd3eb4c51821dba2d29c32 alias_target
+hash vh1:7d464a455ea0f5df94bdd91f205d44370b0bf1346eaad90518eeed27569a5d5d const_decl
+hash vh1:ca86d57a7cc8c6d950dd2c81bac7ae1c9a8f4eceb3164ea9da4aa87fcf934c21 value_decl
+hash vh1:1a896cc1513081c119eb42bc0b05e318567da7da66d19ced81c6e31e4242bf1a binds_a_value
+hash vh1:6012ad5ea1588131c83b59ded0f2befe51b654149b1195bcf621275e8d58368a own_type_class_block
+hash vh1:14944d5d784ee892bd06e5cad3e3c9875fb3ed884f0012e71169e29ea31ac1b3 declares_an_operator
+hash vh1:ae2f7e4d0ac7a7090805affe5ab7698a8b9b9705371da552c5ebb92d8564955e extern_block
+hash vh1:52b9106d6d0d99a74a5ff8aa9b22c85e5b707baa73a4c946cea2a54b1a6c4ce4 import_decl
+hash vh1:2e4a79359e8b3256f4a80350b0eaec83a6551a1d323ec274c15effd30d908109 import_path
+hash vh1:d79f919feff78a4dc0fb28816e46b7c6cfbcffde371d14ef01549505e2bf373a local_test
+hash vh1:201bf1d9c684e1d4113403fb1d72770f9fd0ec075e84d7a42af04264ea0acef7 module_decl
+hash vh1:2d2b9e881f2ad1326ef98c7c1b84e324fde1665243159c718bafb463186663ec operator_decl
+hash vh1:8e48838d070280f33d48a61e8bed2fa251a6f9b8ea94a5d0d766347871a2688e pattern_synonym
+hash vh1:e2387ffd3208e5121cab75c80ec0f0ece62a521317f56e903eff3e3fc80ec4e3 retired_spelling
+hash vh1:cf37768bca7fb961a8724e3b311f698334e911729dd74743ef90a32a529a9c32 rewritten
+hash vh1:44cd301c75f5b945d9076f00fa218c36e0b9ee02e54be95fcc2d9d2b8920943f starts_a_declaration
+hash vh1:cdbadf8899175ad6bebd80273a43871189668ff4ea89749a65a53cca558bd0d3 test_decl
+hash vh1:70d7aeefe077072552ed761a25c782c5a2125f027cfbed557e3d303c45e3bfb4 type_alias
+hash vh1:22a44eb855bbde4432026a04c708da1412ad6bea06d648b6ee65898a1e400461 retired_export
+hash vh1:bf09263430ba5979177990ea65e52c166421a7cbb63c75ee7a1a5b4d660095de visibility
+hash vh1:007c41e6d881f4d797c1ca70611372dc3d6ef690c79710184d792ee9dd3190e9 walk_item_for_tails

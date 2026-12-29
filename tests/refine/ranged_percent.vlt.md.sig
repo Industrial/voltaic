@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 scaled : u8 -> u32 @ n shared
 boost : Percent -> u32 @ p shared
 parsed : u8 -> u32 @ raw shared

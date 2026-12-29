@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 CLASH_HELP : &str
 UNRESOLVED_HELP : &str
 respelled : Plan -> &str -> Span -> String ! mut depth + mut i + diverge @ it shared, text shared, span shared
@@ -42,3 +43,8 @@ Plan.respelled method
 Plan.wrapped_at method
 Plan.instantiated method
 Plan.retype method
+hash vh1:dc1c4c942f3410f31e55f388f788196bf583e89de97c89ccf87af7a713ad907e Wrapped
+hash vh1:e70fb0ae6707e1ddb316d840aa7668a840efd95d68de0f0a82d4dc3b780dc785 Instance
+hash vh1:5b129ac161ae8ae26277fea39589ad417db42e9910775a3e258db3d67c64e3e4 Plan
+hash vh1:e0e85b1a1ea97fbd665e8ed7440639345d8f3d3cd002644629138366f9135663 specialise_data
+hash vh1:4d7727772fbc2b19326f4e78f1650206c693891fd3bf78b110f735bb4a1afcb3 wrapped_site

@@ -176,7 +176,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "check",
-  summary = "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after",
+  summary = "transpile, then report rustc's errors against the .vlt; --watch reports Lattice at once and rustc after; rustc is skipped while nothing it reads changes (--no-skip, --verify-skip, --explain-skip)",
   state = State::Ready,
 }, Command {
   name = "cargo-check",
@@ -224,7 +224,7 @@ pub(crate) const COMMANDS : &[Command] = &[Command {
   state = State::Ready,
 }, Command {
   name = "sig",
-  summary = "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --semver, --require-signatures and --deny; --import reads the dependencies' rustdoc JSON",
+  summary = "print the judgement Lattice inferred for every definition; --json, --verify, --emit, --check, --semver, --require-signatures and --deny; --import reads the dependencies' rustdoc JSON",
   state = State::Ready,
 }, Command {
   name = "ts",

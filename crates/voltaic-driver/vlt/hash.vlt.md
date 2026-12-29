@@ -73,7 +73,7 @@ units_of members =
     shown = member.display!.to_string!
     raw   = (std.fs.read_to_string member).map_err (e -> format "error: cannot read {shown}: {e}")
     text  = crate.literate.voltaic_text member raw
-    found = (~normalise_at member $ text.as_str!).map_err (e -> format "error: {shown} does not parse: {e}")
+    found = (~remembered member $ text.as_str!).map_err (e -> format "error: {shown} does not parse: {e}")
     units.push (Unit home: (module_of member) definitions: found)
   Ok units
 
@@ -111,6 +111,29 @@ escaped name =
   slashes = name.replace "\\" "\\\\"
   tabs    = slashes.replace "\t" "\\t"
   tabs.replace "\n" "\\n"
+```
+
+`remembered` is `normalise_at` remembered for the rest of the process, keyed on the file and
+its text, so that writing the interface file of every source of a crate in one run
+normalises each source once rather than once per file of its unit.
+
+```voltaic
+remembered : &Path -> &str -> Result (Vec Normalised) String
+remembered member text =
+  key = member.to_path_buf!
+  hit = NORMALISED.with (cell -> (cell.borrow!.iter!.find (row -> row.0 == key and row.1 == text)).map (row -> row.2.clone!))
+  | hit is Some found =
+    return Ok found
+  found = normalise_at member text
+  NORMALISED.with (cell -> cell.borrow_mut!.push (key, text.to_string!, found.clone!))
+  Ok found
+
+rust """
+  thread_local! {{
+      /// The normalised definitions of every file hashed so far, with the text they were read from.
+      static NORMALISED: std::cell::RefCell<Vec<(std::path::PathBuf, String, Vec<Normalised>)>> = const {{ std::cell::RefCell::new(Vec::new()) }};
+  }}
+"""
 ```
 
 `unit_of` lists the files hashed together with a path, and `module_of` gives a file's
@@ -207,7 +230,8 @@ definitions_of program =
 ```
 
 How a definition is named: a member by its owner and its own name, a repeated name with
-a suffix.
+a suffix. `published_names` lists, named that way, the definitions another file can reach:
+the ones whose hashes an interface file publishes.
 
 ```voltaic
 unique_name : &[Normalised] -> String -> String
@@ -249,6 +273,28 @@ definition_name item holder =
   | item is Item.UnitDecl u                                                 = Some $ format "unit {u.name.text}"
   | item is Item.Extern e                                                   = Some $ format "extern {e.abi}"
   | _                                                                       = None
+
+pub(crate) published_names : &Program -> Vec String
+published_names program =
+  found : Vec String     = Vec.new!
+  holder : Option String = None
+  mut it = program.items.iter!
+  loop
+    Some item = it.next () else break
+    | holder_of item is Some named =
+      holder = Some named
+
+    | visible_elsewhere item and (definition_name item $ holder.as_deref!) is Some name = found.push name
+  found
+
+visible_elsewhere : &Item -> bool
+visible_elsewhere (Item.Fn f) = f.visibility != Visibility.Private
+visible_elsewhere (Item.Data d) = d.visibility != Visibility.Private
+visible_elsewhere (Item.Type a) = a.visibility != Visibility.Private
+visible_elsewhere (Item.Class c) = c.visibility != Visibility.Private
+visible_elsewhere (Item.Const c) = c.visibility != Visibility.Private
+visible_elsewhere (Item.Errors e) = e.visibility != Visibility.Private
+visible_elsewhere _ = false
 
 owned : &Option Ident -> &str -> String
 owned (Some held) name = format "{held.text}::{name}"

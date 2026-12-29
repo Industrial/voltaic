@@ -51,6 +51,8 @@ fn codes_in_corpus() -> BTreeSet<String> {
   // `voltaic-dap/tests/proxy.rs`.
   // A sixth since #57: `voltaic lift` reports on a Rust file, and its cases
   // live with `lift.rs`.
+  // A seventh since #529: an interface file of a newer version is read beside
+  // a source in scratch, and its cases live with `interface.rs`.
   for name in [
     "tests/ui",
     "tests/lint",
@@ -60,6 +62,7 @@ fn codes_in_corpus() -> BTreeSet<String> {
     "tests/kani",
     "../voltaic-dap/tests/refusals",
     "tests/lift",
+    "tests/interface",
   ] {
     let dir = root.join(name);
     for entry in std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("should read {name}: {e}")) {

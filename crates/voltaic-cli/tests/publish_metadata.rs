@@ -186,6 +186,28 @@ fn every_published_crate_includes_its_generated_rust() {
   );
 }
 
+/// #529, doc 143 §1.5: a dependant is resolved from a crate's interface files,
+/// so a published crate carries `vlt/**/*.sig` beside its sources.
+/// `scripts/validate-crate-packaging.sh` checks the archives themselves.
+#[test]
+fn every_published_crate_includes_its_interface_files() {
+  let mut broken = Vec::new();
+  for name in crate_names().into_iter().filter(|n| is_published(n)) {
+    let manifest = manifest_of(&name);
+    let includes_them = include_of(&section(&manifest, "[package]"))
+      .is_some_and(|line| line.contains("\"vlt/**/*.sig\""));
+    if !includes_them {
+      broken.push(name);
+    }
+  }
+  assert!(
+    broken.is_empty(),
+    "these crates' include key omits \"vlt/**/*.sig\", so the published crate carries \
+     no interface file and no Voltaic dependant can read its API: {}",
+    broken.join(", ")
+  );
+}
+
 #[test]
 fn a_crate_with_a_build_script_includes_it() {
   let mut broken = Vec::new();

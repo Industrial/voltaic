@@ -17,6 +17,7 @@ include = [
   "src/**/*.rs",
   "vlt/**/*.vlt",
   "vlt/**/*.vlt.md",
+  "vlt/**/*.sig",
   "build.rs",
   "Cargo.toml",
 ]

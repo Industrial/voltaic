@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 span : Pattern -> Span ! diverge @ it shared
 is_irrefutable : Pattern -> bool @ it shared
 rust_text : Pattern -> String ! mut at + mut b + mut exact + mut k + mut needed + mut ranged + mut start + diverge @ it shared
@@ -47,3 +48,38 @@ ByteOrder.suffix method
 BinaryLowering.slice field
 BinaryLowering.items field
 BinaryLowering.fields field
+Pattern.Binding variant 1
+Pattern.Literal variant 2
+Pattern.Wildcard variant 1
+Pattern.Range variant 4
+Pattern.Apply variant 3
+Pattern.Tuple variant 2
+Pattern.Slice variant 2
+Pattern.Record variant 4
+Pattern.As variant 3
+Pattern.Rest variant 1
+Pattern.NamedRest variant 2
+Pattern.RefBinding variant 3
+Pattern.Or variant 1
+Pattern.Receiver variant 3
+Pattern.Binary variant 3
+ByteOrder.Unwritten variant 0
+ByteOrder.Big variant 0
+ByteOrder.Little variant 0
+hash vh1:32d1232f07fbfda6f0c64752f7297fda08c0acadb714bf0509ab2aa98429942c Pattern
+hash vh1:3c498dbe53614d61dbb077eecef2db9f19b4c980c6ac0a0519a46a80163714fa Pattern::span
+hash vh1:31df68b029e25af05c98b3efdea67ed5d5356a3294b3af83ed001adee1ac2344 Pattern::is_irrefutable
+hash vh1:dc5c248d8cf5d1961d2ed56dd38b3a15f3ca5e994a98e31c230042743bc7cc7d Pattern::rust_text
+hash vh1:aa9fb8b07ef93ebe1fcd999312b0e72706c48d34a468c9e9203a58614885da64 Pattern::binders
+hash vh1:b8c5dfb2867c7083d926b9a6f291d89c651976ffda80a7af7148fb33895fcfd3 RecordPatternField
+hash vh1:fe7c3542b669cfe0ae359f72da6cf6fc64edb71c983033b89275240dafc72a99 RecordPatternField::rust_text
+hash vh1:49ed5ae0fd18245dd244c1fb03647986c7b0af2ad4335f1b9d37502787108325 BitField
+hash vh1:95ac1b4f722453fcc57775845d9503e7531b4baeca4104236570ccccd3132d5c ByteOrder
+hash vh1:344735ce8c5d69d0f99c40e5e1425226d0917fa9be56b24117ae293f99adc7ab ByteOrder::suffix
+hash vh1:0543cbce8051065c4b7937fefdc23f63c4700c7d053ce6294118b477391e229a little_refusal
+hash vh1:ab4da8a0e08cb0d3c16b692a1e5111191ab2e8ed4a1bf5d38e534389cf5ead14 BinaryLowering
+hash vh1:b82b8bb94652b579550371a341f4adac6e403ac72c6689066713a61c9c89f147 binary_lowering
+hash vh1:494a2cc60b84f49cecdc9aadc0290777a503c4ac256f34e3c23f6316b5dc67ae bit_runs
+hash vh1:09e1820797dd69aa4ffe6fe10e360db5a201bf6af368b22378dfa91de0bd9e9e unsigned_type
+hash vh1:6f0540607d53ef29af0b5c7d47922c33a08b6ab643daae404b776aa1498b48ac unsigned_bytes
+hash vh1:d6d71a143e802fcdd923e489ed55f92095ac443b382ec8beed5a46930584d234 literal_value

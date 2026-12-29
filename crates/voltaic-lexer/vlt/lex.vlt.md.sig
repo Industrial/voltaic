@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 lex : &str -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic + diverge @ src shared
 offset_by : LexError -> usize -> LexError ! mut it @ it owned, base shared
 run : Lexer -> Result<Vec<Token>, LexError> ! fail LexError + mut depth + mut last + mut it + mut t + mut width + panic + diverge @ it unique
@@ -52,3 +53,9 @@ Lexer.finish method
 Lexer.push method
 Lexer.push_blank method
 Lexer.new method
+hash vh1:ffb70192bbace6bd3c905eef48cd2bf53119f527e0d4881b4bf0152326f535f5 lex
+hash vh1:226982905cf363a6164919f021fd0de72bdc7e9ce4a6f52a869f8d551eff4c98 LexError
+hash vh1:378d5dc67d76f7c72d68e1fd2e2a3cfbab1fbadcead78059f74fea3cc81562f0 LexError::offset_by
+hash vh1:8e192264eb7d5f1760c307191be4ae68827d763288b7db8e93008b5e8873255c Lexer
+hash vh1:02f13feaf3bc8508ac99ec805e50f50504f29207018324a73702eb1604fbecc0 Lexer::run
+hash vh1:7d09055ebcb31c9c91b3782c690084261fc9537af2adceb5595dc1453e0c6bfd Lexer::new

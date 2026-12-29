@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 headers_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut end + mut i + mut j + mut named + mut start + diverge @ _path shared, text owned
 nested : &[&str] -> usize -> bool @ lines shared, at shared
 manual : usize -> &str -> Refusal @ at shared, reason shared
@@ -14,3 +15,4 @@ given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ li
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> String ! mut i + diverge @ lines shared, removed shared, placed shared
 HEADERS : Rewrite
+hash vh1:b0ac2c573641632b7a22c332ce9899d8c1987c68acea2547ce9949ada15fb388 HEADERS

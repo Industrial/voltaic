@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 class_line : &Parser -> bool ! mut i + diverge @ p shared
 instance_like : &mut Parser -> &[String] -> bool ! none + mut found + mut i + mut importing + mut named + diverge @ p shared, vars shared
 imported_name : &mut Parser -> &str -> bool ! mut found + mut i + mut importing + diverge @ p shared, name shared
@@ -34,3 +35,11 @@ hole_tokens : &[Token] -> &[FieldDecl] -> Vec<Token> ! mut index + mut shown + d
 match_field : &TokenKind -> &[FieldDecl] -> bool @ __vlt_a0 shared, fields shared
 signature_line : &Parser -> bool @ p shared
 lower_member : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + diverge @ p shared, fields shared, args shared
+hash vh1:32d523494dd36e1474f632f9d7d14ba480723156f543893525602fe4730bac02 class_line
+hash vh1:204e76c554362dada1b7a1f08bda4e70f53ac4a8433c5444df5d046559397488 class_block
+hash vh1:abd945d487721d728fe7d0e314879b87e10ff0fbc3bf3ae848d517ecce7b839b take_member
+hash vh1:88b145675d88a6409edb9f31007d7c907b39fa2315f17a849e40bad1652357c7 synthetic
+hash vh1:1527c6a112ad7e21848a2f561c1da96e9b9b19c6b794980ab77e7b140cad0d45 field_args
+hash vh1:39d8885a709b78c95835efdcc805e59918632e8c4d410269e63fb3c62d6f1e41 constructor_args
+hash vh1:0ce332cbeff9391143686c4249e78f2d5ce0365440463989035cafad176f53ba signature_line
+hash vh1:f452c50b3960fb0af34b3abd2460306c5d5e2fcca809004d115d75f7c1e6afd6 lower_member

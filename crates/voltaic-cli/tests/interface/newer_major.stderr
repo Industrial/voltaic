@@ -1,0 +1,7 @@
+error[VLT0908]: `lib.vlt.sig` is interface 2.0, and this voltaic reads 1.x
+  --> main.vlt:1:1
+  |
+1 | main : ()
+  | ^
+  = help: build with the voltaic that wrote it or a newer one, or run `voltaic fmt` on its source to regenerate it with this one
+

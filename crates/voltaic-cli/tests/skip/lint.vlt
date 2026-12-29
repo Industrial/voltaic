@@ -1,0 +1,5 @@
+-- the answer, printed
+main : ()
+main =
+  xCount = 1
+  print "{xCount}"

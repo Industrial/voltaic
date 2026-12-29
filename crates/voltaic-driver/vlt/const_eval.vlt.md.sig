@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 PRIMITIVES : &[&str]
 infer_const_fns : &mut Program -> &[Inferred] -> () ! mut f + mut grew + diverge @ program shared, definitions shared
 const_shaped : &voltaic_ast::FnDecl -> &[Inferred] -> bool @ f shared, definitions shared
@@ -75,3 +76,8 @@ Plan.traits field
 Plan.locals field
 Plan.next field
 Plan.refused field
+hash vh1:f3b638c2a00655b8a1de64b85b5331b99a0b465e97db5996e0377f35b02b66ef Plan
+hash vh1:3f40315393b831f0cbdf18b8c3b8cadbe0b0ef1406c996172c1e82b31c47dd69 infer_const_fns
+hash vh1:2447960942991dc8522545979ae04d9f84a82613cb50f460d2e10b8a6b1dc59b lower
+hash vh1:702d5b517f0f62b2cb3ed6faef9855f1d047a43ad8fa1e5e329958f5fd764b4c lower_site
+hash vh1:ac18d4d2e21582d58e9ad73f29d8580a775682874e516575925eca3e78fa66a0 check_site

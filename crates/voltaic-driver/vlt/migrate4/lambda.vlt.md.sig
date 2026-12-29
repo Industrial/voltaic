@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut i + diverge @ _path shared, text owned
 macro_argument : &[Token] -> Option<usize> ! none + mut at + diverge @ toks shared
 interpolated_macro : &[StrPart] -> Option<usize> ! none + mut at + diverge @ parts shared
@@ -8,3 +9,4 @@ type_end : &[Token] -> usize -> usize ! mut at + mut depth + mut i + diverge @ t
 after_group : &[Token] -> usize -> usize ! mut depth + mut i + diverge @ toks shared, at shared
 applied : &str -> Vec<(usize, usize, String)> -> String @ text shared, edits shared
 LAMBDA : Rewrite
+hash vh1:ac221846bfed4223c478ecc366c6b39ac1abb76680bea338e5bed4c7093bbabe LAMBDA

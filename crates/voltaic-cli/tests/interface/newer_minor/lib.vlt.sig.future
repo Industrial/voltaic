@@ -1,0 +1,4 @@
+# voltaic interface 1.7 — generated, do not edit
+edition 4.0
+greet : &str -> String
+greet.result effect pure

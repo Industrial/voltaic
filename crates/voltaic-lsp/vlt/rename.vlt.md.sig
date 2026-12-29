@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 uses_at : &str -> &Uri -> Position -> Option<Uses> ! none + io + mut depth + mut dotted + mut i + diverge @ source shared, uri shared, at shared
 templates_of : &Program -> Vec<String> @ program shared
 used_elsewhere : &Path -> &str -> Option<String> ! none + io @ path shared, name shared
@@ -30,3 +31,13 @@ Uses.scope field
 Uses.unseen field
 Uses.templates field
 Uses.elsewhere field
+hash vh1:82c83d249b8a2ed66eafc203678354f39a539153995b208bf8210fd24a49adbc GENERATED
+hash vh1:b862b8d600351fa12f4a104cc26a4dfafd8b52623653af0addd0a3753ccb5d1d Uses
+hash vh1:f9bc7709f51be736b0bd9cd471dcbd501e4a70da51e185196033be4985f4cd44 uses_at
+hash vh1:3bc14187eaee91bf132739780ae25144c0498391c5ee714a592cd69fe460ef58 binder_of
+hash vh1:efed5580f91684c4c0410ed1293e14b6a1f6adf13f92c235e05dfd59bc662995 references
+hash vh1:8bc54aeefaac5a58f0ddbd83a6d83a8803122d8853be99cdbf4dfca537dc0d98 rename
+hash vh1:4d9ded12c78e665bd65069572d33e78e584af2c33b69a7016c677170f9160323 refusal
+hash vh1:c3a52159906594ebc46d4736e1446a4ffea4bcf0c7a39d5beb8adaac244eb8cb refused
+hash vh1:191912739668a856969cefea8a44452f1939458e919d3413d1c75eb252e3b2cd REQUEST_FAILED
+hash vh1:497e89c52d8bd63dac650ac13e61f98611f1223199baf46043bf0a2033a9cf37 answered

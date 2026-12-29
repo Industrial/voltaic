@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 resolves : Context -> &str -> bool @ it shared, name shared
 path_of : Context -> &str -> Option<String> ! none @ it shared, name shared
 span_of : Context -> Span -> Value @ it shared, at shared
@@ -52,3 +53,13 @@ Scope.arguments field
 Scope.values field
 Scope.functions field
 Scope.method field
+hash vh1:b1610c9a24d211f651d8b8a956e8e1df19a17cfa20de74c8e7e07b6ef400810c VERSION
+hash vh1:8688ffce33211057e8fbcb2d6549c3f091ff2d7b8e9095f80ec7f5ca5243d98c Context
+hash vh1:3403a50e4bfcfc066b092f6056571042f93b48818be38cc8d29b97d5325c16b5 Context::resolves
+hash vh1:a20b7045f49e0afc1b87558f78cc5eab79998f8e4c3b30b4f3af223ca11f259c Context::path_of
+hash vh1:44f0fd70dff6a9c0ba708557c4baa34920157fff906f1992832dc4cf38e649cb Context::span_of
+hash vh1:f63f4abac795f8618a61521d68b807ead4afbe53d3311a494aaf839140aa840a function_names
+hash vh1:f9e8ebc4ef8951dd12dab3ff3f020cb1050399bf9e4ef363a8dc3e85bcb9a606 context_of
+hash vh1:f8888f4cc1bdd225a83041337b571fda1979030392c1bb302d2f795c2e79f05c skeleton_of
+hash vh1:95d8ce927bd8115466846b2927f1b24761e3a9a8ad8ada97541153fc77acdb44 function_of
+hash vh1:02e013cbb6ddbc17c9e6d2ef4fdfb609964b278c577945efe6dde1e4a84c6825 outline

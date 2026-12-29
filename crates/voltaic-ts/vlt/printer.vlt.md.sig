@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 printed : Printed -> usize @ it shared
 skipped : Printed -> usize @ it shared
 print : &Program -> Printed ! diverge @ program shared
@@ -21,3 +22,10 @@ Candidate.name field
 Candidate.kind field
 Candidate.item field
 Candidate.arity field
+hash vh1:1e5fe1a3018fac9f6b70b44ebaaf79461de4ff1ad9fbf694ae143c73f29893e4 PRELUDE
+hash vh1:7ec7282327fb5766e504a2b400306a67066e4467a667b50ece138af3c431fdec HEADER
+hash vh1:049c048a6190ff8ac5615a555abcbd125d0bc1051d13fa01c909bf3c72215736 Outcome
+hash vh1:8edfd3a4fe55f517625558ecde22017ac9dad2ca799e397545e487a44eb731a0 Printed
+hash vh1:11e0da6052bf3740f85415220b2019535c932ea3ce9652260055f0a27cd41c23 Printed::printed
+hash vh1:64b5e48c9e8a2c1bf8dfa16e92b825319c795207999785734432c23cceec880e Printed::skipped
+hash vh1:8ac38118315da34510588b8d5f36f96fdabcb94ce053aebae2e5e5587a7220c6 print

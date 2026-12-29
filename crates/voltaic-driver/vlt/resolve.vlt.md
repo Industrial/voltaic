@@ -596,7 +596,7 @@ test "a fallible callback parameter does not make its caller fallible"
   assert_eq (fallible_shape "&str -> u8 ! fail String + io") (Some 1)
   assert_eq (fallible_shape "&[u8] -> Option<u8>") (Some 2)
 
-import_crate : &str -> Option String
+pub(crate) import_crate : &str -> Option String
 import_crate path =
   head = (path.split_once "::").map_or path (pair -> pair.0)
   | head == "crate" = Some $ "crate".to_string!

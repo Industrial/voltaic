@@ -13,6 +13,24 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### 4.0.0 (in progress)
 
+- **The `.vlt.sig` sidecar is a versioned interface file** (#529, doc 143 §1). It opens
+  with `# voltaic interface 1.0`, carries `edition 4.0`, and now holds every fact another
+  file or crate needs: constructors with their arity (`Owner.Ctor variant N`), instances
+  (`instance Class Type`), exported `macro_rules!` (`name macro`) and the `vh1` hash of
+  each published definition, last. A reader refuses a newer major with `VLT0908` and
+  warns on a newer minor, naming the line kinds it skipped, with `VLT0909`. Every new
+  kind is shaped so a 3.x reader skips it. `voltaic sig --check` compares the files with
+  their sources and writes nothing, and every published crate now ships its `vlt/**/*.sig`.
+  `docs/INTERFACE.md` is the format reference.
+- **`voltaic check` skips rustc when nothing rustc reads has changed** (#538, doc 143 §5).
+  The key is the emitted Rust's token stream, with comments and layout removed and doc
+  comments kept, plus the package's other files and lockfile, the compiler,
+  `rustc --version --verbose`, the arguments and the flags in the environment. Only a run
+  with no diagnostics is recorded, under `target/voltaic/check/` (`VOLTAIC_CHECK_STORE`
+  moves it). A `--` comment or a reformat no longer runs rustc, and a renamed local
+  still does. `--no-skip` or `VOLTAIC_NO_SKIP=1` always runs it, `--verify-skip` runs it
+  on a hit too and fails if it disagrees, and `--explain-skip` says which happened.
+  `check --watch` skips the same way.
 - **`voltaic migrate` has the 4.0 framework** (#505, doc 142 §2). A 3.x file — and now a
   literate `.vlt.md` page, which `migrate` used to skip — goes through the registered 4.0
   rewrites in order, each gated, and is written with the prefix that passed; the report

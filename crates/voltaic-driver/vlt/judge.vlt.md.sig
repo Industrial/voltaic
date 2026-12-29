@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 judge : &Path -> &str -> &Program -> Vec<Diagnostic> ! mut best @ path shared, source owned, program shared
 enclosing : &[Inferred] -> Span -> Option<&Inferred> ! none + mut best @ definitions shared, at shared
 boundary : Option<&Inferred> -> Span -> Span @ owner shared, at owned
@@ -12,3 +13,5 @@ signature : &Inferred -> &voltaic_lattice::Outcome -> String @ definition shared
 inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String> @ owner shared, outcome shared
 advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String @ owner shared, obligation shared, provenance shared, outcome shared
 judgements : &Program -> Vec<(String, String)> @ program shared
+hash vh1:60a5819a5127b4866f2e0ba8c8218ba90152fdae86a5bf6eb5cbe1d7f9fce297 judge
+hash vh1:9cd167736f3d825ec510aa2c6e0795a16836ef4e0470ae6d391e0d8eec5e8eac judgements

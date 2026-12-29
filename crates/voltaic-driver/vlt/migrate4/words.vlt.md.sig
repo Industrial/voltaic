@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut first + mut i + mut tested + diverge @ _path shared, text owned
 line_at : &str -> usize -> usize @ text shared, at shared
 named_word : &[Token] -> Option<usize> ! none + mut at + diverge @ toks shared
@@ -12,3 +13,4 @@ bracket_test : &[Token] -> usize -> &mut Vec<(usize, usize, String)> -> () ! mut
 bounds_an_operand : &Token -> bool @ t shared
 applied : &str -> Vec<(usize, usize, String)> -> String @ text shared, edits shared
 WORDS : Rewrite
+hash vh1:898cf69a3f0a374d23658a4db367690bd0f6814d13f2d84afbf3b4e0ab3acec7 WORDS

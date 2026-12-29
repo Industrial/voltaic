@@ -12,7 +12,7 @@ Every code Voltaic can emit, by band. A code is `VLT` and four digits.
 | Effects, async and holes | `VLT0701`–`VLT0711`, `VLT0726` | Error rows, colourless async, user-declared effects and their handlers; an unfilled `?name` hole |
 | Rename | `VLT0713`–`VLT0716` | A rename the language server refuses: not a name, a generated name, a name in scope, a use it cannot reach (see [The language server](language-server.md)) |
 | Refinements (experimental) | `VLT0801`–`VLT0812` | A predicate outside the solver's fragment, an unanswered or unproved obligation, a refined type's check, a ranged literal, the Kani export |
-| Sidecars and bindings | `VLT0901`–`VLT0907` | A stale `.vlt.sig`, a rustdoc JSON it cannot read, `@voltaic::export` |
+| Sidecars and bindings | `VLT0901`–`VLT0909` | A stale `.vlt.sig`, a rustdoc JSON it cannot read, `@voltaic::export`, an interface file of a newer version |
 | Lints | `VLT1001`–`VLT1006` | `unwrap` usage, comment-form `allow` pragmas, shadowed bindings, a provisional inference conflict, a prefix operator after a callee, a Voltaic 2 `#{x}` hole |
 
 `VLT0191`–`VLT0193` are the debugger's: a breakpoint `voltaic dap` cannot

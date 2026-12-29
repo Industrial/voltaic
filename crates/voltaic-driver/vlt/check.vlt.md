@@ -6,7 +6,11 @@ mapped back to the `.vlt`. The two are separate steps so an editor can show the 
 while the second runs. [doc 12, Rustc Remapping](<../../../docs/12 - 07 - Rustc Remapping.md>) describes the remapping and [doc 99, Diagnostics Without Signatures](<../../../docs/99 - 101 - Diagnostics Without Signatures.md>) the diagnostics
 Lattice adds.
 
-`check` runs both and waits.
+`check` runs both and waits. `check_skipping` does too, unless nothing rustc reads has
+changed since rustc's last clean run on the file, in which case rustc's clean verdict is
+reused ([`skip`](skip.vlt.md)); the boolean says whether rustc was skipped. Under
+`Skip.Verified` rustc runs on a hit as well, and a hit rustc disagrees with is an internal
+error naming what the key covers.
 
 ```voltaic
 @!voltaic::propagate
@@ -16,17 +20,32 @@ import std.process.Command
 import crate.compile_tree.map_beside
 import crate.remap
 import crate.remap.remap_file
+import crate.skip.Skip
 
 pub check : &Path -> &str -> Result CheckOutcome String
 check path source =
+  checked = (check_skipping path source Skip.from_env!)?
+  Ok checked.0
+
+pub check_skipping : &Path -> &str -> Skip -> Result (CheckOutcome, bool) String
+check_skipping path source skip =
   pass = provisional path source
   | pass.is_final! =
-    return Ok (CheckOutcome diagnostics: pass.diagnostics failed: pass.failed)
+    return Ok (CheckOutcome diagnostics: pass.diagnostics failed: pass.failed, false)
   diagnostics = pass.diagnostics.clone!
-  mut running = (RustcPass.start pass)?
+  key =
+    | skip == Skip.Never = None
+    | _                  = pass.skip_key false
+  hit = key.as_deref!.is_some_and (k -> crate.skip.is_recorded path k)
+  | hit and skip == Skip.Allowed =
+    return Ok (CheckOutcome diagnostics: diagnostics failed: false, true)
+  started     = (RustcPass.start pass)?
+  mut running = started.with_key key
   verdict     = running.wait!
+  | hit and (verdict.failed or not verdict.diagnostics.is_empty!) =
+    return Err $ format "internal error: rustc was skipped for {(path.display!)} on a key it disagrees with; the key covers the Rust's token stream, the compiler, `rustc --version --verbose`, rustc's arguments and {(crate.skip.SKIP_ENVIRONMENT.join ", ")}"
   diagnostics.extend verdict.diagnostics
-  Ok (CheckOutcome diagnostics: diagnostics failed: verdict.failed)
+  Ok (CheckOutcome diagnostics: diagnostics failed: verdict.failed, false)
 ```
 
 `provisional` is the first verdict. A parse failure or any refusal from
@@ -79,7 +98,9 @@ pub standing : &[Diagnostic] -> &CheckOutcome -> Vec Diagnostic
 standing lattice verdict = (lattice.iter!.filter (d -> verdict.failed or not is_provisional d)).cloned!.collect!
 ```
 
-`Provisional` is the first verdict, `Ready` what a second verdict needs.
+`Provisional` is the first verdict, `Ready` what a second verdict needs. `skip_key` is
+the key rustc's verdict on it would be stored under, warm when the check may run `cargo
+check` instead of rustc.
 
 ```voltaic
 pub data Provisional
@@ -89,6 +110,15 @@ pub data Provisional
 
   pub is_final : bool
   is_final = ready.is_none!
+
+  pub skip_key : &Self -> bool -> Option String
+  skip_key warm =
+    held   = ready.as_ref!?
+    source = Path.new $ &held.path
+    project : Option PathBuf =
+      | warm = ~cargo_project source
+      | _    = None
+    Some $ crate.skip.skip_key (&held.r#rust) source project.as_deref!
 
 data Ready
   program voltaic_ast.Program
@@ -102,7 +132,8 @@ A `RustcPass` is a running compiler. `start` writes the Rust to a scratch direct
 spawns `rustc`, or `cargo check` when the file belongs to a Cargo project that builds
 its Voltaic in a build script. `poll` asks without blocking, `wait` blocks, and `cancel`
 kills the child. `verdict` parses the JSON messages from the child's stderr and remaps
-them through [`remap`](remap.vlt.md).
+them through [`remap`](remap.vlt.md), and records a clean verdict under the key
+`with_key` gave it, so the next check can skip rustc.
 
 ```voltaic
 pub data RustcPass
@@ -111,6 +142,7 @@ pub data RustcPass
   vrs     String
   ready   Ready
   project (Option PathBuf)
+  key     (Option String)
 
   pub is_cargo : bool
   is_cargo = project.is_some!
@@ -137,8 +169,20 @@ pub data RustcPass
     _killed = child.kill!.ok!
     _waited = child.wait!.ok!
 
+  pub with_key : Self -> Option String -> Self
+  with_key wanted =
+    mut keyed = it
+    keyed.key = wanted
+    keyed
+
   verdict : &Self -> bool -> Result CheckOutcome String
   verdict succeeded =
+    outcome : Result CheckOutcome String = it.verdict_of succeeded
+    | &outcome is Ok found and not found.failed and found.diagnostics.is_empty! and &key is Some held = crate.skip.record (Path.new $ &ready.path) held
+    outcome
+
+  verdict_of : &Self -> bool -> Result CheckOutcome String
+  verdict_of succeeded =
     stderr = (std.fs.read_to_string $ dir.path!.join "stderr").unwrap_or_default!
     messages : Vec RustcMessage = (stderr.lines!.filter_map RustcMessage.parse).collect!
     | project.as_deref! is Some root  =
@@ -182,7 +226,7 @@ RustcPass.start_rustc ready =
   command.stdout std.process.Stdio.null!
   command.stderr (std.process.Stdio.from err_file)
   child = command.spawn!.map_err (e -> format "error: cannot run {rustc_shown}: {e}")
-  Ok (RustcPass child: child dir: dir vrs: vrs_path ready: ready project: None)
+  Ok (RustcPass child: child dir: dir vrs: vrs_path ready: ready project: None key: None)
 
 pub CARGO_CHECK_VARIABLE : &str = "VOLTAIC_CHECK_CARGO"
 ```
@@ -221,7 +265,7 @@ RustcPass.start_cargo ready root =
   command.stdout std.process.Stdio.null!
   command.stderr (std.process.Stdio.from err_file)
   child = command.spawn!.map_err (e -> format "error: cannot run {cargo_shown}: {e}")
-  Ok (RustcPass child: child dir: dir vrs: String.new! ready: ready project: (Some root))
+  Ok (RustcPass child: child dir: dir vrs: String.new! ready: ready project: (Some root) key: None)
 
 cargo_path : PathBuf
 cargo_path =

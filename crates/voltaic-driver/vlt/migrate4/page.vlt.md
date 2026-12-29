@@ -297,7 +297,9 @@ The side before is read under the same `admits`, so a rewrite that admits the 3.
 `VLT1003` has its sidecar built with every `=` binding too. A line of the side before that
 is absent after is forgiven when it is the entry of a name the rewrite says it `dropped`
 (`without_dropped`): `hatch` moves a `static` or an `unsafe fn` into a `rust` block, whose
-Rust is the same but whose items no sidecar lists. The `ItemSet` shape compares the
+Rust is the same but whose items no sidecar lists. The interface file's facts count as
+the name's entries too (`names_in_fact`): an `instance` line naming it, its `macro` line
+and its `hash` line ([`docs/INTERFACE.md`](<../../../../docs/INTERFACE.md>)). The `ItemSet` shape compares the
 sidecars as sets of lines (`in_line_order`), since moving an instance under its type moves
 its entries too.
 
@@ -366,11 +368,18 @@ without_dropped was now dropped =
   mut it = was.lines!
   loop
     Some line = it.next () else break
-    named = dropped.iter!.any (name -> line.starts_with (&format "{name} :") or line.starts_with (&format "{name}.") or line.contains (&format ".{name} "))
+    named = dropped.iter!.any (name -> line.starts_with (&format "{name} :") or line.starts_with (&format "{name}.") or line.contains (&format ".{name} ") or names_in_fact line name)
     | not named or now.lines!.any (other -> other == line) = kept.push line
   out = kept.join "\n"
   | was.ends_with '\n' = out.push '\n'
   out
+
+names_in_fact : &str -> &str -> bool
+names_in_fact line name =
+  | line == format "{name} macro" = true
+  | line.starts_with "instance "  = (line.split ' ').any (word -> word == name)
+  | line.starts_with "hash "      = line.ends_with (&format " {name}") or line.contains (&format " {name}::")
+  | _                             = false
 
 in_line_order : &str -> String
 in_line_order text =
