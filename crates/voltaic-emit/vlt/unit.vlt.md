@@ -6,8 +6,6 @@ operator implementations between dimensions
 base unit's wrapper, or a derived unit as an alias for its dimension's type.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Dimension, UnitDecl}
 
 import crate.sink.{emit_trivia, pad}

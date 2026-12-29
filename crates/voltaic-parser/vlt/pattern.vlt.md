@@ -4,8 +4,6 @@
 arguments, a tuple, a slice, a record, a rest or an `as` binding.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.binary_lowering
 import voltaic_lexer.TokenKind
 

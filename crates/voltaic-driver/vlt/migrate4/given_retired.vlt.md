@@ -23,8 +23,6 @@ rewrites one signature, `split_given` reads its list, `clause_entry` writes one 
 `body_names` looks for a parameter in the equations under the signature.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub GIVEN : Rewrite = Rewrite

@@ -13,8 +13,6 @@ Comments are carried as trivia and printed where they were.
 [doc 63](<../../../docs/63 - 69 - The Formatter in Voltaic.md>) the port of this crate.
 
 ```voltaic
-@!voltaic::propagate
-
 module expr_text
 module format
 module item_text

@@ -21,8 +21,6 @@ is the pair, and `sidecar` renders a text's sidecar as `voltaic sig` would, from
 in-tree Lattice.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 import crate.migrate.transpile
 

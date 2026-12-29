@@ -5,8 +5,6 @@ writes a body. `emit_refinement_uses` writes the checks a refinement on a parame
 lowers to.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.binding.{emit_statement_do, emit_where_locals, is_upper_case, one_tail_expression, statement_do}
 import crate.control.{emit_arm, emit_guards, emit_stmts, not_a_word_char}
 import crate.datatype.{emit_class, emit_data, emit_errors, emit_instance, emit_member}

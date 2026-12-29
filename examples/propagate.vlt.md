@@ -1,14 +1,12 @@
 # Implicit propagation
 
-The file opens with `@!voltaic::propagate`, so a call to a fallible function whose value
+Errors propagate by default, so a call to a fallible function whose value
 is used propagates its failure without a `?`: in `twice`, `x = parse a` binds the `i32`
 and returns early on an `Err`. A method known to fail, such as `str::parse` in `number`,
 propagates too. `~` keeps the `Result` as a value, as in `kept`.
 [Doc 93 §1.3](<../docs/93 - 95 - Effect Rows.md>) is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1

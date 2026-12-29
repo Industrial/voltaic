@@ -6,8 +6,6 @@ checked constructor `new`, which answers `None` outside the range, the accessor 
 the conversion back to the representation.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{DataDecl, width_limits}
 
 import crate.sink.{RUST_INDENT, pad}

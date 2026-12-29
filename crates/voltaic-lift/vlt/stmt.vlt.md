@@ -5,8 +5,6 @@ a statement that has no lifted form and recording a hatch for it. `ends_in_value
 `block_like` decide how a block's last expression is written.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.spanned.Spanned
 import syn.{Expr, Pat, Stmt}

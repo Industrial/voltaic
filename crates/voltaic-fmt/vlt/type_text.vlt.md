@@ -11,8 +11,6 @@ in the arrow spelling, `dyn (() -> v)`, as a signature does, where the tree hold
 the tree's but for the `Fn` or `fn` the arrow lowers to.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.TypeExpr
 import voltaic_lexer.TokenKind
 

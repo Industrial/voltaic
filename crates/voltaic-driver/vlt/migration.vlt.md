@@ -9,8 +9,6 @@ first file creates tables; later ones alter them. This module applies the `ALTER
 skips a run of words when it is present.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.schema.{Schema, SchemaError, SqlToken, column_of, failure, identifier, is_word, top_level}
 
 CONSTRAINTS : &[&str] = &["constraint", "primary", "unique", "foreign", "check", "exclude"]

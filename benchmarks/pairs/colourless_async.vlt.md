@@ -10,7 +10,7 @@ import core::future::Future
 import core::task::{Context, Poll, Waker}
 
 retry_fetch : u32 -> Result u64 String
-retry_fetch attempts = block_on $ fetched attempts
+retry_fetch attempts = block_on $ ~fetched attempts
 
 retry : u32 -> (u32 -> Result u64 String) -> Result u64 String
 retry attempts op =
@@ -28,7 +28,7 @@ fetch n =
 
 fetched : async u32 -> Result u64 String
 fetched attempts =
-  got <- retry attempts fetch
+  got <- ~retry attempts fetch
   got
 
 block_on : Future f => f -> f::Output

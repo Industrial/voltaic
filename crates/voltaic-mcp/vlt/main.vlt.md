@@ -6,8 +6,6 @@ version and returns when it is given `--version` or `-V`. Otherwise it starts a
 the session. A failure to start is written to standard error before it is returned.
 
 ```voltaic
-@!voltaic::propagate
-
 import rmcp.ServiceExt
 
 @tokio::main

@@ -16,8 +16,6 @@ Why the proxy has this shape, and what it deliberately leaves to the adapter, is
 [§5](<../../../docs/127 - 129 - Source Debugging.md#5-the-crate>).
 
 ```voltaic
-@!voltaic::propagate
-
 module maps
 module proxy
 module serve

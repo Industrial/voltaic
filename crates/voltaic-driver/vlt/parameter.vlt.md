@@ -11,8 +11,6 @@ refusals. A function named but never called at that place was used as a value, w
 `finish` reports.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.Ty
 

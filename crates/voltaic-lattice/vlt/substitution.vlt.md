@@ -6,8 +6,6 @@ chains of bindings, until only constructors and unbound holes remain
 ([doc 92 §1.1](<../../../docs/92 - 94 - The Lattice Crate.md#11-one-crate-four-engines-one-solve-loop>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ty.Ty
 ```
 

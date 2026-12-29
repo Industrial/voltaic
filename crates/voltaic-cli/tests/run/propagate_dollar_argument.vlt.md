@@ -1,11 +1,9 @@
 # propagate_dollar_argument
 
-`scaled k $ &spelled` and `scaled k (&text)` are one call, which is what `voltaic fmt` relies on when it rewrites one spelling as the other. Under `#![voltaic::propagate]` the `?` goes on the whole call, not on `scaled k`; `doubled` shows the failing and succeeding case through `main`.
+`scaled k $ &spelled` and `scaled k (&text)` are one call, which is what `voltaic fmt` relies on when it rewrites one spelling as the other. Propagating, the `?` goes on the whole call, not on `scaled k`; `doubled` shows the failing and succeeding case through `main`.
 
 
 ```voltaic
-@!voltaic::propagate
-
 scaled : i32 -> &str -> Result i32 String
 scaled k text =
   | text == "1" = Ok k

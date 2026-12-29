@@ -6,20 +6,21 @@ call whose `Result` is the value wanted is marked with `~` instead. The pass mar
 calls that need `~`, drops the `?` that became redundant, and adds the attribute when it
 drops any, each step kept only when the file still builds to the same Rust. It is one
 of the migrator's passes ([`docs/MIGRATION.md` §3.11](<../../../docs/MIGRATION.md#311-voltaic-2--3-289-321>)).
+Its input is 3.x, so it builds every file under `PropagationReading`, the reading in which
+only a file carrying the attribute propagates, since from 4.0 every file does.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.gate_with
 
 import crate.migrate_command.replace
 
 pub(crate) propagate_command : &[PathBuf] -> bool -> Result () String
 propagate_command files dry_run =
-  added   = 0
-  kept    = 0
-  dropped = 0
-  stayed  = 0
+  _reading = voltaic_lattice.PropagationReading.enter!
+  added    = 0
+  kept     = 0
+  dropped  = 0
+  stayed   = 0
   mut it = files.iter!
   loop
     Some path = it.next () else break

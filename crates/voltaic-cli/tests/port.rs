@@ -439,6 +439,14 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
      the reading is ambient, as the emitter's tables are",
   ),
   (
+    "crates/voltaic-lattice/vlt/prelude.vlt.md",
+    "the same `thread_local!`, for the same reason, over a `Cell<bool>`: \
+     `PropagationReading`, 3.x's reading of propagation, under which only a \
+     file carrying `@!voltaic::propagate` propagates, held while the migrator \
+     builds a 3.x file (#513). Lattice and the driver both ask it, and \
+     neither is handed a flag by `transpile_admitting`",
+  ),
+  (
     "crates/voltaic-driver/vlt/dependency.vlt.md",
     "the same `thread_local!`, for the same reason, over a `Cell<bool>`: \
      `StdHidden`, which reads the sigs directory as holding no standard-library \

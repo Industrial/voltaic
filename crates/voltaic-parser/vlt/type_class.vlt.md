@@ -4,8 +4,6 @@
 itself with its parameters and superclasses.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.Trivia
 
 import crate.ParseError

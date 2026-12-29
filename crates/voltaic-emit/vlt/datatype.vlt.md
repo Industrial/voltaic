@@ -3,8 +3,6 @@
 `emit_class` writes a `class` as a trait, with its superclasses and members.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.binding.member_word
 import crate.expr.{emit_expr, field_value, unparen}
 import crate.item.{emit_clauses, generics, signature}

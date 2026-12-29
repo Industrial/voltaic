@@ -18,4 +18,4 @@ group_end : &[char] -> usize -> usize ! mut depth + mut j + diverge @ cs shared,
 indented_end : &[char] -> usize -> usize ! mut j + mut pos + diverge @ cs shared, from shared
 body_text : &[char] -> String ! mut depth + mut hashes + mut head_end + mut i + mut j + mut k + mut pos + mut stop + diverge @ body shared
 convert : &[char] -> String ! mut depth + mut hashes + mut head_end + mut i + mut j + mut k + mut pos + mut stop + diverge @ cs shared
-hash vh1:b2d8d98dffe2f3b4a25d0ff34c3f4692b9391d8eaab41fce5dee6de20d9f3468 legacy_interpolation
+hash vh1:03f9282c72e58d70ed0c54a6e025bbd2a3e1208aa0b9f0ff95e61a795ca79711 legacy_interpolation

@@ -12,8 +12,6 @@ blanket instance. `Known` is what is known about one class, namely its members' 
 its parameter count and its constants. `Placed` is one member on its way into a block.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Constraint, Span}
 
 @derive Debug Clone PartialEq Eq

@@ -42,8 +42,6 @@ in the file first and then each one above it, so a site's rest is restructured b
 site above it moves it.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

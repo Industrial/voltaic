@@ -11,8 +11,6 @@ An `Argument` substitutes an expression for a parameter. A `Pair` is a copy stil
 be made: a template and the constructors to make it at, with the call that asked.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Outcome, Store}
 

@@ -24,8 +24,6 @@ borrow, which the formatter never writes for a conjunction. Interpolations are r
 too: their tokens carry offsets into the file, so they are edited in place like the rest.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import voltaic_lexer.{Keyword, StrPart, Token, TokenKind}

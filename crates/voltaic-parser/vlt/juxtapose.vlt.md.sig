@@ -21,6 +21,6 @@ without_spaces : &str -> String @ text shared
 juxtaposed : &str -> String ! mut at + mut depth + mut i + mut j + mut k + mut pending + mut word_spaced + diverge @ text shared
 Tok.text field
 Tok.spaced field
-hash vh1:12d3d60c0b70586e956b242c4003c5a1410567cfb5e9b3b98d73799ab4594134 juxtapose
+hash vh1:cfbd79fc322eb3b2021c166d2713284758f05e1efc230ab8918cfdde897a863a juxtapose
 hash vh1:5f471c46a947d51eb8df63442cce3e6437f7674c39f974a96db97614a7d7405d spelled
-hash vh1:a1032efb1e37f8f060f60e57a53120d5e708d19607c1090d4f48f0333b8779ec juxtaposed
+hash vh1:c2abbc3390862c7c288c3efd27f1b1a342563f44382348bdb38769aba3a1e043 juxtaposed

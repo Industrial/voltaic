@@ -1,14 +1,12 @@
 # propagate_kept_value
 
-#513 (doc 140 §7.1): under `@!voltaic::propagate` a call whose value goes where a `Result`
+#513 (doc 140 §7.1): a call whose value goes where a `Result`
 is expected keeps the `Result`. `describe (parse a)` passes it to a parameter typed
 `Result i32 String`, `held : Result i32 String = parse a` ascribes it, and
 `parse a is Ok _` tests it; none of the three is propagated. `n = parse a` is a fresh
 binding used as the payload, and is.
 
 ```voltaic
-@!voltaic::propagate
-
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1

@@ -7,8 +7,6 @@ A `Use` is one call of a generic function, with what each of its type variables 
 instantiated to there.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.ty.Ty

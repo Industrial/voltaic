@@ -12,8 +12,6 @@ parameters. An `Instance` is one use: the wrappers it is at, and the name of the
 expressions whose copy Lattice determined. Its members respell a type's text.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ConstructorFields, DataDecl, Ident, Span, TriviaKind, TypeExpr}
 import voltaic_lattice.{Outcome, Store, Ty}
 

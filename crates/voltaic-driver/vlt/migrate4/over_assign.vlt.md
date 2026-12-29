@@ -15,8 +15,6 @@ or a path of fields would be evaluated twice by the assignment, so a file with o
 refused as manual.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 import std.path.Path
 

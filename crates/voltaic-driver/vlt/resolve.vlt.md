@@ -10,8 +10,6 @@ for `crate`, `super` and `self`. `workspace_above` climbs from a file to the dir
 that has both a `Cargo.toml` and a `crates` directory.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 pub FOREIGN : &[&str] = &["std", "core", "alloc", "crate", "super", "self"]

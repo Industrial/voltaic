@@ -43,7 +43,7 @@ bind_pattern : &Pattern -> &mut Scopes -> () ! diverge @ p shared, walk shared
 lookup : &Scopes -> &str -> Option<(usize, Option<usize>, Span)> ! none + mut depth + diverge @ walk shared, name shared
 is_outer : &Scopes -> &str -> usize -> bool ! mut depth + diverge @ walk shared, name shared, top shared
 scope_stmts : &mut [Stmt] -> &mut Scopes -> () ! mut ? + mut arm + mut best + mut depth + mut i + mut j + mut previous + mut row + mut stmt + mut walk + diverge @ stmts shared, walk shared
-scope_binding : &Binding -> &mut Scopes -> Option<Expr> ! none + mut best + mut depth + mut i + mut j + mut previous + mut row + diverge @ b owned, walk owned
+scope_binding : &Binding -> &mut Scopes -> Option<Expr> ! none + mut best + mut depth + mut i + mut j + mut previous + mut row + diverge @ b owned, walk shared
 assignable : &Binding -> Option<Vec<Ident>> ! none @ b shared
 assignment : &Binding -> Expr @ b shared
 tuple_target : &Pattern -> Expr @ p shared
@@ -90,9 +90,9 @@ hash vh1:18aae97fb237264f0d3a0d4418d94b47bac18060844282ce23573fe1d0e50a64 binder
 hash vh1:aa7baec026a75208d016ed0c75485601c22e894a564fefef6def7e7c829d8814 Reading
 hash vh1:80283275c9dcaf78319dd96b54d52b171891fbcdd1c8766784ac93187c89b330 Shadow
 hash vh1:73d1e2dd3dd67aa2aa65e59c39c4bb58ff43e1a1e29eaeaee3daeda739ab6434 Scopes
-hash vh1:1569767315a9af3b0c153b58680cdb8717b5de3e6f4f6babed04f748da2b5639 scopes_of
-hash vh1:ebd008cccc5e825f59ec2b17624bceb126bafd947feebc0474dcb97d9d99fd8b reassign
+hash vh1:70c6d763d174ce9b73b14fb4911a7af0fcee72f5404fd0422345daa557fb4d5d scopes_of
+hash vh1:c78a0326ed1712ffc90c2e592ed2d7116e63e3ba14485a0288f83bbd45217fa0 reassign
 hash vh1:7d5fda0dc586a7ac14bcb8e3ff9de0ba2a56aac145a21bda2ed5e381a9b15b91 ShadowReading
 hash vh1:5bb99d30072065986a3d7fe48ceff6491b99e1b40f8bc9d5eb9ca9b3a5bca82d ShadowReading::enter
-hash vh1:441c0f08da3462f46110ce1f52c6ba1e40dc6e09c1e632320bca445361de435a typo_bindings
+hash vh1:602f091f7c9413994874833bf38f039072c0d286472d686763b7777acf2e6d8a typo_bindings
 hash vh1:751328ecafd6a75840431d1deddb625a361f4bc27f671dc2dfdef760cf3a4004 edits

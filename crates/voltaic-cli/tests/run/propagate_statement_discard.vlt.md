@@ -1,11 +1,9 @@
 # propagate_statement_discard
 
-Under `#![voltaic::propagate]` a known-fallible call in statement position, its value discarded, is never propagated. `walk` and `peek` call `parse` and `head` for effect, under `@allow unused_must_use`, add no early return, and carry on to their own result even after the call failed.
+A known-fallible call in statement position, its value discarded, is never propagated. `walk` and `peek` call `parse` and `head` for effect, under `@allow unused_must_use`, add no early return, and carry on to their own result even after the call failed.
 
 
 ```voltaic
-@!voltaic::propagate
-
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1

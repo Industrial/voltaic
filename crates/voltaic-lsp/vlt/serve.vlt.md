@@ -9,8 +9,6 @@ and folding; the others are in their own modules and are dispatched from `answer
 the protocol features were chosen is [doc 35](<../../../docs/35 - 40 - LSP.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.str.FromStr
 
 import lsp_server.{Connection, ExtractError, Message, Notification, Request, RequestId, Response}

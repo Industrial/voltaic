@@ -11,8 +11,6 @@ space, and which of them the offset is on. A lone name is not a chain and answer
 so the word lookups that were already there keep that case.
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_types.{Hover, HoverContents, MarkupContent, MarkupKind}
 
 import crate.serve.range_of as to_range

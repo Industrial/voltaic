@@ -2,6 +2,7 @@
 edition 4.0
 migrate_text : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared
 migrate_after : &Path -> &str -> &[Rewrite] -> (fn(&Path, &str) -> Result<String, String> ! e) -> &[(String, bool)] -> Outcome ! mut a + mut at + mut b + mut changed + mut end + mut grown + mut head + mut i + mut j + mut near + mut open + mut shrunk + mut start + mut table + mut tail + mut text + diverge + e @ path shared, page shared, rewrites shared, sidecar shared, history shared
+reading_for : &str -> &[(String, bool)] -> Option<voltaic_lattice::PropagationReading> ! none @ name shared, ran shared
 rank : &str -> Option<usize> ! none @ name shared
 out_of_order : &str -> &[(String, bool)] -> Option<Refusal> ! none @ name shared, ran shared
 ledger_path : &Path -> PathBuf @ path shared
@@ -81,8 +82,8 @@ hash vh1:bd4227ff3cf86cfe4d83bc67fa7a02554ac558dfda11d7c39ac1dfded5baa762 Rewrit
 hash vh1:60bb60891a52aecdd14fd37b49c5f986e6fb3822d37100e11471f490348df761 Rewrite
 hash vh1:0481420f2c594193537c72b674ac1c26d7040ebfcd39ede468ec91ff56be2036 Stopped
 hash vh1:524e1012cda44943ab0125a190d31137070f1efd5f406f78d90643556d4e9060 Outcome
-hash vh1:6f3c9e7a8df8326e1f35cf737524520b28aa26133d109a16a1f79013df59b0e7 migrate_text
-hash vh1:cc9446ed79155f5625a0394bcc78f1b22ad3076a00f059f1b84bdb1af7622291 migrate_after
+hash vh1:ffc15e4914387afb693e176183516f7ff75ed8a77627a44a053d871ed7819558 migrate_text
+hash vh1:bdd4351a37d0b1c9b62355c755d742e33fa27f6bbdfe6c326195cfa90732f6af migrate_after
 hash vh1:adf03a559902fc1387ff45bc52c985a3cd2b17c24a64671c7f9dec7240af3132 ledger_path
 hash vh1:d724ed6fc99a473f5c84959663cb67ba1da47cfd8775523142825dd20933d254 ledger_of
 hash vh1:ea7d090d7a449d36e88cd8c3f752e46a6207b4125574c84adc456ef615cc908c write_ledger

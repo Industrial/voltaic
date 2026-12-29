@@ -1,11 +1,9 @@
 # propagate_by_default
 
-With `#![voltaic::propagate]` a call known to be fallible whose value is used propagates without a `?`: `twice` unwraps `parse a` and carries the error out, and a method that is known to fail (`text.parse ()` in `number`) does the same. A leading `~` (`kept`) keeps the `Result` as a value instead. `main` prints each outcome with `else` fallbacks. See [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>) and `#332`.
+A call known to be fallible whose value is used propagates without a `?`: `twice` unwraps `parse a` and carries the error out, and a method that is known to fail (`text.parse ()` in `number`) does the same. A leading `~` (`kept`) keeps the `Result` as a value instead. `main` prints each outcome with `else` fallbacks. See [doc 95 §1.3](<../../../../docs/94 - 96 - Mode Inference.md>) and `#332`.
 
 
 ```voltaic
-@!voltaic::propagate
-
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1

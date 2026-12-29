@@ -8,8 +8,6 @@ shape from the resolved types or explains why it cannot
 [§3](<../../../docs/108 - 110 - Safe Data Parallelism.md#3-admission>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BinaryOp, Block, Expr, Span, UnaryOp}
 
 import crate.driver.Outcome

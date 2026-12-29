@@ -1,16 +1,12 @@
 # Fallible values
 
 `e else v` takes the value inside a `Result` or `Option`, or a fallback, and a `?` run
-reaches through nested `Option`s. The file opens with `@!voltaic::propagate`, so a call to
-a fallible function whose value is used propagates its failure with no `?` written, and
-`~e` keeps one as a value instead. The program prints from each case; a `?` that escaped
+reaches through nested `Option`s. A call to a fallible function whose value is used
+propagates its failure with no `?` written, since errors propagate by default, and `~e`
+keeps one as a value instead. The program prints from each case; a `?` that escaped
 to the wrong function would skip a line of output.
 [Doc 03 §12](<../docs/03 - Voltaic Surface Design.md>) and
 [doc 26](<../docs/26 - 28 - Catch, Optional Chaining and Try Blocks.md>) are the design.
-
-```voltaic
-@!voltaic::propagate
-```
 
 `Tag` is not `Clone`, so the chains below compile only because they borrow.
 
@@ -107,7 +103,7 @@ prints `reached`, which shows the failure stopped at `failed_parse`.
 ```voltaic
 failed_parse : Result i32 String
 failed_parse =
-  a = (parse_it "no")?
+  a = parse_it "no"
   Ok a
 
 after_a_failed_try : &'static str

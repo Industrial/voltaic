@@ -25,8 +25,6 @@ One program per construct, as cited by the rows above first.
 ### `examples/errors.vlt.md`
 
 ```voltaic
-@!voltaic::propagate
-
 errors ConfigError
   Missing String                         "missing key: {0}"
   Invalid String u32                     "invalid value {0} at line {1}"

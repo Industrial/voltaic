@@ -5,8 +5,6 @@ the file declares, and its unit dimensions. `Item` is every top-level declaratio
 rest of this file is the declaration types it wraps.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Block, Expr, Ident, Pattern, TypeExpr}
 
 @derive Debug Clone PartialEq Eq

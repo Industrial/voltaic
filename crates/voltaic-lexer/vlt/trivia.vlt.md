@@ -8,8 +8,6 @@ the attributes later stages act on: `@voltaic::opaque`, `@lazy`, `@lazy` on an i
 `is_edition` asks whether a trivium is that marker ([`edition`](edition.vlt.md)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.Span
 
 @derive Debug Clone PartialEq Eq

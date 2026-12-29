@@ -20,8 +20,6 @@ handlers line by line, then the binds from the last to the first, so a bind's re
 its final form before the bind above it takes it into a lambda.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

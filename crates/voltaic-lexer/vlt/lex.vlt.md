@@ -4,8 +4,6 @@
 tokens, ending in `Eof`, or the first error.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.keyword.Keyword
 import crate.scan.{is_ident_continue, is_ident_start, is_superscript, scan_byte, scan_comment, scan_cstring, scan_number, scan_operator, scan_quote, scan_raw_ident, scan_raw_string, scan_rust_block, scan_token_tree}
 import crate.scan_rust.{attribute_text, scan_string, trim_comment}

@@ -5,8 +5,6 @@ paths, references, tuples, slices, arrays, `!`, `_`, and `impl` and `dyn` types 
 bounds.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.{GenericArgument, PathArguments, ReturnType, Type, TypeParamBound}
 

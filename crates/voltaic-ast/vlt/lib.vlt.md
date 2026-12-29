@@ -13,8 +13,6 @@ its byte span. This file declares the modules and re-exports the whole surface, 
 names `voltaic_ast::Expr`.
 
 ```voltaic
-@!voltaic::propagate
-
 module block
 module expr
 module item

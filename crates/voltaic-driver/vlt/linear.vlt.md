@@ -13,8 +13,6 @@ does with an argument: takes it, borrows it, puts it in a collection, or is gene
 and so can promise nothing.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BinaryOp, Block, CaseArm, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FieldInit, FnDecl, Guard, Item, Param, Pattern, Program, Span, StrInterpPart, TypeApp, UnaryOp}
 import voltaic_diag.Code
 import voltaic_lexer.{Trivia, TriviaKind}

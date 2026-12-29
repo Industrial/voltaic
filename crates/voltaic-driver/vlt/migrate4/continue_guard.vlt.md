@@ -47,8 +47,6 @@ its line (`sites_left`), so a run that leaves sites says so instead of reporting
 (#710).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

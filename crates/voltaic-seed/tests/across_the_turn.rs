@@ -165,6 +165,13 @@ fn agree(label: &str, generation: &str, left: &Path, right: &Path) {
 /// `seed/GENERATION` is the input list rather than a hand-written one, for its
 /// own comment's reason: a second copy drifts, and the copy that would drift here
 /// is exactly the set `bootstrap.sh` dispatches over.
+///
+/// Only the crates marked `g2` are compared. A `g4` crate's pages are written for
+/// 4.0, where a fallible call propagates with no `@!voltaic::propagate` (#513), so
+/// the frozen g2 blob reads them as 3.x and lowers them differently; it is never
+/// asked to compile them, and the g4 comparison below covers every crate. Since
+/// batch 8C every crate is `g4`, so the list is empty and the test passes having
+/// compared nothing, until #504 retires it with the g2 blob.
 #[test]
 fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
   let root = workspace_root();
@@ -174,13 +181,9 @@ fn the_g2_blob_and_the_tree_agree_on_every_ported_crate() {
     .lines()
     .map(str::trim)
     .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    .filter(|l| l.split_whitespace().nth(2) == Some("g2"))
     .filter_map(|l| l.split_whitespace().next().map(str::to_string))
     .collect();
-  assert!(
-    !crates.is_empty(),
-    "seed/GENERATION names no crates, so this test would assert nothing"
-  );
-
   for name in &crates {
     let vlt = root.join("crates").join(name).join("vlt");
     if !vlt.is_dir() {
@@ -238,7 +241,9 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
     if !root.join(format!("tests/golden/{stem}.vrs")).exists() {
       continue;
     }
-    std::fs::copy(&path, staged.join(&name)).expect("should stage an example");
+    let text = std::fs::read_to_string(&path).expect("should read an example");
+    std::fs::write(staged.join(&name), armed(&text, name.ends_with(".vlt.md")))
+      .expect("should stage an example");
     count += 1;
   }
   assert!(
@@ -259,6 +264,27 @@ fn the_g2_blob_and_the_tree_agree_on_the_examples() {
   let mine = generate("turn-g2-examples", &staged, |v, o| by_blob("g2", v, o));
   let theirs = generate("turn-tree-examples", &staged, by_tree);
   agree("examples", "g2", &mine, &theirs);
+}
+
+/// An example as the g2 blob must read it: under `@!voltaic::propagate`.
+///
+/// From #513 every file propagates its errors with no attribute, and the frozen g2
+/// blob reads 3.x, where only a file carrying the attribute does. The example says
+/// nothing about it, so it is staged armed — at the head of a plain file, or of the
+/// first code block of a page — and both compilers read the same program: the tree
+/// ignores the attribute (it only warns), and the blob propagates as the tree does.
+fn armed(text: &str, literate: bool) -> String {
+  const ATTRIBUTE: &str = "@!voltaic::propagate\n\n";
+  if !literate {
+    return format!("{ATTRIBUTE}{text}");
+  }
+  match text.find("```voltaic\n") {
+    Some(at) => {
+      let head = at + "```voltaic\n".len();
+      format!("{}{ATTRIBUTE}{}", &text[..head], &text[head..])
+    }
+    None => text.to_string(),
+  }
 }
 
 /// Doc 142 §5.2 step 8: the g4 blob is the tree too, over every ported crate.

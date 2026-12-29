@@ -6,8 +6,6 @@ on consecutive lines aligns its `=` signs, and trailing comments in a run align 
 column for each run.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lexer.{Trivia, TriviaKind, attribute_spelling}
 

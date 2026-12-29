@@ -12,8 +12,6 @@ later stages, and 1000 upwards for lints. A number is never reused for a second 
 band.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone Copy PartialEq Eq PartialOrd Ord
 pub data Code
   = TabIndent

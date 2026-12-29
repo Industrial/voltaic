@@ -11,8 +11,6 @@ A `Field` is one local a state stores: its name, its type when Lattice solved it
 whether it is mutable.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Local, Outcome}
 

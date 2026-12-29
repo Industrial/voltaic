@@ -16,8 +16,6 @@ each user operator, `over` and broadcast, inner ones first, for this check and f
 rewrites.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{Expr, Item, Program, Span}

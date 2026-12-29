@@ -4,8 +4,6 @@
 `Qualifier` is one clause of it, a draw `pattern <- source` or a guard.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{BinaryOp, Expr, Ident}
 
 @derive Debug Clone Copy PartialEq Eq

@@ -10,8 +10,6 @@ type of its answer. A `Suspension` is one call of it at a span, and `Prepared` g
 what the preparation found: checkpoints, suspensions and uses of `resume`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, CaseArm, ClassMember, ClauseBody, Expr, FnDecl, Ident, InlineRust, Item, Param, Pattern, Program, RecordPatternField, Span, Stmt, TypeExpr}
 import voltaic_diag.Code
 

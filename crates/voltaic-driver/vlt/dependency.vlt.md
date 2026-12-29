@@ -9,8 +9,6 @@ package, and this module finds and reads the ones a program imports from.
 and whether it is a local path. `Package` is the same entry while the lock is read.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 pub RUSTDOC_FORMAT : u32 = 61

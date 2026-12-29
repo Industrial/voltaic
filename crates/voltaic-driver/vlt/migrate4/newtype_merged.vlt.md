@@ -20,8 +20,6 @@ under it, and `error_row` one row; the alignment before a row's message closes u
 space, which is the formatter's to lay out again.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub NEWTYPE : Rewrite = Rewrite

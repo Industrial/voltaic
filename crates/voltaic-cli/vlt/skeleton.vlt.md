@@ -7,8 +7,6 @@ generated Rust as `.skel.json`, and `voltaic explain` prints it. The schema is
 [doc 120 §2](<../../../docs/120 - 122 - Program Skeleton.md#2-the-schema>).
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 import voltaic_ast.{Block, ClassMember, ClauseBody, Condition, ConditionOperand, DoForm, Expr, FnDecl, Guard, Item, Program, Qualifier, Section, Span, Stmt, StrInterpPart}
 

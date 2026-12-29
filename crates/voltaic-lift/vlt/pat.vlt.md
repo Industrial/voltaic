@@ -5,8 +5,6 @@ tuple structs, references, ranges, typed patterns, parentheses and alternatives.
 else is an error.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.{Member, Pat, RangeLimits}
 

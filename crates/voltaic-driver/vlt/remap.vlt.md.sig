@@ -17,7 +17,7 @@ tokens : &str -> Vec<(usize, String)> ! mut at + diverge @ text shared
 refine_col : &str -> usize -> usize -> &str -> usize -> usize -> usize ! mut at + diverge @ vrs_source shared, vrs_line shared, vrs_col shared, vlt_source shared, vlt_line shared, shifted owned
 narrow : Span -> &str -> usize -> usize -> Span ! mut offset @ span owned, source shared, line shared, col shared
 is_error : RustcMessage -> bool @ it shared
-parse : &str -> Option<RustcMessage> ! none + diverge @ line shared
+parse : &str -> Option<RustcMessage> ! none @ line shared
 RustcMessage.path field
 RustcMessage.line field
 RustcMessage.col field

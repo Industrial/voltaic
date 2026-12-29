@@ -4,8 +4,6 @@
 the expression binds looser than its context needs. It covers every `Expr` form.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.format.{ArityScope, bang_call, bare_lambda, dotted, worded, worded_not}
 import crate.stmt_text.{aligned_rows, block_text, case_text, code_text, condition_text, indent_text, ladder_arm, ladder_text}
 import crate.type_text.{type_words, written_type}

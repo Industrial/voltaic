@@ -9,8 +9,6 @@ iterator or array code.
 pairs each site's span with its answer and collects the refusals.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{BinaryOp, Binding, Block, CaseArm, Expr, Ident, Param, Pattern, Program, Span, Stmt, UnaryOp}

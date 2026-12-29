@@ -22,8 +22,6 @@ the method called on a name at the span, and `keeper_at` the callee of a call wi
 argument at the span.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 pub mode_help : &Program -> voltaic_diag.Diagnostic -> voltaic_diag.Diagnostic

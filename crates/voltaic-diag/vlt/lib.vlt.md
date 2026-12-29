@@ -11,8 +11,6 @@ crates use, so they name `voltaic_diag::Diagnostic` rather than a module path.
 [doc 11](<../../../docs/11 - 06 - Source Map.md>) are the designs.
 
 ```voltaic
-@!voltaic::propagate
-
 module code
 module diagnostic
 module render

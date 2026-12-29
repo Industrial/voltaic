@@ -8,8 +8,6 @@ A `Nested` is a resumable function that can be called this way: its name, its
 constructor and the type of the value it finishes with.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.resumable.name_at
 import crate.resumable_machine.{head_of, resumable_fn}
 

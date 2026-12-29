@@ -11,8 +11,6 @@ verifier.
 exits to wrap, each a function name and the span of the exit expression.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 import std.collections.BTreeMap
 import std.path.Path

@@ -8,8 +8,6 @@ Cargo integration and [doc 15, Incremental Cache](<../../../docs/15 - 10 - Incre
 `compile_dir` compiles for inclusion with `include!` and reports cache hits to nobody.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.cache.cache_key
 import crate.check.{diagnose, io_diagnostic}
 import crate.literate.{clash, voltaic_text}

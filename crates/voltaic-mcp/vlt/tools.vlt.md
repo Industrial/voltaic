@@ -11,8 +11,6 @@ Every tool that takes a source reads it through `voltaic_driver::voltaic_text`, 
 literate `.vlt.md` and a plain `.vlt` are accepted alike.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver::diagnose
 
 import crate::diagnostic::diagnostic_from_voltaic

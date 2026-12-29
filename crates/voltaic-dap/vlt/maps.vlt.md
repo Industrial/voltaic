@@ -10,8 +10,6 @@ Where a map is looked for, and which of several candidates wins, is
 [doc 127 §4.5](<../../../docs/127 - 129 - Source Debugging.md#45-finding-the-maps>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.collections.HashMap
 import std.path.{Component, Path, PathBuf}
 import std.time.SystemTime

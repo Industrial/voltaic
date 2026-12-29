@@ -10,8 +10,6 @@ compiler's fingerprint. Lengths are hashed with the bytes, so two inputs cannot 
 together into the same key.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.PathBuf
 
 pub(crate) cache_key : &str -> &[PathBuf] -> &Fingerprint -> blake3.Hash

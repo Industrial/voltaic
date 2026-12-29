@@ -6,8 +6,6 @@ the walk is
 [doc 92 §13](<../../../docs/92 - 94 - The Lattice Crate.md#13-inline-modules-industrialvoltaic603-2026-12-21>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Item, Program}
 
 import crate.generate.Inferred

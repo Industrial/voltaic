@@ -11,8 +11,6 @@ demands: one goal per parameter, with the widths and kinds of the parameters for
 bit-vector reading.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Bits, Checked, Ensured, Inferred, LEN, Measure, Problem, RULE_ARITY, RULE_IMPURE, Session, Verdict, bits_fit, checked_types, checks_at_run_time, ensured_in, hypotheses_known, is_checked, is_constructor, kinds_at, measures, promise_of, query, query_bits, ranges_at, read_predicate, term_of}
 

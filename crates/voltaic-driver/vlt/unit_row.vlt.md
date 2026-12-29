@@ -6,8 +6,6 @@ has none. `unit_rows` finds such rows and refuses each with the explanation, and
 `unit_name` and `unit_block` recognise them. [doc 103, Specialised Classes](<../../../docs/103 - 105 - Specialised Classes.md>) is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Block
 
 pub has_no_value : &str -> bool

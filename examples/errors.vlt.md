@@ -8,12 +8,10 @@ impl that formats each variant's message, an `Error` impl, and a `From` impl for
 the same shape as a `data`. [Doc 03 §12.5](<../docs/03 - Voltaic Surface Design.md>) is
 the design.
 
-The file opens with `@!voltaic::propagate`, so a call to a fallible function whose value
-is used propagates its failure with no `?` written.
+A call to a fallible function whose value is used propagates its failure with no `?`
+written, since errors propagate by default.
 
 ```voltaic
-@!voltaic::propagate
-
 errors ConfigError
   Missing String                         "missing key: {0}"
   Invalid String u32                     "invalid value {0} at line {1}"

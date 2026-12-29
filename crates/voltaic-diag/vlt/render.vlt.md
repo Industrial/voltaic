@@ -7,8 +7,6 @@ same line and column arithmetic, `line_col`, which counts lines from 1 and colum
 characters, also from 1.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.error.Error
 import std.fmt.{Debug, Display, Formatter, Result, Write}
 

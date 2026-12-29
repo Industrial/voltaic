@@ -9,8 +9,6 @@ type is written `impl Future<Output = T>`. It splices the block's rows into the 
 marks the function `async`, and writes the return type as `T`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 pub LAST : &str = "__vlt_last"

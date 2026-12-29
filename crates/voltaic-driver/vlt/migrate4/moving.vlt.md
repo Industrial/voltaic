@@ -17,8 +17,6 @@ from the last to the first, and the result is reformatted as
 first byte, or as the last word before it.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub MOVE : Rewrite = Rewrite

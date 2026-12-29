@@ -7,8 +7,6 @@ failure is a `String` naming what could not be read or written, because
 [`serve`](serve.vlt.md) reports it to the person who ran `voltaic dap`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.{BufRead, Write}
 
 import serde_json.Value

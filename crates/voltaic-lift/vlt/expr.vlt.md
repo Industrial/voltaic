@@ -5,8 +5,6 @@ receiver last as `.f x`, operators, literals, references, closures as lambdas, r
 macros. What it cannot lift is an error, and the caller keeps that statement as Rust.
 
 ```voltaic
-@!voltaic::propagate
-
 import quote.ToTokens
 import syn.spanned.Spanned
 import syn.{Expr, Lit, Pat, RangeLimits, ReturnType}

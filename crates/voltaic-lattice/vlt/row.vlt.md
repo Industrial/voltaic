@@ -7,8 +7,6 @@ since the alphabet is closed a row can never hold more than every effect
 [doc 93 §1.2](<../../../docs/93 - 95 - Effect Rows.md#12-the-alphabet-is-closed-and-that-is-the-design>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 ```
 

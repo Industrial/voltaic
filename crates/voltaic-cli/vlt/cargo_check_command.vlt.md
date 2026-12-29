@@ -7,8 +7,6 @@ generated file; a diagnostic that cannot be mapped is reported at its place in t
 Rust. The Cargo integration is [doc 14](<../../../docs/14 - 09 - Cargo Integration.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 
 import serde_json.Value

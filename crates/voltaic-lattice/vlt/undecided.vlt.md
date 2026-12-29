@@ -7,8 +7,6 @@ a hole where Lattice has no answer instead of a guess
 ([doc 136 §3](<../../../docs/136 - What Sig Claims.md#3-a-position-lattice-did-not-settle-628>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.constraint.{Constraint, Obligation}
 import crate.driver.Outcome
 import crate.generate.Inferred

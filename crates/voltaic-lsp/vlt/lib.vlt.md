@@ -26,8 +26,6 @@ refactor` shares, which the tests and the editor integrations call directly. How
 server came to be written in Voltaic is [doc 72](<../../../docs/72 - 78 - The Language Server in Voltaic.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 module capabilities
 module complete
 module dotted

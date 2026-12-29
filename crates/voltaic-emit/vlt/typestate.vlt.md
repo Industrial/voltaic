@@ -4,8 +4,6 @@
 sealed trait they implement, so a type parameter can be bounded by the state set.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Trivia, TriviaKind}
 
 import crate.datatype.computed_derives

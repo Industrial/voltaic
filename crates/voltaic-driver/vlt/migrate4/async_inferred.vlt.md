@@ -17,8 +17,6 @@ in the order tried; `kept_edits` tries the first spelling of every candidate at 
 usual outcome, and otherwise one candidate at a time, each spelling in turn.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
 pub ASYNC_INFERRED : Rewrite = Rewrite

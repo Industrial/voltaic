@@ -10,8 +10,6 @@ canonical text with the names and methods it refers to. A `Unit` is one file's
 definitions under its module path.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ClassMember, ImportDecl, Span}
 import voltaic_lexer.TriviaKind
 

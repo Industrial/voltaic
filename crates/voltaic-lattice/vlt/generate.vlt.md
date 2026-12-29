@@ -10,8 +10,6 @@ themselves come from `expr_type`, one per expression, with the nested forms in
 [§10.9](<../../../docs/92 - 94 - The Lattice Crate.md#109-constraint-generation-and-the-corpus-2026-11-14>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BinaryOp, Block, ClassMember, ClauseBody, Expr, Item, Program, Signature, Visibility}
 
 import crate.annotation

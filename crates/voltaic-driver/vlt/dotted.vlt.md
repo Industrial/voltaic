@@ -59,8 +59,6 @@ extents from [`scope`](scope.vlt.md), and, as the walk goes, the paths it has bu
 the refusals it found.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Ident, Span}
 
 import crate.annotate.Unresolved

@@ -7,8 +7,6 @@ write the constructor for it ([doc 111 §3](<../../../docs/111 - 113 - Ranged In
 [§4](<../../../docs/111 - 113 - Ranged Integers.md#4-literals>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{DataDecl, Expr, Item, Program, Span, UnaryOp}
 
 import crate.driver.Outcome

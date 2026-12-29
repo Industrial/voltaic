@@ -10,8 +10,6 @@ at each `?` directly inside the function, and refuses the site when the two diff
 no conversion is known.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ClassMember, Expr, FnDecl, Item, Program, Span, Visibility}
 import voltaic_diag.Code
 import voltaic_lattice.{Declarations, Obligation, Outcome, Store, Ty}

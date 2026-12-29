@@ -7,8 +7,6 @@ code a conclusion came from
 ([doc 92 §1.3](<../../../docs/92 - 94 - The Lattice Crate.md#13-provenance-is-a-correctness-requirement-not-a-debug-feature>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 ```
 

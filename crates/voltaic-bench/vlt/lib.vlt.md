@@ -17,8 +17,6 @@ Why the claim is an equality of IR and not a timing is
 [doc 38 §1.2](<../../../docs/38 - 44 - Zero-cost Benchmarks.md#12-within-noise-is-the-wrong-assertion-and-the-register-should-say-so>).
 
 ```voltaic
-@!voltaic::propagate
-
 module ir
 module pair
 module refinement

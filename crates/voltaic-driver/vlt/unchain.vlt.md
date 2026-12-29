@@ -9,8 +9,6 @@ A `Stage` is one adapter: `Keep` for a `filter` with its test, `Turn` for a `map
 its value. A `Chain` is the source collection and its stages in order.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 OUT : &str = "__vlt_out"

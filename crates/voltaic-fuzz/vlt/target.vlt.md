@@ -5,10 +5,6 @@ and runs one stage of the compiler over the result. A target passes by returning
 property under test is that no input makes a stage panic, hang or overflow its stack.
 Some targets also return what they found, so a test can assert more than survival.
 
-```voltaic
-@!voltaic::propagate
-```
-
 `FUZZ_TIMEOUT_MS` is the solver timeout `refine_program` asks for, in milliseconds.
 It is short so that a sweep over many inputs stays quick.
 

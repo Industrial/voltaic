@@ -55,7 +55,7 @@ exists, the early `return` follows `rollback`, and the tail hands it to `commit`
 ```voltaic
 transfer : u32 -> u32 -> Result u32 String
 transfer id amount =
-  tx = (opened id)?
+  tx = opened id
   | amount > 100 =
     tx.rollback ()
     return Err $ "over the limit".to_string ()

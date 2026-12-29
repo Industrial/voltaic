@@ -15,8 +15,6 @@ reads `a < b < c` as its operands and operators; and `statement_blocks`, the blo
 expression holds as statements.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.Pattern
 import crate.section.Section
 

@@ -7,8 +7,6 @@ says that none was solved. `solved` looks the type up by the mention's span.
 [doc 126, Hole Filling](<../../../docs/126 - 128 - Hole Filling.md>) is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Outcome, Site, Store}
 

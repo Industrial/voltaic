@@ -6,8 +6,6 @@ afresh at each use, and records the use in the store so queries can find it late
 ([doc 92 Leaf 3](<../../../docs/92 - 94 - The Lattice Crate.md#leaf-3--unification-generalisation-instantiation>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Expr, Ident, Pattern, Span, StrInterpPart}
 
 import crate.constraint.Obligation

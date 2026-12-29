@@ -13,8 +13,6 @@ the function, `Stacked` a parameter over another lowering, `Copied` an instance 
 members are copied to each use, and `Resumable` a state machine.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, Trivia, TriviaKind}
 
 @derive Debug Clone PartialEq Eq

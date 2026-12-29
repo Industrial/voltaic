@@ -1,10 +1,8 @@
 # caller
 
-Under `@!voltaic::propagate`, `load` and `twice` call `fetch` and `known` from `helper.vlt.md`. `fetch` has no signature, so the caller cannot know whether it fails.
+`load` and `twice` call `fetch` and `known` from `helper.vlt.md`. `fetch` has no signature, so the caller cannot know whether it fails.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate::helper::fetch
 import crate::helper::known
 

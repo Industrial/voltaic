@@ -9,8 +9,6 @@ binder, which the call graph needs to raise a caller's mode to its callee's
 use escaping is [leaf 3](<../../../docs/94 - 96 - Mode Inference.md#leaf-3--escape-analysis>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, ClauseBody, Expr}
 
 import crate.mode.Mode

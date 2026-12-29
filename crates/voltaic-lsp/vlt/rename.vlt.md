@@ -6,8 +6,6 @@ what a name means, is refused with a coded reason instead of applied in part. Th
 and the codes are [doc 109 §8](<../../../docs/109 - 111 - The Query Layer.md#8-completion-references-and-rename-41>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 import std.str.FromStr
 

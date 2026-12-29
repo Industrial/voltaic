@@ -6,8 +6,6 @@ error and the process exits with failure. Each command lives in a module of its 
 named for it.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.ExitCode
 
 module base_tree
@@ -25,6 +23,7 @@ module imports_command
 module interface
 module lift_command
 module migrate_command
+module migrate_compare
 module new_command
 module it_command
 module receivers_command

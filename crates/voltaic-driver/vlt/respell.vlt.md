@@ -10,8 +10,6 @@ its input is in a spelling the current parser refuses; it lexes and edits by tok
 position, receivers, the token edits, and `case`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{TokenKind, attribute_spelling}
 
 import crate.respell_loop.{binds, catch_all, for_loop, guard_statement, if_row, indent_of, unpiped, until_loop, while_loop}

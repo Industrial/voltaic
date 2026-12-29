@@ -7,8 +7,6 @@ entry, the entries its value names, and `where_cycle` finds a cycle among them, 
 names around it, so it can be reported.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Expr, Stmt, StrInterpPart}
 
 pub where_cycle : &[Stmt] -> Option (Vec String)

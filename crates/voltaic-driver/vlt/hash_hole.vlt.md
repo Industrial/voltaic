@@ -7,8 +7,6 @@ span with the hole's source, for the lint in [`lint`](lint.vlt.md) to report wit
 `hash_message` and `hash_help`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 import voltaic_lexer.{StrPart, TokenKind}
 

@@ -8,8 +8,6 @@ only hold what the decidable fragment admits, building one is already the fragme
 ([doc 95 §10.1](<../../../docs/95 - 97 - Refinements.md#101-the-representation-is-the-fragment-which-is-stronger-than-checking-it>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 ```
 

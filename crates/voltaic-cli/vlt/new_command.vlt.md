@@ -7,8 +7,6 @@ program is a literate `src/app.vlt.md` unless `--plain` asks for a `src/app.vlt`
 `--json` reports what was created as a JSON document.
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.Value
 
 import crate.run.usage

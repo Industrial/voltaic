@@ -5,8 +5,6 @@ project's library, when it has one, and its dependencies. `Project` is what a se
 needs to know about that project, read from `cargo metadata`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 
 import serde_json.Value

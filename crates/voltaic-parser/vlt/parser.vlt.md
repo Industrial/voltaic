@@ -6,8 +6,6 @@ point over a token slice. The rules for the other constructs are functions over
 `&mut Parser` in the sibling files.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Binding, Block, Condition, ConditionOperand, Expr, Fixity, FnDecl, Guard, Ident, Item, Program, SignatureHead, Stmt, TypeExpr, Visibility}
 import voltaic_diag.Code
 import voltaic_lexer.{Keyword, Span, Token, TokenKind, Trivia, TriviaKind}

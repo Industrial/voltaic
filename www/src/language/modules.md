@@ -56,8 +56,7 @@ An attribute is a line that starts with `@`: `@derive Debug Clone` is Rust's
 (`#![...]`). The `#[...]` and `#![...]` spellings are **removed in 3.0**
 (`VLT0118`); `voltaic migrate` respells them. The exceptions to pass-through
 are Voltaic's own `@voltaic::…` attributes, which the compiler consumes:
-`@voltaic::allow` suppresses a lint, `@!voltaic::propagate` turns on
-propagation in the 4.0 window ([Errors](errors.md)), and `@voltaic::lowering` says how an
+`@voltaic::allow` suppresses a lint, and `@voltaic::lowering` says how an
 instance's `do` is written ([Types](types.md#specialised-classes)). `@lazy`,
 `@linear`, `@states` and `@derive … via` are covered where their constructs
 are.

@@ -6,8 +6,6 @@ records, for each declaration, whether it was printed or why not, and `Printed` 
 whole result: the text and the outcomes, with counts of each.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.declaration.{alias_params, alias_text, const_text, data_text}
 import crate.shape.{Known, Scope}
 

@@ -7,8 +7,6 @@ that exist, `ACCEPTS` is the generation this compiler's own source is written fo
 [Doc 101](<../../../docs/101 - 103 - The Generation Migrator.md>) is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 pub ACCEPTS : &str = "g2"
 pub GENERATIONS : &[&str] = &["g2", "g4"]
 

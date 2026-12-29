@@ -8,8 +8,6 @@ run on save is [§3](<../../../docs/113 - 115 - Inline Evaluation.md#3-the-purit
 [§7](<../../../docs/113 - 115 - Inline Evaluation.md#7-a-closed-binding-inside-a-body-slice-2>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.hash.{DefaultHasher, Hash, Hasher}
 
 import voltaic_ast.{Block, Clause, ClauseBody, Expr, FnDecl, Item, Program, Span, Stmt}

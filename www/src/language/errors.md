@@ -19,9 +19,9 @@ value goes. A statement, the function's tail, `~`, a parameter or ascription
 typed `Result` or `Option`, the scrutinee of `is` and the left of `else` keep
 the value; a payload position, or a fresh binding used as one, propagates. `~e`
 keeps a fallible value as a value: `r = ~parse a` then `r is Ok v`. A function
-with no written signature gets its inferred error union. In the 4.0 window this
-is still switched on per file by `@!voltaic::propagate`, which `voltaic migrate`
-adds and 4.0.0 retires.
+with no written signature gets its inferred error union. Every file does this;
+the 3.x attribute `@!voltaic::propagate`, which once switched it on, now says
+nothing and warns (`VLT0118`), and `voltaic migrate` deletes it.
 
 A call whose type the compiler cannot see is not propagated; write its
 signature, import the dependency's (`voltaic sig --import`), or keep `?`.

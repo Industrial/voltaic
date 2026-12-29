@@ -7,8 +7,6 @@ the solver needs to settle it
 ([doc 92 §10.9](<../../../docs/92 - 94 - The Lattice Crate.md#109-constraint-generation-and-the-corpus-2026-11-14>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, ConditionOperand, Expr, Item, Pattern, Qualifier, Section, Span, StrInterpPart}
 
 import crate.annotation

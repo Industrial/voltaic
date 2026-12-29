@@ -9,8 +9,6 @@ the mark is placed and tells the emitter and the sidecar which bindings carry it
 the lazy locals.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.{Path, PathBuf}
 
 import voltaic_ast.{Block, ClassMember, ClauseBody, Expr, FnDecl, Item, Pattern, Program, Span, Stmt}

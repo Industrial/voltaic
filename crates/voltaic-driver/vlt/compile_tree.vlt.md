@@ -10,8 +10,6 @@ serve.
 optional artifact.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.cache.{Cached, Fingerprint, Store, cache_key, decode_warnings, encode_warnings}
 import crate.check.{diagnose, io_diagnostic}
 import crate.literate.{clash, voltaic_text}

@@ -6,8 +6,6 @@ arguments of the record a member belongs to, and `state_args` reads them from a 
 block's header.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ParseError
 
 pub(crate) owner_args : &Parser -> &[String] -> Vec String

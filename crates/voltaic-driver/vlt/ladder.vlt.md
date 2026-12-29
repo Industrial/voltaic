@@ -10,8 +10,6 @@ refusal texts cite.
 first so an earlier rewrite does not move a later one.
 
 ```voltaic
-@!voltaic::propagate
-
 pub(crate) const MULTI_LINE : &str = "an `if` whose condition spans lines: join the condition onto one line, or bind it first (docs/MIGRATION.md §6.5)"
 pub(crate) const IN_EXPRESSION : &str = "an `if` inside an expression has no ladder spelling: bind it first (`shown =` over rows, then use `shown`; docs/MIGRATION.md §6.5)"
 pub(crate) const CASE_ARMS : &str = "a `case` whose arms are not two columns past it (docs/MIGRATION.md §6.6)"

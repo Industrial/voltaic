@@ -9,8 +9,6 @@ operator, `<+>` and its kin; each is lexed as one `UserOp` token.
 `is_superscript` the characters of a superscript exponent such as `x²`.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.layout.dedent_block
 import crate.scan_rust.{skip_rust_block_comment, skip_rust_quote, skip_rust_string, skip_rust_word}
 import crate.{LexError, TokenKind}

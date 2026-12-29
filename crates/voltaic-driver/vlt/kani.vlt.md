@@ -11,8 +11,6 @@ finally appends a `#[cfg(kani)]` module holding the harnesses and adds a conditi
 `kani::Arbitrary` derive to the data types the harnesses use.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ConstructorFields, DataDecl, Expr, FnDecl, Ident, InlineRust, Item, Pattern, Program, Span, UnaryOp, Visibility}
 import voltaic_diag.Code
 import voltaic_lexer.{Trivia, TriviaKind}

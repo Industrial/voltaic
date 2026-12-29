@@ -7,8 +7,6 @@ with exactly one newline. `format_keeping_ladders` prints a guard ladder as writ
 than as equations, and `format_items` prints a list of items on its own.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{ArgLabel, Span}

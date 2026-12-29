@@ -8,8 +8,6 @@ captures that will not compile; [doc 103, Specialised Classes](<../../../docs/10
 row before it did not bind.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 pub(crate) captured_sources : &Block -> Vec (String, Span)

@@ -201,7 +201,7 @@ lift_fn source forced f name indent member hatches =
     out.push (format "{pad}{heading} = do")
     out.extend rows
     return Ok out
-  body = lift_block source forced block (indent + 2) result.1 hatches
+  body = ~lift_block source forced block (indent + 2) result.1 hatches
 
   single = body.len! == 1 and not body[0].trim_start!.starts_with '|' and not body[0].trim_start!.starts_with "rust" and not body[0].trim_start!.starts_with "loop" and not body[0].trim_start!.starts_with "--"
   | single and not result.1 = out.push (format "{pad}{heading} = {(body[0].trim!)}")

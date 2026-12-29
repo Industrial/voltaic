@@ -8,8 +8,6 @@ makes an assignment at any depth. `is_place` is that test; a bare name is a bind
 pattern, and the driver decides whether it binds or assigns.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{BitValue, Container, Ident, Qualifier}
 import voltaic_lexer.{Span, Token, TokenKind}
 

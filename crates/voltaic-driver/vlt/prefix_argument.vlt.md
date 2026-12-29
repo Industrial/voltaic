@@ -9,8 +9,6 @@ dot, or one of the standard methods in `TAKES_ONE`. [`lint`](lint.vlt.md) turns 
 site into a warning with `prefix_message` and `prefix_help`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 import voltaic_lexer.TokenKind
 

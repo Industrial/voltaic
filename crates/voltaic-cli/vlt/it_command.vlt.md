@@ -7,8 +7,6 @@ binds `it` is left alone. It reports how many equations changed and why the rest
 kept.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.{Keyword, Token, TokenKind}
 
 import crate.migrate_command.{compared, replace, settled}

@@ -6,8 +6,6 @@ gives it that type; the rule is
 [doc 92 §14](<../../../docs/92 - 94 - The Lattice Crate.md#14-constructor-and-vector-results-industrialvoltaic585-2026-12-21>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Expr
 
 import crate.constraint.Obligation

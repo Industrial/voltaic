@@ -331,7 +331,13 @@ fn a_field_read_keeps_its_receivers_effects() {
 }
 
 /// Every row of one fixture under `tests/rows/`, by definition name.
+///
+/// The fixtures write every `?` themselves and are solved here without the
+/// driver's propagation pass, so they are read as 3.x reads them (#513): the
+/// prelude's constructors join the shallow solve, as they do in the driver's
+/// second walk over a program whose `?` it has written.
 fn rows_of_fixture(name: &str) -> Vec<(String, String)> {
+  let _reading = voltaic_lattice::PropagationReading::enter();
   let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/rows")
     .join(format!("{name}.vlt.md"));
@@ -566,8 +572,9 @@ fn a_lambda_body_is_not_the_enclosing_row() {
 }
 
 /// The printed judgement of every definition in a fixture, as `voltaic sig`
-/// and the sidecar write it.
+/// and the sidecar write it, read as `rows_of_fixture` reads them.
 fn judgements_of_fixture(name: &str) -> Vec<(String, String)> {
+  let _reading = voltaic_lattice::PropagationReading::enter();
   let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
     .join("tests/rows")
     .join(format!("{name}.vlt.md"));
@@ -685,6 +692,7 @@ fn an_unwritten_error_becomes_the_union_or_the_single_member() {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/rows/error_unions.vlt.md"),
   )
   .expect("the fixture should be readable");
+  let _reading = voltaic_lattice::PropagationReading::enter();
   let report = walk(&parse_source(&source).expect("the fixture should parse"));
   let union = report
     .unions

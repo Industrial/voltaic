@@ -8,8 +8,6 @@ design is [doc 142 §2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#2
 and the list itself is the registry, [`migrate4`](../migrate4.vlt.md).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.literate.{code_blocks, is_literate, voltaic_text}
@@ -122,6 +120,12 @@ the new text. `rank` is a rewrite's position in `DEFAULT_PASS`, with the inner-s
 `shadow_rename` at its whole's; the probe and `continue` have none, are not recorded and are
 never refused.
 
+Every rewrite before `propagate_default` reads its file as 3.x read propagation, under
+[Lattice's `PropagationReading`](../../../voltaic-lattice/vlt/prelude.vlt.md): a file
+without `@!voltaic::propagate` meant no propagation, and its Rust is built that way
+(`reading_for`). From `propagate_default` on, and on a file whose ledger holds it, the
+reading is 4.0's, where every file propagates.
+
 ```voltaic
 pub migrate_text : &Path -> &str -> &[Rewrite] -> fn (&Path -> &str -> Result String String) -> Outcome
 migrate_text path page rewrites sidecar = migrate_after path page rewrites sidecar $ &[]
@@ -149,7 +153,8 @@ migrate_after path page rewrites sidecar history =
             refusal,
           }),
         }
-      stepped = step path rewrite text sidecar
+      _reading = reading_for rewrite.name $ ran.as_slice!
+      stepped  = step path rewrite text sidecar
       | stepped is Err refusal =
         return Outcome {
           text,
@@ -179,6 +184,11 @@ migrate_after path page rewrites sidecar history =
     stopped = None,
     manual,
   }
+
+reading_for : &str -> &[(String, bool)] -> Option voltaic_lattice.PropagationReading
+reading_for name ran =
+  | ran.iter!.any (held -> held.0 == "propagate_default") or (rank name).is_some_and (at -> Some at >= rank "propagate_default") = None
+  | _                                                                                                                            = Some voltaic_lattice.PropagationReading.enter!
 
 rank : &str -> Option usize
 rank name =

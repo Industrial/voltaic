@@ -4,12 +4,10 @@
 message is an error type, and `from` before a variant's one field gives the `From`
 conversion that lets a failure of that type propagate into it. `@repr transparent` above a
 one-field `data` is the layout promise `newtype` made, written where `newtype` wrote it.
-The file opens with `@!voltaic::propagate`, so `parsed` propagates `ParseIntError` with
+Errors propagate by default, so `parsed` propagates `ParseIntError` with
 no `?`, through the generated `From`.
 
 ```voltaic
-@!voltaic::propagate
-
 @repr transparent
 data Meters f64
 

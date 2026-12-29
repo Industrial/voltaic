@@ -15,8 +15,6 @@ rustc disagrees (`Verified`, from `--verify-skip`). `SKIP_ENVIRONMENT` lists the
 that change what rustc or cargo does, beside every `CARGO_CFG_*` and `CARGO_FEATURE_*`.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 
 pub NO_SKIP_VARIABLE : &str = "VOLTAIC_NO_SKIP"

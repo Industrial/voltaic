@@ -9,8 +9,6 @@ scans a type's text for the variable at a word boundary followed by `<`.
 `unwrapped` replaces `f<T>` by `T`, recursively.
 
 ```voltaic
-@!voltaic::propagate
-
 pub(crate) unwrapped : &str -> &str -> String
 unwrapped text variable =
   chars : Vec char = text.chars!.collect!

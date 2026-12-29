@@ -8,8 +8,6 @@ This page decides which classes are higher-kinded and at what arity, and reports
 written type that applies a constructor variable inconsistently.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 
 import voltaic_ast.Span

@@ -11,8 +11,6 @@ and the lowering it feeds is
 [§4](<../../../docs/114 - 116 - User-Declared Effects.md#4-the-lowering>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Block, CaseArm, ClassMember, ClauseBody, Condition, ConditionOperand, Expr, FnDecl, Guard, HANDLER, Item, Pattern, Program, Qualifier, Section, Span, StrInterpPart}
 
 import crate.declarations.Declarations

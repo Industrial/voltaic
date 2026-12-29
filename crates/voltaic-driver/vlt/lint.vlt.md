@@ -5,12 +5,10 @@ and `expect`, suppressions written as comments where the attribute is now the
 spelling, an argument that starts with a prefix operator right after a callee
 ([`prefix_argument`](prefix_argument.vlt.md)), string holes in the old spelling
 ([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, shadowed bindings, an inner `=`
-that binds a misspelt new name (`VLT1008`) and
+that binds a misspelt new name (`VLT1008`), a retired `@!voltaic::propagate` and
 Lattice's judgement ([`judge`](judge.vlt.md)). [doc 32, Unwrap Discouragement](<../../../docs/32 - 38 - Unwrap Discouragement.md>) is the design of the first.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_diag.Span
 import voltaic_lexer.{Trivia, TriviaKind}
 
@@ -56,9 +54,64 @@ lint path source program =
     found.extend (crate.judge.judge path source tree)
     doubted = (crate.discharge.ambiguous tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.PropagationAmbiguous) crate.discharge.AMBIGUOUS_MESSAGE.to_string! span crate.discharge.AMBIGUOUS_HELP.to_string!)
     found.extend doubted
+    retired = (propagate_attributes tree).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)
+    found.extend retired
+    written = (supplied_questions tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!)
+    found.extend written
 
   found.extend (crate.interface.interface_warnings path source program)
   found.sort_by_key (d -> d.span)
+  found
+```
+
+`propagate_attributes` finds each `@!voltaic::propagate`, which says nothing once errors
+propagate in every file, and the lint reports it as the retired spelling `VLT0118` with the
+replacement in its help
+([doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)). It is a
+warning, not yet the refusal doc 140 plans, until #504 retires the g2 seed, which
+propagated only under the attribute. `supplied_questions` finds each written `?` the
+compiler now supplies itself, the ones [`propagation_edits`](discharge.vlt.md) would let
+the migrator drop, and reports it as the same retired spelling (`question_at` keeps only an
+offset that ends on the `?`). A file with an unsigned free function as written, before
+`annotate` fills its signature in, is left alone: there
+a written `?` is what infers the function's error union, so deleting it changes the Rust,
+and `voltaic migrate --only propagate` refuses the same file. It is a warning for the same reason: the compiler's own source
+and the corpora still write the `?` the migrator has not yet deleted.
+
+```voltaic
+pub(crate) PROPAGATE_MESSAGE : &str
+PROPAGATE_MESSAGE = "propagation is the default; delete the attribute"
+
+pub(crate) QUESTION_MESSAGE : &str
+QUESTION_MESSAGE = "errors propagate by default: delete `?`"
+
+pub(crate) QUESTION_HELP : &str
+QUESTION_HELP = "this call's error is passed up with no mark, so the `?` says nothing; write `~` before the call to keep the value instead. `voltaic migrate --only propagate` deletes every such `?`"
+
+pub(crate) PROPAGATE_HELP : &str
+PROPAGATE_HELP = "from 4.0 a fallible call passes its error up in every file, so `@!voltaic::propagate` says nothing: `voltaic migrate --only propagate_default` deletes it, and `~` before a call keeps its `Result` as a value"
+
+supplied_questions : &Program -> &Path -> &str -> Vec Span
+supplied_questions program path source =
+  | voltaic_parser.parse_source_accepting_self source is Ok written and crate.discharge.unsigned_free (&written) = return Vec.new!
+  edits = crate.discharge.propagation_edits program path
+  (edits.drops.into_iter!.filter_map (s -> question_at source s)).collect!
+
+question_at : &str -> (usize, usize) -> Option Span
+question_at source site =
+  | site.1 > 0 and site.1 <= source.len! and source.get (site.1 - 1..site.1) == Some "?" = Some (site.1 - 1, site.1)
+  | _                                                                                    = None
+
+propagate_attributes : &Program -> Vec Span
+propagate_attributes program =
+  found : Vec Span = Vec.new!
+  mut items = program.items.iter!
+  loop
+    Some item = items.next () else break
+    mut it = (voltaic_ast.leading item).iter!
+    loop
+      Some t = it.next () else break
+      | (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" = found.push t.span
   found
 ```
 

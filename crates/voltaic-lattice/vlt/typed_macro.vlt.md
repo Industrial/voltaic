@@ -5,8 +5,6 @@ are typed here. Every argument is still walked, so the expressions inside a macr
 are typed like any other.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Expr, Span}
 
 import crate.constraint.Obligation

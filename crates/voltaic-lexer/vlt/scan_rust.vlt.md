@@ -8,8 +8,6 @@ comment and a word, so [`scan_token_tree`](scan.vlt.md) can find a macro argumen
 bracket without misreading a bracket inside a string.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.layout.{dedent_block, lex_fragment}
 import crate.scan.{is_ident_continue, is_ident_start, scan_escape}
 import crate.{LexError, TokenKind}

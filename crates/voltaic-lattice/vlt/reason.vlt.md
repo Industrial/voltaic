@@ -6,8 +6,6 @@ user sees the use that forced a type rather than only the clash
 ([doc 92 §1.3](<../../../docs/92 - 94 - The Lattice Crate.md#13-provenance-is-a-correctness-requirement-not-a-debug-feature>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.string.String
 ```
 

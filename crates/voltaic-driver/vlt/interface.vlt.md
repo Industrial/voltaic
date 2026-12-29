@@ -13,8 +13,6 @@ the text itself is rendered and read by `voltaic-lattice`'s
 [`publish`](publish.vlt.md), then the hash section, which is last.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.ConstructorFields
 
 pub interface_text : &voltaic_lattice.Sidecar -> &Path -> String

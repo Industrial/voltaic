@@ -30,10 +30,21 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 
 /// Programs a 4.0 rewrite refuses for a reason its design already names, with the
 /// rewrite. Doc 142 §2.4: the file keeps the prefix of rewrites that passed, so it
-/// must still print what it printed. None today: `strings`, which holds
-/// `String::from("inner")` in a string hole, was refused at `dotted` until the
-/// rewrite opened a space before the bracket (#505).
-const REFUSED_4: [(&str, &str); 0] = [];
+/// must still print what it printed. `strings`, which holds `String::from("inner")`
+/// in a string hole, was refused at `dotted` until the rewrite opened a space before
+/// the bracket (#505). Since `voltaic migrate` runs the 4.0 rewrites over the text its
+/// 3.0 pass wrote, in the same run (#513), these six reach a rewrite that names
+/// what is left for a person: an instance with no home until #530 or whose class is
+/// declared below its type, an impl order, a same-depth `:=`, and an update of an
+/// unnamed record.
+const REFUSED_4: [(&str, &str); 6] = [
+  ("binder", "headers"),
+  ("class", "headers"),
+  ("control", "reassign"),
+  ("receiver", "headers"),
+  ("record", "record"),
+  ("specialised", "headers"),
+];
 
 /// Programs holding a construct #536's census removed (`docs/DECLINED.md`): a
 /// declared operator, `over` and a pattern synonym. The first run's 3.x passes

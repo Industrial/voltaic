@@ -5,8 +5,6 @@ characters as one-character strings, `()` and `None` as `null`, negation, and tu
 lists as arrays. Anything else is refused, since evaluating it is Rust's job.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Expr, UnaryOp}
 
 pub literal : &Expr -> Result String String

@@ -11,8 +11,6 @@ A `Header` is the verdict for one block. `Goes` means the members can stand alon
 `Stuck` means it should go and cannot, with the reason.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, TriviaKind, TypeApp}
 
 import crate.attach.{attaching_class, published, requirements_of}

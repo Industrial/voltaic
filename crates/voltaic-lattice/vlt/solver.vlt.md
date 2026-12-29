@@ -11,8 +11,6 @@ how machine integers are encoded is
 [doc 134 §7.2](<../../../docs/134 - The Invisible Solver.md#72-what-the-solver-is-now-told>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.{BufRead, BufReader, Write}
 import std.process.{Child, ChildStdin, ChildStdout, Command, Stdio}
 import std.sync.mpsc.{Receiver, RecvTimeoutError, Sender, channel}

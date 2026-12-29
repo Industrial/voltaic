@@ -8,8 +8,6 @@ to a dependency that published it in its sidecar. The design, with `@checked`, i
 [doc 95 §10.14](<../../../docs/95 - 97 - Refinements.md#1014-design-by-contract-postconditions-and-checked-155>).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.contract.Problem

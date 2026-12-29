@@ -14,8 +14,6 @@ and `crate_interfaces` the files in it. A crate is named as an import spells it,
 and `_` alike.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 import std.process.Command
 

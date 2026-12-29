@@ -9,8 +9,6 @@ author's. It is lexical, which is enough for the fixtures it runs on, and it is 
 the default pass: only `voltaic migrate --only probe_rename` runs it.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.path.Path
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

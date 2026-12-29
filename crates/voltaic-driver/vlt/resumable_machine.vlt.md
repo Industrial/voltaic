@@ -9,8 +9,6 @@ replaces each with an enum of states and its `step` function. The state model is
 from a block's final value. `mentioned` lists the names a run of statements uses.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Span, Trivia, TriviaKind}
 import voltaic_lattice.{Outcome, Store, Ty}
 

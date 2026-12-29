@@ -20,5 +20,5 @@ both ma mb = do
   pure (a, b)
 
 either : Option u8 -> Option char -> Option (u8, char) -> Option (u8, char)
-either x y fallback = fallback.or (both x y)
+either x y fallback = fallback.or (~both x y)
 ```

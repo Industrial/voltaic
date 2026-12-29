@@ -13,7 +13,7 @@ import voltaic_parser.ParseFailure
 
 pub build : &str -> &Path -> Result String usize
 build text path =
-  parsed = voltaic_parser.parse_source text
+  parsed = ~voltaic_parser.parse_source text
   mut program =
     | parsed is Ok p                           = p
     | parsed is Err (ParseFailure.Lex e)       =

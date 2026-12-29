@@ -13,8 +13,6 @@ copied per record. `Plan` is the state of the walk over one function's body, and
 `Renames` the call sites to redirect to a copy.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{BinaryOp, Expr, FnDecl, Ident, InlineRust, Item, Pattern, Program, Span, StrInterpPart, TypeExpr, UnaryOp, Visibility, primitive_type}

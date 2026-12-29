@@ -6,8 +6,6 @@ mode its uses demand ([doc 86 §6.1](<../../../docs/86 - Voltaic 2.md#61-the-cha
 [doc 94 §1.1](<../../../docs/94 - 96 - Mode Inference.md#11-the-chain>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 
 import crate.ty.Ty

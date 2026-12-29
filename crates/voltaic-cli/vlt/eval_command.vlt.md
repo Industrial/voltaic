@@ -7,8 +7,6 @@ loaded definitions and runs it
 Inline evaluation in the language server calls this command.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.Read as _
 
 import serde_json.Value

@@ -38,8 +38,6 @@ which loses its `it` binder when the class is this file's, because a class block
 take the receiver implicitly.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{InstanceDecl, Item}
 
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}

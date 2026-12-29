@@ -22,8 +22,6 @@ on one line instead, which `relabel_same` checks by building both. The page's ga
 the result.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.cell.RefCell
 
 import voltaic_ast.{Expr, FieldInit, Span}

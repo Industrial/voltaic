@@ -13,8 +13,6 @@ reused ([`skip`](skip.vlt.md)); the boolean says whether rustc was skipped. Unde
 error naming what the key covers.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.process.Command
 
 import crate.compile_tree.map_beside

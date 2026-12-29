@@ -8,8 +8,6 @@ worst of its findings. [doc 101, The Generation Migrator](<../../../docs/101 - 1
 `Class` orders the three, so the worst is the maximum.
 
 ```voltaic
-@!voltaic::propagate
-
 import std.fmt.{Display, Formatter, Result}
 ```
 

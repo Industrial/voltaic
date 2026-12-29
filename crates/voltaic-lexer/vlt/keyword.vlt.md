@@ -6,8 +6,6 @@ identifier, so the lexer can ask it about every identifier it scans. The tests l
 that are reserved and words that must stay free, such as `self`, `it`, `if` and `case`.
 
 ```voltaic
-@!voltaic::propagate
-
 @derive Debug Clone Copy PartialEq Eq
 pub data Keyword
   = Mut

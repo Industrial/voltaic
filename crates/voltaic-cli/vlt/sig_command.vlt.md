@@ -10,8 +10,6 @@ lists everything as a document. `--import` is [`sig_import`](sig_import.vlt.md).
 sidecar is [doc 98](<../../../docs/98 - 100 - The Signature Sidecar.md>).
 
 ```voltaic
-@!voltaic::propagate
-
 import serde_json.{Map, Value}
 import voltaic_driver.voltaic_text
 import voltaic_parser.parse_source
@@ -255,7 +253,7 @@ built_with accepting at shown source =
   Ok sidecar
 
 pub(crate) analysed : &voltaic_ast.Program -> &Path -> voltaic_lattice.Report
-analysed program at = voltaic_lattice.walk_with program (&voltaic_driver.dependency_signatures program at)
+analysed program at = voltaic_driver.sidecar_report program at
 
 pub(crate) write_sidecar : &PathBuf -> Result () String
 write_sidecar input =

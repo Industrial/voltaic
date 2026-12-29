@@ -8,8 +8,6 @@ declares that method with `states_with`, and attaches help that lists them. A
 diagnostic that already has help, or is not E0599, is returned unchanged.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ClassMember, Item, Program, TypeApp}
 import voltaic_diag.Diagnostic
 

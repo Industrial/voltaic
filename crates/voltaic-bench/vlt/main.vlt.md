@@ -9,8 +9,6 @@ the measuring itself is in [`throughput`](throughput.vlt.md) and
 [`refinement`](refinement.vlt.md).
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_bench.{EDIT_FROM, EDIT_TO, Refinements, hit_rate, refinements, throughput}
 ```
 

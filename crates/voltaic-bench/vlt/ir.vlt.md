@@ -7,8 +7,6 @@ those names by order of first appearance, so that two texts are equal exactly wh
 the code is.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_driver.rustc_path
 ```
 

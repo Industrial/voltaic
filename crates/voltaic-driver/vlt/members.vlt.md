@@ -10,8 +10,6 @@ the guide.
 each that was kept, and for each moved function its index, name and class.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{ClassMember, DataDecl, FnDecl, Item, Program, Span}
 
 @derive Debug Clone PartialEq Eq

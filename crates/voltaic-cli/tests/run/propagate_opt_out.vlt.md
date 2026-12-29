@@ -1,7 +1,9 @@
 # propagate_opt_out
 
-#332 PR 2b, run. Without `#![voltaic::propagate]` the rule is unchanged: a
-call kept as a value stays a Result, with no `?` added.
+#332 PR 2b, run, and #513 (doc 140 §7.1): errors propagate by default, so a call whose
+`Result` is kept as a value is written with `~`, and stays a `Result` with no `?` added.
+A fresh binding is read as the payload, so without the `~` the binding here would
+propagate.
 
 ```voltaic
 parse : &str -> Result i32 String
@@ -11,7 +13,7 @@ parse text =
 
 kept : &str -> Result i32 String
 kept a =
-  r = parse a
+  r = ~parse a
   r
 
 main : ()

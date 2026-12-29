@@ -9,8 +9,6 @@ The picture of the three parties, and why one loop owns all the state, is
 [doc 127 §3](<../../../docs/127 - 129 - Source Debugging.md#3-shape>).
 
 ```voltaic
-@!voltaic::propagate
-
 import std.io.{BufReader, Read, Write}
 import std.process.{Command, Stdio}
 import std.sync.mpsc

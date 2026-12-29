@@ -9,7 +9,7 @@ built : &PathBuf -> Result<voltaic_lattice::Sidecar, String> ! fail String + io 
 built_from : &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ shown shared, source shared
 built_at : &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ at shared, shown shared, source shared
 built_with : bool -> &Path -> &str -> &str -> Result<voltaic_lattice::Sidecar, String> ! fail String + mut sidecar @ accepting shared, at shared, shown shared, source shared
-analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report @ program owned, at shared
+analysed : &voltaic_ast::Program -> &Path -> voltaic_lattice::Report @ program owned, at owned
 write_sidecar : &PathBuf -> Result<(), String> ! fail String + io + mut sidecar @ input shared
 sidecar_disagreement : &PathBuf -> &str -> Result<Option<voltaic_diag::Diagnostic>, String> ! fail String + io + mut sidecar @ input shared, source shared
 publishes : &Path -> bool @ input shared
@@ -52,11 +52,11 @@ hash vh1:5eb67c9bdb2ade0a55c39c3178305f25d52aa1dffe20881b6116985795fa4e94 Agreem
 hash vh1:16a6d47659b7516b90356340ac31676400ded5e378ff3797c5e717a02fd8017b Agreement::absorb
 hash vh1:b36f2d1921edfcdf063325379a998f8631e12523207ee3c4150a88328bb850d8 Agreement::new
 hash vh1:b3ed489ee10048de83e68869f96083ad2ef9595265c6d53e8cee9023b2496015 parse_sig_args
-hash vh1:3860714bd63b1f469d38cecfe28eb3038152f703d5e347a326e1cef38db5f633 sig_command
+hash vh1:a0015d84fe8f7e0d45c886993f00091ed7f1ab554af41672ce00c84c553d3a0c sig_command
 hash vh1:29ff71a4627fbaeaf001fb275071fae11eae96e35c48b1e1af9cb00bce539e7d sidecar_path
-hash vh1:dbf03c9cc016a017ccf88602ec7fba696d7f2ebf4092eca226095af0ba453156 built
-hash vh1:bea08a6b246f948c28dd3ea8c31a72c69176116afb3f0276f202a59b373d3f2b built_from
-hash vh1:995114a0f97f6212f53a37dbb5bf1d34d756ee1ede43da93e662a879a127b0da analysed
-hash vh1:a6633deb3f234573d5e4caa8d2d5946e760a68e88feb2448cb32bf9ebe09d188 write_sidecar
-hash vh1:82b2df40bc5d85fecf6ed866e4cc43d5c795f5c5f4064ee7f1e8a54f32c00e08 sidecar_disagreement
+hash vh1:fbed2a696253d0dca31b7e1a9b9b725fa3f4dcecaa99cbfa4a3d3fa4b3ae7832 built
+hash vh1:3ee607a5468d6776a91bd0370ec6e49252919376a785d1546f5a57185784b545 built_from
+hash vh1:56d906812e3935f882dff335b5a66f80f3494918aa989646e411fd1841663ec2 analysed
+hash vh1:c23e600aac6892743d0abda1d45a3ef32800d66ce98d8b7b5d179d89826fc108 write_sidecar
+hash vh1:188a18d6748a4e68dde1d5312add56679463a190b97c851a2eac8fc098241f52 sidecar_disagreement
 hash vh1:ce4e6f623a051ff7169db8f32a8222a1659987fae449d563c352e0fb194aee0b publishes

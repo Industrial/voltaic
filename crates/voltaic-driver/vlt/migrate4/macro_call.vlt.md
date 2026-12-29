@@ -21,8 +21,6 @@ Everything else keeps its 3.x spelling, which the window still reads, and the dr
 it: a verbatim body, a `print!`, and a macro the file neither defines nor marks.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.macro_names.{MacroScope, call_sites, is_macro}

@@ -6,8 +6,6 @@ action that writes an inferred signature above its definition
 ([doc 98 §10.11](<../../../docs/98 - 100 - The Signature Sidecar.md#1011-leaf-7-inlay-hints-and-the-write-signature-action-industrialvoltaic220>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import lsp_types.{CodeAction, CodeActionKind, CodeActionOrCommand, InlayHint, InlayHintKind, InlayHintLabel, Range, TextEdit, Uri, WorkspaceEdit}
 import voltaic_ast.Span
 

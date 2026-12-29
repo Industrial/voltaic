@@ -6,8 +6,6 @@ inferred type spelled as Rust, so it also prints a `Ty` the way Rust writes it, 
 when there is no single spelling ([doc 86 §6.6](<../../../docs/86 - Voltaic 2.md#66-the-output-carries-everything>)).
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.ty.Ty
 ```
 

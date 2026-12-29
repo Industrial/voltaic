@@ -9,8 +9,6 @@ that is not `self` and not bound locally.
 is the design.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{Expr, Ident}
 
 pub imply_subject : &Ident -> &[String] -> &mut Expr -> ()

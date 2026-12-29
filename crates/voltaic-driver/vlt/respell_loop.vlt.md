@@ -9,8 +9,6 @@ as a start offset, an end offset and the replacement text, or `None`.
 `catch_all` recognises `| otherwise =`, whose keyword becomes `_`.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_lexer.TokenKind
 
 import crate.respell.{closed, ends_line, hole_tokens, line_end, names, opens_statement, reads_in_place}

@@ -32,7 +32,7 @@ A `try` whose `?`s widen through `From` leaves its error type open, which rustc 
 ```voltaic
 widened_outcome : Result usize Oops
 widened_outcome =
-  n = (parse_one "ok")?
+  n = parse_one "ok"
   Ok $ n + 1
 
 widened : bool

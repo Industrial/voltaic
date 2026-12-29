@@ -10,8 +10,6 @@ over a `data`, one equation per constructor, that predicates may call
 Each reader answers either the fact or a `Problem` the driver reports.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 
 import crate.fragment.{read, term_of}

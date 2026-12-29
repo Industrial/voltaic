@@ -7,8 +7,6 @@ indentation and turning blank lines into empty ones. It is used for `rust` block
 bodies and triple-quoted strings.
 
 ```voltaic
-@!voltaic::propagate
-
 import crate.{LexError, Token, TokenKind}
 
 pub(crate) dedent_block : &str -> String

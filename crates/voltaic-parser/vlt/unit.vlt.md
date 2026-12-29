@@ -7,8 +7,6 @@ dimension, the number of base units, and the dimensions measured values use. `us
 the dimensions the emitter must declare types for.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Dimension, Ident, TypeExpr, UnitDecl, UnitExpr, UnitFactor, Visibility, primitive_type}
 import voltaic_lexer.{Span, Token, TokenKind, Trivia}
 

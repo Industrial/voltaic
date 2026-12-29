@@ -9,8 +9,6 @@ program that states every type; [doc 92, The Lattice Crate](<../../../docs/92 - 
 `Filled` is one inferred signature waiting to be written down.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.Span
 import voltaic_lattice.{Mode, Outcome, Store, Ty}
 
@@ -132,9 +130,8 @@ analyse_with program from refining =
   outcome =
     | not foreign = first
     | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
-  | crate.discharge.opted_in program and crate.discharge.unsigned_free program =
-    _       = crate.discharge.propagate program $ &found.known
-    again   = rewalked program from $ &published
+  | crate.discharge.opted_in program =
+    again   = propagated_walk program from (&found.known) $ &published
     found   = again.0
     outcome = again.1
     published.implements = found.known.implements.clone!
@@ -233,14 +230,31 @@ analyse_with program from refining =
   Analysis open: open methods: methods instances: instances
 ```
 
-`rewalked` walks and solves a program a second time, in a file that propagates errors by
-default and has an unsigned free function: by then `propagate` has written the `?` each
+`rewalked` walks and solves a program a second time, in every file that propagates errors,
+which since #513 is every file: by then `propagate` has written the `?` each
 fallible call gets, so Lattice reads every propagated call as its payload and its failure
 as the function's, which is what gives an unsigned function its inferred error union
 ([doc 140 §7.2](<../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>), doc 105
-§6). It walks a copy without the attribute, since the `?` are now written.
+§6), and it is the walk in which the prelude's constructors are typed, which a binding's
+mode needs in a file whose functions are all signed as much as in one with an unsigned one. It walks a copy without the attribute, since the `?` are now written.
+
+`propagated_walk` is that second walk as `analyse_with` takes it. In a file with an unsigned
+free function `propagate` writes its `?` into the program itself, since the inferred union
+depends on them; in any other file it writes them into a copy, and the program keeps its
+calls bare until the propagation after specialisation, which sees a generic callee's
+specialised parameters (a `Result` passed to `both` keeps its value there) where this one
+would see only `m a`.
 
 ```voltaic
+pub(crate) propagated_walk : &mut Program -> &Path -> &voltaic_lattice.Declarations -> &voltaic_lattice.Declarations -> (voltaic_lattice.Report, Outcome)
+propagated_walk program from known published =
+  | crate.discharge.unsigned_free program =
+    _ = crate.discharge.propagate program known
+    return rewalked program from published
+  mut copy = program.clone!
+  _        = crate.discharge.propagate (&mut copy) known
+  rewalked (&copy) from published
+
 pub(crate) rewalked : &Program -> &Path -> &voltaic_lattice.Declarations -> (voltaic_lattice.Report, Outcome)
 rewalked program from published =
   copy      = crate.discharge.unarmed program
@@ -254,6 +268,23 @@ rewalked program from published =
     return (found, first)
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   (found, outcome)
+```
+
+`sidecar_report` is the report a sidecar is rendered from. In a file with an unsigned free
+function, where an inferred error union can arise, it is `rewalked`'s, over a copy whose `?` `propagate` has written, as `analyse_with`
+does, with nothing from upstream added, since a sidecar lists only the file's own: since every file propagates errors, the first walk leaves the prelude's constructors
+untyped, and a function whose body is `Some x` would publish no type for it, which #585 fixed
+([doc 140 §7.2](<../../../docs/140 - 141 - What Is Implicit.md#72-the-lowering>)).
+
+```voltaic
+pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
+sidecar_report program from =
+  found = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
+  | not (crate.discharge.opted_in program and crate.discharge.unsigned_free program) =
+    return found
+  mut copy = program.clone!
+  _        = crate.discharge.propagate (&mut copy) $ &found.known
+  (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
 ```
 
 `pinned_below` reports each mode conflict Lattice found: a parameter or receiver whose
