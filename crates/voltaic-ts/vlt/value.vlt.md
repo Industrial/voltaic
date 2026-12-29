@@ -34,9 +34,9 @@ with JavaScript's escapes.
 every : &[Expr] -> Result (Vec String) String
 every items =
   parts : Vec String = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     held = literal item
     parts.push held
   Ok parts
@@ -44,45 +44,45 @@ every items =
 number : &str -> Result String String
 number text =
   digits : String = (text.chars!.filter (c -> *c != '_')).collect!
-  | digits.starts_with "0x" or digits.starts_with "0o" or digits.starts_with "0b" =
-    return Err $ String.from "a constant written in a radix other than ten is not printed"
-  suffixes = ["u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64"]
-  body     = digits.as_str!
-  mut it = suffixes.into_iter ()
-  loop
-    Some suffix = it.next () else break
-    | body.strip_suffix suffix is Some rest =
-      body = rest
-  | body.is_empty! or not body.chars!.all (c -> c.is_ascii_digit! or c == '.' or c == 'e' or c == 'E' or c == '-' or c == '+') =
-    return Err $ format "the number `{text}` is not printed"
-  Ok $ body.to_string!
+  | digits.starts_with "0x" or digits.starts_with "0o" or digits.starts_with "0b" = Err $ String.from "a constant written in a radix other than ten is not printed"
+  | _                                                                             =
+    suffixes = ["u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64"]
+    body     = digits.as_str!
+    it = suffixes.into_iter!
+    loop
+      Some suffix = it.next! else break
+      | body.strip_suffix suffix is Some rest =
+        body = rest
+    | body.is_empty! or not body.chars!.all (c -> c.is_ascii_digit! or c == '.' or c == 'e' or c == 'E' or c == '-' or c == '+') = Err $ format "the number `{text}` is not printed"
+    | _                                                                                                                          = Ok $ body.to_string!
 
 string : &str -> Result String String
-string text =
-  Some inner = (text.strip_prefix '"').and_then (rest -> rest.strip_suffix '"') else return Err $ String.from "a raw string is not printed"
-  mut out = String.new!
-  mut it  = inner.chars!
-  loop
-    Some c = it.next! else break
-    | c != '\\' = out.push c
-    | _         =
-      Some escaped = it.next! else return Err $ String.from "a string ending in a backslash is not printed"
-      | escaped is 'n'  = out.push '\n'
-      | escaped is 't'  = out.push '\t'
-      | escaped is 'r'  = out.push '\r'
-      | escaped is '\\' = out.push '\\'
-      | escaped is '"'  = out.push '"'
-      | escaped is '\'' = out.push '\''
-      | _               =
-        return Err $ format "the escape `\\{escaped}` is not printed"
-  Ok $ quoted $ &out
+string text = 'done
+  | (text.strip_prefix '"').and_then (rest -> rest.strip_suffix '"') is Some inner =
+    mut out = String.new!
+    it      = inner.chars!
+    loop
+      Some c = it.next! else break
+      | c != '\\' = out.push c
+      | _         =
+        Some escaped = it.next! else break 'done Err $ String.from "a string ending in a backslash is not printed"
+        | escaped is 'n'  = out.push '\n'
+        | escaped is 't'  = out.push '\t'
+        | escaped is 'r'  = out.push '\r'
+        | escaped is '\\' = out.push '\\'
+        | escaped is '"'  = out.push '"'
+        | escaped is '\'' = out.push '\''
+        | _               =
+          break 'done Err $ format "the escape `\\{escaped}` is not printed"
+    Ok $ quoted $ &out
+  | _                                                                              = Err $ String.from "a raw string is not printed"
 
 quoted : &str -> String
 quoted text =
   out = String.from "\""
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c is '"'      = out.push_str "\\\""
     | c is '\\'     = out.push_str "\\\\"
     | c is '\n'     = out.push_str "\\n"

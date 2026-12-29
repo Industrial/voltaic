@@ -14,42 +14,34 @@ import crate.value.literal
 
 pub data_text : &DataDecl -> &Scope -> Result String String
 data_text decl known =
-  | decl.generics.iter!.any (g -> g.starts_with '\'') =
-    return Err $ String.from "a type with a lifetime parameter is not printed"
-
-  | not decl.phantoms!.is_empty! =
-    return Err $ String.from "a type with a phantom parameter is not printed: its Rust carries a marker field"
-
-  | decl.is_union =
-    return Err $ String.from "a union is not printed"
-
-  | decl.refinement.is_some! =
-    return Err $ String.from "a refined type is not printed: its guard would need the predicate"
-
-  | renamed $ &decl.leading =
-    return Err $ String.from "a `serde` attribute changes the encoding, and the printer reads only serde's default"
-  name = plain $ &decl.name.text
-  | &decl.range is Some range =
-    return ranged name range
-  inner = within known $ &decl.generics
-  | decl.constructors.as_slice! is [only] and only.name.text == decl.name.text =
-    held =
-      | &only.fields is ConstructorFields.Record named = record named (&inner) true
-      | _                                              = (payload (&only.fields) $ &inner)?
-    return Ok $ declared name (&decl.generics) (&held.ty) $ &held.guard
-
-  | decl.constructors.is_empty! =
-    return Err $ String.from "a type with no constructors is not printed"
-  types : Vec String  = Vec.new!
-  guards : Vec String = Vec.new!
-  mut it = (&decl.constructors).into_iter ()
-  loop
-    Some constructor = it.next () else break
-    held = variant constructor $ &inner
-    types.push (format "\n  | {held.ty}")
-    guards.push held.guard
-  either = format "__vlt_any({(.join ", " guards)})"
-  Ok $ declared name (&decl.generics) (&types.concat!) $ either
+  | decl.generics.iter!.any (g -> g.starts_with '\'') = Err $ String.from "a type with a lifetime parameter is not printed"
+  | not decl.phantoms!.is_empty!                      = Err $ String.from "a type with a phantom parameter is not printed: its Rust carries a marker field"
+  | decl.is_union                                     = Err $ String.from "a union is not printed"
+  | decl.refinement.is_some!                          = Err $ String.from "a refined type is not printed: its guard would need the predicate"
+  | renamed $ &decl.leading                           = Err $ String.from "a `serde` attribute changes the encoding, and the printer reads only serde's default"
+  | _                                                 =
+    name = plain $ &decl.name.text
+    | &decl.range is Some range = ranged name range
+    | _                         =
+      inner = within known $ &decl.generics
+      | decl.constructors.as_slice! is [only] and only.name.text == decl.name.text =
+        held =
+          | &only.fields is ConstructorFields.Record named = record named (&inner) true
+          | _                                              = (payload (&only.fields) $ &inner)?
+        Ok $ declared name (&decl.generics) (&held.ty) $ &held.guard
+      | _                                                                          =
+        | decl.constructors.is_empty! = Err $ String.from "a type with no constructors is not printed"
+        | _                           =
+          types : Vec String  = Vec.new!
+          guards : Vec String = Vec.new!
+          it = (&decl.constructors).into_iter!
+          loop
+            Some constructor = it.next! else break
+            held = variant constructor $ &inner
+            types.push (format "\n  | {held.ty}")
+            guards.push held.guard
+          either = format "__vlt_any({(.join ", " guards)})"
+          Ok $ declared name (&decl.generics) (&types.concat!) $ either
 ```
 
 `ranged` prints a ranged integer. `variant` prints one constructor, `payload` its fields,
@@ -59,9 +51,10 @@ key per field.
 ```voltaic
 ranged : &str -> &IntRange -> Result String String
 ranged name range =
-  Some bounds = range.bounds! else return Err $ String.from "a range whose bounds are not integer literals is not printed"
-  held = integer bounds.0 bounds.1
-  Ok $ declared name (&Vec.new!) (&held.ty) $ &held.guard
+  | range.bounds! is Some bounds =
+    held = integer bounds.0 bounds.1
+    Ok $ declared name (&Vec.new!) (&held.ty) $ &held.guard
+  | _                            = Err $ String.from "a range whose bounds are not integer literals is not printed"
 
 variant : &Constructor -> &Scope -> Result Shape String
 variant constructor known =
@@ -84,45 +77,45 @@ payload fields known =
 
 positions : &[TypeExpr] -> &Scope -> Result Shape String
 positions types known =
-  | types.len! == 1 =
-    return shape_of (&types[0].text) known
-  parts : Vec String  = Vec.new!
-  guards : Vec String = Vec.new!
-  mut it = types.into_iter ()
-  loop
-    Some ty = it.next () else break
-    held = shape_of (&ty.text) known
-    parts.push held.ty
-    guards.push held.guard
-  ty    = format "[{(.join ", " parts)}]"
-  guard = format "__vlt_tuple({(.join ", " guards)})"
-  Ok $ shape ty guard
+  | types.len! == 1 = shape_of (&types[0].text) known
+  | _               =
+    parts : Vec String  = Vec.new!
+    guards : Vec String = Vec.new!
+    it = types.into_iter!
+    loop
+      Some ty = it.next! else break
+      held = shape_of (&ty.text) known
+      parts.push held.ty
+      guards.push held.guard
+    ty    = format "[{(.join ", " parts)}]"
+    guard = format "__vlt_tuple({(.join ", " guards)})"
+    Ok $ shape ty guard
 
 record : &[FieldDecl] -> &Scope -> bool -> Result Shape String
 record fields known wide =
   parts : Vec String  = Vec.new!
   guards : Vec String = Vec.new!
-  mut it = fields.into_iter ()
-  loop
-    Some field = it.next () else break
-    | renamed $ &field.leading =
-      return Err $ format "field `{field.name.text}` has a `serde` attribute, which changes the encoding"
-    held = shape_of (&field.ty.text) known
-    key  = plain $ &field.name.text
-    parts.push (format "{key}: {held.ty}")
-    guards.push (format "{key}: {held.guard}")
-  | parts.is_empty! =
-    return Ok $ shape "{{}}" "__vlt_record({{}})"
-
-  | wide =
-    lines   = parts.join ";\n  "
-    entries = guards.join ",\n    "
-    ty      = format "{{\n  {lines};\n}}"
-    guard   = format "__vlt_record({{\n    {entries},\n  }})"
-    return Ok $ shape ty guard
-  ty    = format "{{ {(.join "; " parts)} }}"
-  guard = format "__vlt_record({{ {(.join ", " guards)} }})"
-  Ok $ shape ty guard
+  'done
+    it = fields.into_iter!
+    loop
+      Some field = it.next! else break
+      | renamed $ &field.leading =
+        break 'done Err $ format "field `{field.name.text}` has a `serde` attribute, which changes the encoding"
+      held = shape_of (&field.ty.text) known
+      key  = plain $ &field.name.text
+      parts.push (format "{key}: {held.ty}")
+      guards.push (format "{key}: {held.guard}")
+    | parts.is_empty! = Ok $ shape "{{}}" "__vlt_record({{}})"
+    | wide            =
+      lines   = parts.join ";\n  "
+      entries = guards.join ",\n    "
+      ty      = format "{{\n  {lines};\n}}"
+      guard   = format "__vlt_record({{\n    {entries},\n  }})"
+      Ok $ shape ty guard
+    | _               =
+      ty    = format "{{ {(.join "; " parts)} }}"
+      guard = format "__vlt_record({{ {(.join ", " guards)} }})"
+      Ok $ shape ty guard
 ```
 
 `alias_text` prints a `type`, and `alias_params` lists its parameters.
@@ -130,14 +123,14 @@ record fields known wide =
 ```voltaic
 pub alias_text : &TypeAlias -> &Scope -> Result String String
 alias_text decl known =
-  | decl.owner.is_some! =
-    return Err $ String.from "an associated type is not printed"
-  params = alias_params decl
-  inner = within known $ params
-  held = (shape_of (&decl.ty.text) $ &inner)?
-  name = plain $ &decl.name.text
-  shown : Vec String = (params.iter!.map (word -> word.to_uppercase!)).collect!
-  Ok $ declared name shown (&held.ty) $ &held.guard
+  | decl.owner.is_some! = Err $ String.from "an associated type is not printed"
+  | _                   =
+    params = alias_params decl
+    inner = within known $ params
+    held = (shape_of (&decl.ty.text) $ &inner)?
+    name = plain $ &decl.name.text
+    shown : Vec String = (params.iter!.map (word -> word.to_uppercase!)).collect!
+    Ok $ declared name shown (&held.ty) $ &held.guard
 
 pub alias_params : &TypeAlias -> Vec String
 alias_params decl =
@@ -150,17 +143,15 @@ alias_params decl =
 ```voltaic
 pub const_text : &ConstDecl -> &Scope -> Result String String
 const_text decl known =
-  | decl.owner.is_some! =
-    return Err $ String.from "an associated constant is not printed"
-  name = plain $ &decl.name.text
-  | reserved $ name =
-    return Err $ format "`{name}` is a reserved word in TypeScript"
-
-  | known.known.iter!.any (k -> guards (&k.name) $ name) =
-    return Err $ format "`{name}` is the name of a generated guard"
-  held  = shape_of (&decl.ty.text) known
-  value = literal $ &decl.value
-  Ok $ format "export const {name}: {held.ty} = {value};"
+  | decl.owner.is_some! = Err $ String.from "an associated constant is not printed"
+  | _                   =
+    name = plain $ &decl.name.text
+    | reserved $ name                                      = Err $ format "`{name}` is a reserved word in TypeScript"
+    | known.known.iter!.any (k -> guards (&k.name) $ name) = Err $ format "`{name}` is the name of a generated guard"
+    | _                                                    =
+      held  = shape_of (&decl.ty.text) known
+      value = literal $ &decl.value
+      Ok $ format "export const {name}: {held.ty} = {value};"
 ```
 
 `declared` writes the type and its guard. A generic type's guard takes one guard per type

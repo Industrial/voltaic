@@ -18,15 +18,15 @@ referent : &Ty -> Ty ! diverge @ t shared
 methods_of : &Item -> Vec<&voltaic_ast::FnDecl> @ item shared
 receiver_mode : &[Inferred] -> &str -> Option<&str> -> Option<crate::mode::Mode> ! none @ definitions shared, name shared, target shared
 raise_in : &mut [Inferred] -> &str -> Option<&str> -> &str -> crate::mode::Mode -> bool ! mut changed + mut pair @ definitions shared, caller shared, owner shared, binder shared, needed shared
-hash vh1:7a3dfaf94ef433c5024207310567451f95cace5ff4ea5e85ec4aea5ffa8d2d60 raise_receivers
-hash vh1:c2f7689e74a88700bbb7212ff49b1818db8f6a5a0f0a1589f60c0b66d370b7b2 raise_rows
-hash vh1:73817b2b4f4ca9fbf44415b9fe8a3c3fdc8e35a18904a587310a43d4dd0c051d effect_parameters
-hash vh1:cd509039790d66f6588854ea9fed7dbd5299388fdfa1f690208bf480ebe51ea1 row_of
-hash vh1:896ab2f863b318a9a8aecf6cd149f0bbf7026e7cf5c18d28f109e18aef1f69b8 written_parameters
+hash vh1:50eae8fadb35713a8d2a187b8b3fb7e7d60d472ea83d529cc1fbf2ee478efdfe raise_receivers
+hash vh1:4c8d8c5af50192b4c638769e83bfe2014ca602c464696f43a64a5e4296c92f89 raise_rows
+hash vh1:65f04aa0df9879eeb61b2506db87814204599c6bff2fbe68f543acb33817af13 effect_parameters
+hash vh1:e9b060260fb965b4a5e8b8d89a9f25ab6dad296d0b9702cb24350aa9477efded row_of
+hash vh1:f73a2a9b9c4d167d63abc0c1df5b9c8d0c806ad6f331f84fed4acbb7b1d9dd3d written_parameters
 hash vh1:36a2deb4ec122f72e53984c2e76c7d64a81341036134a5657a2bd68f5e4f6c60 RowTable
-hash vh1:d33c001a3bdbb3b58343957a3eb85f7ad09ae1c3a13bfc661eb2fcb977dc5642 row_scope
-hash vh1:7bcfaf1dec74a487fff3101dee3bc5cbcdab2328e16b4f0f4a719b4d06b94b43 parameters_of
+hash vh1:baca94c2683629a1d4c4ab02fc13ab35bad8f09c726a577c7bba3d51de3582ba row_scope
+hash vh1:2fcf2d7112090b5173b78f04f1bfcb4e98db6a45c135f877b0f6c2b61971c99b parameters_of
 hash vh1:a5e40715af5fd206c112d42e783e97744149ce5d870e46f0c1c803f22b6b1499 owner_in
-hash vh1:150139c4741e2f8ae7184ad13985fe767290be68c3bc363c89fe081ea3bc81ac receiver_type
+hash vh1:d61f46681af957169a0d287f7906d42620bd20ee7d15a15b4086db866b4938dd receiver_type
 hash vh1:e5006cd5ac60c6a9b43f3ae937006a525859dc3bc2453831961e084937446570 methods_of
-hash vh1:42c139be561e4d4a706bd1ed0a040a092b3957e46d119c157fb99a78189d41ec receiver_mode
+hash vh1:4bf6223aa0d5173dd2bba39f516994b0d869568af3461f2e8ae217af76f651c8 receiver_mode

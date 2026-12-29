@@ -62,50 +62,41 @@ shape_of text known =
 
 referent : &str -> &Scope -> Result Shape String
 referent text known =
-  | text.starts_with "mut " =
-    return Err $ String.from "a `&mut` reference is not printed"
-
-  | text.starts_with '\'' =
+  | text.starts_with "mut " = Err $ String.from "a `&mut` reference is not printed"
+  | text.starts_with '\''   =
     after = (text.split_once ' ').map_or "" (pair -> pair.1)
-    return shape_of after known
-  ~shape_of text known
+    shape_of after known
+  | _                       = ~shape_of text known
 
 owned : &str -> &Scope -> Result Shape String
 owned text known =
-  | text == "()" =
-    return Ok $ shape "null" "__vlt_unit"
-
-  | text.contains "->" or text.starts_with "impl " or text.starts_with "dyn " =
-    return Err $ format "type `{text}` is not printed"
-
-  | (text.strip_prefix '(').and_then (rest -> rest.strip_suffix ')') is Some inner =
-    return product inner known
-
-  | (text.strip_prefix '[').and_then (rest -> rest.strip_suffix ']') is Some inner =
-    return sequence inner known
-
-  | text.split_once '<' is Some pair = ~generic pair.0.trim! (pair.1.strip_suffix '>') known
-  | text.split_once '<' is None      = ~atom text known
+  | text == "()"                                                              = Ok $ shape "null" "__vlt_unit"
+  | text.contains "->" or text.starts_with "impl " or text.starts_with "dyn " = Err $ format "type `{text}` is not printed"
+  | _                                                                         =
+    | (text.strip_prefix '(').and_then (rest -> rest.strip_suffix ')') is Some inner = product inner known
+    | _                                                                              =
+      | (text.strip_prefix '[').and_then (rest -> rest.strip_suffix ']') is Some inner = sequence inner known
+      | _                                                                              =
+        | text.split_once '<' is Some pair = ~generic pair.0.trim! (pair.1.strip_suffix '>') known
+        | text.split_once '<' is None      = ~atom text known
 
 product : &str -> &Scope -> Result Shape String
 product inner known =
   types : Vec String  = Vec.new!
   guards : Vec String = Vec.new!
-  mut it = (split_top inner).into_iter ()
+  it = (split_top inner).into_iter!
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     part = shape_of (&piece) known
     types.push part.ty
     guards.push part.guard
-  | types.len! < 2 =
-    return Err $ String.from "a tuple of fewer than two types is not printed"
-  Ok (Shape ty: (format "[{(.join ", " types)}]") guard: (format "__vlt_tuple({(.join ", " guards)})"))
+  | types.len! < 2 = Err $ String.from "a tuple of fewer than two types is not printed"
+  | _              = Ok (Shape ty: (format "[{(.join ", " types)}]") guard: (format "__vlt_tuple({(.join ", " guards)})"))
 
 sequence : &str -> &Scope -> Result Shape String
 sequence inner known =
-  | inner.contains ';' =
-    return Err $ String.from "a fixed-size array is not printed"
-  ~array inner known
+  | inner.contains ';' = Err $ String.from "a fixed-size array is not printed"
+  | _                  = ~array inner known
 
 array : &str -> &Scope -> Result Shape String
 array inner known =
@@ -129,9 +120,9 @@ applied : &str -> &[String] -> &Scope -> Result Shape String
 applied head parts known =
   types : Vec String  = Vec.new!
   guards : Vec String = Vec.new!
-  mut it = parts.into_iter ()
+  it = parts.into_iter!
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     part = shape_of piece known
     types.push part.ty
     guards.push part.guard
@@ -141,17 +132,17 @@ applied head parts known =
 
 optional : &str -> &Scope -> Result Shape String
 optional inner known =
-  | inner.trim!.starts_with "Option<" =
-    return Err $ String.from "an `Option` inside an `Option` is not printed: serde encodes `Some(None)` and `None` alike"
-  held = shape_of inner known
-  Ok (Shape ty: (format "{held.ty} | null") guard: (format "__vlt_option({held.guard})"))
+  | inner.trim!.starts_with "Option<" = Err $ String.from "an `Option` inside an `Option` is not printed: serde encodes `Some(None)` and `None` alike"
+  | _                                 =
+    held = shape_of inner known
+    Ok (Shape ty: (format "{held.ty} | null") guard: (format "__vlt_option({held.guard})"))
 
 map : &str -> &str -> &Scope -> Result Shape String
 map key entry known =
-  | key.trim! != "String" =
-    return Err $ String.from "a map whose key is not a `String` is not printed"
-  held = shape_of entry known
-  Ok (Shape ty: (format "{{ [key: string]: {held.ty} }}") guard: (format "__vlt_map({held.guard})"))
+  | key.trim! != "String" = Err $ String.from "a map whose key is not a `String` is not printed"
+  | _                     =
+    held = shape_of entry known
+    Ok (Shape ty: (format "{{ [key: string]: {held.ty} }}") guard: (format "__vlt_map({held.guard})"))
 
 atom : &str -> &Scope -> Result Shape String
 atom text known =
@@ -181,9 +172,9 @@ split_top text =
   parts : Vec String = Vec.new!
   current            = String.new!
   depth : usize      = 0
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c is '<' or '(' or '['  =
       depth += 1
       current.push c

@@ -55,18 +55,18 @@ print program =
   mut scope = Scope known: ((found.iter!.filter (c -> is_type c)).map known).collect! params: Vec.new!
   loop
     mut dropped : Vec String = Vec.new!
-    mut it = (&found).into_iter ()
+    it = (&found).into_iter!
     loop
-      Some candidate = it.next () else break
+      Some candidate = it.next! else break
       | is_type candidate and scope.known.iter!.any (k -> k.name == candidate.name) and (attempt program candidate $ &scope).is_err! = dropped.push candidate.name.clone!
     | dropped.is_empty! =
       break
     scope.known.retain (k -> not dropped.contains (&k.name))
   emitted : Vec String   = Vec.new!
   outcomes : Vec Outcome = Vec.new!
-  mut it = found.into_iter ()
+  it = found.into_iter!
   loop
-    Some candidate = it.next () else break
+    Some candidate = it.next! else break
     | attempt program (&candidate) (&scope) is Ok text    =
       emitted.push text
       outcomes.push (Outcome name: candidate.name kind: candidate.kind reason: None)
@@ -90,14 +90,14 @@ is_type candidate = candidate.kind == "data" or candidate.kind == "type"
 assembled : &[String] -> &[Outcome] -> String
 assembled emitted outcomes =
   out = format "{HEADER}\n{PRELUDE}"
-  mut it = emitted.into_iter ()
+  it = emitted.into_iter!
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     out.push_str (&format "\n{piece}\n")
   | emitted.is_empty! = out.push_str "\nexport {{}};\n"
-  mut it = outcomes.into_iter ()
+  it = outcomes.into_iter!
   loop
-    Some outcome = it.next () else break
+    Some outcome = it.next! else break
     | &outcome.reason is Some reason = out.push_str (&format "\n// not printed: {outcome.kind} {outcome.name}: {reason}")
     | &outcome.reason is None        = ()
   | outcomes.iter!.any (o -> o.reason.is_some!) = out.push '\n'
@@ -111,9 +111,9 @@ functions, instances, classes and `errors` with the reason.
 candidates : &Program -> Vec Candidate
 candidates program =
   found : Vec Candidate = Vec.new!
-  mut it = program.items.iter!.enumerate!
+  it = program.items.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 is Item.Data decl     = found.push (candidate (&decl.name.text) "data" pair.0 $ decl.generics.len!)
     | pair.1 is Item.Type decl     = found.push (candidate (&decl.name.text) "type" pair.0 $ (alias_params decl).len!)
     | pair.1 is Item.Const decl    = found.push (candidate (&decl.name.text) "const" pair.0 0)
