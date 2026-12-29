@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 gather : Arities -> &[Item] -> &mut Vec<String> -> () @ it unique, items shared, ambiguous shared
 from_items : &[Item] -> &[(String, usize)] -> Arities @ items shared, imported shared
 fold_dollars : &mut Program -> () @ program shared
@@ -17,3 +18,11 @@ nullary_replacement : &Expr -> &[String] -> Option<Expr> ! none @ e shared, name
 Arities.known field
 Arities.gather method
 Arities.from_items method
+hash vh1:9671c38a9f3b7c9bee34cbd18c91796c6c4b25deac54b0e1b7cf2799376bf775 Arities
+hash vh1:12d78ea2828d16d57acac98732ce7cca739e1320c41b2d01489f16d9e98db9a2 Arities::from_items
+hash vh1:705a9ceb9b6b5e1fab242c5a2ee633aa208d0716bccde72c4bad609f3f10634b fold_dollars
+hash vh1:e0d454c4e11e2ffe7da57d6c8676bde442faf26ec8d23282c26eac27cd471368 fold_dollars_with
+hash vh1:cf71fb233e8b4cc5bd9bdff690f0abd294a643d7c5a13819aa6313c732f868e3 imported_arities
+hash vh1:f666e7d41950b085f59ccb2b818262c7501564dba5976d003036312ece1de890 fold_site
+hash vh1:b08124b6b3de176fc7d6709af87186d0a716d757dbb80bdf6332c7803c3f6e27 call_bare_nullaries
+hash vh1:33c9920771cbcf3eb741bf7678c7643903349924b7fcc59111e7a7dd74989d40 nullary_site

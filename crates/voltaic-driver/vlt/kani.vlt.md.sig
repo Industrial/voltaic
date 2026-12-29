@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 kani : &mut Program -> usize -> Vec<Unresolved> ! mut first + diverge @ program shared, bound shared
 exported : &FnDecl -> bool @ f shared
 refusal : &FnDecl -> &[String] -> Option<Unresolved> ! none @ f owned, datas shared
@@ -23,3 +24,5 @@ module_of : &[String] -> String @ harnesses shared
 attribute : String -> Span -> Trivia @ text owned, span owned
 spacer : Span -> Trivia @ span owned
 KANI_BOUND : usize
+hash vh1:1850c8bc14edfc7bd4bfcdcce8030e54fc6664cde5ce3d69e943b6ecc6499ea0 KANI_BOUND
+hash vh1:d77db8f2b2ea6d3bb6cceb8da31897331896e13726a7aec2793d353972321df7 kani

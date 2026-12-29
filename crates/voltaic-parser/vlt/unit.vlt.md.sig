@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 used : UnitTable -> Vec<Dimension> @ it shared
 measure : UnitTable -> &Dimension -> () @ it unique, dimension shared
 declared : UnitTable -> &str -> bool @ it shared, name shared
@@ -49,3 +50,22 @@ Reading.text field
 Reading.span field
 Reading.taken field
 Reading.expr method
+hash vh1:c8f50bf047227c6241be59a341b6fd5bc19d033b5336c134d94ad8effbfffc0d UnitTable
+hash vh1:783b48c1023b8368b52f51b1e5ee6bb0b4714fdd2d26c43aa6bf9e50fc1808dd UnitTable::used
+hash vh1:106e69b66304b7fa317949c68cf90a39f98b5749a399ba39bb7a7f1dda842340 UnitTable::measure
+hash vh1:0728502f871e44ef702073ebb188b5a0ebc84fc812753bb8b9c5fe4ff265f017 UnitTable::declared
+hash vh1:c0757cc7ffb4e83efe00b03e21a7a0a8612c9aa913afeee51001f8148ddb4abe UnitTable::remember
+hash vh1:0a9c4c260d6755bd4835127fe6a3f5d1e4a8410c60951a32791a20d3e06c6e30 UnitTable::find
+hash vh1:81709f3bd9e32e89316353682e0b008177e363a9ea625d21ed02b2fcaf115250 UnitTable::is_empty
+hash vh1:5f214060dc8a8aa7acb0103ce60a42e880d80e9a4c490189a2939dc2b94401e6 UnitTable::dimensions
+hash vh1:cf7931dbf2fb5e7cbcfba0f61fe2ed95ffbea9903d60045001c188626da968b9 UnitTable::scan
+hash vh1:4a2bf2018911afeac607bd7e19ce38c1531244b832ac48982a5faf76f560a57d Reading
+hash vh1:b06e29a5899de70ea095929549e366ddb55d3c8be99c4d352b3cb538423cd042 Reading::expr
+hash vh1:ee30782067785918e01c2429b64669886883c3c5555ad1a0936c62170c68300c read
+hash vh1:11edd08d8f5375bf8d59822a2fdcfede278ff31705666a71eada8ed2f6250f49 numeric_type
+hash vh1:3a88c9aaa07599801d724eb574d5d5a55e56711884f66e916a424ec7f46b93cf measured_type
+hash vh1:a826cb0d4b20c7a92f9cd6ad7e8a95b58e2ab2673e82df370ad81d899a51e113 unit_item
+hash vh1:e73635df05608c7cda84d9cbc8d9caae42afbc29e0cf7074825d4386e548e148 declares_a_unit
+hash vh1:a431d89b1d6fabeb99e50b3ea2fb22ad5bad9680343e68f4ea293fb39cec27e9 measured_literal
+hash vh1:38767ddc6ac00ea0f1ff87b348fbba7679605c90e320e042faab07ee207e224f measured_word
+hash vh1:ab5a59517d5a38024874297670c373fe853f0d969ed98e4ebff3d15694b00ea3 unit_variables

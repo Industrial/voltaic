@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 placed : Mapped -> usize -> Option<(usize, usize)> ! none + mut best @ it shared, line shared
 line_of : Mapped -> usize -> Option<usize> ! none + mut n + diverge @ it shared, generated_line shared
 lines_between : Mapped -> usize -> usize -> Vec<usize> @ it shared, first shared, last shared
@@ -32,3 +33,14 @@ Maps.load_generated method
 Maps.resolve method
 Maps.find_source method
 Maps.new method
+hash vh1:975a74e442de059488894638df07319d3763354a8670362a64ef219f25633306 MAX_DEPTH
+hash vh1:cdb7cd6a2bc83f935f5738ed79f763289f7a944f034b64ab85ab6b570f27a736 Mapped
+hash vh1:bb67957946bdd0b19669c4a7988f6c4a16c84810c3ed39298a079fed01b6d98e Mapped::placed
+hash vh1:f4eb44f1e04052abffb5b8d7b578162f2aff3b57cd48467919a2845fa1155fdc Mapped::line_of
+hash vh1:a6bd74d6c5648d879307c9a43b1d60c01fd0d411235bb8aa6678de44d88fbe53 Mapped::lines_between
+hash vh1:220d99acecb6ba99b3a31ff31c79375ba76aebc0398db1070cf22450f0daed35 Maps
+hash vh1:7c3cb41568d6296182922254e4860d2ce98f4d38a1817629d7e2ed3498de91ac Maps::add_root
+hash vh1:1e0da2ce0cccec2cb3a3b3a2439bd12923004c124d6da2a2588fdedd29eaba01 Maps::for_source
+hash vh1:97ca8732923f989bb1d7d123bf6dfea6d08e17f445616ee2a81bd95da6f4e69f Maps::for_generated
+hash vh1:8200d1c96dc630598484ecf5f1414685a4573504f8ce06f8233822d95603f69a Maps::new
+hash vh1:5920c888d49f187fd9756c472f04ce58cf88429bb022d0e5df0d582f2574adcc canonical

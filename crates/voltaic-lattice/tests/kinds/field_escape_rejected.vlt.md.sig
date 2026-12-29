@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 pure : A -> M<A> @ __vlt_a0 shared
 bind : M<A> -> (A -> M<B>) -> M<B> @ __vlt_a0 shared, __vlt_a1 shared
 Wrapped.0 field

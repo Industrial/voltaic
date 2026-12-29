@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 log : ?1 -> String -> () ! io @ it shared, __vlt_a1 shared
 bump : ?4 -> u32 -> () ! mut it @ it unique, __vlt_a1 shared
 log : Console -> String -> () ! io @ it shared, message shared
@@ -14,5 +15,8 @@ Counter.total field
 Console.log method
 Prefixed.log method
 Counter.bump method
+instance Log Console
+instance Log Prefixed
+instance Tally Counter
 Log.log requires &self -> String -> ()
 Tally.bump requires &mut self -> u32 -> ()

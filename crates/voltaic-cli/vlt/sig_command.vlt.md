@@ -2,7 +2,7 @@
 
 `voltaic sig` prints the judgement Lattice infers for every definition: its type, its
 effect row and its parameters' modes. Its other modes work on the same analysis: `--emit`
-writes the file's `.vlt.sig` sidecar, `--verify` compares written signatures with what
+writes the file's `.vlt.sig` interface file, `--check` fails when one disagrees with its source, `--verify` compares written signatures with what
 is inferred, `--require-signatures` fails on a published definition with no written
 signature, `--semver` compares the file against an older sidecar, `--deny` fails on a
 definition that carries a refused effect, `--why` explains one definition, and `--json`
@@ -29,6 +29,7 @@ pub(crate) data SigArgs
   pub(crate) why     (Option String)
   pub(crate) verify  bool
   pub(crate) emit    bool
+  pub(crate) check   bool
   pub(crate) require bool
   pub(crate) against (Option PathBuf)
   pub(crate) json    bool
@@ -65,6 +66,7 @@ parse_sig_args args =
   mut why     = None
   mut verify  = false
   mut emit    = false
+  mut check   = false
   mut require = false
   mut against = None
   mut json    = false
@@ -96,6 +98,9 @@ parse_sig_args args =
       index += 1
     | arg == "--emit"               =
       emit = true
+      index += 1
+    | arg == "--check"              =
+      check = true
       index += 1
     | arg == "--semver"             =
       | index + 1 >= args.len! =
@@ -130,6 +135,7 @@ parse_sig_args args =
     why: why
     verify: verify
     emit: emit
+    check: check
     require: require
     against: against
     json: json
@@ -169,6 +175,19 @@ sig_command args =
       Some input = it.next () else break
       emit_one input
     return Ok ()
+
+  | parsed.check =
+    stale = 0
+    mut it = parsed.inputs.iter!
+    loop
+      Some input = it.next () else break
+      raw = (std.fs.read_to_string input).map_err (e -> format "error: cannot read {(.display input)}: {e}")
+      | (sidecar_disagreement input $ &voltaic_text input raw)? is Some found =
+        eprintln "{found.message}"
+        stale += 1
+    | stale == 0 =
+      return Ok ()
+    return Err $ format "error: {stale} interface file(s) disagree with their source; run `voltaic sig --emit` on each source"
 
   | parsed.verify =
     mut total = Agreement.new!
@@ -232,6 +251,7 @@ built_with accepting at shown source =
   statics     = (voltaic_driver.laziness $ &program).statics
   sidecar.lazies = (statics.into_iter!.filter (name -> (sidecar.find name).is_some!)).collect!
   sidecar.exports = voltaic_driver.exported_names $ &program
+  voltaic_driver.complete_interface (&mut sidecar) (&program) at
   Ok sidecar
 
 pub(crate) analysed : &voltaic_ast.Program -> &Path -> voltaic_lattice.Report
@@ -241,7 +261,7 @@ pub(crate) write_sidecar : &PathBuf -> Result () String
 write_sidecar input =
   sidecar = built input
   target  = sidecar_path input
-  text    = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &sidecar) input
+  text    = voltaic_driver.interface_text (&sidecar) input
   ((std.fs.write (&target) text).map_err (e -> format "error: cannot write {(.display target)}: {e}"))?
   Ok ()
 
@@ -250,7 +270,7 @@ sidecar_disagreement input source =
   target = sidecar_path input
   shown  = target.display!.to_string!
   | (std.fs.read_to_string $ &target) is Ok recorded =
-    expected = voltaic_driver.sidecar_text (voltaic_lattice.render_sidecar $ &built input) input
+    expected = voltaic_driver.interface_text (&built input) input
     | recorded == expected =
       return Ok None
     Ok $ Some $ stale_sidecar input source $ format "{shown} disagrees with its source"

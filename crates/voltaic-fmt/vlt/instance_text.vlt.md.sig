@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 owned_signature : &FnDecl -> String -> String @ decl shared, signature owned
 instance_text : &InstanceDecl -> usize -> &str -> String ! mut bare + mut pending + mut previous @ decl shared, indent owned, source owned
 target_text : &TypeApp -> String @ target shared
@@ -40,3 +41,32 @@ same_line : &str -> usize -> usize -> bool @ source shared, left shared, right s
 continues_its_line : &str -> usize -> bool @ source shared, at shared
 signature_line : &FnDecl -> &str -> Option<String> ! none @ decl shared, source shared
 visibility_text : &Visibility -> String @ visibility shared
+hash vh1:27fdcc04b0b318e088a8e42de6e836cd1c0e3ce9bf2111a4129d1caa0ed9613f owned_signature
+hash vh1:90f745454c29e9aa20e7243a1b0912f52dca6565df433c9dc8db2041dc5d3378 instance_text
+hash vh1:76482a8b96f5887a4f3694754f40783ee8632c507e189c5a89c64932a5ebea18 target_text
+hash vh1:ddd104163d123ddce20726248611eed773eebb9ffceae0323936dd38439202b3 leading_lines
+hash vh1:4ea02718f5fc6e1be2a7a30b87942971baaad5b1d2de6b99787c2a52844cbab7 blank_trivium
+hash vh1:a88bb119eb35218d94be2a010556642402484e6917bafdeea84caea0915a5d8c is_inner
+hash vh1:cb1a6559122bf671622d07f7db6b4bfff6239212781c25d694edbb37fed9c62b is_detaching
+hash vh1:121628bd6a7d23fecdea012931dd98b0df5245cd9a6b52edb38590bbc7bf02a7 settled_leading
+hash vh1:091308f98ce18aad21bbc04525ac3b5e040c45b9bddb8f6cb7e830b378553d39 split_visibility
+hash vh1:89220664c4963a4b076ad5d2b4ae304618909d5437ad3c752f0291897d496ffa tight_word
+hash vh1:f2ed3fb54ccca3f0ef0fb6ca68dab09babae652cc0ef8ed609ee81d8a98cbe52 signature_key
+hash vh1:5bbf4f7338fbb581d6f3eb049660a2bcc07a1215b0c2cf606ff5c71099933afe tight_shape
+hash vh1:987c9cd509e226dcdf7fc138f930c72586dc2f28153492d7fcf994d614799349 body_line
+hash vh1:01e0211cb219658e64ca5ef62bd488c50866c3eb0bfc5d630f6a872a48014177 keyed
+hash vh1:d964beaf54e6542a58dc57e0bd28741d8874dbfca35b8163d8f7c19caf1953f7 item_keys
+hash vh1:43c0cd8c374051195ecbcfdcd7947e96ad13b0e484511340370204d5e07d7df4 member_keys
+hash vh1:2492188871ef9bc94075e64f76b4457e50a392167ef7cbd6e6ec6aeb9e0979ec spaced
+hash vh1:d44d8ba7aadafd991ff719d276a5ddf46424c80619f0caa87c968190ea687406 items_text
+hash vh1:5af3433ba0535d76cb6c8ad3cf9d539e3c798f21f4a11921e5f3496bad323cf0 field_names
+hash vh1:362c20c5503e454bde270d46dfd30b1204c39a634828b8747761f5c9f8d9f0bb class_block_instance
+hash vh1:8345bcb805e6c4a825b36beef8fdadac296ef0cb5f825bde4cd716fcb860dbd8 class_block_text
+hash vh1:81a99f71b9c393f6438f7a2b04c569c82e47b813e7a9ba34524bc6817d3a9a58 unqualify
+hash vh1:908c84e1bfd2f131777f49cc135558c374b77036418b7d2251953e61ddf38f10 members_text
+hash vh1:7e7fa1be321b6557f1ac6f722fe23315422d91f0fcf64710448bd9aa5a886aff member_leading
+hash vh1:382ec9a2a40b321f1b7a990a5e51946a7ccbbb8bd13e8b751caf53ff4930f87f member_text_led
+hash vh1:ba127fb9340737f17015708d81f6ab747a1d56a85917e7a705efc8cbd19895bc same_line
+hash vh1:dffdaf761191a231c2b624a00907845be17b176ac4807027a0b5b90e0d062b42 continues_its_line
+hash vh1:2953dd50f9de74ceb021a809edaeee1f62b69a7db2509a2d971a9f6febd01449 signature_line
+hash vh1:c368e0ec3d2db1e6f47d34f70bd8d46e3a5735a941989fb25651a817ce00866b visibility_text

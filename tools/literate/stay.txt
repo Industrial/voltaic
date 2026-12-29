@@ -68,3 +68,7 @@
 ^crates/voltaic-cli/tests/construct_coverage/decoy.vlt$
 # The DAP proxy test sets breakpoints by line against a committed source map built from it.
 ^crates/voltaic-dap/tests/proxy/sample\.vlt$
+# The rustc skip's edits (#538): a `--` comment and line layout are what the cases change.
+^crates/voltaic-cli/tests/skip/
+# A one-line stand-in built beside a neighbour's interface file of a newer version (#529).
+^crates/voltaic-cli/tests/interface/

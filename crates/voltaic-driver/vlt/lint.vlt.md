@@ -57,6 +57,7 @@ lint path source program =
     doubted = (crate.discharge.ambiguous tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.PropagationAmbiguous) crate.discharge.AMBIGUOUS_MESSAGE.to_string! span crate.discharge.AMBIGUOUS_HELP.to_string!)
     found.extend doubted
 
+  found.extend (crate.interface.interface_warnings path source program)
   found.sort_by_key (d -> d.span)
   found
 ```

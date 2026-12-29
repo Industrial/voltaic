@@ -1,5 +1,10 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 capabilities : ServerCapabilities
 token_types : Vec<SemanticTokenType>
 action_kinds : Vec<CodeActionKind>
 completion_options : CompletionOptions
+hash vh1:8c208c3a9d8c267847455921c651edffc996ca77921775d41edda9e2f6dc6e28 capabilities
+hash vh1:f5eb007b99e2a2a5c451a43efb9614d6f79dd01161294a93615bd793862177f4 token_types
+hash vh1:31a6f6761d3a25d4fa767c808eb6d0ee116ebe39d9349667693ceb2e8378fc05 action_kinds
+hash vh1:9835c6991a6855b26aa6db2642b5ba8b075a56dbfc0ac4db7150ab3f42e9169f completion_options

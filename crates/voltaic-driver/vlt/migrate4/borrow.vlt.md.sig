@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 borrow_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut floor + mut hole + mut removed + diverge @ path shared, text owned
 without_std : &Path -> &str -> Option<(Vec<(voltaic_ast::Span, voltaic_ast::Span)>, voltaic_lattice::Query)> ! none @ path shared, text shared
 shared_with : Vec<(voltaic_ast::Span, Vec<(voltaic_ast::Span, voltaic_ast::Span)>)> -> &[(voltaic_ast::Span, voltaic_ast::Span)] -> Vec<(voltaic_ast::Span, Vec<(voltaic_ast::Span, voltaic_ast::Span)>)> @ calls shared, plain shared
@@ -14,3 +15,4 @@ chosen : &[(voltaic_ast::Span, voltaic_ast::Span)] -> Vec<(voltaic_ast::Span, vo
 bare_arguments : &str -> &[(voltaic_ast::Span, voltaic_ast::Span)] -> String ! mut floor @ text shared, found shared
 placed : &[(voltaic_ast::Span, voltaic_ast::Span)] -> Vec<((voltaic_ast::Span, voltaic_ast::Span), voltaic_ast::Span)> ! mut floor + mut removed @ found shared
 BORROW : Rewrite
+hash vh1:bb7885bdbb266bcbf121df598bfa27166926a80a9e98df837a29d7c516a3ee5d BORROW

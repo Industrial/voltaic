@@ -13,6 +13,7 @@ include = [
   "src/**/*.rs",
   "vlt/**/*.vlt",
   "vlt/**/*.vlt.md",
+  "vlt/**/*.sig",
   "prelude/**/*.ts",
   "Cargo.toml",
 ]

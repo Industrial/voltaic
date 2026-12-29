@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 continue_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut cursor + mut depth + mut end + mut first + mut i + mut lines + mut quoted + diverge @ _path shared, text shared
 sites_left : &[String] -> Vec<Refusal> ! mut at + diverge @ lines shared
 LEFT : &str
@@ -38,3 +39,5 @@ unit_for : &str -> String @ line shared
 CONTINUE_GUARD : Rewrite
 Row.head field
 Row.last field
+hash vh1:bf15549652fc557a7d0a0d477a9c6d9d672694b280f009e5d50cdfaf705b76e6 CONTINUE_GUARD
+hash vh1:8b53027f16dedc9978e93ed3826a37006d318c17db783d1c3704adc1f605412b Row

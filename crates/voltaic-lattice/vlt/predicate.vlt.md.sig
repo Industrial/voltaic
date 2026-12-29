@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 collect_functions : Application -> &mut Vec<(String, usize)> -> () ! diverge @ it shared, out shared
 orphaned : Application -> Vec<Fit> ! diverge @ it shared
 fmt : Application -> &mut Formatter<'_> -> Result @ it shared, f shared
@@ -115,3 +116,65 @@ Predicate.always method
 Predicate.never method
 Predicate.compare method
 Predicate.fmt method
+Comparison.Below variant 0
+Comparison.AtMost variant 0
+Comparison.Same variant 0
+Comparison.Different variant 0
+Comparison.AtLeast variant 0
+Comparison.Above variant 0
+Bits.Word variant 1
+Bits.Constant variant 1
+Bits.Operation variant 3
+Predicate.Compare variant 3
+Predicate.Bitwise variant 3
+Predicate.All variant 1
+Predicate.Any variant 1
+instance Display Application
+instance Display Term
+instance Display Bits
+instance Display Predicate
+hash vh1:4fc29057463bec1c8b909f22bcf06143d57284de8e1cca21ad2e19dfeba2cdd5 LEN
+hash vh1:2b5ce4c50fc8c72c2c88782125e7b7cd93a06e95cabddae5fce3ab7d3e6c0450 Application
+hash vh1:5da556f7a917509866b8ed2a40ed52437b561c930c974d60571b90a6c878cb84 UNRESOLVED
+hash vh1:2f7309abb0ca3efab337803c3bffd59b978da137c66ae667775411848d1e414e integer_kind
+hash vh1:d2744bb80677b2eba4a1a8b84f49e6d21a0960eb0c6bb19105c0768920f0ec0c Fit
+hash vh1:9abdfabd8a2718163d30d415df7c5274dc0986673e25653a30a0802fa3e7fce0 Fit::described
+hash vh1:f0d40686f0b88f9490f904eb300b0495a788f42d4f661b4f1cf829715a78bec4 Term
+hash vh1:75c0a25760c1813154a65fb8c16ae90fbc51167f8a6a1fc8ca1dbdccd8e9aafd Term::plus
+hash vh1:c9be7c02b9265fd6e2a32288bd40ef20feb56adc491e29e3ae373f4e82309a33 Term::scaled
+hash vh1:f0a86557f9e222c6677eefa44f4edbfd79c894d4542a2aa0ef7f291c6da7ab92 Term::fitting
+hash vh1:cd03befaa31912109e23ad5c0c88c40f29cda4a5d46b3f25a4c7a758878add82 Term::trusted
+hash vh1:44ca183359514b41a833216c61bf93ef107f685398a8c120a8364186c0507f20 Term::kind_in
+hash vh1:3882b44e2e4118ee0d50855ce56487682ed9c61924422b731062628201e7aeac Term::typed
+hash vh1:5eb981060ef6f8c1f968d420d2db30373743008c3e640e8961d0f292cc606280 Term::all_fits
+hash vh1:cf58a0fa20fee50a359ff8db2401f0478f1de0ec0395dc3a3dd9361a5c06cae3 Term::minus
+hash vh1:e6ed2acca46d3235ee92778e8e1a8d98855731698abbf7cf8a280c72b95be1ac Term::is_constant
+hash vh1:5e98b66f7b71d8712e43a1b4634de9295f1ecd39ede6fc1e3415ec21e3373762 Term::mentions
+hash vh1:c33a4b6084a48690b725c26a0137a57d900dc72b0f7a28dc9a230a223f3fc4ef Term::functions
+hash vh1:fb215002a819a8d3348fbfb0221b7c8a00c5c104fd6fd672f644c5b18ea96092 Term::collect_applications
+hash vh1:f8b920bf4303d0a2d563cb900c3177e92badeff546534e48b9aeb114c387e730 Term::substituted
+hash vh1:d3b78ccd6699ef767bb8a01ce4c4a8566c7f2972293824bfc526069f9fc63a15 Term::literal
+hash vh1:b7fa1f3f8cf1a05a836c9777a119ca21ad90d5a0412adeee593d9390946aff14 Term::variable
+hash vh1:63205db3f9fa7bdd1cf21ee8f64920470c46fe822b88bc60d73f52a01dc3b07c Term::length_of
+hash vh1:3fbf75bbcaa2cb1ee6c69ae46c742ce423610b3e16c386601290c947e38c077b Term::application
+hash vh1:ed0e5002362cf6b6dc5e779e8088e7e48e5231e9b83d4fb22348415b5bd05e6e Comparison
+hash vh1:5bebfe914eef40f550afe9f515ad997f38d44187a8a5ff94264701319ee8d53d Comparison::label
+hash vh1:edfa9eda65c6dc28a058d7a4ea0e215b20ff0aaaa61f9fc441351fc17d69a44c Comparison::negated
+hash vh1:1daeef199cb51c541b5da613337e39853e35118645a131bcbd33aa3beaf2bf41 Bits
+hash vh1:f3ed1ae32ba3bc8f0877bc422b0931ade8f93856ba69cdb1f330970b41cd6f56 Bits::collect_words
+hash vh1:084c9534058e02f478caac0956d2cfa200a2402e49112c1b1952b569751a813a Bits::substituted
+hash vh1:5a7e6cca2755397a11521bba3100a47d14f9ab3ca80bd2cfb2035713214fbf6b Bits::of_term
+hash vh1:f3c343610f035c9495a5edb38f3676b2e95729f5d6d564d65d88b7e35d6d63a6 Predicate
+hash vh1:10721ac0b16494c0c745aa1e0e216e936a097d6e0b19cbfb52d1790bb2fe7b51 Predicate::negated
+hash vh1:a44ed1ca2ba3cc547942b4083b38ea11a4c40c6b7e4ae9e737911b91dd3ec201 Predicate::typed
+hash vh1:9b9898e607b6e0a1b1f987880cdc1743ab2f85265f72c3965420e05f7c94b8be Predicate::trusted
+hash vh1:bf25c6637535605e76dfdc20941c426da674089f868d9f32445f3919f989770e Predicate::fits
+hash vh1:a00856ff1c018b71a9b80ba7aaa7120b42bb70baafe9e0cb815560e191574923 Predicate::is_bitwise
+hash vh1:c00b5856acbd49857988a986451d8f719fd7dfeba051bdfc6f67338da33bbcb8 Predicate::is_arithmetic
+hash vh1:c02c07235d7776cac2c6f794641a2e4858c9d30d3b747633b8d48962081caddd Predicate::mentions
+hash vh1:02232df3ad50693e59039ef6c29df12778ce40b535ec08c0627ed46a4551c045 Predicate::functions
+hash vh1:a4386c8dda40f871bc7d7df832503d07724aa7b57a8e83308f761383c4266bec Predicate::applications
+hash vh1:d30d2a849fc0974c26f45cd4e8d98bdb793ac63e2390cd4de754082ffaf3c482 Predicate::substituted
+hash vh1:e493704f9ad869826efddbf9b2a33376e214269b896d3e72a3f85255e6005079 Predicate::always
+hash vh1:c80000922d920620cce1ee7f4038c9a69429644e1b4eef70c24f8f3a692dacdd Predicate::never
+hash vh1:719713596f4f3556c88e97fe32553e54a3922985c156c3c0e3d6c74e8a59adb1 Predicate::compare

@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 granted : Checked -> &str -> Predicate @ it shared, binder shared
 demanded : Checked -> &str -> Predicate @ it shared, name owned
 ranged : Measure -> Term -> &mut Vec<Predicate> -> () @ it shared, subject shared, found shared
@@ -50,3 +51,15 @@ Measure.ranged method
 Measure.instances method
 Schema.keywords field
 Schema.unmapped field
+hash vh1:216d46bf228bd503f1d84af62834642f9a79acb6bb027208cb76045958d7aba9 SUBJECT
+hash vh1:5cc2973bc45f1afc2958724a6f4a55043e991dacc9e3efcf88b9454b867da458 Checked
+hash vh1:2cc21073b0afed5d2a7a36ced20691b96053b2c5da5557d3bd64cae028ec4698 Checked::granted
+hash vh1:0aaa83ed50c04900ed05cf52c75b69152e634164caa89ff17daad0ff9b7973c9 Checked::demanded
+hash vh1:5a62d62e9fd320be4a0ce74eb3d92351de6a823ee6520670a64bd1c8e92b7608 Problem
+hash vh1:05299bfb0e50ce655b72fe7b64033b4fbc14e5ff8faf9ee6366085ba543f1e1f Equation
+hash vh1:0aec0e6b65a560154f21d727d2331b0e99353c12fe856feb9bb8e2805337367b Measure
+hash vh1:2ef16e0ca9eacf01316fa70619fc0d2d44baafb7d8f943501affdf7efc3ada74 Measure::instances
+hash vh1:9631aa2a87cc33ccc285d88bf783aa3fdd3e475aa7d4e89704d22c627dd41e17 measures
+hash vh1:04f68f61d9d48db7389f49022fdd301798e6a86a93d353655a2ffb1b4b3d771a Schema
+hash vh1:6400c390f3d5377faa344dddc96c900f9f60f18ab97f582f42a9b4a08341fd23 checked_types
+hash vh1:c68450db563fd0820bbfa253ed2368dc7fe776ebbc5f13bb333b124dec42a2ef schema_of

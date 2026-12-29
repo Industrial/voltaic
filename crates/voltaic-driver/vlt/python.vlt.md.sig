@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 export : &mut Program -> &Path -> &[Inferred] -> &Outcome -> Vec<Unresolved> ! io + mut at + mut end + mut left + mut rest + panic + diverge @ program shared, from shared, definitions shared, outcome shared
 exported_names : &Program -> Vec<String> @ program shared
 named_exports : &[Trivia] -> &str -> &mut Vec<String> -> () @ leading shared, name shared, found shared
@@ -33,3 +34,5 @@ Seen.span field
 Export.name field
 Export.binding field
 Export.span field
+hash vh1:73a73921a01cdadab19b8ad12fca5bd64cfe757b95ac19a2a9723422c306428a export
+hash vh1:dc70e935ece518f70ae05f6873f72654604ee387b4d32e02c920c0e69692f67b exported_names

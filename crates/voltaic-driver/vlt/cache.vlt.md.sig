@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 cache_key : &str -> &[PathBuf] -> &Fingerprint -> blake3::Hash ! io @ source shared, upstream shared, fingerprint shared
 fp : Fingerprint
 as_bytes : Fingerprint -> &[u8; 32] @ it shared
@@ -43,4 +44,22 @@ Cached.r#rust field
 Cached.map field
 Cached.warnings field
 Cached.artifact field
+instance CacheReporter Collect
+instance CacheReporter Silent
+instance Drop Dir
 CacheReporter.report requires &self -> &str -> bool -> ()
+hash vh1:a30d8abc852491c1ed25667e1098de41b61c52c8327be4ad4b1e173dc8ef09af cache_key
+hash vh1:fdd185b7922690f238160151e0aa9d692476492e60d84de1c421c916b0bd1763 Fingerprint
+hash vh1:b651990360dba2fb34d27aa70c2c094c85a1f5a75049785796cacd4a631ee0c1 Fingerprint::as_bytes
+hash vh1:80af08a86ab8c7eb18f75bec4e4dbe38bac28ec7527dc6adbd898b8d1f832a5c Fingerprint::current
+hash vh1:83b51c8baafec05302edd5582e64b9f8f6b6b63107050cb63f6ec6262a162883 Fingerprint::r#of
+hash vh1:59fcff25733786b58d43dda5f6ec06f7a2c859ad7841e2054d3c2072625b9df6 CacheReporter
+hash vh1:18fe13a78464cf915742c5e466df2649d04ef1ff000222756daa93e04d6873a9 Silent
+hash vh1:dcefa7881c4ab6a526d5eba71ee4a231de7cff9edc8d553164f5a525e97080a9 Store
+hash vh1:63fa4b4560db103415f0be29ada34c67beba83c3e40fbf55fb5d3a983b5287e0 Store::get
+hash vh1:e0d34ff5c6bd27684c61dbddcf6540f26f9a96c45b94a105677e32b52dc327aa Store::put
+hash vh1:7170add1e023c6a650c99f0d268aa78c4dc53bc61dccc7ad38ecae2f0448ad8c Store::new
+hash vh1:03ceae80f629b4e9cd0caa4e95e5d070b76f820ab164702003d86425819e5d95 Store::at
+hash vh1:436f1a4156609ca3a3a1c06ef31d7f8046332c115be205e117913f81659216f6 Cached
+hash vh1:6747a4ad86443d949de27cf58f39c9de382c9e3f2bc49f574098d6a0cf4883db encode_warnings
+hash vh1:44f0643e64c44707ffb9d66a02a006ba105261b5bc78cc62b6096101e91100e4 decode_warnings

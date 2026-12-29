@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 recognise_macros : &mut Program -> Vec<Unresolved> ! mut rest + diverge @ program shared
 recognise_in : &mut [Item] -> &[String] -> &[String] -> Vec<Unresolved> ! diverge @ items shared, defined shared, macros shared
 ambiguous : (String, Span) -> Unresolved @ pair shared
@@ -26,3 +27,11 @@ MacroScope.defined field
 MacroScope.macros field
 MacroScope.bound field
 MacroScope.found field
+hash vh1:6313b0392fdb506b24893d88588c760e1292443cd2a01ecc005f914b10a43078 MacroScope
+hash vh1:08c2fb77f596bf4efac7805580254742f31285a58cacec797c99198ead7f9ba2 recognise_macros
+hash vh1:d6b4e133ccb5a84ef3d94c830209adec1028ed2f48f400ae16327987f0e1eb5f macro_rules_names
+hash vh1:07e008668537a5d06490e38beaa9e9e80a99ed38aba1d1c2ca04f5306ad47883 macro_site
+hash vh1:dff0a9dbcf0565dc05afd9a5b7a0cce09fb5b05c93e97b4562a0510bf658d1a0 is_macro
+hash vh1:faaf52f2e46687dc4b136f012daff7755e88efa40a868cce14f27641d4f7b275 names_a_function
+hash vh1:7253b4e31d5ec28ae4e5e6555371203e266c8a1509c3a840ac1d5974647a86e2 call_sites
+hash vh1:0d9fc69907dd8b7b0f6528161c746745d25704f8b26ed828630d0ebd179dadc7 call_site

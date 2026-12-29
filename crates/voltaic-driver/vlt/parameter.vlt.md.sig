@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 finish : Threads -> Vec<Unresolved> @ it owned
 arity : Threads -> &str -> Option<usize> ! none @ it shared, name shared
 refuse : Threads -> String -> Span -> &str -> () @ it shared, shown owned, span owned, name shared
@@ -27,3 +28,9 @@ Threads.arity method
 Threads.refuse method
 Threads.threaded method
 Threads.callee_arity method
+hash vh1:664e57940f9f66dd9821dd8e7bea633273878e60e1295fcdb7066f768ec16356 STATE
+hash vh1:6c241fbc404801509fcd8a836b1eb478b8b11191b358ade7e7f633504e5a3770 Threads
+hash vh1:0dbccbd0cf467d66f4c38280711c80d8bcc5db26289c04fdac33a6f6c6c1a7e4 thread
+hash vh1:a47d1f2f0a7ca80b918d5b4c1350d6f0315fa9b56db29fcea23d121838337533 stray_site
+hash vh1:fb5e9636a4bf688f79aae969a147fea6796b34b062bf505583367ed2be5f3758 arguments
+hash vh1:882e1b03d96b5d81f0d9e5aa1893fe2ea2c539e62dd91727aabdbe61ac87dcb3 mentions

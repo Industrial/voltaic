@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 thread : &mut Program -> &Capabilities -> Vec<Unresolved> ! mut ? @ program shared, found owned
 own_of : &FnDecl -> &Capabilities -> Vec<String> @ f shared, found shared
 capability_name : &str -> String @ effect shared
@@ -24,3 +25,7 @@ Plan.context field
 Plan.unique field
 Plan.claimed field
 Plan.open field
+hash vh1:e6dcae847d705cbc297c9bc42e142a45ffe7209ed89aa573d8eb3e7cc52c3e1c Plan
+hash vh1:65d5821bffc5ca4fd94752169fc294ae76a0b30278cce1ed8bf1a4399acd0cbb thread
+hash vh1:e7e6d6f02afcedf659ed3868e73a6839ba2d1ebcb42b5b0ed4f943a169470e01 capability_name
+hash vh1:6c7d105f26e0912d1fbd92c3f8e0167d2e90325a6933bc554e81362f4e3ee4f6 effect_site

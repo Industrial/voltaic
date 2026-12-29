@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 mode_of : &str -> &[voltaic_ast::Clause] -> Mode ! mut found + mut index + diverge @ name owned, clauses owned
 mode_with : &str -> &[voltaic_ast::Clause] -> bool -> Mode ! mut found + mut index + diverge @ name shared, clauses shared, unit shared
 binder_of : &str -> &str @ name shared
@@ -40,3 +41,22 @@ Mutation.name field
 Mutation.at field
 Mutation.place field
 Mutation.touch field
+Touch.Rebinds variant 0
+Touch.Through variant 0
+Touch.Calls variant 1
+Touch.Named variant 0
+hash vh1:da4ba97eb406200d2a1e2ccfafbb96e760dc63193e25062af469227c670f5ad9 Demand
+hash vh1:e9122b81666cecca2aec2d09801294c2d821d3efdc1a7c6c2578922e499a6b33 mode_of
+hash vh1:332a55023f97eba4cab774db10984d9029060f6b9f3b96f4eff0a0de716ebd79 mode_with
+hash vh1:3fab79db1d6b0cfe4ce1d0b77d541c85fe47caaa3919c1cbb1a5060527a1c1ea binder_of
+hash vh1:2ae703cb9e06b4e4044ccbbfcec092147b2c62000f4a641efd5b35f83aaeb930 INDEXED
+hash vh1:adc400b644fff7ba8e01dab99173934ec120bf340ee9ca09b99a5cae02a3d3d3 Reached
+hash vh1:9a8108f42ce248ffb8b4f47276a2bd6d43e5e95a48d06bf6deb1d44b5d662745 reached_on
+hash vh1:5085b3da3bf1e25ae0f28fb3c64421847c7af71477becebae8f98d63b2c793df demands_of
+hash vh1:837a8c06d54b84428aece6eb01f59513105988879eb92a79cd1d498962cf28b1 demands_with
+hash vh1:970cbb63abaee03b203fe21657c11bc168ac801ee67d21ea823ff4c3a90a79f0 demands_in
+hash vh1:d91d0f31b800c33a5aab86108d73e4dcf27fe8d90dbbaf02ac4685bb093976ff Touch
+hash vh1:0f7b0cd133713a0fb8235306b717d95a3bcab1e612ecec5b998699a4795ea0bf Mutation
+hash vh1:ea2ec5f32cc1819dfb5c49c012324f58be193562abbd1e281503f2715dba9683 mutations_of
+hash vh1:13afccd7d83cc5325c722ecb7a556ff369d2222a26897790ca51e3898ae35b68 mutations_in
+hash vh1:49be8c6a8acc640c4d8fbec7a6a7c4bc72153b3f7d484855fbf9752d212bebf7 returns_unit

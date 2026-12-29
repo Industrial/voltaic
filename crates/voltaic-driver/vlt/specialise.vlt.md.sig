@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 finish : Rewrites -> (Vec<Unresolved>, Vec<Pair>) @ it owned
 classes_inside : Rewrites -> Vec<&str> @ it shared
 context_at : Rewrites -> &str -> Option<&str> ! none @ it shared, constructor shared
@@ -77,3 +78,31 @@ Rewrites.awaited_at method
 Rewrites.statement_at method
 Rewrites.parameter_at method
 Rewrites.new method
+hash vh1:e64e3dd2f1fe97ec459fa6ad4b94fc2502aebb9d677d4fdc98729b9fcd495f40 MAX_PAIRS
+hash vh1:a06c0288b64626a2e3b889532e9ff4e18f5d27b3ab75bdbb0e3cff115a89b1eb Argument
+hash vh1:ead71c0df4730d1a83593e4df299e40ff92df0589af1a107af90e2b31f594345 Pair
+hash vh1:310830f027e959dc1825439858dc0dfe3bcd14b92461b76ebb75b55dae146c69 Template
+hash vh1:35bef3d67794d5216c614ca01444ed57deea3ae69ba009f2c28f5bc86bce2352 Rewrites
+hash vh1:bbbe2a79666900d0ff1b92424d745072a0a82b1d09ba656e1c47b8164c73041e Rewrites::finish
+hash vh1:ca544ca788cf6687403fc2ebeaf2e1179593fb0b1f96dbdfd88f86a8430175c9 Rewrites::context_at
+hash vh1:6a001342b4e01d0093db9f0c0584b17b81d9a27bf339239e19510dfbb924f9df Rewrites::shown_inside
+hash vh1:e96a3839c62802a02d361bf762033b87d8e675683e79c48237f5819b4a0824ab Rewrites::called
+hash vh1:995ab716c1335fc390157d53c385a65c88092c2a3ca04a6c7ae86e6efb018622 Rewrites::copy_called
+hash vh1:45e105b3e67e67bf497afa184b543b0c76bf3394f4c301a60b988ad60a430f57 Rewrites::shadow
+hash vh1:9c978d260ee182dfdbaaf218c8f8df4f044b30631c383a788e26b6ee6ee396c6 Rewrites::borrow_from
+hash vh1:b85bbb002b0896b803cd857c4e98d128f22283155fcc471912ba47b71ff1c237 Rewrites::site
+hash vh1:f1e18658814772a9d755cc3260b96deb49881c8092d36c66faa3bd30de61d0d5 Rewrites::site_all
+hash vh1:9fd5eac6aa1a7c54566287e75106dc67a1cb051f4c8f993a0770bf81e7838be9 Rewrites::oracle
+hash vh1:56c20bdd2ceea6cce1d1e708387940484b9eb9e5b3d2739d0e459703b6909b36 Rewrites::candidates
+hash vh1:ada384c5fc60a884e4e9e9986be26d99373dfe13a75fc1fb2639a9f885a57e18 Rewrites::declares
+hash vh1:30f765f8ea82ec820dd54a8d820c8606ac0df266e66c0fb0b373477232cae821 Rewrites::declares_bind
+hash vh1:67ce4c3b76030d540e92ecc6df9633656633ff86960994798dc36fb849b82b63 Rewrites::owners
+hash vh1:743ee2d3d5ce135e0994776cf2f2b5b2dfe09c7d9512a0c2cd880765805ccfcb Rewrites::refuse
+hash vh1:01f92f765f121c2880ea48441f708bc4eeb4cf697a485819cd87eb5c3d533b89 Rewrites::replacement
+hash vh1:9ec2f7d287ec635725601dd36625711c82eac02b3512310c0cc65c2a063451d4 Rewrites::pure_call
+hash vh1:474b96359bab057b16ab145dff1e426da679ec12cece25ba35591fa55d0f7ad3 Rewrites::bind_call
+hash vh1:9bb221503397aae9937049f50703617ad9e717c662aad28695c4526a13c5feb5 Rewrites::lowered
+hash vh1:4ad5ba62aef0a97bd02627ab192d2b67ccf5a6284ed10a622ec384ebeb4ac56a Rewrites::awaited_at
+hash vh1:6a2431d73665c11e8d7cada6b7acb2889a3ffda56fd22f8f3cf1f5e60c376335 Rewrites::statement_at
+hash vh1:b6fdcf9833afe21163fb9a9489f2db4b668991d7b6e5dc8a12a0831d48b97330 Rewrites::parameter_at
+hash vh1:4eea88c2a0011c187b15da3712faa1bac4c75f7edd56c89b0e1941b63aafb291 specialise

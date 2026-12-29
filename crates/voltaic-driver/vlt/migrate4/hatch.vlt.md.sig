@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 hatch_gained_mut : &str -> &str -> bool @ was shared, now shared
 hatch_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut escaped + mut first + mut from + mut last + mut line + mut quoted + diverge @ path shared, text owned
 hatch_unchanged : &str -> Rewritten @ text shared
@@ -39,3 +40,14 @@ HatchEdit.last field
 HatchEdit.lines field
 UnsafeLine.head field
 UnsafeLine.last field
+HatchKind.Union variant 1
+HatchKind.Extern variant 0
+HatchKind.Static variant 1
+HatchKind.UnsafeFn variant 1
+HatchKind.UnsafeTrait variant 1
+HatchKind.UnsafeImpl variant 0
+hash vh1:d4b46a479592c115e7fb898123260dd6225e4b555349dff859d78d875eede5af HATCH
+hash vh1:a4944927c4f3648efe6707f491b71dc69ea1b5eb767ad246ce8675183556a9e1 HatchKind
+hash vh1:286003fdccf2242a6fee881e859ba904ecc5191aecbf6d3865ef609c5fceab22 Hatched
+hash vh1:1374bdbef331edcba5bf0512205d6b2b9cbb2461ec9d524eec75e596abc15d34 HatchEdit
+hash vh1:c1cad71f2b25935d9580a97d2fa007925bea653b0885d4d8534da9dd5a0de83f UnsafeLine

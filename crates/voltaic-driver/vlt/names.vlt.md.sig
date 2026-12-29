@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared
 enter : String -> SourceInHand @ text owned
 drop : SourceInHand -> () @ it unique
@@ -25,3 +26,9 @@ manifest_above : &Path -> Option<PathBuf> ! none + io + mut climbed + mut here +
 SourceInHand.previous field
 SourceInHand.enter method
 SourceInHand.drop method
+instance Drop SourceInHand
+hash vh1:e4b69f80a4fb60907e4b513df20e8710dfd9de928a268c24f8524319248aec4b resolve_names
+hash vh1:4870fb25e66a54ea18a33b4a147e7161c3a4121e0f09e4c993446f83739ac3b2 SourceInHand
+hash vh1:fc8a0c44096be663290467fed1fcd6cefe30326c32ed3f6ac71c96b4fa4df8fe SourceInHand::enter
+hash vh1:761ea3ac6dd07a3dcbb18eb55b609ab056093a6133f7cf78cd24b0061fbfd7d9 resolve_names_in
+hash vh1:719c82e71d413ee958bbe3b624008f7b54c553b2c174feff8b5ceb2fa90192fc std_path

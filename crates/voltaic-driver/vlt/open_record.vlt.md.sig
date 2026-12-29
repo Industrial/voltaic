@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 shown : Opening -> String @ it shared
 SHAPE_HELP : &str
 COPY_HELP : &str
@@ -50,3 +51,12 @@ Plan.seen field
 Plan.safe field
 Renames.sites field
 Renames.named field
+hash vh1:c0c8b5580e7dcde8701bab733307e243d0e1ba464799a66e2f73d0dea6b4d77f Field
+hash vh1:a1580039419826d802bb2183e018ff04a326e5be18b66a412798bb8ccdb8bd79 Opening
+hash vh1:6c62d1a0d29bfd5392f8670544f3a1d039dc2cd4263e5e11f2e5e1cafa9a7ffd Opening::shown
+hash vh1:b160d0a207f6b67f7ecf48dc341fc7a1ac752a239b0aa97752807c3e14923be1 Plan
+hash vh1:394675fa0a156586b24bf83bbe3e0986eb6cf28220ce8319c6d4a288d8a10ab4 Renames
+hash vh1:c193dc545406afad76ce845fd579e35fc3967517debf171dfc5b3b7431a114f6 open
+hash vh1:f61260e32efb29af28d4a01540efe8e63ef3c85918dc04bbda5be4c20f004d69 close
+hash vh1:e8caa0322cd8e94e11136aca409e97b2362ac34ae6dedeb1e6f36f7273f9775f record_site
+hash vh1:66c04833072c8bbf7bb1a664806262cc07ac99fedd1460708e205b26c0343fc4 rename_site

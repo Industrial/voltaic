@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 label : Outcome -> String @ it shared
 full : Outcome -> String @ it shared
 cut : &str -> String @ text shared
@@ -56,3 +57,19 @@ Outcome.0 field
 Outcome.1 field
 Outcome.label method
 Outcome.full method
+Outcome.Shown variant 2
+Outcome.Typed variant 1
+Outcome.Failed variant 1
+Outcome.TimedOut variant 0
+hash vh1:9329594690fc84f67b7b4578a8873d85980a1fc913d46425838b648c2dea6132 LIMIT
+hash vh1:b9f6a11a672cf1bae121dbbcacdd5743817ce765c3aa4708500fb81e1119f9ab PRIMITIVES
+hash vh1:cc49497430d17c2568b1e39960d1298a4375389d962d7e4ba6b88b5fc17741a8 Candidate
+hash vh1:d6aefd7bdc78271075eb545fb34179d16c336a3b65c461589a07251836b1893c Outcome
+hash vh1:3712edf57a9181245cb03b1ae62358e847bad19c0274a3c8b29367abfe0a6b40 Outcome::label
+hash vh1:950337fdc95dc2bb5ab1c153b5c918049371394d0fba7e2cb3691eca13ee33db Outcome::full
+hash vh1:0dda5bdfb3eeee73c627bffa15d408e7ffb6e085f5bf8f3e81777ba53c3b1f6d cut
+hash vh1:f2384e99551f43f0b6a0616079e36290efcda62c5d7d8b3ae2daba2d7ba0ae7f read_output
+hash vh1:4ec40ed5b03521ef91cefc35c4e5f2edb67102010b9516fc86748d7d7c1f93c8 candidates
+hash vh1:aa68e571fce91c555306dd575786a6cfaf09d7701d26b2d72affa134bff2d9b3 surface
+hash vh1:48feeff66d86d890e60dbc028a7b8b6ecdedfebcc4f33d523ff5cce810513363 without_main
+hash vh1:5513f564808a2a907a8423573f20f630fe271401e6248062a6ffdf8bfba818da lock_of

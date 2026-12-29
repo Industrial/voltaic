@@ -43,6 +43,8 @@ A build runs in this order:
   [`ranged`](ranged.vlt.md) and [`promise`](promise.vlt.md) read refined types, ranged
   integers and postconditions, [`hypothesis`](hypothesis.vlt.md) gathers what is known
   at a point, and [`solver`](solver.vlt.md) asks Z3.
+- [`interface_version`](interface_version.vlt.md) reads an interface file's version and
+  the kinds of line voltaic 4 added.
 - [`sidecar`](sidecar.vlt.md) writes the result as the `.vlt.sig` the compiler and its
   dependants read, [`explain`](explain.vlt.md) prints why a type is what it is, and
   [`query`](query.vlt.md) answers the editor's questions about one point.
@@ -89,6 +91,7 @@ module row
 module scheme
 module scope
 module solver
+module interface_version
 module sidecar
 module std_receiver
 module store
@@ -121,6 +124,7 @@ pub import hypothesis.{admitted, hypotheses, hypotheses_checked, hypotheses_know
 pub import infer_mode.{Demand, Mutation, Touch, demands_in, demands_of, mode_of, mutations_in, mutations_of}
 pub import infer_row.{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation.{Instantiation, Use}
+pub import interface_version.{Assessment, Fact, InterfaceVersion, assess, fact_line, interface_version, recognised, unknown_kinds}
 pub import kind::check as check_kinds
 pub import kind.{KindError, KindFault, class_arity, constructor_variables, is_higher_kinded, wrapped_parameters}
 pub import mode::Mode
@@ -133,7 +137,7 @@ pub import ranged.{Ranged, RangedLiteral, ranged_literals, ranged_type, ranged_t
 pub import reason::Reason
 pub import row::Row
 pub import scheme.{INTO_ITER, POINTEE, PROJECTION, Scheme, generalise, instantiate, instantiate_with}
-pub import sidecar.{Change, Judgement, Published, Refines, Sidecar, Unwritten, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_sidecar, shown_binder, signature_of, unwritten}
+pub import sidecar.{Change, EDITION, HEADER, INTERFACE_MAJOR, INTERFACE_MINOR, Judgement, LEGACY_HEADER, Published, Refines, Sidecar, Unwritten, VariantRow, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_body, render_hashes, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver.{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, bits_fit, encode, encode_bits, query, query_bits}
 pub import std_receiver.{takes_unique, takes_unique_by}
 pub import store::Store

@@ -180,41 +180,38 @@ fn every_committed_sidecar_agrees_with_its_source() {
   );
 
   let mut stale = Vec::new();
+  let mut checked = Vec::new();
   for sidecar in sidecars {
     let source = source_of(&sidecar);
-    if !source.is_file() {
+    if source.is_file() {
+      checked.push(source);
+    } else {
       stale.push(format!(
         "{}: no `.vlt` beside it, so nothing can regenerate it",
         sidecar.display()
       ));
-      continue;
     }
-    let committed = std::fs::read_to_string(&sidecar).expect("should read the sidecar");
-    // Regenerate into a scratch copy rather than over the committed file, so a
-    // failing run leaves the tree exactly as it found it.
-    let scratch = root.join("target/sidecar-check");
-    std::fs::create_dir_all(&scratch).expect("should create the scratch directory");
-    let probe = scratch.join(source.file_name().expect("a source has a file name"));
-    std::fs::copy(&source, &probe).expect("should copy the source");
-    let run = Command::new(voltaic)
-      .args(["sig", "--emit"])
-      .arg(&probe)
-      .current_dir(&root)
-      .output()
-      .expect("should run voltaic sig");
-    if !run.status.success() {
-      stale.push(format!(
-        "{}: `voltaic sig --emit` failed:\n{}",
-        source.display(),
-        String::from_utf8_lossy(&run.stderr)
-      ));
-      continue;
+  }
+
+  // One `voltaic sig --check` over every source, in place and writing nothing.
+  // In place because an interface file's hash section covers the source's
+  // whole unit — its siblings in the same `vlt/` — which a copy elsewhere would
+  // not see (#529); and one process because the hashes of a unit are computed
+  // once per process rather than once per file.
+  let run = Command::new(voltaic)
+    .args(["sig", "--check"])
+    .args(&checked)
+    .current_dir(&root)
+    .output()
+    .expect("should run voltaic sig --check");
+  let stderr = String::from_utf8_lossy(&run.stderr);
+  for line in stderr.lines() {
+    if line.contains(" disagrees with its source") || line.contains(" is missing") {
+      stale.push(line.to_owned());
     }
-    let fresh =
-      std::fs::read_to_string(sidecar_of(&probe)).expect("should read the regenerated sidecar");
-    if fresh != committed {
-      stale.push(format!("{}", source.display()));
-    }
+  }
+  if !run.status.success() && stale.is_empty() {
+    stale.push(format!("`voltaic sig --check` failed:\n{stderr}"));
   }
 
   assert!(
@@ -222,7 +219,8 @@ fn every_committed_sidecar_agrees_with_its_source() {
     "these sidecars no longer agree with their source — doc 98 §1.3's `VLT0901`. \
      A stale sidecar is worse than a missing one: cross-crate resolution reads it \
      instead of the source, so it answers confidently about a program that no \
-     longer exists. Regenerate each with `voltaic sig --emit <file>.vlt`, or all with:\n  \
-     git ls-files '*.vlt.sig' | sed 's/[.]sig$//' | xargs -n1 voltaic sig --emit\n{stale:#?}"
+     longer exists. An interface file's hash section also moves when a sibling it \
+     reaches changes. Regenerate each with `voltaic sig --emit <file>.vlt`, or all with:\n  \
+     git ls-files '*.vlt.sig' '*.vlt.md.sig' | sed 's/[.]sig$//' | xargs voltaic sig --emit\n{stale:#?}"
   );
 }

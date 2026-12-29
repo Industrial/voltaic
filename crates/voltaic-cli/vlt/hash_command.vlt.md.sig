@@ -1,4 +1,5 @@
-# voltaic 2 signature sidecar — generated, do not edit
+# voltaic interface 1.0 — generated, do not edit
+edition 4.0
 parse_hash_args : &[String] -> Result<HashArgs, String> ! fail String + io + mut check + mut emit + mut json + mut normalised @ args shared
 hash_command : &[String] -> Result<(), String> ! fail String + io + mut check + mut emit + mut json + mut normalised + diverge @ args shared
 gather : &PathBuf -> &mut Vec<PathBuf> -> () ! io + diverge @ input shared, found shared
@@ -13,3 +14,6 @@ HashArgs.emit field
 HashArgs.check field
 HashArgs.json field
 HashArgs.normalised field
+hash vh1:ea47c66630b40593548ff89a7df7bd3f50e4021fbb847d994d03a9aebbc53517 HashArgs
+hash vh1:1504b897cdf09dfe2e94155f4c6ea0291d7f16ce2d41578b917f6e5299ea86b3 parse_hash_args
+hash vh1:c4d695f81f86062567ea831f6d9b1c2ddf93ff841773c1c8f0da15730a179b4e hash_command
