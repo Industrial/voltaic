@@ -52,3 +52,41 @@ fn redundant_unit_tails_go_and_a_meaningful_signature_stays() {
     "a migrated file is unchanged by a second run"
   );
 }
+
+/// `migrate4/unit_tail/unbuilt.vlt.md` does not build and has nothing to delete,
+/// so the rewrite passes it unchanged rather than refusing it: the refusal belongs
+/// to a later rewrite that has an edit to hold to Rust (#505).
+#[test]
+fn a_file_that_does_not_build_with_nothing_to_delete_is_not_refused() {
+  let path = fixture("unbuilt.vlt.md");
+  let page = read(&path);
+  let rewrites = selected(Some("unit_tail"), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  assert_eq!(
+    outcome.stopped, None,
+    "nothing was proposed, so nothing refuses"
+  );
+  assert!(outcome.applied.is_empty(), "nothing changed");
+  assert_eq!(outcome.text, page);
+}
+
+/// `migrate4/unit_tail/unbuilt_tail.vlt.md` does not build and has a `()` to
+/// delete, so the deletion has no Rust to be held to and the rewrite refuses.
+#[test]
+fn a_file_that_does_not_build_with_a_tail_is_refused() {
+  let path = fixture("unbuilt_tail.vlt.md");
+  let page = read(&path);
+  let rewrites = selected(Some("unit_tail"), None).expect("the rewrite is registered");
+  let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
+  let stopped = outcome.stopped.expect("the rewrite should refuse");
+  assert_eq!(stopped.rewrite, "unit_tail");
+  assert!(
+    stopped
+      .refusal
+      .reason
+      .starts_with("the file does not build"),
+    "refused for the build: {}",
+    stopped.refusal.reason
+  );
+  assert_eq!(outcome.text, page);
+}
