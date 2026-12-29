@@ -24,36 +24,36 @@ wrong path and not a success
 ```voltaic
 pub(crate) run : i32
 run =
-  Some paths = arguments! else
+  | arguments! is Some paths =
+    src             = paths.0
+    out             = paths.1
+    mut diagnostics = Vec.new!
+    failed          = false
+    written : usize = 0
+    it = (walk (&src) $ &out).into_iter!
+    loop
+      Some pair = it.next! else break
+      from = pair.0
+      into = pair.1
+      | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
+        written += compiled.outputs.len!
+        report $ &compiled
+      | compile_dir_with (&from) (&into) (&Silent) is Err found   =
+        failed = true
+        diagnostics.extend found
+      tidy $ &into
+    | failed       =
+      rendered = render (&diagnostics) true
+      eprintln "{rendered}"
+      1
+    | written == 0 =
+      shown = src.display!
+      eprintln "error: no .vlt found under {shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
+      1
+    | _            = 0
+  | _                        =
     eprintln "usage: voltaic-seed <src-dir> <out-dir>"
-    return 2
-  src             = paths.0
-  out             = paths.1
-  mut diagnostics = Vec.new!
-  failed          = false
-  written : usize = 0
-  mut it = (walk (&src) $ &out).into_iter ()
-  loop
-    Some pair = it.next () else break
-    from = pair.0
-    into = pair.1
-    | compile_dir_with (&from) (&into) (&Silent) is Ok compiled =
-      written += compiled.outputs.len!
-      report $ &compiled
-    | compile_dir_with (&from) (&into) (&Silent) is Err found   =
-      failed = true
-      diagnostics.extend found
-    tidy $ &into
-  | failed =
-    rendered = render (&diagnostics) true
-    eprintln "{rendered}"
-    return 1
-
-  | written == 0 =
-    shown = src.display!
-    eprintln "error: no .vlt found under {shown}, so nothing was written. If this is a WASI run, the path must be relative to the directory preopened with --dir."
-    return 1
-  0
+    2
 ```
 
 `arguments` reads the two paths after the program's name and answers `None` when
@@ -62,12 +62,11 @@ there are more than two. Its test calls it under the test harness's own argument
 ```voltaic
 pub(crate) arguments : Option (PathBuf, PathBuf)
 arguments =
-  mut args = std.env.args_os ().skip 1
+  mut args = std.env.args_os!.skip 1
   src      = args.next!
   out      = args.next!
-  | args.next!.is_some! =
-    return None
-  Some (PathBuf.from src, PathBuf.from out)
+  | args.next!.is_some! = None
+  | _                   = Some (PathBuf.from src, PathBuf.from out)
 
 test "it does not panic on the harness arguments"
   _dropped = arguments!
@@ -80,9 +79,9 @@ writes into an output directory, so the generated tree holds only Rust.
 ```voltaic
 pub(crate) report : &Compiled -> ()
 report compiled =
-  mut it = (&compiled.outputs).into_iter ()
+  it = (&compiled.outputs).into_iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown = path.display!
     print "{shown}"
 
@@ -114,17 +113,17 @@ walk src out =
     | (std.fs.read_dir $ &from) is Ok entries =
       mut children : Vec PathBuf = ((entries.flatten!.map (e -> e.path!)).filter (p -> p.is_dir!)).collect!
       children.sort!
-      mut it = children.into_iter ()
+      it = children.into_iter!
       loop
-        Some child = it.next () else break
+        Some child = it.next! else break
         | child.file_name! is Some name =
           target = into.join name
           pairs.push (child, target)
   pairs
 
 test "it mirrors a nested tree"
-  pid  = std.process.id ()
-  root = std.env.temp_dir ().join (format "voltaic-seed-walk-{pid}")
+  pid  = std.process.id!
+  root = std.env.temp_dir!.join (format "voltaic-seed-walk-{pid}")
   .expect "should create" $ std.fs.create_dir_all $ root.join "inner/deeper"
 
   pairs = walk (&root) $ std.path.Path.new "/out"

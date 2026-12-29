@@ -10,5 +10,5 @@ returns. What the seed is for, and why it is a separate binary, is
 module run
 
 main : ()
-main = std.process.exit $ run.run ()
+main = std.process.exit $ run.run!
 ```
