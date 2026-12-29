@@ -122,30 +122,30 @@ pub data Pattern
       into.push name.text.clone!
       inner.collect_binders into
     | it is Apply { args, .. }                                                                                  =
-      mut each = args.into_iter ()
+      each = args.into_iter!
       loop
-        Some arg = each.next () else break
+        Some arg = each.next! else break
         arg.collect_binders into
     | it is Tuple { items, .. } or Slice { items, .. }                                                          =
-      mut each = items.into_iter ()
+      each = items.into_iter!
       loop
-        Some item = each.next () else break
+        Some item = each.next! else break
         item.collect_binders into
     | it is Or items                                                                                            =
-      mut each = items.into_iter ()
+      each = items.into_iter!
       loop
-        Some item = each.next () else break
+        Some item = each.next! else break
         item.collect_binders into
     | it is Record { fields, .. }                                                                               =
-      mut each = fields.into_iter ()
+      each = fields.into_iter!
       loop
-        Some field = each.next () else break
+        Some field = each.next! else break
         | &field.pattern is Some pattern = pattern.collect_binders into
         | &field.pattern is None         = into.push field.name.text.clone!
     | it is Binary { fields, tail, .. }                                                                         =
-      mut each = fields.into_iter ()
+      each = fields.into_iter!
       loop
-        Some field = each.next () else break
+        Some field = each.next! else break
         field.value.collect_binders into
       | tail is Some rest = rest.collect_binders into
     | it is Literal { .. } or Wildcard _ or Range { .. } or Rest _                                              = ()
@@ -191,9 +191,8 @@ pub data ByteOrder
 
 pub little_refusal : ByteOrder -> usize -> usize -> Option String
 little_refusal order at width =
-  | order != ByteOrder.Little or at.is_multiple_of 8 and width.is_multiple_of 8 =
-    return None
-  Some $ format "a little-endian field is whole bytes on a byte boundary, and this one is {width} bits starting {(at % 8)} bits into a byte"
+  | order != ByteOrder.Little or at.is_multiple_of 8 and width.is_multiple_of 8 = None
+  | _                                                                           = Some $ format "a little-endian field is whole bytes on a byte boundary, and this one is {width} bits starting {(at % 8)} bits into a byte"
 ```
 
 `BinaryLowering` is what a binary pattern lowers to: a Rust slice pattern, the names its
@@ -219,77 +218,78 @@ binary_lowering fields tail =
   names : Vec String = Vec.new!
   lets : Vec (String, String) = Vec.new!
   at : usize = 0
-  mut it = fields.iter!
-  loop
-    Some field = it.next () else break
-    run = runs[run_index (&runs) at]
-    | little_refusal field.order at field.width is Some refused =
-      return Err (refused, field.span)
-    little = field.order == ByteOrder.Little
-    | &field.value is Pattern.Literal { text, span } =
-      Some value = literal_value text else return Err (format "`{text}` is not an integer literal a bit field can match", *span)
-      | value >> field.width != 0 =
-        return Err (format "`{text}` does not fit in {field.width} bits", *span)
-      first = at / 8
-      | at.is_multiple_of 8 and field.width.is_multiple_of 8 =
-        n     = field.width / 8
-        mut k = 0
+  'done
+    it = fields.iter!
+    loop
+      Some field = it.next! else break
+      run = runs[run_index (&runs) at]
+      | little_refusal field.order at field.width is Some refused =
+        break 'done Err (refused, field.span)
+      little = field.order == ByteOrder.Little
+      | &field.value is Pattern.Literal { text, span } =
+        Some value = literal_value text else break 'done Err (format "`{text}` is not an integer literal a bit field can match", *span)
+        | value >> field.width != 0 =
+          break 'done Err (format "`{text}` does not fit in {field.width} bits", *span)
+        first = at / 8
+        | at.is_multiple_of 8 and field.width.is_multiple_of 8 =
+          n     = field.width / 8
+          mut k = 0
+          loop
+            | k == n =
+              break
+            shift =
+              | little = 8 * k
+              | _      = 8 * (n - 1 - k)
+            shifted = value >> shift
+            byte    = shifted & 0xFF
+            | n == 1 =
+              exact[first] = Some $ text.clone!
+            | _      =
+              exact[first + k] = Some $ format "0x{byte | 02X}"
+            k += 1
+        | at.is_multiple_of 8 and field.width < 8              =
+          spare = 8 - field.width
+          lo    = value << spare
+          fill  = (1 << spare) - 1
+          hi    = lo | fill
+          ranged[first] = Some $ format "0x{lo | 02X}..=0x{hi | 02X}"
+        | _                                                    =
+          break 'done Err (format "the literal `{text}` would need a guard: a literal field must be whole bytes, or the high bits of one byte", *span)
+      | &field.value is Pattern.Binding name           =
+        | names.contains (&name.text) =
+          break 'done Err (format "`{name.text}` is bound twice in this binary pattern", name.span)
+        names.push name.text.clone!
+        mut b = run.0 / 8
         loop
-          | k == n =
+          | b == run.1 / 8 =
             break
-          shift =
-            | little = 8 * k
-            | _      = 8 * (n - 1 - k)
-          shifted = value >> shift
-          byte    = shifted & 0xFF
-          | n == 1 =
-            exact[first] = Some $ text.clone!
-          | _      =
-            exact[first + k] = Some $ format "0x{byte | 02X}"
-          k += 1
-      | at.is_multiple_of 8 and field.width < 8              =
-        spare = 8 - field.width
-        lo    = value << spare
-        fill  = (1 << spare) - 1
-        hi    = lo | fill
-        ranged[first] = Some $ format "0x{lo | 02X}..=0x{hi | 02X}"
-      | _                                                    =
-        return Err (format "the literal `{text}` would need a guard: a literal field must be whole bytes, or the high bits of one byte", *span)
-    | &field.value is Pattern.Binding name           =
+          needed[b] = true
+          b += 1
+        lets.push (rust_word $ &name.text, field_expr run at field.width little)
+      | &field.value is Pattern.Wildcard _             = ()
+      | _                                              =
+        break 'done Err ("a bit field is a name, `_` or an integer literal".to_string!, field.span)
+      at += field.width
+    items : Vec String = Vec.new!
+    b = 0
+    loop
+      | b == bytes =
+        break
+      binder = format "__vlt_b{b}"
+      item =
+        | &exact[b] is Some text           = text.clone!
+        | needed[b] and ranged[b].is_some! = format "{binder} @ {(ranged[b].clone!.unwrap_or_default!)}"
+        | &ranged[b] is Some range         = range.clone!
+        | needed[b]                        = binder
+        | _                                = "_".to_string!
+      items.push item
+      b += 1
+    | tail is Some (Pattern.NamedRest { name, .. }) =
       | names.contains (&name.text) =
-        return Err (format "`{name.text}` is bound twice in this binary pattern", name.span)
-      names.push name.text.clone!
-      mut b = run.0 / 8
-      loop
-        | b == run.1 / 8 =
-          break
-        needed[b] = true
-        b += 1
-      lets.push (rust_word $ &name.text, field_expr run at field.width little)
-    | &field.value is Pattern.Wildcard _             = ()
-    | _                                              =
-      return Err ("a bit field is a name, `_` or an integer literal".to_string!, field.span)
-    at += field.width
-  items : Vec String = Vec.new!
-  b = 0
-  loop
-    | b == bytes =
-      break
-    binder = format "__vlt_b{b}"
-    item =
-      | &exact[b] is Some text           = text.clone!
-      | needed[b] and ranged[b].is_some! = format "{binder} @ {(ranged[b].clone!.unwrap_or_default!)}"
-      | &ranged[b] is Some range         = range.clone!
-      | needed[b]                        = binder
-      | _                                = "_".to_string!
-    items.push item
-    b += 1
-  | tail is Some (Pattern.NamedRest { name, .. }) =
-    | names.contains (&name.text) =
-      return Err (format "`{name.text}` is bound twice in this binary pattern", name.span)
-    items.push (format "{(rust_word (&name.text))} @ ..")
-  | tail.is_some!                                 = items.push "..".to_string!
-  Ok (BinaryLowering slice: (format "[{(.join ", " items)}]") items: items fields: lets)
+        break 'done Err (format "`{name.text}` is bound twice in this binary pattern", name.span)
+      items.push (format "{(rust_word (&name.text))} @ ..")
+    | tail.is_some!                                 = items.push "..".to_string!
+    Ok (BinaryLowering slice: (format "[{(.join ", " items)}]") items: items fields: lets)
 ```
 
 `bit_runs` groups field widths into runs that add up to whole bytes, each read into one
@@ -304,21 +304,22 @@ bit_runs fields =
   runs : Vec (usize, usize) = Vec.new!
   start : usize = 0
   at : usize = 0
-  mut it = fields.iter!
-  loop
-    Some field = it.next () else break
-    | field.0 == 0 or field.0 > 64 =
-      return Err (format "a bit field is 1 to 64 bits wide, and this one is {field.0}", field.1)
-    at += field.0
-    | at.is_multiple_of 8 and at - start > 128 =
-      return Err (format "this run of fields is {(at - start)} bits, and a run is read into one integer of at most 128", field.1)
-    | at.is_multiple_of 8                      =
-      runs.push (start, at)
-      start = at
-  | at != start =
-    last = fields.last!.map_or (0, 0) (f -> f.1)
-    return Err (format "these fields end {(at % 8)} bits into a byte: a run of fields must add up to whole bytes", last)
-  Ok runs
+  'done
+    it = fields.iter!
+    loop
+      Some field = it.next! else break
+      | field.0 == 0 or field.0 > 64 =
+        break 'done Err (format "a bit field is 1 to 64 bits wide, and this one is {field.0}", field.1)
+      at += field.0
+      | at.is_multiple_of 8 and at - start > 128 =
+        break 'done Err (format "this run of fields is {(at - start)} bits, and a run is read into one integer of at most 128", field.1)
+      | at.is_multiple_of 8                      =
+        runs.push (start, at)
+        start = at
+    | at != start =
+      last = fields.last!.map_or (0, 0) (f -> f.1)
+      Err (format "these fields end {(at % 8)} bits into a byte: a run of fields must add up to whole bytes", last)
+    | _           = Ok runs
 
 run_index : &[(usize, usize)] -> usize -> usize
 run_index runs at = (runs.iter!.position (r -> r.0 <= at and at < r.1)).unwrap_or 0
@@ -355,17 +356,17 @@ field_expr run at width little =
       parts : Vec String = (std.iter.repeat_n (String.from "0") padding).collect!
       parts.extend ((run.0 / 8..run.1 / 8).map (b -> format "*__vlt_b{b}"))
       format "{run_type}::from_be_bytes([{(.join ", " parts)}])"
-  | width == run_bits =
-    return read
-  shift = run.1 - at - width
-  mask  = (1u128 << width) - 1
-  shaped =
-    | at == run.0 = format "{read} >> {shift}"
-    | shift == 0  = format "{read} & 0x{mask | X}"
-    | _           = format "({read} >> {shift}) & 0x{mask | X}"
-  field_type = unsigned_type width
-  | field_type == run_type = shaped
-  | _                      = format "({shaped}) as {field_type}"
+  | width == run_bits = read
+  | _                 =
+    shift = run.1 - at - width
+    mask  = (1u128 << width) - 1
+    shaped =
+      | at == run.0 = format "{read} >> {shift}"
+      | shift == 0  = format "{read} & 0x{mask | X}"
+      | _           = format "({read} >> {shift}) & 0x{mask | X}"
+    field_type = unsigned_type width
+    | field_type == run_type = shaped
+    | _                      = format "({shaped}) as {field_type}"
 ```
 
 `literal_value` reads an integer literal in any base.
@@ -374,11 +375,8 @@ field_expr run at width little =
 pub literal_value : &str -> Option u128
 literal_value text =
   digits : String = (text.chars!.filter (c -> *c != '_')).collect!
-  | digits.strip_prefix "0x" is Some hex =
-    return (u128.from_str_radix hex 16).ok!
-  | digits.strip_prefix "0o" is Some oct =
-    return (u128.from_str_radix oct 8).ok!
-  | digits.strip_prefix "0b" is Some bin =
-    return (u128.from_str_radix bin 2).ok!
-  digits.parse!.ok!
+  | digits.strip_prefix "0x" is Some hex = (u128.from_str_radix hex 16).ok!
+  | digits.strip_prefix "0o" is Some oct = (u128.from_str_radix oct 8).ok!
+  | digits.strip_prefix "0b" is Some bin = (u128.from_str_radix bin 2).ok!
+  | _                                    = digits.parse!.ok!
 ```

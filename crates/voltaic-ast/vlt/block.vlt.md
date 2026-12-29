@@ -28,9 +28,10 @@ pub data Block
   pub handler : Option (&Binding)
   handler =
     first = stmts.first!
-    Expr.Binding bound = &first.expr else return None
-    | &bound.pattern is Pattern.Binding name and name.text.starts_with HANDLER = Some $ bound.as_ref!
-    | _                                                                        = None
+    | &first.expr is Expr.Binding bound =
+      | &bound.pattern is Pattern.Binding name and name.text.starts_with HANDLER = Some $ bound.as_ref!
+      | _                                                                        = None
+    | _                                 = None
 ```
 
 `Stmt` is one statement: an expression with its span and the comments above and after it.
@@ -82,9 +83,9 @@ pub data Condition
   pub sources : Vec (&Expr)
   sources =
     found = Vec.new!
-    mut each = operands.iter!
+    each = operands.iter!
     loop
-      Some operand = each.next () else break
+      Some operand = each.next! else break
       | operand is ConditionOperand.Expr held              = found.push held
       | operand is ConditionOperand.Pattern { source, .. } = found.push source
     found

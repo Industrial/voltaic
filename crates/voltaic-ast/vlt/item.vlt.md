@@ -131,12 +131,12 @@ pub data IntRange
 
   pub width : Option String
   width =
-    | &repr is Some written =
-      return Some $ written.text.clone!
-    bounds = it.bounds!
-    signed = bounds.0.is_negative!
-    found  = ~INTEGER_WIDTHS.iter!.find (w -> w.1.is_negative! == signed and w.1 <= bounds.0 and bounds.1 <= w.2)
-    found.map (w -> w.0.to_string!)
+    | &repr is Some written = Some $ written.text.clone!
+    | _                          =
+      bounds = it.bounds!
+      signed = bounds.0.is_negative!
+      found  = ~INTEGER_WIDTHS.iter!.find (w -> w.1.is_negative! == signed and w.1 <= bounds.0 and bounds.1 <= w.2)
+      found.map (w -> w.0.to_string!)
 
 pub integer_value : &str -> Option i128
 integer_value text = (text.replace "_" "").parse!.ok!
@@ -250,9 +250,9 @@ pub data DataDecl
   pub phantoms : Vec String
   phantoms =
     found : Vec String = Vec.new!
-    mut walk = params.iter!
+    walk = params.iter!
     loop
-      Some param = walk.next () else break
+      Some param = walk.next! else break
       named = param.text.to_uppercase!
       used  = constructors.iter!.any (c -> mentions_word (&c.fields) $ &named)
       | not used = found.push named
@@ -416,13 +416,13 @@ leading item =
 
 pub via_derive : &Trivia -> Option (Vec String, Vec String)
 via_derive t =
-  | t.kind != TriviaKind.Attribute =
-    return None
-  list = ((t.text.trim!.strip_prefix "derive(").and_then (s -> s.strip_suffix ")"))?
-  names : Vec String = ((list.split ',').map (n -> n.trim!.to_string!)).collect!
-  at = names.iter!.position (n -> n == "via")
-  parts = names.split_at at
-  Some (parts.0.to_vec!, (parts.1.iter!.skip 1).cloned!.collect!)
+  | t.kind != TriviaKind.Attribute = None
+  | _                              =
+    list = ((t.text.trim!.strip_prefix "derive(").and_then (s -> s.strip_suffix ")"))?
+    names : Vec String = ((list.split ',').map (n -> n.trim!.to_string!)).collect!
+    at = names.iter!.position (n -> n == "via")
+    parts = names.split_at at
+    Some (parts.0.to_vec!, (parts.1.iter!.skip 1).cloned!.collect!)
 ```
 
 `ModuleDecl`, `OperatorDecl`, `Param` and `PatternSynonym` are a `module`, an operator's
@@ -523,17 +523,17 @@ pub data TypeApp
 
   pub rust_text : String
   rust_text =
-    | args.is_empty! =
-      return head.text.clone!
-    args_local : Vec String = (args.iter!.map (a -> TypeApp.rust_name $ &a.text)).collect!
-    format "{head.text}<{(.join ", " args_local)}>"
+    | args.is_empty! = head.text.clone!
+    | _                   =
+      args_local : Vec String = (args.iter!.map (a -> TypeApp.rust_name $ &a.text)).collect!
+      format "{head.text}<{(.join ", " args_local)}>"
 
   pub vars : Vec (&str)
   vars =
     seen : Vec (&str) = Vec.new!
-    mut each = (&args).into_iter ()
+    each = (&args).into_iter!
     loop
-      Some a = each.next () else break
+      Some a = each.next! else break
       | TypeApp.is_var (&a.text) and not seen.contains (&a.text.as_str!) = seen.push (&a.text)
     seen
 
@@ -542,18 +542,14 @@ TypeApp.is_lifetime text = text.starts_with '\'' and text != "'static" and text 
 
 pub TypeApp.is_var : &str -> bool
 TypeApp.is_var text =
-  | TypeApp.is_lifetime text =
-    return true
-  text.chars!.next!.is_some_and char.is_lowercase and not primitive_type text
+  | TypeApp.is_lifetime text = true
+  | _                        = text.chars!.next!.is_some_and char.is_lowercase and not primitive_type text
 
 pub TypeApp.rust_name : &str -> String
 TypeApp.rust_name text =
-  | text.starts_with '\'' =
-    return text.to_string!
-
-  | TypeApp.is_var text =
-    return text.to_uppercase!
-  text.to_string!
+  | text.starts_with '\'' = text.to_string!
+  | TypeApp.is_var text   = text.to_uppercase!
+  | _                     = text.to_string!
 
 @derive Debug Clone PartialEq Eq Default
 pub data Visibility
