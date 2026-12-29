@@ -4,4 +4,8 @@ $schema: './cache/schemas/toolchains.json'
 # We use devenv's Rust, so moon should use system Rust instead of installing via proto
 # Enabling rust (even empty) allows moon to auto-detect dependencies from Cargo.toml
 # Set MOON_TOOLCHAIN_FORCE_GLOBALS=rust to force using system Rust
-rust: {}
+# The plugin is pinned to its GitHub release asset: moon 2.5.0 defaults to
+# ghcr.io/moonrepo/rust_toolchain, which began answering 401 to anonymous pulls
+# on 2026-12-29 and broke every CI run.
+rust:
+  plugin: "https://github.com/moonrepo/plugins/releases/download/rust_toolchain-v1.0.9/rust_toolchain.wasm"
