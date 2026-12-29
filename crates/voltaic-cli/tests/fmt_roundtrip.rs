@@ -20,10 +20,12 @@
 //! a deliberately non-canonical or non-parsing fixture), and a file the
 //! compiler rejects as written has no build to compare, so it is skipped too.
 //!
-//! The formatted copy lives in a hidden directory beside the original, because
-//! name resolution reads the project around a file (a bare `HashMap` gets its
-//! `use` only inside the repository), and a copy under `/tmp` builds differently
-//! for that reason alone.
+//! The formatted copy lives inside the repository, because name resolution
+//! reads the project around a file (a bare `HashMap` gets its `use` only inside
+//! the repository), and a copy under `/tmp` builds differently for that reason
+//! alone. It lives under `target/` rather than beside the original, because a
+//! corpus directory another test lists, such as `tests/run/`, would otherwise
+//! hold it while that test runs (#766). `mirror` says how it is placed.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -183,11 +185,39 @@ fn copy_siblings(from: &Path, to: &Path) {
   }
 }
 
+/// The directory under `copies` that stands for `original`'s. A source inside
+/// a package is placed at its path within the package, beside a copy of the
+/// package's `Cargo.toml` at `copies`; for a crate under `crates/` that is as
+/// many levels below the root as the original, which matters because the
+/// driver climbs at most eight levels to find the workspace. Any other source
+/// keeps its path relative to the repository.
+fn mirror(root: &Path, original: &Path, copies: &Path) -> PathBuf {
+  std::fs::remove_dir_all(copies).ok();
+  std::fs::create_dir_all(copies).expect("should make the copies directory");
+  let rel = original
+    .parent()
+    .expect("a parent")
+    .strip_prefix(root)
+    .expect("under the root");
+  for package in rel.ancestors().filter(|p| !p.as_os_str().is_empty()) {
+    let manifest = root.join(package).join("Cargo.toml");
+    if std::fs::read_to_string(&manifest).is_ok_and(|t| t.contains("[package]")) {
+      std::fs::copy(&manifest, copies.join("Cargo.toml")).expect("should copy the manifest");
+      return copies.join(rel.strip_prefix(package).expect("an ancestor"));
+    }
+  }
+  copies.join(rel)
+}
+
 #[test]
 fn building_the_formatted_source_generates_the_same_rust_as_building_the_source() {
   let root = workspace_root();
   let scratch = std::env::temp_dir().join(format!("voltaic-fmt-roundtrip-{}", std::process::id()));
   std::fs::remove_dir_all(&scratch).ok();
+  let copies = root
+    .join("target")
+    .join(format!("fmt-roundtrip-{}", std::process::id()));
+  std::fs::remove_dir_all(&copies).ok();
   let mut checked = 0usize;
   let mut skipped: Vec<String> = Vec::new();
   let mut broken: Vec<String> = Vec::new();
@@ -202,10 +232,7 @@ fn building_the_formatted_source_generates_the_same_rust_as_building_the_source(
       skipped.push(format!("{rel}: the compiler rejects it as written"));
       continue;
     };
-    let copy_dir = original
-      .parent()
-      .expect("a parent")
-      .join(format!(".fmt-roundtrip-{}", std::process::id()));
+    let copy_dir = mirror(&root, &original, &copies);
     copy_siblings(original.parent().expect("a parent"), &copy_dir);
     let copy = copy_dir.join(original.file_name().expect("a file name"));
     let formatted = voltaic(&[Path::new("fmt"), &copy]);
@@ -222,6 +249,7 @@ fn building_the_formatted_source_generates_the_same_rust_as_building_the_source(
     }
   }
   std::fs::remove_dir_all(&scratch).ok();
+  std::fs::remove_dir_all(&copies).ok();
 
   eprintln!("round-tripped {checked} files; skipped {}:", skipped.len());
   for line in &skipped {
