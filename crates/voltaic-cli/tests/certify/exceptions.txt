@@ -22,7 +22,6 @@ voltaic-cli/vlt/base_tree.vlt.md	collect_sources	diverge
 voltaic-cli/vlt/base_tree.vlt.md	sources_under	diverge
 voltaic-cli/vlt/build_command.vlt.md	build_command	diverge
 voltaic-cli/vlt/build_command.vlt.md	parse_build_args	diverge
-voltaic-cli/vlt/check_watch.vlt.md	cancel	diverge
 voltaic-cli/vlt/check_watch.vlt.md	check_watch	diverge
 voltaic-cli/vlt/eval_command.vlt.md	eval_command	diverge
 voltaic-cli/vlt/eval_command.vlt.md	parse_eval_args	diverge
@@ -1144,6 +1143,7 @@ voltaic-lattice/vlt/generate.vlt.md	inferred_receiver	diverge
 voltaic-lattice/vlt/generate.vlt.md	loop_exits	diverge
 voltaic-lattice/vlt/generate.vlt.md	one	diverge
 voltaic-lattice/vlt/generate.vlt.md	plain_statement	diverge
+voltaic-lattice/vlt/generate.vlt.md	projected	diverge
 voltaic-lattice/vlt/generate.vlt.md	receiver	diverge
 voltaic-lattice/vlt/generate.vlt.md	shown_modes	diverge
 voltaic-lattice/vlt/generate.vlt.md	tail_type	diverge
@@ -1436,10 +1436,6 @@ voltaic-lift/vlt/text.vlt.md	rename_word	diverge
 voltaic-lift/vlt/ty.vlt.md	bounds	diverge
 voltaic-lift/vlt/ty.vlt.md	lift_type	diverge
 voltaic-lift/vlt/ty.vlt.md	type_path	diverge
-voltaic-lsp/vlt/checks.vlt.md	changed	diverge
-voltaic-lsp/vlt/checks.vlt.md	checked	diverge
-voltaic-lsp/vlt/checks.vlt.md	saved	diverge
-voltaic-lsp/vlt/checks.vlt.md	send	diverge
 voltaic-lsp/vlt/checks.vlt.md	work	diverge
 voltaic-lsp/vlt/complete.vlt.md	completion	diverge
 voltaic-lsp/vlt/complete.vlt.md	head_of	diverge
@@ -1803,13 +1799,9 @@ voltaic-parser/vlt/type_class.vlt.md	instance_decl	diverge
 voltaic-parser/vlt/type_class.vlt.md	instance_decl	panic
 voltaic-parser/vlt/type_class.vlt.md	wide_constraints	diverge
 voltaic-parser/vlt/type_class.vlt.md	with_const_lengths	diverge
-voltaic-parser/vlt/unit.vlt.md	declare	diverge
-voltaic-parser/vlt/unit.vlt.md	declare_base	diverge
 voltaic-parser/vlt/unit.vlt.md	declares_a_unit	diverge
-voltaic-parser/vlt/unit.vlt.md	find	diverge
 voltaic-parser/vlt/unit.vlt.md	measured_literal	diverge
 voltaic-parser/vlt/unit.vlt.md	measured_word	diverge
-voltaic-parser/vlt/unit.vlt.md	named_unit	diverge
 voltaic-parser/vlt/unit.vlt.md	past_visibility	diverge
 voltaic-parser/vlt/unit.vlt.md	read	diverge
 voltaic-parser/vlt/unit.vlt.md	scan_from	diverge
@@ -1817,7 +1809,6 @@ voltaic-parser/vlt/unit.vlt.md	undeclared	diverge
 voltaic-parser/vlt/unit.vlt.md	unit_decl	diverge
 voltaic-parser/vlt/unit.vlt.md	unit_item	diverge
 voltaic-parser/vlt/unit.vlt.md	unit_marked	diverge
-voltaic-parser/vlt/unit.vlt.md	unit_variables	diverge
 voltaic-parser/vlt/where_clause.vlt.md	where_body	diverge
 voltaic-parser/vlt/where_clause.vlt.md	where_body	panic
 voltaic-parser/vlt/where_clause.vlt.md	where_locals	diverge

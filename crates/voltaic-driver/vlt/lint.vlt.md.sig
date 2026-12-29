@@ -19,8 +19,8 @@ comment_pragma_sites : &str -> Vec<(Span, Lint)> @ source shared
 line_of : &str -> usize -> usize @ source shared, offset shared
 item : PragmaWalk -> &Item -> () @ it unique, item shared
 stmts : PragmaWalk -> &[Stmt] -> () @ it unique, stmts shared
-item : ?343 -> &Item -> () @ it unique, __vlt_a1 shared
-stmts : ?346 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
+item : ?342 -> &Item -> () @ it unique, __vlt_a1 shared
+stmts : ?345 -> &[Stmt] -> () @ it unique, __vlt_a1 shared
 typo_message : &str -> &(Span, String, String, Span) -> String @ source shared, site shared
 typo_help : &(Span, String, String, Span) -> String @ site shared
 shadow_message : &str -> String @ name shared

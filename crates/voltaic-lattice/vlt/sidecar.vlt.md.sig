@@ -7,7 +7,7 @@ len : Sidecar -> usize @ it shared
 is_empty : Sidecar -> bool @ it shared
 new : Sidecar
 is_breaking : Change -> bool @ it shared
-name : Change -> &String @ it shared
+name : Change -> &str @ it shared
 fmt : Change -> &mut Formatter<'_> -> Result @ it shared, f shared
 read : &str -> Judgement ! mut depth + mut head + mut needs + mut previous + mut row + mut ty @ text shared
 top_level_split : &str -> &str -> Option<(String, String)> ! none + mut depth + mut previous @ text shared, separator shared

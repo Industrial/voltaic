@@ -2,7 +2,7 @@
 edition 4.0
 check_watch : &Path -> bool -> voltaic_driver::Skip -> Result<(), String> ! fail String + io + mut cycle + mut dirty + mut it + diverge @ input shared, plain shared, skip shared
 debounce_ms : u64 ! io
-cancel : Cycle -> () ! mut it + diverge @ it unique
+cancel : Cycle -> () ! mut it @ it unique
 advance : Cycle -> Duration -> bool -> voltaic_driver::Skip -> () ! io + mut it @ it unique, debounce shared, plain shared, skip shared
 begin : &Path -> bool -> Cycle ! io @ input shared, plain shared
 DEBOUNCE_MS : u64
