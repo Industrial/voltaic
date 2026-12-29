@@ -5178,6 +5178,62 @@ fn main() {
         c.current()
     );
 }
+=== crates/voltaic-cli/tests/migrate4/bang_call/cursor.migrated.vlt.md
+//! # No-argument calls the parser folded into a loop
+//!
+//! A cursor, `mut it = e`, and a `loop` whose first line steps it are one `for` in the syntax
+//! tree, which holds neither the cursor's `.next ()` nor an `.into_iter ()` written after its
+//! source. `migrate4/bang_call` respells both from the folded loop, including the `.next ()` of a
+//! cursor over a bracketed source and of one whose name another name ends in.
+
+fn total(xs: Vec<u64>) -> u64 {
+    let mut sum = 0;
+    for x in xs {
+        sum += x;
+    }
+    sum
+}
+
+fn lengths(words: &[String]) -> usize {
+    let mut best = 0;
+    for n in words.iter().map(|w| w.len()) {
+        best += n;
+    }
+    best
+}
+
+fn main() {
+    let names = vec!("ab".to_string(), "abc".to_string());
+    println!("{} {}", total(vec!(1, 2)), lengths(&names));
+}
+=== crates/voltaic-cli/tests/migrate4/bang_call/cursor.vlt.md
+//! # No-argument calls the parser folded into a loop
+//!
+//! A cursor, `mut it = e`, and a `loop` whose first line steps it are one `for` in the syntax
+//! tree, which holds neither the cursor's `.next ()` nor an `.into_iter ()` written after its
+//! source. `migrate4/bang_call` respells both from the folded loop, including the `.next ()` of a
+//! cursor over a bracketed source and of one whose name another name ends in.
+
+fn total(xs: Vec<u64>) -> u64 {
+    let mut sum = 0;
+    for x in xs {
+        sum += x;
+    }
+    sum
+}
+
+fn lengths(words: &[String]) -> usize {
+    let mut best = 0;
+    for n in words.iter().map(|w| w.len()) {
+        best += n;
+    }
+    best
+}
+
+fn main() {
+    let names = vec!("ab".to_string(), "abc".to_string());
+    println!("{} {}", total(vec!(1, 2)), lengths(&names));
+}
 === crates/voltaic-cli/tests/migrate4/bang_call/effects.migrated.vlt.md
 //! # A clock read as a no-argument call
 //!
@@ -5761,6 +5817,122 @@ fn main() {
     let sizes = [1, 15, 25].to_vec();
     println!("{} {} {}", guards(options), ladder(numbers), nested(sizes));
 }
+=== crates/voltaic-cli/tests/migrate4/continue/tail.migrated.vlt.md
+//! # A `continue` that is the last thing its iteration runs
+//!
+//! Shape C sites whose `continue` nothing in the iteration follows: a row of the loop body's last
+//! ladder whose other rows fall through, the same row with `| _ =` already, and a row of a ladder
+//! nested in such a row. Each `continue` is written `()`. The last loop's `continue` has more of
+//! the iteration after its ladder, so it is left for a hand edit.
+
+fn kept(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x < 0 {
+            ();
+        } else if x > 10 {
+            total += 10;
+        } else {
+            total += x;
+        }
+    }
+    total
+}
+
+fn nested(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x % 2 == 0 {
+            if x > 4 {
+                ();
+            } else {
+                total += x;
+            }
+        } else {
+            total -= 1;
+        }
+    }
+    total
+}
+
+fn left(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x > 0 {
+            if x > 4 {
+                continue;
+            }
+            total += 1;
+        }
+        total += x;
+    }
+    total
+}
+
+fn main() {
+    let xs = vec!(1, -2, 3, 12, 6, 8);
+    let a = kept(xs.clone());
+    let b = nested(xs.clone());
+    println!("{a} {b} {}", left(xs));
+}
+=== crates/voltaic-cli/tests/migrate4/continue/tail.vlt.md
+//! # A `continue` that is the last thing its iteration runs
+//!
+//! Shape C sites whose `continue` nothing in the iteration follows: a row of the loop body's last
+//! ladder whose other rows fall through, the same row with `| _ =` already, and a row of a ladder
+//! nested in such a row. Each `continue` is written `()`. The last loop's `continue` has more of
+//! the iteration after its ladder, so it is left for a hand edit.
+
+fn kept(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x < 0 {
+            continue;
+        } else if x > 10 {
+            total += 10;
+        } else {
+            total += x;
+        }
+    }
+    total
+}
+
+fn nested(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x % 2 == 0 {
+            if x > 4 {
+                continue;
+            } else {
+                total += x;
+            }
+        } else {
+            total -= 1;
+        }
+    }
+    total
+}
+
+fn left(xs: Vec<i64>) -> i64 {
+    let mut total = 0;
+    for x in xs {
+        if x > 0 {
+            if x > 4 {
+                continue;
+            }
+            total += 1;
+        }
+        total += x;
+    }
+    total
+}
+
+fn main() {
+    let xs = vec!(1, -2, 3, 12, 6, 8);
+    let a = kept(xs.clone());
+    let b = nested(xs.clone());
+    println!("{a} {b} {}", left(xs));
+}
 === crates/voltaic-cli/tests/migrate4/continue/tricky.migrated.vlt.md
 //! # The `continue` shapes that went wrong at the driver's crossing
 //!
@@ -5856,9 +6028,10 @@ fn skipped(items: Vec<u32>) -> u32 {
     total
 }
 
-/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
-/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
-/// are reported as manual with their lines.
+/// `left` holds a `continue` at the end of its loop body, after a row that falls through:
+/// nothing in the iteration follows it, so it is written `()`. `ranked` holds one inside a
+/// value ladder, which has no mechanical answer, so it stays and is reported as manual with
+/// its line.
 fn left(items: Vec<u32>) -> u32 {
     let mut total = 0;
     for n in items {
@@ -5866,7 +6039,7 @@ fn left(items: Vec<u32>) -> u32 {
             total += 1;
         }
         total += n;
-        continue;
+        ();
     }
     total
 }
@@ -5995,9 +6168,10 @@ fn skipped(items: Vec<u32>) -> u32 {
     total
 }
 
-/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
-/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
-/// are reported as manual with their lines.
+/// `left` holds a `continue` at the end of its loop body, after a row that falls through:
+/// nothing in the iteration follows it, so it is written `()`. `ranked` holds one inside a
+/// value ladder, which has no mechanical answer, so it stays and is reported as manual with
+/// its line.
 fn left(items: Vec<u32>) -> u32 {
     let mut total = 0;
     for n in items {
@@ -7135,9 +7309,11 @@ fn main() {
 //! stays: nothing mutates it, so the inference would not write it, and deleting it would change
 //! the Rust. `mut xs` stays as well: `Vec::push` makes it mutable only through the standard
 //! library's signatures, which a clean clone's bootstrap does not have
-//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). `mut it` stays too, though the compiler infers it
-//! from `Iterator::next`: the migrator's own inference does not see the cursor's type, a gap
-//! this fixture pins until it is closed.
+//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). Both cursors' `mut it` go: the parser folds a
+//! cursor and its `loop` into one `for` with or without the `mut`, so the Rust has no binding for
+//! it to change, and a second cursor of the same name at the same depth binds it anew. The cursor `words` in `longest` keeps its `mut`: its name is bound outside the
+//! loop's block, where `words = e` without `mut` could be an assignment to it, so the parser does
+//! not fold that loop without the `mut`, and deleting it would change the Rust.
 
 fn count_words(text: &str) -> usize {
     let mut n = 0;
@@ -7145,14 +7321,33 @@ fn count_words(text: &str) -> usize {
     for _ in text.split_whitespace() {
         n += 1;
     }
+    for _ in text.split(',') {
+        n += 1;
+    }
     n
+}
+
+fn longest(words: &str) -> usize {
+    let mut best = 0;
+    if !words.is_empty() {
+        for w in words.split_whitespace() {
+            best = best.max(w.len());
+        }
+        ();
+    }
+    best
 }
 
 fn main() {
     let mut xs = Vec::new();
     xs.push(3);
     let mut spare = 1;
-    println!("{} {} {spare}", count_words("a b"), xs.len());
+    println!(
+        "{} {} {} {spare}",
+        count_words("a b"),
+        longest("a bcd"),
+        xs.len()
+    );
 }
 === crates/voltaic-cli/tests/migrate4/mut/written.vlt.md
 //! # `mut` the `mut` rewrite deletes, and one it keeps
@@ -7162,9 +7357,11 @@ fn main() {
 //! stays: nothing mutates it, so the inference would not write it, and deleting it would change
 //! the Rust. `mut xs` stays as well: `Vec::push` makes it mutable only through the standard
 //! library's signatures, which a clean clone's bootstrap does not have
-//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). `mut it` stays too, though the compiler infers it
-//! from `Iterator::next`: the migrator's own inference does not see the cursor's type, a gap
-//! this fixture pins until it is closed.
+//! ([#697](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#42-per-crate-at-its-crossing-commit>)). Both cursors' `mut it` go: the parser folds a
+//! cursor and its `loop` into one `for` with or without the `mut`, so the Rust has no binding for
+//! it to change, and a second cursor of the same name at the same depth binds it anew. The cursor `words` in `longest` keeps its `mut`: its name is bound outside the
+//! loop's block, where `words = e` without `mut` could be an assignment to it, so the parser does
+//! not fold that loop without the `mut`, and deleting it would change the Rust.
 
 fn count_words(text: &str) -> usize {
     let mut n = 0;
@@ -7172,14 +7369,33 @@ fn count_words(text: &str) -> usize {
     for _ in text.split_whitespace() {
         n += 1;
     }
+    for _ in text.split(',') {
+        n += 1;
+    }
     n
+}
+
+fn longest(words: &str) -> usize {
+    let mut best = 0;
+    if !words.is_empty() {
+        for w in words.split_whitespace() {
+            best = best.max(w.len());
+        }
+        ();
+    }
+    best
 }
 
 fn main() {
     let mut xs = Vec::new();
     xs.push(3);
     let mut spare = 1;
-    println!("{} {} {spare}", count_words("a b"), xs.len());
+    println!(
+        "{} {} {} {spare}",
+        count_words("a b"),
+        longest("a bcd"),
+        xs.len()
+    );
 }
 === crates/voltaic-cli/tests/migrate4/mut_std/unescaped.migrated.vlt.md
 //! # A `mut` only the standard library's signatures prove
@@ -14163,11 +14379,14 @@ fn main() {
 //!
 //! #518, run (doc 141 §4.2 source 5). A method that takes `&mut self` makes its receiver's
 //! binding `let mut`: `Vec::push` from the collections' table, and `Iterator::next` from the
-//! std trait rows of #681, through a cursor a 3.x program wrote `mut it = …`.
+//! std trait rows of #681, through a cursor a 3.x program wrote `mut it = …`. The cursor is
+//! stepped once before its loop, so the parser does not fold the loop into a `for`, which has no
+//! binding to be `mut` (the parser folds a cursor written without `mut` since the migrator's
+//! cursor rewrite, doc 140 §4.4).
 
 fn count_words(text: &str) -> usize {
-    let mut n = 0;
     let mut it = text.split_whitespace();
+    let mut n = it.next().map_or(0, |_| 1);
     while let Some(_) = it.next() {
         n += 1;
     }

@@ -659,6 +659,7 @@ fn the_token_rewrites_are_idempotent() {
   for (rewrite, name) in [
     ("macro_call", "macro_call/calls.migrated.vlt.md"),
     ("bang_call", "bang_call/calls.migrated.vlt.md"),
+    ("bang_call", "bang_call/cursor.migrated.vlt.md"),
   ] {
     let (page, outcome) = run_over(name, &registered(rewrite));
     assert_eq!(outcome.stopped, None, "{name}");
@@ -674,6 +675,13 @@ fn the_token_rewrites_keep_effects_and_ladders() {
   respelled_by("macro_call", "macro_call/effects.vlt.md");
   respelled_by("bang_call", "bang_call/effects.vlt.md");
   respelled_by("bang_call", "bang_call/ladder.vlt.md");
+}
+
+/// A cursor loop the parser folded into a `for` holds neither its `.next ()`
+/// nor an `.into_iter ()` after its source, and both are respelled from it.
+#[test]
+fn bang_call_respells_the_calls_of_a_folded_cursor_loop() {
+  respelled_by("bang_call", "bang_call/cursor.vlt.md");
 }
 
 /// The binary runs each token rewrite over its fixtures with the real sidecar

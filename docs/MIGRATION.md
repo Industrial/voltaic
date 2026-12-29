@@ -818,10 +818,14 @@ git commit -am 'voltaic migrate to 4.0'
 
 # 4. the manual sites the report named, by hand; then run step 3 again until it refuses nothing
 
-# 5. the one rewrite outside the default pass, held to your tests rather than to identity
+# 5. the two rewrites outside the default pass, held to your tests rather than to identity,
+#    each its own commit: `continue` first, then `return`, which reads the rows it wrote
 ~/voltaic-4.0/bin/voltaic migrate --only continue src/
 cargo test                       # the same count and result as step 0
 git commit -am 'voltaic migrate: continue'
+~/voltaic-4.0/bin/voltaic migrate --only return src/
+cargo test                       # the same count and result as step 0
+git commit -am 'voltaic migrate: return'
 
 # 6. the 4.0 canonical form and the build dependencies
 find src \( -name '*.vlt' -o -name '*.vlt.md' \) -exec ~/voltaic-4.0/bin/voltaic fmt {} +
@@ -848,18 +852,20 @@ What each step is for, and what to know before running it:
   written with **the prefix that passed**. Every prefix is itself a gated program, so a
   half-migrated file is a correct 3.x/4.0 file, never a broken one. The order is in
   `crates/voltaic-driver/vlt/migrate4.vlt.md` (`DEFAULT_PASS`): `shadow_rename`, `reassign`,
-  `macro_call`, `words`, `lambda`, `bang_call`, `unit_tail`, `dotted`, `record`, `newtype`,
-  `arrow_type`, `headers`, `given`, `hatch`, `with`, `propagate`, `borrow`, `mut`, `move`,
-  `async`, `const`.
+  `macro_call`, `words`, `lambda`, `bang_call`, `unit_tail`, `operator`, `synonym`, `over`,
+  `dotted`, `record`, `newtype`, `arrow_type`, `headers`, `given`, `hatch`, `with`,
+  `propagate`, `borrow`, `mut`, `move`, `async`, `const`.
 - **A rerun resumes.** Each file migrated gets a ledger beside it, `<file>.migrate4`, listing
   the rewrites that have run on it, so a later run never applies a rewrite before one that
   precedes it in the order. Delete the ledgers once the migration is committed and complete.
 - **`--only <rewrite>` runs one rewrite and `--until <rewrite>` the default pass up to and
-  including it**, for reviewing one change at a time. `continue` is reached only by
-  `--only`.
-- **The `continue` rewrite changes the Rust** (`let … else { continue }` becomes `if let`),
-  so no identity gate can prove it. It requires only that each file still builds; your test
-  suite is the proof, which is why step 5 runs it on its own and counts the tests.
+  including it**, for reviewing one change at a time. `continue` and `return` are
+  reached only by `--only`.
+- **The `continue` and `return` rewrites change the Rust** (`let … else { continue }`
+  becomes `if let`, and `let … else { return v; }` a `match`), so no identity gate can
+  prove them. They require only that each file still builds; your test suite is the proof,
+  which is why step 5 runs each on its own and counts the tests. Each writes the sites it
+  has a shape for and lists every other one as `manual:` with its line, for a hand edit.
 - **Count your tests before and after.** A comparison of generated output against its
   source cannot see something absent from both (§8, item 5).
 
@@ -969,6 +975,7 @@ arguments. It ends the call, so `assert_eq c.count! 3` passes two arguments; in 
 | `xs.iter ().copied ().sum ()` | `xs.iter!.copied!.sum!` | `migrate4/bang_call` |
 | `String::new ()`, `answer ()` | `String::new!`, `answer!` | `migrate4/bang_call` |
 | `(s.on_click) ()` | `(s.on_click)!` | `migrate4/bang_call` |
+| `mut it = xs.into_iter ()` then `Some x = it.next () else break` | `mut it = xs.into_iter!` then `Some x = it.next! else break` | `migrate4/bang_call`, from the `for` the parser folds the loop into |
 | `counts.borrow_mut ()[at]` | `counts.borrow_mut![at]` (an index after a `.member`) | `migrate4/bang_call` |
 | `pair v.len () 3` | unchanged: the `()` is a unit argument | not rewritten |
 | a bare `f ()` whose `f` the file does not define | unchanged in the window | **manual**: `f!` keeps the 3.x macro reading until refusal |
@@ -1156,7 +1163,8 @@ a method taking `&mut self` (`push`, `Iterator::next`), including inside a closu
 | `mut n = 0` then `n += 1` | `n = 0` | `migrate4/mut` |
 | `mut xs = Vec::new ()` then `xs.push 3` | `xs = Vec::new ()` | `migrate4/mut` |
 | `mut spare = 1`, never mutated | kept: the inference would not write it | **manual** (delete it; rustc warned it unused) |
-| `mut it = text.split_whitespace ()` then `it.next ()` | `it = text.split_whitespace ()` | **manual for now**: the compiler infers it, the migrator does not yet see the cursor's type |
+| `mut it = text.split_whitespace ()` then a `loop` stepping `it.next ()` | `it = text.split_whitespace ()` | `migrate4/mut`: the cursor loop is one `for` with or without the `mut` |
+| a cursor whose name is bound in an enclosing block | kept: without `mut` it could be an assignment to that name, so the loop is not folded | **manual** (rename the cursor, or delete the `mut` by hand) |
 | `mut x` mutated only by a method whose receiver Lattice cannot see | kept | **manual**: write `x@unique` at the use, or import the method's signature |
 | a parameter copied into a `mut` local to mutate it | the parameter mutated directly: emitted `mut xs: Vec i32` | **manual** (a new spelling, not a deletion) |
 | (no 3.x spelling) | a pattern binder mutated: emitted `Some(mut v)` | nothing to rewrite |
@@ -1397,8 +1405,8 @@ becomes `if let`), so it is held to the crate's tests rather than to identity, a
 after the shadow rename (#511).
 The `return` rewrite (`crates/voltaic-cli/tests/migrate4/return/shapes.vlt.md`, beside its
 `.migrated.vlt.md`) is held to the tests the same way and runs after `continue`, with
-`voltaic migrate --only return`; a file with a site it cannot rewrite is refused, naming
-the first one.
+`voltaic migrate --only return`; it writes the sites it has a shape for and reports each
+one it cannot rewrite as `manual:`, with its line and its class, as `continue` does.
 
 #### Operator declarations, pattern synonyms, `over` and broadcasting are removed (#536)
 

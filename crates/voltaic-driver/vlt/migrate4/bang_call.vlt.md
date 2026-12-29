@@ -21,6 +21,13 @@ after the call is bracketed, `(f!)[0]`, because a bracket glued after its `!` is
 macro body; and one whose line ends at the call while the next line is deeper is left
 alone, because the lexer would read that indented line as a macro body.
 
+The parser folds a cursor loop, `mut it = xs.into_iter ()` and a `loop` whose first line is
+`Some x = it.next () else break`, into one `for` node that holds neither call, so the calls
+that make up nine in ten of the compiler's no-argument calls are not call nodes at all.
+`cursor_edits` respells them from the folded node instead: the `.into_iter ()` straight
+after its source, when the node records one, and the cursor's one `.next ()`, the first in
+the loop. `f!` and `f ()` fold alike, so the loop is still one `for` and the gate holds it.
+
 The parser folds a ladder's rows that test one scrutinee into a `match` and keeps only the
 first row's spelling in the tree, so one pass respells the first row alone, and the rows
 then disagree and the `match` is lost. `rewrite` therefore repeats `pass` until the text
@@ -30,8 +37,11 @@ is in the tree, and the next pass respells the rest, after which they fold again
 ```voltaic
 @!voltaic::propagate
 
+import std.cell.RefCell
+
 import crate.macro_names.{MacroScope, call_sites, names_a_function}
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
+import crate.visit.Pass
 
 pub BANG_CALL : Rewrite = Rewrite
   name: "bang_call"
@@ -57,8 +67,14 @@ pass : &str -> Result String Refusal
 pass text =
   Ok parsed = voltaic_parser.parse_source text else return Err (Refusal line: None reason: "the file does not parse, so its calls cannot be found".to_string!)
   program = parsed
+  cursors = RefCell.new $ Vec.new!
+  crate.visit.rewrite_program (&mut program) (Pass.Cursors $ &cursors)
   sites = call_sites $ &mut program
   edits : Vec (usize, usize, String) = Vec.new!
+  mut it = cursors.into_inner!.into_iter!
+  loop
+    Some e = it.next! else break
+    edits.extend (cursor_edits (&e) text)
   mut it = sites.iter!
   loop
     Some pair = it.next () else break
@@ -74,6 +90,51 @@ pass text =
     Some edit = it.next () else break
     out.replace_range (edit.0..edit.1) (&edit.2)
   Ok out
+```
+
+`cursor_edits` is a folded cursor loop's edits, `into_iter_unit` the one for an
+`.into_iter ()` after the source, past the `)` of a bracketed one, and `stepped` the one for
+the cursor's `.next ()`, which is not a longer name's.
+
+```voltaic
+cursor_edits : &Expr -> &str -> Vec (usize, usize, String)
+cursor_edits e text =
+  Expr::For {
+    source,
+    cursor,
+    into_iter,
+    span,
+    ..
+  } = e else return Vec.new!
+  Some named = cursor else return Vec.new!
+  from = source.span!.1
+  edits : Vec (usize, usize, String) = Vec.new!
+  | *into_iter = edits.extend (into_iter_unit text from)
+  edits.extend (stepped text (&named.text) from span.1)
+  edits
+
+into_iter_unit : &str -> usize -> Option (usize, usize, String)
+into_iter_unit text from =
+  rest = (text.get (from..text.len!))?
+  skip =
+    | rest.starts_with ')' = 1
+    | _                    = 0
+  word = ".into_iter ()"
+  | not rest[skip..rest.len!].starts_with word =
+    return None
+  start = from + skip
+  Some (start + ".into_iter".len!, start + word.len!, "!".to_string!)
+
+stepped : &str -> &str -> usize -> usize -> Option (usize, usize, String)
+stepped text cursor from to =
+  wanted = format "{cursor}.next ()"
+  window = (text.get (from..to))?
+  found  = (window.find wanted.as_str!)?
+  at     = from + found
+  before = text[0..at].chars!.next_back!
+  | before.is_some_and (c -> c.is_alphanumeric! or c == '_') =
+    return None
+  Some (at + cursor.len! + ".next".len!, at + wanted.len!, "!".to_string!)
 ```
 
 `edit_of` is one call's edit: the text from the end of its callee to the end of its `()`

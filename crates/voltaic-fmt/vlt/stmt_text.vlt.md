@@ -271,7 +271,11 @@ handler_word source at =
 ```
 
 `code_text` prints an expression in statement position, where loops, `for`, `return` and
-assignments are written as statements.
+assignments are written as statements. A `for` the parser folded from a cursor loop prints
+as the cursor loop again, in the spelling it was written in: `.into_iter!` and `.next!` or
+their 3.x `()`, and the cursor with or without `mut`
+([doc 140 §4.4](<../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>)), read
+off the source, since the folded node keeps neither call.
 
 ```voltaic
 pub(crate) code_text : &Expr -> usize -> &str -> String
@@ -299,18 +303,29 @@ code_text expr indent source =
   | expr is Expr.Case { scrutinee, arms, .. }                                                                    =
     rows = case_text scrutinee arms indent source
     (rows.trim_start_matches ' ').to_string!
-  | expr is Expr.For { binder, source = r#from, body, label, cursor = Some cursor, into_iter, .. }               =
+  | expr is Expr.For { binder, source = r#from, body, label, cursor = Some cursor, into_iter, span }             =
+    after = ArityScope.written (r#from.span!.1, span.1)
     over =
       | *into_iter =
         at = cursor.span
+        unit =
+          | (after.trim_start_matches ')').starts_with ".into_iter!" = (at.0, at.0 + 1)
+          | _                                                        = (at.0, at.0)
         stepped = Expr.Dot
           recv: r#from.clone!
           name: Ident text: "into_iter".to_string! span: at
-          args: vec (Expr.Unit span: at)
+          args: vec (Expr.Unit span: unit)
           span: at
         expr_text (&stepped) 0 indent source
       | _          = expr_text r#from 0 indent source
-    head = format "mut {cursor.text} = {over}\n{(indent_text indent)}{(label_text label)}loop\n{(indent_text inner)}Some {binder.text} = {cursor.text}.next () else break"
+    bare = (ArityScope.written (span.0, span.1)).starts_with (&format "{cursor.text} ")
+    step =
+      | after.contains (&format "{cursor.text}.next!") = "!"
+      | _                                              = " ()"
+    binds =
+      | bare = ""
+      | _    = "mut "
+    head = format "{binds}{cursor.text} = {over}\n{(indent_text indent)}{(label_text label)}loop\n{(indent_text inner)}Some {binder.text} = {cursor.text}.next{step} else break"
     | body.stmts.is_empty! = head
     | _                    = format "{head}\n{(block_text body inner source)}"
   | expr is Expr.For { binder, source = r#from, body, label, span, .. }                                          =

@@ -54,6 +54,7 @@ pub data Pass
   | LocalReceivers
   | Macros &'a crate.macro_names.MacroScope
   | Calls (&'a RefCell (Vec Expr))
+  | Cursors (&'a RefCell (Vec Expr))
   | Dotted &'a crate.dotted.DotScope
   | Culled (&'a RefCell (Vec Expr))
 ```
@@ -347,6 +348,7 @@ apply_pass e pass =
   | pass is Pass.LocalReceivers      = crate.attach.local_site e
   | pass is Pass.Macros known        = crate.macro_names.macro_site e known
   | pass is Pass.Calls found         = crate.macro_names.call_site e found
+  | pass is Pass.Cursors found       = crate.macro_names.cursor_site e found
   | pass is Pass.Dotted scope        = crate.dotted.dotted_site e scope
   | pass is Pass.Culled found        = crate.culled.culled_site e found
 ```

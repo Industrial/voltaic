@@ -662,6 +662,15 @@ first line is `Some x = it.next () else break`, into a `for` loop when the curso
 nowhere else ([doc 65](<../../../docs/65 - 71 - Cursor Support.md>)). `cursor_loop` checks
 one pair of statements, and the helpers below it check the shape.
 
+The cursor may be written without `mut`, since 4.0 infers it
+([doc 140 §4.4](<../../../docs/140 - 141 - What Is Implicit.md#44-the-migrator>)), and the
+fold is the same `for` either way, which is what lets `migrate4/mut` delete a cursor's `mut`
+under an identity gate. Without `mut` a cursor named in an enclosing block, or among the
+function's parameters, may be an assignment to that name under #511's `=` rather than a new
+binding, and the fold would drop the assignment, so `bound_outside` leaves such a loop
+unfolded: it walks back from the binding to the line that heads the function, reading each
+token at the shallowest depth seen so far, which is the enclosing blocks' and the head's.
+
 ```voltaic
 pub(crate) fold_cursor_loops : Vec Stmt -> &Parser -> Vec Stmt
 fold_cursor_loops stmts p =
@@ -682,7 +691,7 @@ cursor_loop : &Stmt -> &Stmt -> &[Stmt] -> &Parser -> Option Stmt
 cursor_loop first second after p =
   Expr.Binding held = &first.expr else return None
   Pattern.Binding cursor = &held.pattern else return None
-  | not held.is_mut or held.ty.is_some! or held.r#otherwise.is_some! or first.trailing.is_some! or not second.leading.is_empty! =
+  | held.ty.is_some! or held.r#otherwise.is_some! or first.trailing.is_some! or not second.leading.is_empty! =
     return None
   Expr::Loop {
     body,
@@ -694,8 +703,9 @@ cursor_loop first second after p =
   Expr.Binding step = &head.expr else return None
   | step.is_mut or step.ty.is_some! or head.trailing.is_some! or not step.r#otherwise.as_ref!.is_some_and lone_break or not steps (&step.value) (&cursor.text) =
     return None
-  binder = next_binder $ &step.pattern
-  | p.mentions_within (&cursor.text) second.span != 1 or not unused_after after (&cursor.text) p =
+  binder  = next_binder $ &step.pattern
+  shadows = not held.is_mut and bound_outside p.tokens! (&cursor.text) first.span.0
+  | p.mentions_within (&cursor.text) second.span != 1 or not unused_after after (&cursor.text) p or shadows =
     return None
   mut rest = split.1.to_vec!
   | not head.leading.is_empty! and not rest.is_empty! =
@@ -752,6 +762,34 @@ unused_after : &[Stmt] -> &str -> &Parser -> bool
 unused_after after cursor p =
   Some last = after.last! else return true
   p.rebound_first cursor (after[0].span.0, last.span.1)
+
+bound_outside : &[Token] -> &str -> usize -> bool
+bound_outside toks name from =
+  wanted = TokenKind.Ident $ name.to_string!
+  Some at = toks.iter!.position (t -> t.span.0 >= from and t.kind == wanted) else return false
+  depths : Vec i64 = Vec.new!
+  depth : i64      = 0
+  mut walk = toks[0..at].iter!
+  loop
+    Some t = walk.next! else break
+    depths.push depth
+    | t.kind == TokenKind.Indent = depth += 1
+    | t.kind == TokenKind.Dedent = depth -= 1
+  floor   = depth
+  on_head = false
+  mut back = (0..at).rev!
+  loop
+    Some j = back.next! else break
+    d = depths[j]
+    floor := floor.min d
+    kind = &toks[j].kind
+    | *kind == wanted and d == floor and floor < depth                                                          =
+      return true
+    | floor == 0 and *kind == TokenKind.Newline and on_head                                                     =
+      break
+    | floor == 0 and not (*kind == TokenKind.Newline or *kind == TokenKind.Indent or *kind == TokenKind.Dedent) =
+      on_head := true
+  false
 
 unwrap_into_iter : &Expr -> (Expr, bool)
 unwrap_into_iter value =

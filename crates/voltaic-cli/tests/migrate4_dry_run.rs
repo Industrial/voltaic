@@ -29,8 +29,9 @@
 //! none fits, and then fails, so the change is reviewed. An `unexpected` entry
 //! always fails.
 //!
-//! The run is the compiler over ~1,450 files: about 13 CPU-minutes with a release
-//! binary and five times that with the debug one, so it is ignored by default and
+//! The run was the compiler over ~1,450 files, about 13 CPU-minutes with a release
+//! binary and five times that with the debug one; with every crate crossed it is
+//! ~160, a few minutes. It is ignored by default and
 //! is the G1 evidence the integrator runs: `cargo nextest run -p voltaic-cli
 //! --test migrate4_dry_run --run-ignored all`. `VOLTAIC_DRY_RUN_BIN` names a
 //! (release) binary to use instead of the test's own.
@@ -226,9 +227,10 @@ fn the_dry_run_refuses_exactly_the_recorded_files() {
     .unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_voltaic")));
   let files = corpus(&root);
   // A floor against a walk that found nothing, not a count: each crossed crate
-  // leaves the corpus (#699), and voltaic-driver's crossing took it below 1,000, to 877.
+  // leaves the corpus (#699). voltaic-driver's crossing took it below 1,000, to 877,
+  // and with every crate marked `g4` only `examples/` and `tests/` are left, ~160.
   assert!(
-    files.len() > 500,
+    files.len() > 100,
     "only {} files in the corpus",
     files.len()
   );

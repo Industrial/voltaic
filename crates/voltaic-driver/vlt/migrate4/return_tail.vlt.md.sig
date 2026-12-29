@@ -49,12 +49,12 @@ next_code : &[String] -> usize -> usize ! mut at + diverge @ lines shared, from 
 exit_text : &str -> String ! mut depth + mut i + mut quoted + diverge @ line shared
 ends_in_exit : &str -> bool ! mut depth + mut i + mut quoted + diverge @ line shared
 catches_all : &str -> bool @ head shared
-left_for_hand : &[String] -> usize -> usize -> Refusal ! mut depth + mut i + mut prior + mut quoted + mut up + diverge @ lines shared, at shared, count shared
+left_for_hand : &[String] -> usize -> Refusal ! mut depth + mut i + mut prior + mut quoted + mut up + diverge @ lines shared, at shared
 class_of : &[String] -> usize -> &str ! none + mut depth + mut i + mut prior + mut quoted + mut up + diverge @ lines shared, at shared
 chain_of_rows : &[String] -> usize -> bool ! none + mut depth + mut i + mut quoted + mut up + diverge @ lines shared, at shared
 RETURN_TAIL : Rewrite
 Arm.head field
 Arm.last field
 Arm.end field
-hash vh1:674c5e27f4c0f7d50bf4852256a81fa7a2a7d700c12265221a64d677d1899f34 RETURN_TAIL
+hash vh1:b325be2e1488051a84a0a893906fbfdd6518a0a392e56a1d962107913f81544e RETURN_TAIL
 hash vh1:ab3e1a0b8dcad1f33ede41f5918d9bddf336d80f0d35609e2d7368cd0ec57dc4 Arm

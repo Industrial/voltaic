@@ -114,7 +114,8 @@ fn every_site_left_is_reported_as_manual_with_its_line() {
 /// #710: the shapes that went wrong at `voltaic-driver`'s crossing. A rest
 /// whose last call is not `()` gets a `()` after it, a guard after a ladder
 /// stays a statement of its own, a formatter flattening is taken whole or
-/// not at all, and the sites with no mechanical answer are reported.
+/// not at all, a `continue` ending the iteration is `()`, and the site with
+/// no mechanical answer is reported.
 #[test]
 fn the_crossings_shapes_migrate_to_the_same_program_and_report_what_is_left() {
   let path = fixture("tricky.vlt.md");
@@ -129,7 +130,7 @@ fn the_crossings_shapes_migrate_to_the_same_program_and_report_what_is_left() {
   }
   assert_eq!(outcome.text, read(&expected));
   let left = manual_lines(&outcome);
-  assert_eq!(left.len(), 2, "`left` and `ranked` each keep one site");
+  assert_eq!(left.len(), 1, "`ranked` keeps its site");
   for at in &left {
     let line = outcome.text.lines().nth(at - 1).expect("the line exists");
     assert!(
@@ -148,4 +149,30 @@ fn the_crossings_shapes_print_what_they_did() {
     return;
   }
   prints_the_same("tricky");
+}
+
+/// A `continue` nothing in its iteration follows is written `()`, at any
+/// depth of rows; one with more of the iteration after it stays manual.
+#[test]
+fn a_continue_in_the_iterations_tail_becomes_unit() {
+  let path = fixture("tail.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[CONTINUE_GUARD], no_sidecar);
+  assert_eq!(outcome.stopped, None, "the rewrite should pass its gate");
+  let expected = fixture("tail.migrated.vlt.md");
+  if std::env::var_os("VOLTAIC_UPDATE").is_some() {
+    std::fs::write(&expected, &outcome.text).expect("should write the expectation");
+    panic!("rewrote {}: review it", expected.display());
+  }
+  assert_eq!(outcome.text, read(&expected));
+  let left = manual_lines(&outcome);
+  assert_eq!(left.len(), 1, "only `left` keeps its site");
+}
+
+#[test]
+fn the_tail_shapes_print_what_they_did() {
+  if support::skip_without_rustc("the_tail_shapes_print_what_they_did") {
+    return;
+  }
+  prints_the_same("tail");
 }

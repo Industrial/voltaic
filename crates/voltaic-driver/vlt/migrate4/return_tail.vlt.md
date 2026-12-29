@@ -21,13 +21,14 @@ moved under a row in such a function ends in `()` when it does not already: its 
 the arm's value now, not a statement. A row that ends in `panic`, `unreachable`, `todo` or
 `unimplemented` counts as an exit, since nothing after it runs.
 
-A `return` anywhere else is not rewritten, and the file is refused with the first such site
-and its class (`left_for_hand`): out of a loop; inside a binding's value, a lambda or
+A `return` anywhere else is not rewritten: the file keeps the sites the shapes reached, and
+each one left is reported as `manual` with its line and its class (`left_for_hand`), as
+`continue` reports its own (#710), so a crate's run writes what it can and lists the rest
+for a hand edit rather than refusing every file that holds one. The classes: out of a loop; inside a binding's value, a lambda or
 another expression that is not the function's result; in a guard binding with `mut`, a type
 or a pattern over several lines; in a ladder with a row that falls through or a `| _ =` row
 already; or nested in a row of a ladder that more of the body follows (doc 141's shape C
-for `continue`). A `return` inside a `rust` block is Rust and is not read. Once a rewrite
-can report sites it leaves without refusing (#710), these become that list instead.
+for `continue`). A `return` inside a `rust` block is Rust and is not read.
 
 The emitted Rust is not the same, since `let … else { return v; }` becomes a `match` and
 `return v;` a tail expression, so no byte-identical gate can hold it: the gate is `Tests`,
@@ -63,11 +64,10 @@ return_rewrite _path text =
     Some site = last_site lines.as_slice! cursor else break
     _changed = rewritten_site lines site
     cursor   = site
-  left = remaining lines.as_slice!
-  | left.first! is Some first =
-    return Err $ left_for_hand lines.as_slice! (*first) left.len!
+  left : Vec Refusal = ((remaining lines.as_slice!).iter!.map (at -> left_for_hand lines.as_slice! (*at))).collect!
   done = Rewritten
     text: lines.join "\n"
+    manual: left
     ...Rewritten.default!
   Ok done
 
@@ -625,16 +625,15 @@ catches_all head =
   after.starts_with '_' and after[1..after.len!].trim_start!.starts_with '='
 ```
 
-`left_for_hand` is the refusal for a file with a site no shape reaches. It names the first
-such site and its class, and how many there are.
+`left_for_hand` is the manual site for a `return` no shape reaches: its line and its class.
 
 ```voltaic
-left_for_hand : &[String] -> usize -> usize -> Refusal
-left_for_hand lines at count =
+left_for_hand : &[String] -> usize -> Refusal
+left_for_hand lines at =
   kind = class_of lines at
   Refusal
     line: Some $ at + 1
-    reason: format "manual: {count} `return` left for a hand edit (#526); the first is {kind}"
+    reason: format "manual: a `return` left for a hand edit (#526): {kind}"
 
 class_of : &[String] -> usize -> &'static str
 class_of lines at =

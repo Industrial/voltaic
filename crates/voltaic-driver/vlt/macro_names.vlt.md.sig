@@ -26,16 +26,18 @@ lowered : String -> String @ name owned
 call_sites : &mut Program -> Vec<(MacroScope, Vec<Expr>)> ! mut rest + diverge @ program shared
 sites_in : &mut [Item] -> &[String] -> &[String] -> Vec<(MacroScope, Vec<Expr>)> ! diverge @ items shared, defined shared, macros shared
 call_site : &Expr -> &RefCell<Vec<Expr>> -> () @ e shared, found shared
+cursor_site : &Expr -> &RefCell<Vec<Expr>> -> () @ e shared, found shared
 MacroScope.defined field
 MacroScope.macros field
 MacroScope.bound field
 MacroScope.found field
 hash vh1:6313b0392fdb506b24893d88588c760e1292443cd2a01ecc005f914b10a43078 MacroScope
-hash vh1:5aeb4b27dccbe7ba8d58e9b1c9755932e0b3c0ffd62bbc6ad65b5bcd3da8e7a1 recognise_macros
-hash vh1:642676e96c295384979d2cab8698b7f3462e6e6f82a650a8f6071fde11d2afb3 recognise_macros_at
+hash vh1:9c45844439b257734626c32e2040d3b8ee3b52ece9557fe0f6bae46246b9ae50 recognise_macros
+hash vh1:60d3562f138035535e6809433d6636e9d28903b5f04acf8a5da12374aa35483a recognise_macros_at
 hash vh1:d6b4e133ccb5a84ef3d94c830209adec1028ed2f48f400ae16327987f0e1eb5f macro_rules_names
 hash vh1:07e008668537a5d06490e38beaa9e9e80a99ed38aba1d1c2ca04f5306ad47883 macro_site
 hash vh1:dff0a9dbcf0565dc05afd9a5b7a0cce09fb5b05c93e97b4562a0510bf658d1a0 is_macro
 hash vh1:faaf52f2e46687dc4b136f012daff7755e88efa40a868cce14f27641d4f7b275 names_a_function
-hash vh1:b0434107a87522ce5887e57fc624ba792b8beb56ddb6c6a594d25cdb814d1f4f call_sites
+hash vh1:ad88e0445e8f14d6fed8bc7e2de68be43b81daad74f33ad98f5feb4d197a2095 call_sites
 hash vh1:0d9fc69907dd8b7b0f6528161c746745d25704f8b26ed828630d0ebd179dadc7 call_site
+hash vh1:4904bd7b164aaed559512f817decc94281892ddef60cb11a2cf57f60a8f13443 cursor_site
