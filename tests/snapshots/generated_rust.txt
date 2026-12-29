@@ -67,42 +67,6 @@ struct Point {
 fn borrowed_chain(p: &Option<Point>) -> Option<&i32> {
     Some(&p.as_ref()?.x)
 }
-=== benchmarks/pairs/broadcast_arrays.vlt.md
-//! # A broadcast over two arrays
-//!
-//! The pair for a broadcast over two arrays. The `.rs` half is `std::array::from_fn` written by hand
-//! over two borrows; the generated half puts both arrays in one `[&a, &b]` so rustc checks
-//! their lengths match, and that binding must be free. Borrowing in the hand half matches the
-//! generated closure's captures: indexing `a` and `b` directly compiles to the same
-//! instructions with different alias metadata.
-
-fn broadcast_arrays(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
-    match [&a, &b] {
-        [__vlt_l, __vlt_r] => {
-            std::array::from_fn::<_, 4, _>(|__vlt_i| &__vlt_l[__vlt_i] + &__vlt_r[__vlt_i])
-        }
-    }
-}
-=== benchmarks/pairs/broadcast_scaled.vlt.md
-//! # A broadcast by a number
-//!
-//! The pair for a broadcast with a number on one side. The `.rs` half is the chain a
-//! person writes by hand, `prices.iter().map(move |x| x * rate)`, and the generated `match`
-//! that evaluates `rate` once must cost nothing beside it. The `move` matters to the
-//! comparison and not to the code: a closure that borrows `rate` compiles to the same
-//! instructions with different alias metadata.
-//!
-//! The zip form has no pair: its `assert_eq!` carries a panic location, and the location
-//! names the file and line it was written on, which differ between the two halves by
-//! construction. Comparing them would need the location normalised away, and a comparison
-//! that ignores a constant is weaker than the one this corpus asserts.
-
-fn broadcast_scaled(prices: &[f64], rate: f64) -> f64 {
-    (match (&prices, rate) {
-        (__vlt_l, __vlt_s) => __vlt_l.iter().map(move |__vlt_x| __vlt_x * __vlt_s),
-    })
-    .sum()
-}
 === benchmarks/pairs/closure_chain.vlt.md
 //! # A `do` as a closure chain
 //!
@@ -1254,27 +1218,6 @@ fn main() {
     let shout = make_prefixer();
     println!("{}", shout("there"));
 }
-=== crates/voltaic-cli/tests/check/broadcast_unequal_arrays.vlt.md
-//! # broadcast_unequal_arrays
-//!
-//! #146: two arrays of different lengths. Voltaic does not compare the lengths
-//! itself: the lowering puts both arrays in one `[&a, &b]`, so rustc's own
-//! mismatched-types error refuses it, reported against the `.+` here.
-//!
-//! The broadcast is on line 7, column 14.
-
-fn uneven(a: [i32; 3], b: [i32; 4]) -> [i32; 3] {
-    match [&a, &b] {
-        [__vlt_l, __vlt_r] => {
-            std::array::from_fn::<_, 3, _>(|__vlt_i| &__vlt_l[__vlt_i] + &__vlt_r[__vlt_i])
-        }
-    }
-}
-
-fn main() {
-    let sums = uneven([1, 2, 3], [1, 2, 3, 4]);
-    println!("{sums:?}");
-}
 === crates/voltaic-cli/tests/check/clause_scope.vlt.md
 //! # clause_scope
 //!
@@ -2292,47 +2235,6 @@ fn greeting() -> String {
 const fn twice(n: u64) -> u64 {
     n + n
 }
-=== crates/voltaic-cli/tests/deny/method_not_local.vlt.md
-//! # A method call is not a call of a free function
-//!
-//! A program for `deny.rs`: a method call names a method of its receiver's type, never a free
-//! function or a member of another type that shares its name. `Cursor.starts_with` calls
-//! `str::starts_with`, which is not a recursive call, and `arity` calls `Option::map`, which is
-//! not the file's own `map`, so neither is refused under `--deny diverge`. `map` recurses with
-//! no part of a parameter and is refused
-//! ([#737](https://github.com/Industrial/voltaic/issues/737)).
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Cursor {
-    src: String,
-    pos: usize,
-}
-
-impl Cursor {
-    fn starts_with(&self, s: &str) -> bool {
-        self.src
-            .get(self.pos..self.src.len())
-            .unwrap_or("")
-            .starts_with(s)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Known {
-    name: String,
-    arity: usize,
-}
-
-fn arity(known: &[Known], name: &str) -> Option<usize> {
-    known.iter().find(|k| k.name == name).map(|k| k.arity)
-}
-
-fn map(known: &[Known], name: &str) -> usize {
-    match arity(known, name) {
-        Some(count) => count,
-        _ => map(known, name),
-    }
-}
 === crates/voltaic-cli/tests/deny/partial.vlt.md
 //! # partial
 //!
@@ -2439,25 +2341,6 @@ pub use outer::Other;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Other {
     pub m: u32,
-}
-=== crates/voltaic-cli/tests/edition/dotted.vlt.md
-!! rejected VLT0152
-=== crates/voltaic-cli/tests/edition/migrated.vlt.md
-!! rejected VLT0152
-=== crates/voltaic-cli/tests/edition/newer.vlt.md
-!! rejected VLT0152
-=== crates/voltaic-cli/tests/edition/older.vlt.md
-//! # An unmarked file, after a newer edition exists
-//!
-//! This file states no edition, so it is `4.0`, the surface 4.0.0 froze
-//! ([doc 143 §3.4](<../../../../docs/143 - The Workspace and the Freeze.md>)). It binds
-//! `probe`, which `4.0` allows as a name and the test edition reserves. It still builds and
-//! runs with the test edition switched on, which is the freeze's promise: a file marked with an
-//! older edition, or with none, builds after a newer edition exists.
-
-fn main() {
-    let probe = 1;
-    println!("probe is {probe}");
 }
 === crates/voltaic-cli/tests/eval/definitions.vlt
 const fn double(x: i32) -> i32 {
@@ -3925,28 +3808,6 @@ fn main() {
 
 fn main() {
     println!("ok");
-}
-=== crates/voltaic-cli/tests/literate_emit/literate_no_rust_items.vlt.md
-//! # Items that emit no Rust
-//!
-//! A pattern synonym and an operator declaration are erased: `Origin` is replaced by `(0, 0)`
-//! where it is used and `<+>` becomes a call. With no comment above them they leave no text,
-//! so the generated file must not keep a blank line for each (#674).
-
-const fn add(a: i32, b: i32) -> i32 {
-    a + b
-}
-
-fn describe(__vlt_a0: (i32, i32)) -> &'static str {
-    match __vlt_a0 {
-        (0, 0) => "origin",
-        _ => "elsewhere",
-    }
-}
-
-fn main() {
-    let sum = add(1, 2);
-    println!("{} {} {sum}", describe((0, 0)), describe((1, 2)));
 }
 === crates/voltaic-cli/tests/literate_emit/literate_receiver_prose.vlt.md
 //! # Prose above a receiver equation
@@ -5606,10 +5467,10 @@ fn main() {
 fn guards(items: Vec<Option<u32>>) -> u32 {
     let mut total = 0;
     for item in items {
-        if let Some(value) = item.or(None)
-            && let Some(doubled) = value.checked_mul(2)
-        {
-            total += doubled;
+        if let Some(value) = item.or(None) {
+            if let Some(doubled) = value.checked_mul(2) {
+                total += doubled;
+            }
         }
     }
     total
@@ -5711,280 +5572,212 @@ fn main() {
     let sizes = [1, 15, 25].to_vec();
     println!("{} {} {}", guards(options), ladder(numbers), nested(sizes));
 }
-=== crates/voltaic-cli/tests/migrate4/continue/tricky.migrated.vlt.md
-//! # The `continue` shapes that went wrong at the driver's crossing
+=== crates/voltaic-cli/tests/migrate4/culled/operator.migrated.vlt.md
+//! # Declared operators
 //!
-//! Each function here is a site the rewrite once turned into Rust that did not compile, or
-//! into a program that did something else (#710), and the last two are sites it must leave
-//! alone and report as manual.
+//! `infixl 6 <+> = merge` gives a spelling and a fixity to a function that already exists. It
+//! emits no item: `a <+> b` becomes `merge(a, b)`, so nothing is declared or renamed. `infixl`
+//! and `infixr` associate left and right, and `infix` does not chain at all, so
+//! `a <=> b <=> c` is `VLT0125`. Every declared operator binds more loosely than arithmetic.
+//! [Doc 84](<../../../../../docs/84 - 90 - Operator Declaration.md>) is the design.
 //!
-//! `inserted` ends its loop body with a call whose value is not `()`. Put under a pattern
-//! row, that call became the value of a `match` arm, beside arms whose value is `()`.
+//! `merge` extends one set with another. `union` is a Voltaic keyword, so the method is not
+//! called by that name.
+use std::collections::BTreeSet;
 
-use std::collections::BTreeMap;
-
-fn inserted(items: Vec<Option<u32>>) -> usize {
-    let mut map = BTreeMap::new();
-    for item in items {
-        if item == Some(7) {
-            map.insert(7, 0);
-            ();
-        } else if let Some(n) = item {
-            match n.checked_mul(3) {
-                Some(0) => {
-                    map.insert(n, 1);
-                    ()
-                }
-                _ => {
-                    map.insert(n, n * 2);
-                    ()
-                }
-            };
-        }
-    }
-    map.len()
+fn merge(a: BTreeSet<u32>, b: BTreeSet<u32>) -> BTreeSet<u32> {
+    // Written out rather than piped through `.union`, because `union` is a Voltaic
+    // keyword (plan 45 gave it the `data` slot) and so has no method spelling.
+    let mut out = a;
+    out.extend(b);
+    out
 }
 
-/// `gathered` holds three ladders separated by blank lines. A blank line ends a ladder, so
-/// they are three statements, and the rewrite once copied the second into the `| _ =` row of
-/// the first while leaving it in place.
-fn gathered(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 1 {
-            ();
-        } else if n % 2 == 0 {
-            total += 10;
-            ();
-        } else if n > 2 {
-            total += n;
-        }
-    }
-    total
+const fn diff(n: u32, m: u32) -> u32 {
+    n - m
 }
 
-/// `joined` has a guard on the line after a ladder's last row. Rewritten, the guard's row
-/// joined that ladder and was skipped whenever an earlier row ran.
-fn joined(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n > 4 {
-            total += 100;
-        }
-
-        if let Some(half) = n.checked_div(2) {
-            total += half;
-        }
-    }
-    total
+fn set(xs: &[u32]) -> BTreeSet<u32> {
+    xs.iter().copied().collect()
 }
 
-/// `chained` has two guards in a row and `skipped` two rows that only skip. Rewritten one at
-/// a time, they became two nested `if let`s and two `if` rows with the same body, which clippy
-/// refuses (#706); each pair is one row now.
-fn chained(items: Vec<Option<u32>>) -> u32 {
-    let mut total = 0;
-    for item in items {
-        if let Some(n) = item
-            && let Some(doubled) = n.checked_mul(2)
-        {
-            total += doubled;
-        }
-    }
-    total
+// `<+>` is `merge`, left-associative at precedence 6.
+
+// `<->` is `diff`, right-associative at precedence 2.
+
+// `<=>` is `u32::max`, and does not chain.
+
+/// `a <+> b <+> c` left-associates to `merge(merge(a, b), c)`. `diff` is not associative, so
+/// `9 <-> 4 <-> 2` prints 7 for the right-associative reading where the left would print 3.
+/// `9 <-> 2 + 3` is `diff 9 (2 + 3)`.
+pub fn main() {
+    let a = set(&[1, 2]);
+    let b = set(&[2, 3]);
+    let c = set(&[9]);
+    let joined = merge(merge(a, b), c);
+    println!("{joined:?}");
+    // `9 <-> 4 <-> 2` right-associates to `diff 9 (diff 4 2)` = 7. The
+    // left-associative reading would be `diff (diff 9 4) 2` = 3.
+    let stepped = diff(9, diff(4, 2));
+    println!("{stepped}");
+    // Every user operator binds looser than arithmetic — `Fixity::powers` has
+    // the interleave table — so this is `diff 9 (2 + 3)` = 4, not
+    // `diff 9 2 + 3` = 10.
+    let mixed = diff(9, 2 + 3);
+    println!("{mixed}");
+    // Non-associative, used once, which is legal.
+    let larger = u32::max(7, 4);
+    println!("{larger}");
+}
+=== crates/voltaic-cli/tests/migrate4/culled/operator.vlt.md
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate4/culled/over.migrated.vlt.md
+//! # Composed selectors
+//!
+//! `(.a.b.c)` is a closure that selects a path of fields, `|p| p.a.b.c`, and
+//! `over (.a.b) f x` applies `f` to the field at that path in place. A selector is a path of
+//! field accesses and nothing else, so it names nothing outside the source and inserts no
+//! clone; a setter that returns a new value would need one, and is declined.
+//! [Doc 82](<../../../../../docs/82 - 88 - Optics Without Copies.md>) is the design.
+
+#[derive(Debug, Clone, Copy)]
+struct Zip {
+    code: u32,
 }
 
-fn skipped(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 1 || n == 4 {
-            ();
-        } else {
-            total += n;
-        }
-    }
-    total
+#[derive(Debug, Clone, Copy)]
+struct Address {
+    zip: Zip,
 }
 
-/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
-/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
-/// are reported as manual with their lines.
-fn left(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 3 {
-            total += 1;
-        }
-        total += n;
-        continue;
-    }
-    total
+#[derive(Debug, Clone, Copy)]
+struct Person {
+    age: u32,
+    addr: Address,
 }
 
-fn ranked(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        let step = if n > 5 {
-            2
-        } else {
-            continue;
-        };
-        total += step;
-    }
-    total
+/// A selector one field deep.
+fn ages(people: &[Person]) -> Vec<u32> {
+    people.iter().map(|__vlt_1| __vlt_1.age).collect()
+}
+
+/// Two fields deep.
+fn zips(people: &[Person]) -> Vec<Zip> {
+    people.iter().map(|__vlt_1| __vlt_1.addr.zip).collect()
+}
+
+/// Three fields deep.
+fn codes(people: &[Person]) -> Vec<u32> {
+    people.iter().map(|__vlt_1| __vlt_1.addr.zip.code).collect()
+}
+
+/// The functions `over` applies. `over` reads its function as an atom, so they are named.
+/// `main` uses a selector as a sort key, where the adaptor's argument gives the closure its
+/// type, and `over` to update a nested field through the place, which moves and clones
+/// nothing.
+const fn doubled(n: u32) -> u32 {
+    n * 2
+}
+
+const fn succ(n: u32) -> u32 {
+    n + 1
 }
 
 fn main() {
-    let options = [Some(7), None, Some(0), Some(2), Some(3)].to_vec();
-    let numbers = [1, 2, 3, 4, 5, 6].to_vec();
-    let a = inserted(options.clone());
-    let b = gathered(numbers.clone());
-    let c = joined(numbers.clone());
-    let d = left(numbers.clone());
-    let e = ranked(numbers.clone());
-    let f = chained(options.clone());
-    let g = skipped(numbers);
-    println!("{a} {b} {c} {d} {e} {f} {g}");
+    let one = Person {
+        age: 36,
+        addr: Address {
+            zip: Zip { code: 22 },
+        },
+    };
+    let two = Person {
+        age: 24,
+        addr: Address {
+            zip: Zip { code: 11 },
+        },
+    };
+    // An array collected rather than a `vec!`: plan 84 §10.8 records that
+    // `vec! \-> x` emits `vec!(x)` where rustfmt writes `vec![x]`, so
+    // `generated_rust_is_rustfmt_clean` refuses it. Pre-existing, owed to a row
+    // that owns macro emission, and met here for the second time.
+    let mut all: Vec<Person> = [one, two].into_iter().collect();
+    println!("{:?}", ages(&all));
+    println!("{:?}", codes(&all));
+    println!("{}", zips(&all).len());
+    // A selector as a **sort key**, which is the position the construct is
+    // actually for: an adaptor hands the closure its argument, so the type is
+    // known and the selector needs no annotation of its own. Directly applying
+    // one — `(.addr.zip.code) p` — is `E0282` instead, because a bare closure
+    // call has nothing to infer its parameter from; that is pre-existing and
+    // true of `(.name)` too.
+    (&mut all).sort_by_key(|__vlt_1| __vlt_1.addr.zip.code);
+    println!("{:?}", codes(&all));
+    // `over` — plan 88 leaf 3. The path is said **once**, where `:=` says it
+    // twice: `one.addr.zip.code := doubled one.addr.zip.code` is the same
+    // program, and two spellings of one path that must agree is the shape of a
+    // typo that type-checks.
+    //
+    // The lowering is an ordinary assignment through the place, so no value is
+    // moved, nothing is cloned, and the emitted Rust is byte-identical to the
+    // `:=` form.
+    let mut target = one;
+    target.addr.zip.code = doubled(target.addr.zip.code);
+    println!("{}", target.addr.zip.code);
+    // Depth one, and a **method** rather than a named function: the function is
+    // read as an atom, so `.saturating_add 0` would be two atoms and is not
+    // this — `succ` is.
+    target.age = succ(target.age);
+    println!("{}", target.age);
 }
-=== crates/voltaic-cli/tests/migrate4/continue/tricky.vlt.md
-//! # The `continue` shapes that went wrong at the driver's crossing
+=== crates/voltaic-cli/tests/migrate4/culled/over.vlt.md
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate4/culled/synonym.migrated.vlt.md
+//! # Pattern synonyms
 //!
-//! Each function here is a site the rewrite once turned into Rust that did not compile, or
-//! into a program that did something else (#710), and the last two are sites it must leave
-//! alone and report as manual.
+//! `pattern Name params = pattern` gives a pattern a name. A use is replaced by the pattern
+//! when the Rust is emitted, so rustc checks the written-out form as it would any other:
+//! exhaustiveness, field names, types and binding modes. `pattern` is a keyword only when an
+//! upper-case name follows it, so it can still be a field name.
+//! [Doc 81](<../../../../../docs/81 - 87 - Pattern Abstraction.md>) is the design.
 //!
-//! `inserted` ends its loop body with a call whose value is not `()`. Put under a pattern
-//! row, that call became the value of a `match` arm, beside arms whose value is `()`.
+//! `Centre` has no parameters. `Both a b` has formal parameters: a use writes its own binders
+//! and they are substituted by position, so no name appears that the author did not write.
 
-use std::collections::BTreeMap;
-
-fn inserted(items: Vec<Option<u32>>) -> usize {
-    let mut map = BTreeMap::new();
-    for item in items {
-        if item == Some(7) {
-            map.insert(7, 0);
-            continue;
-        }
-        let Some(n) = item else {
-            continue;
-        };
-        if let Some(0) = n.checked_mul(3) {
-            map.insert(n, 1);
-            continue;
-        }
-        map.insert(n, n * 2);
+/// A synonym as an equation's pattern. The parameter takes a generated name, since an
+/// upper-case name is a constructor, not a binder.
+fn describe(__vlt_a0: (i32, i32)) -> &'static str {
+    match __vlt_a0 {
+        (0, 0) => "the centre",
+        _ => "elsewhere",
     }
-    map.len()
 }
 
-/// `gathered` holds three ladders separated by blank lines. A blank line ends a ladder, so
-/// they are three statements, and the rewrite once copied the second into the `| _ =` row of
-/// the first while leaving it in place.
-fn gathered(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 1 {
-            continue;
-        }
-
-        if n % 2 == 0 {
-            total += 10;
-            continue;
-        }
-
-        if n > 2 {
-            total += n;
-        }
+/// `Both l r` substitutes `l` and `r` into `(Some a, Some b)`, giving `(Some(l), Some(r))`,
+/// and binds them here.
+fn added(__vlt_a0: (Option<i32>, Option<i32>)) -> i32 {
+    match __vlt_a0 {
+        (Some(l), Some(r)) => l + r,
+        _ => 0,
     }
-    total
 }
 
-/// `joined` has a guard on the line after a ladder's last row. Rewritten, the guard's row
-/// joined that ladder and was skipped whenever an earlier row ran.
-fn joined(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n > 4 {
-            total += 100;
-        }
-        let Some(half) = n.checked_div(2) else {
-            continue;
-        };
-        total += half;
+/// A synonym nested inside another pattern.
+fn holds_centre(__vlt_a0: Option<(i32, i32)>) -> bool {
+    match __vlt_a0 {
+        Some((0, 0)) => true,
+        _ => false,
     }
-    total
-}
-
-/// `chained` has two guards in a row and `skipped` two rows that only skip. Rewritten one at
-/// a time, they became two nested `if let`s and two `if` rows with the same body, which clippy
-/// refuses (#706); each pair is one row now.
-fn chained(items: Vec<Option<u32>>) -> u32 {
-    let mut total = 0;
-    for item in items {
-        let Some(n) = item else {
-            continue;
-        };
-        let Some(doubled) = n.checked_mul(2) else {
-            continue;
-        };
-        total += doubled;
-    }
-    total
-}
-
-fn skipped(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 1 {
-            continue;
-        } else if n == 4 {
-            continue;
-        }
-        total += n;
-    }
-    total
-}
-
-/// `left` holds a `continue` at the end of its loop body, after a row that falls through,
-/// and `ranked` one inside a value ladder. Neither has a mechanical answer, so both stay and
-/// are reported as manual with their lines.
-fn left(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        if n == 3 {
-            total += 1;
-        }
-        total += n;
-        continue;
-    }
-    total
-}
-
-fn ranked(items: Vec<u32>) -> u32 {
-    let mut total = 0;
-    for n in items {
-        let step = if n > 5 {
-            2
-        } else {
-            continue;
-        };
-        total += step;
-    }
-    total
 }
 
 fn main() {
-    let options = [Some(7), None, Some(0), Some(2), Some(3)].to_vec();
-    let numbers = [1, 2, 3, 4, 5, 6].to_vec();
-    let a = inserted(options.clone());
-    let b = gathered(numbers.clone());
-    let c = joined(numbers.clone());
-    let d = left(numbers.clone());
-    let e = ranked(numbers.clone());
-    let f = chained(options.clone());
-    let g = skipped(numbers);
-    println!("{a} {b} {c} {d} {e} {f} {g}");
+    println!("{}", describe((0, 0)));
+    println!("{}", describe((1, 2)));
+    println!("{}", added((Some(3), Some(4))));
+    println!("{}", added((None, Some(4))));
+    println!("{}", holds_centre(Some((0, 0))));
 }
+=== crates/voltaic-cli/tests/migrate4/culled/synonym.vlt.md
+!! rejected VLT0118
 === crates/voltaic-cli/tests/migrate4/dotted/collision.vlt.md
 //! # A local named like a module the file imports
 //!
@@ -15999,7 +15792,8 @@ fn main() {
 //! # specialised_sites
 //!
 //! Issue #87, run: a template called in a comprehension, a section, a `where`
-//! function and the function `over` applies. Each call is lowered to the copy
+//! function and an assignment through a field (the function `over` applied until #536
+//! removed it). Each call is lowered to the copy
 //! and prints what the template would.
 
 fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
@@ -16039,7 +15833,7 @@ fn joined(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
 }
 
 fn refill(s: &mut Slot) {
-    s.held = (|x| __vlt_kept_option(x, x))(s.held);
+    s.held = __vlt_kept_option(s.held, s.held);
 }
 
 fn main() {
@@ -17257,8 +17051,6 @@ pub fn grow(xs: Vec<u8>, k: u8) -> Vec<u8> {
 }
 === crates/voltaic-cli/tests/rustdoc/std_use.vlt.md
 !! rejected VLT0128
-=== crates/voltaic-cli/tests/rustdoc/traits.vlt.md
-!! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/use.vlt.md
 !! rejected VLT0128
 === crates/voltaic-cli/tests/rustdoc/wired.vlt.md
@@ -17946,17 +17738,17 @@ pub fn empty() -> Inventory {
 === crates/voltaic-cli/tests/ui/bound_clause_shape.vlt.md
 !! rejected VLT0120
 === crates/voltaic-cli/tests/ui/broadcast_foreign.vlt.md
-!! rejected VLT0139
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/broadcast_nested.vlt.md
-!! rejected VLT0139
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/broadcast_scalars.vlt.md
-!! rejected VLT0139
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/broadcast_section.vlt.md
 !! rejected VLT0139
 === crates/voltaic-cli/tests/ui/broadcast_stream.vlt.md
-!! rejected VLT0139
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/broadcast_unknown.vlt.md
-!! rejected VLT0139
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/cast_stray_star.vlt.md
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt.md
@@ -18037,12 +17829,6 @@ pub fn empty() -> Inventory {
 !! rejected VLT0503
 === crates/voltaic-cli/tests/ui/double_operator.vlt.md
 !! rejected VLT0102
-=== crates/voltaic-cli/tests/ui/edition_after_item.vlt.md
-!! rejected VLT0152
-=== crates/voltaic-cli/tests/ui/edition_test_unset.vlt.md
-!! rejected VLT0152
-=== crates/voltaic-cli/tests/ui/edition_unknown.vlt.md
-!! rejected VLT0152
 === crates/voltaic-cli/tests/ui/effect_handler_shape.vlt.md
 !! rejected VLT0710
 === crates/voltaic-cli/tests/ui/effect_in_member.vlt.md
@@ -18328,6 +18114,8 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0189
 === crates/voltaic-cli/tests/ui/retired_braced_data.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_broadcast.vlt.md
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_case.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_catch.vlt.md
@@ -18350,9 +18138,13 @@ const fn tag(n: u8) -> u8 {
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_method_call.vlt.md
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/retired_operator.vlt.md
+!! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_optional_chain.vlt.md
 !! rejected VLT0117
 === crates/voltaic-cli/tests/ui/retired_otherwise.vlt.md
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_over.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_pipe.vlt.md
 !! rejected VLT0118
@@ -18361,6 +18153,8 @@ const fn tag(n: u8) -> u8 {
 === crates/voltaic-cli/tests/ui/retired_self.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_spelling.vlt.md
+!! rejected VLT0118
+=== crates/voltaic-cli/tests/ui/retired_synonym.vlt.md
 !! rejected VLT0118
 === crates/voltaic-cli/tests/ui/retired_try.vlt.md
 !! rejected VLT0118
@@ -19906,33 +19700,6 @@ fn letters() -> Option<(char, char)> {
 fn main() {
     println!("{:?} {:?}", numbers(), letters());
 }
-=== crates/voltaic-driver/tests/specialise/over_field.vlt.md
-//! # over_field
-//!
-//! Issue #87: a template called in the function `over` applies. Lattice now
-//! walks `over`, and gives the lambda's parameter the selected field's type,
-//! so `x : Option<u8>` alone fixes the constructor.
-
-#[derive(Debug)]
-struct Slot {
-    held: Option<u8>,
-}
-
-fn __vlt_kept_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<A> {
-    let a = ma?;
-    let _ = mb?;
-    Some(a)
-}
-
-fn refill(s: &mut Slot) {
-    s.held = (|x| __vlt_kept_option(x, x))(s.held);
-}
-
-fn main() {
-    let mut s = Slot { held: Some(1) };
-    refill(&mut s);
-    println!("{s:?}");
-}
 === crates/voltaic-driver/tests/specialise/parameter_form.vlt.md
 //! # parameter_form
 //!
@@ -20482,16 +20249,6 @@ fn main() {
     let a = 1;
     let a_binding_with_an_extremely_long_name = 2;
 }
-=== crates/voltaic-fmt/tests/fmt/arrow_alias.vlt
-type Thunk<V> = Box<dyn Fn() -> V>;
-
-type Step = Box<dyn FnMut(u32) -> u32>;
-
-type Legacy<V> = Box<dyn Fn() -> V>;
-
-fn run(f: Box<dyn Fn() -> u32>) -> u32 {
-    f()
-}
 === crates/voltaic-fmt/tests/fmt/assoc_generic.canonical.vlt
 !! rejected VLT0310
 === crates/voltaic-fmt/tests/fmt/assoc_generic.vlt
@@ -20942,21 +20699,6 @@ fn shout(s: &str) -> String {
 
 fn count(s: &str) -> usize {
     s.trim().to_string().len()
-}
-=== crates/voltaic-fmt/tests/fmt/dotted_attribute.vlt
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Token {
-    value: u32,
-}
-
-#[derive(Debug, Clone)]
-struct Kept {
-    count: u32,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Plain {
-    count: u32,
 }
 === crates/voltaic-fmt/tests/fmt/dotted_heads.vlt
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -22895,43 +22637,9 @@ fn method_operators(xs: Vec<u32>, s: String) -> bool {
     longer || empty || xs.first().is_some()
 }
 === crates/voltaic-fmt/tests/fmt/rewrites/method_over.canonical.vlt
-// E4 does not reach `over`'s function. `over` applies it to the place, so
-// `(.replace "a" "b")` there is a function still waiting for its receiver.
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Address {
-    city: String,
-}
-
-struct User {
-    addr: Address,
-}
-
-fn method_over(u: User) -> User {
-    let mut v = u;
-    v.addr.city = v.addr.city.to_uppercase();
-    v.addr.city = v.addr.city.replace("a", "b");
-    v
-}
+!! rejected VLT0118
 === crates/voltaic-fmt/tests/fmt/rewrites/method_over.vlt
-// E4 does not reach `over`'s function. `over` applies it to the place, so
-// `(.replace "a" "b")` there is a function still waiting for its receiver.
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Address {
-    city: String,
-}
-
-struct User {
-    addr: Address,
-}
-
-fn method_over(u: User) -> User {
-    let mut v = u;
-    v.addr.city = v.addr.city.to_uppercase();
-    v.addr.city = v.addr.city.replace("a", "b");
-    v
-}
+!! rejected VLT0118
 === crates/voltaic-fmt/tests/fmt/rewrites/method_section.canonical.vlt
 // E4 does not reach a call with a `_` hole. `(.trim _)` and `.insert _ m` are
 // sections, closures over the hole, and keep the head position.
@@ -24958,46 +24666,6 @@ const fn twice(n: u64) -> u64 {
 fn larger() -> u64 {
     std::cmp::max(1, 2)
 }
-=== crates/voltaic-lattice/tests/rows/method_not_local.vlt.md
-//! # A method call is not a call of a free function
-//!
-//! A program for `rows.rs`, which solves it with Lattice and checks the case its name gives: a
-//! method call names a method of its receiver's type, never a free function or a member of
-//! another type that shares its name. `Cursor.starts_with` calls `str::starts_with`, which is
-//! not a recursive call, and `arity` calls `Option::map`, which is not the file's own `map`
-//! ([#737](https://github.com/Industrial/voltaic/issues/737)). The member is written with its
-//! owner named, because Lattice alone, with no driver to attach a member written inside its
-//! `data`, sees the owner only that way; `crates/voltaic-cli/tests/deny/method_not_local.vlt.md`
-//! is the same program as the compiler's own crates write it.
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Cursor {
-    src: String,
-    pos: usize,
-}
-
-impl Cursor {
-    fn starts_with(c: &Cursor, s: &str) -> bool {
-        c.src.get(c.pos..c.src.len()).unwrap_or("").starts_with(s)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Known {
-    name: String,
-    arity: usize,
-}
-
-fn arity(known: &[Known], name: &str) -> Option<usize> {
-    known.iter().find(|k| k.name == name).map(|k| k.arity)
-}
-
-fn map(known: &[Known], name: &str) -> usize {
-    match arity(known, name) {
-        Some(count) => count,
-        _ => map(known, name),
-    }
-}
 === crates/voltaic-lattice/tests/rows/termination.vlt.md
 //! # Termination
 //!
@@ -26471,1299 +26139,9 @@ pub struct Order {
     pub nothing: (),
 }
 === docs/canonical/canonical.vlt
-//! The canonical layout of every construct `voltaic fmt` prints.
-//!
-//! This file is a fixed point: `voltaic fmt --check docs/canonical/canonical.vlt`
-//! exits 0, and `variants.vlt` beside it formats to this file byte for byte.
-//! It is a layout reference, not a program: it parses and lowers, and it
-//! names functions and types nothing defines.
-#![allow(dead_code)]
-
-// 1. Imports. One path per line, or one brace group; `, ` inside the braces.
-
-use std::collections::HashMap;
-
-use std::fmt::{Display, Write};
-
-use std::io as stdio;
-
-pub(crate) use crate::shapes::Circle;
-
-pub use crate::shapes::Shape;
-
-// 2. Visibility. Private is unspelled; the other four forms are prefixes.
-
-pub fn public(n: u32) -> u32 {
-    n
-}
-
-pub(crate) fn in_crate(n: u32) -> u32 {
-    n
-}
-
-pub(super) fn to_parent(n: u32) -> u32 {
-    n
-}
-
-pub(in crate::shapes) fn to_path(n: u32) -> u32 {
-    n
-}
-
-// 3. Functions. A signature line, then equations. The body follows the `=` on
-// the same line when it is one expression, and is indented under it when it
-// is a block.
-
-const fn add(a: u32, b: u32) -> u32 {
-    a + b
-}
-
-const fn increment(n: u32) -> u32 {
-    let next = n + 1;
-    next
-}
-
-async fn double(n: i32) -> i32 {
-    n * 2
-}
-
-const fn square(n: u32) -> u32 {
-    n * n
-}
-
-unsafe fn raw_double(n: u32) -> u32 {
-    n * 2
-}
-
-fn pick<T>(o: Option<T>) -> Option<T> {
-    o
-}
-
-fn largest<T>(o: Option<T>) -> T
-where
-    T: Ord,
-{
-    pick(o).unwrap_or(fallback)
-}
-
-fn first_of<const N: usize>(xs: [u8; N]) -> u8 {
-    xs[0]
-}
-
-fn total<I: IntoIterator<Item = u64>>(xs: I) -> u64
-where
-    I::IntoIter: Clone,
-{
-    xs.into_iter().sum()
-}
-
-// Several equations, one per pattern.
-
-fn fib(n: u64) -> u64 {
-    match n {
-        0 => 0,
-        1 => 1,
-        n => fib(n - 1) + fib(n - 2),
-    }
-}
-
-// Guards: one `|` row per line, indented once under the head.
-
-const fn sign(n: i32) -> i32 {
-    if n > 0 {
-        1
-    } else if n < 0 {
-        -1
-    } else {
-        0
-    }
-}
-
-// `where` is indented once, its bindings twice.
-
-fn scaled(n: u32) -> u32 {
-    let factor = 2;
-    n * factor
-}
-
-#[inline]
-fn fast(x: u32) -> u32 {
-    x
-}
-
-// 4. Data. A self-named single constructor drops its `= Name`; anything else
-// puts each constructor on its own line, `=` first and `|` after.
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Marker;
-
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Point {
-    x: f64,
-    y: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Empty;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Account {
-    pub id: u64,
-    pub(crate) balance: i64,
-    /// Never shown.
-    secret: String,
-}
-
-#[derive(Debug, Clone, PartialEq, PartialOrd)]
-enum Shape {
-    Circle(f64),
-    Rect(f64, f64),
-    Labelled { name: String, side: f64 },
-    Unknown,
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Color {
-    Red,
-    Green,
-    Blue,
-}
-#[allow(unused_imports)]
-use Color::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Cell {
-    /// The empty cell.
-    Blank,
-    /// A filled cell.
-    Filled(u8),
-}
-#[allow(unused_imports)]
-use Cell::*;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Handle {
-    fd: i32,
-}
-
-#[derive(Debug, Clone, Copy)]
-#[repr(transparent)]
-struct Meters(f64);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[repr(transparent)]
-pub struct Qid(pub u64);
-
-union Bits {
-    i: u32,
-    f: f32,
-}
-
-type Grid = Vec<Vec<u8>>;
-
-type Step = fn(u32) -> u32;
-
-pub(crate) type Depth = f64;
-
-// 5. Constants.
-
-const LIMIT: u32 = 10;
-
-static NAME: &str = "voltaic";
-
-pub const ORIGIN: (i32, i32) = (0, 0);
-
-// 6. Errors. Heads are padded to one column, two spaces before the message.
-
-#[derive(Debug)]
-enum ParseError {
-    Empty,
-    BadDigit(char),
-    Int(std::num::ParseIntError),
-}
-
-#[allow(unused_imports)]
-use ParseError::*;
-
-impl std::fmt::Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ParseError::Empty => write!(f, "empty input"),
-            ParseError::BadDigit(_0) => write!(f, "bad digit {{0}}"),
-            ParseError::Int(_0) => write!(f, "int: {{0}}"),
-        }
-    }
-}
-
-impl std::error::Error for ParseError {}
-
-impl From<std::num::ParseIntError> for ParseError {
-    fn from(e: std::num::ParseIntError) -> Self {
-        ParseError::Int(e)
-    }
-}
-
-// 7. Classes and instances.
-
-trait Container {
-    /// What the container holds.
-    type Item;
-
-    type Pair<T>;
-
-    const SIDES: u32;
-
-    fn first(&self) -> Self::Item;
-
-    fn describe(&self) -> &'static str {
-        "a container"
-    }
-}
-
-trait Tally: Debug {
-    fn tally(&mut self, __vlt_a1: u32);
-}
-
-trait Scale<T> {
-    fn scale(&self, __vlt_a1: T) -> Self;
-}
-
-impl Container for Square {
-    type Item = f64;
-    type Pair<T> = (T, T);
-
-    const SIDES: u32 = 4;
-
-    fn first(&self) -> Self::Item {
-        self.side
-    }
-}
-
-impl Square {
-    pub const CORNERS: u32 = 4;
-
-    pub fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
-}
-
-impl Scale<f64> for Meters {
-    fn scale<T>(&self, k: T) -> Self {
-        Meters(self.0 * k)
-    }
-}
-
-impl<T: Ord> Show for Holder<T> {
-    fn show(&self) -> &str {
-        "holder"
-    }
-}
-
-impl<T: Display> Describe for T {
-    fn describe(&self) -> String {
-        format!("<{}>", self)
-    }
-}
-
-impl std::fmt::Display for Square {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "square of {}", self.side)
-    }
-}
-
-impl Display for Wrapper {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(&self.0, f)
-    }
-}
-
-// 8. Modules, operators, pattern synonyms, extern blocks, inline Rust.
-
-pub mod geometry {
-    pub fn area(r: f64) -> f64 {
-        r * r
-    }
-}
-
-mod loaded;
-
-unsafe extern "C" {
-    fn abs(__vlt_a0: i32) -> i32;
-}
-
-fn verbatim() -> u32 {{
-    7
-}}
-
-// 9. Expressions. Binary operators take one space each side; a parenthesis
-// survives only where precedence needs it.
-
-fn expressions(xs: Vec<u32>) -> u32 {
-    let grouped = (1 + 2) * 3;
-    let loose = 1 * 2 + 3;
-    let negated = -1;
-    let inverted = !true;
-    let borrowed = &xs;
-    let derefd = *borrowed;
-    let indexed = xs[0];
-    let projected = pair.0;
-    let ranged = 0..10;
-    let inclusive = 0..=10;
-    let list = [1, 2, 3];
-    let pair = (1, 2);
-    let single = (1,);
-    let unit = ();
-    let repeated = [0; 4];
-    let string = "plain";
-    let interpolated = format!("n is {grouped}");
-    let character = 'c';
-    let boolean = false;
-    let hex = 0x1F;
-    let suffixed = 7u8;
-    let multiline = "first line\nsecond line";
-    grouped + loose
-}
-
-// Every binary operator, loosest first. Each takes one space on each side.
-
-fn binary(a: u32, b: u32) -> bool {
-    let coalesced = a.checked_add(1).unwrap_or(b);
-    let caught = b.checked_sub(a).unwrap_or(b);
-    let either = a > 1 || b > 1;
-    let both = a > 1 && b > 1;
-    let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
-    let bits = a | b ^ a & b;
-    let shifted = a << 1 >> 2;
-    let arithmetic = a + b - a * b / a % b;
-    let forward = |x| wrap(trim(x));
-    let backward = |x| shout(wrap(x));
-    both
-}
-
-// Application is parenless; a compound argument is parenthesised, and `$`
-// replaces a final parenthesised argument.
-
-fn application(n: u32) -> u32 {
-    let direct = add(n, 1);
-    let nested = add(add(n, 1), 2);
-    let dollar = add(n, add(n, 1));
-    let holed = |__vlt_1| add(__vlt_1, 2);
-    let rust_path = String::from("x");
-    let qualified = u32::max(n, 4);
-    let receiver_first = xs.len();
-    let receiver_last = xs.len();
-    let field = point.x;
-    let chained = h.items.len().count_ones();
-    let bracketed = h.items.iter().map(|n| *n * 2).collect();
-    let keyword_member = first.or(fallback);
-    let tried = s.parse()?;
-    let ascribed: Result<u32, ParseIntError> = s.parse();
-    let unit_argument = consume(());
-    dollar + nested
-}
-
-// Closures and sections.
-
-fn closures(n: u32) -> u32 {
-    let one = |x| x + 1;
-    let two = |x, y| x * y;
-    let moved = move |x| x;
-    let nullary = || 0;
-    let blocky = |x| {
-        let y = x + 1;
-        y * 2
-    };
-    let right = |__vlt_1| __vlt_1 + 1;
-    let left = |__vlt_1| 1 + __vlt_1;
-    let selector = |__vlt_1| __vlt_1.name;
-    let path = |__vlt_1| __vlt_1.addr.city;
-    let method = words.map(|__vlt_1| __vlt_1.trim());
-    one(n)
-}
-
-// Pipelines: one stage per line, indented once, however short.
-
-fn pipelines(xs: Vec<u32>) -> usize {
-    let short = xs.len();
-    xs.iter().filter(|n| **n > 1).count()
-}
-
-// Records: one field per line, a trailing comma, `}` back at the head.
-
-fn records(base: Point) -> Point {
-    let empty = Point;
-    let built = Point { x: 1.0, y: 2.0 };
-    let punned = Point { x, y };
-    let spread = Point { x: 3.0, ..base };
-    spread
-}
-
-// Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
-
-fn comprehension(xs: Vec<u32>) -> Vec<u32> {
-    xs.into_iter()
-        .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
-        .collect()
-}
-
-// Macros: `\->` opens each argument; a verbatim body keeps its bracket.
-
-fn macros(n: u32) {
-    println!("n is {n}");
-    assert_eq!(add(1, 2), 3);
-    spawn!({
-        work(n)
-    });
-    let m = matches!(n, 1 | 2);
-    let v = vec![1, 2, 3];
-    let d = thread_local! { static K: u32 = 0; };
-    let t = html! {
-        <p>{ n }</p>
-    };
-}
-
-// User operators and `over`.
-
-fn operators(p: Point) -> Point {
-    let merged = merge(a, b);
-    p.addr.zip.code = doubled(p.addr.zip.code);
-    p
-}
-
-// 10. Blocks. Every modifier opens an indented block on the next line.
-
-fn blocks(n: u32) -> u32 {
-    let plain = {
-        1
-    };
-    let labelled = 'outer: {
-        break 'outer 2;
-    };
-    let pending = async {
-        fetch(n)
-    };
-    let moved = async move {
-        fetch(n)
-    };
-    let raw = unsafe { raw_double(n) };
-    let summed = first.and_then(move |x| second(x).and_then(move |y| Some(x + y)));
-    let hatch = let q = 1;
-        q;
-    let ladder = if n > 1 { 1 } else { 2 };
-    n
-}
-
-// 11. Statements and control flow.
-
-fn statements(n: u32) -> u32 {
-    let bound = n;
-    let mut counter = 0;
-    let typed: u32 = 4;
-    counter = 1;
-    counter += 2;
-    counter -= 1;
-    counter *= 3;
-    counter /= 2;
-    counter %= 5;
-    _ = counter;
-    let (left, right) = pair;
-    let Some(held) = maybe else {
-        return 0;
-    };
-    let Some(other) = maybe else {
-        log(n);
-        return 0;
-    };
-    let value = fetch(n).await;
-    ping().await;
-    counter // a trailing comment keeps two spaces
-}
-
-fn conditionals(o: Option<i32>) -> &'static str {
-    match o {
-        Some(v) if v > 2 => "big",
-        Some(_) => "small",
-        _ => "nothing",
-    }
-}
-
-fn guarded(o: Option<i32>) -> i32 {
-    let Some(v) = o else {
-        panic!("missing");
-    };
-    v
-}
-
-fn loops(xs: Vec<i32>) -> i32 {
-    let mut stack = xs;
-    let mut sum = 0;
-    'outer: for i in 0..10 {
-        if i == 3 {
-            continue 'outer;
-        } else if i == 9 {
-            break 'outer;
-        } else {
-            sum += i;
-        }
-    }
-    while let Some(v) = stack.pop() {
-        sum += v;
-    }
-    while sum > 100 {
-        sum -= 1;
-    }
-    loop {
-        break;
-    }
-    sum
-}
-
-fn returning(xs: Vec<u32>) -> Option<u32> {
-    for x in xs {
-        if x > 3 {
-            return Some(x);
-        }
-    }
-    None
-}
-
-fn callbacks(n: u32) -> u32 {
-    open(path)(|h| {
-        h.read()
-    })
-}
-
-// 12. Case. One arm per line; the body follows `->` when it is one
-// expression and is indented under it when it is a block.
-
-fn describe(o: Option<u32>) -> &'static str {
-    match o {
-        Some(0) => "zero",
-        Some(n) if n > 5 => "big", // a trailing comment keeps two spaces
-        Some(1..=3) => "small",
-        Some(n) => {
-            let n: Option<u32> = n;
-            "typed"
-        }
-        Some(_) => {
-            log(1);
-            "other"
-        }
-        None => "none",
-    }
-}
-
-// 13. Patterns.
-
-fn patterns(__vlt_a0: Shape) -> u32 {
-    match __vlt_a0 {
-        Circle(_) => 0,
-        Rect(w, h) => 1,
-        Labelled { name, side: 1.0 } => 2,
-        Labelled { name, .. } => 3,
-        Point {  } => 4,
-        whole @ Unknown => 5,
-        (a, b) => 6,
-        (only,) => 7,
-        [first, .., last] => 8,
-        [head, tail @ ..] => 9,
-        0..=9 => 10,
-        'a'..'z' => 11,
-        1 | 2 => 12,
-        Some(Ok(x)) => 13,
-        Shape::Circle(r) => 14,
-        Point { x: 0, y: 0 } => 15,
-        _ => 16,
-    }
-}
-
-// 14. Comments and attributes.
-
-// A line comment sits directly above what it describes.
-/// A doc comment, for the item below.
-/* A fenced comment. */
-#[must_use]
-#[allow(clippy::identity_op)]
-fn documented(n: u32) -> u32 {
-    n
-}
-
-fn main() {
-    println!("{}", add(1, 2));
-}
-
-// A multi-statement body stays indented
-fn box_area(p: &Point) -> f64 {
-    let w = p.x * 2.0;
-    let h = p.y * 2.0;
-    w * h
-}
-
-// Ladders as values
-const fn clamp(n: i32) -> i32 {
-    let capped = if n > 100 { 100 } else { n };
-    capped
-}
-
-#[cfg(test)]
-mod __vlt_tests {
-    use super::*;
-
-    // 15. Tests.
-
-    #[test]
-    fn adds_two_numbers() {
-        assert_eq!(add(1, 2), 3);
-    }
-}
+!! rejected VLT0118
 === docs/canonical/variants.vlt
-//! The canonical layout of every construct `voltaic fmt` prints.
-//!
-//! This file is a fixed point: `voltaic fmt --check docs/canonical/canonical.vlt`
-//! exits 0, and `variants.vlt` beside it formats to this file byte for byte.
-//! It is a layout reference, not a program: it parses and lowers, and it
-//! names functions and types nothing defines.
-#![allow(dead_code)]
-
-// 1. Imports. One path per line, or one brace group; `, ` inside the braces.
-
-use std::collections::HashMap;
-
-use std::fmt::{Display, Write};
-
-use std::io as stdio;
-
-pub(crate) use crate::shapes::Circle;
-
-pub use crate::shapes::Shape;
-
-// 2. Visibility. Private is unspelled; the other four forms are prefixes.
-
-pub fn public(n: u32) -> u32 {
-    n
-}
-
-pub(crate) fn in_crate(n: u32) -> u32 {
-    n
-}
-
-pub(super) fn to_parent(n: u32) -> u32 {
-    n
-}
-
-pub(in crate::shapes) fn to_path(n: u32) -> u32 {
-    n
-}
-
-// 3. Functions. A signature line, then equations. The body follows the `=` on
-// the same line when it is one expression, and is indented under it when it
-// is a block.
-
-const fn add(a: u32, b: u32) -> u32 {
-    a + b
-}
-
-const fn increment(n: u32) -> u32 {
-    let next = n + 1;
-    next
-}
-
-async fn double(n: i32) -> i32 {
-    n * 2
-}
-
-const fn square(n: u32) -> u32 {
-    n * n
-}
-
-unsafe fn raw_double(n: u32) -> u32 {
-    n * 2
-}
-
-fn pick<T>(o: Option<T>) -> Option<T> {
-    o
-}
-
-fn largest<T>(o: Option<T>) -> T
-where
-    T: Ord,
-{
-    pick(o).unwrap_or(fallback)
-}
-
-fn first_of<const N: usize>(xs: [u8; N]) -> u8 {
-    xs[0]
-}
-
-fn total<I: IntoIterator<Item = u64>>(xs: I) -> u64
-where
-    I::IntoIter: Clone,
-{
-    xs.into_iter().sum()
-}
-
-// Several equations, one per pattern.
-
-fn fib(n: u64) -> u64 {
-    match n {
-        0 => 0,
-        1 => 1,
-        n => fib(n - 1) + fib(n - 2),
-    }
-}
-
-// Guards: one `|` row per line, indented once under the head.
-
-const fn sign(n: i32) -> i32 {
-    if n > 0 {
-        1
-    } else if n < 0 {
-        -1
-    } else {
-        0
-    }
-}
-
-// `where` is indented once, its bindings twice.
-
-fn scaled(n: u32) -> u32 {
-    let factor = 2;
-    n * factor
-}
-
-#[inline]
-fn fast(x: u32) -> u32 {
-    x
-}
-
-// 4. Data. A self-named single constructor drops its `= Name`; anything else
-// puts each constructor on its own line, `=` first and `|` after.
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Marker;
-
-#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
-struct Point {
-    x: f64,
-    y: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Empty;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Account {
-    pub id: u64,
-    pub(crate) balance: i64,
-    /// Never shown.
-    secret: String,
-}
-
-#[derive(Debug, Clone, PartialEq, PartialOrd)]
-enum Shape {
-    Circle(f64),
-    Rect(f64, f64),
-    Labelled { name: String, side: f64 },
-    Unknown,
-}
-#[allow(unused_imports)]
-use Shape::*;
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum Color {
-    Red,
-    Green,
-    Blue,
-}
-#[allow(unused_imports)]
-use Color::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-enum Cell {
-    /// The empty cell.
-    Blank,
-    /// A filled cell.
-    Filled(u8),
-}
-#[allow(unused_imports)]
-use Cell::*;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Handle {
-    fd: i32,
-}
-
-#[derive(Debug, Clone, Copy)]
-#[repr(transparent)]
-struct Meters(f64);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[repr(transparent)]
-pub struct Qid(pub u64);
-
-union Bits {
-    i: u32,
-    f: f32,
-}
-
-type Grid = Vec<Vec<u8>>;
-
-type Step = fn(u32)->u32;
-
-pub(crate) type Depth = f64;
-
-// 5. Constants.
-
-const LIMIT: u32 = 10;
-
-static NAME: &str = "voltaic";
-
-pub const ORIGIN: (i32 ,i32) = (0, 0);
-
-// 6. Errors. Heads are padded to one column, two spaces before the message.
-
-#[derive(Debug)]
-enum ParseError {
-    Empty,
-    BadDigit(char),
-    Int(std::num::ParseIntError),
-}
-
-#[allow(unused_imports)]
-use ParseError::*;
-
-impl std::fmt::Display for ParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ParseError::Empty => write!(f, "empty input"),
-            ParseError::BadDigit(_0) => write!(f, "bad digit {{0}}"),
-            ParseError::Int(_0) => write!(f, "int: {{0}}"),
-        }
-    }
-}
-
-impl std::error::Error for ParseError {}
-
-impl From<std::num::ParseIntError> for ParseError {
-    fn from(e: std::num::ParseIntError) -> Self {
-        ParseError::Int(e)
-    }
-}
-
-// 7. Classes and instances.
-
-trait Container {
-    /// What the container holds.
-    type Item;
-
-    type Pair<T>;
-
-    const SIDES: u32;
-
-    fn first(&self) -> Self::Item;
-
-    fn describe(&self) -> &'static str {
-        "a container"
-    }
-}
-
-trait Tally: Debug {
-    fn tally(&mut self, __vlt_a1: u32);
-}
-
-trait Scale<T> {
-    fn scale(&self, __vlt_a1: T) -> Self;
-}
-
-impl Container for Square {
-    type Item = f64;
-    type Pair<T> = (T,T);
-
-    const SIDES: u32 = 4;
-
-    fn first(&self) -> Self::Item {
-        self.side
-    }
-}
-
-impl Square {
-    pub const CORNERS: u32 = 4;
-
-    pub fn perimeter(&self) -> f64 {
-        4.0 * self.side
-    }
-}
-
-impl Scale<f64> for Meters {
-    fn scale<T>(&self, k: T) -> Self {
-        Meters(self.0 * k)
-    }
-}
-
-impl<T: Ord> Show for Holder<T> {
-    fn show(&self) -> &str {
-        "holder"
-    }
-}
-
-impl<T: Display> Describe for T {
-    fn describe(&self) -> String {
-        format!("<{}>", self)
-    }
-}
-
-impl std::fmt::Display for Square {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "square of {}", self.side)
-    }
-}
-
-impl Display for Wrapper {
-    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
-        Display::fmt(&self.0, f)
-    }
-}
-
-// 8. Modules, operators, pattern synonyms, extern blocks, inline Rust.
-
-pub mod geometry {
-    pub fn area(r: f64) -> f64 {
-        r * r
-    }
-}
-
-mod loaded;
-
-unsafe extern "C" {
-    fn abs(__vlt_a0: i32) -> i32;
-}
-
-fn verbatim() -> u32 {{
-    7
-}}
-
-// 9. Expressions. Binary operators take one space each side; a parenthesis
-// survives only where precedence needs it.
-
-fn expressions(xs: Vec<u32>) -> u32 {
-    let grouped = ((1 + 2)) * 3;
-    let loose = (1 * 2) + 3;
-    let negated = -1;
-    let inverted = !true;
-    let borrowed = &xs;
-    let derefd = *borrowed;
-    let indexed = xs[0];
-    let projected = pair.0;
-    let ranged = 0..10;
-    let inclusive = 0..=10;
-    let list = [1, 2, 3];
-    let pair = (1, 2);
-    let single = (1,);
-    let unit = ();
-    let repeated = [0; 4];
-    let string = "plain";
-    let interpolated = format!("n is {grouped}");
-    let character = 'c';
-    let boolean = false;
-    let hex = 0x1F;
-    let suffixed = 7u8;
-    let multiline = "first line\nsecond line";
-    grouped + loose
-}
-
-// Every binary operator, loosest first. Each takes one space on each side.
-
-fn binary(a: u32, b: u32) -> bool {
-    let coalesced = a.checked_add(1).unwrap_or(b);
-    let caught = b.checked_sub(a).unwrap_or(b);
-    let either = a > 1 || b > 1;
-    let both = a > 1 && b > 1;
-    let compared = a == b && a != b && a < b && a > b && a <= b && a >= b;
-    let bits = a | b ^ a & b;
-    let shifted = a << 1 >> 2;
-    let arithmetic = a + b - a * b / a % b;
-    let forward = |x| wrap(trim(x));
-    let backward = |x| shout(wrap(x));
-    both
-}
-
-// Application is parenless; a compound argument is parenthesised, and `$`
-// replaces a final parenthesised argument.
-
-fn application(n: u32) -> u32 {
-    let direct = add(n, 1);
-    let nested = add(add(n, 1), 2);
-    let dollar = add(n, add(n, 1));
-    let holed = |__vlt_1| add(__vlt_1, 2);
-    let rust_path = String::from("x");
-    let qualified = u32::max(n, 4);
-    let receiver_first = xs.len();
-    let receiver_last = xs.len();
-    let field = point.x;
-    let chained = h.items.len().count_ones();
-    let bracketed = h.items.iter().map(|n| *n * 2).collect();
-    let keyword_member = first.or(fallback);
-    let tried = s.parse()?;
-    let ascribed: Result<u32, ParseIntError> = s.parse();
-    let unit_argument = consume(());
-    dollar + nested
-}
-
-// Closures and sections.
-
-fn closures(n: u32) -> u32 {
-    let one = |x| x + 1;
-    let two = |x, y| x * y;
-    let moved = move |x| x;
-    let nullary = || 0;
-    let blocky = |x| {
-        let y = x + 1;
-        y * 2
-    };
-    let right = |__vlt_1| __vlt_1 + 1;
-    let left = |__vlt_1| 1 + __vlt_1;
-    let selector = |__vlt_1| __vlt_1.name;
-    let path = |__vlt_1| __vlt_1.addr.city;
-    let method = words.map(|__vlt_1| __vlt_1.trim());
-    one(n)
-}
-
-// Pipelines: one stage per line, indented once, however short.
-
-fn pipelines(xs: Vec<u32>) -> usize {
-    let short = xs.len();
-    xs.iter().filter(|n| **n > 1).count()
-}
-
-// Records: one field per line, a trailing comma, `}` back at the head.
-
-fn records(base: Point) -> Point {
-    let empty = Point;
-    let built = Point { x: 1.0, y: 2.0 };
-    let punned = Point { x, y };
-    let spread = Point { x: 3.0, ..base };
-    spread
-}
-
-// Comprehensions: `[ ` and ` ]` with spaces, qualifiers after `, `.
-
-fn comprehension(xs: Vec<u32>) -> Vec<u32> {
-    xs.into_iter()
-        .filter_map(|x| if x > 1 { Some(x * 2) } else { None })
-        .collect()
-}
-
-// Macros: `\->` opens each argument; a verbatim body keeps its bracket.
-
-fn macros(n: u32) {
-    println!("n is {n}");
-    assert_eq!(add(1, 2), 3);
-    spawn!({
-        work(n)
-    });
-    let m = matches!(n, 1 | 2);
-    let v = vec![1, 2, 3];
-    let d = thread_local! { static K: u32 = 0; };
-    let t = html! {
-        <p>{ n }</p>
-    };
-}
-
-// User operators and `over`.
-
-fn operators(p: Point) -> Point {
-    let merged = merge(a, b);
-    p.addr.zip.code = doubled(p.addr.zip.code);
-    p
-}
-
-// 10. Blocks. Every modifier opens an indented block on the next line.
-
-fn blocks(n: u32) -> u32 {
-    let plain = {
-        1
-    };
-    let labelled = 'outer: {
-        break 'outer 2;
-    };
-    let pending = async {
-        fetch(n)
-    };
-    let moved = async move {
-        fetch(n)
-    };
-    let raw = unsafe { raw_double(n) };
-    let summed = first.and_then(move |x| second(x).and_then(move |y| Some(x + y)));
-    let hatch = let q = 1;
-        q;
-    let ladder = if n > 1 { 1 } else { 2 };
-    n
-}
-
-// 11. Statements and control flow.
-
-fn statements(n: u32) -> u32 {
-    let bound = n;
-    let mut counter = 0;
-    let typed: u32 = 4;
-    counter = 1;
-    counter += 2;
-    counter -= 1;
-    counter *= 3;
-    counter /= 2;
-    counter %= 5;
-    _ = counter;
-    let (left, right) = pair;
-    let Some(held) = maybe else {
-        return 0;
-    };
-    let Some(other) = maybe else {
-        log(n);
-        return 0;
-    };
-    let value = fetch(n).await;
-    ping().await;
-    counter // a trailing comment keeps two spaces
-}
-
-fn conditionals(o: Option<i32>) -> &'static str {
-    match o {
-        Some(v) if v > 2 => "big",
-        Some(_) => "small",
-        _ => "nothing",
-    }
-}
-
-fn guarded(o: Option<i32>) -> i32 {
-    let Some(v) = o else {
-        panic!("missing");
-    };
-    v
-}
-
-fn loops(xs: Vec<i32>) -> i32 {
-    let mut stack = xs;
-    let mut sum = 0;
-    'outer: for i in 0..10 {
-        if i == 3 {
-            continue 'outer;
-        } else if i == 9 {
-            break 'outer;
-        } else {
-            sum += i;
-        }
-    }
-    while let Some(v) = stack.pop() {
-        sum += v;
-    }
-    while sum > 100 {
-        sum -= 1;
-    }
-    loop {
-        break;
-    }
-    sum
-}
-
-fn returning(xs: Vec<u32>) -> Option<u32> {
-    for x in xs {
-        if x > 3 {
-            return Some(x);
-        }
-    }
-    None
-}
-
-fn callbacks(n: u32) -> u32 {
-    open(path)(|h| {
-        h.read()
-    })
-}
-
-// 12. Case. One arm per line; the body follows `->` when it is one
-// expression and is indented under it when it is a block.
-
-fn describe(o: Option<u32>) -> &'static str {
-    match o {
-        Some(0) => "zero",
-        Some(n) if n > 5 => "big", // a trailing comment keeps two spaces
-        Some(1..=3) => "small",
-        Some(n) => {
-            let n: Option<u32> = n;
-            "typed"
-        }
-        Some(_) => {
-            log(1);
-            "other"
-        }
-        None => "none",
-    }
-}
-
-// 13. Patterns.
-
-fn patterns(__vlt_a0: Shape) -> u32 {
-    match __vlt_a0 {
-        Circle(_) => 0,
-        Rect(w, h) => 1,
-        Labelled { name, side: 1.0 } => 2,
-        Labelled { name, .. } => 3,
-        Point {  } => 4,
-        whole @ Unknown => 5,
-        (a, b) => 6,
-        (only,) => 7,
-        [first, .., last] => 8,
-        [head, tail @ ..] => 9,
-        0..=9 => 10,
-        'a'..'z' => 11,
-        1 | 2 => 12,
-        Some(Ok(x)) => 13,
-        Shape::Circle(r) => 14,
-        Point { x: 0, y: 0 } => 15,
-        _ => 16,
-    }
-}
-
-// 14. Comments and attributes.
-
-// A line comment sits directly above what it describes.
-/// A doc comment, for the item below.
-/* A fenced comment. */
-#[must_use]
-#[allow(clippy::identity_op)]
-fn documented(n: u32) -> u32 {
-    n
-}
-
-fn main() {
-    println!("{}", add(1, 2));
-}
-
-// A multi-statement body stays indented
-fn box_area(p: &Point) -> f64 {
-    let w = p.x * 2.0;
-    let h = p.y * 2.0;
-    w * h
-}
-
-// Ladders as values
-const fn clamp(n: i32) -> i32 {
-    let capped = if n > 100 { 100 } else { n };
-    capped
-}
-
-#[cfg(test)]
-mod __vlt_tests {
-    use super::*;
-
-    // 15. Tests.
-
-    #[test]
-    fn adds_two_numbers() {
-        assert_eq!(add(1, 2), 3);
-    }
-}
+!! rejected VLT0118
 === tests/probes/dioxus/cfg_wasm.vlt.md
 //! # `cfg` on imports, items, statements and arms
 //!
@@ -28904,9 +27282,17 @@ fn main() {
     };
     println!("{}", total(vec!(picked, hatched())));
 }
+=== tests/unreachable/broadcast.vlt.md
+!! rejected VLT0118
 === tests/unreachable/macro_def.vlt.md
 !! rejected VLT0101
+=== tests/unreachable/operator.vlt.md
+!! rejected VLT0118
+=== tests/unreachable/over.vlt.md
+!! rejected VLT0118
 === tests/unreachable/qualified_path.vlt.md
 !! rejected VLT0102
+=== tests/unreachable/synonym.vlt.md
+!! rejected VLT0118
 === tests/unreachable/template.vlt.md
 !! rejected VLT0118

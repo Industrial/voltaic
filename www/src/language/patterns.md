@@ -57,14 +57,9 @@ is a binder marker only where a pattern starts with it.
 
 ## Pattern synonyms
 
-{{#include ../../../examples/synonym.vlt.md:2:}}
-
-A pattern given a name and reused. Rust has no pattern abstraction at all — a
-pattern cannot be named, reused or parameterised, and `macro_rules!` does not
-reach the ergonomics — so this is expressiveness Rust has no counterpart for,
-and it costs **no type knowledge whatsoever**. The lowering is textual
-substitution at emit time, so rustc performs every check it would have on the
-written-out pattern.
+Pattern synonyms were removed in Voltaic 4 by the construct census (#536,
+`docs/DECLINED.md`): a use was the pattern written out, so write the pattern
+out. `voltaic migrate` substitutes every use.
 
 ## Binary patterns
 

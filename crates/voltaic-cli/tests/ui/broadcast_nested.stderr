@@ -1,3 +1,17 @@
+error[VLT0118]: `.*` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types
+  --> broadcast_nested.vlt.md:8:16
+  |
+8 | fused a b c = (a .* b .+ c).collect ()
+  |                ^^^^^^
+  = help: write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)
+
+error[VLT0118]: `.+` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types
+  --> broadcast_nested.vlt.md:8:16
+  |
+8 | fused a b c = (a .* b .+ c).collect ()
+  |                ^^^^^^^^^^^
+  = help: write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)
+
 error[VLT0139]: the left operand of `.+` is itself a broadcast, which is an iterator whose length cannot be checked
   --> broadcast_nested.vlt.md:8:16
   |

@@ -1,8 +1,16 @@
 # Broadcasting
 
+The broadcast operators are removed in Voltaic 4 by #536's census
+(`docs/CONSTRUCT_CENSUS.md`): nothing outside this example used one. This program must
+fail, which it does at its first `.*` with `VLT0118`. The nearest form is the iteration
+each lowered to, `xs.iter!.zip ys.iter!` mapped with the operator, written by hand, since
+the lowering depended on types (`docs/DECLINED.md`).
+
+What follows is the example the construct had.
+
 `.+ .- .* ./` apply an arithmetic operator element by element. Lattice reads both
 operands' types and picks the lowering, and a broadcast it cannot type is refused.
-[Doc 108](<../docs/108 - 110 - Safe Data Parallelism.md>) is the design.
+[Doc 108](<../../docs/108 - 110 - Safe Data Parallelism.md>) is the design.
 
 Two slices or `Vec`s zip. An `assert_eq!` on the lengths comes first, since `zip` alone
 would drop the longer side's tail, so this function's effect row says `panic`. The result

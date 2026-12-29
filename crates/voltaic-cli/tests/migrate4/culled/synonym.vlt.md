@@ -4,13 +4,13 @@
 when the Rust is emitted, so rustc checks the written-out form as it would any other:
 exhaustiveness, field names, types and binding modes. `pattern` is a keyword only when an
 upper-case name follows it, so it can still be a field name.
-[Doc 81](<../docs/81 - 87 - Pattern Abstraction.md>) is the design.
+[Doc 81](<../../../../../docs/81 - 87 - Pattern Abstraction.md>) is the design.
 
-`Origin` has no parameters. `Both a b` has formal parameters: a use writes its own binders
+`Centre` has no parameters. `Both a b` has formal parameters: a use writes its own binders
 and they are substituted by position, so no name appears that the author did not write.
 
 ```voltaic
-pattern Origin = (0, 0)
+pattern Centre = (0, 0)
 
 pattern Both a b = (Some a, Some b)
 ```
@@ -20,7 +20,7 @@ upper-case name is a constructor, not a binder.
 
 ```voltaic
 describe : (i32, i32) -> &'static str
-describe Origin = "the origin"
+describe Centre = "the centre"
 describe _      = "elsewhere"
 ```
 
@@ -36,9 +36,9 @@ added _          = 0
 A synonym nested inside another pattern.
 
 ```voltaic
-holds_origin : Option (i32, i32) -> bool
-holds_origin (Some Origin) = true
-holds_origin _             = false
+holds_centre : Option (i32, i32) -> bool
+holds_centre (Some Centre) = true
+holds_centre _             = false
 
 main : ()
 main =
@@ -46,6 +46,6 @@ main =
   println! \-> "{(describe (1, 2))}"
   println! \-> "{(added (Some 3, Some 4))}"
   println! \-> "{(added (None, Some 4))}"
-  println! \-> "{(holds_origin (Some (0, 0)))}"
+  println! \-> "{(holds_centre (Some (0, 0)))}"
   ()
 ```

@@ -88,20 +88,10 @@ call and `(.w)` reads.
 
 ## Operator declarations
 
-{{#include ../../../examples/operator.vlt.md:2:}}
-
-`infixl 6 <+> = merge` gives an **existing** function a spelling and a fixity,
-so `a <+> b` is `merge(a, b)`. Nothing is declared and nothing is renamed — no
-item is emitted — which is what keeps go-to-definition pointing somewhere real.
-
-The spelling set is **closed**: twelve `<` · *char* · `>` forms, which is what
-keeps the lexer static. An undeclared use is `VLT0123`. Precedence is Haskell's
-0–9, mapped so every user operator binds looser than arithmetic, and `infix` is
-non-associative by diagnostic (`VLT0125`) because a Pratt loop's binding powers
-can only group one way.
-
-A Haskell-style *definition* stays out of reach: no Rust function can be named
-`<+>`, and inventing one would be a fabricated API.
+`infixl`, `infixr` and `infix` were removed in Voltaic 4 by the construct
+census (#536, `docs/DECLINED.md`): a declared operator only gave an existing
+function a second spelling. Call the function, `merge a b`; `voltaic migrate`
+rewrites every use.
 
 ## `is`: a pattern test is a value
 

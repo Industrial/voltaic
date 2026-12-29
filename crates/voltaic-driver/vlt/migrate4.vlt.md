@@ -7,6 +7,10 @@ fixes, and each rewrite is a page of its own under `migrate4/`, written by its t
 registered here by the integrator: the binding phase's `shadow_rename` and
 [`reassign`](migrate4/reassign.vlt.md) (rows 1 and 2), then the token phase's `macro_call`,
 `words`, `lambda`, `bang_call` and [`unit_tail`](migrate4/unit_tail.vlt.md) (rows 3 to 7),
+then the three rewrites of the constructs [#536](../../../docs/CONSTRUCT_CENSUS.md)'s census
+removed, [`operator`](migrate4/operator_call.vlt.md),
+[`synonym`](migrate4/synonym_inlined.vlt.md) and [`over`](migrate4/over_assign.vlt.md),
+which run before any respelling of names so that what they copy is still 3.x text,
 then the names and declarations phase's [`dotted`](migrate4/dotted.vlt.md),
 [`record`](migrate4/record.vlt.md), [`newtype`](migrate4/newtype_merged.vlt.md),
 [`arrow_type`](migrate4/arrow_type.vlt.md), [`headers`](migrate4/headers.vlt.md),
@@ -44,6 +48,8 @@ module macro_call
 
 pub module moving
 pub module mutable
+pub module operator_call
+pub module over_assign
 
 module probe
 module reassign
@@ -54,6 +60,9 @@ pub module propagate
 pub module record
 
 module shadow_rename
+
+pub module synonym_inlined
+
 module unit_tail
 
 pub module with_do
@@ -61,6 +70,6 @@ pub module words
 
 import crate.migrate4.page.Rewrite
 
-pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
+pub DEFAULT_PASS : &[Rewrite] = &[shadow_rename.SHADOW_RENAME, reassign.REASSIGN, macro_call.MACRO_CALL, words.WORDS, lambda.LAMBDA, bang_call.BANG_CALL, unit_tail.UNIT_TAIL, operator_call.OPERATOR_CALL, synonym_inlined.SYNONYM_INLINED, over_assign.OVER_ASSIGN, dotted.DOTTED, record.RECORD, newtype_merged.NEWTYPE, arrow_type.ARROW_TYPE, headers.HEADERS, given_retired.GIVEN, hatch.HATCH, with_do.WITH_DO, propagate.PROPAGATE, borrow.BORROW, mutable.MUT, moving.MOVE, async_inferred.ASYNC_INFERRED, const_inferred.CONST_INFERRED]
 pub OUTSIDE_THE_PASS : &[Rewrite] = &[probe.PROBE_RENAME, shadow_rename.INNER_SHADOW_RENAME, continue_guard.CONTINUE_GUARD]
 ```

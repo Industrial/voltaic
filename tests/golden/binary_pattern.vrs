@@ -14,11 +14,10 @@
 //! A literal field is a pattern, never a guard: `4:4` is the range `0x40..=0x4F` on the first
 //! byte, so the row tests the version inside rustc's coverage check.
 //!
-//! `Ipv6` is a pattern synonym, which names a layout: the version nibble is a literal, and the
-//! traffic class crosses from the first byte into the second.
+//! `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
+//! them. Its second row is the IPv6 layout: the version nibble is a literal, and the traffic
+//! class crosses from the first byte into the second.
 
-/// `show` matches the whole IPv4 header in one pattern, twenty bytes and the options after
-/// them. Its second row uses `Ipv6`.
 fn show(bytes: &[u8]) {
     match bytes {
         [
