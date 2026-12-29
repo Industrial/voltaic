@@ -171,6 +171,7 @@ voltaic-driver/vlt/alpha.vlt.md	walk_where	diverge
 voltaic-driver/vlt/alpha.vlt.md	wrapped	diverge
 voltaic-driver/vlt/annotate.vlt.md	analyse	diverge
 voltaic-driver/vlt/annotate.vlt.md	analyse_at	diverge
+voltaic-driver/vlt/annotate.vlt.md	analyse_in	diverge
 voltaic-driver/vlt/annotate.vlt.md	analyse_with	diverge
 voltaic-driver/vlt/annotate.vlt.md	annotate	diverge
 voltaic-driver/vlt/annotate.vlt.md	fill	diverge
@@ -683,6 +684,7 @@ voltaic-driver/vlt/names.vlt.md	resolve_names_in	diverge
 voltaic-driver/vlt/open_record.vlt.md	close	diverge
 voltaic-driver/vlt/open_record.vlt.md	fresh_generic	diverge
 voltaic-driver/vlt/open_record.vlt.md	open	diverge
+voltaic-driver/vlt/open_record.vlt.md	opening_lines	diverge
 voltaic-driver/vlt/open_record.vlt.md	parse_record	diverge
 voltaic-driver/vlt/open_record.vlt.md	trait_for	diverge
 voltaic-driver/vlt/packages.vlt.md	crate_interfaces	diverge
@@ -739,6 +741,7 @@ voltaic-driver/vlt/resolve.vlt.md	defined_fns	diverge
 voltaic-driver/vlt/resolve.vlt.md	gather	diverge
 voltaic-driver/vlt/resolve.vlt.md	gather_all	diverge
 voltaic-driver/vlt/resolve.vlt.md	gather_sources	diverge
+voltaic-driver/vlt/resolve.vlt.md	home_sidecar	diverge
 voltaic-driver/vlt/resolve.vlt.md	publishes_sidecars	diverge
 voltaic-driver/vlt/resolve.vlt.md	qualified_in	diverge
 voltaic-driver/vlt/resolve.vlt.md	requirement_sidecars	diverge
@@ -1557,6 +1560,7 @@ voltaic-parser/vlt/datatype.vlt.md	vis_width	diverge
 voltaic-parser/vlt/edition.vlt.md	edition_differences	diverge
 voltaic-parser/vlt/edition.vlt.md	file_edition	diverge
 voltaic-parser/vlt/edition.vlt.md	parse_in	diverge
+voltaic-parser/vlt/edition.vlt.md	parse_in_seeded	diverge
 voltaic-parser/vlt/expr.vlt.md	application	diverge
 voltaic-parser/vlt/expr.vlt.md	application	panic
 voltaic-parser/vlt/expr.vlt.md	argument	diverge
@@ -1690,6 +1694,8 @@ voltaic-parser/vlt/parser.vlt.md	parse	diverge
 voltaic-parser/vlt/parser.vlt.md	parse	panic
 voltaic-parser/vlt/parser.vlt.md	parse_legacy	diverge
 voltaic-parser/vlt/parser.vlt.md	parse_legacy	panic
+voltaic-parser/vlt/parser.vlt.md	parse_seeded	diverge
+voltaic-parser/vlt/parser.vlt.md	parse_seeded	panic
 voltaic-parser/vlt/parser.vlt.md	peek	diverge
 voltaic-parser/vlt/parser.vlt.md	peek_leading	diverge
 voltaic-parser/vlt/parser.vlt.md	peek_span	diverge
@@ -1806,7 +1812,7 @@ voltaic-parser/vlt/unit.vlt.md	measured_word	diverge
 voltaic-parser/vlt/unit.vlt.md	named_unit	diverge
 voltaic-parser/vlt/unit.vlt.md	past_visibility	diverge
 voltaic-parser/vlt/unit.vlt.md	read	diverge
-voltaic-parser/vlt/unit.vlt.md	scan	diverge
+voltaic-parser/vlt/unit.vlt.md	scan_from	diverge
 voltaic-parser/vlt/unit.vlt.md	undeclared	diverge
 voltaic-parser/vlt/unit.vlt.md	unit_decl	diverge
 voltaic-parser/vlt/unit.vlt.md	unit_item	diverge

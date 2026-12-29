@@ -1,6 +1,7 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ toks owned, src_len unique
+parse : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut it + mut settled + mut sig + panic + diverge @ toks shared, src_len shared
+parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast::Dimension)] -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut it + mut settled + mut sig + panic + diverge @ toks shared, src_len shared, seeds shared
 parse_legacy : &[Token] -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut parser + mut running + mut it + mut settled + mut sig + panic + diverge @ toks shared, src_len shared
 run : Parser -> usize -> Result<Program, Vec<ParseError>> ! fail Vec<ParseError> + mut decl + mut depth + mut equation + mut running + mut it + mut settled + mut sig + panic + diverge @ it unique, src_len owned
 rest : Parser -> &[Token] @ it shared
@@ -146,10 +147,11 @@ Parser.skip_separators method
 Parser.skip_layout method
 Parser.eof_trivia method
 Parser.new method
-hash vh1:a4b0013f73e9181179767ad1ca4fb8c6bac50c629132dfe35bb4b8958fbffdca parse
-hash vh1:96a74b2d899330081765900ec00ec6073549deecfc4d077f86942ee5745269d2 parse_legacy
+hash vh1:9709d179e05597977210e5c5ecc5c9d0a0d29b49a10b64ce498517d95ab37ced parse
+hash vh1:3111b5b69d9ccc807ced30bb1d9b1a50dac6614d93e926955276870e7b46495c parse_seeded
+hash vh1:df68e0469fc3b13df64e0765dc461afb09347aab6dabf5e57afa6e48b2a3327e parse_legacy
 hash vh1:b011bcf08243fc1bd2fe29095c2eea0a246e6649bcb3e9c340b3c7de45c1cd24 Parser
-hash vh1:4a70acb29334e141094f6ddebc02966800535e6dbf81fe8ec284a417bb29ebfd Parser::run
+hash vh1:a03cd0f80307c1391e7d0718c20a0e4ef557bc846d49b7345f1889cd79e5b149 Parser::run
 hash vh1:75c4f2ef7e072b0be067880e97f94304bebf6cdea676dc2e0e977d54d71c28fc Parser::rest
 hash vh1:54c1dec3cb8d912162a1fb82e92f6ad1289e0e96b6a247d26a5bbbcddc67dccf Parser::items_until_dedent
 hash vh1:d398352bdbf351d395ebd239140a5586c7a6f657c795caff80967747a0955d52 Parser::item
