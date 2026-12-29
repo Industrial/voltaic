@@ -36,10 +36,17 @@ macro call of a non-macro, which rustc refused, so the window stays additive
 `MacroScope` is what the hook reads for one item: the file's own names, the macros the file
 defines or marks, and the names bound inside the item with the span each is in scope
 over, from [`scope`](scope.vlt.md). `recognise_macros` runs the pass over a program and
-answers the ambiguities it found.
+answers the ambiguities it found. `recognise_macros_at` does the same for a program read
+from a path, and also takes as macros the imported names whose crate's interface files
+publish them with a `name macro` line, which is what retires the `@voltaic::macro` mark for
+a crate that has an interface
+([doc 139 §12 OQ9](<../../../docs/139 - Voltaic 4 Tokens.md#12-open-questions>),
+[doc 143 §1.1](<../../../docs/143 - The Workspace and the Freeze.md#11-what-it-holds>)).
 
 ```voltaic
 @!voltaic::propagate
+
+import std.path.{Path, PathBuf}
 
 import voltaic_ast.{Span, Trivia, TriviaKind}
 
@@ -57,6 +64,15 @@ pub recognise_macros : &mut Program -> Vec Unresolved
 recognise_macros program =
   macros  = marked_macros $ &mut program.items
   defined = file_names $ &program.items
+  recognise_in (&mut program.items) defined.as_slice! $ macros.as_slice!
+
+pub recognise_macros_at : &mut Program -> &Path -> Vec Unresolved
+recognise_macros_at program from =
+  macros    = marked_macros $ &mut program.items
+  published = interface_macros (&program.items) from
+  defined   = file_names $ &program.items
+  defined.retain (d -> not published.contains d)
+  macros.extend published
   recognise_in (&mut program.items) defined.as_slice! $ macros.as_slice!
 
 recognise_in : &mut [Item] -> &[String] -> &[String] -> Vec Unresolved
@@ -124,6 +140,58 @@ marked_macros items =
       | &mut m.items is Some nested = names.extend (marked_macros nested)
     | _                                                = ()
   names
+
+interface_macros : &[Item] -> &Path -> Vec String
+interface_macros items from =
+  names : Vec String = Vec.new!
+  mut it = items.iter!
+  loop
+    Some item = it.next () else break
+    Item.Import i = item else continue
+    | is_marked $ &i.leading =
+      continue
+    Some named = crate.resolve.import_crate (&i.path) else continue
+    mut paths : Vec PathBuf = Vec.new!
+    | named == "crate" =
+      | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
+    | _                =
+      paths = crate.packages.crate_interfaces from $ &named
+    mut published : Vec String = Vec.new!
+    mut each = paths.iter!
+    loop
+      Some path = each.next () else break
+      | std.fs.read_to_string path is Ok text =
+        read = voltaic_lattice.read_sidecar $ &text
+        published.extend read.macros
+    | published.is_empty!        =
+      continue
+    | i.path.trim!.ends_with '*' =
+      names.extend published
+      continue
+    mut pieces = (imported_pairs $ &i.path).into_iter ()
+    loop
+      Some pair = pieces.next () else break
+      | published.contains (&pair.0) =
+        local =
+          | &i.alias is Some a = a.text.clone!
+          | _                  = pair.1
+        names.push local
+  names
+
+imported_pairs : &str -> Vec (String, String)
+imported_pairs path =
+  inner =
+    | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'
+    | _                          = path
+  pairs : Vec (String, String) = Vec.new!
+  mut it = inner.split ','
+  loop
+    Some piece = it.next () else break
+    halves   = (piece.split_once " as ").unwrap_or (piece, piece)
+    original = ((halves.0.rsplit "::").next!.unwrap_or "").trim!
+    local    = ((halves.1.rsplit "::").next!.unwrap_or "").trim!
+    | not original.is_empty! and original != "*" = pairs.push (original.to_string!, local.to_string!)
+  pairs
 
 is_marked : &[Trivia] -> bool
 is_marked leading = leading.iter!.any is_mark

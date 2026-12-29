@@ -57,11 +57,11 @@ unread_names program from =
     | _                                                   =
       mut paths : Vec PathBuf = Vec.new!
       mut located             = true
-      | head == "crate"                                                             =
+      | head == "crate"                                                                                                                    =
         | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
-      | root.as_ref! is Some top and crate.resolve.crate_of (&pair.0) is Some named =
-        paths = crate.resolve.sidecars_of top $ named.as_str!
-      | _                                                                           =
+      | crate.resolve.crate_of (&pair.0) is Some named and (root.is_some! or (crate.packages.crate_vlt_dir from $ named.as_str!).is_some!) =
+        paths = crate.packages.crate_interfaces from $ named.as_str!
+      | _                                                                                                                                  =
         located = false
       mut readable = unpublished.iter!.any (u -> u.0 == last)
       | located =

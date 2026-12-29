@@ -838,7 +838,7 @@ inferring path text =
   imported = crate.fold.imported_arities (&program) path
   crate.fold.fold_dollars_with (&mut program) $ imported.as_slice!
   crate.fold.call_bare_nullaries (&mut program) $ imported.as_slice!
-  _ = crate.macro_names.recognise_macros $ &mut program
+  _ = crate.macro_names.recognise_macros_at (&mut program) path
   crate.awaited.infer_async $ &mut program
   crate.lazy.mark_imports (&mut program) path
   _             = crate.resumable_machine.prepare $ &mut program

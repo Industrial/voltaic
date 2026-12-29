@@ -2991,6 +2991,37 @@ fn main() {
 fn main() {
     println!("hello");
 }
+=== crates/voltaic-cli/tests/interface/two_crates/down/use.vlt
+use up::{Point, loud};
+
+fn reach(p: &Point) -> f64 {
+    p.depth
+}
+
+fn read(p: &Point) -> f64 {
+    p.x
+}
+
+fn said() -> u64 {
+    loud(1)
+}
+=== crates/voltaic-cli/tests/interface/two_crates/up/point.vlt
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Point {
+    x: f64,
+    y: f64,
+}
+
+impl Point {
+    pub fn depth(&self) -> f64 {
+        self.y
+    }
+}
+
+#[macro_export]
+macro_rules! loud {
+    ($e:expr) => { $e };
+}
 === crates/voltaic-cli/tests/kani/refuted/false_promise.vlt.md
 !! rejected VLT0803
 === crates/voltaic-cli/tests/kani/text_parameter.vlt.md
