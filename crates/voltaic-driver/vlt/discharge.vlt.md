@@ -26,25 +26,18 @@ pub data Plan
 ```voltaic
 pub(crate) discharge : &mut Program -> &Declarations -> &Store -> &Outcome -> Vec Unresolved
 discharge program declared store outcome =
-  plan = Plan {
-    known = known_with program declared,
-    methods = methods_with declared,
-    typed = typed_shapes store outcome,
-    found = RefCell.new $ Vec.new!,
-  }
+  plan = Plan
+    known: known_with program declared
+    methods: methods_with declared
+    typed: typed_shapes store outcome
+    found: RefCell.new $ Vec.new!
   crate.visit.rewrite_program program (Pass.Discharge $ &plan)
   open : Vec Unresolved = (plan.found.into_inner!.into_iter!.map (w -> refusal w.0 w.1 w.2)).collect!
   open.sort_by_key (u -> u.span)
   open
 
 refusal : Span -> Code -> String -> Unresolved
-refusal span code shown = Unresolved {
-  name = "else".to_string!,
-  shown,
-  span,
-  code,
-  related = Vec.new!,
-}
+refusal span code shown = Unresolved name: "else".to_string! shown: shown span: span code: code related: Vec.new!
 ```
 
 The tables of standard names whose shape is known without a signature. A shape is a
@@ -77,9 +70,9 @@ the call itself never propagates (#764).
 typed_shapes : &Store -> &Outcome -> std.collections.BTreeMap Span u8
 typed_shapes store outcome =
   found = std.collections.BTreeMap.new!
-  mut it = store.expressions!.iter!
+  it = store.expressions!.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     found.insert held.0 (shape_of $ &outcome.resolved (&held.1))
   found
 
@@ -92,9 +85,9 @@ shape_of ty =
 methods_in : &Declarations -> Vec (String, u8)
 methods_in declared =
   found : Vec (String, u8) = Vec.new!
-  mut it = declared.members.iter!
+  it = declared.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | m.kind != MemberKind.Method = ()
     | _                           =
       shape = shape_of $ &m.ty
@@ -108,27 +101,24 @@ method_shape : &Plan -> &Expr -> Option u8
 method_shape plan e =
   | e is Expr.Paren { inner, .. } = ~method_shape plan inner.as_ref!
   | e is Expr.Dot { name, .. }    =
-    | plan.methods.iter!.find (f -> f.0 == name.text) is Some held =
-      return Some held.1
-    | STD_FAILS.contains (&name.text.as_str!)                      =
-      return Some 1
-    | STD_ABSENT.contains (&name.text.as_str!)                     =
-      return Some 2
-    Some 3
+    | plan.methods.iter!.find (f -> f.0 == name.text) is Some held = Some held.1
+    | STD_FAILS.contains (&name.text.as_str!)                      = Some 1
+    | STD_ABSENT.contains (&name.text.as_str!)                     = Some 2
+    | _                                                            = Some 3
   | _                             = None
 
 known_with : &Program -> &Declarations -> Vec (String, bool)
 known_with program declared =
   found        = known_in program
   asynchronous = async_names program
-  mut it = declared.fallible.iter!
+  it = declared.fallible.iter!
   loop
-    Some k = it.next () else break
+    Some k = it.next! else break
     | k.1 == 0 or found.iter!.any (f -> f.0 == k.0) or asynchronous.contains (&k.0) = ()
     | _                                                                             = found.push (k.0.clone!, k.1 == 1)
-  mut it = (crate.dependency.imported_paths program).into_iter ()
+  it = (crate.dependency.imported_paths program).into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     segs : Vec (&str) = (pair.0.split "::").collect!
     | segs.len! < 2 or found.iter!.any (f -> f.0 == pair.1) = ()
     | _                                                     =
@@ -139,9 +129,9 @@ known_with program declared =
 methods_with : &Declarations -> Vec (String, u8)
 methods_with declared =
   found = methods_in declared
-  mut it = declared.fallible.iter!
+  it = declared.fallible.iter!
   loop
-    Some k = it.next () else break
+    Some k = it.next! else break
     | not k.0.contains "::" or k.0.starts_with "@" = ()
     | (k.0.rsplit "::").next! is Some name         =
       | found.iter!.position (f -> f.0 == name) is Some at =
@@ -153,9 +143,9 @@ methods_with declared =
 known_in : &Program -> Vec (String, bool)
 known_in program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and not f.sig.is_async =
       | &f.sig.ret is Some ret =
         text = ret.text.trim!
@@ -172,9 +162,9 @@ async_names program = (program.items.iter!.filter_map (item ->
 rows_of : &[(String, bool)] -> Vec (String, Row)
 rows_of known =
   found = Vec.new!
-  mut it = known.iter!
+  it = known.iter!
   loop
-    Some k = it.next () else break
+    Some k = it.next! else break
     row =
       | k.1 = Row.single $ Effect.Fails $ Ty.named "_"
       | _   = Row.single Effect.Absent
@@ -193,24 +183,16 @@ pub(crate) discharge_site : &mut Expr -> &Plan -> ()
 discharge_site e plan =
   at = e.span!
   | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Reify   =
-    held = std.mem.replace operand.as_mut! (Expr.Unit {
-      span = at,
-    })
+    held = std.mem.replace operand.as_mut! (Expr.Unit span: at)
     *e = held
     ()
   | e is Expr.Field { recv, name, .. } and name.text == "must"     =
-    held = std.mem.replace recv.as_mut! (Expr.Unit {
-      span = at,
-    })
-    *e = Expr.Dot {
-      recv = Box.new held,
-      name = Ident {
-        text = "unwrap".to_string!,
-        span = at,
-      },
-      args = Vec.new!,
-      span = at,
-    }
+    held = std.mem.replace recv.as_mut! (Expr.Unit span: at)
+    *e = Expr.Dot
+      recv: Box.new held
+      name: Ident text: "unwrap".to_string! span: at
+      args: Vec.new!
+      span: at
     ()
   | e is Expr.Binary { op, lhs, rhs, .. } and *op == BinaryOp.Else = lower_else e plan
   | _                                                              = ()
@@ -234,13 +216,13 @@ cheap e =
   | _                                                                                                 = false
 
 lower_else : &mut Expr -> &Plan -> ()
-lower_else e plan =
+lower_else e plan = 'done
   at = e.span!
   Expr::Binary {
     lhs,
     rhs,
     ..
-  } = e else return ()
+  } = e else break 'done ()
   handler =
     | rhs.as_ref! is Expr.Lambda { params, .. } = params.len! == 1
     | _                                         = false
@@ -249,97 +231,103 @@ lower_else e plan =
   typed = (plan.typed.get $ &lhs.span!).copied!.filter (s -> *s != 0)
   | shape == Some 3 and typed.is_none! =
     note plan at Code.ValueUnknown $ "this method call has no type Lattice knows, so `else` cannot tell whether it fails or is absent".to_string!
-    return ()
-  form =
-    | handler = Discharge.Handler
-    | _       = Discharge.Fallback
-  read =
-    | shape == Some 1 = Row.single $ Effect.Fails $ Ty.named "_"
-    | shape == Some 2 = Row.single Effect.Absent
-    | shape == Some 3 = Row.empty!
-    | _               = voltaic_lattice.expr_row_with lhs.as_ref! known.as_slice!
-  silent = not read.effects!.iter!.any (f -> f.is_fallible!)
-  subject =
-    | silent and typed == Some 1 = Row.single $ Effect.Fails $ Ty.named "_"
-    | silent and typed == Some 2 = Row.single Effect.Absent
-    | _                          = read
-  spoken = voltaic_lattice.escape_row_with rhs.as_ref! known.as_slice!
-  fallback =
-    | rhs.as_ref! is Expr.Return { .. } = spoken.join (&Row.single Effect.Diverges)
-    | _                                 = spoken
-  layers = (subject.effects!.iter!.filter (f -> form.removes f)).count!
-  fails  = subject.effects!.iter!.any (f -> f.error_type!.is_some!)
-  absent = subject.effects!.iter!.any (f -> f.is_fallible! and f.error_type!.is_none!)
-  | layers == 0 and handler and absent =
-    note plan at Code.HandlerWithoutError $ "this value can be absent but cannot fail, so there is no error for `else` to name".to_string!
-    return ()
-  | layers == 0                        =
-    note plan at Code.NothingToDischarge $ "this `else` has nothing to discharge: the value on its left is not known to fail or to be absent".to_string!
-    return ()
-  | layers > 1                         =
-    note plan at Code.TwoLayers $ "this value can fail in more than one way, and one `else` discharges one layer".to_string!
-    return ()
-  Some chosen = form.lowering (&subject) (&fallback) else return ()
-  picked =
-    | chosen == Lowering.UnwrapOr and not cheap rhs.as_ref! = Lowering.UnwrapOrElse
-    | _                                                     = chosen
-  held = std.mem.replace lhs.as_mut! (Expr.Unit {
-    span = at,
-  })
-  spare = std.mem.replace rhs.as_mut! (Expr.Unit {
-    span = at,
-  })
-  *e =
-    | picked is Lowering.UnwrapOr     = Expr.Dot {
-      recv = Box.new held,
-      name = Ident {
-        text = "unwrap_or".to_string!,
-        span = at,
-      },
-      args = vec spare,
-      span = at,
-    }
-    | picked is Lowering.UnwrapOrElse =
-      closure =
-        | handler = spare
-        | fails   = Expr.Lambda {
-          params = vec (Param {
+    ()
+  | _                                  =
+    form =
+      | handler = Discharge.Handler
+      | _       = Discharge.Fallback
+    read =
+      | shape == Some 1 = Row.single $ Effect.Fails $ Ty.named "_"
+      | shape == Some 2 = Row.single Effect.Absent
+      | shape == Some 3 = Row.empty!
+      | _               = voltaic_lattice.expr_row_with lhs.as_ref! known.as_slice!
+    silent = not read.effects!.iter!.any (f -> f.is_fallible!)
+    subject =
+      | silent and typed == Some 1 = Row.single $ Effect.Fails $ Ty.named "_"
+      | silent and typed == Some 2 = Row.single Effect.Absent
+      | _                          = read
+    spoken = voltaic_lattice.escape_row_with rhs.as_ref! known.as_slice!
+    fallback =
+      | rhs.as_ref! is Expr.Return { .. } = spoken.join (&Row.single Effect.Diverges)
+      | _                                 = spoken
+    layers = (subject.effects!.iter!.filter (f -> form.removes f)).count!
+    fails  = subject.effects!.iter!.any (f -> f.error_type!.is_some!)
+    absent = subject.effects!.iter!.any (f -> f.is_fallible! and f.error_type!.is_none!)
+    | layers == 0 and handler and absent =
+      note plan at Code.HandlerWithoutError $ "this value can be absent but cannot fail, so there is no error for `else` to name".to_string!
+      ()
+    | layers == 0                        =
+      note plan at Code.NothingToDischarge $ "this `else` has nothing to discharge: the value on its left is not known to fail or to be absent".to_string!
+      ()
+    | layers > 1                         =
+      note plan at Code.TwoLayers $ "this value can fail in more than one way, and one `else` discharges one layer".to_string!
+      ()
+    | _                                  =
+      | form.lowering (&subject) (&fallback) is Some chosen =
+        picked =
+          | chosen == Lowering.UnwrapOr and not cheap rhs.as_ref! = Lowering.UnwrapOrElse
+          | _                                                     = chosen
+        held = std.mem.replace lhs.as_mut! (Expr.Unit {
+          span = at,
+        })
+        spare = std.mem.replace rhs.as_mut! (Expr.Unit {
+          span = at,
+        })
+        *e =
+          | picked is Lowering.UnwrapOr     = Expr.Dot {
+            recv = Box.new held,
             name = Ident {
-              text = "_".to_string!,
+              text = "unwrap_or".to_string!,
               span = at,
             },
-            ty = None,
+            args = vec spare,
             span = at,
-          }),
-          body = Box.new spare,
-          is_move = false,
-          span = at,
-        }
-        | _       = Expr.Lambda {
-          params = Vec.new!,
-          body = Box.new spare,
-          is_move = false,
-          span = at,
-        }
-      Expr.Dot {
-        recv = Box.new held,
-        name = Ident {
-          text = "unwrap_or_else".to_string!,
-          span = at,
-        },
-        args = vec closure,
-        span = at,
-      }
-    | _                               =
-      joint =
-        | fails = BinaryOp.Catch
-        | _     = BinaryOp.Coalesce
-      Expr.Binary {
-        op = joint,
-        lhs = Box.new held,
-        rhs = Box.new spare,
-        span = at,
-      }
+          }
+          | picked is Lowering.UnwrapOrElse =
+            closure =
+              | handler = spare
+              | fails   = Expr.Lambda {
+                params = vec (Param {
+                  name = Ident {
+                    text = "_".to_string!,
+                    span = at,
+                  },
+                  ty = None,
+                  span = at,
+                }),
+                body = Box.new spare,
+                is_move = false,
+                span = at,
+              }
+              | _       = Expr.Lambda {
+                params = Vec.new!,
+                body = Box.new spare,
+                is_move = false,
+                span = at,
+              }
+            Expr.Dot {
+              recv = Box.new held,
+              name = Ident {
+                text = "unwrap_or_else".to_string!,
+                span = at,
+              },
+              args = vec closure,
+              span = at,
+            }
+          | _                               =
+            joint =
+              | fails = BinaryOp.Catch
+              | _     = BinaryOp.Coalesce
+            Expr.Binary {
+              op = joint,
+              lhs = Box.new held,
+              rhs = Box.new spare,
+              span = at,
+            }
+        ()
+      | _                                                   = ()
+      ()
+    ()
 ```
 
 `Propagation` is the propagating walk's state. `seen` collects the fallible calls met
@@ -380,41 +368,39 @@ propagate program declared =
   lift : Vec Span = Vec.new!
   | by_default =
     copy = program.clone!
-    survey = Propagation {
-      known = known.clone!,
-      methods = methods.clone!,
-      slots = slots.clone!,
-      by_default,
-      strict = true,
-      lift = Vec.new!,
-      admits = std.cell.Cell.new 0,
-      report = true,
-      seen = RefCell.new $ Vec.new!,
-      covered = RefCell.new $ Vec.new!,
-      tries = RefCell.new $ Vec.new!,
-      doubtful = RefCell.new $ Vec.new!,
-      bound = RefCell.new $ Vec.new!,
-      found = RefCell.new $ Vec.new!,
-    }
+    survey = Propagation
+      known: known.clone!
+      methods: methods.clone!
+      slots: slots.clone!
+      by_default: by_default
+      strict: true
+      lift: Vec.new!
+      admits: std.cell.Cell.new 0
+      report: true
+      seen: RefCell.new $ Vec.new!
+      covered: RefCell.new $ Vec.new!
+      tries: RefCell.new $ Vec.new!
+      doubtful: RefCell.new $ Vec.new!
+      bound: RefCell.new $ Vec.new!
+      found: RefCell.new $ Vec.new!
     walk_fns (&mut copy) $ survey
     held = survey.covered.borrow!
     lift = (survey.seen.borrow!.iter!.filter (s -> not held.contains s)).copied!.collect!
-  plan = Propagation {
-    known,
-    methods,
-    slots,
-    by_default,
-    strict = false,
-    lift,
-    admits = std.cell.Cell.new 0,
-    report = false,
-    seen = RefCell.new $ Vec.new!,
-    covered = RefCell.new $ Vec.new!,
-    tries = RefCell.new $ Vec.new!,
-    doubtful = RefCell.new $ Vec.new!,
-    bound = RefCell.new $ Vec.new!,
-    found = RefCell.new $ Vec.new!,
-  }
+  plan = Propagation
+    known: known
+    methods: methods
+    slots: slots
+    by_default: by_default
+    strict: false
+    lift: lift
+    admits: std.cell.Cell.new 0
+    report: false
+    seen: RefCell.new $ Vec.new!
+    covered: RefCell.new $ Vec.new!
+    tries: RefCell.new $ Vec.new!
+    doubtful: RefCell.new $ Vec.new!
+    bound: RefCell.new $ Vec.new!
+    found: RefCell.new $ Vec.new!
   walk_fns program $ plan
   open : Vec Unresolved = (plan.found.into_inner!.into_iter!.map (w -> refusal w.0 w.1 w.2)).collect!
   open.sort_by_key (u -> u.span)
@@ -432,17 +418,17 @@ propagated and the migrator keeps the `~` that says it does not.
 ```voltaic
 walk_fns : &mut Program -> &Propagation -> ()
 walk_fns program plan =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           =
       plan.admits.set $ fn_shape f
       cover_tails f plan
       crate.visit.rewrite_fn f (Pass.Propagate plan)
     | item is Item.Instance block =
-      mut members = block.members.iter_mut!
+      members = block.members.iter_mut!
       loop
-        Some member = members.next () else break
+        Some member = members.next! else break
         | member is ClassMember.Method f =
           plan.admits.set $ fn_shape f
           cover_tails f plan
@@ -451,39 +437,40 @@ walk_fns program plan =
 
 cover_tails : &FnDecl -> &Propagation -> ()
 cover_tails f plan =
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &clause.body is ClauseBody.Plain block  = cover_tail_block block plan
     | &clause.body is ClauseBody.Guarded rows = cover_tail_rows rows plan
     cover_local_tails clause.wheres.as_slice! plan
 
 cover_local_tails : &[Stmt] -> &Propagation -> ()
 cover_local_tails stmts plan =
-  mut it = stmts.iter!
+  it = stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | &stmt.expr is Expr.Item { item, .. } and item.as_ref! is Item.Fn decl = cover_tails decl plan
 
 cover_tail_rows : &[Guard] -> &Propagation -> ()
 cover_tail_rows rows plan =
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     cover_tail_block (&row.body) plan
 
 cover_tail_block : &Block -> &Propagation -> ()
 cover_tail_block block plan =
-  Some last = block.stmts.last! else return ()
-  cover_tail (&last.expr) plan
-  cover_returned_binding block.stmts.as_slice! plan
+  | block.stmts.last! is Some last =
+    cover_tail (&last.expr) plan
+    cover_returned_binding block.stmts.as_slice! plan
+  | _                              = ()
 
 cover_returned_binding : &[Stmt] -> &Propagation -> ()
-cover_returned_binding stmts plan =
-  | stmts.len! < 2 or not plan.strict or voltaic_lattice.legacy_reading! = return ()
-  Expr.Ident n = bare $ &stmts[stmts.len! - 1].expr else return ()
-  Expr.Binding b = &stmts[stmts.len! - 2].expr else return ()
-  Pattern.Binding name = &b.pattern else return ()
+cover_returned_binding stmts plan = 'done
+  | stmts.len! < 2 or not plan.strict or voltaic_lattice.legacy_reading! = break 'done ()
+  Expr.Ident n = bare $ &stmts[stmts.len! - 1].expr else break 'done ()
+  Expr.Binding b = &stmts[stmts.len! - 2].expr else break 'done ()
+  Pattern.Binding name = &b.pattern else break 'done ()
   | b.ty.is_none! and name.text == n.text and fallible_here (bare $ &b.value) plan = plan.covered.borrow_mut!.push $ (bare $ &b.value).span!
 
 cover_tail : &Expr -> &Propagation -> ()
@@ -496,9 +483,9 @@ cover_tail e plan =
   | tail is Expr.Block { body, .. }                 = cover_tail_block body plan
   | tail is Expr.Ladder { rows, .. }                = cover_tail_rows rows plan
   | tail is Expr.Case { arms, .. }                  =
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       cover_tail (&arm.body) plan
     ()
   | plan.strict and fallible_here tail plan         = plan.covered.borrow_mut!.push $ tail.span!
@@ -525,9 +512,9 @@ unsigned_item (Item.Fn f) = f.sig.ret.is_none! and not f.member and f.name.text 
 unsigned_item _           = false
 
 pub(crate) unarmed : &Program -> Program
-unarmed program =
+unarmed program = 'done
   mut copy = program.clone!
-  Some first = copy.items.first_mut! else return copy
+  Some first = copy.items.first_mut! else break 'done copy
   (crate.lowering.leading_mut first).push $ voltaic_ast.Trivia
     kind: voltaic_ast.TriviaKind.BlankLines
     text: voltaic_lattice.PROPAGATED.to_string!
@@ -563,9 +550,9 @@ written_shape ty =
 slots_in : &Program -> Vec (String, Vec u8)
 slots_in program =
   found : Vec (String, Vec u8) = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       shapes : Vec u8 = (f.sig.params.iter!.map (p -> p.ty.as_ref!.map_or 0 written_shape)).collect!
       | shapes.iter!.any (s -> *s != 0) = found.push (f.name.text.clone!, shapes)
@@ -573,9 +560,10 @@ slots_in program =
 
 slotted : &Propagation -> &Expr -> usize -> Vec usize
 slotted plan call count =
-  Some name = callee_name call else return Vec.new!
-  Some held = plan.slots.iter!.find (s -> s.0 == name) else return Vec.new!
-  ((0..count).filter (i -> (held.1.get (*i)).is_some_and (s -> *s != 0))).collect!
+  | callee_name call is Some name =
+    | plan.slots.iter!.find (s -> s.0 == name) is Some held = ((0..count).filter (i -> (held.1.get (*i)).is_some_and (s -> *s != 0))).collect!
+    | _                                                     = Vec.new!
+  | _                             = Vec.new!
 
 callee_name : &Expr -> Option String
 callee_name e =
@@ -593,20 +581,19 @@ pub(crate) propagate_site : &mut Expr -> &Propagation -> ()
 propagate_site e plan =
   | plan.report =
     report_site e plan
-    return ()
-  rewrite_site e plan
+    ()
+  | _           =
+    rewrite_site e plan
+    ()
 
 rewrite_site : &mut Expr -> &Propagation -> ()
 rewrite_site e plan =
   | plan.by_default and plan.lift.contains (&e.span!) and is_call_form e =
-    at = e.span!
-    held = std.mem.replace e (Expr.Unit {
-      span = at,
-    })
-    *e = Expr.Try {
-      inner = Box.new held,
-      span = at,
-    }
+    at   = e.span!
+    held = std.mem.replace e (Expr.Unit span: at)
+    *e = Expr.Try
+      inner: Box.new held
+      span: at
     ()
   | e is Expr.Binary { op, lhs, rhs, .. } and is_arith op                =
     lift lhs.as_mut! plan
@@ -618,21 +605,24 @@ rewrite_site e plan =
 lift : &mut Expr -> &Propagation -> ()
 lift operand plan =
   at = operand.span!
-  Some name = callee_name operand else return ()
-  Some hit = plan.known.iter!.position (k -> k.0 == name) else return ()
-  want =
-    | plan.known[hit].1 = 1
-    | _                 = 2
-  | plan.admits.get! != want =
-    note_not_admitted plan at
-    return ()
-  held = std.mem.replace operand (Expr.Unit {
-    span = at,
-  })
-  *operand = Expr.Try {
-    inner = Box.new held,
-    span = at,
-  }
+  | callee_name operand is Some name =
+    | plan.known.iter!.position (k -> k.0 == name) is Some hit =
+      want =
+        | plan.known[hit].1 = 1
+        | _                 = 2
+      | plan.admits.get! != want =
+        note_not_admitted plan at
+        ()
+      | _                        =
+        held = std.mem.replace operand (Expr.Unit span: at)
+        *operand = Expr.Try
+          inner: Box.new held
+          span: at
+        ()
+      ()
+    | _                                                        = ()
+    ()
+  | _                                = ()
 
 note_not_admitted : &Propagation -> Span -> ()
 note_not_admitted plan span = plan.found.borrow_mut!.push (span, Code.EffectNotAdmitted, "this call can fail or be absent, and the function around it does not return a `Result` or `Option` that can carry that".to_string!)
@@ -663,10 +653,7 @@ propagation_edits program from =
   starts.sort!
   drops : Vec (usize, usize) = (plan.tries.borrow!.iter!.map (s -> (s.0, s.1))).collect!
   drops.sort!
-  Edits {
-    marks = starts,
-    drops,
-  }
+  Edits marks: starts drops: drops
 
 surveyed : &Program -> &Path -> Propagation
 surveyed program from =
@@ -678,22 +665,21 @@ surveyed program from =
   found.known.members.extend published.members.clone!
   found.known.types.extend published.types.clone!
   found.known.fallible.extend published.fallible.clone!
-  plan = Propagation {
-    known = known_with program $ &found.known,
-    methods = methods_with $ &found.known,
-    slots = slots_in program,
-    by_default = true,
-    strict = true,
-    lift = Vec.new!,
-    admits = std.cell.Cell.new 0,
-    report = true,
-    seen = RefCell.new $ Vec.new!,
-    covered = RefCell.new $ Vec.new!,
-    tries = RefCell.new $ Vec.new!,
-    doubtful = RefCell.new $ Vec.new!,
-    bound = RefCell.new $ Vec.new!,
-    found = RefCell.new $ Vec.new!,
-  }
+  plan = Propagation
+    known: known_with program $ &found.known
+    methods: methods_with $ &found.known
+    slots: slots_in program
+    by_default: true
+    strict: true
+    lift: Vec.new!
+    admits: std.cell.Cell.new 0
+    report: true
+    seen: RefCell.new $ Vec.new!
+    covered: RefCell.new $ Vec.new!
+    tries: RefCell.new $ Vec.new!
+    doubtful: RefCell.new $ Vec.new!
+    bound: RefCell.new $ Vec.new!
+    found: RefCell.new $ Vec.new!
   walk_fns (&mut copy) $ plan
   plan
 ```
@@ -720,31 +706,32 @@ AMBIGUOUS_HELP = "write `~` before the call to keep the `Result`, or give the pa
 
 pub ambiguous : &Program -> &Path -> &str -> Vec Span
 ambiguous program from source =
-  | not opted_in program or not (source.contains ":?}" or source.contains ":#?}" or source.contains "assert" or source.contains "dbg") =
-    return Vec.new!
-  Ok fresh = voltaic_parser.parse_source source else return Vec.new!
-  plan = surveyed (&fresh) from
-  held = plan.covered.borrow!
-  lifted : Vec Span = (plan.seen.borrow!.iter!.filter (s -> not held.contains s)).copied!.collect!
-  found : Vec Span = (plan.doubtful.borrow!.iter!.filter (s -> lifted.contains s)).copied!.collect!
-  mut it = plan.bound.borrow!.clone!.into_iter ()
-  loop
-    Some entry = it.next () else break
-    | not lifted.contains (&entry.1) = ()
-    | _                              =
-      end = enclosing_end (&fresh) entry.2
-      | end > entry.2.1 and end <= source.len! and only_debugged (&source[entry.2.1..end]) entry.0.as_str! = found.push entry.1
-  found.sort!
-  found.dedup!
-  found
+  | not opted_in program or not (source.contains ":?}" or source.contains ":#?}" or source.contains "assert" or source.contains "dbg") = Vec.new!
+  | _                                                                                                                                  =
+    | voltaic_parser.parse_source source is Ok fresh =
+      plan = surveyed (&fresh) from
+      held = plan.covered.borrow!
+      lifted : Vec Span = (plan.seen.borrow!.iter!.filter (s -> not held.contains s)).copied!.collect!
+      found : Vec Span = (plan.doubtful.borrow!.iter!.filter (s -> lifted.contains s)).copied!.collect!
+      it = plan.bound.borrow!.clone!.into_iter!
+      loop
+        Some entry = it.next! else break
+        | not lifted.contains (&entry.1) = ()
+        | _                              =
+          end = enclosing_end (&fresh) entry.2
+          | end > entry.2.1 and end <= source.len! and only_debugged (&source[entry.2.1..end]) entry.0.as_str! = found.push entry.1
+      found.sort!
+      found.dedup!
+      found
+    | _                                              = Vec.new!
 
 enclosing_end : &Program -> Span -> usize
-enclosing_end program at =
-  mut it = program.items.iter!
+enclosing_end program at = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.span.0 <= at.0 and at.1 <= f.span.1 =
-      return f.span.1
+      break 'done f.span.1
   0
 
 only_debugged : &str -> &str -> bool
@@ -786,20 +773,14 @@ bare e =
 method_want : &Propagation -> &str -> u8
 method_want plan name =
   | plan.methods.iter!.find (f -> f.0 == name) is Some held =
-    | STD_FAILS.contains (&name) and held.1 != 1 or STD_ABSENT.contains (&name) and held.1 != 2 =
-      return 0
-    | held.1 == 1 or held.1 == 2                                                                =
-      return held.1
-    return 0
-  | STD_FAILS.contains (&name)                              =
-    return 1
-  | STD_ABSENT.contains (&name)                             =
-    return 2
-  | CHAIN_RESULT.contains (&name)                           =
-    return 1
-  | CHAIN_OPTION.contains (&name)                           =
-    return 2
-  0
+    | STD_FAILS.contains (&name) and held.1 != 1 or STD_ABSENT.contains (&name) and held.1 != 2 = 0
+    | held.1 == 1 or held.1 == 2                                                                = held.1
+    | _                                                                                         = 0
+  | STD_FAILS.contains (&name)                              = 1
+  | STD_ABSENT.contains (&name)                             = 2
+  | CHAIN_RESULT.contains (&name)                           = 1
+  | CHAIN_OPTION.contains (&name)                           = 2
+  | _                                                       = 0
 
 pub(crate) cover_source : &Expr -> Pass -> ()
 cover_source e step =
@@ -817,48 +798,50 @@ reads_field plan name = not plan.strict or name == "must"
 fallible_here : &Expr -> &Propagation -> bool
 fallible_here e plan =
   | plan.by_default and e is Expr.Dot { name, args, .. }                                                        =
-    | name.text == "expect" and args.len! == 1 =
-      return false
-    want = method_want plan $ name.text.as_str!
-    return want != 0 and plan.admits.get! == want
-  | e is Expr.Call { callee, .. } and callee.as_ref! is Expr.Path { text, .. } and text.starts_with "std::fs::" =
-    return plan.admits.get! == 1
+    | name.text == "expect" and args.len! == 1 = false
+    | _                                        =
+      want = method_want plan $ name.text.as_str!
+      want != 0 and plan.admits.get! == want
+  | e is Expr.Call { callee, .. } and callee.as_ref! is Expr.Path { text, .. } and text.starts_with "std::fs::" = plan.admits.get! == 1
   | e is Expr.Call { callee, .. } and callee.as_ref! is Expr.Path { text, .. }                                  =
     want = path_want plan $ text.as_str!
-    return want != 0 and plan.admits.get! == want
-  Some name = callee_name e else return false
-  Some hit = plan.known.iter!.position (k -> k.0 == name) else return false
-  want =
-    | plan.known[hit].1 = 1
-    | _                 = 2
-  plan.admits.get! == want
+    want != 0 and plan.admits.get! == want
+  | _                                                                                                           =
+    | callee_name e is Some name =
+      | plan.known.iter!.position (k -> k.0 == name) is Some hit =
+        want =
+          | plan.known[hit].1 = 1
+          | _                 = 2
+        plan.admits.get! == want
+      | _                                                        = false
+    | _                          = false
 
 path_want : &Propagation -> &str -> u8
-path_want plan text =
+path_want plan text = 'done
   | plan.known.iter!.position (k -> k.0 == text) is Some at =
-    | plan.known[at].1 =
-      return 1
-    return 2
-  segs : Vec (&str) = (text.split "::").collect!
-  | segs.len! < 2 =
-    return 0
-  head =
-    | segs[0] == "super" = "crate"
-    | _                  = segs[0]
-  last = segs[segs.len! - 1]
-  owner = segs[segs.len! - 2]
-  keys : Vec String = Vec.new!
-  keys.push $ format "@{text}"
-  | head == "crate" and segs.len! >= 3 = keys.push $ format "@crate::{owner}::{last}"
-  keys.push $ format "@{head}::{last}"
-  mut it = keys.iter!
-  loop
-    Some key = it.next () else break
-    | plan.known.iter!.position (k -> &k.0 == key) is Some at =
-      | plan.known[at].1 =
-        return 1
-      return 2
-  0
+    | plan.known[at].1 = 1
+    | _                = 2
+  | _                                                       =
+    segs : Vec (&str) = (text.split "::").collect!
+    | segs.len! < 2 = 0
+    | _             =
+      head =
+        | segs[0] == "super" = "crate"
+        | _                  = segs[0]
+      last = segs[segs.len! - 1]
+      owner = segs[segs.len! - 2]
+      keys : Vec String = Vec.new!
+      keys.push $ format "@{text}"
+      | head == "crate" and segs.len! >= 3 = keys.push $ format "@crate::{owner}::{last}"
+      keys.push $ format "@{head}::{last}"
+      it = keys.iter!
+      loop
+        Some key = it.next! else break
+        | plan.known.iter!.position (k -> &k.0 == key) is Some at =
+          | plan.known[at].1 =
+            break 'done 1
+          break 'done 2
+      0
 
 report_site : &Expr -> &Propagation -> ()
 report_site e plan =
@@ -880,15 +863,15 @@ report_site e plan =
     | &b.pattern is Pattern.Binding name and fallible_here (bare $ &b.value) plan = plan.bound.borrow_mut!.push (name.text.clone!, (bare $ &b.value).span!, b.span)
   | plan.strict and e is Expr.MacroCall { name, args, .. }                             =
     | not FORMAT_MACROS.contains (&name.as_str!) =
-      mut it = args.iter!
+      it = args.iter!
       loop
-        Some arg = it.next () else break
+        Some arg = it.next! else break
         | fallible_here (bare arg) plan = plan.doubtful.borrow_mut!.push $ (bare arg).span!
   | e is Expr.Call { callee, args, .. }                                                =
     held.push $ bare $ callee.as_ref!
-    mut it = (slotted plan e $ args.len!).into_iter ()
+    it = (slotted plan e $ args.len!).into_iter!
     loop
-      Some at = it.next () else break
+      Some at = it.next! else break
       held.push $ bare $ &args[at]
   | e is Expr.Binary { op, lhs, rhs, .. }                                              =
     | *op == BinaryOp.Else or *op == BinaryOp.Coalesce or *op == BinaryOp.Catch   = held.push $ bare $ lhs.as_ref!
@@ -897,9 +880,9 @@ report_site e plan =
       held.push $ bare $ rhs.as_ref!
     | _                                                                           = ()
   | _                                                                                  = ()
-  mut it = held.into_iter ()
+  it = held.into_iter!
   loop
-    Some child = it.next () else break
+    Some child = it.next! else break
     | fallible_here child plan = plan.covered.borrow_mut!.push $ child.span!
 
 is_call_form : &Expr -> bool

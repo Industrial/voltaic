@@ -42,25 +42,24 @@ construction_site e found =
   | e is Expr.Record { .. } = found.borrow_mut!.push e.clone!
 
 record_rewrite : &Path -> &str -> Result Rewritten Refusal
-record_rewrite path text =
-  Ok parsed = voltaic_parser.parse_source_accepting_self text else return Err (Refusal
+record_rewrite path text = 'done
+  Ok parsed = voltaic_parser.parse_source_accepting_self text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so its constructions cannot be found".to_string!)
   program = parsed
   found : RefCell (Vec Expr) = RefCell.new $ Vec.new!
   rewrite_program (&mut program) (Pass.Constructions $ &found)
   braced : Vec Expr = (found.into_inner!.into_iter!.filter (e -> is_braced text e)).collect!
-  mut it = braced.iter!
+  it = braced.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     | value_update e is Some at =
-      return Err (Refusal
+      break 'done Err (Refusal
         line: Some $ relabel_line_of text at
         reason: "manual: `p {{ x = 99 }}` updates a value whose type the source does not name; write `Point x: 99 ...p`, or `r = p` and then `r.x = 99`".to_string!)
   laid = relabelled_all text braced.as_slice! false
-  | laid == text or relabel_same path text laid =
-    return Ok (Rewritten text: laid renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Ok (Rewritten
+  | laid == text or relabel_same path text laid = Ok (Rewritten text: laid renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _                                           = Ok (Rewritten
     text: relabelled_all text braced.as_slice! true
     renames: Vec.new!
     dropped: Vec.new!
@@ -69,9 +68,9 @@ record_rewrite path text =
 relabelled_all : &str -> &[Expr] -> bool -> String
 relabelled_all text braced compact =
   edits : Vec (Span, String) = Vec.new!
-  mut it = braced.iter!
+  it = braced.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     span = e.span!
     | braced.iter!.any (other -> relabel_encloses other.span! span) = ()
     | relabelled text e braced compact is Some done                 = edits.push done
@@ -138,24 +137,24 @@ relabelled : &str -> &Expr -> &[Expr] -> bool -> Option (Span, String)
 relabelled text e all compact =
   span  = e.span!
   whole = text.get (span.0..span.1)
-  | whole.contains "--" =
-    return None
-  borrow = borrow_before $ &text[0..span.0]
-  from   = span.0 - borrow.len!
-  opened = (text[0..from].rfind '\n').map_or 0 (at -> at + 1)
-  before = text.get (opened..from)
-  ahead  = (text[span.1..text.len!].split '\n').next!.unwrap_or ""
-  lead   = before.trim!
-  rest   = ahead.trim!
-  indent = before.len! - before.trim_start!.len!
-  | borrow.is_empty! and rest.is_empty! and (lead.is_empty! or relabel_binds lead or lead == "return") =
-    return (~laid_out text e all compact indent $ before.len!).map (done -> (span, done))
-  line         = relabel_one_line text e all
-  one          = format "{borrow}{line}"
-  bare         = bare_at text from span.1
-  taken : Span = (from, span.1)
-  | bare = Some (taken, one)
-  | _    = Some (taken, format "({one})")
+  | whole.contains "--" = None
+  | _                   =
+    borrow = borrow_before $ &text[0..span.0]
+    from   = span.0 - borrow.len!
+    opened = (text[0..from].rfind '\n').map_or 0 (at -> at + 1)
+    before = text.get (opened..from)
+    ahead  = (text[span.1..text.len!].split '\n').next!.unwrap_or ""
+    lead   = before.trim!
+    rest   = ahead.trim!
+    indent = before.len! - before.trim_start!.len!
+    | borrow.is_empty! and rest.is_empty! and (lead.is_empty! or relabel_binds lead or lead == "return") = (~laid_out text e all compact indent $ before.len!).map (done -> (span, done))
+    | _                                                                                                  =
+      line         = relabel_one_line text e all
+      one          = format "{borrow}{line}"
+      bare         = bare_at text from span.1
+      taken : Span = (from, span.1)
+      | bare = Some (taken, one)
+      | _    = Some (taken, format "({one})")
 
 bare_at : &str -> usize -> usize -> bool
 bare_at text from to =
@@ -199,51 +198,50 @@ laid_out text e all compact indent column =
   one  = ~relabel_one_line text e all
   flat = one.as_ref!.is_some_and (line -> not line.contains '\n')
   fits = one.as_ref!.is_some_and (line -> column + line.len! <= 100)
-  | flat and (compact or fits and relabel_operands e) =
-    return one
-  relabel_block text e all compact indent
+  | flat and (compact or fits and relabel_operands e) = one
+  | _                                                 = relabel_block text e all compact indent
 
 relabel_one_line : &str -> &Expr -> &[Expr] -> Option String
-relabel_one_line text e all =
+relabel_one_line text e all = 'done
   Expr::Record {
     head,
     fields,
     base,
     ..
-  } = e else return None
+  } = e else break 'done None
   mut out = text[head.span!.0..head.span!.1].to_string!
-  mut it = fields.iter!
+  it = fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     | redundant field =
-      return None
+      break 'done None
     shown = field_text text field all
     | shown.contains '\n' =
-      return None
+      break 'done None
     out.push_str (&format " {field.name.text}: {(operand_text field shown)}")
   | base.as_deref! is Some spread =
     shown = relabel_spliced text spread.span! all
     | shown.contains '\n' =
-      return None
+      break 'done None
     out.push_str (&format " ...{(relabel_bracketed spread shown)}")
   Some out
 
 relabel_block : &str -> &Expr -> &[Expr] -> bool -> usize -> Option String
-relabel_block text e all compact indent =
+relabel_block text e all compact indent = 'done
   Expr::Record {
     head,
     fields,
     base,
     ..
-  } = e else return None
+  } = e else break 'done None
   inner   = indent + 2
   pad     = " ".repeat inner
   mut out = text[head.span!.0..head.span!.1].to_string!
-  mut it = fields.iter!
+  it = fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     | redundant field =
-      return None
+      break 'done None
     label = format "{field.name.text}: "
     below = field.value.as_ref!.is_some_and (held -> on_own_line text (held.span!.0))
     value =
@@ -281,12 +279,12 @@ redundant field =
   | _                                       = false
 
 relabel_operands : &Expr -> bool
-relabel_operands e =
+relabel_operands e = 'done
   Expr::Record {
     fields,
     base,
     ..
-  } = e else return false
+  } = e else break 'done false
   fields.iter!.all (field -> field.value.as_ref!.is_none_or (held -> relabel_operand held or held is Expr.Record { .. } and relabel_operands held)) and base.as_deref!.is_none_or relabel_operand
 
 operand_text : &FieldInit -> String -> String
@@ -318,9 +316,9 @@ line from one.
 relabel_spliced : &str -> Span -> &[Expr] -> Option String
 relabel_spliced text span all =
   edits : Vec (Span, String) = Vec.new!
-  mut it = all.iter!
+  it = all.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     at = e.span!
     | not relabel_encloses span at or all.iter!.any (other -> relabel_encloses span other.span! and relabel_encloses other.span! at) = ()
     | _                                                                                                                              =
@@ -335,15 +333,15 @@ relabel_spliced text span all =
   Some $ relabel_applied (text.get (span.0..span.1)) edits
 
 moved : &str -> Span -> &[Expr] -> usize -> Option String
-moved text span all inner =
+moved text span all inner = 'done
   shown   = relabel_spliced text span all
   opened  = (text[0..span.0].rfind '\n').map_or 0 (at -> at + 1)
   line    = text.get (opened..span.0)
   was     = line.len! - line.trim_start!.len!
   mut out = Vec.new!
-  mut it = (shown.split '\n').enumerate!
+  it = (shown.split '\n').enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0 == 0  =
       out.push pair.1.to_string!
       ()
@@ -354,7 +352,7 @@ moved text span all inner =
     | _            =
       cut = was - inner
       | not (pair.1.get (0..cut)).is_some_and (lead -> lead.trim!.is_empty!) =
-        return None
+        break 'done None
       out.push pair.1[cut..pair.1.len!].to_string!
   Some $ out.join "\n"
 
@@ -371,9 +369,9 @@ relabel_applied text edits =
   sorted = edits
   sorted.sort_by_key (edit -> std.cmp.Reverse edit.0.0)
   out = text.to_string!
-  mut it = sorted.into_iter ()
+  it = sorted.into_iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     out.replace_range (edit.0.0..edit.0.1) edit.1.as_str!
   out
 

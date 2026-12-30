@@ -22,8 +22,6 @@ base indices its units take in the importing file, the dimensions it declares an
 imported from it. `UnitHomes` is all of them, with the seeds the parser starts from.
 
 ```voltaic
-@!voltaic::propagate
-
 import voltaic_ast.{Dimension, Item, Power, Program, Span, Visibility}
 import voltaic_diag.Code
 
@@ -63,36 +61,36 @@ encode dimension below =
   shown.join " "
 
 decode : &str -> usize -> Option Dimension
-decode text offset =
-  mut powers : Vec Power = Vec.new!
-  mut it = text.split_whitespace!
+decode text offset = 'done
+  powers : Vec Power = Vec.new!
+  it = text.split_whitespace!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     parts : Vec (&str) = (word.split ':').collect!
     | parts.len! != 3 =
-      return None
+      break 'done None
     base : Result usize std.num.ParseIntError   = parts[0].parse!
     exponent : Result i32 std.num.ParseIntError = parts[2].parse!
-    Ok at = base else return None
-    Ok raised = exponent else return None
+    Ok at = base else break 'done None
+    Ok raised = exponent else break 'done None
     powers.push (Power base: (at + offset) name: parts[1].to_string! exponent: raised)
   Some $ Dimension powers: powers
 
 pub unit_lines : &Program -> &std.path.Path -> String
 unit_lines program from =
   homes = unit_homes from $ (import_paths program).as_slice!
-  own_lines program $ &homes
+  own_lines program $ homes
 
 own_lines : &Program -> &UnitHomes -> String
 own_lines program homes =
   out = String.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.UnitDecl decl and decl.visibility != Visibility.Private and homes.is_local (&decl.dimension) = out.push_str (&format "|: unit {decl.name.text} {(encode (&decl.dimension) homes.local)}\n")
-  mut each = program.units.iter!
+  each = program.units.iter!
   loop
-    Some dimension = each.next () else break
+    Some dimension = each.next! else break
     | homes.is_local dimension = out.push_str (&format "|: dimension {(encode dimension homes.local)}\n")
   out
 ```
@@ -105,27 +103,27 @@ same from a file's text, which is what the parser needs before there is a progra
 pub(crate) import_paths : &Program -> Vec (String, Span)
 import_paths program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl =
-      mut each = (listed $ &decl.path).into_iter ()
+      each = (listed $ &decl.path).into_iter!
       loop
-        Some one = each.next () else break
+        Some one = each.next! else break
         found.push (one, decl.span)
   found
 
 import_lines : &str -> Vec (String, Span)
 import_lines text =
   found = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     bare = (line.strip_prefix "pub ").unwrap_or line
     | bare.strip_prefix "import " is Some rest =
-      mut each = (listed rest).into_iter ()
+      each = (listed rest).into_iter!
       loop
-        Some one = each.next () else break
+        Some one = each.next! else break
         found.push (one, (0, 0))
   found
 
@@ -135,12 +133,12 @@ listed written =
   | path.split_once '{' is Some open =
     head  = open.0.trim_end_matches "::"
     inner = open.1.trim_end!.trim_end_matches '}'
-    return ((inner.split ',').filter_map (n -> leaf head n)).collect!
-  (leaf "" $ &path).into_iter!.collect!
+    ((inner.split ',').filter_map (n -> leaf head n)).collect!
+  | _                                = (leaf "" $ &path).into_iter!.collect!
 
 leaf : &str -> &str -> Option String
 leaf head written =
-  name = (written.split " as ").next!? .trim!
+  name = (written.split " as ").next!.trim!
   | name.is_empty! or name == "*" = None
   | head.is_empty!                = Some name.to_string!
   | _                             = Some $ format "{head}::{name}"
@@ -158,31 +156,32 @@ pub unit_homes : &std.path.Path -> &[(String, Span)] -> UnitHomes
 unit_homes from paths =
   mut found = UnitHomes.default!
   modules : Vec (String, Span) = Vec.new!
-  mut it = paths.iter!
+  it = paths.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0.rsplit_once "::" is Some split and not modules.iter!.any (m -> m.0 == split.0) = modules.push (split.0.to_string!, pair.1)
-  mut each = modules.into_iter ()
+  each = modules.into_iter!
   loop
-    Some module_at = each.next () else break
+    Some module_at = each.next! else break
     mut named : Vec String = Vec.new!
-    mut every = paths.iter!
+    every = paths.iter!
     loop
-      Some pair = every.next () else break
+      Some pair = every.next! else break
       | pair.0.rsplit_once "::" is Some split and split.0 == module_at.0 = named.push split.1.to_string!
     | crate.resolve.home_sidecar from (&module_at.0) is Some sidecar =
       text = published_units $ &sidecar
-      read_home (&mut found) (&text) module_at named.as_slice!
+      read_home found (&text) module_at named.as_slice!
   found
 
 published_units : &std.path.PathBuf -> String
 published_units sidecar =
-  | (std.fs.read_to_string sidecar).ok! is Some text and text.contains "\n|: unit " =
-    return text
-  source = sidecar.with_extension ""
-  Ok raw = std.fs.read_to_string (&source) else return String.new!
-  Ok program = voltaic_parser.parse_source (&crate.literate.voltaic_text (&source) raw) else return String.new!
-  own_lines (&program) $ &UnitHomes.default!
+  | (std.fs.read_to_string sidecar).ok! is Some text and text.contains "\n|: unit " = text
+  | _                                                                               =
+    source = sidecar.with_extension ""
+    | std.fs.read_to_string (&source) is Ok raw =
+      | voltaic_parser.parse_source (&crate.literate.voltaic_text (&source) raw) is Ok program = own_lines (&program) $ &UnitHomes.default!
+      | _                                                                                      = String.new!
+    | _                                         = String.new!
 
 read_home : &mut UnitHomes -> &str -> (String, Span) -> &[String] -> ()
 read_home found text module_at named =
@@ -194,30 +193,31 @@ read_home found text module_at named =
     next: offset
     declared: Vec.new!
     units: Vec.new!
-  mut seeds : Vec (String, Dimension) = Vec.new!
-  mut it = text.lines!
+  seeds : Vec (String, Dimension) = Vec.new!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.strip_prefix "|: unit " is Some rest and rest.split_once ' ' is Some pair and decode pair.1 offset is Some dimension =
-      widen (&mut home) $ &dimension
+      widen home $ &dimension
       | named.iter!.any (n -> n == pair.0) =
         home.units.push pair.0.to_string!
         seeds.push (pair.0.to_string!, dimension)
     | line.strip_prefix "|: dimension " is Some rest and decode rest offset is Some dimension                                   =
-      widen (&mut home) $ &dimension
+      widen home $ &dimension
       home.declared.push dimension
     | _                                                                                                                         = ()
-  | seeds.is_empty! =
-    return ()
-  found.local = home.next
-  found.seeds.extend seeds
-  found.homes.push home
+  | seeds.is_empty! = ()
+  | _               =
+    found.local = home.next
+    found.seeds.extend seeds
+    found.homes.push home
+    ()
 
 widen : &mut UnitHome -> &Dimension -> ()
 widen home dimension =
-  mut it = dimension.powers.iter!
+  it = dimension.powers.iter!
   loop
-    Some power = it.next () else break
+    Some power = it.next! else break
     home.next = home.next.max $ power.base + 1
 ```
 
@@ -236,27 +236,27 @@ pub(crate) settle_units : &mut Program -> &std.path.Path -> (UnitHomes, Vec Unre
 settle_units program from =
   homes = unit_homes from $ (import_paths program).as_slice!
   refused : Vec Unresolved = Vec.new!
-  | homes.homes.is_empty! =
-    return (homes, refused)
-  mut it = program.units.iter!
-  loop
-    Some dimension = it.next () else break
-    | not homes.is_local dimension and not homes.homes.iter!.any (h -> h.declared.contains dimension) = refused.push (undeclared (&homes) dimension)
-  | not refused.is_empty! =
-    return (homes, refused)
-  used = program.units.clone!
-  mut each = homes.homes.iter!
-  loop
-    Some home = each.next () else break
-    mut every = home.declared.iter!
+  | homes.homes.is_empty! = (homes, refused)
+  | _                     =
+    it = program.units.iter!
     loop
-      Some dimension = every.next () else break
-      | not program.units.contains dimension = program.units.push dimension.clone!
-  mut walk = program.items.iter_mut!
-  loop
-    Some item = walk.next () else break
-    | item is Item.Import decl = retarget decl (&homes) used.as_slice!
-  (homes, refused)
+      Some dimension = it.next! else break
+      | not homes.is_local dimension and not homes.homes.iter!.any (h -> h.declared.contains dimension) = refused.push (undeclared homes dimension)
+    | not refused.is_empty! = (homes, refused)
+    | _                     =
+      used = program.units.clone!
+      each = homes.homes.iter!
+      loop
+        Some home = each.next! else break
+        every = home.declared.iter!
+        loop
+          Some dimension = every.next! else break
+          | not program.units.contains dimension = program.units.push dimension.clone!
+      walk = program.items.iter_mut!
+      loop
+        Some item = walk.next! else break
+        | item is Item.Import decl = retarget decl homes used.as_slice!
+      (homes, refused)
 
 pub(crate) strip_units : &mut Program -> &UnitHomes -> ()
 strip_units program homes =
@@ -278,17 +278,19 @@ undeclared homes dimension =
 retarget : &mut voltaic_ast.ImportDecl -> &UnitHomes -> &[Dimension] -> ()
 retarget decl homes used =
   paths = listed $ &decl.path
-  Some home = homes.homes.iter!.find (h -> paths.iter!.any (p -> (p.rsplit_once "::").is_some_and (s -> s.0 == h.origin and h.units.iter!.any (u -> u == s.1)))) else return ()
-  mut names : Vec String = Vec.new!
-  mut it = paths.iter!
-  loop
-    Some path = it.next () else break
-    | path.rsplit_once "::" is Some split and not home.units.iter!.any (u -> u == split.1) = names.push split.1.to_string!
-  mut each = used.iter!
-  loop
-    Some dimension = each.next () else break
-    | home.holds dimension and not names.contains (&dimension.rust_name!) = names.push dimension.rust_name!
-  decl.path =
-    | names.len! == 1 = format "{home.origin}::{names[0]}"
-    | _               = format "{home.origin}::{{{(names.join ", ")}}}"
+  | homes.homes.iter!.find (h -> paths.iter!.any (p -> (p.rsplit_once "::").is_some_and (s -> s.0 == h.origin and h.units.iter!.any (u -> u == s.1)))) is Some home =
+    names : Vec String = Vec.new!
+    it = paths.iter!
+    loop
+      Some path = it.next! else break
+      | path.rsplit_once "::" is Some split and not home.units.iter!.any (u -> u == split.1) = names.push split.1.to_string!
+    each = used.iter!
+    loop
+      Some dimension = each.next! else break
+      | home.holds dimension and not names.contains (&dimension.rust_name!) = names.push dimension.rust_name!
+    decl.path =
+      | names.len! == 1 = format "{home.origin}::{names[0]}"
+      | _               = format "{home.origin}::{{{(names.join ", ")}}}"
+    ()
+  | _                                                                                                                                                               = ()
 ```

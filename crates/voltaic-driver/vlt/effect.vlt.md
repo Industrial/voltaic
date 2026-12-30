@@ -57,40 +57,40 @@ value, which is refused.
 ```voltaic
 pub(crate) thread : &mut Program -> &Capabilities -> Vec Unresolved
 thread program found =
-  | found.operations.is_empty! and found.handlers.is_empty! =
-    return Vec.new!
-  plan = Plan
-    found: found.clone!
-    own: RefCell.new $ Vec.new!
-    context: RefCell.new $ String.new!
-    unique: RefCell.new $ Vec.new!
-    claimed: RefCell.new $ Vec.new!
-    open: RefCell.new $ handler_problems found
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    | item is Item.Fn f =
-      *plan.own.borrow_mut! = own_of f found
-      *plan.context.borrow_mut! = f.name.text.clone!
-      crate.visit.rewrite_fn f (Pass.Effect $ &plan)
-    | _                 =
-      *plan.own.borrow_mut! = Vec.new!
-      *plan.context.borrow_mut! = String.new!
-      crate.visit.rewrite_item item (Pass.Effect $ &plan)
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    | item is Item.Fn f =
-      needs = own_of f found
-      takes f needs.as_slice! found
-  claimed = plan.claimed.into_inner!
-  open    = plan.open.into_inner!
-  mut it = found.reaches.iter!
-  loop
-    Some reach = it.next () else break
-    | not claimed.contains (&reach.span) = open.push (value_use reach)
-  open.sort_by_key (u -> u.span)
-  open
+  | found.operations.is_empty! and found.handlers.is_empty! = Vec.new!
+  | _                                                       =
+    plan = Plan
+      found: found.clone!
+      own: RefCell.new $ Vec.new!
+      context: RefCell.new $ String.new!
+      unique: RefCell.new $ Vec.new!
+      claimed: RefCell.new $ Vec.new!
+      open: RefCell.new $ handler_problems found
+    it = program.items.iter_mut!
+    loop
+      Some item = it.next! else break
+      | item is Item.Fn f =
+        *plan.own.borrow_mut! = own_of f found
+        *plan.context.borrow_mut! = f.name.text.clone!
+        crate.visit.rewrite_fn f (Pass.Effect $ &plan)
+      | _                 =
+        *plan.own.borrow_mut! = Vec.new!
+        *plan.context.borrow_mut! = String.new!
+        crate.visit.rewrite_item item (Pass.Effect $ &plan)
+    it = program.items.iter_mut!
+    loop
+      Some item = it.next! else break
+      | item is Item.Fn f =
+        needs = own_of f found
+        takes f needs.as_slice! found
+    claimed = plan.claimed.into_inner!
+    open    = plan.open.into_inner!
+    it = found.reaches.iter!
+    loop
+      Some reach = it.next! else break
+      | not claimed.contains (&reach.span) = open.push (value_use reach)
+    open.sort_by_key (u -> u.span)
+    open
 ```
 
 `own_of` lists the effects a function needs, `capability_name` names the parameter that
@@ -105,9 +105,9 @@ own_of f found =
 pub capability_name : &str -> String
 capability_name effect =
   out = String.from "__vlt_"
-  mut it = effect.chars!.enumerate!
+  it = effect.chars!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1.is_uppercase! and pair.0 > 0 = out.push '_'
     out.extend pair.1.to_lowercase!
   out
@@ -120,9 +120,9 @@ handler_name found at =
 takes : &mut FnDecl -> &[String] -> &Capabilities -> ()
 takes f needs found =
   at = f.name.span
-  mut it = needs.iter!
+  it = needs.iter!
   loop
-    Some effect = it.next () else break
+    Some effect = it.next! else break
     named = capability_name effect
     mark =
       | found.unique effect = "&mut "
@@ -131,9 +131,9 @@ takes f needs found =
       name: Ident text: named.clone! span: at
       ty: Some $ TypeExpr text: (format "{mark}impl {effect}") span: at
       span: at)
-    mut each = f.clauses.iter_mut!
+    each = f.clauses.iter_mut!
     loop
-      Some clause = each.next () else break
+      Some clause = each.next! else break
       clause.patterns.push (Pattern.Binding $ Ident text: named.clone! span: at)
 ```
 
@@ -144,58 +144,74 @@ binds each handler value at the top of the block.
 
 ```voltaic
 pub(crate) effect_site : &mut Expr -> &Plan -> ()
-effect_site e plan =
+effect_site e plan = 'done
   | e is Expr.Block { body, .. } and body.handler!.is_some! =
     close body plan
-    return ()
-  Expr::Call {
-    callee,
-    args,
-    span,
-    ..
-  } = e else return ()
-  Expr.Ident name = callee.as_ref! else return ()
-  Some reach = plan.found.reach_at name.span else return ()
-  called = name.clone!
-  at     = *span
-  plan.claimed.borrow_mut!.push reach.span
-  mut supplied = Vec.new!
-  mut it = reach.effects.iter!
-  loop
-    Some pair = it.next () else break
-    Some supply = supply_of plan (&pair.0) pair.1 $ &called else return ()
-    supplied.push supply
-  | plan.found.operation (&called.text) is Some op =
-    Some supply = supplied.first! else return ()
-    | plan.found.unique (&op.effect) and supply.access == Access.Local and &supply.binder is Some binder = plan.unique.borrow_mut!.push (*binder)
-    kept =
-      | args.as_slice! is [Expr.Unit { .. }] = Vec.new!
-      | _                                    = args.clone!
-    *e = Expr.Dot
-      recv: Box.new $ named_expr (&supply.name) called.span
-      name: called
-      args: kept
-      span: at
-    return ()
-
-  | args.as_slice! is [Expr.Unit { .. }] = args.clear!
-  mut it = supplied.iter!
-  loop
-    Some supply = it.next () else break
-    args.push (passed plan supply called.span)
+    ()
+  | _                                                       =
+    Expr::Call {
+      callee,
+      args,
+      span,
+      ..
+    } = e else break 'done ()
+    | callee.as_ref! is Expr.Ident name =
+      | plan.found.reach_at name.span is Some reach =
+        called = name.clone!
+        at     = *span
+        plan.claimed.borrow_mut!.push reach.span
+        mut supplied = Vec.new!
+        it = reach.effects.iter!
+        loop
+          Some pair = it.next! else break
+          Some supply = supply_of plan (&pair.0) pair.1 $ &called else break 'done ()
+          supplied.push supply
+        | plan.found.operation (&called.text) is Some op =
+          | supplied.first! is Some supply =
+            | plan.found.unique (&op.effect) and supply.access == Access.Local and &supply.binder is Some binder = plan.unique.borrow_mut!.push (*binder)
+            kept =
+              | args.as_slice! is [Expr.Unit { .. }] = Vec.new!
+              | _                                    = args.clone!
+            *e = Expr.Dot
+              recv: Box.new $ named_expr (&supply.name) called.span
+              name: called
+              args: kept
+              span: at
+            ()
+          | _                              = ()
+        | _                                              =
+          | args.as_slice! is [Expr.Unit { .. }] = args.clear!
+          it1 = supplied.iter!
+          loop
+            Some supply = it1.next! else break
+            args.push (passed plan supply called.span)
+          ()
+        ()
+      | _                                           = ()
+      ()
+    | _                                 = ()
+    ()
 
 close : &mut Block -> &Plan -> ()
 close body plan =
-  Some bound = body.handler! else return ()
-  Pattern.Binding binder = &bound.pattern else return ()
-  at = binder.span
-  | (plan.found.handler_at at).is_some_and (h -> h.place.is_some!) =
-    _ = body.stmts.remove 0
-    return ()
-  unique = plan.unique.borrow!.contains (&at)
-  Expr.Binding held = &mut body.stmts[0].expr else return ()
-  held.pattern = Pattern.Binding $ Ident text: (handler_name (&plan.found) at) span: at
-  held.is_mut = unique
+  | body.handler! is Some bound =
+    | &bound.pattern is Pattern.Binding binder =
+      at = binder.span
+      | (plan.found.handler_at at).is_some_and (h -> h.place.is_some!) =
+        _ = body.stmts.remove 0
+        ()
+      | _                                                              =
+        unique = plan.unique.borrow!.contains (&at)
+        | &mut body.stmts[0].expr is Expr.Binding held =
+          held.pattern = Pattern.Binding $ Ident text: (handler_name (&plan.found) at) span: at
+          held.is_mut = unique
+          ()
+        | _                                            = ()
+        ()
+      ()
+    | _                                        = ()
+    ()
+  | _                           = ()
 ```
 
 `supply_of` finds the capability for one effect at one call: the innermost enclosing
@@ -215,16 +231,16 @@ supply_of plan effect supplier called =
     name =
       | &place is Some held = held.clone!
       | _                   = handler_name (&plan.found) binder
-    return Some (Supply effect: effect.to_string! access: access name: name binder: (Some binder))
-
-  | plan.own.borrow!.iter!.any (o -> o == effect) =
-    return Some (Supply
+    Some (Supply effect: effect.to_string! access: access name: name binder: (Some binder))
+  | _                       =
+    | plan.own.borrow!.iter!.any (o -> o == effect) = Some (Supply
       effect: effect.to_string!
       access: Access.Parameter
       name: capability_name effect
       binder: None)
-  plan.open.borrow_mut!.push (unhandled plan effect called)
-  None
+    | _                                             =
+      plan.open.borrow_mut!.push (unhandled plan effect called)
+      None
 
 passed : &Plan -> &Supply -> Span -> Expr
 passed plan supply at =
@@ -258,9 +274,9 @@ operation used as a value.
 handler_problems : &Capabilities -> Vec Unresolved
 handler_problems found =
   open = Vec.new!
-  mut it = found.handlers.iter!
+  it = found.handlers.iter!
   loop
-    Some h = it.next () else break
+    Some h = it.next! else break
     | &h.handled is None                               = open.push (Unresolved
       name: "a handler supplies the effects its type has instances of, so Lattice must know the type: write the handler as a value whose type it can tell, such as a constructor, a record, or a local bound with a written type (#135).".to_string!
       shown: "Lattice cannot tell the type of this handler".to_string!

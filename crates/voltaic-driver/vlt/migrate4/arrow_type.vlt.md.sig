@@ -8,7 +8,7 @@ signature_like : &str -> bool @ line shared
 boundary : &[char] -> usize -> bool @ chars shared, at shared
 rust_type_at : &[char] -> usize -> Option<Found> ! none + mut depth + mut end + mut i + mut piece + mut ret + diverge @ chars shared, at owned
 bracket_close : &[char] -> usize -> usize ! mut depth + mut i + diverge @ chars shared, open shared
-result_end : &[char] -> usize -> usize ! mut depth + mut end + mut i + diverge @ chars owned, from owned
+result_end : &[char] -> usize -> usize ! mut depth + mut end + mut i + diverge @ chars shared, from shared
 trimmed_end : &[char] -> usize -> usize -> usize ! mut end + diverge @ chars shared, from shared, at shared
 top_level_split : &str -> char -> Vec<String> ! mut depth + mut piece @ text shared, separator shared
 in_spine : &[char] -> usize -> usize -> bool ! mut depth + mut i + diverge @ chars shared, start shared, end shared
@@ -20,4 +20,4 @@ Found.end field
 Found.family field
 Found.args field
 Found.ret field
-hash vh1:b58c36a2e7be5ef37448efc743d8bc267ff1c4a409fd4d382855c56a7eef84f2 ARROW_TYPE
+hash vh1:a768ae11d366858cf9976fc6f51211288bd071344a90e0d8044d7bc96f9c5673 ARROW_TYPE

@@ -18,25 +18,26 @@ hash_help hole = format "write `{{{hole}}}` for the hole; if the `\#` is meant, 
 
 pub(crate) hash_sites : &str -> Vec (Span, String)
 hash_sites source =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
-  found = Vec.new!
-  mut it = tokens.iter!
-  loop
-    Some token = it.next () else break
-    | &token.kind is TokenKind::Str { parts, .. } =
-      mut at = 1
-      loop
-        | not (at < parts.len!) =
-          break
-        at += 1
-        | &parts[at - 2] is StrPart.Text text and &parts[at - 1] is StrPart::Interp { tokens = inner, .. } =
-          | not text.ends_with '#' = ()
-          | _                      =
-            hole =
-              | inner.is_empty! = "x".to_string!
-              | _               = source[inner[0].span.0..inner[inner.len! - 1].span.1].to_string!
-            found.push (token.span, hole)
-  found
+  | voltaic_lexer.lex source is Ok tokens =
+    found = Vec.new!
+    it = tokens.iter!
+    loop
+      Some token = it.next! else break
+      | &token.kind is TokenKind.Str { parts, .. } =
+        mut at = 1
+        loop
+          | not (at < parts.len!) =
+            break
+          at += 1
+          | &parts[at - 2] is StrPart.Text text and &parts[at - 1] is StrPart.Interp { tokens = inner, .. } =
+            | not text.ends_with '#' = ()
+            | _                      =
+              hole =
+                | inner.is_empty! = "x".to_string!
+                | _               = source[inner[0].span.0..inner[inner.len! - 1].span.1].to_string!
+              found.push (token.span, hole)
+    found
+  | _                                     = Vec.new!
 
 test "a Voltaic 2 hole is found"
   assert_eq (hash_sites "main = print \"a #{{n}}\"\n").len! 1

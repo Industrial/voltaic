@@ -92,8 +92,8 @@ pub(crate) PROPAGATE_HELP : &str
 PROPAGATE_HELP = "from 4.0 a fallible call passes its error up in every file, so `@!voltaic::propagate` says nothing: `voltaic migrate --only propagate_default` deletes it, and `~` before a call keeps its `Result` as a value"
 
 supplied_questions : &Program -> &Path -> &str -> Vec Span
-supplied_questions program path source =
-  | voltaic_parser.parse_source_accepting_self source is Ok written and crate.discharge.unsigned_free (&written) = return Vec.new!
+supplied_questions program path source = 'done
+  | voltaic_parser.parse_source_accepting_self source is Ok written and crate.discharge.unsigned_free (&written) = break 'done Vec.new!
   edits = crate.discharge.propagation_edits program path
   (edits.drops.into_iter!.filter_map (s -> question_at source s)).collect!
 
@@ -105,12 +105,12 @@ question_at source site =
 propagate_attributes : &Program -> Vec Span
 propagate_attributes program =
   found : Vec Span = Vec.new!
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some item = items.next () else break
-    mut it = (voltaic_ast.leading item).iter!
+    Some item = items.next! else break
+    it = (voltaic_ast.leading item).iter!
     loop
-      Some t = it.next () else break
+      Some t = it.next! else break
       | (t.kind == TriviaKind.Attribute or t.kind == TriviaKind.InnerAttribute) and t.text.trim! == "voltaic::propagate" = found.push t.span
   found
 ```
@@ -195,9 +195,10 @@ test "each lint gets its own spellings"
 
 pub(crate) comment_pragma_sites : &str -> Vec (Span, Lint)
 comment_pragma_sites source =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
+  | voltaic_lexer.lex source is Ok tokens =
 
-  ((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter_map (trivium -> (comment_pragma trivium).map (lint -> (trivium.span, lint)))).collect!
+    ((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter_map (trivium -> (comment_pragma trivium).map (lint -> (trivium.span, lint)))).collect!
+  | _                                     = Vec.new!
 
 pub(crate) line_of : &str -> usize -> usize
 line_of source offset =
@@ -220,9 +221,9 @@ pub(crate) data PragmaWalk
 
     stmts : &mut Self -> &[Stmt] -> ()
     stmts stmts =
-      mut each = stmts.into_iter ()
+      each = stmts.into_iter!
       loop
-        Some stmt = each.next () else break
+        Some stmt = each.next! else break
         | stmt.leading.iter!.any (t -> allow_pragma t lint) = found.push stmt.span
 
 pub(crate) class ProgramWalk
@@ -275,9 +276,9 @@ pub(crate) data ShadowWalk
   stmts : &mut Self -> &[Stmt] -> ()
   stmts stmts =
     bound : Vec (&str) = Vec.new!
-    mut each = stmts.into_iter ()
+    each = stmts.into_iter!
     loop
-      Some stmt = each.next () else break
+      Some stmt = each.next! else break
       | &stmt.expr is Expr.Binding binding and binding_name binding is Some ident =
 
         suppressed = stmt.trailing.as_ref!.is_some_and (t -> allow_pragma t Lint.Shadow)
@@ -297,15 +298,16 @@ suppressed_spans program lint =
 
 pub(crate) unwrap_call_sites : &str -> Option (&Program) -> Vec Span
 unwrap_call_sites source program =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
+  | voltaic_lexer.lex source is Ok tokens =
 
-  suppressed : Vec usize = (((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter (trivium -> allow_pragma trivium Lint.Unwrap)).map (trivium -> line_of source trivium.span.0)).collect!
+    suppressed : Vec usize = (((tokens.iter!.flat_map (t -> t.leading.iter!.chain t.trailing.as_ref!)).filter (trivium -> allow_pragma trivium Lint.Unwrap)).map (trivium -> line_of source trivium.span.0)).collect!
 
-  ranges = (program.map (p -> suppressed_spans p Lint.Unwrap)).unwrap_or_default!
+    ranges = (program.map (p -> suppressed_spans p Lint.Unwrap)).unwrap_or_default!
 
-  (((((tokens.windows 2).filter (pair -> pair[0].kind == TokenKind.Dot)).filter_map (pair ->
-    | &pair[1].kind is TokenKind.Ident name and (name == "unwrap" or name == "expect") = Some pair[1].span
-    | _                                                                                = None)).filter (span -> not suppressed.contains (&line_of source span.0))).filter (span -> not ranges.iter!.any (r -> r.0 <= span.0 and span.1 <= r.1))).collect!
+    (((((tokens.windows 2).filter (pair -> pair[0].kind == TokenKind.Dot)).filter_map (pair ->
+      | &pair[1].kind is TokenKind.Ident name and (name == "unwrap" or name == "expect") = Some pair[1].span
+      | _                                                                                = None)).filter (span -> not suppressed.contains (&line_of source span.0))).filter (span -> not ranges.iter!.any (r -> r.0 <= span.0 and span.1 <= r.1))).collect!
+  | _                                     = Vec.new!
 
 pub(crate) const UNWRAP_MESSAGE : &str = "`unwrap` and `expect` panic — the ergonomic path is `?`, `??` or `catch` (doc 03 §12.7)"
 ```
@@ -318,31 +320,31 @@ walk_item item walk =
   walk.item item
 
   | item is Item.Fn decl                                                                                                                                                                          =
-    mut it = (&decl.clauses).into_iter ()
+    it = (&decl.clauses).into_iter!
     loop
-      Some clause = it.next () else break
+      Some clause = it.next! else break
       | &clause.body is ClauseBody.Plain block  = walk_stmts (&block.stmts) walk
       | &clause.body is ClauseBody.Guarded rows =
-        mut it1 = rows.into_iter ()
+        it1 = rows.into_iter!
         loop
-          Some row = it1.next () else break
+          Some row = it1.next! else break
           walk_stmts (&row.body.stmts) walk
       walk_stmts (&clause.wheres) walk
   | item is Item.Class decl                                                                                                                                                                       =
-    mut it = (&decl.members).into_iter ()
+    it = (&decl.members).into_iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       walk_member member walk
   | item is Item.Instance decl                                                                                                                                                                    =
-    mut it = (&decl.members).into_iter ()
+    it = (&decl.members).into_iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       walk_member member walk
   | item is Item.Test decl                                                                                                                                                                        = walk_stmts (&decl.body.stmts) walk
   | item is Item.Module decl                                                                                                                                                                      =
-    mut it = decl.items.iter!.flatten!
+    it = decl.items.iter!.flatten!
     loop
-      Some inner = it.next () else break
+      Some inner = it.next! else break
       walk_item inner walk
   | item is Item.Data _ or Item.Type _ or Item.Errors _ or Item.Import _ or Item.Const _ or Item.InlineRust _ or Item.Extern _ or Item.PatternSynonym _ or Item.OperatorDecl _ or Item.UnitDecl _ = ()
 
@@ -352,20 +354,20 @@ walk_member member walk =
 
 pub(crate) walk_program : &Program -> &mut dyn ProgramWalk -> ()
 walk_program program walk =
-  mut it = (&program.items).into_iter ()
+  it = (&program.items).into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     walk_item item walk
 
 pub(crate) walk_stmts : &[Stmt] -> &mut dyn ProgramWalk -> ()
 walk_stmts stmts walk =
   walk.stmts stmts
 
-  mut it = stmts.into_iter ()
+  it = stmts.into_iter!
   loop
-    Some stmt = it.next () else break
-    mut it1 = stmt.expr.statement_blocks!.into_iter ()
+    Some stmt = it.next! else break
+    it1 = stmt.expr.statement_blocks!.into_iter!
     loop
-      Some nested = it1.next () else break
+      Some nested = it1.next! else break
       walk_stmts (&nested.stmts) walk
 ```

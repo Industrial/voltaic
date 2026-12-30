@@ -1,7 +1,7 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 hatch_gained_mut : &str -> &str -> bool @ was shared, now shared
-hatch_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut escaped + mut first + mut from + mut last + mut line + mut quoted + diverge @ path shared, text owned
+hatch_rewrite : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal + mut at + mut depth + mut escaped + mut first + mut from + mut last + mut line + mut quoted + diverge @ path shared, text shared
 hatch_unchanged : &str -> Rewritten @ text shared
 hatch_refused : Option<usize> -> &str -> Refusal @ line owned, reason shared
 hatched_items : &Program -> &str -> &[&str] -> Vec<Hatched> ! mut first + mut last + diverge @ program shared, text shared, lines shared
@@ -46,7 +46,7 @@ HatchKind.Static variant 1
 HatchKind.UnsafeFn variant 1
 HatchKind.UnsafeTrait variant 1
 HatchKind.UnsafeImpl variant 0
-hash vh1:8d6d1e6810ad08ac7944a641247d52d467b6c2926aab343271cb6f0e1cf7a465 HATCH
+hash vh1:d8229d8292d1a4b9c0c24a3f9d9ad79bdb3d064465598b86988ceac6e21c7226 HATCH
 hash vh1:a4944927c4f3648efe6707f491b71dc69ea1b5eb767ad246ce8675183556a9e1 HatchKind
 hash vh1:286003fdccf2242a6fee881e859ba904ecc5191aecbf6d3865ef609c5fceab22 Hatched
 hash vh1:1374bdbef331edcba5bf0512205d6b2b9cbb2461ec9d524eec75e596abc15d34 HatchEdit

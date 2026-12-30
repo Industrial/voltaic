@@ -51,36 +51,36 @@ pub HEADERS : Rewrite = Rewrite
   run: headers_rewrite
 
 headers_rewrite : &Path -> &str -> Result Rewritten Refusal
-headers_rewrite _path text =
-  Ok program = voltaic_parser.parse_source_accepting_self text else return Err (Refusal line: None reason: "the file does not parse, so its instances cannot be found".to_string!)
-  lines : Vec (&str) = (text.split '\n').collect!
-  classes : Vec String = (program.items.iter!.filter_map class_name_of).collect!
-  declared : Vec (String, usize) = (program.items.iter!.filter_map class_at).collect!
-  removed : Vec (usize, usize) = Vec.new!
-  placed : Vec (usize, Vec String) = Vec.new!
-  mut it = program.items.iter!
-  loop
-    Some item = it.next () else break
-    | item is Item.Instance decl =
-      | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! (header_line text decl.span.0) = ()
-      | _                                                                                                 =
-        at = header_line text decl.span.0
-        Some owner = owning_data program.items.as_slice! decl else return Err $ manual at "this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home"
-        later = decl.r#class.as_ref!.is_some_and (c -> declared.iter!.any (d -> d.0 == c.head.text and d.1 > owner.span.0))
-        | later =
-          return Err $ manual at "this instance's class is declared below its type, and a block under the type reads only the classes above it, so its members would read as methods of the type; move the class above the type by hand, which moves its trait ahead of the type in the Rust"
-        start = leading_start lines.as_slice! at
-        end   = block_end lines.as_slice! at
-        block = moved_block lines.as_slice! decl owner classes.as_slice! start at end
-        removed.push (start, end)
-        placed.push (block_end lines.as_slice! $ header_line text owner.span.0, block)
-  | removed.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Ok (Rewritten
-    text: rebuilt lines.as_slice! removed.as_slice! $ placed.as_slice!
-    renames: Vec.new!
-    dropped: Vec.new!
-    manual: Vec.new!)
+headers_rewrite _path text = 'done
+  | voltaic_parser.parse_source_accepting_self text is Ok program =
+    lines : Vec (&str) = (text.split '\n').collect!
+    classes : Vec String = (program.items.iter!.filter_map class_name_of).collect!
+    declared : Vec (String, usize) = (program.items.iter!.filter_map class_at).collect!
+    removed : Vec (usize, usize) = Vec.new!
+    placed : Vec (usize, Vec String) = Vec.new!
+    it = program.items.iter!
+    loop
+      Some item = it.next! else break
+      | item is Item.Instance decl =
+        | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! (header_line text decl.span.0) = ()
+        | _                                                                                                 =
+          at = header_line text decl.span.0
+          Some owner = owning_data program.items.as_slice! decl else break 'done Err $ manual at "this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home"
+          later = decl.r#class.as_ref!.is_some_and (c -> declared.iter!.any (d -> d.0 == c.head.text and d.1 > owner.span.0))
+          | later =
+            break 'done Err $ manual at "this instance's class is declared below its type, and a block under the type reads only the classes above it, so its members would read as methods of the type; move the class above the type by hand, which moves its trait ahead of the type in the Rust"
+          start = leading_start lines.as_slice! at
+          end   = block_end lines.as_slice! at
+          block = moved_block lines.as_slice! decl owner classes.as_slice! start at end
+          removed.push (start, end)
+          placed.push (block_end lines.as_slice! $ header_line text owner.span.0, block)
+    | removed.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    | _                 = Ok (Rewritten
+      text: rebuilt lines.as_slice! removed.as_slice! $ placed.as_slice!
+      renames: Vec.new!
+      dropped: Vec.new!
+      manual: Vec.new!)
+  | _                                                             = Err (Refusal line: None reason: "the file does not parse, so its instances cannot be found".to_string!)
 
 nested : &[&str] -> usize -> bool
 nested lines at = at < lines.len! and indent_of lines[at] > 0
@@ -97,31 +97,31 @@ indent_of : &str -> usize
 indent_of line = line.len! - line.trim_start!.len!
 
 leading_start : &[&str] -> usize -> usize
-leading_start lines at =
+leading_start lines at = 'done
   start = at
   loop
     | start == 0 =
-      return start
+      break 'done start
     above = lines[start - 1].trim!
     | not (above.starts_with '@' or above.starts_with "--") or indent_of lines[start - 1] != indent_of lines[at] =
-      return start
+      break 'done start
     start -= 1
 
 block_end : &[&str] -> usize -> usize
-block_end lines at =
+block_end lines at = 'done
   margin = indent_of lines[at]
   end    = at
   i      = at + 1
   loop
     | not (i < lines.len!) =
-      return end
+      break 'done end
     line = lines[i]
     | line.trim!.is_empty! =
       i += 1
       ()
     | _                    =
       | indent_of line <= margin =
-        return end
+        break 'done end
       end = i
       i += 1
 
@@ -134,12 +134,12 @@ class_at (Item.Class c) = Some (c.name.text.clone!, c.span.0)
 class_at _ = None
 
 owning_data : &'a [Item] -> &InstanceDecl -> Option (&'a voltaic_ast.DataDecl)
-owning_data items decl =
-  mut it = items.iter!
+owning_data items decl = 'done
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and d.name.text == decl.target.head.text =
-      return Some d
+      break 'done Some d
   None
 ```
 
@@ -154,76 +154,76 @@ after the last line of its type, behind a blank line.
 moved_block : &[&str] -> &InstanceDecl -> &voltaic_ast.DataDecl -> &[String] -> usize -> usize -> usize -> Result (Vec String) Refusal
 moved_block lines decl owner classes start at end =
   written : Vec String = (decl.target.args.iter!.map (a -> a.text.to_uppercase!)).collect!
-  | written != owner.generics                                                                 =
-    return Err $ manual at "this header's type arguments are not the type's own parameters, so a block under the type cannot say them"
-  | decl.r#class.is_some! and lines[start..at].iter!.any (l -> l.trim_start!.starts_with '@') =
-    return Err $ manual at "this instance of a class carries an attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4)"
-  header = header_of decl at
-  local = decl.r#class.as_ref!.is_some_and (c -> classes.contains (&c.head.text))
-  out : Vec String = Vec.new!
-  i = start
-  loop
-    | not (i < at) =
-      break
-    out.push $ format "  {(lines[i].trim_start!)}"
-    i += 1
-  out.push $ format "  {header}"
-  j = at + 1
-  loop
-    | not (j <= end) =
-      break
-    out.push (member_line_of lines[j] local at)
-    j += 1
-  Ok out
+  | written != owner.generics                                                                 = Err $ manual at "this header's type arguments are not the type's own parameters, so a block under the type cannot say them"
+  | decl.r#class.is_some! and lines[start..at].iter!.any (l -> l.trim_start!.starts_with '@') = Err $ manual at "this instance of a class carries an attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4)"
+  | _                                                                                         =
+    header = header_of decl at
+    local = decl.r#class.as_ref!.is_some_and (c -> classes.contains (&c.head.text))
+    out : Vec String = Vec.new!
+    i = start
+    loop
+      | not (i < at) =
+        break
+      out.push $ format "  {(lines[i].trim_start!)}"
+      i += 1
+    out.push $ format "  {header}"
+    j = at + 1
+    loop
+      | not (j <= end) =
+        break
+      out.push (member_line_of lines[j] local at)
+      j += 1
+    Ok out
 
 header_of : &InstanceDecl -> usize -> Result String Refusal
-header_of decl at =
-  Some implemented = &decl.r#class else return Ok $ String.from "Self"
-  args : Vec String = (implemented.args.iter!.map (a -> a.text.clone!)).collect!
-  named             = implemented.head.text.clone!
-  | not args.is_empty! =
-    named = format "{named} {(args.join " ")}"
-  clause : Vec String = (decl.constraints.iter!.map (c -> format "{c.trait_name.text} {c.var.text}")).collect!
-  | &decl.r#given is Some list = clause.extend (given_clause list at)
-  | clause.is_empty!           =
-    return Ok named
-  Ok $ format "{(clause.join ", ")} => {named}"
+header_of decl at = 'done
+  | &decl.r#class is Some implemented =
+    args : Vec String = (implemented.args.iter!.map (a -> a.text.clone!)).collect!
+    named             = implemented.head.text.clone!
+    | not args.is_empty! =
+      named = format "{named} {(args.join " ")}"
+    clause : Vec String = (decl.constraints.iter!.map (c -> format "{c.trait_name.text} {c.var.text}")).collect!
+    | &decl.r#given is Some list = clause.extend (given_clause list at)
+    | clause.is_empty!           =
+      break 'done Ok named
+    Ok $ format "{(clause.join ", ")} => {named}"
+  | _                                 = Ok $ String.from "Self"
 
 given_clause : &str -> usize -> Result (Vec String) Refusal
-given_clause list at =
+given_clause list at = 'done
   inner            = list.trim!.trim_start_matches '<'
   body             = (inner.strip_suffix '>').unwrap_or inner
   out : Vec String = Vec.new!
-  mut it = body.split ','
+  it = body.split ','
   loop
-    Some param = it.next () else break
+    Some param = it.next! else break
     | param.split_once ':' is Some pair =
       var = pair.0.trim!.to_lowercase!
-      mut bounds = pair.1.split '+'
+      bounds = pair.1.split '+'
       loop
-        Some bound = bounds.next () else break
+        Some bound = bounds.next! else break
         shown = bound.trim!
         | shown.contains '<' or shown.contains '(' or shown.is_empty! =
-          return Err $ manual at "this `given` bound has type arguments; write it as a clause entry with the variable last, `Into String a =>`"
+          break 'done Err $ manual at "this `given` bound has type arguments; write it as a clause entry with the variable last, `Into String a =>`"
         out.push $ format "{shown} {var}"
   Ok out
 
 member_line_of : &str -> bool -> usize -> Result String Refusal
 member_line_of line local _at =
-  | line.trim!.is_empty! =
-    return Ok $ String.new!
-  margin  = &line[0..indent_of line]
-  trimmed = line.trim_start!
-  | not local or trimmed.starts_with "--" or trimmed.starts_with '@' =
-    return Ok $ format "  {line}"
-  words : Vec (&str) = (trimmed.splitn 3 ' ').collect!
-  equation           = words.len! >= 2 and words[0].chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_') and words[1] != ":" and (trimmed.contains " = " or trimmed.ends_with " =") and indent_of line <= 2
-  | not equation or words[1] != "it" =
-    return Ok $ format "  {line}"
-  rest =
-    | words.len! > 2 = format " {words[2]}"
-    | _              = String.new!
-  Ok $ format "  {margin}{words[0]}{rest}"
+  | line.trim!.is_empty! = Ok $ String.new!
+  | _                    =
+    margin  = &line[0..indent_of line]
+    trimmed = line.trim_start!
+    | not local or trimmed.starts_with "--" or trimmed.starts_with '@' = Ok $ format "  {line}"
+    | _                                                                =
+      words : Vec (&str) = (trimmed.splitn 3 ' ').collect!
+      equation           = words.len! >= 2 and words[0].chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_') and words[1] != ":" and (trimmed.contains " = " or trimmed.ends_with " =") and indent_of line <= 2
+      | not equation or words[1] != "it" = Ok $ format "  {line}"
+      | _                                =
+        rest =
+          | words.len! > 2 = format " {words[2]}"
+          | _              = String.new!
+        Ok $ format "  {margin}{words[0]}{rest}"
 
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec String)] -> String
 rebuilt lines removed placed =
@@ -238,9 +238,9 @@ rebuilt lines removed placed =
       ()
     | _                                                =
       out.push lines[i].to_string!
-      mut it = placed.iter!.filter (p -> p.0 == i)
+      it = placed.iter!.filter (p -> p.0 == i)
       loop
-        Some block = it.next () else break
+        Some block = it.next! else break
         out.push $ String.new!
         out.extend (block.1.iter!.cloned!)
       i += 1

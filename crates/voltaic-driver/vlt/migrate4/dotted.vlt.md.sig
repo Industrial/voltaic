@@ -6,4 +6,4 @@ glued_call : &[Token] -> usize -> Option<usize> ! none @ tokens shared, at share
 respelled : &str -> &[(usize, usize)] -> String @ text shared, found shared
 line_of : &str -> usize -> usize @ text shared, at shared
 DOTTED : Rewrite
-hash vh1:7c0bcef66e1e48c3ed3716c1434a36f89b5edb7f9632b98bcdca7c8bcda8a798 DOTTED
+hash vh1:06ba3edc3619f1f7e05f2d753019675b58b86211a94844ebcd83fe4f80174cab DOTTED

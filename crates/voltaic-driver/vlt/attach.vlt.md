@@ -57,9 +57,9 @@ attach program upstream = attach_items (&mut program.items) $ published upstream
 pub(crate) published : &[Requirement] -> Vec Known
 published upstream =
   classes : Vec Known = Vec.new!
-  mut it = upstream.into_iter ()
+  it = upstream.into_iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     | classes.iter_mut!.find (held -> held.class_name == r.class_name) is Some held =
       held.names.push r.name.clone!
       ()
@@ -76,20 +76,20 @@ attach_items items known =
   mut classes = known.clone!
   ahead = known
   mut blocks : Vec Attached = Vec.new!
-  mut scan = taken.iter!
+  scan = taken.iter!
   loop
-    Some item = scan.next () else break
+    Some item = scan.next! else break
     | item is Item.Class c = ahead.push (requirements_of c)
     | _                    = ()
-  mut it = taken.into_iter ()
+  it = taken.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f                         =
       chosen = f.class_block.clone!
       pool   = pool_for (&chosen) classes.as_slice! $ ahead.as_slice!
-      mut it1 = (split_receivers f).into_iter ()
+      it1 = (split_receivers f).into_iter!
       loop
-        Some group = it1.next () else break
+        Some group = it1.next! else break
         | member_of group pool.as_slice! items is Some placed = place items blocks pool.as_slice! placed $ chosen.clone!
     | item is Item.Const c and c.owner.is_some! =
       owner = c.owner.clone!.expect "the guard checked the owner"
@@ -125,14 +125,14 @@ attach_items items known =
         _ = attach_items nested $ classes.clone!
       items.push (Item.Module inner)
     | item is other                             = items.push other
-  mut it = blocks.iter!
+  it = blocks.iter!
   loop
-    Some block = it.next () else break
+    Some block = it.next! else break
     | &mut items[block.at] is Item.Instance held = unbind_target_vars held
   declared = state_bounds $ items.as_slice!
-  mut each = items.iter_mut!
+  each = items.iter_mut!
   loop
-    Some item = each.next () else break
+    Some item = each.next! else break
     | item is Item.Instance held = constrain held $ declared
   blocks
 ```
@@ -144,12 +144,13 @@ finds or creates the block for its target and class.
 unbind_target_vars : &mut InstanceDecl -> ()
 unbind_target_vars block =
   vars : Vec String = (block.target.vars!.iter!.map (v -> TypeApp.rust_name v)).collect!
-  | vars.is_empty! =
-    return ()
-  mut it = block.members.iter_mut!
-  loop
-    Some member = it.next () else break
-    | member is ClassMember.Method f = f.sig.generics.retain (g -> not vars.contains g)
+  | vars.is_empty! = ()
+  | _              =
+    it = block.members.iter_mut!
+    loop
+      Some member = it.next! else break
+      | member is ClassMember.Method f = f.sig.generics.retain (g -> not vars.contains g)
+    ()
 
 member_of : FnDecl -> &[Known] -> &mut Vec Item -> Option Placed
 member_of f classes items =
@@ -161,26 +162,26 @@ member_of f classes items =
     target =
       | bound.is_some! = target_of param found.1.span
       | _              = target_of (&found.1.text) found.1.span
-    return Some (Placed
+    Some (Placed
       name: decl.name.text.clone!
       target: target
       r#given: bound.map (b -> format "<{param}: {(.trim b)}>")
       span: decl.span
       member: ClassMember.Method decl)
-
-  | decl.owner.clone! is Some owner =
-    decl.owner = None
-    return Some (Placed
-      name: decl.name.text.clone!
-      target: target_of (&owner.text) owner.span
-      r#given: None
-      span: decl.span
-      member: ClassMember.Method decl)
-
-  | constant_of decl classes is Some placed =
-    return Some placed
-  items.push (Item.Fn decl)
-  None
+  | _                              =
+    | decl.owner.clone! is Some owner =
+      decl.owner = None
+      Some (Placed
+        name: decl.name.text.clone!
+        target: target_of (&owner.text) owner.span
+        r#given: None
+        span: decl.span
+        member: ClassMember.Method decl)
+    | _                               =
+      | constant_of decl classes is Some placed = Some placed
+      | _                                       =
+        items.push (Item.Fn decl)
+        None
 
 place : &mut Vec Item -> &mut Vec Attached -> &[Known] -> Placed -> Option String -> ()
 place items blocks classes placed chosen =
@@ -199,74 +200,80 @@ place items blocks classes placed chosen =
     | not bare and existing.target.args.is_empty! =
       existing.target = placed.target
       blocks[found].target = key
-    return ()
-  blocks.push (Attached
-    at: items.len!
-    class_name: class_name.clone!
-    class_args: args.clone!
-    target: key
-    owner: placed.target.head.text.clone!
-    blanket: placed.r#given.is_some!
-    span: placed.span)
-  block = instance_of class_name args placed.target placed.span placed.member
-  block.r#given = placed.r#given
-  items.push (Item.Instance block)
+    ()
+  | _                                                                                      =
+    blocks.push (Attached
+      at: items.len!
+      class_name: class_name.clone!
+      class_args: args.clone!
+      target: key
+      owner: placed.target.head.text.clone!
+      blanket: placed.r#given.is_some!
+      span: placed.span)
+    block = instance_of class_name args placed.target placed.span placed.member
+    block.r#given = placed.r#given
+    items.push (Item.Instance block)
+    ()
 ```
 
 `receiver_of` gives the position, type and binder of a function's receiver pattern.
 
 ```voltaic
 pub receiver_of : &FnDecl -> Option (usize, TypeExpr, String)
-receiver_of f =
+receiver_of f = 'done
   first = f.clauses.first!
-  mut it = first.patterns.iter!.enumerate!
+  it = first.patterns.iter!.enumerate!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     | entry.1 is Pattern.Receiver { binder, ty, .. } =
-      return Some (entry.0, ty.clone!, binder.text.clone!)
+      break 'done Some (entry.0, ty.clone!, binder.text.clone!)
   None
 
 type_parameter : &str -> String
 type_parameter binder =
-  | binder == "self" =
-    return "S".to_string!
-  mut chars = binder.chars!
-  Some first = chars.next! else return "S".to_string!
-  format "{(.to_uppercase first)}{(.as_str chars)}"
+  | binder == "self" = "S".to_string!
+  | _                =
+    mut chars = binder.chars!
+    | chars.next! is Some first = format "{(.to_uppercase first)}{(.as_str chars)}"
+    | _                         = "S".to_string!
 
 constant_of : &FnDecl -> &[Known] -> Option Placed
 constant_of decl classes =
-  | not is_constant_name (&decl.name.text) =
-    return None
-  [clause] = decl.clauses.as_slice! else return None
-  [Pattern.Binding owner] = clause.patterns.as_slice! else return None
-  | not owner.text.chars!.next!.is_some_and char.is_uppercase =
-    return None
-  ClauseBody.Plain block = &clause.body else return None
-  [stmt] = block.stmts.as_slice! else return None
-  ty = constant_type classes $ &decl.name.text
-  Some (Placed
-    name: decl.name.text.clone!
-    target: target_of (&owner.text) owner.span
-    r#given: None
-    span: decl.span
-    member: ClassMember.AssocConst
-      name: decl.name.clone!
-      ty: ty
-      value: Some $ stmt.expr.clone!
-      visibility: Visibility.Private
-      leading: decl.leading.clone!)
+  | not is_constant_name (&decl.name.text) = None
+  | _                                      =
+    | decl.clauses.as_slice! is [clause] =
+      | clause.patterns.as_slice! is [Pattern.Binding owner] =
+        | not owner.text.chars!.next!.is_some_and char.is_uppercase = None
+        | _                                                         =
+          | &clause.body is ClauseBody.Plain block =
+            | block.stmts.as_slice! is [stmt] =
+              ty = constant_type classes $ &decl.name.text
+              Some (Placed
+                name: decl.name.text.clone!
+                target: target_of (&owner.text) owner.span
+                r#given: None
+                span: decl.span
+                member: ClassMember.AssocConst
+                  name: decl.name.clone!
+                  ty: ty
+                  value: Some $ stmt.expr.clone!
+                  visibility: Visibility.Private
+                  leading: decl.leading.clone!)
+            | _                               = None
+          | _                                      = None
+      | _                                                    = None
+    | _                                  = None
 
 is_constant_name : &str -> bool
 is_constant_name name = name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!) and name.chars!.all (c -> c.is_ascii_uppercase! or c.is_ascii_digit! or c == '_')
 
 constant_type : &[Known] -> &str -> Option TypeExpr
-constant_type classes name =
-  mut it = classes.iter!.rev!
+constant_type classes name = 'done
+  it = classes.iter!.rev!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | not parameterised held and held.constants.iter!.find (pair -> pair.0 == name) is Some pair =
-      return Some $ pair.1.clone!
+      break 'done Some $ pair.1.clone!
   None
 ```
 
@@ -279,9 +286,9 @@ pub(crate) requirements_of : &ClassDecl -> Known
 requirements_of c =
   names     = Vec.new!
   constants = Vec.new!
-  mut it = c.members.iter!
+  it = c.members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f                    = names.push f.name.text.clone!
     | member is ClassMember.AssocConst { name, ty, .. } =
       names.push name.text.clone!
@@ -297,19 +304,18 @@ pub(crate) parameterised : &Known -> bool
 parameterised held = held.params.is_some_and (n -> n > 0)
 
 pub(crate) attaching_class : &[Known] -> &str -> Option String
-attaching_class classes member =
-  mut it = classes.iter!.rev!
+attaching_class classes member = 'done
+  it = classes.iter!.rev!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | not parameterised held and held.names.iter!.any (n -> n == member) =
-      return Some $ held.class_name.clone!
+      break 'done Some $ held.class_name.clone!
   None
 
 pool_for : &Option String -> &[Known] -> &[Known] -> Vec Known
 pool_for chosen classes ahead =
-  | chosen.is_some! =
-    return ahead.to_vec!
-  classes.to_vec!
+  | chosen.is_some! = ahead.to_vec!
+  | _               = classes.to_vec!
 
 pub(crate) class_head : &str -> String
 class_head written =
@@ -319,53 +325,53 @@ class_head written =
 
 pub(crate) class_args : &str -> Vec String
 class_args written =
-  Some pair = written.split_once '<' else return Vec.new!
-  tail  = pair.1
-  inner = (tail.strip_suffix '>').unwrap_or tail
-  args  = Vec.new!
-  piece = String.new!
-  depth = 0
-  mut it = inner.chars!
-  loop
-    Some c = it.next () else break
-    | c == ',' and depth == 0 =
-      args.push (piece.trim!.to_string!)
-      piece = String.new!
-    | _                       =
-      | c == '<' or c == '(' or c == '[' =
-        depth += 1
-      | c == '>' or c == ')' or c == ']' =
-        depth -= 1
-      piece.push c
-  | not piece.trim!.is_empty! = args.push (piece.trim!.to_string!)
-  args
+  | written.split_once '<' is Some pair =
+    tail  = pair.1
+    inner = (tail.strip_suffix '>').unwrap_or tail
+    args  = Vec.new!
+    piece = String.new!
+    depth = 0
+    it = inner.chars!
+    loop
+      Some c = it.next! else break
+      | c == ',' and depth == 0 =
+        args.push (piece.trim!.to_string!)
+        piece = String.new!
+      | _                       =
+        | c == '<' or c == '(' or c == '[' =
+          depth += 1
+        | c == '>' or c == ')' or c == ']' =
+          depth -= 1
+        piece.push c
+    | not piece.trim!.is_empty! = args.push (piece.trim!.to_string!)
+    args
+  | _                                   = Vec.new!
 
 written_args : &Option String -> &Option String -> Vec String
 written_args chosen class_name =
-  | chosen is Some written and class_name.as_ref! == Some (&class_head written) =
-    return class_args written
-  Vec.new!
+  | chosen is Some written and class_name.as_ref! == Some (&class_head written) = class_args written
+  | _                                                                           = Vec.new!
 
 chosen_class : &[Known] -> &Option String -> &str -> Option String
-chosen_class classes chosen member =
+chosen_class classes chosen member = 'done
   | chosen is Some written =
     named = class_head written
     | classes.iter!.any (k -> k.class_name == named and k.names.iter!.any (n -> n == member)) =
-      return Some named
+      break 'done Some named
   ~attaching_class classes member
 
 pub(crate) class_block_problems : &[Item] -> Vec Known -> Vec (String, String, Span)
 class_block_problems items known =
   classes = known
-  mut scan = items.iter!
+  scan = items.iter!
   loop
-    Some item = scan.next () else break
+    Some item = scan.next! else break
     | item is Item.Class c = classes.push (requirements_of c)
     | _                    = ()
   found : Vec (String, String, Span) = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and &f.class_block is Some written =
       named  = class_head written
       member = f.name.text.clone!
@@ -390,18 +396,18 @@ target_of text span =
   head     = text
   | text.split_once '<' is Some pair =
     head = pair.0
-    mut it = (pair.1.trim_end_matches '>').split ','
+    it = (pair.1.trim_end_matches '>').split ','
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       args.push (Ident text: (arg.trim!.to_string!) span: span)
   TypeApp head: (Ident text: head.to_string! span: span) args: args span: span
 
 as_member : &mut FnDecl -> usize -> &str -> ()
 as_member decl at target =
   binders : Vec String = Vec.new!
-  mut it = decl.clauses.iter_mut!
+  it = decl.clauses.iter_mut!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | clause.patterns.get_mut at is Some slot =
       named =
         | slot is Pattern.Receiver { binder, .. } = Some $ binder.clone!
@@ -432,9 +438,9 @@ local_site e =
 
 pub it_items : &mut [Item] -> ()
 it_items items =
-  mut each = items.iter_mut!
+  each = items.iter_mut!
   loop
-    Some item = each.next () else break
+    Some item = each.next! else break
     | item is Item.Instance block = it_members $ &mut block.members
     | item is Item.Class c        = it_members $ &mut c.members
     | item is Item.Module m       =
@@ -443,26 +449,26 @@ it_items items =
 
 it_members : &mut [ClassMember] -> ()
 it_members members =
-  mut each = members.iter_mut!
+  each = members.iter_mut!
   loop
-    Some member = each.next () else break
+    Some member = each.next! else break
     | member is ClassMember.Method decl = it_receiver decl
 
 it_receiver : &mut FnDecl -> ()
-it_receiver decl =
+it_receiver decl = 'done
   signed   = decl.sig.params.iter!.position (p -> ["self", "&self", "&mut self", "mut self"].contains (&p.name.text.as_str!))
   unsigned = signed.is_none! and unsigned_it decl
   at =
     | signed is Some found = found
     | unsigned             = 0
     | _                    =
-      return ()
+      break 'done ()
   | unsigned and decl.sig.params.get_mut 0 is Some first =
     first.name.text = "self".to_string!
   wanted = false
-  mut each = decl.clauses.iter_mut!
+  each = decl.clauses.iter_mut!
   loop
-    Some clause = each.next () else break
+    Some clause = each.next! else break
     | clause.patterns.get_mut at is Some slot and slot is Pattern.Binding binder and binder.text == "it" =
       wanted = true
       *slot = Pattern.Binding (Ident text: "self".to_string! span: binder.span)
@@ -470,19 +476,19 @@ it_receiver decl =
 
 unsigned_it : &FnDecl -> bool
 unsigned_it decl =
-  | decl.sig.params.iter!.any (p -> p.ty.is_some!) =
-    return false
-  Some clause = decl.clauses.first! else return false
-  Some slot = clause.patterns.first! else return false
-  | slot is Pattern.Binding binder = binder.text == "it"
-  | _                              = false
+  | decl.sig.params.iter!.any (p -> p.ty.is_some!) = false
+  | _                                              =
+    | decl.clauses.first! is Some clause =
+      | clause.patterns.first! is Some (Pattern.Binding binder) = binder.text == "it"
+      | _                                                       = false
+    | _                                  = false
 
 rename_receivers : &mut FnDecl -> &[String] -> ()
 rename_receivers decl binders =
   shadows = crate.scope.bound_in_fn decl
-  mut it = binders.into_iter ()
+  it = binders.into_iter!
   loop
-    Some binder = it.next () else break
+    Some binder = it.next! else break
     rename = Rename
       binder: binder.clone!
       shadowed: ((shadows.iter!.filter (pair -> &pair.0 == binder)).map (pair -> pair.1)).collect!
@@ -517,36 +523,36 @@ A function whose clauses name different receiver types is several members.
 pub split_receivers : FnDecl -> Vec FnDecl
 split_receivers f =
   starts = group_starts $ f
-  | starts.len! < 2 =
-    return vec f
-  shell = f
-  clauses = std.mem.take $ &mut shell.clauses
-  groups : Vec FnDecl = Vec.new!
-  mut it = clauses.into_iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    clause = pair.1
-    | starts.contains (&pair.0)     =
-      mut group = shell.clone!
-      group.span = clause.span
-      | pair.0 > 0 =
-        group.leading = clause.leading.clone!
-        rename_params (&mut group) $ &clause
-      group.clauses.push (unled clause)
-      groups.push group
-    | groups.last_mut! is Some last =
-      last.span = (last.span.0, clause.span.1)
-      last.clauses.push clause
-  groups[0].span = (shell.span.0, groups[0].span.1)
-  groups
+  | starts.len! < 2 = vec f
+  | _               =
+    shell = f
+    clauses = std.mem.take $ &mut shell.clauses
+    groups : Vec FnDecl = Vec.new!
+    it = clauses.into_iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      clause = pair.1
+      | starts.contains (&pair.0)     =
+        mut group = shell.clone!
+        group.span = clause.span
+        | pair.0 > 0 =
+          group.leading = clause.leading.clone!
+          rename_params (&mut group) $ &clause
+        group.clauses.push (unled clause)
+        groups.push group
+      | groups.last_mut! is Some last =
+        last.span = (last.span.0, clause.span.1)
+        last.clauses.push clause
+    groups[0].span = (shell.span.0, groups[0].span.1)
+    groups
 
 group_starts : &FnDecl -> Vec usize
 group_starts f =
   starts : Vec usize   = Vec.new!
   held : Option String = None
-  mut it = f.clauses.iter!.enumerate!
+  it = f.clauses.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     key = receiver_key pair.1
     | pair.0 == 0       =
       starts.push 0
@@ -563,19 +569,19 @@ unled clause =
   bare
 
 receiver_key : &Clause -> Option String
-receiver_key clause =
-  mut it = clause.patterns.iter!
+receiver_key clause = 'done
+  it = clause.patterns.iter!
   loop
-    Some pattern = it.next () else break
+    Some pattern = it.next! else break
     | pattern is Pattern.Receiver { ty, .. } =
-      return Some $ ty.text.clone!
+      break 'done Some $ ty.text.clone!
   None
 
 rename_params : &mut FnDecl -> &Clause -> ()
 rename_params decl clause =
-  mut it = clause.patterns.iter!.enumerate!
+  it = clause.patterns.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | decl.sig.params.get_mut pair.0 is Some param =
       param.name.text =
         | pair.1 is Pattern.Binding binder or Pattern.Receiver { binder, .. } = binder.text.clone!
@@ -596,29 +602,32 @@ indexes _ _ = false
 state_bounds : &[Item] -> Vec (String, Vec Ident, Vec Constraint)
 state_bounds items =
   found = Vec.new!
-  mut walk = items.iter!
+  walk = items.iter!
   loop
-    Some item = walk.next () else break
+    Some item = walk.next! else break
     | item is Item.Data d and not d.bounds.is_empty! = found.push (d.name.text.clone!, d.params.clone!, d.bounds.clone!)
   found
 
 constrain : &mut InstanceDecl -> &[(String, Vec Ident, Vec Constraint)] -> ()
 constrain block declared =
-  | block.r#given.is_some! =
-    return ()
-  Some held = declared.iter!.find (d -> d.0 == block.target.head.text) else return ()
-  added : Vec Constraint = Vec.new!
-  at : usize             = 0
-  loop
-    Some arg = block.target.args.get at else break
-    Some param = held.1.get at else break
-    at += 1
-    | not TypeApp.is_var (&arg.text) = ()
-    | _                              =
-      mut bounds = held.2.iter!
+  | block.r#given.is_some! = ()
+  | _                      =
+    | declared.iter!.find (d -> d.0 == block.target.head.text) is Some held =
+      added : Vec Constraint = Vec.new!
+      at : usize             = 0
       loop
-        Some c = bounds.next () else break
-        fresh = not block.constraints.iter!.any (k -> k.var.text == arg.text and k.trait_name.text == c.trait_name.text)
-        | c.var.text == param.text and fresh = added.push (Constraint trait_name: c.trait_name.clone! var: arg.clone! span: c.span)
-  block.constraints.extend added
+        Some arg = block.target.args.get at else break
+        Some param = held.1.get at else break
+        at += 1
+        | not TypeApp.is_var (&arg.text) = ()
+        | _                              =
+          bounds = held.2.iter!
+          loop
+            Some c = bounds.next! else break
+            fresh = not block.constraints.iter!.any (k -> k.var.text == arg.text and k.trait_name.text == c.trait_name.text)
+            | c.var.text == param.text and fresh = added.push (Constraint trait_name: c.trait_name.clone! var: arg.clone! span: c.span)
+      block.constraints.extend added
+      ()
+    | _                                                                     = ()
+    ()
 ```

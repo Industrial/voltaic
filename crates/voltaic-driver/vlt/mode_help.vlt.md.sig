@@ -9,4 +9,4 @@ moved_by : &[Expr] -> &str -> usize -> Option<String> ! none @ calls shared, nam
 keeper_at : &[Expr] -> Span -> Option<String> ! none @ calls shared, at shared
 names : &Expr -> &str -> bool @ __vlt_a0 shared, name shared
 receiver_at : &[Expr] -> &str -> Span -> Option<String> ! none @ calls shared, name shared, at shared
-hash vh1:9764ad78ba253d1d0d0f6d966ea1c1537a34d0dc22b7d02df36922cf12fd9aea mode_help
+hash vh1:1d727620115888f368df4516d5c2ddd4a32304cbef4c6c52cab28995c78433f3 mode_help

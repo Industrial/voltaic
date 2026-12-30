@@ -47,23 +47,27 @@ malformed attribute.
 
 ```voltaic
 pub provision_of : &str -> Result Provision String
-provision_of text =
+provision_of text = 'done
   shape = String.from "`@voltaic::provide` takes the schema's path as a string, then any type mappings, as in `@voltaic::provide \"schema/app.sql\" uuid = uuid::Uuid`"
   rest  = text.trim!.strip_prefix ATTRIBUTE
-  Some after = rest else return Err shape
-  bare   = (after.trim_start!.strip_prefix '=').map (r -> r.trim!)
-  listed = (after.strip_prefix '(').and_then (r -> r.strip_suffix ')')
-  Some inner = bare.or listed else return Err shape
-  parts = split_top inner
-  Some first = parts.first! else return Err shape
-  Some path = (first.trim!.strip_prefix '"').and_then (q -> q.strip_suffix '"') else return Err shape
-  mappings = Vec.new!
-  mut it = parts.iter!.skip 1
-  loop
-    Some part = it.next () else break
-    Some halves = part.split_once '=' else return Err $ format "`{(part.trim!)}` is not a type mapping: write the SQL type, `=`, and the Rust type, as in `uuid = uuid::Uuid`"
-    mappings.push (halves.0.trim!.to_ascii_lowercase!, halves.1.trim!.to_string!)
-  Ok (Provision path: path.to_string! mappings: mappings)
+  | rest is Some after =
+    bare   = (after.trim_start!.strip_prefix '=').map (r -> r.trim!)
+    listed = (after.strip_prefix '(').and_then (r -> r.strip_suffix ')')
+    | bare.or listed is Some inner =
+      parts = split_top inner
+      | parts.first! is Some first =
+        | (first.trim!.strip_prefix '"').and_then (q -> q.strip_suffix '"') is Some path =
+          mappings = Vec.new!
+          it = parts.iter!.skip 1
+          loop
+            Some part = it.next! else break
+            Some halves = part.split_once '=' else break 'done Err $ format "`{(part.trim!)}` is not a type mapping: write the SQL type, `=`, and the Rust type, as in `uuid = uuid::Uuid`"
+            mappings.push (halves.0.trim!.to_ascii_lowercase!, halves.1.trim!.to_string!)
+          Ok (Provision path: path.to_string! mappings: mappings)
+        | _                                                                              = Err shape
+      | _                          = Err shape
+    | _                            = Err shape
+  | _                  = Err shape
 
 split_top : &str -> Vec String
 split_top text =
@@ -71,9 +75,9 @@ split_top text =
   current     = String.new!
   depth : i32 = 0
   quoted      = false
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | not quoted and c == ',' and depth == 0 = found.push (std.mem.take $ &mut current)
     | _                                      =
       | c == '"'                              =
@@ -95,47 +99,52 @@ generator.
 pub provide : &mut Program -> &Path -> Vec Unresolved
 provide program from =
   open = Vec.new!
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m and m.items.is_some!                             = open.extend (provide_module m from)
     | (voltaic_ast.leading item).iter!.find (t -> is_provide t) is Some hook = open.push (refusal "provide" hook.span Code.ProvideShape $ String.from "`@voltaic::provide` goes above an inline `module`, whose body the provider fills: `@voltaic::provide \"schema/app.sql\"`, then `module db` and its body")
   open
 
 provide_module : &mut ModuleDecl -> &Path -> Vec Unresolved
-provide_module m from =
-  Some hook = (m.leading.iter!.find (t -> is_provide t)).cloned! else return Vec.new!
-  name = m.name.text.clone!
-  span = hook.span
-  read = provision_of $ &hook.text
-  | &read is Err shown =
-    return vec $ refusal (&name) span Code.ProvideShape $ shown.clone!
-  Ok asked = read else return Vec.new!
-  shown = asked.path.clone!
-  found = resolved from $ &shown
-  | &found is Err why =
-    return vec $ refusal (&name) span Code.ProvidePath $ why.clone!
-  Ok path = found else return Vec.new!
-  loaded = schema_at (&path) $ &shown
-  | &loaded is Err e =
-    return vec $ refusal (&name) span e.0 $ e.1.clone!
-  Ok schema = loaded else return Vec.new!
-  derives : Vec Trivia = (m.leading.iter!.filter (t -> is_derive t)).cloned!.collect!
-  built = declarations (&schema) (&asked) derives.as_slice! span $ &shown
-  | &built is Err e =
-    return vec $ refusal (&name) span e.0 $ e.1.clone!
-  Ok items = built else return Vec.new!
-  existing = m.items.get_or_insert_with Vec.new
-  mut it = items.iter!
-  loop
-    Some generated = it.next () else break
-    | item_name generated is Some named and existing.iter!.any (i -> (item_name i).is_some_and (n -> n == named)) =
-      return vec $ refusal (&name) span Code.SchemaName $ format "`{shown}` declares `{named}`, and `module {name}` already has an item of that name"
-  mut all = items
-  all.append existing
-  *existing = all
-  m.leading.retain (t -> not is_provide t and not is_derive t)
-  Vec.new!
+provide_module m from = 'done
+  | (m.leading.iter!.find (t -> is_provide t)).cloned! is Some hook =
+    name = m.name.text.clone!
+    span = hook.span
+    read = provision_of $ &hook.text
+    | &read is Err shown = vec $ refusal (&name) span Code.ProvideShape $ shown.clone!
+    | _                  =
+      | read is Ok asked =
+        shown = asked.path.clone!
+        found = resolved from $ &shown
+        | &found is Err why = vec $ refusal (&name) span Code.ProvidePath $ why.clone!
+        | _                 =
+          | found is Ok path =
+            loaded = schema_at (&path) $ &shown
+            | &loaded is Err e = vec $ refusal (&name) span e.0 $ e.1.clone!
+            | _                =
+              | loaded is Ok schema =
+                derives : Vec Trivia = (m.leading.iter!.filter (t -> is_derive t)).cloned!.collect!
+                built = declarations (&schema) (&asked) derives.as_slice! span $ &shown
+                | &built is Err e = vec $ refusal (&name) span e.0 $ e.1.clone!
+                | _               =
+                  | built is Ok items =
+                    existing = m.items.get_or_insert_with Vec.new
+                    it = items.iter!
+                    loop
+                      Some generated = it.next! else break
+                      | item_name generated is Some named and existing.iter!.any (i -> (item_name i).is_some_and (n -> n == named)) =
+                        break 'done vec $ refusal (&name) span Code.SchemaName $ format "`{shown}` declares `{named}`, and `module {name}` already has an item of that name"
+                    all = items
+                    all.append existing
+                    *existing = all
+                    m.leading.retain (t -> not is_provide t and not is_derive t)
+                    Vec.new!
+                  | _                 = Vec.new!
+              | _                   = Vec.new!
+          | _                = Vec.new!
+      | _                = Vec.new!
+  | _                                                               = Vec.new!
 ```
 
 `schema_at` loads the schema a path names, and `migrations` lists the SQL files of a
@@ -148,49 +157,49 @@ schema_at path shown =
     files     = (migrations path shown).map_err (why -> (Code.ProvidePath, why))
     mut text  = String.new!
     mut marks = Vec.new!
-    mut it = files.iter!
+    it = files.iter!
     loop
-      Some file = it.next () else break
+      Some file = it.next! else break
       label = file.file_name!.map_or_else String.new (n -> n.to_string_lossy!.to_string!)
       held  = (std.fs.read_to_string file).map_err (e -> (Code.ProvidePath, format "cannot read `{shown}/{label}`: {e}"))
       marks.push (text.lines!.count!, label)
       text.push_str $ &held
       | not held.ends_with '\n' = text.push '\n'
       text.push_str ";\n"
-    return (parse_schema $ &text).map_err (e -> (Code.SchemaSyntax, placed (&e) marks.as_slice! shown))
-  | not is_schema path =
-    return Err (Code.ProvideShape, format "no provider reads `{shown}`: the formats are SQL DDL in a `.sql` file, a directory of `.sql` migrations, and JSON Schema in a `.json` file")
-  source = (std.fs.read_to_string path).map_err (e -> (Code.ProvidePath, format "cannot read `{shown}`: {e}"))
-  parsed =
-    | path.extension!.is_some_and (e -> e == "json") = ~read_json_schema $ &source
-    | _                                              = ~parse_schema $ &source
-  parsed.map_err (e -> (Code.SchemaSyntax, format "line {e.line} of `{shown}`: {e.message}"))
+    (parse_schema $ &text).map_err (e -> (Code.SchemaSyntax, placed (&e) marks.as_slice! shown))
+  | not is_schema path = Err (Code.ProvideShape, format "no provider reads `{shown}`: the formats are SQL DDL in a `.sql` file, a directory of `.sql` migrations, and JSON Schema in a `.json` file")
+  | _                  =
+    source = (std.fs.read_to_string path).map_err (e -> (Code.ProvidePath, format "cannot read `{shown}`: {e}"))
+    parsed =
+      | path.extension!.is_some_and (e -> e == "json") = ~read_json_schema $ &source
+      | _                                              = ~parse_schema $ &source
+    parsed.map_err (e -> (Code.SchemaSyntax, format "line {e.line} of `{shown}`: {e.message}"))
 
 placed : &SchemaError -> &[(usize, String)] -> &str -> String
 placed e marks shown =
-  Some mark = marks.iter!.rev!.find (m -> m.0 < e.line) else return format "line {e.line} of `{shown}`: {e.message}"
-  within = e.line - mark.0
-  format "line {within} of `{shown}/{mark.1}`: {e.message}"
+  | marks.iter!.rev!.find (m -> m.0 < e.line) is Some mark =
+    within = e.line - mark.0
+    format "line {within} of `{shown}/{mark.1}`: {e.message}"
+  | _                                                      = format "line {e.line} of `{shown}`: {e.message}"
 
 pub(crate) migrations : &Path -> &str -> Result (Vec PathBuf) String
-migrations dir shown =
+migrations dir shown = 'done
   entries             = (std.fs.read_dir dir).map_err (e -> format "cannot read the directory `{shown}`: {e}")
   found : Vec PathBuf = Vec.new!
-  mut it = entries.flatten!
+  it = entries.flatten!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     path = held.path!
     | not path.extension!.is_some_and (e -> e == MIGRATION) or held.file_name!.to_string_lossy!.starts_with '.' = ()
     | _                                                                                                         =
       real = path.canonicalize!.map_err (e -> format "cannot read a migration of `{shown}`: {e}")
       | not real.starts_with dir or not real.is_file! =
         label = held.file_name!.to_string_lossy!.to_string!
-        return Err $ format "`{shown}/{label}` is a symbolic link out of `{shown}`, or not a file: a migration must live in the directory that is provided"
+        break 'done Err $ format "`{shown}/{label}` is a symbolic link out of `{shown}`, or not a file: a migration must live in the directory that is provided"
       found.push real
   found.sort!
-  | found.is_empty! =
-    return Err $ format "the directory `{shown}` holds no `.sql` file, so there is no migration to read"
-  Ok found
+  | found.is_empty! = Err $ format "the directory `{shown}` holds no `.sql` file, so there is no migration to read"
+  | _               = Ok found
 ```
 
 `declarations` generates the items. `type_name` turns a schema name into a type name
@@ -209,36 +218,36 @@ refusal : &str -> Span -> Code -> String -> Unresolved
 refusal name span code shown = Unresolved name: name.to_string! shown: shown span: span code: code related: Vec.new!
 
 declarations : &Schema -> &Provision -> &[Trivia] -> Span -> &str -> Result (Vec Item) (Code, String)
-declarations schema asked derives span shown =
+declarations schema asked derives span shown = 'done
   mut items          = Vec.new!
   names : Vec String = Vec.new!
-  mut it = schema.enums.iter!
+  it = schema.enums.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     named = (~type_name (&e.name) e.line shown $ &names)?
     names.push named.clone!
     mut variants            = Vec.new!
     mut labels : Vec String = Vec.new!
-    mut it1 = e.labels.iter!
+    it1 = e.labels.iter!
     loop
-      Some label = it1.next () else break
+      Some label = it1.next! else break
       variant = pascal label
       | not starts_upper (&variant) =
-        return Err (Code.SchemaName, format "line {e.line} of `{shown}`: the label `'{label}'` of `{e.name}` has no Rust name, because it does not begin with a letter")
+        break 'done Err (Code.SchemaName, format "line {e.line} of `{shown}`: the label `'{label}'` of `{e.name}` has no Rust name, because it does not begin with a letter")
       | labels.contains (&variant)  =
-        return Err (Code.SchemaName, format "line {e.line} of `{shown}`: two labels of `{e.name}` both become `{variant}`")
+        break 'done Err (Code.SchemaName, format "line {e.line} of `{shown}`: two labels of `{e.name}` both become `{variant}`")
       labels.push variant.clone!
       variants.push (constructor variant ConstructorFields.Unit span)
     items.push (Item.Data $ data_decl named variants derives span)
-  mut it = schema.tables.iter!
+  it = schema.tables.iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     named = (~type_name (&t.name) t.line shown $ &names)?
     names.push named.clone!
     mut fields = Vec.new!
-    mut it1 = t.columns.iter!
+    it1 = t.columns.iter!
     loop
-      Some c = it1.next () else break
+      Some c = it1.next! else break
       ty = column_type c schema asked shown
       fields.push (FieldDecl
         name: ident c.name.clone! span
@@ -253,29 +262,27 @@ declarations schema asked derives span shown =
 type_name : &str -> usize -> &str -> &[String] -> Result String (Code, String)
 type_name written line shown taken =
   named = pascal written
-  | not starts_upper (&named) =
-    return Err (Code.SchemaName, format "line {line} of `{shown}`: `{written}` has no Rust type name, because it does not begin with a letter")
-  | taken.contains (&named)   =
-    return Err (Code.SchemaName, format "line {line} of `{shown}`: `{written}` becomes `{named}`, which an earlier table or type already is")
-  Ok named
+  | not starts_upper (&named) = Err (Code.SchemaName, format "line {line} of `{shown}`: `{written}` has no Rust type name, because it does not begin with a letter")
+  | taken.contains (&named)   = Err (Code.SchemaName, format "line {line} of `{shown}`: `{written}` becomes `{named}`, which an earlier table or type already is")
+  | _                         = Ok named
 
 starts_upper : &str -> bool
 starts_upper name = name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)
 
 column_type : &Column -> &Schema -> &Provision -> &str -> Result String (Code, String)
-column_type c schema asked shown =
+column_type c schema asked shown = 'done
   key     = canonical $ &c.ty
   short   = ((key.rsplit ':').next!.unwrap_or (&key)).to_ascii_lowercase!.replace '-' "_"
   defined = schema.enums.iter!.any (e -> e.name == key) or schema.tables.iter!.any (t -> t.name == key)
   element =
     | c.refers and defined                                                        = pascal $ &key
     | c.refers                                                                    =
-      return Err (Code.SchemaType, format "line {c.line} of `{shown}`: `{c.name}` refers to `{key}`, which the schema does not define under `$defs`")
+      break 'done Err (Code.SchemaType, format "line {c.line} of `{shown}`: `{c.name}` refers to `{key}`, which the schema does not define under `$defs`")
     | asked.mappings.iter!.find (m -> m.0 == short) is Some m                     = m.1.clone!
     | schema.enums.iter!.find (e -> e.name.eq_ignore_ascii_case (&key)) is Some e = pascal $ &e.name
     | (builtin $ &key).or (json_builtin $ &key) is Some known                     = known.to_string!
     | _                                                                           =
-      return Err (Code.SchemaType, format "line {c.line} of `{shown}`: the column `{c.name}` is a `{key}`, which has no type in `std`: name one on the attribute, as in `@voltaic::provide \"{shown}\" {key} = some_crate::Type`")
+      break 'done Err (Code.SchemaType, format "line {c.line} of `{shown}`: the column `{c.name}` is a `{key}`, which has no type in `std`: name one on the attribute, as in `@voltaic::provide \"{shown}\" {key} = some_crate::Type`")
   base  = element
   depth = 0
   loop
@@ -283,9 +290,8 @@ column_type c schema asked shown =
       break
     base = format "Vec<{base}>"
     depth += 1
-  | c.nullable =
-    return Ok $ format "Option<{base}>"
-  Ok base
+  | c.nullable = Ok $ format "Option<{base}>"
+  | _          = Ok base
 ```
 
 Syntax builders for the generated declarations.
@@ -328,23 +334,22 @@ data_decl name constructors derives span = DataDecl
 pub(crate) resolved : &Path -> &str -> Result PathBuf String
 resolved from written =
   asked = Path.new written
-  | asked.is_absolute! =
-    return Err $ format "`{written}` is an absolute path: a schema is named relative to the `.vlt` that provides it"
-  base = (from.parent!.filter (p -> not p.as_os_str!.is_empty!)).unwrap_or (Path.new ".")
-  real = (base.join asked).canonicalize!.map_err (e -> format "cannot read `{written}`, relative to the `.vlt`: {e}")
-  home = base.canonicalize!.map_err (e -> format "cannot resolve the directory of the `.vlt`: {e}")
-  root = repository_of $ &home
-  | not real.starts_with (&root) =
-    return Err $ format "`{written}` leads outside the repository, through `..` or a symbolic link: a schema must live inside it"
-  Ok real
+  | asked.is_absolute! = Err $ format "`{written}` is an absolute path: a schema is named relative to the `.vlt` that provides it"
+  | _                  =
+    base = (from.parent!.filter (p -> not p.as_os_str!.is_empty!)).unwrap_or (Path.new ".")
+    real = (base.join asked).canonicalize!.map_err (e -> format "cannot read `{written}`, relative to the `.vlt`: {e}")
+    home = base.canonicalize!.map_err (e -> format "cannot resolve the directory of the `.vlt`: {e}")
+    root = repository_of $ &home
+    | not real.starts_with (&root) = Err $ format "`{written}` leads outside the repository, through `..` or a symbolic link: a schema must live inside it"
+    | _                            = Ok real
 
 repository_of : &Path -> PathBuf
-repository_of home =
-  mut it = home.ancestors!
+repository_of home = 'done
+  it = home.ancestors!
   loop
-    Some at = it.next () else break
+    Some at = it.next! else break
     | (at.join ".git").exists! =
-      return at.to_path_buf!
+      break 'done at.to_path_buf!
   home.to_path_buf!
 ```
 
@@ -355,9 +360,9 @@ and `watched_by` and `provided_by` do the same starting from a source's path.
 pub provided_paths : &Program -> &Path -> Vec PathBuf
 provided_paths program from =
   found = Vec.new!
-  mut it = (provided_roots program from).into_iter ()
+  it = (provided_roots program from).into_iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     | path.is_dir! = found.extend (migrations (&path) "").unwrap_or_default!
     | _            = found.push path
   found
@@ -365,18 +370,19 @@ provided_paths program from =
 provided_roots : &Program -> &Path -> Vec PathBuf
 provided_roots program from =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | (voltaic_ast.leading item).iter!.find (t -> is_provide t) is Some hook and (provision_of $ &hook.text) is Ok asked and (resolved from $ &asked.path) is Ok path = found.push path
   found
 
 pub watched_by : &Path -> Vec PathBuf
 watched_by source =
-  Ok raw = std.fs.read_to_string source else return Vec.new!
-  text = crate.literate.voltaic_text source raw
-  Ok program = voltaic_parser.parse_source $ &text else return Vec.new!
-  provided_roots (&program) source
+  | std.fs.read_to_string source is Ok raw =
+    text = crate.literate.voltaic_text source raw
+    | (voltaic_parser.parse_source $ &text) is Ok program = provided_roots (&program) source
+    | _                                                   = Vec.new!
+  | _                                      = Vec.new!
 ```
 
 `module_listing` describes each item of a provided module as a name and its shape, for
@@ -386,13 +392,13 @@ the tools that show what a provider generated.
 pub module_listing : &Program -> Vec (String, String, String)
 module_listing program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m and &m.items is Some members =
-      mut each = members.iter!
+      each = members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is Item.Data d                    = found.push (m.name.text.clone!, d.name.text.clone!, data_shape d)
         | member is Item.Fn f and f.owner.is_none! = found.push (m.name.text.clone!, f.name.text.clone!, fn_shape f)
         | _                                        = ()
@@ -402,9 +408,10 @@ data_shape : &DataDecl -> String
 data_shape d =
   | d.constructors.len! == 1 and &d.constructors[0].fields is ConstructorFields.Record fields =
     shown : Vec String = (fields.iter!.map (f -> format "{f.name.text} : {(f.ty.text.trim!)}")).collect!
-    return format "data {{ {(shown.join ", ")} }}"
-  names : Vec String = (d.constructors.iter!.map (c -> c.name.text.clone!)).collect!
-  format "data = {(names.join " | ")}"
+    format "data {{ {(shown.join ", ")} }}"
+  | _                                                                                         =
+    names : Vec String = (d.constructors.iter!.map (c -> c.name.text.clone!)).collect!
+    format "data = {(names.join " | ")}"
 
 fn_shape : &voltaic_ast.FnDecl -> String
 fn_shape f =
@@ -414,10 +421,11 @@ fn_shape f =
 
 pub provided_by : &Path -> Vec PathBuf
 provided_by source =
-  Ok raw = std.fs.read_to_string source else return Vec.new!
-  text = crate.literate.voltaic_text source raw
-  Ok program = voltaic_parser.parse_source $ &text else return Vec.new!
-  provided_paths (&program) source
+  | std.fs.read_to_string source is Ok raw =
+    text = crate.literate.voltaic_text source raw
+    | (voltaic_parser.parse_source $ &text) is Ok program = provided_paths (&program) source
+    | _                                                   = Vec.new!
+  | _                                      = Vec.new!
 
 test "the attribute reads its path and its mappings"
   read = .expect "should read" $ provision_of "voltaic::provide(\"schema/app.sql\", uuid = uuid::Uuid, json = std::collections::BTreeMap<String, String>)"
@@ -439,7 +447,7 @@ test "an absolute path is refused"
   assert (failed.contains "absolute") "{failed}"
 
 test "a directory provides its migrations in name order, and nothing else"
-  dir = std.env.temp_dir ().join (format "voltaic-migrations-{(std.process.id ())}")
+  dir = std.env.temp_dir!.join (format "voltaic-migrations-{(std.process.id!)}")
   (std.fs.remove_dir_all $ &dir).ok!
   (std.fs.create_dir_all $ &dir).expect "should create the directory"
   real = .expect "should resolve" $ dir.canonicalize!

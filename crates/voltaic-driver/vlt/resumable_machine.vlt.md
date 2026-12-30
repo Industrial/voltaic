@@ -35,9 +35,9 @@ unpure_expr e =
 pub(crate) mentioned : &[Stmt] -> Vec String
 mentioned stmts =
   named = RefCell.new $ Vec.new!
-  mut it = stmts.iter!
+  it = stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     mut copy = stmt.expr.clone!
     crate.visit.rewrite_expr (&mut copy) (Pass.Mentions $ &named)
   (named.into_inner!.into_iter!.map (n -> n.0)).collect!
@@ -53,10 +53,10 @@ rust_type text = (voltaic_lattice.from_text text).to_string!
 pub(crate) element_of : &str -> Option String
 element_of text =
   trimmed = text.trim!
-  | (trimmed.strip_prefix '[').and_then (t -> t.strip_suffix ']') is Some inner =
-    return (inner.rsplit_once ';').map (p -> p.0.trim!.to_string!)
-  inner = ((text.trim!.strip_prefix "Vec<").and_then (t -> t.strip_suffix '>'))?
-  Some $ inner.trim!.to_string!
+  | (trimmed.strip_prefix '[').and_then (t -> t.strip_suffix ']') is Some inner = (inner.rsplit_once ';').map (p -> p.0.trim!.to_string!)
+  | _                                                                           =
+    inner = ((text.trim!.strip_prefix "Vec<").and_then (t -> t.strip_suffix '>'))?
+    Some $ inner.trim!.to_string!
 
 pub(crate) head_of : &str -> Option (String, Vec String)
 head_of text =
@@ -75,12 +75,11 @@ pub(crate) resumable_fn : &FnDecl -> &[&'a Oracle] -> Option (&'a Oracle)
 resumable_fn f found =
   written = f.sig.ret.as_ref!?
   head    = head_of $ &written.text
-  | f.clauses.len! != 1 =
-    return None
-  block = f.clauses[0].body.plain!?
-  | not block.stmts.last!.is_some_and is_do =
-    return None
-  (found.iter!.find (o -> o.constructor == head.0)).copied!
+  | f.clauses.len! != 1 = None
+  | _                   =
+    block = f.clauses[0].body.plain!?
+    | not block.stmts.last!.is_some_and is_do = None
+    | _                                       = (found.iter!.find (o -> o.constructor == head.0)).copied!
 ```
 
 `prepare` runs before Lattice. For every resumable function it visits the rows of the
@@ -95,26 +94,26 @@ prepare program =
   read  = crate.lowering.oracles program
   found = carriers $ read.0.as_slice!
   spans = Prepared.default!
-  | found.is_empty! =
-    return spans
-  operations = crate.suspend.operations program
-  known      = resumables program found.as_slice!
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    | item is Item.Fn f =
-      | (resumable_fn f $ found.as_slice!).is_none!                                                                                         = ()
-      | &mut f.clauses[0].body is ClauseBody.Plain block and block.stmts.last_mut! is Some last and &mut last.expr is Expr::Do { body, .. } = drawn (&mut body.stmts) spans known.as_slice! $ operations.as_slice!
-  spans.resumes = crate.suspend.keyword program
-  spans
+  | found.is_empty! = spans
+  | _               =
+    operations = crate.suspend.operations program
+    known      = resumables program found.as_slice!
+    it = program.items.iter_mut!
+    loop
+      Some item = it.next! else break
+      | item is Item.Fn f =
+        | (resumable_fn f $ found.as_slice!).is_none!                                                                                        = ()
+        | &mut f.clauses[0].body is ClauseBody.Plain block and block.stmts.last_mut! is Some last and &mut last.expr is Expr.Do { body, .. } = drawn (&mut body.stmts) spans known.as_slice! $ operations.as_slice!
+    spans.resumes = crate.suspend.keyword program
+    spans
 
 checkpoint_of : &Expr -> Option (Expr, Span)
-checkpoint_of e =
+checkpoint_of e = 'done
   pair =
     | e is Expr.Draw { name, value, span }                  = (Pattern.Binding $ name.clone!, value, *span)
     | e is Expr.Await { pattern = Some bound, value, span } = (bound.clone!, value, *span)
     | _                                                     =
-      return None
+      break 'done None
   Some (Expr.Binding $ Box.new (Binding
     pattern: pair.0
     ty: None
@@ -125,16 +124,16 @@ checkpoint_of e =
 
 drawn : &mut [Stmt] -> &mut Prepared -> &[Nested] -> &[crate.suspend.Operation] -> ()
 drawn stmts spans known operations =
-  mut it = stmts.iter_mut!
+  it = stmts.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | checkpoint_of (&stmt.expr) is Some found                  =
       spans.checkpoints.push found.1
       stmt.expr = crate.suspend.suspended (nested_row found.0 known) found.1 operations spans
     | &mut stmt.expr is Expr.Ladder { rows, .. }                =
-      mut each = rows.iter_mut!
+      each = rows.iter_mut!
       loop
-        Some r = each.next () else break
+        Some r = each.next! else break
         drawn (&mut r.body.stmts) spans known operations
     | &mut stmt.expr is Expr.If { then_block, r#otherwise, .. } =
       drawn (&mut then_block.stmts) spans known operations
@@ -154,57 +153,57 @@ pub lower : &mut Program -> &Store -> &Outcome -> &[Oracle] -> &Prepared -> Vec 
 lower program store outcome oracles prepared =
   found = carriers oracles
   open  = Vec.new!
-  | found.is_empty! =
-    return open
-  known = resumables program found.as_slice!
-  hashes = crate.hash.hash_program program
-  claimed : Vec (String, Span, String) = Vec.new!
-  added : Vec (usize, Vec Item) = Vec.new!
-  at = 0
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    at += 1
-    | item is Item.Fn f and (resumable_fn f $ found.as_slice!) is Some oracle =
-      | claimed.iter!.find (c -> c.0 == oracle.constructor) is Some first =
-        open.push (Unresolved
-          name: f.name.text.clone!
-          shown: format "`{oracle.constructor}` is a resumable instance's type, and its state enum is already the one `{first.2}`'s `do` defines: one function's `do` is one enum, so give this one its own constructor"
-          span: f.name.span
-          code: Code.ResumableShape
-          related: vec (first.1, "the function that defines the enum".to_string!))
-        silenced f
-        ()
-      | _                                                                 =
-        claimed.push (oracle.constructor.clone!, f.name.span, f.name.text.clone!)
-        machine = Machine
-          owner: oracle.constructor.clone!
-          shape: shape_of hashes.as_slice! f
-          nested: known.clone!
-          checkpoints: prepared.checkpoints.clone!
-          suspensions: prepared.suspensions.clone!
-          locals: store.locals!.to_vec!
-          outcome: outcome.clone!
-          states: RefCell.new $ Vec.new!
-          open: RefCell.new $ Vec.new!
-        built = machine_of f oracle $ &machine
-        open.extend machine.open.into_inner!
-        | built is Some items = added.push (at, items)
-        | built is None       = silenced f
-  offset = 0
-  mut each = added.into_iter ()
-  loop
-    Some pair = each.next () else break
-    mut it1 = pair.1.into_iter ()
+  | found.is_empty! = open
+  | _               =
+    known = resumables program found.as_slice!
+    hashes = crate.hash.hash_program program
+    claimed : Vec (String, Span, String) = Vec.new!
+    added : Vec (usize, Vec Item) = Vec.new!
+    at = 0
+    it = program.items.iter_mut!
     loop
-      Some item = it1.next () else break
-      program.items.insert (pair.0 + offset) item
-      offset += 1
-  mut each = program.items.iter_mut!
-  loop
-    Some item = each.next () else break
-    | item is Item.Class c and c.members.iter!.any (m -> crate.suspend.suspends m prepared.suspensions.as_slice!) = c.leading.push (Trivia kind: TriviaKind.Attribute text: "allow(dead_code)".to_string! span: c.span)
-  open
+      Some item = it.next! else break
+      at += 1
+      | item is Item.Fn f and (resumable_fn f $ found.as_slice!) is Some oracle =
+        | claimed.iter!.find (c -> c.0 == oracle.constructor) is Some first =
+          open.push (Unresolved
+            name: f.name.text.clone!
+            shown: format "`{oracle.constructor}` is a resumable instance's type, and its state enum is already the one `{first.2}`'s `do` defines: one function's `do` is one enum, so give this one its own constructor"
+            span: f.name.span
+            code: Code.ResumableShape
+            related: vec (first.1, "the function that defines the enum".to_string!))
+          silenced f
+          ()
+        | _                                                                 =
+          claimed.push (oracle.constructor.clone!, f.name.span, f.name.text.clone!)
+          machine = Machine
+            owner: oracle.constructor.clone!
+            shape: shape_of hashes.as_slice! f
+            nested: known.clone!
+            checkpoints: prepared.checkpoints.clone!
+            suspensions: prepared.suspensions.clone!
+            locals: store.locals!.to_vec!
+            outcome: outcome.clone!
+            states: RefCell.new $ Vec.new!
+            open: RefCell.new $ Vec.new!
+          built = machine_of f oracle $ &machine
+          open.extend machine.open.into_inner!
+          | built is Some items = added.push (at, items)
+          | built is None       = silenced f
+    offset = 0
+    each = added.into_iter!
+    loop
+      Some pair = each.next! else break
+      it1 = pair.1.into_iter!
+      loop
+        Some item = it1.next! else break
+        program.items.insert (pair.0 + offset) item
+        offset += 1
+    each = program.items.iter_mut!
+    loop
+      Some item = each.next! else break
+      | item is Item.Class c and c.members.iter!.any (m -> crate.suspend.suspends m prepared.suspensions.as_slice!) = c.leading.push (Trivia kind: TriviaKind.Attribute text: "allow(dead_code)".to_string! span: c.span)
+    open
 ```
 
 `machine_of` produces the items for one function: the enum, from `data_of`, and the
@@ -215,81 +214,83 @@ state.
 
 ```voltaic
 machine_of : &mut FnDecl -> &Oracle -> &Machine -> Option (Vec Item)
-machine_of f oracle machine =
+machine_of f oracle machine = 'done
   written = f.sig.ret.clone!?
   head    = head_of $ &written.text
-  [element] = head.1.as_slice! else
-    machine.refuse Code.ResumableShape (format "`{f.name.text}` returns `{written.text}`, and a resumable instance's type takes one argument, the value its `do` finishes with") written.span (&f.name.text)
-    return None
-  element         = element.clone!
-  shape           = machine.shape
-  env : Vec Field = Vec.new!
-  mut it = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
-  loop
-    Some pair = it.next () else break
-    Pattern.Binding name = pair.1 else
-      machine.refuse Code.ResumableShape (format "`{f.name.text}` is resumable, so its parameters are the first state's fields, and a parameter written as a pattern has no one name to hold") pair.0.span (&f.name.text)
-      return None
-    env.push (Field
-      is_mut: false
-      name: name.text.clone!
-      ty: pair.0.ty.as_ref!.map (t -> rust_type $ &t.text)
-      span: pair.0.span)
-  ClauseBody.Plain block = &f.clauses[0].body else return None
-  last = block.stmts.last!
-  Expr::Do {
-    body,
-    span,
-    ..
-  } = &last.expr else return None
-  span  = *span
-  first = machine.open_state env.clone! span Vec.new!
-  rows  = machine.segment body.stmts.as_slice! env (&Next.Finish)
-  machine.fill first rows
-  states = machine.states.borrow!.clone!
-  reported : Vec String = Vec.new!
-  mut each = states.iter!
-  loop
-    Some state = each.next () else break
-    mut it1 = state.fields.iter!
+  | head.1.as_slice! is [element] =
+    element         = element.clone!
+    shape           = machine.shape
+    env : Vec Field = Vec.new!
+    it = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
     loop
-      Some field = it1.next () else break
-      | reported.contains (&field.name) = ()
-      | _                               =
-        reported.push field.name.clone!
-        | field.name == crate.suspend.REQUEST and field.ty.is_none!                        =
-          machine.refuse Code.ResumableShape "an operation that suspends a resumable `do` takes one argument, its request, and returns the answer `resume` passes back: this one is not that shape".to_string! field.span ""
-          ()
-        | field.name == crate.suspend.REQUEST and field.ty.as_deref!.is_some_and is_borrow =
-          machine.refuse Code.ContinuationCapture (format "the request of this suspension is a borrow, `{(field.ty.clone!.unwrap_or_default!)}`, and the suspended frame of a resumable `do` stores it until `resume`: a stored state cannot hold a borrow, and Voltaic never clones one, so pass an owned request") field.span "resumable"
-          ()
-        | _                                                                                =
-          | &field.ty is Some ty =
-            | is_borrow ty = machine.refuse Code.ContinuationCapture (format "`{field.name}` is a borrow, `{ty}`, live across a bind of this resumable `do`, and a stored state cannot hold a borrow: Voltaic never clones one, so own the value, or finish with it before the bind") field.span (&field.name)
-          | _                    = machine.refuse Code.ResumableUnsolved (format "`{field.name}` is live across a bind of this resumable `do`, so the state stores it, and Lattice did not solve its type: write it, `{field.name} : T = …`") field.span (&field.name)
-  kinds = crate.suspend.kinds machine.suspensions.as_slice! span
-  | kinds.len! > 1                     = machine.refuse Code.ResumableShape (format "`{f.name.text}` suspends on `{kinds[0].operation}` and on `{kinds[1].operation}`, whose requests or answers differ in type: a suspended frame has one request type and one answer type, so one resumable `do` suspends on operations of one shape") kinds[1].span (&f.name.text)
-  | not machine.open.borrow!.is_empty! =
-    return None
-  derives  = oracle.lowering.derives!.unwrap_or_default!
-  at       = f.span
-  declared = data_of (&machine.owner) states.as_slice! (&element) derives.as_slice! at
-  step     = step_of machine states.as_slice! at
-  f.sig.ret = Some (TypeExpr text: machine.owner.clone! span: written.span)
-  entry = machine.transition (&machine.goto first None) span
-  f.clauses[0].body = ClauseBody.Plain (Block stmts: (vec (Stmt expr: entry span: span leading: Vec.new! trailing: None)) span: span)
-  waiting : Vec (String, Vec String, Block) = ((states.iter!.enumerate!.filter (p -> p.1.awaits)).map (p -> (format "{machine.owner}::{(variant p.0)}", (p.1.fields.iter!.map (f -> f.name.clone!)).collect!, rebound p.1))).collect!
-  methods = vec $ Item.Fn $ step.clone!
-  | kinds.first! is Some kind = methods.push (Item.Fn $ crate.suspend.resumption (&step) waiting.as_slice! (&kind.answer))
-  mini = Program items: methods span: at trailing: Vec.new! labels: Vec.new! units: Vec.new!
-  _    = crate.attach.attach (&mut mini) (&[])
-  items = vec (Item.Data declared) (Item.InlineRust (InlineRust
-    code: format "impl {machine.owner} {{\n    pub const {SHAPE}: u64 = {shape};\n}}"
-    span: at
-    leading: Vec.new!))
-  items.append (&mut mini.items)
-  | kinds.first! is Some kind = items.push (crate.suspend.pending (&machine.owner) waiting.as_slice! (&rust_type (&kind.request.clone!.unwrap_or_default!)) at)
-  Some items
+      Some pair = it.next! else break
+      Pattern.Binding name = pair.1 else
+        machine.refuse Code.ResumableShape (format "`{f.name.text}` is resumable, so its parameters are the first state's fields, and a parameter written as a pattern has no one name to hold") pair.0.span (&f.name.text)
+        break 'done None
+      env.push (Field
+        is_mut: false
+        name: name.text.clone!
+        ty: pair.0.ty.as_ref!.map (t -> rust_type $ &t.text)
+        span: pair.0.span)
+    | &f.clauses[0].body is ClauseBody.Plain block =
+      last = block.stmts.last!
+      Expr::Do {
+        body,
+        span,
+        ..
+      } = &last.expr else break 'done None
+      span  = *span
+      first = machine.open_state env.clone! span Vec.new!
+      rows  = machine.segment body.stmts.as_slice! env (&Next.Finish)
+      machine.fill first rows
+      states = machine.states.borrow!.clone!
+      reported : Vec String = Vec.new!
+      each = states.iter!
+      loop
+        Some state = each.next! else break
+        it1 = state.fields.iter!
+        loop
+          Some field = it1.next! else break
+          | reported.contains (&field.name) = ()
+          | _                               =
+            reported.push field.name.clone!
+            | field.name == crate.suspend.REQUEST and field.ty.is_none!                        =
+              machine.refuse Code.ResumableShape "an operation that suspends a resumable `do` takes one argument, its request, and returns the answer `resume` passes back: this one is not that shape".to_string! field.span ""
+              ()
+            | field.name == crate.suspend.REQUEST and field.ty.as_deref!.is_some_and is_borrow =
+              machine.refuse Code.ContinuationCapture (format "the request of this suspension is a borrow, `{(field.ty.clone!.unwrap_or_default!)}`, and the suspended frame of a resumable `do` stores it until `resume`: a stored state cannot hold a borrow, and Voltaic never clones one, so pass an owned request") field.span "resumable"
+              ()
+            | _                                                                                =
+              | &field.ty is Some ty =
+                | is_borrow ty = machine.refuse Code.ContinuationCapture (format "`{field.name}` is a borrow, `{ty}`, live across a bind of this resumable `do`, and a stored state cannot hold a borrow: Voltaic never clones one, so own the value, or finish with it before the bind") field.span (&field.name)
+              | _                    = machine.refuse Code.ResumableUnsolved (format "`{field.name}` is live across a bind of this resumable `do`, so the state stores it, and Lattice did not solve its type: write it, `{field.name} : T = …`") field.span (&field.name)
+      kinds = crate.suspend.kinds machine.suspensions.as_slice! span
+      | kinds.len! > 1                     = machine.refuse Code.ResumableShape (format "`{f.name.text}` suspends on `{kinds[0].operation}` and on `{kinds[1].operation}`, whose requests or answers differ in type: a suspended frame has one request type and one answer type, so one resumable `do` suspends on operations of one shape") kinds[1].span (&f.name.text)
+      | not machine.open.borrow!.is_empty! =
+        break 'done None
+      derives  = oracle.lowering.derives!.unwrap_or_default!
+      at       = f.span
+      declared = data_of (&machine.owner) states.as_slice! (&element) derives.as_slice! at
+      step     = step_of machine states.as_slice! at
+      f.sig.ret = Some (TypeExpr text: machine.owner.clone! span: written.span)
+      entry = machine.transition (&machine.goto first None) span
+      f.clauses[0].body = ClauseBody.Plain (Block stmts: (vec (Stmt expr: entry span: span leading: Vec.new! trailing: None)) span: span)
+      waiting : Vec (String, Vec String, Block) = ((states.iter!.enumerate!.filter (p -> p.1.awaits)).map (p -> (format "{machine.owner}::{(variant p.0)}", (p.1.fields.iter!.map (f -> f.name.clone!)).collect!, rebound p.1))).collect!
+      methods = vec $ Item.Fn $ step.clone!
+      | kinds.first! is Some kind = methods.push (Item.Fn $ crate.suspend.resumption (&step) waiting.as_slice! (&kind.answer))
+      mini = Program items: methods span: at trailing: Vec.new! labels: Vec.new! units: Vec.new!
+      _    = crate.attach.attach (&mut mini) (&[])
+      items = vec (Item.Data declared) (Item.InlineRust (InlineRust
+        code: format "impl {machine.owner} {{\n    pub const {SHAPE}: u64 = {shape};\n}}"
+        span: at
+        leading: Vec.new!))
+      items.append (&mut mini.items)
+      | kinds.first! is Some kind = items.push (crate.suspend.pending (&machine.owner) waiting.as_slice! (&rust_type (&kind.request.clone!.unwrap_or_default!)) at)
+      Some items
+    | _                                            = None
+  | _                             =
+    machine.refuse Code.ResumableShape (format "`{f.name.text}` returns `{written.text}`, and a resumable instance's type takes one argument, the value its `do` finishes with") written.span (&f.name.text)
+    None
 ```
 
 `shape_of` derives a number from the function's content hash. It is stored in the
@@ -302,18 +303,18 @@ is_borrow text = text.trim!.starts_with '&'
 
 shape_of : &[DefinitionHash] -> &FnDecl -> u64
 shape_of hashes f =
-  | hashes.iter!.find (h -> h.name == f.name.text) is Some own and own.hash.rsplit_once ':' is Some pair and pair.1.len! >= 16 =
-    return (u64.from_str_radix (&pair.1[0..16]) 16).unwrap_or 0
-  text = crate.hash.item_text $ &Item.Fn f.clone!
-  hex  = (blake3.hash $ text.as_bytes!).to_hex!.to_string!
-  (u64.from_str_radix (&hex[0..16]) 16).unwrap_or 0
+  | hashes.iter!.find (h -> h.name == f.name.text) is Some own and own.hash.rsplit_once ':' is Some pair and pair.1.len! >= 16 = (u64.from_str_radix (&pair.1[0..16]) 16).unwrap_or 0
+  | _                                                                                                                          =
+    text = crate.hash.item_text $ &Item.Fn f.clone!
+    hex  = (blake3.hash $ text.as_bytes!).to_hex!.to_string!
+    (u64.from_str_radix (&hex[0..16]) 16).unwrap_or 0
 
 data_of : &str -> &[State] -> &str -> &[String] -> Span -> DataDecl
 data_of owner states element derives at =
   mut constructors = Vec.new!
-  mut it = states.iter!.enumerate!
+  it = states.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     fields = (pair.1.fields.iter!.map (f -> FieldDecl
       name: Ident text: f.name.clone! span: at
       ty: TypeExpr text: (f.ty.clone!.unwrap_or_default!) span: at
@@ -360,9 +361,9 @@ could not be lowered so it produces no second error.
 pub(crate) rebound : &State -> Block
 rebound state =
   mut stmts = Vec.new!
-  mut it = state.fields.iter!
+  it = state.fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     | field.is_mut = stmts.push (Stmt
       expr: Expr.Binding $ Box.new (Binding
         pattern: Pattern.Binding (Ident text: field.name.clone! span: state.span)
@@ -384,10 +385,14 @@ is_do stmt =
 
 silenced : &mut FnDecl -> ()
 silenced f =
-  ClauseBody.Plain block = &mut f.clauses[0].body else return ()
-  Some last = block.stmts.last_mut! else return ()
-  span = last.span
-  last.expr = Expr.Unit span: span
+  | &mut f.clauses[0].body is ClauseBody.Plain block =
+    | block.stmts.last_mut! is Some last =
+      span = last.span
+      last.expr = Expr.Unit span: span
+      ()
+    | _                                  = ()
+    ()
+  | _                                                = ()
 
 pub(crate) held_in : &[Span] -> &Expr -> bool
 held_in marks (Expr.Binding b) = marks.contains (&b.span)

@@ -12,8 +12,8 @@ class_at : &Item -> Option<(String, usize)> ! none @ __vlt_a0 shared
 owning_data : &[Item] -> &InstanceDecl -> Option<&voltaic_ast::DataDecl> ! none @ items shared, decl shared
 moved_block : &[&str] -> &InstanceDecl -> &voltaic_ast::DataDecl -> &[String] -> usize -> usize -> usize -> Result<Vec<String>, Refusal> ! fail Refusal + mut i + mut j + mut named + diverge @ lines shared, decl shared, owner shared, classes shared, start shared, at owned, end shared
 header_of : &InstanceDecl -> usize -> Result<String, Refusal> ! fail Refusal + mut named @ decl shared, at shared
-given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ list shared, at owned
+given_clause : &str -> usize -> Result<Vec<String>, Refusal> ! fail Refusal @ list shared, at shared
 member_line_of : &str -> bool -> usize -> Result<String, Refusal> ! fail Refusal @ line shared, local shared, _at shared
 rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec<String>)] -> String ! mut i + diverge @ lines shared, removed shared, placed shared
 HEADERS : Rewrite
-hash vh1:f61d897e2c5ce3365e319b9cef6b13f1502f81d01b20c6af96f51022f991b44f HEADERS
+hash vh1:e6ca58ff04609f65f627e06a799761152f4dd1aeedcfe1982fd623a06b50d102 HEADERS

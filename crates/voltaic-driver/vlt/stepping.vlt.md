@@ -18,9 +18,9 @@ pub(crate) step_of : &Machine -> &[State] -> Span -> FnDecl
 step_of machine states at =
   owner = machine.owner.clone!
   arms : Vec CaseArm = Vec.new!
-  mut it = states.iter!.enumerate!
+  it = states.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1.awaits = ()
     | _             =
       fields = (pair.1.fields.iter!.map (f -> RecordPatternField name: (Ident text: f.name.clone! span: at) pattern: None)).collect!

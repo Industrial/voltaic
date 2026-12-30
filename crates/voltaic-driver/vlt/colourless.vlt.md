@@ -66,53 +66,53 @@ pub(crate) split : &mut Program -> &[Inferred] -> Vec Unresolved
 split program definitions =
   rows       = row_table definitions
   candidates = candidates_of program definitions $ rows.as_slice!
-  | candidates.is_empty! =
-    return Vec.new!
-  names : Vec String = (candidates.iter!.map (c -> c.name.clone!)).collect!
-  open = Vec.new!
-  mut edges = Vec.new!
-  made = Vec.new!
-  mut it = candidates.iter!
-  loop
-    Some candidate = it.next () else break
-    | &program.items[candidate.at] is Item.Fn f =
-      | declared program $ &format "{candidate.name}{SUFFIX}" = open.push (collision f)
-      mut each = [false, true].iter!
-      loop
-        Some asynchronous = each.next () else break
-        copy = copy_of f candidate names.as_slice! rows.as_slice! $ *asynchronous
-        open.extend (unawaited (&copy.1) $ &copy.2)
-        | not *asynchronous = edges.extend (edges_of candidate names.as_slice! $ &copy.1)
-        made.push copy.0
-  open.extend (recursions (&candidates) $ edges.as_slice!)
-  callers = Plan
-    own: String.new!
-    params: Vec.new!
-    colourless: names.clone!
-    generic: rows.clone!
-    concrete: rows.clone!
-    asynchronous: false
-    sites: RefCell.new $ Vec.new!
-    claimed: RefCell.new $ Vec.new!
-    erased: RefCell.new 0
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    | item is Item.Fn f and names.contains (&f.name.text) = ()
-    | _                                                   = crate.visit.rewrite_item item (Pass.Colour $ &callers)
-  sites   = callers.sites.into_inner!
-  claimed = callers.claimed.into_inner!
-  open.extend (unawaited sites.as_slice! $ claimed.as_slice!)
-  roots  = needs_of $ sites.as_slice!
-  needed = needed_copies program (&candidates) made.as_slice! $ roots.as_slice!
-  replace program (&candidates) made needed
-  seen : Vec Span = Vec.new!
-  open.retain (u ->
-    | seen.contains (&u.span) = false
-    | _                       =
-      seen.push u.span
-      true)
-  open
+  | candidates.is_empty! = Vec.new!
+  | _                    =
+    names : Vec String = (candidates.iter!.map (c -> c.name.clone!)).collect!
+    open = Vec.new!
+    mut edges = Vec.new!
+    made = Vec.new!
+    it = candidates.iter!
+    loop
+      Some candidate = it.next! else break
+      | &program.items[candidate.at] is Item.Fn f =
+        | declared program $ &format "{candidate.name}{SUFFIX}" = open.push (collision f)
+        each = [false, true].iter!
+        loop
+          Some asynchronous = each.next! else break
+          copy = copy_of f candidate names.as_slice! rows.as_slice! $ *asynchronous
+          open.extend (unawaited (&copy.1) $ &copy.2)
+          | not *asynchronous = edges.extend (edges_of candidate names.as_slice! $ &copy.1)
+          made.push copy.0
+    open.extend (recursions (&candidates) $ edges.as_slice!)
+    callers = Plan
+      own: String.new!
+      params: Vec.new!
+      colourless: names.clone!
+      generic: rows.clone!
+      concrete: rows.clone!
+      asynchronous: false
+      sites: RefCell.new $ Vec.new!
+      claimed: RefCell.new $ Vec.new!
+      erased: RefCell.new 0
+    it = program.items.iter_mut!
+    loop
+      Some item = it.next! else break
+      | item is Item.Fn f and names.contains (&f.name.text) = ()
+      | _                                                   = crate.visit.rewrite_item item (Pass.Colour $ &callers)
+    sites   = callers.sites.into_inner!
+    claimed = callers.claimed.into_inner!
+    open.extend (unawaited sites.as_slice! $ claimed.as_slice!)
+    roots  = needs_of $ sites.as_slice!
+    needed = needed_copies program (&candidates) made.as_slice! $ roots.as_slice!
+    replace program (&candidates) made needed
+    seen : Vec Span = Vec.new!
+    open.retain (u ->
+      | seen.contains (&u.span) = false
+      | _                       =
+        seen.push u.span
+        true)
+    open
 
 row_table : &[Inferred] -> Vec (String, Row)
 row_table definitions = (definitions.iter!.map (d -> (d.name.clone!, d.row.clone!))).collect!
@@ -120,9 +120,9 @@ row_table definitions = (definitions.iter!.map (d -> (d.name.clone!, d.row.clone
 candidates_of : &Program -> &[Inferred] -> &[(String, Row)] -> Vec Candidate
 candidates_of program definitions rows =
   found = Vec.new!
-  mut it = program.items.iter!.enumerate!
+  it = program.items.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 is Item.Fn f =
       | f.member or f.owner.is_some! or f.sig.is_async or f.sig.ret.is_none! or f.sig.params.iter!.any (p -> p.ty.is_none!) = ()
       | definitions.iter!.find (d -> d.name == f.name.text and d.owner.is_none!) is Some definition                         =
@@ -138,20 +138,20 @@ candidates_of program definitions rows =
 colour_parameters : &FnDecl -> &Inferred -> Vec (usize, String)
 colour_parameters f definition =
   found = Vec.new!
-  mut it = definition.row.variables!.into_iter ()
+  it = definition.row.variables!.into_iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     | v.owner != f.name.text                                                                                                                                   = ()
     | f.sig.params.get v.index is Some p and p.ty.as_ref!.is_some_and (t -> voltaic_emit.voltaic_arrow (&t.text) and not voltaic_emit.curried_arrow (&t.text)) = found.push (v.index, p.name.text.clone!)
   found
 
 variable_of : &Inferred -> usize -> voltaic_lattice.EffectVariable
-variable_of definition index =
-  mut it = definition.row.variables!.into_iter ()
+variable_of definition index = 'done
+  it = definition.row.variables!.into_iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     | v.owner == definition.name and v.index == index =
-      return v.clone!
+      break 'done v.clone!
   voltaic_lattice.EffectVariable.of_parameter (&definition.name) index 0
 
 erasures : &FnDecl -> &Candidate -> &[(String, Row)] -> usize
@@ -186,9 +186,9 @@ copy_of f candidate names rows asynchronous =
   | asynchronous =
     decl.name.text = format "{candidate.name}{SUFFIX}"
     decl.sig.is_async = true
-    mut it = candidate.params.iter!
+    it = candidate.params.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       | decl.sig.params.get_mut p.0 is Some param and &mut param.ty is Some ty =
         ty.text = voltaic_emit.async_param_type $ &ty.text
   crate.visit.rewrite_fn (&mut decl) (Pass.Colour $ &plan)
@@ -211,17 +211,24 @@ the awaited call keeps its `Result` as a value (#513), and the call is found thr
 pub(crate) colour_site : &mut Expr -> &Plan -> ()
 colour_site e plan =
   | e is Expr.Call { callee, args, span, .. } =
-    Expr.Ident name = callee.as_mut! else return ()
-    copied = plan.colourless.contains (&name.text)
-    | not copied and not plan.params.contains (&name.text) =
-      return ()
-    generic  = voltaic_lattice.call_row (&name.text) args.as_slice! plan.generic.as_slice!
-    concrete = voltaic_lattice.call_row (&name.text) args.as_slice! plan.concrete.as_slice!
-    suspends = concrete.holds (&Effect.Suspends)
-    plan.sites.borrow_mut!.push (Site callee: name.text.clone! span: (*span) generic: generic suspends: suspends copied: copied)
-    | copied and suspends =
-      name.text = format "{name.text}{SUFFIX}"
-    ()
+    | callee.as_mut! is Expr.Ident name =
+      copied = plan.colourless.contains (&name.text)
+      | not copied and not plan.params.contains (&name.text) = ()
+      | _                                                    =
+        generic  = voltaic_lattice.call_row (&name.text) args.as_slice! plan.generic.as_slice!
+        concrete = voltaic_lattice.call_row (&name.text) args.as_slice! plan.concrete.as_slice!
+        suspends = concrete.holds (&Effect.Suspends)
+        plan.sites.borrow_mut!.push (Site
+          callee: name.text.clone!
+          span: *span
+          generic: generic
+          suspends: suspends
+          copied: copied)
+        | copied and suspends =
+          name.text = format "{name.text}{SUFFIX}"
+        ()
+      ()
+    | _                                 = ()
   | e is Expr.Await { pattern, value, span }  =
     at    = called_at $ bare value
     found = (plan.sites.borrow!.iter!.find (s -> Some s.span == at)).cloned!
@@ -229,20 +236,20 @@ colour_site e plan =
     generic =
       | found is Some site = site.generic
       | found is None      = voltaic_lattice.expr_row_with value plan.generic.as_slice!
-    | plan.asynchronous or not owns plan (&generic) =
-      return ()
-    *plan.erased.borrow_mut! += 1
-    held = (**value).clone!
-    *e =
-      | pattern is Some bound = Expr.Binding $ Box.new (Binding
-        pattern: bound.clone!
-        ty: None
-        value: held
-        is_mut: false
-        r#otherwise: None
-        span: *span)
-      | pattern is None       = held
-    ()
+    | plan.asynchronous or not owns plan (&generic) = ()
+    | _                                             =
+      *plan.erased.borrow_mut! += 1
+      held = (**value).clone!
+      *e =
+        | pattern is Some bound = Expr.Binding $ Box.new (Binding
+          pattern: bound.clone!
+          ty: None
+          value: held
+          is_mut: false
+          r#otherwise: None
+          span: *span)
+        | pattern is None       = held
+      ()
   | _                                         = ()
 
 owns : &Plan -> &Row -> bool
@@ -265,9 +272,9 @@ over needed copies.
 unawaited : &[Site] -> &[Span] -> Vec Unresolved
 unawaited sites claimed =
   found = Vec.new!
-  mut it = sites.iter!
+  it = sites.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     | not site.suspends or claimed.contains (&site.span) = ()
     | _                                                  =
       shown =
@@ -298,21 +305,21 @@ declared program name = program.items.iter!.any (item ->
 edges_of : &Candidate -> &[String] -> &[Site] -> Vec (String, String, Span)
 edges_of candidate names sites =
   found = Vec.new!
-  mut it = sites.iter!
+  it = sites.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     | names.contains (&site.callee) and site.generic.variables!.iter!.any (v -> v.owner == candidate.name) = found.push (candidate.name.clone!, site.callee.clone!, site.span)
   found
 
 recursions : &[Candidate] -> &[(String, String, Span)] -> Vec Unresolved
 recursions candidates edges =
   found = Vec.new!
-  mut it = candidates.iter!
+  it = candidates.iter!
   loop
-    Some candidate = it.next () else break
-    mut it1 = edges.iter!
+    Some candidate = it.next! else break
+    it1 = edges.iter!
     loop
-      Some edge = it1.next () else break
+      Some edge = it1.next! else break
       | edge.0 != candidate.name or not reaches edges (&edge.1) (&candidate.name) = ()
       | _                                                                         =
         found.push (Unresolved
@@ -325,20 +332,20 @@ recursions candidates edges =
   found
 
 reaches : &[(String, String, Span)] -> &str -> &str -> bool
-reaches edges from target =
+reaches edges from target = 'done
   seen : Vec String = Vec.new!
   pending           = vec $ from.to_string!
   loop
     Some at = pending.pop! else break
     | at == target =
-      return true
+      break 'done true
 
     | seen.contains (&at) = ()
     | _                   =
       seen.push at.clone!
-      mut it = edges.iter!
+      it = edges.iter!
       loop
-        Some edge = it.next () else break
+        Some edge = it.next! else break
         | edge.0 == at = pending.push edge.1.clone!
   false
 
@@ -346,16 +353,16 @@ needed_copies : &Program -> &[Candidate] -> &[Copy] -> &[(String, bool)] -> Vec 
 needed_copies program candidates made roots =
   mut needed : Vec (String, bool) = Vec.new!
   pending = roots.to_vec!
-  mut it = candidates.iter!
+  it = candidates.iter!
   loop
-    Some candidate = it.next () else break
+    Some candidate = it.next! else break
     | &program.items[candidate.at] is Item.Fn f and f.visibility != Visibility.Private =
       pending.push (candidate.name.clone!, false)
       pending.push (candidate.name.clone!, true)
   close needed pending made
-  mut it = candidates.iter!
+  it = candidates.iter!
   loop
-    Some candidate = it.next () else break
+    Some candidate = it.next! else break
     | not needed.iter!.any (n -> n.0 == candidate.name) = close needed (vec (candidate.name.clone!, false)) made
   needed
 
@@ -373,14 +380,14 @@ replace : &mut Program -> &[Candidate] -> Vec Copy -> Vec (String, bool) -> ()
 replace program candidates made needed =
   order : Vec (usize, String) = (candidates.iter!.map (c -> (c.at, c.name.clone!))).collect!
   order.sort_by_key (b -> std.cmp.Reverse b.0)
-  mut it = order.into_iter ()
+  it = order.into_iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     kept : Vec (&Copy) = (made.iter!.filter (c -> c.name == entry.1 and needed.contains (&(c.name.clone!, c.asynchronous)))).collect!
     _ = program.items.remove entry.0
-    mut it1 = kept.into_iter!.enumerate!.rev!
+    it1 = kept.into_iter!.enumerate!.rev!
     loop
-      Some pair = it1.next () else break
+      Some pair = it1.next! else break
       mut decl = pair.1.decl.clone!
       | pair.0 > 0 =
         decl.leading = Vec.new!

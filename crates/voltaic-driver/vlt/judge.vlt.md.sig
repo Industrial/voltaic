@@ -2,7 +2,7 @@
 edition 4.0
 judge : &Path -> &str -> &Program -> Vec<Diagnostic> ! mut best @ path shared, source owned, program shared
 enclosing : &[Inferred] -> Span -> Option<&Inferred> ! none + mut best @ definitions shared, at shared
-boundary : Option<&Inferred> -> Span -> Span @ owner shared, at owned
+boundary : Option<&Inferred> -> Span -> Span @ __vlt_a0 shared, at owned
 reported : Option<&Inferred> -> &Obligation -> Span -> Span @ owner owned, obligation shared, at owned
 called_name : &str -> Span -> String @ source shared, at shared
 stated : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Mismatch -> &voltaic_lattice::Outcome -> &str -> Span -> String @ owner shared, obligation shared, mismatch shared, outcome shared, source shared, at shared
@@ -13,5 +13,5 @@ signature : &Inferred -> &voltaic_lattice::Outcome -> String @ definition shared
 inferred_signature : Option<&Inferred> -> &voltaic_lattice::Outcome -> Vec<String> @ owner shared, outcome shared
 advice : Option<&Inferred> -> &Obligation -> &voltaic_lattice::Provenance -> &voltaic_lattice::Outcome -> String @ owner shared, obligation shared, provenance shared, outcome shared
 judgements : &Program -> Vec<(String, String)> @ program shared
-hash vh1:60a5819a5127b4866f2e0ba8c8218ba90152fdae86a5bf6eb5cbe1d7f9fce297 judge
-hash vh1:9cd167736f3d825ec510aa2c6e0795a16836ef4e0470ae6d391e0d8eec5e8eac judgements
+hash vh1:eb3782a8ce5b167e4b55ec72cf737a63aa8bff318315e39ce88052814a15954e judge
+hash vh1:b19f5ab8ee6d44efc26a5c134235db1fe10b0aa030f2a45636407b7c25941eb6 judgements

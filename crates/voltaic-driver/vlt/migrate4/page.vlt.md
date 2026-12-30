@@ -131,41 +131,33 @@ pub migrate_text : &Path -> &str -> &[Rewrite] -> fn (&Path -> &str -> Result St
 migrate_text path page rewrites sidecar = migrate_after path page rewrites sidecar $ &[]
 
 pub migrate_after : &Path -> &str -> &[Rewrite] -> fn (&Path -> &str -> Result String String) -> &[(String, bool)] -> Outcome
-migrate_after path page rewrites sidecar history =
+migrate_after path page rewrites sidecar history = 'done
   text = page.to_string!
   applied : Vec (&'static str) = Vec.new!
   ran : Vec (String, bool) = history.to_vec!
   manual : Vec (&'static str, Refusal) = Vec.new!
-  mut it = rewrites.iter!
+  it = rewrites.iter!
   loop
-    Some rewrite = it.next () else break
+    Some rewrite = it.next! else break
     at = rank rewrite.name
     | at.is_some! and ran.iter!.any (held -> held.0 == rewrite.name) = ()
     | _                                                              =
       | out_of_order rewrite.name ran.as_slice! is Some refusal =
-        return Outcome {
-          text,
-          applied,
-          ran,
-          manual,
-          stopped = Some (Stopped {
-            rewrite = rewrite.name,
-            refusal,
-          }),
-        }
+        break 'done Outcome
+          text: text
+          applied: applied
+          ran: ran
+          manual: manual
+          stopped: Some (Stopped rewrite: rewrite.name refusal: refusal)
       _reading = reading_for rewrite.name $ ran.as_slice!
       stepped  = step path rewrite text sidecar
       | stepped is Err refusal =
-        return Outcome {
-          text,
-          applied,
-          ran,
-          manual,
-          stopped = Some (Stopped {
-            rewrite = rewrite.name,
-            refusal,
-          }),
-        }
+        break 'done Outcome
+          text: text
+          applied: applied
+          ran: ran
+          manual: manual
+          stopped: Some (Stopped rewrite: rewrite.name refusal: refusal)
 
       | &stepped is Ok next = manual.extend (next.1.iter!.map (site -> (rewrite.name, site.clone!)))
       | _                   = ()
@@ -177,13 +169,7 @@ migrate_after path page rewrites sidecar history =
           ran.retain (held -> held.1 or rank (&held.0) <= Some upto)
           ran.push (rewrite.name.to_string!, true)
       | at.is_some!                           = ran.push (rewrite.name.to_string!, false)
-  Outcome {
-    text,
-    applied,
-    ran,
-    stopped = None,
-    manual,
-  }
+  Outcome text: text applied: applied ran: ran stopped: None manual: manual
 
 reading_for : &str -> &[(String, bool)] -> Option voltaic_lattice.PropagationReading
 reading_for name ran =
@@ -200,10 +186,9 @@ out_of_order name ran =
   at    = rank name
   later = ran.iter!.find (held -> held.1 and (rank $ &held.0).is_some_and (upto -> upto > at))
   done  = &later.0
-  Some (Refusal {
-    line = None,
-    reason = format "out of order: `{done}` has already rewritten this file, and `{name}` runs before it in doc 142 §3.1's order, so it would read `{done}`'s 4.0 text as 3.x: restore the file from before `{done}`, then run `{name}` and after it `{done}`, or run the default pass, which keeps the order",
-  })
+  Some (Refusal
+    line: None
+    reason: format "out of order: `{done}` has already rewritten this file, and `{name}` runs before it in doc 142 §3.1's order, so it would read `{done}`'s 4.0 text as 3.x: restore the file from before `{done}`, then run `{name}` and after it `{done}`, or run the default pass, which keeps the order")
 ```
 
 The ledger of `f.vlt` is `f.vlt.migrate4` (`ledger_path`), written beside the file by
@@ -220,24 +205,23 @@ ledger_path path =
 
 pub ledger_of : &Path -> Vec (String, bool)
 ledger_of path =
-  Ok text = std.fs.read_to_string $ ledger_path path else return Vec.new!
-  (text.lines!.filter_map ledger_line).collect!
+  | (std.fs.read_to_string $ ledger_path path) is Ok text = (text.lines!.filter_map ledger_line).collect!
+  | _                                                     = Vec.new!
 
 ledger_line : &str -> Option (String, bool)
 ledger_line line =
   mut words = line.split_whitespace!
   name      = words.next!
-  | name.starts_with '#' =
-    return None
-  Some (name.to_string!, words.next! != Some "unchanged")
+  | name.starts_with '#' = None
+  | _                    = Some (name.to_string!, words.next! != Some "unchanged")
 
 pub write_ledger : &Path -> &[(String, bool)] -> Result () String
 write_ledger path ran =
   target  = ledger_path path
   mut out = String.from "# voltaic migrate: the 4.0 rewrites that have run on this file, in order; it keeps a rerun from applying them out of order\n"
-  mut it = ran.iter!
+  it = ran.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     name = &held.0
     word =
       | held.1 = "changed"
@@ -265,13 +249,13 @@ pub step : &Path -> &Rewrite -> &str -> fn (&Path -> &str -> Result String Strin
 step path rewrite page sidecar =
   before = voltaic_text path $ page.to_string!
   done   = ((rewrite.run) path (&before))?
-  | done.text == before =
-    return Ok (page.to_string!, done.manual)
-  laid = canonical (&before) $ &done.text
-  | laid != done.text and gated path rewrite page (&before) (&done) laid sidecar is Ok migrated =
-    return Ok (migrated, relined (&done.text) (&laid) done.manual)
-  migrated = (gated path rewrite page (&before) (&done) (&done.text) sidecar)?
-  Ok (migrated, done.manual)
+  | done.text == before = Ok (page.to_string!, done.manual)
+  | _                   =
+    laid = canonical (&before) $ &done.text
+    | laid != done.text and gated path rewrite page (&before) (&done) laid sidecar is Ok migrated = Ok (migrated, relined (&done.text) (&laid) done.manual)
+    | _                                                                                           =
+      migrated = gated path rewrite page (&before) (&done) (&done.text) sidecar
+      Ok (migrated, done.manual)
 
 relined : &str -> &str -> Vec Refusal -> Vec Refusal
 relined was now sites =
@@ -281,17 +265,17 @@ relined was now sites =
   (sites.into_iter!.map (site -> Refusal line: (site.line.map (line -> moved_line changes.as_slice! line)) reason: site.reason)).collect!
 
 moved_line : &[Hunk] -> usize -> usize
-moved_line changes line =
+moved_line changes line = 'done
   at     = line - 1
   grown  = 0
   shrunk = 0
-  mut it = changes.iter!
+  it = changes.iter!
   loop
-    Some hunk = it.next () else break
+    Some hunk = it.next! else break
     | hunk.start > at =
       break
     | hunk.end > at   =
-      return hunk.start + grown - shrunk + 1
+      break 'done hunk.start + grown - shrunk + 1
     grown += hunk.lines.len!
     shrunk += hunk.end - hunk.start
   at + grown - shrunk + 1
@@ -303,12 +287,11 @@ gated path rewrite page before done text sidecar =
   after    = voltaic_text path $ migrated.clone!
   renames  = done.renames.as_slice!
   verdict  = shaped rewrite.gate rewrite.admits renames path before $ &after
-  | not verdict.passed! =
-    return Err $ whole_file $ verdict.explain!
-  (sidecar_kept rewrite.gate rewrite.admits done path before (&after) sidecar)?
-  | not (fixpoint $ &after) =
-    return Err $ whole_file $ String.from "the rewritten source is not a formatter fixpoint: formatting it twice gives two texts"
-  Ok migrated
+  | not verdict.passed! = Err $ whole_file $ verdict.explain!
+  | _                   =
+    (sidecar_kept rewrite.gate rewrite.admits done path before (&after) sidecar)?
+    | not (fixpoint $ &after) = Err $ whole_file $ String.from "the rewritten source is not a formatter fixpoint: formatting it twice gives two texts"
+    | _                       = Ok migrated
 
 moved_across : GateShape -> Refusal -> Refusal
 moved_across shape refusal =
@@ -319,10 +302,7 @@ moved_across shape refusal =
   | _                                                                     = refusal
 
 whole_file : String -> Refusal
-whole_file reason = Refusal {
-  line = None,
-  reason,
-}
+whole_file reason = Refusal line: None reason: reason
 ```
 
 `shaped` gates a pair of Voltaic texts by a shape, building both with the in-tree
@@ -357,18 +337,15 @@ its entries too.
 ```voltaic
 pub shaped : GateShape -> &[voltaic_diag.Code] -> &[(String, String)] -> &Path -> &str -> &str -> Gate
 shaped shape admits renames path original migrated =
-  | shape is GateShape.Tests =
-    return built path migrated
-  both = transpiled_admitting admits path original migrated
-  | both is Err verdict = verdict
-  | both is Ok pair     = shaped_rust shape renames (&pair.0) $ &pair.1
+  | shape is GateShape.Tests = built path migrated
+  | _                        =
+    both = transpiled_admitting admits path original migrated
+    | both is Err verdict = verdict
+    | both is Ok pair     = shaped_rust shape renames (&pair.0) $ &pair.1
 
 built : &Path -> &str -> Gate
 built path migrated =
-  | transpile path migrated is Err problems = Gate.Unreadable {
-    side = Side.Migrated,
-    problems,
-  }
+  | transpile path migrated is Err problems = Gate.Unreadable side: Side.Migrated problems: problems
   | transpile path migrated is Ok _         = Gate.Identical
 
 pub shaped_rust : GateShape -> &[(String, String)] -> &str -> &str -> Gate
@@ -383,63 +360,61 @@ shaped_rust shape renames before after =
 in_order : &str -> &str -> Gate
 in_order before after =
   strict = compare before after
-  | strict.passed! or not (item_set before after).passed! =
-    return strict
-  Gate.Refused {
-    reason = String.from "manual: keeps the impl order: under their type these blocks emit the same items in another order, and a crate's crossing needs its Rust byte for byte, so the `instance` headers stay where they are",
-  }
+  | strict.passed! or not (item_set before after).passed! = strict
+  | _                                                     = Gate.Refused
+    reason: String.from "manual: keeps the impl order: under their type these blocks emit the same items in another order, and a crate's crossing needs its Rust byte for byte, so the `instance` headers stay where they are"
 
 sidecar_kept : GateShape -> &[voltaic_diag.Code] -> &Rewritten -> &Path -> &str -> &str -> fn (&Path -> &str -> Result String String) -> Result () Refusal
 sidecar_kept shape admits done path before after sidecar =
-  | shape is GateShape.Tests =
-    return Ok ()
-  reading =
-    | admits.contains (&voltaic_diag.Code.ShadowedBinding) = Some $ crate.scope.ShadowReading.enter!
-    | _                                                    = None
-  was = (sidecar path before).map_err whole_file
-  drop reading
-  written  = (sidecar path after).map_err whole_file
-  kept     = without_dropped (&was) (&written) $ done.dropped.as_slice!
-  now      = without_gained (&written) (&was) $ done.dropped.as_slice!
-  kept_set = in_line_order $ kept
-  now_set  = in_line_order $ &now
-  verdict =
-    | shape is GateShape.AlphaIdentical             = alpha_renamed done.renames.as_slice! kept $ &now
-    | shape is GateShape.ItemSet                    = compare (&kept_set) $ now_set
-    | shape is GateShape.NamedDifference difference = named_difference difference.accepts kept $ &now
-    | _                                             = compare kept $ &now
-  | verdict.passed! =
-    return Ok ()
-  explained = verdict.explain!
-  Err $ whole_file $ format "the inferred signature changes, so the sidecar would: {explained}"
+  | shape is GateShape.Tests = Ok ()
+  | _                        =
+    reading =
+      | admits.contains (&voltaic_diag.Code.ShadowedBinding) = Some $ crate.scope.ShadowReading.enter!
+      | _                                                    = None
+    was = (sidecar path before).map_err whole_file
+    drop reading
+    written  = (sidecar path after).map_err whole_file
+    kept     = without_dropped (&was) (&written) $ done.dropped.as_slice!
+    now      = without_gained (&written) (&was) $ done.dropped.as_slice!
+    kept_set = in_line_order $ kept
+    now_set  = in_line_order $ &now
+    verdict =
+      | shape is GateShape.AlphaIdentical             = alpha_renamed done.renames.as_slice! kept $ &now
+      | shape is GateShape.ItemSet                    = compare (&kept_set) $ now_set
+      | shape is GateShape.NamedDifference difference = named_difference difference.accepts kept $ &now
+      | _                                             = compare kept $ &now
+    | verdict.passed! = Ok ()
+    | _               =
+      explained = verdict.explain!
+      Err $ whole_file $ format "the inferred signature changes, so the sidecar would: {explained}"
 
 without_dropped : &str -> &str -> &[String] -> String
 without_dropped was now dropped =
-  | dropped.is_empty! =
-    return was.to_string!
-  kept : Vec (&str) = Vec.new!
-  mut it = was.lines!
-  loop
-    Some line = it.next () else break
-    named = dropped.iter!.any (name -> line.starts_with (&format "{name} :") or line.starts_with (&format "{name}.") or line.contains (&format ".{name} ") or names_in_fact line name)
-    | not named or now.lines!.any (other -> other == line) = kept.push line
-  out = kept.join "\n"
-  | was.ends_with '\n' = out.push '\n'
-  out
+  | dropped.is_empty! = was.to_string!
+  | _                 =
+    kept : Vec (&str) = Vec.new!
+    it = was.lines!
+    loop
+      Some line = it.next! else break
+      named = dropped.iter!.any (name -> line.starts_with (&format "{name} :") or line.starts_with (&format "{name}.") or line.contains (&format ".{name} ") or names_in_fact line name)
+      | not named or now.lines!.any (other -> other == line) = kept.push line
+    out = kept.join "\n"
+    | was.ends_with '\n' = out.push '\n'
+    out
 
 without_gained : &str -> &str -> &[String] -> String
 without_gained now was dropped =
-  | dropped.is_empty! =
-    return now.to_string!
-  kept : Vec (&str) = Vec.new!
-  mut it = now.lines!
-  loop
-    Some line = it.next () else break
-    field = line.ends_with " field" and dropped.iter!.any (name -> line.starts_with (&format "{name}."))
-    | not field or was.lines!.any (other -> other == line) = kept.push line
-  out = kept.join "\n"
-  | now.ends_with '\n' = out.push '\n'
-  out
+  | dropped.is_empty! = now.to_string!
+  | _                 =
+    kept : Vec (&str) = Vec.new!
+    it = now.lines!
+    loop
+      Some line = it.next! else break
+      field = line.ends_with " field" and dropped.iter!.any (name -> line.starts_with (&format "{name}."))
+      | not field or was.lines!.any (other -> other == line) = kept.push line
+    out = kept.join "\n"
+    | now.ends_with '\n' = out.push '\n'
+    out
 
 names_in_fact : &str -> &str -> bool
 names_in_fact line name =
@@ -456,10 +431,11 @@ in_line_order text =
 
 pub fixpoint : &str -> bool
 fixpoint text =
-  Ok program = voltaic_parser.parse_source_accepting_self text else return false
-  once = voltaic_fmt.format (&program) text
-  Ok again = voltaic_parser.parse_source_accepting_self $ &once else return false
-  voltaic_fmt.format (&again) (&once) == once
+  | voltaic_parser.parse_source_accepting_self text is Ok program =
+    once = voltaic_fmt.format (&program) text
+    | (voltaic_parser.parse_source_accepting_self $ &once) is Ok again = voltaic_fmt.format (&again) (&once) == once
+    | _                                                                = false
+  | _                                                             = false
 ```
 
 `built_both` is what a rewrite that tries its edits one at a time holds each trial to: the
@@ -470,13 +446,15 @@ refuses the whole file for an edit that kept the Rust and moved a signature.
 ```voltaic
 pub(crate) built_both : &Path -> &str -> Option (String, String)
 built_both path text =
-  Ok emitted = transpile path text else return None
-  Ok parsed = voltaic_parser.parse_source_accepting_self text else return None
-  program = parsed
-  crate.settle_members_at (&mut program) (Path.new "")
-  found   = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  Some (emitted, voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&found) (&outcome))
+  | transpile path text is Ok emitted =
+    | voltaic_parser.parse_source_accepting_self text is Ok parsed =
+      program = parsed
+      crate.settle_members_at (&mut program) (Path.new "")
+      found   = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
+      outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+      Some (emitted, voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&found) (&outcome))
+    | _                                                            = None
+  | _                                 = None
 ```
 
 `canonical` lays the rewrite's change out as the formatter would. The rewrites write text,
@@ -499,39 +477,40 @@ the rewrite's text is gated as it is.
 ```voltaic
 pub canonical : &str -> &str -> String
 canonical before after =
-  Ok program = voltaic_parser.parse_source_accepting_self after else return after.to_string!
-  shaped = voltaic_fmt.format (&program) after
-  | shaped == after =
-    return shaped
-  was : Vec (&str) = (before.split '\n').collect!
-  now : Vec (&str) = (after.split '\n').collect!
-  fit : Vec (&str) = (shaped.split '\n').collect!
-  near = changed_runs was.as_slice! $ now.as_slice!
-  out : Vec String = Vec.new!
-  at = 0
-  mut it = (hunks now.as_slice! $ fit.as_slice!).into_iter ()
-  loop
-    Some hunk = it.next () else break
-    | not (reaches near.as_slice! now.as_slice! $ &hunk) = ()
-    | _                                                  =
-      out.extend (now[at..hunk.start].iter!.map (line -> line.to_string!))
-      out.extend hunk.lines
-      at = hunk.end
-  out.extend (now[at..now.len!].iter!.map (line -> line.to_string!))
-  laid = out.join "\n"
-  Ok again = voltaic_parser.parse_source_accepting_self (&laid) else return after.to_string!
-  | voltaic_fmt.format (&again) (&laid) != shaped =
-    return after.to_string!
-  laid
+  | voltaic_parser.parse_source_accepting_self after is Ok program =
+    shaped = voltaic_fmt.format (&program) after
+    | shaped.as_str! == after = shaped
+    | _                       =
+      was : Vec (&str) = (before.split '\n').collect!
+      now : Vec (&str) = (after.split '\n').collect!
+      fit : Vec (&str) = (shaped.split '\n').collect!
+      near = changed_runs was.as_slice! $ now.as_slice!
+      out : Vec String = Vec.new!
+      at = 0
+      it = (hunks now.as_slice! $ fit.as_slice!).into_iter!
+      loop
+        Some hunk = it.next! else break
+        | not (reaches near.as_slice! now.as_slice! $ &hunk) = ()
+        | _                                                  =
+          out.extend (now[at..hunk.start].iter!.map (line -> line.to_string!))
+          out.extend hunk.lines
+          at = hunk.end
+      out.extend (now[at..now.len!].iter!.map (line -> line.to_string!))
+      laid = out.join "\n"
+      | voltaic_parser.parse_source_accepting_self (&laid) is Ok again =
+        | voltaic_fmt.format (&again) (&laid) != shaped = after.to_string!
+        | _                                             = laid
+      | _                                                              = after.to_string!
+  | _                                                              = after.to_string!
 
 changed_runs : &[&str] -> &[&str] -> Vec bool
 changed_runs was now =
   changed : Vec bool = (now.iter!.map (_ -> false)).collect!
   grown = 0
   shrunk = 0
-  mut it = (hunks was now).into_iter ()
+  it = (hunks was now).into_iter!
   loop
-    Some hunk = it.next () else break
+    Some hunk = it.next! else break
     start = hunk.start + grown - shrunk
     end   = start + hunk.lines.len!
     from =
@@ -574,11 +553,9 @@ changed_runs was now =
 
 reaches : &[bool] -> &[&str] -> &Hunk -> bool
 reaches near now hunk =
-  | hunk.lines.iter!.any (line -> line.trim_start!.starts_with "--") or now[hunk.start..hunk.end].iter!.any (line -> line.trim_start!.starts_with "--") =
-    return false
-  | hunk.end == hunk.start                                                                                                                              =
-    return hunk.start > 0 and hunk.start < near.len! and near[hunk.start - 1] and near[hunk.start]
-  (hunk.start..hunk.end).all (at -> near[at])
+  | hunk.lines.iter!.any (line -> line.trim_start!.starts_with "--") or now[hunk.start..hunk.end].iter!.any (line -> line.trim_start!.starts_with "--") = false
+  | hunk.end == hunk.start                                                                                                                              = hunk.start > 0 and hunk.start < near.len! and near[hunk.start - 1] and near[hunk.start]
+  | _                                                                                                                                                   = (hunk.start..hunk.end).all (at -> near[at])
 ```
 
 `spliced` is the page layer ([doc 142 §2.2](<../../../../docs/142 - 142 - The Turn to Voltaic 4.md#22-the-page-layer>)).
@@ -594,38 +571,37 @@ its first line to its last, so it takes the same path with no prose at all.
 
 ```voltaic
 pub spliced : &Path -> &str -> &str -> &str -> Result String Refusal
-spliced path page before after =
+spliced path page before after = 'done
   was : Vec (&str)   = (before.split '\n').collect!
   now : Vec (&str)   = (after.split '\n').collect!
   lines : Vec (&str) = (page.split '\n').collect!
-  | lines.len! != was.len! =
-    return Err $ whole_file $ String.from "the page's translation does not keep its lines, so a change cannot be mapped back onto it"
-  blocks = blocks_of path page
-  found = hunks was.as_slice! $ now.as_slice!
-  out : Vec String = Vec.new!
-  at = 0
-  mut it = found.iter!
-  loop
-    Some hunk = it.next () else break
-    | not inside_one blocks.as_slice! hunk or lines[hunk.start..hunk.end] != was[hunk.start..hunk.end] =
-      return Err $ prose_touched $ hunk.start + 1
-    out.extend (lines[at..hunk.start].iter!.map (line -> line.to_string!))
-    out.extend (hunk.lines.iter!.cloned!)
-    at = hunk.end
-  out.extend (lines[at..lines.len!].iter!.map (line -> line.to_string!))
-  result = out.join "\n"
-  kept   = prose_of path page
-  moved  = prose_of path $ &result
-  | kept != moved =
-    first = (kept.iter!.zip moved.iter!).position (pair -> pair.0 != pair.1)
-    return Err $ prose_touched $ first.unwrap_or (kept.len!.min moved.len!) + 1
-  Ok result
+  | lines.len! != was.len! = Err $ whole_file $ String.from "the page's translation does not keep its lines, so a change cannot be mapped back onto it"
+  | _                      =
+    blocks = blocks_of path page
+    found = hunks was.as_slice! $ now.as_slice!
+    out : Vec String = Vec.new!
+    at = 0
+    it = found.iter!
+    loop
+      Some hunk = it.next! else break
+      | not inside_one blocks.as_slice! hunk or lines[hunk.start..hunk.end] != was[hunk.start..hunk.end] =
+        break 'done Err $ prose_touched $ hunk.start + 1
+      out.extend (lines[at..hunk.start].iter!.map (line -> line.to_string!))
+      out.extend (hunk.lines.iter!.cloned!)
+      at = hunk.end
+    out.extend (lines[at..lines.len!].iter!.map (line -> line.to_string!))
+    result = out.join "\n"
+    kept   = prose_of path page
+    moved  = prose_of path $ &result
+    | kept != moved =
+      first = (kept.iter!.zip moved.iter!).position (pair -> pair.0 != pair.1)
+      Err $ prose_touched $ first.unwrap_or (kept.len!.min moved.len!) + 1
+    | _             = Ok result
 
 prose_touched : usize -> Refusal
-prose_touched line = Refusal {
-  line = Some line,
-  reason = String.from "the rewrite changed a line outside a code block (ProseTouched), so the page is left as it was",
-}
+prose_touched line = Refusal
+  line: Some line
+  reason: String.from "the rewrite changed a line outside a code block (ProseTouched), so the page is left as it was"
 
 blocks_of : &Path -> &str -> Vec (usize, usize)
 blocks_of path page =
@@ -641,9 +617,9 @@ pub prose_of : &Path -> &str -> Vec String
 prose_of path page =
   blocks           = blocks_of path page
   out : Vec String = Vec.new!
-  mut it = (page.split '\n').enumerate!
+  it = (page.split '\n').enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | not blocks.iter!.any (block -> block.0 <= pair.0 and pair.0 < block.1) = out.push pair.1.to_string!
   out
 ```
@@ -718,11 +694,10 @@ middle was now offset =
   out
 
 hunk_of : usize -> (usize, usize) -> usize -> &[&str] -> usize -> Hunk
-hunk_of offset from a now b = Hunk {
-  start = offset + from.0,
-  end = offset + a,
-  lines = (now[from.1..b].iter!.map (line -> line.to_string!)).collect!,
-}
+hunk_of offset from a now b = Hunk
+  start: offset + from.0
+  end: offset + a
+  lines: (now[from.1..b].iter!.map (line -> line.to_string!)).collect!
 ```
 
 `selected` is the slice of the registry a run applies: the whole default pass, the one
@@ -734,13 +709,13 @@ pub selected : Option (&str) -> Option (&str) -> Result (Vec Rewrite) String
 selected only upto =
   everything : Vec Rewrite = (DEFAULT_PASS.iter!.chain OUTSIDE_THE_PASS.iter!).copied!.collect!
   | only is Some name =
-    Some found = everything.iter!.find (rewrite -> rewrite.name == name) else return Err $ unknown_rewrite everything.as_slice! name
-    return Ok $ [*found].to_vec!
-
-  | upto is Some name =
-    Some at = DEFAULT_PASS.iter!.position (rewrite -> rewrite.name == name) else return Err $ unknown_rewrite DEFAULT_PASS name
-    return Ok $ DEFAULT_PASS[0..at + 1].to_vec!
-  Ok $ DEFAULT_PASS.to_vec!
+    | everything.iter!.find (rewrite -> rewrite.name == name) is Some found = Ok $ [*found].to_vec!
+    | _                                                                     = Err $ unknown_rewrite everything.as_slice! name
+  | _                 =
+    | upto is Some name =
+      | DEFAULT_PASS.iter!.position (rewrite -> rewrite.name == name) is Some at = Ok $ DEFAULT_PASS[0..at + 1].to_vec!
+      | _                                                                        = Err $ unknown_rewrite DEFAULT_PASS name
+    | _                 = Ok $ DEFAULT_PASS.to_vec!
 
 unknown_rewrite : &[Rewrite] -> &str -> String
 unknown_rewrite among name =
@@ -760,34 +735,14 @@ test "a diff finds a replaced, a removed and an added line"
   assert_eq (found[1].start, found[1].end) (3, 3)
   assert_eq (found[2].start, found[2].end) (4, 4)
   gone = hunks (&was) $ &["a", "d"]
-  assert_eq gone ([Hunk {
-    start = 1,
-    end = 3,
-    lines = Vec.new!,
-  }].to_vec!)
+  assert_eq gone ([Hunk start: 1 end: 3 lines: Vec.new!].to_vec!)
 
 test "an insertion right after a block's opening fence belongs to that block"
   blocks = [(2, 4)]
-  assert $ inside_one (&blocks) $ &Hunk {
-    start = 2,
-    end = 2,
-    lines = Vec.new!,
-  }
-  assert $ inside_one (&blocks) $ &Hunk {
-    start = 4,
-    end = 4,
-    lines = Vec.new!,
-  }
-  assert $ not inside_one (&blocks) (&Hunk {
-    start = 1,
-    end = 1,
-    lines = Vec.new!,
-  })
-  assert $ not inside_one (&blocks) (&Hunk {
-    start = 3,
-    end = 5,
-    lines = Vec.new!,
-  })
+  assert $ inside_one (&blocks) $ &Hunk start: 2 end: 2 lines: Vec.new!
+  assert $ inside_one (&blocks) $ &Hunk start: 4 end: 4 lines: Vec.new!
+  assert $ not inside_one (&blocks) (&Hunk start: 1 end: 1 lines: Vec.new!)
+  assert $ not inside_one (&blocks) (&Hunk start: 3 end: 5 lines: Vec.new!)
 
 test "the slices a run can apply"
   assert $ (selected None None).is_ok!

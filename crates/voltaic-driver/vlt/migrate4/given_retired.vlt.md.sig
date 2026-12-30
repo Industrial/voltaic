@@ -12,4 +12,4 @@ renamed_one : &str -> &str -> &str -> String ! mut quoted @ text shared, from sh
 flush_into : &mut String -> &mut String -> &str -> &str -> bool -> () @ out shared, word shared, from shared, to shared, quoted shared
 body_names : &[&str] -> usize -> &[String] -> Option<String> ! none + mut i + mut quoted + diverge @ lines shared, at shared, vars shared
 GIVEN : Rewrite
-hash vh1:860f8385f2dbcdf968f9cbff9e6762b636dfa7319563f363ee4acf54c210df6a GIVEN
+hash vh1:9772ebc02caf965437a8df443496baffec53366f64fb641ddccbc8c3ee36d5d8 GIVEN

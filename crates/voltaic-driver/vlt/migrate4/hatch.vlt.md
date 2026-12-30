@@ -45,35 +45,35 @@ hatch_gained_mut : &str -> &str -> bool
 hatch_gained_mut was now = was.contains "let " and now == was.replacen "let " "let mut " 1
 
 hatch_rewrite : &Path -> &str -> Result Rewritten Refusal
-hatch_rewrite path text =
-  Ok program = voltaic_parser.parse_source_accepting_self text else return Ok $ hatch_unchanged text
+hatch_rewrite path text = 'done
+  Ok program = voltaic_parser.parse_source_accepting_self text else break 'done Ok $ hatch_unchanged text
   lines : Vec (&str) = (text.split '\n').collect!
   items = hatched_items (&program) text $ lines.as_slice!
   blocks = unsafe_blocks lines.as_slice! $ items.as_slice!
   | items.is_empty! and blocks.is_empty! =
-    return Ok $ hatch_unchanged text
-  Ok built = transpile path text else return Err $ hatch_refused None "the file does not build, so there is no emitted Rust to move into a `rust` block"
+    break 'done Ok $ hatch_unchanged text
+  Ok built = transpile path text else break 'done Err $ hatch_refused None "the file does not build, so there is no emitted Rust to move into a `rust` block"
   emitted : Vec (&str)       = built.lines!.collect!
   edits : Vec HatchEdit      = Vec.new!
   taken : Vec (usize, usize) = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
-    Some found = emitted_item emitted.as_slice! taken.as_slice! item else return Err $ hatch_refused (Some $ item.first + 1) "the emitted Rust of this item could not be found, so it is left for a hand edit"
+    Some item = it.next! else break
+    Some found = emitted_item emitted.as_slice! taken.as_slice! item else break 'done Err $ hatch_refused (Some $ item.first + 1) "the emitted Rust of this item could not be found, so it is left for a hand edit"
     taken.push found
     edits.push $ HatchEdit first: item.first last: item.last lines: (item_block $ &emitted[found.0..found.1 + 1])
   spans = emitted_blocks emitted.as_slice! $ taken.as_slice!
   | spans.len! != blocks.len! =
-    return Err $ hatch_refused None "manual: the unsafe blocks in the emitted Rust do not line up one for one with the source's, so the file is left for a hand edit"
-  mut paired = blocks.iter!.zip spans.iter!
+    break 'done Err $ hatch_refused None "manual: the unsafe blocks in the emitted Rust do not line up one for one with the source's, so the file is left for a hand edit"
+  paired = blocks.iter!.zip spans.iter!
   loop
-    Some pair = paired.next () else break
+    Some pair = paired.next! else break
     edits.push $ block_edit lines.as_slice! pair.0 $ pair.1.as_str!
   edits.sort_by_key (edit -> edit.first)
   out : Vec String = (lines.iter!.map (line -> line.to_string!)).collect!
-  mut back = edits.iter!.rev!
+  back = edits.iter!.rev!
   loop
-    Some edit = back.next () else break
+    Some edit = back.next! else break
     tail = out.split_off (edit.last + 1)
     out.truncate edit.first
     out.extend (edit.lines.iter!.cloned!)
@@ -125,9 +125,9 @@ pub data HatchEdit
 hatched_items : &Program -> &str -> &[&str] -> Vec Hatched
 hatched_items program text lines =
   out : Vec Hatched = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | hatch_kind item is Some kind =
       span = item.span!
       start =
@@ -214,13 +214,13 @@ emitted_item emitted taken item =
   Some (first, item_end emitted key)
 
 key_line : &[&str] -> &[(usize, usize)] -> &HatchKind -> Option usize
-key_line emitted taken kind =
-  mut it = emitted.iter!.enumerate!
+key_line emitted taken kind = 'done
+  it = emitted.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     free = not taken.iter!.any (range -> range.0 <= pair.0 and pair.0 <= range.1)
     | free and starts_kind (margin_head pair.1) kind =
-      return Some pair.0
+      break 'done Some pair.0
   None
 
 starts_kind : &str -> &HatchKind -> bool
@@ -233,8 +233,8 @@ starts_kind head kind =
   | kind is HatchKind.UnsafeImpl       = head.starts_with "unsafe impl"
 
 named_after : &str -> &str -> bool
-named_after head prefix =
-  Some rest = head.strip_prefix prefix else return false
+named_after head prefix = 'done
+  Some rest = head.strip_prefix prefix else break 'done false
   rest.starts_with ([' ', '<', ':', '{', ';', '('])
 
 margin_head : &str -> &str
@@ -245,16 +245,16 @@ margin_head line =
   | _                                             = line
 
 item_end : &[&str] -> usize -> usize
-item_end emitted key =
+item_end emitted key = 'done
   depth : i64 = 0
   at          = key
   loop
     | at >= emitted.len! =
-      return emitted.len! - 1
+      break 'done emitted.len! - 1
     depth += brace_balance emitted[at]
     trimmed = emitted[at].trim_end!
     | depth <= 0 and (trimmed.ends_with '}' or trimmed.ends_with ';') =
-      return at
+      break 'done at
     at += 1
 
 brace_balance : &str -> i64
@@ -262,9 +262,9 @@ brace_balance line =
   depth : i64 = 0
   quoted      = false
   escaped     = false
-  mut chars = line.chars!
+  chars = line.chars!
   loop
-    Some c = chars.next () else break
+    Some c = chars.next! else break
     | quoted   =
       quoted  = escaped or c != '"'
       escaped = not escaped and c == '\\'
@@ -284,9 +284,9 @@ item_block : &[&str] -> Vec String
 item_block code =
   fence            = "\"\"\""
   out : Vec String = [format "rust {fence}"].to_vec!
-  mut it = code.iter!
+  it = code.iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.trim!.is_empty! = out.push String.new!
     | _                    = out.push $ "  ".to_string! + &doubled line
   out.push $ fence.to_string!
@@ -295,9 +295,9 @@ item_block code =
 doubled : &str -> String
 doubled line =
   out = String.new!
-  mut it = line.chars!
+  it = line.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == '{' or c == '}' = out.push c
     out.push c
   out
@@ -334,10 +334,10 @@ unsafe_blocks lines items =
   out
 
 opens_unsafe : &str -> bool
-opens_unsafe line =
+opens_unsafe line = 'done
   trimmed = line.trim!
   | trimmed.starts_with "--" =
-    return false
+    break 'done false
   trimmed == "unsafe" or trimmed.ends_with " unsafe"
 
 block_last : &[&str] -> usize -> usize
@@ -388,7 +388,7 @@ emitted_blocks emitted taken =
   out
 
 block_text : &[&str] -> usize -> usize -> (String, usize)
-block_text emitted line column =
+block_text emitted line column = 'done
   base        = hatch_indent_of emitted[line]
   mut text    = String.new!
   depth : i64 = 0
@@ -396,13 +396,13 @@ block_text emitted line column =
   from        = column
   loop
     | at >= emitted.len! =
-      return (text, emitted.len! - 1)
+      break 'done (text, emitted.len! - 1)
     piece       = &emitted[at][from..emitted[at].len!]
     mut quoted  = false
     mut escaped = false
-    mut it = piece.char_indices!
+    it = piece.char_indices!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       c = pair.1
       | quoted   =
         quoted  = escaped or c != '"'
@@ -414,7 +414,7 @@ block_text emitted line column =
         depth -= 1
         | depth == 0 =
           text.push_str (&piece[0..pair.0 + 1])
-          return (text, at)
+          break 'done (text, at)
       | _        = ()
     text.push_str piece
     text.push '\n'
@@ -423,18 +423,18 @@ block_text emitted line column =
     from = ((next.map (l -> hatch_indent_of l)).unwrap_or 0).min base
 
 block_edit : &[&str] -> &UnsafeLine -> &str -> HatchEdit
-block_edit lines block code =
+block_edit lines block code = 'done
   head = lines[block.head]
-  Some stem = head.trim_end!.strip_suffix "unsafe" else return HatchEdit
+  Some stem = head.trim_end!.strip_suffix "unsafe" else break 'done HatchEdit
     first: block.head
     last: block.last
     lines: (lines[block.head..block.last + 1].iter!.map (l -> l.to_string!)).collect!
   inner = hatch_indent_of lines[(block.head + 1).min block.last]
   pad = " ".repeat inner
   out : Vec String = [format "{stem}rust"].to_vec!
-  mut it = code.lines!
+  it = code.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     out.push $ format "{pad}{line}"
   HatchEdit first: block.head last: block.last lines: out
 ```

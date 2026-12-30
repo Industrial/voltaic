@@ -106,22 +106,22 @@ is_linear_mark t = t.kind == TriviaKind.Attribute and t.text.trim! == "linear"
 
 gather : &mut Check -> &[Item] -> ()
 gather c items =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     marked = (voltaic_ast.leading item).iter!.any is_linear_mark
     | item is Item.Data d and marked =
       c.types.push d.name.text.clone!
-      mut each = d.constructors.iter!
+      each = d.constructors.iter!
       loop
-        Some k = each.next () else break
+        Some k = each.next! else break
         c.ctors.push (k.name.text.clone!, d.name.text.clone!)
     | marked                         = c.found.push $ misplaced $ item.span!
     | item is Item.Fn f              = c.callees.push $ callee_of f None
     | item is Item.Instance block    =
-      mut each = block.members.iter!
+      each = block.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is ClassMember.Method f = c.callees.push $ callee_of f $ Some $ block.target.head.text.clone!
     | item is Item.Module m          = gather c $ m.items.as_deref!.unwrap_or_default!
 
@@ -165,14 +165,14 @@ the end.
 ```voltaic
 check_items : &mut Check -> &[Item] -> ()
 check_items c items =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           = check_fn c f
     | item is Item.Instance block =
-      mut each = block.members.iter!
+      each = block.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is ClassMember.Method f = check_fn c f
     | item is Item.Test t         =
       c.held = Some $ Vec.new!
@@ -187,9 +187,9 @@ check_fn : &mut Check -> &FnDecl -> ()
 check_fn c f =
   closing = format "the end of `{f.name.text}`"
   params : Vec (&Param) = (f.sig.params.iter!.filter (p -> not is_receiver p)).collect!
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     c.held = Some $ Vec.new!
     c.loops = Vec.new!
     mark = c.next
@@ -200,9 +200,9 @@ check_fn c f =
         break
       | &params[at].ty is Some written and linear_type c (&written.text) None is Some found = bind_pattern c patterns[at] found.0 found.1
       at += 1
-    mut wheres = clause.wheres.iter!
+    wheres = clause.wheres.iter!
     loop
-      Some stmt = wheres.next () else break
+      Some stmt = wheres.next! else break
       walk_statement c $ &stmt.expr
     | &clause.body is ClauseBody.Plain block  = walk_block_from c block Hand.Given mark $ closing
     | &clause.body is ClauseBody.Guarded rows =
@@ -225,9 +225,9 @@ walk_block_from : &mut Check -> &Block -> Hand -> usize -> &str -> ()
 walk_block_from c block how mark closing =
   last = block.stmts.len!
   at   = 0
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     at += 1
     | at == last and not stmt.expr.is_statement_form! = walk_expr c (&stmt.expr) how
     | _                                               = walk_statement c $ &stmt.expr
@@ -238,17 +238,19 @@ walk_statement : &mut Check -> &Expr -> ()
 walk_statement c e =
   | e.is_statement_form!  =
     walk_expr c e Hand.Given
-    return ()
+    ()
   | held_of c e is Some h =
     who = described $ &h
     report c (&h) (format "{who} is discarded here") e.span! UNCONSUMED
     consume c h.id
-    return ()
-  found = yield_of c e
-  walk_expr c e Hand.Given
-  | found is Some kind =
-    ty = kind.0
-    note c (format "this discards the linear `{ty}` it returns") e.span! UNCONSUMED $ Vec.new!
+    ()
+  | _                     =
+    found = yield_of c e
+    walk_expr c e Hand.Given
+    | found is Some kind =
+      ty = kind.0
+      note c (format "this discards the linear `{ty}` it returns") e.span! UNCONSUMED $ Vec.new!
+    ()
 
 walk_expr : &mut Check -> &Expr -> Hand -> ()
 walk_expr c e how =
@@ -280,9 +282,9 @@ walk_expr c e how =
   | e is Expr.Lambda { .. } or Expr.AsyncBlock { .. }                                                                                                  = captured c e
   | e is Expr.UnsafeBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } or Expr.Do { body, .. } or Expr.Block { body, .. } = walk_block c body how
   | e is Expr.StrInterp { parts, .. }                                                                                                                  =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = walk_expr c expr Hand.Lent
   | e is Expr.Tuple { items, .. }                                                                                                                      = put_all c items.as_slice! "is put into a tuple, which is not linear" STORE_HELP
   | e is Expr.List { items, .. }                                                                                                                       = put_all c items.as_slice! "is put into a collection, which cannot promise to consume it" SINK_HELP
@@ -290,9 +292,9 @@ walk_expr c e how =
     put c value false "is put into a collection, which cannot promise to consume it" SINK_HELP
     walk_expr c count Hand.Given
   | e is Expr.BinaryBuild { fields, tail, .. }                                                                                                         =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       walk_expr c (&field.value) Hand.Given
     | tail is Some rest = walk_expr c rest Hand.Lent
   | e is Expr.Comprehension { element, .. }                                                                                                            = put c element false "is put into a collection, which cannot promise to consume it" SINK_HELP
@@ -327,9 +329,9 @@ walk_expr c e how =
   | e is Expr.MacroCall { name, args, .. }                                                                                                             =
     | name == "vec" = put_all c args.as_slice! "is put into a collection, which cannot promise to consume it" SINK_HELP
     | _             =
-      mut it = args.iter!
+      it = args.iter!
       loop
-        Some arg = it.next () else break
+        Some arg = it.next! else break
         walk_expr c arg Hand.Lent
   | e is Expr.RustHatch { code, .. }                                                                                                                   = hatch c code
   | _                                                                                                                                                  = ()
@@ -345,31 +347,37 @@ walk_call : &mut Check -> &Expr -> &[Expr] -> ()
 walk_call c callee args =
   | callee is Expr.Field { recv, name, .. } =
     walk_method c recv (&name.text) args
-    return ()
-  walk_expr c callee Hand.Lent
-  Some target = path_text callee else
-    mut it = args.iter!
-    loop
-      Some arg = it.next () else break
-      walk_expr c arg Hand.Given
-    return ()
-  last = last_segment $ &target
-  | last == "Ok" or last == "Some" or last == "Err" or (owner_of c last).is_some! =
-    mut it = args.iter!
-    loop
-      Some arg = it.next () else break
-      walk_expr c arg Hand.Given
-    return ()
-  | starts_upper last                                                             =
-    what = format "is put into a field of `{last}`, which is not linear"
-    put_all c args what STORE_HELP
-    return ()
-  found = find_callee c $ &target
-  takers : Vec Taker = ((0..args.len!).map (at -> taker_of found.as_ref! at $ &target)).collect!
-  mut it = args.iter!.zip takers
-  loop
-    Some pair = it.next () else break
-    give c pair.0 pair.1 $ &target
+    ()
+  | _                                       =
+    walk_expr c callee Hand.Lent
+    | path_text callee is Some target =
+      last = last_segment $ &target
+      | last == "Ok" or last == "Some" or last == "Err" or (owner_of c last).is_some! =
+        it = args.iter!
+        loop
+          Some arg = it.next! else break
+          walk_expr c arg Hand.Given
+        ()
+      | starts_upper last                                                             =
+        what = format "is put into a field of `{last}`, which is not linear"
+        put_all c args what STORE_HELP
+        ()
+      | _                                                                             =
+        found = find_callee c $ &target
+        takers : Vec Taker = ((0..args.len!).map (at -> taker_of found.as_ref! at $ &target)).collect!
+        it = args.iter!.zip takers
+        loop
+          Some pair = it.next! else break
+          give c pair.0 pair.1 $ &target
+        ()
+      ()
+    | _                               =
+      it = args.iter!
+      loop
+        Some arg = it.next! else break
+        walk_expr c arg Hand.Given
+      ()
+    ()
 
 walk_method : &mut Check -> &Expr -> &str -> &[Expr] -> ()
 walk_method c recv name args =
@@ -380,9 +388,9 @@ walk_method c recv name args =
   | _                = walk_expr c recv Hand.Given
   collects           = member.is_none! and (name == "push" or name == "push_back" or name == "push_front" or name == "insert")
   takers : Vec Taker = ((0..args.len!).map (at -> method_taker collects member.as_ref! at name)).collect!
-  mut it = args.iter!.zip takers
+  it = args.iter!.zip takers
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     give c pair.0 pair.1 name
 
 method_taker : bool -> Option (&Callee) -> usize -> &str -> Taker
@@ -392,21 +400,23 @@ method_taker collects member at name =
 
 give : &mut Check -> &Expr -> Taker -> &str -> ()
 give c arg taker target =
-  Some h = held_of c arg else
+  | held_of c arg is Some h =
+    who = described $ &h
+    | taker is Taker.Lends             = ()
+    | taker is Taker.Takes             = consume c h.id
+    | taker is Taker.Collects          =
+      report c (&h) (format "{who} is put into a collection by `{target}`, which cannot promise to consume it") arg.span! SINK_HELP
+      consume c h.id
+    | taker is Taker.Generic { param } =
+      shown =
+        | param.is_empty! = format "{who} is passed to `{target}`, whose parameter is generic, so it cannot promise to consume it"
+        | _               = format "{who} is passed to `{target}`'s parameter `{param}`, whose type is generic, so it cannot promise to consume it"
+      report c (&h) shown arg.span! SINK_HELP
+      consume c h.id
+    ()
+  | _                       =
     walk_expr c arg Hand.Given
-    return ()
-  who = described $ &h
-  | taker is Taker.Lends             = ()
-  | taker is Taker.Takes             = consume c h.id
-  | taker is Taker.Collects          =
-    report c (&h) (format "{who} is put into a collection by `{target}`, which cannot promise to consume it") arg.span! SINK_HELP
-    consume c h.id
-  | taker is Taker.Generic { param } =
-    shown =
-      | param.is_empty! = format "{who} is passed to `{target}`, whose parameter is generic, so it cannot promise to consume it"
-      | _               = format "{who} is passed to `{target}`'s parameter `{param}`, whose type is generic, so it cannot promise to consume it"
-    report c (&h) shown arg.span! SINK_HELP
-    consume c h.id
+    ()
 
 taker_of : Option (&Callee) -> usize -> &str -> Taker
 taker_of found at target =
@@ -418,13 +428,14 @@ taker_of found at target =
 
 written_taker : &str -> Option (&str) -> &[String] -> Taker
 written_taker param ty generics =
-  Some text = ty else return Taker.Takes
-  trimmed  = text.trim!
-  bare     = trimmed.chars!.all (ch -> char.is_alphanumeric ch or ch == '_')
-  declared = generics.iter!.any (g -> (g.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).next! == Some trimmed)
-  | trimmed.starts_with '&'                                                      = Taker.Lends
-  | trimmed.starts_with "impl " or bare and (TypeApp.is_var trimmed or declared) = Taker.Generic param: param.to_string!
-  | _                                                                            = Taker.Takes
+  | ty is Some text =
+    trimmed  = text.trim!
+    bare     = trimmed.chars!.all (ch -> char.is_alphanumeric ch or ch == '_')
+    declared = generics.iter!.any (g -> (g.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).next! == Some trimmed)
+    | trimmed.starts_with '&'                                                      = Taker.Lends
+    | trimmed.starts_with "impl " or bare and (TypeApp.is_var trimmed or declared) = Taker.Generic param: param.to_string!
+    | _                                                                            = Taker.Takes
+  | _               = Taker.Takes
 ```
 
 A linear value stored in a record is allowed only when the record's own type is
@@ -436,18 +447,18 @@ walk_record c head fields base =
   named   = path_text head
   allowed = (named.as_ref!.and_then (n -> owner_of c $ last_segment n)).is_some!
   what    = format "is put into a field of `{(named.clone!.unwrap_or_default!)}`, which is not linear"
-  mut it = fields.iter!
+  it = fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     | &field.value is Some value = put c value allowed what STORE_HELP
     | _                          = put c (&Expr.Ident field.name.clone!) allowed what STORE_HELP
   | base is Some spread = walk_expr c spread Hand.Given
 
 put_all : &mut Check -> &[Expr] -> &str -> &str -> ()
 put_all c items what help =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     put c item false what help
 
 put : &mut Check -> &Expr -> bool -> &str -> &str -> ()
@@ -456,12 +467,14 @@ put c value allowed what help =
     who = described $ &h
     report c (&h) (format "{who} {what}") value.span! help
     consume c h.id
-    return ()
-  found = yield_of c value
-  walk_expr c value Hand.Given
-  | not allowed and found is Some kind =
-    ty = kind.0
-    note c (format "a linear `{ty}` {what}") value.span! help $ Vec.new!
+    ()
+  | _                                         =
+    found = yield_of c value
+    walk_expr c value Hand.Given
+    | not allowed and found is Some kind =
+      ty = kind.0
+      note c (format "a linear `{ty}` {what}") value.span! help $ Vec.new!
+    ()
 ```
 
 Branches. Each branch starts from the same held set, and `merge` requires every branch
@@ -488,9 +501,9 @@ walk_if c condition then_block otherwise at how =
 walk_condition : &mut Check -> &Condition -> Vec (Pattern, (String, bool))
 walk_condition c condition =
   binds : Vec (Pattern, (String, bool)) = Vec.new!
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr held                   = walk_expr c held Hand.Lent
     | operand is ConditionOperand.Pattern { pattern, source } =
       | yield_of c source is Some found = binds.push (pattern.clone!, found)
@@ -499,9 +512,9 @@ walk_condition c condition =
 
 bind_all : &mut Check -> Vec (Pattern, (String, bool)) -> ()
 bind_all c binds =
-  mut it = binds.iter!
+  it = binds.iter!
   loop
-    Some bound = it.next () else break
+    Some bound = it.next! else break
     bind_pattern c (&bound.0) bound.1.0.clone! bound.1.1
 
 walk_case : &mut Check -> &Expr -> &[CaseArm] -> Hand -> ()
@@ -510,9 +523,9 @@ walk_case c scrutinee arms how =
   walk_expr c scrutinee Hand.Given
   start           = c.held.clone!
   mut ends : Ends = Vec.new!
-  mut it = arms.iter!
+  it = arms.iter!
   loop
-    Some arm = it.next () else break
+    Some arm = it.next! else break
     c.held = start.clone!
     mark = c.next
     | &found is Some kind and not is_wildcard (&arm.pattern) = bind_pattern c (&arm.pattern) kind.0.clone! kind.1
@@ -522,8 +535,10 @@ walk_case c scrutinee arms how =
     ends.push (c.held.clone!, arm.span, "this arm".to_string!)
   | ends.is_empty! =
     c.held = start
-    return ()
-  merge c ends "`case`"
+    ()
+  | _              =
+    merge c ends "`case`"
+    ()
 
 walk_guard : &mut Check -> Option (&Condition) -> ()
 walk_guard c guard =
@@ -535,9 +550,9 @@ walk_rows c rows how at =
   start           = c.held.clone!
   mut ends : Ends = Vec.new!
   total           = false
-  mut it = rows.iter!
+  it = rows.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     c.held = start.clone!
     mark = c.next
     | &row.condition is Some cond =
@@ -588,16 +603,20 @@ walk_assign c target value =
     walk_expr c value Hand.Given
     overwritten c (&i.text) $ target.span!
     | found is Some kind = bind c (&i.text) kind.0 kind.1 i.span
-    return ()
-  put c value false "is put into a field, which is not linear" STORE_HELP
-  walk_expr c target Hand.Lent
+    ()
+  | _                      =
+    put c value false "is put into a field, which is not linear" STORE_HELP
+    walk_expr c target Hand.Lent
+    ()
 
 overwritten : &mut Check -> &str -> Span -> ()
 overwritten c named at =
-  Some old = lookup c named else return ()
-  who = described $ &old
-  report c (&old) (format "{who} is overwritten here while still held, which drops it") at UNCONSUMED
-  consume c old.id
+  | lookup c named is Some old =
+    who = described $ &old
+    report c (&old) (format "{who} is overwritten here while still held, which drops it") at UNCONSUMED
+    consume c old.id
+    ()
+  | _                          = ()
 
 bind_pattern : &mut Check -> &Pattern -> String -> bool -> ()
 bind_pattern c pattern ty wrapped =
@@ -617,22 +636,24 @@ merge c ends construct =
   live : Vec (Vec Held, Span, String) = (ends.into_iter!.filter_map (one -> one.0.map (list -> (list, one.1, one.2)))).collect!
   | live.is_empty! =
     c.held = None
-    return ()
-  kept : Vec Held = Vec.new!
-  mut it = live.iter!
-  loop
-    Some branch = it.next () else break
-    label = &branch.2
-    mut each = branch.0.iter!
+    ()
+  | _              =
+    kept : Vec Held = Vec.new!
+    it = live.iter!
     loop
-      Some h = each.next () else break
-      everywhere = live.iter!.all (other -> other.0.iter!.any (o -> o.id == h.id))
-      | everywhere and not kept.iter!.any (k -> k.id == h.id) = kept.push h.clone!
-      | not everywhere                                        =
-        who = described h
-        report c h (format "{who} is consumed on another path through this {construct} but still held at the end of {label}, which drops it") branch.1 UNCONSUMED
-        c.log.push h.id
-  c.held = Some kept
+      Some branch = it.next! else break
+      label = &branch.2
+      each = branch.0.iter!
+      loop
+        Some h = each.next! else break
+        everywhere = live.iter!.all (other -> other.0.iter!.any (o -> o.id == h.id))
+        | everywhere and not kept.iter!.any (k -> k.id == h.id) = kept.push h.clone!
+        | not everywhere                                        =
+          who = described h
+          report c h (format "{who} is consumed on another path through this {construct} but still held at the end of {label}, which drops it") branch.1 UNCONSUMED
+          c.log.push h.id
+    c.held = Some kept
+    ()
 ```
 
 A nested item is checked on its own. A closure that mentions a held value captures it,
@@ -653,23 +674,27 @@ captured c e =
   copy  = e.clone!
   crate.visit.rewrite_expr (&mut copy) (Pass.Mentions $ &names)
   mentioned : Vec String = (names.into_inner!.into_iter!.map (n -> n.0)).collect!
-  Some list = &c.held else return ()
-  caught : Vec Held = (list.iter!.filter (h -> mentioned.contains (&h.name))).cloned!.collect!
-  mut it = caught.iter!
-  loop
-    Some h = it.next () else break
-    who = described h
-    report c h (format "{who} is captured by a closure, which cannot promise to consume it") e.span! SINK_HELP
-    consume c h.id
+  | &c.held is Some list =
+    caught : Vec Held = (list.iter!.filter (h -> mentioned.contains (&h.name))).cloned!.collect!
+    it = caught.iter!
+    loop
+      Some h = it.next! else break
+      who = described h
+      report c h (format "{who} is captured by a closure, which cannot promise to consume it") e.span! SINK_HELP
+      consume c h.id
+    ()
+  | _                    = ()
 
 hatch : &mut Check -> &str -> ()
 hatch c code =
-  Some list = &c.held else return ()
-  named : Vec usize = ((list.iter!.filter (h -> (code.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).any (w -> w == h.name))).map (h -> h.id)).collect!
-  mut it = named.into_iter ()
-  loop
-    Some id = it.next () else break
-    consume c id
+  | &c.held is Some list =
+    named : Vec usize = ((list.iter!.filter (h -> (code.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).any (w -> w == h.name))).map (h -> h.id)).collect!
+    it = named.into_iter!
+    loop
+      Some id = it.next! else break
+      consume c id
+    ()
+  | _                    = ()
 ```
 
 `exit_all` handles a `return` or a `?`: everything still held where the path leaves is
@@ -678,24 +703,28 @@ reported. `close_scope` does the same for the values bound since a mark.
 ```voltaic
 exit_all : &mut Check -> Span -> &str -> usize -> ()
 exit_all c at what floor =
-  Some list = &c.held else return ()
-  left : Vec Held = (list.iter!.filter (h -> h.id >= floor)).cloned!.collect!
-  mut it = left.iter!
-  loop
-    Some h = it.next () else break
-    who = described h
-    report c h (format "{who} is still held at {what}") at UNCONSUMED
+  | &c.held is Some list =
+    left : Vec Held = (list.iter!.filter (h -> h.id >= floor)).cloned!.collect!
+    it = left.iter!
+    loop
+      Some h = it.next! else break
+      who = described h
+      report c h (format "{who} is still held at {what}") at UNCONSUMED
+    ()
+  | _                    = ()
 
 close_scope : &mut Check -> usize -> Span -> &str -> ()
 close_scope c mark at closing =
-  Some list = &c.held else return ()
-  left : Vec Held = (list.iter!.filter (h -> h.id >= mark)).cloned!.collect!
-  mut it = left.iter!
-  loop
-    Some h = it.next () else break
-    who = described h
-    report c h (format "{who} is still held at {closing}, which drops it") at UNCONSUMED
-    consume c h.id
+  | &c.held is Some list =
+    left : Vec Held = (list.iter!.filter (h -> h.id >= mark)).cloned!.collect!
+    it = left.iter!
+    loop
+      Some h = it.next! else break
+      who = described h
+      report c h (format "{who} is still held at {closing}, which drops it") at UNCONSUMED
+      consume c h.id
+    ()
+  | _                    = ()
 ```
 
 What an expression yields: `yield_of` says whether evaluating it produces a new linear
@@ -720,40 +749,38 @@ tail_yield c block = block.stmts.last!.and_then (s -> yield_of c $ &s.expr)
 
 yield_of_call : &Check -> &Expr -> &[Expr] -> Option (String, bool)
 yield_of_call c callee args =
-  | callee is Expr.Field { name, .. } =
-    return (find_member c (&name.text) None).and_then (m -> returned c $ &m)
-  target = path_text callee
-  last   = last_segment $ &target
-  | last == "Ok" or last == "Some" =
-    return (args.first!.and_then (a -> yield_of c a)).map (k -> (k.0, true))
-  | owner_of c last is Some ty     =
-    return Some (ty, false)
-  (~find_callee c $ &target).and_then (k -> returned c $ &k)
+  | callee is Expr.Field { name, .. } = (find_member c (&name.text) None).and_then (m -> returned c $ &m)
+  | _                                 =
+    target = path_text callee
+    last   = last_segment $ &target
+    | last == "Ok" or last == "Some" = (args.first!.and_then (a -> yield_of c a)).map (k -> (k.0, true))
+    | owner_of c last is Some ty     = Some (ty, false)
+    | _                              = (~find_callee c $ &target).and_then (k -> returned c $ &k)
 
 returned : &Check -> &Callee -> Option (String, bool)
 returned c k =
-  Some ret = &k.ret else return None
-  ~linear_type c ret $ k.owner.as_deref!
+  | &k.ret is Some ret = ~linear_type c ret $ k.owner.as_deref!
+  | _                  = None
 ```
 
 Lookups over the gathered tables.
 
 ```voltaic
 linear_type : &Check -> &str -> Option (&str) -> Option (String, bool)
-linear_type c text owner =
+linear_type c text owner = 'done
   trimmed = text.trim!
-  | trimmed.starts_with '&' =
-    return None
-  words : Vec (&str) = ((trimmed.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).filter (w -> not w.is_empty!)).collect!
-  first = words.first!
-  head = resolved first owner
-  | c.types.contains (&head)                                      =
-    return Some (head, false)
-  | (*first == "Result" or *first == "Option") and words.len! > 1 =
-    inner = resolved words[1] owner
-    | c.types.contains (&inner) =
-      return Some (inner, true)
-  None
+  | trimmed.starts_with '&' = None
+  | _                       =
+    words : Vec (&str) = ((trimmed.split (ch -> not (char.is_alphanumeric ch or ch == '_'))).filter (w -> not w.is_empty!)).collect!
+    first = words.first!
+    head = resolved first owner
+    | c.types.contains (&head)                                      =
+      break 'done Some (head, false)
+    | (*first == "Result" or *first == "Option") and words.len! > 1 =
+      inner = resolved words[1] owner
+      | c.types.contains (&inner) =
+        break 'done Some (inner, true)
+    None
 
 resolved : &str -> Option (&str) -> String
 resolved word owner =
@@ -801,8 +828,8 @@ held_of _ _ = None
 
 lookup : &Check -> &str -> Option Held
 lookup c named =
-  Some list = &c.held else return None
-  (list.iter!.rev!.find (h -> h.name == named)).cloned!
+  | &c.held is Some list = (list.iter!.rev!.find (h -> h.name == named)).cloned!
+  | _                    = None
 
 consume : &mut Check -> usize -> ()
 consume c id =

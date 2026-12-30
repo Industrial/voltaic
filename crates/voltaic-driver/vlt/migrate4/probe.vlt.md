@@ -33,10 +33,10 @@ probe_rename _path text =
 
 renamed_line : &str -> String
 renamed_line line =
-  | line.trim_start!.starts_with "--" =
-    return line.to_string!
-  words : Vec (&str) = ((rust_tokens line).into_iter!.map respelled).collect!
-  words.concat!
+  | line.trim_start!.starts_with "--" = line.to_string!
+  | _                                 =
+    words : Vec (&str) = ((rust_tokens line).into_iter!.map respelled).collect!
+    words.concat!
 
 respelled : &str -> &str
 respelled word =

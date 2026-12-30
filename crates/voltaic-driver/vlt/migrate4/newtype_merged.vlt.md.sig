@@ -8,4 +8,4 @@ newtype_line : &str -> usize -> Option<Result<Vec<String>, Refusal>> ! none @ li
 errors_block : &[&str] -> usize -> usize -> &mut Vec<String> -> usize ! mut at + mut first + diverge @ lines shared, from shared, margin shared, out shared
 error_row : &str -> String @ row shared
 NEWTYPE : Rewrite
-hash vh1:17b2a49e6c3bf6ffb21192ad332aad5ff1335f56cf0e784000fc343c23f87bcb NEWTYPE
+hash vh1:65ecc830c4e1f40421be039dfe6a9f6754e4fb1ac42874e786c259901a05228a NEWTYPE

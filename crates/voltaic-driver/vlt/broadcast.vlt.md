@@ -47,29 +47,33 @@ arrays of a known length, `scaled` for a collection and a scalar.
 
 ```voltaic
 pub(crate) lower_site : &mut Expr -> &Plan -> ()
-lower_site e plan =
+lower_site e plan = 'done
   Expr::Binary {
     op,
     lhs,
     rhs,
     span,
-  } = e else return ()
-  Some base = op.broadcast_of! else return ()
-  at      = *span
-  spelled = op.voltaic_text!
-  left    = (**lhs).clone!
-  right   = (**rhs).clone!
-  Some found = plan.shapes.iter!.find (s -> s.0 == at) else
-    plan.refused.borrow_mut!.push (refusal at (format "Lattice did not reach this `{spelled}`, so it cannot tell its operands' types") $ "bind the broadcast to a name first, as in `scaled = xs .* 2`, and use the name: a broadcast is lowered from its operands' types, and Voltaic never guesses them".to_string!)
-    return ()
-  replacement =
-    | &found.1 is Ok (BroadcastShape.Zip)                            = zipped base left right at
-    | &found.1 is Ok (BroadcastShape.Arrays length)                  = arrays base left right length at
-    | &found.1 is Ok (BroadcastShape.Scaled { length, scalar_left }) = scaled base left right length.as_deref! (*scalar_left) at
-    | &found.1 is Err (shown, help)                                  =
-      plan.refused.borrow_mut!.push (refusal at shown.clone! $ help.clone!)
-      return ()
-  *e = replacement
+  } = e else break 'done ()
+  | op.broadcast_of! is Some base =
+    at      = *span
+    spelled = op.voltaic_text!
+    left    = (**lhs).clone!
+    right   = (**rhs).clone!
+    | plan.shapes.iter!.find (s -> s.0 == at) is Some found =
+      replacement =
+        | &found.1 is Ok (BroadcastShape.Zip)                            = zipped base left right at
+        | &found.1 is Ok (BroadcastShape.Arrays length)                  = arrays base left right length at
+        | &found.1 is Ok (BroadcastShape.Scaled { length, scalar_left }) = scaled base left right length.as_deref! (*scalar_left) at
+        | &found.1 is Err (shown, help)                                  =
+          plan.refused.borrow_mut!.push (refusal at shown.clone! $ help.clone!)
+          break 'done ()
+      *e = replacement
+      ()
+    | _                                                     =
+      plan.refused.borrow_mut!.push (refusal at (format "Lattice did not reach this `{spelled}`, so it cannot tell its operands' types") $ "bind the broadcast to a name first, as in `scaled = xs .* 2`, and use the name: a broadcast is lowered from its operands' types, and Voltaic never guesses them".to_string!)
+      ()
+    ()
+  | _                             = ()
 
 refusal : Span -> String -> String -> Unresolved
 refusal span shown help = Unresolved name: help shown: shown span: span code: Code.BroadcastShape related: Vec.new!

@@ -14,34 +14,44 @@ import voltaic_ast.Span
 pub LAST : &str = "__vlt_last"
 
 pub(crate) await_tail : &mut FnDecl -> Option (&str) -> &Rewrites -> ()
-await_tail f head plan =
-  | f.clauses.len! != 1 =
-    return ()
-  Some ret = f.sig.ret.clone! else return ()
-  Some element = output_of $ &ret.text else return ()
-  ClauseBody.Plain block = &mut f.clauses[0].body else return ()
-  Some last = block.stmts.last! else return ()
-  Expr::Do {
-    body,
-    span,
-    ..
-  } = &last.expr else return ()
-  | not plan.awaited_at (*span) head =
-    return ()
-  rows    = awaited_rows body
-  leading = last.leading.clone!
-  _       = block.stmts.pop!
-  first   = true
-  mut it = rows.stmts.into_iter ()
-  loop
-    Some row = it.next () else break
-    mut kept = row
-    | first =
-      kept.leading = leading.clone!
-      first = false
-    block.stmts.push kept
-  f.sig.is_async = true
-  f.sig.ret = Some (TypeExpr text: element span: ret.span)
+await_tail f head plan = 'done
+  | f.clauses.len! != 1 = ()
+  | _                   =
+    | f.sig.ret.clone! is Some ret =
+      | (output_of $ &ret.text) is Some element =
+        | &mut f.clauses[0].body is ClauseBody.Plain block =
+          | block.stmts.last! is Some last =
+            Expr::Do {
+              body,
+              span,
+              ..
+            } = &last.expr else break 'done ()
+            | not plan.awaited_at (*span) head = ()
+            | _                                =
+              rows    = awaited_rows body
+              leading = last.leading.clone!
+              _       = block.stmts.pop!
+              first   = true
+              it = rows.stmts.into_iter!
+              loop
+                Some row = it.next! else break
+                mut kept = row
+                | first =
+                  kept.leading = leading.clone!
+                  first = false
+                block.stmts.push kept
+              f.sig.is_async = true
+              f.sig.ret = Some (TypeExpr text: element span: ret.span)
+              ()
+            ()
+          | _                              = ()
+          ()
+        | _                                                = ()
+        ()
+      | _                                       = ()
+      ()
+    | _                            = ()
+    ()
 ```
 
 `awaited_rows` sequences a block's rows and awaits the last one.
@@ -50,22 +60,23 @@ await_tail f head plan =
 pub(crate) awaited_rows : &Block -> Block
 awaited_rows body =
   mut rows = voltaic_emit.sequenced body
-  Some last = rows.stmts.pop! else return rows
-  at = last.span
-  rows.stmts.push (Stmt
-    expr: Expr.Await
-      pattern: Some $ Pattern.Binding (Ident text: LAST.to_string! span: at)
-      value: Box.new last.expr
+  | rows.stmts.pop! is Some last =
+    at = last.span
+    rows.stmts.push (Stmt
+      expr: Expr.Await
+        pattern: Some $ Pattern.Binding (Ident text: LAST.to_string! span: at)
+        value: Box.new last.expr
+        span: at
       span: at
-    span: at
-    leading: last.leading
-    trailing: None)
-  rows.stmts.push (Stmt
-    expr: Expr.Ident (Ident text: LAST.to_string! span: at)
-    span: at
-    leading: Vec.new!
-    trailing: last.trailing)
-  rows
+      leading: last.leading
+      trailing: None)
+    rows.stmts.push (Stmt
+      expr: Expr.Ident (Ident text: LAST.to_string! span: at)
+      span: at
+      leading: Vec.new!
+      trailing: last.trailing)
+    rows
+  | _                            = rows
 ```
 
 `lifted` handles a block in any other position: it becomes a call of `path` on an
@@ -109,22 +120,22 @@ A local bound under `@async` is a future too, so awaiting it makes its function 
 pub(crate) infer_async : &mut Program -> ()
 infer_async program =
   known : Vec String = Vec.new!
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | consumed $ &mut f.leading =
         f.sig.is_async = true
-      mut clauses = f.clauses.iter_mut!
+      clauses = f.clauses.iter_mut!
       loop
-        Some clause = clauses.next () else break
+        Some clause = clauses.next! else break
         | &mut clause.body is ClauseBody.Plain block = known.extend (deferred_blocks block)
       | f.sig.is_async = known.push f.name.text.clone!
   loop
     mut grew = false
-    mut walk = program.items.iter_mut!
+    walk = program.items.iter_mut!
     loop
-      Some item = walk.next () else break
+      Some item = walk.next! else break
       | item is Item.Fn f and not f.sig.is_async and f.clauses.iter!.any (c -> clause_awaits c $ known.as_slice!) =
         f.sig.is_async = true
         known.push f.name.text.clone!
@@ -141,9 +152,9 @@ consumed leading =
 deferred_blocks : &mut Block -> Vec String
 deferred_blocks block =
   names : Vec String = Vec.new!
-  mut it = block.stmts.iter_mut!
+  it = block.stmts.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | not consumed (&mut stmt.leading) = ()
     | &mut stmt.expr is Expr.Binding b =
       | &b.pattern is Pattern.Binding name = names.push name.text.clone!
@@ -198,9 +209,8 @@ pub(crate) output_of : &str -> Option String
 output_of text =
   inner = ((text.trim!.strip_prefix "impl Future<").and_then (t -> t.strip_suffix '>'))?
   pair  = inner.split_once '='
-  | pair.0.trim! != "Output" =
-    return None
-  Some $ pair.1.trim!.to_string!
+  | pair.0.trim! != "Output" = None
+  | _                        = Some $ pair.1.trim!.to_string!
 
 test "a future's output is read off its written type"
   assert_eq (output_of "impl Future<Output = (u8, char)>") (Some $ "(u8, char)".to_string!)

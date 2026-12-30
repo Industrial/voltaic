@@ -26,15 +26,15 @@ pub PROPAGATE_DEFAULT : Rewrite = Rewrite
   run: default_rewrite
 
 default_rewrite : &Path -> &str -> Result Rewritten Refusal
-default_rewrite path text =
+default_rewrite path text = 'done
   lines : Vec (&str) = (text.split '\n').collect!
-  Some at = lines.iter!.position (l -> attribute l) else return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Some was = crate.migrate4.page.built_both path text else return Err (Refusal
+  Some at = lines.iter!.position (l -> attribute l) else break 'done Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  Some was = crate.migrate4.page.built_both path text else break 'done Err (Refusal
     line: None
     reason: "the file does not build, so the deletion cannot be held to its Rust".to_string!)
   closed = without lines.as_slice! at true
   | crate.migrate4.page.built_both path (&closed) == Some was =
-    return Ok (Rewritten text: closed renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    break 'done Ok (Rewritten text: closed renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
   Ok (Rewritten
     text: without lines.as_slice! at false
     renames: Vec.new!

@@ -27,17 +27,17 @@ check program store outcome known =
   local   = local_conversions program $ imports.as_slice!
   closed  = not program.items.iter!.any is_module
   found   = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
-    mut it1 = (functions_of item).into_iter ()
+    Some item = it.next! else break
+    it1 = (functions_of item).into_iter!
     loop
-      Some f = it1.next () else break
+      Some f = it1.next! else break
       | &f.sig.ret is Some written and declared_error (&voltaic_lattice.read written) known is Some declared =
         wanted = canonical (&declared) $ imports.as_slice!
-        mut it2 = sites.iter!
+        it2 = sites.iter!
         loop
-          Some site = it2.next () else break
+          Some site = it2.next! else break
           | not site.1 or not within f.span site.0 or sites.iter!.any (b -> not b.1 and within f.span b.0 and within b.0 site.0) = ()
           | raised_error store outcome known site.0 is Some raised                                                               =
             source = canonical (&raised) $ imports.as_slice!
@@ -73,9 +73,9 @@ functions_of item =
   found = Vec.new!
   | item is Item.Fn f           = found.push f
   | item is Item.Instance block =
-    mut it = block.members.iter!
+    it = block.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = found.push f
   | _                           = ()
   found
@@ -86,31 +86,30 @@ finds the type Lattice gave the operand of a `?`.
 
 ```voltaic
 declared_error : &Ty -> &Declarations -> Option String
-declared_error written known =
+declared_error written known = 'done
   Ty::Con {
     name,
     args,
-  } = known.expand written else return None
-  | name != "Result" or args.len! != 2 =
-    return None
-  nominal $ &args[1]
+  } = known.expand written else break 'done None
+  | name != "Result" or args.len! != 2 = None
+  | _                                  = nominal $ &args[1]
 
 raised_error : &Store -> &Outcome -> &Declarations -> Span -> Option String
-raised_error store outcome known at =
-  mut it = store.all!.iter!
+raised_error store outcome known at = 'done
+  it = store.all!.iter!
   loop
-    Some c = it.next () else break
-    | c.provenance.span != at                                  = ()
-    | &c.obligation is Obligation::Payload { recv, shape, .. } =
+    Some c = it.next! else break
+    | c.provenance.span != at                                 = ()
+    | &c.obligation is Obligation.Payload { recv, shape, .. } =
       | not is_result shape = ()
       | _                   =
         Ty::Con {
           name,
           args,
-        } = known.expand (&outcome.resolved recv) else return None
+        } = known.expand (&outcome.resolved recv) else break 'done None
         | name != "Result" or args.len! != 2 =
-          return None
-        return nominal $ &args[1]
+          break 'done None
+        break 'done ~nominal $ &args[1]
   None
 ```
 
@@ -119,15 +118,14 @@ raised_error store outcome known at =
 
 ```voltaic
 nominal : &Ty -> Option String
-nominal t =
+nominal t = 'done
   Ty::Con {
     name,
     args,
-  } = t else return None
+  } = t else break 'done None
   last = (name.rsplit "::").next!
-  | not args.is_empty! or not last.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!) =
-    return None
-  Some $ name.clone!
+  | not args.is_empty! or not last.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!) = None
+  | _                                                                                    = Some $ name.clone!
 
 canonical : &str -> &[(String, String)] -> String
 canonical text imports =
@@ -138,18 +136,18 @@ canonical text imports =
 local_conversions : &Program -> &[(String, String)] -> Vec (String, String)
 local_conversions program imports =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block and &block.r#class is Some named and named.head.text == "From" =
       source =
         | named.args.len! == 1 and named.args[0].text.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!) = canonical (&named.args[0].text) imports
         | _                                                                                                 = "*".to_string!
       found.push (block.target.head.text.clone!, source)
     | item is Item.Errors e                                                                      =
-      mut it1 = e.variants.iter!
+      it1 = e.variants.iter!
       loop
-        Some v = it1.next () else break
+        Some v = it1.next! else break
         | v.from and v.fields.len! == 1 = found.push (e.name.text.clone!, canonical (&v.fields[0].text) imports)
         | v.from                        = found.push (e.name.text.clone!, "*".to_string!)
     | _                                                                                          = ()
@@ -189,13 +187,13 @@ declared_name _ = None
 
 from_dependency : &Declarations -> &str -> bool
 from_dependency known name =
-  Some head = (name.split_once "::").map (pair -> pair.0) else return false
-  known.dependencies.iter!.any (d -> d == head)
+  | (name.split_once "::").map (pair -> pair.0) is Some head = known.dependencies.iter!.any (d -> d == head)
+  | _                                                        = false
 
 same_crate : &str -> &str -> bool
 same_crate wanted source =
-  Some head = (wanted.split_once "::").map (pair -> pair.0) else return false
-  (source.split_once "::").is_some_and (pair -> pair.0 == head)
+  | (wanted.split_once "::").map (pair -> pair.0) is Some head = (source.split_once "::").is_some_and (pair -> pair.0 == head)
+  | _                                                          = false
 
 is_standard : &str -> bool
 is_standard name =

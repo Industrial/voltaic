@@ -12,4 +12,4 @@ Synonym.name field
 Synonym.params field
 Synonym.body field
 Synonym.span field
-hash vh1:3cc8feb275ae3dd07697b38496eb3d2d191651090bb9a14fd6799ac2a9447a30 SYNONYM_INLINED
+hash vh1:c64cca53918746c1872b4d8131535b39ba8ea8436c0172bec2a8e7a04a8cf9f5 SYNONYM_INLINED

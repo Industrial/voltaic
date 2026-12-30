@@ -19,9 +19,9 @@ refusals program store outcome =
   crate.visit.rewrite_program (&mut copy) (Pass.Mentions $ &named)
   found           = Vec.new!
   seen : Vec Span = Vec.new!
-  mut each = named.into_inner!.into_iter ()
+  each = named.into_inner!.into_iter!
   loop
-    Some mention = each.next () else break
+    Some mention = each.next! else break
     | not mention.0.starts_with MARK or seen.contains (&mention.1) = ()
     | _                                                            =
       seen.push mention.1

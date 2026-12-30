@@ -8,4 +8,4 @@ unconst : &str -> String @ line shared
 written_value : &str -> bool @ line shared
 const_marked : &[String] -> Vec<usize> @ lines shared
 CONST_INFERRED : Rewrite
-hash vh1:56d6f44eced2749c707739741cf62871a1048c6f77a5f4d055da62f2306b1fee CONST_INFERRED
+hash vh1:c88e789676ee58258ae61027a85226dc92f269f28c757dacb73c1306f5b36ff5 CONST_INFERRED

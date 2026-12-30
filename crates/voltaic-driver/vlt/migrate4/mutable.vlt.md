@@ -48,17 +48,16 @@ pub MUT : Rewrite = Rewrite
   run: mut_rewrite
 
 mut_rewrite : &Path -> &str -> Result Rewritten Refusal
-mut_rewrite path text =
-  Some inferred = crate.borrow.inferring path text else return Err (Refusal
+mut_rewrite path text = 'done
+  Some inferred = crate.borrow.inferring path text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so no `mut` can be held to an inference".to_string!)
   program = inferred.0
   everywhere = without_std path text
   spans : Vec voltaic_ast.Span = ((crate.borrow.written_muts (&mut program) $ &inferred.1).into_iter!.filter (s -> everywhere.contains s)).collect!
   spans.extend (cursor_muts text)
-  | spans.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Ok (Rewritten
+  | spans.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _               = Ok (Rewritten
     text: formatted text $ without_muts text $ spans.as_slice!
     renames: Vec.new!
     dropped: Vec.new!
@@ -68,34 +67,36 @@ cursor_muts : &str -> Vec voltaic_ast.Span
 cursor_muts text =
   wanted : Vec usize = ((cursor_starts text).into_iter!.filter (at -> text[*at..text.len!].starts_with "mut ")).collect!
   wanted.sort!
-  | wanted.is_empty! =
-    return Vec.new!
-  spans : Vec voltaic_ast.Span = (wanted.iter!.map (at -> (*at, *at + 3))).collect!
-  shed = without_muts text spans.as_slice!
-  after = cursor_starts shed.as_str!
-  kept : Vec voltaic_ast.Span = Vec.new!
-  shift = 0
-  mut walk = wanted.iter!
-  loop
-    Some at = walk.next! else break
-    | after.contains (&(*at - shift)) = kept.push (*at, *at + 3)
-    shift += 3 + (text[*at + 3..text.len!].chars!.take_while (c -> *c == ' ')).count!
-  kept
+  | wanted.is_empty! = Vec.new!
+  | _                =
+    spans : Vec voltaic_ast.Span = (wanted.iter!.map (at -> (*at, *at + 3))).collect!
+    shed = without_muts text spans.as_slice!
+    after = cursor_starts shed.as_str!
+    kept : Vec voltaic_ast.Span = Vec.new!
+    shift = 0
+    walk = wanted.iter!
+    loop
+      Some at = walk.next! else break
+      | after.contains (&(*at - shift)) = kept.push (*at, *at + 3)
+      shift += 3 + (text[*at + 3..text.len!].chars!.take_while (c -> *c == ' ')).count!
+    kept
 
 cursor_starts : &str -> Vec usize
 cursor_starts text =
-  Ok parsed = voltaic_parser.parse_source text else return Vec.new!
-  program = parsed
-  found   = RefCell.new $ Vec.new!
-  crate.visit.rewrite_program (&mut program) (crate.visit.Pass.Cursors $ &found)
-  (found.into_inner!.iter!.map (e -> e.span!.0)).collect!
+  | voltaic_parser.parse_source text is Ok parsed =
+    program = parsed
+    found   = RefCell.new $ Vec.new!
+    crate.visit.rewrite_program (&mut program) (crate.visit.Pass.Cursors $ &found)
+    (found.into_inner!.iter!.map (e -> e.span!.0)).collect!
+  | _                                             = Vec.new!
 
 without_std : &Path -> &str -> Vec voltaic_ast.Span
 without_std path text =
   _hidden = crate.dependency.StdHidden.enter!
-  Some inferred = crate.borrow.inferring path text else return Vec.new!
-  program = inferred.0
-  crate.borrow.written_muts (&mut program) $ &inferred.1
+  | crate.borrow.inferring path text is Some inferred =
+    program = inferred.0
+    crate.borrow.written_muts (&mut program) $ &inferred.1
+  | _                                                 = Vec.new!
 
 without_muts : &str -> &[voltaic_ast.Span] -> String
 without_muts text spans =
@@ -103,9 +104,9 @@ without_muts text spans =
   starts.sort!
   starts.dedup!
   out = text.to_string!
-  mut it = starts.into_iter!.rev!
+  it = starts.into_iter!.rev!
   loop
-    Some at = it.next () else break
+    Some at = it.next! else break
     rest = &out[at..out.len!]
     | not rest.starts_with "mut " = ()
     | _                           =
@@ -115,21 +116,22 @@ without_muts text spans =
 
 pub(crate) formatted : &str -> String -> String
 formatted before after =
-  Ok program = voltaic_parser.parse_source_accepting_self $ &after else return after
-  shaped           = voltaic_fmt.format (&program) (&after)
-  was : Vec (&str) = (before.split '\n').collect!
-  now : Vec (&str) = (after.split '\n').collect!
-  fit : Vec (&str) = (shaped.split '\n').collect!
-  | was.len! != now.len! or now.len! != fit.len! =
-    return after
-  near             = touched_runs was.as_slice! $ now.as_slice!
-  out : Vec (&str) = Vec.new!
-  mut it = (0..now.len!).into_iter ()
-  loop
-    Some at = it.next () else break
-    | near[at] and blanks_only now[at] fit[at] = out.push fit[at]
-    | _                                        = out.push now[at]
-  out.join "\n"
+  | (voltaic_parser.parse_source_accepting_self $ &after) is Ok program =
+    shaped           = voltaic_fmt.format (&program) (&after)
+    was : Vec (&str) = (before.split '\n').collect!
+    now : Vec (&str) = (after.split '\n').collect!
+    fit : Vec (&str) = (shaped.split '\n').collect!
+    | was.len! != now.len! or now.len! != fit.len! = after
+    | _                                            =
+      near             = touched_runs was.as_slice! $ now.as_slice!
+      out : Vec (&str) = Vec.new!
+      it = (0..now.len!).into_iter!
+      loop
+        Some at = it.next! else break
+        | near[at] and blanks_only now[at] fit[at] = out.push fit[at]
+        | _                                        = out.push now[at]
+      out.join "\n"
+  | _                                                                   = after
 
 blanks_only : &str -> &str -> bool
 blanks_only left right = (left.chars!.filter (c -> not c.is_whitespace!)).eq (right.chars!.filter (c -> not c.is_whitespace!))

@@ -5,8 +5,8 @@ applied_trait : &str -> &str -> &str -> String ! mut at + mut depth + mut i + di
 applied : &str -> &str -> &str -> &[String] -> String ! mut at + mut depth + mut i + diverge @ text shared, variable shared, head shared, rest shared
 names_at : &[char] -> usize -> &[char] -> bool @ chars shared, at shared, wanted shared
 closing : &[char] -> usize -> Option<usize> ! none + mut at + mut depth + diverge @ chars shared, open shared
-hash vh1:17029714568a0c9d60cd01d84689ff450586b53aa4c84eaf7e514642ad61a88e unwrapped
-hash vh1:b8c199381c298482f7fdfba265b3d126dd3cccdfc8c4543642d58e77c9109f33 applied_trait
-hash vh1:ee08f9e2430e09754fff94b0f913e25327c695e8edda012f438697f799232c2b applied
-hash vh1:9b22fa803a25603f8d9daefd25ca1b7976a6b0d870321921cc417074dc3e25d9 names_at
-hash vh1:968f2ee9872156dbda3a939f44b51ba13d0ab514e63d95c813caf840a8a068c2 closing
+hash vh1:59e0bc47c41561a82dc91fd6916a1508457f1ee65d785165b5a6e9f92366ff66 unwrapped
+hash vh1:1457269d675d88e362104a7b6fb051f050313478cdc43464a50a99ef45d2fd7c applied_trait
+hash vh1:9caaf954b02bd0ed183084b0c8152c5e812cfac2edd2aa0ce6d4742e21d05fd2 applied
+hash vh1:5a2c2d296fc8f5779ae8a18c46bbdc800c0f30fe63d1a6daa3be17c7c11cf829 names_at
+hash vh1:ae40b0a8d0048186f447fe51726ac3bcc63627ccef4c815165c6691573c533ce closing

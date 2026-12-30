@@ -80,9 +80,9 @@ applied text variable head rest =
       out.push_str head
       out.push '<'
       out.push_str (&applied (&inner) variable head rest)
-      mut it = rest.into_iter ()
+      it = rest.into_iter!
       loop
-        Some r = it.next () else break
+        Some r = it.next! else break
         out.push_str ", "
         out.push_str r
       out.push '>'
@@ -100,16 +100,14 @@ matches a `<`.
 pub(crate) names_at : &[char] -> usize -> &[char] -> bool
 names_at chars at wanted =
   width = wanted.len!
-  | at + width > chars.len! or &chars[at..at + width] != wanted =
-    return false
-
-  | at == 0 =
-    return true
-  before = chars[at - 1]
-  not (before.is_alphanumeric! or before == '_' or before == ':' or before == '\'')
+  | at + width > chars.len! or &chars[at..at + width] != wanted = false
+  | at == 0                                                     = true
+  | _                                                           =
+    before = chars[at - 1]
+    not (before.is_alphanumeric! or before == '_' or before == ':' or before == '\'')
 
 pub(crate) closing : &[char] -> usize -> Option usize
-closing chars open =
+closing chars open = 'done
   depth = 0
   at    = open
   n     = chars.len!
@@ -126,7 +124,7 @@ closing chars open =
       | c == '>' or c == ')' or c == ']' =
         depth -= 1
         | depth == 0 =
-          return Some at
+          break 'done Some at
       at += 1
   None
 

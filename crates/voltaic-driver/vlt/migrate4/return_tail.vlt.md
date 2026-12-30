@@ -70,22 +70,22 @@ return_rewrite _path text =
   Ok done
 
 last_site : &[String] -> usize -> Option usize
-last_site lines before =
+last_site lines before = 'done
   at = before
   loop
     | at == 0 =
-      return None
+      break 'done None
     at -= 1
     | site_of lines at != Site.Absent =
-      return Some at
+      break 'done Some at
 
 remaining : &[String] -> Vec usize
-remaining lines =
+remaining lines = 'done
   out : Vec usize = Vec.new!
   at = 0
   loop
     | at >= lines.len!                =
-      return out
+      break 'done out
     | site_of lines at != Site.Absent = out.push at
     at += 1
 ```
@@ -122,11 +122,11 @@ is_return text = text == "return" or text.starts_with "return "
 without_return : &str -> String
 without_return text =
   value = text.trim!.strip_prefix "return"
-  | value.is_none! =
-    return text.trim!.to_string!
-  rest = (value.unwrap_or "").trim!
-  | rest.is_empty! = String.from "()"
-  | _              = rest.to_string!
+  | value.is_none! = text.trim!.to_string!
+  | _              =
+    rest = (value.unwrap_or "").trim!
+    | rest.is_empty! = String.from "()"
+    | _              = rest.to_string!
 
 returns_unit : &str -> bool
 returns_unit text = without_return text == "()"
@@ -136,18 +136,17 @@ row_body row =
   inner = row.strip_prefix '|'
   eq    = top_level_equals inner
   body  = inner[eq + 1..inner.len!].trim!
-  | body.is_empty! =
-    return None
-  Some body.to_string!
+  | body.is_empty! = None
+  | _              = Some body.to_string!
 
 in_rust : &[String] -> usize -> bool
-in_rust lines at =
+in_rust lines at = 'done
   up = opener lines at
   loop
-    Some i = up else return false
+    Some i = up else break 'done false
     above = lines[i].trim!
     | above == "rust" or above.ends_with " rust" =
-      return true
+      break 'done true
     up = opener lines i
 ```
 
@@ -168,25 +167,25 @@ skipped line =
   trimmed.is_empty! or trimmed.starts_with "--"
 
 opener : &[String] -> usize -> Option usize
-opener lines at =
+opener lines at = 'done
   depth = indent_of $ &lines[at]
   i     = at
   loop
     | i == 0 =
-      return None
+      break 'done None
     i -= 1
     | not skipped (&lines[i]) and indent_of (&lines[i]) < depth =
-      return Some i
+      break 'done Some i
 
 following : &[String] -> usize -> Option usize
-following lines at =
+following lines at = 'done
   depth = indent_of $ &lines[at]
   i     = at + 1
   loop
     | i >= lines.len!                                            =
-      return None
+      break 'done None
     | not skipped (&lines[i]) and indent_of (&lines[i]) <= depth =
-      return Some i
+      break 'done Some i
     i += 1
 
 is_row : &str -> bool
@@ -196,18 +195,18 @@ sibling : &[String] -> usize -> usize -> bool
 sibling lines next depth = indent_of (&lines[next]) == depth and is_row (&lines[next]) and not lines[next - 1].trim!.is_empty!
 
 last_in_block : &[String] -> usize -> bool
-last_in_block lines at =
+last_in_block lines at = 'done
   depth = indent_of $ &lines[at]
   row   = is_row $ &lines[at]
   prior = at
   loop
-    Some next = following lines prior else return true
+    Some next = following lines prior else break 'done true
     | indent_of (&lines[next]) < depth or lines[next].trim! == "where" =
-      return true
+      break 'done true
     | row and sibling lines next depth                                 =
       prior = next
     | _                                                                =
-      return false
+      break 'done false
 ```
 
 `tail_block` says that a block's value is the function's: the block of a function head, at
@@ -218,14 +217,14 @@ binding, a loop, a lambda or a `where` local, holds a value that is not the resu
 ```voltaic
 tail_block : &[String] -> Option usize -> bool
 tail_block lines head =
-  Some at = head else return false
-  trimmed = lines[at].trim!
-  | trimmed.starts_with '|'     =
-    return trimmed.ends_with " =" and last_in_block lines at and tail_block lines (opener lines at)
-  | indent_of (&lines[at]) == 0 =
-    return function_head trimmed
-  Some up = opener lines at else return false
-  indent_of (&lines[up]) == 0 and member_block lines[up].trim! and function_head trimmed
+  | head is Some at =
+    trimmed = lines[at].trim!
+    | trimmed.starts_with '|'     = trimmed.ends_with " =" and last_in_block lines at and tail_block lines (opener lines at)
+    | indent_of (&lines[at]) == 0 = function_head trimmed
+    | _                           =
+      | opener lines at is Some up = indent_of (&lines[up]) == 0 and member_block lines[up].trim! and function_head trimmed
+      | _                          = false
+  | _               = false
 
 function_head : &str -> bool
 function_head trimmed = not NOT_A_HEAD.iter!.any (word -> trimmed.starts_with (*word)) and not trimmed.ends_with " rust" and trimmed != "rust"
@@ -237,13 +236,13 @@ NOT_A_HEAD : [&str; 14] = ["data ", "pub data ", "type ", "pub type ", "class ",
 MEMBER_BLOCKS : [&str; 8] = ["class ", "pub class ", "instance ", "pub instance ", "data ", "pub data ", "errors ", "pub errors "]
 
 in_loop : &[String] -> usize -> bool
-in_loop lines at =
+in_loop lines at = 'done
   up = opener lines at
   loop
-    Some i = up else return false
+    Some i = up else break 'done false
     above = lines[i].trim!
     | above == "loop" or above.ends_with " loop" or above.starts_with "for " =
-      return true
+      break 'done true
     up = opener lines i
 ```
 
@@ -256,34 +255,27 @@ shape A (`guard_site`).
 rewritten_site : &mut Vec String -> usize -> bool
 rewritten_site lines at =
   kind = site_of lines.as_slice! at
-  | kind == Site.Guard     =
-    return guard_site lines at
-  | kind == Site.InlineRow =
-    return row_return lines at
-  | kind == Site.Statement =
-    return statement_return lines at
-  false
+  | kind == Site.Guard     = guard_site lines at
+  | kind == Site.InlineRow = row_return lines at
+  | kind == Site.Statement = statement_return lines at
+  | _                      = false
 
 statement_return : &mut Vec String -> usize -> bool
 statement_return lines at =
-  | not last_in_block lines.as_slice! at =
-    return false
-  Some head = opener lines.as_slice! at else return false
-  | tail_block lines.as_slice! (Some head)                                                                        =
-    return dropped_in_place lines at
-  | is_row (&lines[head]) and tail_block lines.as_slice! (opener lines.as_slice! head)                            =
-    return ladder_site lines head
-  | (block_guard_split $ lines[head].trim!).is_some! and tail_block lines.as_slice! (opener lines.as_slice! head) =
-    return block_guard_site lines head at
-  false
+  | not last_in_block lines.as_slice! at = false
+  | _                                    =
+    | opener lines.as_slice! at is Some head =
+      | tail_block lines.as_slice! $ Some head                                                                        = dropped_in_place lines at
+      | is_row (&lines[head]) and tail_block lines.as_slice! (opener lines.as_slice! head)                            = ladder_site lines head
+      | (block_guard_split $ lines[head].trim!).is_some! and tail_block lines.as_slice! (opener lines.as_slice! head) = block_guard_site lines head at
+      | _                                                                                                             = false
+    | _                                      = false
 
 row_return : &mut Vec String -> usize -> bool
 row_return lines at =
-  | not tail_block lines.as_slice! (opener lines.as_slice! at) =
-    return false
-  | last_in_block lines.as_slice! at                           =
-    return dropped_in_place lines at
-  ladder_site lines at
+  | not tail_block lines.as_slice! (opener lines.as_slice! at) = false
+  | last_in_block lines.as_slice! at                           = dropped_in_place lines at
+  | _                                                          = ladder_site lines at
 
 dropped_in_place : &mut [String] -> usize -> bool
 dropped_in_place lines at =
@@ -294,14 +286,15 @@ returned_as_value : &str -> String
 returned_as_value line =
   pad     = &line[0..indent_of line]
   trimmed = line.trim!
-  | is_return trimmed =
-    return format "{pad}{(without_return trimmed)}"
-  Some body = row_body trimmed else return line.to_string!
-  | not is_return (&body) =
-    return line.to_string!
-  kept = line.trim_end!
-  cut  = kept.len! - body.len!
-  format "{(&kept[0..cut])}{(without_return $ &body)}"
+  | is_return trimmed = format "{pad}{(without_return trimmed)}"
+  | _                 =
+    | row_body trimmed is Some body =
+      | not is_return (&body) = line.to_string!
+      | _                     =
+        kept = line.trim_end!
+        cut  = kept.len! - body.len!
+        format "{(&kept[0..cut])}{(without_return $ &body)}"
+    | _                             = line.to_string!
 ```
 
 The rest of a block. `rest_of` is the lines after `from` that belong to the same block: until
@@ -359,114 +352,114 @@ value, becomes the `| _ =` row's body where it already stands.
 ```voltaic
 guard_site : &mut Vec String -> usize -> bool
 guard_site lines at =
-  | not tail_block lines.as_slice! (opener lines.as_slice! at) =
-    return false
-  Some parts = guard_split $ lines[at].trim! else return false
-  | not plain_guard (&parts.0) (&parts.2) =
-    return false
-  depth = indent_of $ &lines[at]
-  pad = " ".repeat depth
-  span = rest_of lines.as_slice! (at + 1) depth
-  moved = deeper (&lines[span.0..span.1]) 2
-  scrutinee = tested $ &parts.1
-  fallback = without_return $ &format "return {parts.2}"
-  replaced : Vec String = Vec.new!
-  | after_a_ladder lines.as_slice! at = replaced.push String.new!
-  replaced.push (format "{pad}| {scrutinee} is {parts.0} =")
-  | moved.is_empty!  = moved.push (format "{pad}  ()")
-  | fallback == "()" = unit_tailed (&mut moved) $ depth + 2
-  replaced.extend moved
-  replaced.push (format "{pad}| _ = {fallback}")
-  tail = lines.split_off span.1
-  lines.truncate at
-  lines.extend replaced
-  lines.extend tail
-  true
+  | not tail_block lines.as_slice! (opener lines.as_slice! at) = false
+  | _                                                          =
+    | (guard_split $ lines[at].trim!) is Some parts =
+      | not plain_guard (&parts.0) (&parts.2) = false
+      | _                                     =
+        depth = indent_of $ &lines[at]
+        pad = " ".repeat depth
+        span = rest_of lines.as_slice! (at + 1) depth
+        moved = deeper (&lines[span.0..span.1]) 2
+        scrutinee = tested $ &parts.1
+        fallback = without_return $ &format "return {parts.2}"
+        replaced : Vec String = Vec.new!
+        | after_a_ladder lines.as_slice! at = replaced.push String.new!
+        replaced.push (format "{pad}| {scrutinee} is {parts.0} =")
+        | moved.is_empty!  = moved.push (format "{pad}  ()")
+        | fallback == "()" = unit_tailed moved $ depth + 2
+        replaced.extend moved
+        replaced.push (format "{pad}| _ = {fallback}")
+        tail = lines.split_off span.1
+        lines.truncate at
+        lines.extend replaced
+        lines.extend tail
+        true
+    | _                                             = false
 
 block_guard_site : &mut Vec String -> usize -> usize -> bool
 block_guard_site lines head exit =
-  Some parts = block_guard_split $ lines[head].trim! else return false
-  | not plain_guard (&parts.0) "" =
-    return false
-  depth = indent_of $ &lines[head]
-  pad   = " ".repeat depth
-  block = rest_of lines.as_slice! (head + 1) $ depth + 1
-  | exit < block.0 or exit >= block.1 =
-    return false
-  unit = returns_unit $ lines[exit].trim!
-  lines[exit] = returned_as_value $ &lines[exit]
-  fallback : Vec String = lines[block.0..block.1].to_vec!
-  span = rest_of lines.as_slice! block.1 depth
-  moved = deeper (&lines[span.0..span.1]) 2
-  scrutinee = tested $ &parts.1
-  replaced : Vec String = Vec.new!
-  | after_a_ladder lines.as_slice! head = replaced.push String.new!
-  replaced.push (format "{pad}| {scrutinee} is {parts.0} =")
-  | moved.is_empty! = moved.push (format "{pad}  ()")
-  | unit            = unit_tailed (&mut moved) $ depth + 2
-  replaced.extend moved
-  replaced.push (format "{pad}| _ =")
-  replaced.extend fallback
-  tail = lines.split_off span.1
-  lines.truncate head
-  lines.extend replaced
-  lines.extend tail
-  true
+  | (block_guard_split $ lines[head].trim!) is Some parts =
+    | not plain_guard (&parts.0) "" = false
+    | _                             =
+      depth = indent_of $ &lines[head]
+      pad   = " ".repeat depth
+      block = rest_of lines.as_slice! (head + 1) $ depth + 1
+      | exit < block.0 or exit >= block.1 = false
+      | _                                 =
+        unit = returns_unit $ lines[exit].trim!
+        lines[exit] = returned_as_value $ &lines[exit]
+        fallback : Vec String = lines[block.0..block.1].to_vec!
+        span = rest_of lines.as_slice! block.1 depth
+        moved = deeper (&lines[span.0..span.1]) 2
+        scrutinee = tested $ &parts.1
+        replaced : Vec String = Vec.new!
+        | after_a_ladder lines.as_slice! head = replaced.push String.new!
+        replaced.push (format "{pad}| {scrutinee} is {parts.0} =")
+        | moved.is_empty! = moved.push (format "{pad}  ()")
+        | unit            = unit_tailed moved $ depth + 2
+        replaced.extend moved
+        replaced.push (format "{pad}| _ =")
+        replaced.extend fallback
+        tail = lines.split_off span.1
+        lines.truncate head
+        lines.extend replaced
+        lines.extend tail
+        true
+  | _                                                     = false
 
 block_guard_split : &str -> Option (String, String)
 block_guard_split line =
-  | line.starts_with '|' =
-    return None
-  head    = line.strip_suffix " else"
-  eq      = top_level_equals head
-  pattern = head[0..eq].trim!
-  value   = head[eq + 1..head.len!].trim!
-  | pattern.is_empty! or value.is_empty! =
-    return None
-  Some (pattern.to_string!, value.to_string!)
+  | line.starts_with '|' = None
+  | _                    =
+    head    = line.strip_suffix " else"
+    eq      = top_level_equals head
+    pattern = head[0..eq].trim!
+    value   = head[eq + 1..head.len!].trim!
+    | pattern.is_empty! or value.is_empty! = None
+    | _                                    = Some (pattern.to_string!, value.to_string!)
 
 guard_split : &str -> Option (String, String, String)
 guard_split line =
-  | line.starts_with '|' =
-    return None
-  cut   = line.find " else return"
-  after = &line[cut + " else return".len!..line.len!]
-  | not after.is_empty! and not after.starts_with ' ' =
-    return None
-  head    = &line[0..cut]
-  eq      = top_level_equals head
-  pattern = head[0..eq].trim!
-  value   = head[eq + 1..head.len!].trim!
-  | pattern.is_empty! or value.is_empty! =
-    return None
-  Some (pattern.to_string!, value.to_string!, after.trim!.to_string!)
+  | line.starts_with '|' = None
+  | _                    =
+    cut   = line.find " else return"
+    after = &line[cut + " else return".len!..line.len!]
+    | not after.is_empty! and not after.starts_with ' ' = None
+    | _                                                 =
+      head    = &line[0..cut]
+      eq      = top_level_equals head
+      pattern = head[0..eq].trim!
+      value   = head[eq + 1..head.len!].trim!
+      | pattern.is_empty! or value.is_empty! = None
+      | _                                    = Some (pattern.to_string!, value.to_string!, after.trim!.to_string!)
 
 plain_guard : &str -> &str -> bool
 plain_guard pattern fallback = not pattern.starts_with "mut " and not pattern.contains " : " and balanced pattern and balanced fallback
 
 after_a_ladder : &[String] -> usize -> bool
-after_a_ladder lines at =
-  | at == 0 or lines[at - 1].trim!.is_empty! =
-    return false
-  depth = indent_of $ &lines[at]
-  i     = at
-  loop
-    | i == 0 =
-      return false
-    i -= 1
-    | skipped (&lines[i]) or indent_of (&lines[i]) > depth = ()
-    | _                                                    =
-      return indent_of (&lines[i]) == depth and is_row (&lines[i])
+after_a_ladder lines at = 'done
+  | at == 0 or lines[at - 1].trim!.is_empty! = false
+  | _                                        =
+    depth = indent_of $ &lines[at]
+    i     = at
+    loop
+      | i == 0 =
+        break 'done false
+      i -= 1
+      | skipped (&lines[i]) or indent_of (&lines[i]) > depth = ()
+      | _                                                    =
+        break 'done indent_of (&lines[i]) == depth and is_row (&lines[i])
 
 top_level_equals : &str -> Option usize
-top_level_equals text =
+top_level_equals text = 'done
   chars : Vec (usize, char) = text.char_indices!.collect!
   depth : i64 = 0
   quoted = false
   i = 0
   loop
     | i >= chars.len! =
-      return None
+      break 'done None
     c     = chars[i].1
     prior = (i.checked_sub 1).map (j -> chars[j].1)
     next  = (chars.get (i + 1)).map (pair -> pair.1)
@@ -477,7 +470,7 @@ top_level_equals text =
     | opens_bracket c                                                    = depth += 1
     | closes_bracket c                                                   = depth -= 1
     | c == '=' and depth == 0 and prior == Some ' ' and next == Some ' ' =
-      return Some chars[i].0
+      break 'done Some chars[i].0
     | _                                                                  = ()
     i += 1
 
@@ -519,28 +512,28 @@ ladder_site : &mut Vec String -> usize -> bool
 ladder_site lines head =
   depth = indent_of $ &lines[head]
   rows  = ladder_rows lines.as_slice! head
-  | rows.is_empty! or rows.iter!.any (row -> not ends_in_exit (&lines[row.last]) or catches_all (&lines[row.head])) =
-    return false
-  unit = rows.iter!.any (row -> returns_unit $ &exit_text (&lines[row.last]))
-  mut it = rows.iter!
-  loop
-    Some row = it.next () else break
-    lines[row.last] = returned_as_value $ &lines[row.last]
-  last = rows[rows.len! - 1].end
-  span = rest_of lines.as_slice! last depth
-  | span.0 == span.1 =
-    return true
-  start = (next_code lines.as_slice! span.0).min span.1
-  moved = deeper (&lines[start..span.1]) 2
-  | unit = unit_tailed (&mut moved) $ depth + 2
-  pad = " ".repeat depth
-  replaced : Vec String = [format "{pad}| _ ="].to_vec!
-  replaced.extend moved
-  tail = lines.split_off span.1
-  lines.truncate span.0
-  lines.extend replaced
-  lines.extend tail
-  true
+  | rows.is_empty! or rows.iter!.any (row -> not ends_in_exit (&lines[row.last]) or catches_all (&lines[row.head])) = false
+  | _                                                                                                               =
+    unit = rows.iter!.any (row -> returns_unit $ &exit_text (&lines[row.last]))
+    it = rows.iter!
+    loop
+      Some row = it.next! else break
+      lines[row.last] = returned_as_value $ &lines[row.last]
+    last = rows[rows.len! - 1].end
+    span = rest_of lines.as_slice! last depth
+    | span.0 == span.1 = true
+    | _                =
+      start = (next_code lines.as_slice! span.0).min span.1
+      moved = deeper (&lines[start..span.1]) 2
+      | unit = unit_tailed moved $ depth + 2
+      pad = " ".repeat depth
+      replaced : Vec String = [format "{pad}| _ ="].to_vec!
+      replaced.extend moved
+      tail = lines.split_off span.1
+      lines.truncate span.0
+      lines.extend replaced
+      lines.extend tail
+      true
 
 ladder_rows : &[String] -> usize -> Vec Arm
 ladder_rows lines head =
@@ -572,33 +565,33 @@ ladder_rows lines head =
   rows
 
 last_statement : &[String] -> usize -> usize -> usize
-last_statement lines head end =
-  | (row_body $ lines[head].trim!).is_some! or end <= head + 1 =
-    return head
-  base = indent_of $ &lines[next_code lines $ head + 1]
-  last = head
-  i    = head + 1
-  loop
-    | i >= end                                                  =
-      return last
-    | not skipped (&lines[i]) and indent_of (&lines[i]) == base =
-      last = i
-    i += 1
+last_statement lines head end = 'done
+  | (row_body $ lines[head].trim!).is_some! or end <= head + 1 = head
+  | _                                                          =
+    base = indent_of $ &lines[next_code lines $ head + 1]
+    last = head
+    i    = head + 1
+    loop
+      | i >= end                                                  =
+        break 'done last
+      | not skipped (&lines[i]) and indent_of (&lines[i]) == base =
+        last = i
+      i += 1
 
 body_end : &[String] -> usize -> usize -> usize
-body_end lines head end =
+body_end lines head end = 'done
   at = end
   loop
     | at <= head + 1 or not lines[at - 1].trim!.is_empty! =
-      return at
+      break 'done at
     at -= 1
 
 next_code : &[String] -> usize -> usize
-next_code lines from =
+next_code lines from = 'done
   at = from
   loop
     | at >= lines.len! or not lines[at].trim!.is_empty! =
-      return at
+      break 'done at
     at += 1
 
 exit_text : &str -> String
@@ -610,7 +603,7 @@ exit_text line =
 ends_in_exit : &str -> bool
 ends_in_exit line =
   text = exit_text line
-  is_return (&text) or DIVERGING.iter!.any (word -> text == *word or text.starts_with (&format "{word} ") or text.starts_with (&format "{word}!"))
+  is_return text or DIVERGING.iter!.any (word -> text == *word or text.starts_with (&format "{word} ") or text.starts_with (&format "{word}!"))
 
 DIVERGING : [&str; 4] = ["panic", "unreachable", "todo", "unimplemented"]
 
@@ -618,9 +611,8 @@ catches_all : &str -> bool
 catches_all head =
   trimmed = head.trim!
   after   = (trimmed.trim_start_matches '|').trim_start!
-  | after.starts_with "otherwise " =
-    return true
-  after.starts_with '_' and after[1..after.len!].trim_start!.starts_with '='
+  | after.starts_with "otherwise " = true
+  | _                              = after.starts_with '_' and after[1..after.len!].trim_start!.starts_with '='
 ```
 
 `left_for_hand` is the manual site for a `return` no shape reaches: its line and its class.
@@ -635,28 +627,25 @@ left_for_hand lines at =
 
 class_of : &[String] -> usize -> &'static str
 class_of lines at =
-  | in_loop lines at                                                                                                                =
-    return "a value return out of a loop, which no ladder row can say: restructure the loop, or end it with a labelled block's `break`"
-  | site_of lines at == Site.Guard and (guard_split $ lines[at].trim!).is_some_and (parts -> not plain_guard (&parts.0) (&parts.2)) =
-    return "a guard binding with `mut`, a type or a pattern over several lines"
-  | not chain_of_rows lines at                                                                                                      =
-    return "inside a binding's value, a lambda or another expression that is not the function's result"
-  ladder =
-    | site_of lines at == Site.Statement = (opener lines at).and_then (head -> opener lines head)
-    | _                                  = opener lines at
-  | tail_block lines ladder =
-    return "in a ladder with a row that falls through or a `| _ =` row already, so the rest of the body cannot move under one"
-  "nested in a ladder row that more of the body follows, so it is not the function's result (doc 141's shape C)"
+  | in_loop lines at                                                                                                                = "a value return out of a loop, which no ladder row can say: restructure the loop, or end it with a labelled block's `break`"
+  | site_of lines at == Site.Guard and (guard_split $ lines[at].trim!).is_some_and (parts -> not plain_guard (&parts.0) (&parts.2)) = "a guard binding with `mut`, a type or a pattern over several lines"
+  | not chain_of_rows lines at                                                                                                      = "inside a binding's value, a lambda or another expression that is not the function's result"
+  | _                                                                                                                               =
+    ladder =
+      | site_of lines at == Site.Statement = (opener lines at).and_then (head -> opener lines head)
+      | _                                  = opener lines at
+    | tail_block lines ladder = "in a ladder with a row that falls through or a `| _ =` row already, so the rest of the body cannot move under one"
+    | _                       = "nested in a ladder row that more of the body follows, so it is not the function's result (doc 141's shape C)"
 
 chain_of_rows : &[String] -> usize -> bool
-chain_of_rows lines at =
+chain_of_rows lines at = 'done
   up = opener lines at
   loop
-    Some i = up else return false
+    Some i = up else break 'done false
     trimmed = lines[i].trim!
     | indent_of (&lines[i]) == 0                                           =
-      return function_head trimmed
+      break 'done function_head trimmed
     | not trimmed.starts_with '|' and (block_guard_split trimmed).is_none! =
-      return (opener lines i).is_some_and (j -> indent_of (&lines[j]) == 0 and member_block lines[j].trim!)
+      break 'done (opener lines i).is_some_and (j -> indent_of (&lines[j]) == 0 and member_block lines[j].trim!)
     up = opener lines i
 ```

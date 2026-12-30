@@ -31,21 +31,21 @@ unit and publishes no hashes.
 ```voltaic
 pub complete_interface : &mut voltaic_lattice.Sidecar -> &Program -> &Path -> ()
 complete_interface sidecar program at =
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and d.visibility != Visibility.Private and enumerated d =
-      mut it1 = d.constructors.iter!
+      it1 = d.constructors.iter!
       loop
-        Some c = it1.next () else break
+        Some c = it1.next! else break
         sidecar.variants.push (voltaic_lattice.VariantRow
           owner: d.name.text.clone!
           name: c.name.text.clone!
           arity: arity_of $ &c.fields)
     | item is Item.Errors e and e.visibility != Visibility.Private                =
-      mut it1 = e.variants.iter!
+      it1 = e.variants.iter!
       loop
-        Some v = it1.next () else break
+        Some v = it1.next! else break
         sidecar.variants.push (voltaic_lattice.VariantRow
           owner: e.name.text.clone!
           name: v.name.text.clone!
@@ -69,11 +69,13 @@ arity_of (ConstructorFields.Record every) = every.len!
 
 pub interface_hashes : &Path -> Vec (String, String)
 interface_hashes at =
-  Ok raw = std.fs.read_to_string at else return Vec.new!
-  Ok parsed = voltaic_parser.parse_source (&crate.literate.voltaic_text at raw) else return Vec.new!
-  names = crate.hash.published_names $ &parsed
-  Ok every = crate.hash.hash_file at else return Vec.new!
-  ((every.into_iter!.filter (one -> names.contains (&one.name))).map (one -> (one.hash, one.name))).collect!
+  | std.fs.read_to_string at is Ok raw =
+    | voltaic_parser.parse_source (&crate.literate.voltaic_text at raw) is Ok parsed =
+      names = crate.hash.published_names $ &parsed
+      | crate.hash.hash_file at is Ok every = ((every.into_iter!.filter (one -> names.contains (&one.name))).map (one -> (one.hash, one.name))).collect!
+      | _                                   = Vec.new!
+    | _                                                                              = Vec.new!
+  | _                                  = Vec.new!
 ```
 
 `exported_macros` lists the `macro_rules!` of a block of Rust that a `#[macro_export]`
@@ -109,9 +111,9 @@ interface_paths program from =
   found : Vec PathBuf = Vec.new!
   | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut found
   own = crate.resolve.own_sidecar from
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl and crate.resolve.import_crate (&decl.path) is Some named and named != "crate" = found.extend (crate.packages.crate_interfaces from $ &named)
   canonical : Vec PathBuf = ((found.into_iter!.map (p -> p.canonicalize!.unwrap_or p)).filter (p -> p != &own)).collect!
   canonical.sort!
@@ -121,11 +123,10 @@ interface_paths program from =
 pub interface_refusals : &Program -> &Path -> Vec crate.annotate.Unresolved
 interface_refusals program from =
   found = Vec.new!
-  mut it = (interface_paths program from).into_iter ()
+  it = (interface_paths program from).into_iter!
   loop
-    Some path = it.next () else break
-    Ok text = std.fs.read_to_string (&path) else continue
-    | voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.NewerMajor version =
+    Some path = it.next! else break
+    | std.fs.read_to_string (&path) is Ok text and voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.NewerMajor version =
       shown = shown_path $ &path
       found.push (crate.annotate.Unresolved
         name: shown.clone!
@@ -133,39 +134,42 @@ interface_refusals program from =
         span: (0, 0)
         code: Code.InterfaceNewerMajor
         related: Vec.new!)
+      ()
   found
 
 pub interface_warnings : &Path -> &str -> Option (&Program) -> Vec Diagnostic
 interface_warnings path source program =
   found = Vec.new!
-  Some tree = program else return found
-  mut it = (interface_paths tree path).into_iter ()
-  loop
-    Some read = it.next () else break
-    Ok text = std.fs.read_to_string (&read) else continue
-    shown = shown_path $ &read
-    message =
-      | voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.NewerMinor version kinds = Some $ format "`{shown}` was written by a newer voltaic (interface {version.shown!}, this reads {voltaic_lattice.INTERFACE_MAJOR}.{voltaic_lattice.INTERFACE_MINOR}); lines of kinds {(shown_kinds kinds.as_slice!)} were skipped"
-      | voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.Legacy                   = Some $ format "`{shown}` is a voltaic 3 sidecar"
-      | _                                                                                     = None
-    | message is Some said = found.push (Diagnostic
-      code: DiagnosticCode.from Code.InterfaceNewerMinor
-      severity: Severity.Warning
-      message: said
-      span: (0, 0)
-      related: Vec.new!
-      notes: Vec.new!
-      help: Some "run `voltaic fmt` on its source to regenerate it, or build with the voltaic that wrote it".to_string!
-      path: path.display!.to_string!
-      source: source.to_string!)
-  found
+  | program is Some tree =
+    it = (interface_paths tree path).into_iter!
+    loop
+      Some read = it.next! else break
+      | std.fs.read_to_string (&read) is Ok text =
+        shown = shown_path $ &read
+        message =
+          | voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.NewerMinor version kinds = Some $ format "`{shown}` was written by a newer voltaic (interface {version.shown!}, this reads {voltaic_lattice.INTERFACE_MAJOR}.{voltaic_lattice.INTERFACE_MINOR}); lines of kinds {(shown_kinds kinds.as_slice!)} were skipped"
+          | voltaic_lattice.assess (&text) is voltaic_lattice.Assessment.Legacy                   = Some $ format "`{shown}` is a voltaic 3 sidecar"
+          | _                                                                                     = None
+        | message is Some said = found.push (Diagnostic
+          code: DiagnosticCode.from Code.InterfaceNewerMinor
+          severity: Severity.Warning
+          message: said
+          span: (0, 0)
+          related: Vec.new!
+          notes: Vec.new!
+          help: Some "run `voltaic fmt` on its source to regenerate it, or build with the voltaic that wrote it".to_string!
+          path: path.display!.to_string!
+          source: source.to_string!)
+    found
+  | _                    = found
 
 shown_path : &Path -> String
 shown_path path =
-  Ok here = std.env.current_dir! else return path.display!.to_string!
-  base = here.canonicalize!.unwrap_or here
-  | path.strip_prefix (&base) is Ok short = short.display!.to_string!
-  | _                                     = path.display!.to_string!
+  | std.env.current_dir! is Ok here =
+    base = here.canonicalize!.unwrap_or here
+    | path.strip_prefix (&base) is Ok short = short.display!.to_string!
+    | _                                     = path.display!.to_string!
+  | _                               = path.display!.to_string!
 
 shown_kinds : &[String] -> String
 shown_kinds kinds =

@@ -60,17 +60,17 @@ infer_const_fns program definitions =
   chosen : Vec String = Vec.new!
   loop
     mut grew = false
-    mut it = program.items.iter!
+    it = program.items.iter!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       | item is Item.Fn f and not chosen.contains (&f.name.text) and const_shaped f definitions and const_clauses f chosen.as_slice! =
         chosen.push f.name.text.clone!
         grew = true
     | not grew =
       break
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and chosen.contains (&f.name.text) =
       f.sig.is_const = true
 
@@ -89,10 +89,10 @@ primitive ty = PRIMITIVES.contains (&ty.text.trim!)
 
 const_clauses : &voltaic_ast.FnDecl -> &[String] -> bool
 const_clauses f chosen =
-  Some clause = f.clauses.first! else return false
-  | not clause.wheres.is_empty! or not clause.patterns.iter!.all (p -> p is Pattern.Binding _) =
-    return false
-  const_body (&clause.body) chosen
+  | f.clauses.first! is Some clause =
+    | not clause.wheres.is_empty! or not clause.patterns.iter!.all (p -> p is Pattern.Binding _) = false
+    | _                                                                                          = const_body (&clause.body) chosen
+  | _                               = false
 
 const_body : &voltaic_ast.ClauseBody -> &[String] -> bool
 const_body (voltaic_ast.ClauseBody.Plain block) chosen  = const_block block chosen
@@ -183,9 +183,9 @@ INTERIOR = &["Cell", "RefCell", "UnsafeCell", "OnceCell", "LazyCell", "Mutex", "
 inferred_values : &[Item] -> Vec (Span, String, String)
 inferred_values items =
   found : Vec (Span, String, String) = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Const c and c.inferred = found.push (c.span, c.name.text.clone!, c.ty.text.clone!)
   found
 
@@ -197,9 +197,9 @@ as_value refusal values =
 interior_mutable : &Program -> &[(Span, String, String)] -> Vec Unresolved
 interior_mutable program values =
   found : Vec Unresolved = Vec.new!
-  mut it = values.iter!
+  it = values.iter!
   loop
-    Some value = it.next () else break
+    Some value = it.next! else break
     | holds_interior program value.2.as_str! 0 = found.push (Unresolved
       name: INTERIOR_HELP.to_string!
       shown: format "`{value.1}` has an interior-mutable type, `{value.2}`, and a module-scope value of one cannot be a `const`: every use would get a fresh copy"
@@ -211,27 +211,25 @@ interior_mutable program values =
 holds_interior : &Program -> &str -> usize -> bool
 holds_interior program ty depth =
   words : Vec (&str) = ((ty.split ((c : char) -> not c.is_alphanumeric! and c != '_')).filter (w -> not w.is_empty!)).collect!
-  | words.iter!.any (w -> INTERIOR.contains w) =
-    return true
-  | depth > 4                                  =
-    return false
-  words.iter!.any (w -> (data_fields program w).iter!.any (f -> holds_interior program f $ depth + 1))
+  | words.iter!.any (w -> INTERIOR.contains w) = true
+  | depth > 4                                  = false
+  | _                                          = words.iter!.any (w -> (data_fields program w).iter!.any (f -> holds_interior program f $ depth + 1))
 
 data_fields : &Program -> &str -> Vec String
 data_fields program name =
   found : Vec String = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and d.name.text == name = found.extend (field_types d)
   found
 
 field_types : &voltaic_ast.DataDecl -> Vec String
 field_types d =
   found : Vec String = Vec.new!
-  mut it = d.constructors.iter!
+  it = d.constructors.iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.fields is voltaic_ast.ConstructorFields.Tuple types   = found.extend (types.iter!.map (t -> t.text.clone!))
     | &c.fields is voltaic_ast.ConstructorFields.Record fields = found.extend (fields.iter!.map (f -> f.ty.text.clone!))
     | _                                                        = ()
@@ -239,9 +237,9 @@ field_types d =
 
 gather : &[Item] -> &mut Vec String -> &mut Vec String -> &mut Vec String -> ()
 gather items plain members traits =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and not f.sig.is_const               = plain.push f.name.text.clone!
     | item is Item.Class block                               = traits.extend (member_names block.members.as_slice! false)
     | item is Item.Instance block and block.r#class.is_some! = traits.extend (member_names block.members.as_slice! false)
@@ -252,9 +250,9 @@ gather items plain members traits =
 member_names : &[ClassMember] -> bool -> Vec String
 member_names members only_plain =
   found = Vec.new!
-  mut it = members.iter!
+  it = members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f and not (only_plain and f.sig.is_const) = found.push f.name.text.clone!
   found
 ```
@@ -265,9 +263,9 @@ is an array comprehension.
 ```voltaic
 lower_items : &Plan -> &mut [Item] -> ()
 lower_items plan items =
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Const c  = lower_const plan c
     | item is Item.Module m =
       | &mut m.items is Some inner = lower_items plan $ inner.as_mut_slice!
@@ -284,43 +282,50 @@ lower_const plan c =
   crate.visit.rewrite_expr (&mut c.value) (Pass.ConstCheck plan)
 
 lower_top : &Plan -> &mut ConstDecl -> ()
-lower_top plan c =
+lower_top plan c = 'done
   Expr::Comprehension {
     element,
     qualifiers,
     container,
     parallel,
     span,
-  } = &c.value else return ()
+  } = &c.value else break 'done ()
   at = *span
-  | *parallel or *container != Container.Seq or not qualifiers.iter!.all draws_a_name =
-    return ()
-  Some shape = array_type $ &c.ty.text else return ()
-  Some zero = zero_of (&shape.0) at else return ()
-  count = literal_count $ qualifiers.as_slice!
-  holds = literal $ &shape.1
-  | count.is_some! and holds.is_some! and count != holds =
-    refuse plan at $ format "this comprehension yields {(count.unwrap_or_default!)} elements, and `{c.ty.text}` holds {(holds.unwrap_or_default!)}"
-    return ()
-  n      = fresh plan
-  out    = format "__vlt_out{n}"
-  pos    = format "__vlt_at{n}"
-  stored = vec (assign (Expr.Index recv: (Box.new $ var out at) index: (Box.new $ var pos at) span: at) None (unparen element).clone! at) (assign (var pos at) (Some BinaryOp.Add) (num "1" at) at)
-  body   = stored
-  mut it = qualifiers.iter!.rev!
-  loop
-    Some q = it.next () else break
-    | q is Qualifier.Draw { pattern = Pattern.Binding name, source } =
-      body = draw_loop plan name source body at
-  filled = Expr.ArrayRepeat
-    value: Box.new zero
-    count: Box.new $ Expr.RawLit text: shape.1.clone! span: at
-    span: at
-  stmts = vec (binding out (Some $ c.ty.clone!) filled true at) (binding pos None (num "0" at) true at)
-  stmts.extend body
-  | count.is_none! or holds.is_none! = stmts.push (unfilled pos out at)
-  stmts.push (var out at)
-  c.value = block stmts at
+  | *parallel or *container != Container.Seq or not qualifiers.iter!.all draws_a_name = ()
+  | _                                                                                 =
+    | (array_type $ &c.ty.text) is Some shape =
+      | zero_of (&shape.0) at is Some zero =
+        count = literal_count $ qualifiers.as_slice!
+        holds = literal $ &shape.1
+        | count.is_some! and holds.is_some! and count != holds =
+          refuse plan at $ format "this comprehension yields {(count.unwrap_or_default!)} elements, and `{c.ty.text}` holds {(holds.unwrap_or_default!)}"
+          ()
+        | _                                                    =
+          n      = fresh plan
+          out    = format "__vlt_out{n}"
+          pos    = format "__vlt_at{n}"
+          stored = vec (assign (Expr.Index recv: (Box.new $ var out at) index: (Box.new $ var pos at) span: at) None (unparen element).clone! at) (assign (var pos at) (Some BinaryOp.Add) (num "1" at) at)
+          body   = stored
+          it = qualifiers.iter!.rev!
+          loop
+            Some q = it.next! else break
+            | q is Qualifier.Draw { pattern = Pattern.Binding name, source } =
+              body = draw_loop plan name source body at
+          filled = Expr.ArrayRepeat
+            value: Box.new zero
+            count: Box.new $ Expr.RawLit text: shape.1.clone! span: at
+            span: at
+          stmts = vec (binding out (Some $ c.ty.clone!) filled true at) (binding pos None (num "0" at) true at)
+          stmts.extend body
+          | count.is_none! or holds.is_none! = stmts.push (unfilled pos out at)
+          stmts.push (var out at)
+          c.value = block stmts at
+          ()
+        ()
+      | _                                  = ()
+      ()
+    | _                                       = ()
+    ()
 ```
 
 `lower_site` rewrites a comprehension inside a constant into a block that declares the
@@ -329,32 +334,34 @@ are not `const`. `draw_loop` builds one loop per drawn name.
 
 ```voltaic
 pub(crate) lower_site : &mut Expr -> &Plan -> ()
-lower_site e plan =
+lower_site e plan = 'done
   Expr::Dot {
     recv,
     name,
     args,
     span,
-  } = e else return ()
-  | name.text != "fold" or args.len! != 2 =
-    return ()
-  Expr::Lambda {
-    params,
-    body,
-    ..
-  } = unparen $ &args[1] else return ()
-  | params.len! != 2 =
-    return ()
-  at       = *span
-  n        = fresh plan
-  acc      = format "__vlt_acc{n}"
-  mut step = Vec.new!
-  | params[0].name.text != "_" = step.push (binding (&params[0].name.text) None (var acc at) false at)
-  step.push (assign (var acc at) None (unparen body).clone! at)
-  stmts = vec $ binding acc None (unparen $ &args[0]).clone! true at
-  stmts.extend (draw_loop plan (&params[1].name) recv.as_ref! step at)
-  stmts.push (var acc at)
-  *e = block stmts at
+  } = e else break 'done ()
+  | name.text != "fold" or args.len! != 2 = ()
+  | _                                     =
+    Expr::Lambda {
+      params,
+      body,
+      ..
+    } = unparen $ &args[1] else break 'done ()
+    | params.len! != 2 = ()
+    | _                =
+      at       = *span
+      n        = fresh plan
+      acc      = format "__vlt_acc{n}"
+      mut step = Vec.new!
+      | params[0].name.text != "_" = step.push (binding (&params[0].name.text) None (var acc at) false at)
+      step.push (assign (var acc at) None (unparen body).clone! at)
+      stmts = vec $ binding acc None (unparen $ &args[0]).clone! true at
+      stmts.extend (draw_loop plan (&params[1].name) recv.as_ref! step at)
+      stmts.push (var acc at)
+      *e = block stmts at
+      ()
+    ()
 
 draw_loop : &Plan -> &Ident -> &Expr -> Vec Expr -> Span -> Vec Expr
 draw_loop plan binder source inner at =
@@ -530,10 +537,10 @@ literal text =
 literal_count : &[Qualifier] -> Option u128
 literal_count qualifiers =
   total : u128 = 1
-  mut it = qualifiers.iter!
+  it = qualifiers.iter!
   loop
-    Some q = it.next () else break
-    | q is Qualifier::Draw { source, .. } =
+    Some q = it.next! else break
+    | q is Qualifier.Draw { source, .. } =
       each  = ~draws $ unparen source
       total = total.checked_mul each?
   Some total

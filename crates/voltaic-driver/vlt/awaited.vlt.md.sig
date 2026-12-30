@@ -14,8 +14,8 @@ awaits_future : &Expr -> &[String] -> bool @ value shared, known owned
 output_of : &str -> Option<String> ! none @ text shared
 LAST : &str
 hash vh1:12b7ec697999ab244ba1fc1eeb0be17a714d16a5310a93488721233ff3dfa55b LAST
-hash vh1:ef4e87bc3a753fdaeb4b1bd7299d2247a7cf65be9d93d279659887b26d4233c0 await_tail
-hash vh1:dd8f8c964708ae7dea0e16bcb49fe436501c47dd3f14b03e015b9994a666aa2e awaited_rows
-hash vh1:0c68a882bea9937dd962edaf7049864a7c7de6d214fe647578ed29d8bba7a010 lifted
+hash vh1:236a3ced98666a6f9362f7b9f3bc5ac0c8193329e3d3521abd077d534c654ff4 await_tail
+hash vh1:e703f70be5bf7cd7379ae7f3008a5c0d0de97faff6e582a030858dd0e9a04753 awaited_rows
+hash vh1:853de805de394779bd5fd2b626f4339471f8fb9b4009bbe995b9961f2c017ea2 lifted
 hash vh1:c0c093bf61b8816046023d0524a93810b0157f8514ced15a9a16734557b10f9b infer_async
-hash vh1:1ac23ecb15e6f652350a244141a0f27809215732b2b0face1341d677ff293aac output_of
+hash vh1:9b4c24ba7d6a65059b26a4f688b412ff4cd64a5509d51108146b29fe191ccd4e output_of

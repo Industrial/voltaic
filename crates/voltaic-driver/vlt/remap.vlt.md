@@ -55,57 +55,56 @@ code_of message = DiagnosticCode.Foreign $ .unwrap_or_else (-> message.level.clo
 
 severity_of : &RustcMessage -> voltaic_diag.Severity
 severity_of message =
-  | message.level == "warning" =
-    return voltaic_diag.Severity.Warning
-  voltaic_diag.Severity.Error
+  | message.level == "warning" = voltaic_diag.Severity.Warning
+  | _                          = voltaic_diag.Severity.Error
 
 field_hint : &RustcMessage -> &str -> Span -> Option String
 field_hint message vlt_source at =
   code = message.code.clone!.unwrap_or_default!
-  | code != "E0615" and code != "E0616" =
-    return None
-  opened = message.message.find '`'
-  rest   = &message.message[opened + 1..message.message.len!]
-  closed = rest.find '`'
-  name   = &rest[0..closed]
-  before = &vlt_source[0..at.0]
-  | not before.ends_with '.' =
-    return None
-  receiver : String = (before[0..before.len! - 1].chars!.rev!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
-  shown : String    = receiver.chars!.rev!.collect!
-  owner =
-    | shown.is_empty! = "xs".to_string!
-    | _               = shown
-  | code == "E0615" = Some $ format "`{name}` is a method, not a field: call it, `{owner}.{name} ()`"
-  Some $ format "if `{name}` is a method, call it: `{owner}.{name} ()`; a method is never read like a field"
+  | code != "E0615" and code != "E0616" = None
+  | _                                   =
+    opened = message.message.find '`'
+    rest   = &message.message[opened + 1..message.message.len!]
+    closed = rest.find '`'
+    name   = &rest[0..closed]
+    before = &vlt_source[0..at.0]
+    | not before.ends_with '.' = None
+    | _                        =
+      receiver : String = (before[0..before.len! - 1].chars!.rev!.take_while (c -> c.is_alphanumeric! or *c == '_')).collect!
+      shown : String    = receiver.chars!.rev!.collect!
+      owner =
+        | shown.is_empty! = "xs".to_string!
+        | _               = shown
+      | code == "E0615" = Some $ format "`{name}` is a method, not a field: call it, `{owner}.{name} ()`"
+      Some $ format "if `{name}` is a method, call it: `{owner}.{name} ()`; a method is never read like a field"
 
 macro_body_note : &str -> Span -> Vec String
 macro_body_note vlt_source at =
-  | not vlt_source.contains '!' =
-    return Vec.new!
-  Ok tokens = voltaic_lexer.lex vlt_source else return Vec.new!
-  inside = tokens.iter!.any (t -> t.kind is voltaic_lexer.TokenKind.MacroBody { .. } and t.span.0 <= at.0 and at.0 < t.span.1)
-  | not inside =
-    return Vec.new!
-  vec $ "this is inside a macro body, which Voltaic copies through as Rust: write Rust there, `f(x)` and not `f x`, or pass Voltaic expressions as `\\->` arguments, as in `vec! \\-> f x \\-> g y`".to_string!
+  | not vlt_source.contains '!' = Vec.new!
+  | _                           =
+    | voltaic_lexer.lex vlt_source is Ok tokens =
+      inside = tokens.iter!.any (t -> t.kind is voltaic_lexer.TokenKind.MacroBody { .. } and t.span.0 <= at.0 and at.0 < t.span.1)
+      | not inside = Vec.new!
+      | _          = vec $ "this is inside a macro body, which Voltaic copies through as Rust: write Rust there, `f(x)` and not `f x`, or pass Voltaic expressions as `\\->` arguments, as in `vec! \\-> f x \\-> g y`".to_string!
+    | _                                         = Vec.new!
 
 macro_hint : &RustcMessage -> &str -> Span -> Option String
 macro_hint message vlt_source at =
-  | message.code.as_deref! != Some "E0423" =
-    return None
-  marker = "found macro `"
-  opened = message.message.find marker + marker.len!
-  rest   = &message.message[opened..message.message.len!]
-  name   = &rest[0..rest.find '`']
-  | name != "print" =
-    return Some $ format "`{name}` is a macro: mark it with `!` and open each argument with `\\->`, as in `{name}! \\-> x`"
-  line    = vlt_source[at.0..vlt_source.len!].lines!.next!.unwrap_or ""
-  written = ((line.strip_prefix "print").unwrap_or "").trim!
-  plain   = not written.is_empty! and written.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == '.')
-  shown =
-    | plain = written
-    | _     = "…"
-  Some $ format "`print` takes a string literal and prints it as a line: write `print \"{{{shown}}}\"`"
+  | message.code.as_deref! != Some "E0423" = None
+  | _                                      =
+    marker = "found macro `"
+    opened = message.message.find marker + marker.len!
+    rest   = &message.message[opened..message.message.len!]
+    name   = &rest[0..rest.find '`']
+    | name != "print" = Some $ format "`{name}` is a macro: mark it with `!` and open each argument with `\\->`, as in `{name}! \\-> x`"
+    | _               =
+      line    = vlt_source[at.0..vlt_source.len!].lines!.next!.unwrap_or ""
+      written = ((line.strip_prefix "print").unwrap_or "").trim!
+      plain   = not written.is_empty! and written.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == '.')
+      shown =
+        | plain = written
+        | _     = "…"
+      Some $ format "`print` takes a string literal and prints it as a line: write `print \"{{{shown}}}\"`"
 ```
 
 `remap_file` is the same mapping with only the map and the source in hand, for a
@@ -210,22 +209,22 @@ span to that token.
 
 ```voltaic
 pub(crate) char_offset : &str -> usize -> usize -> Option usize
-char_offset source line col =
-  | line == 0 or col == 0 =
-    return None
-  offset = 0
-  mut it = source.lines!.enumerate!
-  loop
-    Some pair = it.next () else break
-    n    = pair.0
-    text = pair.1
-    | n + 1 == line =
-      | text.chars!.count! < col - 1 =
-        return None
-      within : usize = ((text.chars!.take (col - 1)).map char.len_utf8).sum!
-      return Some $ offset + within
-    offset += text.len! + 1
-  None
+char_offset source line col = 'done
+  | line == 0 or col == 0 = None
+  | _                     =
+    offset = 0
+    it = source.lines!.enumerate!
+    loop
+      Some pair = it.next! else break
+      n    = pair.0
+      text = pair.1
+      | n + 1 == line =
+        | text.chars!.count! < col - 1 =
+          break 'done None
+        within : usize = ((text.chars!.take (col - 1)).map char.len_utf8).sum!
+        break 'done Some $ offset + within
+      offset += text.len! + 1
+    None
 
 @cfg test
 SRC_CHAR_OFFSET : &str = "ab\n  cd\n"
@@ -312,17 +311,20 @@ tokens text =
 
 pub(crate) refine_col : &str -> usize -> usize -> &str -> usize -> usize -> usize
 refine_col vrs_source vrs_line vrs_col vlt_source vlt_line shifted =
-  Some gen_text = vrs_source.lines!.nth (vrs_line.saturating_sub 1) else return shifted
-  Some src_text = vlt_source.lines!.nth (vlt_line.saturating_sub 1) else return shifted
-  gen_tokens = tokens gen_text
-  src_tokens = tokens src_text
-  Some idx = gen_tokens.iter!.position (t -> t.0 == vrs_col) else return shifted
-  word = &gen_tokens[idx].1
-  | src_tokens.iter!.any (t -> t.0 == shifted and &t.1 == word) =
-    return shifted
-  nth = ((gen_tokens.iter!.take idx).filter (t -> &t.1 == word)).count!
-  Some hit = (src_tokens.iter!.filter (t -> &t.1 == word)).nth nth else return shifted
-  hit.0
+  | vrs_source.lines!.nth (vrs_line.saturating_sub 1) is Some gen_text =
+    | vlt_source.lines!.nth (vlt_line.saturating_sub 1) is Some src_text =
+      gen_tokens = tokens gen_text
+      src_tokens = tokens src_text
+      | gen_tokens.iter!.position (t -> t.0 == vrs_col) is Some idx =
+        word = &gen_tokens[idx].1
+        | src_tokens.iter!.any (t -> t.0 == shifted and &t.1 == word) = shifted
+        | _                                                           =
+          nth = ((gen_tokens.iter!.take idx).filter (t -> &t.1 == word)).count!
+          | (src_tokens.iter!.filter (t -> &t.1 == word)).nth nth is Some hit = hit.0
+          | _                                                                 = shifted
+      | _                                                           = shifted
+    | _                                                                  = shifted
+  | _                                                                  = shifted
 
 test "a token keeps its place across a restructured line"
   gen = "    let x = a + \"y\";"
@@ -338,12 +340,13 @@ test "a token the source lacks keeps the shift"
 
 pub(crate) narrow : Span -> &str -> usize -> usize -> Span
 narrow span source line col =
-  Some offset = char_offset source line col else return span
-  | offset < span.0 or offset >= span.1 =
-    return span
-  n     = source.len!
-  width = source[offset..n].chars!.next!.map_or 1 char.len_utf8
-  (offset, offset + width)
+  | char_offset source line col is Some offset =
+    | offset < span.0 or offset >= span.1 = span
+    | _                                   =
+      n     = source.len!
+      width = source[offset..n].chars!.next!.map_or 1 char.len_utf8
+      (offset, offset + width)
+  | _                                          = span
 
 @cfg test
 SRC_NARROW : &str = "add = (a: i32, b: i32): i32 ->\n  a + \"x\"\n"
@@ -405,10 +408,8 @@ RustcMessage.parse line =
   bracketed = ~label.split_once '['
   level     = bracketed.as_ref!.map_or label (parts -> parts.0)
   code      = bracketed.as_ref!.map (parts -> (parts.1.trim_end_matches ']').to_string!)
-  | level != "error" and level != "warning" =
-    return None
-
-  Some (RustcMessage
+  | level != "error" and level != "warning" = None
+  | _                                       = Some (RustcMessage
     path: stem.0.to_string!
     line: line_no
     col: col

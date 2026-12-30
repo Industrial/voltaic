@@ -9,5 +9,5 @@ operator_undeclared : &str -> &[Item] -> String @ text shared, items shared
 operator_declared : &Item -> Option<Span> ! none @ __vlt_a0 shared
 OPERATOR_CALL : Rewrite
 OPERATOR_DOC_KEPT : Difference
-hash vh1:26007a526c8aa685d2dd3e7f087bc66b86491fb91706a59e8feea26302314714 OPERATOR_CALL
-hash vh1:67e8801eb4f79fcc946e1918b5d360053bee7ae981b28565653e6ce592bb4332 OPERATOR_DOC_KEPT
+hash vh1:3be819c146b071db517e93bd0d53026908f3a4a743ed8406a95dbefefa17c619 OPERATOR_CALL
+hash vh1:a208a764cea6126f18fe41d9ebfaaec607ad9ef42cc8e951833b4c7e0bb28506 OPERATOR_DOC_KEPT

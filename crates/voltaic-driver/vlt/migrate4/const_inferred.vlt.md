@@ -29,8 +29,8 @@ pub CONST_INFERRED : Rewrite = Rewrite
   run: const_rewrite
 
 const_rewrite : &Path -> &str -> Result Rewritten Refusal
-const_rewrite path text =
-  Ok was = transpile path text else return Err (Refusal
+const_rewrite path text = 'done
+  Ok was = transpile path text else break 'done Err (Refusal
     line: None
     reason: "the file does not build, so no deletion can be held to its Rust".to_string!)
   lines : Vec String = ((text.split '\n').map (l -> l.to_string!)).collect!
@@ -44,17 +44,17 @@ const_rewrite path text =
 kept_deletions : &Path -> &[String] -> &[usize] -> &String -> String
 kept_deletions path lines found was =
   all = unmarked lines found
-  | same path all was =
-    return all
-  kept : Vec usize = Vec.new!
-  mut it = found.iter!
-  loop
-    Some at = it.next () else break
-    mut trial = kept.clone!
-    trial.push (*at)
-    | same path (&unmarked lines trial.as_slice!) was =
-      kept = trial
-  unmarked lines $ kept.as_slice!
+  | same path all was = all
+  | _                 =
+    kept : Vec usize = Vec.new!
+    it = found.iter!
+    loop
+      Some at = it.next! else break
+      mut trial = kept.clone!
+      trial.push (*at)
+      | same path (&unmarked lines trial.as_slice!) was =
+        kept = trial
+    unmarked lines $ kept.as_slice!
 
 same : &Path -> &str -> &String -> bool
 same path text was = (transpile path text).is_ok_and (built -> &built == was)
@@ -62,9 +62,9 @@ same path text was = (transpile path text).is_ok_and (built -> &built == was)
 unmarked : &[String] -> &[usize] -> String
 unmarked lines at =
   out : Vec String = Vec.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | at.contains (&pair.0) = out.push (unconst $ pair.1.as_str!)
     | _                     = out.push pair.1.clone!
   out.join "\n"
@@ -76,21 +76,22 @@ unconst line =
   | _                                           = line.replacen " : const " " : " 1
 
 written_value : &str -> bool
-written_value line =
+written_value line = 'done
   rest =
     | line.strip_prefix "pub const " is Some after = after
     | line.strip_prefix "const " is Some after     = after
-    | _                                            = return false
-  Some halves = rest.split_once " : " else return false
-  name = halves.0
-  not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_') and halves.1.contains " = "
+    | _                                            = break 'done false
+  | rest.split_once " : " is Some halves =
+    name = halves.0
+    not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_') and halves.1.contains " = "
+  | _                                    = false
 
 const_marked : &[String] -> Vec usize
 const_marked lines =
   found : Vec usize = Vec.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | written_value $ pair.1.as_str!               = found.push pair.0
     | pair.1.split_once " : const " is Some halves =
       head = halves.0

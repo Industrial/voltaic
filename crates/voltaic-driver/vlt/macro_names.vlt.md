@@ -76,9 +76,9 @@ recognise_macros_at program from =
 recognise_in : &mut [Item] -> &[String] -> &[String] -> Vec Unresolved
 recognise_in items defined macros =
   out = Vec.new!
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m =
       | &mut m.items is Some nested = out.extend (recognise_in nested defined macros)
       ()
@@ -110,9 +110,9 @@ block of Rust defines with `macro_rules!`.
 file_names : &[Item] -> Vec String
 file_names items =
   names = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f                                    = names.push f.name.text.clone!
     | item is Item.Const c                                 = names.push c.name.text.clone!
     | item is Item.Import i and not is_marked (&i.leading) =
@@ -126,9 +126,9 @@ file_names items =
 marked_macros : &mut [Item] -> Vec String
 marked_macros items =
   names = Vec.new!
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.InlineRust r                        = names.extend (macro_rules_names $ &r.code)
     | item is Item.Import i and is_marked (&i.leading) =
       names.extend (import_names $ i.path.as_str!)
@@ -142,38 +142,38 @@ marked_macros items =
 interface_macros : &[Item] -> &Path -> Vec String
 interface_macros items from =
   names : Vec String = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
-    Item.Import i = item else continue
-    | is_marked $ &i.leading =
-      continue
-    Some named = crate.resolve.import_crate (&i.path) else continue
-    mut paths : Vec PathBuf = Vec.new!
-    | named == "crate" =
-      | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
-    | _                =
-      paths = crate.packages.crate_interfaces from $ &named
-    mut published : Vec String = Vec.new!
-    mut each = paths.iter!
-    loop
-      Some path = each.next () else break
-      | std.fs.read_to_string path is Ok text =
-        read = voltaic_lattice.read_sidecar $ &text
-        published.extend read.macros
-    | published.is_empty!        =
-      continue
-    | i.path.trim!.ends_with '*' =
-      names.extend published
-      continue
-    mut pieces = (imported_pairs $ &i.path).into_iter ()
-    loop
-      Some pair = pieces.next () else break
-      | published.contains (&pair.0) =
-        local =
-          | &i.alias is Some a = a.text.clone!
-          | _                  = pair.1
-        names.push local
+    Some item = it.next! else break
+    | item is Item.Import i =
+      | is_marked $ &i.leading                             = ()
+      | crate.resolve.import_crate (&i.path) is Some named =
+        mut paths : Vec PathBuf = Vec.new!
+        | named == "crate" =
+          | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
+        | _                =
+          paths = crate.packages.crate_interfaces from $ &named
+        mut published : Vec String = Vec.new!
+        each = paths.iter!
+        loop
+          Some path = each.next! else break
+          | std.fs.read_to_string path is Ok text =
+            read = voltaic_lattice.read_sidecar $ &text
+            published.extend read.macros
+        | published.is_empty!        = ()
+        | i.path.trim!.ends_with '*' =
+          names.extend published
+          ()
+        | _                          =
+          pieces = (imported_pairs $ &i.path).into_iter!
+          loop
+            Some pair = pieces.next! else break
+            | published.contains (&pair.0) =
+              local =
+                | &i.alias is Some a = a.text.clone!
+                | _                  = pair.1
+              names.push local
+          ()
   names
 
 imported_pairs : &str -> Vec (String, String)
@@ -182,9 +182,9 @@ imported_pairs path =
     | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'
     | _                          = path
   pairs : Vec (String, String) = Vec.new!
-  mut it = inner.split ','
+  it = inner.split ','
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     halves   = (piece.split_once " as ").unwrap_or (piece, piece)
     original = ((halves.0.rsplit "::").next!.unwrap_or "").trim!
     local    = ((halves.1.rsplit "::").next!.unwrap_or "").trim!
@@ -203,9 +203,9 @@ import_names path =
     | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'
     | _                          = path
   names = Vec.new!
-  mut it = inner.split ','
+  it = inner.split ','
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     named = (piece.rsplit " as ").next!.unwrap_or ""
     word  = ((named.rsplit "::").next!.unwrap_or "").trim!
     | not word.is_empty! and word != "*" = names.push word.to_string!
@@ -232,28 +232,30 @@ already became one joins its arguments to it, as the `$` fold does for a functio
 ```voltaic
 pub(crate) macro_site : &mut Expr -> &MacroScope -> ()
 macro_site e known =
-  Some replaced = recognised e known else return ()
-  *e = replaced
+  | recognised e known is Some replaced =
+    *e = replaced
+    ()
+  | _                                   = ()
 
 recognised : &Expr -> &MacroScope -> Option Expr
-recognised e known =
+recognised e known = 'done
   | e is Expr.Call { callee, args, is_dollar, span } and *is_dollar and callee.as_ref! is Expr.MacroCall { .. } =
     Expr::MacroCall {
       name,
       args = held,
       ..
-    } = callee.as_ref! else return None
+    } = callee.as_ref! else break 'done None
     mut joined = held.clone!
     joined.extend (args.iter!.cloned!)
     Some (Expr.MacroCall name: name.clone! args: joined span: (*span))
   | e is Expr.Call { callee, args, span, .. }                                                                   =
     name = callee_name $ callee.as_ref!
-    | not is_macro known (&name) callee.span! or name == "print" and not formats args =
-      return None
-    kept =
-      | args.as_slice! is [Expr.Unit { .. }] = Vec.new!
-      | _                                    = args.clone!
-    Some (Expr.MacroCall name: (lowered name) args: kept span: (*span))
+    | not is_macro known (&name) callee.span! or name == "print" and not formats args = None
+    | _                                                                               =
+      kept =
+        | args.as_slice! is [Expr.Unit { .. }] = Vec.new!
+        | _                                    = args.clone!
+      Some (Expr.MacroCall name: (lowered name) args: kept span: (*span))
   | e is Expr.MacroCall { name, args, span } and args.is_empty! and names_a_function known name (*span)         = Some (Expr.Call
     callee: Box.new $ callee_of name $ *span
     args: vec (Expr.Unit span: (span.1 - 1, span.1))
@@ -274,35 +276,28 @@ would have built for `name ()`, and `lowered` renames `print`.
 ```voltaic
 pub(crate) is_macro : &MacroScope -> &str -> Span -> bool
 is_macro known name at =
-  | name.contains "::" =
-    Some rest = ((name.strip_prefix "std::").or (name.strip_prefix "core::")).or (name.strip_prefix "alloc::") else return false
-    return not rest.contains "::" and (voltaic_ast.std_macro rest).is_some!
-
-  | bound_at known name at =
-    return false
-  defined = known.defined.iter!.any (d -> d == name)
-  macro   = known.macros.iter!.any (m -> m == name)
-  | defined and macro =
-    known.found.borrow_mut!.push (name.to_string!, at)
-    return false
-
-  | defined =
-    return false
-
-  | macro =
-    return true
-  (voltaic_ast.std_macro name).is_some!
+  | name.contains "::"     =
+    | ((name.strip_prefix "std::").or (name.strip_prefix "core::")).or (name.strip_prefix "alloc::") is Some rest = not rest.contains "::" and (voltaic_ast.std_macro rest).is_some!
+    | _                                                                                                           = false
+  | bound_at known name at = false
+  | _                      =
+    defined = known.defined.iter!.any (d -> d == name)
+    macro   = known.macros.iter!.any (m -> m == name)
+    | defined and macro =
+      known.found.borrow_mut!.push (name.to_string!, at)
+      false
+    | defined           = false
+    | macro             = true
+    | _                 = (voltaic_ast.std_macro name).is_some!
 
 pub(crate) names_a_function : &MacroScope -> &str -> Span -> bool
 names_a_function known name at =
-  | name.contains "::" =
+  | name.contains "::"                      =
     segments : Vec (&str) = (name.split "::").collect!
     owner = segments[segments.len! - 2]
-    return owner.chars!.next!.is_some_and char.is_uppercase
-
-  | known.macros.iter!.any (m -> m == name) =
-    return false
-  bound_at known name at or known.defined.iter!.any (d -> d == name)
+    owner.chars!.next!.is_some_and char.is_uppercase
+  | known.macros.iter!.any (m -> m == name) = false
+  | _                                       = bound_at known name at or known.defined.iter!.any (d -> d == name)
 
 bound_at : &MacroScope -> &str -> Span -> bool
 bound_at known name at = known.bound.iter!.any (b -> b.0 == name and within b.1 at)
@@ -355,9 +350,9 @@ call_sites program =
 sites_in : &mut [Item] -> &[String] -> &[String] -> Vec (MacroScope, Vec Expr)
 sites_in items defined macros =
   out = Vec.new!
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m =
       | &mut m.items is Some nested = out.extend (sites_in nested defined macros)
       ()

@@ -12,4 +12,4 @@ spelled_call : &str -> &Expr -> &[Expr] -> String ! diverge @ text shared, e sha
 spelled_within : &str -> Span -> &[Expr] -> String ! diverge @ text owned, span shared, calls owned
 atomic : &Expr -> bool ! diverge @ __vlt_a0 shared
 MACRO_CALL : Rewrite
-hash vh1:f06419ce09ba019e428487c7c4f889e526d190b6fb65e15c5afa082fd8674553 MACRO_CALL
+hash vh1:21fb30ec92aca267db30e00269b176e467ae652f6e6e7dbfd540f0d4c535fd71 MACRO_CALL

@@ -33,9 +33,9 @@ attributes_respelled : &str -> String
 attributes_respelled source =
   inside           = false
   out : Vec String = Vec.new!
-  mut lines = source.split '\n'
+  lines = source.split '\n'
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     replaced =
       | inside = None
       | _      = attribute_line line
@@ -49,24 +49,25 @@ attribute_line : &str -> Option String
 attribute_line line =
   trimmed = line.trim_start!
   indent  = (line.get (0..line.len! - trimmed.len!)).unwrap_or ""
-  | not (trimmed.starts_with "\#[" or trimmed.starts_with "\#![") =
-    return None
-  inner = trimmed.starts_with "\#!["
-  skip =
-    | inner = 3
-    | _     = 2
-  body = ((trimmed.get (skip..trimmed.len!)).and_then (t -> t.trim_end!.strip_suffix ']'))?
-  text = attribute_spelling body
-  marker =
-    | inner = "@!"
-    | _     = "@"
-  Some $ format "{indent}{marker}{text}"
+  | not (trimmed.starts_with "\#[" or trimmed.starts_with "\#![") = None
+  | _                                                             =
+    inner = trimmed.starts_with "\#!["
+    skip =
+      | inner = 3
+      | _     = 2
+    body = ((trimmed.get (skip..trimmed.len!)).and_then (t -> t.trim_end!.strip_suffix ']'))?
+    text = attribute_spelling body
+    marker =
+      | inner = "@!"
+      | _     = "@"
+    Some $ format "{indent}{marker}{text}"
 
 respelled_tokens source =
-  Ok tokens = voltaic_lexer.lex source else return source.to_string!
-  edits : Vec (usize, usize, String) = Vec.new!
-  token_edits (&tokens) source false $ &mut edits
-  spliced source $ &edits
+  | voltaic_lexer.lex source is Ok tokens =
+    edits : Vec (usize, usize, String) = Vec.new!
+    token_edits (&tokens) source false $ &mut edits
+    spliced source $ &edits
+  | _                                     = source.to_string!
 ```
 
 `token_edits` walks the tokens once and collects edits. At each token it tries the
@@ -137,9 +138,9 @@ triple_of source token =
 
 hole_edits : &[StrPart] -> &str -> Option (usize, usize) -> &mut Vec (usize, usize, String) -> ()
 hole_edits parts source triple edits =
-  mut walk = parts.iter!
+  walk = parts.iter!
   loop
-    Some part = walk.next () else break
+    Some part = walk.next! else break
     | hole_tokens part is Some tokens =
       placed = placed_tokens tokens source triple
       token_edits (closed $ &placed).as_slice! source true edits
@@ -147,17 +148,18 @@ hole_edits parts source triple edits =
 placed_tokens : &[Token] -> &str -> Option (usize, usize) -> Vec Token
 placed_tokens tokens source triple =
   out = tokens.to_vec!
-  Some bounds = triple else return out
-  mut it = out.iter_mut!
-  loop
-    Some t = it.next () else break
-    first = triple_offset source bounds.0 bounds.1 t.span.0
-    last  = triple_offset source bounds.0 bounds.1 t.span.1
-    t.span = (first, last)
-  out
+  | triple is Some bounds =
+    it = out.iter_mut!
+    loop
+      Some t = it.next! else break
+      first = triple_offset source bounds.0 bounds.1 t.span.0
+      last  = triple_offset source bounds.0 bounds.1 t.span.1
+      t.span = (first, last)
+    out
+  | _                     = out
 
 triple_offset : &str -> usize -> usize -> usize -> usize
-triple_offset source body_start body_end shown =
+triple_offset source body_start body_end shown = 'done
   d = shown - body_start
   skip =
     | source[body_start..body_end].starts_with '\n' = 1
@@ -170,9 +172,9 @@ triple_offset source body_start body_end shown =
   common = ((lines.iter!.filter (l -> not l.trim!.is_empty!)).map (l -> l.len! - (l.trim_start_matches ' ').len!)).min!.unwrap_or 0
   ls = 0
   ds = 0
-  mut it = lines.into_iter ()
+  it = lines.into_iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     blank = line.trim!.is_empty!
     cut =
       | blank = 0
@@ -181,7 +183,7 @@ triple_offset source body_start body_end shown =
       | blank = 0
       | _     = line.len! - cut
     | d <= ds + dlen =
-      return a + ls + cut + (d - ds)
+      break 'done a + ls + cut + (d - ds)
     ls += line.len! + 1
     ds += dlen + 1
   a + ls
@@ -207,60 +209,62 @@ closed tokens =
 
 receivers_first : &str -> String
 receivers_first source =
-  Ok tokens = voltaic_lexer.lex source else return source.to_string!
-  edits : Vec (usize, usize, String) = Vec.new!
-  moved : Vec (String, usize, usize) = Vec.new!
-  i = 0
-  loop
-    | not (i + 1 < tokens.len!) =
-      break
+  | voltaic_lexer.lex source is Ok tokens =
+    edits : Vec (usize, usize, String) = Vec.new!
+    moved : Vec (String, usize, usize) = Vec.new!
+    i = 0
+    loop
+      | not (i + 1 < tokens.len!) =
+        break
 
-    | fronted_signature (&tokens) source i is Some found =
-      edits.push found.0
-      moved.push found.1
-    i += 1
-  | moved.is_empty! =
-    return source.to_string!
-  i := 0
-  loop
-    | not (i + 1 < tokens.len!) =
-      break
+      | fronted_signature (&tokens) source i is Some found =
+        edits.push found.0
+        moved.push found.1
+      i += 1
+    | moved.is_empty! = source.to_string!
+    | _               =
+      i = 0
+      loop
+        | not (i + 1 < tokens.len!) =
+          break
 
-    | opens_statement (&tokens) i and fronted_equation (&tokens) source i moved.as_slice! is Some edit = edits.push edit
-    i += 1
-  edits.sort_by_key (e -> e.0)
-  spliced source $ &edits
+        | opens_statement (&tokens) i and fronted_equation (&tokens) source i moved.as_slice! is Some edit = edits.push edit
+        i += 1
+      edits.sort_by_key (e -> e.0)
+      spliced source $ &edits
+  | _                                     = source.to_string!
 
 type Fronted = ((usize, usize, String), (String, usize, usize))
 
 fronted_signature : &[Token] -> &str -> usize -> Option Fronted
 fronted_signature tokens source i =
-  TokenKind.Ident name = &tokens[i].kind else return None
-  | tokens[i + 1].kind != TokenKind.Colon =
-    return None
-  end   = line_end tokens $ i + 2
-  parts = split_at_depth tokens (i + 2) end true
-  | parts.len! < 3 or tokens[i + 2..end].iter!.any (t -> t.kind == TokenKind.Eq) =
-    return None
-  params = parts.len! - 1
-  at     = (0..params).find (k -> is_self_type $ &squeezed source tokens parts[*k])
-  | at == 0 =
-    return None
-  Some (fronted source tokens (&parts[0..at + 1]) " -> ", (name.clone!, at, params))
+  | &tokens[i].kind is TokenKind.Ident name =
+    | tokens[i + 1].kind != TokenKind.Colon = None
+    | _                                     =
+      end   = line_end tokens $ i + 2
+      parts = split_at_depth tokens (i + 2) end true
+      | parts.len! < 3 or tokens[i + 2..end].iter!.any (t -> t.kind == TokenKind.Eq) = None
+      | _                                                                            =
+        params = parts.len! - 1
+        at     = (0..params).find (k -> is_self_type $ &squeezed source tokens parts[*k])
+        | at == 0 = None
+        | _       = Some (fronted source tokens (&parts[0..at + 1]) " -> ", (name.clone!, at, params))
+  | _                                       = None
 
 fronted_equation : &[Token] -> &str -> usize -> &[(String, usize, usize)] -> Option (usize, usize, String)
 fronted_equation tokens source i moved =
-  TokenKind.Ident name = &tokens[i].kind else return None
-  | tokens[i + 1].kind == TokenKind.Colon =
-    return None
-  end = i + 1
-  loop
-    | not (end < tokens.len!) or ends_line (&tokens[end]) or tokens[end].kind == TokenKind.Eq or tokens[end].kind == TokenKind.Or =
-      break
-    end += 1
-  atoms = split_at_depth tokens (i + 1) end false
-  found = moved.iter!.find (m -> &m.0 == name and m.2 == atoms.len! and is_self_pattern (&squeezed source tokens atoms[m.1]))
-  Some $ fronted source tokens (&atoms[0..found.1 + 1]) " "
+  | &tokens[i].kind is TokenKind.Ident name =
+    | tokens[i + 1].kind == TokenKind.Colon = None
+    | _                                     =
+      end = i + 1
+      loop
+        | not (end < tokens.len!) or ends_line (&tokens[end]) or tokens[end].kind == TokenKind.Eq or tokens[end].kind == TokenKind.Or =
+          break
+        end += 1
+      atoms = split_at_depth tokens (i + 1) end false
+      found = moved.iter!.find (m -> &m.0 == name and m.2 == atoms.len! and is_self_pattern (&squeezed source tokens atoms[m.1]))
+      Some $ fronted source tokens (&atoms[0..found.1 + 1]) " "
+  | _                                       = None
 
 fronted : &str -> &[Token] -> &[(usize, usize)] -> &str -> (usize, usize, String)
 fronted source tokens parts joint =
@@ -268,17 +272,16 @@ fronted source tokens parts joint =
   start = tokens[parts[0].0].span.0
   end = tokens[last.1 - 1].span.1
   texts : Vec (&str) = vec $ &source[tokens[last.0].span.0..end]
-  mut it = parts[0..parts.len! - 1].iter!
+  it = parts[0..parts.len! - 1].iter!
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     texts.push (&source[tokens[part.0].span.0..tokens[part.1 - 1].span.1])
   (start, end, texts.join joint)
 
 squeezed : &str -> &[Token] -> (usize, usize) -> String
 squeezed source tokens part =
-  | part.0 >= part.1 =
-    return String.new!
-  (source[tokens[part.0].span.0..tokens[part.1 - 1].span.1].chars!.filter (c -> not c.is_whitespace!)).collect!
+  | part.0 >= part.1 = String.new!
+  | _                = (source[tokens[part.0].span.0..tokens[part.1 - 1].span.1].chars!.filter (c -> not c.is_whitespace!)).collect!
 
 is_self_type : &str -> bool
 is_self_type text = text == "self" or text == "&self" or text == "&mutself" or text == "mutself"
@@ -323,29 +326,29 @@ split_at_depth tokens from end arrows =
 
 ```voltaic
 self_respelled : &[Token] -> usize -> Option (usize, usize, String)
-self_respelled tokens i =
-  | not names (&tokens[i]) "self" or (tokens.get (i + 1)).is_some_and (n -> n.kind == TokenKind.ColonColon) =
-    return None
-  at    = i
-  typed = false
-  loop
-    | at == 0 =
-      break
-    at -= 1
-    kind = tokens[at].kind.clone!
-    | kind == TokenKind.Newline or kind == TokenKind.Indent or kind == TokenKind.Dedent =
-      break
-    | kind == TokenKind.Kw Keyword.Import                                               =
-      return None
-    | kind == TokenKind.Eq or kind == TokenKind.ColonEq                                 =
-      break
-    | kind == TokenKind.Colon                                                           =
-      typed = true
-      break
-  spelling =
-    | typed = "Self"
-    | _     = "it"
-  Some (tokens[i].span.0, tokens[i].span.1, spelling.to_string!)
+self_respelled tokens i = 'done
+  | not names (&tokens[i]) "self" or (tokens.get (i + 1)).is_some_and (n -> n.kind == TokenKind.ColonColon) = None
+  | _                                                                                                       =
+    at    = i
+    typed = false
+    loop
+      | at == 0 =
+        break
+      at -= 1
+      kind = tokens[at].kind.clone!
+      | kind == TokenKind.Newline or kind == TokenKind.Indent or kind == TokenKind.Dedent =
+        break
+      | kind == TokenKind.Kw Keyword.Import                                               =
+        break 'done None
+      | kind == TokenKind.Eq or kind == TokenKind.ColonEq                                 =
+        break
+      | kind == TokenKind.Colon                                                           =
+        typed = true
+        break
+    spelling =
+      | typed = "Self"
+      | _     = "it"
+    Some (tokens[i].span.0, tokens[i].span.1, spelling.to_string!)
 ```
 
 `spliced` applies a list of edits to a text, last first, so earlier offsets stay
@@ -360,9 +363,9 @@ spliced : &str -> &[(usize, usize, String)] -> String
 spliced source edits =
   out = String.new!
   at  = 0
-  mut it = edits.into_iter ()
+  it = edits.into_iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     | edit.0 < at = ()
     | _           =
       out.push_str (&source[at..edit.0])
@@ -384,51 +387,46 @@ try_tail tokens source i =
   | _                                                                                                                                                                            = None
 
 type_arguments : &[Token] -> &str -> usize -> Option (usize, usize, String)
-type_arguments tokens source i =
-  TokenKind.Ident name = &tokens[i].kind else return None
-  | i > 0 and tokens[i - 1].kind == TokenKind.Kw Keyword.Type or not (i + 1 < tokens.len!) or tokens[i + 1].kind != TokenKind.Lt or tokens[i + 1].ws_before =
-    return None
+type_arguments tokens source i = 'done
+  | &tokens[i].kind is TokenKind.Ident name =
+    | i > 0 and tokens[i - 1].kind == TokenKind.Kw Keyword.Type or not (i + 1 < tokens.len!) or tokens[i + 1].kind != TokenKind.Lt or tokens[i + 1].ws_before or not name.chars!.next!.is_some_and (c -> c.is_uppercase!) and not in_signature tokens i = None
+    | _                                                                                                                                                                                                                                                 =
+      depth : i32 = 0
+      j           = i + 1
+      loop
+        | not (j < tokens.len!) =
+          break 'done None
 
-  | not name.chars!.next!.is_some_and (c -> c.is_uppercase!) and not in_signature tokens i =
-    return None
-  depth : i32 = 0
-  j           = i + 1
-  loop
-    | not (j < tokens.len!) =
-      return None
+        kind = &tokens[j].kind
+        | kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
+          break 'done None
 
-    kind = &tokens[j].kind
-    | kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
-      return None
+        | kind is TokenKind.Lt      =
+          depth += 1
+        | kind is TokenKind.Gt      =
+          depth -= 1
+        | kind is TokenKind.Shr     =
+          depth -= 2
+        | kind is TokenKind.Compose =
+          depth -= 3
+        | _                         = ()
 
-    | kind is TokenKind.Lt      =
-      depth += 1
-    | kind is TokenKind.Gt      =
-      depth -= 1
-    | kind is TokenKind.Shr     =
-      depth -= 2
-    | kind is TokenKind.Compose =
-      depth -= 3
-    | _                         = ()
-
-    | depth < 0  =
-      return None
-    | depth == 0 =
-      break
-    j += 1
-  start = tokens[i].span.0
-  end   = tokens[j].span.1
-  text  = &source[start..end]
-  out   = voltaic_parser.juxtaposed text
-  | out == text =
-    return None
-
-  | i > 0 and is_applied_to (&tokens[i - 1]) and out.contains ' ' and not out.starts_with '(' =
-    return Some (start, end, format "({out})")
-  Some (start, end, out)
+        | depth < 0  =
+          break 'done None
+        | depth == 0 =
+          break
+        j += 1
+      start = tokens[i].span.0
+      end   = tokens[j].span.1
+      text  = &source[start..end]
+      out   = voltaic_parser.juxtaposed text
+      | out == text                                                                               = None
+      | i > 0 and is_applied_to (&tokens[i - 1]) and out.contains ' ' and not out.starts_with '(' = Some (start, end, format "({out})")
+      | _                                                                                         = Some (start, end, out)
+  | _                                       = None
 
 in_signature : &[Token] -> usize -> bool
-in_signature tokens i =
+in_signature tokens i = 'done
   start = i
   loop
     | start == 0 or ends_line (&tokens[start - 1]) =
@@ -441,7 +439,7 @@ in_signature tokens i =
       break
 
     | tokens[j].kind == TokenKind.Eq or tokens[j].kind == TokenKind.ColonEq =
-      return false
+      break 'done false
 
     | tokens[j].kind == TokenKind.Colon and colon.is_none! =
       colon = Some j
@@ -450,13 +448,13 @@ in_signature tokens i =
 
 lowercase_name : &Token -> bool
 lowercase_name token =
-  TokenKind.Ident word = &token.kind else return false
-  word.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
+  | &token.kind is TokenKind.Ident word = word.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
+  | _                                   = false
 
 is_applied_to : &Token -> bool
 is_applied_to token =
-  TokenKind.Ident word = &token.kind else return false
-  not ["dyn", "impl", "as", "in", "is", "ref", "for", "where", "export", "return"].contains (&word.as_str!)
+  | &token.kind is TokenKind.Ident word = not ["dyn", "impl", "as", "in", "is", "ref", "for", "where", "export", "return"].contains (&word.as_str!)
+  | _                                   = false
 ```
 
 `relowered` lists the constructs in a source whose lowering changed between the
@@ -467,12 +465,13 @@ there.
 pub relowered : &str -> Vec (&'static str)
 relowered source =
   attributed = attributes_respelled source
-  Ok tokens = voltaic_lexer.lex $ &attributed else return Vec.new!
-  found : Vec (&'static str) = Vec.new!
-  relowered_among (&tokens) attributed $ found
-  found.sort!
-  found.dedup!
-  found
+  | (voltaic_lexer.lex $ &attributed) is Ok tokens =
+    found : Vec (&'static str) = Vec.new!
+    relowered_among (&tokens) attributed $ found
+    found.sort!
+    found.dedup!
+    found
+  | _                                              = Vec.new!
 
 relowered_among : &[Token] -> &str -> &mut Vec (&'static str) -> ()
 relowered_among tokens source found =
@@ -490,9 +489,9 @@ relowered_among tokens source found =
 
 relowered_in_holes : &[StrPart] -> &str -> &mut Vec (&'static str) -> ()
 relowered_in_holes parts source found =
-  mut walk = parts.iter!
+  walk = parts.iter!
   loop
-    Some part = walk.next () else break
+    Some part = walk.next! else break
     | hole_tokens part is Some tokens = relowered_among tokens source found
 ```
 
@@ -500,28 +499,28 @@ Token tests shared with `respell_loop`.
 
 ```voltaic
 verbatim_binder : &[Token] -> usize -> Option usize
-verbatim_binder tokens i =
-  | tokens[i].kind != TokenKind.Kw Keyword.Given or not (i + 1 < tokens.len!) or tokens[i + 1].kind != TokenKind.Lt =
-    return None
-  depth : i32 = 0
-  j           = i + 1
-  loop
-    | not (j < tokens.len!) or ends_line (&tokens[j]) =
-      return None
-    kind = &tokens[j].kind
+verbatim_binder tokens i = 'done
+  | tokens[i].kind != TokenKind.Kw Keyword.Given or not (i + 1 < tokens.len!) or tokens[i + 1].kind != TokenKind.Lt = None
+  | _                                                                                                               =
+    depth : i32 = 0
+    j           = i + 1
+    loop
+      | not (j < tokens.len!) or ends_line (&tokens[j]) =
+        break 'done None
+      kind = &tokens[j].kind
 
-    | kind is TokenKind.Lt      =
-      depth += 1
-    | kind is TokenKind.Gt      =
-      depth -= 1
-    | kind is TokenKind.Shr     =
-      depth -= 2
-    | kind is TokenKind.Compose =
-      depth -= 3
-    | _                         = ()
-    j += 1
-    | depth <= 0 =
-      return Some j
+      | kind is TokenKind.Lt      =
+        depth += 1
+      | kind is TokenKind.Gt      =
+        depth -= 1
+      | kind is TokenKind.Shr     =
+        depth -= 2
+      | kind is TokenKind.Compose =
+        depth -= 3
+      | _                         = ()
+      j += 1
+      | depth <= 0 =
+        break 'done Some j
 
 pub(crate) names : &Token -> &str -> bool
 names token word =
@@ -530,11 +529,10 @@ names token word =
 
 pub(crate) opens_statement : &[Token] -> usize -> bool
 opens_statement tokens i =
-  | i == 0 =
-    return true
-
-  | &tokens[i - 1].kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent = true
-  | _                                                                                = false
+  | i == 0 = true
+  | _      =
+    | &tokens[i - 1].kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent = true
+    | _                                                                                = false
 
 pub(crate) ends_line : &Token -> bool
 ends_line token =
@@ -551,14 +549,10 @@ line_end tokens from =
   j
 
 is_else_spelling tokens i =
-  | i == 0 or i + 2 >= tokens.len! or opens_statement tokens i =
-    return false
-
-  | tokens[i].kind == TokenKind.Coalesce =
-    return true
-
-  | names (&tokens[i]) "catch" = not (tokens[i + 1].kind == TokenKind.LParen and tokens[i + 2].kind == TokenKind.Backslash)
-  | _                          = false
+  | i == 0 or i + 2 >= tokens.len! or opens_statement tokens i = false
+  | tokens[i].kind == TokenKind.Coalesce                       = true
+  | names (&tokens[i]) "catch"                                 = not (tokens[i + 1].kind == TokenKind.LParen and tokens[i + 2].kind == TokenKind.Backslash)
+  | _                                                          = false
 ```
 
 `else_edits` rewrites the older fallback operators to `else`.
@@ -582,9 +576,10 @@ else_edits tokens i =
     out.push (tokens[eq + 1].span.0, tokens[eq + 1].span.0, "(".to_string!)
     out.push (tokens[i].span.0, tokens[i].span.1, "else".to_string!)
     out.push (tokens[stop - 1].span.1, tokens[stop - 1].span.1, ")".to_string!)
-    return out
-  out.push (tokens[i].span.0, tokens[i].span.1, "else".to_string!)
-  out
+    out
+  | _                     =
+    out.push (tokens[i].span.0, tokens[i].span.1, "else".to_string!)
+    out
 
 test "otherwise as a ladder's catch-all becomes the wildcard"
   assert_eq (respell "tier n\n  | n > 9 = 1\n  | otherwise = 0\n") "tier n\n  | n > 9 = 1\n  | _ = 0\n"

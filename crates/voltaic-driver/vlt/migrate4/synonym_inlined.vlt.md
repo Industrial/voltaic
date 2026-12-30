@@ -41,34 +41,34 @@ data Synonym
   span   Span
 
 synonym_rewrite : &Path -> &str -> Result Rewritten Refusal
-synonym_rewrite _path text =
-  Ok parsed = voltaic_parser.parse_source_accepting_self text else return Err (Refusal
+synonym_rewrite _path text = 'done
+  Ok parsed = voltaic_parser.parse_source_accepting_self text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so its pattern synonyms cannot be found".to_string!)
   synonyms : Vec Synonym = (parsed.items.iter!.filter_map (item -> synonym_declared text item)).collect!
-  | synonyms.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Ok tokens = voltaic_lexer.lex text else return Err (Refusal
-    line: None
-    reason: "the file does not lex, so its pattern synonyms cannot be found".to_string!)
-  edits : Vec (usize, usize, String) = Vec.new!
-  at = 0
-  loop
-    | at >= tokens.len!                                                    =
-      break
-    | synonym_use text tokens.as_slice! at synonyms.as_slice! is Some edit = edits.push edit
-    at += 1
-  mut each = synonyms.iter!
-  loop
-    Some synonym = each.next () else break
-    edits.push $ synonym_line text synonym.span
-  edits.sort_by_key (edit -> edit.0)
-  mut current = text.to_string!
-  mut it = edits.iter!.rev!
-  loop
-    Some edit = it.next () else break
-    current.replace_range (edit.0..edit.1) edit.2.as_str!
-  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | synonyms.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _                  =
+    Ok tokens = voltaic_lexer.lex text else break 'done Err (Refusal
+      line: None
+      reason: "the file does not lex, so its pattern synonyms cannot be found".to_string!)
+    edits : Vec (usize, usize, String) = Vec.new!
+    at = 0
+    loop
+      | at >= tokens.len!                                                    =
+        break
+      | synonym_use text tokens.as_slice! at synonyms.as_slice! is Some edit = edits.push edit
+      at += 1
+    each = synonyms.iter!
+    loop
+      Some synonym = each.next! else break
+      edits.push $ synonym_line text synonym.span
+    edits.sort_by_key (edit -> edit.0)
+    mut current = text.to_string!
+    it = edits.iter!.rev!
+    loop
+      Some edit = it.next! else break
+      current.replace_range (edit.0..edit.1) edit.2.as_str!
+    Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 synonym_declared : &str -> &Item -> Option Synonym
 synonym_declared text item =
@@ -89,49 +89,47 @@ token itself, or through its closing bracket.
 ```voltaic
 synonym_use : &str -> &[Token] -> usize -> &[Synonym] -> Option (usize, usize, String)
 synonym_use text tokens at synonyms =
-  TokenKind.Ident name = tokens[at].kind.clone! else return None
-  synonym = (synonyms.iter!.find (s -> s.name == name))?
-  start   = tokens[at].span.0
-  | synonyms.iter!.any (s -> s.span.0 <= start and start < s.span.1) =
-    return None
-  arguments : Vec String = Vec.new!
-  next = at + 1
-  end = tokens[at].span.1
-  loop
-    | arguments.len! == synonym.params.len! =
-      break
-    last = (synonym_argument tokens next)?
-    arguments.push text[tokens[next].span.0..tokens[last].span.1].to_string!
-    end  = tokens[last].span.1
-    next = last + 1
-  pattern = synonym_substituted (&synonym.body) synonym.params.as_slice! arguments.as_slice!
-  before  = text[0..start].trim_end!
-  after   = text[end..text.len!].trim_start!
-  | before.ends_with '(' and after.starts_with ')' and synonym_grouped (&pattern) =
-    return Some (before.len! - 1, text.len! - after.len! + 1, pattern)
-  | synonym_grouped (&pattern) or not pattern.contains ' '                        =
-    return Some (start, end, pattern)
-  Some (start, end, format "({pattern})")
+  | tokens[at].kind.clone! is TokenKind.Ident name =
+    synonym = synonyms.iter!.find (s -> s.name == name)
+    start   = tokens[at].span.0
+    | synonyms.iter!.any (s -> s.span.0 <= start and start < s.span.1) = None
+    | _                                                                =
+      arguments : Vec String = Vec.new!
+      next = at + 1
+      end = tokens[at].span.1
+      loop
+        | arguments.len! == synonym.params.len! =
+          break
+        last = synonym_argument tokens next
+        arguments.push text[tokens[next].span.0..tokens[last].span.1].to_string!
+        end  = tokens[last].span.1
+        next = last + 1
+      pattern = synonym_substituted (&synonym.body) synonym.params.as_slice! arguments.as_slice!
+      before  = text[0..start].trim_end!
+      after   = text[end..text.len!].trim_start!
+      | before.ends_with '(' and after.starts_with ')' and synonym_grouped pattern = Some (before.len! - 1, text.len! - after.len! + 1, pattern)
+      | synonym_grouped pattern or not pattern.contains ' '                        = Some (start, end, pattern)
+      | _                                                                          = Some (start, end, format "({pattern})")
+  | _                                              = None
 
 synonym_argument : &[Token] -> usize -> Option usize
-synonym_argument tokens at =
-  first = (tokens.get at)?
-  | first.kind is TokenKind.Ident _ or TokenKind.Int _ or TokenKind.Float _ or TokenKind.Char _ or TokenKind.Str { .. } =
-    return Some at
-  | not (first.kind is TokenKind.LParen or TokenKind.LBracket)                                                          =
-    return None
-  depth = 0
-  i     = at
-  loop
-    t = (tokens.get i)?
-    | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
-      depth += 1
-    | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
-      depth -= 1
-      | depth == 0 =
-        return Some i
-    | _                                                                    = ()
-    i += 1
+synonym_argument tokens at = 'done
+  first = tokens.get at
+  | first.kind is TokenKind.Ident _ or TokenKind.Int _ or TokenKind.Float _ or TokenKind.Char _ or TokenKind.Str { .. } = Some at
+  | not (first.kind is TokenKind.LParen or TokenKind.LBracket)                                                          = None
+  | _                                                                                                                   =
+    depth = 0
+    i     = at
+    loop
+      t = tokens.get i
+      | t.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
+        depth += 1
+      | t.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace =
+        depth -= 1
+        | depth == 0 =
+          break 'done Some i
+      | _                                                                    = ()
+      i += 1
 ```
 
 `synonym_substituted` replaces each parameter name in the pattern with its argument, and
@@ -140,35 +138,36 @@ synonym_argument tokens at =
 ```voltaic
 synonym_substituted : &str -> &[String] -> &[String] -> String
 synonym_substituted body params arguments =
-  Ok tokens = voltaic_lexer.lex body else return body.to_string!
-  out  = String.new!
-  last = 0
-  mut it = tokens.iter!
-  loop
-    Some t = it.next () else break
-    | &t.kind is TokenKind.Ident name and params.iter!.position (p -> p == name) is Some index =
-      out.push_str $ &body[last..t.span.0]
-      out.push_str $ &arguments[index]
-      last = t.span.1
-    | _                                                                                        = ()
-  out.push_str $ &body[last..body.len!]
-  out
+  | voltaic_lexer.lex body is Ok tokens =
+    out  = String.new!
+    last = 0
+    it = tokens.iter!
+    loop
+      Some t = it.next! else break
+      | &t.kind is TokenKind.Ident name and params.iter!.position (p -> p == name) is Some index =
+        out.push_str $ &body[last..t.span.0]
+        out.push_str $ &arguments[index]
+        last = t.span.1
+      | _                                                                                        = ()
+    out.push_str $ &body[last..body.len!]
+    out
+  | _                                   = body.to_string!
 
 synonym_grouped : &str -> bool
-synonym_grouped pattern =
-  | not (pattern.starts_with '(' or pattern.starts_with '[') =
-    return false
-  depth = 0
-  mut it = pattern.char_indices!
-  loop
-    Some pair = it.next () else break
-    | pair.1 == '(' or pair.1 == '[' =
-      depth += 1
-    | pair.1 == ')' or pair.1 == ']' =
-      depth -= 1
-      | depth == 0 =
-        return pair.0 + 1 == pattern.len!
-  false
+synonym_grouped pattern = 'done
+  | not (pattern.starts_with '(' or pattern.starts_with '[') = false
+  | _                                                        =
+    depth = 0
+    it = pattern.char_indices!
+    loop
+      Some pair = it.next! else break
+      | pair.1 == '(' or pair.1 == '[' =
+        depth += 1
+      | pair.1 == ')' or pair.1 == ']' =
+        depth -= 1
+        | depth == 0 =
+          break 'done pair.0 + 1 == pattern.len!
+    false
 ```
 
 `synonym_line` empties a declaration's line and keeps it, for the reason

@@ -37,9 +37,9 @@ members_among program restrict allowed =
   generic : Vec String           = Vec.new!
   shaped : Vec String            = Vec.new!
   spelled : Vec (String, String) = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data decl and not is_unit decl        =
       declared.push $ decl.name.text.clone!
       | not decl.generics.is_empty! = spelled.push $ (decl.name.text.clone!, spelling decl)
@@ -52,9 +52,9 @@ members_among program restrict allowed =
   param_members : Vec (String, String) = Vec.new!
   class_sigs : Vec (String, String, Span) = Vec.new!
   kept : Vec String = Vec.new!
-  mut seen = program.items.iter!
+  seen = program.items.iter!
   loop
-    Some item = seen.next () else break
+    Some item = seen.next! else break
     | item is Item.Fn decl =
       verdict = owner_of decl declared generic shaped $ spelled
       chosen  = crate.attach.attaching_class known.as_slice! (&decl.name.text)
@@ -77,9 +77,9 @@ members_among program restrict allowed =
       owners.push None
       classes_of.push None
       known.push $ crate.attach.requirements_of c
-      mut each = c.members.iter!
+      each = c.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | not c.params.is_empty! and member is ClassMember.Method f = param_members.push (c.name.text.clone!, f.name.text.clone!)
         | member is ClassMember.Method f                            = class_sigs.push (c.name.text.clone!, f.name.text.clone!, f.span)
     | _                    =
@@ -139,10 +139,11 @@ when there is none.
 ```voltaic
 is_unit : &DataDecl -> bool
 is_unit decl =
-  Some only = decl.constructors.first! else return false
-  | decl.constructors.len! != 1            = false
-  | &only.fields is ConstructorFields.Unit = true
-  | _                                      = false
+  | decl.constructors.first! is Some only =
+    | decl.constructors.len! != 1            = false
+    | &only.fields is ConstructorFields.Unit = true
+    | _                                      = false
+  | _                                     = false
 
 spelling : &DataDecl -> String
 spelling decl = format "{decl.name.text}<{(.join ", " $ decl.generics)}>"
@@ -152,24 +153,20 @@ squeezed text = (text.replace " " "").to_lowercase!
 
 owner_of : &FnDecl -> &[String] -> &[String] -> &[String] -> &[(String, String)] -> Result String String
 owner_of decl declared generic shaped spelled =
-  | decl.member =
-    return Err $ String.new!
-  Some found = crate.attach.receiver_of decl else return Err $ String.new!
-  written = found.1.text.clone!
-  name =
-    | spelled.iter!.find (pair -> squeezed (&pair.1) == squeezed (&written)) is Some pair = pair.0.clone!
-    | _                                                                                   = written
-  copy  = decl.clone!
-  taken = (crate.scope.bound_in_fn $ &mut copy).iter!.any (pair -> pair.0 == "it")
-  | found.2 != "it" and taken                            =
-    return Err $ String.from "receiver renamed to it would capture"
-  | declared.contains (&name) and decl.clauses.len! != 1 =
-    return Err $ String.from "several clauses"
-  | declared.contains (&name)                            =
-    return Ok name
-  | generic.contains (&name)                             =
-    return Err $ String.from "generic type"
-  | shaped.contains (&name)                              =
-    return Err $ String.from "type is a newtype or union"
-  Err $ String.from "type declared elsewhere, or not spelled by value"
+  | decl.member = Err $ String.new!
+  | _           =
+    | crate.attach.receiver_of decl is Some found =
+      written = found.1.text.clone!
+      name =
+        | spelled.iter!.find (pair -> squeezed (&pair.1) == squeezed (&written)) is Some pair = pair.0.clone!
+        | _                                                                                   = written
+      copy  = decl.clone!
+      taken = (crate.scope.bound_in_fn $ &mut copy).iter!.any (pair -> pair.0 == "it")
+      | found.2 != "it" and taken                            = Err $ String.from "receiver renamed to it would capture"
+      | declared.contains (&name) and decl.clauses.len! != 1 = Err $ String.from "several clauses"
+      | declared.contains (&name)                            = Ok name
+      | generic.contains (&name)                             = Err $ String.from "generic type"
+      | shaped.contains (&name)                              = Err $ String.from "type is a newtype or union"
+      | _                                                    = Err $ String.from "type declared elsewhere, or not spelled by value"
+    | _                                           = Err $ String.new!
 ```

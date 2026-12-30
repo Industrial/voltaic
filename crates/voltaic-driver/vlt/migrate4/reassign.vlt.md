@@ -36,24 +36,24 @@ pub REASSIGN : Rewrite = Rewrite
   run: reassign_rewrite
 
 reassign_rewrite : &Path -> &str -> Result Rewritten Refusal
-reassign_rewrite _path text =
-  Ok parsed = voltaic_parser.parse_source text else return Err (Refusal
+reassign_rewrite _path text = 'done
+  Ok parsed = voltaic_parser.parse_source text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so the scope of each `:=` target cannot be read".to_string!)
   program = parsed
   walk = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
   starts = line_starts text
   edits : Vec (usize, usize, String) = Vec.new!
-  mut it = walk.assigns.iter!
+  it = walk.assigns.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     line = line_of starts.as_slice! site.0.0 + 1
     | site.1 == "same depth"            =
-      return Err (Refusal
+      break 'done Err (Refusal
         line: Some line
         reason: "manual: this `:=` assigns a name bound at the same depth, where `=` binds a new one (#511): move the assignment into the block that follows it, or rebind the name and let `mut` be inferred".to_string!)
     | site.1 == "unbound"               =
-      return Err (Refusal
+      break 'done Err (Refusal
         line: Some line
         reason: "this `:=` assigns a name bound nowhere in its function, which `=` would bind (#511): assign it where it is bound".to_string!)
     | colon_eq text site.0.1 is Some at =
@@ -62,9 +62,9 @@ reassign_rewrite _path text =
   mut out = text.to_string!
   edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
   edits.dedup!
-  mut it = edits.into_iter ()
+  it = edits.into_iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     out.replace_range (edit.0..edit.1) edit.2.as_str!
   Ok (Rewritten text: out renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
@@ -73,30 +73,29 @@ colon_eq text from =
   rest    = (text.split_at from).1
   found   = rest.find ":="
   between = (rest.split_at found).0
-  | between.contains '\n' =
-    return None
-  Some $ from + found
+  | between.contains '\n' = None
+  | _                     = Some $ from + found
 
 row_split : &str -> &[usize] -> usize -> Option (usize, usize, String)
 row_split text starts target =
   line   = starts[line_of starts target]
   before = text.get (line..target)
-  | not before.trim_start!.starts_with '|' or not before.trim_end!.ends_with '=' =
-    return None
-  indent : String = (before.chars!.take_while (c -> *c == ' ')).collect!
-  Some (line + before.trim_end!.len!, target, format "\n{indent}  ")
+  | not before.trim_start!.starts_with '|' or not before.trim_end!.ends_with '=' = None
+  | _                                                                            =
+    indent : String = (before.chars!.take_while (c -> *c == ' ')).collect!
+    Some (line + before.trim_end!.len!, target, format "\n{indent}  ")
 
 discards : &str -> &str -> bool
 discards was now =
   bare = was.trim_start!
-  bare.starts_with "_ = " and now.trim_start! == (format! \-> "let {bare}")
+  bare.starts_with "_ = " and now.trim_start! == (format "let {bare}")
 
 line_starts : &str -> Vec usize
 line_starts text =
   starts = vec 0
-  mut it = text.match_indices '\n'
+  it = text.match_indices '\n'
   loop
-    Some found = it.next () else break
+    Some found = it.next! else break
     starts.push (found.0 + 1)
   starts
 

@@ -38,22 +38,23 @@ pub(crate) OPERATOR_DOC_KEPT : Difference = Difference
 
 operator_doc_kept : &str -> &str -> bool
 operator_doc_kept was now =
-  Some doc = was.trim_start!.strip_prefix "///" else return false
-  Some plain = now.trim_start!.strip_prefix "//" else return false
-  doc == plain and was.len! - was.trim_start!.len! == now.len! - now.trim_start!.len!
+  | was.trim_start!.strip_prefix "///" is Some doc =
+    | now.trim_start!.strip_prefix "//" is Some plain = doc == plain and was.len! - was.trim_start!.len! == now.len! - now.trim_start!.len!
+    | _                                               = false
+  | _                                              = false
 
 operator_rewrite : &Path -> &str -> Result Rewritten Refusal
-operator_rewrite _path text =
-  mut current = text.to_string!
+operator_rewrite _path text = 'done
+  current = text.to_string!
   loop
-    Ok parsed = voltaic_parser.parse_source_accepting_self $ &current else return Err (Refusal
+    Ok parsed = voltaic_parser.parse_source_accepting_self $ &current else break 'done Err (Refusal
       line: None
       reason: "the file does not parse, so its operators cannot be found".to_string!)
     mut program = parsed
     sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
     rewrite_program (&mut program) (Pass.Culled $ &sites)
     found = sites.into_inner!
-    Some use_site = found.iter!.find (e -> e is Expr.UserBinary { .. }) else return Ok (Rewritten
+    Some use_site = found.iter!.find (e -> e is Expr.UserBinary { .. }) else break 'done Ok (Rewritten
       text: operator_undeclared (&current) program.items.as_slice!
       renames: Vec.new!
       dropped: Vec.new!
@@ -66,14 +67,14 @@ it is one atom: no space outside brackets and string literals.
 
 ```voltaic
 operator_called : &str -> &Expr -> String
-operator_called text e =
+operator_called text e = 'done
   Expr::UserBinary {
     target,
     lhs,
     rhs,
     span,
     ..
-  } = e else return text.to_string!
+  } = e else break 'done text.to_string!
   left   = operator_operand $ &text[lhs.span!.0..lhs.span!.1]
   right  = operator_operand $ &text[rhs.span!.0..rhs.span!.1]
   before = &text[0..span.0]
@@ -86,12 +87,12 @@ operator_operand operand =
   | _                       = format "({operand})"
 
 operator_atomic : &str -> bool
-operator_atomic operand =
+operator_atomic operand = 'done
   depth  = 0
   quoted = false
-  mut it = operand.chars!
+  it = operand.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | quoted                           =
       | c == '"' =
         quoted = false
@@ -102,7 +103,7 @@ operator_atomic operand =
     | c == ')' or c == ']' or c == '}' =
       depth -= 1
     | c.is_whitespace! and depth == 0  =
-      return false
+      break 'done false
   true
 ```
 
@@ -115,10 +116,10 @@ line there could not be told from the blank lines around it.
 operator_undeclared : &str -> &[Item] -> String
 operator_undeclared text items =
   spans : Vec Span = (items.iter!.filter_map operator_declared).collect!
-  mut current      = text.to_string!
-  mut it = spans.iter!.rev!
+  current          = text.to_string!
+  it = spans.iter!.rev!
   loop
-    Some span = it.next () else break
+    Some span = it.next! else break
     start = (current[0..span.0].rfind '\n').map_or 0 (at -> at + 1)
     end   = (current[span.1..current.len!].find '\n').map_or current.len! (at -> span.1 + at)
     current.replace_range (start..end) ""

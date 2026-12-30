@@ -51,9 +51,9 @@ pub hash_files : &[PathBuf] -> Result (Vec (PathBuf, Vec DefinitionHash)) String
 hash_files paths =
   done : Vec (Vec PathBuf, Vec (Vec DefinitionHash)) = Vec.new!
   mut out = Vec.new!
-  mut it = paths.iter!
+  it = paths.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     members = unit_of path
     | not done.iter!.any (d -> d.0 == members) =
       units = units_of $ members.as_slice!
@@ -65,9 +65,9 @@ hash_files paths =
 units_of : &[PathBuf] -> Result (Vec Unit) String
 units_of members =
   units : Vec Unit = Vec.new!
-  mut it = members.iter!
+  it = members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     shown = member.display!.to_string!
     raw   = (std.fs.read_to_string member).map_err (e -> format "error: cannot read {shown}: {e}")
     text  = crate.literate.voltaic_text member raw
@@ -94,9 +94,9 @@ hash_sidecar_path input =
 pub hash_sidecar_text : &[DefinitionHash] -> String
 hash_sidecar_text hashes =
   out = String.new!
-  mut it = hashes.iter!
+  it = hashes.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     shown = escaped $ one.name.as_str!
     out.push_str shown.as_str!
     out.push '\t'
@@ -120,11 +120,11 @@ remembered : &Path -> &str -> Result (Vec Normalised) String
 remembered member text =
   key = member.to_path_buf!
   hit = NORMALISED.with (cell -> (cell.borrow!.iter!.find (row -> row.0 == key and row.1 == text)).map (row -> row.2.clone!))
-  | hit is Some found =
-    return Ok found
-  found = normalise_at member text
-  NORMALISED.with (cell -> cell.borrow_mut!.push (key, text.to_string!, found.clone!))
-  Ok found
+  | hit is Some found = Ok found
+  | _                 =
+    found = normalise_at member text
+    NORMALISED.with (cell -> cell.borrow_mut!.push (key, text.to_string!, found.clone!))
+    Ok found
 
 rust """
   thread_local! {{
@@ -140,28 +140,31 @@ module name.
 ```voltaic
 same_file : &Path -> &Path -> bool
 same_file left right =
-  | left == right =
-    return true
-  Ok a = left.canonicalize! else return false
-  Ok b = right.canonicalize! else return false
-  a == b
+  | left == right = true
+  | _             =
+    | left.canonicalize! is Ok a =
+      | right.canonicalize! is Ok b = a == b
+      | _                           = false
+    | _                          = false
 
 unit_of : &Path -> Vec PathBuf
 unit_of path =
   alone = vec $ path.to_path_buf!
-  Some dir = path.parent! else return alone
-  | not dir.file_name!.is_some_and (n -> n == "vlt") =
-    return alone
-  Ok entries = std.fs.read_dir dir else return alone
-  found : Vec PathBuf = Vec.new!
-  mut it = entries.flatten!
-  loop
-    Some entry = it.next () else break
-    member = entry.path!
-    | member.is_file! and (member.extension!.is_some_and (x -> x == "vlt") or crate.literate.is_literate (&member)) = found.push member
-  found.sort!
-  | not found.iter!.any (m -> same_file m path) = found.push path.to_path_buf!
-  found
+  | path.parent! is Some dir =
+    | not dir.file_name!.is_some_and (n -> n == "vlt") = alone
+    | _                                                =
+      | std.fs.read_dir dir is Ok entries =
+        found : Vec PathBuf = Vec.new!
+        it = entries.flatten!
+        loop
+          Some entry = it.next! else break
+          member = entry.path!
+          | member.is_file! and (member.extension!.is_some_and (x -> x == "vlt") or crate.literate.is_literate (&member)) = found.push member
+        found.sort!
+        | not found.iter!.any (m -> same_file m path) = found.push path.to_path_buf!
+        found
+      | _                                 = alone
+  | _                        = alone
 
 module_of : &Path -> String
 module_of path =
@@ -207,9 +210,9 @@ definitions_of program =
   imports = imported $ &program.items
   out : Vec Normalised = Vec.new!
   holder : Option String = None
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | holder_of item is Some named =
       holder = Some named
 
@@ -238,9 +241,9 @@ definition_spans text =
   program = (voltaic_parser.parse_source text).map_err (e -> format "{e | ?}")
   out : Vec (String, Span) = Vec.new!
   holder : Option String = None
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | holder_of item is Some named =
       holder = Some named
 
@@ -250,15 +253,15 @@ definition_spans text =
   Ok out
 
 unique_among : &[String] -> String -> String
-unique_among taken name =
-  | not taken.contains (&name) =
-    return name
-  nth = 2
-  loop
-    candidate = format "{name} #{nth}"
-    | not taken.contains (&candidate) =
-      return candidate
-    nth += 1
+unique_among taken name = 'done
+  | not taken.contains (&name) = name
+  | _                          =
+    nth = 2
+    loop
+      candidate = format "{name} #{nth}"
+      | not taken.contains (&candidate) =
+        break 'done candidate
+      nth += 1
 ```
 
 How a definition is named: a member by its owner and its own name, a repeated name with
@@ -267,15 +270,15 @@ the ones whose hashes an interface file publishes.
 
 ```voltaic
 unique_name : &[Normalised] -> String -> String
-unique_name taken name =
-  | not taken.iter!.any (n -> n.name == name) =
-    return name
-  nth = 2
-  loop
-    candidate = format "{name} #{nth}"
-    | not taken.iter!.any (n -> n.name == candidate) =
-      return candidate
-    nth += 1
+unique_name taken name = 'done
+  | not taken.iter!.any (n -> n.name == name) = name
+  | _                                         =
+    nth = 2
+    loop
+      candidate = format "{name} #{nth}"
+      | not taken.iter!.any (n -> n.name == candidate) =
+        break 'done candidate
+      nth += 1
 
 holder_of : &Item -> Option String
 holder_of (Item.Data d) = Some $ d.name.text.clone!
@@ -310,9 +313,9 @@ pub(crate) published_names : &Program -> Vec String
 published_names program =
   found : Vec String     = Vec.new!
   holder : Option String = None
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | holder_of item is Some named =
       holder = Some named
 
@@ -334,9 +337,10 @@ owned _ name           = name.to_string!
 
 member_name : &Item -> Option String
 member_name item =
-  Item.Fn f = item else return None
-  | f.owner.is_some! or f.member = Some $ f.name.text.clone!
-  | _                            = None
+  | item is Item.Fn f =
+    | f.owner.is_some! or f.member = Some $ f.name.text.clone!
+    | _                            = None
+  | _                 = None
 ```
 
 `walk_item` applies the alpha walk to each kind of item.
@@ -357,9 +361,9 @@ walk_item scope item =
 
 walk_members : &mut Scope -> &mut [ClassMember] -> ()
 walk_members scope members =
-  mut it = members.iter_mut!
+  it = members.iter_mut!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f                          = walk_fn scope f
     | member is ClassMember.AssocConst { value = Some v, .. } = walk_expr scope v
     | _                                                       = ()
@@ -371,9 +375,9 @@ walk_members scope members =
 imported : &[Item] -> BTreeMap String String
 imported items =
   mut found : BTreeMap String String = BTreeMap.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl = import_names decl $ found
   found
 
@@ -382,35 +386,38 @@ import_names decl found =
   path = decl.path.trim!
   | &decl.alias is Some alias =
     found.insert alias.text.clone! path.to_string!
-    return ()
-  prefix =
-    | path.find '{' is Some open = (path[0..open].trim_end_matches "::").to_string!
-    | _                          = String.new!
-  inner =
-    | path.find '{' is Some open = (path[open + 1..path.len!].trim_end_matches '}').to_string!
-    | _                          = path.to_string!
-  | inner.contains '{' =
-    return ()
-  mut it = inner.split ','
-  loop
-    Some raw = it.next () else break
-    piece = raw.trim!
-    | piece.is_empty! or piece.ends_with '*' = ()
-    | _                                      =
-      split = piece.split_once " as "
-      named =
-        | split is Some pair = pair.0.trim!
-        | _                  = piece
-      | prefix.is_empty! and named == "self" = ()
-      | _                                    =
-        full =
-          | prefix.is_empty! = named.to_string!
-          | named == "self"  = prefix.clone!
-          | _                = format "{prefix}::{named}"
-        short =
-          | split is Some pair = pair.1.trim!.to_string!
-          | _                  = ((full.rsplit "::").next!.unwrap_or "").to_string!
-        | short != "_" and not short.is_empty! = found.insert short full
+    ()
+  | _                         =
+    prefix =
+      | path.find '{' is Some open = (path[0..open].trim_end_matches "::").to_string!
+      | _                          = String.new!
+    inner =
+      | path.find '{' is Some open = (path[open + 1..path.len!].trim_end_matches '}').to_string!
+      | _                          = path.to_string!
+    | inner.contains '{' = ()
+    | _                  =
+      it = inner.split ','
+      loop
+        Some raw = it.next! else break
+        piece = raw.trim!
+        | piece.is_empty! or piece.ends_with '*' = ()
+        | _                                      =
+          split = piece.split_once " as "
+          named =
+            | split is Some pair = pair.0.trim!
+            | _                  = piece
+          | prefix.is_empty! and named == "self" = ()
+          | _                                    =
+            full =
+              | prefix.is_empty! = named.to_string!
+              | named == "self"  = prefix.clone!
+              | _                = format "{prefix}::{named}"
+            short =
+              | split is Some pair = pair.1.trim!.to_string!
+              | _                  = ((full.rsplit "::").next!.unwrap_or "").to_string!
+            | short != "_" and not short.is_empty! = found.insert short full
+      ()
+    ()
 ```
 
 The text clean-ups. `blank_comments` overwrites comments with spaces before parsing.
@@ -420,23 +427,25 @@ fields at their defaults.
 ```voltaic
 blank_comments : &str -> String
 blank_comments source =
-  Ok tokens = voltaic_lexer.lex source else return source.to_string!
-  mut bytes = source.as_bytes!.to_vec!
-  mut it = tokens.iter!
-  loop
-    Some token = it.next () else break
-    mut it1 = token.leading.iter!.chain token.trailing.iter!
+  | voltaic_lexer.lex source is Ok tokens =
+    bytes = source.as_bytes!.to_vec!
+    it = tokens.iter!
     loop
-      Some trivium = it1.next () else break
-      | is_comment $ &trivium.kind = blank (&mut bytes) trivium.span
-  Ok blanked = String.from_utf8 bytes else return source.to_string!
-  out = String.new!
-  mut it = (source.split_inclusive '\n').zip (blanked.split_inclusive '\n')
-  loop
-    Some pair = it.next () else break
-    | pair.1.trim!.is_empty! and not pair.0.trim!.is_empty! = ()
-    | _                                                     = out.push_str pair.1
-  out
+      Some token = it.next! else break
+      it1 = token.leading.iter!.chain token.trailing.iter!
+      loop
+        Some trivium = it1.next! else break
+        | is_comment $ &trivium.kind = blank (&mut bytes) trivium.span
+    | String.from_utf8 bytes is Ok blanked =
+      out = String.new!
+      it2 = (source.split_inclusive '\n').zip (blanked.split_inclusive '\n')
+      loop
+        Some pair = it2.next! else break
+        | pair.1.trim!.is_empty! and not pair.0.trim!.is_empty! = ()
+        | _                                                     = out.push_str pair.1
+      out
+    | _                                    = source.to_string!
+  | _                                     = source.to_string!
 
 is_comment : &TriviaKind -> bool
 is_comment (TriviaKind.LineComment or TriviaKind.DocComment or TriviaKind.InnerDocComment or TriviaKind.FencedComment) = true
@@ -494,16 +503,16 @@ default_field chars start =
     | not (at < chars.len! and (chars[at].is_ascii_lowercase! or chars[at].is_ascii_digit! or chars[at] == '_')) =
       break
     at += 1
-  | at == start or not (at + 1 < chars.len! and chars[at] == ':' and chars[at + 1] == ' ') =
-    return None
-  at += 2
-  rest : String = chars[at..chars.len!.min (at + 5)].iter!.collect!
-  value         = DEFAULTS.iter!.find (d -> rest.starts_with (*d))
-  end           = at + value.len!
-  closes        = end < chars.len! and chars[end] == ','
-  ends          = end + 1 < chars.len! and chars[end] == ' ' and chars[end + 1] == '}'
-  | closes or ends = Some end
-  | _              = None
+  | at == start or not (at + 1 < chars.len! and chars[at] == ':' and chars[at + 1] == ' ') = None
+  | _                                                                                      =
+    at += 2
+    rest : String = chars[at..chars.len!.min (at + 5)].iter!.collect!
+    value         = DEFAULTS.iter!.find (d -> rest.starts_with (*d))
+    end           = at + value.len!
+    closes        = end < chars.len! and chars[end] == ','
+    ends          = end + 1 < chars.len! and chars[end] == ' ' and chars[end + 1] == '}'
+    | closes or ends = Some end
+    | _              = None
 
 BLANK_KIND : &str = "kind: BlankLines, text: "
 TRIVIUM_OPEN : usize = 9
@@ -561,12 +570,12 @@ scrubbed shown =
   out
 
 quoted : &[char] -> usize -> char -> &mut String -> usize
-quoted chars start close out =
+quoted chars start close out = 'done
   out.push chars[start]
   at = start + 1
   loop
     | not (at < chars.len!) =
-      return at
+      break 'done at
     c = chars[at]
     out.push c
     at += 1
@@ -575,29 +584,28 @@ quoted chars start close out =
       at += 1
       ()
     | c == close                    =
-      return at
+      break 'done at
 
 span_at : &[char] -> usize -> Option usize
 span_at chars start =
-  mut at = start + 1
-  first  = digits chars at
-  | first == at =
-    return None
-  at := first
-  | not (at + 1 < chars.len! and chars[at] == ',' and chars[at + 1] == ' ') =
-    return None
-  at += 2
-  second = digits chars at
-  | second == at or not (second < chars.len! and chars[second] == ')') =
-    return None
-  Some $ second + 1
+  at    = start + 1
+  first = digits chars at
+  | first == at = None
+  | _           =
+    at = first
+    | not (at + 1 < chars.len! and chars[at] == ',' and chars[at + 1] == ' ') = None
+    | _                                                                       =
+      at += 2
+      second = digits chars at
+      | second == at or not (second < chars.len! and chars[second] == ')') = None
+      | _                                                                  = Some $ second + 1
 
 digits : &[char] -> usize -> usize
-digits chars start =
+digits chars start = 'done
   at = start
   loop
     | not (at < chars.len! and chars[at].is_ascii_digit!) =
-      return at
+      break 'done at
     at += 1
 ```
 
@@ -611,21 +619,21 @@ what it refers to outside the group.
 hashed : &[Unit] -> Vec (Vec DefinitionHash)
 hashed units =
   nodes : Vec (usize, usize) = Vec.new!
-  mut it = units.iter!.enumerate!
+  it = units.iter!.enumerate!
   loop
-    Some pair = it.next () else break
-    mut it1 = 0..pair.1.definitions.len!
+    Some pair = it.next! else break
+    it1 = 0..pair.1.definitions.len!
     loop
-      Some at = it1.next () else break
+      Some at = it1.next! else break
       nodes.push (pair.0, at)
   index = index_of units $ nodes.as_slice!
   edges = (nodes.iter!.map (n -> edges_of units index $ *n)).collect! : Vec (Vec usize)
   reach = ((0..nodes.len!).map (n -> reachable edges.as_slice! n)).collect! : Vec (Vec bool)
   mut done : Vec (Option String) = ((0..nodes.len!).map (_ -> None)).collect!
   mut out : Vec (Vec DefinitionHash) = ((0..units.len!).map (_ -> Vec.new!)).collect!
-  mut it = nodes.iter!.enumerate!
+  it = nodes.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     hash = hash_of units nodes.as_slice! edges.as_slice! reach.as_slice! done pair.0
     out[pair.1.0].push (DefinitionHash name: units[pair.1.0].definitions[pair.1.1].name.clone! hash: hash)
   out
@@ -642,9 +650,9 @@ data Index
 index_of : &[Unit] -> &[(usize, usize)] -> Index
 index_of units nodes =
   mut index = Index.default!
-  mut it = nodes.iter!.enumerate!
+  it = nodes.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     named = (definition_at units $ *pair.1).name.clone!
     home  = units[pair.1.0].home.clone!
     index.qualified.insert (format "{home}::{named}") pair.0
@@ -656,15 +664,15 @@ edges_of : &[Unit] -> &Index -> (usize, usize) -> Vec usize
 edges_of units index node =
   own   = definition_at units node
   found = Vec.new!
-  mut it = own.refers.iter!
+  it = own.refers.iter!
   loop
-    Some written = it.next () else break
+    Some written = it.next! else break
     bare = (written.strip_prefix "self::").unwrap_or written.as_str!
     | index.local.get (&(node.0, bare.to_string!)) is Some at = found.push (*at)
     | index.qualified.get written is Some at                  = found.push (*at)
-  mut it = own.methods.iter!
+  it = own.methods.iter!
   loop
-    Some called = it.next () else break
+    Some called = it.next! else break
     | index.members.get called is Some all = found.extend (all.iter!.copied!)
   found.sort!
   found.dedup!
@@ -676,9 +684,9 @@ reachable edges start =
   pending         = vec start
   loop
     Some at = pending.pop! else break
-    mut it = edges[at].iter!
+    it = edges[at].iter!
     loop
-      Some next = it.next () else break
+      Some next = it.next! else break
       | not seen[*next] =
         seen[*next] = true
         pending.push (*next)
@@ -686,49 +694,49 @@ reachable edges start =
 
 hash_of : &[Unit] -> &[(usize, usize)] -> &[Vec usize] -> &[Vec bool] -> &mut Vec (Option String) -> usize -> String
 hash_of units nodes edges reach done at =
-  | &done[at] is Some known =
-    return known.clone!
-  group = ((0..nodes.len!).filter (n -> *n == at or reach[at][*n] and reach[*n][at])).collect! : Vec usize
-  group.sort_by_key (n -> (definition_at units nodes[*n]).name.clone!)
-  hasher = blake3.Hasher.new!
-  field (&mut hasher) HASH_TAG
-  mut it = group.iter!
-  loop
-    Some member = it.next () else break
-    own = definition_at units nodes[*member]
-    field (&mut hasher) $ own.name.as_str!
-    field (&mut hasher) $ own.text.as_str!
-    mut outside : Vec (String, String) = Vec.new!
-    mut it1 = edges[*member].iter!
+  | &done[at] is Some known = known.clone!
+  | _                       =
+    group = ((0..nodes.len!).filter (n -> *n == at or reach[at][*n] and reach[*n][at])).collect! : Vec usize
+    group.sort_by_key (n -> (definition_at units nodes[*n]).name.clone!)
+    hasher = blake3.Hasher.new!
+    field (&mut hasher) HASH_TAG
+    it = group.iter!
     loop
-      Some dep = it1.next () else break
-      | group.contains dep = ()
-      | _                  =
-        dep_hash = hash_of units nodes edges reach done $ *dep
-        outside.push ((definition_at units nodes[*dep]).name.clone!, dep_hash)
-    outside.sort!
-    outside.dedup!
-    mut it1 = outside.iter!
+      Some member = it.next! else break
+      own = definition_at units nodes[*member]
+      field (&mut hasher) $ own.name.as_str!
+      field (&mut hasher) $ own.text.as_str!
+      mut outside : Vec (String, String) = Vec.new!
+      it1 = edges[*member].iter!
+      loop
+        Some dep = it1.next! else break
+        | group.contains dep = ()
+        | _                  =
+          dep_hash = hash_of units nodes edges reach done $ *dep
+          outside.push ((definition_at units nodes[*dep]).name.clone!, dep_hash)
+      outside.sort!
+      outside.dedup!
+      it1 = outside.iter!
+      loop
+        Some pair = it1.next! else break
+        field (&mut hasher) $ pair.0.as_str!
+        field (&mut hasher) $ pair.1.as_str!
+    digest = hasher.finalize!
+    it = group.iter!
     loop
-      Some pair = it1.next () else break
-      field (&mut hasher) $ pair.0.as_str!
-      field (&mut hasher) $ pair.1.as_str!
-  digest = hasher.finalize!
-  mut it = group.iter!
-  loop
-    Some member = it.next () else break
-    named = (definition_at units nodes[*member]).name.clone!
-    shown =
-      | group.len! == 1 = format "{HASH_TAG}:{digest}"
-      | _               =
-        mut single = blake3.Hasher.new!
-        field (&mut single) HASH_TAG
-        single.update digest.as_bytes!
-        field (&mut single) $ named.as_str!
-        finished = single.finalize!
-        format "{HASH_TAG}:{finished}"
-    done[*member] = Some shown
-  done[at].clone!.unwrap_or_default!
+      Some member = it.next! else break
+      named = (definition_at units nodes[*member]).name.clone!
+      shown =
+        | group.len! == 1 = format "{HASH_TAG}:{digest}"
+        | _               =
+          mut single = blake3.Hasher.new!
+          field (&mut single) HASH_TAG
+          single.update digest.as_bytes!
+          field (&mut single) $ named.as_str!
+          finished = single.finalize!
+          format "{HASH_TAG}:{finished}"
+      done[*member] = Some shown
+    done[at].clone!.unwrap_or_default!
 ```
 
 `field` feeds one length-prefixed string to the hasher.

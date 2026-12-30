@@ -65,18 +65,18 @@ that can hold an expression.
 ```voltaic
 pub rewrite_program : &mut Program -> Pass -> ()
 rewrite_program program step =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     rewrite_item item step
 
 pub rewrite_item : &mut Item -> Pass -> ()
 rewrite_item item step =
   | item is Item.Fn f           = rewrite_fn f step
   | item is Item.Instance block =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = rewrite_fn f step
     ()
   | item is Item.Test t         = rewrite_block (&mut t.body) step
@@ -85,28 +85,28 @@ rewrite_item item step =
 
 pub rewrite_fn : &mut FnDecl -> Pass -> ()
 rewrite_fn f step =
-  mut it = f.clauses.iter_mut!
+  it = f.clauses.iter_mut!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &mut clause.body is ClauseBody.Plain block  = rewrite_block block step
     | &mut clause.body is ClauseBody.Guarded rows =
-      mut it1 = rows.iter_mut!
+      it1 = rows.iter_mut!
       loop
-        Some row = it1.next () else break
+        Some row = it1.next! else break
         rewrite_guard row step
       ()
-    mut it1 = clause.wheres.iter_mut!
+    it1 = clause.wheres.iter_mut!
     loop
-      Some stmt = it1.next () else break
+      Some stmt = it1.next! else break
       rewrite_stmt stmt step
 
 pub rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
   last = block.stmts.len!
   at   = 0
-  mut it = block.stmts.iter_mut!
+  it = block.stmts.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     at += 1
     | at < last = crate.discharge.cover_source (&stmt.expr) step
     rewrite_stmt stmt step
@@ -121,9 +121,9 @@ rewrite_guard row step =
 
 pub rewrite_condition : &mut Condition -> Pass -> ()
 rewrite_condition cond step =
-  mut it = cond.operands.iter_mut!
+  it = cond.operands.iter_mut!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr e                 = rewrite_expr e step
     | operand is ConditionOperand.Pattern { source, .. } =
       crate.discharge.cover_source source step
@@ -162,10 +162,11 @@ children that have already been rewritten.
 ```voltaic
 pub rewrite_expr : &mut Expr -> Pass -> ()
 rewrite_expr e step =
-  | crate.discharge.skips e step =
-    return ()
-  descend e step
-  apply_pass e step
+  | crate.discharge.skips e step = ()
+  | _                            =
+    descend e step
+    apply_pass e step
+    ()
 ```
 
 `descend` visits the children of every expression form.
@@ -175,17 +176,17 @@ pub descend : &mut Expr -> Pass -> ()
 descend e step =
   | e is Expr.Call { callee, args, .. }                                                                                                                                                                                                                                                                                      =
     rewrite_expr callee step
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       rewrite_expr a step
     ()
   | e is Expr.Field { recv, .. }                                                                                                                                                                                                                                                                                             = rewrite_expr recv step
   | e is Expr.Dot { recv, args, .. }                                                                                                                                                                                                                                                                                         =
     rewrite_expr recv step
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       rewrite_expr a step
     ()
   | e is Expr.Index { recv, index, .. }                                                                                                                                                                                                                                                                                      =
@@ -210,46 +211,46 @@ descend e step =
   | e is Expr.Do { body, .. }                                                                                                                                                                                                                                                                                                = rewrite_block body step
   | e is Expr.Ascribe { inner, .. } or Expr.Cast { inner, .. } or Expr.ModeAscribe { inner, .. }                                                                                                                                                                                                                             = rewrite_expr inner step
   | e is Expr.StrInterp { parts, .. }                                                                                                                                                                                                                                                                                        =
-    mut it = parts.iter_mut!
+    it = parts.iter_mut!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       rewrite_part p step
     ()
   | e is Expr.Tuple { items, .. }                                                                                                                                                                                                                                                                                            =
-    mut it = items.iter_mut!
+    it = items.iter_mut!
     loop
-      Some i = it.next () else break
+      Some i = it.next! else break
       rewrite_expr i step
     ()
   | e is Expr.ArrayRepeat { value, count, .. }                                                                                                                                                                                                                                                                               =
     rewrite_expr value step
     rewrite_expr count step
   | e is Expr.BinaryBuild { fields, tail, .. }                                                                                                                                                                                                                                                                               =
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       rewrite_expr (&mut field.value) step
     | tail is Some rest = rewrite_expr rest step
     ()
   | e is Expr.Record { head, fields, base, .. }                                                                                                                                                                                                                                                                              =
     rewrite_expr head step
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some f = it.next () else break
+      Some f = it.next! else break
       rewrite_field f step
     | base is Some spread = rewrite_expr spread step
     ()
   | e is Expr.List { items, .. }                                                                                                                                                                                                                                                                                             =
-    mut it = items.iter_mut!
+    it = items.iter_mut!
     loop
-      Some i = it.next () else break
+      Some i = it.next! else break
       rewrite_expr i step
     ()
   | e is Expr.Comprehension { element, qualifiers, .. }                                                                                                                                                                                                                                                                      =
     rewrite_expr element step
-    mut it = qualifiers.iter_mut!
+    it = qualifiers.iter_mut!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       rewrite_qualifier q step
     ()
   | e is Expr.If { condition, then_block, r#otherwise, .. }                                                                                                                                                                                                                                                                  =
@@ -262,15 +263,15 @@ descend e step =
   | e is Expr.Section { section, .. }                                                                                                                                                                                                                                                                                        = rewrite_section section step
   | e is Expr.Case { scrutinee, arms, .. }                                                                                                                                                                                                                                                                                   =
     rewrite_expr scrutinee step
-    mut it = arms.iter_mut!
+    it = arms.iter_mut!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       rewrite_arm a step
     ()
   | e is Expr.Ladder { rows, .. }                                                                                                                                                                                                                                                                                            =
-    mut it = rows.iter_mut!
+    it = rows.iter_mut!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       rewrite_guard row step
     ()
   | e is Expr.Binding b                                                                                                                                                                                                                                                                                                      =
@@ -296,9 +297,9 @@ descend e step =
     | value is Some v = rewrite_expr v step
     ()
   | e is Expr.MacroCall { args, .. }                                                                                                                                                                                                                                                                                         =
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some a = it.next () else break
+      Some a = it.next! else break
       rewrite_expr a step
     ()
   | e is Expr.Path { .. } or Expr.MethodRef { .. } or Expr.StrLit { .. } or Expr.RawLit { .. } or Expr.Unit { .. } or Expr.Num { .. } or Expr.Bool { .. } or Expr.Char { .. } or Expr.SelfField { .. } or Expr.SelfType { .. } or Expr.Ident _ or Expr.Continue { .. } or Expr.RustHatch { .. } or Expr.MacroVerbatim { .. } = ()
@@ -371,9 +372,9 @@ test "the traversal reaches a numeral in every expression position"
   mut program = (voltaic_parser.parse_source source).expect "should parse"
   rewrite_program (&mut program) Pass.BlankNumbers
   shown = format "{program | ?}"
-  mut it = (&["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]).into_iter ()
+  it = (&["\"1\"", "\"2\"", "\"3\"", "\"5\"", "\"6\""]).into_iter!
   loop
-    Some digit = it.next () else break
+    Some digit = it.next! else break
     assert $ not shown.as_str!.contains (*digit)
 
 test "a numeral in a pattern is left alone, because a pass must not change what matches"

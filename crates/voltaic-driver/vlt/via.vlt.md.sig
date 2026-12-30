@@ -9,4 +9,4 @@ shape_of : &DataDecl -> String @ d shared
 refusal : Span -> String -> &str -> Unresolved @ span owned, shown owned, help shared
 walk : &mut Vec<Unresolved> -> &[(String, bool)] -> &[Item] -> () ! diverge @ found shared, wrappers shared, items shared
 check_one : &mut Vec<Unresolved> -> &[(String, bool)] -> &Item -> &Trivia -> (Vec<String>, Vec<String>) -> () @ found shared, wrappers shared, item shared, t shared, parts shared
-hash vh1:628d33e3be16e26cee2cf442e94e9b0c538ac2c2ac4c79afa3cd0674397d18db check
+hash vh1:581ccb30a2fc4be3a12159b49359b7b37ac3dd696c6f3fdecf0c5fc07ee5eccb check

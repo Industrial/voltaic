@@ -7,4 +7,4 @@ async_edits : &[String] -> Vec<(usize, Vec<Vec<String>>)> @ lines shared
 signature_head : &str -> bool @ head shared
 plain_name : &str -> bool @ name shared
 ASYNC_INFERRED : Rewrite
-hash vh1:ca6a655d6c5b0c9241cfcc426374f208ffd02aa5ab34c3c7d7060344c28c112e ASYNC_INFERRED
+hash vh1:5f7c89856202f71de18e084db71bdb059ca514d6a7fb77333b347a4fb31a80d3 ASYNC_INFERRED

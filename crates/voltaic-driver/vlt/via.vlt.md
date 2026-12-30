@@ -27,11 +27,11 @@ WRAPPER_HELP : &str = "the wrapper is built as `W(&self.0)`, so it must be a one
 
 pub(crate) check : &Program -> Vec Unresolved
 check program =
-  mut wrappers : Vec (String, bool) = Vec.new!
+  wrappers : Vec (String, bool) = Vec.new!
   gather wrappers $ program.items.as_slice!
-  mut imports = (crate.dependency.imported_paths program).into_iter ()
+  imports = (crate.dependency.imported_paths program).into_iter!
   loop
-    Some pair = imports.next () else break
+    Some pair = imports.next! else break
     | not wrappers.iter!.any (w -> w.0 == pair.1) = wrappers.push (pair.1, true)
   mut found : Vec Unresolved = Vec.new!
   walk found wrappers.as_slice! $ program.items.as_slice!
@@ -45,27 +45,27 @@ type parameter.
 ```voltaic
 gather : &mut Vec (String, bool) -> &[Item] -> ()
 gather found items =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d   = found.push (d.name.text.clone!, referable d)
     | item is Item.Module m = gather found $ m.items.as_deref!.unwrap_or_default!
     | _                     = ()
 
 single_field : &DataDecl -> Option String
 single_field d =
-  | d.constructors.len! != 1 or d.is_union =
-    return None
-  only = &d.constructors[0]
-  | only.name.text != d.name.text                                        = None
-  | &only.fields is ConstructorFields.Tuple types and types.len! == 1    = Some $ types[0].text.clone!
-  | &only.fields is ConstructorFields.Record fields and fields.len! == 1 = Some $ fields[0].ty.text.clone!
-  | _                                                                    = None
+  | d.constructors.len! != 1 or d.is_union = None
+  | _                                      =
+    only = &d.constructors[0]
+    | only.name.text != d.name.text                                        = None
+    | &only.fields is ConstructorFields.Tuple types and types.len! == 1    = Some $ types[0].text.clone!
+    | &only.fields is ConstructorFields.Record fields and fields.len! == 1 = Some $ fields[0].ty.text.clone!
+    | _                                                                    = None
 
 referable : &DataDecl -> bool
 referable d =
-  Some field = single_field d else return false
-  d.generics.len! == 1 and d.generics[0] == field
+  | single_field d is Some field = d.generics.len! == 1 and d.generics[0] == field
+  | _                            = false
 
 width : &ConstructorFields -> usize
 width (ConstructorFields.Tuple types) = types.len!
@@ -93,38 +93,40 @@ refusal span shown help = Unresolved name: help.to_string! shown: shown span: sp
 
 walk : &mut Vec Unresolved -> &[(String, bool)] -> &[Item] -> ()
 walk found wrappers items =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m = walk found wrappers $ m.items.as_deref!.unwrap_or_default!
-    mut marks = (voltaic_ast.leading item).iter!
+    marks = (voltaic_ast.leading item).iter!
     loop
-      Some t = marks.next () else break
+      Some t = marks.next! else break
       | voltaic_ast.via_derive t is Some parts = check_one found wrappers item t parts
 
 check_one : &mut Vec Unresolved -> &[(String, bool)] -> &Item -> &Trivia -> (Vec String, Vec String) -> ()
-check_one found wrappers item t parts =
+check_one found wrappers item t parts = 'done
   span = t.span
   | parts.0.is_empty! or parts.1.len! != 1 =
     found.push $ refusal span "`@derive … via` names its classes, then `via`, then one wrapper type".to_string! SPELLING_HELP
-    return ()
-  d =
-    | item is Item.Data d = d
-    | _                   =
-      found.push $ refusal span "`@derive … via` goes above a one-field `data`".to_string! FIELD_HELP
-      return ()
-  name = &d.name.text
-  | not d.generics.is_empty! or (single_field d).is_none! = found.push $ refusal span (format "`@derive … via` needs a `data` with exactly one field, and {(shape_of d)}") FIELD_HELP
-  mut classes = parts.0.iter!
-  loop
-    Some named = classes.next () else break
-    | ELIGIBLE.contains (&named.as_str!)                         = ()
-    | RETURNS_SELF.iter!.find (p -> p.0 == named) is Some method = found.push $ refusal span (format "`{named}` cannot be derived through a wrapper: `{named}::{method.1}` returns `Self`, and the wrapper's would return the wrapper, not `{name}`") SELF_HELP
-    | _                                                          = found.push $ refusal span (format "`{named}` cannot be derived through a wrapper: its methods are not known to take only `&self` and `&Self` and return no `Self`") SELF_HELP
-  wrapper = &parts.1[0]
-  short   = (wrapper.rsplit "::").next!.unwrap_or wrapper
-  | wrappers.iter!.find (w -> w.0 == short) is Some known =
-    | not known.1 = found.push $ refusal span (format "`{short}` has no reference form: it is not a one-field `data` over its own type parameter, so `{short}(&self.0)` cannot be built") WRAPPER_HELP
-  | KNOWN_WRAPPERS.contains (&short)                      = ()
-  | _                                                     = found.push $ refusal span (format "`{short}` has no known reference form: it is not declared in this file, so whether `{short}(&self.0)` can be built cannot be seen") WRAPPER_HELP
+    ()
+  | _                                      =
+    d =
+      | item is Item.Data d = d
+      | _                   =
+        found.push $ refusal span "`@derive … via` goes above a one-field `data`".to_string! FIELD_HELP
+        break 'done ()
+    name = &d.name.text
+    | not d.generics.is_empty! or (single_field d).is_none! = found.push $ refusal span (format "`@derive … via` needs a `data` with exactly one field, and {(shape_of d)}") FIELD_HELP
+    classes = parts.0.iter!
+    loop
+      Some named = classes.next! else break
+      | ELIGIBLE.contains (&named.as_str!)                         = ()
+      | RETURNS_SELF.iter!.find (p -> p.0 == named) is Some method = found.push $ refusal span (format "`{named}` cannot be derived through a wrapper: `{named}::{method.1}` returns `Self`, and the wrapper's would return the wrapper, not `{name}`") SELF_HELP
+      | _                                                          = found.push $ refusal span (format "`{named}` cannot be derived through a wrapper: its methods are not known to take only `&self` and `&Self` and return no `Self`") SELF_HELP
+    wrapper = &parts.1[0]
+    short   = (wrapper.rsplit "::").next!.unwrap_or wrapper
+    | wrappers.iter!.find (w -> w.0 == short) is Some known =
+      | not known.1 = found.push $ refusal span (format "`{short}` has no reference form: it is not a one-field `data` over its own type parameter, so `{short}(&self.0)` cannot be built") WRAPPER_HELP
+    | KNOWN_WRAPPERS.contains (&short)                      = ()
+    | _                                                     = found.push $ refusal span (format "`{short}` has no known reference form: it is not declared in this file, so whether `{short}(&self.0)` can be built cannot be seen") WRAPPER_HELP
+    ()
 ```

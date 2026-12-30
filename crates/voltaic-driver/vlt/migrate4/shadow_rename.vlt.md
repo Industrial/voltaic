@@ -64,34 +64,34 @@ inner_only _path text =
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
-  | (voltaic_parser.parse_source text).is_err! =
-    return Err (Refusal
-      line: None
-      reason: "the file does not parse, so the binders a member's fields would reach cannot be found".to_string!)
-  fields =
-    | shadow_rename (Path.new "rewrite.vlt") text is Some done = done
-    | _                                                        = (text.to_string!, Vec.new!)
-  inner   = (~inner_rename (Path.new "rewrite.vlt") $ &fields.0)?
-  renames = fields.1
-  | &inner is Some done and done.renames.iter!.any (pair -> renames.iter!.any (held -> held.0 == pair.0)) =
-    return Err (Refusal
+  | (voltaic_parser.parse_source text).is_err! = Err (Refusal
+    line: None
+    reason: "the file does not parse, so the binders a member's fields would reach cannot be found".to_string!)
+  | _                                          =
+    fields =
+      | shadow_rename (Path.new "rewrite.vlt") text is Some done = done
+      | _                                                        = (text.to_string!, Vec.new!)
+    inner   = (~inner_rename (Path.new "rewrite.vlt") $ &fields.0)?
+    renames = fields.1
+    | &inner is Some done and done.renames.iter!.any (pair -> renames.iter!.any (held -> held.0 == pair.0)) = Err (Refusal
       line: None
       reason: "a name is both a field shadow and an inner-scope shadow, and the two halves would give it two new names".to_string!)
-  | inner.is_none!                                                                                        =
-    return Ok (Rewritten text: fields.0 renames: renames dropped: Vec.new! manual: Vec.new!)
-  Some done = inner else return Ok $ Rewritten.default!
-  renames.extend done.renames
-  Ok (Rewritten text: done.text renames: renames dropped: done.dropped manual: done.manual)
+    | inner.is_none!                                                                                        = Ok (Rewritten text: fields.0 renames: renames dropped: Vec.new! manual: Vec.new!)
+    | _                                                                                                     =
+      | inner is Some done =
+        renames.extend done.renames
+        Ok (Rewritten text: done.text renames: renames dropped: done.dropped manual: done.manual)
+      | _                  = Ok $ Rewritten.default!
 
 pub(crate) shadow_rename : &Path -> &str -> Option (String, Vec (String, String))
 shadow_rename path text =
   code = crate.literate.voltaic_text path $ text.to_string!
-  Ok parsed = voltaic_parser.parse_source $ &code else return None
-  mut program = parsed
-  planned     = renames (&mut program.items) $ code.as_str!
-  | planned.0.is_empty! =
-    return None
-  Some (placed text code.as_str! $ planned.0, planned.1)
+  | (voltaic_parser.parse_source $ &code) is Ok parsed =
+    mut program = parsed
+    planned     = renames (&mut program.items) $ code.as_str!
+    | planned.0.is_empty! = None
+    | _                   = Some (placed text code.as_str! $ planned.0, planned.1)
+  | _                                                  = None
 ```
 
 `renames` walks the items as [`scope`](../scope.vlt.md)'s `field_shadows` does, keeping
@@ -117,17 +117,17 @@ renames items code =
   edits = Vec.new!
   map : Vec (String, String) = Vec.new!
   owner : Vec String = Vec.new!
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d                                       =
       owner = ((crate.scope.record_fields d).into_iter!.map (field -> field.text)).collect!
     | item is Item.Fn f and f.member and crate.scope.receives f =
       planned = member_renames f owner.as_slice! code $ map.as_slice!
       edits.extend planned.0
-      mut it1 = planned.1.into_iter ()
+      it1 = planned.1.into_iter!
       loop
-        Some pair = it1.next () else break
+        Some pair = it1.next! else break
         | not map.contains (&pair) = map.push pair
       ()
     | item is Item.Module m                                     =
@@ -151,9 +151,9 @@ member_renames f fields code chosen =
   taken.extend (chosen.iter!.map (pair -> pair.1.clone!))
   edits = Vec.new!
   map : Vec (String, String) = Vec.new!
-  mut it = sites.iter!
+  it = sites.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     offending = site.0 == "it" or fields.contains (&site.0)
     | site.2 == "field read" or site.2 == "field shorthand" or not offending or map.iter!.any (pair -> pair.0 == site.0) = ()
     | _                                                                                                                  =
@@ -162,20 +162,20 @@ member_renames f fields code chosen =
         | _                                                         = fresh_name (&site.0) $ taken.as_slice!
       taken.push fresh.clone!
       map.push (site.0.clone!, fresh.clone!)
-      mut it1 = sites.iter!
+      it1 = sites.iter!
       loop
-        Some other = it1.next () else break
+        Some other = it1.next! else break
         | other.0 != site.0 or other.2 == "field read" = ()
         | _                                            =
           edits.push (binder_edit other $ fresh.as_str!)
           | other.2 == "loop cursor" and cursor_use code other is Some at = edits.push (at, fresh.clone!)
-      mut it1 = used.iter!
+      it1 = used.iter!
       loop
-        Some mention = it1.next () else break
+        Some mention = it1.next! else break
         | mention.0 == site.0 = edits.push (mention.1, fresh.clone!)
-      mut it1 = (token_uses code (&site.0) (site.1.0, f.span.1)).into_iter ()
+      it1 = (token_uses code (&site.0) (site.1.0, f.span.1)).into_iter!
       loop
-        Some at = it1.next () else break
+        Some at = it1.next! else break
         | not edits.iter!.any (edit -> edit.0 == at) = edits.push (at, fresh.clone!)
   (edits, map)
 
@@ -194,39 +194,40 @@ cursor_use code site =
 
 token_uses : &str -> &str -> Span -> Vec Span
 token_uses code name within =
-  Ok tokens = voltaic_lexer.lex code else return Vec.new!
-  found          = Vec.new!
-  braces : usize = 0
-  at             = 0
-  loop
-    Some t = tokens.get at else break
-    at += 1
-    | t.kind == TokenKind.LBrace =
-      braces += 1
-    | t.kind == TokenKind.RBrace =
-      braces = braces.saturating_sub 1
+  | voltaic_lexer.lex code is Ok tokens =
+    found          = Vec.new!
+    braces : usize = 0
+    at             = 0
+    loop
+      Some t = tokens.get at else break
+      at += 1
+      | t.kind == TokenKind.LBrace =
+        braces += 1
+      | t.kind == TokenKind.RBrace =
+        braces = braces.saturating_sub 1
 
-    | &t.kind is TokenKind.Ident text =
-      | text != name or t.span.0 < within.0 or t.span.1 > within.1 = ()
-      | _                                                          =
-        stepped  = at > 1 and (tokens[at - 2].kind == TokenKind.Dot or tokens[at - 2].kind == TokenKind.ColonColon or tokens[at - 2].kind == TokenKind.At)
-        labelled = braces > 0 and (tokens.get at).is_some_and (n -> n.kind == TokenKind.Eq)
-        | not stepped and not labelled = found.push t.span
-  found
+      | &t.kind is TokenKind.Ident text =
+        | text != name or t.span.0 < within.0 or t.span.1 > within.1 = ()
+        | _                                                          =
+          stepped  = at > 1 and (tokens[at - 2].kind == TokenKind.Dot or tokens[at - 2].kind == TokenKind.ColonColon or tokens[at - 2].kind == TokenKind.At)
+          labelled = braces > 0 and (tokens.get at).is_some_and (n -> n.kind == TokenKind.Eq)
+          | not stepped and not labelled = found.push t.span
+    found
+  | _                                   = Vec.new!
 
 fresh_name : &str -> &[String] -> String
-fresh_name name taken =
+fresh_name name taken = 'done
   base =
     | name == "it" = "each".to_string!
     | _            = format "{name}_local"
-  | not taken.contains (&base) =
-    return base
-  n = 2
-  loop
-    numbered = format "{base}{n}"
-    | not taken.contains (&numbered) =
-      return numbered
-    n += 1
+  | not taken.contains (&base) = base
+  | _                          =
+    n = 2
+    loop
+      numbered = format "{base}{n}"
+      | not taken.contains (&numbered) =
+        break 'done numbered
+      n += 1
 ```
 
 ## The inner-shadow half
@@ -247,57 +248,62 @@ refused at that line and left to its author.
 pub(crate) inner_rename : &Path -> &str -> Result (Option Rewritten) Refusal
 inner_rename path text =
   code = crate.literate.voltaic_text path $ text.to_string!
-  Ok parsed = voltaic_parser.parse_source $ &code else return Ok None
-  program = parsed
-  walk    = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
-  | walk.found.is_empty! =
-    return Ok None
-  starts = line_starts $ &code
-  | walk.found.iter!.find (shadow -> shadow.nested) is Some deep =
-    return Err (Refusal
-      line: Some $ line_of starts.as_slice! deep.binder.0 + 1
-      reason: format "manual: `{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)")
-  taken : Vec String = Vec.new!
-  | voltaic_lexer.lex (&code) is Ok tokens =
-    mut it = tokens.iter!
-    loop
-      Some t = it.next () else break
-      | &t.kind is TokenKind.Ident name and not taken.contains name = taken.push name.clone!
-    ()
-  map : Vec (String, String) = Vec.new!
-  edits : Vec (Span, String) = Vec.new!
-  mut it = walk.found.iter!
-  loop
-    Some shadow = it.next () else break
-    fresh =
-      | map.iter!.find (pair -> pair.0 == shadow.name) is Some pair = pair.1.clone!
-      | _                                                           =
-        chosen = inner_name (&shadow.name) $ taken.as_slice!
-        taken.push chosen.clone!
-        map.push (shadow.name.clone!, chosen.clone!)
-        chosen
-    edits.push (shadow.binder, fresh.clone!)
-    mut it1 = shadow.uses.iter!
-    loop
-      Some at = it1.next () else break
-      edits.push (*at, fresh.clone!)
-    mut it1 = shadow.shorthand.iter!
-    loop
-      Some at = it1.next () else break
-      edits.push (*at, format "{shadow.name} = {fresh}")
-  Ok $ Some (Rewritten text: (placed text code.as_str! edits) renames: map dropped: Vec.new! manual: Vec.new!)
+  | (voltaic_parser.parse_source $ &code) is Ok parsed =
+    program = parsed
+    walk    = crate.scope.scopes_of (&mut program) crate.scope.Reading.Shadows
+    | walk.found.is_empty! = Ok None
+    | _                    =
+      starts = line_starts $ &code
+      | walk.found.iter!.find (shadow -> shadow.nested) is Some deep = Err (Refusal
+        line: Some $ line_of starts.as_slice! deep.binder.0 + 1
+        reason: format "manual: `{deep.name}` is rebound in an inner block inside another inner block that already rebinds it, so one new name cannot keep both: rename one of them by hand (#511)")
+      | _                                                            =
+        taken : Vec String = Vec.new!
+        | voltaic_lexer.lex (&code) is Ok tokens =
+          it = tokens.iter!
+          loop
+            Some t = it.next! else break
+            | &t.kind is TokenKind.Ident name and not taken.contains name = taken.push name.clone!
+          ()
+        map : Vec (String, String) = Vec.new!
+        edits : Vec (Span, String) = Vec.new!
+        it = walk.found.iter!
+        loop
+          Some shadow = it.next! else break
+          fresh =
+            | map.iter!.find (pair -> pair.0 == shadow.name) is Some pair = pair.1.clone!
+            | _                                                           =
+              chosen = inner_name (&shadow.name) $ taken.as_slice!
+              taken.push chosen.clone!
+              map.push (shadow.name.clone!, chosen.clone!)
+              chosen
+          edits.push (shadow.binder, fresh.clone!)
+          it1 = shadow.uses.iter!
+          loop
+            Some at = it1.next! else break
+            edits.push (*at, fresh.clone!)
+          it1 = shadow.shorthand.iter!
+          loop
+            Some at = it1.next! else break
+            edits.push (*at, format "{shadow.name} = {fresh}")
+        Ok $ Some (Rewritten
+          text: placed text code.as_str! edits
+          renames: map
+          dropped: Vec.new!
+          manual: Vec.new!)
+  | _                                                  = Ok None
 
 inner_name : &str -> &[String] -> String
-inner_name name taken =
+inner_name name taken = 'done
   base = format "{name}_inner"
-  | not taken.contains (&base) =
-    return base
-  n = 2
-  loop
-    numbered = format "{base}{n}"
-    | not taken.contains (&numbered) =
-      return numbered
-    n += 1
+  | not taken.contains (&base) = base
+  | _                          =
+    n = 2
+    loop
+      numbered = format "{base}{n}"
+      | not taken.contains (&numbered) =
+        break 'done numbered
+      n += 1
 ```
 
 `placed` applies the edits to the original text, latest first so no edit moves another.
@@ -313,9 +319,9 @@ placed text code edits =
   from = line_starts code
   into = line_starts text
   out  = text.to_string!
-  mut it = sorted.into_iter ()
+  it = sorted.into_iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     at     = line_of from.as_slice! edit.0.0
     column = edit.0.0 - from[at]
     start  = into[at] + column
@@ -325,9 +331,9 @@ placed text code edits =
 line_starts : &str -> Vec usize
 line_starts text =
   starts = vec 0
-  mut it = text.match_indices '\n'
+  it = text.match_indices '\n'
   loop
-    Some found = it.next () else break
+    Some found = it.next! else break
     starts.push (found.0 + 1)
   starts
 

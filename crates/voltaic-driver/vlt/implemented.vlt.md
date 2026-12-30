@@ -15,21 +15,21 @@ pub STANDARD : &[&str] = &["std", "core", "alloc"]
 
 pub through : Vec (Span, Vec (Option String)) -> &Program -> &[(String, String)] -> &[(String, String)] -> Vec (Span, Vec (Option String))
 through sites program implements declared =
-  | implements.is_empty! or declared.is_empty! =
-    return sites
-  imports = crate.dependency.imported_paths program
-  found   = Vec.new!
-  mut it = sites.into_iter ()
-  loop
-    Some site = it.next () else break
-    mut slots : Vec (Option String) = Vec.new!
-    mut it1 = site.1.into_iter ()
+  | implements.is_empty! or declared.is_empty! = sites
+  | _                                          =
+    imports = crate.dependency.imported_paths program
+    found   = Vec.new!
+    it = sites.into_iter!
     loop
-      Some slot = it1.next () else break
-      | slot is Some constructor = slots.push (Some $ behind (&constructor) program implements declared $ imports.as_slice!)
-      | _                        = slots.push None
-    found.push (site.0, slots)
-  found
+      Some site = it.next! else break
+      mut slots : Vec (Option String) = Vec.new!
+      it1 = site.1.into_iter!
+      loop
+        Some slot = it1.next! else break
+        | slot is Some constructor = slots.push (Some $ behind (&constructor) program implements declared $ imports.as_slice!)
+        | _                        = slots.push None
+      found.push (site.0, slots)
+    found
 ```
 
 `behind` returns the constructor unchanged when an instance is declared for it.
@@ -39,15 +39,15 @@ as implementing, and returns the target when there is exactly one.
 ```voltaic
 pub behind : &str -> &Program -> &[(String, String)] -> &[(String, String)] -> &[(String, String)] -> String
 behind constructor program implements declared imports =
-  | declared.iter!.any (d -> d.1 == constructor) =
-    return constructor.to_string!
-  found : Vec (&str) = Vec.new!
-  mut it = declared.iter!
-  loop
-    Some d = it.next () else break
-    | not found.contains (&d.1.as_str!) and implements.iter!.any (row -> row.0 == constructor and names (&row.1) (&d.1) program imports) = found.push d.1.as_str!
-  | found.len! == 1 = found[0].to_string!
-  | _               = constructor.to_string!
+  | declared.iter!.any (d -> d.1 == constructor) = constructor.to_string!
+  | _                                            =
+    found : Vec (&str) = Vec.new!
+    it = declared.iter!
+    loop
+      Some d = it.next! else break
+      | not found.contains (&d.1.as_str!) and implements.iter!.any (row -> row.0 == constructor and names (&row.1) (&d.1) program imports) = found.push d.1.as_str!
+    | found.len! == 1 = found[0].to_string!
+    | _               = constructor.to_string!
 ```
 
 `names` decides whether a recorded trait path and a declared target are the same,
@@ -57,9 +57,8 @@ through the program's imports. `same` compares two paths by family, treating `st
 ```voltaic
 names : &str -> &str -> &Program -> &[(String, String)] -> bool
 names path name program imports =
-  | imports.iter!.find (pair -> pair.1 == name) is Some pair =
-    return same (&pair.0) path
-  STANDARD.contains (&head_of path) and last_of path == name and not declares program name
+  | imports.iter!.find (pair -> pair.1 == name) is Some pair = same (&pair.0) path
+  | _                                                        = STANDARD.contains (&head_of path) and last_of path == name and not declares program name
 
 pub same : &str -> &str -> bool
 same left right = family_of left == family_of right and last_of left == last_of right

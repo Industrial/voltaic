@@ -22,28 +22,28 @@ import crate.skip.Skip
 
 pub check : &Path -> &str -> Result CheckOutcome String
 check path source =
-  checked = (check_skipping path source Skip.from_env!)?
+  checked = check_skipping path source Skip.from_env!
   Ok checked.0
 
 pub check_skipping : &Path -> &str -> Skip -> Result (CheckOutcome, bool) String
 check_skipping path source skip =
   pass = provisional path source
-  | pass.is_final! =
-    return Ok (CheckOutcome diagnostics: pass.diagnostics failed: pass.failed, false)
-  diagnostics = pass.diagnostics.clone!
-  key =
-    | skip == Skip.Never = None
-    | _                  = pass.skip_key false
-  hit = key.as_deref!.is_some_and (k -> crate.skip.is_recorded path k)
-  | hit and skip == Skip.Allowed =
-    return Ok (CheckOutcome diagnostics: diagnostics failed: false, true)
-  started     = (RustcPass.start pass)?
-  mut running = started.with_key key
-  verdict     = running.wait!
-  | hit and (verdict.failed or not verdict.diagnostics.is_empty!) =
-    return Err $ format "internal error: rustc was skipped for {(path.display!)} on a key it disagrees with; the key covers the Rust's token stream, the compiler, `rustc --version --verbose`, rustc's arguments and {(crate.skip.SKIP_ENVIRONMENT.join ", ")}"
-  diagnostics.extend verdict.diagnostics
-  Ok (CheckOutcome diagnostics: diagnostics failed: verdict.failed, false)
+  | pass.is_final! = Ok (CheckOutcome diagnostics: pass.diagnostics failed: pass.failed, false)
+  | _              =
+    diagnostics = pass.diagnostics.clone!
+    key =
+      | skip == Skip.Never = None
+      | _                  = pass.skip_key false
+    hit = key.as_deref!.is_some_and (k -> crate.skip.is_recorded path k)
+    | hit and skip == Skip.Allowed = Ok (CheckOutcome diagnostics: diagnostics failed: false, true)
+    | _                            =
+      started     = (RustcPass.start pass)?
+      mut running = started.with_key key
+      verdict     = running.wait!
+      | hit and (verdict.failed or not verdict.diagnostics.is_empty!) = Err $ format "internal error: rustc was skipped for {(path.display!)} on a key it disagrees with; the key covers the Rust's token stream, the compiler, `rustc --version --verbose`, rustc's arguments and {(crate.skip.SKIP_ENVIRONMENT.join ", ")}"
+      | _                                                             =
+        diagnostics.extend verdict.diagnostics
+        Ok (CheckOutcome diagnostics: diagnostics failed: verdict.failed, false)
 ```
 
 `provisional` is the first verdict. A parse failure or any refusal from
@@ -52,19 +52,19 @@ returns the lint warnings and a `Ready` holding the emitted Rust and its source 
 
 ```voltaic
 pub provisional : &Path -> &str -> Provisional
-provisional path source =
+provisional path source = 'done
   vlt_path = path.display!.to_string!
   program =
     | crate.edition.parse_at path source is Ok parsed   = parsed
     | crate.edition.parse_at path source is Err failure =
-      return Provisional
+      break 'done Provisional
         diagnostics: diagnose path source $ &failure
         failed: true
         ready: None
 
   analysis = crate.annotate.analyse_at (&mut program) path
   | not analysis.open.is_empty! =
-    return Provisional
+    break 'done Provisional
       diagnostics: crate.annotate.refusals path source analysis.open.as_slice!
       failed: true
       ready: None
@@ -169,7 +169,7 @@ pub data RustcPass
 
   pub with_key : Self -> Option String -> Self
   with_key wanted =
-    mut keyed = it
+    keyed = it
     keyed.key = wanted
     keyed
 
@@ -183,26 +183,26 @@ pub data RustcPass
   verdict_of succeeded =
     stderr = (std.fs.read_to_string $ dir.path!.join "stderr").unwrap_or_default!
     messages : Vec RustcMessage = (stderr.lines!.filter_map RustcMessage.parse).collect!
-    | project.as_deref! is Some root  =
-      return ~cargo_verdict (&ready) root messages.as_slice! (&stderr) succeeded
+    | project.as_deref! is Some root  = ~cargo_verdict (&ready) root messages.as_slice! (&stderr) succeeded
     | messages.is_empty! and not succeeded =
       trimmed = stderr.trim_end!
-      return Err $ format "error: rustc failed:\n{trimmed}"
-    failed = messages.iter!.any RustcMessage.is_error
-    diagnostics : Vec Diagnostic = (messages.iter!.map (m -> crate.mode_help.mode_help (&ready.program) (crate.typestate.state_help (&ready.program) (remap m (&ready.map) (&ready.path) (&ready.source) (&vrs) (&ready.r#rust))))).collect!
-    Ok (CheckOutcome diagnostics: diagnostics failed: failed)
+      Err $ format "error: rustc failed:\n{trimmed}"
+    | _                                    =
+      failed = messages.iter!.any RustcMessage.is_error
+      diagnostics : Vec Diagnostic = (messages.iter!.map (m -> crate.mode_help.mode_help (&ready.program) (crate.typestate.state_help (&ready.program) (remap m (&ready.map) (&ready.path) (&ready.source) (&vrs) (&ready.r#rust))))).collect!
+      Ok (CheckOutcome diagnostics: diagnostics failed: failed)
 
 pub RustcPass.start : Provisional -> Result Self String
 RustcPass.start pass =
-  Some ready = pass.ready else return Err $ "error: nothing to check: the file did not reach the emitter".to_string!
-  ~RustcPass.start_rustc ready
+  | pass.ready is Some ready = ~RustcPass.start_rustc ready
+  | _                        = Err $ "error: nothing to check: the file did not reach the emitter".to_string!
 
 pub RustcPass.start_warm : Provisional -> Result RustcPass String
 RustcPass.start_warm pass =
-  Some ready = pass.ready else return Err $ "error: nothing to check: the file did not reach the emitter".to_string!
-  | cargo_project (Path.new $ &ready.path) is Some root =
-    return ~RustcPass.start_cargo ready root
-  ~RustcPass.start_rustc ready
+  | pass.ready is Some ready =
+    | cargo_project (Path.new $ &ready.path) is Some root = ~RustcPass.start_cargo ready root
+    | _                                                   = ~RustcPass.start_rustc ready
+  | _                        = Err $ "error: nothing to check: the file did not reach the emitter".to_string!
 
 RustcPass.start_rustc : Ready -> Result RustcPass String
 RustcPass.start_rustc ready =
@@ -235,20 +235,20 @@ the lookup off. `cargo_verdict` keeps the messages that belong to the file check
 
 ```voltaic
 pub cargo_project : &Path -> Option PathBuf
-cargo_project source =
-  | std.env.var_os CARGO_CHECK_VARIABLE is Some off and off == "0" =
-    return None
-  start = source.canonicalize!.ok!
-  mut it = start.ancestors!.skip 1
-  loop
-    Some dir = it.next () else break
-    | not (dir.join "Cargo.toml").is_file! = ()
-    | _                                    =
-      script = (std.fs.read_to_string $ dir.join "build.rs").unwrap_or_default!
-      | script.contains "voltaic_driver::compile_dir" =
-        return Some $ dir.to_path_buf!
-      return None
-  None
+cargo_project source = 'done
+  | std.env.var_os CARGO_CHECK_VARIABLE is Some off and off == "0" = None
+  | _                                                              =
+    start = source.canonicalize!.ok!
+    it = start.ancestors!.skip 1
+    loop
+      Some dir = it.next! else break
+      | not (dir.join "Cargo.toml").is_file! = ()
+      | _                                    =
+        script = (std.fs.read_to_string $ dir.join "build.rs").unwrap_or_default!
+        | script.contains "voltaic_driver::compile_dir" =
+          break 'done Some $ dir.to_path_buf!
+        break 'done None
+    None
 
 RustcPass.start_cargo : Ready -> PathBuf -> Result RustcPass String
 RustcPass.start_cargo ready root =
@@ -267,31 +267,31 @@ RustcPass.start_cargo ready root =
 
 cargo_path : PathBuf
 cargo_path =
-  | std.env.var_os "CARGO" is Some named and (Path.new $ &named).is_file! =
-    return PathBuf.from named
-  sibling = (rustc_path!).and_then (r -> r.parent!.map (d -> d.join "cargo"))
-  | sibling is Some found and found.is_file! =
-    return found
-  PathBuf.from "cargo"
+  | std.env.var_os "CARGO" is Some named and (Path.new $ &named).is_file! = PathBuf.from named
+  | _                                                                     =
+    sibling = (rustc_path!).and_then (r -> r.parent!.map (d -> d.join "cargo"))
+    | sibling is Some found and found.is_file! = found
+    | _                                        = PathBuf.from "cargo"
 
 cargo_verdict : &Ready -> &Path -> &[RustcMessage] -> &str -> bool -> Result CheckOutcome String
 cargo_verdict ready root messages stderr succeeded =
   | messages.is_empty! and not succeeded =
     trimmed = stderr.trim_end!
-    return Err $ format "error: cargo check failed:\n{trimmed}"
-  wanted      = (Path.new $ &ready.path).canonicalize!.ok!
-  diagnostics = Vec.new!
-  failed      = false
-  mut it = messages.iter!
-  loop
-    Some message = it.next () else break
-    generated = root.join (&message.path)
-    | (std.fs.read_to_string $ map_beside $ &generated) is Ok text and (voltaic_diag.parse_map $ &text) is Ok map =
-      | (root.join (&map.source_path)).canonicalize!.ok! != wanted            = ()
-      | remap_file message (&map) (&ready.path) (&ready.source) is Some found =
-        failed = failed or message.is_error!
-        diagnostics.push (crate.mode_help.mode_help (&ready.program) (crate.typestate.state_help (&ready.program) found))
-  Ok (CheckOutcome diagnostics: diagnostics failed: failed)
+    Err $ format "error: cargo check failed:\n{trimmed}"
+  | _                                    =
+    wanted      = (Path.new $ &ready.path).canonicalize!.ok!
+    diagnostics = Vec.new!
+    failed      = false
+    it = messages.iter!
+    loop
+      Some message = it.next! else break
+      generated = root.join (&message.path)
+      | (std.fs.read_to_string $ map_beside $ &generated) is Ok text and (voltaic_diag.parse_map $ &text) is Ok map =
+        | (root.join (&map.source_path)).canonicalize!.ok! != wanted            = ()
+        | remap_file message (&map) (&ready.path) (&ready.source) is Some found =
+          failed = failed or message.is_error!
+          diagnostics.push (crate.mode_help.mode_help (&ready.program) (crate.typestate.state_help (&ready.program) found))
+    Ok (CheckOutcome diagnostics: diagnostics failed: failed)
 ```
 
 `CheckOutcome` is a verdict: its diagnostics and whether it failed. `ScratchDir` is a
@@ -316,8 +316,8 @@ pub(crate) data ScratchDir PathBuf
 pub(crate) ScratchDir.new : &str -> Result Self String
 ScratchDir.new tag =
   n     = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-  pid   = std.process.id ()
-  dir   = std.env.temp_dir ().join (format "voltaic-{tag}-{pid}-{n}")
+  pid   = std.process.id!
+  dir   = std.env.temp_dir!.join (format "voltaic-{tag}-{pid}-{n}")
   shown = dir.display!.to_string!
   ((std.fs.create_dir_all $ &dir).map_err (e -> format "error: cannot create {shown}: {e}"))?
   Ok $ ScratchDir dir
@@ -428,10 +428,10 @@ test "finds a rustc"
 
 pub(crate) is_real_rustc : &Path -> bool
 is_real_rustc candidate =
-  | not candidate.is_file! =
-    return false
-  probed = ((Command.new candidate).arg "--version").output!
-  probed.is_ok_and (o -> o.status.success! and (String.from_utf8_lossy $ &o.stdout).starts_with "rustc ")
+  | not candidate.is_file! = false
+  | _                      =
+    probed = ((Command.new candidate).arg "--version").output!
+    probed.is_ok_and (o -> o.status.success! and (String.from_utf8_lossy $ &o.stdout).starts_with "rustc ")
 
 test "rejects a program that is not rustc"
   assert $ not is_real_rustc (Path.new "/bin/sh")

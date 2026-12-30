@@ -64,11 +64,11 @@ file also emits it with the arithmetic of imported units declared once, in their
 pub analyse_with : &mut Program -> &Path -> bool -> Analysis
 analyse_with program from refining =
   settled = crate.units.settle_units program from
-  | not settled.1.is_empty! =
-    return Analysis open: settled.1 methods: Vec.new! instances: Vec.new!
-  analysis = analyse_in program from refining
-  crate.units.strip_units program $ &settled.0
-  analysis
+  | not settled.1.is_empty! = Analysis open: settled.1 methods: Vec.new! instances: Vec.new!
+  | _                       =
+    analysis = analyse_in program from refining
+    crate.units.strip_units program $ &settled.0
+    analysis
 ```
 
 The order `analyse_with` works in:
@@ -108,142 +108,142 @@ The order `analyse_with` works in:
 analyse_in : &mut Program -> &Path -> bool -> Analysis
 analyse_in program from refining =
   outdated = crate.interface.interface_refusals program from
-  | not outdated.is_empty! =
-    return Analysis open: outdated methods: Vec.new! instances: Vec.new!
-  dotted = crate.dotted.resolve_dotted program from
-  | not dotted.is_empty! =
-    return Analysis open: dotted methods: Vec.new! instances: Vec.new!
-  provided = crate.provide.provide program from
-  | not provided.is_empty! =
-    return Analysis open: provided methods: Vec.new! instances: Vec.new!
-  records    = crate.open_record.open program
-  injected   = crate.publish.inject program from
-  reassigned = crate.scope.reassign program
-  unmet      = settle program from
-  imported   = crate.fold.imported_arities program from
-  crate.fold.fold_dollars_with program $ imported.as_slice!
-  crate.fold.call_bare_nullaries program $ imported.as_slice!
-  macros = crate.macro_names.recognise_macros_at program from
-  crate.awaited.infer_async program
-  crate.lazy.mark_imports program from
-  crate.typestate.mark_markers program from
-  prepared      = crate.resumable_machine.prepare program
-  found         = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
-  mut published = crate.resolve.upstream program from
-  published.implements = found.known.implements.clone!
-  mut it = published.members.iter!
-  loop
-    Some m = it.next () else break
-    found.known.members.push m.clone!
-  mut it = published.types.iter!
-  loop
-    Some t = it.next () else break
-    found.known.types.push t.clone!
-  found.known.fallible.extend published.fallible.clone!
-  first   = voltaic_lattice.solve_with (&found.store) (&found.known)
-  foreign = crate.resolve.declared_elsewhere program from (&first) (&mut found.known)
-  outcome =
-    | not foreign = first
-    | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
-  | crate.discharge.opted_in program =
-    again   = propagated_walk program from (&found.known) $ &published
-    found   = again.0
-    outcome = again.1
-    published.implements = found.known.implements.clone!
-  capabilities = voltaic_lattice.capabilities program (&found.store) (&outcome)
-  mut reached  = crate.open_record.close program records.0.as_slice! (&found.store) (&outcome) (&found.known)
-  reached.extend (crate.open_record.close_imported program from (&found.store) (&outcome) (&found.known))
-  crate.unite.fallible_unions found.unions.as_slice! (&mut found.known)
-  crate.unite.unite program found.unions.as_slice!
-  methods = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
-  asked   = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
-  crate.borrow.borrow_arguments program from (&asked)
-  crate.borrow.make_mutable program $ crate.borrow.mutable_bindings program (&asked)
-  crate.borrow.make_moving program $ crate.capture.moving_closures program (&asked)
-  mut filled = Vec.new!
-  mut it = found.definitions.iter!
-  loop
-    Some definition = it.next () else break
-    | definition.written.is_none! = filled.push (Filled
-      name: definition.name.clone!
-      ty: definition.judged (&outcome)
-      span: definition.span
-      modes: definition.modes.clone!)
-  open = crate.lowering.kind_refusals program
-  open.extend macros
-  open.extend records.1
-  open.extend reached
-  open.extend injected
-  open.extend reassigned
-  open.extend unmet
-  open.extend (pinned_below program $ found.definitions.as_slice!)
-  open.extend (crate.parallel.check program (&found) (&outcome))
-  open.extend (crate.conversion.check program (&found.store) (&outcome) (&found.known))
-  read = crate.lowering.oracles program
-  open.extend read.1
-  instances = read.0
-  open.extend (crate.resumable_machine.lower program (&found.store) (&outcome) instances.as_slice! (&prepared))
-  open.extend (crate.suspend.double_resumes program prepared.resumes.as_slice!)
-  open.extend (crate.typed_hole.refusals program (&found.store) (&outcome))
-  open.extend (crate.specialise.specialise program (&found.store) (&outcome) (&published) instances.as_slice!)
-  open.extend (crate.wrapped.specialise_data program (&found.store) (&outcome))
-  open.extend (crate.parameter.thread program instances.as_slice!)
-  open.extend (crate.colourless.split program found.definitions.as_slice!)
-  open.extend (crate.arrow.arrows program)
-  open.extend (crate.discharge.propagate program (&found.known))
-  open.extend (crate.discharge.discharge program (&found.known) (&found.store) (&outcome))
-  assertions =
-    | refining =
-      upstream = crate.resolve.upstream_ensures program from
-      planned  = crate.refine.refine_planned program (&voltaic_lattice.Solver.discover!) found.definitions.as_slice! upstream.as_slice!
-      open.extend planned.0
-      planned.1
-    | _        = crate.assertion.everything program
-  crate.assertion.assert_contracts program (&assertions)
-  crate.lowering.erase program
-  open.extend (crate.broadcast.lower program (&found.store) (&outcome))
-  open.extend (crate.ranged.lower program (&found.store) (&outcome))
-  open.extend (crate.linear.check program)
-  open.extend (crate.via.check program)
-  open.extend (crate.lazy.check program)
-  crate.const_eval.infer_const_fns program $ found.definitions.as_slice!
-  open.extend (crate.const_eval.lower program found.definitions.as_slice!)
-  open.extend (crate.python.export program from found.definitions.as_slice! (&outcome))
-  | filled.is_empty! =
-    open.extend (crate.effect.thread program (&capabilities))
-    return Analysis open: open methods: methods instances: instances
-
-  borrowing = crate.borrow.eligible program
-  owned_types = crate.borrow.owned_types program
-  mut sites : Vec (String, Vec bool) = Vec.new!
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    mut it1 = (methods_of item).into_iter ()
-    loop
-      Some f = it1.next () else break
-      holed = voltaic_lattice.holed_signature $ &f.sig
-      refused =
-        | holed = Code.HoleUnsolved
-        | _     = Code.SignatureNotInferred
-      | f.sig.ret.is_none! or holed or f.member and f.sig.params.iter!.any (p -> p.ty.is_none! and p.span.0 == p.span.1) =
-        | written_for (&f.name.text) f.span filled.as_slice! is Some whole =
-          inferred_modes = modes_for (&f.name.text) f.span $ filled.as_slice!
-          | not fill f (&whole) (&inferred_modes) (&borrowing) (&owned_types) sites = open.push (Unresolved
-            name: f.name.text.clone!
-            shown: whole.to_string!
-            span: f.span
-            code: refused
-            related: Vec.new!)
-        | _                                                                = open.push (Unresolved
-          name: f.name.text.clone!
-          shown: "?".to_string!
-          span: f.span
-          code: refused
-          related: Vec.new!)
-  crate.borrow.apply program sites
-  open.extend (crate.effect.thread program (&capabilities))
-  Analysis open: open methods: methods instances: instances
+  | not outdated.is_empty! = Analysis open: outdated methods: Vec.new! instances: Vec.new!
+  | _                      =
+    dotted = crate.dotted.resolve_dotted program from
+    | not dotted.is_empty! = Analysis open: dotted methods: Vec.new! instances: Vec.new!
+    | _                    =
+      provided = crate.provide.provide program from
+      | not provided.is_empty! = Analysis open: provided methods: Vec.new! instances: Vec.new!
+      | _                      =
+        records    = crate.open_record.open program
+        injected   = crate.publish.inject program from
+        reassigned = crate.scope.reassign program
+        unmet      = settle program from
+        imported   = crate.fold.imported_arities program from
+        crate.fold.fold_dollars_with program $ imported.as_slice!
+        crate.fold.call_bare_nullaries program $ imported.as_slice!
+        macros = crate.macro_names.recognise_macros_at program from
+        crate.awaited.infer_async program
+        crate.lazy.mark_imports program from
+        crate.typestate.mark_markers program from
+        prepared      = crate.resumable_machine.prepare program
+        found         = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
+        mut published = crate.resolve.upstream program from
+        published.implements = found.known.implements.clone!
+        it = published.members.iter!
+        loop
+          Some m = it.next! else break
+          found.known.members.push m.clone!
+        it = published.types.iter!
+        loop
+          Some t = it.next! else break
+          found.known.types.push t.clone!
+        found.known.fallible.extend published.fallible.clone!
+        first   = voltaic_lattice.solve_with (&found.store) (&found.known)
+        foreign = crate.resolve.declared_elsewhere program from (&first) (&mut found.known)
+        outcome =
+          | not foreign = first
+          | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
+        | crate.discharge.opted_in program =
+          again   = propagated_walk program from (&found.known) $ &published
+          found   = again.0
+          outcome = again.1
+          published.implements = found.known.implements.clone!
+        capabilities = voltaic_lattice.capabilities program (&found.store) (&outcome)
+        mut reached  = crate.open_record.close program records.0.as_slice! (&found.store) (&outcome) (&found.known)
+        reached.extend (crate.open_record.close_imported program from (&found.store) (&outcome) (&found.known))
+        crate.unite.fallible_unions found.unions.as_slice! (&mut found.known)
+        crate.unite.unite program found.unions.as_slice!
+        methods = method_spans (&found.store) (&outcome) (&found.known) $ found.definitions.as_slice!
+        asked   = voltaic_lattice.Query report: found.clone! outcome: outcome.clone!
+        crate.borrow.borrow_arguments program from (&asked)
+        crate.borrow.make_mutable program $ crate.borrow.mutable_bindings program (&asked)
+        crate.borrow.make_moving program $ crate.capture.moving_closures program (&asked)
+        mut filled = Vec.new!
+        it = found.definitions.iter!
+        loop
+          Some definition = it.next! else break
+          | definition.written.is_none! = filled.push (Filled
+            name: definition.name.clone!
+            ty: definition.judged (&outcome)
+            span: definition.span
+            modes: definition.modes.clone!)
+        open = crate.lowering.kind_refusals program
+        open.extend macros
+        open.extend records.1
+        open.extend reached
+        open.extend injected
+        open.extend reassigned
+        open.extend unmet
+        open.extend (pinned_below program $ found.definitions.as_slice!)
+        open.extend (crate.parallel.check program (&found) (&outcome))
+        open.extend (crate.conversion.check program (&found.store) (&outcome) (&found.known))
+        read = crate.lowering.oracles program
+        open.extend read.1
+        instances = read.0
+        open.extend (crate.resumable_machine.lower program (&found.store) (&outcome) instances.as_slice! (&prepared))
+        open.extend (crate.suspend.double_resumes program prepared.resumes.as_slice!)
+        open.extend (crate.typed_hole.refusals program (&found.store) (&outcome))
+        open.extend (crate.specialise.specialise program (&found.store) (&outcome) (&published) instances.as_slice!)
+        open.extend (crate.wrapped.specialise_data program (&found.store) (&outcome))
+        open.extend (crate.parameter.thread program instances.as_slice!)
+        open.extend (crate.colourless.split program found.definitions.as_slice!)
+        open.extend (crate.arrow.arrows program)
+        open.extend (crate.discharge.propagate program (&found.known))
+        open.extend (crate.discharge.discharge program (&found.known) (&found.store) (&outcome))
+        assertions =
+          | refining =
+            upstream = crate.resolve.upstream_ensures program from
+            planned  = crate.refine.refine_planned program (&voltaic_lattice.Solver.discover!) found.definitions.as_slice! upstream.as_slice!
+            open.extend planned.0
+            planned.1
+          | _        = crate.assertion.everything program
+        crate.assertion.assert_contracts program (&assertions)
+        crate.lowering.erase program
+        open.extend (crate.broadcast.lower program (&found.store) (&outcome))
+        open.extend (crate.ranged.lower program (&found.store) (&outcome))
+        open.extend (crate.linear.check program)
+        open.extend (crate.via.check program)
+        open.extend (crate.lazy.check program)
+        crate.const_eval.infer_const_fns program $ found.definitions.as_slice!
+        open.extend (crate.const_eval.lower program found.definitions.as_slice!)
+        open.extend (crate.python.export program from found.definitions.as_slice! (&outcome))
+        | filled.is_empty! =
+          open.extend (crate.effect.thread program (&capabilities))
+          Analysis open: open methods: methods instances: instances
+        | _                =
+          borrowing = crate.borrow.eligible program
+          owned_types = crate.borrow.owned_types program
+          mut sites : Vec (String, Vec bool) = Vec.new!
+          it2 = program.items.iter_mut!
+          loop
+            Some item = it2.next! else break
+            it1 = (methods_of item).into_iter!
+            loop
+              Some f = it1.next! else break
+              holed = voltaic_lattice.holed_signature $ &f.sig
+              refused =
+                | holed = Code.HoleUnsolved
+                | _     = Code.SignatureNotInferred
+              | f.sig.ret.is_none! or holed or f.member and f.sig.params.iter!.any (p -> p.ty.is_none! and p.span.0 == p.span.1) =
+                | written_for (&f.name.text) f.span filled.as_slice! is Some whole =
+                  inferred_modes = modes_for (&f.name.text) f.span $ filled.as_slice!
+                  | not fill f (&whole) (&inferred_modes) (&borrowing) (&owned_types) sites = open.push (Unresolved
+                    name: f.name.text.clone!
+                    shown: whole.to_string!
+                    span: f.span
+                    code: refused
+                    related: Vec.new!)
+                | _                                                                = open.push (Unresolved
+                  name: f.name.text.clone!
+                  shown: "?".to_string!
+                  span: f.span
+                  code: refused
+                  related: Vec.new!)
+          crate.borrow.apply program sites
+          open.extend (crate.effect.thread program (&capabilities))
+          Analysis open: open methods: methods instances: instances
 ```
 
 `rewalked` walks and solves a program a second time, in every file that propagates errors,
@@ -266,24 +266,25 @@ pub(crate) propagated_walk : &mut Program -> &Path -> &voltaic_lattice.Declarati
 propagated_walk program from known published =
   | crate.discharge.unsigned_free program =
     _ = crate.discharge.propagate program known
-    return rewalked program from published
-  mut copy = program.clone!
-  _        = crate.discharge.propagate (&mut copy) known
-  rewalked (&copy) from published
+    rewalked program from published
+  | _                                     =
+    mut copy = program.clone!
+    _        = crate.discharge.propagate (&mut copy) known
+    rewalked (&copy) from published
 
 pub(crate) rewalked : &Program -> &Path -> &voltaic_lattice.Declarations -> (voltaic_lattice.Report, Outcome)
 rewalked program from published =
-  copy      = crate.discharge.unarmed program
-  mut found = voltaic_lattice.walk_with (&copy) (&crate.dependency.dependency_signatures (&copy) from)
+  copy  = crate.discharge.unarmed program
+  found = voltaic_lattice.walk_with (&copy) (&crate.dependency.dependency_signatures (&copy) from)
   found.known.members.extend (published.members.iter!.cloned!)
   found.known.types.extend (published.types.iter!.cloned!)
   found.known.fallible.extend (published.fallible.iter!.cloned!)
   first   = voltaic_lattice.solve_with (&found.store) (&found.known)
   foreign = crate.resolve.declared_elsewhere (&copy) from (&first) (&mut found.known)
-  | not foreign =
-    return (found, first)
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  (found, outcome)
+  | not foreign = (found, first)
+  | _           =
+    outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+    (found, outcome)
 ```
 
 `sidecar_report` is the report a sidecar is rendered from. In a file with an unsigned free
@@ -296,11 +297,11 @@ untyped, and a function whose body is `Some x` would publish no type for it, whi
 pub sidecar_report : &Program -> &Path -> voltaic_lattice.Report
 sidecar_report program from =
   found = voltaic_lattice.walk_with program (&crate.dependency.dependency_signatures program from)
-  | not (crate.discharge.opted_in program and crate.discharge.unsigned_free program) =
-    return found
-  mut copy = program.clone!
-  _        = crate.discharge.propagate (&mut copy) $ &found.known
-  (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
+  | not (crate.discharge.opted_in program and crate.discharge.unsigned_free program) = found
+  | _                                                                                =
+    mut copy = program.clone!
+    _        = crate.discharge.propagate (&mut copy) $ &found.known
+    (rewalked (&copy) from $ &voltaic_lattice.Declarations.default!).0
 ```
 
 `pinned_below` reports each mode conflict Lattice found: a parameter or receiver whose
@@ -310,9 +311,9 @@ written mode is one thing where a use needs another.
 pinned_below : &Program -> &[voltaic_lattice.Inferred] -> Vec Unresolved
 pinned_below program definitions =
   found = Vec.new!
-  mut it = (voltaic_lattice.mode_conflicts program definitions).into_iter ()
+  it = (voltaic_lattice.mode_conflicts program definitions).into_iter!
   loop
-    Some conflict = it.next () else break
+    Some conflict = it.next! else break
     written  = conflict.written.emits!.trim!
     demanded = conflict.demanded.emits!.trim!
     label =
@@ -362,35 +363,35 @@ settle program from =
   retired = retired_headers program $ known.as_slice!
   retired.extend (crate.culled.culled program)
   retired.extend (crate.names.resolve_names program from)
-  mut issues = (crate.attach.class_block_problems program.items.as_slice! (crate.attach.published $ known.as_slice!)).into_iter ()
+  issues = (crate.attach.class_block_problems program.items.as_slice! (crate.attach.published $ known.as_slice!)).into_iter!
   loop
-    Some issue = issues.next () else break
+    Some issue = issues.next! else break
     retired.push (Unresolved name: issue.0 shown: issue.1 span: issue.2 code: Code.MissingMember related: Vec.new!)
   attached = crate.attach.attach program known.as_slice!
   settle_items (&mut program.items) (&mut known) $ &mut Vec.new!
   crate.attach.it_items $ &mut program.items
   crate.visit.rewrite_program program crate.visit.Pass.LocalReceivers
-  | not attached.iter!.any (a -> a.class_name.is_some!) =
-    return retired
-  declared = voltaic_lattice.collect program
-  unmet    = retired
-  mut it = attached.iter!
-  loop
-    Some block = it.next () else break
-    | &block.class_name is Some class_name =
-      | block.blanket = ()
-      | _             =
-        absent = declared.missing (&block.owner) class_name
-        | absent.is_empty! = ()
-        | _                =
-          named = (absent.iter!.map (n -> format "`{n}`")).collect! : Vec String
-          unmet.push (Unresolved
-            name: class_name.clone!
-            shown: format "`{block.owner}` is missing {(.join ", " named)}, which `{class_name}` requires"
-            span: block.span
-            code: Code.MissingMember
-            related: Vec.new!)
-  unmet
+  | not attached.iter!.any (a -> a.class_name.is_some!) = retired
+  | _                                                   =
+    declared = voltaic_lattice.collect program
+    unmet    = retired
+    it = attached.iter!
+    loop
+      Some block = it.next! else break
+      | &block.class_name is Some class_name =
+        | block.blanket = ()
+        | _             =
+          absent = declared.missing (&block.owner) class_name
+          | absent.is_empty! = ()
+          | _                =
+            named = (absent.iter!.map (n -> format "`{n}`")).collect! : Vec String
+            unmet.push (Unresolved
+              name: class_name.clone!
+              shown: format "`{block.owner}` is missing {(.join ", " named)}, which `{class_name}` requires"
+              span: block.span
+              code: Code.MissingMember
+              related: Vec.new!)
+    unmet
 ```
 
 `settle_items` walks the items after attachment. It adds each class's requirements to the
@@ -400,9 +401,9 @@ instance written under a class; `latest_head` finds a member's declared head.
 ```voltaic
 settle_items : &mut [Item] -> &mut Vec Requirement -> &mut Vec (String, String) -> ()
 settle_items items known kinded =
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class c        =
       known.extend (Requirement.of_class c)
       | voltaic_lattice.is_higher_kinded c = kinded.push (c.name.text.clone!, TypeApp.rust_name $ &c.params[0].text)
@@ -411,9 +412,9 @@ settle_items items known kinded =
       | &block.r#class is Some named =
         variable = (kinded.iter!.rev!.find (k -> k.0 == named.head.text)).map (k -> k.1.clone!)
         lowering = (variable.as_ref!.and_then (_ -> (crate.lowering.read block (&named.head.text)).ok!)).map (o -> o.lowering)
-        mut it1 = block.members.iter_mut!
+        it1 = block.members.iter_mut!
         loop
-          Some member = it1.next () else break
+          Some member = it1.next! else break
           | member is ClassMember.Method f and f.sig.ret.is_none! and latest_head known.as_slice! (&named.head.text) (&f.name.text) is Some head =
             signed = voltaic_parser.sign_member head (&block.target) f
             | signed and &variable is Some held = crate.specialise_sites.at_instance f held (&block.target) lowering.as_ref!
@@ -424,12 +425,12 @@ settle_items items known kinded =
     | _                           = ()
 
 latest_head : &'a [Requirement] -> &str -> &str -> Option (&'a voltaic_ast.SignatureHead)
-latest_head known class_name member =
-  mut it = known.iter!.rev!
+latest_head known class_name member = 'done
+  it = known.iter!.rev!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | held.class_name == class_name and held.name == member and &held.head is Some head =
-      return Some head
+      break 'done Some head
   None
 ```
 
@@ -448,9 +449,9 @@ field the member returns, as in `name it = it.name` over a field Lattice was not
 method_spans : &Store -> &Outcome -> &Declarations -> &[voltaic_lattice.Inferred] -> Vec Span
 method_spans store outcome known definitions =
   found = Vec.new!
-  mut it = store.all!.into_iter ()
+  it = store.all!.into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     at = c.provenance.span
     | &c.obligation is Obligation.Member { name, .. } and voltaic_lattice.receiver_owner store outcome at is Some owner and known.is_method (&owner) name and not (c.provenance.reason == voltaic_lattice.Reason.FieldAccess and own_access definitions (&owner) name at) = found.push at
   found
@@ -463,44 +464,44 @@ methods_of item =
   found = Vec.new!
   | item is Item.Fn f           = found.push f
   | item is Item.Instance block =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = found.push f
   | item is Item.Module m       =
     | &mut m.items is Some inner =
-      mut it = inner.iter_mut!
+      it = inner.iter_mut!
       loop
-        Some nested = it.next () else break
+        Some nested = it.next! else break
         found.extend (methods_of nested)
   | _                           = ()
   found
 
 written_for : &str -> voltaic_ast.Span -> &[Filled] -> Option Ty
-written_for name span filled =
-  mut it = filled.iter!
+written_for name span filled = 'done
+  it = filled.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | row.span == span and (row.name == name or row.name.ends_with (&format "::{name}")) =
-      return Some $ row.ty.clone!
+      break 'done Some $ row.ty.clone!
   None
 
 modes_for : &str -> voltaic_ast.Span -> &[Filled] -> Vec (String, Mode)
-modes_for name span filled =
-  mut it = filled.iter!
+modes_for name span filled = 'done
+  it = filled.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | row.span == span and (row.name == name or row.name.ends_with (&format "::{name}")) =
-      return row.modes.clone!
+      break 'done row.modes.clone!
   Vec.new!
 
 receiver_mode : &[(String, Mode)] -> Mode
-receiver_mode modes =
-  mut it = modes.iter!
+receiver_mode modes = 'done
+  it = modes.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | row.0 == "self" =
-      return row.1
+      break 'done row.1
   Mode.Owned
 
 fill : &mut FnDecl -> &Ty -> &[(String, Mode)] -> &[voltaic_ast.Span] -> &[String] -> &mut Vec (String, Vec bool) -> bool
@@ -510,9 +511,9 @@ fill f whole modes borrowing owned_types sites =
     free      = borrowing.contains (&f.span)
     member    = f.member
     mut flags = Vec.new!
-    mut it = f.sig.params.iter_mut!.zip rows.0.iter!
+    it = f.sig.params.iter_mut!.zip rows.0.iter!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       implicit = member and pair.0.ty.is_none! and pair.0.span.0 == pair.0.span.1
       | implicit or (Mode.of_receiver $ &pair.0.name.text).is_some! =
         flags.push false
@@ -527,9 +528,9 @@ fill f whole modes borrowing owned_types sites =
         pair.0.ty = Some (TypeExpr text: shown span: pair.0.span)
     | flags.iter!.any (b -> *b) =
       mut held = Vec.new!
-      mut at = f.sig.params.iter!.zip flags.iter!
+      at = f.sig.params.iter!.zip flags.iter!
       loop
-        Some pair = at.next () else break
+        Some pair = at.next! else break
         | *pair.1 = held.push pair.0.name.text.clone!
       crate.borrow.deref_in f (&held)
       sites.push (f.name.text.clone!, flags)
@@ -537,39 +538,43 @@ fill f whole modes borrowing owned_types sites =
     | not kept =
       f.sig.ret = Some (TypeExpr text: rows.1.clone! span: f.sig.span)
     name_lifetimes f modes
-    return true
-  false
+    true
+  | _                  = false
 
 name_lifetimes : &mut FnDecl -> &[(String, Mode)] -> ()
-name_lifetimes f modes =
-  Some ret = &f.sig.ret else return ()
-  | not ret.text.contains '&' or ret.text.contains '\'' =
-    return ()
-  borrowed  = Vec.new!
-  positions = 0
-  mut it = f.sig.params.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | Mode.of_receiver (&pair.1.name.text) is Some receiver and receiver != Mode.Owned =
-      return ()
+name_lifetimes f modes = 'done
+  | &f.sig.ret is Some ret =
+    | not ret.text.contains '&' or ret.text.contains '\'' = ()
+    | _                                                   =
+      borrowed  = Vec.new!
+      positions = 0
+      it = f.sig.params.iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        | Mode.of_receiver (&pair.1.name.text) is Some receiver and receiver != Mode.Owned =
+          break 'done ()
 
-    | &pair.1.ty is Some written =
-      held = (written.text.matches '&').count!
-      positions += held
-      | held > 0 = borrowed.push pair.0
-  | positions == 1 =
-    return ()
-  reaching : Vec usize = (borrowed.iter!.copied!.filter (at -> escapes (&f.sig.params[*at].name.text) modes)).collect!
-  | reaching.is_empty! =
-    reaching = borrowed
-  mut it = reaching.into_iter ()
-  loop
-    Some at = it.next () else break
-    | &mut f.sig.params[at].ty is Some written =
-      written.text = lifetime_named $ &written.text
-  | &mut f.sig.ret is Some written =
-    written.text = lifetime_named $ &written.text
-  f.sig.generics.insert 0 "'__vlt_a".to_string!
+        | &pair.1.ty is Some written =
+          held = (written.text.matches '&').count!
+          positions += held
+          | held > 0 = borrowed.push pair.0
+      | positions == 1 = ()
+      | _              =
+        reaching : Vec usize = (borrowed.iter!.copied!.filter (at -> escapes (&f.sig.params[*at].name.text) modes)).collect!
+        | reaching.is_empty! =
+          reaching = borrowed
+        it1 = reaching.into_iter!
+        loop
+          Some at = it1.next! else break
+          | &mut f.sig.params[at].ty is Some written =
+            written.text = lifetime_named $ &written.text
+        | &mut f.sig.ret is Some written =
+          written.text = lifetime_named $ &written.text
+        f.sig.generics.insert 0 "'__vlt_a".to_string!
+        ()
+      ()
+    ()
+  | _                      = ()
 
 escapes : &str -> &[(String, Mode)] -> bool
 escapes binder modes = modes.iter!.any (row -> row.0 == binder and row.1 == Mode.Owned)
@@ -577,9 +582,9 @@ escapes binder modes = modes.iter!.any (row -> row.0 == binder and row.1 == Mode
 lifetime_named : &str -> String
 lifetime_named text =
   out = String.new!
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     out.push c
     | c == '&' = out.push_str "'__vlt_a "
   out
@@ -602,9 +607,8 @@ spine_of whole arity =
 arrow_parts : &Ty -> Option (Ty, Ty)
 arrow_parts held =
   | held is Ty.Con { name, args, .. } =
-    | name == voltaic_lattice.ARROW and args.len! == 2 =
-      return Some (args[0].clone!, args[1].clone!)
-    None
+    | name == voltaic_lattice.ARROW and args.len! == 2 = Some (args[0].clone!, args[1].clone!)
+    | _                                                = None
   | _                                 = None
 ```
 
@@ -616,9 +620,9 @@ pub refusals : &Path -> &str -> &[Unresolved] -> Vec Diagnostic
 refusals path source open =
   shown       = path.display!.to_string!
   diagnostics = Vec.new!
-  mut it = open.iter!
+  it = open.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     diagnostics.push (Diagnostic
       code: DiagnosticCode.from one.code
       severity: Severity.Error
@@ -702,9 +706,9 @@ test "the solver resolves a method and a field through an annotated receiver"
   assert $ found.known.is_method "Cursor" "depth"
   assert $ found.known.is_field "Cursor" "pos"
   mut named : Vec String = Vec.new!
-  mut it = found.store.all!.into_iter ()
+  it = found.store.all!.into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.obligation is Obligation.Member { name, .. } and voltaic_lattice.receiver_owner (&found.store) (&outcome) c.provenance.span is Some owner = named.push (format "{owner}.{name}")
   assert $ named.contains (&"Cursor.depth".to_string!)
   assert $ named.contains (&"Cursor.pos".to_string!)
@@ -790,9 +794,9 @@ has to go, since each member names its type itself.
 pub(crate) retired_headers : &Program -> &[Requirement] -> Vec Unresolved
 retired_headers program known =
   found = Vec.new!
-  mut it = (crate.unheader.headers program known).into_iter ()
+  it = (crate.unheader.headers program known).into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 == crate.unheader.Header.Goes = found.push (Unresolved
       name: RETIRED_HEADER.to_string!
       shown: "the `instance` header was deleted by plan 98: each member names its type itself".to_string!

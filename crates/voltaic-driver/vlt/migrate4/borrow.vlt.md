@@ -63,27 +63,28 @@ pub BORROW : Rewrite = Rewrite
   run: borrow_rewrite
 
 borrow_rewrite : &Path -> &str -> Result Rewritten Refusal
-borrow_rewrite path text =
-  Some inferred = crate.borrow.inferring path text else return Err (Refusal
+borrow_rewrite path text = 'done
+  Some inferred = crate.borrow.inferring path text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so no `&` can be held to an inference".to_string!)
   program = inferred.0
   calls   = crate.borrow.written_borrows (&mut program) path $ &inferred.1
-  Some plain = without_std path text else return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  found = consistent text $ (shared_with calls $ plain.0.as_slice!).as_slice!
-  loop
-    | found.is_empty! =
-      return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-    bare     = bare_arguments text $ found.as_slice!
-    mut kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
-    kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
-    | kept.is_empty! =
-      return Ok (Rewritten
-        text: crate.migrate4.mutable.formatted text bare
-        renames: Vec.new!
-        dropped: Vec.new!
-        manual: Vec.new!)
-    found.retain (site -> not kept.contains site)
+  | without_std path text is Some plain =
+    found = consistent text $ (shared_with calls $ plain.0.as_slice!).as_slice!
+    loop
+      | found.is_empty! =
+        break 'done Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+      bare     = bare_arguments text $ found.as_slice!
+      mut kept = unborrowed path text (&bare) (&inferred.1) $ found.as_slice!
+      kept.extend (unborrowed_without_std path text (&bare) (&plain.1) $ found.as_slice!)
+      | kept.is_empty! =
+        break 'done Ok (Rewritten
+          text: crate.migrate4.mutable.formatted text bare
+          renames: Vec.new!
+          dropped: Vec.new!
+          manual: Vec.new!)
+      found.retain (site -> not kept.contains site)
+  | _                                   = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 without_std : &Path -> &str -> Option (Vec (voltaic_ast.Span, voltaic_ast.Span), voltaic_lattice.Query)
 without_std path text =
@@ -92,18 +93,18 @@ without_std path text =
   program   = inferred.0
   calls     = crate.borrow.written_borrows (&mut program) path $ &inferred.1
   mut sites = Vec.new!
-  mut it = calls.into_iter ()
+  it = calls.into_iter!
   loop
-    Some call = it.next () else break
+    Some call = it.next! else break
     sites.extend call.1
   Some (sites, inferred.1)
 
 shared_with : Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span)) -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))
 shared_with calls plain =
   out = Vec.new!
-  mut it = calls.into_iter ()
+  it = calls.into_iter!
   loop
-    Some call = it.next () else break
+    Some call = it.next! else break
     sites : Vec (voltaic_ast.Span, voltaic_ast.Span) = (call.1.into_iter!.filter (site -> plain.contains site)).collect!
     out.push (call.0, sites)
   out
@@ -116,9 +117,9 @@ unborrowed_without_std path text bare before found =
 consistent : &str -> &[(voltaic_ast.Span, Vec (voltaic_ast.Span, voltaic_ast.Span))] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
 consistent text calls =
   found = Vec.new!
-  mut it = calls.iter!
+  it = calls.iter!
   loop
-    Some call = it.next () else break
+    Some call = it.next! else break
     | text.get (call.0.0..call.0.1) is Some spelled =
       mine    = relative call
       alike   = (calls.iter!.filter (other -> text.get (other.0.0..other.0.1) == Some spelled)).count!
@@ -147,27 +148,27 @@ relative call =
 
 unborrowed : &Path -> &str -> &str -> &voltaic_lattice.Query -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec (voltaic_ast.Span, voltaic_ast.Span)
 unborrowed path text bare before found =
-  Some inferred = crate.borrow.inferring path bare else return found.to_vec!
-  program = inferred.0
-  lent    = crate.borrow.lent_spans (&mut program) path $ &inferred.1
-  moved   = judged_differently before $ &inferred.1
-  kept    = Vec.new!
-  mut it = (placed found).into_iter ()
-  loop
-    Some site = it.next () else break
-    unique = text[site.0.0.0..site.0.1.0].contains "&mut"
-    inside = moved.iter!.any (span -> span.0 <= site.0.0.0 and site.0.0.1 <= span.1)
-    | not lent.contains (&(site.1, unique)) or inside = kept.push site.0
-  | not moved.is_empty! and kept.is_empty! =
-    return found.to_vec!
-  kept
+  | crate.borrow.inferring path bare is Some inferred =
+    program = inferred.0
+    lent    = crate.borrow.lent_spans (&mut program) path $ &inferred.1
+    moved   = judged_differently before $ &inferred.1
+    kept    = Vec.new!
+    it = (placed found).into_iter!
+    loop
+      Some site = it.next! else break
+      unique = text[site.0.0.0..site.0.1.0].contains "&mut"
+      inside = moved.iter!.any (span -> span.0 <= site.0.0.0 and site.0.0.1 <= span.1)
+      | not lent.contains (&(site.1, unique)) or inside = kept.push site.0
+    | not moved.is_empty! and kept.is_empty! = found.to_vec!
+    | _                                      = kept
+  | _                                                 = found.to_vec!
 
 judged_differently : &voltaic_lattice.Query -> &voltaic_lattice.Query -> Vec voltaic_ast.Span
 judged_differently before after =
   moved = Vec.new!
-  mut it = before.report.definitions.iter!
+  it = before.report.definitions.iter!
   loop
-    Some was = it.next () else break
+    Some was = it.next! else break
     shown = unnumbered $ &(was.judged (&before.outcome)).to_string!
     same  = after.report.definitions.iter!.any (now -> now.name == was.name and now.owner == was.owner and unnumbered (&(now.judged (&after.outcome)).to_string!) == shown)
     | not same = moved.push was.span
@@ -177,9 +178,9 @@ unnumbered : &str -> String
 unnumbered shown =
   out  = String.new!
   hole = false
-  mut it = shown.chars!
+  it = shown.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | hole and c.is_ascii_digit! = ()
     | _                          =
       hole = c == '?'
@@ -193,9 +194,9 @@ chosen found =
   sites.dedup!
   out   = Vec.new!
   floor = usize.MAX
-  mut it = sites.into_iter!.rev!
+  it = sites.into_iter!.rev!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     | site.0.1 > floor = ()
     | _                =
       out.push site
@@ -206,9 +207,9 @@ chosen found =
 bare_arguments : &str -> &[(voltaic_ast.Span, voltaic_ast.Span)] -> String
 bare_arguments text found =
   out = text.to_string!
-  mut it = (chosen found).into_iter!.rev!
+  it = (chosen found).into_iter!.rev!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     operand = text[site.1.0..site.1.1].to_string!
     out.replace_range (site.0.0..site.0.1) (&operand)
   out
@@ -217,9 +218,9 @@ placed : &[(voltaic_ast.Span, voltaic_ast.Span)] -> Vec ((voltaic_ast.Span, volt
 placed found =
   out     = Vec.new!
   removed = 0
-  mut it = (chosen found).into_iter ()
+  it = (chosen found).into_iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     width = site.1.1 - site.1.0
     start = site.0.0 - removed
     out.push (site, (start, start + width))

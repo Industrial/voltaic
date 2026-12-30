@@ -33,9 +33,9 @@ kani program bound =
   open = Vec.new!
   harnesses : Vec String = Vec.new!
   first : Option Span = None
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | not exported f                            = ()
       | refusal f known.as_slice! is Some refused =
@@ -44,21 +44,22 @@ kani program bound =
       | _                                         =
         contract f
         harnesses.push $ harness f known.as_slice! bound
-        mut each = f.sig.params.iter!
+        each = f.sig.params.iter!
         loop
-          Some p = each.next () else break
+          Some p = each.next! else break
           | &p.ty is Some t = used.extend (named (&t.text) $ known.as_slice!)
         | first.is_none! =
           first = Some f.span
-  Some span = first else return open
-  | not open.is_empty! =
-    return open
-  derive program datas.as_slice! used
-  program.items.push (Item.InlineRust (InlineRust
-    code: module_of $ harnesses.as_slice!
-    span: span
-    leading: vec (spacer span) (attribute (String.from "cfg(kani)") span)))
-  open
+  | first is Some span =
+    | not open.is_empty! = open
+    | _                  =
+      derive program datas.as_slice! used
+      program.items.push (Item.InlineRust (InlineRust
+        code: module_of $ harnesses.as_slice!
+        span: span
+        leading: vec (spacer span) (attribute (String.from "cfg(kani)") span)))
+      open
+  | _                  = open
 ```
 
 A function is exported when it is public and has a refinement or an `ensures`.
@@ -69,27 +70,25 @@ exported : &FnDecl -> bool
 exported f = f.visibility == Visibility.Public and (f.sig.ensures.is_some! or f.clauses.iter!.any (c -> not c.refinements.is_empty!))
 
 refusal : &FnDecl -> &[String] -> Option Unresolved
-refusal f datas =
+refusal f datas = 'done
   name = &f.name.text
-  | f.owner.is_some! or f.member                            =
-    return Some $ refused f (format "`{name}` is a method with a refinement, and `--kani` exports only top-level functions: a harness calls the function by its path, and a method needs a receiver built first") Code.KaniShape
+  | f.owner.is_some! or f.member                            = Some $ refused f (format "`{name}` is a method with a refinement, and `--kani` exports only top-level functions: a harness calls the function by its path, and a method needs a receiver built first") Code.KaniShape
   | f.clauses.len! != 1                                     =
     count = f.clauses.len!
-    return Some $ refused f (format "`{name}` has {count} clauses, and Kani's contract is one per function: write it as one clause with a guard ladder to export it with `--kani`") Code.KaniShape
-  | f.clauses[0].patterns.iter!.any (p -> not bound_name p) =
-    return Some $ refused f (format "a parameter of `{name}` is a pattern, not a name, and the contract `--kani` writes names every parameter: bind each one to a name, and match in the body") Code.KaniShape
-  | not f.sig.generics.is_empty!                            =
-    return Some $ refused f (format "`{name}` is generic, and the harness `--kani` writes calls it with an arbitrary value for each parameter, which needs one concrete type") Code.KaniParameter
-  mut it = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
-  loop
-    Some pair = it.next () else break
-    | not arbitrary pair.0 datas =
-      shown =
-        | pair.1 is Pattern.Binding bound = bound.text.clone!
-        | _                               = String.from "_"
-      written = pair.0.ty.as_ref!.map_or (String.from "?") (t -> t.text.trim!.to_string!)
-      return Some $ refused f (format "the parameter `{shown}` of `{name}` is a `{written}`, for which `--kani` has no arbitrary value, so it cannot write the harness that checks the contract: a parameter is an integer, `bool`, `char`, a tuple, `Option`, array or plain `data` of those, a `Vec` or slice of them, or a reference to one") Code.KaniParameter
-  None
+    Some $ refused f (format "`{name}` has {count} clauses, and Kani's contract is one per function: write it as one clause with a guard ladder to export it with `--kani`") Code.KaniShape
+  | f.clauses[0].patterns.iter!.any (p -> not bound_name p) = Some $ refused f (format "a parameter of `{name}` is a pattern, not a name, and the contract `--kani` writes names every parameter: bind each one to a name, and match in the body") Code.KaniShape
+  | not f.sig.generics.is_empty!                            = Some $ refused f (format "`{name}` is generic, and the harness `--kani` writes calls it with an arbitrary value for each parameter, which needs one concrete type") Code.KaniParameter
+  | _                                                       =
+    it = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
+    loop
+      Some pair = it.next! else break
+      | not arbitrary pair.0 datas =
+        shown =
+          | pair.1 is Pattern.Binding bound = bound.text.clone!
+          | _                               = String.from "_"
+        written = pair.0.ty.as_ref!.map_or (String.from "?") (t -> t.text.trim!.to_string!)
+        break 'done Some $ refused f (format "the parameter `{shown}` of `{name}` is a `{written}`, for which `--kani` has no arbitrary value, so it cannot write the harness that checks the contract: a parameter is an integer, `bool`, `char`, a tuple, `Option`, array or plain `data` of those, a `Vec` or slice of them, or a reference to one") Code.KaniParameter
+    None
 
 bound_name : &Pattern -> bool
 bound_name (Pattern.Binding _) = true
@@ -106,9 +105,9 @@ generate, and `derive` attaches the derive to the ones used.
 arbitrary_data : &Program -> Vec (String, Vec String)
 arbitrary_data program =
   kept : Vec (String, Vec String) = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and plain d = kept.push (d.name.text.clone!, field_types d)
   loop
     names : Vec String = (kept.iter!.map (k -> k.0.clone!)).collect!
@@ -124,9 +123,9 @@ plain d = d.generics.is_empty! and d.params.is_empty! and d.refinement.is_none! 
 field_types : &DataDecl -> Vec String
 field_types d =
   found = Vec.new!
-  mut it = d.constructors.iter!
+  it = d.constructors.iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.fields is ConstructorFields.Tuple types   = found.extend (types.iter!.map (t -> t.text.clone!))
     | &c.fields is ConstructorFields.Record fields = found.extend (fields.iter!.map (f -> f.ty.text.clone!))
     | _                                            = ()
@@ -135,9 +134,9 @@ field_types d =
 named : &str -> &[String] -> Vec String
 named written datas =
   found = Vec.new!
-  mut it = written.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))
+  it = written.split ((c : char) -> not (c.is_alphanumeric! or c == '_'))
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     | datas.iter!.any (d -> d == word) = found.push word.to_string!
   found
 
@@ -151,14 +150,14 @@ derive program datas used =
     | wanted.contains (&next) = ()
     | _                       =
       | datas.iter!.find (d -> d.0 == next) is Some d =
-        mut it = d.1.iter!
+        it = d.1.iter!
         loop
-          Some t = it.next () else break
+          Some t = it.next! else break
           queue.extend (named t $ names.as_slice!)
       wanted.push next
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and wanted.contains (&d.name.text) = d.leading.push (attribute DERIVE.to_string! d.span)
 ```
 
@@ -169,28 +168,28 @@ collections bounded by the given length.
 
 ```voltaic
 grouped : &str -> char -> char -> Option (&str)
-grouped t open close =
-  | not t.starts_with open or not t.ends_with close or t.len! < 2 =
-    return None
-  depth : i32 = 0
-  mut it = t.char_indices!
-  loop
-    Some pair = it.next () else break
-    | pair.1 == '(' or pair.1 == '[' or pair.1 == '<' = depth += 1
-    | pair.1 == ')' or pair.1 == ']' or pair.1 == '>' = depth -= 1
-    closed = depth == 0 and pair.0 + 1 < t.len!
-    | closed =
-      return None
-  Some $ &t[1..t.len! - 1]
+grouped t open close = 'done
+  | not t.starts_with open or not t.ends_with close or t.len! < 2 = None
+  | _                                                             =
+    depth : i32 = 0
+    it = t.char_indices!
+    loop
+      Some pair = it.next! else break
+      | pair.1 == '(' or pair.1 == '[' or pair.1 == '<' = depth += 1
+      | pair.1 == ')' or pair.1 == ']' or pair.1 == '>' = depth -= 1
+      closed = depth == 0 and pair.0 + 1 < t.len!
+      | closed =
+        break 'done None
+    Some $ &t[1..t.len! - 1]
 
 parts_of : &str -> Vec String
 parts_of text =
   found       = Vec.new!
   current     = String.new!
   depth : i32 = 0
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == ',' and depth == 0 = found.push (std.mem.take $ &mut current)
     | _                       =
       | c == '(' or c == '[' or c == '<' = depth += 1
@@ -202,32 +201,24 @@ parts_of text =
 admissible : &str -> &[String] -> bool
 admissible written datas =
   t = written.trim!
-  | ARBITRARY.contains (&t) or datas.iter!.any (d -> d == t)                   =
-    return true
-  | (t.strip_prefix "Option<").and_then (r -> r.strip_suffix '>') is Some rest =
-    return admissible rest datas
-  | grouped t '(' ')' is Some inner                                            =
-    return (parts_of inner).iter!.all (p -> admissible p datas)
-  | grouped t '[' ']' is Some inner                                            =
-    return (inner.rsplit_once ';').is_some_and (p -> admissible p.0 datas)
-  false
+  | ARBITRARY.contains (&t) or datas.iter!.any (d -> d == t)                   = true
+  | (t.strip_prefix "Option<").and_then (r -> r.strip_suffix '>') is Some rest = admissible rest datas
+  | grouped t '(' ')' is Some inner                                            = (parts_of inner).iter!.all (p -> admissible p datas)
+  | grouped t '[' ']' is Some inner                                            = (inner.rsplit_once ';').is_some_and (p -> admissible p.0 datas)
+  | _                                                                          = false
 
 harness_value : &str -> &[String] -> usize -> Option (String, bool)
 harness_value written datas bound =
   t = written.trim!
-  | t.strip_prefix "&mut " is Some rest =
-    return borrowed rest datas bound true
-  | t.strip_prefix '&' is Some rest     =
-    return borrowed rest datas bound false
-  owned t datas bound
+  | t.strip_prefix "&mut " is Some rest = borrowed rest datas bound true
+  | t.strip_prefix '&' is Some rest     = borrowed rest datas bound false
+  | _                                   = owned t datas bound
 
 owned : &str -> &[String] -> usize -> Option (String, bool)
 owned t datas bound =
-  | (t.strip_prefix "Vec<").and_then (r -> r.strip_suffix '>') is Some item and admissible item datas =
-    return Some (format "kani::vec::any_vec::<_, {bound}>()", true)
-  | admissible t datas                                                                                =
-    return Some (String.from "kani::any()", false)
-  None
+  | (t.strip_prefix "Vec<").and_then (r -> r.strip_suffix '>') is Some item and admissible item datas = Some (format "kani::vec::any_vec::<_, {bound}>()", true)
+  | admissible t datas                                                                                = Some (String.from "kani::any()", false)
+  | _                                                                                                 = None
 
 borrowed : &str -> &[String] -> usize -> bool -> Option (String, bool)
 borrowed rest datas bound unique =
@@ -238,9 +229,8 @@ borrowed rest datas bound unique =
   maker =
     | unique = "any_slice_of_array_mut"
     | _      = "any_slice_of_array"
-  | grouped t '[' ']' is Some inner and not inner.contains ';' and admissible inner datas =
-    return Some (format "kani::slice::{maker}({mark}kani::any::<[_; {bound}]>())", true)
-  (owned t datas bound).map (made -> (format "{mark}{made.0}", made.1))
+  | grouped t '[' ']' is Some inner and not inner.contains ';' and admissible inner datas = Some (format "kani::slice::{maker}({mark}kani::any::<[_; {bound}]>())", true)
+  | _                                                                                     = (owned t datas bound).map (made -> (format "{mark}{made.0}", made.1))
 ```
 
 `contract` turns a function's refinements and its `ensures` into runtime checks
@@ -254,23 +244,23 @@ contract : &mut FnDecl -> ()
 contract f =
   span = f.name.span
   written : Vec String = Vec.new!
-  mut it = f.clauses[0].refinements.iter!
+  it = f.clauses[0].refinements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     shown = voltaic_emit.emit_expr (&runtime (&r.predicate)) 0
     written.push (format "cfg_attr(kani, kani::requires({shown}))")
-  mut pairs = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
+  pairs = f.sig.params.iter!.zip f.clauses[0].patterns.iter!
   loop
-    Some pair = pairs.next () else break
+    Some pair = pairs.next! else break
     | pair.1 is Pattern.Binding bound and pair.0.ty.as_ref!.is_some_and (t -> t.text.trim!.starts_with "&mut ") =
       target = voltaic_ast.rust_word $ &bound.text
       written.push (format "cfg_attr(kani, kani::modifies({target}))")
   | &f.sig.ensures is Some stated =
     shown = voltaic_emit.emit_expr (&runtime_with (&stated.predicate) (&dereferenced span)) 0
     written.push (format "cfg_attr(kani, kani::ensures(|{RESULT_BINDER}| {shown}))")
-  mut each = written.into_iter ()
+  each = written.into_iter!
   loop
-    Some text = each.next () else break
+    Some text = each.next! else break
     f.leading.push (attribute text span)
 
 dereferenced : Span -> Expr

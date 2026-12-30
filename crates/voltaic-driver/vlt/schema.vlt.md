@@ -60,9 +60,9 @@ parse_schema text =
   all = sql_tokens text
   schema = Schema.default!
   statement : Vec SqlToken = Vec.new!
-  mut it = all.into_iter ()
+  it = all.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     | not t.quoted and t.text == ";" =
       done = std.mem.take $ &mut statement
       (~statement_into done.as_slice! $ &mut schema)?
@@ -80,7 +80,7 @@ pub(crate) failure : usize -> String -> SchemaError
 failure line message = SchemaError line: line message: message
 
 pub(crate) sql_tokens : &str -> Result (Vec SqlToken) SchemaError
-sql_tokens text =
+sql_tokens text = 'done
   chars : Vec char = text.chars!.collect!
   mut found = Vec.new!
   i = 0
@@ -108,7 +108,7 @@ sql_tokens text =
       i += 1
       loop
         | i >= chars.len!                                  =
-          return Err $ failure start $ String.from "a quoted name or string is not closed"
+          break 'done Err $ failure start $ String.from "a quoted name or string is not closed"
         | chars[i] == c and chars.get (i + 1) == Some (&c) =
           value.push c
           i += 2
@@ -150,27 +150,21 @@ line_at ts at = (ts.get at).map_or_else (-> ts.last!.map_or 1 (t -> t.line)) (t 
 
 statement_into : &[SqlToken] -> &mut Schema -> Result () SchemaError
 statement_into ts schema =
-  | ts.is_empty! =
-    return Ok ()
-
+  | ts.is_empty!                                   = Ok ()
   | is_word ts 0 "create" and is_word ts 1 "table" =
     table = table_of ts
     schema.tables.push table
-    return Ok ()
-
-  | is_word ts 0 "create" and is_word ts 1 "type" =
+    Ok ()
+  | is_word ts 0 "create" and is_word ts 1 "type"  =
     found = enum_of ts
     schema.enums.push found
-    return Ok ()
-
-  | is_word ts 0 "alter" =
-    return crate.migration.alter_into ts schema
-
-  | is_word ts 0 "drop" =
-    return crate.migration.drop_into ts schema
-  opening : Vec String = ((ts.iter!.take 3).map (t -> t.text.clone!)).collect!
-  shown = opening.join " "
-  Err $ failure ts[0].line $ format "`{shown}` is not a statement the SQL provider reads: the subset is `CREATE TABLE`, `CREATE TYPE … AS ENUM`, `ALTER TABLE`, `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE`"
+    Ok ()
+  | is_word ts 0 "alter"                           = crate.migration.alter_into ts schema
+  | is_word ts 0 "drop"                            = crate.migration.drop_into ts schema
+  | _                                              =
+    opening : Vec String = ((ts.iter!.take 3).map (t -> t.text.clone!)).collect!
+    shown = opening.join " "
+    Err $ failure ts[0].line $ format "`{shown}` is not a statement the SQL provider reads: the subset is `CREATE TABLE`, `CREATE TYPE … AS ENUM`, `ALTER TABLE`, `ALTER TYPE … ADD VALUE`, `DROP TABLE` and `DROP TYPE`"
 ```
 
 `table_of` reads a table: its name and, from the parenthesised list split by
@@ -180,48 +174,48 @@ column's name and type and scans its modifiers for `NOT NULL` and `PRIMARY KEY`.
 ```voltaic
 pub(crate) identifier : &[SqlToken] -> usize -> &str -> Result String SchemaError
 identifier ts at what =
-  Some t = ts.get at else return Err $ failure (line_at ts at) $ format "expected {what}"
-  | t.quoted or t.text.contains '.' or not t.text.chars!.next!.is_some_and (c -> c.is_alphabetic! or c == '_') =
-    return Err $ failure t.line $ format "expected {what}, a plain name, and found `{t.text}`"
-  Ok $ t.text.clone!
+  | ts.get at is Some t =
+    | t.quoted or t.text.contains '.' or not t.text.chars!.next!.is_some_and (c -> c.is_alphabetic! or c == '_') = Err $ failure t.line $ format "expected {what}, a plain name, and found `{t.text}`"
+    | _                                                                                                          = Ok $ t.text.clone!
+  | _                   = Err $ failure (line_at ts at) $ format "expected {what}"
 
 table_of : &[SqlToken] -> Result Table SchemaError
-table_of ts =
+table_of ts = 'done
   line = ts[0].line
   at   = 2
   | is_word ts 2 "if" and is_word ts 3 "not" and is_word ts 4 "exists" =
     at = 5
   name = identifier ts at "the table's name"
   at += 1
-  | not is_word ts at "(" or not is_word ts (ts.len! - 1) ")" =
-    return Err $ failure line $ format "`CREATE TABLE {name}` needs its columns in parentheses"
-  parts    = top_level $ &ts[at + 1..ts.len! - 1]
-  columns  = Vec.new!
-  mut keys = Vec.new!
-  mut it = parts.into_iter ()
-  loop
-    Some part = it.next () else break
-    | is_word part 0 "primary" and is_word part 1 "key"                                                                                        =
-      keys.extend (key_names part)
-      ()
-    | is_word part 0 "constraint" or is_word part 0 "unique" or is_word part 0 "foreign" or is_word part 0 "check" or is_word part 0 "exclude" =
-      return Err $ failure (line_at part 0) $ format "a table constraint `{(part[0].text)}` on `{name}` is outside the subset the SQL provider reads: only `PRIMARY KEY (…)`"
-    | _                                                                                                                                        = columns.push (column_of part)
-  mut it = keys.into_iter ()
-  loop
-    Some key = it.next () else break
-    Some column = columns.iter_mut!.find (c -> c.name == key) else return Err $ failure line $ format "`PRIMARY KEY` on `{name}` names `{key}`, which is not one of its columns"
-    column.nullable = false
-  Ok (Table name: name columns: columns line: line)
+  | not is_word ts at "(" or not is_word ts (ts.len! - 1) ")" = Err $ failure line $ format "`CREATE TABLE {name}` needs its columns in parentheses"
+  | _                                                         =
+    parts    = top_level $ &ts[at + 1..ts.len! - 1]
+    columns  = Vec.new!
+    mut keys = Vec.new!
+    it = parts.into_iter!
+    loop
+      Some part = it.next! else break
+      | is_word part 0 "primary" and is_word part 1 "key"                                                                                        =
+        keys.extend (key_names part)
+        ()
+      | is_word part 0 "constraint" or is_word part 0 "unique" or is_word part 0 "foreign" or is_word part 0 "check" or is_word part 0 "exclude" =
+        break 'done Err $ failure (line_at part 0) $ format "a table constraint `{(part[0].text)}` on `{name}` is outside the subset the SQL provider reads: only `PRIMARY KEY (…)`"
+      | _                                                                                                                                        = columns.push (column_of part)
+    it = keys.into_iter!
+    loop
+      Some key = it.next! else break
+      Some column = columns.iter_mut!.find (c -> c.name == key) else break 'done Err $ failure line $ format "`PRIMARY KEY` on `{name}` names `{key}`, which is not one of its columns"
+      column.nullable = false
+    Ok (Table name: name columns: columns line: line)
 
 pub(crate) top_level : &[SqlToken] -> Vec (&[SqlToken])
 top_level ts =
   found       = Vec.new!
   depth : i32 = 0
   start       = 0
-  mut it = ts.iter!.enumerate!
+  it = ts.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1.quoted                     = ()
     | pair.1.text == "("                = depth += 1
     | pair.1.text == ")"                = depth -= 1
@@ -233,17 +227,17 @@ top_level ts =
 
 key_names : &[SqlToken] -> Result (Vec String) SchemaError
 key_names part =
-  | not is_word part 2 "(" or not is_word part (part.len! - 1) ")" =
-    return Err $ failure (line_at part 0) $ String.from "`PRIMARY KEY` names its columns in parentheses"
-  mut names = Vec.new!
-  mut it = (top_level $ &part[3..part.len! - 1]).into_iter ()
-  loop
-    Some one = it.next () else break
-    names.push (identifier one 0 "a column's name")
-  Ok names
+  | not is_word part 2 "(" or not is_word part (part.len! - 1) ")" = Err $ failure (line_at part 0) $ String.from "`PRIMARY KEY` names its columns in parentheses"
+  | _                                                              =
+    mut names = Vec.new!
+    it = (top_level $ &part[3..part.len! - 1]).into_iter!
+    loop
+      Some one = it.next! else break
+      names.push (identifier one 0 "a column's name")
+    Ok names
 
 pub(crate) column_of : &[SqlToken] -> Result Column SchemaError
-column_of part =
+column_of part = 'done
   line = line_at part 0
   name = identifier part 0 "a column's name"
   at = 1
@@ -266,29 +260,29 @@ column_of part =
     | _                                                                         =
       words.push t.text.to_ascii_lowercase!
       at += 1
-  | words.is_empty! =
-    return Err $ failure line $ format "the column `{name}` has no type"
-  ty = words.join " "
-  | array = ty.push_str "[]"
-  nullable = true
-  loop
-    | at >= part.len!                                           =
-      break
-    | is_word part at "not" and is_word part (at + 1) "null"    =
-      nullable = false
-      at += 2
-      ()
-    | is_word part at "null"                                    =
-      at += 1
-      ()
-    | is_word part at "primary" and is_word part (at + 1) "key" =
-      nullable = false
-      at += 2
-      ()
-    | _                                                         =
-      word = part[at].text.to_ascii_uppercase!
-      return Err $ failure part[at].line $ format "`{word}` on the column `{name}` is outside the subset the SQL provider reads: a column takes `NOT NULL`, `NULL` and `PRIMARY KEY`"
-  Ok (Column name: name ty: ty nullable: nullable line: line list: 0 refers: false)
+  | words.is_empty! = Err $ failure line $ format "the column `{name}` has no type"
+  | _               =
+    ty = words.join " "
+    | array = ty.push_str "[]"
+    nullable = true
+    loop
+      | at >= part.len!                                           =
+        break
+      | is_word part at "not" and is_word part (at + 1) "null"    =
+        nullable = false
+        at += 2
+        ()
+      | is_word part at "null"                                    =
+        at += 1
+        ()
+      | is_word part at "primary" and is_word part (at + 1) "key" =
+        nullable = false
+        at += 2
+        ()
+      | _                                                         =
+        word = part[at].text.to_ascii_uppercase!
+        break 'done Err $ failure part[at].line $ format "`{word}` on the column `{name}` is outside the subset the SQL provider reads: a column takes `NOT NULL`, `NULL` and `PRIMARY KEY`"
+    Ok (Column name: name ty: ty nullable: nullable line: line list: 0 refers: false)
 ```
 
 `enum_of` reads an enumeration's labels.
@@ -309,23 +303,21 @@ skip_group part from =
   at
 
 enum_of : &[SqlToken] -> Result Enumeration SchemaError
-enum_of ts =
+enum_of ts = 'done
   line = ts[0].line
   name = identifier ts 2 "the type's name"
-  | not is_word ts 3 "as" or not is_word ts 4 "enum"         =
-    return Err $ failure line $ format "`CREATE TYPE {name}` is read only as `CREATE TYPE {name} AS ENUM (…)`"
-  | not is_word ts 5 "(" or not is_word ts (ts.len! - 1) ")" =
-    return Err $ failure line $ format "`CREATE TYPE {name} AS ENUM` needs its labels in parentheses"
-  labels = Vec.new!
-  mut it = (top_level $ &ts[6..ts.len! - 1]).into_iter ()
-  loop
-    Some one = it.next () else break
-    | one.len! != 1 or not one[0].quoted =
-      return Err $ failure (line_at one 0) $ format "each label of `{name}` is a quoted string, as in `'active'`"
-    labels.push one[0].text.clone!
-  | labels.is_empty! =
-    return Err $ failure line $ format "`{name}` has no labels"
-  Ok (Enumeration name: name labels: labels line: line)
+  | not is_word ts 3 "as" or not is_word ts 4 "enum"         = Err $ failure line $ format "`CREATE TYPE {name}` is read only as `CREATE TYPE {name} AS ENUM (…)`"
+  | not is_word ts 5 "(" or not is_word ts (ts.len! - 1) ")" = Err $ failure line $ format "`CREATE TYPE {name} AS ENUM` needs its labels in parentheses"
+  | _                                                        =
+    labels = Vec.new!
+    it = (top_level $ &ts[6..ts.len! - 1]).into_iter!
+    loop
+      Some one = it.next! else break
+      | one.len! != 1 or not one[0].quoted =
+        break 'done Err $ failure (line_at one 0) $ format "each label of `{name}` is a quoted string, as in `'active'`"
+      labels.push one[0].text.clone!
+    | labels.is_empty! = Err $ failure line $ format "`{name}` has no labels"
+    | _                = Ok (Enumeration name: name labels: labels line: line)
 ```
 
 `pascal` turns a SQL name into a type name, `builtin` maps a SQL type to a Rust type,
@@ -336,9 +328,9 @@ pub pascal : &str -> String
 pascal name =
   out   = String.new!
   upper = true
-  mut it = name.chars!
+  it = name.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | not c.is_alphanumeric! =
       upper = true
     | _                      =
