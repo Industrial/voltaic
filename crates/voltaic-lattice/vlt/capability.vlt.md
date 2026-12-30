@@ -118,9 +118,9 @@ capabilities program store outcome =
   takers     = takers_of program
   reaches    = Vec.new!
   mut scopes = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     mut walk = Walk.default!
     owner =
       | item is Item.Fn f =
@@ -129,28 +129,29 @@ capabilities program store outcome =
       | _                 =
         walk_item item $ &mut walk
         None
-    mut each = walk.mentions.iter!
+    each = walk.mentions.iter!
     loop
-      Some mention = each.next () else break
+      Some mention = each.next! else break
       | walk.binders.contains (&mention.0) or not (mention.2 and operations.iter!.any (o -> o.name == mention.0)) and not takers.contains (&mention.0) = ()
       | _                                                                                                                                              = reaches.push (Reach name: mention.0.clone! span: mention.1 owner: owner.clone! effects: Vec.new!)
     scopes.extend walk.scopes
-  | operations.is_empty! and scopes.is_empty! =
-    return Capabilities.default!
-  handlers = handlers_of program store outcome operations.as_slice! $ scopes.as_slice!
-  needs    = settle operations.as_slice! handlers.as_slice! reaches $ takers.as_slice!
-  Capabilities operations: operations handlers: handlers reaches: reaches needs: needs
+  | operations.is_empty! and scopes.is_empty! = Capabilities.default!
+  | _                                         =
+    handlers = handlers_of program store outcome operations.as_slice! $ scopes.as_slice!
+    needs    = settle operations.as_slice! handlers.as_slice! reaches $ takers.as_slice!
+    Capabilities operations: operations handlers: handlers reaches: reaches needs: needs
 
 pub(crate) attach_needs : &mut [Inferred] -> &Program -> &Store -> &Declarations -> ()
 attach_needs definitions program store known =
-  | (operations_of program).is_empty! =
-    return ()
-  found = capabilities program store $ &crate.driver.solve_with store known
-  mut it = definitions.iter_mut!
-  loop
-    Some definition = it.next () else break
-    | definition.owner.is_none! =
-      definition.needs = found.needs_of (&definition.name)
+  | (operations_of program).is_empty! = ()
+  | _                                 =
+    found = capabilities program store $ &crate.driver.solve_with store known
+    it = definitions.iter_mut!
+    loop
+      Some definition = it.next! else break
+      | definition.owner.is_none! =
+        definition.needs = found.needs_of (&definition.name)
+    ()
 ```
 
 `operations_of` reads the operations: the methods of a class with no parameters and no
@@ -164,15 +165,15 @@ operations_of : &Program -> Vec Operation
 operations_of program =
   taken = taken_names program
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class c =
       | not c.params.is_empty! or c.members.iter!.any associated_type = ()
       | _                                                             =
-        mut it1 = c.members.iter!
+        it1 = c.members.iter!
         loop
-          Some member = it1.next () else break
+          Some member = it1.next! else break
           | member is ClassMember.Method f and f.sig.params.first! is Some first =
             | first.ty.is_some! or first.name.text != "&self" and first.name.text != "&mut self" or taken.contains (&f.name.text) = ()
             | _                                                                                                                   = found.push (Operation
@@ -188,9 +189,9 @@ associated_type _ = false
 taken_names : &Program -> Vec String
 taken_names program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.owner.is_none! and not f.member = found.push f.name.text.clone!
     | item is Item.Import i                                   =
       found.extend ((i.path.split boundary).map (w -> w.to_string!))
@@ -204,9 +205,9 @@ boundary c = not c.is_alphanumeric! and c != '_'
 takers_of : &Program -> Vec String
 takers_of program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.owner.is_none! and not f.member and f.name.text != "main" = found.push f.name.text.clone!
   found
 ```
@@ -220,9 +221,9 @@ scope, with the type the handler's value spells and the local it names.
 walk_item : &Item -> &mut Walk -> ()
 walk_item item walk =
   | item is Item.Instance block =
-    mut it = block.members.iter!
+    it = block.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = walk_fn f walk
     ()
   | item is Item.Test t         = walk_block (&t.body) walk
@@ -231,26 +232,26 @@ walk_item item walk =
 
 walk_fn : &FnDecl -> &mut Walk -> ()
 walk_fn f walk =
-  mut it = f.sig.params.iter!
+  it = f.sig.params.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     walk.binders.push p.name.text.clone!
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
-    mut each = clause.patterns.iter!
+    Some clause = it.next! else break
+    each = clause.patterns.iter!
     loop
-      Some p = each.next () else break
+      Some p = each.next! else break
       walk.binders.extend p.binders!
-    mut each = clause.wheres.iter!
+    each = clause.wheres.iter!
     loop
-      Some stmt = each.next () else break
+      Some stmt = each.next! else break
       walk_expr (&stmt.expr) walk
     | &clause.body is ClauseBody.Plain block  = walk_block block walk
     | &clause.body is ClauseBody.Guarded rows =
       mut each = rows.iter!
       loop
-        Some row = each.next () else break
+        Some row = each.next! else break
         walk_guard row walk
 
 walk_block : &Block -> &mut Walk -> ()
@@ -260,9 +261,9 @@ walk_block block walk =
       | &bound.value is Expr.Ident held and held.text.chars!.next!.is_some_and char.is_lowercase = Some $ held.text.clone!
       | _                                                                                        = None
     walk.scopes.push (binder.span, block.span, spelled_type $ &bound.value, place)
-  mut it = block.stmts.iter!
+  it = block.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     walk_expr (&stmt.expr) walk
 
 walk_guard : &Guard -> &mut Walk -> ()
@@ -272,9 +273,9 @@ walk_guard row walk =
 
 walk_condition : &Condition -> &mut Walk -> ()
 walk_condition condition walk =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr held                   = walk_expr held walk
     | operand is ConditionOperand.Pattern { pattern, source } =
       walk.binders.extend pattern.binders!
@@ -288,9 +289,9 @@ walk_arm arm walk =
 
 walk_all : &[Expr] -> &mut Walk -> ()
 walk_all items walk =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     walk_expr e walk
 
 walk_expr : &Expr -> &mut Walk -> ()
@@ -322,9 +323,9 @@ walk_expr e walk =
     walk_expr value walk
     walk_expr count walk
   | e is Expr.BinaryBuild { fields, tail, .. }                                                       =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       walk_expr (&field.value) walk
     | tail is Some rest = walk_expr rest walk
   | e is Expr.Unary { operand, .. }                                                                  = walk_expr operand walk
@@ -338,24 +339,24 @@ walk_expr e walk =
   | e is Expr.BindBlock { body, .. } or Expr.Do { body, .. }                                         = walk_block body walk
   | e is Expr.Block { body, .. } or Expr.Loop { body, .. }                                           = walk_block body walk
   | e is Expr.StrInterp { parts, .. }                                                                =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = walk_expr expr walk
     ()
   | e is Expr.Record { head, fields, base, .. }                                                      =
     walk_expr head walk
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | &field.value is Some held = walk_expr held walk
     | base is Some spread = walk_expr spread walk
     ()
   | e is Expr.Comprehension { element, qualifiers, .. }                                              =
     walk_expr element walk
-    mut it = qualifiers.iter!
+    it = qualifiers.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, source } =
         walk.binders.extend pattern.binders!
         walk_expr source walk
@@ -371,15 +372,15 @@ walk_expr e walk =
     ()
   | e is Expr.Case { scrutinee, arms, .. }                                                           =
     walk_expr scrutinee walk
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       walk_arm arm walk
     ()
   | e is Expr.Ladder { rows, .. }                                                                    =
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       walk_guard row walk
     ()
   | e is Expr.Binding b                                                                              =
@@ -413,20 +414,20 @@ head name from an expression or a solved type, and whether it is behind a refere
 handlers_of : &Program -> &Store -> &Outcome -> &[Operation] -> &[(Span, Span, Option String, Option String)] -> Vec Handler
 handlers_of program store outcome operations scopes =
   implemented : Vec (String, String) = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block and &block.r#class is Some named and operations.iter!.any (o -> o.effect == named.head.text) = implemented.push (block.target.head.text.clone!, named.head.text.clone!)
   found = Vec.new!
-  mut it = scopes.iter!
+  it = scopes.iter!
   loop
-    Some scope = it.next () else break
+    Some scope = it.next! else break
     shown = handled_type store outcome scope
     mut effects : Vec String = Vec.new!
     | &shown.0 is Some handled =
-      mut each = implemented.iter!
+      each = implemented.iter!
       loop
-        Some pair = each.next () else break
+        Some pair = each.next! else break
         | &pair.0 == handled and not effects.contains (&pair.1) = effects.push pair.1.clone!
     found.push (Handler
       binder: scope.0
@@ -440,15 +441,12 @@ handlers_of program store outcome operations scopes =
 handled_type : &Store -> &Outcome -> &(Span, Span, Option String, Option String) -> (Option String, bool)
 handled_type store outcome scope =
   bound = (store.locals!.iter!.find (l -> l.name == HANDLER and l.span == scope.0)).map (l -> type_name $ &outcome.resolved (&l.ty))
-  | &bound is Some held and held.0.is_some! =
-    return held.clone!
-
-  | &scope.2 is Some spelled =
-    return (Some $ spelled.clone!, false)
-
-  | &scope.3 is Some place and store.locals!.iter!.rev!.find (l -> &l.name == place and l.site != Site.Reference and l.span.1 <= scope.0.0) is Some local =
-    return type_name $ &outcome.resolved (&local.ty)
-  (None, false)
+  | &bound is Some held and held.0.is_some! = held.clone!
+  | _                                       =
+    | &scope.2 is Some spelled = (Some $ spelled.clone!, false)
+    | _                        =
+      | &scope.3 is Some place and store.locals!.iter!.rev!.find (l -> &l.name == place and l.site != Site.Reference and l.span.1 <= scope.0.0) is Some local = type_name $ &outcome.resolved (&local.ty)
+      | _                                                                                                                                                     = (None, false)
 
 pub(crate) spelled_type : &Expr -> Option String
 spelled_type e =
@@ -493,15 +491,15 @@ settle operations handlers reaches takers =
   needs : Vec (String, Vec String) = (takers.iter!.map (t -> (t.clone!, Vec.new!))).collect!
   loop
     mut grew = false
-    mut it = reaches.iter_mut!
+    it = reaches.iter_mut!
     loop
-      Some reach = it.next () else break
+      Some reach = it.next! else break
       wanted = wanted_by (&reach.name) operations $ needs.as_slice!
       reach.effects = (wanted.iter!.map (e -> (e.clone!, supplier handlers reach.span e))).collect!
       | reach.owner.clone! is Some owner and needs.iter!.position (n -> n.0 == owner) is Some at =
-        mut each = reach.effects.iter!
+        each = reach.effects.iter!
         loop
-          Some pair = each.next () else break
+          Some pair = each.next! else break
           | pair.1.is_none! and not needs[at].1.contains (&pair.0) =
             needs[at].1.push pair.0.clone!
             needs[at].1.sort!
@@ -521,9 +519,9 @@ wanted_by name operations needs =
 supplier : &[Handler] -> Span -> &str -> Option Span
 supplier handlers at effect =
   best : Option Span = None
-  mut it = handlers.iter!
+  it = handlers.iter!
   loop
-    Some h = it.next () else break
+    Some h = it.next! else break
     | h.supplies at effect and best.is_none_or (b -> b.0 < h.binder.0) =
       best = Some h.binder
   best

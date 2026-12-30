@@ -14,17 +14,17 @@ import crate.sink.{RUST_INDENT, emit_inline_comment, emit_trivia, pad}
 
 pub(crate) without_unit_tail : &[Stmt] -> bool -> &[Stmt]
 without_unit_tail stmts tail =
-  Some split = stmts.split_last! else return stmts
-  last = split.0
-  bare =
-    | &last.expr is Expr.Unit { .. } = last.leading.is_empty! and last.trailing.is_none!
-    | _                              = false
-  draws = stmts.iter!.any (s ->
-    | &s.expr is Expr.Draw { .. } = true
-    | _                           = false)
-  | tail or not bare or draws or split.1.is_empty! =
-    return stmts
-  split.1
+  | stmts.split_last! is Some split =
+    last = split.0
+    bare =
+      | &last.expr is Expr.Unit { .. } = last.leading.is_empty! and last.trailing.is_none!
+      | _                              = false
+    draws = stmts.iter!.any (s ->
+      | &s.expr is Expr.Draw { .. } = true
+      | _                           = false)
+    | tail or not bare or draws or split.1.is_empty! = stmts
+    | _                                              = split.1
+  | _                               = stmts
 
 pub(crate) emit_body : &mut Sink<'_> -> &ClauseBody -> usize -> bool -> bool -> ()
 emit_body out body indent tail joinable =
@@ -39,17 +39,17 @@ names_word text word = (text.split not_a_word_char).any (w -> w == word)
 emit_refinement_uses : &mut Sink<'_> -> &FnDecl -> usize -> usize -> ()
 emit_refinement_uses out f from indent =
   mut refined = String.new!
-  mut it = f.clauses[0].refinements.iter!
+  it = f.clauses[0].refinements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     refined.push_str (&out.source_text r.span)
     refined.push ' '
   | &f.sig.ensures is Some e = refined.push_str (&out.source_text e.span)
   body = out.text_from from
   at   = from
-  mut params = f.sig.params.iter!
+  params = f.sig.params.iter!
   loop
-    Some p = params.next () else break
+    Some p = params.next! else break
     name = voltaic_ast.rust_word $ &p.name.text
     | names_word (&refined) (&p.name.text) and not names_word (&body) (&name) =
       line = format "{" ".repeat indent}let _ = &{name};"
@@ -73,23 +73,25 @@ emit_clauses out f base =
     joinable = f.clauses[0].wheres.is_empty!
     emit_body out (&f.clauses[0].body) (base + RUST_INDENT) tail joinable
     emit_refinement_uses out f from $ base + RUST_INDENT
-    return ()
-  names : Vec String = (f.sig.params.iter!.map (p -> voltaic_ast.rust_word $ &p.name.text)).collect!
-  scrutinee =
-    | names.as_slice! is [one] = one.clone!
-    | names.as_slice! is many  = format "({.join ", " many})"
-  pad out (base + RUST_INDENT)
-  out.push_str (&format "match {scrutinee} {{\n")
-  mut it = (&f.clauses).into_iter ()
-  loop
-    Some clause = it.next () else break
-    row : Vec String = (clause.patterns.iter!.map pattern_text).collect!
-    arm =
-      | row.as_slice! is [one] = one.clone!
-      | row.as_slice! is many  = format "({.join ", " many})"
-    emit_arm out clause (&arm) (base + RUST_INDENT * 2) tail
-  pad out (base + RUST_INDENT)
-  out.push_str "}}\n"
+    ()
+  | _      =
+    names : Vec String = (f.sig.params.iter!.map (p -> voltaic_ast.rust_word $ &p.name.text)).collect!
+    scrutinee =
+      | names.as_slice! is [one] = one.clone!
+      | names.as_slice! is many  = format "({.join ", " many})"
+    pad out (base + RUST_INDENT)
+    out.push_str (&format "match {scrutinee} {{\n")
+    it = (&f.clauses).into_iter!
+    loop
+      Some clause = it.next! else break
+      row : Vec String = (clause.patterns.iter!.map pattern_text).collect!
+      arm =
+        | row.as_slice! is [one] = one.clone!
+        | row.as_slice! is many  = format "({.join ", " many})"
+      emit_arm out clause (&arm) (base + RUST_INDENT * 2) tail
+    pad out (base + RUST_INDENT)
+    out.push_str "}}\n"
+    ()
 ```
 
 `emit_const` writes a `const` or `static`, and `emit_lazy_static` a module-scope binding
@@ -125,20 +127,24 @@ emit_lazy_static out f indent =
   vis  = f.visibility.rust_text!
   head = format "{vis}static {name}: std::sync::LazyLock<{ty}> = std::sync::LazyLock::new(|| "
   pad out indent
-  Some clause = f.clauses.first! else
+  | f.clauses.first! is Some clause =
+    | (one_tail_expression clause true, clause.wheres.is_empty!) is (Some stmt, true) =
+      value = emit_expr (unparen $ &stmt.expr) indent
+      out.push_str (&format "{head}{value});\n")
+      ()
+    | _                                                                               =
+      out.push_str (&format "{head}{{\n")
+      emit_trivia out (&clause.leading) (indent + RUST_INDENT)
+      emit_where_locals out (&clause.wheres) (indent + RUST_INDENT)
+      emit_body out (&clause.body) (indent + RUST_INDENT) true false
+      out.unmark!
+      pad out indent
+      out.push_str "}});\n"
+      ()
+    ()
+  | _                               =
     out.push_str (&format "{head}());\n")
-    return ()
-  | (one_tail_expression clause true, clause.wheres.is_empty!) is (Some stmt, true) =
-    value = emit_expr (unparen $ &stmt.expr) indent
-    out.push_str (&format "{head}{value});\n")
-    return ()
-  out.push_str (&format "{head}{{\n")
-  emit_trivia out (&clause.leading) (indent + RUST_INDENT)
-  emit_where_locals out (&clause.wheres) (indent + RUST_INDENT)
-  emit_body out (&clause.body) (indent + RUST_INDENT) true false
-  out.unmark!
-  pad out indent
-  out.push_str "}});\n"
+    ()
 ```
 
 `emit_fn` writes a function: its comments, visibility, markers, name and signature, then
@@ -189,9 +195,9 @@ emit_extern_block out e indent =
   pad out indent
   out.push_str (&format "unsafe extern {e.abi} {{\n")
   inner = indent + 4
-  mut it = (&e.decls).into_iter ()
+  it = (&e.decls).into_iter!
   loop
-    Some decl = it.next () else break
+    Some decl = it.next! else break
     out.mark decl.span
     emit_trivia out (&decl.leading) inner
     pad out inner
@@ -205,17 +211,17 @@ emit_extern_block out e indent =
 pub(crate) generics : &TypeApp -> &[Constraint] -> String
 generics target constraints =
   vars = target.vars!
-  | vars.is_empty! =
-    return String.new!
-  params : Vec String = (vars.iter!.map (v ->
-    bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
-    name = TypeApp.rust_name v
-    | bounds.is_empty! = name
-    | _                =
-      joined = bounds.join " + "
-      format "{name}: {joined}")).collect!
-  joined = params.join ", "
-  format "<{joined}>"
+  | vars.is_empty! = String.new!
+  | _              =
+    params : Vec String = (vars.iter!.map (v ->
+      bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
+      name = TypeApp.rust_name v
+      | bounds.is_empty! = name
+      | _                =
+        joined = bounds.join " + "
+        format "{name}: {joined}")).collect!
+    joined = params.join ", "
+    format "<{joined}>"
 
 pub(crate) emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> ()
 emit_import out i indent =
@@ -232,9 +238,9 @@ pub(crate) emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> ()
 emit_inline_rust out r indent =
   emit_trivia out (&r.leading) indent
   out.mark r.span
-  mut it = r.code.lines!
+  it = r.code.lines!
   loop
-    Some text = it.next () else break
+    Some text = it.next! else break
     | text.trim!.is_empty! =
       out.push '\n'
       ()
@@ -324,9 +330,9 @@ emit_items out items indent =
     | item is Item.Test t = Some t
     | _                   = None)).collect!
   written : usize = 0
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     is_test =
       | item is Item.Test _ = true
       | _                   = false
@@ -351,31 +357,35 @@ emit_module out m indent =
   pad out indent
   vis = m.visibility.rust_text!
   out.push_str (&format "{vis}mod {(voltaic_ast.rust_word (&m.name.text))}")
-  Some items = &m.items else
+  | &m.items is Some items =
+    out.push_str " {{\n"
+    emit_items out items $ indent + RUST_INDENT
+    out.unmark!
+    pad out indent
+    out.push_str "}}\n"
+    ()
+  | _                      =
     out.push_str ";\n"
-    return ()
-  out.push_str " {{\n"
-  emit_items out items $ indent + RUST_INDENT
-  out.unmark!
-  pad out indent
-  out.push_str "}}\n"
+    ()
 
 pub(crate) shared_const : &FnDecl -> Option ConstDecl
 shared_const decl =
   ty = decl.sig.ret.clone!?
-  [clause] = decl.clauses.as_slice! else return None
-  ClauseBody.Plain block = &clause.body else return None
-  [stmt] = block.stmts.as_slice! else return None
-  Some (ConstDecl
-    name: decl.name.clone!
-    owner: None
-    ty: ty
-    value: stmt.expr.clone!
-    is_static: false
-    inferred: false
-    visibility: decl.visibility.clone!
-    span: decl.span
-    leading: decl.leading.clone!)
+  | decl.clauses.as_slice! is [clause] =
+    | &clause.body is ClauseBody.Plain block =
+      | block.stmts.as_slice! is [stmt] = Some (ConstDecl
+        name: decl.name.clone!
+        owner: None
+        ty: ty
+        value: stmt.expr.clone!
+        is_static: false
+        inferred: false
+        visibility: decl.visibility.clone!
+        span: decl.span
+        leading: decl.leading.clone!)
+      | _                               = None
+    | _                                      = None
+  | _                                  = None
 ```
 
 The arrow functions read a function type written in Voltaic, `a -> b`, and write it as
@@ -387,36 +397,38 @@ arrow_at text =
   depth = 0
   index = 0
   bytes = text.as_bytes!
-  loop
-    | not (index + 1 < bytes.len!) =
-      break
-    byte = bytes[index]
-    | byte == b'<' or byte == b'(' or byte == b'[' =
-      depth += 1
+  'done
+    loop
+      | not (index + 1 < bytes.len!) =
+        break
+      byte = bytes[index]
+      | byte == b'<' or byte == b'(' or byte == b'[' =
+        depth += 1
 
-    | byte == b'>' and index > 0 and bytes[index - 1] != b'-' =
-      depth -= 1
+      | byte == b'>' and index > 0 and bytes[index - 1] != b'-' =
+        depth -= 1
 
-    | byte == b')' or byte == b']' =
-      depth -= 1
+      | byte == b')' or byte == b']' =
+        depth -= 1
 
-    | depth == 0 and byte == b'-' and bytes[index + 1] == b'>' =
-      return Some index
-    index += 1
-  None
+      | depth == 0 and byte == b'-' and bytes[index + 1] == b'>' =
+        break 'done Some index
+      index += 1
+    None
 
 pub voltaic_arrow : &str -> bool
 voltaic_arrow text =
-  Some at = arrow_at text else return false
-  left = text[0..at].trim!
-  not (left.contains "Fn(" or left.contains "FnMut(" or left.contains "FnOnce(" or left.contains "fn(")
+  | arrow_at text is Some at =
+    left = text[0..at].trim!
+    not (left.contains "Fn(" or left.contains "FnMut(" or left.contains "FnOnce(" or left.contains "fn(")
+  | _                        = false
 
 pub curried_arrow : &str -> bool
 curried_arrow text =
-  Some at = arrow_at text else return false
-  | not voltaic_arrow text =
-    return false
-  (arrow_at $ text[at + 2..text.len!].trim!).is_some!
+  | arrow_at text is Some at =
+    | not voltaic_arrow text = false
+    | _                      = (arrow_at $ text[at + 2..text.len!].trim!).is_some!
+  | _                        = false
 
 param_type : &str -> String
 param_type text = arrow_param text "Fn"
@@ -426,14 +438,15 @@ async_param_type text = arrow_param text "AsyncFn"
 
 arrow_param : &str -> &str -> String
 arrow_param text family =
-  Some at = arrow_at text else return text.to_string!
-  left  = text[0..at].trim!
-  right = text[at + 2..text.len!].trim!
-  | left.contains "Fn(" or left.contains "FnMut(" or left.contains "FnOnce(" or left.contains "fn(" = text.to_string!
-  | left.starts_with '(' and left.ends_with ')'                                                     =
-    inner = left[1..left.len! - 1].trim!
-    format "impl {family}({inner}) -> {right}"
-  | _                                                                                               = format "impl {family}({left}) -> {right}"
+  | arrow_at text is Some at =
+    left  = text[0..at].trim!
+    right = text[at + 2..text.len!].trim!
+    | left.contains "Fn(" or left.contains "FnMut(" or left.contains "FnOnce(" or left.contains "fn(" = text.to_string!
+    | left.starts_with '(' and left.ends_with ')'                                                     =
+      inner = left[1..left.len! - 1].trim!
+      format "impl {family}({inner}) -> {right}"
+    | _                                                                                               = format "impl {family}({left}) -> {right}"
+  | _                        = text.to_string!
 ```
 
 `signature` writes a function's parameters, result, generics and `where` clause, breaking
@@ -470,9 +483,9 @@ signature sig indent =
   | not sig.bounds.is_empty! =
     padding = " ".repeat indent
     out.push_str (&format "\n{padding}where")
-    mut it = (&sig.bounds).into_iter ()
+    it = (&sig.bounds).into_iter!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       out.push_str (&format "\n{padding}    {pair.0}: {pair.1},")
 
   | &sig.predicates is Some text and not sig.bounds.is_empty! =
@@ -494,66 +507,64 @@ pub(crate) test_slug : &str -> String
 test_slug description =
   text    = description.trim_matches '"'
   mut out = String.with_capacity $ text.len!
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some ch = it.next () else break
+    Some ch = it.next! else break
     | ch.is_alphanumeric!   = out.extend ch.to_lowercase!
     | not out.ends_with '_' = out.push '_'
   trimmed = (out.trim_matches '_').to_string!
-  | trimmed.is_empty! =
-    return "_".to_string!
-
-  | trimmed.chars!.next!.is_some_and (c -> c.is_ascii_digit!) =
-    return format "_{trimmed}"
-  trimmed
+  | trimmed.is_empty!                                         = "_".to_string!
+  | trimmed.chars!.next!.is_some_and (c -> c.is_ascii_digit!) = format "_{trimmed}"
+  | _                                                         = trimmed
 
 pub(crate) emit_tests_module : &mut Sink<'_> -> &[&TestDecl] -> usize -> ()
 emit_tests_module out tests indent =
-  | tests.is_empty! =
-    return ()
-  out.unmark!
-  pad out indent
-  out.push_str "#[cfg(test)]\n"
-  pad out indent
-  out.push_str "mod __vlt_tests {{\n"
-  pad out (indent + RUST_INDENT)
-  out.push_str "use super::*;\n"
-  used : Vec String = Vec.new!
-  mut it = tests.into_iter ()
-  loop
-    Some t = it.next () else break
-    base      = test_slug $ &t.description
-    mut name  = base.clone!
-    mut index = 2
+  | tests.is_empty! = ()
+  | _               =
+    out.unmark!
+    pad out indent
+    out.push_str "#[cfg(test)]\n"
+    pad out indent
+    out.push_str "mod __vlt_tests {{\n"
+    pad out (indent + RUST_INDENT)
+    out.push_str "use super::*;\n"
+    used : Vec String = Vec.new!
+    it = tests.into_iter!
     loop
-      | not used.contains (&name) =
-        break
-      name = format "{base}_{index}"
-      index += 1
-    used.push name.clone!
-    out.unmark!
-    out.push '\n'
-    emit_trivia out (&t.leading) (indent + RUST_INDENT)
-    out.mark t.span
-    pad out (indent + RUST_INDENT)
-    out.push_str "#[test]\n"
-    pad out (indent + RUST_INDENT)
-    out.push_str (&format "fn {(voltaic_ast.rust_word (&name))}() {{\n")
-    _locals = BindingScope.enter $ BindingScope.current!
-    emit_stmts out (&t.body.stmts) (indent + RUST_INDENT * 2) false
-    out.unmark!
-    pad out (indent + RUST_INDENT)
+      Some t = it.next! else break
+      base      = test_slug $ &t.description
+      mut name  = base.clone!
+      mut index = 2
+      loop
+        | not used.contains (&name) =
+          break
+        name = format "{base}_{index}"
+        index += 1
+      used.push name.clone!
+      out.unmark!
+      out.push '\n'
+      emit_trivia out (&t.leading) (indent + RUST_INDENT)
+      out.mark t.span
+      pad out (indent + RUST_INDENT)
+      out.push_str "#[test]\n"
+      pad out (indent + RUST_INDENT)
+      out.push_str (&format "fn {(voltaic_ast.rust_word (&name))}() {{\n")
+      _locals = BindingScope.enter $ BindingScope.current!
+      emit_stmts out (&t.body.stmts) (indent + RUST_INDENT * 2) false
+      out.unmark!
+      pad out (indent + RUST_INDENT)
+      out.push_str "}}\n"
+    pad out indent
     out.push_str "}}\n"
-  pad out indent
-  out.push_str "}}\n"
+    ()
 
 synonym_body : &str -> &[&str] -> String
 synonym_body text params =
   out      = String.new!
   mut word = String.new!
-  mut it = text.chars!.chain (std.iter.once ' ')
+  it = text.chars!.chain (std.iter.once ' ')
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c.is_alphanumeric! or c == '_' = word.push c
     | _                              =
       | params.contains (&word.as_str!) = out.push_str (&voltaic_ast.TypeApp.rust_name (&word))

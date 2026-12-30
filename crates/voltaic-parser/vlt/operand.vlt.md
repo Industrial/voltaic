@@ -21,13 +21,13 @@ import crate.support.above_bitor
 import crate.token.{expr_from_tokens, member_name, rust_string_body, token_text}
 
 pub(crate) assign_tail : &mut Parser -> Expr -> usize -> Result Expr ParseError
-assign_tail p target start =
+assign_tail p target start = 'done
   op =
     | p.check (&TokenKind.ColonEq) or p.check (&TokenKind.Eq) and is_place target =
       p.advance!
       None
     | _                                                                           =
-      Some chosen = compound_assign p else return Ok target
+      Some chosen = compound_assign p else break 'done Ok target
       Some chosen
   value = Box.new $ p.value_or_ladder!
   Ok (Expr.Assign target: (Box.new target) op: op value: value span: (start, p.prev_span!.1))
@@ -50,65 +50,68 @@ binary_construction p =
   p.advance!
   fields : Vec BitValue    = Vec.new!
   tail : Option (Box Expr) = None
-  loop
-    | p.check (&TokenKind.Shr) =
-      break
-    at = p.peek_span!
-    | p.check (&TokenKind.DotDot) =
-      p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`..` is a binary pattern's rest, and a construction has no rest to match") "a construction writes its tail rather than matching it: put the bytes to append last, with no width, as in `<<kind:8, payload>>`" at)
-      p.advance!
-      break
-    value =
-      | &p.peek!.kind is TokenKind.Ident text and text == "_" =
-        p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`_` skips bits when a pattern reads them, and a construction writes every bit") "write the value the bits should hold: `0:4` for four bits of zero padding" at)
+  'done
+    loop
+      | p.check (&TokenKind.Shr) =
+        break
+      at = p.peek_span!
+      | p.check (&TokenKind.DotDot) =
+        p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`..` is a binary pattern's rest, and a construction has no rest to match") "a construction writes its tail rather than matching it: put the bytes to append last, with no width, as in `<<kind:8, payload>>`" at)
         p.advance!
-        Expr.Num text: (String.from "0") span: at
-      | _                                                     = atom p
-    | p.check (&TokenKind.At)        =
-      p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`@ ..` binds a binary pattern's rest, and a construction's tail is the value itself") "drop the `@ ..`: `<<kind:8, payload>>` appends the bytes of `payload`" p.peek_span!)
-      p.advance!
-      | p.check (&TokenKind.DotDot) = p.advance!
-      tail = Some $ Box.new value
-      break
-    | p.check (&TokenKind.Shr)       =
-      tail = Some $ Box.new value
-      break
-    | not p.check (&TokenKind.Colon) =
-      p.r#errors.push (ParseError.with_help Code.BinaryConstructionShape (String.from "expected `:` and the field's width in bits, as in `version:4`") "a field's value is a name, a literal, a field or a bracketed expression, so an application or an operator needs brackets, as in `(len xs):16`; only the last element of a construction goes without a width, and it is the tail" p.peek_span!)
-      loop
-        | &p.peek!.kind is TokenKind.Shr or TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
-          break
+        break
+      value =
+        | &p.peek!.kind is TokenKind.Ident text and text == "_" =
+          p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`_` skips bits when a pattern reads them, and a construction writes every bit") "write the value the bits should hold: `0:4` for four bits of zero padding" at)
+          p.advance!
+          Expr.Num text: (String.from "0") span: at
+        | _                                                     = atom p
+      | p.check (&TokenKind.At)        =
+        p.r#errors.push (ParseError.with_help Code.BinaryConstructionPattern (String.from "`@ ..` binds a binary pattern's rest, and a construction's tail is the value itself") "drop the `@ ..`: `<<kind:8, payload>>` appends the bytes of `payload`" p.peek_span!)
         p.advance!
-      (p.expect (&TokenKind.Shr) "expected `>>` to close the binary construction")?
-      return Ok (Expr.BinaryBuild fields: fields tail: tail span: (start, p.prev_span!.1))
-    p.advance!
-    TokenKind.Int digits = &p.peek!.kind else return Err $ ParseError.r#with Code.BinaryConstructionShape "expected the field's width in bits, a decimal integer" p.peek_span!
-    width = digits.parse!.unwrap_or 0
-    p.advance!
-    order = (crate.pattern.byte_order p Code.BinaryConstructionShape)?
-    fields.push (BitValue value: value width: width order: order span: (at.0, p.prev_span!.1))
-    | not p.check (&TokenKind.Comma) =
-      break
-    p.advance!
-  (p.expect (&TokenKind.Shr) "expected `>>` to close the binary construction")?
-  span = (start, p.prev_span!.1)
-  construction_refusals p fields span
-  Ok (Expr.BinaryBuild fields: fields tail: tail span: span)
+        | p.check (&TokenKind.DotDot) = p.advance!
+        tail = Some $ Box.new value
+        break
+      | p.check (&TokenKind.Shr)       =
+        tail = Some $ Box.new value
+        break
+      | not p.check (&TokenKind.Colon) =
+        p.r#errors.push (ParseError.with_help Code.BinaryConstructionShape (String.from "expected `:` and the field's width in bits, as in `version:4`") "a field's value is a name, a literal, a field or a bracketed expression, so an application or an operator needs brackets, as in `(len xs):16`; only the last element of a construction goes without a width, and it is the tail" p.peek_span!)
+        loop
+          | &p.peek!.kind is TokenKind.Shr or TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
+            break
+          p.advance!
+        (p.expect (&TokenKind.Shr) "expected `>>` to close the binary construction")?
+        break 'done Ok (Expr.BinaryBuild fields: fields tail: tail span: (start, p.prev_span!.1))
+      p.advance!
+      TokenKind.Int digits = &p.peek!.kind else break 'done Err $ ParseError.r#with Code.BinaryConstructionShape "expected the field's width in bits, a decimal integer" p.peek_span!
+      width = digits.parse!.unwrap_or 0
+      p.advance!
+      order = (crate.pattern.byte_order p Code.BinaryConstructionShape)?
+      fields.push (BitValue value: value width: width order: order span: (at.0, p.prev_span!.1))
+      | not p.check (&TokenKind.Comma) =
+        break
+      p.advance!
+    (p.expect (&TokenKind.Shr) "expected `>>` to close the binary construction")?
+    span = (start, p.prev_span!.1)
+    construction_refusals p fields span
+    Ok (Expr.BinaryBuild fields: fields tail: tail span: span)
 
 construction_refusals : &mut Parser -> &[BitValue] -> Span -> ()
 construction_refusals p fields span =
   | fields.is_empty! =
     p.r#errors.push (ParseError.r#with Code.BinaryConstructionShape "a binary construction names at least one field before its tail" span)
-    return ()
-  widths : Vec (usize, Span) = (fields.iter!.map (f -> (f.width, f.span))).collect!
-  | voltaic_ast.bit_runs (&widths) is Err refused = p.r#errors.push (ParseError.r#with Code.BinaryConstructionShape refused.0 refused.1)
-  at : usize = 0
-  mut it = fields.iter!
-  loop
-    Some field = it.next () else break
-    | voltaic_ast.little_refusal field.order at field.width is Some refused = p.r#errors.push (ParseError.r#with Code.BinaryConstructionShape refused field.span)
-    at += field.width
-    | &field.value is Expr::Num { text, span = at } and voltaic_ast.literal_value text is Some value and field.width < 128 and value >> field.width != 0 = p.r#errors.push (ParseError.with_help Code.BitValueTooWide (format "`{text}` does not fit in {field.width} bits") "a literal is checked where it is written, so one too wide for its field is refused; a computed value is masked to its width instead, as the reading side masks it" (*at))
+    ()
+  | _                =
+    widths : Vec (usize, Span) = (fields.iter!.map (f -> (f.width, f.span))).collect!
+    | voltaic_ast.bit_runs (&widths) is Err refused = p.r#errors.push (ParseError.r#with Code.BinaryConstructionShape refused.0 refused.1)
+    at : usize = 0
+    it = fields.iter!
+    loop
+      Some field = it.next! else break
+      | voltaic_ast.little_refusal field.order at field.width is Some refused = p.r#errors.push (ParseError.r#with Code.BinaryConstructionShape refused field.span)
+      at += field.width
+      | &field.value is Expr.Num { text, span = at } and voltaic_ast.literal_value text is Some value and field.width < 128 and value >> field.width != 0 = p.r#errors.push (ParseError.with_help Code.BitValueTooWide (format "`{text}` does not fit in {field.width} bits") "a literal is checked where it is written, so one too wide for its field is refused; a computed value is masked to its width instead, as the reading side masks it" (*at))
+    ()
 ```
 
 `braced` reads a brace form and `bracketed` a list or, after a `|`, a comprehension.
@@ -157,41 +160,42 @@ bracketed p =
   p.skip_layout!
   | p.check (&TokenKind.RBracket) =
     p.advance!
-    return Ok (Expr.List items: Vec.new! span: (start, p.prev_span!.1))
-  first = parse_expr p (above_bitor!)
-  p.skip_layout!
-  | p.check (&TokenKind.Or) =
-    p.advance!
+    Ok (Expr.List items: Vec.new! span: (start, p.prev_span!.1))
+  | _                             =
+    first = parse_expr p (above_bitor!)
     p.skip_layout!
-    quals = qualifiers p
-    p.skip_layout!
-    (p.expect (&TokenKind.RBracket) "expected `]` to close the comprehension")?
-    return Ok (Expr.Comprehension
-      element: Box.new first
-      qualifiers: quals
-      container: Container.Seq
-      parallel: false
-      span: (start, p.prev_span!.1))
-
-  | p.check (&TokenKind.Semi) =
-    p.advance!
-    p.skip_layout!
-    count = parse_expr p 0
-    p.skip_layout!
-    (p.expect (&TokenKind.RBracket) "expected `]` to close the array repeat")?
-    return Ok (Expr.ArrayRepeat value: (Box.new first) count: (Box.new count) span: (start, p.prev_span!.1))
-  items = vec first
-  loop
-    | not p.check (&TokenKind.Comma) =
-      break
-    p.advance!
-    p.skip_layout!
-    | p.check (&TokenKind.RBracket) =
-      break
-    items.push (parse_expr p 0)
-    p.skip_layout!
-  (p.expect (&TokenKind.RBracket) "expected `]` to close the list")?
-  Ok (Expr.List items: items span: (start, p.prev_span!.1))
+    | p.check (&TokenKind.Or)   =
+      p.advance!
+      p.skip_layout!
+      quals = qualifiers p
+      p.skip_layout!
+      (p.expect (&TokenKind.RBracket) "expected `]` to close the comprehension")?
+      Ok (Expr.Comprehension
+        element: Box.new first
+        qualifiers: quals
+        container: Container.Seq
+        parallel: false
+        span: (start, p.prev_span!.1))
+    | p.check (&TokenKind.Semi) =
+      p.advance!
+      p.skip_layout!
+      count = parse_expr p 0
+      p.skip_layout!
+      (p.expect (&TokenKind.RBracket) "expected `]` to close the array repeat")?
+      Ok (Expr.ArrayRepeat value: (Box.new first) count: (Box.new count) span: (start, p.prev_span!.1))
+    | _                         =
+      items = vec first
+      loop
+        | not p.check (&TokenKind.Comma) =
+          break
+        p.advance!
+        p.skip_layout!
+        | p.check (&TokenKind.RBracket) =
+          break
+        items.push (parse_expr p 0)
+        p.skip_layout!
+      (p.expect (&TokenKind.RBracket) "expected `]` to close the list")?
+      Ok (Expr.List items: items span: (start, p.prev_span!.1))
 
 pub(crate) byte_literal : u8 -> String
 byte_literal value =
@@ -201,7 +205,7 @@ byte_literal value =
   | _                    = format "b'\\x{value | 02X}'"
 
 pub(crate) compound_assign : &mut Parser -> Option BinaryOp
-compound_assign p =
+compound_assign p = 'done
   op =
     | p.peek!.kind is TokenKind.PlusEq    = BinaryOp.Add
     | p.peek!.kind is TokenKind.MinusEq   = BinaryOp.Sub
@@ -214,39 +218,40 @@ compound_assign p =
     | p.peek!.kind is TokenKind.ShlEq     = BinaryOp.Shl
     | p.peek!.kind is TokenKind.ShrEq     = BinaryOp.Shr
     | _                                   =
-      return None
+      break 'done None
   p.advance!
   Some op
 
 ident_at : &Parser -> usize -> Option String
 ident_at p n =
   t = p.peek_at n
-  TokenKind.Ident text = &t.kind else return None
-  Some $ text.clone!
+  | &t.kind is TokenKind.Ident text = Some $ text.clone!
+  | _                               = None
 
 pub(crate) constructor_path : &mut Parser -> Option String
 constructor_path p =
-  TokenKind.Ident first = &p.peek!.kind else return None
-  reach = 0
-  loop
-    | not ((p.peek_at (reach + 1)).is_some_and separates_a_path and (ident_at p $ reach + 2).is_some!) =
-      break
-    reach += 2
-  last_upper = (ident_at p reach).is_some_and (text -> text.chars!.next!.is_some_and char.is_uppercase)
-  | not last_upper and not first.chars!.next!.is_some_and char.is_uppercase =
-    return None
-  mut text = first.clone!
-  p.advance!
-  taken = 0
-  loop
-    | not (p.check (&TokenKind.ColonColon) or taken < reach and separates_a_path p.peek!) =
-      break
-    taken += 2
-    p.advance!
-    Some next = (member_name p "expected a name after `::`").ok! else break
-    text.push_str "::"
-    text.push_str (&next.text)
-  Some text
+  | &p.peek!.kind is TokenKind.Ident first =
+    reach = 0
+    loop
+      | not ((p.peek_at (reach + 1)).is_some_and separates_a_path and (ident_at p $ reach + 2).is_some!) =
+        break
+      reach += 2
+    last_upper = (ident_at p reach).is_some_and (text -> text.chars!.next!.is_some_and char.is_uppercase)
+    | not last_upper and not first.chars!.next!.is_some_and char.is_uppercase = None
+    | _                                                                       =
+      mut text = first.clone!
+      p.advance!
+      taken = 0
+      loop
+        | not (p.check (&TokenKind.ColonColon) or taken < reach and separates_a_path p.peek!) =
+          break
+        taken += 2
+        p.advance!
+        Some next = (member_name p "expected a name after `::`").ok! else break
+        text.push_str "::"
+        text.push_str (&next.text)
+      Some text
+  | _                                      = None
 
 separates_a_path : &Token -> bool
 separates_a_path t = t.kind == TokenKind.ColonColon or t.kind == TokenKind.Dot and not t.ws_before
@@ -278,9 +283,9 @@ fail to match. `bracketed_parameter` reads the typed form.
 pub(crate) interpolated_string : &[StrPart] -> Span -> &mut crate.unit.UnitTable -> &mut Vec crate.label.LabelUse -> Result Expr ParseError
 interpolated_string parts span units labels =
   mut out = Vec.with_capacity $ parts.len!
-  mut it = parts.into_iter ()
+  it = parts.into_iter!
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     | part is StrPart.Text text                                    = out.push (StrInterpPart.Text $ rust_string_body text)
     | part is StrPart.Interp { tokens, spec } and tokens.is_empty! = out.push (StrInterpPart.Interp expr: (Expr.Ident (Ident text: String.new! span: span)) spec: spec.clone!)
     | part is StrPart.Interp { tokens, spec }                      = out.push (StrInterpPart.Interp expr: (expr_from_tokens tokens span units labels) spec: spec.clone!)
@@ -291,46 +296,47 @@ lambda p =
   start   = p.peek_span!.0
   is_move = p.eat_keyword Keyword.Move
   bare    = not p.check (&TokenKind.Backslash)
-  | bare and (bare_lambda_arrow $ p.rest!).is_none! =
-    return Err $ ParseError.r#with Code.ExpectedToken "expected `\\` or a parameter list and `->` to open a lambda" p.peek_span!
-  | not bare                                        = p.advance!
-  mut params = Vec.new!
-  loop
-    | not (not p.check (&TokenKind.Arrow) and not p.at_eof!) =
-      break
-    unit  = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
-    typed = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> &t.kind is TokenKind.Ident _) and (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Colon)
-    tuple = p.check (&TokenKind.LParen)
-    | bare and &p.peek!.kind is TokenKind.Ident text and text.chars!.next!.is_some_and char.is_uppercase =
-      return Err $ ParseError.with_help Code.LambdaShape (format "`{text}` cannot be a lambda's parameter") "a lambda's parameter is a name, `_`, `()`, a bracketed tuple or a bracketed typed name, because it cannot fail to match. To take a constructor apart, bind a name and test it in a ladder row inside a function: `| o is Some x = x`" p.peek_span!
-    | typed                                                                                              =
-      params.push (bracketed_parameter p)
-      ()
-    | _                                                                                                  =
-      name =
-        | unit  =
-          opened = p.peek_span!.0
-          p.advance!
-          p.advance!
-          Ident text: (String.from "()") span: (opened, p.prev_span!.1)
-        | tuple =
-          opened = p.peek_span!.0
-          pat    = pattern p
-          | pat is Pattern.Tuple { .. } = Ident text: pat.rust_text! span: (opened, p.prev_span!.1)
-          | _                           =
-            return Err $ ParseError.r#with Code.ExpectedName "expected a tuple pattern" (opened, p.prev_span!.1)
-        | _     = p.ident "expected a lambda parameter name"
-      ty =
-        | p.check (&TokenKind.Colon) =
-          p.advance!
-          Some $ capture_type p "expected a type after `:`" TypeStop.Atom
-        | _                          = None
-      at = name.span
-      params.push (Param name: name ty: ty span: at)
-  (p.expect (&TokenKind.Arrow) "expected `->` after the lambda's parameters")?
-  body = lambda_ladder $ parse_expr p 0
-  span = (start, body.span!.1)
-  Ok (Expr.Lambda params: params body: (Box.new body) is_move: is_move span: span)
+  'done
+    | bare and (bare_lambda_arrow $ p.rest!).is_none! =
+      break 'done Err $ ParseError.r#with Code.ExpectedToken "expected `\\` or a parameter list and `->` to open a lambda" p.peek_span!
+    | not bare                                        = p.advance!
+    mut params = Vec.new!
+    loop
+      | not (not p.check (&TokenKind.Arrow) and not p.at_eof!) =
+        break
+      unit  = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen)
+      typed = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> &t.kind is TokenKind.Ident _) and (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Colon)
+      tuple = p.check (&TokenKind.LParen)
+      | bare and &p.peek!.kind is TokenKind.Ident text and text.chars!.next!.is_some_and char.is_uppercase =
+        break 'done Err $ ParseError.with_help Code.LambdaShape (format "`{text}` cannot be a lambda's parameter") "a lambda's parameter is a name, `_`, `()`, a bracketed tuple or a bracketed typed name, because it cannot fail to match. To take a constructor apart, bind a name and test it in a ladder row inside a function: `| o is Some x = x`" p.peek_span!
+      | typed                                                                                              =
+        params.push (bracketed_parameter p)
+        ()
+      | _                                                                                                  =
+        name =
+          | unit  =
+            opened = p.peek_span!.0
+            p.advance!
+            p.advance!
+            Ident text: (String.from "()") span: (opened, p.prev_span!.1)
+          | tuple =
+            opened = p.peek_span!.0
+            pat    = pattern p
+            | pat is Pattern.Tuple { .. } = Ident text: pat.rust_text! span: (opened, p.prev_span!.1)
+            | _                           =
+              break 'done Err $ ParseError.r#with Code.ExpectedName "expected a tuple pattern" (opened, p.prev_span!.1)
+          | _     = p.ident "expected a lambda parameter name"
+        ty =
+          | p.check (&TokenKind.Colon) =
+            p.advance!
+            Some $ capture_type p "expected a type after `:`" TypeStop.Atom
+          | _                          = None
+        at = name.span
+        params.push (Param name: name ty: ty span: at)
+    (p.expect (&TokenKind.Arrow) "expected `->` after the lambda's parameters")?
+    body = lambda_ladder $ parse_expr p 0
+    span = (start, body.span!.1)
+    Ok (Expr.Lambda params: params body: (Box.new body) is_move: is_move span: span)
 
 bracketed_parameter : &mut Parser -> Result Param ParseError
 bracketed_parameter p =
@@ -346,18 +352,19 @@ pub(crate) bare_lambda_arrow : &[Token] -> Option usize
 bare_lambda_arrow toks =
   depth : usize = 0
   at            = 0
-  loop
-    t = toks.get at
-    | depth == 0 and t.kind == TokenKind.Arrow                                     =
-      return Some at
-    | t.kind == TokenKind.LParen                                                   =
-      depth += 1
-    | t.kind == TokenKind.RParen and depth > 0                                     =
-      depth -= 1
-    | t.kind == TokenKind.Eof or depth == 0 and not (&t.kind is TokenKind.Ident _) =
-      return None
-    | _                                                                            = ()
-    at += 1
+  'done
+    loop
+      t = toks.get at
+      | depth == 0 and t.kind == TokenKind.Arrow                                     =
+        break 'done Some at
+      | t.kind == TokenKind.LParen                                                   =
+        depth += 1
+      | t.kind == TokenKind.RParen and depth > 0                                     =
+        depth -= 1
+      | t.kind == TokenKind.Eof or depth == 0 and not (&t.kind is TokenKind.Ident _) =
+        break 'done None
+      | _                                                                            = ()
+      at += 1
 
 pub(crate) handler_head : &Parser -> bool
 handler_head p =
@@ -399,36 +406,36 @@ macro_call p =
   head = path_or_ident p
   | not p.check (&TokenKind.Bang) or p.peek!.ws_before =
     applied = crate.expr.starts_argument (&p.peek!.kind) or p.check (&TokenKind.Dollar)
-    | &head is Expr.Ident name and not applied and retired_spelling name is Some retired =
-      return Err retired
-    return Ok head
-  p.advance!
-  name =
-    | &head is Expr.Ident i           = i.text.clone!
-    | &head is Expr.Path { text, .. } = text.clone!
-    | &head is other                  = unreachable "a macro head is a name or a path, not {other | ?}"
-  start = head.span!.0
-  | &p.peek!.kind is TokenKind.MacroBody { open, code, indented } =
-    body_span = p.peek_span!
-    verbatim = Expr.MacroVerbatim
-      name: name
-      open: *open
-      body: code.clone!
-      indented: *indented
-      body_span: body_span
-      span: (start, body_span.1)
+    | &head is Expr.Ident name and not applied and retired_spelling name is Some retired = Err retired
+    | _                                                                                  = Ok head
+  | _                                                  =
     p.advance!
-    return Ok verbatim
-  mut args = Vec.new!
-  loop
-    | not (p.check (&TokenKind.Backslash) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Arrow)) =
-      break
-    p.advance!
-    p.advance!
-    args.push (parse_expr p 0)
-  | (name == "matches" or name.ends_with "::matches") and args.len! > 1 and args.iter!.any guard_swallowed =
-    return Err $ ParseError.with_help Code.RetiredSpelling "`matches!` takes no `if` guard in its lambda form" "the lambda form reads a guard as part of the pattern's expression, so it cannot carry one: write the verbatim macro, `matches!(x, Pat if guard)`" (start, p.prev_span!.1)
-  Ok (Expr.MacroCall name: name args: args span: (start, p.prev_span!.1))
+    name =
+      | &head is Expr.Ident i           = i.text.clone!
+      | &head is Expr.Path { text, .. } = text.clone!
+      | &head is other                  = unreachable "a macro head is a name or a path, not {other | ?}"
+    start = head.span!.0
+    | &p.peek!.kind is TokenKind.MacroBody { open, code, indented } =
+      body_span = p.peek_span!
+      verbatim = Expr.MacroVerbatim
+        name: name
+        open: *open
+        body: code.clone!
+        indented: *indented
+        body_span: body_span
+        span: (start, body_span.1)
+      p.advance!
+      Ok verbatim
+    | _                                                             =
+      mut args = Vec.new!
+      loop
+        | not (p.check (&TokenKind.Backslash) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Arrow)) =
+          break
+        p.advance!
+        p.advance!
+        args.push (parse_expr p 0)
+      | (name == "matches" or name.ends_with "::matches") and args.len! > 1 and args.iter!.any guard_swallowed = Err $ ParseError.with_help Code.RetiredSpelling "`matches!` takes no `if` guard in its lambda form" "the lambda form reads a guard as part of the pattern's expression, so it cannot carry one: write the verbatim macro, `matches!(x, Pat if guard)`" (start, p.prev_span!.1)
+      | _                                                                                                      = Ok (Expr.MacroCall name: name args: args span: (start, p.prev_span!.1))
 
 pub(crate) method_call_syntax : &str -> Span -> ParseError
 method_call_syntax name span =
@@ -466,11 +473,11 @@ opens_an_over p =
   word_is_over =
     | &p.peek!.kind is TokenKind.Ident text = text == "over"
     | _                                     = false
-  | not word_is_over =
-    return false
-  opens   = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.LParen)
-  selects = (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Dot)
-  opens and selects
+  | not word_is_over = false
+  | _                =
+    opens   = (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.LParen)
+    selects = (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Dot)
+    opens and selects
 
 pub(crate) opens_a_par : &Parser -> bool
 opens_a_par p =
@@ -484,20 +491,15 @@ parallel p start =
   p.advance!
   at    = p.peek_span!
   found = bracketed p
-  Expr::Comprehension {
-    element,
-    qualifiers,
-    container,
-    ..
-  } = found else return Err $ ParseError.with_help Code.ParallelShape "`par` applies only to a list comprehension" PAR_HELP at
-  | not qualifiers.iter!.any draws =
-    return Err $ ParseError.with_help Code.ParallelShape "`par` needs a comprehension with a generator" PAR_HELP at
-  Ok (Expr.Comprehension
-    element: element
-    qualifiers: qualifiers
-    container: container
-    parallel: true
-    span: (start, p.prev_span!.1))
+  | found is Expr.Comprehension { element, qualifiers, container, .. } =
+    | not qualifiers.iter!.any draws = Err $ ParseError.with_help Code.ParallelShape "`par` needs a comprehension with a generator" PAR_HELP at
+    | _                              = Ok (Expr.Comprehension
+      element: element
+      qualifiers: qualifiers
+      container: container
+      parallel: true
+      span: (start, p.prev_span!.1))
+  | _                                                                  = Err $ ParseError.with_help Code.ParallelShape "`par` applies only to a list comprehension" PAR_HELP at
 
 draws : &Qualifier -> bool
 draws (Qualifier.Draw { .. }) = true
@@ -513,42 +515,41 @@ over_update p start =
   p.advance!
   at_selector = p.peek_span!
   (p.expect (&TokenKind.LParen) "expected `(` to open the selector")?
-  Some selected = (section p at_selector.0)? else return Err $ ParseError.with_help Code.OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
-  Expr::Section {
-    section = Section.Field path,
-    ..
-  } = selected else return Err $ ParseError.with_help Code.OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
-  function = atom p
-  place    = atom p
-  Ok (Expr.Over
-    selector: path
-    function: Box.new function
-    place: Box.new place
-    span: (start, p.prev_span!.1))
+  | (section p at_selector.0)? is Some selected =
+    | selected is Expr.Section { section = Section.Field path, .. } =
+      function = atom p
+      place    = atom p
+      Ok (Expr.Over
+        selector: path
+        function: Box.new function
+        place: Box.new place
+        span: (start, p.prev_span!.1))
+    | _                                                             = Err $ ParseError.with_help Code.OverShape "expected a field selector after `over`" "`over` takes a parenthesised path of field names — `over (.addr.city) .to_uppercase u`. `(.cmp y)` is a method application, not a path" at_selector
+  | _                                           = Err $ ParseError.with_help Code.OverShape "expected a field selector after `over`" "`over` takes a parenthesised path — `over (.addr.city) .to_uppercase u`" at_selector
 
 pub(crate) path_or_ident : &mut Parser -> Result Expr ParseError
-path_or_ident p =
+path_or_ident p = 'done
   first = p.ident "expected a name"
-  | not p.check (&TokenKind.ColonColon) =
-    return Ok $ Expr.Ident first
-  start         = first.span.0
-  mut text      = first.text
-  tight_through = first.span.1
-  loop
-    | not p.check (&TokenKind.ColonColon) =
-      break
-    separator = p.peek_span!
-    | separator.0 > tight_through =
-      return Err $ ParseError.r#with Code.SpacedPathSeparator "`::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path" separator
+  | not p.check (&TokenKind.ColonColon) = Ok $ Expr.Ident first
+  | _                                   =
+    start         = first.span.0
+    mut text      = first.text
+    tight_through = first.span.1
+    loop
+      | not p.check (&TokenKind.ColonColon) =
+        break
+      separator = p.peek_span!
+      | separator.0 > tight_through =
+        break 'done Err $ ParseError.r#with Code.SpacedPathSeparator "`::` joins a path, so it takes no space before it — write `:` to annotate a type, or close up the `::` to name a path" separator
 
-    | crate.expr.refused_turbofish p is Some refused =
-      return Err refused
-    p.advance!
-    next = member_name p "expected a name after `::`"
-    text.push_str "::"
-    text.push_str (&next.text)
-    tight_through = next.span.1
-  Ok (Expr.Path text: text span: (start, p.prev_span!.1))
+      | crate.expr.refused_turbofish p is Some refused =
+        break 'done Err refused
+      p.advance!
+      next = member_name p "expected a name after `::`"
+      text.push_str "::"
+      text.push_str (&next.text)
+      tight_through = next.span.1
+    Ok (Expr.Path text: text span: (start, p.prev_span!.1))
 
 pub(crate) pipeline_section : &str -> Span -> ParseError
 pipeline_section name span =
@@ -566,12 +567,12 @@ receiver among a signature's parameters and write it the way Rust does.
 
 ```voltaic
 pub(crate) range_or_literal : &mut Parser -> String -> Span -> Pattern
-range_or_literal p lo span =
+range_or_literal p lo span = 'done
   inclusive =
     | &p.peek!.kind is TokenKind.DotDotEq = true
     | &p.peek!.kind is TokenKind.DotDot   = false
     | _                                   =
-      return Pattern.Literal text: lo span: span
+      break 'done Pattern.Literal text: lo span: span
   p.advance!
   hi  = token_text $ &p.peek!.kind
   end = p.peek_span!.1
@@ -580,35 +581,37 @@ range_or_literal p lo span =
 
 pub(crate) is_receiver : &Param -> bool
 is_receiver param =
-  | param.ty.as_ref!.is_some_and (ty -> (receiver_text $ &ty.text).is_some!) =
-    return true
-  param.ty.is_none! and param.name.text == "self"
+  | param.ty.as_ref!.is_some_and (ty -> (receiver_text $ &ty.text).is_some!) = true
+  | _                                                                        = param.ty.is_none! and param.name.text == "self"
 
 pub(crate) receiver_name : &Param -> String
 receiver_name param =
-  Some ty = param.ty.as_ref! else return "self".to_string!
-  Some text = receiver_text $ &ty.text else return "self".to_string!
-  text
+  | param.ty.as_ref! is Some ty =
+    | (receiver_text $ &ty.text) is Some text = text
+    | _                                       = "self".to_string!
+  | _                           = "self".to_string!
 
 pub(crate) receiver : &mut Signature -> ()
 receiver sig =
-  Some at = sig.params.iter!.position is_receiver else return ()
-  text = receiver_name $ &sig.params[at]
-  span = sig.params[at].span
-  sig.params[at] = Param name: (Ident text: text span: span) ty: None span: span
-  | at > 0 =
-    n = sig.params.len!
-    order : Vec usize = (0..n).collect!
-    order.remove at
-    order.insert 0 at
-    mut it = order.into_iter!.enumerate!
-    loop
-      Some pair = it.next () else break
-      rust_at = pair.0
-      from    = pair.1
-      name    = &mut sig.params[from].name.text
-      | name.starts_with "__vlt_a" =
-        *name = format "__vlt_a{rust_at}"
+  | sig.params.iter!.position is_receiver is Some at =
+    text = receiver_name $ &sig.params[at]
+    span = sig.params[at].span
+    sig.params[at] = Param name: (Ident text: text span: span) ty: None span: span
+    | at > 0 =
+      n = sig.params.len!
+      order : Vec usize = (0..n).collect!
+      order.remove at
+      order.insert 0 at
+      it = order.into_iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        rust_at = pair.0
+        from    = pair.1
+        name    = &mut sig.params[from].name.text
+        | name.starts_with "__vlt_a" =
+          *name = format "__vlt_a{rust_at}"
+    ()
+  | _                                                = ()
 
 pub(crate) receiver_text : &str -> Option String
 receiver_text ty =
@@ -617,10 +620,10 @@ receiver_text ty =
     | ty.strip_prefix '&' is Some rest     = ("&", rest)
     | ty.strip_prefix "mut " is Some rest  = ("mut ", rest)
     | _                                    = ("", ty)
-  | split.1.trim! != "self" =
-    return None
-  prefix = split.0
-  Some $ format "{prefix}self"
+  | split.1.trim! != "self" = None
+  | _                       =
+    prefix = split.0
+    Some $ format "{prefix}self"
 ```
 
 `record_literal` reads `Name { field = value, .. }`, and `section` reads an operator
@@ -634,50 +637,52 @@ record_literal p head =
   (p.expect (&TokenKind.LBrace) "expected `{{` to open a record")?
   mut fields = Vec.new!
   base : Option (Box Expr) = None
-  loop
-    p.skip_layout!
-    | p.check (&TokenKind.RBrace) =
-      break
-
-    | p.check (&TokenKind.DotDot) = p.r#errors.push (ParseError.with_help Code.ExpectedToken "functional update is spelled `...base`, not `..base`" "the spread entry reuses `...`: write `P {{ x = 1, ...p }}`, which emits Rust's `P {{ x: 1, ..p }}` (doc 03 §9.1)" p.peek_span!)
-
-    | p.check (&TokenKind.DotDotDot) or p.check (&TokenKind.DotDot) =
-      p.advance!
-      spread = parse_expr p 0
-      base   = Some $ Box.new spread
+  'done
+    loop
       p.skip_layout!
-      | not p.check (&TokenKind.RBrace) =
-        return Err $ ParseError.with_help Code.ExpectedToken "a record's spread entry must be last" "`...base` supplies every field not written before it, so it closes the record: `Point {{ x = 99, ...p }}` (doc 03 §9.1)" p.peek_span!
-      break
-    fields.push (field_init p)
+      | p.check (&TokenKind.RBrace) =
+        break
+
+      | p.check (&TokenKind.DotDot) = p.r#errors.push (ParseError.with_help Code.ExpectedToken "functional update is spelled `...base`, not `..base`" "the spread entry reuses `...`: write `P {{ x = 1, ...p }}`, which emits Rust's `P {{ x: 1, ..p }}` (doc 03 §9.1)" p.peek_span!)
+
+      | p.check (&TokenKind.DotDotDot) or p.check (&TokenKind.DotDot) =
+        p.advance!
+        spread = parse_expr p 0
+        base   = Some $ Box.new spread
+        p.skip_layout!
+        | not p.check (&TokenKind.RBrace) =
+          break 'done Err $ ParseError.with_help Code.ExpectedToken "a record's spread entry must be last" "`...base` supplies every field not written before it, so it closes the record: `Point {{ x = 99, ...p }}` (doc 03 §9.1)" p.peek_span!
+        break
+      fields.push (field_init p)
+      p.skip_layout!
+      | not p.check (&TokenKind.Comma) =
+        break
+      p.advance!
     p.skip_layout!
-    | not p.check (&TokenKind.Comma) =
-      break
-    p.advance!
-  p.skip_layout!
-  (p.expect (&TokenKind.RBrace) "expected `}}` to close the record")?
-  Ok (Expr.Record head: (Box.new head) fields: fields base: base span: (start, p.prev_span!.1))
+    (p.expect (&TokenKind.RBrace) "expected `}}` to close the record")?
+    Ok (Expr.Record head: (Box.new head) fields: fields base: base span: (start, p.prev_span!.1))
 
 opens_a_construction : &Parser -> bool
 opens_a_construction p =
-  | not p.check (&TokenKind.Shl) =
-    return false
-  at : usize    = 1
-  depth : usize = 0
-  loop
-    Some token = p.peek_at at else return false
-    | &token.kind is TokenKind.Colon and depth == 0                                             =
-      return true
-    | &token.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
-      depth += 1
-    | &token.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace and depth == 0  =
-      return false
-    | &token.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
-      depth -= 1
-    | &token.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
-      return false
-    | _                                                                                         = ()
-    at += 1
+  | not p.check (&TokenKind.Shl) = false
+  | _                            =
+    at : usize    = 1
+    depth : usize = 0
+    'done
+      loop
+        Some token = p.peek_at at else break 'done false
+        | &token.kind is TokenKind.Colon and depth == 0                                             =
+          break 'done true
+        | &token.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace                 =
+          depth += 1
+        | &token.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace and depth == 0  =
+          break 'done false
+        | &token.kind is TokenKind.RParen or TokenKind.RBracket or TokenKind.RBrace                 =
+          depth -= 1
+        | &token.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
+          break 'done false
+        | _                                                                                         = ()
+        at += 1
 
 pub(crate) section : &mut Parser -> usize -> Result (Option Expr) ParseError
 section p start =
@@ -687,62 +692,66 @@ section p start =
       | next.kind is TokenKind.Ident _ = true
       | _                              = false
     | _                        = false
-  | p.check (&TokenKind.Dot) and names_a_field =
-    p.advance!
-    path = vec $ p.ident "expected a field name after `.`"
-    loop
-      | not (p.check (&TokenKind.Dot) and (p.peek_at 1).is_some_and (next -> matches!(next.kind, TokenKind::Ident(_)))) =
-        break
+  'done
+    | p.check (&TokenKind.Dot) and names_a_field                                                  =
       p.advance!
-      path.push (p.ident "expected a field name after `.`")
-    | p.check (&TokenKind.RParen) =
-      p.advance!
-      return Ok $ Some (Expr.Section section: (Section.Field path) span: (start, p.prev_span!.1))
-    p.rewind mark
-    return Ok None
+      path = vec $ p.ident "expected a field name after `.`"
+      loop
+        | not (p.check (&TokenKind.Dot) and (p.peek_at 1).is_some_and (next -> matches!(next.kind, TokenKind::Ident(_)))) =
+          break
+        p.advance!
+        path.push (p.ident "expected a field name after `.`")
+      | p.check (&TokenKind.RParen) =
+        p.advance!
+        Ok $ Some (Expr.Section section: (Section.Field path) span: (start, p.prev_span!.1))
+      | _                           =
+        p.rewind mark
+        Ok None
+    | crate.expr.at_pipe p and p.peek_at 2 is Some token and &token.kind is TokenKind.Ident named =
+      end = token.span.1
+      Err $ pipeline_section named (start, end)
+    | _                                                                                           =
+      | retired_composition p is Some retired = Err retired
+      | _                                     =
+        | placeholder_ahead p =
+          p.advance!
+          | binary_op p is Some leading_op =
+            | leading_op.is_broadcast! = Err $ broadcast_section leading_op $ p.prev_span!
+            | _                        =
+              operand = parse_expr p 0
+              (p.expect (&TokenKind.RParen) "expected `)` to close the placeholder section")?
+              Ok $ Some (Expr.Section
+                section: Section.Right op: leading_op operand: (Box.new operand)
+                span: (start, p.prev_span!.1))
+          | _                              =
+            p.rewind mark
+            Ok None
+        | _                   =
+          | opens_a_section (&p.peek!.kind) and not opens_a_construction p =
+            | binary_op p is Some leading_op =
+              | leading_op.is_broadcast! =
+                break 'done Err $ broadcast_section leading_op $ p.prev_span!
+              operand = parse_expr p 0
+              (p.expect (&TokenKind.RParen) "expected `)` to close the section")?
+              break 'done Ok $ Some (Expr.Section
+                section: Section.Right op: leading_op operand: (Box.new operand)
+                span: (start, p.prev_span!.1))
+            p.rewind mark
 
-  | crate.expr.at_pipe p and p.peek_at 2 is Some token and &token.kind is TokenKind.Ident named =
-    end = token.span.1
-    return Err $ pipeline_section named (start, end)
-
-  | retired_composition p is Some retired =
-    return Err retired
-
-  | placeholder_ahead p =
-    p.advance!
-    | binary_op p is Some leading_op =
-      | leading_op.is_broadcast! =
-        return Err $ broadcast_section leading_op $ p.prev_span!
-      operand = parse_expr p 0
-      (p.expect (&TokenKind.RParen) "expected `)` to close the placeholder section")?
-      return Ok $ Some (Expr.Section
-        section: Section.Right op: leading_op operand: (Box.new operand)
-        span: (start, p.prev_span!.1))
-    p.rewind mark
-    return Ok None
-
-  | opens_a_section (&p.peek!.kind) and not opens_a_construction p =
-    | binary_op p is Some leading_op =
-      | leading_op.is_broadcast! =
-        return Err $ broadcast_section leading_op $ p.prev_span!
-      operand = parse_expr p 0
-      (p.expect (&TokenKind.RParen) "expected `)` to close the section")?
-      return Ok $ Some (Expr.Section
-        section: Section.Right op: leading_op operand: (Box.new operand)
-        span: (start, p.prev_span!.1))
-    p.rewind mark
-  Ok operand = atom p else
-    p.rewind mark
-    return Ok None
-  | binary_op p is Some trailing_op and closes_trailing p =
-    | trailing_op.is_broadcast! =
-      return Err $ broadcast_section trailing_op $ p.prev_span!
-    p.advance!
-    return Ok $ Some (Expr.Section
-      section: Section.Left op: trailing_op operand: (Box.new operand)
-      span: (start, p.prev_span!.1))
-  p.rewind mark
-  Ok None
+          | atom p is Ok operand =
+            | binary_op p is Some trailing_op and closes_trailing p =
+              | trailing_op.is_broadcast! = Err $ broadcast_section trailing_op $ p.prev_span!
+              | _                         =
+                p.advance!
+                Ok $ Some (Expr.Section
+                  section: Section.Left op: trailing_op operand: (Box.new operand)
+                  span: (start, p.prev_span!.1))
+            | _                                                     =
+              p.rewind mark
+              Ok None
+          | _                    =
+            p.rewind mark
+            Ok None
 
 placeholder_ahead : &Parser -> bool
 placeholder_ahead p =
@@ -751,12 +760,11 @@ placeholder_ahead p =
 
 closes_trailing : &mut Parser -> bool
 closes_trailing p =
-  | p.check (&TokenKind.RParen)                                                         =
-    return true
+  | p.check (&TokenKind.RParen)                                                         = true
   | placeholder_ahead p and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.RParen) =
     p.advance!
-    return true
-  false
+    true
+  | _                                                                                   = false
 
 pub(crate) try_await : &mut Parser -> Result (Option Expr) ParseError
 try_await p =
@@ -764,14 +772,13 @@ try_await p =
   | p.check (&TokenKind.DrawArrow) =
     p.advance!
     effect = Box.new $ parse_expr p 0
-    return Ok $ Some (Expr.Await pattern: None value: effect span: (start, p.prev_span!.1))
-
-  | not reaches_a_draw_arrow p =
-    return Ok None
-  pattern = pattern_alt p
-  (p.expect (&TokenKind.DrawArrow) "expected `<-`")?
-  value = Box.new $ parse_expr p 0
-  Ok $ Some $ Expr.Await pattern: (Some pattern) value: value span: (start, p.prev_span!.1)
+    Ok $ Some (Expr.Await pattern: None value: effect span: (start, p.prev_span!.1))
+  | not reaches_a_draw_arrow p     = Ok None
+  | _                              =
+    pattern = pattern_alt p
+    (p.expect (&TokenKind.DrawArrow) "expected `<-`")?
+    value = Box.new $ parse_expr p 0
+    Ok $ Some $ Expr.Await pattern: (Some pattern) value: value span: (start, p.prev_span!.1)
 ```
 
 `ungrouped` drops redundant parentheses around a type. A function returning `()` no longer
@@ -782,36 +789,37 @@ so the check that asked for one, `VLT0113`, is retired.
 ```voltaic
 pub(crate) ungrouped : &str -> String
 ungrouped text =
-  Some inner = (text.strip_prefix '(').and_then (t -> t.strip_suffix ')') else return text.to_string!
-  chars : Vec char = inner.chars!.collect!
-  depth : i32 = 0
-  top_level_arrow = false
-  top_level_comma = false
-  i = 0
-  n = chars.len!
-  loop
-    | not (i < n) =
-      break
+  | (text.strip_prefix '(').and_then (t -> t.strip_suffix ')') is Some inner =
+    chars : Vec char = inner.chars!.collect!
+    depth : i32 = 0
+    top_level_arrow = false
+    top_level_comma = false
+    i = 0
+    n = chars.len!
+    'done
+      loop
+        | not (i < n) =
+          break
 
-    | chars[i] == '-' and chars.get (i + 1) == Some (&'>') =
-      top_level_arrow = top_level_arrow or depth == 0
-      i += 2
-      ()
-    | _                                                    =
-      | chars[i] is '(' or '[' or '<'  =
-        depth += 1
-      | chars[i] is ')' or ']' or '>'  =
-        depth -= 1
-      | chars[i] is ',' and depth == 0 =
-        top_level_comma = true
-      | _                              = ()
+        | chars[i] == '-' and chars.get (i + 1) == Some (&'>') =
+          top_level_arrow = top_level_arrow or depth == 0
+          i += 2
+          ()
+        | _                                                    =
+          | chars[i] is '(' or '[' or '<'  =
+            depth += 1
+          | chars[i] is ')' or ']' or '>'  =
+            depth -= 1
+          | chars[i] is ',' and depth == 0 =
+            top_level_comma = true
+          | _                              = ()
 
-      | depth < 0 =
-        return text.to_string!
-      i += 1
-  | depth != 0 or not top_level_arrow or top_level_comma =
-    return text.to_string!
-  inner.to_string!
+          | depth < 0 =
+            break 'done ~text.to_string!
+          i += 1
+      | depth != 0 or not top_level_arrow or top_level_comma = text.to_string!
+      | _                                                    = inner.to_string!
+  | _                                                                        = text.to_string!
 
 test "a function types grouping goes"
   assert_eq (ungrouped "(impl Fn(char) -> bool)") "impl Fn(char) -> bool"

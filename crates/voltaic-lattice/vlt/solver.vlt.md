@@ -96,23 +96,24 @@ pub data Session
     shown      = solver.program.display!.to_string!
     timeout_ms = solver.timeout_ms
     opening    = ""
-    | it.running.is_none! =
-      | start (&solver) is Ok fresh   =
-        running = Some fresh
-        opening = logic
-      | start (&solver) is Err reason =
-        return Verdict.Missing reason
-    wait = Duration.from_millis $ timeout_ms + GRACE_MS
-    sent = format "{opening}(push)\n{script}(pop)\n"
-    answer =
-      | &mut it.running is Some running_local = running_local.exchange (&sent) wait
-      | _                                       = Err RecvTimeoutError.Disconnected
-    verdict =
-      | answer is Ok line                             = verdict_of $ &line
-      | answer is Err (RecvTimeoutError.Timeout)      = Verdict.Unanswered $ format "`{shown}` did not answer within {timeout_ms} ms"
-      | answer is Err (RecvTimeoutError.Disconnected) = Verdict.Unanswered $ format "`{shown}` ended without answering"
-    | not verdict.is_settled! = it.stop!
-    verdict
+    'done
+      | it.running.is_none! =
+        | start (&solver) is Ok fresh   =
+          running = Some fresh
+          opening = logic
+        | start (&solver) is Err reason =
+          break 'done Verdict.Missing reason
+      wait = Duration.from_millis $ timeout_ms + GRACE_MS
+      sent = format "{opening}(push)\n{script}(pop)\n"
+      answer =
+        | &mut it.running is Some running_local = running_local.exchange (&sent) wait
+        | _                                       = Err RecvTimeoutError.Disconnected
+      verdict =
+        | answer is Ok line                             = verdict_of $ &line
+        | answer is Err (RecvTimeoutError.Timeout)      = Verdict.Unanswered $ format "`{shown}` did not answer within {timeout_ms} ms"
+        | answer is Err (RecvTimeoutError.Disconnected) = Verdict.Unanswered $ format "`{shown}` ended without answering"
+      | not verdict.is_settled! = it.stop!
+      verdict
 
   stop : &mut Self -> ()
   stop =
@@ -148,31 +149,33 @@ data Running
 
   exchange : &mut Self -> &str -> Duration -> Result String RecvTimeoutError
   exchange sent wait =
-    | (input.write_all sent.as_bytes!).is_err! =
-      return Err RecvTimeoutError.Disconnected
-    answers.recv_timeout wait
+    | (input.write_all sent.as_bytes!).is_err! = Err RecvTimeoutError.Disconnected
+    | _                                             = answers.recv_timeout wait
 
 start : &Solver -> Result Running String
 start solver =
   shown      = solver.program.display!.to_string!
   timeout_ms = solver.timeout_ms
   spawned    = (((((((Command.new $ &solver.program).arg "-in").arg "-smt2").arg (format "-t:{timeout_ms}")).stdin Stdio.piped!).stdout Stdio.piped!).stderr Stdio.null!).spawn!
-  mut child =
-    | spawned is Ok started = started
-    | spawned is Err e      =
-      return Err $ format "cannot run the solver `{shown}`: {e}"
-  Some input = child.stdin.take! else return Err $ format "cannot write to the solver `{shown}`"
-  Some output = child.stdout.take! else return Err $ format "cannot read from the solver `{shown}`"
-  pair    = channel!
-  sender  = pair.0
-  _reader = std.thread.spawn $ move -> forward output sender
-  Ok (Running child: child input: input answers: pair.1)
+  'done
+    mut child =
+      | spawned is Ok started = started
+      | spawned is Err e      =
+        break 'done Err $ format "cannot run the solver `{shown}`: {e}"
+    | child.stdin.take! is Some input =
+      | child.stdout.take! is Some output =
+        pair    = channel!
+        sender  = pair.0
+        _reader = std.thread.spawn $ move -> forward output sender
+        Ok (Running child: child input: input answers: pair.1)
+      | _                                 = Err $ format "cannot read from the solver `{shown}`"
+    | _                               = Err $ format "cannot write to the solver `{shown}`"
 
 forward : ChildStdout -> Sender String -> ()
 forward output answers =
-  mut lines = (BufReader.new output).lines!
+  lines = (BufReader.new output).lines!
   loop
-    Some read = lines.next () else break
+    Some read = lines.next! else break
     Ok line = read else break
     | (answers.send line).is_err! =
       break
@@ -207,52 +210,52 @@ pub query : &[Predicate] -> &Predicate -> String
 query held goal =
   kept = (held.iter!.filter (p -> not p.is_bitwise!)).collect! : Vec (&Predicate)
   names : Vec String = Vec.new!
-  mut it = kept.iter!
+  it = kept.iter!
   loop
-    Some p = it.next () else break
-    mut it1 = p.mentions!.into_iter ()
+    Some p = it.next! else break
+    it1 = p.mentions!.into_iter!
     loop
-      Some name = it1.next () else break
+      Some name = it1.next! else break
       | not names.contains (&name) = names.push name
-  mut it = goal.mentions!.into_iter ()
+  it = goal.mentions!.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     | not names.contains (&name) = names.push name
   functions : Vec (String, usize) = Vec.new!
-  mut it = kept.iter!.copied!.chain (std.iter.once goal)
+  it = kept.iter!.copied!.chain (std.iter.once goal)
   loop
-    Some p = it.next () else break
-    mut it1 = p.functions!.into_iter ()
+    Some p = it.next! else break
+    it1 = p.functions!.into_iter!
     loop
-      Some entry = it1.next () else break
+      Some entry = it1.next! else break
       | not functions.contains (&entry) = functions.push entry
   kinds : Vec String = Vec.new!
-  mut it = kept.iter!.copied!.chain (std.iter.once goal)
+  it = kept.iter!.copied!.chain (std.iter.once goal)
   loop
-    Some p = it.next () else break
-    mut it1 = p.fits!.into_iter ()
+    Some p = it.next! else break
+    it1 = p.fits!.into_iter!
     loop
-      Some fit = it1.next () else break
+      Some fit = it1.next! else break
       | integer_kind (&fit.kind) and not kinds.contains (&fit.kind) = kinds.push fit.kind
-  mut it = names.iter!
+  it = names.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     | bound_kind name is Some kind and not kinds.iter!.any (k -> k.as_str! == kind) = kinds.push kind.to_string!
   out = String.new!
-  mut it = functions.iter!
+  it = functions.iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     sorts = ((std.iter.repeat_n "Int" entry.1).collect! : Vec (&str)).join " "
     out.push_str (&format "(declare-fun {(function_symbol (&entry.0))} ({sorts}) Int)\n")
   out.push_str (&ranges kinds.as_slice!)
-  mut it = names.iter!
+  it = names.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     | (bound_kind name).is_some! = ()
     | _                          = out.push_str (&format "(declare-const {(symbol name)} Int)\n")
-  mut it = kept.iter!
+  it = kept.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     out.push_str (&format "(assert {(formula p false)})\n")
   out.push_str (&format "(assert (not {(formula goal true)}))\n(check-sat)\n")
   out
@@ -270,9 +273,8 @@ POINTER : &str = "(declare-const |isize::MAX| Int)\n(assert (>= |isize::MAX| 327
 pub bound_kind : &str -> Option (&str)
 bound_kind name =
   kind = ((name.strip_suffix "::MAX").or_else (-> name.strip_suffix "::MIN"))?
-  | integer_kind kind =
-    return Some kind
-  None
+  | integer_kind kind = Some kind
+  | _                 = None
 
 pub lowest : &str -> Term
 lowest kind = Term.variable $ &format "{kind}::MIN"
@@ -285,24 +287,24 @@ fixed kind =
   signed = kind.starts_with 'i'
   digits = ((kind.strip_prefix 'i').or_else (-> kind.strip_prefix 'u'))?
   parsed = digits.parse! : Result u32 std.num.ParseIntError
-  Ok bits = parsed else return None
-  | bits == 0 or bits > 128 =
-    return None
-
-  spare = 128 - bits
-  top = bits - 1
-  | not signed =
-    return Some ("0".to_string!, (u128.MAX >> spare).to_string!)
-  half = 1u128 << top
-  Some (format "(- {half})", (half - 1).to_string!)
+  | parsed is Ok bits =
+    | bits == 0 or bits > 128 = None
+    | _                       =
+      spare = 128 - bits
+      top   = bits - 1
+      | not signed = Some ("0".to_string!, (u128.MAX >> spare).to_string!)
+      | _          =
+        half = 1u128 << top
+        Some (format "(- {half})", (half - 1).to_string!)
+  | _                 = None
 
 ranges : &[String] -> String
 ranges kinds =
   out = String.new!
   | kinds.iter!.any (k -> k == "usize" or k == "isize") = out.push_str POINTER
-  mut it = kinds.iter!
+  it = kinds.iter!
   loop
-    Some kind = it.next () else break
+    Some kind = it.next! else break
     | fixed kind is Some pair = out.push_str (&format "(define-fun |{kind}::MIN| () Int {pair.0})\n(define-fun |{kind}::MAX| () Int {pair.1})\n")
   out
 ```
@@ -316,17 +318,16 @@ proof covers every value the kind can hold ([doc 134 §7.1](<../../../docs/134 -
 ```voltaic
 fitted : &Fit -> String
 fitted fit =
-  | not integer_kind (&fit.kind) =
-    return "false".to_string!
-  shown = term $ &fit.term
-  format "(and (<= |{fit.kind}::MIN| {shown}) (<= {shown} |{fit.kind}::MAX|))"
+  | not integer_kind (&fit.kind) = "false".to_string!
+  | _                            =
+    shown = term $ &fit.term
+    format "(and (<= |{fit.kind}::MIN| {shown}) (<= {shown} |{fit.kind}::MAX|))"
 
 conjoined : Vec String -> String
 conjoined every =
   parts = every
-  | parts.len! == 1 =
-    return parts.remove 0
-  format "(and {(.join " " (.as_slice parts))})"
+  | parts.len! == 1 = parts.remove 0
+  | _               = format "(and {(.join " " (.as_slice parts))})"
 
 symbol : &str -> String
 symbol name = format "|{name}|"
@@ -336,35 +337,33 @@ function_symbol name = format "|fn {name}|"
 
 application : &Application -> String
 application call =
-  | call.args.is_empty! =
-    return function_symbol $ &call.function
-  args = (call.args.iter!.map term).collect! : Vec String
-  format "({(function_symbol (&call.function))} {(.join " " (.as_slice args))})"
+  | call.args.is_empty! = function_symbol $ &call.function
+  | _                   =
+    args = (call.args.iter!.map term).collect! : Vec String
+    format "({(function_symbol (&call.function))} {(.join " " (.as_slice args))})"
 
 literal : i64 -> String
 literal n =
-  | n < 0 =
-    return format "(- {(n.unsigned_abs!)})"
-  n.to_string!
+  | n < 0 = format "(- {(n.unsigned_abs!)})"
+  | _     = n.to_string!
 
 term : &Term -> String
 term t =
   mut parts = Vec.new!
-  mut it = t.weights.iter!
+  it = t.weights.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | *pair.1 == 1 = parts.push (symbol pair.0)
     | _            = parts.push (format "(* {(literal (*pair.1))} {(symbol pair.0)})")
-  mut it = t.applied.iter!
+  it = t.applied.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | *pair.1 == 1 = parts.push (application pair.0)
     | _            = parts.push (format "(* {(literal (*pair.1))} {(application pair.0)})")
   | t.constant != 0 or parts.is_empty! = parts.push (literal t.constant)
 
-  | parts.len! == 1 =
-    return parts.remove 0
-  format "(+ {(.join " " (.as_slice parts))})"
+  | parts.len! == 1 = parts.remove 0
+  | _               = format "(+ {(.join " " (.as_slice parts))})"
 
 relation : Comparison -> &'static str
 relation op =
@@ -376,32 +375,28 @@ relation op =
 
 joined : &str -> &[Predicate] -> &str -> bool -> String
 joined connective every empty goal =
-  | every.is_empty! =
-    return empty.to_string!
-  parts = (every.iter!.map (p -> formula p goal)).collect! : Vec String
-  | parts.len! == 1 =
-    return parts.remove 0
-  format "({connective} {(.join " " (.as_slice parts))})"
+  | every.is_empty! = empty.to_string!
+  | _               =
+    parts = (every.iter!.map (p -> formula p goal)).collect! : Vec String
+    | parts.len! == 1 = parts.remove 0
+    | _               = format "({connective} {(.join " " (.as_slice parts))})"
 
 compared : &Term -> Comparison -> &Term -> String
 compared left op right =
   shown = format "({(relation op)} {(term left)} {(term right)})"
-  | op == Comparison.Different =
-    return format "(not {shown})"
-  shown
+  | op == Comparison.Different = format "(not {shown})"
+  | _                          = shown
 
 formula : &Predicate -> bool -> String
 formula p goal =
   | p is Predicate.Compare { left, op, right } =
     shown = compared left (*op) right
     fits  = (p.fits!.iter!.map fitted).collect! : Vec String
-    | fits.is_empty! =
-      return shown
-
-    | goal =
+    | fits.is_empty! = shown
+    | goal           =
       fits.push shown
-      return conjoined fits
-    format "(=> {(conjoined fits)} {shown})"
+      conjoined fits
+    | _              = format "(=> {(conjoined fits)} {shown})"
   | p is Predicate.Bitwise { .. }              = "false".to_string!
   | p is Predicate.All every                   = joined "and" every.as_slice! "true" goal
   | p is Predicate.Any every                   = joined "or" every.as_slice! "false" goal
@@ -422,28 +417,28 @@ pub query_bits : &[Predicate] -> &Predicate -> u32 -> bool -> String
 query_bits held goal width signed =
   kept      = (held.iter!.filter (p -> p.is_bitwise! and not p.is_arithmetic!)).collect! : Vec (&Predicate)
   mut names = Vec.new!
-  mut it = kept.iter!.copied!.chain (std.iter.once goal)
+  it = kept.iter!.copied!.chain (std.iter.once goal)
   loop
-    Some p = it.next () else break
-    mut it1 = p.mentions!.into_iter ()
+    Some p = it.next! else break
+    it1 = p.mentions!.into_iter!
     loop
-      Some name = it1.next () else break
+      Some name = it1.next! else break
       | not names.contains (&name) = names.push name
   out = String.new!
-  mut it = names.iter!
+  it = names.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     out.push_str (&format "(declare-const {(symbol name)} (_ BitVec {width}))\n")
-  mut it = kept.iter!
+  it = kept.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     out.push_str (&format "(assert {(bits_formula p width signed)})\n")
   out.push_str (&format "(assert (not {(bits_formula goal width signed)}))\n(check-sat)\n")
   out
 
 pub bits_fit : &Predicate -> u32 -> bool -> bool
 bits_fit p width signed =
-  mut found = Vec.new!
+  found = Vec.new!
   constants p $ &mut found
   shift = width.saturating_sub 1
   half  = i128.checked_shl 1 shift
@@ -464,9 +459,9 @@ constants p out =
     bits_constants left out
     bits_constants right out
   | p is Predicate.All every or Predicate.Any every =
-    mut it = every.iter!
+    it = every.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       constants q out
   | _                                               = ()
 
@@ -482,19 +477,18 @@ bits_formula : &Predicate -> u32 -> bool -> String
 bits_formula p width signed =
   | p is Predicate.Bitwise { left, op, right } =
     shown = format "({(bits_relation (*op) signed)} {(bits_term left width signed)} {(bits_term right width signed)})"
-    | *op == Comparison.Different =
-      return format "(not {shown})"
-    shown
+    | *op == Comparison.Different = format "(not {shown})"
+    | _                           = shown
   | p is Predicate.All every                   = bits_joined "and" every.as_slice! "true" width signed
   | p is Predicate.Any every                   = bits_joined "or" every.as_slice! "false" width signed
   | _                                          = "false".to_string!
 
 bits_joined : &str -> &[Predicate] -> &str -> u32 -> bool -> String
 bits_joined connective every empty width signed =
-  | every.is_empty! =
-    return empty.to_string!
-  parts = (every.iter!.map (p -> bits_formula p width signed)).collect! : Vec String
-  format "({connective} {(.join " " (.as_slice parts))})"
+  | every.is_empty! = empty.to_string!
+  | _               =
+    parts = (every.iter!.map (p -> bits_formula p width signed)).collect! : Vec String
+    format "({connective} {(.join " " (.as_slice parts))})"
 
 bits_relation : Comparison -> bool -> &'static str
 bits_relation op signed =
@@ -529,9 +523,9 @@ bits_operator op signed =
 masked : i128 -> u32 -> u128
 masked value width =
   raw = value.cast_unsigned!
-  | width >= 128 =
-    return raw
-  top  = 1u128 << width
-  mask = top - 1
-  raw & mask
+  | width >= 128 = raw
+  | _            =
+    top  = 1u128 << width
+    mask = top - 1
+    raw & mask
 ```

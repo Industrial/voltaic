@@ -24,9 +24,9 @@ pub(crate) data UnitTable
   pub(crate) used : Vec Dimension
   used =
     found = it.dimensions!
-    mut each = measured.iter!
+    each = measured.iter!
     loop
-      Some one = each.next () else break
+      Some one = each.next! else break
       | not found.contains one = found.push one.clone!
     found
 
@@ -51,16 +51,15 @@ pub(crate) data UnitTable
 
   declare_base : &mut Self -> String -> ()
   declare_base name =
-    | (it.find (&name)).is_some! =
-      return ()
-    entries.push (name.clone!, Dimension.base bases (&name))
-    bases += 1
+    | (it.find (&name)).is_some! = ()
+    | _                            =
+      entries.push (name.clone!, Dimension.base bases (&name))
+      bases += 1
 
   declare : &mut Self -> String -> Dimension -> ()
   declare name dimension =
-    | (it.find (&name)).is_some! =
-      return ()
-    entries.push (name, dimension)
+    | (it.find (&name)).is_some! = ()
+    | _                            = entries.push (name, dimension)
 ```
 
 `UnitTable::scan_from` reads every unit declaration from the tokens before parsing begins,
@@ -71,14 +70,14 @@ indices their own file gave them, and this file's bases are numbered after them.
 ```voltaic
 pub(crate) UnitTable.seeded : &[(String, Dimension)] -> UnitTable
 UnitTable.seeded seeds =
-  mut table = UnitTable.default!
-  mut it = seeds.iter!
+  table = UnitTable.default!
+  it = seeds.iter!
   loop
-    Some seed = it.next () else break
+    Some seed = it.next! else break
     table.entries.push seed.clone!
-    mut each = seed.1.powers.iter!
+    each = seed.1.powers.iter!
     loop
-      Some power = each.next () else break
+      Some power = each.next! else break
       table.bases = table.bases.max $ power.base + 1
   table
 
@@ -109,9 +108,9 @@ UnitTable.scan_from seeded toks =
       break
     progress = false
     mut waiting : Vec (String, usize) = Vec.new!
-    mut it = pending.into_iter ()
+    it = pending.into_iter!
     loop
-      Some entry = it.next () else break
+      Some entry = it.next! else break
       from  = entry.1.min $ toks.len!
       found = read (&toks[from..toks.len!]) $ table
       | found is Some reading and ends_a_line toks (entry.1 + reading.taken) =
@@ -123,34 +122,33 @@ UnitTable.scan_from seeded toks =
 
 starts_an_item : &[Token] -> usize -> bool
 starts_an_item toks i =
-  | i == 0 =
-    return true
-
-  | toks[i - 1].kind is TokenKind.Newline or TokenKind.Dedent = true
-  | _                                                         = false
+  | i == 0 = true
+  | _      =
+    | toks[i - 1].kind is TokenKind.Newline or TokenKind.Dedent = true
+    | _                                                         = false
 
 past_visibility : &[Token] -> usize -> usize
 past_visibility toks i =
-  | toks[i].kind != TokenKind.Kw Keyword.Pub                             =
-    return i
-  | not (toks.get (i + 1)).is_some_and (t -> t.kind == TokenKind.LParen) =
-    return i + 1
-  at = i + 2
-  loop
-    | at >= toks.len! or toks[at].kind == TokenKind.RParen =
-      break
-    at += 1
-  at + 1
+  | toks[i].kind != TokenKind.Kw Keyword.Pub                             = i
+  | not (toks.get (i + 1)).is_some_and (t -> t.kind == TokenKind.LParen) = i + 1
+  | _                                                                    =
+    at = i + 2
+    loop
+      | at >= toks.len! or toks[at].kind == TokenKind.RParen =
+        break
+      at += 1
+    at + 1
 
 declared_name : &[Token] -> usize -> Option String
 declared_name toks at =
   head = toks.get at
-  TokenKind.Ident word = &head.kind else return None
-  | word != "unit" =
-    return None
-  named = toks.get (at + 1)
-  TokenKind.Ident name = &named.kind else return None
-  Some $ name.clone!
+  | &head.kind is TokenKind.Ident word =
+    | word != "unit" = None
+    | _              =
+      named = toks.get (at + 1)
+      | &named.kind is TokenKind.Ident name = Some $ name.clone!
+      | _                                   = None
+  | _                                  = None
 
 ends_a_line : &[Token] -> usize -> bool
 ends_a_line toks at =
@@ -216,9 +214,8 @@ read toks table =
     spelled = token_text $ &sep.kind
     text.push_str (&spelled)
     i += 1
-  | factors.is_empty! =
-    return None
-  Some (Reading
+  | factors.is_empty! = None
+  | _                 = Some (Reading
     factors: factors
     dimension: dimension
     text: text
@@ -233,39 +230,40 @@ named_unit tok table =
 power_at : &[Token] -> usize -> Option (i32, String, usize)
 power_at toks at =
   tok = toks.get at
-  | tok.ws_before =
-    return None
-
-  | &tok.kind is TokenKind.Superscript text =
-    value = superscript_value text
-    return Some (value, text.clone!, at + 1)
-
-  | tok.kind != TokenKind.Caret =
-    return None
-  i           = at + 1
-  mut spelled = "^".to_string!
-  sign : i32  = 1
-  | (toks.get i).is_some_and (t -> t.kind == TokenKind.Minus and not t.ws_before) =
-    sign = -1
-    spelled.push '-'
-    i += 1
-  digits_at = toks.get i
-  TokenKind.Int digits = &digits_at.kind else return None
-  | digits_at.ws_before =
-    return None
-  parsed : Result i32 std.num.ParseIntError = digits.parse!
-  Ok value = parsed else return None
-  spelled.push_str digits
-  Some (sign * value, spelled, i + 1)
+  | tok.ws_before = None
+  | _             =
+    | &tok.kind is TokenKind.Superscript text =
+      value = superscript_value text
+      Some (value, text.clone!, at + 1)
+    | _                                       =
+      | tok.kind != TokenKind.Caret = None
+      | _                           =
+        i           = at + 1
+        mut spelled = "^".to_string!
+        sign : i32  = 1
+        | (toks.get i).is_some_and (t -> t.kind == TokenKind.Minus and not t.ws_before) =
+          sign = -1
+          spelled.push '-'
+          i += 1
+        digits_at = toks.get i
+        | &digits_at.kind is TokenKind.Int digits =
+          | digits_at.ws_before = None
+          | _                   =
+            parsed : Result i32 std.num.ParseIntError = digits.parse!
+            | parsed is Ok value =
+              spelled.push_str digits
+              Some (sign * value, spelled, i + 1)
+            | _                  = None
+        | _                                       = None
 
 superscript_value : &str -> Option i32
 superscript_value text =
   sign : i32  = 1
   value : i32 = 0
   digits      = 0
-  mut it = text.chars!.enumerate!
+  it = text.chars!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 == '⁻' and pair.0 == 0 =
       sign = -1
       ()
@@ -273,9 +271,8 @@ superscript_value text =
       digit = ("⁰¹²³⁴⁵⁶⁷⁸⁹".chars!.position (c -> c == pair.1))?
       value = value * 10 + digit as i32
       digits += 1
-  | digits == 0 =
-    return None
-  Some $ sign * value
+  | digits == 0 = None
+  | _           = Some $ sign * value
 ```
 
 `numeric_type` and `measured_type` name the type of a measured value. `unit_item` and
@@ -294,9 +291,9 @@ measured_type numeric dimension =
 
 skip : &mut Parser -> usize -> ()
 skip p count =
-  mut each = (0..count).into_iter ()
+  each = (0..count).into_iter!
   loop
-    Some _step = each.next () else break
+    Some _step = each.next! else break
     p.advance!
 
 pub(crate) unit_item : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result Item ParseError
@@ -309,116 +306,126 @@ unit_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result UnitDecl 
 unit_decl p leading start visibility =
   p.advance!
   name = p.ident "expected the unit's name"
-  | p.units.declared (&name.text) =
-    return Err $ ParseError.r#with Code.UnitShape (format "`{name.text}` is declared as a unit twice") name.span
-  Some dimension = (p.units.find (&name.text)).cloned! else
-    message =
-      | undeclared p is Some missing = format "`{name.text}` is derived from `{missing}`, which is not a declared unit"
-      | _                            = format "`{name.text}` cannot be read as a unit here"
-    loop
-      | p.check (&TokenKind.Newline) or p.at_eof! =
-        break
-      p.advance!
-    return Err $ ParseError.with_help Code.UnitShape message "a unit is declared at the left margin of a file, as `unit m`, or derived from units declared there, as `unit N = kg·m/s²`" name.span
-  definition =
-    | p.check (&TokenKind.Eq) =
-      p.advance!
-      Some reading = read p.rest! $ &p.units else return Err $ ParseError.with_help Code.UnitShape "expected a unit expression after `=`" "a derived unit is a product of declared units, written without spaces: `unit N = kg·m/s²`, or `unit N = kg*m/s^2`" p.peek_span!
-      skip p reading.taken
-      Some $ reading.expr!
-    | _                       = None
-  p.units.remember (&name.text)
-  Ok (UnitDecl
-    name: name
-    definition: definition
-    dimension: dimension
-    visibility: visibility
-    span: (start, p.prev_span!.1)
-    leading: leading)
+  'done
+    | p.units.declared (&name.text) = Err $ ParseError.r#with Code.UnitShape (format "`{name.text}` is declared as a unit twice") name.span
+    | _                             =
+      | (p.units.find (&name.text)).cloned! is Some dimension =
+        definition =
+          | p.check (&TokenKind.Eq) =
+            p.advance!
+            Some reading = read p.rest! $ &p.units else break 'done Err $ ParseError.with_help Code.UnitShape "expected a unit expression after `=`" "a derived unit is a product of declared units, written without spaces: `unit N = kg·m/s²`, or `unit N = kg*m/s^2`" p.peek_span!
+            skip p reading.taken
+            Some $ reading.expr!
+          | _                       = None
+        p.units.remember (&name.text)
+        Ok (UnitDecl
+          name: name
+          definition: definition
+          dimension: dimension
+          visibility: visibility
+          span: (start, p.prev_span!.1)
+          leading: leading)
+      | _                                                     =
+        message =
+          | undeclared p is Some missing = format "`{name.text}` is derived from `{missing}`, which is not a declared unit"
+          | _                            = format "`{name.text}` cannot be read as a unit here"
+        loop
+          | p.check (&TokenKind.Newline) or p.at_eof! =
+            break
+          p.advance!
+        Err $ ParseError.with_help Code.UnitShape message "a unit is declared at the left margin of a file, as `unit m`, or derived from units declared there, as `unit N = kg·m/s²`" name.span
 
 pub(crate) declares_a_unit : &Parser -> bool
 declares_a_unit p =
-  TokenKind.Ident word = &p.peek!.kind else return false
-  | word != "unit" =
-    return false
-  Some named = p.peek_at 1 else return false
-  TokenKind.Ident name = &named.kind else return false
-  Some after = p.peek_at 2 else return true
-  | after.kind is TokenKind.Newline or TokenKind.Eof or TokenKind.Dedent = true
-  | after.kind is TokenKind.Eq                                           = (p.units.find name).is_some! or unit_marked p
-  | _                                                                    = false
+  | &p.peek!.kind is TokenKind.Ident word =
+    | word != "unit" = false
+    | _              =
+      | p.peek_at 1 is Some named =
+        | &named.kind is TokenKind.Ident name =
+          | p.peek_at 2 is Some after =
+            | after.kind is TokenKind.Newline or TokenKind.Eof or TokenKind.Dedent = true
+            | after.kind is TokenKind.Eq                                           = (p.units.find name).is_some! or unit_marked p
+            | _                                                                    = false
+          | _                         = true
+        | _                                   = false
+      | _                         = false
+  | _                                     = false
 
 unit_marked : &Parser -> bool
 unit_marked p =
   k = 3
-  loop
-    Some tok = p.peek_at k else break
-    | tok.kind is TokenKind.Newline or TokenKind.Eof             =
-      break
-    | tok.kind is TokenKind.MiddleDot or TokenKind.Superscript _ =
-      return true
-    | _                                                          = ()
-    k += 1
-  false
+  'done
+    loop
+      Some tok = p.peek_at k else break
+      | tok.kind is TokenKind.Newline or TokenKind.Eof             =
+        break
+      | tok.kind is TokenKind.MiddleDot or TokenKind.Superscript _ =
+        break 'done true
+      | _                                                          = ()
+      k += 1
+    false
 
 undeclared : &Parser -> Option String
 undeclared p =
   k = 0
-  loop
-    Some tok = p.peek_at k else break
-    | tok.kind is TokenKind.Newline or TokenKind.Eof                     =
-      break
-    | &tok.kind is TokenKind.Ident name and (p.units.find name).is_none! =
-      return Some $ name.clone!
-    | _                                                                  = ()
-    k += 1
-  None
+  'done
+    loop
+      Some tok = p.peek_at k else break
+      | tok.kind is TokenKind.Newline or TokenKind.Eof                     =
+        break
+      | &tok.kind is TokenKind.Ident name and (p.units.find name).is_none! =
+        break 'done Some $ name.clone!
+      | _                                                                  = ()
+      k += 1
+    None
 
 pub(crate) measured_literal : &mut Parser -> Expr -> Expr
 measured_literal p number =
-  | p.units.is_empty! or not p.peek!.ws_before =
-    return number
-  Some reading = read p.rest! $ &p.units else return number
-  skip p reading.taken
-  p.units.measure (&reading.dimension)
-  span = (number.span!.0, reading.span.1)
-  Expr.Quantity
-    value: Box.new number
-    unit: reading.expr!
-    span: span
+  | p.units.is_empty! or not p.peek!.ws_before = number
+  | _                                          =
+    | (read p.rest! $ &p.units) is Some reading =
+      skip p reading.taken
+      p.units.measure (&reading.dimension)
+      span = (number.span!.0, reading.span.1)
+      Expr.Quantity
+        value: Box.new number
+        unit: reading.expr!
+        span: span
+    | _                                         = number
 
 pub(crate) measured_word : &mut Parser -> Option String
 measured_word p =
-  | p.units.is_empty! =
-    return None
-  TokenKind.Ident numeric = &p.peek!.kind else return None
-  | not numeric_type numeric =
-    return None
-  next = p.peek_at 1
-  | not next.ws_before =
-    return None
-  word    = numeric.clone!
-  rest    = p.rest!
-  reading = (read (&rest[1..rest.len!]) $ &p.units)?
-  p.advance!
-  skip p reading.taken
-  p.units.measure (&reading.dimension)
-  Some $ measured_type (&word) $ &reading.dimension
+  | p.units.is_empty! = None
+  | _                 =
+    | &p.peek!.kind is TokenKind.Ident numeric =
+      | not numeric_type numeric = None
+      | _                        =
+        next = p.peek_at 1
+        | not next.ws_before = None
+        | _                  =
+          word    = numeric.clone!
+          rest    = p.rest!
+          reading = (read (&rest[1..rest.len!]) $ &p.units)?
+          p.advance!
+          skip p reading.taken
+          p.units.measure (&reading.dimension)
+          Some $ measured_type (&word) $ &reading.dimension
+    | _                                        = None
 
 pub(crate) unit_variables : &Parser -> &[TypeExpr] -> Result () ParseError
-unit_variables p types =
-  | p.units.is_empty! =
-    return Ok ()
-  mut it = types.iter!
-  loop
-    Some ty = it.next () else break
-    mut it1 = (type_vars $ &[ty.text.as_str!]).into_iter ()
+unit_variables p types = 'done
+  | p.units.is_empty! = Ok ()
+  | _                 =
+    it = types.iter!
     loop
-      Some var = it1.next () else break
-      | (p.units.find (&var)).is_some! =
-        message = format "`{var}` is declared as a unit, so it cannot also be a type variable"
-        return Err $ ParseError.with_help Code.UnitShape message "a unit is written after a numeric type, as in `f64 {var}`. Rename the type variable: one name has one meaning" ty.span
-  Ok ()
+      Some ty = it.next! else break
+      it1 = (type_vars $ &[ty.text.as_str!]).into_iter!
+      loop
+        Some var = it1.next! else break
+        | (p.units.find (&var)).is_some! =
+          message = format "`{var}` is declared as a unit, so it cannot also be a type variable"
+          break 'done Err $ ParseError.with_help Code.UnitShape message "a unit is written after a numeric type, as in `f64 {var}`. Rename the type variable: one name has one meaning" ty.span
+    Ok ()
 
 test "a quotient reads as one unit"
   toks      = (voltaic_lexer.lex "m/s²\n").expect "should lex"

@@ -26,13 +26,13 @@ emit_states out d indent =
   name = voltaic_ast.rust_word $ &d.name.text
   sealed = format "__vlt_{(snake_case (&d.name.text))}"
   states : Vec String = (d.constructors.iter!.map (c -> voltaic_ast.rust_word $ &c.name.text)).collect!
-  mut walk = d.constructors.iter!
+  walk = d.constructors.iter!
   loop
-    Some c = walk.next () else break
+    Some c = walk.next! else break
     out.mark c.span
-    mut each = derives.iter!
+    each = derives.iter!
     loop
-      Some line = each.next () else break
+      Some line = each.next! else break
       pad out indent
       out.push_str line
       out.push '\n'
@@ -44,18 +44,18 @@ emit_states out d indent =
   out.push_str (&format "mod {sealed} {{\n")
   pad out (indent + RUST_INDENT)
   out.push_str "pub trait Sealed {{}}\n"
-  mut each = states.iter!
+  each = states.iter!
   loop
-    Some state = each.next () else break
+    Some state = each.next! else break
     pad out (indent + RUST_INDENT)
     out.push_str (&format "impl Sealed for super::{state} {{}}\n")
   pad out indent
   out.push_str "}}\n\n"
   pad out indent
   out.push_str (&format "{vis}trait {name}: {sealed}::Sealed {{}}\n")
-  mut each = states.iter!
+  each = states.iter!
   loop
-    Some state = each.next () else break
+    Some state = each.next! else break
     pad out indent
     out.push_str (&format "impl {name} for {state} {{}}\n")
   out.unmark!
@@ -71,42 +71,42 @@ in from the sidecar (#530); otherwise it is private.
 pub(crate) snake_case : &str -> String
 snake_case name =
   out = String.new!
-  mut walk = name.chars!
+  walk = name.chars!
   loop
-    Some c = walk.next () else break
+    Some c = walk.next! else break
     | c.is_uppercase! and not out.is_empty! = out.push '_'
     out.extend c.to_lowercase!
   out
 
 pub(crate) bounded_generics : &DataDecl -> String
 bounded_generics d =
-  | d.generics.is_empty! =
-    return String.new!
-  shown : Vec String = (d.generics.iter!.map (g ->
-    traits : Vec (&str) = ((d.bounds.iter!.filter (c -> c.var.text.to_uppercase! == *g)).map (c -> c.trait_name.text.as_str!)).collect!
-    | traits.is_empty! = g.clone!
-    | _                = format "{g}: {(.join " + " traits)}")).collect!
-  format "<{(.join ", " shown)}>"
+  | d.generics.is_empty! = String.new!
+  | _                    =
+    shown : Vec String = (d.generics.iter!.map (g ->
+      traits : Vec (&str) = ((d.bounds.iter!.filter (c -> c.var.text.to_uppercase! == *g)).map (c -> c.trait_name.text.as_str!)).collect!
+      | traits.is_empty! = g.clone!
+      | _                = format "{g}: {(.join " + " traits)}")).collect!
+    format "<{(.join ", " shown)}>"
 
 pub(crate) with_markers : &DataDecl -> Option ConstructorFields
 with_markers d =
   phantoms = d.phantoms!
-  | phantoms.is_empty! =
-    return None
-  fields : Vec FieldDecl =
-    | d.constructors.first! is Some c and &c.fields is ConstructorFields.Record fs = fs.clone!
-    | _                                                                            = Vec.new!
-  seen =
-    | not fields.is_empty! and fields.iter!.all (f -> f.visibility == fields[0].visibility) = fields[0].visibility.clone!
-    | _                                                                                     = Visibility.Private
-  mut walk = phantoms.iter!
-  loop
-    Some p = walk.next () else break
-    fields.push (FieldDecl
-      name: Ident text: (format "__vlt_{(.to_lowercase p)}") span: d.span
-      ty: TypeExpr text: (format "std::marker::PhantomData<{p}>") span: d.span
-      visibility: seen.clone!
-      leading: Vec.new!
-      span: d.span)
-  Some $ ConstructorFields.Record fields
+  | phantoms.is_empty! = None
+  | _                  =
+    fields : Vec FieldDecl =
+      | d.constructors.first! is Some c and &c.fields is ConstructorFields.Record fs = fs.clone!
+      | _                                                                            = Vec.new!
+    seen =
+      | not fields.is_empty! and fields.iter!.all (f -> f.visibility == fields[0].visibility) = fields[0].visibility.clone!
+      | _                                                                                     = Visibility.Private
+    walk = phantoms.iter!
+    loop
+      Some p = walk.next! else break
+      fields.push (FieldDecl
+        name: Ident text: (format "__vlt_{(.to_lowercase p)}") span: d.span
+        ty: TypeExpr text: (format "std::marker::PhantomData<{p}>") span: d.span
+        visibility: seen.clone!
+        leading: Vec.new!
+        span: d.span)
+    Some $ ConstructorFields.Record fields
 ```

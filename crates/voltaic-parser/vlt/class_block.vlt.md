@@ -22,16 +22,17 @@ class_line p =
   pathed =
     | &p.peek!.kind is TokenKind.Ident _ = (p.peek_at 1).is_some_and (t -> (t.kind == TokenKind.Dot or t.kind == TokenKind.ColonColon) and not t.ws_before)
     | _                                  = false
-  | not (upper_name (&p.peek!.kind) or p.check (&TokenKind.Kw Keyword.SelfType) or pathed) =
-    return false
-  i : usize = 1
-  loop
-    Some t = p.peek_at i else return false
-    | t.kind == TokenKind.Newline                                                    =
-      return (p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Indent)
-    | t.kind == TokenKind.Eof or t.kind == TokenKind.Eq or t.kind == TokenKind.Colon =
-      return false
-    i += 1
+  | not (upper_name (&p.peek!.kind) or p.check (&TokenKind.Kw Keyword.SelfType) or pathed) = false
+  | _                                                                                      =
+    i : usize = 1
+    'done
+      loop
+        Some t = p.peek_at i else break 'done false
+        | t.kind == TokenKind.Newline                                                    =
+          break 'done ~(p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Indent)
+        | t.kind == TokenKind.Eof or t.kind == TokenKind.Eq or t.kind == TokenKind.Colon =
+          break 'done false
+        i += 1
 ```
 
 A block under its type is also how Voltaic 4 writes every same-file instance the class
@@ -56,43 +57,46 @@ class's, and the driver signs them from the requirements the class's sidecar pub
 instance_like : &mut Parser -> &[String] -> bool
 instance_like p vars =
   i : usize = 0
-  loop
-    Some t = p.peek_at i else return false
-    | t.kind == TokenKind.Newline =
-      break
+  'done
+    loop
+      Some t = p.peek_at i else break 'done false
+      | t.kind == TokenKind.Newline =
+        break
 
-    | t.kind == TokenKind.FatArrow or t.kind == TokenKind.Dot or t.kind == TokenKind.ColonColon or t.kind == TokenKind.Kw Keyword.SelfType =
-      return true
-    i += 1
-  Some first = p.peek_at 0 else return false
-  TokenKind.Ident named = &first.kind else return false
-  owned = named.clone!
-  | (state_args p (&owned) vars).is_some! or declared_class p (&owned) =
-    return false
-  PRELUDE_TRAITS.contains (&owned.as_str!) or imported_name p (&owned) and writes_signatures p i
+      | t.kind == TokenKind.FatArrow or t.kind == TokenKind.Dot or t.kind == TokenKind.ColonColon or t.kind == TokenKind.Kw Keyword.SelfType =
+        break 'done true
+      i += 1
+    | p.peek_at 0 is Some first =
+      | &first.kind is TokenKind.Ident named =
+        owned = named.clone!
+        | (state_args p (&owned) vars).is_some! or declared_class p (&owned) = false
+        | _                                                                  = PRELUDE_TRAITS.contains (&owned.as_str!) or imported_name p (&owned) and writes_signatures p i
+      | _                                    = false
+    | _                         = false
 
 writes_signatures : &Parser -> usize -> bool
 writes_signatures p from =
   i     = from + 1
   depth = 0
   start = false
-  loop
-    Some t = p.peek_at i else return false
-    | t.kind == TokenKind.Indent                =
-      depth += 1
-      start = depth == 1
-    | t.kind == TokenKind.Dedent and depth <= 1 =
-      return false
-    | t.kind == TokenKind.Dedent                =
-      depth -= 1
-    | t.kind == TokenKind.Newline               =
-      start = depth == 1
-    | start                                     =
-      | (p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Colon) =
-        return true
-      start = false
-    | _                                         = ()
-    i += 1
+  'done
+    loop
+      Some t = p.peek_at i else break 'done false
+      | t.kind == TokenKind.Indent                =
+        depth += 1
+        start = depth == 1
+      | t.kind == TokenKind.Dedent and depth <= 1 =
+        break 'done false
+      | t.kind == TokenKind.Dedent                =
+        depth -= 1
+      | t.kind == TokenKind.Newline               =
+        start = depth == 1
+      | start                                     =
+        | (p.peek_at (i + 1)).is_some_and (n -> n.kind == TokenKind.Colon) =
+          break 'done true
+        start = false
+      | _                                         = ()
+      i += 1
 
 PRELUDE_TRAITS : [&str; 29] = ["Clone", "Copy", "Default", "Drop", "Eq", "PartialEq", "Ord", "PartialOrd", "Iterator", "IntoIterator", "DoubleEndedIterator", "ExactSizeIterator", "Extend", "From", "Into", "TryFrom", "TryInto", "FromIterator", "AsRef", "AsMut", "ToString", "ToOwned", "Send", "Sync", "Sized", "Unpin", "Fn", "FnMut", "FnOnce"]
 
@@ -206,26 +210,28 @@ instance_block p fields vars =
 
 target_tokens : &str -> &[String] -> Span -> Vec Token
 target_tokens owner args span =
-  | args.is_empty! =
-    return vec $ synthetic (TokenKind.Ident $ owner.to_string!) span true
-  out = vec $ synthetic TokenKind.LParen span true
-  out.push $ synthetic (TokenKind.Ident $ owner.to_string!) span false
-  mut it = args.iter!
-  loop
-    Some a = it.next () else break
-    | a.starts_with '\'' = out.push $ synthetic (TokenKind.Label $ (a.trim_start_matches '\'').to_string!) span true
-    | _                  = out.push $ synthetic (TokenKind.Ident $ a.clone!) span true
-  out.push $ synthetic TokenKind.RParen span false
-  out
+  | args.is_empty! = vec $ synthetic (TokenKind.Ident $ owner.to_string!) span true
+  | _              =
+    out = vec $ synthetic TokenKind.LParen span true
+    out.push $ synthetic (TokenKind.Ident $ owner.to_string!) span false
+    it = args.iter!
+    loop
+      Some a = it.next! else break
+      | a.starts_with '\'' = out.push $ synthetic (TokenKind.Label $ (a.trim_start_matches '\'').to_string!) span true
+      | _                  = out.push $ synthetic (TokenKind.Ident $ a.clone!) span true
+    out.push $ synthetic TokenKind.RParen span false
+    out
 
 self_receiver_head : &[Token] -> bool
 self_receiver_head head =
-  Some colon = head.iter!.position (t -> t.kind == TokenKind.Colon) else return false
-  rest = &head[colon + 1..head.len!]
-  Some arrow = rest.iter!.position (t -> t.kind == TokenKind.Arrow) else return false
-  first        = &rest[0..arrow]
-  ends_in_self = first.last!.is_some_and (t -> t.kind == TokenKind.Kw Keyword.SelfType)
-  ends_in_self and first.len! <= 3 and first.iter!.all (t -> t.kind == TokenKind.Amp or t.kind == TokenKind.Kw Keyword.Mut or t.kind == TokenKind.Ident "mut".to_string! or t.kind == TokenKind.Kw Keyword.SelfType)
+  | head.iter!.position (t -> t.kind == TokenKind.Colon) is Some colon =
+    rest = &head[colon + 1..head.len!]
+    | rest.iter!.position (t -> t.kind == TokenKind.Arrow) is Some arrow =
+      first        = &rest[0..arrow]
+      ends_in_self = first.last!.is_some_and (t -> t.kind == TokenKind.Kw Keyword.SelfType)
+      ends_in_self and first.len! <= 3 and first.iter!.all (t -> t.kind == TokenKind.Amp or t.kind == TokenKind.Kw Keyword.Mut or t.kind == TokenKind.Ident "mut".to_string! or t.kind == TokenKind.Kw Keyword.SelfType)
+    | _                                                                  = false
+  | _                                                                  = false
 
 binds_it : &[Token] -> bool
 binds_it taken = (taken.get 1).is_some_and (t -> it_named $ &t.kind)
@@ -239,33 +245,37 @@ pub(crate) class_block : &mut Parser -> &[FieldDecl] -> &[String] -> ()
 class_block p fields vars =
   | instance_like p vars =
     instance_block p fields vars
-    return ()
-  from = p.queued.len!
-  Ok header = p.type_expr "expected the class name" else return ()
-  named = header.text.clone!
-  state = state_args p (&named) vars
-  args =
-    | &state is Some held = held.clone!
-    | _                   = owner_args p vars
-  p.advance!
-  p.advance!
-  loop
-    p.skip_separators!
-    | p.check (&TokenKind.Dedent) or p.check (&TokenKind.Eof) =
-      break
-    | member_line p or signature_line p                       = lower_member p fields $ &args
-    | _                                                       =
-      | state.is_some! = refuse_state_field p (&named)
-      | _              = p.r#errors.push $ ParseError.r#with Code.ExpectedName "expected a member of the class" p.peek_span!
-      take_member p
-  _  = p.expect (&TokenKind.Dedent) "expected the class block to end"
-  at = from
-  loop
-    | at >= p.queued.len!                =
-      break
-    | &mut p.queued[at] is Item.Fn found =
-      found.class_block = Some $ named.clone!
-    at += 1
+    ()
+  | _                    =
+    from = p.queued.len!
+    | p.type_expr "expected the class name" is Ok header =
+      named = header.text.clone!
+      state = state_args p (&named) vars
+      args =
+        | &state is Some held = held.clone!
+        | _                   = owner_args p vars
+      p.advance!
+      p.advance!
+      loop
+        p.skip_separators!
+        | p.check (&TokenKind.Dedent) or p.check (&TokenKind.Eof) =
+          break
+        | member_line p or signature_line p                       = lower_member p fields $ &args
+        | _                                                       =
+          | state.is_some! = refuse_state_field p (&named)
+          | _              = p.r#errors.push $ ParseError.r#with Code.ExpectedName "expected a member of the class" p.peek_span!
+          take_member p
+      _  = p.expect (&TokenKind.Dedent) "expected the class block to end"
+      at = from
+      loop
+        | at >= p.queued.len!                =
+          break
+        | &mut p.queued[at] is Item.Fn found =
+          found.class_block = Some $ named.clone!
+        at += 1
+      ()
+    | _                                                  = ()
+    ()
 
 pub(crate) take_member : &mut Parser -> Vec Token
 take_member p =
@@ -302,18 +312,19 @@ receiver_slot head =
   depth : usize  = 0
   arrows : usize = 0
   index : usize  = 0
-  loop
-    Some t = head.get index else break
-    index += 1
-    | t.kind == TokenKind.LParen or t.kind == TokenKind.LBracket =
-      depth += 1
-    | t.kind == TokenKind.RParen or t.kind == TokenKind.RBracket =
-      depth = depth.saturating_sub 1
-    | t.kind == TokenKind.Arrow and depth == 0                   =
-      arrows += 1
-    | t.kind == TokenKind.Kw Keyword.SelfValue and depth == 0    =
-      return arrows
-  0
+  'done
+    loop
+      Some t = head.get index else break
+      index += 1
+      | t.kind == TokenKind.LParen or t.kind == TokenKind.LBracket =
+        depth += 1
+      | t.kind == TokenKind.RParen or t.kind == TokenKind.RBracket =
+        depth = depth.saturating_sub 1
+      | t.kind == TokenKind.Arrow and depth == 0                   =
+        arrows += 1
+      | t.kind == TokenKind.Kw Keyword.SelfValue and depth == 0    =
+        break 'done arrows
+    0
 
 receiver_at : &[Token] -> usize -> usize
 receiver_at taken slot =
@@ -350,9 +361,9 @@ field_args fields =
 pub(crate) constructor_args : &[Constructor] -> Vec String
 constructor_args constructors =
   texts : Vec String = Vec.new!
-  mut it = constructors.iter!
+  it = constructors.iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.fields is ConstructorFields.Unit      = ()
     | &c.fields is ConstructorFields.Tuple ts  = texts.extend (ts.iter!.map (t -> t.text.clone!))
     | &c.fields is ConstructorFields.Record fs = texts.extend (fs.iter!.map (f -> f.ty.text.clone!))
@@ -361,9 +372,8 @@ constructor_args constructors =
 
 separator : usize -> Span -> Vec Token
 separator at span =
-  | at > 0 =
-    return vec $ synthetic TokenKind.Comma span false
-  Vec.new!
+  | at > 0 = vec $ synthetic TokenKind.Comma span false
+  | _      = Vec.new!
 
 owner_type : &str -> &[String] -> Span -> Vec Token
 owner_type owner args span =
@@ -400,83 +410,83 @@ and a pattern's binders end at an `and` that joins a condition as they do at `&&
 ```voltaic
 member_tokens : &[Token] -> &str -> &[String] -> &[FieldDecl] -> usize -> bool -> Result (Vec Token) ParseError
 member_tokens taken owner args fields slot plain =
-  Some head = taken.first! else return Ok $ Vec.new!
-  out = vec $ head.clone!
-  at = receiver_at taken slot
-  in_head = true
-  hidden : Vec (String, usize, usize, usize) = Vec.new!
-  skips : Vec usize = Vec.new!
-  depth : usize = 0
-  parens : usize = 0
-  braces : usize = 0
-  index : usize = 1
-  loop
-    Some t = taken.get index else break
-    | index == at and plain = out.push $ synthetic (TokenKind.Ident $ "it".to_string!) t.span true
-    | index == at           =
-      out.push $ synthetic TokenKind.LParen t.span true
-      out.push $ synthetic (TokenKind.Kw Keyword.SelfValue) t.span false
-      out.extend $ owner_type owner args t.span
-      out.push $ synthetic TokenKind.RParen t.span false
+  | taken.first! is Some head =
+    out = vec $ head.clone!
+    at = receiver_at taken slot
+    in_head = true
+    hidden : Vec (String, usize, usize, usize) = Vec.new!
+    skips : Vec usize = Vec.new!
+    depth : usize = 0
+    parens : usize = 0
+    braces : usize = 0
+    index : usize = 1
+    loop
+      Some t = taken.get index else break
+      | index == at and plain = out.push $ synthetic (TokenKind.Ident $ "it".to_string!) t.span true
+      | index == at           =
+        out.push $ synthetic TokenKind.LParen t.span true
+        out.push $ synthetic (TokenKind.Kw Keyword.SelfValue) t.span false
+        out.extend $ owner_type owner args t.span
+        out.push $ synthetic TokenKind.RParen t.span false
 
-    | t.kind == TokenKind.Indent                                                                                =
-      depth += 1
-    | t.kind == TokenKind.Dedent                                                                                =
-      depth = depth.saturating_sub 1
-      hidden.retain (h -> h.1 <= depth)
-    | t.kind == TokenKind.Newline and not (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Indent) = hidden.retain (h -> h.1 <= depth)
-    | t.kind == TokenKind.LParen or t.kind == TokenKind.LBracket                                                =
-      parens += 1
-    | t.kind == TokenKind.RParen or t.kind == TokenKind.RBracket                                                =
-      parens = parens.saturating_sub 1
-      hidden.retain (h -> h.2 <= parens)
-    | t.kind == TokenKind.LBrace                                                                                =
-      braces += 1
-    | t.kind == TokenKind.RBrace                                                                                =
-      braces = braces.saturating_sub 1
+      | t.kind == TokenKind.Indent                                                                                =
+        depth += 1
+      | t.kind == TokenKind.Dedent                                                                                =
+        depth = depth.saturating_sub 1
+        hidden.retain (h -> h.1 <= depth)
+      | t.kind == TokenKind.Newline and not (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Indent) = hidden.retain (h -> h.1 <= depth)
+      | t.kind == TokenKind.LParen or t.kind == TokenKind.LBracket                                                =
+        parens += 1
+      | t.kind == TokenKind.RParen or t.kind == TokenKind.RBracket                                                =
+        parens = parens.saturating_sub 1
+        hidden.retain (h -> h.2 <= parens)
+      | t.kind == TokenKind.LBrace                                                                                =
+        braces += 1
+      | t.kind == TokenKind.RBrace                                                                                =
+        braces = braces.saturating_sub 1
 
-    | not in_head =
-      before = (taken.get (index - 1)).map_or TokenKind.Newline (q -> q.kind.clone!)
-      starts = braces == 0 and (before == TokenKind.Newline or before == TokenKind.Indent or before == TokenKind.Dedent or before == TokenKind.Eq)
-      found = binders taken index starts fields
-      mut at_found : usize = 0
-      loop
-        Some b = found.get at_found else break
-        at_found += 1
-        name = taken[b.0].kind.clone!
-        | name is TokenKind.Ident text =
-          hidden.push $ (text.clone!, depth + b.2, parens, b.1)
-          skips.push b.0
+      | not in_head =
+        before = (taken.get (index - 1)).map_or TokenKind.Newline (q -> q.kind.clone!)
+        starts = braces == 0 and (before == TokenKind.Newline or before == TokenKind.Indent or before == TokenKind.Dedent or before == TokenKind.Eq)
+        found = binders taken index starts fields
+        mut at_found : usize = 0
+        loop
+          Some b = found.get at_found else break
+          at_found += 1
+          name = taken[b.0].kind.clone!
+          | name is TokenKind.Ident text =
+            hidden.push $ (text.clone!, depth + b.2, parens, b.1)
+            skips.push b.0
 
-    named = match_field (&t.kind) fields
-    after_dot = index > 0 and (taken.get (index - 1)).is_some_and (q -> q.kind == TokenKind.Dot or q.kind == TokenKind.ColonColon or q.kind == TokenKind.At)
-    labelled  = braces > 0 and (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Eq) or (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Colon and not n.ws_before)
-    covered   = skips.contains (&index) or hides hidden (&t.kind) index
-    | t.kind == TokenKind.Eq                                             =
-      in_head = false
-      out.push t.clone!
-    | &t.kind is TokenKind.Str { parts, raw } and not in_head            =
-      mut shown = t.clone!
-      shown.kind = TokenKind.Str
-        parts: hole_parts parts $ &visible fields hidden index
-        raw: raw.clone!
-      out.push shown
-    | named and not after_dot and in_head                                =
-      | &t.kind is TokenKind.Ident text = hidden.push $ (text.clone!, 0, 0, 0)
-      out.push t.clone!
-    | named and not after_dot and not labelled and not covered and plain =
-      out.push $ synthetic (TokenKind.Ident $ "it".to_string!) t.span t.ws_before
-      out.push $ synthetic TokenKind.Dot t.span false
-      out.push $ synthetic t.kind.clone! t.span false
-    | named and not after_dot and not labelled and not covered           =
-      out.push $ synthetic (TokenKind.Kw Keyword.SelfValue) t.span t.ws_before
-      out.push $ synthetic TokenKind.Dot t.span false
-      out.push $ synthetic t.kind.clone! t.span false
-    | _                                                                  = out.push t.clone!
-    index += 1
-  | plain or it_bound taken =
-    return Ok out
-  Ok $ it_self $ out
+      named = match_field (&t.kind) fields
+      after_dot = index > 0 and (taken.get (index - 1)).is_some_and (q -> q.kind == TokenKind.Dot or q.kind == TokenKind.ColonColon or q.kind == TokenKind.At)
+      labelled  = braces > 0 and (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Eq) or (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Colon and not n.ws_before)
+      covered   = skips.contains (&index) or hides hidden (&t.kind) index
+      | t.kind == TokenKind.Eq                                             =
+        in_head = false
+        out.push t.clone!
+      | &t.kind is TokenKind.Str { parts, raw } and not in_head            =
+        mut shown = t.clone!
+        shown.kind = TokenKind.Str
+          parts: hole_parts parts $ &visible fields hidden index
+          raw: raw.clone!
+        out.push shown
+      | named and not after_dot and in_head                                =
+        | &t.kind is TokenKind.Ident text = hidden.push $ (text.clone!, 0, 0, 0)
+        out.push t.clone!
+      | named and not after_dot and not labelled and not covered and plain =
+        out.push $ synthetic (TokenKind.Ident $ "it".to_string!) t.span t.ws_before
+        out.push $ synthetic TokenKind.Dot t.span false
+        out.push $ synthetic t.kind.clone! t.span false
+      | named and not after_dot and not labelled and not covered           =
+        out.push $ synthetic (TokenKind.Kw Keyword.SelfValue) t.span t.ws_before
+        out.push $ synthetic TokenKind.Dot t.span false
+        out.push $ synthetic t.kind.clone! t.span false
+      | _                                                                  = out.push t.clone!
+      index += 1
+    | plain or it_bound taken = Ok out
+    | _                       = Ok $ it_self $ out
+  | _                         = Ok $ Vec.new!
 
 it_named : &TokenKind -> bool
 it_named (TokenKind.Ident text) = text.as_str! == "it"
@@ -487,17 +497,18 @@ it_bound taken =
   in_head       = true
   in_guard      = false
   index : usize = 0
-  loop
-    Some t = taken.get index else break
-    | t.kind == TokenKind.Eq or t.kind == TokenKind.Or                                        =
-      in_head  = false
-      in_guard = t.kind == TokenKind.Or
-    | t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent =
-      in_guard = false
-    | it_named (&t.kind) and (in_head or it_binding taken index in_guard)                     =
-      return true
-    index += 1
-  false
+  'done
+    loop
+      Some t = taken.get index else break
+      | t.kind == TokenKind.Eq or t.kind == TokenKind.Or                                        =
+        in_head  = false
+        in_guard = t.kind == TokenKind.Or
+      | t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent =
+        in_guard = false
+      | it_named (&t.kind) and (in_head or it_binding taken index in_guard)                     =
+        break 'done true
+      index += 1
+    false
 
 it_binding : &[Token] -> usize -> bool -> bool
 it_binding taken index in_guard =
@@ -527,9 +538,9 @@ it_self taken =
 it_parts : &[StrPart] -> Vec StrPart
 it_parts parts =
   out : Vec StrPart = Vec.new!
-  mut walk = parts.iter!
+  walk = parts.iter!
   loop
-    Some part = walk.next () else break
+    Some part = walk.next! else break
     | part is StrPart.Interp { tokens, spec } = out.push $ StrPart.Interp tokens: (it_self tokens) spec: spec.clone!
     | _                                       = out.push $ part.clone!
   out
@@ -543,11 +554,12 @@ visible fields hidden index = (fields.iter!.filter (f -> not hidden.iter!.any (h
 
 binder_at : &[Token] -> usize -> &[FieldDecl] -> bool
 binder_at taken index fields =
-  Some t = taken.get index else return false
-  named  = match_field (&t.kind) fields
-  after  = index > 0 and (taken.get (index - 1)).is_some_and (q -> q.kind == TokenKind.Dot or q.kind == TokenKind.ColonColon or q.kind == TokenKind.At)
-  before = (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Dot or n.kind == TokenKind.ColonColon)
-  named and not after and not before
+  | taken.get index is Some t =
+    named  = match_field (&t.kind) fields
+    after  = index > 0 and (taken.get (index - 1)).is_some_and (q -> q.kind == TokenKind.Dot or q.kind == TokenKind.ColonColon or q.kind == TokenKind.At)
+    before = (taken.get (index + 1)).is_some_and (n -> n.kind == TokenKind.Dot or n.kind == TokenKind.ColonColon)
+    named and not after and not before
+  | _                         = false
 
 opens_a_slot : &[Token] -> usize -> bool
 opens_a_slot taken index =
@@ -561,86 +573,87 @@ joins_with_and taken at =
   | _                                                                            = false
 
 binders : &[Token] -> usize -> bool -> &[FieldDecl] -> Vec (usize, usize, usize)
-binders taken index starts fields =
-  Some first = taken.get index else return Vec.new!
-  | first.kind == TokenKind.Backslash                                                         =
-    found : Vec (usize, usize, usize) = Vec.new!
-    at = index + 1
-    loop
-      Some t = taken.get at else return Vec.new!
-      | t.kind == TokenKind.Arrow   =
-        break
-      | t.kind == TokenKind.Newline =
-        return Vec.new!
-      | binder_at taken at fields   = found.push $ (at, at, 1)
-      at += 1
-    spread : Vec (usize, usize, usize) = Vec.new!
-    loop
-      Some f = found.get spread.len! else break
-      spread.push $ (f.0, at, 1)
-    return spread
-  | opens_a_slot taken index and (bare_lambda_arrow $ (taken.split_at index).1) is Some arrow =
-    stop = index + arrow
-    spread : Vec (usize, usize, usize) = Vec.new!
-    at = index
-    loop
-      | not (at < stop)           =
-        break
-      | binder_at taken at fields = spread.push $ (at, stop, 1)
-      at += 1
-    return spread
-  | not starts                                                                                =
-    return Vec.new!
-  | first.kind == TokenKind.Or                                                                =
-    found : Vec (usize, usize, usize) = Vec.new!
-    in_pattern = false
-    inner : usize = 0
-    at = index + 1
-    loop
-      Some t = taken.get at else break
-      | t.kind == TokenKind.LBrace                                                                                                       =
-        inner += 1
-      | t.kind == TokenKind.RBrace                                                                                                       =
-        inner = inner.saturating_sub 1
-      | t.kind == TokenKind.Eq and inner == 0 or t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent =
-        break
-      | t.kind == TokenKind.Kw Keyword.Is                                                                                                =
-        in_pattern = true
-      | (t.kind == TokenKind.AndAnd or t.kind == TokenKind.OrOr or joins_with_and taken at) and inner == 0                               =
-        in_pattern = false
-      | in_pattern and binder_at taken at fields and not (inner > 0 and (taken.get (at + 1)).is_some_and (n -> n.kind == TokenKind.Eq))  = found.push $ (at, at, 1)
-      at += 1
-    return found
-  found : Vec (usize, usize, usize) = Vec.new!
-  inner : usize = 0
-  typed = false
-  at = index
-  loop
-    Some t = taken.get at else return Vec.new!
-    | t.kind == TokenKind.LBrace                                                                                                                                           =
-      inner += 1
-    | t.kind == TokenKind.RBrace                                                                                                                                           =
-      inner = inner.saturating_sub 1
-    | t.kind == TokenKind.Eq and inner == 0                                                                                                                                =
-      break
-    | inner == 0 and (t.kind == TokenKind.ColonEq or t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent or t.kind == TokenKind.Arrow) =
-      return Vec.new!
-    | t.kind == TokenKind.Colon and inner == 0                                                                                                                             =
-      typed = true
-    | not typed and binder_at taken at fields and not (inner > 0 and (taken.get (at + 1)).is_some_and (n -> n.kind == TokenKind.Eq))                                       = found.push $ (at, at, 0)
-    at += 1
-  settled : Vec (usize, usize, usize) = Vec.new!
-  loop
-    Some f = found.get settled.len! else break
-    settled.push $ (f.0, at, 0)
-  settled
+binders taken index starts fields = 'done
+  | taken.get index is Some first =
+    | first.kind == TokenKind.Backslash                                                         =
+      found : Vec (usize, usize, usize) = Vec.new!
+      at = index + 1
+      loop
+        Some t = taken.get at else break 'done Vec.new!
+        | t.kind == TokenKind.Arrow   =
+          break
+        | t.kind == TokenKind.Newline =
+          break 'done Vec.new!
+        | binder_at taken at fields   = found.push $ (at, at, 1)
+        at += 1
+      spread : Vec (usize, usize, usize) = Vec.new!
+      loop
+        Some f = found.get spread.len! else break
+        spread.push $ (f.0, at, 1)
+      spread
+    | opens_a_slot taken index and (bare_lambda_arrow $ (taken.split_at index).1) is Some arrow =
+      stop = index + arrow
+      spread : Vec (usize, usize, usize) = Vec.new!
+      at = index
+      loop
+        | not (at < stop)           =
+          break
+        | binder_at taken at fields = spread.push $ (at, stop, 1)
+        at += 1
+      spread
+    | not starts                                                                                = Vec.new!
+    | first.kind == TokenKind.Or                                                                =
+      found : Vec (usize, usize, usize) = Vec.new!
+      in_pattern = false
+      inner : usize = 0
+      at = index + 1
+      loop
+        Some t = taken.get at else break
+        | t.kind == TokenKind.LBrace                                                                                                       =
+          inner += 1
+        | t.kind == TokenKind.RBrace                                                                                                       =
+          inner = inner.saturating_sub 1
+        | t.kind == TokenKind.Eq and inner == 0 or t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent =
+          break
+        | t.kind == TokenKind.Kw Keyword.Is                                                                                                =
+          in_pattern = true
+        | (t.kind == TokenKind.AndAnd or t.kind == TokenKind.OrOr or joins_with_and taken at) and inner == 0                               =
+          in_pattern = false
+        | in_pattern and binder_at taken at fields and not (inner > 0 and (taken.get (at + 1)).is_some_and (n -> n.kind == TokenKind.Eq))  = found.push $ (at, at, 1)
+        at += 1
+      found
+    | _                                                                                         =
+      found : Vec (usize, usize, usize) = Vec.new!
+      inner : usize = 0
+      typed = false
+      at = index
+      loop
+        Some t = taken.get at else break 'done Vec.new!
+        | t.kind == TokenKind.LBrace                                                                                                                                           =
+          inner += 1
+        | t.kind == TokenKind.RBrace                                                                                                                                           =
+          inner = inner.saturating_sub 1
+        | t.kind == TokenKind.Eq and inner == 0                                                                                                                                =
+          break
+        | inner == 0 and (t.kind == TokenKind.ColonEq or t.kind == TokenKind.Newline or t.kind == TokenKind.Indent or t.kind == TokenKind.Dedent or t.kind == TokenKind.Arrow) =
+          break 'done Vec.new!
+        | t.kind == TokenKind.Colon and inner == 0                                                                                                                             =
+          typed = true
+        | not typed and binder_at taken at fields and not (inner > 0 and (taken.get (at + 1)).is_some_and (n -> n.kind == TokenKind.Eq))                                       = found.push $ (at, at, 0)
+        at += 1
+      settled : Vec (usize, usize, usize) = Vec.new!
+      loop
+        Some f = found.get settled.len! else break
+        settled.push $ (f.0, at, 0)
+      settled
+  | _                             = Vec.new!
 
 hole_parts : &[StrPart] -> &[FieldDecl] -> Vec StrPart
 hole_parts parts fields =
   out : Vec StrPart = Vec.new!
-  mut it = parts.iter!
+  it = parts.iter!
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     | part is StrPart.Interp { tokens, spec } = out.push $ StrPart.Interp tokens: (hole_tokens tokens fields) spec: spec.clone!
     | _                                       = out.push $ part.clone!
   out
@@ -690,46 +703,51 @@ lower_member p fields args =
   public = false
   chosen = Visibility.Private
   public_start : usize = 0
-  | signature_line p =
-    head = take_member p
-    | split_visibility head is Some found =
+  'done
+    | signature_line p =
+      head = take_member p
+      | split_visibility head is Some found =
+        chosen       = found.0
+        public_start = found.1
+        public       = true
+      p.skip_separators!
+      | not member_line p =
+        p.r#errors.push $ ParseError.r#with Code.ExpectedName "expected the member's equation after its signature".to_string! p.peek_span!
+        break 'done ()
+      Some first = head.first! else break 'done ()
+      head.push $ synthetic TokenKind.Newline first.span false
+    mut taken = take_member p
+    | split_visibility taken is Some found =
       chosen       = found.0
       public_start = found.1
       public       = true
-    p.skip_separators!
-    | not member_line p =
-      p.r#errors.push $ ParseError.r#with Code.ExpectedName "expected the member's equation after its signature".to_string! p.peek_span!
-      return ()
-    Some first = head.first! else return ()
-    head.push $ synthetic TokenKind.Newline first.span false
-  mut taken = take_member p
-  | split_visibility taken is Some found =
-    chosen       = found.0
-    public_start = found.1
-    public       = true
-  built = member_tokens taken (&owner) args fields (receiver_slot $ head) false
-  | built is Err e =
-    p.r#errors.push e.clone!
-    return ()
-  Ok rest = built else return ()
-  implicit = head.len! > 1 and not head.iter!.any (t -> t.kind == TokenKind.Kw Keyword.SelfValue)
-  toks     = head
-  toks.extend rest
-  end = taken.last!.map_or 0 (t -> t.span.1)
-  toks.push $ synthetic TokenKind.Eof (end, end) false
-  mut sub = Parser.new $ &toks
-  sub.fixities = p.fixities.clone!
-  sub.legacy_data = p.legacy_data
-  sub.implicit_receiver = implicit
-  found = sub.function (&[])
-  p.labels.append (&mut sub.labels)
-  | found is Ok decl =
-    mut marked = decl.clone!
-    marked.member = true
-    | public =
-      marked.visibility = chosen.clone!
-      marked.span = (public_start, marked.span.1)
-    p.queued.push $ Item.Fn marked
-  | found is Err e   = p.r#errors.push e.clone!
-  p.r#errors.extend (sub.r#errors.split_off 0)
+    built = member_tokens taken (&owner) args fields (receiver_slot $ head) false
+    | built is Err e =
+      p.r#errors.push e.clone!
+      ()
+    | _              =
+      | built is Ok rest =
+        implicit = head.len! > 1 and not head.iter!.any (t -> t.kind == TokenKind.Kw Keyword.SelfValue)
+        toks     = head
+        toks.extend rest
+        end = taken.last!.map_or 0 (t -> t.span.1)
+        toks.push $ synthetic TokenKind.Eof (end, end) false
+        mut sub = Parser.new $ &toks
+        sub.fixities = p.fixities.clone!
+        sub.legacy_data = p.legacy_data
+        sub.implicit_receiver = implicit
+        found = sub.function (&[])
+        p.labels.append (&mut sub.labels)
+        | found is Ok decl =
+          mut marked = decl.clone!
+          marked.member = true
+          | public =
+            marked.visibility = chosen.clone!
+            marked.span = (public_start, marked.span.1)
+          p.queued.push $ Item.Fn marked
+        | found is Err e   = p.r#errors.push e.clone!
+        p.r#errors.extend (sub.r#errors.split_off 0)
+        ()
+      | _                = ()
+      ()
 ```

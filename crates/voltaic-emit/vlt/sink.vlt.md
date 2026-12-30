@@ -38,9 +38,9 @@ format_template parts indent positional =
     | positional = (parts.iter!.filter (part -> is_computed_hole part indent)).count!
     | _          = 0
   empties : usize = 0
-  mut it = parts.into_iter ()
+  it = parts.into_iter!
   loop
-    Some part = it.next () else break
+    Some part = it.next! else break
     | part is StrInterpPart.Text text                                                                                       = template.push_str (&double_braces text)
     | part is StrInterpPart.Interp { expr, spec } and positional and hole_position (unparen expr) is Some at                =
       slot = at + shift
@@ -79,16 +79,12 @@ is_empty_hole part =
 
 pub(crate) is_computed_hole : &StrInterpPart -> usize -> bool
 is_computed_hole part indent =
-  StrInterpPart::Interp {
-    expr,
-    ..
-  } = part else return false
-  bare = unparen expr
-  | is_empty_hole part or (hole_position bare).is_some! =
-    return false
-  | bare is Expr.Ident _                                =
-    return not (inlinable $ &emit_expr bare indent)
-  true
+  | part is StrInterpPart.Interp { expr, .. } =
+    bare = unparen expr
+    | is_empty_hole part or (hole_position bare).is_some! = false
+    | bare is Expr.Ident _                                = not (inlinable $ &emit_expr bare indent)
+    | _                                                   = true
+  | _                                         = false
 
 pub(crate) inlinable : &str -> bool
 inlinable text =
@@ -98,9 +94,9 @@ inlinable text =
 pub(crate) holes : &[Expr] -> Vec usize
 holes args =
   found : Vec usize = Vec.new!
-  mut it = args.iter!.enumerate!
+  it = args.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     is_hole =
       | pair.1 is Expr.Ident i = i.text == "_"
       | _                      = false
@@ -135,35 +131,36 @@ nest draws guards item base inside =
       | _                =
         joined = guards.join " && "
         format ".filter_map({mv}|{name}| if {joined} {{ Some({item}) }} else {{ None }})"
-    return (receiver source base, vec ".into_iter()".to_string! last)
-  inner_base = base + RUST_INDENT * 2
-  built      = nest rest guards item inner_base true
-  inner      = chain (&built.0) (&built.1) inner_base
-  arg =
-    | inner.contains '\n' =
-      text = format "{mv}|{name}| {{\n"
-      pad_to text inner_base
-      text.push_str (&inner)
-      text.push '\n'
-      pad_to text $ base + RUST_INDENT
-      text.push '}'
-      text
-    | _                   = format "{mv}|{name}| {inner}"
-  flat = format ".flat_map({arg})"
-  (receiver source base, vec ".into_iter()".to_string! flat)
+    (receiver source base, vec ".into_iter()".to_string! last)
+  | _              =
+    inner_base = base + RUST_INDENT * 2
+    built      = nest rest guards item inner_base true
+    inner      = chain (&built.0) (&built.1) inner_base
+    arg =
+      | inner.contains '\n' =
+        text = format "{mv}|{name}| {{\n"
+        pad_to text inner_base
+        text.push_str (&inner)
+        text.push '\n'
+        pad_to text $ base + RUST_INDENT
+        text.push '}'
+        text
+      | _                   = format "{mv}|{name}| {inner}"
+    flat = format ".flat_map({arg})"
+    (receiver source base, vec ".into_iter()".to_string! flat)
 
 pub(crate) pad : &mut Sink<'_> -> usize -> ()
 pad out n =
-  mut it = (0..n).into_iter ()
+  it = (0..n).into_iter!
   loop
-    Some _ = it.next () else break
+    Some _ = it.next! else break
     out.push ' '
 
 pub(crate) pad_to : &mut String -> usize -> ()
 pad_to out n =
-  mut it = (0..n).into_iter ()
+  it = (0..n).into_iter!
   loop
-    Some _ = it.next () else break
+    Some _ = it.next! else break
     out.push ' '
 ```
 
@@ -192,9 +189,9 @@ test "translates the one escape rust lacks"
   assert_eq (rust_escapes r#""a\#{b""#) r#""a#{b""#
 
 test "leaves every shared escape alone"
-  mut it = [r"\n", r"\t", r"\r", r"\0", r#"\""#, r"\'", r"\x41", r"\u{1F600}"].into_iter ()
+  it = [r"\n", r"\t", r"\r", r"\0", r#"\""#, r"\'", r"\x41", r"\u{1F600}"].into_iter!
   loop
-    Some escape = it.next () else break
+    Some escape = it.next! else break
     assert_eq (rust_escapes escape) escape "{escape} should be untouched"
 
 test "does not mistake an escaped backslash for an escaped hash"
@@ -212,9 +209,9 @@ pub(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   padding = " ".repeat (indent + RUST_INDENT)
   out     = String.new!
-  mut it = code.lines!.enumerate!
+  it = code.lines!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     i    = pair.0
     text = pair.1
     | i > 0 =
@@ -233,9 +230,9 @@ macro_verbatim name open body indented at indent =
     | open == '{' = format "{name}! {{"
     | _           = format "{name}!{open}"
   | indented =
-    mut it = body.lines!.enumerate!
+    it = body.lines!.enumerate!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       out.push '\n'
       | not pair.1.trim!.is_empty! =
         out.push_str (&line_origin at (pair.0 + 1))
@@ -244,33 +241,34 @@ macro_verbatim name open body indented at indent =
     out.push '\n'
     pad_to out indent
     out.push close
-    return out
-  rows : Vec (&str) = (body.split '\n').collect!
-  last = rows.len! - 1
-  common = usize.MAX
-  mut it = rows.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | pair.0 > 0 and (pair.0 == last or not pair.1.trim!.is_empty!) =
-      common = (pair.1.len! - (pair.1.trim_start_matches ' ').len!).min common
-  mut it = rows.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | pair.0 == 0 =
-      | last == 0 = out.push_str pair.1
-      | _         = out.push_str pair.1.trim_end!
-      ()
-    | _           =
-      out.push '\n'
-      text = pair.1.trim!
-      | text.is_empty! and pair.0 != last = ()
-      | _                                 =
-        out.push_str (&line_origin at pair.0)
-        width = pair.1.len! - (pair.1.trim_start_matches ' ').len!
-        pad_to out $ indent + width - common.min width
-        out.push_str text
-  out.push close
-  out
+    out
+  | _        =
+    rows : Vec (&str) = (body.split '\n').collect!
+    last = rows.len! - 1
+    common = usize.MAX
+    it = rows.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      | pair.0 > 0 and (pair.0 == last or not pair.1.trim!.is_empty!) =
+        common = (pair.1.len! - (pair.1.trim_start_matches ' ').len!).min common
+    it = rows.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      | pair.0 == 0 =
+        | last == 0 = out.push_str pair.1
+        | _         = out.push_str pair.1.trim_end!
+        ()
+      | _           =
+        out.push '\n'
+        text = pair.1.trim!
+        | text.is_empty! and pair.0 != last = ()
+        | _                                 =
+          out.push_str (&line_origin at pair.0)
+          width = pair.1.len! - (pair.1.trim_start_matches ' ').len!
+          pad_to out $ indent + width - common.min width
+          out.push_str text
+    out.push close
+    out
 
 test "a one-line body keeps its bracket and its spacing"
   braced = macro_verbatim "rsx" '{' " div {{}} " false 0 0
@@ -314,9 +312,8 @@ resolve_origin source marker =
     | not (pos < bytes.len! and bytes[pos] == b' ') =
       break
     pos += 1
-  | seen < breaks =
-    return None
-  Some pos
+  | seen < breaks = None
+  | _             = Some pos
 
 test "a body line resolves to its first non-space"
   assert_eq (resolve_origin "x {{ a\n    b\n}}" "2:1") (Some 10)
@@ -370,9 +367,8 @@ pub(crate) data Sink
 
   pub(crate) source_text : Span -> String
   source_text span =
-    | span.1 > source.len! or span.0 > span.1 =
-      return String.new!
-    source[span.0..span.1].to_string!
+    | span.1 > source.len! or span.0 > span.1 = String.new!
+    | _                                            = source[span.0..span.1].to_string!
 
   pub(crate) insert_line : &mut Self -> usize -> &str -> ()
   insert_line at text =
@@ -400,12 +396,12 @@ pub(crate) data Sink
 
   origin_of : Span -> Option Origin
   origin_of span =
-    | span.0 > source.len! =
-      return None
-    before   = &source[0..span.0]
-    src_line = (before.matches '\n').count! + 1
-    src_col  = (before.rsplit '\n').next!.map_or 1 (l -> l.chars!.count! + 1)
-    Some (Origin span: span src_line: src_line src_col: src_col gen_col: it.gen_col_of_current_line!)
+    | span.0 > source.len! = None
+    | _                         =
+      before   = &source[0..span.0]
+      src_line = (before.matches '\n').count! + 1
+      src_col  = (before.rsplit '\n').next!.map_or 1 (l -> l.chars!.count! + 1)
+      Some (Origin span: span src_line: src_line src_col: src_col gen_col: it.gen_col_of_current_line!)
 
   gen_col_of_current_line : usize
   gen_col_of_current_line =
@@ -413,9 +409,8 @@ pub(crate) data Sink
     n          = out.len!
     text       = &out[line_start..n]
     trimmed    = text.trim_start!
-    | trimmed.is_empty! =
-      return text.chars!.count! + 1
-    text.chars!.count! - trimmed.chars!.count! + 1
+    | trimmed.is_empty! = text.chars!.count! + 1
+    | _                 = text.chars!.count! - trimmed.chars!.count! + 1
 
   take_origin : &str -> ()
   take_origin part =
@@ -431,9 +426,9 @@ pub(crate) data Sink
 
   write_text : &mut Self -> &str -> ()
   write_text s =
-    mut each = s.split_inclusive '\n'
+    each = s.split_inclusive '\n'
     loop
-      Some part = each.next () else break
+      Some part = each.next! else break
       | not nested and part.contains LINE_ORIGIN = it.take_origin part
       | _                                             = out.push_str part
       | part.ends_with '\n' =
@@ -482,9 +477,9 @@ test "carries a mark across lines"
   sink.push_str "one\ntwo\nthree\n"
   finished = sink.finish "a.vlt"
   assert_eq finished.1.len! 3
-  mut it = (1..=3).into_iter ()
+  it = (1..=3).into_iter!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     assert_eq (finished.1.resolve line 1) (Some (1, 1)) "line {line}"
 
 test "counts a final line without a newline"
@@ -524,9 +519,9 @@ indented line.
 pub(crate) emit_trivia : &mut Sink<'_> -> &[Trivia] -> usize -> ()
 emit_trivia out trivia indent =
   saved = out.current
-  mut it = trivia.into_iter ()
+  it = trivia.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     is_attribute =
       | t.kind is TriviaKind.Attribute = true
       | _                              = false
@@ -561,9 +556,9 @@ emit_trivia out trivia indent =
 pub(crate) emit_trailing_trivia : &mut Sink<'_> -> &[Trivia] -> ()
 emit_trailing_trivia out trivia =
   kept : Vec Trivia = Vec.new!
-  mut it = trivia.into_iter ()
+  it = trivia.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     | t.kind is TriviaKind.DocComment = kept.push (Trivia kind: TriviaKind.LineComment ...t.clone!)
     | _                               = kept.push t.clone!
   emit_trivia out kept 0

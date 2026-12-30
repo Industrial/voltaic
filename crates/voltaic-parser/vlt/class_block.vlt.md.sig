@@ -36,11 +36,11 @@ hole_tokens : &[Token] -> &[FieldDecl] -> Vec<Token> ! mut index + mut shown + d
 match_field : &TokenKind -> &[FieldDecl] -> bool @ __vlt_a0 shared, fields shared
 signature_line : &Parser -> bool @ p shared
 lower_member : &mut Parser -> &[FieldDecl] -> &[String] -> () ! mut arrows + mut at + mut at_found + mut braces + mut chosen + mut depth + mut head + mut in_guard + mut in_head + mut in_pattern + mut index + mut inner + mut left + mut marked + mut parens + mut public + mut public_start + mut seen + mut shown + mut sub + mut typed + diverge @ p shared, fields shared, args shared
-hash vh1:32d523494dd36e1474f632f9d7d14ba480723156f543893525602fe4730bac02 class_line
-hash vh1:a28ac90aab229776038b780270638b8830bd007a9ad684dae806996394512fd3 class_block
-hash vh1:abd945d487721d728fe7d0e314879b87e10ff0fbc3bf3ae848d517ecce7b839b take_member
+hash vh1:2824afe86a79df8a13cccc2ed7cd368f0518b1f1437fe2636f57f6a64955fd69 class_line
+hash vh1:d08eae4b7c9e6cfc7df18fbe79b8173ca877f6f0db48c58506a3efc7c4b3a78b class_block
+hash vh1:bb4529cbd16a74e8b9b948e62d1f1fb41897207fd08256e175308897e560daaa take_member
 hash vh1:88b145675d88a6409edb9f31007d7c907b39fa2315f17a849e40bad1652357c7 synthetic
 hash vh1:1527c6a112ad7e21848a2f561c1da96e9b9b19c6b794980ab77e7b140cad0d45 field_args
 hash vh1:39d8885a709b78c95835efdcc805e59918632e8c4d410269e63fb3c62d6f1e41 constructor_args
-hash vh1:0ce332cbeff9391143686c4249e78f2d5ce0365440463989035cafad176f53ba signature_line
-hash vh1:7ed303765a750a7699b5e34154b5f2d8e7771566158dfbb2f3e9351e99575f88 lower_member
+hash vh1:fc0854b559ec918aa51355bd66850cbf595f2599aca3b8819194a4f23ce6558e signature_line
+hash vh1:e3dfb6d30622a55818a6f7d08186f20127dea74472ff5160bf153c2435038a48 lower_member

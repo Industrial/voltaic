@@ -8,10 +8,10 @@ ensures_clause : &mut Parser -> Result<Option<Refinement>, ParseError> ! fail Pa
 opens_an_ensures : &Parser -> bool @ p shared
 where_predicates : &mut Parser -> Result<Option<String>, ParseError> ! fail ParseError + mut last + diverge @ p shared
 RESULT : &str
-hash vh1:33bbb473b22c2079b2e6dc9a7b1253f4ceaee678c8d6bd33d4ef74dc4754a41b where_entry_is_a_function
-hash vh1:6dd84188efb67f04f9ae28a2e6e5d21f02e90387c6905233fddd873f57f0c338 where_group
-hash vh1:8ee162610eecc26da69b45cb8d09ad76ed46c2419e3255d2bbcf1a5ccde4e4ec where_locals
-hash vh1:2ae77bb565604201184c5a9b2fb472425e5782b888dea46abe3263f995294a3d where_body
-hash vh1:c3d42ba456936d6d5bf42dfb1842090a644c0ec3a617968536ce0e229f853172 ensures_clause
+hash vh1:836c930f77d02ef9f29900f7f075155d50403a35fe8d641905b75d2b8695bb16 where_entry_is_a_function
+hash vh1:6858fd69685a54f6ec03242a11f5b24af025dc17dc2929fec173b6810eace740 where_group
+hash vh1:966f86bca6503b6d9fb758061a84da565af34673770d24fa27bc2559aa4e5064 where_locals
+hash vh1:d430027a8f4ee552649a4fcac6bcca3411bd813cd224398a2571e578d40f3dd8 where_body
+hash vh1:5c41f67cecbf8c040954a87713573b9b9d3d28dbd266c89bec0015bc065c7bb9 ensures_clause
 hash vh1:d0fe0cacfa161ac8d58ec5bc90ddc99efd22c00137b13a33b25c2d913cca5bbb RESULT
-hash vh1:30003b10e5e8dee490b0c880291ecf0652e274d46fb41d01dce36e1c1190c39a where_predicates
+hash vh1:d149ef9d1f1030bd235a4cd64dc525a8af0a86a6cae015557b4c5d6fb6740f61 where_predicates

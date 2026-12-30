@@ -25,9 +25,9 @@ pub(crate) inline_modules : &Program -> &crate.declarations.Declarations -> (Vec
 inline_modules program imported =
   definitions = Vec.new!
   globals     = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m and m.items.as_ref! is Some items =
       inside = Program
         items: items.clone!
@@ -37,18 +37,18 @@ inline_modules program imported =
         units: program.units.clone!
       report  = crate.generate.walk_with (&inside) imported
       outcome = crate.driver.solve_with (&report.store) (&report.known)
-      mut it1 = report.definitions.iter!
+      it1 = report.definitions.iter!
       loop
-        Some definition = it1.next () else break
+        Some definition = it1.next! else break
         resolved = outcome.resolved $ &definition.ty
         open     = not resolved.holes!.is_empty! or report.unions.iter!.any (u -> u.is_generated! and u.function == definition.name)
         ty =
           | open = Ty.hole $ Variable.new $ u32.MAX - 2
           | _    = resolved
         definitions.push (Inferred name: (format "{m.name.text}::{definition.name}") ty: ty ...definition.clone!)
-      mut it1 = report.globals.iter!
+      it1 = report.globals.iter!
       loop
-        Some global = it1.next () else break
+        Some global = it1.next! else break
         globals.push (format "{m.name.text}::{global.0}", global.1.clone!)
   (definitions, globals)
 ```

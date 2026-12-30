@@ -61,27 +61,26 @@ class.
 ```voltaic
 pub is_higher_kinded : &ClassDecl -> bool
 is_higher_kinded declared =
-  | declared.params.len! != 1 =
-    return false
-  parameter = TypeApp.rust_name $ &declared.params[0].text
-  applies declared (&parameter) and not (methods_of declared).iter!.any (f -> takes_receiver f)
+  | declared.params.len! != 1 = false
+  | _                         =
+    parameter = TypeApp.rust_name $ &declared.params[0].text
+    applies declared (&parameter) and not (methods_of declared).iter!.any (f -> takes_receiver f)
 
 pub class_arity : &ClassDecl -> Option usize
 class_arity declared =
-  | declared.params.len! != 1 =
-    return None
-  parameter = TypeApp.rust_name $ &declared.params[0].text
-  arities   = applied_arities declared $ &parameter
-  | arities.len! == 1 =
-    return Some arities[0]
-  None
+  | declared.params.len! != 1 = None
+  | _                         =
+    parameter = TypeApp.rust_name $ &declared.params[0].text
+    arities   = applied_arities declared $ &parameter
+    | arities.len! == 1 = Some arities[0]
+    | _                 = None
 
 pub constructor_variables : &Signature -> &[String] -> Vec String
 constructor_variables sig kinded =
   found = Vec.new!
-  mut it = sig.bounds.iter!
+  it = sig.bounds.iter!
   loop
-    Some bound = it.next () else break
+    Some bound = it.next! else break
     | kinded.contains (&bound.1) and not found.contains (&bound.0) = found.push bound.0.clone!
   found
 ```
@@ -95,15 +94,15 @@ pub check : &Program -> Vec KindError
 check program =
   found      = Vec.new!
   mut kinded = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared =
       found.extend (check_class declared)
       | is_higher_kinded declared and class_arity declared is Some arity = kinded.push (declared.name.text.clone!, arity)
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f = found.extend (check_signature (&f.sig) $ kinded.as_slice!)
 
     | item is Item.Data held = found.extend (check_fields held)
@@ -120,39 +119,35 @@ same for the constructor variables of a function, taking each arity from its bou
 check_class : &ClassDecl -> Vec KindError
 check_class declared =
   parameters : Vec String = (declared.params.iter!.map (p -> TypeApp.rust_name $ &p.text)).collect!
-  | not parameters.iter!.any (p -> applies declared p) =
-    return Vec.new!
-
-  | parameters.len! != 1 =
-    return vec $ KindError.new KindFault.ManyParameters (&declared.name.text) declared.name.span
-  found = Vec.new!
-  mut it = (methods_of declared).into_iter ()
-  loop
-    Some f = it.next () else break
-    | takes_receiver f = found.push (KindError.new KindFault.ReceiverMember (&f.name.text) f.name.span)
-  | not found.is_empty! =
-    return found
-  parameter = &parameters[0]
-  arities   = applied_arities declared parameter
-  | arities.len! > 1 =
-    return vec $ KindError.new KindFault.Undecided parameter declared.name.span
-
-  | arities[0] > 2 =
-    return vec $ KindError.new KindFault.Beyond parameter declared.name.span
-  mut it = (methods_of declared).into_iter ()
-  loop
-    Some f = it.next () else break
-    found.extend (check_uses (written_types $ &f.sig).as_slice! parameter arities[0])
-  found
+  | not parameters.iter!.any (p -> applies declared p) = Vec.new!
+  | parameters.len! != 1                               = vec $ KindError.new KindFault.ManyParameters (&declared.name.text) declared.name.span
+  | _                                                  =
+    found = Vec.new!
+    it = (methods_of declared).into_iter!
+    loop
+      Some f = it.next! else break
+      | takes_receiver f = found.push (KindError.new KindFault.ReceiverMember (&f.name.text) f.name.span)
+    | not found.is_empty! = found
+    | _                   =
+      parameter = &parameters[0]
+      arities   = applied_arities declared parameter
+      | arities.len! > 1 = vec $ KindError.new KindFault.Undecided parameter declared.name.span
+      | arities[0] > 2   = vec $ KindError.new KindFault.Beyond parameter declared.name.span
+      | _                =
+        ms = (methods_of declared).into_iter!
+        loop
+          Some f = ms.next! else break
+          found.extend (check_uses (written_types $ &f.sig).as_slice! parameter arities[0])
+        found
 
 check_signature : &Signature -> &[(String, usize)] -> Vec KindError
 check_signature sig kinded =
   written = written_types sig
   names : Vec String = (kinded.iter!.map (k -> k.0.clone!)).collect!
   found = Vec.new!
-  mut it = (constructor_variables sig $ names.as_slice!).into_iter ()
+  it = (constructor_variables sig $ names.as_slice!).into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     arities = bound_arities sig (&name) kinded
     | arities.len! > 1             =
       at = (written.iter!.find (t -> is_applied (&t.text) $ &name)).map_or sig.span (t -> t.span)
@@ -164,24 +159,24 @@ check_signature sig kinded =
 bound_arities : &Signature -> &str -> &[(String, usize)] -> Vec usize
 bound_arities sig name kinded =
   found = Vec.new!
-  mut it = sig.bounds.iter!
+  it = sig.bounds.iter!
   loop
-    Some bound = it.next () else break
+    Some bound = it.next! else break
     | bound.0 == name and kinded.iter!.find (k -> k.0 == bound.1) is Some held and not found.contains (&held.1) = found.push held.1
   found
 
 applied_arities : &ClassDecl -> &str -> Vec usize
 applied_arities declared parameter =
   found = Vec.new!
-  mut it = (methods_of declared).into_iter ()
+  it = (methods_of declared).into_iter!
   loop
-    Some f = it.next () else break
-    mut it1 = (written_types $ &f.sig).into_iter ()
+    Some f = it.next! else break
+    it1 = (written_types $ &f.sig).into_iter!
     loop
-      Some t = it1.next () else break
-      mut it2 = (uses (&t.text) parameter).into_iter ()
+      Some t = it1.next! else break
+      it2 = (uses (&t.text) parameter).into_iter!
       loop
-        Some one = it2.next () else break
+        Some one = it2.next! else break
         | one is Some n and not found.contains (&n) = found.push n
   found
 ```
@@ -197,40 +192,40 @@ parameters a record applies.
 check_fields : &DataDecl -> Vec KindError
 check_fields held =
   mut written = Vec.new!
-  mut it = held.constructors.iter!
+  it = held.constructors.iter!
   loop
-    Some constructor = it.next () else break
+    Some constructor = it.next! else break
     | &constructor.fields is ConstructorFields.Record fields =
-      mut it1 = fields.iter!
+      it1 = fields.iter!
       loop
-        Some field = it1.next () else break
+        Some field = it1.next! else break
         written.push (&field.ty)
       ()
     | &constructor.fields is ConstructorFields.Tuple every   =
-      mut it1 = every.iter!
+      it1 = every.iter!
       loop
-        Some t = it1.next () else break
+        Some t = it1.next! else break
         written.push t
       ()
     | &constructor.fields is ConstructorFields.Unit          = ()
   found = Vec.new!
-  mut it = held.generics.iter!
+  it = held.generics.iter!
   loop
-    Some generic = it.next () else break
+    Some generic = it.next! else break
     mut seen : Vec (&TypeExpr, Option usize) = Vec.new!
-    mut it1 = written.iter!
+    it1 = written.iter!
     loop
-      Some t = it1.next () else break
-      mut it2 = (uses (&t.text) generic).into_iter ()
+      Some t = it1.next! else break
+      it2 = (uses (&t.text) generic).into_iter!
       loop
-        Some one = it2.next () else break
+        Some one = it2.next! else break
         seen.push (*t, one)
     | not seen.iter!.any (s -> s.1.is_some!) = ()
     | _                                      =
       once = is_record held and seen.iter!.any (s -> s.1 == Some 1)
       mut it1 = seen.iter!
       loop
-        Some s = it1.next () else break
+        Some s = it1.next! else break
         | not once and s.1.is_some! = found.push (KindError.new KindFault.FieldEscape generic s.0.span)
         | once and s.1.is_none!     = found.push (KindError.new KindFault.Bare generic s.0.span)
         | once and s.1 != Some 1    = found.push (KindError.new KindFault.Undecided generic s.0.span)
@@ -238,34 +233,35 @@ check_fields held =
 
 is_record : &DataDecl -> bool
 is_record held =
-  [only] = held.constructors.as_slice! else return false
-  | &only.fields is ConstructorFields.Record _ = true
-  | _                                          = false
+  | held.constructors.as_slice! is [only] =
+    | &only.fields is ConstructorFields.Record _ = true
+    | _                                          = false
+  | _                                     = false
 
 pub(crate) wraps_data : &Program -> bool
-wraps_data program =
-  mut it = program.items.iter!
+wraps_data program = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data held and not (wrapped_parameters held).is_empty! =
-      return true
+      break 'done true
   false
 
 pub wrapped_parameters : &DataDecl -> Vec String
 wrapped_parameters held =
   found = Vec.new!
-  | not is_record held =
-    return found
-  mut it = held.generics.iter!
-  loop
-    Some generic = it.next () else break
-    mut it1 = held.constructors.iter!
+  | not is_record held = found
+  | _                  =
+    it = held.generics.iter!
     loop
-      Some constructor = it1.next () else break
-      | &constructor.fields is ConstructorFields.Record fields and fields.iter!.any (f -> is_applied (&f.ty.text) generic) and not found.contains generic = found.push generic.clone!
-      | &constructor.fields is ConstructorFields.Tuple every and every.iter!.any (t -> is_applied (&t.text) generic) and not found.contains generic       = found.push generic.clone!
-      | _                                                                                                                                                 = ()
-  found
+      Some generic = it.next! else break
+      it1 = held.constructors.iter!
+      loop
+        Some constructor = it1.next! else break
+        | &constructor.fields is ConstructorFields.Record fields and fields.iter!.any (f -> is_applied (&f.ty.text) generic) and not found.contains generic = found.push generic.clone!
+        | &constructor.fields is ConstructorFields.Tuple every and every.iter!.any (t -> is_applied (&t.text) generic) and not found.contains generic       = found.push generic.clone!
+        | _                                                                                                                                                 = ()
+    found
 ```
 
 `check_uses` reports each written use of a name that is bare or applied at the wrong arity.
@@ -279,34 +275,34 @@ check_uses written name arity =
     | arity == 1 = KindFault.Arity
     | _          = KindFault.ArityTwo
   found = Vec.new!
-  mut it = written.iter!
+  it = written.iter!
   loop
-    Some t = it.next () else break
-    mut it1 = (uses (&t.text) name).into_iter ()
+    Some t = it.next! else break
+    it1 = (uses (&t.text) name).into_iter!
     loop
-      Some one = it1.next () else break
+      Some one = it1.next! else break
       | one.is_none!      = found.push (KindError.new KindFault.Bare name t.span)
       | one != Some arity = found.push (KindError.new fault name t.span)
   found
 
 applies : &ClassDecl -> &str -> bool
-applies declared parameter =
-  mut it = (methods_of declared).into_iter ()
+applies declared parameter = 'done
+  it = (methods_of declared).into_iter!
   loop
-    Some f = it.next () else break
-    mut it1 = (written_types $ &f.sig).into_iter ()
+    Some f = it.next! else break
+    it1 = (written_types $ &f.sig).into_iter!
     loop
-      Some t = it1.next () else break
+      Some t = it1.next! else break
       | is_applied (&t.text) parameter =
-        return true
+        break 'done true
   false
 
 methods_of : &ClassDecl -> Vec (&FnDecl)
 methods_of declared =
   found = Vec.new!
-  mut it = declared.members.iter!
+  it = declared.members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f = found.push f
   found
 
@@ -316,9 +312,9 @@ takes_receiver f = f.sig.params.iter!.any (p -> (crate.mode.Mode.of_receiver $ &
 written_types : &Signature -> Vec (&TypeExpr)
 written_types sig =
   found = Vec.new!
-  mut it = sig.params.iter!
+  it = sig.params.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     | p.ty.as_ref! is Some written = found.push written
   | sig.ret.as_ref! is Some written = found.push written
   found
@@ -364,22 +360,23 @@ arity_at chars open =
   depth = 0
   count = 1
   i     = open + 1
-  loop
-    | not (i < chars.len!) =
-      break
-    c = chars[i]
-    | c == '<' or c == '(' or c == '[' =
-      depth += 1
-    | c == '>' and chars[i - 1] != '-' =
-      | depth == 0 =
-        return count
-      depth -= 1
-    | c == ')' or c == ']'             =
-      depth -= 1
-    | c == ',' and depth == 0          =
-      count += 1
-    i += 1
-  count
+  'done
+    loop
+      | not (i < chars.len!) =
+        break
+      c = chars[i]
+      | c == '<' or c == '(' or c == '[' =
+        depth += 1
+      | c == '>' and chars[i - 1] != '-' =
+        | depth == 0 =
+          break 'done count
+        depth -= 1
+      | c == ')' or c == ']'             =
+        depth -= 1
+      | c == ',' and depth == 0          =
+        count += 1
+      i += 1
+    count
 
 is_word c = c.is_alphanumeric! or c == '_'
 

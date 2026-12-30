@@ -27,13 +27,13 @@ pub data Trivia
 
   pub refine_check : Option (&str)
   refine_check =
-    | kind != TriviaKind.Attribute =
-      return None
-    rest  = text.trim!.strip_prefix "voltaic::refine"
-    inner = ((rest.strip_prefix '(').and_then (r -> r.strip_suffix ')'))?
-    named = inner.trim!.strip_prefix "check"
-    value = named.trim_start!.strip_prefix '='
-    Some $ value.trim!
+    | kind != TriviaKind.Attribute = None
+    | _                                 =
+      rest  = text.trim!.strip_prefix "voltaic::refine"
+      inner = ((rest.strip_prefix '(').and_then (r -> r.strip_suffix ')'))?
+      named = inner.trim!.strip_prefix "check"
+      value = named.trim_start!.strip_prefix '='
+      Some $ value.trim!
 
   pub is_checked_contract : bool
   is_checked_contract = kind == TriviaKind.Attribute and text.trim! == "checked"
@@ -43,16 +43,16 @@ pub data Trivia
 
   pub edition_named : Option (&str)
   edition_named =
-    | kind != TriviaKind.InnerAttribute =
-      return None
-    rest = text.trim!.strip_prefix "voltaic::edition"
-    | not (rest.is_empty! or rest.starts_with ' ' or rest.starts_with '=' or rest.starts_with '(') =
-      return None
-    bare   = rest.trim!
-    opened = (bare.strip_prefix '(').and_then (r -> r.strip_suffix ')')
-    inner  = (opened.unwrap_or bare).trim!
-    valued = (inner.strip_prefix '=').unwrap_or inner
-    Some $ valued.trim!.trim_matches '"'
+    | kind != TriviaKind.InnerAttribute = None
+    | _                                      =
+      rest = text.trim!.strip_prefix "voltaic::edition"
+      | not (rest.is_empty! or rest.starts_with ' ' or rest.starts_with '=' or rest.starts_with '(') = None
+      | _                                                                                            =
+        bare   = rest.trim!
+        opened = (bare.strip_prefix '(').and_then (r -> r.strip_suffix ')')
+        inner  = (opened.unwrap_or bare).trim!
+        valued = (inner.strip_prefix '=').unwrap_or inner
+        Some $ valued.trim!.trim_matches '"'
 
   pub is_edition : bool
   is_edition = it.edition_named!.is_some!

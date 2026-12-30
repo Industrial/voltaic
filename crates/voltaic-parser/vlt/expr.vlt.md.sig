@@ -21,7 +21,7 @@ retired_catch : &Parser -> Option<ParseError> ! none @ p shared
 unbracketed_typed_parameter : &Expr -> &str -> &TokenKind -> bool @ lhs shared, ty shared, next shared
 ends_a_pattern_run : &Parser -> bool @ p shared
 names_a_binder : &str -> bool @ name shared
-parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut arg + mut at + mut depth + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p owned, min shared
+parse_expr : &mut Parser -> u8 -> Result<Expr, ParseError> ! fail ParseError + mut arg + mut at + mut depth + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p shared, min shared
 parse_spine : &mut Parser -> Result<Vec<TypeExpr>, ParseError> ! fail ParseError + diverge @ p shared
 postfix : &mut Parser -> Expr -> Result<Result<Expr, Expr>, ParseError> ! fail ParseError + mut arg + mut at + mut depth + mut expr + mut head + mut interpolates + mut lhs + mut p + panic + diverge @ p unique, lhs owned
 takes_a_bang : &Expr -> bool @ __vlt_a0 shared
@@ -51,34 +51,34 @@ MODE_NAMES : &[&str]
 hash vh1:6678e985f56e260bccec13717691b1b5a15439df5e2a45bc10f62c812906e12f ABOVE_AND_AND
 hash vh1:463a4835554911a7edcf3d0d93859dfcdc884afce8ecdf44dafab4b38119d573 IS_POWER
 hash vh1:8b020ba41c7c80736f540baf1df6a7a52ab7149cf105a39b3c04d1de59ce33f8 CAST_POWER
-hash vh1:14459514f93f32924ea144b107271ef9085e9b35ca4d930b2bc8c7d670474375 application
+hash vh1:5e650664ab3347949be7b5db87081694bbaf1ab8c6cbd89f021418523eb846db application
 hash vh1:4213faaad5a06a4e6bde6a1e1bbca9cce32731a08fa176c91448c62d6c48742d has_no_fields
 hash vh1:b1632c3a8a04dec804a46972cc57c6eedeb69df6e59bc47e30f36abb4c27f8b5 field_of_a_closure
-hash vh1:7afcab57bcfcd9551555619b7a5a62394a4687a138ceb2b02cbca3657db2e172 atom
-hash vh1:fd37fbd91175b2d43a2bdd79654ccdc650088498b64d6472bf82741d6352834c binary_op
+hash vh1:328a0b860d547ddab5aff006f93e232917524771c7e60c66f9f9a967ba90b672 atom
+hash vh1:b6d7ed6b6bce068c2fe1dd0a344678dbee5cc2afd184b334a15e3926398edb5a binary_op
 hash vh1:94379740760d36d69edb77007ceec67439899cc4c713479f0cacc68ae12ef315 digit_precedence
-hash vh1:a292188dd41f811330f7855640fa09703d90349fa5450aead8c265c9858b3cd6 operator_chains
-hash vh1:b6e92e09504a49436a1af761bab525cc1a963ba8c01e5215e594b2633b73005a at_pipe
-hash vh1:bd3a0d05fc04c061eaf3abf47d01c0a5fa87f542216577c248f9c282d84f1226 retired_pipe
-hash vh1:6d0435b68acb35b6e3a4a49c1436489446f9102a7c244492dc2f452cc2119652 retired_try
-hash vh1:dfdc64dddc433afd8cf6240d1a76403ce1192ec21376f075373289c3d87ce2b4 retired_composition
-hash vh1:c743c7a20a8c243eab744dbf29c853453d6e4e8447bfb947c2dfe9ef0747bdc8 retired_coalesce
-hash vh1:783aeb17695d1afba501c74be5b51337934c96c48185471bd8e6d9f7c1f6d544 refused_turbofish
-hash vh1:932007472ab2671737776954dcba571b1b47b398a8c57b91e7c374a5a37e7267 retired_catch
-hash vh1:9095422b74b8f5d05932f68469033bedff5a718b477ddc1c332038801e4b0e67 parse_expr
-hash vh1:18458fb005e48f60317f4845272faff000dc93109e862dec024069a44c39d749 parse_spine
-hash vh1:7f30cf49c2bd3a06a319669de787f6eef633995fb6be5d3294ad557b0e59f5a3 postfix
+hash vh1:48e828f801ec20f9c62427d332de1943bd0ba4a5a321d22b4d9c8debc1fc9bab operator_chains
+hash vh1:36733f260ee8f3a72b636eabf89e395e0f1ee811105d9b9301068e92abab0e16 at_pipe
+hash vh1:6453764002317bd152dfb851272ce31015ba7fb3af9e3d4433e28ff680a23a60 retired_pipe
+hash vh1:0118eb3f1622dd3ae5b3e62283f57dc7f5ef43530e920f029c5049f761c483b1 retired_try
+hash vh1:41359eee72557c887802b9a861d063017be83cfb5bb4aa15b5bfe3ba4efc097d retired_composition
+hash vh1:0d4d3843634b95e6b0923e66d36f3ba0a79f3e920500ad91cc170eb94b441ce0 retired_coalesce
+hash vh1:c5bb81394343df98c62a57ebab4d8346627949c59eabb0315d4e1078f89cb985 refused_turbofish
+hash vh1:8382eb8401302c7eb2200d6044ad0298f49cecf44dea0cbe6d3573fd19e88f18 retired_catch
+hash vh1:f10fb4b6a752f48b86ca97c9acaf1ccbd19b43939dfc3ef80f34fe4b73fbb9db parse_expr
+hash vh1:fd591ed51ca4e9b5edef82e037c1d6e35ae81aeea3fee60c2eda3369670a3eea parse_spine
+hash vh1:48378ea6ab96517f857712562cc8b179ddcf3cb47a6e60fe07c537f5fe50e400 postfix
 hash vh1:ee9607de0f0d638bdb11d336a42f99819f6ef4bbb85e1eca8068ebce7e0ba8dd MODE_NAMES
-hash vh1:a97be4abba49536c452f436bd88116d4e925b807e5208a1238cde040ab1269ae prefix
-hash vh1:822675877facd64f18f7705fa2eba337ee42b9a07c178c15dee922454b7673b9 opens_a_bare_lambda
-hash vh1:c8a6727c429a2a3bfa1ece1c7ca6ad1d6bff66cb49fc271832552619389c6f5e starts_an_argument
-hash vh1:539556195adcc297ff31a76be1e6817c17cdbd954ba68a8e61bfd11ea33365e4 word_ahead
+hash vh1:89e3198197adf34f33091c68fbc04c4c7f3c48363a680df630da6c48262c789f prefix
+hash vh1:77b0ce34f39e9cef4a6c42a1333e33ca06b3e3d09518d73ed081c33e52c62806 opens_a_bare_lambda
+hash vh1:a47273fa70700b656f7a4da283170cb7fdd8a67c021a184b99e7a3e39229d3ad starts_an_argument
+hash vh1:bd216d1afa79627d8a051de84d492e4a68bdef3168c03de3b343b3cc047aff69 word_ahead
 hash vh1:d4a30f25d312966ebf8ae10bd0231f16fc486c15d00106de3f053f0e3cef2a95 starts_an_operand
-hash vh1:f36bfb60708c7bbe0437df38dc33afd630a14bc8b129abde913e8854b42b698d word_power
+hash vh1:a25d0aa7f625f718b9fda5047aa67844e36f676160bed2297748b9c292639154 word_power
 hash vh1:5a236e07c455772eaa435d4a8b98d907128424e65198f246a5eb8eee29923ff9 starts_argument
-hash vh1:2310372af6e0e058b499904949479879b045749b5d9f7aefd514086862ab6559 unary_op
-hash vh1:543aa6d8742a492dbe912c6ba73508fca641ecfe83430b52cba572f2d8d5653f user_rung
-hash vh1:c95d0312d033ea7b4041082f45b079454b1e91b1dba0218bf202bdb157d53464 opens_a_borrow
-hash vh1:d8e7842ce4766ba9cc8624a435eee3bdd5c6faac7bd38889ecf7b74a7a7bedfa opens_a_hole
-hash vh1:7bcf86129baf6247ee7b60b5921ec6a65d6b77f2982aecdd1cda404c2198b302 hole
-hash vh1:d3bfdc7997a54bd52664c948c67733c9f41b0ea4a3d9043bb2a28854af61e112 opens_a_list_argument
+hash vh1:793572fa223f64da9026ac077c646a585920b78131379b960fa2c0693ad7e255 unary_op
+hash vh1:4bd5ad25be96348dad209a2df0281a24abf5eb6f7f6db4b703f6c32650b00af5 user_rung
+hash vh1:ce451799aa47483cd3834c4707dc4d35b1a9c1b41c52c8f582cdb604cdb9ca09 opens_a_borrow
+hash vh1:7e09b23150768f108bb4faf7da3a0b73793293e59e068af3c54099e6d77c2ad7 opens_a_hole
+hash vh1:c845d494c7a67d080a6ea1c85fdb1d1a43797e1bd7b43675a9cf78b7dbf51456 hole
+hash vh1:454cbd4abeb62f6f1dc5213980600c9fef7b64ee1366b63b18ad56a773923603 opens_a_list_argument

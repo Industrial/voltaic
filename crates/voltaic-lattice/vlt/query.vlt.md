@@ -128,9 +128,9 @@ pub data Query
   pub scope_at : usize -> Vec Named
   scope_at offset =
     found : Vec Named = Vec.new!
-    mut it1 = report.store.locals!.iter!
+    it1 = report.store.locals!.iter!
     loop
-      Some local = it1.next () else break
+      Some local = it1.next! else break
       | not local.reaches offset or it.binder_of (&local.name) offset != Some local = ()
       | local.site == Site.Defined and it.defined_by local is Some d                =
         | d.owner.is_none! = found.push (Named
@@ -148,12 +148,12 @@ pub data Query
     found
 
   pub definition_of : &str -> Option Span
-  definition_of name =
-    mut it1 = report.store.locals!.iter!
+  definition_of name = 'done
+    it1 = report.store.locals!.iter!
     loop
-      Some local = it1.next () else break
+      Some local = it1.next! else break
       | local.site == Site.Defined and local.name == name and (it.defined_by local).is_some_and (d -> d.owner.is_none!) =
-        return Some local.span
+        break 'done Some local.span
     None
 
   pub binder_at : usize -> Option Local
@@ -165,9 +165,9 @@ pub data Query
   pub uses_of : &Local -> Vec Span
   uses_of binder =
     found : Vec Span = Vec.new!
-    mut each = report.store.locals!.iter!
+    each = report.store.locals!.iter!
     loop
-      Some local = each.next () else break
+      Some local = each.next! else break
       | local.name != binder.name or found.contains (&local.span)                                                    = ()
       | local == binder or local.site == Site.Reference and it.binder_of (&local.name) local.span.0 == Some binder = found.push local.span
     found.sort!
@@ -184,17 +184,16 @@ pub data Query
 
   defined_by : &Local -> Option (&Inferred)
   defined_by local =
-    | local.site != Site.Defined =
-      return None
-    report.definitions.iter!.find (d -> d.name == local.name and d.span.0 <= local.span.0 and local.span.1 <= d.span.1)
+    | local.site != Site.Defined = None
+    | _                          = report.definitions.iter!.find (d -> d.name == local.name and d.span.0 <= local.span.0 and local.span.1 <= d.span.1)
 
   mode_of : &Local -> Option Mode
   mode_of local =
-    | local.site != Site.Parameter =
-      return None
-    binder = crate.infer_mode.binder_of $ &local.name
-    owner  = ((report.definitions.iter!.filter (d -> d.span.0 <= local.span.0 and local.span.1 <= d.span.1)).min_by_key (d -> d.span.1 - d.span.0))?
-    (owner.shown_modes!.iter!.find (m -> m.0 == binder)).map (m -> m.1)
+    | local.site != Site.Parameter = None
+    | _                            =
+      binder = crate.infer_mode.binder_of $ &local.name
+      owner  = ((report.definitions.iter!.filter (d -> d.span.0 <= local.span.0 and local.span.1 <= d.span.1)).min_by_key (d -> d.span.1 - d.span.0))?
+      (owner.shown_modes!.iter!.find (m -> m.0 == binder)).map (m -> m.1)
 ```
 
 `Query::of` walks a program and solves it; `Query::importing` does the same with the

@@ -25,54 +25,55 @@ item_text_led item lead indent source =
     moved.derives = Vec.new!
     mut led = lead.to_vec!
     led.push (Trivia kind: TriviaKind.Attribute text: (format "derive({(.join ", " names)})") span: (0, 0))
-    return item_text_led (&Item.Data moved) led.as_slice! indent source
-  out = leading_lines lead indent
-  out.push_str (&indent_text indent)
-  body =
-    | item is Item.Fn decl                                 = fn_text decl indent source
-    | item is Item.Data decl                               = data_text decl indent source
-    | item is Item.Type decl                               =
-      generics =
-        | &decl.generics is Some written and not written.starts_with '<' = format " {written}"
-        | _                                                              = decl.generics.clone!.unwrap_or_default!
-      owner = decl.owner.as_ref!.map_or String.new! (o -> format " {o.text}")
-      format "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
-    | item is Item.Class decl                              = class_text decl indent source
-    | item is Item.Instance decl                           = instance_text decl indent source
-    | item is Item.Errors decl                             = errors_text decl indent
-    | item is Item.Test decl                               = format "test {decl.description}\n{(block_text (&decl.body) (indent + 1) source)}"
-    | item is Item.Import decl                             =
-      alias = decl.alias.as_ref!.map_or String.new! (name -> format " as {name.text}")
-      format "{(visibility_text (&decl.visibility))}import {(import_path decl)}{alias}"
-    | item is Item.Module decl                             =
-      header = format "{(visibility_text (&decl.visibility))}module {decl.name.text}"
-      | &decl.items is None       = header
-      | &decl.items is Some items =
-        merged = merged_imports items
-        format "{header}\n{(items_text (&merged) (indent + 1) source)}"
-    | item is Item.Const decl                              = const_text decl source
-    | item is Item.InlineRust decl and indented_hatch decl = crate.expr_text.rust_hatch_text (&decl.code) indent
-    | item is Item.InlineRust decl                         =
-      body : String = (decl.code.lines!.map (line ->
-        | line.trim!.is_empty! = String.from "\n"
-        | _                    = format "{(indent_text (indent + 1))}{((line.replace "{{" "{{{{").replace "}}" "}}}}")}\n")).collect!
-      format "rust \"\"\"\n{body}{(indent_text indent)}\"\"\""
-    | item is Item.Extern decl                             =
-      body : String = (decl.decls.iter!.map (d -> format "{(indent_text (indent + 1))}{(.trim source[d.span.0..d.span.1])}\n")).collect!
-      format "extern {decl.abi}\n{(.trim_end body)}"
-    | item is Item.PatternSynonym decl                     =
-      params : Vec String = (decl.params.iter!.map (i -> i.text.clone!)).collect!
-      spelled =
-        | params.is_empty! = decl.name.text.clone!
-        | _                = format "{decl.name.text} {(.join " " params)}"
-      format "pattern {spelled} = {(pattern_text (&decl.body))}"
-    | item is Item.OperatorDecl decl                       = format "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
-    | item is Item.UnitDecl decl                           =
-      head = format "{(visibility_text (&decl.visibility))}unit {decl.name.text}"
-      | &decl.definition is Some unit = format "{head} = {unit.text}"
-      | _                             = head
-  out.push_str (&body)
-  out
+    item_text_led (&Item.Data moved) led.as_slice! indent source
+  | _                                                     =
+    out = leading_lines lead indent
+    out.push_str (&indent_text indent)
+    body =
+      | item is Item.Fn decl                                 = fn_text decl indent source
+      | item is Item.Data decl                               = data_text decl indent source
+      | item is Item.Type decl                               =
+        generics =
+          | &decl.generics is Some written and not written.starts_with '<' = format " {written}"
+          | _                                                              = decl.generics.clone!.unwrap_or_default!
+        owner = decl.owner.as_ref!.map_or String.new! (o -> format " {o.text}")
+        format "{(visibility_text (&decl.visibility))}type {decl.name.text}{generics}{owner} = {(written_type (&decl.ty) source)}"
+      | item is Item.Class decl                              = class_text decl indent source
+      | item is Item.Instance decl                           = instance_text decl indent source
+      | item is Item.Errors decl                             = errors_text decl indent
+      | item is Item.Test decl                               = format "test {decl.description}\n{(block_text (&decl.body) (indent + 1) source)}"
+      | item is Item.Import decl                             =
+        alias = decl.alias.as_ref!.map_or String.new! (name -> format " as {name.text}")
+        format "{(visibility_text (&decl.visibility))}import {(import_path decl)}{alias}"
+      | item is Item.Module decl                             =
+        header = format "{(visibility_text (&decl.visibility))}module {decl.name.text}"
+        | &decl.items is None       = header
+        | &decl.items is Some items =
+          merged = merged_imports items
+          format "{header}\n{(items_text (&merged) (indent + 1) source)}"
+      | item is Item.Const decl                              = const_text decl source
+      | item is Item.InlineRust decl and indented_hatch decl = crate.expr_text.rust_hatch_text (&decl.code) indent
+      | item is Item.InlineRust decl                         =
+        body : String = (decl.code.lines!.map (line ->
+          | line.trim!.is_empty! = String.from "\n"
+          | _                    = format "{(indent_text (indent + 1))}{((line.replace "{{" "{{{{").replace "}}" "}}}}")}\n")).collect!
+        format "rust \"\"\"\n{body}{(indent_text indent)}\"\"\""
+      | item is Item.Extern decl                             =
+        body : String = (decl.decls.iter!.map (d -> format "{(indent_text (indent + 1))}{(.trim source[d.span.0..d.span.1])}\n")).collect!
+        format "extern {decl.abi}\n{(.trim_end body)}"
+      | item is Item.PatternSynonym decl                     =
+        params : Vec String = (decl.params.iter!.map (i -> i.text.clone!)).collect!
+        spelled =
+          | params.is_empty! = decl.name.text.clone!
+          | _                = format "{decl.name.text} {(.join " " params)}"
+        format "pattern {spelled} = {(pattern_text (&decl.body))}"
+      | item is Item.OperatorDecl decl                       = format "{(.keyword decl.fixity)} {decl.precedence} {decl.spelling.text} = {decl.target}"
+      | item is Item.UnitDecl decl                           =
+        head = format "{(visibility_text (&decl.visibility))}unit {decl.name.text}"
+        | &decl.definition is Some unit = format "{head} = {unit.text}"
+        | _                             = head
+    out.push_str (&body)
+    out
 ```
 
 `class_text` prints a `class`. `clause_head` prints an equation's name and parameters,
@@ -93,16 +94,15 @@ class_text decl indent source =
     | decl.is_unsafe = "unsafe "
     | _              = ""
   header = format "{vis}{marker}class {supers}{decl.name.text}{params}"
-  | decl.members.is_empty! =
-    return header
-  format "{header}\n{(members_text (&decl.members) (indent + 1) source)}"
+  | decl.members.is_empty! = header
+  | _                      = format "{header}\n{(members_text (&decl.members) (indent + 1) source)}"
 
 pub(crate) clause_head : &Clause -> &str -> usize -> &str -> String
 clause_head clause name indent source =
   head = name.to_string!
-  mut it = clause.patterns.iter!.enumerate!
+  it = clause.patterns.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | implied_receiver pair.1 = ()
     | _                       =
       head.push ' '
@@ -218,9 +218,9 @@ constructor_head constructor indent source =
   | &constructor.fields is ConstructorFields.Tuple types   =
     out = constructor.name.text.clone!
     | constructor.from = out.push_str " from"
-    mut it = types.iter!.enumerate!
+    it = types.iter!.enumerate!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       out.push ' '
       vis = (constructor.field_visibility.get pair.0).map_or String.new! visibility_text
       ty  = field_type pair.1 source
@@ -228,9 +228,8 @@ constructor_head constructor indent source =
       | _             = out.push_str (&format "({vis}{ty})")
     out
   | &constructor.fields is ConstructorFields.Record fields =
-    | fields.is_empty! =
-      return format "{constructor.name.text} {{}}"
-    format "{constructor.name.text}\n{(record_lines constructor indent source)}"
+    | fields.is_empty! = format "{constructor.name.text} {{}}"
+    | _                = format "{constructor.name.text}\n{(record_lines constructor indent source)}"
 
 pub(crate) record_lines : &Constructor -> usize -> &str -> String
 record_lines constructor indent source =
@@ -242,13 +241,13 @@ record_lines constructor indent source =
       | row.0.leading.is_empty! = Some $ row.1.chars!.count!
       | _                       = None)).collect!
     targets = column_targets $ heads
-    mut it = fields.iter!.enumerate!
+    it = fields.iter!.enumerate!
     loop
-      Some entry = it.next () else break
+      Some entry = it.next! else break
       field = entry.1
-      mut it1 = (&field.leading).into_iter ()
+      it1 = (&field.leading).into_iter!
       loop
-        Some trivium = it1.next () else break
+        Some trivium = it1.next! else break
         lines.push (trivia_text trivium (indent + 1))
       gap = " ".repeat (targets[entry.0].saturating_sub (names[entry.0].chars!.count!))
       lines.push (format "{pad}{names[entry.0]}{gap} {(field_type (&field.ty) source)}")
@@ -269,13 +268,14 @@ pub(crate) data_text : &DataDecl -> usize -> &str -> String
 data_text decl indent source =
   | &decl.range is Some found =
     width = found.repr.as_ref!.map_or String.new! (r -> format " {r.text}")
-    return format "{(visibility_text (&decl.visibility))}data {decl.name.text} = {found.low}..={found.high}{width}"
-  body = data_body decl indent source
-  Some refined = &decl.refinement else return body
-  predicate = expr_text (&refined.predicate) 0 indent source
-  | body.split_once '\n' is Some halves =
-    return format "{halves.0} where {predicate}\n{halves.1}"
-  format "{body} where {predicate}"
+    format "{(visibility_text (&decl.visibility))}data {decl.name.text} = {found.low}..={found.high}{width}"
+  | _                         =
+    body = data_body decl indent source
+    | &decl.refinement is Some refined =
+      predicate = expr_text (&refined.predicate) 0 indent source
+      | body.split_once '\n' is Some halves = format "{halves.0} where {predicate}\n{halves.1}"
+      | _                                   = format "{body} where {predicate}"
+    | _                                = body
 
 data_body : &DataDecl -> usize -> &str -> String
 data_body decl indent source =
@@ -304,9 +304,9 @@ data_body decl indent source =
         | i == 0 = '='
         | _      = '|'
       mut head = String.new!
-      mut it = (&constructor.leading).into_iter ()
+      it = (&constructor.leading).into_iter!
       loop
-        Some trivium = it.next () else break
+        Some trivium = it.next! else break
         head.push_str (&trivia_text trivium (indent + 1))
         head.push '\n'
       format "{head}{pad}{lead} {(constructor_text constructor (indent + 1) source)}")).collect!
@@ -321,28 +321,28 @@ pub(crate) errors_text : &ErrorsDecl -> usize -> String
 errors_text decl indent =
   pad    = indent_text $ indent + 1
   header = format "{(visibility_text (&decl.visibility))}errors {decl.name.text}"
-  | decl.variants.is_empty! =
-    return header
-  heads : Vec String = (decl.variants.iter!.map (variant ->
-    mut head =
-      | variant.from =
-        path = variant.fields.first!.map_or String.new! (ty -> ty.text.clone!)
-        format "from {path} as {variant.name.text}"
-      | _            = variant.name.text.clone!
-    | not variant.from =
-      mut it = (&variant.fields).into_iter ()
-      loop
-        Some ty = it.next () else break
-        head.push ' '
-        head.push_str (&ty.text)
-    head)).collect!
-  width = (heads.iter!.map String.len).max!.unwrap_or 0
-  rows : Vec String = ((heads.iter!.zip (&decl.variants)).map (row ->
-    head    = row.0
-    variant = row.1
-    gap     = " ".repeat (width - head.len!)
-    format "{pad}{head}{gap}  {variant.message}")).collect!
-  format "{header}\n{(.join "\n" rows)}"
+  | decl.variants.is_empty! = header
+  | _                       =
+    heads : Vec String = (decl.variants.iter!.map (variant ->
+      mut head =
+        | variant.from =
+          path = variant.fields.first!.map_or String.new! (ty -> ty.text.clone!)
+          format "from {path} as {variant.name.text}"
+        | _            = variant.name.text.clone!
+      | not variant.from =
+        it = (&variant.fields).into_iter!
+        loop
+          Some ty = it.next! else break
+          head.push ' '
+          head.push_str (&ty.text)
+      head)).collect!
+    width = (heads.iter!.map String.len).max!.unwrap_or 0
+    rows : Vec String = ((heads.iter!.zip (&decl.variants)).map (row ->
+      head    = row.0
+      variant = row.1
+      gap     = " ".repeat (width - head.len!)
+      format "{pad}{head}{gap}  {variant.message}")).collect!
+    format "{header}\n{(.join "\n" rows)}"
 ```
 
 `expanded_clauses` gives the equations to print. A single equation whose body is a ladder
@@ -359,9 +359,10 @@ expanded_clauses decl source =
 
 pub(crate) test_of : &Guard -> Option (String, Pattern)
 test_of row =
-  Some condition = &row.condition else return None
-  | condition.operands.as_slice! is [ConditionOperand.Pattern { pattern, source }] = named_test pattern source
-  | _                                                                              = None
+  | &row.condition is Some condition =
+    | condition.operands.as_slice! is [ConditionOperand.Pattern { pattern, source }] = named_test pattern source
+    | _                                                                              = None
+  | _                                = None
 
 pub(crate) named_test : &Pattern -> &Expr -> Option (String, Pattern)
 named_test pattern (Expr.Ident ident) = Some (ident.text.clone!, pattern.clone!)
@@ -420,70 +421,72 @@ clause_rows clause =
       | &only.expr is Expr.Ladder { rows, .. } and only.leading.is_empty! and only.trailing.is_none!                                 = Some $ rows.clone!
       | &only.expr is Expr.Case { scrutinee, arms, .. } and only.leading.is_empty! and only.trailing.is_none! and is_ident scrutinee =
         rows : Vec Guard = Vec.new!
-        mut it = arms.iter!.enumerate!
-        loop
-          Some pair = it.next () else break
-          arm = pair.1
-          | arm.ty.is_some! or arm.r#guard.is_some! or not arm.leading.is_empty! or arm.trailing.is_some! =
-            return None
-          wildcard = is_wildcard (&arm.pattern) and pair.0 > 0 and pair.0 + 1 == arms.len!
-          shown =
-            | wildcard = None
-            | _        = Some (Condition
-              operands: vec (ConditionOperand.Pattern pattern: arm.pattern.clone! source: (**scrutinee).clone!))
-          at = arm.body.span!
-          rows.push (Guard
-            condition: shown
-            body: Block
-              stmts: vec (Stmt expr: arm.body.clone! span: at leading: Vec.new! trailing: None)
-              span: at
-            span: arm.span)
-        Some rows
+        'done
+          it = arms.iter!.enumerate!
+          loop
+            Some pair = it.next! else break
+            arm = pair.1
+            | arm.ty.is_some! or arm.r#guard.is_some! or not arm.leading.is_empty! or arm.trailing.is_some! =
+              break 'done None
+            wildcard = is_wildcard (&arm.pattern) and pair.0 > 0 and pair.0 + 1 == arms.len!
+            shown =
+              | wildcard = None
+              | _        = Some (Condition
+                operands: vec (ConditionOperand.Pattern pattern: arm.pattern.clone! source: (**scrutinee).clone!))
+            at = arm.body.span!
+            rows.push (Guard
+              condition: shown
+              body: Block
+                stmts: vec (Stmt expr: arm.body.clone! span: at leading: Vec.new! trailing: None)
+                span: at
+              span: arm.span)
+          Some rows
       | _                                                                                                                            = None
     | _                               = None
 
 pub(crate) ladder_equations : &Clause -> &str -> Option (Vec Clause)
 ladder_equations clause source =
   rows = clause_rows clause
-  | not clause.wheres.is_empty! or not clause.refinements.is_empty! or rows.len! < 2 =
-    return None
-  first = test_of $ &rows[0]
-  at = clause.patterns.iter!.position (p -> binds p $ &first.0)
-  last = rows.len! - 1
-  others : Vec String = Vec.new!
-  mut it0 = clause.patterns.iter!.enumerate!
-  loop
-    Some pair = it0.next () else break
-    | pair.0 != at = others.extend (words $ &pattern_text pair.1)
-  out : Vec Clause = Vec.new!
-  mut it = rows.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    row = pair.1
-    | (block_text (&row.body) 0 source).contains '\n' or mentions (&block_text (&row.body) 0 source) (&first.0) =
-      return None
-    mut next = clause.clone!
-    | pair.0 > 0 =
-      next.leading = Vec.new!
-      next.trailing = None
-    next.body = ClauseBody.Plain $ row.body.clone!
-    | pair.0 == last and row.condition.is_some! =
-      return None
-    | pair.0 == last                            =
-      next.patterns[at] = Pattern.Wildcard row.span
-    | _                                         =
-      found = test_of row
-      | found.0 != first.0 or uneven_or (&found.1) or is_binary (&found.1) or is_path_binding (&found.1) or has_record (&found.1) or (words $ &pattern_text (&found.1)).iter!.any (w -> others.contains w) =
-        return None
-      next.patterns[at] = found.1
-    body_text = block_text (&row.body) 0 source
-    mut jt = clause.patterns.iter!.enumerate!
+  | not clause.wheres.is_empty! or not clause.refinements.is_empty! or rows.len! < 2 = None
+  | _                                                                                =
+    first = test_of $ &rows[0]
+    at = clause.patterns.iter!.position (p -> binds p $ &first.0)
+    last = rows.len! - 1
+    others : Vec String = Vec.new!
+    it0 = clause.patterns.iter!.enumerate!
     loop
-      Some q = jt.next () else break
-      | q.0 != at and unused_binding q.1 (&body_text) =
-        next.patterns[q.0] = Pattern.Wildcard row.span
-    out.push next
-  Some out
+      Some pair = it0.next! else break
+      | pair.0 != at = others.extend (words $ &pattern_text pair.1)
+    out : Vec Clause = Vec.new!
+    'done
+      it = rows.iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        row = pair.1
+        | (block_text (&row.body) 0 source).contains '\n' or mentions (&block_text (&row.body) 0 source) (&first.0) =
+          break 'done None
+        mut next = clause.clone!
+        | pair.0 > 0 =
+          next.leading = Vec.new!
+          next.trailing = None
+        next.body = ClauseBody.Plain $ row.body.clone!
+        | pair.0 == last and row.condition.is_some! =
+          break 'done None
+        | pair.0 == last                            =
+          next.patterns[at] = Pattern.Wildcard row.span
+        | _                                         =
+          found = test_of row
+          | found.0 != first.0 or uneven_or (&found.1) or is_binary (&found.1) or is_path_binding (&found.1) or has_record (&found.1) or (words $ &pattern_text (&found.1)).iter!.any (w -> others.contains w) =
+            break 'done None
+          next.patterns[at] = found.1
+        body_text = block_text (&row.body) 0 source
+        jt = clause.patterns.iter!.enumerate!
+        loop
+          Some q = jt.next! else break
+          | q.0 != at and unused_binding q.1 (&body_text) =
+            next.patterns[q.0] = Pattern.Wildcard row.span
+        out.push next
+      Some out
 ```
 
 `fn_text` prints a function: its signature line, then each equation.
@@ -504,13 +507,13 @@ fn_text decl indent source =
     | &clause.body is ClauseBody.Plain block and on_the_eq_line block clause signed = Some $ (clause_head clause (&head_name decl clause source) indent source).chars!.count!
     | _                                                                             = None)).collect!
   targets = column_targets $ heads
-  mut it = clauses.iter!.enumerate!
+  it = clauses.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     clause = pair.1
-    mut it1 = (&clause.leading).into_iter ()
+    it1 = (&clause.leading).into_iter!
     loop
-      Some trivium = it1.next () else break
+      Some trivium = it1.next! else break
       lines.push (trivia_text trivium 0)
     lines.push (format "{vis}{(clause_text clause (&head_name decl clause source) signed targets[pair.0] indent source)}")
     vis = String.new!
@@ -526,12 +529,13 @@ A clause's span starts at its first parameter, so the head is read from the line
 ```voltaic
 head_name : &FnDecl -> &Clause -> &str -> String
 head_name decl clause source =
-  Some owner = &decl.owner else return decl.name.text.clone!
-  spelled = format "{owner.text}.{decl.name.text}"
-  before  = &source[0..clause.span.0]
-  line    = (before.rfind '\n').map_or 0 (i -> i + 1)
-  | before[line..before.len!].contains (&spelled) = spelled
-  | _                                             = format "{owner.text}::{decl.name.text}"
+  | &decl.owner is Some owner =
+    spelled = format "{owner.text}.{decl.name.text}"
+    before  = &source[0..clause.span.0]
+    line    = (before.rfind '\n').map_or 0 (i -> i + 1)
+    | before[line..before.len!].contains (&spelled) = spelled
+    | _                                             = format "{owner.text}::{decl.name.text}"
+  | _                         = decl.name.text.clone!
 ```
 
 The declarations Voltaic 4 spells differently keep the spelling they were written in
@@ -566,17 +570,19 @@ spelled_data decl =
 
 uneven_or : &Pattern -> bool
 uneven_or pattern =
-  Pattern.Or alts = pattern else return false
-  seen : Option (Vec String) = None
-  mut it = alts.iter!
-  loop
-    Some alt = it.next () else break
-    mut names : Vec String = alt.binders!
-    names.sort!
-    | seen.as_ref!.is_some_and (before -> *before != names) =
-      return true
-    seen = Some names
-  false
+  | pattern is Pattern.Or alts =
+    seen : Option (Vec String) = None
+    'done
+      it = alts.iter!
+      loop
+        Some alt = it.next! else break
+        mut names : Vec String = alt.binders!
+        names.sort!
+        | seen.as_ref!.is_some_and (before -> *before != names) =
+          break 'done true
+        seen = Some names
+      false
+  | _                          = false
 ```
 
 A member of a class block under its type that takes the receiver is written without it:

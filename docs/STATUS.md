@@ -33,24 +33,24 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 
 | Crate | `src` | `tests` |
 |---|---:|---:|
-| `voltaic-ast` | 3000 | 0 |
+| `voltaic-ast` | 3016 | 0 |
 | `voltaic-bench` | 758 | 576 |
 | `voltaic-cli` | 16955 | 35770 |
 | `voltaic-dap` | 1224 | 308 |
-| `voltaic-diag` | 1550 | 176 |
+| `voltaic-diag` | 1568 | 176 |
 | `voltaic-driver` | 53106 | 3115 |
-| `voltaic-emit` | 6507 | 4847 |
-| `voltaic-fmt` | 4659 | 3093 |
+| `voltaic-emit` | 6715 | 4847 |
+| `voltaic-fmt` | 4762 | 3093 |
 | `voltaic-fuzz` | 108 | 468 |
-| `voltaic-lattice` | 22220 | 5659 |
-| `voltaic-lexer` | 3558 | 1444 |
+| `voltaic-lattice` | 22547 | 5659 |
+| `voltaic-lexer` | 3595 | 1444 |
 | `voltaic-lift` | 3367 | 515 |
 | `voltaic-lsp` | 4902 | 3653 |
 | `voltaic-mcp` | 650 | 1337 |
-| `voltaic-parser` | 14063 | 1252 |
+| `voltaic-parser` | 14525 | 1252 |
 | `voltaic-seed` | 176 | 1764 |
-| `voltaic-ts` | 982 | 313 |
-| **total** | **137785** | **64290** |
+| `voltaic-ts` | 989 | 313 |
+| **total** | **138963** | **64290** |
 
 ---
 
@@ -123,10 +123,10 @@ The compiler's own crates under `voltaic sig --deny panic` and `--deny diverge` 
 | `voltaic-lift` | 0 | 27 | `diverge` only: the lifter recurses over `syn`'s tree and its round trip repeats until nothing changes |
 | `voltaic-lsp` | 0 | 56 | `diverge` only: the server's message loop is meant not to return, and its handlers walk the document with `loop` |
 | `voltaic-mcp` | 1 | 0 | `panic` only: one `.expect` in `build`, on the file name of an output path it built itself |
-| `voltaic-parser` | 90 | 231 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
+| `voltaic-parser` | 87 | 230 | recursive descent and token `loop`s (`diverge`, which #540 expected may be unreachable for a parser), and `panic` from `.expect` on invariants of the token stream, inherited by every caller that reaches one |
 | `voltaic-seed` | 0 | 2 | `diverge` only: the wasm entry point reads its input in a `loop` |
 | `voltaic-ts` | 0 | 14 | `diverge` only: a type's shape is read by mutual recursion (`shape_of`, `referent`, `product`, …), which Lattice accepts as structural only within one function, and `print` loops; `arity` is a false positive, its `.map` call read as the local `map` |
-| **total** | **131** | **1697** | |
+| **total** | **128** | **1696** | |
 
 The rows are Lattice's, so a clean count is clean **as inferred**: `panic` counts `unwrap`, `expect`, `unwrap_err`, `must`, a `!` discharge, a broadcast whose shapes may not match and a runtime-checked promise, not indexing or overflow, and every blind spot doc 93 §10.12 restates (a `rust` block, a verbatim macro body, a method Lattice does not know) passes unseen. `diverge` errs the other way: a `loop` with no termination proof counts, and so does recursion that is not structural within one function.
 

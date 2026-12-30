@@ -13,14 +13,15 @@ pub where_cycle : &[Stmt] -> Option (Vec String)
 where_cycle entries =
   graph = where_edges entries
   mut state : Vec u8 = (std.iter.repeat_n 0u8 entries.len!).collect!
-  mut path = Vec.new!
+  path = Vec.new!
   n = entries.len!
-  mut it = (0..n).into_iter ()
-  loop
-    Some start = it.next () else break
-    | state[start] == 0 and walk start graph state (&mut path) is Some found =
-      return Some $ (found.iter!.filter_map (i -> entries[*i].where_entry_name!)).collect!
-  None
+  'done
+    it = (0..n).into_iter!
+    loop
+      Some start = it.next! else break
+      | state[start] == 0 and walk start graph state (&mut path) is Some found =
+        break 'done Some $ (found.iter!.filter_map (i -> entries[*i].where_entry_name!)).collect!
+    None
 ```
 
 `walk` is the depth-first search, marking each entry as on the path or finished.
@@ -30,19 +31,20 @@ pub(crate) walk : usize -> &[Vec usize] -> &mut [u8] -> &mut Vec usize -> Option
 walk at graph state path =
   state[at] = 1
   path.push at
-  mut it = (&graph[at]).into_iter ()
-  loop
-    Some next = it.next () else break
-    | state[*next] == 1 =
-      from = (path.iter!.position (i -> *i == *next)).unwrap_or 0
-      end  = path.len!
-      return Some $ path[from..end].to_vec!
+  'done
+    it = (&graph[at]).into_iter!
+    loop
+      Some next = it.next! else break
+      | state[*next] == 1 =
+        from = (path.iter!.position (i -> *i == *next)).unwrap_or 0
+        end  = path.len!
+        break 'done Some $ path[from..end].to_vec!
 
-    | state[*next] == 0 and walk (*next) graph state path is Some found =
-      return Some found
-  ~path.pop!
-  state[at] = 2
-  None
+      | state[*next] == 0 and walk (*next) graph state path is Some found =
+        break 'done Some found
+    ~path.pop!
+    state[at] = 2
+    None
 
 pub where_edges : &[Stmt] -> Vec (Vec usize)
 where_edges entries =
@@ -69,9 +71,9 @@ direct subexpressions of each form.
 pub(crate) mentions : &Expr -> &[(usize, String)] -> &mut Vec usize -> ()
 mentions e named into =
   | e is Expr.Ident name and named.iter!.find (pair -> pair.1 == name.text) is Some found = into.push found.0
-  mut it = (operands e).into_iter ()
+  it = (operands e).into_iter!
   loop
-    Some child = it.next () else break
+    Some child = it.next! else break
     mentions child named into
 
 pub(crate) operands : &Expr -> Vec (&Expr)

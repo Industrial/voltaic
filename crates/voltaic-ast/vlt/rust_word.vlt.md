@@ -11,13 +11,10 @@ pub UNESCAPABLE : &[&str] = &["crate", "self", "Self", "super"]
 
 pub rust_word : &str -> String
 rust_word text =
-  | UNESCAPABLE.contains (&text) =
-    return text.to_string!
-
-  | not RUST_KEYWORDS.contains (&text) =
-    return text.to_string!
-  prefix = "r#"
-  format "{prefix}{text}"
+  | UNESCAPABLE.contains (&text) or not RUST_KEYWORDS.contains (&text) = text.to_string!
+  | _                                                                  =
+    prefix = "r#"
+    format "{prefix}{text}"
 
 test "an ordinary name is unchanged"
   assert_eq (rust_word "count") "count"
@@ -30,22 +27,22 @@ test "a rust keyword is escaped, because the generated line is rustc's to read"
   assert_eq (rust_word "match") "r#match"
 
 test "the four raw-identifier refusals are left alone"
-  mut it = UNESCAPABLE.into_iter ()
+  it = UNESCAPABLE.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     assert_eq (rust_word word) word.to_string!
 
 test "every unescapable word is a rust keyword, or the list is wrong"
-  mut it = UNESCAPABLE.into_iter ()
+  it = UNESCAPABLE.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     assert $ not RUST_KEYWORDS.contains word
 
 test "the list holds no duplicate"
   mut seen : Vec (&str) = Vec.new!
-  mut it = RUST_KEYWORDS.into_iter ()
+  it = RUST_KEYWORDS.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     assert (not seen.as_slice!.contains word) "{word} is listed twice"
     seen.push word
 ```

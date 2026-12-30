@@ -8,8 +8,6 @@ errors.
 ```voltaic
 import voltaic_diag.Span
 
-import crate.parse
-
 @derive Debug Clone PartialEq Eq
 pub data ParseError
   pub code    Code
@@ -46,9 +44,9 @@ pub(crate) nesting_depth : &[Token] -> usize
 nesting_depth toks =
   depth : usize   = 0
   deepest : usize = 0
-  mut it = toks.into_iter ()
+  it = toks.into_iter!
   loop
-    Some token = it.next () else break
+    Some token = it.next! else break
     | token.kind is TokenKind.LParen or TokenKind.LBracket or TokenKind.LBrace =
       depth += 1
       deepest = deepest.max depth
@@ -66,9 +64,9 @@ and `self_keyworded` turns `self` back into the keyword for the legacy entry poi
 pub(crate) reserved_prefix_uses : &[Token] -> Vec ParseError
 reserved_prefix_uses toks =
   found = Vec.new!
-  mut it = toks.into_iter ()
+  it = toks.into_iter!
   loop
-    Some token = it.next () else break
+    Some token = it.next! else break
     name =
       | &token.kind is TokenKind.Ident text = Some text
       | &token.kind is TokenKind.Label text = Some text
@@ -94,9 +92,9 @@ retired_self_uses toks =
     | token.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof =
       importing = false
     | &token.kind is TokenKind.Str { parts, .. }                                               =
-      mut holes = parts.iter!
+      holes = parts.iter!
       loop
-        Some part = holes.next () else break
+        Some part = holes.next! else break
         | part is StrPart.Interp { tokens, .. } = found.extend (retired_self_uses tokens)
     | names_self token and not importing and not path_head                                     = found.push $ ParseError.with_help Code.RetiredSpelling "`self` is no longer a keyword" "the receiver is implicit. A member reads its fields by name and the whole receiver as `it`; a signature writes the receiver as its type, `Self`, `&Self`, `&mut Self` or `mut Self`; a receiver equation names it `it`, as in `area (it Square) = …`. `voltaic migrate` respells it. Industrial/voltaic#320 deleted the keyword: one receiver, one spelling" token.span
     index += 1
@@ -105,9 +103,9 @@ retired_self_uses toks =
 pub(crate) self_keyworded : &[Token] -> Vec Token
 self_keyworded toks =
   out : Vec Token = Vec.new!
-  mut walk = toks.iter!
+  walk = toks.iter!
   loop
-    Some token = walk.next () else break
+    Some token = walk.next! else break
     mut shown = token.clone!
     | names_self token                            =
       shown.kind = TokenKind.Kw Keyword.SelfValue
@@ -121,9 +119,9 @@ self_keyworded toks =
 self_keyworded_parts : &[StrPart] -> Vec StrPart
 self_keyworded_parts parts =
   out : Vec StrPart = Vec.new!
-  mut walk = parts.iter!
+  walk = parts.iter!
   loop
-    Some part = walk.next () else break
+    Some part = walk.next! else break
     | part is StrPart.Interp { tokens, spec } = out.push $ StrPart.Interp tokens: (self_keyworded tokens) spec: spec.clone!
     | _                                       = out.push $ part.clone!
   out
@@ -140,7 +138,7 @@ above_bitor =
   found.1 + 1
 
 pub(crate) binary_power : &TokenKind -> Option (BinaryOp, u8, u8)
-binary_power kind =
+binary_power kind = 'done
   op =
     | kind is TokenKind.Kw (Keyword.Else) = BinaryOp.Else
     | kind is TokenKind.DotDot            = BinaryOp.Range
@@ -168,7 +166,7 @@ binary_power kind =
     | kind is TokenKind.DotStar           = BinaryOp.BroadcastMul
     | kind is TokenKind.DotSlash          = BinaryOp.BroadcastDiv
     | _                                   =
-      return None
+      break 'done None
   left = op.power!
   Some (op, left, left + 1)
 
@@ -190,9 +188,9 @@ test "unary and postfix bind tighter than any binary"
   assert $ crate.support.PREFIX_POWER > power TokenKind.Star
 
 test "binary operators are left associative"
-  mut it = [TokenKind.Plus, TokenKind.Star, TokenKind.OrOr].into_iter ()
+  it = [TokenKind.Plus, TokenKind.Star, TokenKind.OrOr].into_iter!
   loop
-    Some kind = it.next () else break
+    Some kind = it.next! else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
     assert_eq rung.2 (rung.1 + 1) "{kind | ?} should be left-associative"
 
@@ -201,9 +199,9 @@ test "a non operator has no precedence"
   assert $ (binary_power $ &TokenKind.Newline).is_none!
 
 test "the powers come from the operator"
-  mut it = [TokenKind.OrOr, TokenKind.EqEq, TokenKind.Plus, TokenKind.Percent].into_iter ()
+  it = [TokenKind.OrOr, TokenKind.EqEq, TokenKind.Plus, TokenKind.Percent].into_iter!
   loop
-    Some kind = it.next () else break
+    Some kind = it.next! else break
     rung = .expect "should have a precedence" $ binary_power $ &kind
     assert_eq rung.1 rung.0.power! "{kind | ?} reports a power of its own"
     assert_eq rung.2 (rung.0.power! + 1)
@@ -213,6 +211,37 @@ test "maps tokens to their operators"
   assert_eq ((binary_power $ &TokenKind.DotDot).map (pair -> pair.0)) (Some BinaryOp.Range) "`..` is exclusive (doc 03 §4.2)"
 
 pub(crate) const PREFIX_POWER : u8 = 25
+```
+
+`parse` refuses input that nests brackets past `MAX_NESTING` or uses a reserved
+`__vlt_` name or the retired `self` keyword, then runs a `Parser`. `parse_seeded` starts
+it knowing the units another file declares, which this file imports (#530).
+`parse_legacy` parses the older `data` spelling, for `voltaic migrate`.
+
+```voltaic
+pub parse : &[Token] -> usize -> Result Program (Vec ParseError)
+parse toks src_len = ~parse_seeded toks src_len $ &[]
+
+pub parse_seeded : &[Token] -> usize -> &[(String, voltaic_ast.Dimension)] -> Result Program (Vec ParseError)
+parse_seeded toks src_len seeds =
+  deepest = nesting_depth toks
+  | deepest > MAX_NESTING =
+    message = format "this input nests brackets {deepest} deep, and the limit is {MAX_NESTING}: deeper than that overflows the parser's stack"
+    Err $ vec (ParseError code: Code.NestingTooDeep message: message span: (0, 0) help: None)
+  | _                     =
+    mut reserved = reserved_prefix_uses toks
+    reserved.extend (retired_self_uses toks)
+    | not reserved.is_empty! = Err reserved
+    | _                      =
+      mut parser = crate.parser.Parser.new toks
+      parser.units = crate.unit.UnitTable.seeded seeds
+      ~parser.run src_len
+
+pub parse_legacy : &[Token] -> usize -> Result Program (Vec ParseError)
+parse_legacy toks src_len =
+  mut parser = crate.parser.Parser.new toks
+  parser.legacy_data = true
+  ~parser.run src_len
 ```
 
 The three entry points lex the source and parse it: `parse_source` is the one every stage
@@ -225,7 +254,7 @@ pub parse_source_legacy : &str -> Result Program ParseFailure
 parse_source_legacy src =
   lexed = (voltaic_lexer.lex src).map_err ParseFailure.Lex
   toks  = self_keyworded $ &lexed
-  .map_err ParseFailure.Parse $ ~crate.parser.parse_legacy (&toks) src.len!
+  .map_err ParseFailure.Parse $ ~parse_legacy (&toks) src.len!
 
 pub parse_source_accepting_self : &str -> Result Program ParseFailure
 parse_source_accepting_self src =

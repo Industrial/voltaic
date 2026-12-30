@@ -28,9 +28,8 @@ expr_from_tokens tokens span units labels =
   expr = parse_expr (&mut p) 0
   *units = p.units.clone!
   labels.append (&mut p.labels)
-  | not p.at_eof! =
-    return Err $ ParseError.r#with voltaic_diag.Code.ExpectedToken "an interpolation holds one expression; `}}` was expected here" p.peek_span!
-  Ok expr
+  | not p.at_eof! = Err $ ParseError.r#with voltaic_diag.Code.ExpectedToken "an interpolation holds one expression; `}}` was expected here" p.peek_span!
+  | _             = Ok expr
 ```
 
 `inline_rust` reads a top-level `rust` block, `member_name` a member's name, and
@@ -40,12 +39,12 @@ a keyword used as a name.
 ```voltaic
 pub(crate) flush_word : &mut String -> &mut String -> &str -> &str -> ()
 flush_word out word var subject =
-  | word.is_empty! =
-    return ()
-
-  | word == var = out.push_str subject
-  | _           = out.push_str word
-  word.clear!
+  | word.is_empty! = ()
+  | _              =
+    | word == var = out.push_str subject
+    | _           = out.push_str word
+    word.clear!
+    ()
 
 pub(crate) inline_rust : &mut Parser -> Vec Trivia -> usize -> Result InlineRust ParseError
 inline_rust p leading start =
@@ -61,8 +60,8 @@ member_name p message =
   | &p.peek!.kind is TokenKind.Kw kw =
     found = Ident text: (kw.text!.to_string!) span: p.peek_span!
     p.advance!
-    return Ok found
-  ~p.ident message
+    Ok found
+  | _                                = ~p.ident message
 
 pub(crate) reserved_word : &mut Parser -> ParseError
 reserved_word p =
@@ -85,21 +84,20 @@ rust_hatch p =
   | &p.peek!.kind is TokenKind.RustBlock code =
     block_code = code.clone!
     p.advance!
-    return Ok (block_code, span)
-  TokenKind::Str {
-    raw,
-    ..
-  } = &p.peek!.kind else return Err $ ParseError.expected "expected a `\"\"\"` block of Rust after `rust`, or an indented block on the lines under it" span
-  literal = unbrace raw
-  p.advance!
-  ~((verbatim_triple $ &literal).map (code -> (code, span))).ok_or_else (-> ParseError.expected "inline Rust needs a `\"\"\"` block or an indented one: a single-quoted string cannot hold Rust's own quotes" span)
+    Ok (block_code, span)
+  | _                                         =
+    | &p.peek!.kind is TokenKind.Str { raw, .. } =
+      literal = unbrace raw
+      p.advance!
+      ~((verbatim_triple $ &literal).map (code -> (code, span))).ok_or_else (-> ParseError.expected "inline Rust needs a `\"\"\"` block or an indented one: a single-quoted string cannot hold Rust's own quotes" span)
+    | _                                          = Err $ ParseError.expected "expected a `\"\"\"` block of Rust after `rust`, or an indented block on the lines under it" span
 
 pub(crate) rust_string_body : &str -> String
 rust_string_body text =
   out = String.with_capacity $ text.len!
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some ch = it.next () else break
+    Some ch = it.next! else break
     | ch is '\\'                                         = out.push_str "\\\\"
     | ch is '"'                                          = out.push_str "\\\""
     | ch is '\n'                                         = out.push_str "\\n"
@@ -119,22 +117,22 @@ generated closure rather than the function
 
 ```voltaic
 pub(crate) scan_run : &[Stmt] -> bool -> &mut Vec ParseError -> ()
-scan_run stmts in_tail problems =
-  mut it = stmts.iter!.enumerate!
+scan_run stmts in_tail problems = 'done
+  it = stmts.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     i    = pair.0
     stmt = pair.1
     | &stmt.expr is Expr.Draw { .. } =
       from = i + 1
       n    = stmts.len!
       scan_run (&stmts[from..n]) true problems
-      return ()
+      break 'done ()
 
     | in_tail and &stmt.expr is Expr.Return { .. } = problems.push (ParseError.r#with Code.ReturnInCallbackTail "`return` here returns from the closure `with` generates, not from the enclosing function — doc 03 §7.6. Use `?` to propagate, or restructure so the value is the callback's" stmt.span)
-    mut it1 = stmt.expr.statement_blocks!.into_iter ()
+    it1 = stmt.expr.statement_blocks!.into_iter!
     loop
-      Some nested = it1.next () else break
+      Some nested = it1.next! else break
       scan_run (&nested.stmts) in_tail problems
 ```
 
@@ -145,9 +143,9 @@ braces.
 ```voltaic
 pub(crate) substitute_var : &mut Signature -> &str -> &str -> ()
 substitute_var sig var subject =
-  mut it = (&mut sig.params).into_iter ()
+  it = (&mut sig.params).into_iter!
   loop
-    Some param = it.next () else break
+    Some param = it.next! else break
     | &mut param.ty is Some ty =
       ty.text = rewritten (&ty.text) var subject
   | &mut sig.ret is Some ret =
@@ -251,19 +249,19 @@ test "respells the tokens a type can contain"
   assert_eq (token_text $ &TokenKind.Label "a".into!) "'a"
 
 test "respells every operator the lexer produces"
-  const SOURCE : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] {{ }} @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
+  source : &str = "... ..= ??= >>> <<< .. .( .+ .- .* ./ .% ?? |> &: :: := -> <- => == != <= >= && || += -= *= /= %= ^= &= |= <<= >>= << >> ( ) [ ] {{ }} @@ @ ? : \\\\ $ , . ; = + - * / % < > ! & | ^ ~"
   @voltaic::allow unwrap
-  toks = (voltaic_lexer.lex SOURCE).expect "the operator source should lex"
+  toks = (voltaic_lexer.lex source).expect "the operator source should lex"
   mut checked = 0
-  mut it = (&toks).into_iter ()
+  it = (&toks).into_iter!
   loop
-    Some tok = it.next () else break
+    Some tok = it.next! else break
     skip =
       | tok.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof = true
       | _                                                                                      = false
     | skip = ()
     | _    =
-      slice   = &SOURCE[tok.span.0..tok.span.1]
+      slice   = &source[tok.span.0..tok.span.1]
       spelled = token_text $ &tok.kind
       assert_eq spelled.as_str! slice "{tok.kind | ?} respells as `{spelled}` but its source is `{slice}` — an unlisted token answers with its own Debug name, which reaches generated Rust"
       checked += 1

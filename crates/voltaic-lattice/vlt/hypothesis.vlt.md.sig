@@ -19,7 +19,7 @@ contains : Span -> usize -> bool @ span shared, at shared
 holds : &Block -> usize -> bool @ block shared, at shared
 source_of : &ConditionOperand -> &Expr @ operand shared
 within : &Condition -> usize -> bool @ condition shared, at shared
-in_block : &Block -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ block shared, at owned, held owned, steady owned, checks owned, ensured owned
+in_block : &Block -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ block shared, at shared, held shared, steady shared, checks shared, ensured shared
 after_check : &Expr -> &mut Vec<Predicate> -> &[Checked] -> () @ e shared, held shared, checks shared
 vouched : &Pattern -> &Expr -> &[Checked] -> Option<Predicate> ! none @ pattern shared, source shared, checks shared
 constructed : &Pattern -> &Expr -> Option<Predicate> ! none @ pattern shared, source shared
@@ -41,8 +41,8 @@ nullary : &Pattern -> &Term -> Option<Predicate> ! none @ pattern shared, subjec
 range_of : &str -> &Expr -> Option<Predicate> ! none + mut top @ binder shared, source shared
 counted : &str -> &Expr -> &Block -> &[String] -> Vec<String> ! mut top + diverge @ binder shared, source shared, body shared, steady shared
 bounds_of : &str -> &Expr -> &Block -> &mut Vec<Predicate> -> &[String] -> () ! mut top + diverge @ binder shared, source shared, body shared, held shared, steady shared
-in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ rows shared, at owned, held owned, steady owned, checks owned, ensured owned
-in_condition : &Condition -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ condition shared, at owned, held owned, steady owned, checks owned, ensured owned
+in_rows : &[Guard] -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ rows shared, at shared, held shared, steady shared, checks shared, ensured shared
+in_condition : &Condition -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ condition shared, at shared, held shared, steady shared, checks shared, ensured shared
 in_arm : &CaseArm -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> Option<Predicate> -> bool ! mut top + mut whole + diverge @ arm shared, at owned, held owned, steady owned, checks owned, ensured owned, granted shared
 in_expr : &Expr -> usize -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> &[Ensured] -> bool ! mut top + mut whole + diverge @ e shared, at owned, held owned, steady owned, checks owned, ensured owned
 assume : &Condition -> &mut Vec<Predicate> -> &[String] -> &[Checked] -> () ! diverge @ condition shared, held shared, steady shared, checks shared
@@ -64,12 +64,12 @@ touch_block : &Block -> &mut Vec<String> -> &[String] -> bool ! diverge @ block 
 touch_condition : &Condition -> &mut Vec<String> -> &[String] -> bool ! diverge @ condition shared, out shared, steady shared
 touch_rows : &[Guard] -> &mut Vec<String> -> &[String] -> bool ! diverge @ rows shared, out shared, steady shared
 touch : &Expr -> &mut Vec<String> -> &[String] -> bool ! diverge @ e shared, out owned, steady owned
-hash vh1:36982a0dd8dab113047b2cc8752370a6e131b28e5e1de40410deedbc2cb9a95a hypotheses
-hash vh1:4f4f27a369ca127743c1411bb3b36e02a1c29b62365e0739a65ea00f784ea7f7 hypotheses_checked
-hash vh1:54702a4d7d71400991af982e674493d109aac4d12107643517187bfa3aa57f04 hypotheses_known
+hash vh1:4ccd47d33e0fbda18a696da220bd8ea330b113829cba45de1c7d8440eeecd33a hypotheses
+hash vh1:329c941355ad71d886562bbcc59816ae768ecb644fdd83b187ae96f587b44450 hypotheses_checked
+hash vh1:b2eac92a1c4d0d4b025354ed694f46497363587e7ada6a8b112036c0072e1ae6 hypotheses_known
 hash vh1:1323ba840ca3a0d4bdf94b3d78988d614ac35547696d7db7ce4e9932b55244aa kinds
-hash vh1:db753bb768b7eb5b4fc26dd9c9009add70a5994009450bae1f4f650cfe4a85e9 kinds_at
-hash vh1:e5908e5e15edbd6aac1cfbb6378ff9888791047f4f7e4e4bb336b1f3b54f9f33 ranges_at
-hash vh1:011b6214449861356bb667c7dd09530028d69c752bf1708a93c018d77ec2a59f steady_names
-hash vh1:afaf5f09f78cbb676539c0d9ccb9a54d0db8d362672fbc4e5f93b56bd253e37d admitted
+hash vh1:43725fde4371a158b9fda43dbafa4d26150343d6f65ed6cf4201fdb016f14d9b kinds_at
+hash vh1:c6c2bbb9c0347d65ce80831a538f8c72d627ff0a64aec099321350e90f44cc4f ranges_at
+hash vh1:05ed7fca8f9af06c1fecf6fa358b0dedc35b1bb8e9ab9ef66d2db196c0275266 steady_names
+hash vh1:9434ffd8d10c9d28cf5995ae6a27bf094e5757e07a6740da49ed98f6140376b7 admitted
 hash vh1:b80e5334669738a351284848c777b5878010c3303e93c12562a0144e3ead57dc is_constructor

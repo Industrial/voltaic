@@ -36,37 +36,32 @@ pub data Discharge
   pub applied : &Self -> &Row -> Row
   applied subject =
     mut kept = Vec.new!
-    mut each = subject.effects!.into_iter ()
+    each = subject.effects!.into_iter!
     loop
-      Some e = each.next () else break
+      Some e = each.next! else break
       | not it.removes e = kept.push e.clone!
     | *it == Discharge.Must = kept.push Effect.Panics
     found = Row.from_effects kept
-    mut each = subject.variables!.into_iter ()
+    each = subject.variables!.into_iter!
     loop
-      Some v = each.next () else break
+      Some v = each.next! else break
       found = found.join (&Row.variable v.clone!)
     found
 
   pub lowering : &Row -> &Row -> Option Lowering
   lowering subject fallback =
     layers = (subject.effects!.iter!.filter (e -> it.removes e)).count!
-    | layers == 0 =
-      return None
-
-    | it is Discharge.Must     = Some Lowering.Unwrap
-    | it is Discharge.Reify    = Some Lowering.Reified
-    | it is Discharge.Fallback =
-      | layers > 1 or fallback.holds (&Effect.Diverges) =
-        return Some Lowering.Match
-
-      | fallback.is_empty! =
-        return Some Lowering.UnwrapOr
-      Some Lowering.UnwrapOrElse
-    | it is Discharge.Handler  =
-      | layers > 1 or fallback.holds (&Effect.Diverges) =
-        return Some Lowering.Match
-      Some Lowering.UnwrapOrElse
+    | layers == 0 = None
+    | _           =
+      | it is Discharge.Must     = Some Lowering.Unwrap
+      | it is Discharge.Reify    = Some Lowering.Reified
+      | it is Discharge.Fallback =
+        | layers > 1 or fallback.holds (&Effect.Diverges) = Some Lowering.Match
+        | fallback.is_empty!                              = Some Lowering.UnwrapOr
+        | _                                               = Some Lowering.UnwrapOrElse
+      | it is Discharge.Handler  =
+        | layers > 1 or fallback.holds (&Effect.Diverges) = Some Lowering.Match
+        | _                                               = Some Lowering.UnwrapOrElse
 ```
 
 `Lowering` is the shape the emitter writes.

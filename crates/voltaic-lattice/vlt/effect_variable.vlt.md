@@ -32,9 +32,8 @@ so a signature with one variable reads as plainly as possible.
 ```voltaic
 pub spelled : usize -> String
 spelled rank =
-  | rank == 0 =
-    return "e".to_string!
-  format "e{rank + 1}"
+  | rank == 0 = "e".to_string!
+  | _         = format "e{rank + 1}"
 ```
 
 A variable prints as its name alone.

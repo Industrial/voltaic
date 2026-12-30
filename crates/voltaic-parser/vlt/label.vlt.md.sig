@@ -8,7 +8,7 @@ opens_a_labelled_record : &Parser -> &Expr -> bool ! diverge @ p shared, head sh
 glued_label_at : &Parser -> usize -> bool @ p shared, at shared
 constructor_name : &Expr -> Option<String> ! none + diverge @ e shared
 is_path : &Expr -> bool ! diverge @ __vlt_a0 shared
-labelled_record : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + mut base + mut expr + panic + diverge @ p owned, head owned
+labelled_record : &mut Parser -> Expr -> Result<Expr, ParseError> ! fail ParseError + mut base + mut expr + panic + diverge @ p shared, head owned
 label_value : &mut Parser -> Result<Expr, ParseError> ! fail ParseError + mut expr + diverge @ p shared
 field_init : Ident -> Expr -> FieldInit @ label owned, value shared
 positional_field : &Parser -> &Expr -> ParseError ! diverge @ p shared, head shared
@@ -29,10 +29,10 @@ LabelUse.arg field
 LabelUse.follows field
 LabelUse.constructs field
 hash vh1:07d7396a5dd07d07c5b299ee260233c31af258d8b0def45511ca2b1cbb378613 LabelUse
-hash vh1:7d35766a34b4dae31d8ed0ed3d7e9d825b94fcd590508d635c62a5cb7d0a1107 argument_label
-hash vh1:fa715737fd58d41c96d5240b062cde9127f5cb02f3c5c919f2611420ad7304bc record_labels
+hash vh1:7dd247a906eaa3eea0c76d69fddce38c91b17f571b9e8a61b9e867da0f4f0ec4 argument_label
+hash vh1:6491a00c96671cc982f3093cdee0558dcd34f9a28229f9ae3d1b3afdac597b5c record_labels
 hash vh1:fa99a1ae64125e4d0d54c7c5d746b3cf2a984f40945bfa1e1f97038f8e97c543 arg_labels
-hash vh1:21dd351f942918ecf67d3092d37add9ec4505a95c9e0a2d7bcb94b505d891905 opens_a_labelled_record
+hash vh1:295f1af6fce11e9f2ba8b13605ca0bedf42ee27563aeff295fe7281c4e48cec3 opens_a_labelled_record
 hash vh1:f7005d8531bef12790ff757515024b646c85137a6598b2be1c247eb8a1c71bbc constructor_name
-hash vh1:6828bf027054c2d2b01b1c24b7790ab3471b1ad422418701e85e66955ff2eb97 labelled_record
-hash vh1:e8b2607e7d49f88557b156cb59d7368c69123c6eaf9e496e6c49c11d22328a52 check_labels
+hash vh1:a904cd23c6b3e3a623436c414d2bfdce582f6006ece92ab9aabd0fdd0256243a labelled_record
+hash vh1:c697deb1302866626d6aa1a3ed7cb6fd5f106260248e91b27505971ae383a7d6 check_labels

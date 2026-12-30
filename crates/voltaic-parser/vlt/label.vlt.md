@@ -33,16 +33,17 @@ labels, so they are left out.
 ```voltaic
 pub(crate) argument_label : &mut Parser -> Option Ident
 argument_label p =
-  | p.in_braces =
-    return None
-  TokenKind.Ident text = &p.peek!.kind else return None
-  colon = p.peek_at 1
-  | colon.kind != TokenKind.Colon or colon.ws_before =
-    return None
-  label = Ident text: text.clone! span: p.peek_span!
-  p.advance!
-  p.advance!
-  Some label
+  | p.in_braces = None
+  | _           =
+    | &p.peek!.kind is TokenKind.Ident text =
+      colon = p.peek_at 1
+      | colon.kind != TokenKind.Colon or colon.ws_before = None
+      | _                                                =
+        label = Ident text: text.clone! span: p.peek_span!
+        p.advance!
+        p.advance!
+        Some label
+    | _                                     = None
 
 pub(crate) record_labels : &mut Parser -> &Expr -> Vec (usize, Ident, Span) -> ()
 record_labels p built labelled =
@@ -53,9 +54,9 @@ record_labels p built labelled =
     | built is Expr.Call { args, .. } = args.as_slice!
     | _                               = &[]
   positions : Vec usize = (labelled.iter!.map (one -> one.0)).collect!
-  mut it = labelled.into_iter ()
+  it = labelled.into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     follows = constructor_before args positions.as_slice! one.0
     p.labels.push (LabelUse
       callee: callee.clone!
@@ -68,15 +69,16 @@ record_labels p built labelled =
 constructor_before : &[Expr] -> &[usize] -> usize -> Option String
 constructor_before args labelled position =
   at = position
-  loop
-    | at == 0 =
-      return None
-    at -= 1
-    | labelled.contains (&at) = ()
-    | _                       =
-      built = (args.get at).and_then constructor_name
-      | at + 1 == position = return built
-      return built.map (_ -> String.new!)
+  'done
+    loop
+      | at == 0 =
+        break 'done None
+      at -= 1
+      | labelled.contains (&at) = ()
+      | _                       =
+        built = (args.get at).and_then constructor_name
+        | at + 1 == position = break 'done built
+        break 'done ~built.map (_ -> String.new!)
 
 pub(crate) arg_labels : &[LabelUse] -> Vec ArgLabel
 arg_labels uses =
@@ -105,21 +107,20 @@ names to check a label against, so no program that built changes meaning.
 ```voltaic
 pub(crate) opens_a_labelled_record : &Parser -> &Expr -> bool
 opens_a_labelled_record p head =
-  | p.in_braces or (constructor_name head).is_none! =
-    return false
-
-  | glued_label_at p 0 =
-    return true
-  p.check (&TokenKind.Newline) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent) and glued_label_at p 2
+  | p.in_braces or (constructor_name head).is_none! = false
+  | glued_label_at p 0                              = true
+  | _                                               = p.check (&TokenKind.Newline) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent) and glued_label_at p 2
 
 glued_label_at : &Parser -> usize -> bool
 glued_label_at p at =
-  Some name = p.peek_at at else return false
-  | name.kind == TokenKind.DotDotDot =
-    return true
-  Some colon = p.peek_at (at + 1) else return false
-  | name.kind is TokenKind.Ident _ = colon.kind == TokenKind.Colon and not colon.ws_before
-  | _                              = false
+  | p.peek_at at is Some name =
+    | name.kind == TokenKind.DotDotDot = true
+    | _                                =
+      | p.peek_at (at + 1) is Some colon =
+        | name.kind is TokenKind.Ident _ = colon.kind == TokenKind.Colon and not colon.ws_before
+        | _                              = false
+      | _                                = false
+  | _                         = false
 
 pub(crate) constructor_name : &Expr -> Option String
 constructor_name e =
@@ -154,63 +155,65 @@ labelled_record p head =
   start = head.span!.0
   mut fields = Vec.new!
   base : Option (Box Expr) = None
-  | p.check (&TokenKind.Newline) =
-    p.advance!
-    p.advance!
-    loop
-      p.skip_separators!
-      | p.check (&TokenKind.Dedent) or p.at_eof! =
-        break
-
-      | p.check (&TokenKind.DotDotDot) =
-        p.advance!
-        spread = p.value_or_ladder!
-        base   = Some $ Box.new spread
+  'done
+    | p.check (&TokenKind.Newline) =
+      p.advance!
+      p.advance!
+      loop
         p.skip_separators!
-        | not p.check (&TokenKind.Dedent) =
-          return Err $ spread_not_last p
-        break
-      Some label = argument_label p else return Err $ positional_field p $ head
-      value = p.value_or_ladder!
-      fields.push (field_init label value)
-    p.expect (&TokenKind.Dedent) "expected the record's fields to end"
-  | _                            =
-    loop
-      | p.check (&TokenKind.DotDotDot) =
-        p.advance!
-        spread = label_value p
-        base   = Some $ Box.new spread
-        break
-      Some label = argument_label p else break
-      value = label_value p
-      fields.push (field_init label value)
-    | not p.at_statement_end! and starts_an_argument p =
-      return Err $ positional_field p $ head
+        | p.check (&TokenKind.Dedent) or p.at_eof! =
+          break
 
-  | fields.first! is Some first = p.labels.push (LabelUse
-    callee: constructor_name $ head
-    position: 0
-    label: first.name.clone!
-    arg: first.span
-    follows: None
-    constructs: true)
-  Ok (Expr.Record head: (Box.new head) fields: fields base: base span: (start, p.prev_span!.1))
+        | p.check (&TokenKind.DotDotDot) =
+          p.advance!
+          spread = p.value_or_ladder!
+          base   = Some $ Box.new spread
+          p.skip_separators!
+          | not p.check (&TokenKind.Dedent) =
+            break 'done Err $ spread_not_last p
+          break
+        Some label = argument_label p else break 'done Err $ positional_field p $ head
+        value = p.value_or_ladder!
+        fields.push (field_init label value)
+      p.expect (&TokenKind.Dedent) "expected the record's fields to end"
+    | _                            =
+      loop
+        | p.check (&TokenKind.DotDotDot) =
+          p.advance!
+          spread = label_value p
+          base   = Some $ Box.new spread
+          break
+        Some label = argument_label p else break
+        value = label_value p
+        fields.push (field_init label value)
+      | not p.at_statement_end! and starts_an_argument p =
+        break 'done Err $ positional_field p $ head
+
+    | fields.first! is Some first = p.labels.push (LabelUse
+      callee: constructor_name $ head
+      position: 0
+      label: first.name.clone!
+      arg: first.span
+      follows: None
+      constructs: true)
+    Ok (Expr.Record head: (Box.new head) fields: fields base: base span: (start, p.prev_span!.1))
 
 label_value : &mut Parser -> Result Expr ParseError
-label_value p =
+label_value p = 'done
   start = p.peek_span!.0
   | unary_op p is Some op =
     operand = label_value p
-    return Ok (Expr.Unary op: op operand: (Box.new operand) span: (start, p.prev_span!.1))
-  expr = prefix p
-  loop
-    | p.check (&TokenKind.Dot) and p.peek!.fresh_line =
-      return Ok expr
+    Ok (Expr.Unary op: op operand: (Box.new operand) span: (start, p.prev_span!.1))
+  | _                     =
+    expr = prefix p
+    loop
+      | p.check (&TokenKind.Dot) and p.peek!.fresh_line =
+        break 'done Ok expr
 
-    | (postfix p expr)? is Ok grown      =
-      expr = grown
-    | (postfix p expr)? is Err unchanged =
-      return Ok unchanged
+      | (postfix p expr)? is Ok grown      =
+        expr = grown
+      | (postfix p expr)? is Err unchanged =
+        break 'done Ok unchanged
 
 field_init : Ident -> Expr -> FieldInit
 field_init label value =
@@ -245,9 +248,9 @@ pub(crate) check_labels : &[Item] -> &[LabelUse] -> Vec ParseError
 check_labels items uses =
   found           = Vec.new!
   seen : Vec Span = Vec.new!
-  mut it = uses.iter!
+  it = uses.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | seen.contains (&one.label.span) = ()
     | _                               =
       seen.push one.label.span
@@ -258,61 +261,61 @@ check_labels items uses =
 
 construction_error : &[Item] -> &LabelUse -> Option ParseError
 construction_error items one =
-  name       = one.callee.clone!?
-  mut shapes = Vec.new!
+  name   = one.callee.clone!?
+  shapes = Vec.new!
   constructors_named items (&name) $ &mut shapes
   | shapes.len! == 1 and shapes[0] is ConstructorFields.Tuple _ =
     at = (one.label.span.0, one.label.span.1 + 1)
-    return Some $ ParseError.with_help Code.ConstructionShape (format "`{name}` has positional fields, so it takes no labels") (format "labels name the fields of a record constructor. `{name}` is a tuple constructor, whose fields have no names: pass its fields by position, with no labels") at
-  None
+    Some $ ParseError.with_help Code.ConstructionShape (format "`{name}` has positional fields, so it takes no labels") (format "labels name the fields of a record constructor. `{name}` is a tuple constructor, whose fields have no names: pass its fields by position, with no labels") at
+  | _                                                           = None
 
 label_error : &[Item] -> &LabelUse -> Option ParseError
 label_error items one =
   refused = labelled_wrongly items one
   label   = &one.label.text
   at      = (one.label.span.0, one.label.span.1 + 1)
-  | one.follows.as_deref! == Some "" =
-    return None
-
-  | &one.follows is Some built =
-    callee = one.callee.clone!.unwrap_or_else (-> "the call".to_string!)
-    return Some $ ParseError.with_help Code.ConstructionShape (format "`{label}:` labels an argument of `{callee}`, not a field of `{built}`") (format "a label belongs to the head of its application, so an unbracketed construction gives its labels to the call around it. Bracket the construction: `{callee} ({built} {label}: …)`") at
-
-  | one.callee.as_deref!.is_some_and (name -> name.chars!.next!.is_some_and char.is_uppercase) =
-    name = one.callee.clone!.unwrap_or_default!
-    return Some $ ParseError.with_help Code.ConstructionShape (format "`{name}` is built with labels, so every field is written `name: value`") (format "a construction names each field and has no positional ones: `{name} x: 1 y: 2`") at
-  Some refused
+  | one.follows.as_deref! == Some "" = None
+  | _                                =
+    | &one.follows is Some built =
+      callee = one.callee.clone!.unwrap_or_else (-> "the call".to_string!)
+      Some $ ParseError.with_help Code.ConstructionShape (format "`{label}:` labels an argument of `{callee}`, not a field of `{built}`") (format "a label belongs to the head of its application, so an unbracketed construction gives its labels to the call around it. Bracket the construction: `{callee} ({built} {label}: …)`") at
+    | _                          =
+      | one.callee.as_deref!.is_some_and (name -> name.chars!.next!.is_some_and char.is_uppercase) =
+        name = one.callee.clone!.unwrap_or_default!
+        Some $ ParseError.with_help Code.ConstructionShape (format "`{name}` is built with labels, so every field is written `name: value`") (format "a construction names each field and has no positional ones: `{name} x: 1 y: 2`") at
+      | _                                                                                          = Some refused
 
 labelled_wrongly : &[Item] -> &LabelUse -> Option ParseError
 labelled_wrongly items one =
   label = &one.label.text
   at    = (one.label.span.0, one.label.span.1 + 1)
-  Some name = &one.callee else return Some $ ParseError.with_help Code.ArgumentLabel (format "`{label}:` labels an argument of a callee with no parameter names to check") "a label is checked against the parameter names of a function defined in this file and called by its name, as in `transfer from: a to: b`, and then erased. A method, a macro, a path or a computed callee has no names Voltaic can see, so drop the label" at
-  mut candidates = Vec.new!
-  functions_named items name $ &mut candidates
-  | candidates.len! != 1 =
-    placed =
-      | candidates.is_empty! = "is not defined in this file"
-      | _                    = "is defined more than once in this file"
-    return Some $ ParseError.with_help Code.ArgumentLabel (format "`{name}` {placed}, so the label `{label}:` cannot be checked") "a label is checked against the callee's parameter names and then erased, and Voltaic sees those names only for one function of that name defined in the same file. A label it cannot check would be a silent claim, so drop it" at
-  f = candidates[0]
-  Some expected = parameter_name f one.position else return Some $ ParseError.with_help Code.ArgumentLabel (format "parameter {(one.position + 1)} of `{name}` has no name, so it cannot be labelled `{label}:`") (format "a position has a name only when every equation of `{name}` binds it with the same plain identifier. A pattern, a receiver, equations that bind it differently, or an argument past the parameters the equations take cannot be labelled, so drop the label") at
-  | &expected == label =
-    return None
-
-  | position_named f label is Some declared =
-    return Some $ ParseError.with_help Code.ArgumentLabel (format "`{label}:` is out of order: this argument is `{name}`'s `{expected}`") (format "labels follow the declared order and never move an argument: `{label}` is parameter {(declared + 1)} of `{name}`, and parameter {(one.position + 1)} is `{expected}`. Write the arguments in the order `{name}` declares them, and label this one `{expected}:`") at
-  Some $ ParseError.with_help Code.ArgumentLabel (format "`{name}` has no parameter `{label}`: this argument is `{expected}`") (format "a label is checked against the name `{name}` binds at that position and then erased. Write `{expected}:`, or drop the label") at
+  | &one.callee is Some name =
+    candidates = Vec.new!
+    functions_named items name $ &mut candidates
+    | candidates.len! != 1 =
+      placed =
+        | candidates.is_empty! = "is not defined in this file"
+        | _                    = "is defined more than once in this file"
+      Some $ ParseError.with_help Code.ArgumentLabel (format "`{name}` {placed}, so the label `{label}:` cannot be checked") "a label is checked against the callee's parameter names and then erased, and Voltaic sees those names only for one function of that name defined in the same file. A label it cannot check would be a silent claim, so drop it" at
+    | _                    =
+      f = candidates[0]
+      | parameter_name f one.position is Some expected =
+        | &expected == label = None
+        | _                  =
+          | position_named f label is Some declared = Some $ ParseError.with_help Code.ArgumentLabel (format "`{label}:` is out of order: this argument is `{name}`'s `{expected}`") (format "labels follow the declared order and never move an argument: `{label}` is parameter {(declared + 1)} of `{name}`, and parameter {(one.position + 1)} is `{expected}`. Write the arguments in the order `{name}` declares them, and label this one `{expected}:`") at
+          | _                                       = Some $ ParseError.with_help Code.ArgumentLabel (format "`{name}` has no parameter `{label}`: this argument is `{expected}`") (format "a label is checked against the name `{name}` binds at that position and then erased. Write `{expected}:`, or drop the label") at
+      | _                                              = Some $ ParseError.with_help Code.ArgumentLabel (format "parameter {(one.position + 1)} of `{name}` has no name, so it cannot be labelled `{label}:`") (format "a position has a name only when every equation of `{name}` binds it with the same plain identifier. A pattern, a receiver, equations that bind it differently, or an argument past the parameters the equations take cannot be labelled, so drop the label") at
+  | _                        = Some $ ParseError.with_help Code.ArgumentLabel (format "`{label}:` labels an argument of a callee with no parameter names to check") "a label is checked against the parameter names of a function defined in this file and called by its name, as in `transfer from: a to: b`, and then erased. A method, a macro, a path or a computed callee has no names Voltaic can see, so drop the label" at
 
 constructors_named : &'a [Item] -> &str -> &mut Vec (&'a ConstructorFields) -> ()
 constructors_named items name found =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d   =
-      mut each = d.constructors.iter!
+      each = d.constructors.iter!
       loop
-        Some c = each.next () else break
+        Some c = each.next! else break
         | c.name.text == name = found.push (&c.fields)
     | item is Item.Module m =
       | &m.items is Some inner = constructors_named inner name found
@@ -320,9 +323,9 @@ constructors_named items name found =
 
 functions_named : &'a [Item] -> &str -> &mut Vec (&'a FnDecl) -> ()
 functions_named items name found =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.name.text == name and f.owner.is_none! and not f.member = found.push f
     | item is Item.Module m                                                           =
       | &m.items is Some inner = functions_named inner name found
@@ -331,31 +334,33 @@ functions_named items name found =
 parameter_name : &FnDecl -> usize -> Option String
 parameter_name f position =
   named : Option String = None
-  mut it = f.clauses.iter!
-  loop
-    Some clause = it.next () else break
-    held = clause.patterns.get position
-    Pattern.Binding id = held else return None
-    | not is_plain (&id.text) =
-      return None
+  'done
+    it = f.clauses.iter!
+    loop
+      Some clause = it.next! else break
+      held = clause.patterns.get position
+      Pattern.Binding id = held else break 'done None
+      | not is_plain (&id.text) =
+        break 'done None
 
-    | &named is Some before and before != &id.text =
-      return None
-    named = Some $ id.text.clone!
-  named
+      | &named is Some before and before != &id.text =
+        break 'done None
+      named = Some $ id.text.clone!
+    named
 
 position_named : &FnDecl -> &str -> Option usize
 position_named f label =
   first = f.clauses.first!
-  mut it = (0..first.patterns.len!).into_iter ()
-  loop
-    Some at = it.next () else break
-    | parameter_name f at is Some named and named == label =
-      return Some at
-  None
+  'done
+    it = (0..first.patterns.len!).into_iter!
+    loop
+      Some at = it.next! else break
+      | parameter_name f at is Some named and named == label =
+        break 'done Some at
+    None
 
 is_plain : &str -> bool
 is_plain text =
-  Some first = text.chars!.next! else return false
-  (first.is_lowercase! or first == '_') and text != "_" and text != "self"
+  | text.chars!.next! is Some first = (first.is_lowercase! or first == '_') and text != "_" and text != "self"
+  | _                               = false
 ```

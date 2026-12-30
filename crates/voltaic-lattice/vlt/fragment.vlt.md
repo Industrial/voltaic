@@ -42,12 +42,11 @@ arithmetic is still left.
 pub read : &Expr -> Result Predicate Refusal
 read e =
   first = reading e false
-  | not (first.is_bitwise! and first.is_arithmetic!) =
-    return Ok first
-  again = reading e true
-  | again.is_arithmetic! =
-    return Err (Refusal subterm: (shown e) rule: RULE_MIXED span: e.span!)
-  Ok again
+  | not (first.is_bitwise! and first.is_arithmetic!) = Ok first
+  | _                                                =
+    again = reading e true
+    | again.is_arithmetic! = Err (Refusal subterm: (shown e) rule: RULE_MIXED span: e.span!)
+    | _                    = Ok again
 ```
 
 `reading` is the walk. A comparison becomes a `Bitwise` predicate when either side has a bit
@@ -63,23 +62,19 @@ reading e bits =
     | comparison_of (*op) is Some relation and (bits or bitwise lhs or bitwise rhs) =
       left  = bits_of lhs
       right = bits_of rhs
-      return Ok (Predicate.Bitwise left: left op: relation right: right)
-
-    | comparison_of (*op) is Some relation =
-      left  = term_of lhs
-      right = term_of rhs
-      return Ok $ Predicate.compare left relation right
-
-    | *op == BinaryOp.And =
-      return Ok $ Predicate.All $ vec (reading lhs bits) (reading rhs bits)
-
-    | *op == BinaryOp.Or =
-      return Ok $ Predicate.Any $ vec (reading lhs bits) (reading rhs bits)
-    Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: (*span))
+      Ok (Predicate.Bitwise left: left op: relation right: right)
+    | _                                                                             =
+      | comparison_of (*op) is Some relation =
+        left  = term_of lhs
+        right = term_of rhs
+        Ok $ Predicate.compare left relation right
+      | _                                    =
+        | *op == BinaryOp.And = Ok $ Predicate.All $ vec (reading lhs bits) (reading rhs bits)
+        | *op == BinaryOp.Or  = Ok $ Predicate.Any $ vec (reading lhs bits) (reading rhs bits)
+        | _                   = Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: (*span))
   | e is Expr.Bool { value, .. }                               =
-    | *value =
-      return Ok $ Predicate.always!
-    Ok $ Predicate.never!
+    | *value = Ok $ Predicate.always!
+    | _      = Ok $ Predicate.never!
   | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Not =
     inner = reading operand bits
     Ok $ inner.negated!
@@ -100,45 +95,33 @@ term_of e =
   | e is Expr.Paren { inner, .. }                                                                                              = ~term_of inner
   | e is Expr.Num { text, span, .. }                                                                                           =
     parsed = ~text.parse! : Result i64 std.num.ParseIntError
-    | parsed is Ok value =
-      return Ok $ Term.literal value
-    Err (Refusal subterm: text.clone! rule: RULE_SHAPE span: (*span))
+    | parsed is Ok value = Ok $ Term.literal value
+    | _                  = Err (Refusal subterm: text.clone! rule: RULE_SHAPE span: (*span))
   | e is Expr.Ident name                                                                                                       = Ok $ Term.variable $ &name.text
   | e is Expr.Field { recv, name, .. }                                                                                         =
     root = path_of recv
-    | name.text == "len" =
-      return Ok $ Term.length_of $ &root
-    Ok $ Term.variable $ &format "{root}.{name.text}"
+    | name.text == "len" = Ok $ Term.length_of $ &root
+    | _                  = Ok $ Term.variable $ &format "{root}.{name.text}"
   | e is Expr.Unary { op, operand, .. }                                                                                        =
     | *op == UnaryOp.Neg =
       inner = term_of operand
-      | inner.is_constant! =
-        return Ok $ inner.scaled (-1)
-      return Ok $ (inner.scaled (-1)).fitting ""
-    Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: e.span!)
+      | inner.is_constant! = Ok $ inner.scaled (-1)
+      | _                  = Ok $ (inner.scaled (-1)).fitting ""
+    | _                  = Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: e.span!)
   | e is Expr.Binary { op, lhs, rhs, span, .. }                                                                                =
     left  = term_of lhs
     right = term_of rhs
-    | *op == BinaryOp.Add =
-      return Ok $ (left.plus (&right)).fitting ""
-
-    | *op == BinaryOp.Sub =
-      return Ok $ (left.minus (&right)).fitting ""
-
-    | *op == BinaryOp.Mul =
-      | left.is_constant! =
-        return Ok $ ((right.scaled left.constant).plus (&left.scaled 0)).fitting ""
-
-      | right.is_constant! =
-        return Ok $ ((left.scaled right.constant).plus (&right.scaled 0)).fitting ""
-      return Err (Refusal subterm: (format "{left} * {right}") rule: RULE_PRODUCT span: (*span))
-
-    | *op == BinaryOp.Div or *op == BinaryOp.Rem =
-      return Err (Refusal
-        subterm: format "{left} {(divisor_label (*op))} {right}"
-        rule: RULE_DIVISION
-        span: *span)
-    Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: (*span))
+    | *op == BinaryOp.Add                        = Ok $ (left.plus (&right)).fitting ""
+    | *op == BinaryOp.Sub                        = Ok $ (left.minus (&right)).fitting ""
+    | *op == BinaryOp.Mul                        =
+      | left.is_constant!  = Ok $ ((right.scaled left.constant).plus (&left.scaled 0)).fitting ""
+      | right.is_constant! = Ok $ ((left.scaled right.constant).plus (&right.scaled 0)).fitting ""
+      | _                  = Err (Refusal subterm: (format "{left} * {right}") rule: RULE_PRODUCT span: (*span))
+    | *op == BinaryOp.Div or *op == BinaryOp.Rem = Err (Refusal
+      subterm: format "{left} {(divisor_label (*op))} {right}"
+      rule: RULE_DIVISION
+      span: *span)
+    | _                                          = Err (Refusal subterm: (shown e) rule: RULE_SHAPE span: (*span))
   | e is Expr.Dot { recv, name, args, .. } and name.text == "len" and no_arguments args                                        =
     root = path_of recv
     Ok $ Term.length_of $ &root
@@ -148,9 +131,9 @@ term_of e =
   | e is Expr.Call { callee, args, .. } and callee.as_ref! is Expr.Ident name                                                  =
     mut terms = Vec.new!
     | not no_arguments args =
-      mut each = args.iter!
+      each = args.iter!
       loop
-        Some arg = each.next () else break
+        Some arg = each.next! else break
         one = term_of arg
         terms.push one
     Ok $ Term.application (&name.text) terms
@@ -211,21 +194,18 @@ literal_of text =
   plain    = text.replace "_" ""
   suffixes = ["u128", "i128", "usize", "isize", "u64", "i64", "u32", "i32", "u16", "i16", "u8", "i8"]
   digits   = plain.as_str!
-  mut it = suffixes.iter!
+  it = suffixes.iter!
   loop
-    Some suffix = it.next () else break
+    Some suffix = it.next! else break
     | digits.strip_suffix suffix is Some rest and not rest.is_empty! =
       digits = rest
       break
-  | digits.strip_prefix "0x" is Some hex =
-    return ~(i128.from_str_radix hex 16).ok!
-
-  | digits.strip_prefix "0b" is Some binary =
-    return ~(i128.from_str_radix binary 2).ok!
-
-  | digits.strip_prefix "0o" is Some octal =
-    return ~(i128.from_str_radix octal 8).ok!
-  ~(digits.parse! : Result i128 std.num.ParseIntError).ok!
+  | digits.strip_prefix "0x" is Some hex = ~(i128.from_str_radix hex 16).ok!
+  | _                                    =
+    | digits.strip_prefix "0b" is Some binary = ~(i128.from_str_radix binary 2).ok!
+    | _                                       =
+      | digits.strip_prefix "0o" is Some octal = ~(i128.from_str_radix octal 8).ok!
+      | _                                      = ~(digits.parse! : Result i128 std.num.ParseIntError).ok!
 ```
 
 `path_of` reads a field path as dotted text, `no_arguments` recognises an empty argument

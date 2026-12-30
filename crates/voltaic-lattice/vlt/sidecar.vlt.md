@@ -189,9 +189,9 @@ Judgement.read text =
   modes : Vec (String, String) = Vec.new!
   | head.split_once " @ " is Some halves =
     head = halves.0
-    mut it = halves.1.split ", "
+    it = halves.1.split ", "
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part.trim!.rsplit_once ' ' is Some pair = modes.push (read_binder $ pair.0.trim!, pair.1.trim!.to_string!)
   needs : Vec String = Vec.new!
   | top_level_split head " needs " is Some halves =
@@ -209,20 +209,21 @@ pub top_level_split : &str -> &str -> Option (String, String)
 top_level_split text separator =
   depth : i32 = 0
   previous    = ' '
-  mut it = text.char_indices!
-  loop
-    Some pair = it.next () else break
-    | pair.1 == '(' or pair.1 == '<' or pair.1 == '[' =
-      depth += 1
+  'done
+    it = text.char_indices!
+    loop
+      Some pair = it.next! else break
+      | pair.1 == '(' or pair.1 == '<' or pair.1 == '[' =
+        depth += 1
 
-    | pair.1 == ')' or pair.1 == ']' or pair.1 == '>' and previous != '-' =
-      depth -= 1
-    previous = pair.1
-    | depth == 0 =
-      halves = text.split_at pair.0
-      | halves.1.strip_prefix separator is Some rest =
-        return Some (halves.0.to_string!, rest.to_string!)
-  None
+      | pair.1 == ')' or pair.1 == ']' or pair.1 == '>' and previous != '-' =
+        depth -= 1
+      previous = pair.1
+      | depth == 0 =
+        halves = text.split_at pair.0
+        | halves.1.strip_prefix separator is Some rest =
+          break 'done Some (halves.0.to_string!, rest.to_string!)
+    None
 ```
 
 `narrows` decides whether a changed judgement asks more of a caller: a different type, an
@@ -237,29 +238,20 @@ mode_rank "owned"  = 2
 mode_rank _        = 3
 
 pub narrows : &str -> &str -> bool
-narrows before after =
+narrows before after = 'done
   was = Judgement.read before
   now = Judgement.read after
-  | was.ty != now.ty =
-    return true
-
-  | now.row.iter!.any (e -> not was.row.contains e) =
-    return true
-
-  | now.needs.iter!.any (e -> not was.needs.contains e) =
-    return true
-
-  | was.modes.len! != now.modes.len! =
-    return true
-  mut it = now.modes.iter!
-  loop
-    Some entry = it.next () else break
-    | was.modes.iter!.find (m -> m.0 == entry.0) is None      =
-      return true
-    | was.modes.iter!.find (m -> m.0 == entry.0) is Some held =
-      | mode_rank (&entry.1) > mode_rank (&held.1) =
-        return true
-  false
+  | was.ty != now.ty or now.row.iter!.any (e -> not was.row.contains e) or now.needs.iter!.any (e -> not was.needs.contains e) or was.modes.len! != now.modes.len! = true
+  | _                                                                                                                                                              =
+    it = now.modes.iter!
+    loop
+      Some entry = it.next! else break
+      | was.modes.iter!.find (m -> m.0 == entry.0) is None      =
+        break 'done true
+      | was.modes.iter!.find (m -> m.0 == entry.0) is Some held =
+        | mode_rank (&entry.1) > mode_rank (&held.1) =
+          break 'done true
+    false
 ```
 
 `judgement_of` and `judgement_as` write a definition's judgement: its type as it is
@@ -298,41 +290,39 @@ read_effect text       = text.to_string!
 
 pub annotated : &Ty -> &crate.row.Row -> &str -> String
 annotated typed row owner =
-  | not row.variables!.iter!.any (v -> v.owner == owner) =
-    return typed.to_string!
-  parts : Vec String = Vec.new!
-  rest = typed.clone!
-  index = 0
-  loop
-    | not rest.is_arrow! =
-      break
-    Ty::Con {
-      args,
-      ..
-    } = rest.clone! else break
-    parts.push (parameter_text (&args[0]) $ marked row owner index)
-    rest = args[1].clone!
-    index += 1
-  parts.push rest.to_string!
-  parts.join " -> "
+  | not row.variables!.iter!.any (v -> v.owner == owner) = typed.to_string!
+  | _                                                    =
+    parts : Vec String = Vec.new!
+    rest = typed.clone!
+    index = 0
+    loop
+      | not rest.is_arrow! =
+        break
+      Ty::Con {
+        args,
+        ..
+      } = rest.clone! else break
+      parts.push (parameter_text (&args[0]) $ marked row owner index)
+      rest = args[1].clone!
+      index += 1
+    parts.push rest.to_string!
+    parts.join " -> "
 
 marked : &crate.row.Row -> &str -> usize -> Option String
-marked row owner index =
-  mut it = row.variables!.into_iter ()
+marked row owner index = 'done
+  it = row.variables!.into_iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     | v.owner == owner and v.index == index =
-      return Some $ v.name.clone!
+      break 'done Some $ v.name.clone!
   None
 
 parameter_text : &Ty -> Option String -> String
 parameter_text param mark =
-  | mark is Some name =
-    return format "({param} ! {name})"
-
-  | param.is_arrow! =
-    return format "({param})"
-  param.to_string!
+  | mark is Some name = format "({param} ! {name})"
+  | _                 =
+    | param.is_arrow! = format "({param})"
+    | _               = param.to_string!
 ```
 
 `signature_of` is the signature a fix would paste, when the judged type has no hole, with a
@@ -342,12 +332,11 @@ method's receiver spelled by its mode.
 pub signature_of : &crate.generate.Inferred -> &crate.driver.Outcome -> Option String
 signature_of definition outcome =
   typed = definition.judged outcome
-  | not typed.holes!.is_empty! =
-    return None
-  receiver = ~definition.modes.iter!.find (m -> m.0 == "self")
-  | definition.owner.is_some! and receiver is Some held and typed.is_arrow! and &typed is Ty.Con { args, .. } =
-    return Some $ format "{held.1.emits!}Self -> {args[1].spelled!}"
-  Some $ typed.spelled!
+  | not typed.holes!.is_empty! = None
+  | _                          =
+    receiver = ~definition.modes.iter!.find (m -> m.0 == "self")
+    | definition.owner.is_some! and receiver is Some held and typed.is_arrow! and &typed is Ty.Con { args, .. } = Some $ format "{held.1.emits!}Self -> {args[1].spelled!}"
+    | _                                                                                                         = Some $ typed.spelled!
 ```
 
 `of_report` builds a sidecar from a walk: every definition that is not opaque, the published
@@ -358,19 +347,19 @@ heads from `head_text`, the refinements and the contracts.
 pub of_report : &Report -> &crate.driver.Outcome -> Sidecar
 of_report found outcome =
   rows = Vec.new!
-  mut it = found.definitions.iter!
+  it = found.definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.opaque = ()
     | _                 = rows.push (Published name: definition.name.clone! judgement: (judgement_of definition outcome))
-  mut it = found.constants.iter!
+  it = found.constants.iter!
   loop
-    Some constant = it.next () else break
+    Some constant = it.next! else break
     rows.push (Published name: constant.0.clone! judgement: constant.1.to_string!)
   members : Vec Member = Vec.new!
-  mut it = found.known.members.iter!
+  it = found.known.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | m.kind == crate.declarations.MemberKind.Constant = ()
     | _                                                =
       row = Member
@@ -379,9 +368,9 @@ of_report found outcome =
         is_field: m.kind == crate.declarations.MemberKind.Field
       | not members.as_slice!.contains (&row) = members.push row
   requirements : Vec Required = Vec.new!
-  mut it = found.known.requirements.iter!
+  it = found.known.requirements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     row = Required
       class_name: r.class_name.clone!
       name: r.name.clone!
@@ -404,14 +393,14 @@ of_report found outcome =
 
 pub head_text : &voltaic_ast.SignatureHead -> Option String
 head_text head =
-  | head.r#given.is_some! or head.predicates.is_some! or head.is_const or head.is_async or head.is_unsafe or head.abi.is_some! or head.types.is_empty! =
-    return None
-  parts : Vec (&str) = (head.types.iter!.map (t -> t.text.as_str!)).collect!
-  arrows             = parts.join " -> "
-  | head.bounds.is_empty! =
-    return Some arrows
-  bounds : Vec String = (head.bounds.iter!.map (b -> format "{b.trait_name.text} {b.var.text}")).collect!
-  Some $ format "{(.join ", " (.as_slice bounds))} => {arrows}"
+  | head.r#given.is_some! or head.predicates.is_some! or head.is_const or head.is_async or head.is_unsafe or head.abi.is_some! or head.types.is_empty! = None
+  | _                                                                                                                                                  =
+    parts : Vec (&str) = (head.types.iter!.map (t -> t.text.as_str!)).collect!
+    arrows             = parts.join " -> "
+    | head.bounds.is_empty! = Some arrows
+    | _                     =
+      bounds : Vec String = (head.bounds.iter!.map (b -> format "{b.trait_name.text} {b.var.text}")).collect!
+      Some $ format "{(.join ", " (.as_slice bounds))} => {arrows}"
 ```
 
 `render_sidecar` writes the text, in the order of the rows: `render_body` every kind but the
@@ -429,9 +418,9 @@ render_sidecar sidecar = format "{(render_body sidecar)}{(render_hashes sidecar)
 pub render_hashes : &Sidecar -> String
 render_hashes sidecar =
   out = String.new!
-  mut it = sidecar.hashes.iter!
+  it = sidecar.hashes.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     out.push_str (&format "hash {row.0} {row.1}\n")
   out
 
@@ -441,49 +430,49 @@ render_body sidecar =
   out.push_str HEADER
   out.push '\n'
   | not sidecar.edition.is_empty! = out.push_str (&format "edition {sidecar.edition}\n")
-  mut it = sidecar.published.iter!
+  it = sidecar.published.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     out.push_str (&format "{row.name} : {row.judgement}\n")
-  mut it = sidecar.lazies.iter!
+  it = sidecar.lazies.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     out.push_str (&format "@lazy {name}\n")
-  mut it = sidecar.exports.iter!
+  it = sidecar.exports.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     out.push_str (&format "@export {row}\n")
-  mut it = sidecar.members.iter!
+  it = sidecar.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     kind =
       | m.is_field = "field"
       | _          = "method"
     out.push_str (&format "{m.owner}.{m.name} {kind}\n")
-  mut it = sidecar.variants.iter!
+  it = sidecar.variants.iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     out.push_str (&format "{v.owner}.{v.name} variant {v.arity}\n")
-  mut it = sidecar.instances.iter!
+  it = sidecar.instances.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     out.push_str (&format "instance {pair.0} {pair.1}\n")
-  mut it = sidecar.requirements.iter!
+  it = sidecar.requirements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     | &r.signature is Some written = out.push_str (&format "{r.class_name}.{r.name} requires {written}\n")
     | &r.signature is None         = out.push_str (&format "{r.class_name}.{r.name} requires\n")
-  mut it = sidecar.refinements.iter!
+  it = sidecar.refinements.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     out.push_str (&format "{r.type_name} refines {r.predicate} by {r.check}\n")
-  mut it = sidecar.contracts.iter!
+  it = sidecar.contracts.iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     out.push_str (&format "{c.function} {(clause_word c.ensures)} {c.predicate}\n")
-  mut it = sidecar.macros.iter!
+  it = sidecar.macros.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     out.push_str (&format "{name} macro\n")
   out
 
@@ -494,101 +483,101 @@ clause_word ensures =
 
 pub read_sidecar : &str -> Sidecar
 read_sidecar text =
-  | (interface_version text).major > INTERFACE_MAJOR =
-    return Sidecar.new!
-  edition = String.new!
-  variants : Vec VariantRow = Vec.new!
-  instances : Vec (String, String) = Vec.new!
-  macros : Vec String = Vec.new!
-  hashes : Vec (String, String) = Vec.new!
-  rows = Vec.new!
-  members = Vec.new!
-  requirements = Vec.new!
-  refinements = Vec.new!
-  contracts = Vec.new!
-  lazies : Vec String = Vec.new!
-  exports : Vec String = Vec.new!
-  mut it = text.lines!
-  loop
-    Some line = it.next () else break
-    trimmed = line.trim!
-    | trimmed.is_empty! or trimmed.starts_with '#' or trimmed.starts_with '|' = ()
-    | fact_line trimmed is Some fact                                          =
-      | fact is Fact.EditionLine named =
-        edition = named
-        ()
-      | fact is Fact.VariantLine row   = variants.push row
-      | fact is Fact.InstanceLine pair = instances.push pair
-      | fact is Fact.MacroLine named   = macros.push named
-      | fact is Fact.HashLine pair     = hashes.push pair
-    | _                                                                       =
-      | trimmed.strip_prefix "@lazy " is Some named =
-        lazies.push $ named.trim!.to_string!
-        ()
-      | _                                           =
-        | trimmed.strip_prefix "@export " is Some row =
-          exports.push $ row.trim!.to_string!
+  | (interface_version text).major > INTERFACE_MAJOR = Sidecar.new!
+  | _                                                =
+    edition = String.new!
+    variants : Vec VariantRow = Vec.new!
+    instances : Vec (String, String) = Vec.new!
+    macros : Vec String = Vec.new!
+    hashes : Vec (String, String) = Vec.new!
+    rows = Vec.new!
+    members = Vec.new!
+    requirements = Vec.new!
+    refinements = Vec.new!
+    contracts = Vec.new!
+    lazies : Vec String = Vec.new!
+    exports : Vec String = Vec.new!
+    it = text.lines!
+    loop
+      Some line = it.next! else break
+      trimmed = line.trim!
+      | trimmed.is_empty! or trimmed.starts_with '#' or trimmed.starts_with '|' = ()
+      | fact_line trimmed is Some fact                                          =
+        | fact is Fact.EditionLine named =
+          edition = named
+          ()
+        | fact is Fact.VariantLine row   = variants.push row
+        | fact is Fact.InstanceLine pair = instances.push pair
+        | fact is Fact.MacroLine named   = macros.push named
+        | fact is Fact.HashLine pair     = hashes.push pair
+      | _                                                                       =
+        | trimmed.strip_prefix "@lazy " is Some named =
+          lazies.push $ named.trim!.to_string!
           ()
         | _                                           =
-          | contract_line trimmed is Some found =
-            contracts.push found
+          | trimmed.strip_prefix "@export " is Some row =
+            exports.push $ row.trim!.to_string!
             ()
-          | _                                   =
-            | refines_line trimmed is Some found =
-              refinements.push found
+          | _                                           =
+            | contract_line trimmed is Some found =
+              contracts.push found
               ()
-            | _                                  =
-              | required_line trimmed is Some found =
-                requirements.push found
+            | _                                   =
+              | refines_line trimmed is Some found =
+                refinements.push found
                 ()
-              | _                                   =
-                | trimmed.split_once " : " is Some halves =
-                  rows.push (Published name: (halves.0.trim!.to_string!) judgement: (halves.1.trim!.to_string!))
+              | _                                  =
+                | required_line trimmed is Some found =
+                  requirements.push found
                   ()
-                | _                                       =
-                  | trimmed.split_once ' ' is Some halves and halves.0.split_once '.' is Some path =
-                    rows_kind = halves.1.trim!
-                    | rows_kind == "field" or rows_kind == "method" = members.push (Member
-                      owner: path.0.to_string!
-                      name: path.1.to_string!
-                      is_field: rows_kind == "field")
-  Sidecar
-    published: rows
-    members: members
-    requirements: requirements
-    refinements: refinements
-    contracts: contracts
-    lazies: lazies
-    exports: exports
-    edition: edition
-    variants: variants
-    instances: instances
-    macros: macros
-    hashes: hashes
+                | _                                   =
+                  | trimmed.split_once " : " is Some halves =
+                    rows.push (Published
+                      name: halves.0.trim!.to_string!
+                      judgement: halves.1.trim!.to_string!)
+                    ()
+                  | _                                       =
+                    | trimmed.split_once ' ' is Some halves and halves.0.split_once '.' is Some path =
+                      rows_kind = halves.1.trim!
+                      | rows_kind == "field" or rows_kind == "method" = members.push (Member
+                        owner: path.0.to_string!
+                        name: path.1.to_string!
+                        is_field: rows_kind == "field")
+    Sidecar
+      published: rows
+      members: members
+      requirements: requirements
+      refinements: refinements
+      contracts: contracts
+      lazies: lazies
+      exports: exports
+      edition: edition
+      variants: variants
+      instances: instances
+      macros: macros
+      hashes: hashes
 
 pub(crate) contract_line : &str -> Option crate.promise.Stated
 contract_line line =
   halves = line.split_once ' '
-  | halves.0.contains '.' or halves.1.contains " : " =
-    return None
-  | halves.1.strip_prefix "requires " is Some rest   =
-    return Some (crate.promise.Stated
-      function: halves.0.to_string!
-      ensures: false
-      predicate: rest.trim!.to_string!)
-  rest = halves.1.strip_prefix "ensures "
-  Some (crate.promise.Stated
+  | halves.0.contains '.' or halves.1.contains " : " = None
+  | halves.1.strip_prefix "requires " is Some rest   = Some (crate.promise.Stated
     function: halves.0.to_string!
-    ensures: true
+    ensures: false
     predicate: rest.trim!.to_string!)
+  | _                                                =
+    rest = halves.1.strip_prefix "ensures "
+    Some (crate.promise.Stated
+      function: halves.0.to_string!
+      ensures: true
+      predicate: rest.trim!.to_string!)
 
 pub(crate) refines_line : &str -> Option Refines
 refines_line line =
   halves = line.split_once " refines "
   parts  = (halves.1.rsplit_once " by ")?
-  | halves.0.contains ' ' or halves.0.contains '.' =
-    return None
-  Some (Refines
+  | halves.0.contains ' ' or halves.0.contains '.' = None
+  | _                                              = Some (Refines
     type_name: halves.0.to_string!
     predicate: parts.0.trim!.to_string!
     check: parts.1.trim!.to_string!)
@@ -598,13 +587,13 @@ required_line line =
   halves = line.split_once ' '
   path   = halves.0.split_once '.'
   rest   = halves.1.trim!
-  | rest == "requires" =
-    return Some (Required class_name: path.0.to_string! name: path.1.to_string! signature: None)
-  written = rest.strip_prefix "requires "
-  Some (Required
-    class_name: path.0.to_string!
-    name: path.1.to_string!
-    signature: Some $ written.trim!.to_string!)
+  | rest == "requires" = Some (Required class_name: path.0.to_string! name: path.1.to_string! signature: None)
+  | _                  =
+    written = rest.strip_prefix "requires "
+    Some (Required
+      class_name: path.0.to_string!
+      name: path.1.to_string!
+      signature: Some $ written.trim!.to_string!)
 ```
 
 `compare` reports a removal, a narrowing or a widening for each name in the older sidecar,
@@ -616,9 +605,9 @@ compatible, and anything else breaks.
 pub compare : &Sidecar -> &Sidecar -> Vec Change
 compare before after =
   found = Vec.new!
-  mut it = before.published.iter!
+  it = before.published.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | after.find (&row.name) is None     = found.push (Change.Removed $ row.name.clone!)
     | after.find (&row.name) is Some now =
       | now.judgement != row.judgement =
@@ -631,9 +620,9 @@ compare before after =
           before: row.judgement.clone!
           after: now.judgement.clone!)
       ()
-  mut it = after.published.iter!
+  it = after.published.iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     | (before.find (&row.name)).is_none! = found.push (Change.Added $ row.name.clone!)
   found.extend (contract_changes before after)
   found
@@ -641,14 +630,14 @@ compare before after =
 contract_changes : &Sidecar -> &Sidecar -> Vec Change
 contract_changes before after =
   names : Vec String = Vec.new!
-  mut it = before.contracts.iter!.chain after.contracts.iter!
+  it = before.contracts.iter!.chain after.contracts.iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | not names.contains (&c.function) and (before.find (&c.function)).is_some! and (after.find (&c.function)).is_some! = names.push c.function.clone!
   found = Vec.new!
-  mut it = names.iter!
+  it = names.iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     found.extend (contract_change before after name false)
     found.extend (contract_change before after name true)
   found
@@ -657,24 +646,24 @@ contract_change : &Sidecar -> &Sidecar -> &str -> bool -> Option Change
 contract_change before after name ensures =
   was = clauses_of before name ensures
   now = clauses_of after name ensures
-  | was == now =
-    return None
-  looser   = now.iter!.all (c -> was.contains c)
-  stronger = was.iter!.all (c -> now.contains c)
-  verb =
-    | looser and not stronger = "weakened"
-    | stronger and not looser = "strengthened"
-    | _                       = "changed"
-  breaking =
-    | ensures = not stronger
-    | _       = not looser
-  Some (Change.Contract
-    name: name.to_string!
-    clause: (clause_word ensures).to_string!
-    verb: verb.to_string!
-    before: shown_clauses $ was
-    after: shown_clauses $ now
-    breaking: breaking)
+  | was == now = None
+  | _          =
+    looser   = now.iter!.all (c -> was.contains c)
+    stronger = was.iter!.all (c -> now.contains c)
+    verb =
+      | looser and not stronger = "weakened"
+      | stronger and not looser = "strengthened"
+      | _                       = "changed"
+    breaking =
+      | ensures = not stronger
+      | _       = not looser
+    Some (Change.Contract
+      name: name.to_string!
+      clause: (clause_word ensures).to_string!
+      verb: verb.to_string!
+      before: shown_clauses $ was
+      after: shown_clauses $ now
+      breaking: breaking)
 
 clauses_of : &Sidecar -> &str -> bool -> Vec String
 clauses_of sidecar name ensures = ((sidecar.contracts.iter!.filter (c -> c.function == name and c.ensures == ensures)).map (c -> c.predicate.clone!)).collect!
@@ -701,9 +690,9 @@ pub data Unwritten
 pub unwritten : &Report -> &crate.driver.Outcome -> Vec Unwritten
 unwritten found outcome =
   missing = Vec.new!
-  mut it = found.definitions.iter!
+  it = found.definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.published and not definition.opaque and definition.written.is_none! and not definition.receiverless = missing.push (Unwritten
       name: definition.name.clone!
       inferred: judgement_of definition outcome

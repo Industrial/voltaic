@@ -40,9 +40,9 @@ element and requires it to unify with that hole, with the element's span and the
 pub(crate) vector_type : &[Expr] -> &mut Store -> &Scope -> Ty
 vector_type items store env =
   element = store.fresh_hole!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     seen = crate.generate.expr_type item store env
     store.require (Obligation.Unify left: element.clone! right: seen) item.span! Reason.ElementOf
   Ty.applied "Vec" (vec element)

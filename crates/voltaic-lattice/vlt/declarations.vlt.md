@@ -48,9 +48,9 @@ pub data Requirement
 pub Requirement.of_class : &ClassDecl -> Vec Self
 Requirement.of_class c =
   found = Vec.new!
-  mut it = c.members.iter!
+  it = c.members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f                       =
       stated = c.heads.iter!.rev!.find (pair -> pair.0 == f.name.text)
       found.push (Requirement
@@ -117,12 +117,12 @@ pub data Declarations
   pub implements   (Vec (String, String))
 
   pub alias : &str -> Option (&Ty)
-  alias name =
-    mut each = aliases.iter!
+  alias name = 'done
+    each = aliases.iter!
     loop
-      Some held = each.next () else break
+      Some held = each.next! else break
       | held.name == name and held.params.is_empty! =
-        return Some $ &held.ty
+        break 'done Some $ &held.ty
     None
 
   pub synonym : &str -> usize -> Option (&Alias)
@@ -131,15 +131,13 @@ pub data Declarations
   pub field_at : &Self -> &str -> &str -> &[Ty] -> Option Ty
   field_at owner name args =
     declared = it.member owner name
-    | not members.iter!.any (m -> m.owner == owner and m.name == name) and declared.is_arrow! =
-      return None
-
-    | not members.iter!.any (m -> m.owner == owner and m.name == name) =
-      return ~placed declared args
-    Some held = generics.iter!.find (w -> w.0 == owner) else return Some $ declared.clone!
-    | held.1.len! != args.len! =
-      return Some $ declared.clone!
-    Some $ it.expand (&instantiated declared held.1.as_slice! args)
+    | not members.iter!.any (m -> m.owner == owner and m.name == name) and declared.is_arrow! = None
+    | not members.iter!.any (m -> m.owner == owner and m.name == name)                        = ~placed declared args
+    | _                                                                                            =
+      | generics.iter!.find (w -> w.0 == owner) is Some held =
+        | held.1.len! != args.len! = Some $ declared.clone!
+        | _                        = Some $ it.expand (&instantiated declared held.1.as_slice! args)
+      | _                                                         = Some $ declared.clone!
 
   pub expand : &Self -> &Ty -> Ty
   expand t = expand_within t it $ Vec.new!
@@ -186,9 +184,9 @@ pub data Declarations
   pub missing : &Self -> &str -> &str -> Vec String
   missing owner class_name =
     absent = Vec.new!
-    mut each = (it.requires class_name).into_iter ()
+    each = (it.requires class_name).into_iter!
     loop
-      Some requirement = each.next () else break
+      Some requirement = each.next! else break
       | not requirement.defaulted and (it.member owner (&requirement.name)).is_none! = absent.push requirement.name.clone!
     absent
 
@@ -229,40 +227,34 @@ substitute.
 
 ```voltaic
 pub placed : &Ty -> &[Ty] -> Option Ty
-placed t args =
-  Ty::Con {
-    name,
-    args = inner,
-    ..
-  } = t else return Some $ t.clone!
-  | inner.is_empty! and position_of name is Some at =
-    return ~(args.get at).cloned!
+placed t args = 'done
+  | t is Ty.Con { name, args = inner, .. } =
+    | inner.is_empty! and position_of name is Some at = ~(args.get at).cloned!
+    | hides name                                      = None
+    | _                                               =
+      mut mapped = Vec.new!
+      at         = 0
+      loop
+        | not (at < inner.len!) =
+          break
 
-  | hides name =
-    return None
-  mut mapped = Vec.new!
-  at         = 0
-  loop
-    | not (at < inner.len!) =
-      break
-
-    | placed (&inner[at]) args is Some held =
-      mapped.push held
-      at += 1
-      ()
-    | _                                     =
-      | at > 0 and is_named name and inner[at..inner.len!].iter!.all (rest -> is_beyond rest args) =
-        break
-      return None
-  Some $ Ty.applied name mapped
+        | placed (&inner[at]) args is Some held =
+          mapped.push held
+          at += 1
+          ()
+        | _                                     =
+          | at > 0 and is_named name and inner[at..inner.len!].iter!.all (rest -> is_beyond rest args) =
+            break
+          break 'done None
+      Some $ Ty.applied name mapped
+  | _                                      = Some $ t.clone!
 
 position_of : &str -> Option usize
 position_of name =
   mut letters = name.chars!
   first       = letters.next!
-  | letters.next!.is_some! or not first.is_ascii_lowercase! =
-    return None
-  Some $ first as usize - 'a' as usize
+  | letters.next!.is_some! or not first.is_ascii_lowercase! = None
+  | _                                                       = Some $ first as usize - 'a' as usize
 
 is_beyond : &Ty -> &[Ty] -> bool
 is_beyond t args =
@@ -288,33 +280,29 @@ so a cyclic alias stops.
 ```voltaic
 instantiated : &Ty -> &[String] -> &[Ty] -> Ty
 instantiated t generics args =
-  Ty::Con {
-    name,
-    args = inner,
-    ..
-  } = t else return t.clone!
-  mapped : Vec Ty = (inner.iter!.map (a -> instantiated a generics args)).collect!
-  Some at = generics.iter!.position (g -> g == name) else return Ty.applied (&respelled name generics args) mapped
-  | mapped.is_empty! =
-    return args[at].clone!
-
-  | &args[at] is Ty.Con { name = head, args = rest, .. } =
-    mut all = rest.clone!
-    all.extend mapped
-    return Ty.applied head all
-
-  | &args[at] is Ty.Hole v =
-    return Ty.apply (*v) mapped
-  Ty.applied name mapped
+  | t is Ty.Con { name, args = inner, .. } =
+    mapped : Vec Ty = (inner.iter!.map (a -> instantiated a generics args)).collect!
+    | generics.iter!.position (g -> g == name) is Some at =
+      | mapped.is_empty! = args[at].clone!
+      | _                =
+        | &args[at] is Ty.Con { name = head, args = rest, .. } =
+          mut all = rest.clone!
+          all.extend mapped
+          Ty.applied head all
+        | _                                                    =
+          | &args[at] is Ty.Hole v = Ty.apply (*v) mapped
+          | _                      = Ty.applied name mapped
+    | _                                                   = Ty.applied (&respelled name generics args) mapped
+  | _                                      = t.clone!
 
 respelled : &str -> &[String] -> &[Ty] -> String
 respelled name generics args =
   out      = String.new!
   mut word = String.new!
   quoted   = false
-  mut it = name.chars!
+  it = name.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c.is_alphanumeric! or c == '_' =
       word.push c
       ()
@@ -328,9 +316,8 @@ respelled name generics args =
 
 respelled_word : &str -> bool -> &[String] -> &[Ty] -> String
 respelled_word word quoted generics args =
-  | not quoted and generics.iter!.position (g -> g == word) is Some at and args[at].holes!.is_empty! =
-    return args[at].to_string!
-  word.to_string!
+  | not quoted and generics.iter!.position (g -> g == word) is Some at and args[at].holes!.is_empty! = args[at].to_string!
+  | _                                                                                                = word.to_string!
 
 expand_within : &Ty -> &Declarations -> Vec String -> Ty
 expand_within t known seen =
@@ -338,14 +325,13 @@ expand_within t known seen =
     | args.is_empty! and not seen.contains name and known.alias name is Some defined =
       mut deeper = seen.clone!
       deeper.push name.clone!
-      return expand_within defined known deeper
-
-    | not seen.contains name and known.synonym name args.len! is Some defined =
+      expand_within defined known deeper
+    | not seen.contains name and known.synonym name args.len! is Some defined        =
       mut deeper = seen.clone!
       deeper.push name.clone!
       body = instantiated (&defined.ty) defined.params.as_slice! $ args.as_slice!
-      return expand_within body known deeper
-    Ty.applied name (args.iter!.map (a -> expand_within a known $ seen.clone!)).collect!
+      expand_within body known deeper
+    | _                                                                              = Ty.applied name (args.iter!.map (a -> expand_within a known $ seen.clone!)).collect!
   | _                              = t.clone!
 ```
 
@@ -363,13 +349,13 @@ collect_with program imported =
   found.dependencies.extend (imported.dependencies.iter!.cloned!)
   found.implements.extend (imported.implements.iter!.cloned!)
   found.fallible.extend (imported.fallible.iter!.cloned!)
-  mut it = imported.members.iter!
+  it = imported.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | not found.knows (&m.owner) and (found.member (&m.owner) (&m.name)).is_none! = found.foreign.push m.clone!
-  mut it = imported.foreign.iter!
+  it = imported.foreign.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | not found.knows (&m.owner) and (found.member (&m.owner) (&m.name)).is_none! = found.foreign.push m.clone!
   found
 ```
@@ -385,23 +371,23 @@ signatures and members, with `imported_probe` as a dependency's declarations.
 pub collect : &Program -> Declarations
 collect program =
   found = Declarations.empty!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class c and crate.kind.is_higher_kinded c = found.kinded.push c.name.text.clone!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d         =
       found.types.push d.name.text.clone!
       | not d.generics.is_empty! = found.generics.push (d.name.text.clone!, d.generics.clone!)
-      mut it1 = d.constructors.iter!
+      it1 = d.constructors.iter!
       loop
-        Some constructor = it1.next () else break
+        Some constructor = it1.next! else break
         | &constructor.fields is ConstructorFields.Record fields =
-          mut it2 = fields.iter!
+          it2 = fields.iter!
           loop
-            Some field = it2.next () else break
+            Some field = it2.next! else break
             found.members.push (Member
               owner: d.name.text.clone!
               name: field.name.text.clone!
@@ -409,9 +395,9 @@ collect program =
               kind: MemberKind.Field)
           ()
         | &constructor.fields is ConstructorFields.Tuple every   =
-          mut it2 = every.iter!.enumerate!
+          it2 = every.iter!.enumerate!
           loop
-            Some pair = it2.next () else break
+            Some pair = it2.next! else break
             found.members.push (Member
               owner: d.name.text.clone!
               name: (format "{pair.0}").to_string!
@@ -427,9 +413,9 @@ collect program =
     | item is Item.Instance block =
       owner  = block.target.head.text.clone!
       kinded = block.r#class.as_ref!.is_some_and (named -> found.is_higher_kinded (&named.head.text))
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | not kinded and member is ClassMember.Method f and f.sig.ret.as_ref! is Some written = found.members.push (Member
           owner: owner.clone!
           name: f.name.text.clone!

@@ -18,14 +18,17 @@ emit_unit_decl out decl indent =
   | decl.definition.is_none! =
     pad out indent
     out.push_str (&(wrapper $ &decl.dimension))
-    return ()
-  name      = decl.rust_name!
-  canonical = decl.dimension.rust_name!
-  | decl.dimension.is_dimensionless! or name == canonical =
-    return ()
-  pad out indent
-  vis = decl.visibility.rust_text!
-  out.push_str (&format "#[allow(dead_code)]\n{vis}type {name}<T> = {canonical}<T>;\n")
+    ()
+  | _                        =
+    name      = decl.rust_name!
+    canonical = decl.dimension.rust_name!
+    | decl.dimension.is_dimensionless! or name == canonical = ()
+    | _                                                     =
+      pad out indent
+      vis = decl.visibility.rust_text!
+      out.push_str (&format "#[allow(dead_code)]\n{vis}type {name}<T> = {canonical}<T>;\n")
+      ()
+    ()
 ```
 
 `emit_units` writes, after the items, a wrapper for every dimension the program uses and
@@ -35,26 +38,27 @@ dividing across dimensions into the dimension of the result.
 ```voltaic
 pub(crate) emit_units : &mut Sink<'_> -> &[Dimension] -> ()
 emit_units out units =
-  | units.is_empty! =
-    return ()
-  out.unmark!
-  mut it = units.iter!
-  loop
-    Some unit = it.next () else break
-    | not at_its_declaration unit =
-      out.push '\n'
-      out.push_str (&wrapper unit)
-  mut it = units.iter!
-  loop
-    Some unit = it.next () else break
-    out.push_str (&same_unit unit)
-  mut it = units.iter!
-  loop
-    Some left = it.next () else break
-    mut it1 = units.iter!
+  | units.is_empty! = ()
+  | _               =
+    out.unmark!
+    it = units.iter!
     loop
-      Some right = it1.next () else break
-      out.push_str (&across left right units)
+      Some unit = it.next! else break
+      | not at_its_declaration unit =
+        out.push '\n'
+        out.push_str (&wrapper unit)
+    it = units.iter!
+    loop
+      Some unit = it.next! else break
+      out.push_str (&same_unit unit)
+    it = units.iter!
+    loop
+      Some left = it.next! else break
+      it1 = units.iter!
+      loop
+        Some right = it1.next! else break
+        out.push_str (&across left right units)
+    ()
 
 at_its_declaration : &Dimension -> bool
 at_its_declaration unit =

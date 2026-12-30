@@ -54,9 +54,10 @@ from_shape p name fields =
     | fields is ConstructorFields.Tuple types = types.len!
     | fields is ConstructorFields.Record fs   = fs.len! + 2
     | _                                       = 0
-  | count == 1 =
-    return ()
-  p.r#errors.push $ ParseError.with_help Code.FromShape (format "`from` converts one field into the error type, and `{name.text}` does not have exactly one") "a conversion variant names the one type it converts from: `| Parse from std.num.ParseIntError \"not a number: {{0}}\"`, whose `From` impl the emitter writes" name.span
+  | count == 1 = ()
+  | _          =
+    p.r#errors.push $ ParseError.with_help Code.FromShape (format "`from` converts one field into the error type, and `{name.text}` does not have exactly one") "a conversion variant names the one type it converts from: `| Parse from std.num.ParseIntError \"not a number: {{0}}\"`, whose `From` impl the emitter writes" name.span
+    ()
 ```
 
 `trailing_message` reads the string after a constructor. `at_record_block` recognises a
@@ -78,20 +79,18 @@ lowercase_name _ = false
 
 header_params : &ConstructorFields -> Option (Vec Ident)
 header_params (ConstructorFields.Tuple ts) =
-  | not ts.is_empty! and ts.iter!.all (t -> t.text.chars!.all (c -> c.is_lowercase! or c == '_')) =
-    return Some $ (ts.iter!.map (t -> Ident text: t.text.clone! span: t.span)).collect!
-  None
+  | not ts.is_empty! and ts.iter!.all (t -> t.text.chars!.all (c -> c.is_lowercase! or c == '_')) = Some $ (ts.iter!.map (t -> Ident text: t.text.clone! span: t.span)).collect!
+  | _                                                                                             = None
 header_params _ = None
 
 pub(crate) at_record_block : &Parser -> bool
 at_record_block p =
   opens = p.check (&TokenKind.Newline) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Indent)
-  | not opens =
-    return false
-  marked = (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub)
-  | marked =
-    return true
-  (p.peek_at 2).is_some_and (t -> lowercase_name $ &t.kind) and (p.peek_at 3).is_some_and (t -> starts_a_field_type $ &t.kind)
+  | not opens = false
+  | _         =
+    marked = (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub)
+    | marked = true
+    | _      = (p.peek_at 2).is_some_and (t -> lowercase_name $ &t.kind) and (p.peek_at 3).is_some_and (t -> starts_a_field_type $ &t.kind)
 
 pub(crate) constructor_fields : &mut Parser -> Result (ConstructorFields, Vec Visibility) ParseError
 constructor_fields p =
@@ -111,7 +110,7 @@ constructor_fields p =
         ()
       | _                                                               = fields.push (field_decl p)
     (p.expect (&TokenKind.Dedent) "expected the record to end")?
-    return Ok (ConstructorFields.Record fields, Vec.new!)
+    Ok (ConstructorFields.Record fields, Vec.new!)
   | p.check (&TokenKind.LBrace) =
     p.advance!
     mut fields = Vec.new!
@@ -126,24 +125,24 @@ constructor_fields p =
       p.advance!
     p.skip_layout!
     (p.expect (&TokenKind.RBrace) "expected `}}` to close the record")?
-    return Ok (ConstructorFields.Record fields, Vec.new!)
-  mut types        = Vec.new!
-  mut visibilities = Vec.new!
-  loop
-    | not (starts_a_field_type $ &p.peek!.kind) =
-      break
-    marked = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub)
-    | marked =
-      p.advance!
-      visibilities.push (visibility p)
-      types.push (field_arrow $ capture_type p "expected a field type" TypeStop.Greedy)
-      p.expect (&TokenKind.RParen) "expected `)` to close the field"
-    | _      =
-      visibilities.push Visibility.Private
-      types.push (field_arrow $ capture_type p "expected a field type" TypeStop.Atom)
-  | types.is_empty! =
-    return Ok (ConstructorFields.Unit, visibilities)
-  Ok (ConstructorFields.Tuple types, visibilities)
+    Ok (ConstructorFields.Record fields, Vec.new!)
+  | _                           =
+    mut types        = Vec.new!
+    mut visibilities = Vec.new!
+    loop
+      | not (starts_a_field_type $ &p.peek!.kind) =
+        break
+      marked = p.check (&TokenKind.LParen) and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub)
+      | marked =
+        p.advance!
+        visibilities.push (visibility p)
+        types.push (field_arrow $ capture_type p "expected a field type" TypeStop.Greedy)
+        p.expect (&TokenKind.RParen) "expected `)` to close the field"
+      | _      =
+        visibilities.push Visibility.Private
+        types.push (field_arrow $ capture_type p "expected a field type" TypeStop.Atom)
+    | types.is_empty! = Ok (ConstructorFields.Unit, visibilities)
+    | _               = Ok (ConstructorFields.Tuple types, visibilities)
 ```
 
 `data_decl` reads the whole declaration: the head with type parameters and bounds, a
@@ -265,9 +264,9 @@ data_decl p leading start visibility =
         ()
       | _                                                                                =
         break
-  mut it = (0..depth).into_iter ()
+  it = (0..depth).into_iter!
   loop
-    Some _closer = it.next () else break
+    Some _closer = it.next! else break
     p.skip_separators!
     p.expect (&TokenKind.Dedent) "expected the declaration to end"
   ranged = range.is_some! and not constructors.is_empty!
@@ -306,17 +305,19 @@ one_field _ = false
 
 refuse_braced_data : &mut Parser -> ()
 refuse_braced_data p =
-  | p.legacy_data =
-    return ()
-  at = p.peek_span!
-  p.r#errors.push $ ParseError.with_help Code.RetiredSpelling "a `data` declaration with braces and commas is no longer a spelling" "write one field per line under `data P`, as `name type`; `voltaic migrate` respells it" at
+  | p.legacy_data = ()
+  | _             =
+    at = p.peek_span!
+    p.r#errors.push $ ParseError.with_help Code.RetiredSpelling "a `data` declaration with braces and commas is no longer a spelling" "write one field per line under `data P`, as `name type`; `voltaic migrate` respells it" at
+    ()
 
 refuse_deriving : &mut Parser -> ()
 refuse_deriving p =
-  | p.legacy_data =
-    return ()
-  at = p.peek_span!
-  p.r#errors.push $ ParseError.with_help Code.RetiredSpelling "`deriving` is no longer a data declaration clause" "write `@derive Debug Clone` on the line above the declaration for `deriving (Debug, Clone)`; `voltaic migrate` respells it" at
+  | p.legacy_data = ()
+  | _             =
+    at = p.peek_span!
+    p.r#errors.push $ ParseError.with_help Code.RetiredSpelling "`deriving` is no longer a data declaration clause" "write `@derive Debug Clone` on the line above the declaration for `deriving (Debug, Clone)`; `voltaic migrate` respells it" at
+    ()
 ```
 
 `deriving` reads a derive list.
@@ -324,31 +325,31 @@ refuse_deriving p =
 ```voltaic
 pub(crate) r#deriving : &mut Parser -> Result (Vec Ident) ParseError
 r#deriving p =
-  | not p.check (&TokenKind.Kw Keyword.Deriving) =
-    return Ok $ Vec.new!
-  p.advance!
-  (p.expect (&TokenKind.LParen) "expected `(` after `deriving`")?
-  mut traits = Vec.new!
-  loop
-    p.skip_layout!
-    | p.check (&TokenKind.RParen) =
-      break
-    mut name = p.ident "expected a trait name"
+  | not p.check (&TokenKind.Kw Keyword.Deriving) = Ok $ Vec.new!
+  | _                                            =
+    p.advance!
+    (p.expect (&TokenKind.LParen) "expected `(` after `deriving`")?
+    mut traits = Vec.new!
     loop
-      | not p.check (&TokenKind.ColonColon) =
+      p.skip_layout!
+      | p.check (&TokenKind.RParen) =
+        break
+      mut name = p.ident "expected a trait name"
+      loop
+        | not p.check (&TokenKind.ColonColon) =
+          break
+        p.advance!
+        segment = p.ident "expected a name after `::`"
+        name.text.push_str "::"
+        name.text.push_str (&segment.text)
+        name.span.1 = segment.span.1
+      traits.push name
+      p.skip_layout!
+      | not p.check (&TokenKind.Comma) =
         break
       p.advance!
-      segment = p.ident "expected a name after `::`"
-      name.text.push_str "::"
-      name.text.push_str (&segment.text)
-      name.span.1 = segment.span.1
-    traits.push name
-    p.skip_layout!
-    | not p.check (&TokenKind.Comma) =
-      break
-    p.advance!
-  (p.expect (&TokenKind.RParen) "expected `)` to close the `deriving` list")?
-  Ok traits
+    (p.expect (&TokenKind.RParen) "expected `)` to close the `deriving` list")?
+    Ok traits
 ```
 
 `error_variant` reads one case of an `errors` block with its fields and message, and
@@ -376,19 +377,20 @@ error_variant p =
           break
         payload.push (capture_type p "expected a payload type" TypeStop.Atom)
       (named, payload, false)
-  message =
-    | &p.peek!.kind is TokenKind.Str { raw, .. } = raw.clone!
-    | _                                          =
-      return Err $ ParseError.expected "expected the variant's `Display` message, as a string literal" p.peek_span!
-  p.advance!
-  (p.newline_with_trailing "expected a line break after the variant")?
-  Ok (ErrorVariant
-    name: read.0
-    fields: read.1
-    from: read.2
-    message: message
-    leading: Vec.new!
-    span: (start, p.prev_span!.1))
+  'done
+    message =
+      | &p.peek!.kind is TokenKind.Str { raw, .. } = raw.clone!
+      | _                                          =
+        break 'done Err $ ParseError.expected "expected the variant's `Display` message, as a string literal" p.peek_span!
+    p.advance!
+    (p.newline_with_trailing "expected a line break after the variant")?
+    Ok (ErrorVariant
+      name: read.0
+      fields: read.1
+      from: read.2
+      message: message
+      leading: Vec.new!
+      span: (start, p.prev_span!.1))
 
 pub(crate) errors_decl : &mut Parser -> Vec Trivia -> usize -> Visibility -> Result ErrorsDecl ParseError
 errors_decl p leading start visibility =
@@ -403,9 +405,8 @@ errors_decl p leading start visibility =
       break
     variants.push (error_variant p)
   (p.expect (&TokenKind.Dedent) "expected the error variants to end")?
-  | variants.is_empty! =
-    return Err $ ParseError.r#with Code.EmptyBody "an `errors` declaration must have at least one variant" (start, p.prev_span!.1)
-  Ok (ErrorsDecl
+  | variants.is_empty! = Err $ ParseError.r#with Code.EmptyBody "an `errors` declaration must have at least one variant" (start, p.prev_span!.1)
+  | _                  = Ok (ErrorsDecl
     name: name
     variants: variants
     visibility: visibility
@@ -422,9 +423,10 @@ field_decl p =
   | p.check (&TokenKind.Colon) =
     p.advance!
     ty = field_arrow $ capture_type p "expected a field type" TypeStop.Greedy
-    return Ok (FieldDecl name: name ty: ty visibility: marker leading: leading span: (start, p.prev_span!.1))
-  ty = field_arrow $ capture_type p "expected a field type" TypeStop.Atom
-  Ok (FieldDecl name: name ty: ty visibility: marker leading: leading span: (start, p.prev_span!.1))
+    Ok (FieldDecl name: name ty: ty visibility: marker leading: leading span: (start, p.prev_span!.1))
+  | _                          =
+    ty = field_arrow $ capture_type p "expected a field type" TypeStop.Atom
+    Ok (FieldDecl name: name ty: ty visibility: marker leading: leading span: (start, p.prev_span!.1))
 ```
 
 `generalise` turns the lowercase type variables in a signature into generics, carrying the
@@ -438,40 +440,42 @@ being `F: Fn(&'a str) -> &'a str` ([#523](<../../../docs/141 - Names, Records an
 ```voltaic
 pub(crate) generalise : &mut Signature -> &[Constraint] -> &[String] -> ()
 generalise sig constraints reserved =
-  | sig.r#given.is_some! =
-    return ()
-  texts : Vec (&str) = (sig.params.iter!.filter_map (param -> param.ty.as_ref!.map (t -> t.text.as_str!))).collect!
-  | &sig.ret is Some ret = texts.push ret.text.as_str!
-  found : Vec String = ((type_vars $ texts).into_iter!.filter (v -> not reserved.contains v)).collect!
-  sig.bounds = ((constraints.iter!.filter (c -> not reserved.contains (&c.var.text) and c.trait_name.text != "const")).map (c -> (rust_generic $ &c.var.text, c.trait_name.text.clone!))).collect!
-  lengths : Vec String = ((constraints.iter!.filter (c -> c.trait_name.text == "const")).map (c -> format "const {c.var.text}: usize")).collect!
-  | &mut sig.predicates is Some text =
-    *text = predicate_text text $ found
+  | sig.r#given.is_some! = ()
+  | _                    =
+    texts : Vec (&str) = (sig.params.iter!.filter_map (param -> param.ty.as_ref!.map (t -> t.text.as_str!))).collect!
+    | &sig.ret is Some ret = texts.push ret.text.as_str!
+    found : Vec String = ((type_vars $ texts).into_iter!.filter (v -> not reserved.contains v)).collect!
+    sig.bounds = ((constraints.iter!.filter (c -> not reserved.contains (&c.var.text) and c.trait_name.text != "const")).map (c -> (rust_generic $ &c.var.text, c.trait_name.text.clone!))).collect!
+    lengths : Vec String = ((constraints.iter!.filter (c -> c.trait_name.text == "const")).map (c -> format "const {c.var.text}: usize")).collect!
+    | &mut sig.predicates is Some text =
+      *text = predicate_text text $ found
 
-  | found.is_empty! and lengths.is_empty! =
-    return ()
-  sig.generics = (found.iter!.map (v -> rust_generic v)).collect!
-  sig.generics.extend lengths
-  mut it = (&found).into_iter ()
-  loop
-    Some var = it.next () else break
-    | var.starts_with '\'' = ()
-    | _                    =
-      subject = rust_generic var
-      mut it1 = (&mut sig.params).into_iter ()
+    | found.is_empty! and lengths.is_empty! = ()
+    | _                                     =
+      sig.generics = (found.iter!.map (v -> rust_generic v)).collect!
+      sig.generics.extend lengths
+      it = (&found).into_iter!
       loop
-        Some param = it1.next () else break
-        | &mut param.ty is Some ty =
-          ty.text = rewritten (&ty.text) var (&subject)
-      | &mut sig.ret is Some ret =
-        ret.text = rewritten (&ret.text) var (&subject)
+        Some var = it.next! else break
+        | var.starts_with '\'' = ()
+        | _                    =
+          subject = rust_generic var
+          it1 = (&mut sig.params).into_iter!
+          loop
+            Some param = it1.next! else break
+            | &mut param.ty is Some ty =
+              ty.text = rewritten (&ty.text) var (&subject)
+          | &mut sig.ret is Some ret =
+            ret.text = rewritten (&ret.text) var (&subject)
+      ()
+    ()
 
 predicate_text : &str -> &[String] -> String
 predicate_text text vars =
   out = text.to_string!
-  mut it = vars.iter!
+  it = vars.iter!
   loop
-    Some var = it.next () else break
+    Some var = it.next! else break
     | not var.starts_with '\'' =
       out = rewritten (&out) var $ &rust_generic var
   pieces : Vec String = ((split_top_level $ &out).iter!.map (piece -> arrow_bound piece)).collect!
@@ -483,9 +487,9 @@ split_top_level text =
   piece            = String.new!
   depth : i32      = 0
   prev             = ' '
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == ',' and depth == 0 =
       out.push (piece.trim!.to_string!)
       piece = String.new!
@@ -507,82 +511,85 @@ arrow_bound piece =
   chars : Vec char = piece.chars!.collect!
   depth : i32 = 0
   i = 0
-  loop
-    | not (i < chars.len!) =
-      break
-    c = chars[i]
-    | c == '<'                                                                                             =
-      depth += 1
-    | c == '>' and not (i > 0 and chars[i - 1] == '-')                                                     =
-      depth -= 1
-    | c == ':' and depth == 0 and chars.get (i + 1) != Some (&':') and not (i > 0 and chars[i - 1] == ':') =
-      head : String = chars[0..i + 1].iter!.collect!
-      rest : String = chars[i + 1..chars.len!].iter!.collect!
-      bound         = crate.signature.lowered_arrows $ rest.trim!
-      | crate.signature.arrow_parts (&bound) is Some parts =
-        return format "{head} {(crate.signature.rust_arrow "Fn" (&parts))}"
-      return format "{head} {bound}"
-    | _                                                                                                    = ()
-    i += 1
-  piece.to_string!
+  'done
+    loop
+      | not (i < chars.len!) =
+        break
+      c = chars[i]
+      | c == '<'                                                                                             =
+        depth += 1
+      | c == '>' and not (i > 0 and chars[i - 1] == '-')                                                     =
+        depth -= 1
+      | c == ':' and depth == 0 and chars.get (i + 1) != Some (&':') and not (i > 0 and chars[i - 1] == ':') =
+        head : String = chars[0..i + 1].iter!.collect!
+        rest : String = chars[i + 1..chars.len!].iter!.collect!
+        bound         = crate.signature.lowered_arrows $ rest.trim!
+        | crate.signature.arrow_parts (&bound) is Some parts =
+          break 'done ~format "{head} {(crate.signature.rust_arrow "Fn" (&parts))}"
+        break 'done ~format "{head} {bound}"
+      | _                                                                                                    = ()
+      i += 1
+    piece.to_string!
 
 pub(crate) generalise_data : &mut DataDecl -> ()
 generalise_data d =
   texts : Vec String = Vec.new!
-  mut it = (&d.constructors).into_iter ()
+  it = (&d.constructors).into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.fields is ConstructorFields.Unit      = ()
     | &c.fields is ConstructorFields.Tuple ts  = texts.extend (ts.iter!.map (t -> t.text.clone!))
     | &c.fields is ConstructorFields.Record fs = texts.extend (fs.iter!.map (f -> f.ty.text.clone!))
   refs : Vec (&str)  = (texts.iter!.map String.as_str).collect!
   found : Vec String = (d.params.iter!.map (v -> v.text.clone!)).collect!
-  mut vars = (type_vars $ refs).into_iter ()
+  vars = (type_vars $ refs).into_iter!
   loop
-    Some v = vars.next () else break
+    Some v = vars.next! else break
     | not found.contains (&v) = found.push v
-  | found.is_empty! =
-    return ()
-  d.generics = (found.iter!.map (v -> rust_generic v)).collect!
-  mut it = (&mut d.constructors).into_iter ()
-  loop
-    Some c = it.next () else break
-    types : Vec (&mut String) =
-      | &mut c.fields is ConstructorFields.Unit      = Vec.new!
-      | &mut c.fields is ConstructorFields.Tuple ts  = (ts.iter_mut!.map (t -> &mut t.text)).collect!
-      | &mut c.fields is ConstructorFields.Record fs = (fs.iter_mut!.map (f -> &mut f.ty.text)).collect!
-    mut it1 = types.into_iter ()
+  | found.is_empty! = ()
+  | _               =
+    d.generics = (found.iter!.map (v -> rust_generic v)).collect!
+    cs = (&mut d.constructors).into_iter!
     loop
-      Some text = it1.next () else break
-      mut it2 = (&found).into_iter ()
+      Some c = cs.next! else break
+      types : Vec (&mut String) =
+        | &mut c.fields is ConstructorFields.Unit      = Vec.new!
+        | &mut c.fields is ConstructorFields.Tuple ts  = (ts.iter_mut!.map (t -> &mut t.text)).collect!
+        | &mut c.fields is ConstructorFields.Record fs = (fs.iter_mut!.map (f -> &mut f.ty.text)).collect!
+      it1 = types.into_iter!
       loop
-        Some v = it2.next () else break
-        *text = rewritten text v (&rust_generic v)
+        Some text = it1.next! else break
+        it2 = (&found).into_iter!
+        loop
+          Some v = it2.next! else break
+          *text = rewritten text v (&rust_generic v)
+    ()
 
 pub(crate) newtype_shape : &DataDecl -> Result () ParseError
 newtype_shape decl =
-  | not decl.is_newtype =
-    return Ok ()
-  count = decl.constructors.len!
-  | count > 1 =
-    message = format "a `newtype` has exactly one constructor, and this declaration has {count} — write `data` for a choice between constructors"
-    return Err $ ParseError.r#with Code.NewtypeShape message decl.constructors[1].span
-  shape : (Span, Vec Span) =
-    | decl.constructors.first! is None      = (decl.name.span, Vec.new!)
-    | decl.constructors.first! is Some only =
-      spans =
-        | &only.fields is ConstructorFields.Unit               = Vec.new!
-        | &only.fields is ConstructorFields.Tuple types        = (types.iter!.map (t -> t.span)).collect!
-        | &only.fields is ConstructorFields.Record field_decls = (field_decls.iter!.map (f -> f.span)).collect!
-      (only.span, spans)
-  blame  = shape.0
-  fields = shape.1
-  n      = fields.len!
-  | n is 1 = Ok ()
-  | n is 0 = Err $ ParseError.r#with Code.NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
-  | _      =
-    message = format "a `newtype` wraps exactly one field, and this declaration wraps {n} — write `data` for a constructor with more than one field"
-    Err $ ParseError.r#with Code.NewtypeShape message fields[1]
+  | not decl.is_newtype = Ok ()
+  | _                   =
+    count = decl.constructors.len!
+    | count > 1 =
+      message = format "a `newtype` has exactly one constructor, and this declaration has {count} — write `data` for a choice between constructors"
+      Err $ ParseError.r#with Code.NewtypeShape message decl.constructors[1].span
+    | _         =
+      shape : (Span, Vec Span) =
+        | decl.constructors.first! is None      = (decl.name.span, Vec.new!)
+        | decl.constructors.first! is Some only =
+          spans =
+            | &only.fields is ConstructorFields.Unit               = Vec.new!
+            | &only.fields is ConstructorFields.Tuple types        = (types.iter!.map (t -> t.span)).collect!
+            | &only.fields is ConstructorFields.Record field_decls = (field_decls.iter!.map (f -> f.span)).collect!
+          (only.span, spans)
+      blame  = shape.0
+      fields = shape.1
+      n      = fields.len!
+      | n is 1 = Ok ()
+      | n is 0 = Err $ ParseError.r#with Code.NewtypeShape "a `newtype` wraps exactly one field, and this declaration wraps none — write `data` for a type with no payload" blame
+      | _      =
+        message = format "a `newtype` wraps exactly one field, and this declaration wraps {n} — write `data` for a constructor with more than one field"
+        Err $ ParseError.r#with Code.NewtypeShape message fields[1]
 ```
 
 `retired_template` refuses the deleted `deriving template`. The rest are small readers shared with the member rewrite: visibility widths and
@@ -611,49 +618,50 @@ retired_template p =
 
 pub(crate) vis_width : &Parser -> usize
 vis_width p =
-  | not p.check (&TokenKind.Kw Keyword.Pub)                         =
-    return 0
-  | not (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.LParen) =
-    return 1
-  i : usize = 2
-  loop
-    Some t = p.peek_at i else return 1
-    i += 1
-    | t.kind == TokenKind.RParen =
-      return i
+  | not p.check (&TokenKind.Kw Keyword.Pub)                         = 0
+  | not (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.LParen) = 1
+  | _                                                               =
+    i : usize = 2
+    'done
+      loop
+        Some t = p.peek_at i else break 'done 1
+        i += 1
+        | t.kind == TokenKind.RParen =
+          break 'done i
 
 pub(crate) split_visibility : &mut Vec Token -> Option (Visibility, usize)
 split_visibility toks =
-  | not toks.first!.is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub) =
-    return None
-  start         = toks[0].span.0
-  width : usize = 1
-  | (toks.get 1).is_some_and (t -> t.kind == TokenKind.LParen) =
-    i : usize = 2
-    loop
-      Some t = toks.get i else break
-      i += 1
-      | t.kind == TokenKind.RParen =
-        width = i
-        break
-  head : Vec Token = (toks.drain (0..width)).collect!
-  head.push $ synthetic TokenKind.Eof (start, start) false
-  sub   = Parser.new $ &head
-  found = (visibility $ &mut sub).unwrap_or Visibility.Public
-  Some (found, start)
+  | not toks.first!.is_some_and (t -> t.kind == TokenKind.Kw Keyword.Pub) = None
+  | _                                                                     =
+    start         = toks[0].span.0
+    width : usize = 1
+    | (toks.get 1).is_some_and (t -> t.kind == TokenKind.LParen) =
+      i : usize = 2
+      loop
+        Some t = toks.get i else break
+        i += 1
+        | t.kind == TokenKind.RParen =
+          width = i
+          break
+    head : Vec Token = (toks.drain (0..width)).collect!
+    head.push $ synthetic TokenKind.Eof (start, start) false
+    sub   = Parser.new $ &head
+    found = (visibility $ &mut sub).unwrap_or Visibility.Public
+    Some (found, start)
 
 pub(crate) member_line : &Parser -> bool
 member_line p =
   start     = vis_width p
   i : usize = start
-  loop
-    Some t = p.peek_at i else return false
-    | t.kind == TokenKind.Newline or t.kind == TokenKind.Eof or t.kind == TokenKind.Dedent or t.kind == TokenKind.Indent =
-      return false
+  'done
+    loop
+      Some t = p.peek_at i else break 'done false
+      | t.kind == TokenKind.Newline or t.kind == TokenKind.Eof or t.kind == TokenKind.Dedent or t.kind == TokenKind.Indent =
+        break 'done false
 
-    | t.kind == TokenKind.Eq =
-      return (p.peek_at start).is_some_and (t -> lowercase_name $ &t.kind)
-    i += 1
+      | t.kind == TokenKind.Eq =
+        break 'done ~(p.peek_at start).is_some_and (t -> lowercase_name $ &t.kind)
+      i += 1
 
 pub(crate) upper_name : &TokenKind -> bool
 upper_name (TokenKind.Ident text) = text.chars!.next!.is_some_and char.is_uppercase

@@ -83,9 +83,9 @@ render_map map =
 escape_path : &str -> String
 escape_path path =
   out = String.with_capacity $ path.len!
-  mut it = path.chars!
+  it = path.chars!
   loop
-    Some ch = it.next () else break
+    Some ch = it.next! else break
     | ch is '\\'  = out.push_str "\\\\"
     | ch is '\n'  = out.push_str "\\n"
     | ch is '\r'  = out.push_str "\\r"
@@ -93,7 +93,7 @@ escape_path path =
   out
 
 unescape_path : &str -> Option String
-unescape_path written =
+unescape_path written = 'done
   mut out   = String.with_capacity $ written.len!
   mut chars = written.chars!
   loop
@@ -106,7 +106,7 @@ unescape_path written =
       | chars.next! is Some 'n'  = out.push '\n'
       | chars.next! is Some 'r'  = out.push '\r'
       | _                        =
-        return None
+        break 'done None
   Some out
 ```
 
@@ -120,48 +120,49 @@ parse_map text =
   mut lines = text.lines!
   header    = lines.next!.ok_or "the map is empty"
   mut parts = header.split ' '
-  | parts.next! != Some "voltaic-map" =
-    return Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string!
-  raw = parts.next!.ok_or "the map header has no version"
-  parsed_version : Result u32 _ = ~raw.parse!
-  version = parsed_version.map_err (_ -> "the map header's version is not a number".to_string!)
-  | version != 1 and version != VERSION =
-    return Err $ format "this map is version {version}; this Voltaic reads versions 1 to {VERSION}"
-  collected : Vec (&str) = parts.collect!
-  written = collected.join " "
-  | written.is_empty! =
-    return Err $ "the map header names no source file".to_string!
-  source_path =
-    | version == 1 = written
-    | _            = (unescape_path $ &written).ok_or "the map header's source file has a malformed escape"
-  origins : Vec (Option Origin) = Vec.new!
-  mut it = lines.into_iter ()
-  loop
-    Some line = it.next () else break
-    | line.is_empty! = ()
-    | _              =
-      fields : Vec (&str) = (line.split ' ').collect!
-      expected            = origins.len! + 1
-      gen_line : usize    = (fields.first!.and_then (f -> f.parse!.ok!)).ok_or (format "record {expected} does not begin with a line number")
-      | gen_line != expected =
-        return Err $ format "record {expected} claims to be line {gen_line}; the records must be in order with no gaps"
+  | parts.next! != Some "voltaic-map" = Err $ "not a Voltaic source map: the header does not begin `voltaic-map`".to_string!
+  | _                                 =
+    raw = parts.next!.ok_or "the map header has no version"
+    parsed_version : Result u32 _ = ~raw.parse!
+    version = parsed_version.map_err (_ -> "the map header's version is not a number".to_string!)
+    | version != 1 and version != VERSION = Err $ format "this map is version {version}; this Voltaic reads versions 1 to {VERSION}"
+    | _                                   =
+      collected : Vec (&str) = parts.collect!
+      written = collected.join " "
+      | written.is_empty! = Err $ "the map header names no source file".to_string!
+      | _                 =
+        source_path =
+          | version == 1 = written
+          | _            = (unescape_path $ &written).ok_or "the map header's source file has a malformed escape"
+        origins : Vec (Option Origin) = Vec.new!
+        'records
+          it = lines.into_iter!
+          loop
+            Some line = it.next! else break
+            | line.is_empty! = ()
+            | _              =
+              fields : Vec (&str) = (line.split ' ').collect!
+              expected            = origins.len! + 1
+              gen_line : usize    = (fields.first!.and_then (f -> f.parse!.ok!)).ok_or (format "record {expected} does not begin with a line number")
+              | gen_line != expected =
+                break 'records Err $ format "record {expected} claims to be line {gen_line}; the records must be in order with no gaps"
 
-      | fields.as_slice! is [_, "-"]                        = origins.push None
-      | fields.as_slice! is [_, src_line, src_col, gen_col] =
-        parsed_src_line : Result usize _ = ~src_line.parse!
-        parsed_src_col : Result usize _  = ~src_col.parse!
-        parsed_gen_col : Result usize _  = ~gen_col.parse!
-        origin = Origin
-          span: (0, 0)
-          src_line: parsed_src_line.map_err (_ -> format "record {expected}'s source line is not a number")
-          src_col: parsed_src_col.map_err (_ -> format "record {expected}'s source column is not a number")
-          gen_col: parsed_gen_col.map_err (_ -> format "record {expected}'s generated column is not a number")
-        | origin.src_line == 0 or origin.src_col == 0 or origin.gen_col == 0 =
-          return Err $ format "record {expected} has a zero line or column; both are 1-based"
-        origins.push (Some origin)
-      | _                                                   =
-        return Err $ format "record {expected} has {(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
-  Ok $ SourceMap.new source_path origins
+              | fields.as_slice! is [_, "-"]                        = origins.push None
+              | fields.as_slice! is [_, src_line, src_col, gen_col] =
+                parsed_src_line : Result usize _ = ~src_line.parse!
+                parsed_src_col : Result usize _  = ~src_col.parse!
+                parsed_gen_col : Result usize _  = ~gen_col.parse!
+                origin = Origin
+                  span: (0, 0)
+                  src_line: parsed_src_line.map_err (_ -> format "record {expected}'s source line is not a number")
+                  src_col: parsed_src_col.map_err (_ -> format "record {expected}'s source column is not a number")
+                  gen_col: parsed_gen_col.map_err (_ -> format "record {expected}'s generated column is not a number")
+                | origin.src_line == 0 or origin.src_col == 0 or origin.gen_col == 0 =
+                  break 'records Err $ format "record {expected} has a zero line or column; both are 1-based"
+                origins.push (Some origin)
+              | _                                                   =
+                break 'records Err $ format "record {expected} has {(.len fields)} fields; expected 2 (`n -`) or 4 (`n src_line src_col gen_col`)"
+          Ok $ SourceMap.new source_path origins
 ```
 
 The samples below are the maps the tests round trip.

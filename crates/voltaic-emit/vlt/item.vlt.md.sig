@@ -13,7 +13,7 @@ generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shar
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
 is_shareable : &Expr -> bool ! diverge @ __vlt_a0 shared
-emit : ?399 -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, __vlt_a1 shared, __vlt_a2 shared
+emit : ?395 -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, __vlt_a1 shared, __vlt_a2 shared
 emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ out shared, item shared, indent shared
 emit : Item -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, out shared, indent shared
 emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, out shared, indent shared
@@ -69,26 +69,26 @@ instance Emit ConstDecl
 instance Emit InlineRust
 instance Emit ExternBlock
 Emit.emit requires &self -> &mut Sink<'_> -> usize -> ()
-hash vh1:4a0ee8f16e48311e6e4948a317c8cfc71e4addc8a3927dc013c6d0d63db59013 without_unit_tail
-hash vh1:0f1bdd881a4a04bbfa47825ff17cb385dfe8206c4262a0924643bb776eae6c32 emit_body
-hash vh1:5802f3e9e64e163c02e8daeb7eef1d4093f3278ba7736ad683ccb17eb3b450e8 emit_clauses
-hash vh1:88db0c36a96946deb17cb965f26d1b3602c48f218de8f46c288b09955eea1875 emit_const
-hash vh1:143576a52110dc2f5482902125457a81d65890a0a370525bdfbd0d20891d7d8d emit_lazy_static
-hash vh1:0e8fb83e4c24ece8b30932b5d3a7ff30cc787d4d2165fd8cea48774a94b2650c emit_fn
-hash vh1:dc123fd112a03554483574508fc5fd7548b488726e5a46a60146335ac69aa256 emit_extern_block
-hash vh1:e3d5d46751264201887d064faf47e6cbc05cb4b8e91b22a3b092db7b66fc72df generics
-hash vh1:1f34391cfb064c128fb3598fc4976f3c85788244b130aa831df260e1028e2e69 emit_import
-hash vh1:9da475586ed4c648845c04b0152d132705643254e3da8b77ecb46a76f2d3b1c3 emit_inline_rust
+hash vh1:9605c5fce89fa1b8b954856d5c16de619049d77133bb37d4d27178ecd9f76f31 without_unit_tail
+hash vh1:874add145e12903a5f875604f8a352fdfe7092ab994afb65e1a3d2b113853173 emit_body
+hash vh1:e6654fb75bd78e3b238930837f295fe443081f3cfee1db697aff823b3a94011f emit_clauses
+hash vh1:ba2ef2c6327a16715aa618abfdfd91b65045b69a110acc7a2bee1a972905e350 emit_const
+hash vh1:48d6caf91fbf498a46a212b2364358ba4fca9ffbd3a0ebb250731873673d8eda emit_lazy_static
+hash vh1:939fef98fb4de3b31aed818b93417935416f2b9a99c7b112745477e84d343735 emit_fn
+hash vh1:4baca2bdf7bea5e0a4fd04100845ebbf44d117802b702d050ab439f4951da4eb emit_extern_block
+hash vh1:d086fc3c3852fcbcdffab4cc37f3a6b537c7520ef93c7a01e722d37eb0b22bcd generics
+hash vh1:72b5d01bbeab2600d4aab2f5453ffe7a122d107e8ee9bdf0a81b565966d38682 emit_import
+hash vh1:0d331f5f03be54ea38916324469487d03e3291d06d1825266740f117ad10536f emit_inline_rust
 hash vh1:88cb0a5c5c6d1bb9f37768acc9b8fe0f860a53d536473348e8017ad84b2cf8de is_shareable
 hash vh1:2973ef05be20ef31b5bf9cb45b73dfcdcd08de569809f4fcf036803674d9fcfb Emit
-hash vh1:c8581b447b86651f937c8d3feac596d57c187713c7dcc9da94e9923a449c57a2 emit_item
-hash vh1:891c476c35485a5bdd3ee572525e650a291f8cb6a345ba2780e1ba99cb91f496 emit_items
-hash vh1:f06fe7a67f9cb4e36b96663d8e0bbdefe819a2e0386ccb4e2979d18604f35455 emit_module
-hash vh1:a43710c025ee205ae0e3f58f076d86f0487de795fcc468b155b0e2320db8945c shared_const
-hash vh1:3c0d4fe0fb50c96d1fe88dc3939b39dd7bdd48dc65c614ac037be725ae07a1f9 voltaic_arrow
-hash vh1:b6ef16c65a35cc1d35b87b7df9b384d2ed8bc0475285ce16b8a911aee0801448 curried_arrow
-hash vh1:4575d4c0f3d90db9b88b5bb4a52925b0f214e29b74d8642fb392167ed89bc107 async_param_type
-hash vh1:17bf4603e04c40fc9de2ec9246c6f1170f735b8f3bd654e739266fa9302b7a44 signature
-hash vh1:ad0e0d93048ac31666811c0ee95682fe17ba79e75b45ec95a6acca06cc6617ff test_slug
-hash vh1:8c0a9e34cfc8c5351a034b0a4beb10fa7df43f2a3bfdcef70f0cb78029cef5a8 emit_tests_module
-hash vh1:d6cbcc05d477a4fc7a65912a007bb965916dda3e447bc32dd7aa30cb8cfad8b1 emit_type_alias
+hash vh1:590837dfb102624f68b719cca09fd45d009102014ddb1c6ab5566233429efba0 emit_item
+hash vh1:8595ed6add48a74aca81ab84cfca95e8d3bfcc41daeca745f60cc9d3614fa4ae emit_items
+hash vh1:d80af52432bdfa00da45d0ab6118188e73b41610b06433e0287f22df8bb89ed7 emit_module
+hash vh1:fb66062385b4eab6f3c3d0d242d8ef504fa58cd9559a3ad2eeb6aca8153aca16 shared_const
+hash vh1:192c1c934e4409b9e68d555340f135d511cc7d96862d52ead9a0da8f5692ed2c voltaic_arrow
+hash vh1:a6502f8450057b6f79b998cca4039ddcc64bd3f8c05020e31e2c34d4e110f372 curried_arrow
+hash vh1:33cdcf1a983e2e5bf0967982b490f8b4ac5d4f8332d75442eb17dc8fbfb62b72 async_param_type
+hash vh1:5fbe9dbaa7afde374b7739946cede40938904649faa6e01c1bc958234a83dbea signature
+hash vh1:775ced22e5705d65ce3006fde5dd58311a57713a02cf185124ddc06c365ff943 test_slug
+hash vh1:b60dedac2ed0fe55e7a59110618485805102c98a76ca2390894f1800ff6d24cb emit_tests_module
+hash vh1:77df0e92010f06f7a01ace666db8cc7d4c8ad3e40fc48a9aa30b15db3ab54174 emit_type_alias

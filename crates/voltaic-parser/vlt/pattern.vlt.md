@@ -21,17 +21,16 @@ pattern p =
     Ok $ Pattern.Wildcard span
   | &p.peek!.kind is TokenKind.Ident _                                                                                                            =
     name = p.ident "expected a pattern"
-    | p.check (&TokenKind.At) =
+    | p.check (&TokenKind.At)     =
       p.advance!
       | p.check (&TokenKind.DotDot) =
         p.advance!
-        return Ok (Pattern.NamedRest name: name span: (span.0, p.prev_span!.1))
-      inner = pattern_app p
-      return Ok (Pattern.As name: name inner: (Box.new inner) span: (span.0, p.prev_span!.1))
-
-    | p.check (&TokenKind.LBrace) =
-      return ~record_pattern p name.text span.0
-    Ok $ Pattern.Binding name
+        Ok (Pattern.NamedRest name: name span: (span.0, p.prev_span!.1))
+      | _                           =
+        inner = pattern_app p
+        Ok (Pattern.As name: name inner: (Box.new inner) span: (span.0, p.prev_span!.1))
+    | p.check (&TokenKind.LBrace) = ~record_pattern p name.text span.0
+    | _                           = Ok $ Pattern.Binding name
   | &p.peek!.kind is TokenKind.DotDot                                                                                                             =
     p.advance!
     Ok $ Pattern.Rest span
@@ -48,19 +47,19 @@ pattern p =
     p.advance!
     | p.check (&TokenKind.RParen) =
       p.advance!
-      return Ok (Pattern.Tuple items: Vec.new! span: (span.0, p.prev_span!.1))
-
-    | starts_a_receiver p =
-      return ~receiver_pattern p span.0
-    inner = pattern_alt p
-    | p.check (&TokenKind.Comma) =
-      p.advance!
-      items = vec inner
-      items.extend (pattern_series p $ &TokenKind.RParen)
-      (p.expect (&TokenKind.RParen) "expected `)` to close the tuple pattern")?
-      return Ok (Pattern.Tuple items: items span: (span.0, p.prev_span!.1))
-    (p.expect (&TokenKind.RParen) "expected `)` to close a parenthesised pattern")?
-    Ok inner
+      Ok (Pattern.Tuple items: Vec.new! span: (span.0, p.prev_span!.1))
+    | starts_a_receiver p         = ~receiver_pattern p span.0
+    | _                           =
+      inner = pattern_alt p
+      | p.check (&TokenKind.Comma) =
+        p.advance!
+        items = vec inner
+        items.extend (pattern_series p $ &TokenKind.RParen)
+        (p.expect (&TokenKind.RParen) "expected `)` to close the tuple pattern")?
+        Ok (Pattern.Tuple items: items span: (span.0, p.prev_span!.1))
+      | _                          =
+        (p.expect (&TokenKind.RParen) "expected `)` to close a parenthesised pattern")?
+        Ok inner
   | &p.peek!.kind is TokenKind.Kw (Keyword.SelfValue)                                                                                             =
     p.advance!
     Ok $ Pattern.Binding $ Ident text: "self".to_string! span: span
@@ -103,17 +102,17 @@ receiver_pattern p start =
     | _                                         = p.ident "expected the receiver's name"
   ty = capture_type p "expected the receiver's type" TypeStop.Greedy
   (p.expect (&TokenKind.RParen) "expected `)` to close the receiver pattern")?
-  | not names_its_type (&ty.text) =
-    return Err $ ParseError.r#with voltaic_diag.Code.ExpectedType "a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver" ty.span
-  Ok (Pattern.Receiver binder: binder ty: ty span: (start, p.prev_span!.1))
+  | not names_its_type (&ty.text) = Err $ ParseError.r#with voltaic_diag.Code.ExpectedType "a receiver pattern names its type, with its type variables and lifetimes if it has any, as in `(s Square)` or `(p Parser<'a>)`: the receiver's borrow is inferred, so a `&` type, a tuple or a function type is not a receiver" ty.span
+  | _                             = Ok (Pattern.Receiver binder: binder ty: ty span: (start, p.prev_span!.1))
 
 names_its_type : &str -> bool
 names_its_type text =
-  | text.strip_prefix "impl " is Some bound =
-    return names_its_type $ bound.trim!
-  Some pair = text.split_once '<' else return text.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':')
-  Some inner = pair.1.strip_suffix '>' else return false
-  pair.0.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':') and (inner.split ',').all (arg -> is_type_argument $ arg.trim!)
+  | text.strip_prefix "impl " is Some bound = names_its_type $ bound.trim!
+  | _                                       =
+    | text.split_once '<' is Some pair =
+      | pair.1.strip_suffix '>' is Some inner = pair.0.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':') and (inner.split ',').all (arg -> is_type_argument $ arg.trim!)
+      | _                                     = false
+    | _                                = text.chars!.all (c -> c.is_alphanumeric! or c == '_' or c == ':')
 
 is_type_argument : &str -> bool
 is_type_argument arg =
@@ -122,16 +121,16 @@ is_type_argument arg =
 
 pub(crate) pattern_test : &mut Parser -> Result Pattern ParseError
 pattern_test p =
-  | not p.check (&TokenKind.Shl) =
-    return ~pattern_alt p
-  binary = binary_pattern p
-  | p.check (&TokenKind.Kw Keyword.Or) or p.check (&TokenKind.Or) = p.r#errors.push (ParseError.with_help voltaic_diag.Code.BinaryPatternShape (String.from "a binary pattern cannot be one alternative of an `or`") "write each layout as its own row: the alternatives would bind their fields differently, and an `or` pattern binds one set of names" p.peek_span!)
-  loop
-    | not p.check (&TokenKind.Kw Keyword.Or) and not p.check (&TokenKind.Or) =
-      break
-    p.advance!
-    _alternative = pattern_test p
-  Ok binary
+  | not p.check (&TokenKind.Shl) = ~pattern_alt p
+  | _                            =
+    binary = binary_pattern p
+    | p.check (&TokenKind.Kw Keyword.Or) or p.check (&TokenKind.Or) = p.r#errors.push (ParseError.with_help voltaic_diag.Code.BinaryPatternShape (String.from "a binary pattern cannot be one alternative of an `or`") "write each layout as its own row: the alternatives would bind their fields differently, and an `or` pattern binds one set of names" p.peek_span!)
+    loop
+      | not p.check (&TokenKind.Kw Keyword.Or) and not p.check (&TokenKind.Or) =
+        break
+      p.advance!
+      _alternative = pattern_test p
+    Ok binary
 ```
 
 `byte_order` reads `/be` or `/le` after a width, and `binary_pattern` a binary pattern
@@ -140,16 +139,17 @@ pattern_test p =
 ```voltaic
 pub(crate) byte_order : &mut Parser -> voltaic_diag.Code -> Result voltaic_ast.ByteOrder ParseError
 byte_order p code =
-  | not p.check (&TokenKind.Slash) =
-    return Ok voltaic_ast.ByteOrder.Unwritten
-  p.advance!
-  found =
-    | &p.peek!.kind is TokenKind.Ident word and word == "le" = voltaic_ast.ByteOrder.Little
-    | &p.peek!.kind is TokenKind.Ident word and word == "be" = voltaic_ast.ByteOrder.Big
-    | _                                                      =
-      return Err $ ParseError.with_help code (String.from "expected `le` or `be` after `/`: the field's byte order") "`length:16/le` reads the field little-endian; big-endian is the default, and `/be` says so" p.peek_span!
-  p.advance!
-  Ok found
+  | not p.check (&TokenKind.Slash) = Ok voltaic_ast.ByteOrder.Unwritten
+  | _                              =
+    p.advance!
+    'done
+      found =
+        | &p.peek!.kind is TokenKind.Ident word and word == "le" = voltaic_ast.ByteOrder.Little
+        | &p.peek!.kind is TokenKind.Ident word and word == "be" = voltaic_ast.ByteOrder.Big
+        | _                                                      =
+          break 'done Err $ ParseError.with_help code (String.from "expected `le` or `be` after `/`: the field's byte order") "`length:16/le` reads the field little-endian; big-endian is the default, and `/be` says so" p.peek_span!
+      p.advance!
+      Ok found
 
 pub(crate) binary_pattern : &mut Parser -> Result Pattern ParseError
 binary_pattern p =
@@ -157,35 +157,36 @@ binary_pattern p =
   p.advance!
   mut fields = Vec.new!
   tail       = None
-  loop
-    | p.check (&TokenKind.Shr) =
-      break
-    at = p.peek_span!
-    | p.check (&TokenKind.DotDot)                                                                    =
+  'done
+    loop
+      | p.check (&TokenKind.Shr) =
+        break
+      at = p.peek_span!
+      | p.check (&TokenKind.DotDot)                                                                    =
+        p.advance!
+        tail = Some $ Box.new $ Pattern.Rest at
+        break
+      | &p.peek!.kind is TokenKind.Ident _ and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.At) =
+        name = p.ident "expected the rest's name"
+        p.advance!
+        (p.expect (&TokenKind.DotDot) "expected `..` after `@`: only the rest of a binary pattern is bound whole, as `rest @ ..`")?
+        tail = Some $ Box.new $ Pattern.NamedRest name: name span: (at.0, p.prev_span!.1)
+        break
+      value = bit_value p
+      (p.expect (&TokenKind.Colon) "expected `:` and the field's width in bits, as in `version:4`")?
+      TokenKind.Int digits = &p.peek!.kind else break 'done Err $ ParseError.r#with voltaic_diag.Code.BinaryPatternShape "expected the field's width in bits, a decimal integer" p.peek_span!
+      width = digits.parse!.unwrap_or 0
       p.advance!
-      tail = Some $ Box.new $ Pattern.Rest at
-      break
-    | &p.peek!.kind is TokenKind.Ident _ and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.At) =
-      name = p.ident "expected the rest's name"
+      order = byte_order p voltaic_diag.Code.BinaryPatternShape
+      fields.push (BitField value: value width: width order: order span: (at.0, p.prev_span!.1))
+      | not p.check (&TokenKind.Comma) =
+        break
       p.advance!
-      (p.expect (&TokenKind.DotDot) "expected `..` after `@`: only the rest of a binary pattern is bound whole, as `rest @ ..`")?
-      tail = Some $ Box.new $ Pattern.NamedRest name: name span: (at.0, p.prev_span!.1)
-      break
-    value = bit_value p
-    (p.expect (&TokenKind.Colon) "expected `:` and the field's width in bits, as in `version:4`")?
-    TokenKind.Int digits = &p.peek!.kind else return Err $ ParseError.r#with voltaic_diag.Code.BinaryPatternShape "expected the field's width in bits, a decimal integer" p.peek_span!
-    width = digits.parse!.unwrap_or 0
-    p.advance!
-    order = byte_order p voltaic_diag.Code.BinaryPatternShape
-    fields.push (BitField value: value width: width order: order span: (at.0, p.prev_span!.1))
-    | not p.check (&TokenKind.Comma) =
-      break
-    p.advance!
-  (p.expect (&TokenKind.Shr) "expected `>>` to close the binary pattern")?
-  span = (start, p.prev_span!.1)
-  | fields.is_empty!                                        = p.r#errors.push (ParseError.r#with voltaic_diag.Code.BinaryPatternShape "a binary pattern names at least one field" span)
-  | binary_lowering (&fields) tail.as_deref! is Err refused = p.r#errors.push (ParseError.r#with voltaic_diag.Code.BinaryPatternShape refused.0 refused.1)
-  Ok (Pattern.Binary fields: fields tail: tail span: span)
+    (p.expect (&TokenKind.Shr) "expected `>>` to close the binary pattern")?
+    span = (start, p.prev_span!.1)
+    | fields.is_empty!                                        = p.r#errors.push (ParseError.r#with voltaic_diag.Code.BinaryPatternShape "a binary pattern names at least one field" span)
+    | binary_lowering (&fields) tail.as_deref! is Err refused = p.r#errors.push (ParseError.r#with voltaic_diag.Code.BinaryPatternShape refused.0 refused.1)
+    Ok (Pattern.Binary fields: fields tail: tail span: span)
 
 bit_value : &mut Parser -> Result Pattern ParseError
 bit_value p =
@@ -209,21 +210,20 @@ bracketed, comma-separated run.
 pub(crate) pattern_alt : &mut Parser -> Result Pattern ParseError
 pattern_alt p =
   first = pattern_alt_item p
-  | not p.check (&TokenKind.Kw Keyword.Or) and not p.check (&TokenKind.Or) =
-    return Ok first
-  alts = vec first
-  loop
-    | p.check (&TokenKind.Or)      = p.advance!
-    | not p.eat_keyword Keyword.Or =
-      break
-    alts.push (pattern_alt_item p)
-  Ok $ Pattern.Or alts
+  | not p.check (&TokenKind.Kw Keyword.Or) and not p.check (&TokenKind.Or) = Ok first
+  | _                                                                      =
+    alts = vec first
+    loop
+      | p.check (&TokenKind.Or)      = p.advance!
+      | not p.eat_keyword Keyword.Or =
+        break
+      alts.push (pattern_alt_item p)
+    Ok $ Pattern.Or alts
 
 pattern_alt_item : &mut Parser -> Result Pattern ParseError
 pattern_alt_item p =
-  | starts_a_ref_pattern p =
-    return ~ref_pattern p
-  ~pattern_app p
+  | starts_a_ref_pattern p = ~ref_pattern p
+  | _                      = ~pattern_app p
 
 starts_a_ref_pattern : &Parser -> bool
 starts_a_ref_pattern p = p.peek!.kind == TokenKind.Ident "ref".to_string! and (p.peek_at 1).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Mut or is_binder_name (&t.kind))
@@ -243,17 +243,17 @@ ref_pattern p =
 pub(crate) pattern_app : &mut Parser -> Result Pattern ParseError
 pattern_app p =
   start = p.peek_span!.0
-  Some path = constructor_path p else return ~pattern p
-  | p.check (&TokenKind.LBrace) =
-    return ~record_pattern p path start
-  mut args = Vec.new!
-  loop
-    | not starts_a_pattern_argument p =
-      break
-    args.push (pattern p)
-  | args.is_empty! =
-    return Ok $ Pattern.Binding (Ident text: path span: (start, p.prev_span!.1))
-  Ok (Pattern.Apply path: path args: args span: (start, p.prev_span!.1))
+  | constructor_path p is Some path =
+    | p.check (&TokenKind.LBrace) = ~record_pattern p path start
+    | _                           =
+      mut args = Vec.new!
+      loop
+        | not starts_a_pattern_argument p =
+          break
+        args.push (pattern p)
+      | args.is_empty! = Ok $ Pattern.Binding (Ident text: path span: (start, p.prev_span!.1))
+      | _              = Ok (Pattern.Apply path: path args: args span: (start, p.prev_span!.1))
+  | _                               = ~pattern p
 
 pub(crate) pattern_series : &mut Parser -> &TokenKind -> Result (Vec Pattern) ParseError
 pattern_series p close =
@@ -300,21 +300,19 @@ head_patterns p =
       found.push (Pattern.Binding name)
     | _                    = found.push (pattern p)
   bound : Vec String = (found.iter!.flat_map Pattern.binders).collect!
-  mut it = refined.iter_mut!
+  it = refined.iter_mut!
   loop
-    Some refinement = it.next () else break
+    Some refinement = it.next! else break
     subject = refinement.name.clone!
     voltaic_ast.imply_subject (&subject) bound.as_slice! (&mut refinement.predicate)
   Ok (found, refined)
 
 opens_a_refinement : &Parser -> bool
 opens_a_refinement p =
-  | not p.check (&TokenKind.LParen) =
-    return false
-
-  | p.peek_at 1 is Some first and &first.kind is TokenKind.Ident _ =
-    return (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Where)
-  false
+  | not p.check (&TokenKind.LParen) = false
+  | _                               =
+    | p.peek_at 1 is Some first and &first.kind is TokenKind.Ident _ = (p.peek_at 2).is_some_and (t -> t.kind == TokenKind.Kw Keyword.Where)
+    | _                                                              = false
 
 pub(crate) record_pattern : &mut Parser -> String -> usize -> Result Pattern ParseError
 record_pattern p head start =

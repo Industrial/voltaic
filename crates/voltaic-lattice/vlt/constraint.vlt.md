@@ -74,12 +74,12 @@ pub data Constraint
   pub holes : &Self -> Vec Variable
   holes =
     found = Vec.new!
-    mut each = it.types!.into_iter ()
+    each = it.types!.into_iter!
     loop
-      Some t = each.next () else break
-      mut it1 = t.holes!.into_iter ()
+      Some t = each.next! else break
+      it1 = t.holes!.into_iter!
       loop
-        Some v = it1.next () else break
+        Some v = it1.next! else break
         | not found.contains (&v) = found.push v
     found
 
@@ -89,9 +89,9 @@ pub data Constraint
     | &obligation is Obligation.Member { recv, result, .. }                = vec recv result
     | &obligation is Obligation.Callable { callee, args, result, .. }      =
       all = vec callee
-      mut each = args.iter!
+      each = args.iter!
       loop
-        Some a = each.next () else break
+        Some a = each.next! else break
         all.push a
       all.push result
       all

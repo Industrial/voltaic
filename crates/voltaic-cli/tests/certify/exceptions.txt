@@ -1686,12 +1686,6 @@ voltaic-parser/vlt/parser.vlt.md	names_the_retired_catch_all	diverge
 voltaic-parser/vlt/parser.vlt.md	newline_with_trailing	diverge
 voltaic-parser/vlt/parser.vlt.md	opens_a_guard_list	diverge
 voltaic-parser/vlt/parser.vlt.md	owner_path	diverge
-voltaic-parser/vlt/parser.vlt.md	parse	diverge
-voltaic-parser/vlt/parser.vlt.md	parse	panic
-voltaic-parser/vlt/parser.vlt.md	parse_legacy	diverge
-voltaic-parser/vlt/parser.vlt.md	parse_legacy	panic
-voltaic-parser/vlt/parser.vlt.md	parse_seeded	diverge
-voltaic-parser/vlt/parser.vlt.md	parse_seeded	panic
 voltaic-parser/vlt/parser.vlt.md	peek	diverge
 voltaic-parser/vlt/parser.vlt.md	peek_leading	diverge
 voltaic-parser/vlt/parser.vlt.md	peek_span	diverge
@@ -1772,6 +1766,8 @@ voltaic-parser/vlt/signature.vlt.md	type_app	diverge
 voltaic-parser/vlt/signature.vlt.md	type_app	panic
 voltaic-parser/vlt/signature.vlt.md	type_vars	diverge
 voltaic-parser/vlt/support.vlt.md	above_bitor	panic
+voltaic-parser/vlt/support.vlt.md	parse	diverge
+voltaic-parser/vlt/support.vlt.md	parse_seeded	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_accepting_self	diverge
 voltaic-parser/vlt/support.vlt.md	parse_source_legacy	diverge
 voltaic-parser/vlt/support.vlt.md	power	panic

@@ -28,26 +28,22 @@ raw_words : &TypeExpr -> &str -> String
 raw_words ty source =
   n = source.len!
   words : Vec (&str) = source[n.min ty.span.0..n.min ty.span.1].split_whitespace!.collect!
-  | words.is_empty! =
-    return ty.text.clone!
-  words.join " "
+  | words.is_empty! = ty.text.clone!
+  | _               = words.join " "
 
 pub(crate) type_text : &TypeExpr -> &str -> String
 type_text ty source =
   as_written = raw_words ty source
-  | measured $ as_written =
-    return type_spacing $ as_written
-
-  | same_words as_written $ &ty.text =
-    return type_words $ as_written
-  type_words $ &ty.text
+  | measured $ as_written            = type_spacing $ as_written
+  | same_words as_written $ &ty.text = type_words $ as_written
+  | _                                = type_words $ &ty.text
 
 pub(crate) written_type : &TypeExpr -> &str -> String
 written_type ty source =
   as_written = raw_words ty source
-  | measured $ as_written                  = type_spacing $ as_written
-  | arrow_spelled (&as_written) $ &ty.text = type_words $ as_written
-  | _                                      = type_words $ &ty.text
+  | measured $ as_written               = type_spacing $ as_written
+  | arrow_spelled as_written $ &ty.text = type_words $ as_written
+  | _                                   = type_words $ &ty.text
 
 arrow_spelled : &str -> &str -> bool
 arrow_spelled written text =
@@ -58,18 +54,19 @@ unnamed_words : &str -> String
 unnamed_words s = ((s.split ((c : char) -> not (c.is_alphanumeric! or c == '_' or c == '&' or c == '\''))).filter (w -> not w.is_empty! and *w != "Fn" and *w != "fn")).collect!
 
 measured : &str -> bool
-measured text =
-  Ok tokens = voltaic_lexer.lex text else return false
-  numeric = false
-  mut it = (&tokens).into_iter ()
-  loop
-    Some token = it.next () else break
-    | &token.kind is TokenKind.Ident _ and numeric and token.ws_before =
-      return true
-    numeric =
-      | &token.kind is TokenKind.Ident word = voltaic_ast.primitive_type word and word != "bool" and word != "char" and word != "str"
-      | _                                   = false
-  false
+measured text = 'done
+  | voltaic_lexer.lex text is Ok tokens =
+    numeric = false
+    it = (&tokens).into_iter!
+    loop
+      Some token = it.next! else break
+      | &token.kind is TokenKind.Ident _ and numeric and token.ws_before =
+        break 'done true
+      numeric =
+        | &token.kind is TokenKind.Ident word = voltaic_ast.primitive_type word and word != "bool" and word != "char" and word != "str"
+        | _                                   = false
+    false
+  | _                                   = false
 ```
 
 `signature_types` and `signature_spacing` space a signature's arrows, and `type_spacing`
@@ -79,11 +76,11 @@ brackets. `same_words` checks that respacing changed no word.
 ```voltaic
 pub(crate) signature_types : &str -> String
 signature_types line =
-  Some at = line.find " : " else return line.to_string!
-  head = &line[0..at + 3]
-  | line[at + 3..line.len!].starts_with "given" =
-    return line.to_string!
-  format "{head}{(type_words (&line[at + 3..line.len!]))}"
+  | line.find " : " is Some at =
+    head = &line[0..at + 3]
+    | line[at + 3..line.len!].starts_with "given" = line.to_string!
+    | _                                           = format "{head}{(type_words (&line[at + 3..line.len!]))}"
+  | _                          = line.to_string!
 
 pub(crate) signature_spacing : &str -> String
 signature_spacing line = token_spacing line false
@@ -93,38 +90,39 @@ type_spacing text = token_spacing text true
 
 token_spacing : &str -> bool -> String
 token_spacing line named_already =
-  Ok tokens = voltaic_lexer.lex line else return line.to_string!
-  out    = String.new!
-  spaced = false
-  comma  = false
-  named  = named_already
-  end    = 0
-  mut it = (&tokens).into_iter ()
-  loop
-    Some token = it.next () else break
-    | &token.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof = ()
-    | _                                                                                         =
-      pivot =
-        | &token.kind is TokenKind.Colon                       = not named
-        | &token.kind is TokenKind.Arrow or TokenKind.FatArrow = true
-        | _                                                    = false
-      | token.kind == TokenKind.Colon =
-        named = true
+  | voltaic_lexer.lex line is Ok tokens =
+    out    = String.new!
+    spaced = false
+    comma  = false
+    named  = named_already
+    end    = 0
+    it = (&tokens).into_iter!
+    loop
+      Some token = it.next! else break
+      | &token.kind is TokenKind.Newline or TokenKind.Indent or TokenKind.Dedent or TokenKind.Eof = ()
+      | _                                                                                         =
+        pivot =
+          | &token.kind is TokenKind.Colon                       = not named
+          | &token.kind is TokenKind.Arrow or TokenKind.FatArrow = true
+          | _                                                    = false
+        | token.kind == TokenKind.Colon =
+          named = true
 
-      tight =
-        | &token.kind is TokenKind.Comma                        = true
-        | &token.kind is TokenKind.RParen or TokenKind.RBracket = comma
-        | _                                                     = false
-      | not out.is_empty! and not tight and (token.ws_before or pivot or spaced) = out.push ' '
-      out.push_str (&line[token.span.0..token.span.1])
-      comma  = token.kind == TokenKind.Comma
-      spaced = pivot or comma
-      end    = token.span.1
-  rest = line[end..line.len!].trim!
-  | not rest.is_empty! =
-    out.push_str "  "
-    out.push_str rest
-  out
+        tight =
+          | &token.kind is TokenKind.Comma                        = true
+          | &token.kind is TokenKind.RParen or TokenKind.RBracket = comma
+          | _                                                     = false
+        | not out.is_empty! and not tight and (token.ws_before or pivot or spaced) = out.push ' '
+        out.push_str (&line[token.span.0..token.span.1])
+        comma  = token.kind == TokenKind.Comma
+        spaced = pivot or comma
+        end    = token.span.1
+    rest = line[end..line.len!].trim!
+    | not rest.is_empty! =
+      out.push_str "  "
+      out.push_str rest
+    out
+  | _                                   = line.to_string!
 
 same_words : &str -> &str -> bool
 same_words a b = word_chars a == word_chars b

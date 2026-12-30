@@ -25,8 +25,8 @@ is_text_macro name = name == "format" or name == "concat" or name == "stringify"
 
 pub(crate) text_macro_type : &str -> Ty
 text_macro_type name =
-  | name == "format" = return Ty.named "String"
-  str_ref!
+  | name == "format" = Ty.named "String"
+  | _                = str_ref!
 ```
 
 `println!`, `print!`, `eprintln!` and `eprint!` print and give `()`, and so does `print`
@@ -53,18 +53,18 @@ macro answers a fresh hole, which the rest of the program may settle.
 pub(crate) macro_type : &str -> &[Expr] -> &mut Store -> &Scope -> Ty
 macro_type name args store env =
   seen : Vec (Ty, Span) = Vec.new!
-  mut it = args.iter!
+  it = args.iter!
   loop
-    Some a = it.next () else break
+    Some a = it.next! else break
     seen.push (expr_type a store env, a.span!)
-  | is_text_macro name = return text_macro_type name
-  | is_io_macro name   = return Ty.unit!
+  | is_text_macro name = text_macro_type name
+  | is_io_macro name   = Ty.unit!
   | name == "vec"      =
     element = store.fresh_hole!
-    mut each_seen = seen.into_iter ()
+    each_seen = seen.into_iter!
     loop
-      Some pair = each_seen.next () else break
+      Some pair = each_seen.next! else break
       store.require (Obligation.Unify left: element.clone! right: pair.0) pair.1 Reason.EquationBody
-    return Ty.applied "Vec" (vec element)
-  store.fresh_hole!
+    Ty.applied "Vec" (vec element)
+  | _                  = store.fresh_hole!
 ```

@@ -7,7 +7,7 @@ inferred_receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it 
 receiver : Inferred -> Option<crate::mode::Mode> ! none + diverge @ it shared
 shown_modes : Inferred -> Vec<(String, crate::mode::Mode)> ! diverge @ it shared
 self_free : &Ty -> &Inferred -> Ty @ t shared, definition shared
-owned : &Ty -> Option<&str> -> Ty @ t owned, owner shared
+owned : &Ty -> Option<&str> -> Ty @ t owned, __vlt_a1 shared
 find : Report -> &str -> Option<&Inferred> ! none + diverge @ it shared, name shared
 receivers : Report -> Vec<(voltaic_ast::Span, String)> @ it shared
 walk : &Program -> Report ! mut built + mut globals + mut last + mut plain + mut rounds + mut scope + mut united + mut valued + diverge @ program shared
@@ -66,21 +66,21 @@ Report.globals field
 Report.find method
 Report.receivers method
 hash vh1:5c7ea7bc1a762811fd604edb420b0e4eb3ac5ba36189827a5b19ef911ed51322 Inferred
-hash vh1:42b325bb59566f9677e379a5394340659874fba10de30efc811a8a85a5fea821 Inferred::declared
-hash vh1:c04c3c8c396b71a6073bed9937e90fa6f8b97a9c17be609d798313f95cb9fc08 Inferred::judged
-hash vh1:8aafed0e3c7ee0acfa9cf4176d22be6fe7e2294817fdfedb64247f7610c86626 Inferred::stated
+hash vh1:f6c96cc9dc7a8a8d23b1d687d97d5266694cc78bd97d020b5a9c8e041a8e5399 Inferred::declared
+hash vh1:b44968eeb320d0b93fadd84b905e41a36647b23c5b1e4b1a9419dfa7e2ac6f62 Inferred::judged
+hash vh1:1f1e8ff857858d0872d7f01e60ceae24feaa5b7f85e49d407f6dc56b5d49f468 Inferred::stated
 hash vh1:b11642c894ab642dfbcd0423b5164aac21a9b0846dfe6269c15dc1809d3a2c11 Inferred::inferred_receiver
-hash vh1:b1bf0e04333b1f4cca461aa9ad0f802b31f1e68e8ab78f5cd8f2e65bb46f67e6 Inferred::receiver
+hash vh1:65893573078636fdad1b26f6ca3ba40ed29c0413f466926d803c629b919efb4f Inferred::receiver
 hash vh1:21a1e3c93757de41bc96f3b5a4c00b011aaeff52bc66f33e958355a2eef18537 Inferred::shown_modes
 hash vh1:0811b66abc396672e26a145f0a5899476d3f7cb63b79771408634edcb539dbca Report
 hash vh1:2e43db3262d49747935cca5c57cf6328e2eca4873a1c08acb98213d6103e37db Report::find
 hash vh1:3aca6affa7eb28344fb4c5b01688409cd4a1ffdfdd0f7458a88f909db72ba081 Report::receivers
 hash vh1:112421fbae0e2639ad43dce9f7fd7b7ce02bd966cfd4577bc74b1481bcf993d1 GLOBAL_ROUNDS
-hash vh1:98ccf0073bdee3a9624dde6d8066f5e290bf7a1d5c349d847db1bd607266354e walk
-hash vh1:472e9b8965850a56439c646252e0552d757fb3f420cf956bd18461f236209529 walk_with
-hash vh1:9ebfb5f63a84f3fc9d56ff953502986621ab7502ba049759b20379eb8e75f0d9 one
-hash vh1:1740492b59c28c27e46d2f06c3213c202fa21bd955947e878c36163ee78e64c1 signature_type
-hash vh1:5f897579797710dc8ef715380522c8460ea20c44a1e86e363e073a595fb8e86a block_type
+hash vh1:69536664b4335a46d7bab1abe7e666e3ab713cc3dec273e122ddfa610fea3232 walk
+hash vh1:38053b7c3477d97339392bc0d5aee2ddec30fe168af47e6919ea4dd602687449 walk_with
+hash vh1:5b55c546fcbe40894e7be32c9eeadf7ac59b8265d0f60f25b6e63f5ff8846149 one
+hash vh1:f6c11450ba5edf92c6c70c196fe27eed58e879477582659af29d817edaa2c990 signature_type
+hash vh1:d08021cbd4668a47ace5215f3c786458e907cc38d004b092929a4cd637d0401d block_type
 hash vh1:dd9b1b7b9549256215297ecbe683a59cb3d21a750b52a880f68f0ad0073e6ad2 tail_type
-hash vh1:7725a693bc9debad0cbd08e79c0d6aae0bcfb64682128e8a7db37a395674db7a plain_statement
-hash vh1:9c7cd32b465978813975854652a321007137640462489570fa6d85aafb282f9d expr_type
+hash vh1:abb1fa7ecc0dc06718568234b2b1f60f172c7dfc816b858742fb30cf7857bbb1 plain_statement
+hash vh1:7257fa00f10a37ebc0114234f55c7e5e3132077d0f5a79c8612836d3696b16eb expr_type

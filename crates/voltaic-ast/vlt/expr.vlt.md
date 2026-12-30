@@ -261,29 +261,22 @@ pub data Expr
 
   pub comparison_chain : Option (&Expr, Vec (BinaryOp, &Expr))
   comparison_chain =
-    Expr::Binary {
-      op = BinaryOp.And,
-      lhs,
-      rhs,
-      ..
-    } = it else return None
-    Expr::Binary {
-      op = last,
-      lhs = middle,
-      rhs = right,
-      ..
-    } = rhs.as_ref! else return None
-    last.compare_method!?
-    found =
-      | lhs.comparison_chain! is Some nested                                                             = nested
-      | lhs.as_ref! is Expr.Binary { op, lhs = first, rhs = second, .. } and op.compare_method!.is_some! = (first.as_ref!, vec (*op, second.as_ref!))
-      | _                                                                                                =
-        return None
-    shared = found.1.last!.1
-    | shared.span! != middle.span! or shared != middle.as_ref! =
-      return None
-    found.1.push (*last, right.as_ref!)
-    Some found
+    | it is Expr.Binary { op = BinaryOp.And, lhs, rhs, .. } =
+      | rhs.as_ref! is Expr.Binary { op = last, lhs = middle, rhs = right, .. } =
+        last.compare_method!?
+        'done
+          found =
+            | lhs.comparison_chain! is Some nested                                                             = nested
+            | lhs.as_ref! is Expr.Binary { op, lhs = first, rhs = second, .. } and op.compare_method!.is_some! = (first.as_ref!, vec (*op, second.as_ref!))
+            | _                                                                                                =
+              break 'done None
+          shared = found.1.last!.1
+          | shared.span! != middle.span! or shared != middle.as_ref! = None
+          | _                                                        =
+            found.1.push (*last, right.as_ref!)
+            Some found
+      | _                                                                       = None
+    | _                                                       = None
 
   pub statement_blocks : Vec (&crate.Block)
   statement_blocks =

@@ -74,9 +74,9 @@ Dimension.base index name = Dimension
 pub Dimension.combined : &[Power] -> &[Power] -> i32 -> Dimension
 Dimension.combined left right sign =
   powers : Vec Power = left.to_vec!
-  mut it = right.iter!
+  it = right.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     found = powers.iter!.position (q -> q.base == p.base)
     | found is Some at = powers[at].exponent += sign * p.exponent
     | found is None    = powers.push (Power base: p.base name: p.name.clone! exponent: (sign * p.exponent))

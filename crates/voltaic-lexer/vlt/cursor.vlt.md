@@ -48,13 +48,13 @@ pub(crate) data Cursor
 
   pub(crate) eat : &mut Self -> &str -> bool
   eat s =
-    | not it.starts_with s =
-      return false
-    mut each = (0..s.chars!.count!).into_iter ()
-    loop
-      Some _step = each.next () else break
-      it.bump!
-    true
+    | not it.starts_with s = false
+    | _                      =
+      each = (0..s.chars!.count!).into_iter!
+      loop
+        Some _step = each.next! else break
+        it.bump!
+      true
 
   pub(crate) eat_while : &mut Self -> impl Fn (char -> bool) -> Span
   eat_while pred =

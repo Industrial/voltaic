@@ -60,13 +60,10 @@ expr_text expr required indent source =
     | left.ends_with '.' or right.starts_with '.' and not spelling.ends_with '=' = format "{left} {spelling} {right}"
     | _                                                                          = format "{left}{spelling}{right}"
   | expr is Expr.Binary { op, lhs, rhs, .. } and *op == BinaryOp.Else and rhs.as_ref! is Expr.Lambda { params, .. } and params.len! == 1 =
-    Expr::Lambda {
-      params,
-      body,
-      ..
-    } = rhs.as_ref! else return String.new!
-    power = op.power!
-    format "{(operand lhs power indent source)} else {(params[0].name.text.clone!)} -> {(expr_text body 0 indent source)}"
+    | rhs.as_ref! is Expr.Lambda { params, body, .. } =
+      power = op.power!
+      format "{(operand lhs power indent source)} else {(params[0].name.text.clone!)} -> {(expr_text body 0 indent source)}"
+    | _                                               = String.new!
   | expr is Expr.Binary { .. } and expr.comparison_chain!.is_some!                                                                       = chain_text expr indent source
   | expr is Expr.Binary { op, lhs, rhs, .. }                                                                                             =
     power   = op.power!
@@ -217,9 +214,8 @@ comprehension_text element qualifiers container indent source =
   head =
     | element is Expr.Tuple { items, .. } and container is Container.Map and items.len! == 2 = format "{(expr_text (&items[0]) (above_bitor!) indent source)}: {(expr_text (&items[1]) (above_bitor!) indent source)}"
     | _                                                                                      = expr_text element (above_bitor!) indent source
-  | container is Container.Seq =
-    return format "[{head} | {(.join ", " printed)}]"
-  format "{{{head} | {(.join ", " printed)}}}"
+  | container is Container.Seq = format "[{head} | {(.join ", " printed)}]"
+  | _                          = format "{{{head} | {(.join ", " printed)}}}"
 
 pub(crate) above_bitor : u8
 above_bitor = BinaryOp.BitOr.power! + 1
@@ -251,16 +247,17 @@ head_text expr indent source =
       | _                                        = (field_callee_text callee indent source).unwrap_or_else (-> argument callee indent source)
     | bang_call args =
       out.push '!'
-      return out
-    mut it = args.into_iter ()
-    loop
-      Some arg = it.next () else break
-      out.push ' '
-      | ArityScope.label_of arg.span! is Some label =
-        out.push_str (&label)
-        out.push_str ": "
-      out.push_str (&argument arg indent source)
-    out
+      out
+    | _              =
+      it = args.into_iter!
+      loop
+        Some arg = it.next! else break
+        out.push ' '
+        | ArityScope.label_of arg.span! is Some label =
+          out.push_str (&label)
+          out.push_str ": "
+        out.push_str (&argument arg indent source)
+      out
   | _                                                                           = expr_text expr 0 indent source
 
 pub(crate) function_text : &Expr -> u8 -> usize -> &str -> Option String
@@ -279,37 +276,31 @@ as `.f x`. `takes_a_dollar` and `folds_a_dollar` decide when the last argument g
 ```voltaic
 pub(crate) method_parts : &Expr -> Option (&Ident, &[Expr])
 method_parts expr =
-  Expr::Call {
-    callee,
-    args,
-    ..
-  } = expr else return None
-  Expr::MethodRef {
-    name,
-    ..
-  } = callee.as_ref! else return None
-  Some (name, args.as_slice!)
+  | expr is Expr.Call { callee, args, .. } =
+    | callee.as_ref! is Expr.MethodRef { name, .. } = Some (name, args.as_slice!)
+    | _                                             = None
+  | _                                      = None
 
 pub(crate) receiver_first : &Expr -> Option (&Ident, &Expr, &[Expr])
 receiver_first expr =
   parts = method_parts expr
   split = parts.1.split_last!?
-  | parts.1.iter!.any is_hole or not leads_a_chain split.0 =
-    return None
-  Some (parts.0, split.0, split.1)
+  | parts.1.iter!.any is_hole or not leads_a_chain split.0 = None
+  | _                                                      = Some (parts.0, split.0, split.1)
 
 pub(crate) receiver_first_text : &Expr -> usize -> &str -> String
 receiver_first_text expr indent source =
-  Some parts = receiver_first expr else return head_text expr indent source
-  head = receiver parts.1 indent source
-  gap =
-    | head.ends_with '?' = " "
-    | _                  = ""
-  name = &parts.0.text
-  | no_real_arguments parts.2 =
-    return format "{head}{gap}.{name} ()"
-  printed : Vec String = (parts.2.iter!.map (arg -> argument arg indent source)).collect!
-  format "{head}{gap}.{name} {(.join " " printed)}"
+  | receiver_first expr is Some parts =
+    head = receiver parts.1 indent source
+    gap =
+      | head.ends_with '?' = " "
+      | _                  = ""
+    name = &parts.0.text
+    | no_real_arguments parts.2 = format "{head}{gap}.{name} ()"
+    | _                         =
+      printed : Vec String = (parts.2.iter!.map (arg -> argument arg indent source)).collect!
+      format "{head}{gap}.{name} {(.join " " printed)}"
+  | _                                 = head_text expr indent source
 
 pub(crate) is_hole : &Expr -> bool
 is_hole (Expr.Ident ident) = ident.text == "_"
@@ -323,24 +314,24 @@ leads_a_chain expr =
 
 pub(crate) takes_a_dollar : &Expr -> &[Expr] -> bool
 takes_a_dollar callee args =
-  | args.len! != 1 or labelled args =
-    return false
-  named =
-    | callee is Expr.Ident ident                         = ident.text != "_"
-    | callee is Expr.Path { .. } or Expr.SelfType { .. } = true
-    | callee is Expr.Paren { inner, .. }                 = field_read inner
-    | _                                                  = false
-  named and is_compound (unparen $ &args[0])
+  | args.len! != 1 or labelled args = false
+  | _                               =
+    named =
+      | callee is Expr.Ident ident                         = ident.text != "_"
+      | callee is Expr.Path { .. } or Expr.SelfType { .. } = true
+      | callee is Expr.Paren { inner, .. }                 = field_read inner
+      | _                                                  = false
+    named and is_compound (unparen $ &args[0])
 
 pub(crate) folds_a_dollar : &Expr -> &[Expr] -> bool
 folds_a_dollar callee args =
-  Expr.Ident ident = callee else return false
-  Some arity = ArityScope.arity_of $ &ident.text else return false
-  | args.len! < 2 or args.len! > arity or args.iter!.any is_hole or labelled args =
-    return false
-  | args.len! == 2 and args[0] is Expr.Unit { .. }                                =
-    return false
-  is_compound $ unparen $ &args[args.len! - 1]
+  | callee is Expr.Ident ident =
+    | (ArityScope.arity_of $ &ident.text) is Some arity =
+      | args.len! < 2 or args.len! > arity or args.iter!.any is_hole or labelled args = false
+      | args.len! == 2 and args[0] is Expr.Unit { .. }                                = false
+      | _                                                                             = is_compound $ unparen $ &args[args.len! - 1]
+    | _                                                 = false
+  | _                          = false
 ```
 
 The functions from `labelled` to `macro_call_text` print the forms that need care: argument
@@ -380,9 +371,9 @@ lambda_text params body is_move indent source =
     | is_move = String.from "move \\"
     | _       = String.from "\\"
   first = true
-  mut it = params.iter!
+  it = params.iter!
   loop
-    Some param = it.next () else break
+    Some param = it.next! else break
     | not first = out.push ' '
     first = false
     out.push_str (&param_text param)
@@ -398,9 +389,8 @@ pub(crate) param_text : &Param -> String
 param_text param =
   | &param.ty is Some ty =
     shown = type_words $ &ty.text
-    | voltaic_parser.juxtaposed (&ty.text) != ty.text =
-      return format "{param.name.text} : ({shown})"
-    format "{param.name.text} : {shown}"
+    | voltaic_parser.juxtaposed (&ty.text) != ty.text = format "{param.name.text} : ({shown})"
+    | _                                               = format "{param.name.text} : {shown}"
   | &param.ty is None    = param.name.text.clone!
 
 pub(crate) literal_text : &Expr -> &str -> String
@@ -408,9 +398,8 @@ literal_text expr source =
   span  = expr.span!
   start = span.0
   end   = span.1
-  | start < end and end <= source.len! =
-    return source[start..end].to_string!
-  stored expr
+  | start < end and end <= source.len! = source[start..end].to_string!
+  | _                                  = stored expr
 
 pub(crate) stored : &Expr -> String
 stored (Expr.StrLit { value, .. }) = value.clone!
@@ -421,9 +410,9 @@ stored _ = String.new!
 pub(crate) macro_call_text : &str -> &[Expr] -> usize -> &str -> String
 macro_call_text name args indent source =
   out = format "{name}!"
-  mut it = args.iter!.enumerate!
+  it = args.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     arg  = pair.1
     more = pair.0 + 1 < args.len!
     hangs =
@@ -456,14 +445,15 @@ bare_construction expr indent source = labelled_record expr and not (expr_text e
 
 chain_text : &Expr -> usize -> &str -> String
 chain_text expr indent source =
-  Some (first, links) = expr.comparison_chain! else return String.new!
-  power = BinaryOp.Lt.power!
-  text  = operand first power indent source
-  mut it = links.iter!
-  loop
-    Some link = it.next () else break
-    text = format "{text} {(.voltaic_text link.0)} {(operand link.1 (power + 1) indent source)}"
-  text
+  | expr.comparison_chain! is Some (first, links) =
+    power = BinaryOp.Lt.power!
+    text  = operand first power indent source
+    it = links.iter!
+    loop
+      Some link = it.next! else break
+      text = format "{text} {(.voltaic_text link.0)} {(operand link.1 (power + 1) indent source)}"
+    text
+  | _                                             = String.new!
 
 pub(crate) power_of : &Expr -> Option u8
 power_of expr =
@@ -529,14 +519,11 @@ receiver expr indent source =
 
 pub(crate) no_real_arguments : &[Expr] -> bool
 no_real_arguments args =
-  | args.is_empty! =
-    return true
-
-  | args.len! != 1 =
-    return false
-
-  | &args[0] is Expr.Unit { .. } = true
-  | _                            = false
+  | args.is_empty! = true
+  | args.len! != 1 = false
+  | _              =
+    | &args[0] is Expr.Unit { .. } = true
+    | _                            = false
 
 pub(crate) takes_a_postfix : &Expr -> bool
 takes_a_postfix expr =
@@ -554,23 +541,23 @@ takes_a_postfix expr =
 
 pub(crate) record_text : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> &str -> String
 record_text head fields base indent source =
-  | fields.is_empty! and base.is_none! =
-    return format "{(receiver head indent source)} {{}}"
-  pad = indent_text $ indent + 1
-  printed : Vec String = (fields.iter!.map (field ->
-    | &field.value is Some value and (crate.item_text.opens_a_block value or is_if value) = format "{pad}{field.name.text} =\n{(expr_text value 0 (indent + 1) source)},"
-    | &field.value is Some value                                                          = format "{pad}{field.name.text} = {(expr_text value 0 (indent + 1) source)},"
-    | &field.value is None                                                                = format "{pad}{field.name.text},")).collect!
-  | base is Some spread = printed.push (format "{pad}...{(expr_text spread 0 (indent + 1) source)}")
-  format "{(receiver head indent source)} {{\n{(.join "\n" printed)}\n{(indent_text indent)}}}"
+  | fields.is_empty! and base.is_none! = format "{(receiver head indent source)} {{}}"
+  | _                                  =
+    pad = indent_text $ indent + 1
+    printed : Vec String = (fields.iter!.map (field ->
+      | &field.value is Some value and (crate.item_text.opens_a_block value or is_if value) = format "{pad}{field.name.text} =\n{(expr_text value 0 (indent + 1) source)},"
+      | &field.value is Some value                                                          = format "{pad}{field.name.text} = {(expr_text value 0 (indent + 1) source)},"
+      | &field.value is None                                                                = format "{pad}{field.name.text},")).collect!
+    | base is Some spread = printed.push (format "{pad}...{(expr_text spread 0 (indent + 1) source)}")
+    format "{(receiver head indent source)} {{\n{(.join "\n" printed)}\n{(indent_text indent)}}}"
 
 pub(crate) rust_hatch_text : &str -> usize -> String
 rust_hatch_text code indent =
   pad = indent_text $ indent + 1
   out = String.from "rust"
-  mut it = code.lines!
+  it = code.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     out.push '\n'
     | not line.trim!.is_empty! =
       out.push_str (&pad)
@@ -582,22 +569,23 @@ macro_verbatim_text name open body indented indent =
   | indented =
     pad = indent_text $ indent + 1
     out = format "{name}!"
-    mut it = body.lines!
+    it = body.lines!
     loop
-      Some line = it.next () else break
+      Some line = it.next! else break
       out.push '\n'
       | not line.trim!.is_empty! =
         out.push_str (&pad)
         out.push_str line
-    return out
-  close =
-    | open is '(' = ')'
-    | open is '[' = ']'
-    | _           = '}'
-  gap =
-    | open == '{' = " "
-    | _           = ""
-  format "{name}!{gap}{open}{body}{close}"
+    out
+  | _        =
+    close =
+      | open is '(' = ')'
+      | open is '[' = ']'
+      | _           = '}'
+    gap =
+      | open == '{' = " "
+      | _           = ""
+    format "{name}!{gap}{open}{body}{close}"
 
 pub(crate) section_text : &Section -> usize -> &str -> String
 section_text section indent source =
@@ -629,19 +617,16 @@ mixes_bits outer inner =
 
 pub(crate) bit_operand : BinaryOp -> &Expr -> u8 -> usize -> &str -> String
 bit_operand outer expr required indent source =
-  | keeps_bit_paren outer expr =
-    return format "({(expr_text (unparen expr) 0 indent source)})"
-  operand expr required indent source
+  | keeps_bit_paren outer expr = format "({(expr_text (unparen expr) 0 indent source)})"
+  | _                          = operand expr required indent source
 
 keeps_bit_paren : BinaryOp -> &Expr -> bool
 keeps_bit_paren outer expr =
-  Expr::Paren {
-    inner,
-    ..
-  } = expr else return false
-  | unparen inner is Expr.Binary { op = inner_op, .. }   = mixes_bits outer $ *inner_op
-  | unparen inner is Expr.Unary { op = UnaryOp.Not, .. } = is_bitwise outer
-  | _                                                    = false
+  | expr is Expr.Paren { inner, .. } =
+    | unparen inner is Expr.Binary { op = inner_op, .. }   = mixes_bits outer $ *inner_op
+    | unparen inner is Expr.Unary { op = UnaryOp.Not, .. } = is_bitwise outer
+    | _                                                    = false
+  | _                                = false
 ```
 
 The Voltaic 4 spellings print as they were written
@@ -729,31 +714,31 @@ pub(crate) labelled_text : &Expr -> &[FieldInit] -> Option (&Expr) -> usize -> &
 labelled_text head fields base indent source =
   name    = expr_text head 0 indent source
   mut one = name.clone!
-  mut it = fields.iter!
+  it = fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     value =
       | &field.value is Some held = argument held indent source
       | &field.value is None      = field.name.text.clone!
     one.push_str (&format " {field.name.text}: {value}")
   | base is Some spread = one.push_str (&format " ...{(argument spread indent source)}")
   atoms = fields.iter!.all (field -> field.value.as_ref!.is_none_or label_operand) and base.is_none_or label_operand
-  | atoms and not one.contains '\n' and (indent_text indent).len! + one.len! <= 100 =
-    return one
-  pad = indent_text $ indent + 1
-  lines : Vec String = vec name
-  mut each = fields.iter!
-  loop
-    Some field = each.next () else break
-    value =
-      | &field.value is Some held = expr_text held 0 (indent + 1) source
-      | &field.value is None      = field.name.text.clone!
-    separator =
-      | field.value.as_ref!.is_some_and value_below = ":\n"
-      | _                                           = ": "
-    lines.push (format "{pad}{field.name.text}{separator}{value}")
-  | base is Some spread = lines.push (format "{pad}...{(expr_text spread 0 (indent + 1) source)}")
-  lines.join "\n"
+  | atoms and not one.contains '\n' and (indent_text indent).len! + one.len! <= 100 = one
+  | _                                                                               =
+    pad = indent_text $ indent + 1
+    lines : Vec String = vec name
+    each = fields.iter!
+    loop
+      Some field = each.next! else break
+      value =
+        | &field.value is Some held = expr_text held 0 (indent + 1) source
+        | &field.value is None      = field.name.text.clone!
+      separator =
+        | field.value.as_ref!.is_some_and value_below = ":\n"
+        | _                                           = ": "
+      lines.push (format "{pad}{field.name.text}{separator}{value}")
+    | base is Some spread = lines.push (format "{pad}...{(expr_text spread 0 (indent + 1) source)}")
+    lines.join "\n"
 
 value_below : &Expr -> bool
 value_below held = held is Expr.Block { label = None, .. } or Expr.Ladder { .. } or Expr.If { .. } or Expr.Case { .. }

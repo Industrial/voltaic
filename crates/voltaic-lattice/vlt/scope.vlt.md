@@ -60,52 +60,61 @@ pub(crate) bind_pattern : &Pattern -> Ty -> &mut Store -> &mut Scope -> ()
 bind_pattern pattern seen store env =
   | pattern is Pattern.Binding name =
     | binds $ &name.text = env.bind name seen Site.Matched store
-    return ()
+    ()
+  | _                               =
+    | pattern is Pattern.RefBinding { name, .. } =
+      | binds $ &name.text =
+        held = store.fresh_hole!
+        env.bind name held Site.Matched store
+      ()
+    | _                                          =
+      | pattern is Pattern.As { name, inner, .. } =
+        | binds $ &name.text = env.bind name seen.clone! Site.Matched store
+        bind_pattern inner seen store env
+      | _                                         =
+        | pattern is Pattern.Apply { path, args, span } and not args.iter!.any is_rest and variant_of env.variants.as_slice! path args.len! is Some held =
+          (shape, variables) = held.instantiate store
+          it = args.iter!.zip held.fields.iter!
+          loop
+            Some pair = it.next! else break
+            element = store.fresh_hole!
+            field   = quantified pair.1 variables.as_slice! store
+            store.require (Obligation.Payload
+              recv: seen.clone!
+              shape: shape.clone!
+              field: field
+              result: element.clone!) (*span) Reason.PayloadOf
+            bind_pattern pair.0 element store env
+          ()
+        | _                                                                                                                                              =
+          | pattern is Pattern.Record { path, span, .. } and env.deep and crate.variant.record_of env.variants.as_slice! path is Some held =
+            (shape, _) = held.instantiate store
+            store.record (*span) shape.clone!
+            store.require (Obligation.Unify left: seen.clone! right: shape) (*span) Reason.FieldValue
 
-  | pattern is Pattern.RefBinding { name, .. } =
-    | binds $ &name.text =
-      held = store.fresh_hole!
-      env.bind name held Site.Matched store
-    return ()
-
-  | pattern is Pattern.As { name, inner, .. } =
-    | binds $ &name.text = env.bind name seen.clone! Site.Matched store
-    return bind_pattern inner seen store env
-
-  | pattern is Pattern.Apply { path, args, span } and not args.iter!.any is_rest and variant_of env.variants.as_slice! path args.len! is Some held =
-    (shape, variables) = held.instantiate store
-    mut it = args.iter!.zip held.fields.iter!
-    loop
-      Some pair = it.next () else break
-      element = store.fresh_hole!
-      field   = quantified pair.1 variables.as_slice! store
-      store.require (Obligation.Payload recv: seen.clone! shape: shape.clone! field: field result: element.clone!) (*span) Reason.PayloadOf
-      bind_pattern pair.0 element store env
-    return ()
-
-  | pattern is Pattern.Record { path, span, .. } and env.deep and crate.variant.record_of env.variants.as_slice! path is Some held =
-    (shape, _) = held.instantiate store
-    store.record (*span) shape.clone!
-    store.require (Obligation.Unify left: seen.clone! right: shape) (*span) Reason.FieldValue
-
-  | pattern is Pattern.Tuple { items, span } and not items.iter!.any is_rest =
-    mut it = items.iter!.enumerate!
-    loop
-      Some pair = it.next () else break
-      element = store.fresh_hole!
-      store.require (Obligation.Member
-        recv: seen.clone!
-        name: pair.0.to_string!
-        args: Vec.new!
-        result: element.clone!) (*span) Reason.ElementOf
-      bind_pattern pair.1 element store env
-    return ()
-  mut it = pattern.binders!.into_iter ()
-  loop
-    Some name = it.next () else break
-    | binds $ &name =
-      held = store.fresh_hole!
-      env.values.push (name, held)
+          | pattern is Pattern.Tuple { items, span } and not items.iter!.any is_rest =
+            it = items.iter!.enumerate!
+            loop
+              Some pair = it.next! else break
+              element = store.fresh_hole!
+              store.require (Obligation.Member
+                recv: seen.clone!
+                name: pair.0.to_string!
+                args: Vec.new!
+                result: element.clone!) (*span) Reason.ElementOf
+              bind_pattern pair.1 element store env
+            ()
+          | _                                                                        =
+            it = pattern.binders!.into_iter!
+            loop
+              Some name = it.next! else break
+              | binds $ &name =
+                held = store.fresh_hole!
+                env.values.push (name, held)
+            ()
+          ()
+      ()
+    ()
 
 pub(crate) is_rest : &Pattern -> bool
 is_rest (Pattern.Rest _ or Pattern.NamedRest { .. }) = true
@@ -127,9 +136,9 @@ mention e store env =
     store.typed name.span held.clone!
     store.bind (&name.text) name.span held Site.Reference name.span
   | e is Expr.StrInterp { parts, .. }                                                                                                                                                        =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = mention expr store env
   | e is Expr.MacroCall { args, .. } or Expr.Tuple { items = args, .. } or Expr.List { items = args, .. }                                                                                    = mention_all args.as_slice! store env
   | e is Expr.Call { callee, args, .. }                                                                                                                                                      =
@@ -146,9 +155,9 @@ mention e store env =
 
 mention_all : &[Expr] -> &mut Store -> &Scope -> ()
 mention_all items store env =
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     mention item store env
 ```
 
@@ -166,28 +175,28 @@ lookup name span store env =
   found
 
 resolve : &str -> Span -> &mut Store -> &Scope -> Ty
-resolve name span store env =
-  mut it = env.values.iter!.rev!
+resolve name span store env = 'done
+  it = env.values.iter!.rev!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0 == name =
-      return pair.1.clone!
-  mut it = env.generic.iter!
+      break 'done ~pair.1.clone!
+  it = env.generic.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | held.0 == name =
       made = crate.scheme.instantiate_with (&held.1) store
       store.used name span (held.2.iter!.map (v -> (v.0.clone!, made.1.resolve (&v.1)))).collect!
-      return made.0
-  mut it = env.schemes.iter!
+      break 'done ~made.0
+  it = env.schemes.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | held.0 == name =
       made = crate.scheme.instantiate_with (&held.1) store
-      mut it1 = held.2.iter!
+      it1 = held.2.iter!
       loop
-        Some m = it1.next () else break
+        Some m = it1.next! else break
         store.site span (made.1.resolve (&Ty.hole (*m)))
-      return made.0
+      break 'done ~made.0
   store.fresh_hole!
 ```

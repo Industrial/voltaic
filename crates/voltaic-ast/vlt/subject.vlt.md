@@ -49,16 +49,16 @@ rewritten subject bound forward e =
     ()
   | e is Expr.Call { callee, args, .. }                                                                                        =
     | not is_name callee.as_ref! = rewritten subject bound forward callee
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       rewritten subject bound forward arg
     ()
   | e is Expr.Dot { recv, args, .. }                                                                                           =
     rewritten subject bound forward recv
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       rewritten subject bound forward arg
     ()
   | e is Expr.Binary { lhs, rhs, .. }                                                                                          =

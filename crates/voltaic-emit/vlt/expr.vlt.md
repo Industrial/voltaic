@@ -17,9 +17,9 @@ pub(crate) fill_holes : &[Expr] -> &[String] -> Vec Expr
 fill_holes args params =
   filled : Vec Expr = Vec.new!
   taken             = 0
-  mut it = args.into_iter ()
+  it = args.into_iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     is_hole =
       | arg is Expr.Ident i = i.text == "_"
       | _                   = false
@@ -35,24 +35,26 @@ emit_dot recv name args indent =
   | not at.is_empty! =
     params : Vec String = ((0..at.len!).map closure_param).collect!
     body = emit_dot recv name (&fill_holes args params) indent
-    return closure params $ body
-  listed = expr_list args indent
-  links : Vec String = vec $ format ".{(member_word (&name.text))}({listed})"
-  at = unparen recv
-  loop
-    Some link = chain_link at indent else break
-    links.push link.0
-    at = link.1
-  | links.len! > 1 =
-    links.reverse!
-    root = receiver at indent
-    | not root.contains '\n' and not links.iter!.any (l -> l.contains '\n') =
-      return chain root links indent
-  head = receiver recv indent
-  | head.starts_with '(' and head.ends_with "})" and head.contains '\n' =
-    pad = " ".repeat indent
-    return format "{head}\n{pad}.{(member_word (&name.text))}({listed})"
-  format "{head}.{(member_word (&name.text))}({listed})"
+    closure params $ body
+  | _                =
+    listed = expr_list args indent
+    links : Vec String = vec $ format ".{(member_word (&name.text))}({listed})"
+    node = unparen recv
+    loop
+      Some link = chain_link node indent else break
+      links.push link.0
+      node = link.1
+    'done
+      | links.len! > 1 =
+        links.reverse!
+        root = receiver node indent
+        | not root.contains '\n' and not links.iter!.any (l -> l.contains '\n') =
+          break 'done chain root links indent
+      head = receiver recv indent
+      | head.starts_with '(' and head.ends_with "})" and head.contains '\n' =
+        pad = " ".repeat indent
+        format "{head}\n{pad}.{(member_word (&name.text))}({listed})"
+      | _                                                                   = format "{head}.{(member_word (&name.text))}({listed})"
 
 chain_link : &Expr -> usize -> Option (String, &Expr)
 chain_link e indent =
@@ -78,36 +80,37 @@ emit_application callee args indent =
   | not at.is_empty! =
     params : Vec String = ((0..at.len!).map closure_param).collect!
     body = emit_application callee (&fill_holes args params) indent
-    return closure params $ body
+    closure params $ body
+  | _                = 'done
+    | unparen callee is Expr.Call { callee = inner, args = inner_args, .. } =
+      inner_is_method_ref =
+        | unparen inner is Expr.MethodRef { .. } = true
+        | _                                      = false
+      | (missing_arity inner inner_args).is_some! or inner_is_method_ref =
+        mut flattened = inner_args.clone!
+        flattened.extend (args.iter!.cloned!)
+        break 'done emit_application inner (&flattened) indent
 
-  | unparen callee is Expr.Call { callee = inner, args = inner_args, .. } =
-    inner_is_method_ref =
-      | unparen inner is Expr.MethodRef { .. } = true
-      | _                                      = false
-    | (missing_arity inner inner_args).is_some! or inner_is_method_ref =
-      mut flattened = inner_args.clone!
-      flattened.extend (args.iter!.cloned!)
-      return emit_application inner (&flattened) indent
-
-  | unparen callee is Expr.MethodRef { name, .. } =
-    return method_ref name args indent
-  head =
-    | parenthesised_field callee = format "({emit_expr (unparen callee) indent})"
-    | _                          = receiver callee indent
-  lone_unit =
-    | args is [Expr.Unit { .. }] = true
-    | _                          = false
-  unit_argument = lone_unit and (head.rsplit "::").next!.is_some_and (seg -> seg.starts_with char.is_uppercase)
-  Some missing = missing_arity callee args else
-    | unit_argument =
-      return format "{head}(())"
-    listed = expr_list args indent
-    return format "{head}({listed})"
-  params : Vec String = ((0..missing).map closure_param).collect!
-  listed = expr_list args indent
-  joined = params.join ", "
-  body = format "{head}({listed}, {joined})"
-  closure params $ body
+    | unparen callee is Expr.MethodRef { name, .. } = method_ref name args indent
+    | _                                             =
+      head =
+        | parenthesised_field callee = format "({emit_expr (unparen callee) indent})"
+        | _                          = receiver callee indent
+      lone_unit =
+        | args is [Expr.Unit { .. }] = true
+        | _                          = false
+      unit_argument = lone_unit and (head.rsplit "::").next!.is_some_and (seg -> seg.starts_with char.is_uppercase)
+      | missing_arity callee args is Some missing =
+        params : Vec String = ((0..missing).map closure_param).collect!
+        listed = expr_list args indent
+        joined = params.join ", "
+        body = format "{head}({listed}, {joined})"
+        closure params $ body
+      | _                                         =
+        | unit_argument = format "{head}(())"
+        | _             =
+          listed = expr_list args indent
+          format "{head}({listed})"
 
 rust """
   thread_local! {{
@@ -148,9 +151,9 @@ pub(crate) data ArityTable
 
   gather : &mut Self -> &[Item] -> &mut Vec String -> ()
   gather items ambiguous =
-    mut each = items.into_iter ()
+    each = items.into_iter!
     loop
-      Some item = each.next () else break
+      Some item = each.next! else break
       | item is Item.Fn decl     =
         arity = decl.sig.params.len!
         clash = (arities.insert decl.name.text.clone! arity).is_some_and (!= arity)
@@ -167,9 +170,9 @@ ArityTable.from_items items =
   table     = ArityTable.default!
   ambiguous = Vec.new!
   table.gather items (&mut ambiguous)
-  mut it = ambiguous.into_iter ()
+  it = ambiguous.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     table.arities.remove (&name)
   table
 ```
@@ -184,16 +187,16 @@ chain receiver segments base =
   reach =
     | segments.len! > 1 = receiver.len! + joined.len!
     | _                 = joined.len!
-  | reach <= CHAIN_WIDTH and not joined.contains '\n' =
-    return format "{receiver}{joined}"
-  out = receiver.to_string!
-  mut it = segments.into_iter ()
-  loop
-    Some segment = it.next () else break
-    out.push '\n'
-    pad_to out (base + RUST_INDENT)
-    out.push_str segment
-  out
+  | reach <= CHAIN_WIDTH and not joined.contains '\n' = format "{receiver}{joined}"
+  | _                                                 =
+    out = receiver.to_string!
+    it = segments.into_iter!
+    loop
+      Some segment = it.next! else break
+      out.push '\n'
+      pad_to out (base + RUST_INDENT)
+      out.push_str segment
+    out
 
 pub(crate) const CHAIN_WIDTH : usize = 60
 
@@ -251,10 +254,10 @@ emit_expr e indent =
   | e is Expr.StrLit { value, .. }                                            = rust_escapes value
   | e is Expr.StrInterp { parts, .. }                                         =
     built = format_template parts indent false
-    | built.1.is_empty! =
-      return format "format!(\"{built.0}\")"
-    joined = built.1.join ", "
-    format "format!(\"{built.0}\", {joined})"
+    | built.1.is_empty! = format "format!(\"{built.0}\")"
+    | _                 =
+      joined = built.1.join ", "
+      format "format!(\"{built.0}\", {joined})"
   | e is Expr.MethodRef { name, .. }                                          = method_ref name (&[]) indent
   | e is Expr.TryBlock { body, .. }                                           =
     _bind = BindScope.enter BindMode.Question
@@ -270,9 +273,8 @@ emit_expr e indent =
   | e is Expr.UnsafeBlock { body, .. }                                        = emit_unsafe_block body indent
   | e is Expr.Tuple { items, .. }                                             =
     inner = expr_list items indent
-    | items.len! == 1 =
-      return format "({inner},)"
-    format "({inner})"
+    | items.len! == 1 = format "({inner},)"
+    | _               = format "({inner})"
   | e is Expr.ArrayRepeat { value, count, .. }                                =
     v = emit_expr (unparen value) indent
     n = emit_expr (unparen count) indent
@@ -325,22 +327,23 @@ emit_expr e indent =
     lone_unit =
       | args.as_slice! is [Expr.Unit { .. }] = true
       | _                                    = false
-    | args.is_empty! or lone_unit                                                                                                =
-      named =
-        | callee.as_ref! is Expr.Ident name        = Some $ name.text.as_str!
-        | callee.as_ref! is Expr.Path { text, .. } = Some $ text.as_str!
-        | _                                        = None
-      | named is Some name and (BindingScope.kind_of name).is_some! =
-        return binding_text name
-    | *is_dollar and unparen callee is Expr.Call { callee = inner, args = inner_args, .. } and unparen inner is Expr.Path { .. } =
-      mut flattened = inner_args.clone!
-      flattened.extend (args.iter!.cloned!)
-      return emit_application inner (&flattened) indent
+    'done
+      | args.is_empty! or lone_unit                                                                                                =
+        named =
+          | callee.as_ref! is Expr.Ident name        = Some $ name.text.as_str!
+          | callee.as_ref! is Expr.Path { text, .. } = Some $ text.as_str!
+          | _                                        = None
+        | named is Some name and (BindingScope.kind_of name).is_some! =
+          break 'done binding_text name
+      | *is_dollar and unparen callee is Expr.Call { callee = inner, args = inner_args, .. } and unparen inner is Expr.Path { .. } =
+        mut flattened = inner_args.clone!
+        flattened.extend (args.iter!.cloned!)
+        break 'done emit_application inner (&flattened) indent
 
-    | callee.as_ref! is Expr.Field { recv, name, span } and crate.method.MethodScope.is_method (*span) =
-      plain = Expr.Field recv: recv.clone! name: name.clone! span: (0, 0)
-      return emit_application (&plain) args indent
-    emit_application callee args indent
+      | callee.as_ref! is Expr.Field { recv, name, span } and crate.method.MethodScope.is_method (*span) =
+        plain = Expr.Field recv: recv.clone! name: name.clone! span: (0, 0)
+        emit_application (&plain) args indent
+      | _                                                                                                = emit_application callee args indent
   | e is Expr.Return { value, .. }                                            =
     | value is Some v = format "return {emit_expr v indent}"
     | value is None   = "return".to_string!
@@ -377,80 +380,81 @@ zeroed byte array, run by run, with a tail appended when there is one
 pub(crate) emit_binary_build : &[voltaic_ast.BitValue] -> Option (&Expr) -> usize -> String
 emit_binary_build fields tail indent =
   widths : Vec (usize, voltaic_ast.Span) = (fields.iter!.map (f -> (f.width, f.span))).collect!
-  Ok runs = voltaic_ast.bit_runs $ &widths else return String.from "compile_error!(\"a binary construction whose fields do not fill whole bytes\")"
-  total = runs.last!.map_or 0 (r -> r.1 / 8)
-  inner = indent + RUST_INDENT
-  lines : Vec String = Vec.new!
-  | tail.is_some! = lines.push (format "let mut __vlt_out: Vec<u8> = vec![0; {total}];")
-  | _             = lines.push (format "let mut __vlt_out: [u8; {total}] = [0; {total}];")
-  at : usize   = 0
-  next : usize = 0
-  r : usize    = 0
-  loop
-    | r == runs.len! =
-      break
-    run = runs[r]
-    run_bits = run.1 - run.0
-    run_type = voltaic_ast.unsigned_type run_bits
-    mut terms : Vec String = Vec.new!
-    little = next < fields.len! and fields[next].order == voltaic_ast.ByteOrder.Little
+  | (voltaic_ast.bit_runs $ &widths) is Ok runs =
+    total = runs.last!.map_or 0 (r -> r.1 / 8)
+    inner = indent + RUST_INDENT
+    lines : Vec String = Vec.new!
+    | tail.is_some! = lines.push (format "let mut __vlt_out: Vec<u8> = vec![0; {total}];")
+    | _             = lines.push (format "let mut __vlt_out: [u8; {total}] = [0; {total}];")
+    at : usize   = 0
+    next : usize = 0
+    r : usize    = 0
     loop
-      | at >= run.1 or next == fields.len! =
+      | r == runs.len! =
         break
-      field = &fields[next]
-      terms.push (bit_term field (run.1 - at - field.width) run_type run_bits inner)
-      at += field.width
-      next += 1
-    first = run.0 / 8
-    | run_bits == 8 =
-      lines.push (format "__vlt_out[{first}] = {(terms[0])};")
-      mut k = 1
+      run = runs[r]
+      run_bits = run.1 - run.0
+      run_type = voltaic_ast.unsigned_type run_bits
+      mut terms : Vec String = Vec.new!
+      little = next < fields.len! and fields[next].order == voltaic_ast.ByteOrder.Little
       loop
-        | k >= terms.len! =
+        | at >= run.1 or next == fields.len! =
           break
-        lines.push (format "__vlt_out[{first}] |= {(terms[k])};")
-        k += 1
-    | _             =
-      value =
-        | terms.len! == 1 and terms[0].contains ' ' = format "({(terms[0])})"
-        | terms.len! == 1                           = terms[0].clone!
-        | _                                         =
-          lines.push (format "let mut __vlt_r{r}: {run_type} = {(terms[0])};")
-          mut k = 1
-          loop
-            | k >= terms.len! =
-              break
-            lines.push (format "__vlt_r{r} |= {(terms[k])};")
-            k += 1
-          format "__vlt_r{r}"
-      skip = voltaic_ast.unsigned_bytes run_bits - run_bits / 8
-      bytes =
-        | little and skip == 0 = format "{value}.to_le_bytes()"
-        | little               = format "{value}.to_le_bytes()[..{(run_bits / 8)}]"
-        | skip == 0            = format "{value}.to_be_bytes()"
-        | _                    = format "{value}.to_be_bytes()[{skip}..]"
-      lines.push (format "__vlt_out[{first}..{(run.1 / 8)}].copy_from_slice(&{bytes});")
-    r += 1
-  | tail is Some rest = lines.push (format "__vlt_out.extend_from_slice(&{(receiver rest inner)});")
-  lines.push (String.from "__vlt_out")
-  pad = " ".repeat inner
-  body : Vec String = (lines.iter!.map (l -> format "{pad}{l}")).collect!
-  close = " ".repeat indent
-  format "{{\n{(.join "\n" body)}\n{close}}}"
+        field = &fields[next]
+        terms.push (bit_term field (run.1 - at - field.width) run_type run_bits inner)
+        at += field.width
+        next += 1
+      first = run.0 / 8
+      | run_bits == 8 =
+        lines.push (format "__vlt_out[{first}] = {(terms[0])};")
+        mut k = 1
+        loop
+          | k >= terms.len! =
+            break
+          lines.push (format "__vlt_out[{first}] |= {(terms[k])};")
+          k += 1
+      | _             =
+        value =
+          | terms.len! == 1 and terms[0].contains ' ' = format "({(terms[0])})"
+          | terms.len! == 1                           = terms[0].clone!
+          | _                                         =
+            lines.push (format "let mut __vlt_r{r}: {run_type} = {(terms[0])};")
+            mut k = 1
+            loop
+              | k >= terms.len! =
+                break
+              lines.push (format "__vlt_r{r} |= {(terms[k])};")
+              k += 1
+            format "__vlt_r{r}"
+        skip = voltaic_ast.unsigned_bytes run_bits - run_bits / 8
+        bytes =
+          | little and skip == 0 = format "{value}.to_le_bytes()"
+          | little               = format "{value}.to_le_bytes()[..{(run_bits / 8)}]"
+          | skip == 0            = format "{value}.to_be_bytes()"
+          | _                    = format "{value}.to_be_bytes()[{skip}..]"
+        lines.push (format "__vlt_out[{first}..{(run.1 / 8)}].copy_from_slice(&{bytes});")
+      r += 1
+    | tail is Some rest = lines.push (format "__vlt_out.extend_from_slice(&{(receiver rest inner)});")
+    lines.push (String.from "__vlt_out")
+    pad = " ".repeat inner
+    body : Vec String = (lines.iter!.map (l -> format "{pad}{l}")).collect!
+    close = " ".repeat indent
+    format "{{\n{(.join "\n" body)}\n{close}}}"
+  | _                                           = String.from "compile_error!(\"a binary construction whose fields do not fill whole bytes\")"
 
 bit_term : &voltaic_ast.BitValue -> usize -> &str -> usize -> usize -> String
 bit_term field shift run_type run_bits indent =
   | &field.value is Expr.Num { text, .. } and voltaic_ast.literal_value text is Some value =
     placed = value << shift
-    | run_bits == 8 =
-      return format "0x{placed | 02X}"
-    return format "0x{placed | X}_{run_type}"
-  cast = format "{(receiver (&field.value) indent)} as {run_type}"
-  mask = (1u128 << field.width) - 1
-  | field.width == run_bits         = cast
-  | shift == 0                      = format "{cast} & 0x{mask | X}"
-  | shift + field.width == run_bits = format "({cast}) << {shift}"
-  | _                               = format "({cast} & 0x{mask | X}) << {shift}"
+    | run_bits == 8 = format "0x{placed | 02X}"
+    | _             = format "0x{placed | X}_{run_type}"
+  | _                                                                                      =
+    cast = format "{(receiver (&field.value) indent)} as {run_type}"
+    mask = (1u128 << field.width) - 1
+    | field.width == run_bits         = cast
+    | shift == 0                      = format "{cast} & 0x{mask | X}"
+    | shift + field.width == run_bits = format "({cast}) << {shift}"
+    | _                               = format "({cast} & 0x{mask | X}) << {shift}"
 ```
 
 `expr_list` writes comma-separated arguments and `field_value` a record field.
@@ -461,10 +465,10 @@ expr_list args indent =
   lone_unit =
     | args is [Expr.Unit { .. }] = true
     | _                          = false
-  | lone_unit =
-    return String.new!
-  parts : Vec String = (args.iter!.map (e -> emit_expr (unparen e) indent)).collect!
-  parts.join ", "
+  | lone_unit = String.new!
+  | _         =
+    parts : Vec String = (args.iter!.map (e -> emit_expr (unparen e) indent)).collect!
+    parts.join ", "
 
 pub(crate) field_value : &FieldInit -> usize -> String
 field_value f indent =
@@ -479,31 +483,29 @@ arguments into one format string where it can.
 
 ```voltaic
 pub(crate) macro_call : &str -> &[Expr] -> usize -> String
-macro_call name args indent =
+macro_call name args indent = 'done
   | name == "assert" and args.len! == 1 =
     rewritten = assert_call (&args[0]) indent
     | not rewritten.starts_with "assert!" =
-      return rewritten
+      break 'done rewritten
   supplied  = macro_arguments name args indent
   arguments = supplied.join ", "
   one_line  = format "{name}!({arguments})"
-  | not arguments.contains '\n' and arguments.len! <= FN_CALL_WIDTH =
-    return one_line
-
-  | supplied.last!.is_some_and (a -> a.starts_with '{') =
-    return one_line
-  inner_pad = " ".repeat (indent + RUST_INDENT)
-  close_pad = " ".repeat indent
-  separator = format ",\n{inner_pad}"
-  parts     = macro_arguments name args $ indent + RUST_INDENT
-  before    = ((0..args.len!).find (i -> is_format_slot name $ *i)).map (slot -> slot + 1)
-  | before is Some n and packs_after parts n (indent + RUST_INDENT) =
-    halves = parts.split_at n
-    head   = halves.0.join (&separator)
-    tail   = halves.1.join ", "
-    return format "{name}!(\n{inner_pad}{head},\n{inner_pad}{tail}\n{close_pad})"
-  spread = parts.join (&separator)
-  format "{name}!(\n{inner_pad}{spread}\n{close_pad})"
+  | not arguments.contains '\n' and arguments.len! <= FN_CALL_WIDTH or supplied.last!.is_some_and (a -> a.starts_with '{') = one_line
+  | _                                                                                                                      =
+    inner_pad = " ".repeat (indent + RUST_INDENT)
+    close_pad = " ".repeat indent
+    separator = format ",\n{inner_pad}"
+    parts     = macro_arguments name args $ indent + RUST_INDENT
+    before    = ((0..args.len!).find (i -> is_format_slot name $ *i)).map (slot -> slot + 1)
+    | before is Some n and packs_after parts n (indent + RUST_INDENT) =
+      halves = parts.split_at n
+      head   = halves.0.join (&separator)
+      tail   = halves.1.join ", "
+      format "{name}!(\n{inner_pad}{head},\n{inner_pad}{tail}\n{close_pad})"
+    | _                                                               =
+      spread = parts.join (&separator)
+      format "{name}!(\n{inner_pad}{spread}\n{close_pad})"
 
 packs_after : &[String] -> usize -> usize -> bool
 packs_after parts before inner =
@@ -548,25 +550,23 @@ macro_arguments name args indent =
 
 woven : &Expr -> &[Expr] -> usize -> Option (Vec String)
 woven arg rest indent =
-  Expr::StrInterp {
-    parts,
-    ..
-  } = unparen arg else return None
-  taken = (parts.iter!.filter (part -> is_empty_hole part)).count!
-  mixed = taken > 0 and parts.iter!.any (part -> is_computed_hole part indent)
-  | not mixed or rest.len! > taken =
-    return None
-  built        = ~format_template parts indent false
-  mut computed = built.1.into_iter!
-  mut fills    = rest.iter!
-  out          = vec $ format "\"{built.0}\""
-  mut it = parts.iter!
-  loop
-    Some part = it.next () else break
-    | is_empty_hole part                                            =
-      | fills.next! is Some fill = out.extend (macro_argument fill false 0 indent)
-    | is_computed_hole part indent and computed.next! is Some value = out.push value
-  Some out
+  | unparen arg is Expr.StrInterp { parts, .. } =
+    taken = (parts.iter!.filter (part -> is_empty_hole part)).count!
+    mixed = taken > 0 and parts.iter!.any (part -> is_computed_hole part indent)
+    | not mixed or rest.len! > taken = None
+    | _                              =
+      built        = ~format_template parts indent false
+      mut computed = built.1.into_iter!
+      mut fills    = rest.iter!
+      out          = vec $ format "\"{built.0}\""
+      it = parts.iter!
+      loop
+        Some part = it.next! else break
+        | is_empty_hole part                                            =
+          | fills.next! is Some fill = out.extend (macro_argument fill false 0 indent)
+        | is_computed_hole part indent and computed.next! is Some value = out.push value
+      Some out
+  | _                                           = None
 
 pub(crate) macro_argument : &Expr -> bool -> usize -> usize -> Vec String
 macro_argument arg format_slot trailing indent =
@@ -588,31 +588,32 @@ operator section as a closure.
 ```voltaic
 pub(crate) method_ref : &Ident -> &[Expr] -> usize -> String
 method_ref name args indent =
-  Some split = args.split_last! else
+  | args.split_last! is Some split =
+    recv = receiver split.0 indent
+    rest = expr_list split.1 indent
+    format "{recv}.{(member_word (&name.text))}({rest})"
+  | _                              =
     param = closure_param 0
     body  = format "{param}.{(member_word (&name.text))}()"
-    return closure (&[param]) $ body
-  recv = receiver split.0 indent
-  rest = expr_list split.1 indent
-  format "{recv}.{(member_word (&name.text))}({rest})"
+    closure (&[param]) $ body
 
 pub(crate) missing_arity : &Expr -> &[Expr] -> Option usize
 missing_arity callee args =
-  Expr.Ident name = unparen callee else return None
-  arity = (ArityScope.arity_of $ &name.text)?
-  lone_unit =
-    | args is [Expr.Unit { .. }] = true
-    | _                          = false
-  | args.is_empty! or lone_unit =
-    return None
-  (args.len! < arity).then (-> arity - args.len!)
+  | unparen callee is Expr.Ident name =
+    arity = (ArityScope.arity_of $ &name.text)?
+    lone_unit =
+      | args is [Expr.Unit { .. }] = true
+      | _                          = false
+    | args.is_empty! or lone_unit = None
+    | _                           = (args.len! < arity).then (-> arity - args.len!)
+  | _                                 = None
 
 pub(crate) emit_over : &[Ident] -> &Expr -> &Expr -> usize -> String
 emit_over selector function place indent =
   chain = place.clone!
-  mut it = selector.into_iter ()
+  it = selector.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     chain = Expr.Field
       recv: Box.new chain
       name: name.clone!
@@ -629,12 +630,11 @@ emit_over selector function place indent =
 pub(crate) receiver : &Expr -> usize -> String
 receiver e indent =
   bare = unparen e
-  | lazy_name bare is Some name =
-    return path_word name
-  text = emit_expr bare indent
-  | wraps_as_receiver bare =
-    return format "({text})"
-  text
+  | lazy_name bare is Some name = path_word name
+  | _                           =
+    text = emit_expr bare indent
+    | wraps_as_receiver bare = format "({text})"
+    | _                      = text
 
 pub(crate) emit_section : &Section -> usize -> String
 emit_section section indent =
@@ -683,29 +683,29 @@ ends_in_cast _ = false
 
 emit_chain : &Expr -> usize -> String
 emit_chain e indent =
-  Some (first, links) = e.comparison_chain! else return String.new!
-  chain_from (left_of (&links[0].0) first indent) (&links) 0 indent
+  | e.comparison_chain! is Some (first, links) = chain_from (left_of (&links[0].0) first indent) (&links) 0 indent
+  | _                                          = String.new!
 
 chain_from : String -> &[(BinaryOp, &Expr)] -> usize -> usize -> String
 chain_from left links at indent =
   op      = links[at].0
   operand = links[at].1
   text    = op.rust_text!.unwrap_or "<"
-  | at + 1 == links.len!  =
-    return format "{left} {text} {(emit_expr operand indent)}"
+  | at + 1 == links.len!  = format "{left} {text} {(emit_expr operand indent)}"
   | plain_operand operand =
     middle = emit_expr operand indent
     rest   = chain_from middle.clone! links (at + 1) indent
-    return format "{left} {text} {middle} && {rest}"
-  inner_pad = " ".repeat (indent + RUST_INDENT)
-  close_pad = " ".repeat indent
-  name      = format "__vlt_m{at + 1}"
-  bound     = emit_expr operand $ indent + RUST_INDENT
-  held =
-    | wraps_as_receiver operand = format "&({bound})"
-    | _                         = format "&{bound}"
-  rest = chain_from (format "*{name}") links (at + 1) $ indent + RUST_INDENT
-  format "{{\n{inner_pad}let {name} = {held};\n{inner_pad}{left} {text} *{name} && {rest}\n{close_pad}}}"
+    format "{left} {text} {middle} && {rest}"
+  | _                     =
+    inner_pad = " ".repeat (indent + RUST_INDENT)
+    close_pad = " ".repeat indent
+    name      = format "__vlt_m{at + 1}"
+    bound     = emit_expr operand $ indent + RUST_INDENT
+    held =
+      | wraps_as_receiver operand = format "&({bound})"
+      | _                         = format "&{bound}"
+    rest = chain_from (format "*{name}") links (at + 1) $ indent + RUST_INDENT
+    format "{{\n{inner_pad}let {name} = {held};\n{inner_pad}{left} {text} *{name} && {rest}\n{close_pad}}}"
 
 plain_operand : &Expr -> bool
 plain_operand (Expr.Ident _ or Expr.Path { .. } or Expr.Num { .. } or Expr.Bool { .. } or Expr.Char { .. } or Expr.StrLit { .. } or Expr.SelfField { .. }) = true
@@ -780,21 +780,19 @@ emit_mode inner mode indent =
 
 pub(crate) wraps_as_receiver : &Expr -> bool
 wraps_as_receiver e =
-  | e is Expr.Try { .. } =
-    return false
-
-  | e is Expr.Call { callee, args, .. } =
-    return (missing_arity callee args).is_some!
-
-  | e is Expr.Binary { .. } or Expr.Unary { .. } or Expr.Ascribe { .. } or Expr.Cast { .. } or Expr.ModeAscribe { .. } or Expr.Lambda { .. } or Expr.Case { .. } or Expr.Ladder { .. } or Expr.Record { .. } or Expr.Section { .. } or Expr.MethodRef { .. } or Expr.Comprehension { .. } = true
-  | _                                                                                                                                                                                                                                                                                     = false
+  | e is Expr.Try { .. } = false
+  | _                    =
+    | e is Expr.Call { callee, args, .. } = (missing_arity callee args).is_some!
+    | _                                   =
+      | e is Expr.Binary { .. } or Expr.Unary { .. } or Expr.Ascribe { .. } or Expr.Cast { .. } or Expr.ModeAscribe { .. } or Expr.Lambda { .. } or Expr.Case { .. } or Expr.Ladder { .. } or Expr.Record { .. } or Expr.Section { .. } or Expr.MethodRef { .. } or Expr.Comprehension { .. } = true
+      | _                                                                                                                                                                                                                                                                                     = false
 
 pub(crate) at_line_start : String -> usize -> String
 at_line_start text indent =
   marker = format "\n{(" ".repeat (indent + RUST_INDENT))}."
-  Some newline = text.find '\n' else return text
-  halves = text.split_at newline
-  | not halves.1.starts_with (&marker) or newline > RUST_INDENT =
-    return text
-  format "{halves.0}{(halves.1.trim_start!)}"
+  | text.find '\n' is Some newline =
+    halves = text.split_at newline
+    | not halves.1.starts_with (&marker) or newline > RUST_INDENT = text
+    | _                                                           = format "{halves.0}{(halves.1.trim_start!)}"
+  | _                              = text
 ```

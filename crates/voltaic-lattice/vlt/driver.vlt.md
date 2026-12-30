@@ -83,9 +83,9 @@ solve_with store known =
     before   = subst.len!
     failures = Vec.new!
     deferred = Vec.new!
-    mut it = store.all!.iter!.enumerate!
+    it = store.all!.iter!.enumerate!
     loop
-      Some pair = it.next () else break
+      Some pair = it.next! else break
       apply pair.0 pair.1 known (release or settle, settle) subst failures $ deferred
     | subst.len! != before                                                =
       changed = true
@@ -106,23 +106,24 @@ solve_with store known =
 grounded : &Store -> &Substitution -> Vec crate.instantiation.Instantiation
 grounded store subst =
   found = Vec.new!
-  mut it = store.sites!.into_iter ()
+  it = store.sites!.into_iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     resolved = crate.instantiation.Instantiation.at site.span (subst.resolve (&site.constructor))
     | resolved.is_ground! = found.push resolved
   found
 
 is_call : &Store -> usize -> bool
 is_call store at =
-  Some held = store.at at else return false
-  &held.obligation is Obligation.Callable { .. }
+  | store.at at is Some held = &held.obligation is Obligation.Callable { .. }
+  | _                        = false
 
 is_arithmetic : &Store -> usize -> bool
 is_arithmetic store at =
-  Some held = store.at at else return false
-  | &held.obligation is Obligation.Arithmetic { .. } or Obligation.Measured { .. } = true
-  | _                                                                              = false
+  | store.at at is Some held =
+    | &held.obligation is Obligation.Arithmetic { .. } or Obligation.Measured { .. } = true
+    | _                                                                              = false
+  | _                        = false
 ```
 
 `apply` discharges one constraint, each through `unify` after expanding aliases. Its phase is
@@ -167,11 +168,13 @@ apply at c known phase subst failures deferred =
   | &c.obligation is Obligation.Member { recv, name, args, result, .. } and c.provenance.reason == Reason.MethodCall =
     resolved = subst.resolve recv
     | owner_of (&resolved) is Some owner and known.foreign_scheme (&owner) name is Some scheme                                             =
-      Some found = crate.scheme.member_call at scheme (&resolved) args.as_slice! known subst 0 else return ()
-      merged found.0 subst
-      | &found.1 is Some answer =
-        _kept = unify result answer subst
-      | _                       = deferred.push at
+      | crate.scheme.member_call at scheme (&resolved) args.as_slice! known subst 0 is Some found =
+        merged found.0 subst
+        | &found.1 is Some answer =
+          _kept = unify result answer subst
+        | _                       = deferred.push at
+        ()
+      | _                                                                                         = ()
     | owner_of (&resolved) is Some owner and known.foreign_method_at (&owner) name (type_arguments $ &resolved).as_slice! is Some declared =
       | unify result (&declared) subst is Err m = failures.push (Failure at: at mismatch: m)
     | _                                                                                                                                    = deferred.push at
@@ -196,35 +199,41 @@ apply at c known phase subst failures deferred =
         | unify result (&bound) subst is Err m = failures.push (Failure at: at mismatch: m)
   | &c.obligation is Obligation.Element { collection, element, .. }                                                  =
     resolved = known.expand (&subst.resolve collection)
-    Some drawn = resolved.drawn! else
+    | resolved.drawn! is Some drawn =
+      | unify element (&drawn) subst is Err m = failures.push (Failure at: at mismatch: m)
+      ()
+    | _                             =
       | not settle and pending (&resolved) = deferred.push at
-      return ()
-    | unify element (&drawn) subst is Err m = failures.push (Failure at: at mismatch: m)
+      ()
   | &c.obligation is Obligation.Measured { lhs, rhs, result, product, units }                                        =
     l = known.expand (&subst.resolve lhs)
     r = known.expand (&subst.resolve rhs)
     | not settle and (pending (&l) or pending (&r)) =
       deferred.push at
-      return ()
-    mut it = (crate.measure.settled (&l) (&r) result (*product) units).into_iter ()
-    loop
-      Some pair = it.next () else break
-      | unify (&pair.0) (&pair.1) subst is Err m = failures.push (Failure at: at mismatch: m)
+      ()
+    | _                                             =
+      it = (crate.measure.settled (&l) (&r) result (*product) units).into_iter!
+      loop
+        Some pair = it.next! else break
+        | unify (&pair.0) (&pair.1) subst is Err m = failures.push (Failure at: at mismatch: m)
+      ()
   | &c.obligation is Obligation.Arithmetic { lhs, rhs, result, .. }                                                  =
     l       = known.expand (&subst.resolve lhs)
     r       = known.expand (&subst.resolve rhs)
     numeric = borrowed_numeric (&l) or borrowed_numeric (&r)
     | not numeric and not settle and (pending (&l) or pending (&r)) =
       deferred.push at
-      return ()
-    operand =
-      | numeric = (beneath $ &l).unwrap_or l
-      | _       = l
-    other =
-      | numeric = (beneath $ &r).unwrap_or r
-      | _       = r
-    | unify (&operand) (&other) subst is Err m = failures.push (Failure at: at mismatch: m)
-    | unify result (&operand) subst is Err m   = failures.push (Failure at: at mismatch: m)
+      ()
+    | _                                                             =
+      operand =
+        | numeric = (beneath $ &l).unwrap_or l
+        | _       = l
+      other =
+        | numeric = (beneath $ &r).unwrap_or r
+        | _       = r
+      | unify (&operand) (&other) subst is Err m = failures.push (Failure at: at mismatch: m)
+      | unify result (&operand) subst is Err m   = failures.push (Failure at: at mismatch: m)
+      ()
 ```
 
 The helpers `apply` reads types with. `merged` adds a member scheme's bindings of the
@@ -239,82 +248,61 @@ when the pattern binds by reference, and `is_tuple` tests for one.
 ```voltaic
 merged : Substitution -> &mut Substitution -> ()
 merged local subst =
-  mut it = local.bound_variables!.into_iter ()
+  it = local.bound_variables!.into_iter!
   loop
-    Some v = it.next () else break
+    Some v = it.next! else break
     bound = local.resolve (&Ty.hole v)
     | v.index! < crate.scheme.SCHEME_BASE and crate.scheme.unquantified (&bound) =
       _kept = unify (&Ty.hole v) (&bound) subst
 
 type_arguments : &Ty -> Vec Ty
 type_arguments t =
-  | t is Ty.Con { name, args, .. } and (name == "&" or name == "&mut") and args.len! == 1 =
-    return type_arguments $ &args[0]
-
-  | t is Ty.Con { args, .. } =
-    return args.clone!
-  Vec.new!
+  | t is Ty.Con { name, args, .. } and (name == "&" or name == "&mut") and args.len! == 1 = type_arguments $ &args[0]
+  | _                                                                                     =
+    | t is Ty.Con { args, .. } = args.clone!
+    | _                        = Vec.new!
 
 beneath : &Ty -> Option Ty
 beneath t =
-  Ty::Con {
-    name,
-    args,
-    ..
-  } = t else return None
-  | name == "&" and args.len! == 1 =
-    return Some $ args[0].clone!
-  None
+  | t is Ty.Con { name, args, .. } =
+    | name == "&" and args.len! == 1 = Some $ args[0].clone!
+    | _                              = None
+  | _                              = None
 
 pub(crate) borrowed_numeric : &Ty -> bool
 borrowed_numeric t =
-  | beneath t is Some (Ty.Con { name, args, .. }) and args.is_empty! and NUMERIC.contains (&name.as_str!) =
-    return true
-  false
+  | beneath t is Some (Ty.Con { name, args, .. }) and args.is_empty! and NUMERIC.contains (&name.as_str!) = true
+  | _                                                                                                     = false
 
 pending t =
-  | t is Ty.Hole _ =
-    return true
-
-  | beneath t is Some (Ty.Hole _) =
-    return true
-  false
+  | t is Ty.Hole _ = true
+  | _              =
+    | beneath t is Some (Ty.Hole _) = true
+    | _                             = false
 
 pub(crate) const NUMERIC : [&str; 14] = ["i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize", "f32", "f64"]
 
 holds_shape : &Ty -> &Ty -> bool
 holds_shape resolved shape =
-  Ty::Con {
-    name,
-    args,
-    ..
-  } = resolved else return false
-  Ty::Con {
-    name = expected,
-    args = wanted,
-    ..
-  } = shape else return false
-  name == expected and args.len! == wanted.len!
+  | resolved is Ty.Con { name, args, .. } =
+    | shape is Ty.Con { name = expected, args = wanted, .. } = name == expected and args.len! == wanted.len!
+    | _                                                      = false
+  | _                                     = false
 
 tuple_element : &Ty -> &str -> bool -> Option Ty
 tuple_element resolved field bound =
-  Ty::Con {
-    name,
-    args,
-    ..
-  } = resolved else return None
-  | (name == "&" or name == "&mut") and args.len! == 1 =
-    | bound and not is_tuple (&args[0]) =
-      return None
-    element = tuple_element (&args[0]) field false
-    | bound =
-      return Some $ Ty.applied name (vec element)
-    return Some element
-
-  | name != crate.ty.TUPLE =
-    return None
-  index : usize = field.parse!.ok!
-  (args.get index).cloned!
+  | resolved is Ty.Con { name, args, .. } =
+    | (name == "&" or name == "&mut") and args.len! == 1 =
+      | bound and not is_tuple (&args[0]) = None
+      | _                                 =
+        element = tuple_element (&args[0]) field false
+        | bound = Some $ Ty.applied name (vec element)
+        | _     = Some element
+    | name != crate.ty.TUPLE                             = None
+    | _                                                  =
+      index : usize = field.parse!.ok!
+      (args.get index).cloned!
+  | _                                     = None
 
 is_tuple : &Ty -> bool
 is_tuple (Ty.Con { name, .. }) = name == crate.ty.TUPLE
@@ -331,61 +319,54 @@ when `apply` keeps the call's spine.
 
 ```voltaic
 pub receiver_owner : &Store -> &Outcome -> Span -> Option String
-receiver_owner store outcome at =
-  mut it = store.all!.into_iter ()
+receiver_owner store outcome at = 'done
+  it = store.all!.into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.obligation is Obligation.Member { recv, .. } and c.provenance.span == at =
-      return ~owner_of $ &outcome.resolved recv
+      break 'done ~owner_of $ &outcome.resolved recv
   None
 
 pub receivers : &Store -> &Outcome -> Vec (Span, String)
 receivers store outcome =
   found = Vec.new!
-  mut it = store.all!.into_iter ()
+  it = store.all!.into_iter!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | &c.obligation is Obligation.Member { recv, .. } and c.provenance.reason == Reason.MethodCall and owner_of (&outcome.resolved recv) is Some owner = found.push (c.provenance.span, owner)
   found
 
 pub owner_of : &Ty -> Option String
 owner_of resolved =
   | resolved is Ty.Con { name, args, .. } =
-    | name == "&" and args.len! == 1 =
-      return ~owner_of $ &args[0]
-
-    | name == "&mut" and args.len! == 1 =
-      return ~owner_of $ &args[0]
-
-    | name == crate.ty.TUPLE =
-      return None
-    Some $ name.clone!
+    | name == "&" and args.len! == 1 or name == "&mut" and args.len! == 1 = ~owner_of $ &args[0]
+    | name == crate.ty.TUPLE                                              = None
+    | _                                                                   = Some $ name.clone!
   | _                                     = None
 
 declared_conflict : &crate.declarations.Declarations -> &Mismatch -> bool
 declared_conflict known m =
-  | not m.is_ground_conflict! =
-    return false
-
-  | &m.left is Ty.Con { name = left, .. } and &m.right is Ty.Con { name = right, .. } =
-    return known.types.contains left and known.types.contains right
-  false
+  | not m.is_ground_conflict! = false
+  | _                         =
+    | &m.left is Ty.Con { name = left, .. } and &m.right is Ty.Con { name = right, .. } = known.types.contains left and known.types.contains right
+    | _                                                                                 = false
 
 keep_spine : &Ty -> &[Ty] -> &Ty -> &mut Substitution -> ()
 keep_spine callee args result subst =
   cursor = subst.resolve callee
-  mut it = args.iter!
-  loop
-    Some passed = it.next () else break
-    Ty::Con {
-      args = parts,
-      ..
-    } = cursor.clone! else return ()
-    | not cursor.is_arrow! =
-      return ()
-    _kept  = (unify (&parts[0]) passed subst).is_ok!
-    cursor = subst.resolve (&parts[1])
-  _kept = (unify (&cursor) result subst).is_ok!
+  'done
+    it = args.iter!
+    loop
+      Some passed = it.next! else break
+      Ty::Con {
+        args = parts,
+        ..
+      } = cursor.clone! else break 'done ()
+      | not cursor.is_arrow! =
+        break 'done ()
+      _kept  = (unify (&parts[0]) passed subst).is_ok!
+      cursor = subst.resolve (&parts[1])
+    _kept = (unify (&cursor) result subst).is_ok!
 ```
 
 `lent_arguments` is what lets an argument written bare reach a parameter typed `&T` or
@@ -408,9 +389,9 @@ lent_arguments callee args known release subst =
   found   = Vec.new!
   waiting = false
   cursor  = subst.resolve callee
-  mut it = args.iter!
+  it = args.iter!
   loop
-    Some passed = it.next () else break
+    Some passed = it.next! else break
     | not cursor.is_arrow! =
       found.push passed.clone!
       ()
@@ -432,27 +413,19 @@ lent_arguments callee args known release subst =
 lent_by : &Ty -> &Ty -> Option String
 lent_by wanted seen =
   held = refers wanted
-  Ty::Con {
-    name = offered,
-    ..
-  } = seen else return None
-  | offered == "&" or offered == "&mut" or offered == crate.ty.ARROW or *offered != held.1 =
-    return None
-  Some held.0
+  | seen is Ty.Con { name = offered, .. } =
+    | offered == "&" or offered == "&mut" or offered == crate.ty.ARROW or *offered != held.1 = None
+    | _                                                                                      = Some held.0
+  | _                                     = None
 
 refers : &Ty -> Option (String, String)
 refers wanted =
-  Ty::Con {
-    name = reference,
-    args = referent,
-  } = wanted else return None
-  | reference != "&" and reference != "&mut" or referent.len! != 1 =
-    return None
-  Ty::Con {
-    name = held,
-    ..
-  } = &referent[0] else return None
-  Some (reference.clone!, held.clone!)
+  | wanted is Ty.Con { name = reference, args = referent } =
+    | reference != "&" and reference != "&mut" or referent.len! != 1 = None
+    | _                                                              =
+      | &referent[0] is Ty.Con { name = held, .. } = Some (reference.clone!, held.clone!)
+      | _                                          = None
+  | _                                                      = None
 ```
 
 `is_contradiction` decides which failures are reported: a scalar conflict always, and a
@@ -464,22 +437,18 @@ curried arrow of an argument list and a result.
 ```voltaic
 pub is_contradiction : &Store -> &Failure -> bool
 is_contradiction store failure =
-  | failure.mismatch.is_scalar_conflict! =
-    return true
-
-  | not failure.mismatch.is_ground_conflict! =
-    return false
-
-  | store.at failure.at is Some held =
-    return held.obligation.is_written!
-  false
+  | failure.mismatch.is_scalar_conflict!     = true
+  | not failure.mismatch.is_ground_conflict! = false
+  | _                                        =
+    | store.at failure.at is Some held = held.obligation.is_written!
+    | _                                = false
 
 pub arrow_of : &[Ty] -> &Ty -> Ty
 arrow_of args result =
   built = result.clone!
-  mut it = args.iter!.rev!
+  it = args.iter!.rev!
   loop
-    Some a = it.next () else break
+    Some a = it.next! else break
     built = Ty.arrow a.clone! built
   built
 
@@ -648,9 +617,9 @@ test "a genuine ground conflict is reported as a contradiction"
 test "the driver never exceeds its round bound"
   mut s        = Store.new!
   mut previous = s.fresh_hole!
-  mut it = (0..64).into_iter ()
+  it = (0..64).into_iter!
   loop
-    Some _step = it.next () else break
+    Some _step = it.next! else break
     next = s.fresh_hole!
     s.require (Obligation.Unify left: previous.clone! right: next.clone!) (0, 1) crate.reason.Reason.EquationBody
     previous = next

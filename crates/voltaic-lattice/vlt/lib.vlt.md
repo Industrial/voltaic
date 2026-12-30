@@ -112,10 +112,10 @@ pub import declarations.{Alias, Declarations, Member, MemberKind, Requirement, c
 pub import discharge.{Discharge, Lowering}
 pub import driver.{Failure, MAX_ROUNDS, Outcome, arrow_of, owner_of, receiver_owner, receivers, solve, solve_with}
 pub import effect.{ALPHABET, Effect}
-pub import effect_variable::EffectVariable
+pub import effect_variable.EffectVariable
 pub import error_union.{ErrorUnion, error_unions, open_error, union_name, variant_name}
 pub import explain.{Step, contradicted, explain, rendered, steps, summarise}
-pub import fragment::read as read_predicate
+pub import fragment.read as read_predicate
 pub import fragment.{RULE_ARITY, RULE_CALL, RULE_DIVISION, RULE_IMPURE, RULE_MIXED, RULE_PRODUCT, RULE_SHAPE, Refusal, bits_of, literal_of, term_of}
 pub import generate.{Inferred, Report, walk, walk_with}
 pub import hypothesis.{admitted, hypotheses, hypotheses_checked, hypotheses_known, is_constructor, kinds_at, ranges_at, steady_names}
@@ -123,28 +123,28 @@ pub import infer_mode.{Demand, Mutation, Touch, demands_in, demands_of, mode_of,
 pub import infer_row.{IO_PATHS, awaited, block_row, block_row_with, call_row, clause_row, clause_row_with, escape_row_with, expr_row, expr_row_with, fail_of, io_imports, io_path, parallel_body_row, tried_row}
 pub import instantiation.{Instantiation, Use}
 pub import interface_version.{Assessment, Fact, InterfaceVersion, assess, fact_line, interface_version, recognised, unknown_kinds}
-pub import kind::check as check_kinds
+pub import kind.check as check_kinds
 pub import kind.{KindError, KindFault, class_arity, constructor_variables, is_higher_kinded, wrapped_parameters}
-pub import mode::Mode
+pub import mode.Mode
 pub import predicate.{Application, Bits, Comparison, Fit, LEN, Predicate, Term, integer_kind}
 pub import prelude::WRITTEN as PROPAGATED
 pub import prelude.{PropagationReading, legacy_reading, propagates}
 pub import promise.{Ensured, Promise, RESULT, Stated, checks_at_run_time, ensured_in, ensured_published, is_checked, mention_root, parameter_at, promise_of, read_linear, stated_contracts}
-pub import provenance::Provenance
+pub import provenance.Provenance
 pub import query.{Local, Named, Query, Site, Typing}
 pub import raise.{parameters_of, row_scope}
 pub import ranged.{Ranged, RangedLiteral, ranged_literals, ranged_type, ranged_types}
-pub import reason::Reason
-pub import row::Row
+pub import reason.Reason
+pub import row.Row
 pub import scheme.{INTO_ITER, POINTEE, PROJECTION, Scheme, generalise, instantiate, instantiate_with}
 pub import sidecar.{Change, EDITION, HEADER, INTERFACE_MAJOR, INTERFACE_MINOR, Judgement, LEGACY_HEADER, Published, Refines, Sidecar, Unwritten, VariantRow, annotated, breaking, compare, judgement_as, judgement_of, narrows, of_report, read_sidecar, render_body, render_hashes, render_sidecar, shown_binder, signature_of, unwritten}
 pub import solver.{DEFAULT_SOLVER, GRACE_MS, LOGIC, LOGIC_BITS, SOLVER_VARIABLE, Session, Solver, TIMEOUT_MS, Verdict, bits_fit, encode, encode_bits, query, query_bits}
 pub import std_receiver.{takes_unique, takes_unique_by}
-pub import store::Store
-pub import substitution::Substitution
+pub import store.Store
+pub import substitution.Substitution
 pub import termination.{Cause, Witness, recurses, unbounded, witnesses, witnesses_with}
 pub import ty.{ARROW, TUPLE, Ty, congruent}
 pub import undecided.{UNDECIDED, Undecided, blanks, marked}
 pub import unify.{Mismatch, unify, unify_all}
-pub import variable::Variable
+pub import variable.Variable
 ```

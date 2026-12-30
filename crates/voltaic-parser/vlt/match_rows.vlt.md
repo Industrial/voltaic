@@ -12,24 +12,24 @@ import voltaic_lexer.{TokenKind, Trivia}
 import crate.block.settle_arm
 
 pub(crate) one_scrutinee : &[Option (Vec TokenKind)] -> &[(Option Condition, Block, usize, Vec Trivia)] -> bool
-one_scrutinee heads rows =
+one_scrutinee heads rows = 'done
   n = rows.len!
-  | n < 2 =
-    return false
-  Some first = &heads[0] else return false
-  mut it = (1..n).into_iter ()
-  loop
-    Some at = it.next () else break
-    | at + 1 == n and rows[at].0.is_none!                                                     = ()
-    | not heads[at].as_ref!.is_some_and (head -> same_kinds head.as_slice! $ first.as_slice!) =
-      return false
-  true
+  | n < 2 = false
+  | _     =
+    | &heads[0] is Some first =
+      it = (1..n).into_iter!
+      loop
+        Some at = it.next! else break
+        | at + 1 == n and rows[at].0.is_none!                                                     = ()
+        | not heads[at].as_ref!.is_some_and (head -> same_kinds head.as_slice! $ first.as_slice!) =
+          break 'done false
+      true
+    | _                       = false
 
 same_kinds : &[TokenKind] -> &[TokenKind] -> bool
 same_kinds a b =
-  | a.len! != b.len! =
-    return false
-  (0..a.len!).all (i -> same_kind (&a[i]) $ &b[i])
+  | a.len! != b.len! = false
+  | _                = (0..a.len!).all (i -> same_kind (&a[i]) $ &b[i])
 
 same_kind : &TokenKind -> &TokenKind -> bool
 same_kind a b =
@@ -46,9 +46,9 @@ match_rows rows end =
   start = rows[0].2
   scrutinee : Option Expr = None
   mut arms = Vec.new!
-  mut it = rows.into_iter ()
+  it = rows.into_iter!
   loop
-    Some row = it.next () else break
+    Some row = it.next! else break
     at        = row.2
     body_span = row.1.span
     tested =
