@@ -241,7 +241,7 @@ built_with : bool -> &Path -> &str -> &str -> Result voltaic_lattice.Sidecar Str
 built_with accepting at shown source =
   program =
     | accepting = (voltaic_parser.parse_source_accepting_self source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
-    | _         = (parse_source source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
+    | _         = (voltaic_driver.parse_at at source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members_at (&mut program) at
   found       = analysed (&program) at
   outcome     = voltaic_lattice.solve_with (&found.store) (&found.known)

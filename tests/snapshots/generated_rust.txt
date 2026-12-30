@@ -2149,6 +2149,8 @@ pub fn withdraw(balance: u64, amount: u64) -> u64 {
 }
 === crates/voltaic-cli/tests/cross_file_contract/teller.vlt.md
 !! rejected VLT0803
+=== crates/voltaic-cli/tests/cross_file_features/refused/accel.vlt.md
+!! rejected VLT0101
 === crates/voltaic-cli/tests/cross_file_requirements/aliased.vlt
 !! rejected VLT0168
 === crates/voltaic-cli/tests/cross_file_requirements/caps.vlt

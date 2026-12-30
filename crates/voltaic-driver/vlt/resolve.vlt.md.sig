@@ -30,6 +30,7 @@ imported_names : &Program -> Vec<String> @ program shared
 head_of : &str -> &str -> &str -> Option<voltaic_ast::SignatureHead> ! none @ class_name shared, name shared, written shared
 requirement_sidecars : &Program -> &Path -> Vec<PathBuf> ! io + mut climbed + mut here + diverge @ program shared, from shared
 own_sidecar : &Path -> PathBuf @ from shared
+home_sidecar : &Path -> &str -> Option<PathBuf> ! none + mut climbed + mut file + mut here + diverge @ from shared, named shared
 vlt_above : &Path -> Option<PathBuf> ! none + mut climbed + mut here + diverge @ from shared
 cargo_src : &Path -> bool @ dir shared
 import_crate : &str -> Option<String> ! none @ path shared
@@ -53,5 +54,6 @@ hash vh1:b6339c66b9a63411bb7402dbbe8b09b6313460b5c6f29fbc6afa701a04f324b0 qualif
 hash vh1:8eae8a6efdbcda40d4850640622b83707b262c0858cbaacea7ee08deaacdfd88 upstream_requirements
 hash vh1:c9d2eebf11dcedced98539b260f1eec17b8db313440e10b5892cf25be02760b6 upstream_ensures
 hash vh1:dce55899a395bd5fd1fc37e771e54277c6b6323175b3dd7109433f378eb5e443 own_sidecar
+hash vh1:8ad25d16c577d4144d21c26de68314ccd94fda9da73c772e12ce08074f4dcdd1 home_sidecar
 hash vh1:41f5c728bbcaac622ba4852f93d7bcc05a4589e2f58b5c023a26161d4a088635 vlt_above
 hash vh1:00a34cecbde6031f2c6d6404c2968e2382b208d0adbb2f297516eb2d7a3a1c52 import_crate

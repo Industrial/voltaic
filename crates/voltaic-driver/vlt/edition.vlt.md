@@ -20,7 +20,7 @@ design.
 
 ```voltaic
 import voltaic_lexer.{DEFAULT_EDITION, Edition}
-import voltaic_parser.{ParseFailure, edition_named, parse_in}
+import voltaic_parser.{ParseFailure, edition_named, parse_in_seeded}
 
 pub manifest_edition : &Path -> Option String
 manifest_edition source =
@@ -59,7 +59,8 @@ edition_key source = (manifest_edition source).map_or_else String.new (named -> 
 pub parse_at : &Path -> &str -> Result Program ParseFailure
 parse_at source text =
   fallback = crate_edition source
-  ~parse_in text fallback
+  seeds    = crate.units.seeds_for source text
+  ~parse_in_seeded text fallback seeds.as_slice!
 
 test "the metadata table's edition is read, and no other table's"
   assert_eq (metadata_edition "[package]\nname = \"a\"\nedition = \"2024\"\n\n[package.metadata.voltaic]\nedition = \"test\"\n") (Some "test".to_string!)

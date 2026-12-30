@@ -63,13 +63,28 @@ pub(crate) data UnitTable
     entries.push (name, dimension)
 ```
 
-`UnitTable::scan` reads every unit declaration from the tokens before parsing begins, so a
-unit may be used above its declaration.
+`UnitTable::scan_from` reads every unit declaration from the tokens before parsing begins,
+so a unit may be used above its declaration. It adds them to a table that `seeded` fills
+with the units imported from other files, empty when there are none: those keep the base
+indices their own file gave them, and this file's bases are numbered after them.
 
 ```voltaic
-pub(crate) UnitTable.scan : &[Token] -> UnitTable
-UnitTable.scan toks =
-  table = UnitTable.default!
+pub(crate) UnitTable.seeded : &[(String, Dimension)] -> UnitTable
+UnitTable.seeded seeds =
+  mut table = UnitTable.default!
+  mut it = seeds.iter!
+  loop
+    Some seed = it.next () else break
+    table.entries.push seed.clone!
+    mut each = seed.1.powers.iter!
+    loop
+      Some power = each.next () else break
+      table.bases = table.bases.max $ power.base + 1
+  table
+
+pub(crate) UnitTable.scan_from : UnitTable -> &[Token] -> UnitTable
+UnitTable.scan_from seeded toks =
+  table = seeded
   pending : Vec (String, usize) = Vec.new!
   depth : i32 = 0
   i = 0
@@ -434,13 +449,13 @@ test "a spaced operator ends the unit"
 
 test "a derived unit is found ahead of its use"
   toks  = (voltaic_lexer.lex "unit N = kg·m/s²\nunit kg\nunit m\nunit s\n").expect "should lex"
-  table = UnitTable.scan $ &toks
+  table = UnitTable.scan_from UnitTable.default! $ &toks
   found = (table.find "N").expect "N is declared"
   assert_eq found.rust_name! "KgMPerS2"
 
 test "an equation named unit is not a declaration"
   toks  = (voltaic_lexer.lex "unit x = pure x\n").expect "should lex"
-  table = UnitTable.scan $ &toks
+  table = UnitTable.scan_from UnitTable.default! $ &toks
   assert $ table.is_empty!
 
 test "a negative superscript is a power"

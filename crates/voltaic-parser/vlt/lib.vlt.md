@@ -37,9 +37,9 @@ module typestate
 module unit
 module where_clause
 
-pub import edition.{edition_differences, edition_named, file_edition, parse_in, test_edition_allowed}
+pub import edition.{edition_differences, edition_named, file_edition, parse_in, parse_in_seeded, test_edition_allowed}
 pub import juxtapose::juxtaposed
-pub import parser::parse
+pub import parser.{parse, parse_seeded}
 pub import support.{MAX_NESTING, ParseError, ParseFailure, parse_source, parse_source_accepting_self, parse_source_legacy}
 pub import type_class.{as_method, sign_member}
 ```

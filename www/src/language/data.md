@@ -122,7 +122,8 @@ Three rules decide what qualifies, and breaking one is `VLT0151`, which names it
   allows `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`, `Debug` and `Display`, and
   refuses `Clone`, `Default` and the arithmetic classes;
 - the wrapper can be built from a reference: `std.cmp.Reverse` (import it), or a
-  `data` in the same file whose one field's type is its own type parameter.
+  `data` whose one field's type is its own type parameter, declared in this file
+  or imported from another file or crate.
 
 A delegated class is taken out of the computed set. Delegating any of `PartialEq`,
 `Eq`, `PartialOrd`, `Ord` and `Hash` takes all five out, so a derived comparison
@@ -157,9 +158,11 @@ the compiler fills in, and every state shares the record's fields.
 `{ name String .. }` is the type of a parameter that takes any record with a
 `name` field of type `String`: the fields the function reads, each written as in
 a `data` declaration, then `..` for the rest. A borrowed record becomes a generic
-over a generated field-access trait, with one impl for each record the file calls
-the function with, so the function is compiled once per record by rustc and
-costs what a hand-written copy would. A body that moves a field out of a record it
+over a generated field-access trait, with one impl for each record the function
+is called with, so the function is compiled once per record by rustc and
+costs what a hand-written copy would. A `pub` one may be called from another file
+or crate: the trait is published, and the file that declares a record implements
+it when it calls the function with that record. A body that moves a field out of a record it
 owns is copied once per record instead. Calling it with a record that lacks a
 field, or has it at another type, is `VLT0311`, which names the field and the
 record.

@@ -32,6 +32,11 @@ copy_name : &str -> &str -> String @ function shared, owner shared
 copy_out : &mut Program -> &Opening -> &[String] -> () ! mut copy @ program shared, opening shared, owners shared
 declare : &mut Program -> &[Opening] -> &str -> &[String] -> () @ program shared, openings shared, trait_name shared, owners shared
 refusal : Span -> String -> String -> Unresolved @ span owned, shown owned, help owned
+opening_lines : &Program -> String ! mut at + mut copy + mut depth + mut f + mut index + mut n + diverge @ program shared
+close_imported : &mut Program -> &Path -> &Store -> &Outcome -> &Declarations -> Vec<Unresolved> ! io @ program shared, from shared, store shared, outcome shared, known shared
+imported_openings : &Program -> &Path -> Vec<(String, Opening)> ! io @ program shared, from shared
+opening_in : &str -> &str -> &str -> Option<Opening> ! none @ text shared, named shared, local shared
+record_at : &Store -> &Outcome -> &Declarations -> &Expr -> Option<String> ! none @ store shared, outcome shared, known owned, arg shared
 Field.name field
 Field.ty field
 Opening.function field
@@ -60,3 +65,5 @@ hash vh1:a122e222345a45e846cad90a935a6453ee243b0790e68986d2b4483d9753a47c open
 hash vh1:ef394d84cd61ebc78b2621e36ca48aebd9d18007b957781ae493337098cf007b close
 hash vh1:e8caa0322cd8e94e11136aca409e97b2362ac34ae6dedeb1e6f36f7273f9775f record_site
 hash vh1:66c04833072c8bbf7bb1a664806262cc07ac99fedd1460708e205b26c0343fc4 rename_site
+hash vh1:eb0bf3b86a7e310b10568f05019f9f725262b9eec3039c99ec9f46442eafc2a7 opening_lines
+hash vh1:4269805f7ef81987957d336162518861481ded5b6799dbd5ec1e5d16f4657938 close_imported

@@ -100,15 +100,19 @@ edition_differences toks edition =
 
 `parse_in` lexes and parses a source in the edition its marker states, or else `fallback`.
 `parse_source` is `parse_in` with `4.0` as the fallback, so a file with no marker parses
-exactly as it did before editions existed.
+exactly as it did before editions existed. `parse_in_seeded` also knows the units the file
+imports.
 
 ```voltaic
 pub parse_in : &str -> Edition -> Result Program ParseFailure
-parse_in src fallback =
+parse_in src fallback = ~parse_in_seeded src fallback $ &[]
+
+pub parse_in_seeded : &str -> Edition -> &[(String, voltaic_ast.Dimension)] -> Result Program ParseFailure
+parse_in_seeded src fallback seeds =
   toks    = (voltaic_lexer.lex src).map_err ParseFailure.Lex
   edition = (file_edition (&toks) fallback).map_err ParseFailure.Parse
   refused = edition_differences (&toks) edition
-  program = (crate.parser.parse (&toks) src.len!).map_err (failed -> ParseFailure.Parse (refused.iter!.cloned!.chain failed).collect!)
+  program = (crate.parser.parse_seeded (&toks) src.len! seeds).map_err (failed -> ParseFailure.Parse (refused.iter!.cloned!.chain failed).collect!)
   | not refused.is_empty! =
     return Err $ ParseFailure.Parse refused
   Ok program

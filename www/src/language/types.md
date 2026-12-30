@@ -148,6 +148,14 @@ Rust:
 `voltaic fmt` keeps whichever spelling you wrote. The design, including how a
 unit's Rust name is chosen, is `docs/104 - 106 - Units of Measure.md`.
 
+A `pub unit` is imported like any other name, from another file of the crate or
+from another crate: `import crate::measure::{m, s}`. Its wrapper and its
+arithmetic are declared once, by the file that declares the unit, for every
+dimension that file uses or derives, so the importing file writes none of them
+and imports the types it names. A dimension the declaring file never wrote, such
+as `m/s²` from a file that only uses `m/s`, has no type to import and is
+`VLT0141`: derive it there, `pub unit mps2 = m/s²`.
+
 ## Ranged integers
 
 {{#include ../../../examples/ranged.vlt.md:2:}}
