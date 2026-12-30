@@ -2168,6 +2168,17 @@ module.exports = grammar({
 				$.path,
 				$.parenthesized,
 				$.self_expression,
+				$.bit_call,
+			),
+
+		// #792: `payload.len!:24`, which `voltaic fmt` writes without the
+		// brackets, since a `!` call ends where the `:` starts. A run of field
+		// reads after the operand, ending in one or more `!` calls.
+		bit_call: ($) =>
+			seq(
+				choice($.identifier, $.parenthesized, $.self_expression),
+				repeat(seq(alias(".", $.operator), $.identifier)),
+				repeat1($.bang_call),
 			),
 
 		list: ($) =>

@@ -19513,6 +19513,8 @@ pub fn empty() -> Inventory {
 !! rejected VLT0104
 === crates/voltaic-cli/tests/ui/chain_past_a_closure.vlt.md
 !! rejected VLT0115
+=== crates/voltaic-cli/tests/ui/chain_past_a_closure_bang.vlt.md
+!! rejected VLT0115
 === crates/voltaic-cli/tests/ui/chained_comparison_direction.vlt.md
 !! rejected VLT0125
 === crates/voltaic-cli/tests/ui/chained_comparison_equality.vlt.md

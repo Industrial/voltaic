@@ -892,6 +892,7 @@ voltaic-emit/vlt/binding.vlt.md	sequenced	diverge
 voltaic-emit/vlt/binding.vlt.md	visit	diverge
 voltaic-emit/vlt/binding.vlt.md	where_order	diverge
 voltaic-emit/vlt/control.vlt.md	arm_after_lets	diverge
+voltaic-emit/vlt/control.vlt.md	arm_body	diverge
 voltaic-emit/vlt/control.vlt.md	ascribed_list	diverge
 voltaic-emit/vlt/control.vlt.md	comprehension_loops	diverge
 voltaic-emit/vlt/control.vlt.md	control_text	diverge
@@ -902,6 +903,7 @@ voltaic-emit/vlt/control.vlt.md	emit_comprehension_into	diverge
 voltaic-emit/vlt/control.vlt.md	emit_control	diverge
 voltaic-emit/vlt/control.vlt.md	emit_control_inline	diverge
 voltaic-emit/vlt/control.vlt.md	emit_guards	diverge
+voltaic-emit/vlt/control.vlt.md	emit_if	diverge
 voltaic-emit/vlt/control.vlt.md	emit_parallel	diverge
 voltaic-emit/vlt/control.vlt.md	emit_stmt	diverge
 voltaic-emit/vlt/control.vlt.md	emit_stmts	diverge

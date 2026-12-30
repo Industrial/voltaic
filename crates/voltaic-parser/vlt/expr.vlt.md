@@ -66,7 +66,7 @@ application p = 'done
                 span: (span.0, p.prev_span!.1)
           | label is Some named                                   = labelled.push (args.len!, named, arg.span!)
           | field_of_a_closure (&arg) is Some at                  =
-            break 'done Err $ ParseError.with_help Code.MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter ().map (\\x -> x * 2)).collect ()`" at
+            break 'done Err $ ParseError.with_help Code.MethodCallSyntax "this `.` continues an argument, not the call it is an argument of" "a link with arguments ends a method chain, so the next `.name` attaches to its last argument — here a closure or `..`, which has no fields. Bracket the call the chain should continue: `(xs.into_iter!.map (x -> x * 2)).collect!`" at
           args.push arg
 
         | &head is Expr.MethodRef { name, .. } and args.len! > 1 and args.last! is Some (Expr.Unit { span = at }) =
@@ -87,7 +87,9 @@ application p = 'done
       Ok head
 ```
 
-`has_no_fields` and `field_of_a_closure` check what a field read may follow.
+`has_no_fields` and `field_of_a_closure` check what a field read may follow, and a
+no-argument `.f!` call with it: in `xs.map (x -> x * 2).collect!` the `.collect!` would
+call the bracketed lambda, so it is `VLT0115` as `.collect ()` is.
 `binary_op` reads a binary operator, `digit_precedence` a declared operator's precedence,
 and `operator_chains` whether a user operator chains. Comparison chains `a < b < c` are
 built by `previous_comparison`, and `unchainable` refuses a mix that cannot chain.
@@ -101,10 +103,10 @@ has_no_fields _ = false
 
 pub(crate) field_of_a_closure : &Expr -> Option Span
 field_of_a_closure e =
-  | e is Expr.Field { recv, name, .. } =
+  | e is Expr.Field { recv, name, .. } or Expr.Dot { recv, name, .. } =
     | has_no_fields $ recv.as_ref! = Some name.span
     | _                            = ~field_of_a_closure $ recv.as_ref!
-  | _                                  = None
+  | _                                                                 = None
 
 pub(crate) atom : &mut Parser -> Result Expr ParseError
 atom p =

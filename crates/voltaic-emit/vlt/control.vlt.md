@@ -74,7 +74,9 @@ assert_call e indent = 'done
 ```
 
 `emit_ladder` writes a guard ladder as an `if` chain, and `emit_case` a `case` as a
-`match`, binding the values its arms share first.
+`match`, binding the values its arms share first. `arm_body` writes an arm's value, and an
+arm whose block holds only an `if … else` keeps that `if` on several lines however short
+it is, because rustfmt expands it there (#790).
 
 ```voltaic
 pub(crate) emit_ladder : &[Guard] -> usize -> String
@@ -154,7 +156,7 @@ emit_case scrutinee arms indent =
         out.push '\n'
         out.push_str (&arm_pad)
         out.push '}'
-      | ascribed is None         = out.push_str (&emit_expr (unparen body) (indent + RUST_INDENT))
+      | ascribed is None         = out.push_str (&arm_body body (indent + RUST_INDENT))
       is_block =
         | body is Expr.Block { .. } = true
         | _                         = false
@@ -174,6 +176,20 @@ emit_case scrutinee arms indent =
   out.push_str (&close_pad)
   out.push '}'
   out
+
+arm_body : &Expr -> usize -> String
+arm_body body indent =
+  | body is Expr.Block { label = None, body = block, .. } and block.stmts.as_slice! is [only] and only.leading.is_empty! and only.trailing.is_none! and &only.expr is Expr.If { condition, then_block, r#otherwise = Some other, .. } =
+    inner = Sink.nested ""
+    inner.mark only.span
+    emit_if (&mut inner) condition then_block (Some other) (indent + RUST_INDENT) true false
+    finished = inner.finish ""
+    out      = "{{\n".to_string!
+    out.push_str (&finished.0)
+    pad_to out indent
+    out.push '}'
+    out
+  | _                                                                                                                                                                                                                                 = emit_expr (unparen body) indent
 
 names_a_word : &str -> &str -> bool
 names_a_word text line =
@@ -478,42 +494,7 @@ when the block has one.
 ```voltaic
 pub(crate) emit_control : &mut Sink<'_> -> &Expr -> usize -> bool -> ()
 emit_control out expr indent tail =
-  | expr is Expr.If { condition, then_block, r#otherwise, .. } =
-    | tail and one_line_if condition then_block r#otherwise.as_ref! indent is Some text =
-      pad out indent
-      out.push_str (&text)
-      out.push '\n'
-      ()
-    | _                                                                                 =
-      pad out indent
-      out.push_str (&condition_head "if" condition indent)
-      emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) $ tail and r#otherwise.is_some!
-      | r#otherwise is Some other =
-        out.unmark!
-        pad out indent
-        chained =
-          | other.stmts.as_slice! is [only] =
-            | only.expr is Expr.If { .. } = Some only
-            | _                           = None
-          | _                               = None
-        | chained is Some only =
-          out.push_str "}} else "
-          emit_control_inline out (&only.expr) indent tail
-          ()
-        | _                    =
-          out.push_str "}} else {{\n"
-          emit_stmts out (&other.stmts) (indent + RUST_INDENT) tail
-          out.unmark!
-          pad out indent
-          out.push_str "}}\n"
-          ()
-        ()
-      | _                         =
-        out.unmark!
-        pad out indent
-        out.push_str "}}\n"
-        ()
-      ()
+  | expr is Expr.If { condition, then_block, r#otherwise, .. } = emit_if out condition then_block r#otherwise.as_ref! indent tail tail
   | expr is Expr.For { binder, source, body, label, .. }       =
     pad out indent
     prefix = label_prefix label
@@ -648,6 +629,44 @@ emit_guards out guards indent tail joinable = 'done
       emit_stmts out (&row.body.stmts) (indent + RUST_INDENT) tail
     pad out indent
     out.push_str "}}\n"
+    ()
+
+pub(crate) emit_if : &mut Sink<'_> -> &Condition -> &Block -> Option (&Block) -> usize -> bool -> bool -> ()
+emit_if out condition then_block fallback indent tail single =
+  | single and one_line_if condition then_block fallback indent is Some text =
+    pad out indent
+    out.push_str (&text)
+    out.push '\n'
+    ()
+  | _                                                                        =
+    pad out indent
+    out.push_str (&condition_head "if" condition indent)
+    emit_stmts out (&then_block.stmts) (indent + RUST_INDENT) $ tail and fallback.is_some!
+    | fallback is Some other =
+      out.unmark!
+      pad out indent
+      chained =
+        | other.stmts.as_slice! is [only] =
+          | only.expr is Expr.If { .. } = Some only
+          | _                           = None
+        | _                               = None
+      | chained is Some only =
+        out.push_str "}} else "
+        emit_control_inline out (&only.expr) indent tail
+        ()
+      | _                    =
+        out.push_str "}} else {{\n"
+        emit_stmts out (&other.stmts) (indent + RUST_INDENT) tail
+        out.unmark!
+        pad out indent
+        out.push_str "}}\n"
+        ()
+      ()
+    | _                      =
+      out.unmark!
+      pad out indent
+      out.push_str "}}\n"
+      ()
     ()
 
 pub(crate) label_prefix : &Option String -> String
