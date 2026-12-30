@@ -124,10 +124,38 @@ name a sibling crate or a dependency at all, so the manifests are read as well
 a `[workspace]`, each giving its dependency tables' keys, and the workspace its members'
 package names.
 
+`NamedCrates` adds crates the caller names, for as long as it is held, ambient and
+thread-local for the reason `StdHidden` below is. `voltaic migrate --crates` holds it: a
+test crate's manifest is stored as `crate.toml` and its lock as `app.lock` so cargo does
+not see a nested package, and the harness copies them into place, so the respelled paths of
+a fixture name crates no manifest beside it declares (#799).
+
+```voltaic
+@derive Debug
+pub data NamedCrates
+  previous (Vec String)
+
+  Drop
+    drop : &mut Self -> ()
+    drop = NAMED_CRATES.set $ std.mem.take $ &mut it.previous
+
+pub NamedCrates.enter : Vec String -> Self
+NamedCrates.enter names = NamedCrates
+  previous: NAMED_CRATES.replace names
+
+rust """
+  thread_local! {{
+      /// The crates `voltaic migrate --crates` names, read as direct dependencies.
+      static NAMED_CRATES: std::cell::RefCell<Vec<String>> = const {{ std::cell::RefCell::new(Vec::new()) }};
+  }}
+"""
+```
+
 ```voltaic
 pub direct_dependencies : &Path -> Vec String
 direct_dependencies from =
   found = manifest_dependencies from
+  found.extend (NAMED_CRATES.with_borrow (names -> names.clone!))
   | lock_root from is Some root =
     | (std.fs.read_to_string $ root.join "Cargo.lock") is Ok text =
       locked = locked_packages $ &text

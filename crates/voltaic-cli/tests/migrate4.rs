@@ -765,6 +765,63 @@ fn dotted_keeps_the_sidecar() {
   std::fs::remove_dir_all(&dir).ok();
 }
 
+/// #799: a crate head no `Cargo.toml` above the file names is refused, and named
+/// with `--crates` it is read as a dependency and respelled.
+#[test]
+fn dotted_reads_the_crates_named_on_the_command_line() {
+  let dir = scratch("dotted-crates");
+  std::fs::copy(
+    fixture("dotted/crate_head.vlt.md"),
+    dir.join("crate_head.vlt.md"),
+  )
+  .expect("should copy the fixture");
+  let unnamed = voltaic(&["migrate", "--only", "dotted", "crate_head.vlt.md"], &dir);
+  assert!(!unnamed.status.success());
+  assert_eq!(
+    read(&dir.join("crate_head.vlt.md")),
+    read(&fixture("dotted/crate_head.vlt.md"))
+  );
+  let named = voltaic(
+    &[
+      "migrate",
+      "--only",
+      "dotted",
+      "--crates",
+      "up",
+      "crate_head.vlt.md",
+    ],
+    &dir,
+  );
+  let stdout = String::from_utf8_lossy(&named.stdout);
+  assert!(named.status.success(), "{stdout}");
+  assert_eq!(
+    read(&dir.join("crate_head.vlt.md")),
+    read(&fixture("dotted/crate_head.migrated.vlt.md"))
+  );
+  std::fs::remove_dir_all(&dir).ok();
+}
+
+/// #799: a file that does not build alone is respelled when its diagnostics are
+/// the same before and after, and the run says it is for review.
+#[test]
+fn dotted_respells_a_file_that_does_not_build_alone_for_review() {
+  let dir = scratch("dotted-unbuilt");
+  std::fs::copy(fixture("dotted/unbuilt.vlt.md"), dir.join("unbuilt.vlt.md"))
+    .expect("should copy the fixture");
+  let out = voltaic(&["migrate", "--only", "dotted", "unbuilt.vlt.md"], &dir);
+  let stdout = String::from_utf8_lossy(&out.stdout);
+  assert!(out.status.success(), "{stdout}");
+  assert!(
+    stdout.contains("review: the file does not build alone (VLT0128 first)"),
+    "{stdout}"
+  );
+  assert_eq!(
+    read(&dir.join("unbuilt.vlt.md")),
+    read(&fixture("dotted/unbuilt.migrated.vlt.md"))
+  );
+  std::fs::remove_dir_all(&dir).ok();
+}
+
 /// The `path` of each file a `--dry-run --json` report lists.
 fn reported(out: &Output) -> Vec<String> {
   let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
@@ -808,27 +865,27 @@ fn a_crossed_crate_is_left_out_of_a_directory_but_not_a_named_file() {
 }
 
 /// #746: a file whose 4.0 rewrites before a refusal were written is partly
-/// migrated, not "refused and left untouched". `headers/elsewhere.vlt.md` takes
+/// migrated, not "refused and left untouched". `headers/attributed.vlt.md` takes
 /// `macro_call` and `dotted`, then `headers` refuses it as manual; the summary
 /// counts it apart from both the written and the untouched files. The whole
-/// report is `headers/elsewhere.stdout`.
+/// report is `headers/attributed.stdout`.
 #[test]
 fn a_file_written_up_to_a_refusal_is_counted_as_partly_migrated() {
   let dir = scratch("partly");
   std::fs::copy(
-    fixture("headers/elsewhere.vlt.md"),
-    dir.join("elsewhere.vlt.md"),
+    fixture("headers/attributed.vlt.md"),
+    dir.join("attributed.vlt.md"),
   )
   .expect("should copy the fixture");
-  let out = voltaic(&["migrate", "elsewhere.vlt.md"], &dir);
+  let out = voltaic(&["migrate", "attributed.vlt.md"], &dir);
   let stdout = String::from_utf8_lossy(&out.stdout).to_string();
   assert!(!out.status.success(), "{stdout}");
   assert_ne!(
-    read(&dir.join("elsewhere.vlt.md")),
-    read(&fixture("headers/elsewhere.vlt.md")),
+    read(&dir.join("attributed.vlt.md")),
+    read(&fixture("headers/attributed.vlt.md")),
     "the rewrites before the refusal are written"
   );
-  let expected = fixture("headers/elsewhere.stdout");
+  let expected = fixture("headers/attributed.stdout");
   if std::env::var_os("VOLTAIC_UPDATE").is_some() {
     std::fs::write(&expected, &stdout).expect("should write the expectation");
     panic!("updated {} — review the diff", expected.display());

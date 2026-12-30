@@ -7,7 +7,8 @@ writes every path with `.`: `std::fs::read_to_string p` becomes `std.fs.read_to_
 `{inner.hello}`. Nothing else changes. A `rust` block, a macro's verbatim body and the
 text of a string are Rust, or are not code at all, and keep their `::`.
 
-`DOTTED` is the registry's entry, gated `Identical` and reading nothing but tokens:
+`DOTTED` is the registry's entry, gated `Respelled`, which is `Identical` for a file that
+builds alone, and reading nothing but tokens:
 [`dotted`](../dotted.vlt.md) reads the new spelling back into the `Path` the old one
 built, so a wrong reading anywhere shows up as a changed Rust line and the gate refuses
 the file. One reading the gate cannot be left to is the collision doc 141 §1.6 names: a
@@ -26,7 +27,11 @@ a space before it: `{String.from ("inner")}`, the same call.
 A head the respelled file cannot resolve, `VLT0503`, is a crate or module the 3.x reading
 never had to find: rustc did. The file would not build where it sits, so the rewrite
 refuses it as manual and names the head; a crate named in a `Cargo.toml` above the file,
-or a module the file imports, resolves, and the rewrite then goes through.
+or a module the file imports, resolves, and the rewrite then goes through; so does a crate
+`voltaic migrate --crates` names, for a test crate whose manifest is stored as `crate.toml`.
+A file that does not build alone, a fixture whose harness lends it a sibling or a sidecar,
+is held to the same diagnostics on both sides instead of the same Rust, and the run lists it
+for review (`unbuilt_note`, #799).
 
 ```voltaic
 import voltaic_lexer.{StrPart, Token, TokenKind}
@@ -38,7 +43,7 @@ pub DOTTED : Rewrite = Rewrite
   name: "dotted"
   ticket: 512
   reads: Reads.Syntax
-  gate: GateShape.Identical
+  gate: GateShape.Respelled
   admits: &[]
   run: dotted_rewrite
 
@@ -59,7 +64,7 @@ dotted_rewrite path text =
       | unknown is Some found = Err (Refusal
         line: Some $ line_of text found.span.0
         reason: format "manual: {found.message}, so the respelled path would not build where this file sits: name the crate in a `Cargo.toml` above it, or `import` the module, and run the rewrite again")
-      | _                     = Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+      | _                     = Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new! manual: (unbuilt_note path text))
   | _                                   = Err (Refusal line: None reason: "the file does not lex, so its paths cannot be found".to_string!)
 
 separators : &[Token] -> bool -> &mut Vec (usize, usize) -> ()
@@ -101,4 +106,13 @@ respelled text found =
 
 line_of : &str -> usize -> usize
 line_of text at = (text[0..at.min text.len!].matches '\n').count! + 1
+
+unbuilt_note : &Path -> &str -> Vec Refusal
+unbuilt_note path text =
+  | transpile path text is Err problems =
+    first = (problems.first!.map (d -> d.code.text!)).unwrap_or_default!
+    vec (Refusal
+      line: None
+      reason: format "review: the file does not build alone ({first} first), so its respelled paths were held to the same diagnostics rather than the same Rust: build it where its harness puts it")
+  | _                                   = Vec.new!
 ```

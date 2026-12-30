@@ -3,9 +3,10 @@
 //! `migrate4/shadow_inner/inner.vlt.md` holds an inner-scope shadow in each
 //! position the 4.0 reading turns into an assignment: a loop body, a guard
 //! row (with a same-depth rebinding after it), a closure body and a record
-//! shorthand. `inner_shadow_rename` renames each, and the registered
-//! `shadow_rename` does the same, since the inner half is part of it;
-//! `inner.migrated.vlt.md` is the expected text. `nested.vlt.md` shadows a
+//! shorthand. `inner_shadow_rename` renames each, reading the file as 3.x
+//! did; `inner.migrated.vlt.md` is the expected text. The registered
+//! `shadow_rename` reads it as 4.0 does and leaves it (#775), renaming only
+//! the `mut` rebinding of `assigned.vlt.md`. `nested.vlt.md` shadows a
 //! shadow, which one new name cannot keep apart, so it is refused.
 //! `migrate4/reassign/assigns.vlt.md` holds every `:=` whose target keeps its
 //! meaning spelled `=` (an outer name, a field, a place, `_`), and
@@ -68,17 +69,20 @@ fn every_inner_shadow_is_renamed_with_the_uses_it_reaches() {
   migrated("inner_shadow_rename", "shadow_inner", "inner.vlt.md");
 }
 
+/// #775: the registered `shadow_rename` reads an inner-scope `=` the way 4.0
+/// does. `inner.vlt.md`'s shadows are all assignments to the compiler that
+/// has #511, so it leaves the file as it is; `assigned.vlt.md` keeps the
+/// loop's assignment and renames only the `mut` rebinding, which binds in
+/// both readings.
 #[test]
-fn the_registered_shadow_rename_carries_the_inner_half() {
+fn the_registered_shadow_rename_leaves_what_4_0_reads_as_an_assignment() {
   let path = fixture("shadow_inner", "inner.vlt.md");
   let page = read(&path);
   let rewrites = selected(Some("shadow_rename"), None).expect("the rewrite is registered");
   let outcome = migrate_text(&path, &page, &rewrites, no_sidecar);
   assert_eq!(outcome.stopped, None);
-  assert_eq!(
-    outcome.text,
-    read(&fixture("shadow_inner", "inner.migrated.vlt.md"))
-  );
+  assert_eq!(outcome.text, page);
+  migrated("shadow_rename", "shadow_inner", "assigned.vlt.md");
 }
 
 #[test]

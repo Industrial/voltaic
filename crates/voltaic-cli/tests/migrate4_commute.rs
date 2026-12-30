@@ -99,22 +99,24 @@ fn differs(name: &str, first: &str, then: &str) -> (String, String) {
 
 #[test]
 fn shadow_rename_before_reassign() {
-  let (stated, reversed) = differs(
+  commutes(
+    "commute/shadow_reassign.vlt.md",
+    "shadow_rename",
+    "reassign",
+    &["shadow_rename", "reassign"],
+  );
+  let (stated, _) = both_orders(
     "commute/shadow_reassign.vlt.md",
     "shadow_rename",
     "reassign",
   );
   assert!(
-    stated.contains("    best = n * 3"),
+    stated.text.contains("    best = n * 3"),
     "the loop still assigns `best`"
   );
   assert!(
-    stated.contains("    best_inner = n * 2"),
+    stated.text.contains("    mut best_inner = n * 2"),
     "the guard's binding is renamed"
-  );
-  assert!(
-    reversed.contains("    best_inner = n * 3"),
-    "reassigned first, the loop's assignment reads as one more shadow and is renamed"
   );
   let path = fixture("commute/shadow_reassign.vlt.md");
   let one_run = migrate_text(

@@ -33,17 +33,17 @@ const MANUAL: [&str; 3] = ["ascription", "coalesce", "fallible"];
 /// must still print what it printed. `strings`, which holds `String::from("inner")`
 /// in a string hole, was refused at `dotted` until the rewrite opened a space before
 /// the bracket (#505). Since `voltaic migrate` runs the 4.0 rewrites over the text its
-/// 3.0 pass wrote, in the same run (#513), these six reach a rewrite that names
+/// 3.0 pass wrote, in the same run (#513), these five reach a rewrite that names
 /// what is left for a person: an instance with no home until #530 or whose class is
 /// declared below its type, an impl order, a same-depth `:=`, and an update of an
-/// unnamed record.
-const REFUSED_4: [(&str, &str); 6] = [
+/// unnamed record. `specialised`, whose instances are over type constructors this file
+/// does not declare, was among them until #789: those now become top-level blocks.
+const REFUSED_4: [(&str, &str); 5] = [
   ("binder", "headers"),
   ("class", "headers"),
   ("control", "reassign"),
   ("receiver", "headers"),
   ("record", "record"),
-  ("specialised", "headers"),
 ];
 
 /// Programs holding a construct #536's census removed (`docs/DECLINED.md`): a

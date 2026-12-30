@@ -14,10 +14,17 @@ the Rust byte for byte, with a file whose blocks would emit their impls in anoth
 refused as manual, `keeps the impl order` (#698). No 4.0 arrangement restores such an
 order, so those `instance` headers stay.
 
-**Manual**, refused by name: an instance for a type this file does not declare (another
-file's type, a foreign type, or a type constructor such as `Monad Option`), which is
-[#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)'s;
-a blanket instance over a variable; an instance of a class this file declares below the
+An instance for a type this file does not declare (another file's type, a foreign type, or
+a type constructor such as `Monad Option`) has its home at the top level since
+[#530](<../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>), as
+`instance` with the word deleted, and so does an instance of a `* -> *` class of this file
+over a type it declares, `Monad Parser`, whose type fills the class's constructor parameter
+where a block under `data Parser` could not say it (#779): the rewrite deletes the word and
+leaves the block where it stands (#789, #793). A header that no longer starts with the word
+is such a block already, and is passed over.
+
+**Manual**, refused by name: a top-level block with no class, a blanket instance over a
+type variable, or a `given` header; an instance of a class this file declares below the
 type, since a block under the type reads only the classes above it and its members would
 read as the type's methods; a header whose type arguments are not the type's own
 parameters; a `given` bound with type arguments; and an instance of a class that carries an
@@ -35,7 +42,9 @@ for what each instance implements and for the types the file declares, and lines
 they sit: `block_end` is the last line indented under a header. `moved_block` writes one
 instance as its block, `header_of` its header, and `member_line_of` one member line,
 which loses its `it` binder when the class is this file's, because a class block's members
-take the receiver implicitly.
+take the receiver implicitly. `worded` asks whether a header still starts with `instance`,
+`top_level` whether its block's home is the top level, and `foreign_refusal` names the
+top-level shapes it leaves for a hand edit.
 
 ```voltaic
 import voltaic_ast.{InstanceDecl, Item}
@@ -58,14 +67,19 @@ headers_rewrite _path text = 'done
     declared : Vec (String, usize) = (program.items.iter!.filter_map class_at).collect!
     removed : Vec (usize, usize) = Vec.new!
     placed : Vec (usize, Vec String) = Vec.new!
+    respelled : Vec usize = Vec.new!
     it = program.items.iter!
     loop
       Some item = it.next! else break
       | item is Item.Instance decl =
-        | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! (header_line text decl.span.0) = ()
-        | _                                                                                                 =
-          at = header_line text decl.span.0
-          Some owner = owning_data program.items.as_slice! decl else break 'done Err $ manual at "this instance's type is not declared in this file, so its block has nowhere to sit until #530 gives it a top-level home"
+        at = header_line text decl.span.0
+        | decl.is_unsafe or decl.members.is_empty! or nested lines.as_slice! at or not worded lines.as_slice! at = ()
+        | top_level program.items.as_slice! decl                                                                 =
+          | foreign_refusal decl at is Some refusal =
+            break 'done Err refusal
+          respelled.push at
+        | _                                                                                                      =
+          Some owner = owning_data program.items.as_slice! decl else break 'done Err $ manual at "this instance's type is not declared in this file"
           later = decl.r#class.as_ref!.is_some_and (c -> declared.iter!.any (d -> d.0 == c.head.text and d.1 > owner.span.0))
           | later =
             break 'done Err $ manual at "this instance's class is declared below its type, and a block under the type reads only the classes above it, so its members would read as methods of the type; move the class above the type by hand, which moves its trait ahead of the type in the Rust"
@@ -74,9 +88,9 @@ headers_rewrite _path text = 'done
           block = moved_block lines.as_slice! decl owner classes.as_slice! start at end
           removed.push (start, end)
           placed.push (block_end lines.as_slice! $ header_line text owner.span.0, block)
-    | removed.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-    | _                 = Ok (Rewritten
-      text: rebuilt lines.as_slice! removed.as_slice! $ placed.as_slice!
+    | removed.is_empty! and respelled.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    | _                                         = Ok (Rewritten
+      text: rebuilt lines.as_slice! removed.as_slice! placed.as_slice! $ respelled.as_slice!
       renames: Vec.new!
       dropped: Vec.new!
       manual: Vec.new!)
@@ -84,6 +98,25 @@ headers_rewrite _path text = 'done
 
 nested : &[&str] -> usize -> bool
 nested lines at = at < lines.len! and indent_of lines[at] > 0
+
+worded : &[&str] -> usize -> bool
+worded lines at = at < lines.len! and lines[at].starts_with "instance "
+
+top_level : &[Item] -> &InstanceDecl -> bool
+top_level items decl =
+  | owning_data items decl is None = true
+  | _                              = decl.r#class.as_ref!.is_some_and (c -> items.iter!.any (item -> kinded_named item $ &c.head.text))
+
+kinded_named : &Item -> &str -> bool
+kinded_named (Item.Class c) name = c.name.text == name and voltaic_lattice.is_higher_kinded c
+kinded_named _ _ = false
+
+foreign_refusal : &InstanceDecl -> usize -> Option Refusal
+foreign_refusal decl at =
+  | decl.r#class.is_none!                                                 = Some $ manual at "an inherent block for a type this file does not declare has no `impl` Rust accepts"
+  | decl.target.head.text.chars!.next!.is_some_and (c -> c.is_lowercase!) = Some $ manual at "a blanket instance over a type variable: delete the word `instance` by hand and read the `impl` it builds (#782)"
+  | decl.r#given.is_some!                                                 = Some $ manual at "a `given` header on a top-level block: write its bounds as a `=>` clause and delete the word `instance` by hand"
+  | _                                                                     = None
 
 manual : usize -> &str -> Refusal
 manual at reason = Refusal
@@ -225,8 +258,8 @@ member_line_of line local _at =
           | _              = String.new!
         Ok $ format "  {margin}{words[0]}{rest}"
 
-rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec String)] -> String
-rebuilt lines removed placed =
+rebuilt : &[&str] -> &[(usize, usize)] -> &[(usize, Vec String)] -> &[usize] -> String
+rebuilt lines removed placed respelled =
   out : Vec String = Vec.new!
   i = 0
   loop
@@ -237,7 +270,8 @@ rebuilt lines removed placed =
       | i < lines.len! and lines[i].trim!.is_empty! = i += 1
       ()
     | _                                                =
-      out.push lines[i].to_string!
+      | respelled.contains (&i) = out.push (lines[i].trim_start_matches "instance ").to_string!
+      | _                       = out.push lines[i].to_string!
       it = placed.iter!.filter (p -> p.0 == i)
       loop
         Some block = it.next! else break

@@ -39,7 +39,10 @@ otherwise interleave, for the reason `continue` gives: the rest moves one scope 
 
 `RETURN_TAIL` is the registry's entry and `return_rewrite` its run: it tries the last site
 in the file first and then each one above it, so a site's rest is restructured before the
-site above it moves it.
+site above it moves it. An edit that would add a binding the 4.0 reading takes for an
+assignment ([`shadow_rename`](shadow_rename.vlt.md)'s `assigning_bindings`) is undone, and its site left
+for a hand edit (`left_for`): a cursor rebound in the moved rest, `it = …`, would otherwise
+assign to the outer `it` and still build (#775).
 
 ```voltaic
 import std.path.Path
@@ -57,17 +60,30 @@ pub RETURN_TAIL : Rewrite = Rewrite
 return_rewrite : &Path -> &str -> Result Rewritten Refusal
 return_rewrite _path text =
   mut lines : Vec String = ((text.split '\n').map (line -> line.to_string!)).collect!
+  held : Vec String = Vec.new!
   cursor = lines.len!
   loop
     Some site = last_site lines.as_slice! cursor else break
-    _changed = rewritten_site lines site
-    cursor   = site
-  left : Vec Refusal = ((remaining lines.as_slice!).iter!.map (at -> left_for_hand lines.as_slice! (*at))).collect!
+    kept    = lines.clone!
+    changed = rewritten_site lines site
+    | changed and crate.migrate4.shadow_rename.assigning_bindings (&lines.join "\n") > crate.migrate4.shadow_rename.assigning_bindings (&kept.join "\n") =
+      held.push (kept[site].trim!.to_string!)
+      lines = kept
+    cursor = site
+  left : Vec Refusal = ((remaining lines.as_slice!).iter!.map (at -> left_for held.as_slice! lines.as_slice! $ *at)).collect!
   done = Rewritten
     text: lines.join "\n"
     manual: left
     ...Rewritten.default!
   Ok done
+
+left_for : &[String] -> &[String] -> usize -> Refusal
+left_for held lines at =
+  | held.iter!.any (line -> line == lines[at].trim!) = Refusal line: (Some $ at + 1) reason: (String.from REBINDS)
+  | _                                                = left_for_hand lines at
+
+REBINDS : &str
+REBINDS = "manual: a `return` left for a hand edit (#526): moving the rest of the body under a row would turn a rebinding in it into an assignment to the outer name, which 4.0 reads an inner-scope `=` as (#511, #775): rename the rebinding, then rewrite the `return`"
 
 last_site : &[String] -> usize -> Option usize
 last_site lines before = 'done

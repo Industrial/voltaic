@@ -5670,19 +5670,20 @@ fn main() {
 //! # An inner shadow after a `continue` guard
 //!
 //! `shadow_rename` before `continue` ([doc 141 §7.1](<../../../../../docs/141 - Names, Records and Declarations.md#71-continue-culled-q19>)):
-//! moving the loop body one scope deeper puts `label = n` over an outer `label`, which 4.0
-//! reads as an assignment, so the shadow is renamed first. Here the order does not change the
-//! result: either way the inner `label` is renamed and the rest of the body moves under the
-//! guard.
+//! the loop body binds a new `label` with `mut` over the outer one, which binds in either
+//! reading, and `mut`'s own rewrite later deletes the `mut`, after which it would assign, so
+//! the shadow is renamed. Here the order does not change the result: either way the inner
+//! `label` is renamed and the rest of the body moves under the guard. A bare `label = n` would
+//! already assign to the outer `label` in 4.0's reading, and is left as it is (#775).
 
 fn labels(items: Vec<u32>) -> u32 {
-    let mut label = 0;
+    let label = 0;
     let mut total = 0;
     for n in items {
         if n == 3 {
             continue;
         }
-        label = n;
+        let mut label = n;
         total += label;
     }
     total + label
@@ -5696,9 +5697,10 @@ fn main() {
 //!
 //! `shadow_rename` before `reassign` ([doc 142 §3.3](<../../../../../docs/142 - 142 - The Turn to Voltaic 4.md#33-commutation-table>)):
 //! `grow` assigns the outer `best` from the loop body with `:=` and, in the guard below,
-//! binds a new `best` over it. Renamed first, the inner binding keeps its 3.x meaning when
-//! `:=` becomes `=`. In the other order `reassign` writes `best = n * 3` in the loop first,
-//! and `shadow_rename` then reads that assignment as one more inner binding to rename.
+//! binds a new `best` over it with `mut`, which binds in either reading, so it is renamed.
+//! Since `shadow_rename` reads an inner `=` the way 4.0 does (#775), the `best = n * 3`
+//! `reassign` writes is an assignment to it as well, and is left as it is, so the two orders
+//! now write the same text; one run in the reverse order is still refused by the ledger.
 
 fn grow(n: i64) -> i64 {
     let mut best = 1;
@@ -5709,7 +5711,7 @@ fn grow(n: i64) -> i64 {
         }
     }
     if n > 0 {
-        best = n * 2;
+        let mut best = n * 2;
         println!("{best}");
     }
     best
@@ -6518,6 +6520,18 @@ fn main() {
     let e = fmt::Error;
     println!("{fmt} {e:?}");
 }
+=== crates/voltaic-cli/tests/migrate4/dotted/crate_head.migrated.vlt.md
+!! rejected VLT0503
+=== crates/voltaic-cli/tests/migrate4/dotted/crate_head.vlt.md
+//! # A crate the file's manifest does not name
+//!
+//! `up` is a crate this file reads, but its manifest is not a `Cargo.toml` above it, so
+//! `dotted` cannot tell `up::shapes::unit` from a module of this crate and refuses it. Named
+//! with `--crates up`, it is read as a dependency and the path is respelled (#799).
+
+pub fn shaped() -> u32 {
+    up::shapes::unit(3)
+}
 === crates/voltaic-cli/tests/migrate4/dotted/hole_call.migrated.vlt.md
 //! # A path called in a string hole
 //!
@@ -6650,6 +6664,10 @@ fn main() {
     let p = std::path::Path::new("x");
     println!("{} {} {}", lock.lock().is_ok(), named(p), helper());
 }
+=== crates/voltaic-cli/tests/migrate4/dotted/unbuilt.migrated.vlt.md
+!! rejected VLT0128
+=== crates/voltaic-cli/tests/migrate4/dotted/unbuilt.vlt.md
+!! rejected VLT0128
 === crates/voltaic-cli/tests/migrate4/dotted/unknown_head.vlt.md
 //! # A head no manifest above the file names
 //!
@@ -7043,14 +7061,103 @@ fn main() {
         colour.width()
     );
 }
+=== crates/voltaic-cli/tests/migrate4/headers/attributed.vlt.md
+//! # An attributed instance for a type this file declares
+//!
+//! `Ledger` is declared here, so its instance would move under it, but the instance carries an
+//! attribute, which a block under the type does not pass to its `impl` (doc 142 §6.4), so the
+//! rewrite refuses the file as manual. The rewrites before it, `macro_call` and `dotted`, have
+//! already changed it by then.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Ledger {
+    total: u32,
+}
+
+#[cfg(test)]
+impl std::fmt::Display for Ledger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a ledger")
+    }
+}
 === crates/voltaic-cli/tests/migrate4/headers/class_below.vlt.md
 !! rejected VLT0118
+=== crates/voltaic-cli/tests/migrate4/headers/constructors.migrated.vlt.md
+//! # Instances for type constructors this file does not declare
+//!
+//! `Option` and `Result e` are foreign type constructors, so each instance's home is the top
+//! level, `instance` with the word deleted
+//! ([#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+//! The rewrite deletes the word on `Monad Option`, and passes over `Monad (Result e)`, which is
+//! such a block already: before #789 and #793 it refused both, the second even after the
+//! word was deleted by hand.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    ma.and_then(move |a| mb.and_then(move |b| Ok((a, b))))
+}
+
+fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+fn checked(x: Result<u8, String>, y: Result<u8, String>) -> Result<(u8, u8), String> {
+    __vlt_both_result(x, y)
+}
+=== crates/voltaic-cli/tests/migrate4/headers/constructors.vlt.md
+//! # Instances for type constructors this file does not declare
+//!
+//! `Option` and `Result e` are foreign type constructors, so each instance's home is the top
+//! level, `instance` with the word deleted
+//! ([#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)).
+//! The rewrite deletes the word on `Monad Option`, and passes over `Monad (Result e)`, which is
+//! such a block already: before #789 and #793 it refused both, the second even after the
+//! word was deleted by hand.
+
+fn __vlt_both_option<A, B>(ma: Option<A>, mb: Option<B>) -> Option<(A, B)> {
+    let a = ma?;
+    let b = mb?;
+    Some((a, b))
+}
+
+fn __vlt_both_result<A, B, E>(ma: Result<A, E>, mb: Result<B, E>) -> Result<(A, B), E> {
+    ma.and_then(move |a| mb.and_then(move |b| Ok((a, b))))
+}
+
+fn paired(x: Option<u8>, y: Option<char>) -> Option<(u8, char)> {
+    __vlt_both_option(x, y)
+}
+
+fn checked(x: Result<u8, String>, y: Result<u8, String>) -> Result<(u8, u8), String> {
+    __vlt_both_result(x, y)
+}
+=== crates/voltaic-cli/tests/migrate4/headers/elsewhere.migrated.vlt.md
+//! # An instance for a type this file does not declare
+//!
+//! `Ledger` is declared in another file, so a block under it has nowhere to sit in this one.
+//! Since [#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)
+//! its home is the top level, `instance` with the word deleted, and the rewrite deletes it
+//! (#789, #793).
+
+use crate::ledger::Ledger;
+
+impl std::fmt::Display for Ledger {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "a ledger")
+    }
+}
 === crates/voltaic-cli/tests/migrate4/headers/elsewhere.vlt.md
 //! # An instance for a type this file does not declare
 //!
 //! `Ledger` is declared in another file, so a block under it has nowhere to sit in this one.
-//! That is [#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)'s
-//! case, and the rewrite refuses the file as manual until then.
+//! Since [#530](<../../../../../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)
+//! its home is the top level, `instance` with the word deleted, and the rewrite deletes it
+//! (#789, #793).
 
 use crate::ledger::Ledger;
 
@@ -7902,6 +8009,33 @@ fn kept(a: &str) -> Result<i32, String> {
 fn main() {
     println!("{} {}", twice("1").unwrap_or(0), kept("x").unwrap_or(0));
 }
+=== crates/voltaic-cli/tests/migrate4/propagate/relies.vlt.md
+//! # A file that already relies on propagation by default
+//!
+//! `widened` binds `n` to a fallible call and adds one to it, which only builds when the call
+//! propagates: the file was written after #513, with no `@!voltaic::propagate`. Read as 3.x
+//! read it, rustc rejects it, and armed it builds, so `propagate` writes no `~`, which in 4.0
+//! would stop the propagation the file relies on, and reports the file for review (#785).
+
+fn parse_one(text: &str) -> Result<usize, String> {
+    if text == "ok" {
+        Ok(1)
+    } else {
+        Err("bad".to_string())
+    }
+}
+
+fn widened() -> Result<usize, String> {
+    let n = parse_one("ok")?;
+    Ok(n + 1)
+}
+
+fn main() {
+    match widened() {
+        Ok(n) => println!("{n}"),
+        _ => (),
+    };
+}
 === crates/voltaic-cli/tests/migrate4/propagate_default/armed.migrated.vlt.md
 //! # Propagation by default
 //!
@@ -8349,6 +8483,25 @@ fn graded(n: u32) -> u32 {
     }
     out + n
 }
+=== crates/voltaic-cli/tests/migrate4/return/rebound.vlt.md
+//! # A guard whose rest rebinds a cursor
+//!
+//! The guard's rest would move under a row, one scope deeper, where 4.0 reads `it = xs.iter ()`
+//! as an assignment to the outer `it` rather than a fresh cursor (#775). The program would
+//! still build and count the first element twice, so the rewrite leaves the site.
+
+fn summed(xs: Vec<u32>) -> u32 {
+    let mut it = xs.iter();
+    let Some(first) = it.next() else {
+        return 0;
+    };
+    let mut it = xs.iter();
+    let mut total = 0;
+    while let Some(x) = it.next() {
+        total += x;
+    }
+    total + first
+}
 === crates/voltaic-cli/tests/migrate4/return/shapes.migrated.vlt.md
 //! # The `return` shapes
 //!
@@ -8590,6 +8743,74 @@ fn main() {
 }
 === crates/voltaic-cli/tests/migrate4/shadow_comment.vlt.md
 !! rejected VLT0302
+=== crates/voltaic-cli/tests/migrate4/shadow_inner/assigned.migrated.vlt.md
+//! # Inner-scope `=` read the way 4.0 reads it
+//!
+//! The registered `shadow_rename` decides shadow or assignment the way the 4.0 reading does,
+//! now that #511 has landed (#775). `grow` writes `total = total + n` in a loop body over an
+//! outer `total`, which the compiler already builds as an assignment, so the rewrite leaves it:
+//! renaming it would make it a fresh binding and change the program. `fresh` rebinds `total`
+//! with `mut` in a guard row, which binds in either reading, and `mut`'s own rewrite deletes
+//! that `mut` later, so the rewrite renames it, with the uses it reaches.
+
+fn grow(n: i64) -> i64 {
+    let mut total = 1;
+    loop {
+        total = total + n;
+        if total > 10 {
+            break;
+        }
+    }
+    total
+}
+
+fn fresh(n: i64) -> i64 {
+    let total = 1;
+    if n > 0 {
+        let mut total_inner = n;
+        total_inner += 1;
+        println!("{total_inner}");
+    }
+    total
+}
+
+fn main() {
+    println!("{} {}", grow(2), fresh(3));
+}
+=== crates/voltaic-cli/tests/migrate4/shadow_inner/assigned.vlt.md
+//! # Inner-scope `=` read the way 4.0 reads it
+//!
+//! The registered `shadow_rename` decides shadow or assignment the way the 4.0 reading does,
+//! now that #511 has landed (#775). `grow` writes `total = total + n` in a loop body over an
+//! outer `total`, which the compiler already builds as an assignment, so the rewrite leaves it:
+//! renaming it would make it a fresh binding and change the program. `fresh` rebinds `total`
+//! with `mut` in a guard row, which binds in either reading, and `mut`'s own rewrite deletes
+//! that `mut` later, so the rewrite renames it, with the uses it reaches.
+
+fn grow(n: i64) -> i64 {
+    let mut total = 1;
+    loop {
+        total = total + n;
+        if total > 10 {
+            break;
+        }
+    }
+    total
+}
+
+fn fresh(n: i64) -> i64 {
+    let total = 1;
+    if n > 0 {
+        let mut total = n;
+        total += 1;
+        println!("{total}");
+    }
+    total
+}
+
+fn main() {
+    println!("{} {}", grow(2), fresh(3));
+}
 === crates/voltaic-cli/tests/migrate4/shadow_inner/inner.migrated.vlt.md
 //! # Inner-scope shadows, renamed before #511 makes them assign
 //!
@@ -8747,7 +8968,7 @@ fn main() {
 === crates/voltaic-cli/tests/migrate4/shadow_shorthand.migrated.vlt.md
 //! # A field's name reused by a local that a record shorthand reads
 //!
-//! `shifted` binds a local `x`, which is the name of a field of `Point`, and builds a `Point`
+//! `shifted` binds a local `x`, typed so that 4.0 cannot read it as an assignment to the field (#775), which is the name of a field of `Point`, and builds a `Point`
 //! with the shorthand `x`, which reads that local. `shadow_rename` renames the local to
 //! `x_local` and spells the shorthand `x = x_local`, so the Rust before has `Point { x, .. }`
 //! where the Rust after has `Point { x: x_local, .. }`: the same program, which the gate
@@ -8762,7 +8983,7 @@ struct Point {
 
 impl Point {
     fn shifted(&self) -> Point {
-        let x_local = 1;
+        let x_local: i64 = 1;
         let Point { y: y_local } = Point { x: x_local, y: 2 };
         Point {
             x: x_local,

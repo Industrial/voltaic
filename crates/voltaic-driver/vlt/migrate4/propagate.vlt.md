@@ -24,6 +24,13 @@ the Rust: `marked` writes `~` at each site
 unarmed file, where `~` changes nothing; `dropped` deletes each written `?` on a call that
 now propagates, held to the armed file.
 
+A file written after #513 with no attribute may already rely on its calls propagating, and
+the 3.x reading the gate holds it to is then a program rustc rejects, so a `~` that
+"keeps" that reading would stop the propagation the file needs and change its 4.0 Rust
+(#785). `relies_on_default` asks rustc, only when there is a site to mark: a file it
+rejects as 3.x read it and accepts armed is left unchanged and reported for review. A file
+rustc rejects either way, one that does not build alone, is marked as before.
+
 ```voltaic
 import crate.migrate4.page.{GateShape, Reads, Refusal, Rewrite, Rewritten}
 
@@ -44,8 +51,13 @@ propagate_rewrite path text =
     | voltaic_parser.parse_source text is Ok program =
       edits = crate.discharge.propagation_edits (&program) path
       armed = text.lines!.any (l -> l.trim! == ATTRIBUTE)
-      | armed = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
-      | _     =
+      | armed                                                     = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
+      | not edits.marks.is_empty! and relies_on_default path text = Ok (Rewritten
+        text: text.to_string!
+        renames: Vec.new!
+        dropped: Vec.new!
+        manual: vec $ refused RELIES)
+      | _                                                         =
         marks = marked path text edits.marks.as_slice! $ &was
         | (voltaic_parser.parse_source $ &marks) is Ok again =
           later = crate.discharge.propagation_edits (&again) path
@@ -80,6 +92,15 @@ first_code text = 'done
     | not line.trim!.is_empty! and not line.trim_start!.starts_with "--" =
       break 'done at
     at += line.len!
+
+RELIES : &str
+RELIES = "review: rustc rejects this file as 3.x read it, with no propagation, and accepts it armed, so it is read as already relying on #513's propagation and no `~` is written (#785)"
+
+relies_on_default : &Path -> &str -> bool
+relies_on_default path text = rejected path text and not (rejected path $ &armed_text text)
+
+rejected : &Path -> &str -> bool
+rejected path text = (crate.check.check path text).is_ok_and (outcome -> outcome.failed)
 
 refused : &str -> Refusal
 refused reason = Refusal line: None reason: reason.to_string!

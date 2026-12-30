@@ -444,6 +444,8 @@ pub(crate) data Shadow
   pub(crate) shorthand (Vec Span)
   pub(crate) nested    bool
   pub(crate) near      (Option (String, Span))
+  pub(crate) binds     bool
+  pub(crate) over      (Option usize)
 
 pub(crate) data Scopes
   pub(crate) frames  (Vec (Vec (String, Option usize, Span)))
@@ -516,7 +518,6 @@ typo_bindings program =
     | shadow.near is Some near                                    = found.push (shadow.binder, shadow.name, near.0, near.1)
   found
 ```
-
 `scope_items` walks the items as `shadows_among` does, remembering the last record so a
 member that follows it knows its receiver's fields. `scope_fn` gives each clause a fresh
 stack, its parameters and `where` bindings in the first frame, and walks a guarded clause's
@@ -664,7 +665,9 @@ binding is in an enclosing frame. Under `Shadows` a binding of a shape that can 
 a shadow when one of its names is outer, or rebinds at the same depth a name that was
 itself a shadow, since renaming the first and not the second would leave the second
 assigning; a shadow whose own outer binding was a shadow is `nested`, because both would
-take the same new name. Under `Flip` and `Typos` the binding becomes an assignment when its
+take the same new name. Each shadow also records whether the 4.0 reading `binds` it, a
+`mut` shape or a same-depth rebinding of a shadow that binds, where every other shadow
+assigns, and the shadow it rebinds, `over` (#775). Under `Flip` and `Typos` the binding becomes an assignment when its
 names are all outer, or it is a bare field of the receiver, and `VLT0303` when they are
 mixed; anything else binds, and under `Typos` a new bare name bound in an inner frame is
 kept with its nearest outer neighbour.
@@ -691,14 +694,18 @@ scope_binding b walk =
           bind walk (&target.text) None target.span
           ()
         | _                       =
-          id = walk.found.len!
+          id    = walk.found.len!
+          over  = found.and_then (held -> held.1)
+          binds = b.is_mut or again and over.is_some_and (at -> walk.found[at].binds)
           walk.found.push (Shadow
             name: target.text.clone!
             binder: target.span
             uses: Vec.new!
             shorthand: Vec.new!
-            nested: outer and found.is_some_and (held -> held.1.is_some!)
-            near: None)
+            nested: outer and over.is_some!
+            near: None
+            binds: binds
+            over: over)
           bind walk (&target.text) (Some id) target.span
       None
     | b.is_mut                        =
@@ -720,7 +727,9 @@ scope_binding b walk =
           uses: Vec.new!
           shorthand: Vec.new!
           nested: false
-          near: ~(neighbour walk (&name.text) top))
+          near: ~(neighbour walk (&name.text) top)
+          binds: true
+          over: None)
         bind walk (&name.text) (Some id) name.span
         None
       | _                                                                                                                  =

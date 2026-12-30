@@ -6,6 +6,8 @@ sigs_dir : &Path -> PathBuf ! io @ root shared
 sig_file : &str -> &str -> String @ name shared, version shared
 locked_packages : &str -> Vec<Locked> ! mut last + mut listing @ text shared
 unquoted : &str -> String @ line shared
+drop : NamedCrates -> () @ it unique
+enter : Vec<String> -> NamedCrates @ names owned
 direct_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut last + mut listing + mut section + diverge @ from shared
 manifest_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut listing + mut section + diverge @ from shared
 manifest_names : &Path -> &str -> Vec<String> ! io + mut listing + mut section + diverge @ dir shared, text shared
@@ -45,9 +47,13 @@ Package.name field
 Package.version field
 Package.sourced field
 Package.dependencies field
+NamedCrates.previous field
+NamedCrates.drop method
+NamedCrates.enter method
 StdHidden.previous field
 StdHidden.drop method
 StdHidden.enter method
+instance Drop NamedCrates
 instance Drop StdHidden
 hash vh1:1affc009fd00e1c9f5fe7c3dcc401c89ca2253eadc93b17e10ebf2c9844a960f RUSTDOC_FORMAT
 hash vh1:f157b113045b172124e603703b953e18149befb9f3a1fd8b0056b14f604225e5 Locked
@@ -56,7 +62,9 @@ hash vh1:c23538821c06d1d2f989b47f77c966dd0d250b38752d2d6311c9479623d9f9df target
 hash vh1:63c06e9f0978d238cc423afb87ddc5109090522751b59cc8f0160d911a986aca sigs_dir
 hash vh1:7527a461d2b671b74b6a2aeb04c8a32f67da6b23f5c290df14c93e758868cb2f sig_file
 hash vh1:f0d765cc7de634f0c87e4174ee00f746d5d00fbf2082a6f4a66a541f182653ea locked_packages
-hash vh1:700bf5cc22cda92c68959e4a0d80baa01f6e899d97c9f31b0512ba09e5c5e987 direct_dependencies
+hash vh1:04596c6df17396d2051956bdcac23ba45d399881dab78a3dd835eee498ff6824 NamedCrates
+hash vh1:df27380b1aef557996ce0da41adccf83ba419888e59b46e9db78833ec5dacbf2 NamedCrates::enter
+hash vh1:6db6ea4ec22d3310e871a8315ba3dd90da293fc038af90205b59f353f89383ec direct_dependencies
 hash vh1:d8b49cc7b9f6e0f6de59240f4e27537e1b5e58641d79a6e5bbca48e5ca4791e8 manifest_dependencies
 hash vh1:54693639c70c0addbe18cb91ef1b987b616147fccb6f6a89d282906cce018560 dependency_signatures
 hash vh1:f054b8286ce41bd4a1da12b7c08a109c27711025bc95cacab4dcac10bed86744 StdHidden

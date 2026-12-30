@@ -9,14 +9,16 @@ binder_edit : &(String, Span, &'static str) -> &str -> (Span, String) @ site sha
 cursor_use : &str -> &(String, Span, &'static str) -> Option<Span> ! none @ code shared, site shared
 token_uses : &str -> &str -> Span -> Vec<Span> ! mut at + mut braces + diverge @ code shared, name shared, within shared
 fresh_name : &str -> &[String] -> String ! mut n + diverge @ name shared, taken shared
-inner_rename : &Path -> &str -> Result<Option<Rewritten>, Refusal> ! fail Refusal + mut n + diverge @ path shared, text owned
+inner_rename : &Path -> &str -> bool -> Result<Option<Rewritten>, Refusal> ! fail Refusal + mut n + diverge @ path shared, text owned, binding_only shared
 inner_name : &str -> &[String] -> String ! mut n + diverge @ name shared, taken shared
 placed : &str -> &str -> Vec<(Span, String)> -> String @ text shared, code shared, edits shared
 line_starts : &str -> Vec<usize> @ text shared
 line_of : &[usize] -> usize -> usize @ starts shared, offset shared
+assigning_bindings : &str -> usize @ text shared
 SHADOW_RENAME : Rewrite
 INNER_SHADOW_RENAME : Rewrite
-hash vh1:ee8f2d852f668bfba9f891fc6f9ac9b37561f1a485ec5490a949a1f40640641f SHADOW_RENAME
-hash vh1:32e31001090beb6a4a968420debd3209e12f0a17ff98cc348a50122cb602e759 INNER_SHADOW_RENAME
-hash vh1:441ae2f5c50e1c6add7332c4189f88a4086718029b474c4f344e417935daf84b shadow_rename
-hash vh1:44a6587e522d7f1a7f2643db850b56b4d821cef1c6f4e59d6deb419e56ee19bc inner_rename
+hash vh1:ae89c78526418a8bc06dc8876432c32e3e9ffdc690e02c338a898c3328304e97 SHADOW_RENAME
+hash vh1:98b6431097029acd7b45b7eb493d68bbcaff0af67e2913106cb6f738e144dc6a INNER_SHADOW_RENAME
+hash vh1:bc1ef936063903a0e9f8d2754426c975ba3f39e9a66c50e5b8f21e856861c197 shadow_rename
+hash vh1:342ba2a1cc0461fd92ebc0ea1d150284a4fc8835bcb8e254a73b2ca674acf51d inner_rename
+hash vh1:85a0fd4f37789a88f6b04323a8a24aa32033eb456f43a00434acfcc66ef9e813 assigning_bindings

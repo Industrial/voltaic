@@ -50,3 +50,23 @@ fn a_file_is_armed_with_its_question_marks_dropped_and_its_kept_value_marked() {
     "a migrated file is unchanged by a second run"
   );
 }
+
+/// #785: a file rustc rejects as 3.x read it, and accepts armed, already relies on
+/// #513's propagation, so the rewrite writes no `~` and leaves it for review.
+#[test]
+fn a_file_that_already_relies_on_propagation_gets_no_tilde() {
+  let path = fixture("relies.vlt.md");
+  let page = read(&path);
+  let outcome = migrate_text(&path, &page, &[PROPAGATE], no_sidecar);
+  assert_eq!(outcome.stopped, None);
+  assert!(outcome.applied.is_empty(), "{}", outcome.text);
+  assert_eq!(outcome.text, page);
+  assert!(
+    outcome
+      .manual
+      .iter()
+      .any(|(_, site)| site.reason.contains("#785")),
+    "{:?}",
+    outcome.manual
+  );
+}
