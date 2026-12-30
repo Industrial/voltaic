@@ -586,6 +586,10 @@
         "required": false,
         "types": [
           {
+            "type": "bit_call",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -879,6 +883,37 @@
     }
   },
   {
+    "type": "bit_call",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "bang_call",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "operator",
+          "named": true
+        },
+        {
+          "type": "parenthesized",
+          "named": true
+        },
+        {
+          "type": "self_expression",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "bit_field",
     "named": true,
     "fields": {
@@ -930,6 +965,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": "bit_call",
+            "named": true
+          },
           {
             "type": "identifier",
             "named": true

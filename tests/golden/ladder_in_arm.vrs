@@ -1,0 +1,48 @@
+//! # A ladder inside a match arm
+//!
+//! A ladder whose first row tests a pattern is a `match`, and a ladder nested in one of its
+//! rows is that arm's value. The emitter writes the inner `if … else` across several lines
+//! even when it is short: rustfmt keeps a short `if` on one line as a function's tail, but
+//! expands it as the sole expression of a match arm's block, and the generated Rust has to be
+//! rustfmt-clean (#790).
+
+fn head_if_even(xs: &[u64]) -> Option<u64> {
+    match xs.first() {
+        Some(head) => {
+            if *head % 2 == 0 {
+                Some(*head)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn labelled(held: Option<u64>) -> &'static str {
+    match held {
+        Some(n) => {
+            if n > 10 {
+                "big"
+            } else {
+                "small"
+            }
+        }
+        _ => "none",
+    }
+}
+
+fn main() {
+    println!(
+        "{} {} {}",
+        head_if_even(&[1, 4, 5]).unwrap_or(0),
+        head_if_even(&[4, 5]).unwrap_or(0),
+        head_if_even(&[]).unwrap_or(0)
+    );
+    println!(
+        "{} {} {}",
+        labelled(Some(20)),
+        labelled(Some(2)),
+        labelled(None)
+    );
+}

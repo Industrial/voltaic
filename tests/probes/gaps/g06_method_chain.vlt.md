@@ -7,5 +7,5 @@ arguments ends a chain; bracket the receiver instead).
 -- leaf: v9
 -- gap: G6
 pub doubled : Vec u32 -> Vec u32
-doubled xs = xs.into_iter ().map (\x -> x * 2).collect ()
+doubled xs = xs.into_iter!.map (x -> x * 2).collect!
 ```

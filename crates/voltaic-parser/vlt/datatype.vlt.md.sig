@@ -28,12 +28,12 @@ vis_width : &Parser -> usize ! mut i + diverge @ p shared
 split_visibility : &mut Vec<Token> -> Option<(Visibility, usize)> ! none + mut i + mut width + diverge @ toks shared
 member_line : &Parser -> bool ! mut i + diverge @ p shared
 upper_name : &TokenKind -> bool @ __vlt_a0 shared
-hash vh1:15c9bcc6f59c34e4fc0780c9786c6ca77fe2184e9f95df85ba39dd3c7cf539ac constructor
+hash vh1:01140d34a2b2b9487d8893095b9d2ac699dcbb744a457ee87a4188894076cadc constructor
 hash vh1:cedcdcfcd16027e92e4a70e34b8e483ec3c45fbab16275c4587737d37e1560d5 trailing_message
 hash vh1:59de2551910d3b940f801fcf64cc175288836f5c6dd2e6f6097447f45dcb2473 lowercase_name
 hash vh1:22000eb153ae0ddb5d42c53a92b87e2d96777c7c345f2c0987228717a6125628 at_record_block
-hash vh1:2e3e7f4754dbe2c540206ebb54f867bfa07f524d468142c8d241ad5fd3cdb0e7 constructor_fields
-hash vh1:95dca5c00c989afe2a0e10e0a883fe887c88a4ac760d60045bdea39d0ba05090 data_decl
+hash vh1:9958ed9a5cec956f3a48abe99d18524bf1591e7f86af35bf528537e5c580ea79 constructor_fields
+hash vh1:303a04ea0c649851a2a66725159430ca66720240df439fb9487a5344dcf016c6 data_decl
 hash vh1:5c5497b83e0c864233ba2d8ba3d40626f38ec5419e13bb31f9897cd45d456d15 r#deriving
 hash vh1:133f4d7d21fcfa1198e03c69a6db977f51479cf8dcd47db459484d1bc1799a11 error_variant
 hash vh1:1af0cc38af9c5d7bd919474b555f65e7179f5b34a7e1b8de2414ad05c093cb42 errors_decl

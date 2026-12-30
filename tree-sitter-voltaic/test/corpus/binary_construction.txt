@@ -58,3 +58,29 @@ shifted x = x << 2 >> 1
     (number)
     (operator)
     (number)))
+
+================================================================
+a segment's value may end in a `!` call, as fmt writes it (#792)
+================================================================
+
+framed kind payload = <<kind:8, payload.len!:24, payload>>
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (identifier)
+    (binary_construction
+      (bit_value
+        (identifier)
+        (number))
+      (bit_value
+        (bit_call
+          (identifier)
+          (bang_call
+            (operator)
+            (identifier)))
+        (number))
+      (identifier))))
