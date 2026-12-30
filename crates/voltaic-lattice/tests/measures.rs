@@ -13,7 +13,9 @@ use std::path::PathBuf;
 
 use voltaic_ast::{FnDecl, Item, Program};
 use voltaic_lattice::{Comparison, Measure, Predicate, Term, hypotheses, measures};
-use voltaic_parser::parse_source;
+mod support;
+
+use support::parse_source;
 
 fn fixture(name: &str) -> (String, Program) {
   let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

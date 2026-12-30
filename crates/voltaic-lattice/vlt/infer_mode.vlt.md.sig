@@ -18,6 +18,8 @@ mutated_condition : &voltaic_ast::Condition -> &mut Vec<Mutation> -> () ! mut at
 mutated_all : &[Expr] -> &mut Vec<Mutation> -> () ! mut at + diverge @ items shared, found shared
 mutated : &Expr -> &mut Vec<Mutation> -> () ! mut at + diverge @ e shared, found shared
 note_place : &Expr -> &mut Vec<Mutation> -> () ! diverge @ target shared, found shared
+note_lent : &Expr -> &mut Vec<Mutation> -> () @ value shared, found shared
+ref_mut_in : &Pattern -> bool ! diverge @ p shared
 note_call : &Expr -> &str -> &mut Vec<Mutation> -> () @ recv shared, method shared, found shared
 note_named : &str -> voltaic_ast::Span -> &mut Vec<Mutation> -> () ! mut at + diverge @ code shared, span owned, found shared
 may_need_mut : &[char] -> usize -> usize -> bool ! mut at + diverge @ chars owned, start shared, end owned
@@ -57,6 +59,6 @@ hash vh1:837a8c06d54b84428aece6eb01f59513105988879eb92a79cd1d498962cf28b1 demand
 hash vh1:970cbb63abaee03b203fe21657c11bc168ac801ee67d21ea823ff4c3a90a79f0 demands_in
 hash vh1:d91d0f31b800c33a5aab86108d73e4dcf27fe8d90dbbaf02ac4685bb093976ff Touch
 hash vh1:0f7b0cd133713a0fb8235306b717d95a3bcab1e612ecec5b998699a4795ea0bf Mutation
-hash vh1:8d797fa68290bd7f5b9f1c712c6c7a892e3445bc74388b419a320e601498e4a1 mutations_of
-hash vh1:f3d3e02a32e0422417078aa1a4e2ee0b3bf20aad3a3731ded360d0c601fe33f6 mutations_in
+hash vh1:5f1df42a596792fdce7c8b9a348963ff6ba0736afba7e6074b878855d6381efb mutations_of
+hash vh1:3b956a50999b5549888a05445b5643a7f4c53daed18a349d40c3e654e66d3fe3 mutations_in
 hash vh1:b54ca58210e77962cd37d5b0599767430287de9217aa1bf685c88f684cf37fdc returns_unit

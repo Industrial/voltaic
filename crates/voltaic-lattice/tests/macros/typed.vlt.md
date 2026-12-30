@@ -10,15 +10,15 @@ scaled n = n * 2
 
 formatted n =
   m = scaled n
-  format! \-> "n is {m}"
+  format "n is {m}"
 
 joined n =
   _ = scaled n
-  concat! \-> "a" \-> "b"
+  concat "a" "b"
 
 spelled n =
   _ = scaled n
-  stringify! \-> n
+  stringify n
 
-listed n = vec! \-> scaled n \-> 2
+listed n = vec (scaled n) 2
 ```

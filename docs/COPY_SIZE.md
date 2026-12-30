@@ -28,7 +28,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 
 ## Totals
 
-44 templates, 196 lines of Voltaic, produce 50 copies: 234 lines and 7479 bytes of Rust (1.2×)
+45 templates, 201 lines of Voltaic, produce 51 copies: 239 lines and 7650 bytes of Rust (1.2×)
 
 ## Per template
 
@@ -54,6 +54,7 @@ the steadier measure. Fixture paths are relative to `crates/voltaic-cli/`.
 | `tests/laws/result_statement.vlt.md` | `right_bound` | 4 | 1 | 4 | 96 | 1.0× |
 | `tests/laws/result_statement.vlt.md` | `assoc_nested` | 6 | 1 | 7 | 208 | 1.2× |
 | `tests/laws/result_statement.vlt.md` | `assoc_flat` | 5 | 1 | 5 | 179 | 1.0× |
+| `tests/run/constructor_class_block.vlt.md` | `both` | 5 | 1 | 5 | 171 | 1.0× |
 | `tests/run/erased_comments.vlt` | `both` | 5 | 1 | 5 | 130 | 1.0× |
 | `tests/run/future_instance.vlt.md` | `both` | 5 | 0 | 0 | 0 | — |
 | `tests/run/iterator_instance.vlt.md` | `flatten` | 4 | 1 | 3 | 143 | 0.8× |
@@ -105,6 +106,7 @@ In the order the tables above list the templates.
 | `tests/laws/result_statement.vlt.md` | `right_bound` | `__vlt_right_bound_result` | 4 | 96 |
 | `tests/laws/result_statement.vlt.md` | `assoc_nested` | `__vlt_assoc_nested_result` | 7 | 208 |
 | `tests/laws/result_statement.vlt.md` | `assoc_flat` | `__vlt_assoc_flat_result` | 5 | 179 |
+| `tests/run/constructor_class_block.vlt.md` | `both` | `__vlt_both_parser` | 5 | 171 |
 | `tests/run/erased_comments.vlt` | `both` | `__vlt_both_option` | 5 | 130 |
 | `tests/run/iterator_instance.vlt.md` | `flatten` | `__vlt_flatten_iterator` | 3 | 143 |
 | `tests/run/parameter_reader_writer.vlt.md` | `unit` | `__vlt_unit_writer` | 3 | 69 |

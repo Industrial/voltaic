@@ -4,24 +4,24 @@ A program for `rows.rs`, which solves it with Lattice and checks the case its na
 
 ```voltaic
 reads : String
-reads = (std::fs::read_to_string "/etc/hostname").unwrap_or_default!
+reads = (std.fs.read_to_string "/etc/hostname").unwrap_or_default!
 
 shells : bool
-shells = (std::process::Command::new "true").status!.is_ok!
+shells = (std.process.Command.new "true").status!.is_ok!
 
 prints : ()
 prints =
-  println! \-> "x"
+  println "x"
   ()
 
-stamps : std::time::SystemTime
-stamps = std::time::SystemTime::now ()
+stamps : std.time.SystemTime
+stamps = std.time.SystemTime.now!
 
 home : bool
-home = (std::env::var "HOME").is_ok!
+home = (std.env.var "HOME").is_ok!
 
 rooted : bool
-rooted = (std::fs::File::open "/").is_ok!
+rooted = (std.fs.File.open "/").is_ok!
 
 hostname : String
 hostname = reads
@@ -30,5 +30,5 @@ twice : u64 -> u64
 twice n = n + n
 
 larger : u64
-larger = std::cmp::max 1 2
+larger = std.cmp.max 1 2
 ```

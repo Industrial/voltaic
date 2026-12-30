@@ -5,7 +5,12 @@ const_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDe
 value_decl : &mut Parser -> Vec<Trivia> -> usize -> Visibility -> Result<ConstDecl, ParseError> ! fail ParseError + panic @ p shared, leading owned, start owned, visibility owned
 binds_a_value : &Parser -> bool ! mut depth + mut n + diverge @ p shared
 own_type_class_block : &Parser -> Option<ParseError> ! none + mut last + mut n + mut span + diverge @ p shared
-foreign_class_block : &Parser -> bool ! mut last + mut n + mut span + diverge @ p shared
+foreign_class_block : &Parser -> bool ! none + mut last + mut n + mut span + diverge @ p shared
+constructor_block : &Parser -> bool ! none @ p shared
+kinded_arity : &[Token] -> &str -> Option<usize> ! none @ toks shared, name shared
+arity_after : &[Token] -> usize -> Option<usize> ! none @ toks shared, at shared
+word_of : &Token -> Option<String> ! none @ t shared
+class_named : &[Token] -> usize -> &str -> bool @ toks shared, from shared, name shared
 class_block_header : &Parser -> Option<(String, Span)> ! none + mut last + mut n + mut span + diverge @ p shared
 not_a_header : &TokenKind -> bool @ __vlt_a0 shared
 capitalised : &TokenKind -> Option<String> ! none @ kind shared
@@ -31,23 +36,23 @@ retired_export : &Parser -> ParseError @ p shared
 visibility : &mut Parser -> Result<Visibility, ParseError> ! fail ParseError + panic + diverge @ p shared
 walk_item_for_tails : &Item -> &mut Vec<ParseError> -> () ! diverge @ item shared, problems shared
 hash vh1:18e6fb3fbe651c29156e2492a1a92dd16c6c1968545cc0729cbe140d4e506038 alias_target
-hash vh1:1507c86ebb1647126a176c7be46abfe1538b42308e607fc61dfa87009f0c476a const_decl
-hash vh1:015bb1368b26361ed3ab7cbaf21c1bbda7e3b3b078682361a508a600c753d08f value_decl
+hash vh1:ea8c33c578de0d0c092c5fba0eb3888456144aa95d6416d5f326ab84f3182024 const_decl
+hash vh1:f4e844ea3a38937e29e48e04aa602df19bb10aab9d03007b62e3460afb84661b value_decl
 hash vh1:09380ee08be8fda73e194fb98719127d14fdce45ac0c06b6b21d06a8e7fb0cb8 binds_a_value
-hash vh1:0a60808edbb2003c433a893d1c5acada28db7e9475de8220fc3041af93bc430a own_type_class_block
-hash vh1:c918f452f4736959397d73233a353bcefb7fc0e83f79285faabb1f64fba338c5 foreign_class_block
+hash vh1:10ea45cb24f1c67b43c5796ee3098332fd2597e82afc1a64faa5fb19b2bbc7e4 own_type_class_block
+hash vh1:0e124a7968461c5f317df311f948e6968717c8d9d883fe47dfcf490e9f23ab03 foreign_class_block
 hash vh1:7ea24ab00446995944fb1574ad847644ffa5232a1fc0dc20731504fa1685011d declares_an_operator
 hash vh1:c70184c6e0c7b60410322c3323da7db8d524d032d811a65a8bfb7519b8150677 extern_block
 hash vh1:1d125b77b2505451da2a6150c173d51b82dc83efd8d0301c9f9a30a66e8c0460 import_decl
 hash vh1:dcb3858bf4298485f52216ac550c82ee85ed16dcc01fa39c2020b8ce996f6d31 import_path
-hash vh1:b34b003ca718d5bfcaada4f4b297264f52d2df509c8e6f46ea94bfaef98b2bb9 local_test
-hash vh1:2a9dc19a60dd74357c3ec52b96fc523f574b2be1aa391eb82c4511a4e300ccfd module_decl
+hash vh1:d87621932a37571cad9f282e67857e8afa442945c820ad64af48667418783451 local_test
+hash vh1:972e7ee3254dc9eb5c0b65d2972e26e55e4a4190b5d0baa834be9590aa1fe6c3 module_decl
 hash vh1:11686917fd7f196944352a5e8e6ed0859729eca166d4d2f97cae8e2d8d1583f3 operator_decl
 hash vh1:f995d4ead01d298037f7a91d6fa7a863107038da2522f0a81b7c23e2631c3968 pattern_synonym
 hash vh1:ab8bee2470c41e43b50b265e7e7b9eecb1539b7e9a000fd8770127a580e63c70 retired_spelling
 hash vh1:1db0735af231091e9d7809225649b846585845db055b541db82b25a6b187c045 rewritten
 hash vh1:1c9f7db786aab453b2e836589bddafbee91f1a3c775ee8b9809b84697a72da33 starts_a_declaration
-hash vh1:7427c2759a36cb9dacc98bfc6099ac3e368a08bd8b5b46779898d1f922e14eb0 test_decl
+hash vh1:890f708b66c63503222363158fdf496b07207a287ff14d3bfb70d5e1c38cb3d2 test_decl
 hash vh1:3804c9955191a24e86a70bc5d3c5204c81e2f4940e34548585e85064b2c674f2 type_alias
 hash vh1:93b5b3eb3d6d94cd1bcc34498e5825e75c902d0aa59710d4bd4f45a4cb189b29 retired_export
 hash vh1:ca539487aa12c2639daff4350934aaa43456256c72a4b98e32a5a9ebbd3ee66b visibility

@@ -10483,6 +10483,30 @@ fn main() {
         chained(true, &[9])
     );
 }
+=== crates/voltaic-cli/tests/run/blanket_instance.vlt.md
+//! # blanket_instance
+//!
+//! #782, run. A top-level class block whose type is a bare variable its `=>` clause binds is a
+//! blanket instance: `Display t => Describe t` is `impl<T: Display> Describe for T`, for every
+//! type that has `Display`.
+
+use std::fmt::Display;
+
+trait Describe {
+    fn describe(&self) -> String;
+}
+
+impl<T: Display> Describe for T {
+    fn describe(&self) -> String {
+        format!("<{}>", self)
+    }
+}
+
+fn main() {
+    let n = 3;
+    let word = "three";
+    println!("{} {}", n.describe(), word.describe());
+}
 === crates/voltaic-cli/tests/run/borrow_argument.vlt.md
 //! # borrow_argument
 //!
@@ -11300,6 +11324,38 @@ const fn square(n: u32) -> u32 {
 
 fn main() {
     println!("{MAX} {LIMIT} {SCALED}");
+}
+=== crates/voltaic-cli/tests/run/constructor_class_block.vlt.md
+//! # constructor_class_block
+//!
+//! #779, run. An instance of a `* -> *` class for a type the file declares is a top-level class
+//! block, `Monad Parser`: the type fills the class's constructor parameter, which a block under
+//! `data Parser` could not say.
+
+struct Parser<A> {
+    value: Option<A>,
+}
+
+impl<A> Parser<A> {
+    fn and_then<B>(self, f: impl FnOnce(A) -> Parser<B>) -> Parser<B> {
+        match self.value {
+            Some(v) => f(v),
+            None => Parser { value: None },
+        }
+    }
+}
+
+fn __vlt_both_parser<A, B>(ma: Parser<A>, mb: Parser<B>) -> Parser<(A, B)> {
+    ma.and_then(move |a| mb.and_then(move |b| Parser {
+        value: Some((a, b)),
+    }))
+}
+
+fn main() {
+    let x: Parser<u32> = Parser { value: Some(1) };
+    let y: Parser<u32> = Parser { value: Some(2) };
+    let z = __vlt_both_parser(x, y);
+    println!("{:?}", z.value);
 }
 === crates/voltaic-cli/tests/run/constructor_method_unit.vlt.md
 //! # constructor_method_unit
@@ -14496,6 +14552,43 @@ fn main() {
     total = 2;
     println!("{total}");
 }
+=== crates/voltaic-cli/tests/run/mut_inferred_associated.vlt.md
+//! # mut_inferred_associated
+//!
+//! #788, run. A binding built by a call through the type, `Counter.start 3`, holds the type the
+//! member's signature names, `Self` read as `Counter`, so a later call of a member that takes
+//! `&mut self` makes it `let mut`.
+
+trait Tally {
+    fn bump(&mut self);
+    fn start(__vlt_a0: u32) -> Self;
+    fn current(&self) -> u32;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Counter {
+    value: u32,
+}
+
+impl Tally for Counter {
+    fn start(n: u32) -> Self {
+        Counter { value: n }
+    }
+
+    fn current(&self) -> u32 {
+        self.value
+    }
+
+    fn bump(&mut self) {
+        self.value += 1;
+    }
+}
+
+fn main() {
+    let mut c = Counter::start(3);
+    c.bump();
+    println!("{}", c.current());
+}
 === crates/voltaic-cli/tests/run/mut_inferred_borrow.vlt.md
 //! # mut_inferred_borrow
 //!
@@ -14651,6 +14744,43 @@ fn main() {
     let q = &mut p;
     q.x += 1;
     println!("{} {}", p.x, p.y);
+}
+=== crates/voltaic-cli/tests/run/mut_inferred_through.vlt.md
+//! # mut_inferred_through
+//!
+//! #788, run. Three uses that need a binding `mut` and wrote none: a `&raw mut` of it, a
+//! pattern with a `ref mut` binder over it, and `as_mut` on a `Pin` it holds, which takes
+//! `&mut self`. Each binding becomes `let mut`.
+
+use std::pin::Pin;
+
+fn through_raw(start: u64) -> u64 {
+    let mut n = start;
+    let p = &raw mut n;
+    let v = unsafe { *p };
+    v + 1
+}
+
+fn grow(s: String) -> String {
+    let mut t = (s, 1);
+    let (ref mut a, _) = t;
+    a.push_str("!");
+    t.0
+}
+
+fn pinned() -> i32 {
+    let mut boxed = Box::pin(4);
+    let inner: Pin<&mut i32> = boxed.as_mut();
+    *inner
+}
+
+fn main() {
+    println!(
+        "{} {} {}",
+        through_raw(41),
+        grow("hey".to_string()),
+        pinned()
+    );
 }
 === crates/voltaic-cli/tests/run/mut_it_scrutinee.vlt.md
 //! # mut_it_scrutinee

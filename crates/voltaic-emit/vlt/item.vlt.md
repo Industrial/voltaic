@@ -185,6 +185,8 @@ emit_fn out f indent =
 ```
 
 `emit_extern_block` writes an `extern` block, `generics` an instance's generic parameters,
+with the target itself among them when it is a bare type variable its `=>` clause binds
+(`blanket`, `Display t => Describe t` is `impl<T: Display> Describe for T`, #782),
 `emit_import` a `use`, and `emit_inline_rust` a top-level `rust` block.
 
 ```voltaic
@@ -210,18 +212,24 @@ emit_extern_block out e indent =
 
 pub(crate) generics : &TypeApp -> &[Constraint] -> String
 generics target constraints =
-  vars = target.vars!
-  | vars.is_empty! = String.new!
-  | _              =
-    params : Vec String = (vars.iter!.map (v ->
-      bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
-      name = TypeApp.rust_name v
-      | bounds.is_empty! = name
-      | _                =
-        joined = bounds.join " + "
-        format "{name}: {joined}")).collect!
-    joined = params.join ", "
-    format "<{joined}>"
+  head : Vec (&str) =
+    | blanket target constraints = vec target.head.text.as_str!
+    | _                          = Vec.new!
+  vars : Vec (&str) = (head.into_iter!.chain target.vars!).collect!
+  | vars.is_empty! =
+    return String.new!
+  params : Vec String = (vars.iter!.map (v ->
+    bounds : Vec (&str) = ((constraints.iter!.filter (c -> c.var.text == *v)).map (c -> c.trait_name.text.as_str!)).collect!
+    name = TypeApp.rust_name v
+    | bounds.is_empty! = name
+    | _                =
+      joined = bounds.join " + "
+      format "{name}: {joined}")).collect!
+  joined = params.join ", "
+  format "<{joined}>"
+
+pub(crate) blanket : &TypeApp -> &[Constraint] -> bool
+blanket target constraints = target.args.is_empty! and constraints.iter!.any (c -> c.var.text == target.head.text)
 
 pub(crate) emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> ()
 emit_import out i indent =

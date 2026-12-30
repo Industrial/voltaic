@@ -19,6 +19,7 @@ scope_of : &[(String, Signature, Vec<String>)] -> &[(String, Ty)] -> bool -> &mu
 constructors_under : &Signature -> &crate::declarations::Declarations -> &mut Store -> Vec<(String, Variable)> @ sig shared, known shared, store shared
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
+associated_globals : &Program -> Vec<(String, Ty)> @ program shared
 one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut last + mut plain + mut valued + diverge @ f shared, owner shared, store shared, scope shared, under shared
 receiver_type : &str -> &Ty -> Ty @ spelled shared, hole shared
 is_published : &Visibility -> bool @ __vlt_a0 shared
@@ -76,8 +77,8 @@ hash vh1:0811b66abc396672e26a145f0a5899476d3f7cb63b79771408634edcb539dbca Report
 hash vh1:2e43db3262d49747935cca5c57cf6328e2eca4873a1c08acb98213d6103e37db Report::find
 hash vh1:3aca6affa7eb28344fb4c5b01688409cd4a1ffdfdd0f7458a88f909db72ba081 Report::receivers
 hash vh1:112421fbae0e2639ad43dce9f7fd7b7ce02bd966cfd4577bc74b1481bcf993d1 GLOBAL_ROUNDS
-hash vh1:69536664b4335a46d7bab1abe7e666e3ab713cc3dec273e122ddfa610fea3232 walk
-hash vh1:38053b7c3477d97339392bc0d5aee2ddec30fe168af47e6919ea4dd602687449 walk_with
+hash vh1:5b887d09ae3f4a8f73b6b32d00bb5bd1331ba12368d93a0748dece20347c8230 walk
+hash vh1:0e8cc3f29376e8ffde2d9c627ba7c5133a1022f2c2c8e3bc0717f7b7cdbdc966 walk_with
 hash vh1:5b55c546fcbe40894e7be32c9eeadf7ac59b8265d0f60f25b6e63f5ff8846149 one
 hash vh1:f6c11450ba5edf92c6c70c196fe27eed58e879477582659af29d817edaa2c990 signature_type
 hash vh1:d08021cbd4668a47ace5215f3c786458e907cc38d004b092929a4cd637d0401d block_type

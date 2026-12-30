@@ -29,6 +29,6 @@ below (s where depth s > 1) =
 
 built : i64
 built =
-  s = Push 1 (Box::new Empty)
+  s = Push 1 (Box.new Empty)
   probe s
 ```

@@ -10,10 +10,11 @@ emit_lazy_static : &mut Sink<'_> -> &FnDecl -> usize -> () @ out shared, f share
 emit_fn : &mut Sink<'_> -> &FnDecl -> usize -> () ! mut at @ out shared, f shared, indent shared
 emit_extern_block : &mut Sink<'_> -> &ExternBlock -> usize -> () @ out shared, e shared, indent shared
 generics : &TypeApp -> &[Constraint] -> String @ target shared, constraints shared
+blanket : &TypeApp -> &[Constraint] -> bool @ target shared, constraints shared
 emit_import : &mut Sink<'_> -> &ImportDecl -> usize -> () @ out shared, i shared, indent shared
 emit_inline_rust : &mut Sink<'_> -> &InlineRust -> usize -> () @ out shared, r shared, indent shared
 is_shareable : &Expr -> bool ! diverge @ __vlt_a0 shared
-emit : ?395 -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, __vlt_a1 shared, __vlt_a2 shared
+emit : ?413 -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, __vlt_a1 shared, __vlt_a2 shared
 emit_item : &mut Sink<'_> -> &Item -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ out shared, item shared, indent shared
 emit : Item -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, out shared, indent shared
 emit : FnDecl -> &mut Sink<'_> -> usize -> () ! mut at + mut index + mut name + mut written + diverge @ it shared, out shared, indent shared
@@ -76,7 +77,8 @@ hash vh1:ba2ef2c6327a16715aa618abfdfd91b65045b69a110acc7a2bee1a972905e350 emit_c
 hash vh1:48d6caf91fbf498a46a212b2364358ba4fca9ffbd3a0ebb250731873673d8eda emit_lazy_static
 hash vh1:939fef98fb4de3b31aed818b93417935416f2b9a99c7b112745477e84d343735 emit_fn
 hash vh1:4baca2bdf7bea5e0a4fd04100845ebbf44d117802b702d050ab439f4951da4eb emit_extern_block
-hash vh1:d086fc3c3852fcbcdffab4cc37f3a6b537c7520ef93c7a01e722d37eb0b22bcd generics
+hash vh1:6b2dcc4d0dbe507d7af16af34417874df1f5ef4fcf804d72f3d800506a348116 generics
+hash vh1:a5f9492c80f36108fb2821e7d2b0748d386478694656cafefb25b161867ae4e9 blanket
 hash vh1:72b5d01bbeab2600d4aab2f5453ffe7a122d107e8ee9bdf0a81b565966d38682 emit_import
 hash vh1:0d331f5f03be54ea38916324469487d03e3291d06d1825266740f117ad10536f emit_inline_rust
 hash vh1:88cb0a5c5c6d1bb9f37768acc9b8fe0f860a53d536473348e8017ad84b2cf8de is_shareable
