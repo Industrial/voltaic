@@ -98,24 +98,24 @@ pub(crate) data Machine
   holds e = held_in checkpoints.as_slice! e
 
   pub(crate) solved : &str -> Span -> Option String
-  solved name within =
-    mut each = locals.iter!
+  solved name within = 'done
+    each = locals.iter!
     loop
-      Some local = each.next () else break
+      Some local = each.next! else break
       | local.is_binder! and local.name == name and within.0 <= local.span.0 and local.span.1 <= within.1 =
         ty = outcome.resolved $ &local.ty
         | ty.is_resolved! =
-          return Some $ ty.to_string!
-        return None
+          break 'done Some $ ty.to_string!
+        break 'done None
     None
 
   pub(crate) bound : Vec Field -> &Stmt -> Vec Field
   bound env stmt =
     out = env
     | &stmt.expr is Expr.Binding b =
-      mut walk = b.pattern.binders!.into_iter ()
+      walk = b.pattern.binders!.into_iter!
       loop
-        Some name = walk.next () else break
+        Some name = walk.next! else break
         written =
           | &b.pattern is Pattern.Binding _ and &b.ty is Some ty = Some $ rust_type $ &ty.text
           | _                                                    = it.solved (&name) stmt.span
@@ -128,9 +128,9 @@ pub(crate) data Machine
     shown           = format "{rest | ?}"
     needs           = next.needs!
     out : Vec Field = Vec.new!
-    mut each = env.iter!.rev!
+    each = env.iter!.rev!
     loop
-      Some field = each.next () else break
+      Some field = each.next! else break
       | out.iter!.any (f -> f.name == field.name) = ()
       | _                                         =
         used = named.contains (&field.name) or needs.contains (&field.name) or shown.contains (&format "{{{field.name}}}") or shown.contains (&format "{{{field.name}:")
@@ -165,9 +165,9 @@ pub(crate) data Machine
     Next.Goto target: at fields: fields bump: bump
 
   pub(crate) continued : &[Field] -> &[Stmt] -> &Next -> Span -> Next
-  continued env rest next span =
+  continued env rest next span = 'done
     | rest.is_empty! =
-      return next.clone!
+      break 'done next.clone!
     fields = it.live env rest next
     at     = it.open_state fields span Vec.new!
     body   = it.segment rest env.to_vec! next
@@ -175,12 +175,12 @@ pub(crate) data Machine
     it.goto at None
 
   pub(crate) transition : &Next -> Span -> Expr
-  transition next span =
+  transition next span = 'done
     Next::Goto {
       target,
       fields,
       bump,
-    } = next else return Expr.Unit span: span
+    } = next else break 'done Expr.Unit span: span
     inits = (fields.iter!.map (f -> FieldInit name: (Ident text: f.clone! span: span) value: (bumped bump f span) span: span)).collect!
     Expr.Record
       head: Box.new $ Expr.Path text: (format "{owner}::{(variant $ *target)}") span: span
@@ -201,18 +201,18 @@ pub(crate) data Machine
       span: span
 
   pub(crate) nest : &Stmt -> &Expr -> &[Stmt] -> Vec Field -> &Next -> Vec Stmt -> Vec Stmt
-  nest stmt call rest start next done =
+  nest stmt call rest start next done = 'done
     out  = done
     span = stmt.span
-    Expr.Binding b = &stmt.expr else return out
+    Expr.Binding b = &stmt.expr else break 'done out
     Pattern.Binding binder = &b.pattern else
       it.refuse Code.ResumableShape "a row drawing from another resumable function binds one name, the value that function's `do` finishes with, and this row binds a pattern".to_string! span ""
-      return out
+      break 'done out
     called = (callee_of call).unwrap_or_default!
-    Some inner = nested.iter!.find (k -> k.name == called) else return out
+    Some inner = nested.iter!.find (k -> k.name == called) else break 'done out
     | inner.owner == *owner =
       it.refuse Code.ResumableShape (format "`{called}` is the function whose `do` this is, and a state that held its own enum would have no size: a resumable `do` draws from another resumable function, never from itself") span (&called)
-      return out
+      break 'done out
     env    = it.bound start stmt
     fields = it.live env.as_slice! rest next
     target = it.open_state fields.clone! span Vec.new!
@@ -250,7 +250,7 @@ pub(crate) data Machine
     out
 
   pub(crate) segment : &[Stmt] -> Vec Field -> &Next -> Vec Stmt
-  segment stmts start next =
+  segment stmts start next = 'done
     out : Vec Stmt = Vec.new!
     env            = start
     at             = 0
@@ -260,7 +260,7 @@ pub(crate) data Machine
       stmt = &stmts[at]
       rest = &stmts[at + 1..stmts.len!]
       | it.is_checkpoint stmt and inner_of stmt is Some call             =
-        return it.nest stmt (&call) rest env next out
+        break 'done it.nest stmt (&call) rest env next out
       | crate.suspend.paused suspensions.as_slice! stmt is Some pause =
         out.push (crate.suspend.request_row stmt)
         after      = it.bound env.clone! stmt
@@ -276,7 +276,7 @@ pub(crate) data Machine
         body.extend (it.segment rest after next)
         it.fill target body
         out.push (row (it.transition (&it.goto target None) stmt.span) stmt)
-        return out
+        break 'done out
 
       | it.is_checkpoint stmt =
         out.push (unpure stmt)
@@ -286,17 +286,17 @@ pub(crate) data Machine
         body   = it.segment rest env.clone! next
         it.fill target body
         out.push (row (it.transition (&it.goto target None) stmt.span) stmt)
-        return out
+        break 'done out
 
       | &stmt.expr is Expr.Ladder { rows, span } and rows.iter!.any (r -> r.body.stmts.iter!.any (s -> it.holds (&s.expr))) =
         join = it.continued env.as_slice! rest next (*span)
         | join == Next.Finish and not rows.iter!.any (r -> r.condition.is_none!) =
           it.refuse Code.ResumableShape "a ladder ending a resumable `do` binds in a row, so every row must give the block's value, and this one has no `| _ =` row".to_string! (*span) ""
-          return out
+          break 'done out
         mut arms : Vec Guard = Vec.new!
-        mut each = rows.iter!
+        each = rows.iter!
         loop
-          Some r = each.next () else break
+          Some r = each.next! else break
           arms.push (Guard
             condition: r.condition.clone!
             body: Block stmts: (it.segment r.body.stmts.as_slice! env.clone! (&join)) span: r.body.span
@@ -306,13 +306,13 @@ pub(crate) data Machine
           body: Block stmts: (vec $ row (it.transition (&join) (*span)) stmt) span: (*span)
           span: *span)
         out.push (row (Expr.Ladder rows: arms span: (*span)) stmt)
-        return out
+        break 'done out
 
       | &stmt.expr is Expr.If { condition, then_block, r#otherwise, span } and it.holds (&stmt.expr) =
         join = it.continued env.as_slice! rest next (*span)
         | join == Next.Finish and r#otherwise.is_none! =
           it.refuse Code.ResumableShape "an `if` ending a resumable `do` binds in a branch, so both branches must give the block's value, and this one has no `else`".to_string! (*span) ""
-          return out
+          break 'done out
         then_rows = it.segment then_block.stmts.as_slice! env.clone! (&join)
         else_rows =
           | r#otherwise is Some other = it.segment other.stmts.as_slice! env.clone! (&join)
@@ -322,25 +322,25 @@ pub(crate) data Machine
           then_block: Block stmts: then_rows span: then_block.span
           r#otherwise: Some (Block stmts: else_rows span: (*span))
           span: *span) stmt)
-        return out
+        break 'done out
 
       | &stmt.expr is Expr.For { binder, source, body, label, span, .. } and body.stmts.iter!.any (s -> it.holds (&s.expr)) =
         | label.is_some! =
           it.refuse Code.ResumableShape "a `for` whose body binds is lowered to a state holding its collection and an index, and a labelled `for` is not admitted".to_string! (*span) ""
-          return out
+          break 'done out
         Expr.Ident collection = source.as_ref! else
           it.refuse Code.ResumableShape "a `for` whose body binds keeps its collection in the state, so it loops over a name: bind the collection first, `xs = …`, and draw from `xs.into_iter ()`".to_string! source.span! ""
-          return out
+          break 'done out
         Some held = env.iter!.rev!.find (f -> f.name == collection.text) else
           it.refuse Code.ResumableShape (format "`{collection.text}` is not bound in this `do` or its function, so the state cannot hold it") collection.span (&collection.text)
-          return out
+          break 'done out
         element = (held.ty.as_deref!.and_then element_of).unwrap_or_default!
         | element.is_empty!                       =
           it.refuse Code.ResumableUnsolved (unsolved_collection $ &collection.text) collection.span (&collection.text)
-          return out
+          break 'done out
         | rest.is_empty! and *next == Next.Finish =
           it.refuse Code.ResumableShape "a resumable `do` ends with a value, and this one ends with a `for`".to_string! (*span) ""
-          return out
+          break 'done out
         after = it.continued env.as_slice! rest next (*span)
         without : Vec Field = (env.iter!.filter (f -> f.name != collection.text)).cloned!.collect!
         mut needed = body.stmts.clone!
@@ -381,9 +381,9 @@ pub(crate) data Machine
           r#otherwise: Some (Block stmts: (vec $ row (it.transition (&after) (*span)) stmt) span: (*span))
           span: *span) stmt)
         mut entry = Vec.new!
-        mut each = fields.iter!
+        each = fields.iter!
         loop
-          Some f = each.next () else break
+          Some f = each.next! else break
           value =
             | f.name == items = Some $ Expr.Ident $ collection.clone!
             | f.name == index = Some $ Expr.Num text: "0".to_string! span: (*span)
@@ -394,11 +394,11 @@ pub(crate) data Machine
           fields: entry
           base: None
           span: *span) stmt)
-        return out
+        break 'done out
 
       | &stmt.expr is Expr.Loop { span, .. } and it.holds (&stmt.expr) =
         it.refuse Code.ResumableLoop "a bind inside a `loop` is not admitted in a resumable `do`: its states would not be a finite list. Draw from a collection instead, `Some x = c.next () else break` over `c = xs.into_iter ()`, which is a `for` whose index the state holds".to_string! (*span) ""
-        return out
+        break 'done out
 
       | it.holds (&stmt.expr) or stray (&stmt.expr) =
         it.refuse Code.ResumableShape "a bind in a resumable `do` sits in the block itself, an `if` branch or a `for` body: here it is nested in an expression, whose state has no variant to resume at".to_string! stmt.span ""
@@ -409,14 +409,14 @@ pub(crate) data Machine
         env = it.bound env stmt
       at += 1
     | *next == Next.Finish =
-      Some last = out.pop! else return out
+      Some last = out.pop! else break 'done out
       value = unpure_expr $ &last.expr
       out.push (row (Expr.Call
         callee: Box.new $ Expr.Path text: (format "{owner}::{DONE}") span: last.span
         args: vec value
         is_dollar: false
         span: last.span) $ &last)
-      return out
+      break 'done out
     span =
       | out.last! is Some last = last.span
       | _                      = (0, 0)

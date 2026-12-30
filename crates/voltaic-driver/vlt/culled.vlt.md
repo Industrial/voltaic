@@ -33,17 +33,17 @@ culled_site e found =
 pub(crate) culled : &mut Program -> Vec Unresolved
 culled program =
   found : Vec Unresolved = Vec.new!
-  mut items = program.items.iter!
+  items = program.items.iter!
   loop
-    Some item = items.next () else break
+    Some item = items.next! else break
     | item is Item.OperatorDecl o   = found.push $ culled_refusal o.span (format "`{o.fixity.keyword!}` is removed in Voltaic 4: an operator declaration only gave a function a second spelling") "call the function the operator names: under `infixl 6 <+> = merge`, `a <+> b` is `merge a b`. `voltaic migrate` rewrites every use and deletes the declaration (#536, docs/DECLINED.md)"
     | item is Item.PatternSynonym p = found.push $ culled_refusal p.span (format "`pattern {p.name.text}` is removed in Voltaic 4: a pattern synonym was replaced by its pattern when the Rust was written") "write the pattern out where the synonym is used: under `pattern Both a b = (Some a, Some b)`, `Both l r` is `(Some l, Some r)`. `voltaic migrate` substitutes every use and deletes the declaration (#536, docs/DECLINED.md)"
     | _                             = ()
   sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
   rewrite_program program (Pass.Culled $ &sites)
-  mut it = sites.into_inner!.into_iter ()
+  it = sites.into_inner!.into_iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     | &e is Expr.Over { span, .. }       = found.push $ culled_refusal (*span) "`over` is removed in Voltaic 4: it was an assignment through a path written once".to_string! "assign through the place: `over (.addr.code) doubled p` is `p.addr.code = doubled p.addr.code`. `voltaic migrate` rewrites it (#536, docs/DECLINED.md)"
     | &e is Expr.Binary { op, span, .. } = found.push $ culled_refusal (*span) (format "`{op.voltaic_text!}` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types") "write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)"
     | _                                  = ()

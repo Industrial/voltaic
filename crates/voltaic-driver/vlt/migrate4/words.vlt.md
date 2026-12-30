@@ -42,14 +42,15 @@ type Edit = (usize, usize, String)
 
 rewrite : &Path -> &str -> Result Rewritten Refusal
 rewrite _path text =
-  Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its operators cannot be found".to_string!)
-  | named_word tokens.as_slice! is Some at =
-    return Err (Refusal
+  | voltaic_lexer.lex text is Ok tokens =
+    | named_word tokens.as_slice! is Some at = Err (Refusal
       line: Some $ line_at text at
       reason: "manual: a name is spelled `and` or `not`, which 4.0 reserves: rename it by hand, since the emitter writes a raw `r#not` as `r#not` and no rename keeps the Rust byte-identical".to_string!)
-  mut edits : Vec Edit = Vec.new!
-  collect tokens.as_slice! $ edits
-  Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    | _                                      =
+      mut edits : Vec Edit = Vec.new!
+      collect tokens.as_slice! $ edits
+      Ok (Rewritten text: (applied text edits) renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _                                   = Err (Refusal line: None reason: "the file does not lex, so its operators cannot be found".to_string!)
 
 line_at : &str -> usize -> usize
 line_at text at = ((text.split_at at).0.matches '\n').count! + 1
@@ -63,25 +64,25 @@ after `.` or `::` is neither.
 
 ```voltaic
 named_word : &[Token] -> Option usize
-named_word toks =
+named_word toks = 'done
   at = 0
   loop
     t         = toks.get at
     after_dot = at > 0 and (toks[at - 1].kind == TokenKind.Dot or toks[at - 1].kind == TokenKind.ColonColon)
     | &t.kind is TokenKind.Ident text and (text == "and" or text == "not") and not after_dot and not operates (toks.get (at + 1)) =
-      return Some t.span.0
+      break 'done Some t.span.0
     | &t.kind is TokenKind.Str { parts, .. } and interpolated_word parts is Some found                                            =
-      return Some found
+      break 'done Some found
     | _                                                                                                                           = ()
     at += 1
 
 interpolated_word : &[StrPart] -> Option usize
-interpolated_word parts =
+interpolated_word parts = 'done
   mut it = parts.iter!
   loop
     part = it.next!
     | part is StrPart.Interp { tokens, .. } and named_word tokens.as_slice! is Some found =
-      return Some found
+      break 'done Some found
     | _                                                                                   = ()
 
 operates : Option (&Token) -> bool
@@ -101,9 +102,9 @@ collect toks edits =
   loop
     Some t = toks.get at else break
     | &t.kind is TokenKind.Str { parts, .. }          =
-      mut it = parts.iter!
+      it = parts.iter!
       loop
-        Some part = it.next () else break
+        Some part = it.next! else break
         | part is StrPart.Interp { tokens, .. } = collect tokens.as_slice! edits
         | _                                     = ()
     | t.kind == TokenKind.OrOr                        =
@@ -180,9 +181,9 @@ applied text edits =
   sorted = edits
   sorted.sort_by_key (edit -> std.cmp.Reverse (edit.0, edit.1))
   out = text.to_string!
-  mut it = sorted.into_iter ()
+  it = sorted.into_iter!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     out.replace_range (edit.0..edit.1) edit.2.as_str!
   out
 ```

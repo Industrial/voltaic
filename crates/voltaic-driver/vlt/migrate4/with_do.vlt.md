@@ -51,30 +51,30 @@ gives its name and the value after the `=`.
 handler_respelled : &str -> String
 handler_respelled line =
   trimmed = line.trim_start!
-  Some after = trimmed.strip_prefix "with " else return line.to_string!
-  | (bound_name trimmed).is_some! or after.trim!.is_empty! =
-    return line.to_string!
-  pad = &line[0..line.len! - trimmed.len!]
-  format "{pad}do {after}"
+  | trimmed.strip_prefix "with " is Some after =
+    | (bound_name trimmed).is_some! or after.trim!.is_empty! = line.to_string!
+    | _                                                      =
+      pad = &line[0..line.len! - trimmed.len!]
+      format "{pad}do {after}"
+  | _                                          = line.to_string!
 
 bound_name : &str -> Option (String, String)
 bound_name trimmed =
   after = trimmed.strip_prefix "with "
   eq    = after.find " = "
   name  = after[0..eq].trim!
-  | name.is_empty! or not name.chars!.all (c -> c.is_alphanumeric! or c == '_') =
-    return None
-  Some (name.to_string!, after[eq + 3..after.len!].trim!.to_string!)
+  | name.is_empty! or not name.chars!.all (c -> c.is_alphanumeric! or c == '_') = None
+  | _                                                                           = Some (name.to_string!, after[eq + 3..after.len!].trim!.to_string!)
 
 last_bind : &[String] -> usize -> Option usize
-last_bind lines before =
+last_bind lines before = 'done
   at = before
   loop
     | at == 0 =
-      return None
+      break 'done None
     at -= 1
     | (bound_name $ lines[at].trim_start!).is_some! =
-      return Some at
+      break 'done Some at
 ```
 
 `lambda_bind` replaces one bind. Its rest is every line after it, to the first line that is
@@ -87,37 +87,40 @@ lambda_bind : &mut Vec String -> usize -> ()
 lambda_bind lines at =
   line    = lines[at].clone!
   trimmed = line.trim_start!
-  Some parts = bound_name trimmed else return ()
-  depth = line.len! - trimmed.len!
-  pad   = &line[0..depth]
-  end   = at + 1
-  i     = at + 1
-  loop
-    | i >= lines.len! =
-      break
-
-    | lines[i].trim!.is_empty! =
-      i += 1
-      ()
-    | _                        =
-      | lines[i].len! - lines[i].trim_start!.len! < depth =
+  | bound_name trimmed is Some parts =
+    depth = line.len! - trimmed.len!
+    pad   = &line[0..depth]
+    end   = at + 1
+    i     = at + 1
+    loop
+      | i >= lines.len! =
         break
-      i += 1
-      end = i
-  rest : Vec String    = lines[at + 1..end].to_vec!
-  code : Vec (&String) = (rest.iter!.filter (l -> not l.trim!.is_empty!)).collect!
-  | code.is_empty! =
-    return ()
-  name = parts.0
-  value = parts.1
-  replaced : Vec String = [format "{pad}{value} $ {name} ->"].to_vec!
-  mut it = rest.iter!
-  loop
-    Some l = it.next () else break
-    | l.trim!.is_empty! = replaced.push l.clone!
-    | _                 = replaced.push (format "  {l}")
-  tail = lines.split_off end
-  lines.truncate at
-  lines.extend replaced
-  lines.extend tail
+
+      | lines[i].trim!.is_empty! =
+        i += 1
+        ()
+      | _                        =
+        | lines[i].len! - lines[i].trim_start!.len! < depth =
+          break
+        i += 1
+        end = i
+    rest : Vec String    = lines[at + 1..end].to_vec!
+    code : Vec (&String) = (rest.iter!.filter (l -> not l.trim!.is_empty!)).collect!
+    | code.is_empty! = ()
+    | _              =
+      name = parts.0
+      value = parts.1
+      replaced : Vec String = [format "{pad}{value} $ {name} ->"].to_vec!
+      it = rest.iter!
+      loop
+        Some l = it.next! else break
+        | l.trim!.is_empty! = replaced.push l.clone!
+        | _                 = replaced.push (format "  {l}")
+      tail = lines.split_off end
+      lines.truncate at
+      lines.extend replaced
+      lines.extend tail
+      ()
+    ()
+  | _                                = ()
 ```

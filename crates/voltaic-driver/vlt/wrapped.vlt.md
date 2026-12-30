@@ -71,49 +71,48 @@ pub data Plan
     out
 
   wrapped_at : &Self -> &[char] -> usize -> Option (&Wrapped)
-  wrapped_at chars at =
-    mut each = wrapped.iter!
+  wrapped_at chars at = 'done
+    each = wrapped.iter!
     loop
-      Some held = each.next () else break
+      Some held = each.next! else break
       wanted : Vec char = held.name.chars!.collect!
       width             = wanted.len!
       | names_at chars at wanted.as_slice! and at + width < chars.len! and chars[at + width] == '<' =
-        return Some held
+        break 'done Some held
     None
 
   instantiated : &Self -> &Wrapped -> &[String] -> Span -> String
-  instantiated held args span =
-    | args.len! != held.generics.len! =
-      return format "{held.name}<{(.join ", " args)}>"
-    mut wrappers = Vec.new!
-    mut rest     = Vec.new!
-    mut each = held.generics.iter!.zip args.iter!
-    loop
-      Some pair = each.next () else break
-      | not held.params.contains pair.0 =
-        rest.push pair.1.clone!
-        ()
-      | not is_path pair.1              =
-        open.borrow_mut!.push (Unresolved
-          name: held.name.clone!
-          shown: format "`{held.name}`'s parameter `{(.to_lowercase pair.0)}` is a type constructor, applied in its fields, and is given `{pair.1}` here, which is a type"
-          span: span
-          code: Code.KindShape
-          related: Vec.new!)
-        return format "{held.name}<{(.join ", " args)}>"
-      | _                               = wrappers.push pair.1.clone!
-    spelled = spelled_name (&held.name) $ wrappers.as_slice!
-    found.borrow_mut!.push (Instance owner: held.name.clone! wrappers: wrappers spelled: spelled.clone! span: span)
-    | rest.is_empty! =
-      return spelled
-    format "{spelled}<{(.join ", " rest)}>"
+  instantiated held args span = 'done
+    | args.len! != held.generics.len! = format "{held.name}<{(.join ", " args)}>"
+    | _                               =
+      mut wrappers = Vec.new!
+      mut rest     = Vec.new!
+      each = held.generics.iter!.zip args.iter!
+      loop
+        Some pair = each.next! else break
+        | not held.params.contains pair.0 =
+          rest.push pair.1.clone!
+          ()
+        | not is_path pair.1              =
+          open.borrow_mut!.push (Unresolved
+            name: held.name.clone!
+            shown: format "`{held.name}`'s parameter `{(.to_lowercase pair.0)}` is a type constructor, applied in its fields, and is given `{pair.1}` here, which is a type"
+            span: span
+            code: Code.KindShape
+            related: Vec.new!)
+          break 'done format "{held.name}<{(.join ", " args)}>"
+        | _                               = wrappers.push pair.1.clone!
+      spelled = spelled_name (&held.name) $ wrappers.as_slice!
+      found.borrow_mut!.push (Instance owner: held.name.clone! wrappers: wrappers spelled: spelled.clone! span: span)
+      | rest.is_empty! = spelled
+      | _              = format "{spelled}<{(.join ", " rest)}>"
 
   retype : &Self -> &mut TypeExpr -> ()
   retype ty =
     ty.text = it.respelled (&ty.text) ty.span
-    mut each = synonyms.iter!
+    each = synonyms.iter!
     loop
-      Some synonym = each.next () else break
+      Some synonym = each.next! else break
       | mentions (&ty.text) (&synonym.0) and not mentioned.borrow!.contains (&synonym.0) = mentioned.borrow_mut!.push synonym.0.clone!
 ```
 
@@ -127,46 +126,46 @@ through the `Wrapped` pass, reports two uses whose copies would share a name, an
 pub(crate) specialise_data : &mut Program -> &Store -> &Outcome -> Vec Unresolved
 specialise_data program store outcome =
   wrapped = wrapped_of program
-  | wrapped.is_empty! =
-    return Vec.new!
-  synonyms = synonyms_of program
-  open = Vec.new!
-  records : Vec (Span, String) = Vec.new!
-  built : Vec Instance = Vec.new!
-  mut it = store.records!.iter!
-  loop
-    Some site = it.next () else break
-    | outcome.resolved (&site.1) is Ty::Con { name, args } and wrapped.iter!.find (w -> w.name == name) is Some held =
-      | records.iter!.any (r -> r.0 == site.0) = ()
-      | _                                      =
-        | (wrappers_at held $ args.as_slice!) is Some wrappers =
-          spelled = spelled_name (&held.name) $ wrappers.as_slice!
-          records.push (site.0, spelled.clone!)
-          built.push (Instance owner: held.name.clone! wrappers: wrappers spelled: spelled span: site.0)
-        | _                                                    = open.push (Unresolved
-          name: UNRESOLVED_HELP.to_string!
-          shown: format "cannot resolve which wrapper this `{held.name}` is built at, so which of its copies it is"
-          span: site.0
-          code: Code.WrapperUnresolved
-          related: Vec.new!)
-  plan = Plan
-    wrapped: wrapped.clone!
-    synonyms: synonyms
-    records: records
-    found: RefCell.new built
-    open: RefCell.new $ Vec.new!
-    mentioned: RefCell.new $ Vec.new!
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    retype_item item $ plan
-  crate.visit.rewrite_program program (Pass.Wrapped $ &plan)
-  open.extend (plan.open.borrow!.iter!.cloned!)
-  mut found = plan.found.borrow!.clone!
-  found.sort_by_key (f -> f.span)
-  open.extend (clashes found.as_slice! wrapped.as_slice! program)
-  place program wrapped.as_slice! found.as_slice! $ plan
-  open
+  | wrapped.is_empty! = Vec.new!
+  | _                 =
+    synonyms = synonyms_of program
+    open = Vec.new!
+    records : Vec (Span, String) = Vec.new!
+    built : Vec Instance = Vec.new!
+    it = store.records!.iter!
+    loop
+      Some site = it.next! else break
+      | outcome.resolved (&site.1) is Ty.Con { name, args } and wrapped.iter!.find (w -> w.name == name) is Some held =
+        | records.iter!.any (r -> r.0 == site.0) = ()
+        | _                                      =
+          | (wrappers_at held $ args.as_slice!) is Some wrappers =
+            spelled = spelled_name (&held.name) $ wrappers.as_slice!
+            records.push (site.0, spelled.clone!)
+            built.push (Instance owner: held.name.clone! wrappers: wrappers spelled: spelled span: site.0)
+          | _                                                    = open.push (Unresolved
+            name: UNRESOLVED_HELP.to_string!
+            shown: format "cannot resolve which wrapper this `{held.name}` is built at, so which of its copies it is"
+            span: site.0
+            code: Code.WrapperUnresolved
+            related: Vec.new!)
+    plan = Plan
+      wrapped: wrapped.clone!
+      synonyms: synonyms
+      records: records
+      found: RefCell.new built
+      open: RefCell.new $ Vec.new!
+      mentioned: RefCell.new $ Vec.new!
+    it = program.items.iter_mut!
+    loop
+      Some item = it.next! else break
+      retype_item item $ plan
+    crate.visit.rewrite_program program (Pass.Wrapped $ &plan)
+    open.extend (plan.open.borrow!.iter!.cloned!)
+    mut found = plan.found.borrow!.clone!
+    found.sort_by_key (f -> f.span)
+    open.extend (clashes found.as_slice! wrapped.as_slice! program)
+    place program wrapped.as_slice! found.as_slice! $ plan
+    open
 ```
 
 `wrapped_site` is the hook: it respells a record expression's constructor and the
@@ -176,41 +175,42 @@ types written inside expressions, conditions and patterns.
 pub(crate) wrapped_site : &mut Expr -> &Plan -> ()
 wrapped_site e plan =
   | e is Expr.Record { head, span, .. }                  =
-    Some site = plan.records.iter!.find (r -> r.0 == *span) else return ()
-    | &mut **head is Expr.Ident id =
-      id.text = site.1.clone!
-    ()
+    | plan.records.iter!.find (r -> r.0 == *span) is Some site =
+      | &mut **head is Expr.Ident id =
+        id.text = site.1.clone!
+      ()
+    | _                                                        = ()
   | e is Expr.Binding b                                  =
     | &mut b.ty is Some ty = plan.retype ty
     respell_pattern (&mut b.pattern) plan
     ()
   | e is Expr.Case { arms, .. }                          =
-    mut it = arms.iter_mut!
+    it = arms.iter_mut!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       respell_pattern (&mut arm.pattern) plan
       | &mut arm.r#guard is Some cond = respell_condition cond plan
     ()
   | e is Expr.If { condition, .. }                       = respell_condition condition plan
   | e is Expr.Ladder { rows, .. }                        =
-    mut it = rows.iter_mut!
+    it = rows.iter_mut!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       | &mut row.condition is Some cond = respell_condition cond plan
     ()
   | e is Expr.Ascribe { ty, .. } or Expr.Cast { ty, .. } = plan.retype ty
   | e is Expr.Lambda { params, .. }                      =
-    mut it = params.iter_mut!
+    it = params.iter_mut!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       | &mut p.ty is Some ty = plan.retype ty
   | _                                                    = ()
 
 respell_condition : &mut Condition -> &Plan -> ()
 respell_condition cond plan =
-  mut it = cond.operands.iter_mut!
+  it = cond.operands.iter_mut!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Pattern { pattern, .. } = respell_pattern pattern plan
 
 respell_pattern : &mut Pattern -> &Plan -> ()
@@ -218,14 +218,14 @@ respell_pattern pattern plan =
   | pattern is Pattern.Record { path, fields, span, .. }                                                                            =
     | plan.records.iter!.find (r -> r.0 == *span) is Some site =
       *path = site.1.clone!
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | &mut field.pattern is Some inner = respell_pattern inner plan
   | pattern is Pattern.Apply { args = items, .. } or Pattern.Tuple { items, .. } or Pattern.Slice { items, .. } or Pattern.Or items =
-    mut it = items.iter_mut!
+    it = items.iter_mut!
     loop
-      Some inner = it.next () else break
+      Some inner = it.next! else break
       respell_pattern inner plan
   | pattern is Pattern.As { inner, .. }                                                                                             = respell_pattern inner plan
   | _                                                                                                                               = ()
@@ -238,9 +238,9 @@ respell_pattern pattern plan =
 wrapped_of : &Program -> Vec Wrapped
 wrapped_of program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d =
       params = voltaic_lattice.wrapped_parameters d
       | params.is_empty! = ()
@@ -250,9 +250,9 @@ wrapped_of program =
 synonyms_of : &Program -> Vec (String, Vec String, String)
 synonyms_of program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Type a =
       | a.owner.is_some!            = ()
       | &a.generics is Some written =
@@ -263,23 +263,22 @@ synonyms_of program =
   found
 
 wrappers_at : &Wrapped -> &[Ty] -> Option (Vec String)
-wrappers_at held args =
+wrappers_at held args = 'done
   mut found = Vec.new!
-  mut it = held.generics.iter!.zip args.iter!
+  it = held.generics.iter!.zip args.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | not held.params.contains pair.0 = ()
     | _                               =
       Ty::Con {
         name,
         args,
-      } = pair.1 else return None
+      } = pair.1 else break 'done None
       | not args.is_empty! or name == voltaic_lattice.ARROW =
-        return None
+        break 'done None
       found.push name.clone!
-  | found.len! != held.params.len! =
-    return None
-  Some found
+  | found.len! != held.params.len! = None
+  | _                              = Some found
 ```
 
 `retype_item` and `retype_fn` respell the types written in declarations.
@@ -289,48 +288,48 @@ retype_item : &mut Item -> &Plan -> ()
 retype_item item plan =
   | item is Item.Fn f           = retype_fn f plan
   | item is Item.Instance block =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = retype_fn f plan
     ()
   | item is Item.Class block    =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = retype_fn f plan
     ()
   | item is Item.Data d         =
-    mut it = d.constructors.iter_mut!
+    it = d.constructors.iter_mut!
     loop
-      Some c = it.next () else break
+      Some c = it.next! else break
       | &mut c.fields is ConstructorFields.Tuple types   =
-        mut it1 = types.iter_mut!
+        it1 = types.iter_mut!
         loop
-          Some ty = it1.next () else break
+          Some ty = it1.next! else break
           plan.retype ty
       | &mut c.fields is ConstructorFields.Record fields =
-        mut it1 = fields.iter_mut!
+        it1 = fields.iter_mut!
         loop
-          Some field = it1.next () else break
+          Some field = it1.next! else break
           plan.retype (&mut field.ty)
       | _                                                = ()
   | item is Item.Type a         = plan.retype (&mut a.ty)
   | item is Item.Const c        = plan.retype (&mut c.ty)
   | item is Item.Module m       =
     | &mut m.items is Some inner =
-      mut it = inner.iter_mut!
+      it = inner.iter_mut!
       loop
-        Some nested = it.next () else break
+        Some nested = it.next! else break
         retype_item nested plan
     ()
   | _                           = ()
 
 retype_fn : &mut FnDecl -> &Plan -> ()
 retype_fn f plan =
-  mut it = f.sig.params.iter_mut!
+  it = f.sig.params.iter_mut!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     | &mut p.ty is Some ty = plan.retype ty
   | &mut f.sig.ret is Some ty = plan.retype ty
 ```
@@ -343,9 +342,9 @@ clashes found wrapped program =
   taken = type_names program wrapped
   open = Vec.new!
   seen : Vec (&Instance) = Vec.new!
-  mut it = found.iter!
+  it = found.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | seen.iter!.find (s -> s.spelled == one.spelled) is Some earlier =
       | earlier.owner != one.owner or earlier.wrappers != one.wrappers = open.push (Unresolved
         name: CLASH_HELP.to_string!
@@ -366,9 +365,9 @@ clashes found wrapped program =
 type_names : &Program -> &[Wrapped] -> Vec String
 type_names program wrapped =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d and not wrapped.iter!.any (w -> w.name == d.name.text) = found.push d.name.text.clone!
     | item is Item.Type a and a.owner.is_none!                                   = found.push a.name.text.clone!
     | item is Item.Class c                                                       = found.push c.name.text.clone!
@@ -388,9 +387,9 @@ place program wrapped found plan =
   mentioned         = plan.mentioned.borrow!
   items             = std.mem.take $ &mut program.items
   carried           = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | &item is Item.Type a and plan.synonyms.iter!.any (s -> s.0 == a.name.text) and used.contains (&a.name.text) and not mentioned.contains (&a.name.text) =
       carried.extend (crate.lowering.relocated $ voltaic_ast.leading $ &item)
       ()
@@ -399,9 +398,9 @@ place program wrapped found plan =
       mut skipped         = false
       | &item is Item.Data d and wrapped.iter!.find (w -> w.name == d.name.text) is Some held =
         mut spelled : Vec String = Vec.new!
-        mut each = found.iter!
+        each = found.iter!
         loop
-          Some one = each.next () else break
+          Some one = each.next! else break
           | one.owner != held.name or spelled.contains (&one.spelled) = ()
           | _                                                         =
             spelled.push one.spelled.clone!
@@ -424,46 +423,47 @@ copied held one first synonyms =
   copy.name = Ident text: one.spelled.clone! span: held.decl.name.span
   copy.generics.retain (g -> not held.params.contains g)
   | not first = copy.leading.retain (t -> t.kind == TriviaKind.Attribute)
-  mut it = copy.constructors.iter_mut!
+  it = copy.constructors.iter_mut!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c.name.text == held.name =
       c.name.text = one.spelled.clone!
 
     | &mut c.fields is ConstructorFields.Record fields =
-      mut it1 = fields.iter_mut!
+      it1 = fields.iter_mut!
       loop
-        Some field = it1.next () else break
+        Some field = it1.next! else break
         mut text = field.ty.text.clone!
-        mut it2 = held.params.iter!.zip one.wrappers.iter!
+        it2 = held.params.iter!.zip one.wrappers.iter!
         loop
-          Some pair = it2.next () else break
+          Some pair = it2.next! else break
           text = wrapped_by (&text) pair.0 pair.1 synonyms
         field.ty.text = text
   copy
 
 wrapped_by : &str -> &str -> &str -> &[(String, Vec String, String)] -> String
 wrapped_by text variable wrapper synonyms =
-  Some synonym = synonyms.iter!.find (s -> s.0 == wrapper and s.1.len! == 1) else return applied text variable wrapper (&[])
-  chars : Vec char = text.chars!.collect!
-  wanted : Vec char = variable.chars!.collect!
-  width = wanted.len!
-  n = chars.len!
-  out = String.new!
-  i = 0
-  loop
-    | not (i < n) =
-      break
+  | synonyms.iter!.find (s -> s.0 == wrapper and s.1.len! == 1) is Some synonym =
+    chars : Vec char = text.chars!.collect!
+    wanted : Vec char = variable.chars!.collect!
+    width = wanted.len!
+    n = chars.len!
+    out = String.new!
+    i = 0
+    loop
+      | not (i < n) =
+        break
 
-    | names_at chars.as_slice! i wanted.as_slice! and i + width < n and chars[i + width] == '<' and closing chars.as_slice! (i + width) is Some end =
-      inner : String = chars[i + width + 1..end].iter!.collect!
-      argument       = wrapped_by (&inner) variable wrapper synonyms
-      out.push_str (&replaced_word (&synonym.2) (&synonym.1[0]) (&argument))
-      i = end + 1
-    | _                                                                                                                                             =
-      out.push chars[i]
-      i += 1
-  out
+      | names_at chars.as_slice! i wanted.as_slice! and i + width < n and chars[i + width] == '<' and closing chars.as_slice! (i + width) is Some end =
+        inner : String = chars[i + width + 1..end].iter!.collect!
+        argument       = wrapped_by (&inner) variable wrapper synonyms
+        out.push_str (&replaced_word (&synonym.2) (&synonym.1[0]) (&argument))
+        i = end + 1
+      | _                                                                                                                                             =
+        out.push chars[i]
+        i += 1
+    out
+  | _                                                                           = applied text variable wrapper (&[])
 ```
 
 Text helpers: replace a whole word, join a copy's name, split at top-level commas.
@@ -473,9 +473,9 @@ replaced_word : &str -> &str -> &str -> String
 replaced_word text word by =
   out      = String.new!
   mut held = String.new!
-  mut it = text.chars!.chain (std.iter.once ' ')
+  it = text.chars!.chain (std.iter.once ' ')
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c.is_alphanumeric! or c == '_' = held.push c
     | _                              =
       | held == word = out.push_str by
@@ -488,9 +488,9 @@ replaced_word text word by =
 spelled_name : &str -> &[String] -> String
 spelled_name owner wrappers =
   out = owner.to_string!
-  mut it = wrappers.iter!
+  it = wrappers.iter!
   loop
-    Some w = it.next () else break
+    Some w = it.next! else break
     out.push_str ((w.rsplit "::").next!.unwrap_or w.as_str!)
   out
 

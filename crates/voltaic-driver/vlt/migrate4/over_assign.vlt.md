@@ -35,30 +35,32 @@ OVER_MUT_ROW : Difference = Difference name: "the assigned place's `mut` in a si
 
 over_mut_row : &str -> &str -> bool
 over_mut_row was now =
-  Some rest = now.strip_prefix was else return false
-  Some name = (rest.strip_prefix " + mut ").or (rest.strip_prefix " ! mut ") else return false
-  not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_')
+  | now.strip_prefix was is Some rest =
+    | (rest.strip_prefix " + mut ").or (rest.strip_prefix " ! mut ") is Some name = not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_')
+    | _                                                                           = false
+  | _                                 = false
 
 over_rewrite : &Path -> &str -> Result Rewritten Refusal
-over_rewrite _path text =
-  Ok parsed = voltaic_parser.parse_source_accepting_self text else return Err (Refusal line: None reason: "the file does not parse, so its `over` cannot be found".to_string!)
-  mut program = parsed
-  sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
-  rewrite_program (&mut program) (Pass.Culled $ &sites)
-  overs : Vec Expr = (sites.into_inner!.into_iter!.filter (e -> e is Expr.Over { .. })).collect!
-  overs.sort_by_key (e -> e.span!)
-  current = text.to_string!
-  mut it = overs.iter!.rev!
-  loop
-    Some e = it.next () else break
-    | over_assigned (&current) e is Some done =
-      current = done
-    | _                                       =
-      at = e.span!.0
-      return Err (Refusal
-        line: Some $ ((text.split_at at).0.matches '\n').count! + 1
-        reason: "manual: `over` through a place that is not a name or a path of fields; bind the place first, then assign through it".to_string!)
-  Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+over_rewrite _path text = 'done
+  | voltaic_parser.parse_source_accepting_self text is Ok parsed =
+    program = parsed
+    sites : RefCell (Vec Expr) = RefCell.new $ Vec.new!
+    rewrite_program (&mut program) (Pass.Culled $ &sites)
+    overs : Vec Expr = (sites.into_inner!.into_iter!.filter (e -> e is Expr.Over { .. })).collect!
+    overs.sort_by_key (e -> e.span!)
+    current = text.to_string!
+    it = overs.iter!.rev!
+    loop
+      Some e = it.next! else break
+      | over_assigned (&current) e is Some done =
+        current = done
+      | _                                       =
+        at = e.span!.0
+        break 'done Err (Refusal
+          line: Some $ ((text.split_at at).0.matches '\n').count! + 1
+          reason: "manual: `over` through a place that is not a name or a path of fields; bind the place first, then assign through it".to_string!)
+    Ok (Rewritten text: current renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _                                                            = Err (Refusal line: None reason: "the file does not parse, so its `over` cannot be found".to_string!)
 ```
 
 `over_assigned` writes one use. `over_place` is a name or a path of fields, the places an
@@ -66,21 +68,21 @@ assignment reads and writes without evaluating anything twice.
 
 ```voltaic
 over_assigned : &str -> &Expr -> Option String
-over_assigned text e =
+over_assigned text e = 'done
   Expr::Over {
     selector,
     function,
     place,
     span,
-  } = e else return None
-  | not over_place place.as_ref! =
-    return None
-  path   = (selector.iter!.map (s -> format ".{s.text}")).collect! : String
-  target = &text[place.span!.0..place.span!.1]
-  call   = &text[function.span!.0..function.span!.1]
-  before = &text[0..span.0]
-  after  = &text[span.1..text.len!]
-  Some $ format "{before}{target}{path} = {call} {target}{path}{after}"
+  } = e else break 'done None
+  | not over_place place.as_ref! = None
+  | _                            =
+    path   = (selector.iter!.map (s -> format ".{s.text}")).collect! : String
+    target = &text[place.span!.0..place.span!.1]
+    call   = &text[function.span!.0..function.span!.1]
+    before = &text[0..span.0]
+    after  = &text[span.1..text.len!]
+    Some $ format "{before}{target}{path} = {call} {target}{path}{after}"
 
 over_place : &Expr -> bool
 over_place (Expr.Ident _) = true

@@ -31,18 +31,18 @@ one, and otherwise runs the `Ranged` pass of [`visit`](visit.vlt.md).
 pub(crate) lower : &mut Program -> &Store -> &Outcome -> Vec Unresolved
 lower program store outcome =
   table = ranged_types program
-  | table.is_empty! =
-    return Vec.new!
-  plan = Plan
-    literals: ranged_literals store outcome table.as_slice!
-    written: RefCell.new $ Vec.new!
-    refused: RefCell.new $ Vec.new!
-  | plan.literals.is_empty! =
-    return Vec.new!
-  crate.visit.rewrite_program program (Pass.Ranged $ &plan)
-  open : Vec Unresolved = (plan.refused.into_inner!.into_iter!.map (r -> r.1)).collect!
-  open.sort_by_key (u -> u.span)
-  open
+  | table.is_empty! = Vec.new!
+  | _               =
+    plan = Plan
+      literals: ranged_literals store outcome table.as_slice!
+      written: RefCell.new $ Vec.new!
+      refused: RefCell.new $ Vec.new!
+    | plan.literals.is_empty! = Vec.new!
+    | _                       =
+      crate.visit.rewrite_program program (Pass.Ranged $ &plan)
+      open : Vec Unresolved = (plan.refused.into_inner!.into_iter!.map (r -> r.1)).collect!
+      open.sort_by_key (u -> u.span)
+      open
 ```
 
 `lower_site` handles one literal. A value outside the range is refused, with the range
@@ -52,41 +52,46 @@ literal this check missed would fail to compile and not at run time.
 ```voltaic
 pub(crate) lower_site : &mut Expr -> &Plan -> ()
 lower_site e plan =
-  Some site = literal_of e plan else return ()
-  Some found = plan.literals.iter!.find (l -> l.span == site.0) else return ()
-  owner = &found.owner
-  written = site.1
-  parsed : Option i128 = written.parse!.ok!
-  Some value = parsed else return ()
-  plan.written.borrow_mut!.push (site.0, written.clone!)
-  mut refused = plan.refused.borrow_mut!
-  refused.retain (r -> r.0 != site.0)
-  | not owner.admits value = refused.push (site.0, Unresolved
-    name: format "a literal becomes a `{owner.name}` only inside its range, which Lattice checks where it is written; a value known only at run time enters through `{owner.name}::new`, which returns `None` outside it"
-    shown: format "`{written}` is outside `{owner.name}`, whose values are `{owner.low}..={owner.high}`"
-    span: e.span!
-    code: Code.RangeLiteral
-    related: Vec.new!)
-  *e = Expr.RustHatch
-    code: format "const {{ {owner.name}::new({written}).unwrap() }}"
-    span: e.span!
+  | literal_of e plan is Some site =
+    | plan.literals.iter!.find (l -> l.span == site.0) is Some found =
+      owner = &found.owner
+      written = site.1
+      parsed : Option i128 = written.parse!.ok!
+      | parsed is Some value =
+        plan.written.borrow_mut!.push (site.0, written.clone!)
+        mut refused = plan.refused.borrow_mut!
+        refused.retain (r -> r.0 != site.0)
+        | not owner.admits value = refused.push (site.0, Unresolved
+          name: format "a literal becomes a `{owner.name}` only inside its range, which Lattice checks where it is written; a value known only at run time enters through `{owner.name}::new`, which returns `None` outside it"
+          shown: format "`{written}` is outside `{owner.name}`, whose values are `{owner.low}..={owner.high}`"
+          span: e.span!
+          code: Code.RangeLiteral
+          related: Vec.new!)
+        *e = Expr.RustHatch
+          code: format "const {{ {owner.name}::new({written}).unwrap() }}"
+          span: e.span!
+        ()
+      | _                    = ()
+      ()
+    | _                                                              = ()
+    ()
+  | _                              = ()
 ```
 
 `literal_of` reads the literal's span and text, taking a leading minus with it.
 
 ```voltaic
 literal_of : &Expr -> &Plan -> Option (Span, String)
-literal_of e plan =
+literal_of e plan = 'done
   | e is Expr.Num { text, span }                               = Some (*span, text.replace "_" "")
   | e is Expr.Unary { op, operand, .. } and *op == UnaryOp.Neg =
     Expr::RustHatch {
       span,
       ..
-    } = operand.as_ref! else return None
+    } = operand.as_ref! else break 'done None
     known  = (plan.written.borrow!.iter!.find (w -> w.0 == *span)).map (w -> w.1.clone!)
     digits = known?
-    | digits.starts_with '-' =
-      return None
-    Some (*span, format "-{digits}")
+    | digits.starts_with '-' = None
+    | _                      = Some (*span, format "-{digits}")
   | _                                                          = None
 ```

@@ -87,9 +87,9 @@ open program =
   openings : Vec Opening        = Vec.new!
   refused : Vec Unresolved      = Vec.new!
   traits : Vec (String, String) = Vec.new!
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | f.sig.ret.as_ref!.is_some_and (r -> r.text.contains '{') =
         refused.push (refusal f.sig.span (format "`{f.name.text}` returns an open record, and an open record is a parameter's type") $ SHAPE_HELP.to_string!)
@@ -141,88 +141,88 @@ the calls.
 ```voltaic
 pub(crate) close : &mut Program -> &[Opening] -> &Store -> &Outcome -> &Declarations -> Vec Unresolved
 close program openings store outcome known =
-  | openings.is_empty! =
-    return Vec.new!
-  refused : Vec Unresolved = Vec.new!
-  owners : Vec (String, Vec String) = Vec.new!
-  fallback : Vec String = Vec.new!
-  copied : Vec (usize, Vec String) = Vec.new!
-  sites : Vec (Span, String) = Vec.new!
-  named : RefCell (Vec (String, Span)) = RefCell.new $ Vec.new!
-  crate.visit.rewrite_program program (Pass.Mentions $ &named)
-  mentions : Vec (String, Span) = named.into_inner!
-  at = 0
-  loop
-    | not (at < openings.len!) =
-      break
-    opening = &openings[at]
-    at += 1
-    | (span_of program $ &opening.function) is Some home =
-      | opening.copies and (opening.public or (openings.iter!.filter (o -> o.function == opening.function)).count! > 1) =
-        shown =
-          | opening.public = format "`{opening.function}` moves a field out of its record, so it is copied once per record, and a copy cannot be published"
-          | _              = format "`{opening.function}` moves fields out of two records, and a copy is made for one record at a time"
-        help =
-          | opening.public = PUBLISH_HELP.to_string!
-          | _              = COPY_HELP.to_string!
-        refused.push (refusal opening.span shown help)
-        ()
-      | _                                                                                                               =
-        mut found : Vec String = Vec.new!
-        mut each = mentions.iter!
-        loop
-          Some one = each.next () else break
-          place = one.1
-          | one.0 != opening.function or home.0 <= place.0 and place.1 <= home.1 = ()
-          | _                                                                    =
-            | owner_at store outcome known opening one.1 is Some owner =
-              | lacking opening (&owner) known is Some shown = refused.push (Unresolved
-                name: FIELD_HELP.to_string!
-                shown: shown
-                span: one.1
-                code: Code.MissingField
-                related: vec (opening.span, format "`{opening.function}`'s record type"))
-              | _                                            =
-                | opening.copies = sites.push (one.1, copy_name (&opening.function) $ &owner)
-
-                | not found.contains (&owner) = found.push owner
-            | _                                                        =
-              | opening.copies = refused.push (refusal one.1 (format "Lattice cannot tell which record reaches `{opening.function}` here, and `{opening.function}` is copied once per record") $ COPY_HELP.to_string!)
-
-              | not fallback.contains (&opening.trait_name) = fallback.push opening.trait_name.clone!
-        | opening.copies                                                      =
-          copied.push (at - 1, found)
+  | openings.is_empty! = Vec.new!
+  | _                  =
+    refused : Vec Unresolved = Vec.new!
+    owners : Vec (String, Vec String) = Vec.new!
+    fallback : Vec String = Vec.new!
+    copied : Vec (usize, Vec String) = Vec.new!
+    sites : Vec (Span, String) = Vec.new!
+    named : RefCell (Vec (String, Span)) = RefCell.new $ Vec.new!
+    crate.visit.rewrite_program program (Pass.Mentions $ &named)
+    mentions : Vec (String, Span) = named.into_inner!
+    at = 0
+    loop
+      | not (at < openings.len!) =
+        break
+      opening = &openings[at]
+      at += 1
+      | (span_of program $ &opening.function) is Some home =
+        | opening.copies and (opening.public or (openings.iter!.filter (o -> o.function == opening.function)).count! > 1) =
+          shown =
+            | opening.public = format "`{opening.function}` moves a field out of its record, so it is copied once per record, and a copy cannot be published"
+            | _              = format "`{opening.function}` moves fields out of two records, and a copy is made for one record at a time"
+          help =
+            | opening.public = PUBLISH_HELP.to_string!
+            | _              = COPY_HELP.to_string!
+          refused.push (refusal opening.span shown help)
           ()
-        | owners.iter_mut!.find (o -> o.0 == opening.trait_name) is Some held =
-          mut each = found.into_iter ()
+        | _                                                                                                               =
+          mut found : Vec String = Vec.new!
+          each = mentions.iter!
           loop
-            Some owner = each.next () else break
-            | not held.1.contains (&owner) = held.1.push owner
-          ()
-        | _                                                                   = owners.push (opening.trait_name.clone!, found)
-  | not refused.is_empty! =
-    return refused
-  mut it = openings.iter!
-  loop
-    Some opening = it.next () else break
-    | opening.copies = ()
-    | _              =
-      mut each = program.items.iter_mut!
+            Some one = each.next! else break
+            place = one.1
+            | one.0 != opening.function or home.0 <= place.0 and place.1 <= home.1 = ()
+            | _                                                                    =
+              | owner_at store outcome known opening one.1 is Some owner =
+                | lacking opening (&owner) known is Some shown = refused.push (Unresolved
+                  name: FIELD_HELP.to_string!
+                  shown: shown
+                  span: one.1
+                  code: Code.MissingField
+                  related: vec (opening.span, format "`{opening.function}`'s record type"))
+                | _                                            =
+                  | opening.copies = sites.push (one.1, copy_name (&opening.function) $ &owner)
+
+                  | not found.contains (&owner) = found.push owner
+              | _                                                        =
+                | opening.copies = refused.push (refusal one.1 (format "Lattice cannot tell which record reaches `{opening.function}` here, and `{opening.function}` is copied once per record") $ COPY_HELP.to_string!)
+
+                | not fallback.contains (&opening.trait_name) = fallback.push opening.trait_name.clone!
+          | opening.copies                                                      =
+            copied.push (at - 1, found)
+            ()
+          | owners.iter_mut!.find (o -> o.0 == opening.trait_name) is Some held =
+            mut each = found.into_iter!
+            loop
+              Some owner = each.next! else break
+              | not held.1.contains (&owner) = held.1.push owner
+            ()
+          | _                                                                   = owners.push (opening.trait_name.clone!, found)
+    | not refused.is_empty! = refused
+    | _                     =
+      it = openings.iter!
       loop
-        Some item = each.next () else break
-        | item is Item.Fn f and f.name.text == opening.function = rewrite_with f opening.index $ opening.fields.clone!
-  mut it = copied.into_iter ()
-  loop
-    Some pair = it.next () else break
-    copy_out program (&openings[pair.0]) $ pair.1.as_slice!
-  | not sites.is_empty! = crate.visit.rewrite_program program (Pass.Rename $ &Renames sites: sites named: None)
-  mut it = owners.into_iter ()
-  loop
-    Some pair = it.next () else break
-    mut every = pair.1
-    | fallback.contains (&pair.0) = every.extend (candidates openings (&pair.0) known $ every.as_slice!)
-    declare program openings (&pair.0) $ every.as_slice!
-  refused
+        Some opening = it.next! else break
+        | opening.copies = ()
+        | _              =
+          each = program.items.iter_mut!
+          loop
+            Some item = each.next! else break
+            | item is Item.Fn f and f.name.text == opening.function = rewrite_with f opening.index $ opening.fields.clone!
+      it = copied.into_iter!
+      loop
+        Some pair = it.next! else break
+        copy_out program (&openings[pair.0]) $ pair.1.as_slice!
+      | not sites.is_empty! = crate.visit.rewrite_program program (Pass.Rename $ &Renames sites: sites named: None)
+      it = owners.into_iter!
+      loop
+        Some pair = it.next! else break
+        mut every = pair.1
+        | fallback.contains (&pair.0) = every.extend (candidates openings (&pair.0) known $ every.as_slice!)
+        declare program openings (&pair.0) $ every.as_slice!
+      refused
 ```
 
 The hooks. `record_site` rewrites a field read on an open parameter into a getter
@@ -230,35 +230,41 @@ call, and `rename_site` points a call at its copy.
 
 ```voltaic
 pub(crate) record_site : &mut Expr -> &Plan -> ()
-record_site e plan =
+record_site e plan = 'done
   | not plan.rewrite =
     note e plan
-    return ()
-  Some found = field_of e plan else return ()
-  Expr::Field {
-    recv,
-    name,
-    ..
-  } = e else return ()
-  receiver = (**recv).clone!
-  accessor = Ident
-    text: format "__vlt_{name.text}"
-    span: name.span
-  at = found.0
-  *e = Expr.Paren
-    inner: Box.new (Expr.Unary
-      op: UnaryOp.Deref
-      operand: Box.new (Expr.Dot recv: (Box.new receiver) name: accessor args: Vec.new! span: at)
-      span: at)
-    span: at
+    ()
+  | _                =
+    | field_of e plan is Some found =
+      Expr::Field {
+        recv,
+        name,
+        ..
+      } = e else break 'done ()
+      receiver = (**recv).clone!
+      accessor = Ident
+        text: format "__vlt_{name.text}"
+        span: name.span
+      at = found.0
+      *e = Expr.Paren
+        inner: Box.new (Expr.Unary
+          op: UnaryOp.Deref
+          operand: Box.new (Expr.Dot recv: (Box.new receiver) name: accessor args: Vec.new! span: at)
+          span: at)
+        span: at
+      ()
+    | _                             = ()
+    ()
 
 pub(crate) rename_site : &mut Expr -> &Renames -> ()
 rename_site e renames =
-  Expr.Ident id = e else return ()
-  | &renames.named is Some (from, to) and id.text == *from      =
-    id.text = to.clone!
-  | renames.sites.iter!.find (s -> s.0 == id.span) is Some site =
-    id.text = site.1.clone!
+  | e is Expr.Ident id =
+    | &renames.named is Some (from, to) and id.text == *from      =
+      id.text = to.clone!
+    | renames.sites.iter!.find (s -> s.0 == id.span) is Some site =
+      id.text = site.1.clone!
+    ()
+  | _                  = ()
 ```
 
 What the body walk records: which fields are read, and which reads are safe to turn
@@ -275,9 +281,9 @@ note e plan =
     mark lhs plan
     mark rhs plan
   | e is Expr.StrInterp { parts, .. }                                                     =
-    mut it = parts.iter!
+    it = parts.iter!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = mark expr plan
     ()
   | _                                                                                     = ()
@@ -293,22 +299,23 @@ compares (BinaryOp.Eq or BinaryOp.Ne or BinaryOp.Lt or BinaryOp.Gt or BinaryOp.L
 compares _ = false
 
 field_of : &Expr -> &Plan -> Option (Span, String)
-field_of e plan =
+field_of e plan = 'done
   Expr::Field {
     recv,
     name,
     span,
-  } = e else return None
-  Expr.Ident id = &**recv else return None
-  | plan.binders.contains (&id.text) and plan.fields.iter!.any (x -> x.name == name.text) = Some (*span, name.text.clone!)
-  | _                                                                                     = None
+  } = e else break 'done None
+  | &**recv is Expr.Ident id =
+    | plan.binders.contains (&id.text) and plan.fields.iter!.any (x -> x.name == name.text) = Some (*span, name.text.clone!)
+    | _                                                                                     = None
+  | _                        = None
 
 binders_of : &FnDecl -> usize -> Vec String
 binders_of f index =
   found : Vec String = Vec.new!
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | clause.patterns.get index is Some (Pattern.Binding id) and not found.contains (&id.text) = found.push id.text.clone!
   | found.is_empty! and f.sig.params.get index is Some param = found.push param.name.text.clone!
   found
@@ -345,35 +352,37 @@ copyable ty = primitive_type ty or ty == "()" or ty.starts_with '&' and not ty.s
 
 ```voltaic
 parse_record : &str -> Result (String, Vec Field) String
-parse_record text =
-  Some open = text.find '{' else return Err $ "this type is not an open record".to_string!
-  Some close = text.rfind '}' else return Err $ "this open record is not closed".to_string!
-  prefix = text[0..open].to_string!
-  after  = text[close + 1..text.len!].trim!
-  | not after.is_empty! or not reference_prefix (&prefix) =
-    return Err $ "an open record is a parameter's whole type, or a reference to one".to_string!
-  inner = text[open + 1..close].trim!
-  Some listed = inner.strip_suffix ".." else return Err $ "an open record ends in `..`".to_string!
-  fields : Vec Field = Vec.new!
-  mut it = (split_top listed).into_iter ()
-  loop
-    Some one = it.next () else break
-    | one.split_once ": " is Some (name, ty) =
-      | ty.contains '{' =
-        return Err $ format "the field `{name.trim!}` is itself an open record, and a field's type is written out"
-      fields.push (Field name: (name.trim!.to_string!) ty: (ty.trim!.to_string!))
-  | fields.is_empty! =
-    return Err $ "this open record names no field".to_string!
-  Ok (prefix, fields)
+parse_record text = 'done
+  | text.find '{' is Some open =
+    | text.rfind '}' is Some close =
+      prefix = text[0..open].to_string!
+      after  = text[close + 1..text.len!].trim!
+      | not after.is_empty! or not reference_prefix (&prefix) = Err $ "an open record is a parameter's whole type, or a reference to one".to_string!
+      | _                                                     =
+        inner = text[open + 1..close].trim!
+        | inner.strip_suffix ".." is Some listed =
+          fields : Vec Field = Vec.new!
+          it = (split_top listed).into_iter!
+          loop
+            Some one = it.next! else break
+            | one.split_once ": " is Some (name, ty) =
+              | ty.contains '{' =
+                break 'done Err $ format "the field `{name.trim!}` is itself an open record, and a field's type is written out"
+              fields.push (Field name: (name.trim!.to_string!) ty: (ty.trim!.to_string!))
+          | fields.is_empty! = Err $ "this open record names no field".to_string!
+          | _                = Ok (prefix, fields)
+        | _                                      = Err $ "an open record ends in `..`".to_string!
+    | _                            = Err $ "this open record is not closed".to_string!
+  | _                          = Err $ "this type is not an open record".to_string!
 
 split_top : &str -> Vec String
 split_top text =
   found : Vec String = Vec.new!
   mut current        = String.new!
   depth : i32        = 0
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some c = it.next () else break
+    Some c = it.next! else break
     | c == ',' and depth == 0 =
       | not current.trim!.is_empty! = found.push (current.trim!.to_string!)
       current.clear!
@@ -389,14 +398,15 @@ split_top text =
 
 reference_prefix : &str -> bool
 reference_prefix prefix =
-  | prefix.is_empty! =
-    return true
-  Some rest = prefix.strip_prefix '&' else return false
-  words : Vec (&str) = rest.split_whitespace!.collect!
-  | words.as_slice! is [] or ["mut"]     = true
-  | words.as_slice! is [lifetime]        = lifetime.starts_with '\''
-  | words.as_slice! is [lifetime, "mut"] = lifetime.starts_with '\''
-  | _                                    = false
+  | prefix.is_empty! = true
+  | _                =
+    | prefix.strip_prefix '&' is Some rest =
+      words : Vec (&str) = rest.split_whitespace!.collect!
+      | words.as_slice! is [] or ["mut"]     = true
+      | words.as_slice! is [lifetime]        = lifetime.starts_with '\''
+      | words.as_slice! is [lifetime, "mut"] = lifetime.starts_with '\''
+      | _                                    = false
+    | _                                    = false
 ```
 
 The generated names, and the lookups over the outcome: the record type at a span, the
@@ -404,36 +414,36 @@ field a record lacks, and the records that reach an opening.
 
 ```voltaic
 fresh_generic : &[String] -> String
-fresh_generic taken =
-  | not taken.iter!.any (t -> t == "R") =
-    return "R".to_string!
-  n = 1
-  loop
-    made = format "R{n}"
-    | not taken.contains (&made) =
-      return made
-    n += 1
+fresh_generic taken = 'done
+  | not taken.iter!.any (t -> t == "R") = "R".to_string!
+  | _                                   =
+    n = 1
+    loop
+      made = format "R{n}"
+      | not taken.contains (&made) =
+        break 'done made
+      n += 1
 
 trait_for : &[Field] -> &[(String, String)] -> String
-trait_for fields taken =
+trait_for fields taken = 'done
   names : Vec String = (fields.iter!.map (x -> x.name.clone!)).collect!
   base = format "__vlt_record_{(names.join "_")}"
-  | not taken.iter!.any (t -> t.1 == base) =
-    return base
-  n = 2
-  loop
-    made = format "{base}_{n}"
-    | not taken.iter!.any (t -> t.1 == made) =
-      return made
-    n += 1
+  | not taken.iter!.any (t -> t.1 == base) = base
+  | _                                      =
+    n = 2
+    loop
+      made = format "{base}_{n}"
+      | not taken.iter!.any (t -> t.1 == made) =
+        break 'done made
+      n += 1
 
 span_of : &Program -> &str -> Option Span
-span_of program name =
-  mut it = program.items.iter!
+span_of program name = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.name.text == name =
-      return Some f.span
+      break 'done Some f.span
   None
 
 owner_at : &Store -> &Outcome -> &Declarations -> &Opening -> Span -> Option String
@@ -448,35 +458,36 @@ names _ _ = false
 
 record_of : &Ty -> &Declarations -> Option String
 record_of resolved known =
-  | not resolved.is_resolved! =
-    return None
-  owner = (voltaic_lattice.owner_of resolved)?
-  | known.knows (&owner) and (known.members_of (&owner)).iter!.any (m -> m.kind == voltaic_lattice.MemberKind.Field) = Some owner
-  | _                                                                                                                = None
+  | not resolved.is_resolved! = None
+  | _                         =
+    owner = (voltaic_lattice.owner_of resolved)?
+    | known.knows (&owner) and (known.members_of (&owner)).iter!.any (m -> m.kind == voltaic_lattice.MemberKind.Field) = Some owner
+    | _                                                                                                                = None
 
 lacking : &Opening -> &str -> &Declarations -> Option String
-lacking opening owner known =
-  mut it = opening.fields.iter!
+lacking opening owner known = 'done
+  it = opening.fields.iter!
   loop
-    Some field = it.next () else break
+    Some field = it.next! else break
     | not known.is_field owner (&field.name)        =
-      return Some $ format "`{owner}` has no field `{field.name}`, and `{opening.function}` reads it: its parameter is `{(opening.shown!)}`"
+      break 'done Some $ format "`{owner}` has no field `{field.name}`, and `{opening.function}` reads it: its parameter is `{(opening.shown!)}`"
     | known.member owner (&field.name) is Some held =
       has  = (known.expand held).to_string!
       want = (known.expand (&voltaic_lattice.from_text (&field.ty))).to_string!
       | has != want =
-        return Some $ format "`{owner}`'s field `{field.name}` is `{has}`, and `{opening.function}` reads it as `{want}`: its parameter is `{(opening.shown!)}`"
+        break 'done Some $ format "`{owner}`'s field `{field.name}` is `{has}`, and `{opening.function}` reads it as `{want}`: its parameter is `{(opening.shown!)}`"
   None
 
 candidates : &[Opening] -> &str -> &Declarations -> &[String] -> Vec String
 candidates openings trait_name known taken =
-  Some opening = openings.iter!.find (o -> o.trait_name == trait_name) else return Vec.new!
-  found : Vec String = Vec.new!
-  mut it = known.types.iter!
-  loop
-    Some owner = it.next () else break
-    | not taken.contains owner and not found.contains owner and not (known.members_of owner).is_empty! and (lacking opening owner known).is_none! = found.push owner.clone!
-  found
+  | openings.iter!.find (o -> o.trait_name == trait_name) is Some opening =
+    found : Vec String = Vec.new!
+    it = known.types.iter!
+    loop
+      Some owner = it.next! else break
+      | not taken.contains owner and not found.contains owner and not (known.members_of owner).is_empty! and (lacking opening owner known).is_none! = found.push owner.clone!
+    found
+  | _                                                                     = Vec.new!
 ```
 
 `copy_out` clones a function for one record type, and `declare` appends the generated
@@ -486,60 +497,68 @@ trait and its implementations to the program as Rust.
 copy_name : &str -> &str -> String
 copy_name function owner =
   mut snake = String.new!
-  mut it = owner.chars!.enumerate!
+  it = owner.chars!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1.is_uppercase! and pair.0 > 0 = snake.push '_'
     snake.push_str (&pair.1.to_lowercase!.to_string!)
   format "__vlt_{function}_{snake}"
 
 copy_out : &mut Program -> &Opening -> &[String] -> ()
 copy_out program opening owners =
-  Some at = program.items.iter!.position (i -> names i $ &opening.function) else return ()
-  Item.Fn template = program.items.remove at else return ()
-  made : Vec Item = Vec.new!
-  mut it = owners.iter!
-  loop
-    Some owner = it.next () else break
-    mut copy = template.clone!
-    | not made.is_empty! = copy.leading.clear!
-    name = copy_name (&opening.function) owner
-    copy.name.text = name.clone!
-    copy.sig.params[opening.index].ty = Some (TypeExpr text: (format "{opening.prefix}{owner}") span: opening.span)
-    copy.sig.generics.retain (g -> *g != opening.generic)
-    copy.sig.bounds.retain (b -> b.0 != opening.generic)
-    crate.visit.rewrite_fn (&mut copy) (Pass.Rename $ &Renames sites: Vec.new! named: (Some (opening.function.clone!, name)))
-    made.push (Item.Fn copy)
-  mut it = made.into_iter!.rev!
-  loop
-    Some item = it.next () else break
-    program.items.insert at item
+  | program.items.iter!.position (i -> names i $ &opening.function) is Some at =
+    | program.items.remove at is Item.Fn template =
+      made : Vec Item = Vec.new!
+      it = owners.iter!
+      loop
+        Some owner = it.next! else break
+        mut copy = template.clone!
+        | not made.is_empty! = copy.leading.clear!
+        name = copy_name (&opening.function) owner
+        copy.name.text = name.clone!
+        copy.sig.params[opening.index].ty = Some (TypeExpr text: (format "{opening.prefix}{owner}") span: opening.span)
+        copy.sig.generics.retain (g -> *g != opening.generic)
+        copy.sig.bounds.retain (b -> b.0 != opening.generic)
+        crate.visit.rewrite_fn (&mut copy) (Pass.Rename $ &Renames sites: Vec.new! named: (Some (opening.function.clone!, name)))
+        made.push (Item.Fn copy)
+      it = made.into_iter!.rev!
+      loop
+        Some item = it.next! else break
+        program.items.insert at item
+      ()
+    | _                                           = ()
+    ()
+  | _                                                                          = ()
 
 declare : &mut Program -> &[Opening] -> &str -> &[String] -> ()
 declare program openings trait_name owners =
   users : Vec (&Opening) = (openings.iter!.filter (o -> o.trait_name == trait_name and not o.copies)).collect!
-  Some first = users.first! else return ()
-  Some at = program.items.iter!.position (i -> names i $ &first.function) else return ()
-  shown =
-    | users.iter!.any (o -> o.public) = "pub "
-    | _                               = ""
-  code = format "#[allow(non_camel_case_types)]\n{shown}trait {trait_name} {{\n"
-  mut it = first.fields.iter!
-  loop
-    Some field = it.next () else break
-    code.push_str (&format "    fn __vlt_{field.name}(&self) -> &{field.ty};\n")
-  code.push_str "}\n"
-  mut it = owners.iter!
-  loop
-    Some owner = it.next () else break
-    code.push_str (&format "\nimpl {trait_name} for {owner} {{\n")
-    mut each = first.fields.iter!.enumerate!
-    loop
-      Some pair = each.next () else break
-      | pair.0 > 0 = code.push '\n'
-      code.push_str (&format "    fn __vlt_{pair.1.name}(&self) -> &{pair.1.ty} {{\n        &self.{pair.1.name}\n    }}\n")
-    code.push_str "}\n"
-  program.items.insert (at + 1) (Item.InlineRust (InlineRust code: code span: first.span leading: Vec.new!))
+  | users.first! is Some first =
+    | program.items.iter!.position (i -> names i $ &first.function) is Some at =
+      shown =
+        | users.iter!.any (o -> o.public) = "pub "
+        | _                               = ""
+      code = format "#[allow(non_camel_case_types)]\n{shown}trait {trait_name} {{\n"
+      it = first.fields.iter!
+      loop
+        Some field = it.next! else break
+        code.push_str (&format "    fn __vlt_{field.name}(&self) -> &{field.ty};\n")
+      code.push_str "}\n"
+      it = owners.iter!
+      loop
+        Some owner = it.next! else break
+        code.push_str (&format "\nimpl {trait_name} for {owner} {{\n")
+        each = first.fields.iter!.enumerate!
+        loop
+          Some pair = each.next! else break
+          | pair.0 > 0 = code.push '\n'
+          code.push_str (&format "    fn __vlt_{pair.1.name}(&self) -> &{pair.1.ty} {{\n        &self.{pair.1.name}\n    }}\n")
+        code.push_str "}\n"
+      program.items.insert (at + 1) (Item.InlineRust (InlineRust code: code span: first.span leading: Vec.new!))
+      ()
+    | _                                                                        = ()
+    ()
+  | _                          = ()
 
 refusal : Span -> String -> String -> Unresolved
 refusal span shown help = Unresolved name: help shown: shown span: span code: Code.RecordShape related: Vec.new!
@@ -556,12 +575,12 @@ refused when public, so only the trait's openings are published.
 ```voltaic
 pub opening_lines : &Program -> String
 opening_lines program =
-  mut copy = program.clone!
-  found    = (open $ &mut copy).0
-  out      = String.new!
-  mut it = found.iter!
+  copy  = program.clone!
+  found = (open $ &mut copy).0
+  out   = String.new!
+  it = found.iter!
   loop
-    Some opening = it.next () else break
+    Some opening = it.next! else break
     | opening.public and not opening.copies =
       fields : Vec String = (opening.fields.iter!.map (x -> format "{x.name}: {x.ty}")).collect!
       out.push_str (&format "|: opens {opening.function} {opening.index} {opening.trait_name} {(fields.join " | ")}\n")
@@ -583,41 +602,41 @@ pub(crate) close_imported : &mut Program -> &Path -> &Store -> &Outcome -> &Decl
 close_imported program from store outcome known =
   imported = imported_openings program from
   refused : Vec Unresolved = Vec.new!
-  | imported.is_empty! =
-    return refused
-  local : Vec String = Vec.new!
-  mut walk = program.items.iter!
-  loop
-    Some item = walk.next () else break
-    | item is Item.Data d = local.push d.name.text.clone!
-  calls = RefCell.new $ Vec.new!
-  crate.visit.rewrite_program program (Pass.Calls $ &calls)
-  wanted : Vec (String, Opening, String, Span) = Vec.new!
-  mut it = calls.into_inner!.into_iter ()
-  loop
-    Some call = it.next () else break
-    | &call is Expr.Call { callee, args, span, .. } and &**callee is Expr.Ident id and imported.iter!.find (o -> o.1.function == id.text) is Some held and args.get held.1.index is Some arg and record_at store outcome known arg is Some owner and local.contains (&owner) =
-      | lacking (&held.1) (&owner) known is Some shown                                                     = refused.push (Unresolved
-        name: FIELD_HELP.to_string!
-        shown: shown
-        span: arg.span!
-        code: Code.MissingField
-        related: Vec.new!)
-      | not wanted.iter!.any (w -> w.0 == held.0 and w.1.trait_name == held.1.trait_name and w.2 == owner) = wanted.push (held.0.clone!, held.1.clone!, owner, *span)
-  | not refused.is_empty! =
-    return refused
-  mut each = wanted.into_iter ()
-  loop
-    Some one = each.next () else break
-    mut code = format "#[allow(non_camel_case_types)]\nimpl {one.0}::{one.1.trait_name} for {one.2} {{\n"
-    mut fields = one.1.fields.iter!.enumerate!
+  | imported.is_empty! = refused
+  | _                  =
+    local : Vec String = Vec.new!
+    walk = program.items.iter!
     loop
-      Some pair = fields.next () else break
-      | pair.0 > 0 = code.push '\n'
-      code.push_str (&format "    fn __vlt_{pair.1.name}(&self) -> &{pair.1.ty} {{\n        &self.{pair.1.name}\n    }}\n")
-    code.push_str "}\n"
-    program.items.push (Item.InlineRust (InlineRust code: code span: one.3 leading: Vec.new!))
-  refused
+      Some item = walk.next! else break
+      | item is Item.Data d = local.push d.name.text.clone!
+    calls = RefCell.new $ Vec.new!
+    crate.visit.rewrite_program program (Pass.Calls $ &calls)
+    wanted : Vec (String, Opening, String, Span) = Vec.new!
+    it = calls.into_inner!.into_iter!
+    loop
+      Some call = it.next! else break
+      | &call is Expr.Call { callee, args, span, .. } and &**callee is Expr.Ident id and imported.iter!.find (o -> o.1.function == id.text) is Some held and args.get held.1.index is Some arg and record_at store outcome known arg is Some owner and local.contains (&owner) =
+        | lacking (&held.1) (&owner) known is Some shown                                                     = refused.push (Unresolved
+          name: FIELD_HELP.to_string!
+          shown: shown
+          span: arg.span!
+          code: Code.MissingField
+          related: Vec.new!)
+        | not wanted.iter!.any (w -> w.0 == held.0 and w.1.trait_name == held.1.trait_name and w.2 == owner) = wanted.push (held.0.clone!, held.1.clone!, owner, *span)
+    | not refused.is_empty! = refused
+    | _                     =
+      each = wanted.into_iter!
+      loop
+        Some one = each.next! else break
+        mut code = format "#[allow(non_camel_case_types)]\nimpl {one.0}::{one.1.trait_name} for {one.2} {{\n"
+        fields = one.1.fields.iter!.enumerate!
+        loop
+          Some pair = fields.next! else break
+          | pair.0 > 0 = code.push '\n'
+          code.push_str (&format "    fn __vlt_{pair.1.name}(&self) -> &{pair.1.ty} {{\n        &self.{pair.1.name}\n    }}\n")
+        code.push_str "}\n"
+        program.items.push (Item.InlineRust (InlineRust code: code span: one.3 leading: Vec.new!))
+      refused
 ```
 
 `imported_openings` reads the opening of every imported name from the sidecar of the
@@ -630,28 +649,28 @@ type from its binding when its mention was not typed.
 imported_openings : &Program -> &Path -> Vec (String, Opening)
 imported_openings program from =
   found : Vec (String, Opening) = Vec.new!
-  mut it = (crate.dependency.imported_paths program).into_iter ()
+  it = (crate.dependency.imported_paths program).into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0.rsplit_once "::" is Some split and crate.resolve.home_sidecar from split.0 is Some home and (std.fs.read_to_string home).ok!.and_then (text -> opening_in (&text) split.1 $ &pair.1) is Some opening = found.push (split.0.to_string!, opening)
   found
 
 opening_in : &str -> &str -> &str -> Option Opening
-opening_in text named local =
-  mut lines = text.lines!
+opening_in text named local = 'done
+  lines = text.lines!
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     | line.strip_prefix "|: opens " is Some rest =
       words : Vec (&str) = (rest.splitn 4 ' ').collect!
       | words.len! == 4 and words[0] == named =
         parsed : Result usize std.num.ParseIntError = words[1].parse!
-        Ok index = parsed else return None
+        Ok index = parsed else break 'done None
         mut fields : Vec Field = Vec.new!
-        mut each = words[3].split " | "
+        each = words[3].split " | "
         loop
-          Some one = each.next () else break
+          Some one = each.next! else break
           | one.split_once ": " is Some pair = fields.push (Field name: (pair.0.trim!.to_string!) ty: (pair.1.trim!.to_string!))
-        return Some (Opening
+        break 'done Some (Opening
           function: local.to_string!
           index: index
           generic: String.new!
@@ -665,15 +684,14 @@ opening_in text named local =
 
 record_at : &Store -> &Outcome -> &Declarations -> &Expr -> Option String
 record_at store outcome known arg =
-  | arg is Expr.Unary { op, operand, .. } and (*op == UnaryOp.Ref or *op == UnaryOp.RefMut) =
-    return ~record_at store outcome known operand
-
-  | arg is Expr.Paren { inner, .. } =
-    return ~record_at store outcome known inner
-  at = arg.span!
-  typed =
-    | store.expressions!.iter!.find (e -> e.0 == at) is Some held                                                                                               = Some held.1.clone!
-    | arg is Expr.Ident id and store.locals!.iter!.find (l -> l.name == id.text and l.is_binder! and l.visible.0 <= at.0 and at.1 <= l.visible.1) is Some bound = Some bound.ty.clone!
-    | _                                                                                                                                                         = None
-  record_of (&outcome.resolved (&typed?)) known
+  | arg is Expr.Unary { op, operand, .. } and (*op == UnaryOp.Ref or *op == UnaryOp.RefMut) = ~record_at store outcome known operand
+  | _                                                                                       =
+    | arg is Expr.Paren { inner, .. } = ~record_at store outcome known inner
+    | _                               =
+      at = arg.span!
+      typed =
+        | store.expressions!.iter!.find (e -> e.0 == at) is Some held                                                                                               = Some held.1.clone!
+        | arg is Expr.Ident id and store.locals!.iter!.find (l -> l.name == id.text and l.is_binder! and l.visible.0 <= at.0 and at.1 <= l.visible.1) is Some bound = Some bound.ty.clone!
+        | _                                                                                                                                                         = None
+      record_of (&outcome.resolved (&typed?)) known
 ```

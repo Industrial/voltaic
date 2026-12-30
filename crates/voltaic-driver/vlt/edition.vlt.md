@@ -23,35 +23,35 @@ import voltaic_lexer.{DEFAULT_EDITION, Edition}
 import voltaic_parser.{ParseFailure, edition_named, parse_in_seeded}
 
 pub manifest_edition : &Path -> Option String
-manifest_edition source =
+manifest_edition source = 'done
   start = source.canonicalize!.unwrap_or_else (_ -> source.to_path_buf!)
-  mut it = start.ancestors!.skip 1
+  it = start.ancestors!.skip 1
   loop
-    Some dir = it.next () else break
+    Some dir = it.next! else break
     text = (std.fs.read_to_string $ dir.join "Cargo.toml").unwrap_or_default!
     | text.lines!.any (l -> l.trim! == "[package]") =
-      return metadata_edition $ &text
+      break 'done ~metadata_edition $ &text
   None
 
 pub metadata_edition : &str -> Option String
-metadata_edition manifest =
+metadata_edition manifest = 'done
   inside = false
-  mut it = manifest.lines!
+  it = manifest.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     trimmed = line.trim!
     | trimmed.starts_with '['                  =
       inside = trimmed == "[package.metadata.voltaic]"
     | inside and trimmed.starts_with "edition" =
       rest = trimmed["edition".len!..trimmed.len!].trim_start!
       | rest.strip_prefix '=' is Some value =
-        return Some $ (value.trim!.trim_matches '"').to_string!
+        break 'done Some $ (value.trim!.trim_matches '"').to_string!
   None
 
 pub crate_edition : &Path -> Result Edition ParseFailure
 crate_edition source =
-  Some named = manifest_edition source else return Ok DEFAULT_EDITION
-  (edition_named (&named) (0, 0)).map_err (error -> ParseFailure.Parse $ vec error)
+  | manifest_edition source is Some named = (edition_named (&named) (0, 0)).map_err (error -> ParseFailure.Parse $ vec error)
+  | _                                     = Ok DEFAULT_EDITION
 
 pub edition_key : &Path -> String
 edition_key source = (manifest_edition source).map_or_else String.new (named -> format "edition {named}\n")

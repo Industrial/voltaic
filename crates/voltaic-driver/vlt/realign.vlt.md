@@ -24,13 +24,13 @@ data Mark
 marks : &str -> Vec Mark
 marks text =
   found = Vec.new!
-  mut it = text.lines!.enumerate!
+  it = text.lines!.enumerate!
   loop
-    Some numbered = it.next () else break
+    Some numbered = it.next! else break
     line = numbered.0 + 1
-    mut it1 = numbered.1.chars!.enumerate!
+    it1 = numbered.1.chars!.enumerate!
     loop
-      Some indexed = it1.next () else break
+      Some indexed = it1.next! else break
       | not indexed.1.is_whitespace! = found.push (Mark ch: indexed.1 line: line col: (indexed.0 + 1))
   found
 ```
@@ -41,22 +41,22 @@ positions, and `resync` searches a small window for the nearest pair where they 
 
 ```voltaic
 agree : &[Mark] -> usize -> &[Mark] -> usize -> bool
-agree old i new j =
+agree old i new j = 'done
   k = 0
   loop
     | not (k < AGREE) =
       break
 
     | i + k >= old.len! or j + k >= new.len! =
-      return i + k >= old.len! and j + k >= new.len!
+      break 'done i + k >= old.len! and j + k >= new.len!
 
     | old[i + k].ch != new[j + k].ch =
-      return false
+      break 'done false
     k += 1
   true
 
 resync : &[Mark] -> usize -> &[Mark] -> usize -> Option (usize, usize)
-resync old i new j =
+resync old i new j = 'done
   total = 1
   loop
     | not (total <= 2 * WINDOW) =
@@ -67,7 +67,7 @@ resync old i new j =
         break
       skip_new = total - skip_old
       | skip_old <= WINDOW and skip_new <= WINDOW and agree old (i + skip_old) new (j + skip_new) =
-        return Some (skip_old, skip_new)
+        break 'done Some (skip_old, skip_new)
       skip_old += 1
     total += 1
   None

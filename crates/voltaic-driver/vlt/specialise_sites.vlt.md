@@ -18,27 +18,27 @@ import crate.specialise.{Argument, Pair, Rewrites, Template}
 pub(crate) oracles_for : &Template -> &[String] -> &'a [Oracle] -> Option (Vec (&'a Oracle))
 oracles_for template constructors oracles =
   mut found = Vec.new!
-  mut it = template.bounds.iter!.zip constructors.iter!
+  it = template.bounds.iter!.zip constructors.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     wanted = &pair.0.1
     one    = oracles.iter!.find (o -> &o.r#class == wanted and &o.constructor == pair.1)
     found.push one
   Some found
 
 pub(crate) instance_clash : &Template -> &[&Oracle] -> Option String
-instance_clash template chosen =
-  mut it = (0..chosen.len!).into_iter ()
+instance_clash template chosen = 'done
+  it = (0..chosen.len!).into_iter!
   loop
-    Some at = it.next () else break
+    Some at = it.next! else break
     oracle = chosen[at]
     | oracle.rest.iter!.find (r -> template.decl.sig.generics.contains r) is Some shared =
-      return Some $ format "the instance of `{oracle.r#class}` for `{oracle.constructor}` has an argument `{(.to_lowercase shared)}`, and `{template.name}` has a type variable of the same name"
-    mut it1 = chosen.iter!.take at
+      break 'done Some $ format "the instance of `{oracle.r#class}` for `{oracle.constructor}` has an argument `{(.to_lowercase shared)}`, and `{template.name}` has a type variable of the same name"
+    it1 = chosen.iter!.take at
     loop
-      Some earlier = it1.next () else break
+      Some earlier = it1.next! else break
       | oracle.rest.iter!.find (r -> earlier.rest.contains r) is Some shared =
-        return Some $ format "`{template.name}` at `{earlier.constructor}` and `{oracle.constructor}` would make one copy whose two instances share the argument `{(.to_lowercase shared)}`, though each is free to differ"
+        break 'done Some $ format "`{template.name}` at `{earlier.constructor}` and `{oracle.constructor}` would make one copy whose two instances share the argument `{(.to_lowercase shared)}`, though each is free to differ"
   None
 ```
 
@@ -70,12 +70,12 @@ collisions spelled program =
   found
 
 names_a_function : &Program -> &str -> bool
-names_a_function program name =
-  mut it = program.items.iter!
+names_a_function program name = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.name.text == name =
-      return true
+      break 'done true
   false
 ```
 
@@ -85,15 +85,13 @@ call that started its chain, and `ordered` sorts refusals by position.
 ```voltaic
 pub(crate) placed_after : &Template -> String
 placed_after template =
-  | &template.at is Some constructor and template.bounds.first! is Some bound =
-    return crate.lowering.instance_key (&bound.1) constructor
-  template.name.clone!
+  | &template.at is Some constructor and template.bounds.first! is Some bound = crate.lowering.instance_key (&bound.1) constructor
+  | _                                                                         = template.name.clone!
 
 pub(crate) sites_for : &Program -> &Template -> &FnDecl -> &Declarations -> &[(Span, Vec (Option String))] -> Vec (Span, Vec (Option String))
 sites_for pristine template copy published everywhere =
-  | template.at.is_some! =
-    return (everywhere.iter!.filter (s -> encloses template.decl.span s.0)).cloned!.collect!
-  copy_sites pristine template copy published
+  | template.at.is_some! = (everywhere.iter!.filter (s -> encloses template.decl.span s.0)).cloned!.collect!
+  | _                    = copy_sites pristine template copy published
 
 pub(crate) rooted : Pair -> usize -> Pair
 rooted pair root = Pair template: pair.template constructors: pair.constructors span: pair.span root: root
@@ -113,9 +111,9 @@ function's result.
 ```voltaic
 pub(crate) ordinary : &mut Program -> &[String] -> &Rewrites -> ()
 ordinary program kinded plan =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | not crate.lowering.erased item kinded = specialise_item item plan
 
 specialise_item : &mut Item -> &Rewrites -> ()
@@ -124,22 +122,22 @@ specialise_item item plan =
   plan.borrow_from (crate.capture.borrowed_in item)
   | item is Item.Fn f           = mark_tail f plan
   | item is Item.Instance block =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = mark_tail f plan
     ()
   | item is Item.Class block    =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = crate.visit.rewrite_fn f (Pass.Specialise plan)
     ()
   | item is Item.Module m       =
     | &mut m.items is Some inner =
-      mut it = inner.iter_mut!
+      it = inner.iter_mut!
       loop
-        Some nested = it.next () else break
+        Some nested = it.next! else break
         specialise_item nested plan
     ()
   | _                           = ()
@@ -147,33 +145,38 @@ specialise_item item plan =
 
 pub(crate) mark_tail : &mut FnDecl -> &Rewrites -> ()
 mark_tail f plan =
-  | f.sig.returns_unit! =
-    return ()
-  head = f.sig.ret.as_ref!.and_then (ret -> return_head $ &ret.text)
-  mut it = f.clauses.iter_mut!
-  loop
-    Some clause = it.next () else break
-    mark_clause clause head.as_deref! plan
-  crate.awaited.await_tail f head.as_deref! plan
+  | f.sig.returns_unit! = ()
+  | _                   =
+    head = f.sig.ret.as_ref!.and_then (ret -> return_head $ &ret.text)
+    it = f.clauses.iter_mut!
+    loop
+      Some clause = it.next! else break
+      mark_clause clause head.as_deref! plan
+    crate.awaited.await_tail f head.as_deref! plan
+    ()
 
 mark_clause : &mut Clause -> Option (&str) -> &Rewrites -> ()
-mark_clause clause head plan =
-  ClauseBody.Plain block = &mut clause.body else return ()
-  Some split = block.stmts.split_last_mut! else return ()
-  drawn = split.1.iter!.any (s ->
-    | &s.expr is Expr.Draw { .. } = true
-    | _                           = false)
-  | not drawn and &split.0.expr is Expr.Call { callee, span, .. } and callee.as_ref! is Expr.Ident id and id.text == "bind" and head is Some written = plan.tails.borrow_mut!.push (*span, written.to_string!)
-  Expr::Do {
-    body,
-    form,
-    span,
-  } = &mut split.0.expr else return ()
-  | not drawn and plan.statement_at (*span) head =
-    *form = DoForm.Statement
-    plan.open.borrow_mut!.extend (crate.unit_row.unit_rows body)
+mark_clause clause head plan = 'done
+  | &mut clause.body is ClauseBody.Plain block =
+    | block.stmts.split_last_mut! is Some split =
+      drawn = split.1.iter!.any (s ->
+        | &s.expr is Expr.Draw { .. } = true
+        | _                           = false)
+      | not drawn and &split.0.expr is Expr.Call { callee, span, .. } and callee.as_ref! is Expr.Ident id and id.text == "bind" and head is Some written = plan.tails.borrow_mut!.push (*span, written.to_string!)
+      Expr::Do {
+        body,
+        form,
+        span,
+      } = &mut split.0.expr else break 'done ()
+      | not drawn and plan.statement_at (*span) head =
+        *form = DoForm.Statement
+        plan.open.borrow_mut!.extend (crate.unit_row.unit_rows body)
 
-  | not drawn and plan.parameter_at (*span) head is Some constructor = plan.tails.borrow_mut!.push (*span, constructor)
+      | not drawn and plan.parameter_at (*span) head is Some constructor = plan.tails.borrow_mut!.push (*span, constructor)
+      ()
+    | _                                         = ()
+    ()
+  | _                                          = ()
 
 return_head : &str -> Option String
 return_head text =
@@ -188,43 +191,43 @@ templates themselves, and the members of its classes.
 pub(crate) templates_named : &Program -> &[String] -> Vec (String, Vec String)
 templates_named program kinded =
   found = Vec.new!
-  | kinded.is_empty! =
-    return found
-  mut it = (templates_of program kinded).into_iter ()
-  loop
-    Some template = it.next () else break
-    | template.at.is_none! = found.push (template.name, (template.bounds.into_iter!.map (b -> b.1)).collect!)
-  found
+  | kinded.is_empty! = found
+  | _                =
+    it = (templates_of program kinded).into_iter!
+    loop
+      Some template = it.next! else break
+      | template.at.is_none! = found.push (template.name, (template.bounds.into_iter!.map (b -> b.1)).collect!)
+    found
 
 pub(crate) templates_of : &Program -> &[String] -> Vec Template
 templates_of program kinded =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       mut bounds = Vec.new!
-      mut it1 = (voltaic_lattice.constructor_variables (&f.sig) kinded).into_iter ()
+      it1 = (voltaic_lattice.constructor_variables (&f.sig) kinded).into_iter!
       loop
-        Some variable = it1.next () else break
+        Some variable = it1.next! else break
         | f.sig.bounds.iter!.find (b -> b.0 == variable and kinded.contains (&b.1)) is Some bound = bounds.push (variable, bound.1.clone!)
       | not bounds.is_empty! = found.push (Template name: f.name.text.clone! bounds: bounds decl: f.clone! at: None)
-  mut it = (crate.lowering.copied_members program).into_iter ()
+  it = (crate.lowering.copied_members program).into_iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     found.push (Template name: m.2.name.text.clone! bounds: (vec (String.new!, m.0)) decl: m.2 at: (Some m.1))
   found
 
 pub(crate) members_of : &Program -> &[String] -> Vec (String, String)
 members_of program kinded =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared and kinded.contains (&declared.name.text) =
-      mut it1 = declared.members.iter!
+      it1 = declared.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = found.push (f.name.text.clone!, declared.name.text.clone!)
   found
 ```
@@ -237,9 +240,9 @@ type parameter has become a known constructor.
 pub(crate) sites_of : &Store -> &Outcome -> Vec (Span, Vec (Option String))
 sites_of store outcome =
   found : Vec (Span, Vec (Option String)) = Vec.new!
-  mut it = store.sites!.into_iter ()
+  it = store.sites!.into_iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     resolved = Instantiation.at site.span (outcome.resolved (&site.constructor))
     | found.iter!.position (s -> s.0 == site.span) is Some at = found[at].1.push (ground_name $ &resolved)
     | found.iter!.position (s -> s.0 == site.span) is None    = found.push (site.span, vec $ ground_name $ &resolved)
@@ -248,28 +251,27 @@ sites_of store outcome =
 ground_name : &Instantiation -> Option String
 ground_name site =
   | &site.constructor is Ty.Con { name, .. } and name != voltaic_lattice.ARROW =
-    | voltaic_lattice.impl_bound name is Some bound and (bound.0.strip_prefix "impl ").is_some_and (t -> crate.lowering.trait_bound t.trim! == Some bound.1) =
-      return Some $ bound.0[5..bound.0.len!].trim!.to_string!
-    Some $ name.clone!
+    | voltaic_lattice.impl_bound name is Some bound and (bound.0.strip_prefix "impl ").is_some_and (t -> crate.lowering.trait_bound t.trim! == Some bound.1) = Some $ bound.0[5..bound.0.len!].trim!.to_string!
+    | _                                                                                                                                                      = Some $ name.clone!
   | _                                                                          = None
 
 copy_sites : &Program -> &Template -> &FnDecl -> &Declarations -> Vec (Span, Vec (Option String))
 copy_sites pristine template copy published =
   mut scratch = pristine.clone!
-  mut it = scratch.items.iter_mut!
+  it = scratch.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.name.text == template.name =
       f.clauses = Vec.new!
   scratch.items.push (Item.Fn $ copy.clone!)
   mut found = voltaic_lattice.walk $ &scratch
-  mut it = published.members.iter!
+  it = published.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     found.known.members.push m.clone!
-  mut it = published.types.iter!
+  it = published.types.iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     found.known.types.push t.clone!
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   ((sites_of (&found.store) $ &outcome).into_iter!.filter (s -> encloses template.decl.span s.0)).collect!
@@ -295,27 +297,28 @@ copied template chosen =
     copy.class_block = None
     copy.owner = None
     copy.leading.retain (t -> t.kind == TriviaKind.Attribute)
-    return copy
-  mut it = template.bounds.iter!.zip chosen.iter!
-  loop
-    Some pair = it.next () else break
-    variable = &pair.0.0
-    oracle   = *pair.1
-    mut it1 = copy.sig.params.iter_mut!
+    copy
+  | _                    =
+    it = template.bounds.iter!.zip chosen.iter!
     loop
-      Some p = it1.next () else break
-      | &mut p.ty is Some written =
+      Some pair = it.next! else break
+      variable = &pair.0.0
+      oracle   = *pair.1
+      it1 = copy.sig.params.iter_mut!
+      loop
+        Some p = it1.next! else break
+        | &mut p.ty is Some written =
+          written.text = spelled (&written.text) variable oracle
+      | &mut copy.sig.ret is Some written =
         written.text = spelled (&written.text) variable oracle
-    | &mut copy.sig.ret is Some written =
-      written.text = spelled (&written.text) variable oracle
-    copy.sig.generics.retain (g -> g != variable)
-    mut it1 = oracle.rest.iter!
-    loop
-      Some r = it1.next () else break
-      | not copy.sig.generics.contains r = copy.sig.generics.push r.clone!
-    copy.sig.bounds.retain (b -> &b.0 != variable)
-  copy.leading.retain (t -> t.kind == TriviaKind.Attribute)
-  copy
+      copy.sig.generics.retain (g -> g != variable)
+      it1 = oracle.rest.iter!
+      loop
+        Some r = it1.next! else break
+        | not copy.sig.generics.contains r = copy.sig.generics.push r.clone!
+      copy.sig.bounds.retain (b -> &b.0 != variable)
+    copy.leading.retain (t -> t.kind == TriviaKind.Attribute)
+    copy
 ```
 
 `spelled` and its variants write a type's text at an instance, and `at_instance`
@@ -340,25 +343,24 @@ at_instance f variable target lowering =
     rest        = rest.split_off (rest.len!.min 1)
   | element                                       =
     rest = Vec.new!
-  mut it = f.sig.params.iter_mut!
+  it = f.sig.params.iter_mut!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     | &mut p.ty is Some written =
       written.text = spelled_for (&written.text) variable (&constructor) rest.as_slice! element
   | &mut f.sig.ret is Some written =
     written.text = spelled_for (&written.text) variable (&constructor) rest.as_slice! element
   f.sig.generics.retain (g -> g != variable)
-  mut it = rest.iter!
+  it = rest.iter!
   loop
-    Some r = it.next () else break
+    Some r = it.next! else break
     | not f.sig.generics.contains r = f.sig.generics.push r.clone!
   f.sig.bounds.retain (b -> b.0 != variable)
 
 spelled_for : &str -> &str -> &str -> &[String] -> bool -> String
 spelled_for text variable constructor rest element =
-  | element =
-    return crate.applied.unwrapped text variable
-  spelled_at text variable constructor rest
+  | element = crate.applied.unwrapped text variable
+  | _       = spelled_at text variable constructor rest
 ```
 
 `place` inserts the copies. `copy_name` names one from the template and its
@@ -367,35 +369,36 @@ constructors, in snake case.
 ```voltaic
 pub(crate) place : &mut Program -> Vec (String, FnDecl) -> ()
 place program copies =
-  | copies.is_empty! =
-    return ()
-  items = std.mem.take $ &mut program.items
-  mut it = items.into_iter ()
-  loop
-    Some item = it.next () else break
-    name =
-      | &item is Item.Fn f       = Some $ f.name.text.clone!
-      | &item is Item.Instance i = i.r#class.as_ref!.map (c -> crate.lowering.instance_key (&c.head.text) (&i.target.head.text))
-      | _                        = None
-    program.items.push item
-    | name is Some held =
-      mut first = true
-      mut it1 = copies.iter!
-      loop
-        Some pair = it1.next () else break
-        | pair.0 == held =
-          mut copy = pair.1.clone!
-          | not first and not held.starts_with "instance " =
-            copy.trailing = None
-          first = false
-          program.items.push (Item.Fn copy)
+  | copies.is_empty! = ()
+  | _                =
+    items = std.mem.take $ &mut program.items
+    it = items.into_iter!
+    loop
+      Some item = it.next! else break
+      name =
+        | &item is Item.Fn f       = Some $ f.name.text.clone!
+        | &item is Item.Instance i = i.r#class.as_ref!.map (c -> crate.lowering.instance_key (&c.head.text) (&i.target.head.text))
+        | _                        = None
+      program.items.push item
+      | name is Some held =
+        mut first = true
+        it1 = copies.iter!
+        loop
+          Some pair = it1.next! else break
+          | pair.0 == held =
+            mut copy = pair.1.clone!
+            | not first and not held.starts_with "instance " =
+              copy.trailing = None
+            first = false
+            program.items.push (Item.Fn copy)
+    ()
 
 pub(crate) copy_name : &str -> &[String] -> String
 copy_name name constructors =
   out = format "__vlt_{name}"
-  mut it = constructors.into_iter ()
+  it = constructors.into_iter!
   loop
-    Some constructor = it.next () else break
+    Some constructor = it.next! else break
     out.push '_'
     out.push_str (&snake constructor)
   out
@@ -403,9 +406,9 @@ copy_name name constructors =
 snake : &str -> String
 snake text =
   out = String.new!
-  mut it = text.chars!
+  it = text.chars!
   loop
-    Some ch = it.next () else break
+    Some ch = it.next! else break
     | ch == ':'        =
       | not out.is_empty! and not out.ends_with '_' = out.push '_'
     | ch.is_uppercase! =
@@ -436,9 +439,9 @@ substitute_site e argument =
   | e is Expr.Ident id and id.text == argument.param =
     *e = argument.value.clone!
   | e is Expr.Record { fields, .. }                  =
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | field.value.is_none! and field.name.text == argument.param =
         field.value = Some $ argument.value.clone!
   | _                                                = ()

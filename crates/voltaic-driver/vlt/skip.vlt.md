@@ -78,20 +78,20 @@ is_doc_comment piece =
   | _                                                  = false
 
 line_comment_end : &[char] -> usize -> usize
-line_comment_end chars start =
+line_comment_end chars start = 'done
   at = start
   loop
     | not (at < chars.len!) or chars[at] == '\n' =
-      return at
+      break 'done at
     at += 1
 
 block_comment_end : &[char] -> usize -> usize
-block_comment_end chars start =
+block_comment_end chars start = 'done
   depth = 0
   at    = start
   loop
     | not (at + 1 < chars.len!)                 =
-      return chars.len!
+      break 'done chars.len!
     | chars[at] == '/' and chars[at + 1] == '*' =
       depth += 1
       at += 2
@@ -99,21 +99,21 @@ block_comment_end chars start =
       depth -= 1
       at += 2
       | depth == 0 =
-        return at
+        break 'done at
     | _                                         =
       at += 1
 
 quoted_end : &[char] -> usize -> usize
-quoted_end chars start =
+quoted_end chars start = 'done
   close = chars[start]
   at    = start + 1
   loop
     | not (at < chars.len!) =
-      return at
+      break 'done at
     | chars[at] == '\\'     =
       at += 2
     | chars[at] == close    =
-      return at + 1
+      break 'done at + 1
     | _                     =
       at += 1
 
@@ -123,30 +123,30 @@ character_at chars start =
   | _                                     = chars.get (start + 2) == Some (&'\'')
 
 raw_string_end : &[char] -> usize -> Option usize
-raw_string_end chars start =
-  | start > 0 and (chars[start - 1].is_alphanumeric! or chars[start - 1] == '_') =
-    return None
-  at = start
-  | chars[at] == 'b' or chars[at] == 'c' =
+raw_string_end chars start = 'done
+  | start > 0 and (chars[start - 1].is_alphanumeric! or chars[start - 1] == '_') = None
+  | _                                                                            =
+    at = start
+    | chars[at] == 'b' or chars[at] == 'c' =
+      at += 1
+    | chars.get at != Some (&'r')          =
+      break 'done None
     at += 1
-  | chars.get at != Some (&'r')          =
-    return None
-  at += 1
-  hashes = 0
-  loop
-    | chars.get at != Some (&'#') =
-      break
-    hashes += 1
-    at += 1
-  | chars.get at != Some (&'"') =
-    return None
-  at += 1
-  loop
-    | not (at < chars.len!)                             =
-      return Some at
-    | chars[at] == '"' and closes chars (at + 1) hashes =
-      return Some $ at + 1 + hashes
-    at += 1
+    hashes = 0
+    loop
+      | chars.get at != Some (&'#') =
+        break
+      hashes += 1
+      at += 1
+    | chars.get at != Some (&'"') = None
+    | _                           =
+      at += 1
+      loop
+        | not (at < chars.len!)                             =
+          break 'done Some at
+        | chars[at] == '"' and closes chars (at + 1) hashes =
+          break 'done Some $ at + 1 + hashes
+        at += 1
 
 closes : &[char] -> usize -> usize -> bool
 closes chars from hashes = (0..hashes).all (k -> chars.get (from + k) == Some (&'#'))
@@ -166,14 +166,14 @@ Replacing the binary changes its time and almost always its size.
 ```voltaic
 pub skip_key : &str -> &Path -> Option (&Path) -> String
 skip_key emitted source project =
-  mut hasher = blake3.Hasher.new!
+  hasher = blake3.Hasher.new!
   put (&mut hasher) b"voltaic check skip 1"
   put (&mut hasher) (rust_tokens emitted).as_bytes!
   | project is Some root =
     put (&mut hasher) b"cargo check --message-format=short --color=never --quiet"
-    mut it = (package_files root source).into_iter ()
+    it = (package_files root source).into_iter!
     loop
-      Some path = it.next () else break
+      Some path = it.next! else break
       put (&mut hasher) (path.display!.to_string!.as_bytes!)
       put (&mut hasher) $ &(std.fs.read (&path)).unwrap_or_default!
   | project is None      = put (&mut hasher) b"rustc --edition 2024 --error-format=short --emit=metadata"
@@ -181,9 +181,9 @@ skip_key emitted source project =
   verbose  = rustc_verbose!
   put (&mut hasher) identity.as_bytes!
   put (&mut hasher) verbose.as_bytes!
-  mut it = std.env.vars!
+  it = std.env.vars!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | SKIP_ENVIRONMENT.contains (&pair.0.as_str!) or pair.0.starts_with "CARGO_CFG_" or pair.0.starts_with "CARGO_FEATURE_" =
       put (&mut hasher) pair.0.as_bytes!
       put (&mut hasher) pair.1.as_bytes!
@@ -194,22 +194,24 @@ put hasher bytes =
   length = .unwrap_or u64.MAX $ u64.try_from $ bytes.len!
   hasher.update (&length.to_le_bytes!)
   hasher.update bytes
-  ()
 
 compiler_identity : String
 compiler_identity =
-  Ok exe = std.env.current_exe! else return String.new!
-  Ok meta = std.fs.metadata (&exe) else return exe.display!.to_string!
-  stamp = (meta.modified!.ok!.and_then (t -> (t.duration_since std.time.UNIX_EPOCH).ok!)).map_or 0 (d -> d.as_nanos!)
-  format "{(exe.display!)} {(meta.len!)} {stamp}"
+  | std.env.current_exe! is Ok exe =
+    | std.fs.metadata (&exe) is Ok meta =
+      stamp = (meta.modified!.ok!.and_then (t -> (t.duration_since std.time.UNIX_EPOCH).ok!)).map_or 0 (d -> d.as_nanos!)
+      format "{(exe.display!)} {(meta.len!)} {stamp}"
+    | _                                 = exe.display!.to_string!
+  | _                              = String.new!
 
 rustc_verbose : String
 rustc_verbose =
-  Some rustc = crate.check.rustc_path! else return String.new!
-  mut command = Command.new (&rustc)
-  command.args (["--version", "--verbose"])
-  Ok out = command.output! else return String.new!
-  (String.from_utf8_lossy (&out.stdout)).to_string!
+  | crate.check.rustc_path! is Some rustc =
+    mut command = Command.new (&rustc)
+    command.args (["--version", "--verbose"])
+    | command.output! is Ok out = (String.from_utf8_lossy (&out.stdout)).to_string!
+    | _                         = String.new!
+  | _                                     = String.new!
 ```
 
 `package_files` lists every file cargo may read for a package, sorted: the package's own,
@@ -228,10 +230,10 @@ package_files root source =
     | not (index < roots.len!) =
       break
     here = roots[index].clone!
-    walk_package (&here) $ &mut found
-    mut it = (path_dependencies $ &here).into_iter ()
+    walk_package (&here) $ found
+    it = (path_dependencies $ &here).into_iter!
     loop
-      Some dep = it.next () else break
+      Some dep = it.next! else break
       | not roots.contains (&dep) = roots.push dep
     index += 1
   | crate.dependency.lock_root root is Some locked = found.push (locked.join "Cargo.lock")
@@ -242,32 +244,34 @@ package_files root source =
 
 walk_package : &Path -> &mut Vec PathBuf -> ()
 walk_package dir into =
-  Ok entries = std.fs.read_dir dir else return ()
-  mut it = entries.flatten!
-  loop
-    Some entry = it.next () else break
-    path = entry.path!
-    name = entry.file_name!.to_string_lossy!.to_string!
-    | name.starts_with '.' or name == "target" = ()
-    | path.is_dir!                             = walk_package (&path) into
-    | _                                        = into.push (path.canonicalize!.unwrap_or path)
+  | std.fs.read_dir dir is Ok entries =
+    it = entries.flatten!
+    loop
+      Some entry = it.next! else break
+      path = entry.path!
+      name = entry.file_name!.to_string_lossy!.to_string!
+      | name.starts_with '.' or name == "target" = ()
+      | path.is_dir!                             = walk_package (&path) into
+      | _                                        = into.push (path.canonicalize!.unwrap_or path)
+    ()
+  | _                                 = ()
 
 path_dependencies : &Path -> Vec PathBuf
 path_dependencies root =
   found : Vec PathBuf = Vec.new!
-  Ok manifest = std.fs.read_to_string (root.join "Cargo.toml") else return found
-  mut it = manifest.lines!
-  loop
-    Some line = it.next () else break
-    Some at = line.find "path" else continue
-    rest = line[at + 4..line.len!].trim_start!
-    Some value = rest.strip_prefix '=' else continue
-    quoted = value.trim_start!
-    Some inner = quoted.strip_prefix '"' else continue
-    Some close = inner.find '"' else continue
-    dep = root.join (&inner[0..close])
-    | (dep.join "Cargo.toml").is_file! = found.push (dep.canonicalize!.unwrap_or dep)
-  found
+  | std.fs.read_to_string (root.join "Cargo.toml") is Ok manifest =
+    it = manifest.lines!
+    loop
+      Some line = it.next! else break
+      | line.find "path" is Some at =
+        rest = line[at + 4..line.len!].trim_start!
+        | rest.strip_prefix '=' is Some value =
+          quoted = value.trim_start!
+          | quoted.strip_prefix '"' is Some inner and inner.find '"' is Some close =
+            dep = root.join (&inner[0..close])
+            | (dep.join "Cargo.toml").is_file! = found.push (dep.canonicalize!.unwrap_or dep)
+    found
+  | _                                                             = found
 ```
 
 The store is one small file per checked source under `target/voltaic/check/`, named for
@@ -283,7 +287,7 @@ skip_store source =
   | crate.dependency.lock_root source is Some root = ((root.join "target").join "voltaic").join "check"
   | std.env.var_os "XDG_CACHE_HOME" is Some dir    = (PathBuf.from dir).join "voltaic/check"
   | std.env.var_os "HOME" is Some home             = (PathBuf.from home).join ".cache/voltaic/check"
-  | _                                              = std.env.temp_dir ().join "voltaic-check"
+  | _                                              = std.env.temp_dir!.join "voltaic-check"
 
 record_path : &Path -> PathBuf
 record_path source =
@@ -297,13 +301,16 @@ is_recorded source key = (std.fs.read_to_string $ record_path source).is_ok_and 
 pub record : &Path -> &str -> ()
 record source key =
   target = record_path source
-  Some dir = target.parent! else return ()
-  Ok _ = std.fs.create_dir_all dir else return ()
-  scratch = target.with_extension (format "{(std.process.id ())}.tmp")
-  | (std.fs.write (&scratch) key).is_ok! =
-    _renamed = (std.fs.rename (&scratch) (&target)).ok!
+  | target.parent! is Some dir =
+    | std.fs.create_dir_all dir is Ok _ =
+      scratch = target.with_extension (format "{(std.process.id!)}.tmp")
+      | (std.fs.write (&scratch) key).is_ok! =
+        _renamed = (std.fs.rename (&scratch) (&target)).ok!
+        ()
+      ()
+    | _                                 = ()
     ()
-  ()
+  | _                          = ()
 
 test "a comment and layout do not reach the token stream, and a doc comment does"
   plain = "fn main() {{\n    let x = 1; // one\n}}\n"

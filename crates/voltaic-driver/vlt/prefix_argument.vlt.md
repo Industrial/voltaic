@@ -22,37 +22,38 @@ prefix_help callee op operand = format "did you mean `({op}{operand})`? Write `{
 
 pub(crate) prefix_sites : &str -> Option (&Program) -> Vec (Span, String, String, String)
 prefix_sites source program =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
-  functions = declared_functions program
-  members   = declared_members program
-  found     = Vec.new!
-  at        = 0
-  loop
-    at += 1
-    | at + 1 >= tokens.len! =
-      break
-    callee = &tokens[at - 1]
-    op     = &tokens[at]
-    next   = &tokens[at + 1]
-    | &callee.kind is TokenKind.Ident name =
-      | not (op.kind == TokenKind.Star or op.kind == TokenKind.Minus) or not op.ws_before or next.ws_before or not (starts_operand $ &next.kind) = ()
-      | _                                                                                                                                        =
-        after_dot = at >= 2 and tokens[at - 2].kind == TokenKind.Dot
-        wants =
-          | after_dot = TAKES_ONE.contains (&name.as_str!) or members.contains name
-          | _         = functions.contains name
-        | not wants = ()
-        | _         =
-          text =
-            | op.kind == TokenKind.Star = "*"
-            | _                         = "-"
-          operand = source[next.span.0..next.span.1].to_string!
-          from =
-            | after_dot and at >= 3 and tokens[at - 3].kind is TokenKind.Ident _ = tokens[at - 3].span.0
-            | _                                                                  = callee.span.0
-          shown = source[from..callee.span.1].to_string!
-          found.push (op.span, shown, text.to_string!, operand)
-  found
+  | voltaic_lexer.lex source is Ok tokens =
+    functions = declared_functions program
+    members   = declared_members program
+    found     = Vec.new!
+    at        = 0
+    loop
+      at += 1
+      | at + 1 >= tokens.len! =
+        break
+      callee = &tokens[at - 1]
+      op     = &tokens[at]
+      next   = &tokens[at + 1]
+      | &callee.kind is TokenKind.Ident name =
+        | not (op.kind == TokenKind.Star or op.kind == TokenKind.Minus) or not op.ws_before or next.ws_before or not (starts_operand $ &next.kind) = ()
+        | _                                                                                                                                        =
+          after_dot = at >= 2 and tokens[at - 2].kind == TokenKind.Dot
+          wants =
+            | after_dot = TAKES_ONE.contains (&name.as_str!) or members.contains name
+            | _         = functions.contains name
+          | not wants = ()
+          | _         =
+            text =
+              | op.kind == TokenKind.Star = "*"
+              | _                         = "-"
+            operand = source[next.span.0..next.span.1].to_string!
+            from =
+              | after_dot and at >= 3 and tokens[at - 3].kind is TokenKind.Ident _ = tokens[at - 3].span.0
+              | _                                                                  = callee.span.0
+            shown = source[from..callee.span.1].to_string!
+            found.push (op.span, shown, text.to_string!, operand)
+    found
+  | _                                     = Vec.new!
 ```
 
 The names the program declares, for the test above.
@@ -63,24 +64,22 @@ starts_operand (TokenKind.Ident _ or TokenKind.Int _ or TokenKind.Float _ or Tok
 starts_operand _ = false
 
 declared_functions : Option (&Program) -> Vec String
-declared_functions program =
-  Some tree = program else return Vec.new!
-  (tree.items.iter!.filter_map (item -> match_function item false)).collect!
+declared_functions (Some tree) = (tree.items.iter!.filter_map (item -> match_function item false)).collect!
+declared_functions _           = Vec.new!
 
 declared_members : Option (&Program) -> Vec String
-declared_members program =
-  Some tree = program else return Vec.new!
-  (tree.items.iter!.filter_map (item -> match_function item true)).collect!
+declared_members (Some tree) = (tree.items.iter!.filter_map (item -> match_function item true)).collect!
+declared_members _           = Vec.new!
 
 match_function : &Item -> bool -> Option String
 match_function item member =
-  Item.Fn f = item else return None
-  | member != f.owner.is_some! =
-    return None
-  wanted =
-    | member = 2
-    | _      = 1
-  | f.sig.params.len! < wanted =
-    return None
-  Some $ f.name.text.clone!
+  | item is Item.Fn f =
+    | member != f.owner.is_some! = None
+    | _                          =
+      wanted =
+        | member = 2
+        | _      = 1
+      | f.sig.params.len! < wanted = None
+      | _                          = Some $ f.name.text.clone!
+  | _                 = None
 ```

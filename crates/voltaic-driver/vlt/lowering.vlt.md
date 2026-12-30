@@ -91,9 +91,8 @@ pub TRAITS : &[(&str, &str)] = &[("Iterator", "Item"), ("Future", "Output")]
 
 pub trait_constructor : &str -> String
 trait_constructor name =
-  | voltaic_lattice.impl_bound name is Some bound and (bound.0.strip_prefix "impl ").is_some_and (t -> trait_bound t.trim! == Some bound.1) =
-    return bound.0[5..bound.0.len!].trim!.to_string!
-  name.to_string!
+  | voltaic_lattice.impl_bound name is Some bound and (bound.0.strip_prefix "impl ").is_some_and (t -> trait_bound t.trim! == Some bound.1) = bound.0[5..bound.0.len!].trim!.to_string!
+  | _                                                                                                                                       = name.to_string!
 
 pub trait_bound : &str -> Option (&'static str)
 trait_bound constructor = (TRAITS.iter!.find (t -> t.0 == constructor)).map (t -> t.1)
@@ -124,9 +123,9 @@ oracles program =
   copied             = copied_classes program
   found : Vec Oracle = Vec.new!
   refused            = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block and kinded_class block kinded.as_slice! is Some owner =
       answer =
         | copied.contains (&owner) = copied_instance program block $ &owner
@@ -145,22 +144,22 @@ instance and `copied_members` returns its member functions for the copies.
 pub(crate) copied_classes : &Program -> Vec String
 copied_classes program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared and voltaic_lattice.is_higher_kinded declared and voltaic_lattice.class_arity declared == Some 2 = found.push declared.name.text.clone!
   found
 
 copied_instance : &Program -> &InstanceDecl -> &str -> Result Oracle (String, Span)
-copied_instance program block owner =
+copied_instance program block owner = 'done
   names = class_members program owner
-  mut it = block.members.iter!
+  it = block.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | m is ClassMember.Method f and not names.contains (&f.name.text)                =
-      return Err (format "`{f.name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", f.name.span)
+      break 'done Err (format "`{f.name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", f.name.span)
     | m is ClassMember.AssocType { name, .. } or ClassMember.AssocConst { name, .. } =
-      return Err (format "`{name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", name.span)
+      break 'done Err (format "`{name.text}` is not a member of `{owner}`, so this instance has nothing to copy it for", name.span)
     | _                                                                              = ()
   Ok (Oracle
     r#class: owner.to_string!
@@ -176,13 +175,13 @@ pub(crate) copied_members : &Program -> Vec (String, String, FnDecl)
 copied_members program =
   copied = copied_classes program
   found  = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block and kinded_class block copied.as_slice! is Some owner =
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = found.push (owner.clone!, block.target.head.text.clone!, f.clone!)
   found
 
@@ -192,13 +191,13 @@ instance_key owner constructor = format "instance {owner} {constructor}"
 class_members : &Program -> &str -> Vec String
 class_members program owner =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared and declared.name.text == owner =
-      mut it1 = declared.members.iter!
+      it1 = declared.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = found.push f.name.text.clone!
   found
 
@@ -206,9 +205,9 @@ pub(crate) declared_instances : &Program -> Vec (String, String)
 declared_instances program =
   kinded = kinded_classes program
   found  = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Instance block and kinded_class block kinded.as_slice! is Some owner = found.push (owner, block.target.head.text.clone!)
   found
 ```
@@ -227,9 +226,9 @@ erase_from : &mut Program -> &[String] -> ()
 erase_from program kinded =
   items   = std.mem.take $ &mut program.items
   carried = Vec.new!
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | erased (&item) kinded = carried.extend (relocated $ voltaic_ast.leading $ &item)
     | _                     =
       mut kept = item
@@ -242,18 +241,17 @@ erase_from program kinded =
 pub(crate) kinded_classes : &Program -> Vec String
 kinded_classes program =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared and voltaic_lattice.is_higher_kinded declared = found.push declared.name.text.clone!
   found
 
 kinded_class : &InstanceDecl -> &[String] -> Option String
 kinded_class block kinded =
   named = block.r#class.as_ref!?
-  | kinded.contains (&named.head.text) =
-    return Some $ named.head.text.clone!
-  None
+  | kinded.contains (&named.head.text) = Some $ named.head.text.clone!
+  | _                                  = None
 
 pub(crate) erased : &Item -> &[String] -> bool
 erased (Item.Fn f) kinded = not (voltaic_lattice.constructor_variables (&f.sig) kinded).is_empty!
@@ -306,52 +304,49 @@ read block owner =
   attribute = lowering_of (&block.leading) block.target.span owner
   words : Vec (&str) = ((attribute.0.split ',').map (w -> w.trim!)).collect!
   form = words[0].to_string!
-  | form != "statement" and form != "closure" and form != "parameter" and form != "resumable" =
-    return Err (format "`{form}` is not a lowering form: the forms are `statement`, `closure`, `parameter` and `resumable`", attribute.1)
-  access = access_of (&form) (&words[1..words.len!]) attribute.1
-  | access.as_ref!.is_some_and (a -> a.base!.is_none!) and block.target.args.len! != 1 =
-    return Err (format "a `parameter` instance's type carries its element and exactly one state type, as in `instance {owner} (State s)`", block.target.span)
-  modifiers =
-    | form == "closure" = modifiers_of (&form) (&words[1..words.len!]) attribute.1
-    | _                 = Vec.new!
-  derives =
-    | form == "resumable" = Some $ derives_of (&words[1..words.len!]) attribute.1
-    | _                   = None
-  lift =
-    | form == "statement" = lift_of (&words[1..words.len!]) attribute.1
-    | _                   = None
-  | lift.is_some! and trait_bound (&block.target.head.text) is Some _                   =
-    return Err (format "`{block.target.head.text}` is a trait, and its `do` is already an `async` block: `lift` names the function that builds a type from one", attribute.1)
-  | trait_bound (&block.target.head.text) is Some _ and not block.target.args.is_empty! =
-    return Err (format "`{block.target.head.text}` is a trait, written as `impl {block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
-
-  | access.as_ref!.is_some_and (a -> a.base!.is_some!) and block.target.args.is_empty! =
-    return Err (format "a stacked `parameter` instance's type carries its element, its state, and then the base's other arguments, as in `instance {owner} (StateE s e)`", block.target.span)
-
-  | stray_member block is Some extra =
-    return Err (format "`{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
-  Some bind = member block "bind" else return Err (format "this instance of `{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
-  read_as =
-    | access.as_ref!.is_some_and (a -> a.base!.is_some!) = "statement".to_string!
-    | _                                                  = form.clone!
-  shape = (bind_shape bind $ &read_as).map_err (e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
-  lowering =
-    | &derives is Some written = Lowering.Resumable $ written.clone!
-    | _                        = access.unwrap_or shape
-  | lift.is_some! and lowering != Lowering.Awaited =
-    return Err ("`lift` wraps the `do` in an `async move` block, so its `bind` reads exactly `bind m f = f m.await`".to_string!, bind.name.span)
-  pure =
-    | member block "pure" is Some f = Some $ pure_shape f
-    | member block "pure" is None   = None
-  Ok (Oracle
-    r#class: owner.to_string!
-    constructor: block.target.head.text.clone!
-    rest: (block.target.args.iter!.map (a -> TypeApp.rust_name $ &a.text)).collect!
-    lowering: lowering
-    pure: pure
-    modifiers: modifiers
-    lift: lift
-    span: block.span)
+  | form != "statement" and form != "closure" and form != "parameter" and form != "resumable" = Err (format "`{form}` is not a lowering form: the forms are `statement`, `closure`, `parameter` and `resumable`", attribute.1)
+  | _                                                                                         =
+    access = access_of (&form) (&words[1..words.len!]) attribute.1
+    | access.as_ref!.is_some_and (a -> a.base!.is_none!) and block.target.args.len! != 1 = Err (format "a `parameter` instance's type carries its element and exactly one state type, as in `instance {owner} (State s)`", block.target.span)
+    | _                                                                                  =
+      modifiers =
+        | form == "closure" = modifiers_of (&form) (&words[1..words.len!]) attribute.1
+        | _                 = Vec.new!
+      derives =
+        | form == "resumable" = Some $ derives_of (&words[1..words.len!]) attribute.1
+        | _                   = None
+      lift =
+        | form == "statement" = lift_of (&words[1..words.len!]) attribute.1
+        | _                   = None
+      | lift.is_some! and trait_bound (&block.target.head.text) is Some _                   = Err (format "`{block.target.head.text}` is a trait, and its `do` is already an `async` block: `lift` names the function that builds a type from one", attribute.1)
+      | trait_bound (&block.target.head.text) is Some _ and not block.target.args.is_empty! = Err (format "`{block.target.head.text}` is a trait, written as `impl {block.target.head.text}<..>`, and an instance over it takes no further arguments", block.target.span)
+      | access.as_ref!.is_some_and (a -> a.base!.is_some!) and block.target.args.is_empty!  = Err (format "a stacked `parameter` instance's type carries its element, its state, and then the base's other arguments, as in `instance {owner} (StateE s e)`", block.target.span)
+      | _                                                                                   =
+        | stray_member block is Some extra = Err (format "`{extra.text}` is not `bind` or `pure`, and a higher-kinded instance has only those two members", extra.span)
+        | _                                =
+          | member block "bind" is Some bind =
+            read_as =
+              | access.as_ref!.is_some_and (a -> a.base!.is_some!) = "statement".to_string!
+              | _                                                  = form.clone!
+            shape = (bind_shape bind $ &read_as).map_err (e -> (stacked_refusal (&form) (&read_as) e.0, e.1))
+            lowering =
+              | &derives is Some written = Lowering.Resumable $ written.clone!
+              | _                        = access.unwrap_or shape
+            | lift.is_some! and lowering != Lowering.Awaited = Err ("`lift` wraps the `do` in an `async move` block, so its `bind` reads exactly `bind m f = f m.await`".to_string!, bind.name.span)
+            | _                                              =
+              pure =
+                | member block "pure" is Some f = Some $ pure_shape f
+                | member block "pure" is None   = None
+              Ok (Oracle
+                r#class: owner.to_string!
+                constructor: block.target.head.text.clone!
+                rest: (block.target.args.iter!.map (a -> TypeApp.rust_name $ &a.text)).collect!
+                lowering: lowering
+                pure: pure
+                modifiers: modifiers
+                lift: lift
+                span: block.span)
+          | _                                = Err (format "this instance of `{owner}` has no `bind`, which is what says how its `do` rows are written", block.target.span)
 ```
 
 The readers for the attribute's words: the access, the modifiers, a lift and the
@@ -360,9 +355,8 @@ derives a resumable asks for.
 ```voltaic
 stacked_refusal : &str -> &str -> String -> String
 stacked_refusal form read_as message =
-  | form == "parameter" and read_as == "statement" =
-    return "a `parameter` instance that names a base stacks over that base in statement form, so its `bind` reads exactly `bind m f = f m?`; a base in closure or parameter form is not admitted".to_string!
-  message
+  | form == "parameter" and read_as == "statement" = "a `parameter` instance that names a base stacks over that base in statement form, so its `bind` reads exactly `bind m f = f m?`; a base in closure or parameter form is not admitted".to_string!
+  | _                                              = message
 
 access_of : &str -> &[&str] -> Span -> Result (Option Lowering) (String, Span)
 access_of form modifiers at =
@@ -375,38 +369,38 @@ access_of form modifiers at =
   | _                                                                                      = Err (format "`{form}` lowering takes no modifier", at)
 
 modifiers_of : &str -> &[&str] -> Span -> Result (Vec String) (String, Span)
-modifiers_of form words at =
+modifiers_of form words at = 'done
   mut found = Vec.new!
-  mut it = words.into_iter ()
+  it = words.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     | form != "closure" or *word != "repeated" and *word != "static" or found.contains (&word.to_string!) =
-      return Err (format "`{word}` is not a modifier of `{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
+      break 'done Err (format "`{word}` is not a modifier of `{form}` lowering: `closure` takes `repeated`, for a bind whose continuation runs more than once, and `static`, for one whose continuation must be `'static`", at)
     found.push word.to_string!
   Ok found
 
 lift_of : &[&str] -> Span -> Result (Option String) (String, Span)
-lift_of words at =
+lift_of words at = 'done
   found = None
-  mut it = words.into_iter ()
+  it = words.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     pair = word.split_once '='
     | not pair.is_some_and (p -> p.0.trim! == "lift" and is_name p.1.trim!) or found.is_some! =
-      return Err (format "`{word}` is not a modifier of `statement` lowering: `statement` takes `lift = <path>`, once, naming the function that builds the type from an `async` block", at)
+      break 'done Err (format "`{word}` is not a modifier of `statement` lowering: `statement` takes `lift = <path>`, once, naming the function that builds the type from an `async` block", at)
     found = pair.map (p -> p.1.trim!.to_string!)
   Ok found
 
 derives_of : &[&str] -> Span -> Result (Vec String) (String, Span)
-derives_of words at =
+derives_of words at = 'done
   found : Option (Vec String) = None
-  mut it = words.into_iter ()
+  it = words.into_iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     pair   = word.split_once '='
     quoted = pair.and_then (p -> (p.1.trim!.strip_prefix '"').and_then (v -> v.strip_suffix '"'))
     | not pair.is_some_and (p -> p.0.trim! == "derives") or quoted.is_none! or found.is_some! =
-      return Err (format "`{word}` is not a modifier of `resumable` lowering: `resumable` takes `derives = \"<traits>\"`, once, naming the derives its state enum carries", at)
+      break 'done Err (format "`{word}` is not a modifier of `resumable` lowering: `resumable` takes `derives = \"<traits>\"`, once, naming the derives its state enum carries", at)
     found = quoted.map (q -> (q.split_whitespace!.map (d -> d.to_string!)).collect!)
   Ok $ found.unwrap_or_default!
 
@@ -419,23 +413,23 @@ is_name word = word.chars!.next!.is_some_and (c -> c.is_alphabetic!) and word.ch
 lowering_of : &[Trivia] -> Span -> &str -> Result (String, Span) (String, Span)
 lowering_of leading at owner =
   mut found = Vec.new!
-  mut it = leading.into_iter ()
+  it = leading.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     | t.kind == TriviaKind.Attribute and lowering_word t.text.trim! is Some word = found.push (word, t.span)
-  | found.len! > 1 =
-    return Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string!, found[1].1)
-  Some one = found.pop! else return Err (format "this instance of the higher-kinded class `{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
-  Ok one
+  | found.len! > 1 = Err ("an instance takes one `voltaic::lowering` attribute, and this is a second".to_string!, found[1].1)
+  | _              =
+    | found.pop! is Some one = Ok one
+    | _                      = Err (format "this instance of the higher-kinded class `{owner}` has no `\#[voltaic::lowering(..)]` attribute, so nothing says how its bind is written in Rust", at)
 
 lowering_word : &str -> Option String
 lowering_word text =
   rest = text.strip_prefix "voltaic::lowering"
-  | rest.chars!.next!.is_some_and (c -> c.is_alphanumeric! or c == '_') =
-    return None
-  trimmed = rest.trim!
-  inner   = ((trimmed.strip_prefix '(').and_then (r -> r.strip_suffix ')')).unwrap_or trimmed
-  Some $ inner.trim!.to_string!
+  | rest.chars!.next!.is_some_and (c -> c.is_alphanumeric! or c == '_') = None
+  | _                                                                   =
+    trimmed = rest.trim!
+    inner   = ((trimmed.strip_prefix '(').and_then (r -> r.strip_suffix ')')).unwrap_or trimmed
+    Some $ inner.trim!.to_string!
 ```
 
 `bind_shape` checks that an instance's `bind` has the body its declared lowering
@@ -443,45 +437,37 @@ implies, one recogniser per lowering.
 
 ```voltaic
 stray_member : &InstanceDecl -> Option Ident
-stray_member block =
-  mut it = block.members.iter!
+stray_member block = 'done
+  it = block.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | m is ClassMember.Method f                                                      =
       | f.name.text != "bind" and f.name.text != "pure" =
-        return Some $ f.name.clone!
+        break 'done Some $ f.name.clone!
     | m is ClassMember.AssocType { name, .. } or ClassMember.AssocConst { name, .. } =
-      return Some $ name.clone!
+      break 'done Some $ name.clone!
   None
 
 member : &'a InstanceDecl -> &str -> Option (&'a FnDecl)
-member block name =
-  mut it = block.members.iter!
+member block name = 'done
+  it = block.members.iter!
   loop
-    Some m = it.next () else break
+    Some m = it.next! else break
     | m is ClassMember.Method f and f.name.text == name =
-      return Some f
+      break 'done Some f
   None
 
 bind_shape : &FnDecl -> &str -> Result Lowering (String, Span)
 bind_shape f form =
-  Some shape = equation f else return Err (bind_refused form, f.name.span)
-  names = shape.0
-  | names.len! != 2 or names[0] == names[1] =
-    return Err (bind_refused form, f.name.span)
-
-  | form == "statement" and is_statement_bind shape.1 names[0] names[1] =
-    return Ok Lowering.Statement
-
-  | form == "statement" and is_awaited_bind shape.1 names[0] names[1] =
-    return Ok Lowering.Awaited
-
-  | form == "closure" and closure_method shape.1 names[0] names[1] is Some method =
-    return Ok $ Lowering.Closure method
-
-  | (form == "parameter" or form == "resumable") and is_applied_bind shape.1 names[0] names[1] =
-    return Ok Lowering.Statement
-  Err (bind_refused form, f.name.span)
+  | equation f is Some shape =
+    names = shape.0
+    | names.len! != 2 or names[0] == names[1]                                                    = Err (bind_refused form, f.name.span)
+    | form == "statement" and is_statement_bind shape.1 names[0] names[1]                        = Ok Lowering.Statement
+    | form == "statement" and is_awaited_bind shape.1 names[0] names[1]                          = Ok Lowering.Awaited
+    | form == "closure" and closure_method shape.1 names[0] names[1] is Some method              = Ok $ Lowering.Closure method
+    | (form == "parameter" or form == "resumable") and is_applied_bind shape.1 names[0] names[1] = Ok Lowering.Statement
+    | _                                                                                          = Err (bind_refused form, f.name.span)
+  | _                        = Err (bind_refused form, f.name.span)
 
 bind_refused : &str -> String
 bind_refused "statement" = "`statement` lowering reads exactly `bind m f = f m?`, and this `bind` is not that shape".to_string!
@@ -490,40 +476,36 @@ bind_refused "resumable" = "`resumable` lowering reads exactly `bind m f = f m`,
 bind_refused _           = "`closure` lowering reads exactly `bind m f = m.method f`, and this `bind` is not that shape".to_string!
 
 is_statement_bind : &Expr -> &str -> &str -> bool
-is_statement_bind body m k =
+is_statement_bind body m k = 'done
   Expr::Call {
     callee,
     args,
     ..
-  } = body else return false
-  | not names_local callee k or args.len! != 1 =
-    return false
-
-  | &args[0] is Expr.Try { inner, .. } =
-    return names_local inner m
-  false
+  } = body else break 'done false
+  | not names_local callee k or args.len! != 1 = false
+  | _                                          =
+    | &args[0] is Expr.Try { inner, .. } = names_local inner m
+    | _                                  = false
 
 is_awaited_bind : &Expr -> &str -> &str -> bool
-is_awaited_bind body m k =
+is_awaited_bind body m k = 'done
   Expr::Call {
     callee,
     args,
     ..
-  } = body else return false
-  | not names_local callee k or args.len! != 1 =
-    return false
-
-  | &args[0] is Expr.Field { recv, name, .. } =
-    return name.text == "await" and names_local recv m
-  false
+  } = body else break 'done false
+  | not names_local callee k or args.len! != 1 = false
+  | _                                          =
+    | &args[0] is Expr.Field { recv, name, .. } = name.text == "await" and names_local recv m
+    | _                                         = false
 
 is_applied_bind : &Expr -> &str -> &str -> bool
-is_applied_bind body m k =
+is_applied_bind body m k = 'done
   Expr::Call {
     callee,
     args,
     ..
-  } = body else return false
+  } = body else break 'done false
   names_local callee k and args.len! == 1 and names_local (&args[0]) m
 
 closure_method : &Expr -> &str -> &str -> Option Ident
@@ -534,15 +516,12 @@ closure_method body m k =
 
 method_ref : &Expr -> Option Ident
 method_ref e =
-  | e is Expr.MethodRef { name, .. } =
-    return Some $ name.clone!
-  None
+  | e is Expr.MethodRef { name, .. } = Some $ name.clone!
+  | _                                = None
 
 names_local : &Expr -> &str -> bool
-names_local e name =
-  | e is Expr.Ident id =
-    return id.text == name
-  false
+names_local (Expr.Ident id) name = id.text == name
+names_local _ _ = false
 ```
 
 `pure_shape` reads `pure` as a single equation that uses its parameter once.
@@ -550,31 +529,32 @@ names_local e name =
 ```voltaic
 pure_shape : &FnDecl -> Result Pure (String, Span)
 pure_shape f =
-  Some shape = equation f else return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string!, f.name.span)
-  | shape.0.len! != 1 =
-    return Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string!, f.name.span)
-  param = shape.0[0]
-  Some count = uses shape.1 param else return Err (format "`pure`'s body is not a plain expression, so substituting for `{param}` in it is not safe", f.name.span)
-  | count != 1 =
-    return Err (format "`pure` uses `{param}` {count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
-  Ok (Pure param: param.to_string! body: shape.1.clone!)
+  | equation f is Some shape =
+    | shape.0.len! != 1 = Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string!, f.name.span)
+    | _                 =
+      param = shape.0[0]
+      | uses shape.1 param is Some count =
+        | count != 1 = Err (format "`pure` uses `{param}` {count} times, and inlining it needs exactly one, or the argument is duplicated or dropped", f.name.span)
+        | _          = Ok (Pure param: param.to_string! body: shape.1.clone!)
+      | _                                = Err (format "`pure`'s body is not a plain expression, so substituting for `{param}` in it is not safe", f.name.span)
+  | _                        = Err ("`pure` is inlined by substitution, so it must be one equation of one name: `pure a = <expr>`".to_string!, f.name.span)
 
 equation : &FnDecl -> Option (Vec (&str), &Expr)
-equation f =
-  | f.clauses.len! != 1 =
-    return None
-  clause = &f.clauses[0]
-  | not clause.wheres.is_empty! =
-    return None
-  mut names = Vec.new!
-  mut it = clause.patterns.iter!
-  loop
-    Some p = it.next () else break
-    Pattern.Binding name = p else return None
-    names.push name.text.as_str!
-  block = clause.body.plain!?
-  | block.stmts.as_slice! is [one] = Some (names, &one.expr)
-  | _                              = None
+equation f = 'done
+  | f.clauses.len! != 1 = None
+  | _                   =
+    clause = &f.clauses[0]
+    | not clause.wheres.is_empty! = None
+    | _                           =
+      mut names = Vec.new!
+      it = clause.patterns.iter!
+      loop
+        Some p = it.next! else break
+        Pattern.Binding name = p else break 'done None
+        names.push name.text.as_str!
+      block = clause.body.plain!?
+      | block.stmts.as_slice! is [one] = Some (names, &one.expr)
+      | _                              = None
 
 uses : &Expr -> &str -> Option usize
 uses e name =
@@ -590,9 +570,9 @@ uses e name =
   | e is Expr.Tuple { items, .. } or Expr.List { items, .. }                                                                                                                    = ~all_uses items.as_slice! name
   | e is Expr.Record { head, fields, base, .. }                                                                                                                                 =
     total = uses head name
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | &field.value is Some value =
         total += uses value name
       | field.name.text == name    =
@@ -605,9 +585,9 @@ uses e name =
 all_uses : &[Expr] -> &str -> Option usize
 all_uses items name =
   total = 0
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     total += uses e name
   Some total
 

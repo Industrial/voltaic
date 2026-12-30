@@ -28,8 +28,8 @@ pub ASYNC_INFERRED : Rewrite = Rewrite
   run: async_rewrite
 
 async_rewrite : &Path -> &str -> Result Rewritten Refusal
-async_rewrite path text =
-  Some was = crate.migrate4.page.built_both path text else return Err (Refusal
+async_rewrite path text = 'done
+  Some was = crate.migrate4.page.built_both path text else break 'done Err (Refusal
     line: None
     reason: "the file does not build, so no edit can be held to its Rust".to_string!)
   lines : Vec String = ((text.split '\n').map (l -> l.to_string!)).collect!
@@ -43,25 +43,25 @@ async_rewrite path text =
 kept_edits : &Path -> &[String] -> &[(usize, Vec (Vec String))] -> &(String, String) -> String
 kept_edits path lines found was =
   mut first = lines.to_vec!
-  mut it = found.iter!.rev!
+  it = found.iter!.rev!
   loop
-    Some edit = it.next () else break
+    Some edit = it.next! else break
     first.splice (edit.0..edit.0 + 1) edit.1[0].clone!
-  | held path (&first.join "\n") was =
-    return first.join "\n"
-  now = lines.to_vec!
-  mut walk = found.iter!.rev!
-  loop
-    Some edit = walk.next () else break
-    mut spellings = edit.1.iter!
+  | held path (&first.join "\n") was = first.join "\n"
+  | _                                =
+    now = lines.to_vec!
+    walk = found.iter!.rev!
     loop
-      Some spelling = spellings.next () else break
-      mut trial = now.clone!
-      trial.splice (edit.0..edit.0 + 1) spelling.clone!
-      | held path (&trial.join "\n") was =
-        now = trial
-        break
-  now.join "\n"
+      Some edit = walk.next! else break
+      spellings = edit.1.iter!
+      loop
+        Some spelling = spellings.next! else break
+        mut trial = now.clone!
+        trial.splice (edit.0..edit.0 + 1) spelling.clone!
+        | held path (&trial.join "\n") was =
+          now = trial
+          break
+    now.join "\n"
 
 held : &Path -> &str -> &(String, String) -> bool
 held path text was = (crate.migrate4.page.built_both path text).is_some_and (built -> &built == was)
@@ -76,9 +76,9 @@ line, indented; its one spelling is `@async` above `name =`.
 async_edits : &[String] -> Vec (usize, Vec (Vec String))
 async_edits lines =
   found : Vec (usize, Vec (Vec String)) = Vec.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     line = pair.1
     | line.split_once " : async " is Some halves and signature_head halves.0                                       =
       bare = format "{halves.0} : {halves.1}"

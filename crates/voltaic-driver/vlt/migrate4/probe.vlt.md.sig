@@ -4,4 +4,4 @@ probe_rename : &Path -> &str -> Result<Rewritten, Refusal> ! fail Refusal @ _pat
 renamed_line : &str -> String @ line shared
 respelled : &str -> &str @ word owned
 PROBE_RENAME : Rewrite
-hash vh1:68783d73150d5751eeb045554370bc9d4c27de3a29d675ac77ac79d9d6a18dab PROBE_RENAME
+hash vh1:ee267c69eb3bdfc563be4d1d34eeab9e3cd04d3e4dc51e8cc786ede65010161a PROBE_RENAME

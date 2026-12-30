@@ -53,13 +53,13 @@ in_frame scope name =
   found.map (pair -> pair.1.clone!)
 
 lookup : &Scope -> &str -> Option String
-lookup scope name =
-  mut frames = scope.frames.iter!.rev!
+lookup scope name = 'done
+  frames = scope.frames.iter!.rev!
   loop
-    Some frame = frames.next () else break
+    Some frame = frames.next! else break
     found = ~frame.iter!.rev!.find (pair -> pair.0 == name)
     | found is Some pair =
-      return Some $ pair.1.clone!
+      break 'done Some $ pair.1.clone!
   None
 
 binds_a_local : &str -> bool
@@ -67,22 +67,25 @@ binds_a_local text = text != "_" and text.chars!.next!.is_some_and (c -> c.is_lo
 
 bind : &mut Scope -> &mut Ident -> bool -> ()
 bind scope ident reuse =
-  | not binds_a_local ident.text.as_str! =
-    return ()
-  held = in_frame scope $ ident.text.as_str!
-  chosen =
-    | reuse and held.is_some! = held.unwrap_or_default!
-    | _                       = bind_name scope $ ident.text.as_str!
-  ident.text = chosen
+  | not binds_a_local ident.text.as_str! = ()
+  | _                                    =
+    held = in_frame scope $ ident.text.as_str!
+    chosen =
+      | reuse and held.is_some! = held.unwrap_or_default!
+      | _                       = bind_name scope $ ident.text.as_str!
+    ident.text = chosen
+    ()
 
 refer : &mut Scope -> &mut Ident -> ()
 refer scope ident =
   local = lookup scope $ ident.text.as_str!
   | local is Some renamed =
     ident.text = renamed
-    return ()
-  spelled = respell_path scope $ ident.text.as_str!
-  ident.text = spelled
+    ()
+  | _                     =
+    spelled = respell_path scope $ ident.text.as_str!
+    ident.text = spelled
+    ()
 ```
 
 `respell_path` leaves a path alone when its head is a local, and otherwise replaces an
@@ -95,13 +98,13 @@ pub(crate) respell_path : &mut Scope -> &str -> String
 respell_path scope text =
   head = (text.split "::").next!.unwrap_or text
   rest = &text[head.len!..text.len!]
-  | (lookup scope head).is_some! =
-    return text.to_string!
-  spelled =
-    | scope.imports.get head is Some path = format "{path}{rest}"
-    | _                                   = text.to_string!
-  scope.free.push spelled.clone!
-  spelled
+  | (lookup scope head).is_some! = text.to_string!
+  | _                            =
+    spelled =
+      | scope.imports.get head is Some path = format "{path}{rest}"
+      | _                                   = text.to_string!
+    scope.free.push spelled.clone!
+    spelled
 
 pub(crate) respell_type : &mut Scope -> &str -> String
 respell_type scope text =
@@ -196,23 +199,23 @@ bind_pattern scope p reuse =
   | p is Pattern.Apply { path, args, .. }                           =
     spelled = respell_path scope $ path.as_str!
     *path = spelled
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       bind_pattern scope arg reuse
     ()
   | p is Pattern.Tuple { items, .. } or Pattern.Slice { items, .. } =
-    mut it = items.iter_mut!
+    it = items.iter_mut!
     loop
-      Some item = it.next () else break
+      Some item = it.next! else break
       bind_pattern scope item reuse
     ()
   | p is Pattern.Record { path, fields, .. }                        =
     spelled = respell_path scope $ path.as_str!
     *path = spelled
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | field.pattern.is_none! =
         field.pattern = Some $ Pattern.Binding $ field.name.clone!
 
@@ -229,16 +232,16 @@ bind_pattern scope p reuse =
     ty.text = spelled
   | p is Pattern.Or alternatives                                    =
     first = true
-    mut it = alternatives.iter_mut!
+    it = alternatives.iter_mut!
     loop
-      Some alternative = it.next () else break
+      Some alternative = it.next! else break
       bind_pattern scope alternative $ reuse or not first
       first = false
     ()
   | p is Pattern.Binary { fields, tail, .. }                        =
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       bind_pattern scope (&mut field.value) reuse
     | tail is Some rest = bind_pattern scope rest reuse
     ()
@@ -253,17 +256,17 @@ position, walks the signature's types, and then walks each clause in a frame of 
 pub(crate) walk_block : &mut Scope -> &mut Block -> ()
 walk_block scope block =
   enter scope
-  mut it = block.stmts.iter_mut!
+  it = block.stmts.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     walk_expr scope $ &mut stmt.expr
   leave scope
 
 walk_condition : &mut Scope -> &mut Condition -> ()
 walk_condition scope condition =
-  mut it = condition.operands.iter_mut!
+  it = condition.operands.iter_mut!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr held                   = walk_expr scope held
     | operand is ConditionOperand.Pattern { pattern, source } =
       walk_expr scope source
@@ -286,11 +289,11 @@ walk_typed scope ty =
   | ty is Some held = walk_type scope held
 
 undollar : &mut Expr -> ()
-undollar e =
+undollar e = 'done
   Expr::Call {
     is_dollar,
     ..
-  } = e else return ()
+  } = e else break 'done ()
   *is_dollar = false
 
 walk_binding : &mut Scope -> &mut Binding -> bool -> ()
@@ -302,17 +305,17 @@ walk_binding scope b reuse =
 
 pub(crate) walk_fn : &mut Scope -> &mut FnDecl -> ()
 walk_fn scope f =
-  mut it = f.sig.params.iter_mut!.enumerate!
+  it = f.sig.params.iter_mut!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     at    = pair.0
     param = pair.1
     param.name.text = format "__vlt_p{at}"
     | &mut param.ty is Some ty = walk_type scope ty
   | &mut f.sig.ret is Some ty = walk_type scope ty
-  mut it = f.clauses.iter_mut!
+  it = f.clauses.iter_mut!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     walk_clause scope clause
 
 is_receiver : &Pattern -> bool
@@ -323,21 +326,21 @@ walk_clause : &mut Scope -> &mut Clause -> ()
 walk_clause scope clause =
   enter scope
   | not clause.patterns.first!.is_some_and is_receiver = bind_name scope "it"
-  mut it = clause.patterns.iter_mut!
+  it = clause.patterns.iter_mut!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     bind_pattern scope p false
-  mut it = clause.wheres.iter!
+  it = clause.wheres.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | stmt.where_entry_name! is Some name and (binds_a_local $ name.as_str!) = bind_name scope $ name.as_str!
-  mut it = clause.wheres.iter_mut!
+  it = clause.wheres.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     walk_where scope $ &mut stmt.expr
-  mut it = clause.refinements.iter_mut!
+  it = clause.refinements.iter_mut!
   loop
-    Some refinement = it.next () else break
+    Some refinement = it.next! else break
     enter scope
     bind scope (&mut refinement.name) false
     walk_expr scope $ &mut refinement.predicate
@@ -346,7 +349,7 @@ walk_clause scope clause =
   | &mut clause.body is ClauseBody.Guarded rows =
     mut it = rows.iter_mut!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       walk_guard scope row
     ()
   leave scope
@@ -363,9 +366,9 @@ walk_where scope e =
 
 pub(crate) walk_exprs : &mut Scope -> &mut [Expr] -> ()
 walk_exprs scope items =
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     walk_expr scope item
 
 pub(crate) walk_expr : &mut Scope -> &mut Expr -> ()
@@ -401,9 +404,9 @@ walk_expr scope e =
     walk_type scope ty
   | e is Expr.Lambda { params, body, .. }                                                  =
     enter scope
-    mut it = params.iter_mut!
+    it = params.iter_mut!
     loop
-      Some param = it.next () else break
+      Some param = it.next! else break
       bind scope (&mut param.name) false
       | &mut param.ty is Some ty = walk_type scope ty
     walk_expr scope body
@@ -412,9 +415,9 @@ walk_expr scope e =
   | e is Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } or Expr.Do { body, .. } = walk_block scope body
   | e is Expr.Block { body, .. } or Expr.Loop { body, .. }                                 = walk_block scope body
   | e is Expr.StrInterp { parts, .. }                                                      =
-    mut it = parts.iter_mut!
+    it = parts.iter_mut!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = walk_expr scope expr
     ()
   | e is Expr.Tuple { items, .. } or Expr.List { items, .. }                               = walk_exprs scope items
@@ -422,16 +425,16 @@ walk_expr scope e =
     walk_expr scope value
     walk_expr scope count
   | e is Expr.BinaryBuild { fields, tail, .. }                                             =
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       walk_expr scope $ &mut field.value
     | tail is Some rest = walk_expr scope rest
   | e is Expr.Record { head, fields, base, .. }                                            =
     walk_expr scope head
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | &mut field.value is Some value = walk_expr scope value
       | _                              =
         | (lookup scope $ field.name.text.as_str!) is Some local =
@@ -440,9 +443,9 @@ walk_expr scope e =
     ()
   | e is Expr.Comprehension { element, qualifiers, .. }                                    =
     enter scope
-    mut it = qualifiers.iter_mut!
+    it = qualifiers.iter_mut!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, source } =
         walk_expr scope source
         bind_pattern scope pattern false
@@ -461,9 +464,9 @@ walk_expr scope e =
     ()
   | e is Expr.Case { scrutinee, arms, .. }                                                 =
     walk_expr scope scrutinee
-    mut it = arms.iter_mut!
+    it = arms.iter_mut!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       enter scope
       bind_pattern scope (&mut arm.pattern) false
       walk_typed scope $ &mut arm.ty
@@ -472,9 +475,9 @@ walk_expr scope e =
       leave scope
     ()
   | e is Expr.Ladder { rows, .. }                                                          =
-    mut it = rows.iter_mut!
+    it = rows.iter_mut!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       walk_guard scope row
     ()
   | e is Expr.Quantity { value, .. }                                                       = walk_expr scope value
@@ -505,9 +508,9 @@ walk_expr scope e =
     walk_block scope body
     leave scope
   | e is Expr.MacroCall { args, .. }                                                       =
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       | arg is Expr.StrLit { value, .. } =
         spelled = respell_format scope $ value.as_str!
         *value = spelled
@@ -526,25 +529,25 @@ canonical_call e =
   method_call e
   undollar e
   | e is Expr.Call { args, .. } or Expr.Dot { args, .. } =
-    mut it = args.iter_mut!
+    it = args.iter_mut!
     loop
-      Some arg = it.next () else break
+      Some arg = it.next! else break
       wrapped arg
     ()
 
 method_call : &mut Expr -> ()
-method_call e =
+method_call e = 'done
   Expr::Call {
     callee,
     args,
     span,
     ..
-  } = e else return ()
+  } = e else break 'done ()
   Expr::Field {
     recv,
     name,
     ..
-  } = callee.as_ref! else return ()
+  } = callee.as_ref! else break 'done ()
   rebuilt = Expr.Dot recv: recv.clone! name: name.clone! args: args.clone! span: (*span)
   *e = rebuilt
 
@@ -553,12 +556,13 @@ wrapped arg =
   | atomic $ peeled arg      =
     bare = (peeled arg).clone!
     *arg = bare
-    return ()
-  | arg is Expr.Paren { .. } =
-    return ()
-  span = arg.span!
-  held = std.mem.replace arg (Expr.Unit span: span)
-  *arg = Expr.Paren inner: (Box.new held) span: span
+    ()
+  | arg is Expr.Paren { .. } = ()
+  | _                        =
+    span = arg.span!
+    held = std.mem.replace arg (Expr.Unit span: span)
+    *arg = Expr.Paren inner: (Box.new held) span: span
+    ()
 
 peeled : &Expr -> &Expr
 peeled e =

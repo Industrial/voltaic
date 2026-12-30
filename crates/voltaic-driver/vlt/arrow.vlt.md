@@ -15,9 +15,9 @@ import voltaic_emit.{curried_arrow, voltaic_arrow}
 pub(crate) arrows : &mut Program -> Vec Unresolved
 arrows program =
   found = RefCell.new $ Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     item_arrows item $ &found
   crate.visit.rewrite_program program (Pass.Arrows $ &found)
   open : Vec Unresolved = (found.into_inner!.into_iter!.map (w -> refusal w.0 w.1 w.2)).collect!
@@ -39,7 +39,7 @@ refusal span text curried =
   Unresolved name: text.clone! shown: shown span: span code: Code.ArrowPosition related: Vec.new!
 
 nested_arrow : &str -> bool
-nested_arrow text =
+nested_arrow text = 'done
   chars : Vec char = text.chars!.collect!
   starts : Vec usize = Vec.new!
   i = 0
@@ -53,7 +53,7 @@ nested_arrow text =
       start            = starts[starts.len! - 1]
       element : String = chars[start..i].iter!.collect!
       | voltaic_arrow $ &element =
-        return true
+        break 'done true
       starts.truncate (starts.len! - 1)
       | c == ',' = starts.push (i + 1)
     | _                                             = ()
@@ -72,9 +72,9 @@ note found ty =
 
 fn_arrows : &FnDecl -> &RefCell (Vec (Span, String, bool)) -> ()
 fn_arrows f found =
-  mut it = f.sig.params.iter!
+  it = f.sig.params.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     | &p.ty is Some ty =
       | curried_arrow $ &ty.text = found.borrow_mut!.push (ty.span, ty.text.clone!, true)
       | nested_arrow $ &ty.text  = found.borrow_mut!.push (ty.span, ty.text.clone!, false)
@@ -84,40 +84,40 @@ item_arrows : &Item -> &RefCell (Vec (Span, String, bool)) -> ()
 item_arrows item found =
   | item is Item.Fn f           = fn_arrows f found
   | item is Item.Instance block =
-    mut it = block.members.iter!
+    it = block.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = fn_arrows f found
       | _                              = ()
   | item is Item.Class c        =
-    mut it = c.members.iter!
+    it = c.members.iter!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f              = fn_arrows f found
       | member is ClassMember.AssocConst { ty, .. } = note found ty
       | _                                           = ()
   | item is Item.Data d         =
-    mut it = d.constructors.iter!
+    it = d.constructors.iter!
     loop
-      Some c = it.next () else break
+      Some c = it.next! else break
       | &c.fields is ConstructorFields.Tuple types   =
-        mut it1 = types.iter!
+        it1 = types.iter!
         loop
-          Some ty = it1.next () else break
+          Some ty = it1.next! else break
           note found ty
       | &c.fields is ConstructorFields.Record fields =
-        mut it1 = fields.iter!
+        it1 = fields.iter!
         loop
-          Some field = it1.next () else break
+          Some field = it1.next! else break
           note found $ &field.ty
       | _                                            = ()
   | item is Item.Type a         = note found $ &a.ty
   | item is Item.Const c        = note found $ &c.ty
   | item is Item.Module m       =
     | &m.items is Some inner =
-      mut it = inner.iter!
+      it = inner.iter!
       loop
-        Some nested = it.next () else break
+        Some nested = it.next! else break
         item_arrows nested found
     ()
   | _                           = ()

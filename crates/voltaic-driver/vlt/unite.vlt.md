@@ -13,16 +13,16 @@ import voltaic_lattice.{Declarations, ErrorUnion}
 
 pub(crate) fallible_unions : &[ErrorUnion] -> &mut Declarations -> ()
 fallible_unions unions known =
-  mut it = unions.iter!
+  it = unions.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | not known.fallible.iter!.any (k -> k.0 == held.function) = known.fallible.push (held.function.clone!, 1)
 
 pub(crate) unite : &mut Program -> &[ErrorUnion] -> ()
 unite program unions =
-  mut it = unions.iter!
+  it = unions.iter!
   loop
-    Some held = it.next () else break
+    Some held = it.next! else break
     | not held.is_generated!                                                                                         = ()
     | program.items.iter!.position (i -> unsigned i $ &held.function) is Some at and &program.items[at] is Item.Fn f =
       span = f.span

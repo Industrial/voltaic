@@ -58,9 +58,9 @@ headers program upstream =
 headers_in : &[Item] -> Vec Known -> &mut Vec (Span, Header) -> ()
 headers_in items known found =
   classes = known
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class c        = classes.push (requirements_of c)
     | item is Item.Module m       =
       | &m.items is Some nested = headers_in nested classes.clone! found
@@ -70,9 +70,9 @@ headers_in items known found =
 unheader_items : &[Item] -> Vec Known -> &mut Vec Spread -> &mut Vec Kept -> ()
 unheader_items items known spreads kept =
   classes = known
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class c        = classes.push (requirements_of c)
     | item is Item.Module m       =
       | &m.items is Some nested = unheader_items nested classes.clone! spreads kept
@@ -94,45 +94,36 @@ target has arguments and no member's receiver can carry them.
 
 ```voltaic
 pub(crate) header_of : &InstanceDecl -> &[Known] -> Header
-header_of block classes =
-  | block.is_unsafe or not block.constraints.is_empty! or block.r#given.is_some! or block.members.is_empty! =
-    return Header.Keeps
+header_of block classes = 'done
+  | block.is_unsafe or not block.constraints.is_empty! or block.r#given.is_some! or block.members.is_empty! or block.leading.iter!.any (t -> t.kind == TriviaKind.Attribute) or block.r#class.as_ref!.is_some_and (named -> named.head.span.0 <= block.span.0) or (TypeApp.is_var $ &block.target.head.text) = Header.Keeps
+  | _                                                                                                                                                                                                                                                                                                        =
+    wanted =
+      | &block.r#class is None       = None
+      | &block.r#class is Some named =
+        | not named.args.is_empty! =
+          break 'done Header.Keeps
+        Some held = classes.iter!.rev!.find (k -> k.class_name == named.head.text) else break 'done Header.Keeps
+        | held.names.is_empty! or crate.attach.parameterised held =
+          break 'done Header.Keeps
+        Some $ named.head.text.clone!
+    received = block.members.iter!.any takes_self
+    | not block.target.args.is_empty! and not received = Header.Stuck $ String.from "no member takes `self`, so no receiver can carry the target's arguments"
+    | _                                                =
+      owned = block.target.head.text.chars!.next!.is_some_and char.is_uppercase
+      it = block.members.iter!
+      loop
+        Some member = it.next! else break
+        name = member_name member
+        | attaching_class classes (&name) != wanted =
+          break 'done Header.Stuck $ format "`{name}` would attach to a different impl without the header"
 
-  | block.leading.iter!.any (t -> t.kind == TriviaKind.Attribute) =
-    return Header.Keeps
+        | not owned and not takes_self member =
+          break 'done Header.Stuck $ format "`{name}` takes no `self`, and `{block.target.head.text}` cannot be written as its owner"
 
-  | block.r#class.as_ref!.is_some_and (named -> named.head.span.0 <= block.span.0) =
-    return Header.Keeps
-
-  | TypeApp.is_var $ &block.target.head.text =
-    return Header.Keeps
-  wanted =
-    | &block.r#class is None       = None
-    | &block.r#class is Some named =
-      | not named.args.is_empty! =
-        return Header.Keeps
-      Some held = classes.iter!.rev!.find (k -> k.class_name == named.head.text) else return Header.Keeps
-      | held.names.is_empty! or crate.attach.parameterised held =
-        return Header.Keeps
-      Some $ named.head.text.clone!
-  received = block.members.iter!.any takes_self
-  | not block.target.args.is_empty! and not received =
-    return Header.Stuck $ String.from "no member takes `self`, so no receiver can carry the target's arguments"
-  owned = block.target.head.text.chars!.next!.is_some_and char.is_uppercase
-  mut it = block.members.iter!
-  loop
-    Some member = it.next () else break
-    name = member_name member
-    | attaching_class classes (&name) != wanted =
-      return Header.Stuck $ format "`{name}` would attach to a different impl without the header"
-
-    | not owned and not takes_self member =
-      return Header.Stuck $ format "`{name}` takes no `self`, and `{block.target.head.text}` cannot be written as its owner"
-
-    | member is ClassMember.AssocConst { value = None, .. } or ClassMember.AssocType { value = None, .. } =
-      return Header.Stuck $ format "`{name}` has no value"
-    | _                                                                                                   = ()
-  Header.Goes
+        | member is ClassMember.AssocConst { value = None, .. } or ClassMember.AssocType { value = None, .. } =
+          break 'done Header.Stuck $ format "`{name}` has no value"
+        | _                                                                                                   = ()
+      Header.Goes
 ```
 
 `spread` turns a block's members into items. `unheaded` rewrites a method so its
@@ -160,19 +151,19 @@ is_self _ = false
 
 receiver_type : &TypeApp -> String
 receiver_type target =
-  | target.args.is_empty! =
-    return target.head.text.clone!
-  args : Vec (&str) = (target.args.iter!.map (a -> a.text.as_str!)).collect!
-  format "{target.head.text}<{(.join ", " args)}>"
+  | target.args.is_empty! = target.head.text.clone!
+  | _                     =
+    args : Vec (&str) = (target.args.iter!.map (a -> a.text.as_str!)).collect!
+    format "{target.head.text}<{(.join ", " args)}>"
 
 spread : InstanceDecl -> Vec Item
 spread block =
   head  = block.target.head.clone!
   shown = receiver_type $ &block.target
   out   = Vec.new!
-  mut it = block.members.into_iter ()
+  it = block.members.into_iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     out.extend (item_of member (&head) $ shown)
   out
 
@@ -202,16 +193,17 @@ item_of member head shown =
 unheaded : FnDecl -> &Ident -> &str -> FnDecl
 unheaded f head shown =
   mut decl = f
-  Some at = self_at $ decl else return owned_by decl head
-  mut it = decl.clauses.iter_mut!
-  loop
-    Some clause = it.next () else break
-    | clause.patterns.get_mut at is Some slot and bound_self slot is Some binder =
-      *slot = Pattern.Receiver
-        ty: TypeExpr text: shown.to_string! span: binder.span
-        span: binder.span
-        binder: binder
-  decl
+  | (self_at $ decl) is Some at =
+    it = decl.clauses.iter_mut!
+    loop
+      Some clause = it.next! else break
+      | clause.patterns.get_mut at is Some slot and bound_self slot is Some binder =
+        *slot = Pattern.Receiver
+          ty: TypeExpr text: shown.to_string! span: binder.span
+          span: binder.span
+          binder: binder
+    decl
+  | _                           = owned_by decl head
 
 owned_by : FnDecl -> &Ident -> FnDecl
 owned_by f head =

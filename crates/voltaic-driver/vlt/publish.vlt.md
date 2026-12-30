@@ -36,33 +36,33 @@ published_source program source = published_source_with program source $ &[]
 pub published_source_with : &Program -> &str -> &[String] -> String
 published_source_with program source extra =
   mut kinded = crate.lowering.kinded_classes program
-  mut each = extra.iter!
+  each = extra.iter!
   loop
-    Some named = each.next () else break
+    Some named = each.next! else break
     | not kinded.contains named = kinded.push named.clone!
-  | kinded.is_empty! =
-    return String.new!
-  out = String.new!
-  mut it = program.items.iter!
-  loop
-    Some item = it.next () else break
-    | published item $ kinded.as_slice! =
-      mut it1 = (voltaic_ast.leading item).into_iter ()
-      loop
-        Some t = it1.next () else break
-        | t.kind == TriviaKind.Attribute and t.span.1 <= item.span!.0 =
-          out.push_str (slice source t.span)
-          out.push '\n'
-      out.push_str (slice source $ item.span!)
-      out.push_str "\n\n"
-  out
+  | kinded.is_empty! = String.new!
+  | _                =
+    out = String.new!
+    it = program.items.iter!
+    loop
+      Some item = it.next! else break
+      | published item $ kinded.as_slice! =
+        it1 = (voltaic_ast.leading item).into_iter!
+        loop
+          Some t = it1.next! else break
+          | t.kind == TriviaKind.Attribute and t.span.1 <= item.span!.0 =
+            out.push_str (slice source t.span)
+            out.push '\n'
+        out.push_str (slice source $ item.span!)
+        out.push_str "\n\n"
+    out
 
 kinded_of : &[Item] -> Vec String
 kinded_of items =
   found = Vec.new!
-  mut it = items.iter!
+  it = items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Class declared and voltaic_lattice.is_higher_kinded declared = found.push declared.name.text.clone!
   found
 ```
@@ -78,33 +78,35 @@ imports, as it is when it is generated.
 ```voltaic
 pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
-  Ok raw = std.fs.read_to_string input else return rendered
-  source = voltaic_text input raw
-  Ok program = crate.edition.parse_at input (&source) else return rendered
-  extra = kinded_of (import_templates (&program) input).items.as_slice!
-  text  = published_source_with (&program) (&source) $ extra.as_slice!
-  out   = rendered
-  mut it = text.trim_end!.lines!
-  loop
-    Some line = it.next () else break
-    out.push '|'
-    | not line.is_empty! =
-      out.push ' '
-      out.push_str line
-    out.push '\n'
-  kinded    = crate.lowering.kinded_classes $ &program
-  templates = templates_of (&program) $ kinded.as_slice!
-  mut it1 = (escapes (&program) kinded.as_slice! $ templates.as_slice!).into_iter ()
-  loop
-    Some pair = it1.next () else break
-    out.push_str (&format "|! {pair.0} names {pair.1}\n")
-  markers = crate.typestate.marker_lines (&program)
-  out.push_str (&markers)
-  opened = crate.open_record.opening_lines (&program)
-  out.push_str (&opened)
-  units = crate.units.unit_lines (&program) input
-  out.push_str (&units)
-  out
+  | std.fs.read_to_string input is Ok raw =
+    source = voltaic_text input raw
+    | crate.edition.parse_at input (&source) is Ok program =
+      extra = kinded_of (import_templates (&program) input).items.as_slice!
+      text  = published_source_with (&program) (&source) $ extra.as_slice!
+      out   = rendered
+      it = text.trim_end!.lines!
+      loop
+        Some line = it.next! else break
+        out.push '|'
+        | not line.is_empty! =
+          out.push ' '
+          out.push_str line
+        out.push '\n'
+      kinded    = crate.lowering.kinded_classes $ &program
+      templates = templates_of (&program) $ kinded.as_slice!
+      it1 = (escapes (&program) kinded.as_slice! $ templates.as_slice!).into_iter!
+      loop
+        Some pair = it1.next! else break
+        out.push_str (&format "|! {pair.0} names {pair.1}\n")
+      markers = crate.typestate.marker_lines (&program)
+      out.push_str (&markers)
+      opened = crate.open_record.opening_lines (&program)
+      out.push_str (&opened)
+      units = crate.units.unit_lines (&program) input
+      out.push_str (&units)
+      out
+    | _                                                    = rendered
+  | _                                     = rendered
 ```
 
 `read_published` is the reverse: it reads the source and those names out of a sidecar.
@@ -114,9 +116,9 @@ read_published : &str -> (String, Vec (String, String))
 read_published text =
   source  = String.new!
   escaped = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.strip_prefix "|! " is Some record =
       mut words = record.split_whitespace!
       template  = words.next!.unwrap_or ""
@@ -164,68 +166,68 @@ import_templates program from =
   own_instances = crate.lowering.declared_instances program
   mut kinded = own_kinded.clone!
   homes : Vec (Span, String, Home) = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl =
       reached =
         | decl.path.starts_with "crate::" = root.as_ref!.and_then (at -> sibling_home at $ &decl.path)
         | _                               = upstream_home from $ &decl.path
       | reached is Some found_home =
-        mut each = (crate.lowering.kinded_classes $ &found_home.program).into_iter ()
+        each = (crate.lowering.kinded_classes $ &found_home.program).into_iter!
         loop
-          Some named = each.next () else break
+          Some named = each.next! else break
           | not kinded.contains (&named) = kinded.push named
         homes.push (decl.span, decl.path.clone!, found_home)
-  | kinded.is_empty! =
-    return found
-  mut it = homes.into_iter ()
-  loop
-    Some reached = it.next () else break
-    span = reached.0
-    path = reached.1
-    found_home = reached.2
-    source = found_home.source
-    home = found_home.program
-    templates = templates_of (&home) $ kinded.as_slice!
-    wanted : Vec String = (found_home.names.iter!.filter (n -> templates.contains n or kinded.contains n)).cloned!.collect!
-    | wanted.is_empty!                                                        = ()
-    | found_home.escaped.iter!.find (e -> wanted.contains (&e.0)) is Some bad =
-      found.refused.push (Unresolved
-        name: bad.0.clone!
-        shown: format "`{bad.0}` is a template in `{(home_path $ &path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none"
-        span: span
-        code: Code.TemplateEscape
-        related: Vec.new!)
-      ()
-    | _                                                                       =
-      mut text = String.new!
-      mut it1 = home.items.iter!
-      loop
-        Some one = it1.next () else break
-        | not published one kinded.as_slice! = ()
-        | _                                  =
-          | one is Item.Class c and own_kinded.contains (&c.name.text) = ()
-          | _                                                          =
-            | one is Item.Instance i and i.r#class.as_ref!.is_some_and (named -> own_instances.iter!.any (d -> d.0 == named.head.text and d.1 == i.target.head.text)) = ()
-            | _                                                                                                                                                       =
-              mut it2 = (voltaic_ast.leading one).into_iter ()
-              loop
-                Some t = it2.next () else break
-                | t.kind == TriviaKind.Attribute and t.span.1 <= one.span!.0 =
-                  text.push_str (slice (&source) t.span)
-                  text.push '\n'
-              whole = one.span!
-              text.push_str (slice (&source) whole)
-              text.push_str "\n\n"
-      blank  = "\n".repeat offset
-      padded = format "{blank}{text}"
-      | (voltaic_parser.parse_source $ &padded) is Ok parsed =
-        offset = padded.len! + 1
-        found.text.push_str (&text)
-        found.erased.extend (wanted.iter!.cloned!)
-        found.items.extend parsed.items
-  found
+  | kinded.is_empty! = found
+  | _                =
+    it3 = homes.into_iter!
+    loop
+      Some reached = it3.next! else break
+      span = reached.0
+      path = reached.1
+      found_home = reached.2
+      source = found_home.source
+      home = found_home.program
+      templates = templates_of (&home) $ kinded.as_slice!
+      wanted : Vec String = (found_home.names.iter!.filter (n -> templates.contains n or kinded.contains n)).cloned!.collect!
+      | wanted.is_empty!                                                        = ()
+      | found_home.escaped.iter!.find (e -> wanted.contains (&e.0)) is Some bad =
+        found.refused.push (Unresolved
+          name: bad.0.clone!
+          shown: format "`{bad.0}` is a template in `{(home_path $ &path)}`, and it names `{bad.1}`, which is defined beside it and not published with it, so its copy here could call a different `{bad.1}` or none"
+          span: span
+          code: Code.TemplateEscape
+          related: Vec.new!)
+        ()
+      | _                                                                       =
+        mut text = String.new!
+        it1 = home.items.iter!
+        loop
+          Some one = it1.next! else break
+          | not published one kinded.as_slice! = ()
+          | _                                  =
+            | one is Item.Class c and own_kinded.contains (&c.name.text) = ()
+            | _                                                          =
+              | one is Item.Instance i and i.r#class.as_ref!.is_some_and (named -> own_instances.iter!.any (d -> d.0 == named.head.text and d.1 == i.target.head.text)) = ()
+              | _                                                                                                                                                       =
+                it2 = (voltaic_ast.leading one).into_iter!
+                loop
+                  Some t = it2.next! else break
+                  | t.kind == TriviaKind.Attribute and t.span.1 <= one.span!.0 =
+                    text.push_str (slice (&source) t.span)
+                    text.push '\n'
+                whole = one.span!
+                text.push_str (slice (&source) whole)
+                text.push_str "\n\n"
+        blank  = "\n".repeat offset
+        padded = format "{blank}{text}"
+        | (voltaic_parser.parse_source $ &padded) is Ok parsed =
+          offset = padded.len! + 1
+          found.text.push_str (&text)
+          found.erased.extend (wanted.iter!.cloned!)
+          found.items.extend parsed.items
+    found
 ```
 
 `inject` adds the imported items to the program and removes the erased names from each
@@ -235,34 +237,33 @@ import, dropping an import that is left empty.
 pub inject : &mut Program -> &Path -> Vec Unresolved
 inject program from =
   imported = import_templates program from
-  | imported.items.is_empty! =
-    return imported.refused
-  items = std.mem.take $ &mut program.items
-  mut it = items.into_iter ()
-  loop
-    Some item = it.next () else break
-    | item is Item.Import decl =
-      | pruned decl imported.erased.as_slice! is Some kept = program.items.push (Item.Import kept)
-    | item is other            = program.items.push other
-  program.items.extend imported.items
-  imported.refused
+  | imported.items.is_empty! = imported.refused
+  | _                        =
+    items = std.mem.take $ &mut program.items
+    it = items.into_iter!
+    loop
+      Some item = it.next! else break
+      | item is Item.Import decl =
+        | pruned decl imported.erased.as_slice! is Some kept = program.items.push (Item.Import kept)
+      | item is other            = program.items.push other
+    program.items.extend imported.items
+    imported.refused
 
 pruned : ImportDecl -> &[String] -> Option ImportDecl
 pruned decl erased =
   path = decl.path.clone!
-  Some split = path.rsplit_once "::" else return Some decl
-  names             = names_in split.1
-  kept : Vec String = (names.iter!.filter (n -> not erased.contains n)).cloned!.collect!
-  | kept.len! == names.len! =
-    return Some decl
-
-  | kept.is_empty! =
-    return None
-  changed = decl
-  changed.path =
-    | kept.len! == 1 = format "{split.0}::{kept[0]}"
-    | _              = format "{split.0}::{{{(.join ", " kept)}}}"
-  Some changed
+  | path.rsplit_once "::" is Some split =
+    names             = names_in split.1
+    kept : Vec String = (names.iter!.filter (n -> not erased.contains n)).cloned!.collect!
+    | kept.len! == names.len! = Some decl
+    | kept.is_empty!          = None
+    | _                       =
+      changed = decl
+      changed.path =
+        | kept.len! == 1 = format "{split.0}::{kept[0]}"
+        | _              = format "{split.0}::{{{(.join ", " kept)}}}"
+      Some changed
+  | _                                   = Some decl
 ```
 
 Where a path's home is: `sibling_home` inside the crate, `upstream_home` in another
@@ -284,13 +285,15 @@ data Home
 sibling_home : &Path -> &str -> Option Home
 sibling_home root path =
   target = sibling root path
-  Ok raw = std.fs.read_to_string $ &target.0 else return None
-  source = voltaic_text (&target.0) raw
-  Ok program = voltaic_parser.parse_source $ &source else return None
-  kinded    = crate.lowering.kinded_classes $ &program
-  templates = templates_of (&program) $ kinded.as_slice!
-  escaped   = escapes (&program) kinded.as_slice! $ templates.as_slice!
-  Some (Home source: source program: program names: target.1 escaped: escaped)
+  | (std.fs.read_to_string $ &target.0) is Ok raw =
+    source = voltaic_text (&target.0) raw
+    | (voltaic_parser.parse_source $ &source) is Ok program =
+      kinded    = crate.lowering.kinded_classes $ &program
+      templates = templates_of (&program) $ kinded.as_slice!
+      escaped   = escapes (&program) kinded.as_slice! $ templates.as_slice!
+      Some (Home source: source program: program names: target.1 escaped: escaped)
+    | _                                                     = None
+  | _                                             = None
 
 upstream_home : &Path -> &str -> Option Home
 upstream_home from path =
@@ -298,40 +301,42 @@ upstream_home from path =
   split = path.split_once "::"
   inner = (split.1.rsplit_once "::")?
   file  = crate.packages.crate_vlt_dir from (&named)
-  mut it = inner.0.split "::"
+  it = inner.0.split "::"
   loop
-    Some segment = it.next () else break
+    Some segment = it.next! else break
     file = file.join segment
   literate = file.with_extension "vlt.md.sig"
   file.set_extension "vlt.sig"
   | not file.is_file! =
     file = literate
-  Ok text = std.fs.read_to_string $ &file else return None
-  read = read_published $ &text
-  | read.0.trim!.is_empty! =
-    return None
-  Ok program = voltaic_parser.parse_source $ &read.0 else return None
-  Some (Home source: read.0 program: program names: (names_in inner.1) escaped: read.1)
+
+  | (std.fs.read_to_string $ &file) is Ok text =
+    read = read_published $ &text
+    | read.0.trim!.is_empty! = None
+    | _                      =
+      | (voltaic_parser.parse_source $ &read.0) is Ok program = Some (Home source: read.0 program: program names: (names_in inner.1) escaped: read.1)
+      | _                                                     = None
+  | _                                          = None
 
 sibling : &Path -> &str -> Option (PathBuf, Vec String)
-sibling root path =
+sibling root path = 'done
   rest  = path.strip_prefix "crate::"
   split = (rest.rsplit_once "::")?
   file  = root.to_path_buf!
-  mut it = split.0.split "::"
+  it = split.0.split "::"
   loop
-    Some segment = it.next () else break
+    Some segment = it.next! else break
     file = file.join segment
   literate = file.with_extension "vlt.md"
   file.set_extension "vlt"
   | not file.is_file! =
     file = literate
   | not file.is_file! =
-    return None
+    break 'done None
   Some (file, names_in split.1)
 
 crate_root : &Path -> Option PathBuf
-crate_root from =
+crate_root from = 'done
   canonical = from.canonicalize!.ok!
   here      = canonical.parent!? .to_path_buf!
   start     = here.clone!
@@ -341,8 +346,8 @@ crate_root from =
       break
 
     | ["lib.vlt", "main.vlt", "lib.vlt.md", "main.vlt.md"].iter!.any (name -> (here.join name).is_file!) =
-      return Some here
-    Some up = here.parent! else return Some start
+      break 'done Some here
+    Some up = here.parent! else break 'done Some start
     here = up.to_path_buf!
     climbed += 1
   Some start
@@ -355,43 +360,43 @@ template mentions that are declared outside it.
 end_of : &Program -> usize
 end_of program =
   end = 0
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     end = end.max (item.span!.1)
-  mut it = program.trailing.iter!
+  it = program.trailing.iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     end = end.max t.span.1
   end + 1
 
 templates_of : &Program -> &[String] -> Vec String
 templates_of program kinded =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and published item kinded = found.push f.name.text.clone!
   found
 
 escapes : &Program -> &[String] -> &[String] -> Vec (String, String)
 escapes program kinded templates =
   local : Vec String = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | not published item kinded and top_name item is Some name = local.push name
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | not templates.contains (&f.name.text) = ()
       | _                                     =
         text = format "{f | ?}"
-        mut it1 = local.iter!
+        it1 = local.iter!
         loop
-          Some name = it1.next () else break
+          Some name = it1.next! else break
           | text.contains (&format "text: {name | ?}") = found.push (f.name.text.clone!, name.clone!)
   found
 

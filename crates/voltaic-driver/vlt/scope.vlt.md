@@ -19,15 +19,15 @@ bound_in item =
 
   | item is Item.Fn f           = bound_fn f $ &names
   | item is Item.Instance block =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = bound_fn f $ &names
     ()
   | item is Item.Class block    =
-    mut it = block.members.iter_mut!
+    it = block.members.iter_mut!
     loop
-      Some member = it.next () else break
+      Some member = it.next! else break
       | member is ClassMember.Method f = bound_fn f $ &names
     ()
   | _                           = crate.visit.rewrite_item item (Pass.Binders $ &names)
@@ -52,44 +52,44 @@ bound_fn f names =
 
 clause_scopes : &FnDecl -> &RefCell (Vec (String, Span)) -> ()
 clause_scopes f names =
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     mut end = clause.span.1
-    mut it1 = clause.wheres.iter!
+    it1 = clause.wheres.iter!
     loop
-      Some stmt = it1.next () else break
+      Some stmt = it1.next! else break
       end = stmt.span.1.max end
     | &clause.body is ClauseBody.Plain block  =
       end = (extent block).1.max end
     | &clause.body is ClauseBody.Guarded rows =
       mut it1 = rows.iter!
       loop
-        Some row = it1.next () else break
+        Some row = it1.next! else break
         end = ((extent $ &row.body).1.max row.span.1).max end
       ()
     whole = (clause.span.0, end)
-    mut it1 = clause.patterns.iter!
+    it1 = clause.patterns.iter!
     loop
-      Some p = it1.next () else break
+      Some p = it1.next! else break
       scoped p.binders! whole names
-    mut it1 = clause.wheres.iter!
+    it1 = clause.wheres.iter!
     loop
-      Some stmt = it1.next () else break
+      Some stmt = it1.next! else break
       scoped (introduced $ &stmt.expr) whole names
     | &clause.body is ClauseBody.Plain block  = block_scopes block names
     | &clause.body is ClauseBody.Guarded rows =
       mut it1 = rows.iter!
       loop
-        Some row = it1.next () else break
+        Some row = it1.next! else break
         row_scopes row names
       ()
 
 scoped : Vec String -> Span -> &RefCell (Vec (String, Span)) -> ()
 scoped found within names =
-  mut it = found.into_iter ()
+  it = found.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     names.borrow_mut!.push (name, within)
 
 introduced : &Expr -> Vec String
@@ -101,9 +101,9 @@ introduced _ = Vec.new!
 block_scopes : &Block -> &RefCell (Vec (String, Span)) -> ()
 block_scopes body names =
   end = (extent body).1
-  mut it = body.stmts.iter!
+  it = body.stmts.iter!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     scoped (introduced $ &stmt.expr) (stmt.span.1, end) names
 
 extent : &Block -> Span
@@ -118,9 +118,9 @@ row_scopes row names =
 
 condition_scopes : &Condition -> Span -> &RefCell (Vec (String, Span)) -> ()
 condition_scopes condition body names =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Pattern { pattern, source } = scoped pattern.binders! (source.span!.1, body.1) names
 
 owned_blocks : &Expr -> Vec (&Block)
@@ -136,20 +136,20 @@ arms and nested blocks.
 ```voltaic
 pub(crate) bound_site : &Expr -> &RefCell (Vec (String, Span)) -> ()
 bound_site e names =
-  mut it = (owned_blocks e).into_iter ()
+  it = (owned_blocks e).into_iter!
   loop
-    Some body = it.next () else break
+    Some body = it.next! else break
     block_scopes body names
   | e is Expr.Lambda { params, body, .. }            =
     mut it = params.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       names.borrow_mut!.push (p.name.text.clone!, body.span!)
     ()
   | e is Expr.Case { arms, .. }                      =
     mut it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       covered = (arm.span.0, arm.body.span!.1.max arm.span.1)
       scoped arm.pattern.binders! covered names
       | &arm.r#guard is Some condition = condition_scopes condition covered names
@@ -159,13 +159,13 @@ bound_site e names =
   | e is Expr.Comprehension { qualifiers, span, .. } =
     mut it = qualifiers.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, .. } = scoped pattern.binders! (*span) names
     ()
   | e is Expr.Ladder { rows, .. }                    =
     mut it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       row_scopes row names
     ()
   | e is Expr.Item { item, .. }                      =
@@ -198,9 +198,9 @@ shadows_among : &mut [Item] -> Vec Unresolved
 shadows_among items =
   found = Vec.new!
   owner : Option (String, Vec Ident) = None
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d                           =
       owner = Some (d.name.text.clone!, record_fields d)
     | item is Item.Fn f and f.member and receives f =
@@ -231,9 +231,9 @@ label points at the field's declaration.
 member_shadows : &mut FnDecl -> &str -> &[Ident] -> Vec Unresolved
 member_shadows f owner fields =
   found = Vec.new!
-  mut it = (member_names f).into_iter ()
+  it = (member_names f).into_iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     | site.2 == READ or site.2 == SHORTHAND                           = ()
     | site.0 == "it"                                                  = found.push (receiver_shadow $ &site)
     | fields.iter!.find (field -> field.text == site.0) is Some field = found.push (field_shadow owner field $ &site)
@@ -272,9 +272,9 @@ SHORTHAND : &str = "field shorthand"
 pub field_reads : &mut Program -> Vec Span
 field_reads program =
   found = Vec.new!
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | not f.member = ()
       | _            = found.extend (((member_names f).into_iter!.filter (site -> site.2 == READ)).map (site -> site.1))
@@ -300,17 +300,17 @@ binders inside a body.
 ```voltaic
 clause_sites : &FnDecl -> &RefCell (Vec (String, Span, &'static str)) -> ()
 clause_sites f sites =
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
-    mut it1 = clause.patterns.iter!
+    Some clause = it.next! else break
+    it1 = clause.patterns.iter!
     loop
-      Some p = it1.next () else break
+      Some p = it1.next! else break
       pattern_sites p "parameter" sites
     | &clause.body is ClauseBody.Guarded rows =
       mut it1 = rows.iter!
       loop
-        Some row = it1.next () else break
+        Some row = it1.next! else break
         | &row.condition is Some condition = condition_sites condition sites
       ()
 
@@ -318,14 +318,14 @@ pattern_sites : &Pattern -> &'static str -> &RefCell (Vec (String, Span, &'stati
 pattern_sites p kind sites =
   | own_binder p is Some name          = sites.borrow_mut!.push (name.text.clone!, name.span, kind)
   | p is Pattern.Record { fields, .. } =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | field.pattern.is_none! = sites.borrow_mut!.push (field.name.text.clone!, field.name.span, "punned field")
     ()
-  mut it = (sub_patterns p).into_iter ()
+  it = (sub_patterns p).into_iter!
   loop
-    Some inner = it.next () else break
+    Some inner = it.next! else break
     pattern_sites inner kind sites
 
 own_binder : &Pattern -> Option (&Ident)
@@ -345,9 +345,9 @@ sub_patterns _ = Vec.new!
 
 condition_sites : &Condition -> &RefCell (Vec (String, Span, &'static str)) -> ()
 condition_sites condition sites =
-  mut it = condition.operands.iter!
+  it = condition.operands.iter!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Pattern { pattern, .. } = pattern_sites pattern "pattern binder" sites
 
 pub(crate) binder_site : &Expr -> &RefCell (Vec (String, Span, &'static str)) -> ()
@@ -359,15 +359,15 @@ binder_site e sites =
   | e is Expr.If { condition, .. }                                        = condition_sites condition sites
   | e is Expr.Field { recv, name, .. } and is_bare_read recv.as_ref! name = sites.borrow_mut!.push (name.text.clone!, name.span, READ)
   | e is Expr.Lambda { params, .. }                                       =
-    mut it = params.iter!
+    it = params.iter!
     loop
-      Some p = it.next () else break
+      Some p = it.next! else break
       sites.borrow_mut!.push (p.name.text.clone!, p.name.span, "lambda parameter")
     ()
   | e is Expr.Case { arms, .. }                                           =
-    mut it = arms.iter!
+    it = arms.iter!
     loop
-      Some arm = it.next () else break
+      Some arm = it.next! else break
       pattern_sites (&arm.pattern) "pattern binder" sites
       | &arm.r#guard is Some condition = condition_sites condition sites
     ()
@@ -376,22 +376,22 @@ binder_site e sites =
     | cursor is Some held = sites.borrow_mut!.push (held.text.clone!, held.span, "loop cursor")
     ()
   | e is Expr.Comprehension { qualifiers, .. }                            =
-    mut it = qualifiers.iter!
+    it = qualifiers.iter!
     loop
-      Some q = it.next () else break
+      Some q = it.next! else break
       | q is Qualifier.Draw { pattern, .. } = pattern_sites pattern "draw" sites
     ()
   | e is Expr.Ladder { rows, .. }                                         =
-    mut it = rows.iter!
+    it = rows.iter!
     loop
-      Some row = it.next () else break
+      Some row = it.next! else break
       | &row.condition is Some condition = condition_sites condition sites
     ()
   | e is Expr.Item { item, .. } and item.as_ref! is Item.Fn f             = clause_sites f sites
   | e is Expr.Record { fields, .. }                                       =
-    mut it = fields.iter!
+    it = fields.iter!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       | field.value.is_none! = sites.borrow_mut!.push (field.name.text.clone!, field.name.span, SHORTHAND)
     ()
   | _                                                                     = ()
@@ -467,9 +467,8 @@ scopes_of program reading =
 
 pub reassign : &mut Program -> Vec Unresolved
 reassign program =
-  | SHADOWING.get! =
-    return Vec.new!
-  (scopes_of program Reading.Flip).mixed
+  | SHADOWING.get! = Vec.new!
+  | _              = (scopes_of program Reading.Flip).mixed
 ```
 
 The migrator gates a rewrite that removes 3.x shadows, `shadow_rename`, against the Rust the
@@ -485,12 +484,12 @@ each other's.
 pub data ShadowReading
   previous bool
 
+  Drop
+    drop : &mut Self -> ()
+    drop = SHADOWING.set it.previous
+
 pub ShadowReading.enter : Self
 ShadowReading.enter = ShadowReading previous: (SHADOWING.replace true)
-
-instance Drop ShadowReading
-  drop : &mut Self -> ()
-  drop it = SHADOWING.set it.previous
 
 rust """
   thread_local! {{
@@ -510,9 +509,9 @@ typo_bindings program =
   copy  = program.clone!
   walk  = scopes_of (&mut copy) Reading.Typos
   found = Vec.new!
-  mut it = walk.found.into_iter ()
+  it = walk.found.into_iter!
   loop
-    Some shadow = it.next () else break
+    Some shadow = it.next! else break
     | not shadow.uses.is_empty! or not shadow.shorthand.is_empty! = ()
     | shadow.near is Some near                                    = found.push (shadow.binder, shadow.name, near.0, near.1)
   found
@@ -527,9 +526,9 @@ rows each in that same frame, with the row's own pattern binders added and taken
 scope_items : &mut [Item] -> &mut Scopes -> ()
 scope_items items walk =
   owner : Vec String = Vec.new!
-  mut it = items.iter_mut!
+  it = items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Data d     =
       owner = ((record_fields d).into_iter!.map (field -> field.text)).collect!
     | item is Item.Fn f       =
@@ -538,15 +537,15 @@ scope_items items walk =
         | _                       = Vec.new!
       scope_fn f fields walk
     | item is Item.Instance i =
-      mut it1 = i.members.iter_mut!
+      it1 = i.members.iter_mut!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = scope_fn f Vec.new! walk
       ()
     | item is Item.Class c    =
-      mut it1 = c.members.iter_mut!
+      it1 = c.members.iter_mut!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = scope_fn f Vec.new! walk
       ()
     | item is Item.Test t     =
@@ -567,21 +566,21 @@ scope_items items walk =
 scope_fn : &mut FnDecl -> Vec String -> &mut Scopes -> ()
 scope_fn f fields walk =
   saved_fields = std.mem.replace (&mut walk.fields) fields
-  mut it = f.clauses.iter_mut!
+  it = f.clauses.iter_mut!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     saved = std.mem.take $ &mut walk.frames
     walk.frames.push Vec.new!
-    mut it1 = clause.patterns.iter!
+    it1 = clause.patterns.iter!
     loop
-      Some p = it1.next () else break
+      Some p = it1.next! else break
       bind_pattern p walk
     scope_stmts (&mut clause.wheres) walk
     | &mut clause.body is ClauseBody.Plain block  = scope_stmts (&mut block.stmts) walk
     | &mut clause.body is ClauseBody.Guarded rows =
       mut it1 = rows.iter_mut!
       loop
-        Some row = it1.next () else break
+        Some row = it1.next! else break
         kept = walk.frames.last!.map_or 0 (frame -> frame.len!)
         | &mut row.condition is Some condition = scope_condition condition walk
         scope_stmts (&mut row.body.stmts) walk
@@ -616,20 +615,20 @@ bind_pattern : &Pattern -> &mut Scopes -> ()
 bind_pattern p walk =
   sites = RefCell.new $ Vec.new!
   pattern_sites p "binder" $ &sites
-  mut it = sites.into_inner!.into_iter ()
+  it = sites.into_inner!.into_iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     bind walk (&site.0) None site.1
 
 lookup : &Scopes -> &str -> Option (usize, Option usize, Span)
-lookup walk name =
+lookup walk name = 'done
   depth = walk.frames.len!
   loop
     | depth == 0 =
-      return None
+      break 'done None
     depth -= 1
     | walk.frames[depth].iter!.rev!.find (entry -> entry.0 == name) is Some held =
-      return Some (depth, held.1, held.2)
+      break 'done Some (depth, held.1, held.2)
 
 is_outer : &Scopes -> &str -> usize -> bool
 is_outer walk name top = (lookup walk name).is_some_and (held -> held.0 < top)
@@ -642,9 +641,9 @@ binding is.
 ```voltaic
 scope_stmts : &mut [Stmt] -> &mut Scopes -> ()
 scope_stmts stmts walk =
-  mut it = stmts.iter_mut!
+  it = stmts.iter_mut!
   loop
-    Some stmt = it.next () else break
+    Some stmt = it.next! else break
     | &mut stmt.expr is Expr.Binding b =
       scope_expr (&mut b.value) walk
       | &mut b.r#otherwise is Some block = scope_block block walk
@@ -678,54 +677,55 @@ scope_binding b walk =
   written = names.is_some! and b.ty.is_none! and b.r#otherwise.is_none!
   | not written =
     bind_pattern (&b.pattern) walk
-    return None
-  targets = names.unwrap_or_default!
-  | walk.reading == Reading.Shadows =
-    mut it = targets.into_iter ()
-    loop
-      Some target = it.next () else break
-      found = ~(lookup walk $ &target.text)
-      outer = found.is_some_and (held -> held.0 < top)
-      again = found.is_some_and (held -> held.0 == top and held.1.is_some!)
-      | not outer and not again =
-        bind walk (&target.text) None target.span
-        ()
-      | _                       =
+    None
+  | _           =
+    targets = names.unwrap_or_default!
+    | walk.reading == Reading.Shadows =
+      it = targets.into_iter!
+      loop
+        Some target = it.next! else break
+        found = ~(lookup walk $ &target.text)
+        outer = found.is_some_and (held -> held.0 < top)
+        again = found.is_some_and (held -> held.0 == top and held.1.is_some!)
+        | not outer and not again =
+          bind walk (&target.text) None target.span
+          ()
+        | _                       =
+          id = walk.found.len!
+          walk.found.push (Shadow
+            name: target.text.clone!
+            binder: target.span
+            uses: Vec.new!
+            shorthand: Vec.new!
+            nested: outer and found.is_some_and (held -> held.1.is_some!)
+            near: None)
+          bind walk (&target.text) (Some id) target.span
+      None
+    | b.is_mut                        =
+      bind_pattern (&b.pattern) walk
+      None
+    | _                               =
+      outer = (targets.iter!.filter (target -> is_outer walk (&target.text) top)).count!
+      | outer > 0 and outer == targets.len!                                                                                = Some $ assignment b
+      | outer > 0                                                                                                          =
+        walk.mixed.push (mixed_pattern b walk)
+        bind_pattern (&b.pattern) walk
+        None
+      | &b.pattern is Pattern.Binding name and walk.fields.contains (&name.text) and lookup walk (&name.text) is None      = Some $ field_assignment b name
+      | walk.reading == Reading.Typos and top > 0 and &b.pattern is Pattern.Binding name and not name.text.starts_with '_' =
         id = walk.found.len!
         walk.found.push (Shadow
-          name: target.text.clone!
-          binder: target.span
+          name: name.text.clone!
+          binder: name.span
           uses: Vec.new!
           shorthand: Vec.new!
-          nested: outer and found.is_some_and (held -> held.1.is_some!)
-          near: None)
-        bind walk (&target.text) (Some id) target.span
-    return None
-  | b.is_mut                        =
-    bind_pattern (&b.pattern) walk
-    return None
-  outer = (targets.iter!.filter (target -> is_outer walk (&target.text) top)).count!
-  | outer > 0 and outer == targets.len!                                                                                =
-    return Some $ assignment b
-  | outer > 0                                                                                                          =
-    walk.mixed.push (mixed_pattern b walk)
-    bind_pattern (&b.pattern) walk
-    return None
-  | &b.pattern is Pattern.Binding name and walk.fields.contains (&name.text) and lookup walk (&name.text) is None      =
-    return Some $ field_assignment b name
-  | walk.reading == Reading.Typos and top > 0 and &b.pattern is Pattern.Binding name and not name.text.starts_with '_' =
-    id = walk.found.len!
-    walk.found.push (Shadow
-      name: name.text.clone!
-      binder: name.span
-      uses: Vec.new!
-      shorthand: Vec.new!
-      nested: false
-      near: ~(neighbour walk (&name.text) top))
-    bind walk (&name.text) (Some id) name.span
-    return None
-  bind_pattern (&b.pattern) walk
-  None
+          nested: false
+          near: ~(neighbour walk (&name.text) top))
+        bind walk (&name.text) (Some id) name.span
+        None
+      | _                                                                                                                  =
+        bind_pattern (&b.pattern) walk
+        None
 ```
 
 `assignable` lists the names of a pattern that can assign: a bare name, or a tuple of bare
@@ -795,9 +795,9 @@ neighbour walk name top =
   loop
     | depth >= top =
       break
-    mut it = walk.frames[depth].iter!
+    it = walk.frames[depth].iter!
     loop
-      Some entry = it.next () else break
+      Some entry = it.next! else break
       apart = edits name $ &entry.0
       | apart == 0 or apart > 2                          = ()
       | best.as_ref!.is_none_or (held -> apart < held.0) =
@@ -847,39 +847,44 @@ has just made an assignment, so `n = x` builds to the Rust `n := x` did.
 ```voltaic
 field_read : &Scopes -> &Expr -> Option Expr
 field_read walk e =
-  | walk.reading == Reading.Shadows =
-    return None
-  Expr.Ident name = e else return None
-  | name.text == "self" or not walk.fields.contains (&name.text) or (lookup walk $ &name.text).is_some! =
-    return None
-  Some (Expr.Field
-    recv: Box.new $ Expr.Ident (Ident text: "self".to_string! span: name.span)
-    name: name.clone!
-    span: name.span)
+  | walk.reading == Reading.Shadows = None
+  | _                               =
+    | e is Expr.Ident name =
+      | name.text == "self" or not walk.fields.contains (&name.text) or (lookup walk $ &name.text).is_some! = None
+      | _                                                                                                   = Some (Expr.Field
+        recv: Box.new $ Expr.Ident (Ident text: "self".to_string! span: name.span)
+        name: name.clone!
+        span: name.span)
+    | _                    = None
 
 collapsed : &Expr -> Option Expr
-collapsed body =
+collapsed body = 'done
   Expr::Block {
     label = None,
     body = block,
     ..
-  } = body else return None
-  [only] = block.stmts.as_slice! else return None
-  | only.leading.is_empty! and only.expr is Expr.Assign { .. } = Some $ only.expr.clone!
-  | _                                                          = None
+  } = body else break 'done None
+  | block.stmts.as_slice! is [only] =
+    | only.leading.is_empty! and only.expr is Expr.Assign { .. } = Some $ only.expr.clone!
+    | _                                                          = None
+  | _                               = None
 
 scope_use : &mut Scopes -> &Ident -> bool -> ()
 scope_use walk name shorthand =
-  Some held = lookup walk $ &name.text else return ()
-  Some id = held.1 else return ()
-  | shorthand = walk.found[id].shorthand.push name.span
-  | _         = walk.found[id].uses.push name.span
+  | (lookup walk $ &name.text) is Some held =
+    | held.1 is Some id =
+      | shorthand = walk.found[id].shorthand.push name.span
+      | _         = walk.found[id].uses.push name.span
+      ()
+    | _                 = ()
+    ()
+  | _                                       = ()
 
 scope_condition : &mut Condition -> &mut Scopes -> ()
 scope_condition condition walk =
-  mut it = condition.operands.iter_mut!
+  it = condition.operands.iter_mut!
   loop
-    Some operand = it.next () else break
+    Some operand = it.next! else break
     | operand is ConditionOperand.Expr e                          = scope_expr e walk
     | operand is ConditionOperand.Pattern { pattern, source, .. } =
       scope_expr source walk
@@ -887,100 +892,101 @@ scope_condition condition walk =
 
 scope_exprs : &mut [Expr] -> &mut Scopes -> ()
 scope_exprs exprs walk =
-  mut it = exprs.iter_mut!
+  it = exprs.iter_mut!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     scope_expr e walk
 
 scope_expr : &mut Expr -> &mut Scopes -> ()
 scope_expr e walk =
   | field_read walk e is Some read =
     *e = read
-    return ()
-
-  | e is Expr.Ident name                                                                                                                                                                                         = scope_use walk name false
-  | e is Expr.Lambda { params, body, .. }                                                                                                                                                                        =
-    walk.frames.push Vec.new!
-    mut it = params.iter!
-    loop
-      Some p = it.next () else break
-      bind walk (&p.name.text) None p.name.span
-    scope_body body walk
-    _ = walk.frames.pop!
-  | e is Expr.Case { scrutinee, arms, .. }                                                                                                                                                                       =
-    scope_expr scrutinee walk
-    mut it = arms.iter_mut!
-    loop
-      Some arm = it.next () else break
+    ()
+  | _                              =
+    | e is Expr.Ident name                                                                                                                                                                                         = scope_use walk name false
+    | e is Expr.Lambda { params, body, .. }                                                                                                                                                                        =
       walk.frames.push Vec.new!
-      bind_pattern (&arm.pattern) walk
-      | &mut arm.r#guard is Some condition = scope_condition condition walk
-      scope_body (&mut arm.body) walk
-      | walk.reading != Reading.Shadows and collapsed (&arm.body) is Some only =
-        arm.body = only
+      it = params.iter!
+      loop
+        Some p = it.next! else break
+        bind walk (&p.name.text) None p.name.span
+      scope_body body walk
       _ = walk.frames.pop!
-    ()
-  | e is Expr.Ladder { rows, .. }                                                                                                                                                                                =
-    mut it = rows.iter_mut!
-    loop
-      Some row = it.next () else break
+    | e is Expr.Case { scrutinee, arms, .. }                                                                                                                                                                       =
+      scope_expr scrutinee walk
+      it = arms.iter_mut!
+      loop
+        Some arm = it.next! else break
+        walk.frames.push Vec.new!
+        bind_pattern (&arm.pattern) walk
+        | &mut arm.r#guard is Some condition = scope_condition condition walk
+        scope_body (&mut arm.body) walk
+        | walk.reading != Reading.Shadows and collapsed (&arm.body) is Some only =
+          arm.body = only
+        _ = walk.frames.pop!
+      ()
+    | e is Expr.Ladder { rows, .. }                                                                                                                                                                                =
+      it = rows.iter_mut!
+      loop
+        Some row = it.next! else break
+        walk.frames.push Vec.new!
+        | &mut row.condition is Some condition = scope_condition condition walk
+        scope_stmts (&mut row.body.stmts) walk
+        _ = walk.frames.pop!
+      ()
+    | e is Expr.If { condition, then_block, r#otherwise, .. }                                                                                                                                                      =
       walk.frames.push Vec.new!
-      | &mut row.condition is Some condition = scope_condition condition walk
-      scope_stmts (&mut row.body.stmts) walk
+      scope_condition condition walk
+      scope_stmts (&mut then_block.stmts) walk
       _ = walk.frames.pop!
+      | r#otherwise is Some block = scope_block block walk
+      ()
+    | e is Expr.For { binder, source, body, cursor, .. }                                                                                                                                                           =
+      scope_expr source walk
+      walk.frames.push Vec.new!
+      bind walk (&binder.text) None binder.span
+      scope_stmts (&mut body.stmts) walk
+      _ = walk.frames.pop!
+      | cursor is Some held = bind walk (&held.text) None held.span
+      ()
+    | e is Expr.Comprehension { element, qualifiers, .. }                                                                                                                                                          =
+      walk.frames.push Vec.new!
+      it = qualifiers.iter_mut!
+      loop
+        Some q = it.next! else break
+        | q is Qualifier.Draw { pattern, source } =
+          scope_expr source walk
+          bind_pattern pattern walk
+        | q is Qualifier.Guard g                  = scope_expr g walk
+      scope_expr element walk
+      _ = walk.frames.pop!
+    | e is Expr.Loop { body, .. } or Expr.Do { body, .. } or Expr.Block { body, .. } or Expr.AsyncBlock { body, .. } or Expr.UnsafeBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } = scope_block body walk
+    | e is Expr.Item { item, .. }                                                                                                                                                                                  =
+      saved = std.mem.take $ &mut walk.frames
+      | item.as_mut! is Item.Fn f = scope_fn f Vec.new! walk
+      walk.frames = saved
+    | e is Expr.Draw { name, value, .. }                                                                                                                                                                           =
+      scope_expr value walk
+      bind walk (&name.text) None name.span
+    | e is Expr.Await { pattern, value, .. }                                                                                                                                                                       =
+      scope_expr value walk
+      | pattern is Some p = bind_pattern p walk
+      ()
+    | e is Expr.Binding b                                                                                                                                                                                          =
+      scope_expr (&mut b.value) walk
+      | &mut b.r#otherwise is Some block = scope_block block walk
+      bind_pattern (&b.pattern) walk
+    | e is Expr.Record { head, fields, base, .. }                                                                                                                                                                  =
+      scope_expr head walk
+      it = fields.iter_mut!
+      loop
+        Some field = it.next! else break
+        | &mut field.value is Some value = scope_expr value walk
+        | field.value.is_none!           = scope_use walk (&field.name) true
+      | base is Some spread = scope_expr spread walk
+      ()
+    | _                                                                                                                                                                                                            = scope_children e walk
     ()
-  | e is Expr.If { condition, then_block, r#otherwise, .. }                                                                                                                                                      =
-    walk.frames.push Vec.new!
-    scope_condition condition walk
-    scope_stmts (&mut then_block.stmts) walk
-    _ = walk.frames.pop!
-    | r#otherwise is Some block = scope_block block walk
-    ()
-  | e is Expr.For { binder, source, body, cursor, .. }                                                                                                                                                           =
-    scope_expr source walk
-    walk.frames.push Vec.new!
-    bind walk (&binder.text) None binder.span
-    scope_stmts (&mut body.stmts) walk
-    _ = walk.frames.pop!
-    | cursor is Some held = bind walk (&held.text) None held.span
-    ()
-  | e is Expr.Comprehension { element, qualifiers, .. }                                                                                                                                                          =
-    walk.frames.push Vec.new!
-    mut it = qualifiers.iter_mut!
-    loop
-      Some q = it.next () else break
-      | q is Qualifier.Draw { pattern, source } =
-        scope_expr source walk
-        bind_pattern pattern walk
-      | q is Qualifier.Guard g                  = scope_expr g walk
-    scope_expr element walk
-    _ = walk.frames.pop!
-  | e is Expr.Loop { body, .. } or Expr.Do { body, .. } or Expr.Block { body, .. } or Expr.AsyncBlock { body, .. } or Expr.UnsafeBlock { body, .. } or Expr.TryBlock { body, .. } or Expr.BindBlock { body, .. } = scope_block body walk
-  | e is Expr.Item { item, .. }                                                                                                                                                                                  =
-    saved = std.mem.take $ &mut walk.frames
-    | item.as_mut! is Item.Fn f = scope_fn f Vec.new! walk
-    walk.frames = saved
-  | e is Expr.Draw { name, value, .. }                                                                                                                                                                           =
-    scope_expr value walk
-    bind walk (&name.text) None name.span
-  | e is Expr.Await { pattern, value, .. }                                                                                                                                                                       =
-    scope_expr value walk
-    | pattern is Some p = bind_pattern p walk
-    ()
-  | e is Expr.Binding b                                                                                                                                                                                          =
-    scope_expr (&mut b.value) walk
-    | &mut b.r#otherwise is Some block = scope_block block walk
-    bind_pattern (&b.pattern) walk
-  | e is Expr.Record { head, fields, base, .. }                                                                                                                                                                  =
-    scope_expr head walk
-    mut it = fields.iter_mut!
-    loop
-      Some field = it.next () else break
-      | &mut field.value is Some value = scope_expr value walk
-      | field.value.is_none!           = scope_use walk (&field.name) true
-    | base is Some spread = scope_expr spread walk
-    ()
-  | _                                                                                                                                                                                                            = scope_children e walk
 
 scope_children : &mut Expr -> &mut Scopes -> ()
 scope_children e walk =
@@ -1012,15 +1018,15 @@ scope_children e walk =
     scope_expr count walk
   | e is Expr.Tuple { items, .. } or Expr.List { items, .. } or Expr.MacroCall { args = items, .. }                                                                                                                                                                                                                             = scope_exprs items walk
   | e is Expr.StrInterp { parts, .. }                                                                                                                                                                                                                                                                                           =
-    mut it = parts.iter_mut!
+    it = parts.iter_mut!
     loop
-      Some part = it.next () else break
+      Some part = it.next! else break
       | part is StrInterpPart.Interp { expr, .. } = scope_expr expr walk
     ()
   | e is Expr.BinaryBuild { fields, tail, .. }                                                                                                                                                                                                                                                                                  =
-    mut it = fields.iter_mut!
+    it = fields.iter_mut!
     loop
-      Some field = it.next () else break
+      Some field = it.next! else break
       scope_expr (&mut field.value) walk
     | tail is Some rest = scope_expr rest walk
     ()
@@ -1045,12 +1051,14 @@ placement walk target =
   top = walk.frames.len!.saturating_sub 1
   | target is Expr.Tuple { items, span } =
     worst = (items.iter!.map (item -> (placement walk item).1)).find (kind -> *kind == "same depth" or *kind == "unbound")
-    return (*span, worst.unwrap_or "outer")
-  Expr.Ident name = target else return (target.span!, "place")
-  found = lookup walk $ &name.text
-  | name.text == "_"                         = (name.span, "discard")
-  | found.is_some_and (held -> held.0 < top) = (name.span, "outer")
-  | found.is_some!                           = (name.span, "same depth")
-  | walk.fields.contains (&name.text)        = (name.span, "field")
-  | _                                        = (name.span, "unbound")
+    (*span, worst.unwrap_or "outer")
+  | _                                    =
+    | target is Expr.Ident name =
+      found = lookup walk $ &name.text
+      | name.text == "_"                         = (name.span, "discard")
+      | found.is_some_and (held -> held.0 < top) = (name.span, "outer")
+      | found.is_some!                           = (name.span, "same depth")
+      | walk.fields.contains (&name.text)        = (name.span, "field")
+      | _                                        = (name.span, "unbound")
+    | _                         = (target.span!, "place")
 ```

@@ -115,15 +115,15 @@ classify source =
   table    = markers!
   findings = Vec.new!
   worst    = Class.Auto
-  mut it = source.lines!.enumerate!
+  it = source.lines!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     text = pair.1
     | is_comment text = ()
     | _               =
-      mut it1 = table.iter!
+      it1 = table.iter!
       loop
-        Some marker = it1.next () else break
+        Some marker = it1.next! else break
         | hits text marker =
           | marker.kind > worst =
             worst = marker.kind
@@ -135,13 +135,14 @@ classify source =
 
 refinement_line : &str -> bool
 refinement_line text =
-  | text.trim_start!.starts_with "data " =
-    return true
-  Some at = text.find " where " else return false
-  before = text.split_at at
-  opened = (before.0.matches "(").count!
-  closed = (before.0.matches ")").count!
-  opened > closed
+  | text.trim_start!.starts_with "data " = true
+  | _                                    =
+    | text.find " where " is Some at =
+      before = text.split_at at
+      opened = (before.0.matches "(").count!
+      closed = (before.0.matches ")").count!
+      opened > closed
+    | _                              = false
 
 pub KEPT_AS_WRITTEN : &str = "a nested optional, kept as written: pass 2 must not infer over it"
 ```
@@ -157,9 +158,9 @@ classify_code source =
   found    = classify $ blanked
   findings = Vec.new!
   worst    = Class.Auto
-  mut it = found.findings.iter!
+  it = found.findings.iter!
   loop
-    Some finding = it.next () else break
+    Some finding = it.next! else break
     | finding.construct == "forward composition" or finding.construct == "reverse composition" = ()
     | _                                                                                        =
       mut kept = finding.clone!
@@ -170,9 +171,9 @@ classify_code source =
       | kept.kind > worst =
         worst = kept.kind
       findings.push kept
-  mut it = (composed source).into_iter!.chain (refused source)
+  it = (composed source).into_iter!.chain (refused source)
   loop
-    Some finding = it.next () else break
+    Some finding = it.next! else break
     | finding.kind > worst =
       worst = finding.kind
     findings.push finding
@@ -183,17 +184,18 @@ pub COMPOSITION : &str = "composition, which row 99 wave 3 deleted: write it as 
 
 composed : &str -> Vec Finding
 composed source =
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
-  found = Vec.new!
-  mut it = tokens.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | not is_composition (&pair.1.kind)                                      = ()
-    | tokens.get (pair.0 + 1) is Some next and opens_an_operand (&next.kind) =
-      at   = pair.1.span.0
-      line = (source[0..at].matches '\n').count! + 1
-      found.push (Finding line: line construct: COMPOSITION.to_string! kind: Class.Manual)
-  found
+  | voltaic_lexer.lex source is Ok tokens =
+    found = Vec.new!
+    it = tokens.iter!.enumerate!
+    loop
+      Some pair = it.next! else break
+      | not is_composition (&pair.1.kind)                                      = ()
+      | tokens.get (pair.0 + 1) is Some next and opens_an_operand (&next.kind) =
+        at   = pair.1.span.0
+        line = (source[0..at].matches '\n').count! + 1
+        found.push (Finding line: line construct: COMPOSITION.to_string! kind: Class.Manual)
+    found
+  | _                                     = Vec.new!
 
 refused : &str -> Vec Finding
 refused source = ((crate.ladder.refusals $ &blanked source is_macro_body).into_iter!.map manual_finding).collect!
@@ -222,25 +224,26 @@ code_only source = blanked source is_literal
 
 blanked : &str -> (&TokenKind -> bool) -> String
 blanked source hidden =
-  Ok tokens = voltaic_lexer.lex source else return source.to_string!
-  mut bytes = source.as_bytes!.to_vec!
-  mut it = tokens.iter!
-  loop
-    Some token = it.next () else break
-    | not hidden (&token.kind) = ()
-    | _                        =
-      last  = token.span.1
-      end   = last.min bytes.len!
-      mut i = token.span.0
-      loop
-        | not (i < end) =
-          break
+  | voltaic_lexer.lex source is Ok tokens =
+    mut bytes = source.as_bytes!.to_vec!
+    it = tokens.iter!
+    loop
+      Some token = it.next! else break
+      | not hidden (&token.kind) = ()
+      | _                        =
+        last  = token.span.1
+        end   = last.min bytes.len!
+        mut i = token.span.0
+        loop
+          | not (i < end) =
+            break
 
-        | bytes[i] != b'\n' =
-          bytes[i] = b' '
-        i += 1
-  shown = String.from_utf8_lossy $ &bytes
-  shown.into_owned!
+          | bytes[i] != b'\n' =
+            bytes[i] = b' '
+          i += 1
+    shown = String.from_utf8_lossy $ &bytes
+    shown.into_owned!
+  | _                                     = source.to_string!
 
 is_literal : &TokenKind -> bool
 is_literal (TokenKind.Str { .. } or TokenKind.RawStr { .. } or TokenKind.ByteStr _ or TokenKind.CStr _) = true
@@ -261,27 +264,27 @@ pub opens_a_statement : &str -> &str -> bool
 opens_a_statement text raw =
   needle = raw.trim!
   body   = text.trim_start!
-  | not body.starts_with needle =
-    return false
-  start = needle.len!
-  end   = body.len!
-  start >= end or not is_word_byte (&body[start..start + 1])
+  | not body.starts_with needle = false
+  | _                           =
+    start = needle.len!
+    end   = body.len!
+    start >= end or not is_word_byte (&body[start..start + 1])
 
 pub mentions : &str -> &str -> bool
-mentions text raw =
-  | not is_word raw =
-    return text.contains raw
-  needle = raw.trim!
-  mut it = text.match_indices needle
-  loop
-    Some hit = it.next () else break
-    start     = hit.0
-    end       = start + needle.len!
-    before_ok = start == 0 or not is_word_byte (&text[start - 1..start])
-    after_ok  = end >= text.len! or not is_word_byte (&text[end..end + 1])
-    | before_ok and after_ok =
-      return true
-  false
+mentions text raw = 'done
+  | not is_word raw = text.contains raw
+  | _               =
+    needle = raw.trim!
+    it = text.match_indices needle
+    loop
+      Some hit = it.next! else break
+      start     = hit.0
+      end       = start + needle.len!
+      before_ok = start == 0 or not is_word_byte (&text[start - 1..start])
+      after_ok  = end >= text.len! or not is_word_byte (&text[end..end + 1])
+      | before_ok and after_ok =
+        break 'done true
+    false
 
 is_word : &str -> bool
 is_word needle = needle.trim!.chars!.all (c -> c == '_' or char.is_alphanumeric c or c == ' ')
@@ -421,17 +424,17 @@ test "the code pass keeps the line numbers of the source"
   assert_eq found.findings[0].line 2
 
 test "every marker names a construct, so a report can be read"
-  mut it = (markers!).iter!
+  it = (markers!).iter!
   loop
-    Some marker = it.next () else break
+    Some marker = it.next! else break
     assert $ not marker.needle.is_empty!
     assert $ not marker.construct.is_empty!
 
 test "the marker table covers all three classes"
   mut seen = Vec.new!
-  mut it = (markers!).iter!
+  it = (markers!).iter!
   loop
-    Some marker = it.next () else break
+    Some marker = it.next! else break
     | not seen.contains (&marker.kind) = seen.push marker.kind
   assert_eq seen.len! 3 "a table missing a class would report that class as absent"
 ```

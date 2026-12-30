@@ -5,7 +5,7 @@ from_items : &[Item] -> &[(String, usize)] -> Arities @ items shared, imported s
 fold_dollars : &mut Program -> () @ program shared
 fold_dollars_with : &mut Program -> &[(String, usize)] -> () @ program shared, imported shared
 imported_arities : &Program -> &Path -> Vec<(String, usize)> ! io + mut arities + mut count + mut deps + mut depth + mut i + mut paths + mut rest + diverge @ program shared, from shared
-crate_arities : &Path -> &str -> &str -> Vec<usize> ! io + mut count + mut depth + mut i + diverge @ from owned, unit shared, last owned
+crate_arities : &Path -> &str -> &str -> Vec<usize> ! io + mut count + mut depth + mut i + diverge @ from shared, unit shared, last shared
 arrows : &str -> usize ! mut count + mut depth + mut i + diverge @ text shared
 parameters : &Ty -> usize ! mut count + mut rest + diverge @ ty shared
 fold_site : &mut Expr -> &Arities -> () ! mut ? + diverge @ e shared, table shared
@@ -20,9 +20,9 @@ Arities.gather method
 Arities.from_items method
 hash vh1:9671c38a9f3b7c9bee34cbd18c91796c6c4b25deac54b0e1b7cf2799376bf775 Arities
 hash vh1:12d78ea2828d16d57acac98732ce7cca739e1320c41b2d01489f16d9e98db9a2 Arities::from_items
-hash vh1:18a1d88690d9142bb49eafc9079e8ac07f0e524931a77db4f7fd90fc8e450e70 fold_dollars
-hash vh1:e143760e5a007d37389278bc685f0632a84b6370c1bcfe7ce1c6a29dc1b60718 fold_dollars_with
-hash vh1:6aa239078691f2f9d01b9719178a15350cbb465e24fe1de3d9fd2ca4e8bf92ee imported_arities
-hash vh1:f666e7d41950b085f59ccb2b818262c7501564dba5976d003036312ece1de890 fold_site
-hash vh1:836708dca78e191cba3190333af8e0775f126bc9e22cfb39eb7ea5075e40ed01 call_bare_nullaries
-hash vh1:33c9920771cbcf3eb741bf7678c7643903349924b7fcc59111e7a7dd74989d40 nullary_site
+hash vh1:0da0361372228bed57c9d874eb02ed8e1a43d4580f273e7d3a527fb9a105b273 fold_dollars
+hash vh1:40560aa049252b233e4a7990c4b05c94000bab10e3fd3779ca34b164eea79f30 fold_dollars_with
+hash vh1:cb4c5ac4d6cbbc1f85b75cf9e3ade90688fdfa538e919f427050fd19564fa429 imported_arities
+hash vh1:dec5c853361b0abc3bbc4f5b4da0d7902b805034596a72eb92344fd441058946 fold_site
+hash vh1:6d7d7cabb916326750e746b1e06d7d52c732456604868ace171ffdcc4543594f call_bare_nullaries
+hash vh1:c6864b864415b472a13fedc5eacecf17d1d1966df41dd73ed1194d638f54d993 nullary_site

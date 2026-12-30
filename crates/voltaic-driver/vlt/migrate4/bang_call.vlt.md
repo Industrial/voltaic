@@ -63,31 +63,32 @@ rewrite _path text =
 
 pass : &str -> Result String Refusal
 pass text =
-  Ok parsed = voltaic_parser.parse_source text else return Err (Refusal line: None reason: "the file does not parse, so its calls cannot be found".to_string!)
-  program = parsed
-  cursors = RefCell.new $ Vec.new!
-  crate.visit.rewrite_program (&mut program) (Pass.Cursors $ &cursors)
-  sites = call_sites $ &mut program
-  edits : Vec (usize, usize, String) = Vec.new!
-  mut it = cursors.into_inner!.into_iter!
-  loop
-    Some e = it.next! else break
-    edits.extend (cursor_edits (&e) text)
-  mut it = sites.iter!
-  loop
-    Some pair = it.next () else break
-    mut it1 = pair.1.iter!
+  | voltaic_parser.parse_source text is Ok parsed =
+    program = parsed
+    cursors = RefCell.new $ Vec.new!
+    crate.visit.rewrite_program (&mut program) (Pass.Cursors $ &cursors)
+    sites = call_sites $ &mut program
+    edits : Vec (usize, usize, String) = Vec.new!
+    it = cursors.into_inner!.into_iter!
     loop
-      Some e = it1.next () else break
-      | edit_of (&pair.0) e text is Some edit = edits.push edit
-  edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
-  edits.dedup!
-  mut out = text.to_string!
-  mut it = edits.into_iter ()
-  loop
-    Some edit = it.next () else break
-    out.replace_range (edit.0..edit.1) (&edit.2)
-  Ok out
+      Some e = it.next! else break
+      edits.extend (cursor_edits (&e) text)
+    it = sites.iter!
+    loop
+      Some pair = it.next! else break
+      it1 = pair.1.iter!
+      loop
+        Some e = it1.next! else break
+        | edit_of (&pair.0) e text is Some edit = edits.push edit
+    edits.sort_by_key (edit -> std.cmp.Reverse edit.0)
+    edits.dedup!
+    mut out = text.to_string!
+    it = edits.into_iter!
+    loop
+      Some edit = it.next! else break
+      out.replace_range (edit.0..edit.1) (&edit.2)
+    Ok out
+  | _                                             = Err (Refusal line: None reason: "the file does not parse, so its calls cannot be found".to_string!)
 ```
 
 `cursor_edits` is a folded cursor loop's edits, `into_iter_unit` the one for an
@@ -96,43 +97,43 @@ the cursor's `.next ()`, which is not a longer name's.
 
 ```voltaic
 cursor_edits : &Expr -> &str -> Vec (usize, usize, String)
-cursor_edits e text =
+cursor_edits e text = 'done
   Expr::For {
     source,
     cursor,
     into_iter,
     span,
     ..
-  } = e else return Vec.new!
-  Some named = cursor else return Vec.new!
-  from = source.span!.1
-  edits : Vec (usize, usize, String) = Vec.new!
-  | *into_iter = edits.extend (into_iter_unit text from)
-  edits.extend (stepped text (&named.text) from span.1)
-  edits
+  } = e else break 'done Vec.new!
+  | cursor is Some named =
+    from = source.span!.1
+    edits : Vec (usize, usize, String) = Vec.new!
+    | *into_iter = edits.extend (into_iter_unit text from)
+    edits.extend (stepped text (&named.text) from span.1)
+    edits
+  | _                    = Vec.new!
 
 into_iter_unit : &str -> usize -> Option (usize, usize, String)
 into_iter_unit text from =
-  rest = (text.get (from..text.len!))?
+  rest = text.get (from..text.len!)
   skip =
     | rest.starts_with ')' = 1
     | _                    = 0
   word = ".into_iter ()"
-  | not rest[skip..rest.len!].starts_with word =
-    return None
-  start = from + skip
-  Some (start + ".into_iter".len!, start + word.len!, "!".to_string!)
+  | not rest[skip..rest.len!].starts_with word = None
+  | _                                          =
+    start = from + skip
+    Some (start + ".into_iter".len!, start + word.len!, "!".to_string!)
 
 stepped : &str -> &str -> usize -> usize -> Option (usize, usize, String)
 stepped text cursor from to =
   wanted = format "{cursor}.next ()"
-  window = (text.get (from..to))?
-  found  = (window.find wanted.as_str!)?
+  window = text.get (from..to)
+  found  = window.find wanted.as_str!
   at     = from + found
   before = text[0..at].chars!.next_back!
-  | before.is_some_and (c -> c.is_alphanumeric! or c == '_') =
-    return None
-  Some (at + cursor.len! + ".next".len!, at + wanted.len!, "!".to_string!)
+  | before.is_some_and (c -> c.is_alphanumeric! or c == '_') = None
+  | _                                                        = Some (at + cursor.len! + ".next".len!, at + wanted.len!, "!".to_string!)
 ```
 
 `edit_of` is one call's edit: the text from the end of its callee to the end of its `()`
@@ -153,34 +154,32 @@ edit_of scope e text =
   | e is Expr.Call { callee, args, .. } =
     from = callee.span!.1
     end  = spaced_unit text args from
-    | callee.as_ref! is Expr.Paren { .. } =
-      return Some (from, end, "!".to_string!)
-    named = (~bare_callee scope $ callee.as_ref!)?
-    | opens_a_body text end =
-      return None
-
-    | text[end..text.len!].starts_with '[' =
-      start = callee.span!.0
-      return Some (start, end, format "({named}!)")
-    Some (from, end, "!".to_string!)
+    | callee.as_ref! is Expr.Paren { .. } = Some (from, end, "!".to_string!)
+    | _                                   =
+      named = (~bare_callee scope $ callee.as_ref!)?
+      | opens_a_body text end                = None
+      | text[end..text.len!].starts_with '[' =
+        start = callee.span!.0
+        Some (start, end, format "({named}!)")
+      | _                                    = Some (from, end, "!".to_string!)
   | _                                   = None
 
 spaced_unit : &str -> &[Expr] -> usize -> Option usize
 spaced_unit text args from =
-  [Expr.Unit { span }] = args else return None
-  between = text.get (from..span.0)
-  written = text.get (span.0..span.1)
-  | written != "()" or between.is_empty! or not between.chars!.all (c -> c == ' ') =
-    return None
-  Some span.1
+  | args is [Expr.Unit { span }] =
+    between = text.get (from..span.0)
+    written = text.get (span.0..span.1)
+    | written != "()" or between.is_empty! or not between.chars!.all (c -> c == ' ') = None
+    | _                                                                              = Some span.1
+  | _                            = None
 
 bare_callee : &MacroScope -> &Expr -> Option String
-bare_callee scope callee =
+bare_callee scope callee = 'done
   name =
     | callee is Expr.Ident id          = id.text.clone!
     | callee is Expr.Path { text, .. } = text.clone!
     | _                                =
-      return None
+      break 'done None
   | names_a_function scope (&name) callee.span! = Some name
   | _                                           = None
 
@@ -188,13 +187,13 @@ opens_a_body : &str -> usize -> bool
 opens_a_body text end =
   rest     = &text[end..text.len!]
   line_end = rest.find '\n'
-  | line_end.is_none! =
-    return false
-  ends_here = rest[0..line_end.unwrap_or 0].trim!.is_empty!
-  start     = (text[0..end].rfind '\n').map_or 0 (at -> at + 1)
-  this      = indent_of $ &text[start..end]
-  next      = indent_of $ &rest[line_end.unwrap_or 0 + 1..rest.len!]
-  ends_here and next > this
+  | line_end.is_none! = false
+  | _                 =
+    ends_here = rest[0..line_end.unwrap_or 0].trim!.is_empty!
+    start     = (text[0..end].rfind '\n').map_or 0 (at -> at + 1)
+    this      = indent_of $ &text[start..end]
+    next      = indent_of $ &rest[line_end.unwrap_or 0 + 1..rest.len!]
+    ends_here and next > this
 
 indent_of : &str -> usize
 indent_of line = (line.chars!.take_while (c -> *c == ' ')).count!

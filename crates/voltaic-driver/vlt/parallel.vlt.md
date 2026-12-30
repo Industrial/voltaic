@@ -55,31 +55,31 @@ check program report outcome =
     refused: RefCell.new $ Vec.new!
     candidates: RefCell.new $ Vec.new!
   crate.visit.rewrite_program program (Pass.Parallel $ &probe)
-  | probe.refused.borrow!.is_empty! =
-    return Vec.new!
-  scope = voltaic_lattice.row_scope report.definitions.as_slice! report.unions.as_slice! program outcome
-  plan = Plan
-    known: scope.0
-    parameters: RefCell.new $ Vec.new!
-    probing: false
-    hinting: false
-    refused: RefCell.new $ Vec.new!
-    candidates: RefCell.new $ Vec.new!
-  walk_functions program plan $ scope.1.as_slice!
-  open = plan.refused.into_inner!
-  open.sort_by_key (u -> u.span)
-  open
+  | probe.refused.borrow!.is_empty! = Vec.new!
+  | _                               =
+    scope = voltaic_lattice.row_scope report.definitions.as_slice! report.unions.as_slice! program outcome
+    plan = Plan
+      known: scope.0
+      parameters: RefCell.new $ Vec.new!
+      probing: false
+      hinting: false
+      refused: RefCell.new $ Vec.new!
+      candidates: RefCell.new $ Vec.new!
+    walk_functions program plan $ scope.1.as_slice!
+    open = plan.refused.into_inner!
+    open.sort_by_key (u -> u.span)
+    open
 
 walk_functions : &mut Program -> &Plan -> &[(String, Vec (String, Row))] -> ()
 walk_functions program plan parameters =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           = check_fn f plan parameters
     | item is Item.Instance block =
-      mut it1 = block.members.iter_mut!
+      it1 = block.members.iter_mut!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = check_fn f plan parameters
     | _                           =
       _ = plan.parameters.replace $ Vec.new!
@@ -98,33 +98,39 @@ check_fn f plan parameters =
   crate.visit.rewrite_fn f (Pass.Parallel plan)
 
 pub(crate) check_site : &mut Expr -> &Plan -> ()
-check_site e plan =
+check_site e plan = 'done
   Expr::Comprehension {
     element,
     qualifiers,
     container,
     parallel,
     span,
-  } = e else return ()
+  } = e else break 'done ()
   | plan.hinting =
     | not *parallel and *container == Container.Seq and (refused_row plan element $ qualifiers.as_slice!).is_empty! = plan.candidates.borrow_mut!.push (ParCandidate element: (element.as_ref!.clone!) qualifiers: qualifiers.clone! span: (*span))
-    return ()
-
-  | not *parallel =
-    return ()
-
-  | plan.probing =
-    plan.refused.borrow_mut!.push (refusal (*span) String.new! ADMITTED_HELP)
-    return ()
-  refused = refused_row plan element $ qualifiers.as_slice!
-  | refused.is_empty! =
-    return ()
-  effects : Vec String = (refused.effects!.iter!.map (found -> format "`{found}`")).collect!
-  | effects.is_empty! =
-    plan.refused.borrow_mut!.push (refusal (*span) "the body of this `par` calls a function parameter, whose row is its caller's and not known here".to_string! PARAMETER_HELP)
-    return ()
-  listed = effects.join ", "
-  plan.refused.borrow_mut!.push (refusal (*span) (format "the body of this `par` has {listed} in its row, and a `par` body may only `panic`") ADMITTED_HELP)
+    ()
+  | _            =
+    | not *parallel = ()
+    | _             =
+      | plan.probing =
+        plan.refused.borrow_mut!.push (refusal (*span) String.new! ADMITTED_HELP)
+        ()
+      | _            =
+        refused = refused_row plan element $ qualifiers.as_slice!
+        | refused.is_empty! = ()
+        | _                 =
+          effects : Vec String = (refused.effects!.iter!.map (found -> format "`{found}`")).collect!
+          | effects.is_empty! =
+            plan.refused.borrow_mut!.push (refusal (*span) "the body of this `par` calls a function parameter, whose row is its caller's and not known here".to_string! PARAMETER_HELP)
+            ()
+          | _                 =
+            listed = effects.join ", "
+            plan.refused.borrow_mut!.push (refusal (*span) (format "the body of this `par` has {listed} in its row, and a `par` body may only `panic`") ADMITTED_HELP)
+            ()
+          ()
+        ()
+      ()
+    ()
 
 refused_row : &Plan -> &Expr -> &[Qualifier] -> Row
 refused_row plan element qualifiers =
@@ -179,26 +185,28 @@ SENDABLE_WRAPPERS : [&str; 4] = ["Vec", "Box", "Option", "Result"]
 
 pub par_hints : &Path -> &str -> Vec Span
 par_hints path source =
-  Ok parsed = voltaic_parser.parse_source source else return Vec.new!
-  Ok tokens = voltaic_lexer.lex source else return Vec.new!
-  program = parsed
-  crate.settle_members_at (&mut program) path
-  imported = crate.dependency_signatures (&program) path
-  query    = Query.importing (&program) (&imported)
-  scope    = voltaic_lattice.row_scope query.report.definitions.as_slice! query.report.unions.as_slice! (&program) (&query.outcome)
-  plan = Plan
-    known: scope.0
-    parameters: RefCell.new $ Vec.new!
-    probing: false
-    hinting: true
-    refused: RefCell.new $ Vec.new!
-    candidates: RefCell.new $ Vec.new!
-  walk_functions (&mut program) plan $ scope.1.as_slice!
-  found          = plan.candidates.into_inner!
-  out : Vec Span = ((found.iter!.filter (c -> eligible (&query) (&program) tokens.as_slice! c)).map (c -> c.span)).collect!
-  out.sort!
-  out.dedup!
-  out
+  | voltaic_parser.parse_source source is Ok parsed =
+    | voltaic_lexer.lex source is Ok tokens =
+      program = parsed
+      crate.settle_members_at (&mut program) path
+      imported = crate.dependency_signatures (&program) path
+      query    = Query.importing (&program) (&imported)
+      scope    = voltaic_lattice.row_scope query.report.definitions.as_slice! query.report.unions.as_slice! (&program) (&query.outcome)
+      plan = Plan
+        known: scope.0
+        parameters: RefCell.new $ Vec.new!
+        probing: false
+        hinting: true
+        refused: RefCell.new $ Vec.new!
+        candidates: RefCell.new $ Vec.new!
+      walk_functions (&mut program) plan $ scope.1.as_slice!
+      found          = plan.candidates.into_inner!
+      out : Vec Span = ((found.iter!.filter (c -> eligible (&query) (&program) tokens.as_slice! c)).map (c -> c.span)).collect!
+      out.sort!
+      out.dedup!
+      out
+    | _                                     = Vec.new!
+  | _                                               = Vec.new!
 
 pub par_hint_diagnostics : &Path -> &str -> Vec voltaic_diag.Diagnostic
 par_hint_diagnostics path source =
@@ -231,19 +239,19 @@ nothing.
 ```voltaic
 eligible : &Query -> &Program -> &[voltaic_lexer.Token] -> &ParCandidate -> bool
 eligible query program tokens candidate =
-  | trivial candidate =
-    return false
-  drawn = drawn_names tokens candidate
-  Some element = element_type query candidate drawn.as_slice! $ &candidate.element else return false
-  sendable program (&element) 0 and captures_sendable query program tokens candidate drawn.as_slice!
+  | trivial candidate = false
+  | _                 =
+    drawn = drawn_names tokens candidate
+    | (element_type query candidate drawn.as_slice! $ &candidate.element) is Some element = sendable program (&element) 0 and captures_sendable query program tokens candidate drawn.as_slice!
+    | _                                                                                   = false
 
 drawn_names : &[voltaic_lexer.Token] -> &ParCandidate -> Vec String
 drawn_names tokens candidate =
   out : Vec String = Vec.new!
-  mut it = candidate.qualifiers.iter!
+  it = candidate.qualifiers.iter!
   loop
-    Some q = it.next () else break
-    | q is Qualifier::Draw { pattern, .. } =
+    Some q = it.next! else break
+    | q is Qualifier.Draw { pattern, .. } =
       at = pattern.span!
       out.extend (((tokens.iter!.filter (t -> at.0 <= t.span.0 and t.span.1 <= at.1)).filter_map (t -> ident_text $ &t.kind)).map (name -> name.to_string!))
   out
@@ -285,20 +293,20 @@ and `called_type` the result type of a function of this file the element calls.
 
 ```voltaic
 drawn_type : &Query -> &ParCandidate -> &str -> Option Ty
-drawn_type query candidate name =
-  mut it = candidate.qualifiers.iter!
+drawn_type query candidate name = 'done
+  it = candidate.qualifiers.iter!
   loop
-    Some q = it.next () else break
-    | q is Qualifier::Draw { pattern, source } =
+    Some q = it.next! else break
+    | q is Qualifier.Draw { pattern, source } =
       | not (binds_only pattern name) = ()
       | _                             =
         | source is Expr.Binary { op, .. } and (*op == BinaryOp.Range or *op == BinaryOp.RangeInclusive) =
-          return Some $ Ty.applied "i64" Vec.new!
+          break 'done Some $ Ty.applied "i64" Vec.new!
 
         | source is Expr.Ident held =
           whole = (~outside_type query candidate $ &held.text)?
-          return whole.drawn!
-        return None
+          break 'done ~whole.drawn!
+        break 'done None
   None
 
 binds_only : &voltaic_ast.Pattern -> &str -> bool
@@ -309,33 +317,33 @@ outside_type : &Query -> &ParCandidate -> &str -> Option Ty
 outside_type query candidate name =
   named = query.scope_at candidate.span.0
   found = named.iter!.find (n -> n.name == name)
-  | found.site == Site.Defined =
-    return None
-  (query.type_at found.span.0).map (typing -> typing.ty)
+  | found.site == Site.Defined = None
+  | _                          = (query.type_at found.span.0).map (typing -> typing.ty)
 
 called_type : &Query -> &ParCandidate -> &Expr -> Option Ty
-called_type query candidate callee =
-  Expr.Ident id = callee else return None
-  named  = query.scope_at candidate.span.0
-  found  = named.iter!.find (n -> n.name == id.text and n.site == Site.Defined)
-  solved = query.type_at found.span.0
-  ty     = solved.ty
-  loop
-    | not ty.is_arrow! =
-      return Some ty
-    Ty::Con {
-      args,
-      ..
-    } = ty.clone! else return None
-    ty = args[1].clone!
+called_type query candidate callee = 'done
+  | callee is Expr.Ident id =
+    named  = query.scope_at candidate.span.0
+    found  = named.iter!.find (n -> n.name == id.text and n.site == Site.Defined)
+    solved = query.type_at found.span.0
+    ty     = solved.ty
+    loop
+      | not ty.is_arrow! =
+        break 'done Some ty
+      Ty::Con {
+        args,
+        ..
+      } = ty.clone! else break 'done None
+      ty = args[1].clone!
+  | _                       = None
 
 captures_sendable : &Query -> &Program -> &[voltaic_lexer.Token] -> &ParCandidate -> &[String] -> bool
-captures_sendable query program tokens candidate drawn =
+captures_sendable query program tokens candidate drawn = 'done
   inside = candidate.span
   named  = query.scope_at inside.0
-  mut it = tokens.iter!.enumerate!
+  it = tokens.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     token     = pair.1
     after_dot = pair.0 > 0 and tokens[pair.0 - 1].kind == voltaic_lexer.TokenKind.Dot
     | token.span.0 < inside.0 or token.span.1 > inside.1 or after_dot = ()
@@ -344,9 +352,9 @@ captures_sendable query program tokens candidate drawn =
       | named.iter!.find (n -> n.name == name) is Some found =
         | found.site == Site.Defined = ()
         | _                          =
-          Some typing = query.type_at found.span.0 else return false
+          Some typing = query.type_at found.span.0 else break 'done false
           | not (sendable program (&typing.ty) 0) =
-            return false
+            break 'done false
   true
 ```
 
@@ -358,27 +366,26 @@ withheld rather than chased.
 
 ```voltaic
 sendable : &Program -> &Ty -> usize -> bool
-sendable program ty depth =
-  | depth > 8 =
-    return false
-
-  | ty is Ty.Nil =
-    return true
-  Ty::Con {
-    name,
-    args,
-  } = ty else return false
-  | args.is_empty! and SENDABLE_LEAVES.contains (&name.as_str!)                                = true
-  | SENDABLE_WRAPPERS.contains (&name.as_str!) or name == voltaic_lattice.TUPLE or name == "&" = args.iter!.all (a -> sendable program a $ depth + 1)
-  | args.is_empty!                                                                             = sendable_data program name $ depth + 1
-  | _                                                                                          = false
+sendable program ty depth = 'done
+  | depth > 8 = false
+  | _         =
+    | ty is Ty.Nil = true
+    | _            =
+      Ty::Con {
+        name,
+        args,
+      } = ty else break 'done false
+      | args.is_empty! and SENDABLE_LEAVES.contains (&name.as_str!)                                = true
+      | SENDABLE_WRAPPERS.contains (&name.as_str!) or name == voltaic_lattice.TUPLE or name == "&" = args.iter!.all (a -> sendable program a $ depth + 1)
+      | args.is_empty!                                                                             = sendable_data program name $ depth + 1
+      | _                                                                                          = false
 
 sendable_data : &Program -> &str -> usize -> bool
 sendable_data program name depth =
-  Some decl = (program.items.iter!.filter_map data_of).find (d -> d.name.text == name) else return false
-  | not decl.generics.is_empty! or not decl.params.is_empty! or decl.is_union =
-    return false
-  decl.constructors.iter!.all (c -> fields_sendable program (&c.fields) depth)
+  | (program.items.iter!.filter_map data_of).find (d -> d.name.text == name) is Some decl =
+    | not decl.generics.is_empty! or not decl.params.is_empty! or decl.is_union = false
+    | _                                                                         = decl.constructors.iter!.all (c -> fields_sendable program (&c.fields) depth)
+  | _                                                                                     = false
 
 data_of : &Item -> Option (&voltaic_ast.DataDecl)
 data_of (Item.Data d) = Some d
@@ -390,16 +397,16 @@ fields_sendable program (voltaic_ast.ConstructorFields.Record named) depth = nam
 fields_sendable _ _ _ = true
 
 sendable_text : &Program -> &str -> usize -> bool
-sendable_text program text depth =
-  | depth > 8 =
-    return false
-  mut it = (text.split not_word_char).filter (w -> not w.is_empty!)
-  loop
-    Some word = it.next () else break
-    known = SENDABLE_LEAVES.contains (&word) or SENDABLE_WRAPPERS.contains (&word) or sendable_data program word (depth + 1)
-    | not known =
-      return false
-  true
+sendable_text program text depth = 'done
+  | depth > 8 = false
+  | _         =
+    it = (text.split not_word_char).filter (w -> not w.is_empty!)
+    loop
+      Some word = it.next! else break
+      known = SENDABLE_LEAVES.contains (&word) or SENDABLE_WRAPPERS.contains (&word) or sendable_data program word (depth + 1)
+      | not known =
+        break 'done false
+    true
 
 not_word_char : char -> bool
 not_word_char c = not (c.is_alphanumeric! or c == '_')
@@ -443,9 +450,10 @@ small_source e =
 
 literal_bounds : &Expr -> &Expr -> bool
 literal_bounds low high =
-  Some from = literal_number low else return false
-  Some upto = literal_number high else return false
-  upto >= from and upto - from < SMALL
+  | literal_number low is Some from =
+    | literal_number high is Some upto = upto >= from and upto - from < SMALL
+    | _                                = false
+  | _                               = false
 
 literal_number : &Expr -> Option u64
 literal_number e =

@@ -14,4 +14,4 @@ dropped : &Path -> &str -> &[(usize, usize)] -> &(String, String) -> String ! mu
 spelled : &str -> usize -> usize -> bool -> String @ text shared, start shared, end shared, wrapped shared
 cut : &str -> usize -> usize -> bool -> String @ text shared, start shared, end shared, unwrap shared
 PROPAGATE : Rewrite
-hash vh1:ccff499155dddbfbd687bcac285a87343fa130c0f9f664bf4548b37d5a97eea9 PROPAGATE
+hash vh1:9010533fee0c1d215356df2dce2c88ae8d3a10179a12411211e488865fb3d51c PROPAGATE

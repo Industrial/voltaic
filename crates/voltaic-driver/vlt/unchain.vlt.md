@@ -37,9 +37,9 @@ that returns a `Vec`.
 pub(crate) unchain_fn : &mut FnDecl -> ()
 unchain_fn f =
   returns_vec = f.sig.ret.as_ref!.is_some_and (ret -> ret.text.trim!.starts_with "Vec<")
-  mut it = f.clauses.iter_mut!
+  it = f.clauses.iter_mut!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     | &mut clause.body is ClauseBody.Plain block = unchain_block block returns_vec
 
 unchain_block : &mut Block -> bool -> ()
@@ -47,9 +47,9 @@ unchain_block block returns_vec =
   old = std.mem.take $ &mut block.stmts
   count = old.len!
   fresh : Vec Stmt = Vec.new!
-  mut it = old.into_iter!.enumerate!
+  it = old.into_iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     at_tail = returns_vec and pair.0 + 1 == count
     | replacement (&pair.1) at_tail is Some stmts = fresh.extend stmts
     | replacement (&pair.1) at_tail is None       = fresh.push pair.1
@@ -58,15 +58,15 @@ unchain_block block returns_vec =
 replacement : &Stmt -> bool -> Option (Vec Stmt)
 replacement stmt at_tail =
   | &stmt.expr is Expr.Binding binding =
-    | not wants_vec binding =
-      return None
-    chain = chain_of $ &binding.value
-    Some $ looped chain stmt.span $ Some binding
+    | not wants_vec binding = None
+    | _                     =
+      chain = chain_of $ &binding.value
+      Some $ looped chain stmt.span $ Some binding
   | &stmt.expr is other                =
-    | not at_tail =
-      return None
-    chain = chain_of other
-    Some $ looped chain stmt.span None
+    | not at_tail = None
+    | _           =
+      chain = chain_of other
+      Some $ looped chain stmt.span None
 
 wants_vec : &Binding -> bool
 wants_vec binding =
@@ -83,33 +83,33 @@ not leave the function; anything else is not a chain and is left alone.
 
 ```voltaic
 chain_of : &Expr -> Option Chain
-chain_of expr =
+chain_of expr = 'done
   outer = method_call $ bare expr
-  | outer.0 != "collect" or not (real outer.2).is_empty! =
-    return None
-  stages : Vec Stage = Vec.new!
-  current            = bare outer.1
-  loop
-    Some inner = method_call current else break
-    | inner.0 != "filter" and inner.0 != "map" =
-      break
-    [function] = real inner.2 else return None
-    Expr::Lambda {
-      params,
-      body,
-      ..
-    } = bare function else return None
-    [param] = params.as_slice! else return None
-    | param.ty.is_some! or leaves body =
-      return None
-    binder = param.name.clone!
-    | inner.0 == "filter" = stages.push (Stage.Keep binder: binder check: (body.as_ref!.clone!))
-    | _                   = stages.push (Stage.Turn binder: binder value: (body.as_ref!.clone!))
-    current = bare inner.1
-  | stages.is_empty! =
-    return None
-  stages.reverse!
-  Some (Chain source: current.clone! stages: stages)
+  | outer.0 != "collect" or not (real outer.2).is_empty! = None
+  | _                                                    =
+    stages : Vec Stage = Vec.new!
+    current            = bare outer.1
+    loop
+      Some inner = method_call current else break
+      | inner.0 != "filter" and inner.0 != "map" =
+        break
+      [function] = real inner.2 else break 'done None
+      Expr::Lambda {
+        params,
+        body,
+        ..
+      } = bare function else break 'done None
+      [param] = params.as_slice! else break 'done None
+      | param.ty.is_some! or leaves body =
+        break 'done None
+      binder = param.name.clone!
+      | inner.0 == "filter" = stages.push (Stage.Keep binder: binder check: (body.as_ref!.clone!))
+      | _                   = stages.push (Stage.Turn binder: binder value: (body.as_ref!.clone!))
+      current = bare inner.1
+    | stages.is_empty! = None
+    | _                =
+      stages.reverse!
+      Some (Chain source: current.clone! stages: stages)
 
 leaves : &Expr -> bool
 leaves body =
@@ -127,13 +127,13 @@ real args =
   | args is other              = other
 
 method_call : &Expr -> Option (&str, &Expr, &[Expr])
-method_call expr =
+method_call expr = 'done
   | expr is Expr.Dot { recv, name, args, .. } = Some (name.text.as_str!, recv.as_ref!, args.as_slice!)
   | expr is Expr.Call { callee, args, .. }    =
     Expr::MethodRef {
       name,
       ..
-    } = bare callee else return None
+    } = bare callee else break 'done None
     split = args.split_last!?
     Some (name.text.as_str!, split.0, split.1)
   | _                                         = None

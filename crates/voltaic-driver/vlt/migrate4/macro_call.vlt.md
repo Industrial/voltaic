@@ -47,19 +47,19 @@ rewrite _path text =
   Ok (Rewritten text: now renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
 
 pass : &str -> Result String Refusal
-pass text =
-  Ok parsed = voltaic_parser.parse_source text else return Err (Refusal
+pass text = 'done
+  Ok parsed = voltaic_parser.parse_source text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so its macro calls cannot be found".to_string!)
   program          = parsed
   sites            = call_sites $ &mut program
   calls : Vec Expr = Vec.new!
-  mut it = sites.iter!
+  it = sites.iter!
   loop
-    Some pair = it.next () else break
-    mut it1 = pair.1.iter!
+    Some pair = it.next! else break
+    it1 = pair.1.iter!
     loop
-      Some e = it1.next () else break
+      Some e = it1.next! else break
       | respellable (&pair.0) e text = calls.push e.clone!
   Ok $ respelled text $ calls.as_slice!
 ```
@@ -73,23 +73,23 @@ construction, is bracketed like any argument that is not an atom.
 
 ```voltaic
 respellable : &MacroScope -> &Expr -> &str -> bool
-respellable scope e text =
+respellable scope e text = 'done
   Expr::MacroCall {
     name,
     args,
     span,
-  } = e else return false
+  } = e else break 'done false
   not args.is_empty! and name.as_str! != "print" and arrowed text name (*span) and laid_out text args.as_slice! (*span) and is_macro scope name (*span)
 
 arrowed : &str -> &str -> Span -> bool
 arrowed text name span =
-  Some spelled = text.get (span.0..span.1) else return false
-  (spelled.strip_prefix name).is_some_and (rest -> rest.starts_with "! ")
+  | text.get (span.0..span.1) is Some spelled = (spelled.strip_prefix name).is_some_and (rest -> rest.starts_with "! ")
+  | _                                         = false
 
 laid_out : &str -> &[Expr] -> Span -> bool
 laid_out text args span =
-  Some last = args.last! else return false
-  (text.get (span.0..last.span!.0)).is_some_and (head -> not head.trim_end!.contains '\n')
+  | args.last! is Some last = (text.get (span.0..last.span!.0)).is_some_and (head -> not head.trim_end!.contains '\n')
+  | _                       = false
 
 below : &str -> &Expr -> bool
 below text arg =
@@ -114,9 +114,9 @@ respelled text calls =
   sorted = outer
   sorted.sort_by_key (e -> std.cmp.Reverse (e.span!.0))
   out = text.to_string!
-  mut it = sorted.into_iter ()
+  it = sorted.into_iter!
   loop
-    Some e = it.next () else break
+    Some e = it.next! else break
     span = e.span!
     out.replace_range (span.0..span.1) (&spelled_call text e calls)
   out
@@ -125,18 +125,18 @@ strictly_inside : Span -> Span -> bool
 strictly_inside inner outer = outer.0 <= inner.0 and inner.1 <= outer.1 and inner != outer
 
 spelled_call : &str -> &Expr -> &[Expr] -> String
-spelled_call text e calls =
+spelled_call text e calls = 'done
   Expr::MacroCall {
     name,
     args,
     ..
-  } = e else return String.new!
+  } = e else break 'done String.new!
   out =
     | name.as_str! == "println" = "print".to_string!
     | _                         = name.clone!
-  mut it = args.iter!
+  it = args.iter!
   loop
-    Some arg = it.next () else break
+    Some arg = it.next! else break
     inner = spelled_within text arg.span! calls
     gap   = &text[text[0..arg.span!.0].trim_end!.len!..arg.span!.0]
     | below text arg = out.push_str (&format " ${gap}{inner}")
@@ -148,12 +148,13 @@ spelled_within : &str -> Span -> &[Expr] -> String
 spelled_within text span calls =
   inner : Vec Expr = (calls.iter!.filter (e -> strictly_inside e.span! span or e.span! == span)).cloned!.collect!
   | inner.iter!.any (e -> e.span! == span) =
-    Some whole = inner.iter!.find (e -> e.span! == span) else return String.new!
-    return spelled_call text whole calls
-  local = respelled text $ inner.as_slice!
-  shift = local.len! as isize - text.len! as isize
-  end   = (span.1 as isize + shift) as usize
-  local[span.0..end].to_string!
+    | inner.iter!.find (e -> e.span! == span) is Some whole = spelled_call text whole calls
+    | _                                                     = String.new!
+  | _                                      =
+    local = respelled text $ inner.as_slice!
+    shift = local.len! as isize - text.len! as isize
+    end   = (span.1 as isize + shift) as usize
+    local[span.0..end].to_string!
 
 atomic : &Expr -> bool
 atomic (Expr.Ident _ or Expr.Path { .. } or Expr.Num { .. } or Expr.StrLit { .. } or Expr.StrInterp { .. } or Expr.Char { .. } or Expr.Bool { .. } or Expr.Unit { .. } or Expr.Paren { .. } or Expr.Tuple { .. } or Expr.MacroVerbatim { .. }) = true

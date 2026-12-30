@@ -499,6 +499,12 @@ const HATCH_ALLOWED: &[(&str, &str)] = &[
     "crates/voltaic-cli/vlt/watch_command.vlt.md",
     "the same `static` counter, for the same reason: the test-only `NEXT`",
   ),
+  (
+    "crates/voltaic-driver/vlt/refine.vlt.md",
+    "two `static` solver sessions, which 4.0 spells as `rust` blocks for the \
+     same reason (doc 141 §5, #524): `SESSION` and `BITS`, each a \
+     `Mutex<Option<Session>>` kept open across files",
+  ),
 ];
 
 /// Criterion 7: no *undeclared* escape hatch anywhere in the port.

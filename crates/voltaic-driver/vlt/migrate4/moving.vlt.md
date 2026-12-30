@@ -28,14 +28,13 @@ pub MOVE : Rewrite = Rewrite
   run: move_rewrite
 
 move_rewrite : &Path -> &str -> Result Rewritten Refusal
-move_rewrite path text =
-  Some inferred = crate.borrow.inferring path text else return Err (Refusal
+move_rewrite path text = 'done
+  Some inferred = crate.borrow.inferring path text else break 'done Err (Refusal
     line: None
     reason: "the file does not parse, so no `move` can be held to an inference".to_string!)
   found = crate.capture.written_moves (&inferred.0) $ &inferred.1
-  | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Ok (Rewritten
+  | found.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _               = Ok (Rewritten
     text: crate.migrate4.mutable.formatted text $ without_move text $ found.as_slice!
     renames: Vec.new!
     dropped: Vec.new!
@@ -47,23 +46,22 @@ without_move text found =
   sites.sort!
   sites.dedup!
   out = text.to_string!
-  mut it = sites.into_iter!.rev!
+  it = sites.into_iter!.rev!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     | keyword_before text site.0 is Some at = out.replace_range at ""
   out
 
 keyword_before : &str -> usize -> Option (std.ops.Range usize)
 keyword_before text start =
-  | text[start..text.len!].starts_with "move " =
-    return Some $ start..start + 5
-  before = text[0..start].trim_end!
-  | not before.ends_with "move" =
-    return None
-  from = before.len! - 4
-  | from > 0 and text.as_bytes![from - 1].is_ascii_alphanumeric! =
-    return None
-  Some $ from..start
+  | text[start..text.len!].starts_with "move " = Some $ start..start + 5
+  | _                                          =
+    before = text[0..start].trim_end!
+    | not before.ends_with "move" = None
+    | _                           =
+      from = before.len! - 4
+      | from > 0 and text.as_bytes![from - 1].is_ascii_alphanumeric! = None
+      | _                                                            = Some $ from..start
 
 test "the keyword at the closure's start goes with its space"
   text = "adder n = move \\x -> x + n"

@@ -10,7 +10,7 @@ borrowable : &str -> &[String] -> bool @ text shared, owned shared
 mode_of : &[(String, Mode)] -> &str -> Mode @ modes shared, binder shared
 apply : &mut Program -> Vec<(String, Vec<bool>)> -> () ! mut ? @ program shared, rows owned
 held_of : &Item -> &[(String, Vec<bool>)] -> Vec<String> @ item shared, rows shared
-is_held : &Expr -> &Sites -> bool @ e shared, sites shared
+is_held : &Expr -> &Sites -> bool @ __vlt_a0 shared, sites shared
 is_borrow : &Expr -> bool @ e shared
 deref_in : &mut FnDecl -> &[String] -> () @ f shared, names shared
 is_comparison : &BinaryOp -> bool @ op shared
@@ -84,24 +84,24 @@ hash vh1:0ed4ad3c7f4e1fab4ea5631dd2586acfbecf821eb0b726ae57351f6085762e41 Sites
 hash vh1:a4b5d837a801cfa7b2108ae3199d82328530ed5ed30b3c7dff23dc6d6677616d eligible
 hash vh1:5b1bb2b7c5547fdcf5ee38f87e3125a0e9e7451b7d55ccd5520ecd8250572b6f tally_site
 hash vh1:d148baca4f07fa6b8e5e9cafc33df41fd7c71f64581c59647b305f54ba582132 owned_types
-hash vh1:048a17cfa03405a66702067a2e49bb23c37f90711d0d8b2858e80dfca2699238 borrowable
-hash vh1:d1c9caa32ac8498faeac73e9583225fa34e6792a79312c35b708f200ae465415 mode_of
-hash vh1:2bab5c856759fd51dadba0f45d0a91a3480580d5c6bfef17e3372aba6bd993a6 apply
-hash vh1:b2b9cf8663971fc07f2d1701d5f4b21817de76487e450b8ef11ddf8af899391d deref_in
+hash vh1:bd178a80445aac6ac7214b34e790f4bf2a51e2a18a5f03a98b38044eba84ddd3 borrowable
+hash vh1:301ca5211eabc999860619c69e75e493e85a946ea040b8cbad6d882720add997 mode_of
+hash vh1:86647678aa3f74abb758a738e7a4fce70098a278cc2a7448cca0393d4290f669 apply
+hash vh1:cc234383869c43ddc85a8b532220731a81273a95489467185f22dacbc49be3bf deref_in
 hash vh1:47409c28e835cb2c4c79e247dafe0f030826ef66d4d1965b95df2941f16eebab deref_site
-hash vh1:7f5511c07351777acc9b138ed7ee14fc7aeb8e9ab1c7c9bcc3a6052a9a999081 borrow_site
-hash vh1:a816bac9a73a5ae98c95d028661bf284bf9fd2e3a738ee7c8131e4e30cf6d929 mutable_bindings
-hash vh1:9e13ff1bed6c915f5bbf7f9cc4e3f8adbe172fb6d36d5fa872d290bdd753e825 make_mutable
+hash vh1:0e1b3fa8ed1867f6575d3e3196dd10de27e5da61626cfacaf309d847d1ea5cfd borrow_site
+hash vh1:050ac1791f46057e598e528b6394be9dbed1799000b73e997a05f0df1ebda8fe mutable_bindings
+hash vh1:a28ffd22a921a5d739f08865320a1347a131fd348bf406a486d6d8c71945a3f5 make_mutable
 hash vh1:1fd00df6ae12f9d85de4c9a4e05bf96d58229aff2f32edc7b90cf40c115de46d mark_pattern
-hash vh1:62805a0f17514a805697c74ffd678fcb73fff962218624fde00c0822736fa501 borrow_arguments
-hash vh1:6d0edec7d1c43063cffbbfb84c1e2aa4cae9910d45a554f0dc0049cd49dfca58 lent_spans
+hash vh1:078485506ffee46162c8232925fadef3f6fbdc480a729d32ab86d27b055e87a2 borrow_arguments
+hash vh1:aa5f93fff9fde2ec98dcea679947ac8843c30aa45de2ae36403a6301faa78e64 lent_spans
 hash vh1:3713f8c864bd29c33115b2c3669c4cfc676222e0f13612b8761c1b2416d8c95e PRIMITIVES
-hash vh1:2cff405bc82e45ff1d8d99e57a60b253b25b0dd2c66541192081fa4ed0400fd7 inferring
-hash vh1:119c1e7a5f973a6b3b139fbc9d2ce21eeaabd1d83b26b68e0114bafab733ffbb written_borrows
-hash vh1:1291a9676ce96da9cb3a58fcd951cb48d8f87a3fc6c39558f704abce09da717d written_muts
-hash vh1:37c23f8c9eb4c8b8422bca492e358d1905edbc9b93639dc1dab3753f2690e989 make_moving
+hash vh1:eda52be03c32d5c77bbcc2ec95f368a367011ed32542f6e05a96fac91c1b5347 inferring
+hash vh1:359fede974900ea48a0ce3ad37090c1a6b13770913fdaf3c7919cc95845ef4e5 written_borrows
+hash vh1:92020c32c02667dec0882d908cf3d566cf25db5b0f3656f5c6ee38e90094a290 written_muts
+hash vh1:a276cc45de2364b9a1ae843dd64b666ab21b5f9e432833cfedaa3f96bac4f1cc make_moving
 hash vh1:b5972cffda80e852e896b0070bdf2db485ab469260447da7f6433fb792c03662 owned_in
 hash vh1:41371c9107ca086bc67ab8002fbad3a51cb91a0642005228f8a1d48aec517717 closures_of
-hash vh1:e0d635dc26d4b1d66e0253a609735a33fcc8b5fbd7b17ef057a23af28ed1abff implicit_marks
+hash vh1:8f8d3c932cd11ffe1128357b8b4aed45d51635d29029952f1ab71fd45d69bbe5 implicit_marks
 hash vh1:53a97ea5f0a0ac1cb28e5036155db93088860ef07dafec0faa83da88904614e2 calls_of
 hash vh1:8c469651208c714e1ca9252e0af63a0545aa0cfcda9001505a6a83d44315497b within

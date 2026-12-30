@@ -15,15 +15,15 @@ fallible_in dir head =
   sources : Vec PathBuf = Vec.new!
   gather dir $ sources
   sources.sort!
-  mut it = sources.into_iter ()
+  it = sources.into_iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     | (std.fs.read_to_string $ &path) is Ok raw =
       text = crate.literate.voltaic_text (&path) raw
       | (voltaic_parser.parse_source $ &text) is Ok program =
-        mut it1 = program.items.iter!
+        it1 = program.items.iter!
         loop
-          Some item = it1.next () else break
+          Some item = it1.next! else break
           | item is Item.Fn f =
             | f.visibility == Visibility.Private or f.owner.is_some! or f.member = ()
             | &f.sig.ret is Some ret                                             =
@@ -41,17 +41,19 @@ written_shape text =
 
 gather : &Path -> &mut Vec PathBuf -> ()
 gather dir into =
-  Ok entries = std.fs.read_dir dir else return ()
-  mut it = entries.flatten!
-  loop
-    Some found = it.next () else break
-    path = found.path!
-    | path.is_dir! =
-      gather (&path) into
-      ()
-    | _            =
-      shown = path.to_string_lossy!.to_string!
-      | crate.literate.is_voltaic (&path) and not (PathBuf.from $ format "{shown}.sig").is_file! = into.push path
+  | std.fs.read_dir dir is Ok entries =
+    it = entries.flatten!
+    loop
+      Some found = it.next! else break
+      path = found.path!
+      | path.is_dir! =
+        gather (&path) into
+        ()
+      | _            =
+        shown = path.to_string_lossy!.to_string!
+        | crate.literate.is_voltaic (&path) and not (PathBuf.from $ format "{shown}.sig").is_file! = into.push path
+    ()
+  | _                                 = ()
 
 test "a written return type says whether a call can fail or be absent"
   assert_eq (written_shape "Result u16 String") 1

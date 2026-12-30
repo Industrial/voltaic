@@ -33,9 +33,9 @@ length_of : &Expr -> Option<i64> ! none @ e shared
 unreferenced : &Expr -> &Expr @ e owned
 argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term @ mention shared, arg shared, index shared, fresh shared, pure shared
 instantiated : Known -> &Predicate -> Vec<Predicate> @ it shared, wanted shared
-checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut last + mut queries @ one owned, refined owned, known shared, session shared, fresh shared, cache shared, queries shared
+checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option<&Path> -> &mut Queries -> Option<Unresolved> ! none + io + mut last + mut queries @ one shared, refined shared, known shared, session shared, fresh shared, cache shared, queries shared
 refuted_why : &[Predicate] -> &Predicate -> &mut Session -> Option<&Path> -> &mut Queries -> String ! io + mut queries @ held shared, wanted shared, session shared, cache shared, queries shared
-bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option<&Path> -> &mut Queries -> Verdict ! io + mut last + mut queries @ held owned, wanted owned, width owned, solver owned, cache owned, queries owned
+bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option<&Path> -> &mut Queries -> Verdict ! io + mut last + mut queries @ held shared, wanted shared, width shared, solver shared, cache shared, queries shared
 bits_at : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option<&Path> -> &mut Queries -> Verdict ! io + mut queries @ held shared, wanted shared, width shared, solver shared, cache owned, queries owned
 as_bits : &Predicate -> Option<Predicate> ! none @ p shared
 atom : &Term -> bool @ term shared
@@ -67,17 +67,17 @@ hash vh1:5324aa955394328c07339d17cfb053b4a998b6aaa078ddc3e7f5fc6011360d9d RULE_P
 hash vh1:7d7609682265886050e36908dd8b0f21549bba58783c1620f6244c8fdc7f07ea RULE_METHOD
 hash vh1:a40742f6bc573ba50a3e8c64319471006866a9eb304b00b422a681b93055b592 CACHE_VARIABLE
 hash vh1:ba727e5db54be30e0795badd7ae8768b7c08fa3c2bfd0e75ad67370a8807bdff Queries
-hash vh1:86c493bc883b8ed0bb11bbe2ae91ef92dce4dc185ef90ed6db47f8c526182691 cache_dir
-hash vh1:4811c2855cf38fd2df24fe69a7fa2bb8aad92662c52ab10006df6287db78da19 refine
-hash vh1:1d77d37165fce1b631ce5886069327f547d2f5a161815fb443a9ac3a4f3f7216 refine_in
-hash vh1:cc6f46b68d093f93f2a454a7e772256c871e931aa99b076af4679c75bca896b8 refine_planned
+hash vh1:c7e34f8420b1236d3e0218cf804d3d8d1697a5544a21de0b014e74fdc3bacab6 cache_dir
+hash vh1:61f443c6eeebb0b15ecb857a0753872c8bbe5373ad7650de78d824e57100a1a4 refine
+hash vh1:8697011291f7a8368fdf5a1ef5a6ea05623727becdd8363f5eeb9caaec99b0b8 refine_in
+hash vh1:f8e3ac2650ea7a954635252c86cdd80e0b1305440d95117d175e0629e23282d9 refine_planned
 hash vh1:5799225b4c65f5b3e8da72686a1156491d5db4c4390e28e07b5e89e3787549d4 admits
-hash vh1:3918a145c99e0682405e275a839bb70f2402ad89892ffdd3bfa03bb0fe49cf05 remembered_verdict
+hash vh1:f3a310ea894b8d3e66da25900b1b35c2dd748ae04035188094cc16f8fe67330c remembered_verdict
 hash vh1:8eb3d3eb436b6b9e0b3bda0e692f4ed03dbcc02bbdf954eed5b4834b5cc72c17 record
 hash vh1:b1fd4be6088c43b69ddbf49386a33792c8ff04a1bcdea9744448d4989bf1961f RULE_WIDTH
 hash vh1:e007851818cb2e7cda73748bddf93bcc87e8f290b52648255c466404e5f51172 placeholder
-hash vh1:83d2c918cc29d886b63a88606e5f3ebedf8db4a4147772dd619954e3a51cdff5 reroot
-hash vh1:d65abe295f8d52fd272f6c6cab09afe17304eea545475ca41e0760283ada1844 unnamed
+hash vh1:fd65628f55cd75d7bc26c96e8b7650f88044f7d02f1ff33e078f8e35573b193d reroot
+hash vh1:485943fc70295e1dd21c3eb5a6f8ea5642bdd625671e6a1d2b6d7900b5844a39 unnamed
 hash vh1:b55d55bd37d5346273dd2a52f1167f72fca7fb1c97eca9de00c8242b705e7d3b substituted
-hash vh1:4e2f1084d969c40cdd9f5c12f367e8421f2ad01ebfffe77922e3d7f4f9e3e361 argument
-hash vh1:f25d2c44556d0ca0952c5709133c2935cded8e502ec574443c1aadedafebf334 refuted_why
+hash vh1:ceb5127832aeec5041534c1cdbc8dc141e47fa6cac66988cdf1bcd77904a9ca6 argument
+hash vh1:29e59e462c4250450ac3713944404df087295b4ca93a78396a470e38c212c517 refuted_why

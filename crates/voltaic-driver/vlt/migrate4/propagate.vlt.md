@@ -40,20 +40,23 @@ ATTRIBUTE = "@!voltaic::propagate"
 
 propagate_rewrite : &Path -> &str -> Result Rewritten Refusal
 propagate_rewrite path text =
-  Some was = crate.migrate4.page.built_both path text else return Err $ refused "the file does not build, so no edit can be held to its Rust"
-  Ok program = voltaic_parser.parse_source text else return Err $ refused "the file does not parse"
-  edits = crate.discharge.propagation_edits (&program) path
-  armed = text.lines!.any (l -> l.trim! == ATTRIBUTE)
-  | armed =
-    return Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
-  marks = marked path text edits.marks.as_slice! $ &was
-  Ok again = voltaic_parser.parse_source $ &marks else return Err $ refused "a `~` this rewrite wrote does not parse"
-  later = crate.discharge.propagation_edits (&again) path
-  head  = armed_text $ marks
-  | not same path (&head) (&was) =
-    return Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
-  moved = shifted later.drops.as_slice! $ head.len! - marks.len!
-  Ok $ unchanged_renames $ dropped path (&head) moved.as_slice! $ &was
+  | crate.migrate4.page.built_both path text is Some was =
+    | voltaic_parser.parse_source text is Ok program =
+      edits = crate.discharge.propagation_edits (&program) path
+      armed = text.lines!.any (l -> l.trim! == ATTRIBUTE)
+      | armed = Ok $ unchanged_renames $ dropped path text edits.drops.as_slice! $ &was
+      | _     =
+        marks = marked path text edits.marks.as_slice! $ &was
+        | (voltaic_parser.parse_source $ &marks) is Ok again =
+          later = crate.discharge.propagation_edits (&again) path
+          head  = armed_text $ marks
+          | not same path (&head) (&was) = Err $ refused "manual: armed, the file builds to different Rust: a call Lattice cannot type, or one whose value could be the `Result` or its payload (VLT0717), needs `~` or a type written by hand"
+          | _                            =
+            moved = shifted later.drops.as_slice! $ head.len! - marks.len!
+            Ok $ unchanged_renames $ dropped path (&head) moved.as_slice! $ &was
+        | _                                                  = Err $ refused "a `~` this rewrite wrote does not parse"
+    | _                                              = Err $ refused "the file does not parse"
+  | _                                                    = Err $ refused "the file does not build, so no edit can be held to its Rust"
 
 armed_text : &str -> String
 armed_text text =
@@ -69,13 +72,13 @@ gap_after head =
   | _                                       = "\n"
 
 first_code : &str -> usize
-first_code text =
+first_code text = 'done
   at     = 0
   mut it = text.split_inclusive '\n'
   loop
-    Some line = it.next! else return 0
+    Some line = it.next! else break 'done 0
     | not line.trim!.is_empty! and not line.trim_start!.starts_with "--" =
-      return at
+      break 'done at
     at += line.len!
 
 refused : &str -> Refusal
@@ -104,58 +107,57 @@ marked path text sites was =
   order.sort!
   order.reverse!
   all = text.to_string!
-  mut it = order.iter!
+  it = order.iter!
   loop
-    Some site = it.next () else break
+    Some site = it.next! else break
     all = spelled (&all) site.0 site.1 false
-  | same path (&all) was =
-    return all
-  now = text.to_string!
-  mut walk = order.iter!
-  loop
-    Some site = walk.next () else break
-    plain   = spelled now site.0 site.1 false
-    wrapped = spelled now site.0 site.1 true
-    | same path (&plain) was   =
-      now = plain
-    | same path (&wrapped) was =
-      now = wrapped
-  now
+  | same path (&all) was = all
+  | _                    =
+    now = text.to_string!
+    walk = order.iter!
+    loop
+      Some site = walk.next! else break
+      plain   = spelled now site.0 site.1 false
+      wrapped = spelled now site.0 site.1 true
+      | same path (&plain) was   =
+        now = plain
+      | same path (&wrapped) was =
+        now = wrapped
+    now
 
 dropped : &Path -> &str -> &[(usize, usize)] -> &(String, String) -> String
 dropped path text sites was =
   order : Vec (usize, usize) = (sites.iter!.filter (s -> s.1 > s.0 and s.1 <= text.len! and &text[s.1 - 1..s.1] == "?")).copied!.collect!
   order.sort!
   order.reverse!
-  | order.is_empty! =
-    return text.to_string!
-  all = text.to_string!
-  mut it = order.iter!
-  loop
-    Some site = it.next () else break
-    all = cut (&all) site.0 site.1 true
-  | same path (&all) was =
-    return all
-  now = text.to_string!
-  mut walk = order.iter!
-  loop
-    Some site = walk.next () else break
-    bare  = cut now site.0 site.1 true
-    plain = cut now site.0 site.1 false
-    | same path (&bare) was  =
-      now = bare
-    | same path (&plain) was =
-      now = plain
-  now
+  | order.is_empty! = text.to_string!
+  | _               =
+    all = text.to_string!
+    it = order.iter!
+    loop
+      Some site = it.next! else break
+      all = cut (&all) site.0 site.1 true
+    | same path (&all) was = all
+    | _                    =
+      now = text.to_string!
+      walk = order.iter!
+      loop
+        Some site = walk.next! else break
+        bare  = cut now site.0 site.1 true
+        plain = cut now site.0 site.1 false
+        | same path (&bare) was  =
+          now = bare
+        | same path (&plain) was =
+          now = plain
+      now
 
 spelled : &str -> usize -> usize -> bool -> String
 spelled text start end wrapped =
   head = &text[0..start]
   call = &text[start..end]
   tail = &text[end..text.len!]
-  | wrapped =
-    return format "{head}~({call}){tail}"
-  format "{head}~{call}{tail}"
+  | wrapped = format "{head}~({call}){tail}"
+  | _       = format "{head}~{call}{tail}"
 
 cut : &str -> usize -> usize -> bool -> String
 cut text start end unwrap =
@@ -163,8 +165,9 @@ cut text start end unwrap =
     head  = &text[0..start]
     inner = &text[start + 1..end - 2]
     tail  = &text[end..text.len!]
-    return format "{head}{inner}{tail}"
-  head = &text[0..end - 1]
-  tail = &text[end..text.len!]
-  format "{head}{tail}"
+    format "{head}{inner}{tail}"
+  | _                                                                                                 =
+    head = &text[0..end - 1]
+    tail = &text[end..text.len!]
+    format "{head}{tail}"
 ```

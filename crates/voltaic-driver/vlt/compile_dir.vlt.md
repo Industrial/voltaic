@@ -24,9 +24,9 @@ pub(crate) included_text : &str -> String
 included_text text =
   out : Vec String = Vec.new!
   leading          = true
-  mut it = text.split '\n'
+  it = text.split '\n'
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | leading and line.strip_prefix "-- !" is Some rest and (rest.is_empty! or rest.starts_with ' ') =
       out.push (plain_comment rest)
       ()
@@ -56,41 +56,41 @@ outputs. A miss parses, runs [`annotate`](annotate.vlt.md), emits, writes and st
 pub(crate) compile_file : &Path -> &Path -> &Store -> &Fingerprint -> bool -> Result Outcome (Vec Diagnostic)
 compile_file source out store fingerprint included =
   path = source.display!.to_string!
-  | clash source is Some message =
-    return Err $ vec $ io_diagnostic (&path) message
-  raw  = (std.fs.read_to_string source).map_err (e -> vec $ io_diagnostic (&path) (format "cannot read {path}: {e}"))
-  read = voltaic_text source raw
-  text =
-    | included = included_text $ read
-    | _        = read
+  | clash source is Some message = Err $ vec $ io_diagnostic (&path) message
+  | _                            =
+    raw  = (std.fs.read_to_string source).map_err (e -> vec $ io_diagnostic (&path) (format "cannot read {path}: {e}"))
+    read = voltaic_text source raw
+    text =
+      | included = included_text $ read
+      | _        = read
 
-  imported =
-    | (voltaic_parser.parse_source $ &text) is Ok parsed = (crate.publish.import_templates (&parsed) source).text
-    | (voltaic_parser.parse_source $ &text) is Err _     = String.new!
-  mut upstream = crate.resolve.upstream_sidecars source
-  upstream.extend (crate.provide.provided_by source)
-  stated = crate.edition.edition_key source
-  key    = cache_key (&format "{stated}{text}{imported}") upstream.as_slice! fingerprint
-  | store.get (&key) is Some hit =
-    cached = write_outputs source out (&path) $ &hit
-    return Ok (Outcome written: cached was_cached: true)
+    imported =
+      | (voltaic_parser.parse_source $ &text) is Ok parsed = (crate.publish.import_templates (&parsed) source).text
+      | (voltaic_parser.parse_source $ &text) is Err _     = String.new!
+    mut upstream = crate.resolve.upstream_sidecars source
+    upstream.extend (crate.provide.provided_by source)
+    stated = crate.edition.edition_key source
+    key    = cache_key (&format "{stated}{text}{imported}") upstream.as_slice! fingerprint
+    | store.get (&key) is Some hit =
+      cached = write_outputs source out (&path) $ &hit
+      Ok (Outcome written: cached was_cached: true)
+    | _                            =
+      program  = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source text (&failure))
+      analysis = crate.annotate.analyse_at (&mut program) source
+      | not analysis.open.is_empty! = Err $ crate.annotate.refusals source (&text) analysis.open.as_slice!
+      | _                           =
+        scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+        emitted = voltaic_emit.emit_with_map (&program) (&text) (&path)
+        drop scope
+        fresh = Cached
+          r#rust: emitted.0
+          map: voltaic_diag.render_map $ &emitted.1
+          warnings: crate.cache.encode_warnings $ &[]
+          artifact: String.new!
 
-  program = (crate.edition.parse_at source (&text)).map_err (failure -> diagnose source text (&failure))
-  analysis = crate.annotate.analyse_at (&mut program) source
-  | not analysis.open.is_empty! =
-    return Err $ crate.annotate.refusals source (&text) analysis.open.as_slice!
-  scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  emitted = voltaic_emit.emit_with_map (&program) (&text) (&path)
-  drop scope
-  fresh = Cached
-    r#rust: emitted.0
-    map: voltaic_diag.render_map $ &emitted.1
-    warnings: crate.cache.encode_warnings $ &[]
-    artifact: String.new!
-
-  written = write_outputs source out (&path) $ &fresh
-  store.put (&key) (&fresh)
-  Ok (Outcome written: written was_cached: false)
+        written = write_outputs source out (&path) $ &fresh
+        store.put (&key) (&fresh)
+        Ok (Outcome written: written was_cached: false)
 ```
 
 `Outcome` says where the Rust was written and whether the cache answered.
@@ -155,10 +155,11 @@ test "an empty run asks for no reruns"
 ```voltaic
 pub(crate) vlt_in : &Path -> Vec PathBuf
 vlt_in dir =
-  Ok entries = std.fs.read_dir dir else return Vec.new!
-  found : Vec PathBuf = (((entries.filter_map Result.ok).map (e -> e.path!)).filter (p -> p.is_file! and (p.extension!.is_some_and (x -> x == "vlt") or crate.literate.is_literate p))).collect!
-  found.sort!
-  found
+  | std.fs.read_dir dir is Ok entries =
+    found : Vec PathBuf = (((entries.filter_map Result.ok).map (e -> e.path!)).filter (p -> p.is_file! and (p.extension!.is_some_and (x -> x == "vlt") or crate.literate.is_literate p))).collect!
+    found.sort!
+    found
+  | _                                 = Vec.new!
 
 rust """
   #[cfg(test)]
@@ -168,19 +169,19 @@ rust """
 @cfg test
 data Dir std.path.PathBuf
 
-@cfg test
-instance Dir
-  r#with : &str -> &[&str] -> Self
-  r#with tag names =
-    n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-    pid = std.process.id ()
-    dir = std.env.temp_dir ().join (format "voltaic-vlt-in-{tag}-{pid}-{n}")
-    .expect "should create" $ std.fs.create_dir_all $ &dir
-    mut it = names.into_iter ()
-    loop
-      Some name = it.next () else break
-      .expect "should write" $ std.fs.write (dir.join name) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
-    Dir dir
+  @cfg test
+  Self
+    r#with : &str -> &[&str] -> Self
+    r#with tag names =
+      n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
+      pid = std.process.id!
+      dir = std.env.temp_dir!.join (format "voltaic-vlt-in-{tag}-{pid}-{n}")
+      .expect "should create" $ std.fs.create_dir_all $ &dir
+      it = names.into_iter!
+      loop
+        Some name = it.next! else break
+        .expect "should write" $ std.fs.write (dir.join name) "main : ()\nmain =\n  println! \\-> \"#{{1}}\"\n"
+      Dir dir
 
 @cfg test
 instance Drop Dir
@@ -233,9 +234,9 @@ compile_dir_as src out reporter included =
   mut compiled = Compiled.default!
   mut diagnostics = Vec.new!
 
-  mut it = (vlt_in src).into_iter ()
+  it = (vlt_in src).into_iter!
   loop
-    Some source = it.next () else break
+    Some source = it.next! else break
     label = source.file_name!.map_or_else String.new (n -> n.to_string_lossy!.to_string!)
 
     | compile_file (&source) out (&store) (&fingerprint) included is Ok outcome   =

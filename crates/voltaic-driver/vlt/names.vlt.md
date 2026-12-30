@@ -30,27 +30,29 @@ STD_NAMES : &[(&str, &str)] = &[("HashMap", "std::collections::HashMap"), ("Hash
 pub resolve_names : &mut Program -> &Path -> Vec Unresolved
 resolve_names program from =
   open = crate.scope.field_shadows program
-  | from.as_os_str!.is_empty! =
-    return open
-  held : Option String = IN_HAND.with_borrow (text -> text.clone!)
-  | held is Some text =
-    open.extend (resolve_names_in program from $ text.as_str!)
-    return open
-  Ok raw = std.fs.read_to_string from else return open
-  source = crate.literate.voltaic_text from raw
-  open.extend (resolve_names_in program from $ source.as_str!)
-  open
+  | from.as_os_str!.is_empty! = open
+  | _                         =
+    held : Option String = IN_HAND.with_borrow (text -> text.clone!)
+    | held is Some text =
+      open.extend (resolve_names_in program from $ text.as_str!)
+      open
+    | _                 =
+      | std.fs.read_to_string from is Ok raw =
+        source = crate.literate.voltaic_text from raw
+        open.extend (resolve_names_in program from $ source.as_str!)
+        open
+      | _                                    = open
 
 pub data SourceInHand
   previous (Option String)
 
+  Drop
+    drop : &mut Self -> ()
+    drop = IN_HAND.set it.previous.take!
+
 pub SourceInHand.enter : String -> Self
 SourceInHand.enter text = SourceInHand
   previous: IN_HAND.replace (Some text)
-
-instance Drop SourceInHand
-  drop : &mut Self -> ()
-  drop it = IN_HAND.set it.previous.take!
 
 rust """
   thread_local! {{
@@ -62,42 +64,44 @@ rust """
 pub(crate) resolve_names_in : &mut Program -> &Path -> &str -> Vec Unresolved
 resolve_names_in program from source =
   open = Vec.new!
-  Ok tokens = voltaic_lexer.lex source else return open
-  Some root = crate.resolve.workspace_above from else return open
-  taken = taken_names program source
-  inside : Vec (String, String, String) = Vec.new!
-  outside : Vec (String, String, String) = Vec.new!
-  loaded = false
-  seen : Vec String = Vec.new!
-  fresh : Vec Item = Vec.new!
-  mut it = tokens.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | bare_use tokens.as_slice! pair.0 is Some name =
-      | taken.contains (&name) or seen.contains (&name) = ()
-      | _                                               =
-        seen.push name.clone!
-        | not loaded =
-          inside  = crate_names from
-          outside = dependency_names from $ &root
-          loaded  = true
-        asked = name.clone!
-        hits  = hits_for asked inside.as_slice! $ outside.as_slice!
-        | hits.len! > 1                                               = open.push (ambiguity name pair.1.span hits)
-        | hits.len! == 1 and import_of hits[0].0.as_str! is Some item = fresh.push item
-  at = 0
-  mut it = program.items.iter!.enumerate!
-  loop
-    Some pair = it.next () else break
-    | pair.1 is Item.Import _ =
-      at = pair.0 + 1
-  | at == 0 and not fresh.is_empty! and not program.items.is_empty! =
-    carried = inner_trivia $ crate.lowering.leading_mut $ &mut program.items[0]
-    crate.lowering.prepend (&mut fresh[0]) carried
-  tail = program.items.split_off at
-  program.items.extend fresh
-  program.items.extend tail
-  open
+  | voltaic_lexer.lex source is Ok tokens =
+    | crate.resolve.workspace_above from is Some root =
+      taken = taken_names program source
+      inside : Vec (String, String, String) = Vec.new!
+      outside : Vec (String, String, String) = Vec.new!
+      loaded = false
+      seen : Vec String = Vec.new!
+      fresh : Vec Item = Vec.new!
+      it = tokens.iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        | bare_use tokens.as_slice! pair.0 is Some name =
+          | taken.contains (&name) or seen.contains (&name) = ()
+          | _                                               =
+            seen.push name.clone!
+            | not loaded =
+              inside  = crate_names from
+              outside = dependency_names from $ &root
+              loaded  = true
+            asked = name.clone!
+            hits  = hits_for asked inside.as_slice! $ outside.as_slice!
+            | hits.len! > 1                                               = open.push (ambiguity name pair.1.span hits)
+            | hits.len! == 1 and import_of hits[0].0.as_str! is Some item = fresh.push item
+      at = 0
+      it = program.items.iter!.enumerate!
+      loop
+        Some pair = it.next! else break
+        | pair.1 is Item.Import _ =
+          at = pair.0 + 1
+      | at == 0 and not fresh.is_empty! and not program.items.is_empty! =
+        carried = inner_trivia $ crate.lowering.leading_mut $ &mut program.items[0]
+        crate.lowering.prepend (&mut fresh[0]) carried
+      tail = program.items.split_off at
+      program.items.extend fresh
+      program.items.extend tail
+      open
+    | _                                               = open
+  | _                                     = open
 ```
 
 `inner_trivia` takes the module-level doc comments and attributes off a leading list. They
@@ -110,9 +114,9 @@ inner_trivia leading =
   taken    = Vec.new!
   mut kept = Vec.new!
   old      = std.mem.take leading
-  mut it = old.into_iter ()
+  it = old.into_iter!
   loop
-    Some t = it.next () else break
+    Some t = it.next! else break
     | t.kind is TriviaKind.InnerDocComment or TriviaKind.InnerAttribute = taken.push t
     | _                                                                 = kept.push t
   leading.extend kept
@@ -136,8 +140,8 @@ ambiguity name span hits =
 import_of : &str -> Option Item
 import_of path =
   source = format "import {path}\n"
-  Ok parsed = voltaic_parser.parse_source $ &source else return None
-  ~parsed.items.into_iter!.next!
+  | (voltaic_parser.parse_source $ &source) is Ok parsed = ~parsed.items.into_iter!.next!
+  | _                                                    = None
 ```
 
 `bare_use` decides whether the token at a position is a use of a bare name: an
@@ -147,13 +151,13 @@ letter, is not a later segment of a path and is not being bound.
 ```voltaic
 bare_use : &[Token] -> usize -> Option String
 bare_use tokens at =
-  TokenKind.Ident name = &tokens[at].kind else return None
-  starts_upper = name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)
-  followed     = at > 0 and after_step (&tokens[at - 1].kind)
-  bound        = at + 1 < tokens.len! and is_equals (&tokens[at + 1].kind)
-  | name.len! < 3 or not starts_upper or not name.chars!.any (c -> c.is_ascii_lowercase!) or followed or bound =
-    return None
-  Some $ name.clone!
+  | &tokens[at].kind is TokenKind.Ident name =
+    starts_upper = name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)
+    followed     = at > 0 and after_step (&tokens[at - 1].kind)
+    bound        = at + 1 < tokens.len! and is_equals (&tokens[at + 1].kind)
+    | name.len! < 3 or not starts_upper or not name.chars!.any (c -> c.is_ascii_lowercase!) or followed or bound = None
+    | _                                                                                                          = Some $ name.clone!
+  | _                                        = None
 
 is_equals : &TokenKind -> bool
 is_equals (TokenKind.Eq) = true
@@ -171,21 +175,21 @@ those of a dependency, and those over a short table of standard library names.
 hits_for : String -> &[(String, String, String)] -> &[(String, String, String)] -> Vec (String, String)
 hits_for name inside outside =
   near = ((inside.iter!.filter (c -> c.0 == name)).map (c -> (c.1.clone!, c.2.clone!))).collect! : Vec (String, String)
-  | not near.is_empty! =
-    return near
-  far : Vec (String, String) = Vec.new!
-  mut it = outside.iter!
-  loop
-    Some c = it.next () else break
-    | c.0 == name and not far.iter!.any (f -> f.0 == c.1) = far.push (c.1.clone!, c.2.clone!)
-  | not far.is_empty! =
-    return far
-  std = Vec.new!
-  mut it = STD_NAMES.iter!
-  loop
-    Some row = it.next () else break
-    | row.0 == name = std.push (row.1.to_string!, "the standard library".to_string!)
-  std
+  | not near.is_empty! = near
+  | _                  =
+    far : Vec (String, String) = Vec.new!
+    it = outside.iter!
+    loop
+      Some c = it.next! else break
+      | c.0 == name and not far.iter!.any (f -> f.0 == c.1) = far.push (c.1.clone!, c.2.clone!)
+    | not far.is_empty! = far
+    | _                 =
+      std = Vec.new!
+      it2 = STD_NAMES.iter!
+      loop
+        Some row = it2.next! else break
+        | row.0 == name = std.push (row.1.to_string!, "the standard library".to_string!)
+      std
 ```
 
 `std_path` is the standard table's path for a bare type name, which
@@ -207,9 +211,9 @@ brings in, whether the path is written with `::` or with dots (#702): a dotted
 taken_names : &Program -> &str -> Vec String
 taken_names program source =
   taken = declared_in source
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Import decl =
       taken.extend (imported_names $ decl.path.as_str!)
       | &decl.alias is Some a = taken.push a.text.clone!
@@ -223,9 +227,9 @@ imported_names path =
     | path.find '{' is Some open = (path.split_at (open + 1)).1.trim_end_matches '}'
     | _                          = path
   names = Vec.new!
-  mut it = inner.split ','
+  it = inner.split ','
   loop
-    Some piece = it.next () else break
+    Some piece = it.next! else break
     named = (piece.rsplit " as ").next!.unwrap_or ""
     last  = (named.rsplit "::").next!.unwrap_or ""
     word  = ((last.rsplit '.').next!.unwrap_or "").trim!
@@ -235,18 +239,18 @@ imported_names path =
 declared_in : &str -> Vec String
 declared_in source =
   found = Vec.new!
-  mut it = source.lines!
+  it = source.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     found.extend (declared_head $ after_visibility line)
   found
 
 exported_by : &str -> bool -> Vec String
 exported_by text reexports =
   found = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | not line.starts_with "pub" = ()
     | _                          =
       after = after_visibility line
@@ -265,14 +269,14 @@ after_visibility line =
 declared_head : &str -> Vec String
 declared_head rest =
   mut words = rest.split_whitespace!
-  Some first = words.next! else return Vec.new!
-  Some second = words.next! else return Vec.new!
-  name = ident_prefix second
-  | not name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)                 =
-    return Vec.new!
-  | first == "=" or first == "|" and name == second or DECLARERS.contains (&first) =
-    return vec name
-  Vec.new!
+  | words.next! is Some first =
+    | words.next! is Some second =
+      name = ident_prefix second
+      | not name.chars!.next!.is_some_and (c -> c.is_ascii_uppercase!)                 = Vec.new!
+      | first == "=" or first == "|" and name == second or DECLARERS.contains (&first) = vec name
+      | _                                                                              = Vec.new!
+    | _                          = Vec.new!
+  | _                         = Vec.new!
 
 ident_prefix : &str -> String
 ident_prefix word =
@@ -287,32 +291,34 @@ ident_prefix word =
 crate_names : &Path -> Vec (String, String, String)
 crate_names from =
   found = Vec.new!
-  Some dir = crate.resolve.vlt_above from else return found
-  own = from.canonicalize!.unwrap_or_else (_ -> from.to_path_buf!)
-  Ok entries = std.fs.read_dir $ &dir else return found
-  mut it = entries.flatten!
-  loop
-    Some entry = it.next () else break
-    path = entry.path!
-    | not crate.literate.is_voltaic (&path) or path.canonicalize!.is_ok_and (c -> c == own) = ()
-    | (std.fs.read_to_string $ &path) is Ok raw                                             =
-      text = crate.literate.voltaic_text (&path) raw
-      stem = (crate.literate.source_stem $ &path).unwrap_or_default!
-      mut it1 = (exported_by text.as_str! false).into_iter ()
+  | crate.resolve.vlt_above from is Some dir =
+    own = from.canonicalize!.unwrap_or_else (_ -> from.to_path_buf!)
+    | (std.fs.read_dir $ &dir) is Ok entries =
+      it = entries.flatten!
       loop
-        Some name = it1.next () else break
-        home =
-          | stem == "lib" = format "crate::{name}"
-          | _             = format "crate::{stem}::{name}"
-        found.push (name, home, "this crate".to_string!)
-  found
+        Some entry = it.next! else break
+        path = entry.path!
+        | not crate.literate.is_voltaic (&path) or path.canonicalize!.is_ok_and (c -> c == own) = ()
+        | (std.fs.read_to_string $ &path) is Ok raw                                             =
+          text = crate.literate.voltaic_text (&path) raw
+          stem = (crate.literate.source_stem $ &path).unwrap_or_default!
+          it1 = (exported_by text.as_str! false).into_iter!
+          loop
+            Some name = it1.next! else break
+            home =
+              | stem == "lib" = format "crate::{name}"
+              | _             = format "crate::{stem}::{name}"
+            found.push (name, home, "this crate".to_string!)
+      found
+    | _                                      = found
+  | _                                        = found
 
 dependency_names : &Path -> &Path -> Vec (String, String, String)
 dependency_names from root =
   found = Vec.new!
-  mut it = (declared_dependencies from).into_iter ()
+  it = (declared_dependencies from).into_iter!
   loop
-    Some dep = it.next () else break
+    Some dep = it.next! else break
     named = dep.as_str!
     plain = (((root.join "crates").join named).join "vlt").join "lib.vlt"
     lib =
@@ -322,36 +328,38 @@ dependency_names from root =
       text   = crate.literate.voltaic_text (&lib) raw
       head   = named.replace "-" "_"
       origin = format "dependency `{named}`"
-      mut it1 = (exported_by text.as_str! true).into_iter ()
+      it1 = (exported_by text.as_str! true).into_iter!
       loop
-        Some name = it1.next () else break
+        Some name = it1.next! else break
         found.push (name.clone!, format "{head}::{name}", origin.clone!)
   found
 
 declared_dependencies : &Path -> Vec String
 declared_dependencies from =
   names = Vec.new!
-  Some manifest = manifest_above from else return names
-  Ok text = std.fs.read_to_string $ &manifest else return names
-  listed = false
-  mut it = text.lines!
-  loop
-    Some raw = it.next () else break
-    line = raw.trim!
-    | line.starts_with "[dependencies."                                 =
-      tail = line.trim_start_matches "[dependencies."
-      names.push $ (tail.trim_end_matches ']').to_string!
+  | manifest_above from is Some manifest =
+    | (std.fs.read_to_string $ &manifest) is Ok text =
       listed = false
-    | line.starts_with "["                                              =
-      listed = line == "[dependencies]" or line == "[dev-dependencies]"
-    | listed and not line.starts_with "#" and line.find '=' is Some cut =
-      key  = line[0..cut].trim!
-      bare = (key.split '.').next!.unwrap_or key
-      | not bare.is_empty! = names.push bare.to_string!
-  names
+      it = text.lines!
+      loop
+        Some raw = it.next! else break
+        line = raw.trim!
+        | line.starts_with "[dependencies."                                 =
+          tail = line.trim_start_matches "[dependencies."
+          names.push $ (tail.trim_end_matches ']').to_string!
+          listed = false
+        | line.starts_with "["                                              =
+          listed = line == "[dependencies]" or line == "[dev-dependencies]"
+        | listed and not line.starts_with "#" and line.find '=' is Some cut =
+          key  = line[0..cut].trim!
+          bare = (key.split '.').next!.unwrap_or key
+          | not bare.is_empty! = names.push bare.to_string!
+      names
+    | _                                              = names
+  | _                                    = names
 
 manifest_above : &Path -> Option PathBuf
-manifest_above from =
+manifest_above from = 'done
   here    = from.canonicalize!.unwrap_or_else (_ -> from.to_path_buf!)
   climbed = 0
   loop
@@ -360,7 +368,7 @@ manifest_above from =
     here     = here.parent!? .to_path_buf!
     manifest = here.join "Cargo.toml"
     | manifest.is_file! and (std.fs.read_to_string $ &manifest).is_ok_and (t -> t.contains "[package]") =
-      return Some manifest
+      break 'done Some manifest
     climbed += 1
   None
 ```

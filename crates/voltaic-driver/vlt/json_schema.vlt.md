@@ -34,15 +34,15 @@ pub(crate) data Node
   pub(crate) line  usize
 
   pub(crate) member : &str -> Option (&Node)
-  member name =
+  member name = 'done
     | &value is Json.Object members =
-      return (members.iter!.find (m -> m.0 == name)).map (m -> &m.1)
+      break 'done (members.iter!.find (m -> m.0 == name)).map (m -> &m.1)
     None
 
   pub(crate) text : Option (&str)
-  text =
+  text = 'done
     | &value is Json.Text written =
-      return Some $ written.as_str!
+      break 'done Some $ written.as_str!
     None
 
 @derive Debug Clone PartialEq Eq
@@ -69,10 +69,10 @@ skip r =
 expect : &mut Reader -> char -> Result () SchemaError
 expect r wanted =
   skip r
-  | peek r != Some wanted =
-    return Err $ failure r.line $ format "expected `{wanted}` in the JSON"
-  r.at += 1
-  Ok ()
+  | peek r != Some wanted = Err $ failure r.line $ format "expected `{wanted}` in the JSON"
+  | _                     =
+    r.at += 1
+    Ok ()
 ```
 
 `parse_json` reads one value and refuses trailing text. `value` dispatches on the first
@@ -84,31 +84,30 @@ parse_json text =
   mut r = Reader chars: (text.chars!.collect!) at: 0 line: 1
   root  = value $ r
   skip $ r
-  | peek r is Some extra =
-    return Err $ failure r.line $ format "`{extra}` follows the end of the JSON document"
-  Ok root
+  | peek r is Some extra = Err $ failure r.line $ format "`{extra}` follows the end of the JSON document"
+  | _                    = Ok root
 
 value : &mut Reader -> Result Node SchemaError
-value r =
+value r = 'done
   skip r
   line = r.line
-  Some c = peek r else return Err $ failure line $ String.from "the JSON ends where a value should be"
-  | c == '{' =
-    return object r
-  | c == '[' =
-    return list r
-  | c == '"' =
-    written = string r
-    return Ok (Node value: (Json.Text written) line: line)
-  word = bare r
-  found =
-    | word == "null"                                                                 = Json.Null
-    | word == "true"                                                                 = Json.Bool true
-    | word == "false"                                                                = Json.Bool false
-    | word.chars!.next!.is_some_and (first -> first.is_ascii_digit! or first == '-') = Json.Number word
-    | _                                                                              =
-      return Err $ failure line $ format "`{word}` is not a JSON value"
-  Ok (Node value: found line: line)
+  | peek r is Some c =
+    | c == '{' = object r
+    | c == '[' = list r
+    | c == '"' =
+      written = string r
+      Ok (Node value: (Json.Text written) line: line)
+    | _        =
+      word = bare r
+      found =
+        | word == "null"                                                                 = Json.Null
+        | word == "true"                                                                 = Json.Bool true
+        | word == "false"                                                                = Json.Bool false
+        | word.chars!.next!.is_some_and (first -> first.is_ascii_digit! or first == '-') = Json.Number word
+        | _                                                                              =
+          break 'done Err $ failure line $ format "`{word}` is not a JSON value"
+      Ok (Node value: found line: line)
+  | _                = Err $ failure line $ String.from "the JSON ends where a value should be"
 
 bare : &mut Reader -> String
 bare r =
@@ -125,22 +124,22 @@ bare r =
   word
 
 string : &mut Reader -> Result String SchemaError
-string r =
+string r = 'done
   start = r.line
   r.at += 1
   mut written = String.new!
   loop
-    Some c = peek r else return Err $ failure start $ String.from "a JSON string is not closed"
+    Some c = peek r else break 'done Err $ failure start $ String.from "a JSON string is not closed"
     r.at += 1
     | c == '"'  =
       break
     | c == '\n' =
-      return Err $ failure start $ String.from "a JSON string is not closed on its line"
+      break 'done Err $ failure start $ String.from "a JSON string is not closed on its line"
     | c != '\\' =
       written.push c
       ()
     | _         =
-      Some escaped = peek r else return Err $ failure start $ String.from "a JSON string is not closed"
+      Some escaped = peek r else break 'done Err $ failure start $ String.from "a JSON string is not closed"
       r.at += 1
       | escaped == 'n'                                      = written.push '\n'
       | escaped == 't'                                      = written.push '\t'
@@ -150,7 +149,7 @@ string r =
       | escaped == 'u'                                      = written.push (unicode r start)
       | escaped == '"' or escaped == '\\' or escaped == '/' = written.push escaped
       | _                                                   =
-        return Err $ failure start $ format "`\\{escaped}` is not a JSON escape"
+        break 'done Err $ failure start $ format "`\\{escaped}` is not a JSON escape"
   Ok written
 
 unicode : &mut Reader -> usize -> Result char SchemaError
@@ -163,11 +162,11 @@ unicode r start =
     digits.push c
     r.at += 1
   code = (u32.from_str_radix (&digits) 16).ok!
-  Some found = code.and_then char.from_u32 else return Err $ failure start $ format "`\\u{digits}` is not a character the provider reads"
-  Ok found
+  | code.and_then char.from_u32 is Some found = Ok found
+  | _                                         = Err $ failure start $ format "`\\u{digits}` is not a character the provider reads"
 
 object : &mut Reader -> Result Node SchemaError
-object r =
+object r = 'done
   line = r.line
   r.at += 1
   members : Vec (String, Node) = Vec.new!
@@ -181,7 +180,7 @@ object r =
       skip r
     quoted = peek r == Some '"'
     | not quoted =
-      return Err $ failure r.line $ String.from "expected a member's name, in quotes"
+      break 'done Err $ failure r.line $ String.from "expected a member's name, in quotes"
     name = string r
     (expect r ':')?
     held = value r
@@ -209,25 +208,25 @@ schema that declares nothing is an error.
 
 ```voltaic
 pub read_json_schema : &str -> Result Schema SchemaError
-read_json_schema text =
+read_json_schema text = 'done
   root = parse_json text
-  Json.Object _ = &root.value else return Err $ failure root.line $ String.from "a JSON Schema is an object"
-  schema = Schema.default!
-  defs   = (root.member "$defs").or (root.member "definitions")
-  | defs is Some held =
-    Json.Object members = &held.value else return Err $ failure held.line $ String.from "`$defs` is an object of named schemas"
-    mut it = members.iter!
-    loop
-      Some named = it.next () else break
-      (~declare (&named.0) (&named.1) $ &mut schema)?
-  rooted = (root.member "properties").is_some! or (root.member "enum").is_some!
-  | rooted =
-    Some title = (root.member "title").and_then (t -> t.text!) else return Err $ failure root.line $ String.from "the root schema declares a type, and its `title` is that type's name: add one, or move the schema under `$defs`"
-    (~declare title (&root) $ &mut schema)?
-  empty = schema.tables.is_empty! and schema.enums.is_empty!
-  | empty =
-    return Err $ failure root.line $ String.from "the schema declares no type: the provider reads the schemas under `$defs` and a root object with a `title`"
-  Ok schema
+  | &root.value is Json.Object _ =
+    schema = Schema.default!
+    defs   = (root.member "$defs").or (root.member "definitions")
+    | defs is Some held =
+      Json.Object members = &held.value else break 'done Err $ failure held.line $ String.from "`$defs` is an object of named schemas"
+      it = members.iter!
+      loop
+        Some named = it.next! else break
+        (~declare (&named.0) (&named.1) $ &mut schema)?
+    rooted = (root.member "properties").is_some! or (root.member "enum").is_some!
+    | rooted =
+      Some title = (root.member "title").and_then (t -> t.text!) else break 'done Err $ failure root.line $ String.from "the root schema declares a type, and its `title` is that type's name: add one, or move the schema under `$defs`"
+      (~declare title (&root) $ &mut schema)?
+    empty = schema.tables.is_empty! and schema.enums.is_empty!
+    | empty = Err $ failure root.line $ String.from "the schema declares no type: the provider reads the schemas under `$defs` and a root object with a `title`"
+    | _     = Ok schema
+  | _                            = Err $ failure root.line $ String.from "a JSON Schema is an object"
 ```
 
 `declare` turns one named schema into an enumeration, when it has an `enum` of
@@ -237,92 +236,100 @@ combinator such as `oneOf` is refused by name.
 
 ```voltaic
 declare : &str -> &Node -> &mut Schema -> Result () SchemaError
-declare name node schema =
+declare name node schema = 'done
   | node.member "enum" is Some labels                             =
-    Json.List items = &labels.value else return Err $ failure labels.line $ format "the `enum` of `{name}` is a list of strings"
-    mut found = Vec.new!
-    mut it = items.iter!
+    | &labels.value is Json.List items =
+      mut found = Vec.new!
+      it = items.iter!
+      loop
+        Some item = it.next! else break
+        Some label = item.text! else break 'done Err $ failure item.line $ format "the `enum` of `{name}` holds a value that is not a string, and a variant needs a name"
+        found.push label.to_string!
+      | found.is_empty! = Err $ failure labels.line $ format "`{name}` has no labels"
+      | _               =
+        schema.enums.push (Enumeration name: name.to_string! labels: found line: node.line)
+        Ok ()
+    | _                                = Err $ failure labels.line $ format "the `enum` of `{name}` is a list of strings"
+  | (node.member "type").and_then (t -> t.text!) != Some "object" = Err $ failure node.line $ format "`{name}` is neither an object nor a string `enum`, and only those become a type"
+  | _                                                             =
+    each = COMBINATORS.iter!
     loop
-      Some item = it.next () else break
-      Some label = item.text! else return Err $ failure item.line $ format "the `enum` of `{name}` holds a value that is not a string, and a variant needs a name"
-      found.push label.to_string!
-    | found.is_empty! =
-      return Err $ failure labels.line $ format "`{name}` has no labels"
-    schema.enums.push (Enumeration name: name.to_string! labels: found line: node.line)
-    return Ok ()
-  | (node.member "type").and_then (t -> t.text!) != Some "object" =
-    return Err $ failure node.line $ format "`{name}` is neither an object nor a string `enum`, and only those become a type"
-  mut each = COMBINATORS.iter!
-  loop
-    Some word = each.next () else break
-    | node.member word is Some at =
-      return Err $ failure at.line $ format "`{word}` in `{name}` is outside the subset the JSON Schema provider reads"
-  | node.member "additionalProperties" is Some at and at.value != Json.Bool false =
-    return Err $ failure at.line $ format "`additionalProperties` in `{name}` is outside the subset the JSON Schema provider reads: a generated type has exactly its `properties`"
-  required : Vec String = Vec.new!
-  | node.member "required" is Some listed =
-    Json.List items = &listed.value else return Err $ failure listed.line $ format "`required` in `{name}` is a list of property names"
-    required.extend (items.iter!.filter_map (i -> i.text!.map (t -> t.to_string!)))
-  mut columns = Vec.new!
-  | node.member "properties" is Some held =
-    Json.Object members = &held.value else return Err $ failure held.line $ format "`properties` in `{name}` is an object"
-    mut it = members.iter!
-    loop
-      Some property = it.next () else break
-      columns.push (column (&property.0) (&property.1) (not required.contains (&property.0)) name)
-  schema.tables.push (Table name: name.to_string! columns: columns line: node.line)
-  Ok ()
+      Some word = each.next! else break
+      | node.member word is Some at =
+        break 'done Err $ failure at.line $ format "`{word}` in `{name}` is outside the subset the JSON Schema provider reads"
+    | node.member "additionalProperties" is Some at and at.value != Json.Bool false = Err $ failure at.line $ format "`additionalProperties` in `{name}` is outside the subset the JSON Schema provider reads: a generated type has exactly its `properties`"
+    | _                                                                             =
+      required : Vec String = Vec.new!
+      | node.member "required" is Some listed =
+        Json.List items = &listed.value else break 'done Err $ failure listed.line $ format "`required` in `{name}` is a list of property names"
+        required.extend (items.iter!.filter_map (i -> i.text!.map (t -> t.to_string!)))
+      mut columns = Vec.new!
+      | node.member "properties" is Some held =
+        Json.Object members = &held.value else break 'done Err $ failure held.line $ format "`properties` in `{name}` is an object"
+        it = members.iter!
+        loop
+          Some property = it.next! else break
+          columns.push (column (&property.0) (&property.1) (not required.contains (&property.0)) name)
+      schema.tables.push (Table name: name.to_string! columns: columns line: node.line)
+      Ok ()
 
 kinds_of : &Node -> Result (Vec String, bool) SchemaError
-kinds_of node =
-  Some held = node.member "type" else return Ok (Vec.new!, false)
-  found : Vec String = Vec.new!
-  | held.text! is Some one                = found.push one.to_string!
-  | &held.value is Json.List alternatives = found.extend (alternatives.iter!.filter_map (a -> a.text!.map (t -> t.to_string!)))
-  | found.is_empty!                       =
-    return Err $ failure held.line $ String.from "`type` is a name or a list of names"
-  nullable = found.iter!.any (k -> k == "null")
-  found.retain (k -> k != "null")
-  Ok (found, nullable)
+kinds_of node = 'done
+  | node.member "type" is Some held =
+    found : Vec String = Vec.new!
+    | held.text! is Some one                = found.push one.to_string!
+    | &held.value is Json.List alternatives = found.extend (alternatives.iter!.filter_map (a -> a.text!.map (t -> t.to_string!)))
+    | found.is_empty!                       =
+      break 'done Err $ failure held.line $ String.from "`type` is a name or a list of names"
+    nullable = found.iter!.any (k -> k == "null")
+    found.retain (k -> k != "null")
+    Ok (found, nullable)
+  | _                               = Ok (Vec.new!, false)
 
 is_field : &str -> bool
 is_field name = name.chars!.next!.is_some_and (c -> c.is_ascii_alphabetic! or c == '_') and name.chars!.all (c -> c.is_ascii_alphanumeric! or c == '_')
 
 column : &str -> &Node -> bool -> &str -> Result Column SchemaError
-column field at optional owner =
-  | not is_field field =
-    return Err $ failure at.line $ format "the property `{field}` of `{owner}` is not a name a Rust field can have"
-  nullable = optional
-  list     = 0
-  here     = at
-  loop
-    kinds = kinds_of here
-    | kinds.1 and list > 0 =
-      return Err $ failure here.line $ format "the items of `{field}` in `{owner}` may be `null`, which is outside the subset the JSON Schema provider reads"
-    nullable = nullable or kinds.1
-    | here.member "$ref" is Some held             =
-      Some target = held.text!.and_then (t -> (t.strip_prefix "#/$defs/").or (t.strip_prefix "#/definitions/")) else return Err $ failure held.line $ format "the `$ref` of `{field}` in `{owner}` is read only as `#/$defs/<name>`: a schema in another file or at a URL is never fetched"
-      return Ok (Column
-        name: field.to_string!
-        ty: target.to_string!
-        nullable: nullable
-        line: at.line
-        list: list
-        refers: true)
-    | kinds.0.len! == 1 and kinds.0[0] == "array" =
-      Some items = here.member "items" else return Err $ failure here.line $ format "the array `{field}` of `{owner}` has no `items`, so its element has no type"
-      list += 1
-      here = items
-    | _                                           =
-      | (here.member "enum").or (here.member "properties") is Some inline =
-        return Err $ failure inline.line $ format "`{field}` of `{owner}` declares a type in place: name it under `$defs` and refer to it with `$ref`, so the generated type has a name"
-      | kinds.0.len! != 1 or not KINDS.contains (&kinds.0[0].as_str!)     =
-        return Err $ failure here.line $ format "`{field}` of `{owner}` has no single `type` the provider reads: `integer`, `number`, `string`, `boolean`, `array`, or a `$ref`"
-      kind = &kinds.0[0]
-      ty =
-        | (here.member "format").and_then (f -> f.text!) is Some format = format! \-> "json:{kind}:{format}"
-        | _                                                             = format "json:{kind}"
-      return Ok (Column name: field.to_string! ty: ty nullable: nullable line: at.line list: list refers: false)
+column field at optional owner = 'done
+  | not is_field field = Err $ failure at.line $ format "the property `{field}` of `{owner}` is not a name a Rust field can have"
+  | _                  =
+    nullable = optional
+    list     = 0
+    here     = at
+    loop
+      kinds = kinds_of here
+      | kinds.1 and list > 0 =
+        break 'done Err $ failure here.line $ format "the items of `{field}` in `{owner}` may be `null`, which is outside the subset the JSON Schema provider reads"
+      nullable = nullable or kinds.1
+      | here.member "$ref" is Some held             =
+        Some target = held.text!.and_then (t -> (t.strip_prefix "#/$defs/").or (t.strip_prefix "#/definitions/")) else break 'done Err $ failure held.line $ format "the `$ref` of `{field}` in `{owner}` is read only as `#/$defs/<name>`: a schema in another file or at a URL is never fetched"
+        break 'done Ok (Column
+          name: field.to_string!
+          ty: target.to_string!
+          nullable: nullable
+          line: at.line
+          list: list
+          refers: true)
+      | kinds.0.len! == 1 and kinds.0[0] == "array" =
+        Some items = here.member "items" else break 'done Err $ failure here.line $ format "the array `{field}` of `{owner}` has no `items`, so its element has no type"
+        list += 1
+        here = items
+      | _                                           =
+        | (here.member "enum").or (here.member "properties") is Some inline =
+          break 'done Err $ failure inline.line $ format "`{field}` of `{owner}` declares a type in place: name it under `$defs` and refer to it with `$ref`, so the generated type has a name"
+        | kinds.0.len! != 1 or not KINDS.contains (&kinds.0[0].as_str!)     =
+          break 'done Err $ failure here.line $ format "`{field}` of `{owner}` has no single `type` the provider reads: `integer`, `number`, `string`, `boolean`, `array`, or a `$ref`"
+        kind = &kinds.0[0]
+        ty =
+          | (here.member "format").and_then (f -> f.text!) is Some named = format "json:{kind}:{named}"
+          | _                                                            = format "json:{kind}"
+        break 'done Ok (Column
+          name: field.to_string!
+          ty: ty
+          nullable: nullable
+          line: at.line
+          list: list
+          refers: false)
 ```
 
 `json_builtin` maps a JSON kind to a Rust type.
@@ -330,19 +337,13 @@ column field at optional owner =
 ```voltaic
 pub json_builtin : &str -> Option (&'static str)
 json_builtin key =
-  | key == "json:integer:int32"                              =
-    return Some "i32"
-  | key == "json:number:float"                               =
-    return Some "f32"
-  | key == "json:boolean"                                    =
-    return Some "bool"
-  | key == "json:integer" or key.starts_with "json:integer:" =
-    return Some "i64"
-  | key == "json:number" or key.starts_with "json:number:"   =
-    return Some "f64"
-  | key == "json:string" or key.starts_with "json:string:"   =
-    return Some "String"
-  None
+  | key == "json:integer:int32"                              = Some "i32"
+  | key == "json:number:float"                               = Some "f32"
+  | key == "json:boolean"                                    = Some "bool"
+  | key == "json:integer" or key.starts_with "json:integer:" = Some "i64"
+  | key == "json:number" or key.starts_with "json:number:"   = Some "f64"
+  | key == "json:string" or key.starts_with "json:string:"   = Some "String"
+  | _                                                        = None
 
 test "a document parses with its lines"
   root = .expect "should parse" $ parse_json "[1, true, null,\n \"a\\n\\u0041\", [], -2.5e3]"

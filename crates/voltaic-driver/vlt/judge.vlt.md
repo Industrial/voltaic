@@ -19,9 +19,9 @@ judge path source program =
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
 
   diagnostics = Vec.new!
-  mut it = (outcome.contradictions (&found.store)).into_iter ()
+  it = (outcome.contradictions (&found.store)).into_iter!
   loop
-    Some failure = it.next () else break
+    Some failure = it.next! else break
     | found.store.at failure.at is Some held =
       owner = enclosing found.definitions.as_slice! held.provenance.span
       diagnostics.push (Diagnostic
@@ -44,9 +44,9 @@ choose the span to report at, and `called_name` reads the name being called ther
 enclosing : &[Inferred] -> Span -> Option (&Inferred)
 enclosing definitions at =
   best : Option (&Inferred) = None
-  mut it = definitions.iter!
+  it = definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     | definition.span.0 <= at.0 and at.1 <= definition.span.1 =
       | best is Some held =
         | definition.span.1 - definition.span.0 < held.span.1 - held.span.0 =
@@ -56,24 +56,20 @@ enclosing definitions at =
   best
 
 boundary : Option (&Inferred) -> Span -> Span
-boundary owner at =
-  | owner is Some definition =
-    return definition.span
-  at
+boundary (Some definition) _ = definition.span
+boundary _ at = at
 
 reported : Option (&Inferred) -> &Obligation -> Span -> Span
 reported owner obligation at =
-  | obligation is Obligation.Callable { .. } =
-    return at
-  boundary owner at
+  | obligation is Obligation.Callable { .. } = at
+  | _                                        = boundary owner at
 
 called_name : &str -> Span -> String
 called_name source at =
   end           = at.1.min source.len!
   head : String = (source[at.0..end].chars!.take_while (c -> c.is_alphanumeric! or *c == '_' or *c == '.' or *c == ':')).collect!
-  | head.is_empty! =
-    return "the callee".to_string!
-  format "`{head}`"
+  | head.is_empty! = "the callee".to_string!
+  | _              = format "`{head}`"
 ```
 
 `stated` words the message, and `sides` and `opposing` find the constraint the failed
@@ -103,24 +99,24 @@ sides store at_index obligation outcome at =
   found
 
 opposing : &voltaic_lattice.Store -> usize -> Option (Span, String)
-opposing store at_index =
+opposing store at_index = 'done
   failing = (store.at at_index)?
   wanted  = failing.holes!
-  mut it = store.all!.iter!.enumerate!
+  it = store.all!.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.0 == at_index                                                            = ()
     | pair.1.provenance.span != failing.provenance.span and shares (&wanted) pair.1 =
-      return Some (pair.1.provenance.span, pair.1.provenance.reason.phrasing!.to_string!)
+      break 'done Some (pair.1.provenance.span, pair.1.provenance.reason.phrasing!.to_string!)
   None
 
 shares : &[voltaic_lattice.Variable] -> &voltaic_lattice.Constraint -> bool
-shares wanted candidate =
-  mut it = candidate.holes!.into_iter ()
+shares wanted candidate = 'done
+  it = candidate.holes!.into_iter!
   loop
-    Some hole = it.next () else break
+    Some hole = it.next! else break
     | wanted.contains (&hole) =
-      return true
+      break 'done true
   false
 ```
 
@@ -130,9 +126,8 @@ shares wanted candidate =
 signature : &Inferred -> &voltaic_lattice.Outcome -> String
 signature definition outcome =
   resolved = definition.judged outcome
-  | definition.row.is_empty! =
-    return resolved.to_string!
-  format "{resolved} ! {definition.row}"
+  | definition.row.is_empty! = resolved.to_string!
+  | _                        = format "{resolved} ! {definition.row}"
 
 inferred_signature : Option (&Inferred) -> &voltaic_lattice.Outcome -> Vec String
 inferred_signature owner outcome =
@@ -146,9 +141,8 @@ advice owner obligation provenance outcome =
   why =
     | owner is Some definition = format "Run `voltaic sig --why {definition.name}` for the constraint chain."
     | _                        = "Run `voltaic sig --why` for the constraint chain.".to_string!
-  | provenance.reason == Reason.Ascribed and obligation is Obligation.Unify { left, right, .. } =
-    return format "{reason}. Either change `{(.resolved right outcome)}` in the ascription to `{(.resolved left outcome)}`, or change the expression it pins to a value of type `{(.resolved right outcome)}`. {why}"
-  format "{reason}. {why}"
+  | provenance.reason == Reason.Ascribed and obligation is Obligation.Unify { left, right, .. } = format "{reason}. Either change `{(.resolved right outcome)}` in the ascription to `{(.resolved left outcome)}`, or change the expression it pins to a value of type `{(.resolved right outcome)}`. {why}"
+  | _                                                                                           = format "{reason}. {why}"
 ```
 
 `judgements` returns every definition's name with its inferred signature.
@@ -159,9 +153,9 @@ judgements program =
   found   = voltaic_lattice.walk program
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
   shown   = Vec.new!
-  mut it = found.definitions.iter!
+  it = found.definitions.iter!
   loop
-    Some definition = it.next () else break
+    Some definition = it.next! else break
     shown.push (definition.name.clone!, signature definition $ &outcome)
   shown
 
@@ -207,9 +201,9 @@ test "neither secondary span repeats the primary"
   source  = "wrong : u64\nwrong = true\n"
   program = (voltaic_parser.parse_source source).expect "should parse"
   found   = judge (Path.new "probe.vlt") source $ &program
-  mut it = found[0].related.iter!
+  it = found[0].related.iter!
   loop
-    Some other = it.next () else break
+    Some other = it.next! else break
     assert (other.0 != found[0].span) "a repeated snippet reads as two findings"
 
 test "the help names the definition and the command that explains it"

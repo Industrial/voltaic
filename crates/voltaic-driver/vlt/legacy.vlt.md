@@ -75,24 +75,24 @@ skip_plain cs from =
   j
 
 find_end : &[char] -> usize -> Option usize
-find_end cs from =
+find_end cs from = 'done
   j     = from + 2
   depth = 1
   loop
     | not (j < cs.len!) =
-      return None
+      break 'done None
     | cs[j] == '{'      =
       depth += 1
     | cs[j] == '}'      =
       depth -= 1
       | depth == 0 =
-        return Some j
+        break 'done Some j
     | cs[j] == '"'      =
       j = skip_plain cs j
     j += 1
 
 split_spec : &[char] -> Option usize
-split_spec cs =
+split_spec cs = 'done
   depth = 0
   i     = 0
   loop
@@ -107,20 +107,20 @@ split_spec cs =
       depth -= 1
     | c == ':' and depth == 0          =
       | at cs (i + 1) != ':' =
-        return Some i
+        break 'done Some i
       i += 1
     i += 1
   None
 
 char_literal_end : &[char] -> usize -> Option usize
-char_literal_end cs from =
+char_literal_end cs from = 'done
   | at cs (from + 1) == '\\'                              =
     j = from + 2
     loop
       | j > from + 12 or not (j < cs.len!) =
         break
       | cs[j] == '\''                      =
-        return Some $ j + 1
+        break 'done Some $ j + 1
       j += 1
     None
   | at cs (from + 2) == '\'' and at cs (from + 1) != '\'' = Some $ from + 3
@@ -132,11 +132,11 @@ quote_width cs from =
   | _                                                   = 1
 
 string_end : &[char] -> usize -> usize -> Option usize
-string_end cs from width =
+string_end cs from width = 'done
   j = from + width
   loop
     | not (j < cs.len!) =
-      return None
+      break 'done None
     c = cs[j]
     | c == '\\'                                                                                            =
       j += 2
@@ -145,16 +145,16 @@ string_end cs from width =
       | find_end cs j is Some e =
         j = e + 1
       | _                       =
-        return None
+        break 'done None
     | width == 1 and c == '\n'                                                                             =
-      return None
+      break 'done None
     | width == 1 and c == '"' or width == 3 and c == '"' and at cs (j + 1) == '"' and at cs (j + 2) == '"' =
-      return Some j
+      break 'done Some j
     | _                                                                                                    =
       j += 1
 
 group_end : &[char] -> usize -> usize
-group_end cs from =
+group_end cs from = 'done
   j     = from
   depth = 0
   loop
@@ -171,7 +171,7 @@ group_end cs from =
     | c == ')' or c == ']' or c == '}' =
       depth -= 1
       | depth == 0 =
-        return j + 1
+        break 'done j + 1
     j += 1
   cs.len!
 
@@ -289,7 +289,7 @@ convert cs =
       i = j
     | c == '\''                                                                                                                =
       | char_literal_end cs i is Some e =
-        push_range (&mut out) cs i e
+        push_range out cs i e
         i = e
       | _                               =
         out.push c
@@ -305,7 +305,7 @@ convert cs =
           out.push '"'
           j += 1
         out.push_str (&body_text body)
-        j := e
+        mut j = e
         loop
           | not (j < e + width) =
             break

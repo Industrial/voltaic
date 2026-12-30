@@ -28,14 +28,14 @@ pub data Flavour
 ```voltaic
 pub verifiable : &mut Program -> ()
 verifiable program =
-  mut it = program.items.iter_mut!
+  it = program.items.iter_mut!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           = lower_fn f
     | item is Item.Instance block =
-      mut it1 = block.members.iter_mut!
+      it1 = block.members.iter_mut!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f = lower_fn f
       ()
     | _                           = ()
@@ -43,19 +43,18 @@ verifiable program =
 lower_fn : &mut FnDecl -> ()
 lower_fn f =
   crate.unchain.unchain_fn f
-  Some flavour = flavour_of f else return ()
-  rewrite_fn f (Pass.Verifiable flavour)
+  | flavour_of f is Some flavour =
+    rewrite_fn f (Pass.Verifiable flavour)
+    ()
+  | _                            = ()
 
 pub(crate) flavour_of : &FnDecl -> Option Flavour
 flavour_of f =
   ret  = f.sig.ret.as_ref!?
   text = ret.text.trim!
-  | text.starts_with "Option<" =
-    return Some Flavour.Optional
-
-  | text.starts_with "Result<" =
-    return Some Flavour.Fallible
-  None
+  | text.starts_with "Option<" = Some Flavour.Optional
+  | text.starts_with "Result<" = Some Flavour.Fallible
+  | _                          = None
 ```
 
 `is_boundary` names the expressions a `?` does not propagate out of, which the
@@ -69,11 +68,11 @@ is_boundary (Expr.BindBlock { .. } or Expr.Do { .. } or Expr.Comprehension { .. 
 is_boundary _ = false
 
 pub(crate) lower_try : &mut Expr -> Flavour -> ()
-lower_try e flavour =
+lower_try e flavour = 'done
   Expr::Try {
     inner,
     span,
-  } = e else return ()
+  } = e else break 'done ()
   at   = *span
   held = std.mem.replace inner.as_mut! (Expr.Unit span: at)
   *e =

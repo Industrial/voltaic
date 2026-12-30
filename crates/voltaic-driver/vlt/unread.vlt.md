@@ -17,38 +17,40 @@ import crate.visit.{Pass, rewrite_program}
 
 pub unread_listing : &Program -> &Path -> &str -> Vec String
 unread_listing program from source =
-  | not crate.discharge.opted_in program =
-    return Vec.new!
-  names = unread_names program from
-  | names.is_empty! =
-    return Vec.new!
-  plan = UnreadPlan
-    names: names
-    found: RefCell.new $ Vec.new!
-  copy = program.clone!
-  rewrite_program (&mut copy) $ Pass.Unread $ &plan
-  mut calls = plan.found.into_inner!
-  calls.sort_by_key (c -> c.1)
-  shown = from.display!.to_string!
-  (calls.iter!.map (c -> format "{shown}:{(line_of source c.1.0)}: the callee row of `{c.0}` cannot be read (no `.vlt.sig` publishes it), so propagation does not see whether it can fail")).collect!
+  | not crate.discharge.opted_in program = Vec.new!
+  | _                                    =
+    names = unread_names program from
+    | names.is_empty! = Vec.new!
+    | _               =
+      plan = UnreadPlan
+        names: names
+        found: RefCell.new $ Vec.new!
+      copy = program.clone!
+      rewrite_program (&mut copy) $ Pass.Unread $ &plan
+      mut calls = plan.found.into_inner!
+      calls.sort_by_key (c -> c.1)
+      shown = from.display!.to_string!
+      (calls.iter!.map (c -> format "{shown}:{(line_of source c.1.0)}: the callee row of `{c.0}` cannot be read (no `.vlt.sig` publishes it), so propagation does not see whether it can fail")).collect!
 
 pub(crate) unread_site : &Expr -> &UnreadPlan -> ()
-unread_site e plan =
+unread_site e plan = 'done
   Expr::Call {
     callee,
     ..
-  } = e else return ()
-  Expr.Ident id = callee.as_ref! else return ()
-  | plan.names.contains (&id.text) = plan.found.borrow_mut!.push (id.text.clone!, id.span)
+  } = e else break 'done ()
+  | callee.as_ref! is Expr.Ident id =
+    | plan.names.contains (&id.text) = plan.found.borrow_mut!.push (id.text.clone!, id.span)
+    ()
+  | _                               = ()
 
 unread_names : &Program -> &Path -> Vec String
 unread_names program from =
   found : Vec String = Vec.new!
   root = crate.resolve.workspace_above from
   unpublished = crate.resolve.unpublished_fns from
-  mut it = (crate.dependency.imported_paths program).iter!
+  it = (crate.dependency.imported_paths program).iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     head = (pair.0.split "::").next!.unwrap_or ""
     last = (pair.0.rsplit "::").next!.unwrap_or ""
     | not last.chars!.next!.is_some_and char.is_lowercase = ()
@@ -63,9 +65,9 @@ unread_names program from =
         located = false
       mut readable = unpublished.iter!.any (u -> u.0 == last)
       | located =
-        mut each = paths.iter!
+        each = paths.iter!
         loop
-          Some path = each.next () else break
+          Some path = each.next! else break
           | std.fs.read_to_string path is Ok text =
             published = voltaic_lattice.read_sidecar $ &text
             | (published.find last).is_some! or published.lazies.iter!.any (n -> n == last) =

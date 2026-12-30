@@ -36,15 +36,16 @@ callee_of (Expr.Ident id) = Some $ id.text.clone!
 callee_of _ = None
 
 pub(crate) inner_of : &Stmt -> Option Expr
-inner_of stmt =
-  Expr.Binding b = &stmt.expr else return None
-  Expr::Call {
-    callee,
-    args,
-    ..
-  } = &b.value else return None
-  | callee.as_ref! is Expr.Ident id and id.text == WRAP and args.len! == 1 = Some $ args[0].clone!
-  | _                                                                      = None
+inner_of stmt = 'done
+  | &stmt.expr is Expr.Binding b =
+    Expr::Call {
+      callee,
+      args,
+      ..
+    } = &b.value else break 'done None
+    | callee.as_ref! is Expr.Ident id and id.text == WRAP and args.len! == 1 = Some $ args[0].clone!
+    | _                                                                      = None
+  | _                            = None
 ```
 
 `nested_row` marks a binding whose value calls a known resumable: the call is wrapped
@@ -72,9 +73,9 @@ argument.
 pub(crate) resumables : &Program -> &[&Oracle] -> Vec Nested
 resumables program found =
   out = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and resumable_fn f found is Some oracle and f.sig.ret.as_ref! is Some written and (head_of $ &written.text) is Some head and head.1.as_slice! is [element] = out.push (Nested name: f.name.text.clone! owner: oracle.constructor.clone! element: element.clone!)
   out
 ```

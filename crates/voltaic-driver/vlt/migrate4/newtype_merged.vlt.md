@@ -66,9 +66,8 @@ declares line word =
   shape   = visibility_of trimmed
   rest    = &trimmed[shape.len!..trimmed.len!]
   name    = rest.strip_prefix (&format "{word} ")
-  | not name.chars!.next!.is_some_and char.is_uppercase or name.trim!.contains ' ' =
-    return None
-  Some $ format "{margin}{shape}data {(name.trim!)}"
+  | not name.chars!.next!.is_some_and char.is_uppercase or name.trim!.contains ' ' = None
+  | _                                                                              = Some $ format "{margin}{shape}data {(name.trim!)}"
 
 visibility_of : &str -> String
 visibility_of trimmed =
@@ -77,24 +76,24 @@ visibility_of trimmed =
   | _                          = String.new!
 
 newtype_line : &str -> usize -> Option (Result (Vec String) Refusal)
-newtype_line line at =
+newtype_line line at = 'done
   margin   = &line[0..indent_of line]
   trimmed  = line.trim_start!
   shape    = visibility_of trimmed
   rest     = &trimmed[shape.len!..trimmed.len!]
   declared = rest.strip_prefix "newtype "
-  Some pair = declared.split_once " = " else return Some $ Err (Refusal
+  Some pair = declared.split_once " = " else break 'done Some $ Err (Refusal
     line: Some $ at + 1
     reason: "manual: this `newtype` does not fit its line, so the rewrite cannot read its constructor".to_string!)
   name  = pair.0.split_whitespace!.next!.unwrap_or ""
   right = pair.1.trim!
   ctor  = right.split_whitespace!.next!.unwrap_or ""
-  | ctor != name =
-    return Some $ Err (Refusal
-      line: Some $ at + 1
-      reason: format "manual: `newtype {name} = {ctor} …` names its constructor `{ctor}`, and `data {name} = {ctor} …` would be an enum; rename the constructor to `{name}`, or keep the enum on purpose")
-  fields = right[ctor.len!..right.len!].trim!
-  Some $ Ok $ [format "{margin}@repr transparent", format "{margin}{shape}data {name} {fields}"].to_vec!
+  | ctor != name = Some $ Err (Refusal
+    line: Some $ at + 1
+    reason: format "manual: `newtype {name} = {ctor} …` names its constructor `{ctor}`, and `data {name} = {ctor} …` would be an enum; rename the constructor to `{name}`, or keep the enum on purpose")
+  | _            =
+    fields = right[ctor.len!..right.len!].trim!
+    Some $ Ok $ [format "{margin}@repr transparent", format "{margin}{shape}data {name} {fields}"].to_vec!
 
 errors_block : &[&str] -> usize -> usize -> &mut Vec String -> usize
 errors_block lines from margin out =
@@ -122,15 +121,16 @@ errors_block lines from margin out =
 
 error_row : &str -> String
 error_row row =
-  Some quote = row.find '"' else return row.to_string!
-  head = row[0..quote].trim!
-  message = &row[quote..row.len!]
-  words : Vec (&str) = head.split_whitespace!.collect!
-  spelled =
-    | head.strip_prefix "from " is Some rest and rest.rfind " as " is Some split =
-      ty      = rest[0..split].trim!
-      variant = rest[split + 4..rest.len!].trim!
-      format "{variant} from {ty}"
-    | _                                                                          = words.join " "
-  format "{spelled} {message}"
+  | row.find '"' is Some quote =
+    head = row[0..quote].trim!
+    message = &row[quote..row.len!]
+    words : Vec (&str) = head.split_whitespace!.collect!
+    spelled =
+      | head.strip_prefix "from " is Some rest and rest.rfind " as " is Some split =
+        ty      = rest[0..split].trim!
+        variant = rest[split + 4..rest.len!].trim!
+        format "{variant} from {ty}"
+      | _                                                                          = words.join " "
+    format "{spelled} {message}"
+  | _                          = row.to_string!
 ```

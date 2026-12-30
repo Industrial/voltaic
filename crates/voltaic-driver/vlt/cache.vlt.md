@@ -19,9 +19,9 @@ cache_key source upstream fingerprint =
   hasher.update (&length.to_le_bytes!)
   hasher.update source.as_bytes!
   hasher.update (&(.unwrap_or u64.MAX $ u64.try_from $ upstream.len!).to_le_bytes!)
-  mut it = upstream.iter!
+  it = upstream.iter!
   loop
-    Some path = it.next () else break
+    Some path = it.next! else break
     shown = path.display!.to_string!
     hasher.update (&(.unwrap_or u64.MAX $ u64.try_from $ shown.len!).to_le_bytes!)
     hasher.update shown.as_bytes!
@@ -66,8 +66,8 @@ pub data Fingerprint blake3.Hash
 
 pub Fingerprint.current : Self
 Fingerprint.current =
-  | std.env.current_exe ().and_then std.fs.read is Ok bytes = Fingerprint.r#of $ &bytes
-  | std.env.current_exe ().and_then std.fs.read is Err _    = Fingerprint.r#of $ &Fingerprint.now!.to_le_bytes!
+  | std.env.current_exe!.and_then std.fs.read is Ok bytes = Fingerprint.r#of $ &bytes
+  | std.env.current_exe!.and_then std.fs.read is Err _    = Fingerprint.r#of $ &Fingerprint.now!.to_le_bytes!
 
 Fingerprint.now : u128
 Fingerprint.now = (std.time.SystemTime.now!.duration_since std.time.UNIX_EPOCH).map_or 0 (d -> d.as_nanos!)
@@ -136,14 +136,14 @@ pub(crate) data Store
     (rust_path, map_path, warnings_path, artifact_path)
 
   pub(crate) get : &blake3.Hash -> Option Cached
-  get key =
+  get key = 'done
     found    = it.paths key
     text     = (std.fs.read_to_string found.0).ok!
     map      = (std.fs.read_to_string found.1).ok!
     warnings = (std.fs.read_to_string found.2).ok!
     (voltaic_diag.parse_map $ &map).ok!?
     | not warnings.starts_with WARNINGS_HEADER =
-      return None
+      break 'done None
     Some (Cached
       r#rust: text
       map: map
@@ -151,20 +151,20 @@ pub(crate) data Store
       artifact: (std.fs.read_to_string found.3).unwrap_or_default!)
 
   pub(crate) put : &blake3.Hash -> &Cached -> ()
-  put key cached =
+  put key cached = 'done
     | (std.fs.create_dir_all $ &dir).is_err! =
-      return ()
+      break 'done ()
     found = it.paths key
     | (std.fs.write (&found.1) (&cached.map)).is_err! =
-      return ()
+      break 'done ()
 
     | (std.fs.write (&found.2) (&cached.warnings)).is_err! =
       _dropped = (std.fs.remove_file $ &found.1).ok!
-      return ()
+      break 'done ()
 
     | not cached.artifact.is_empty! and (std.fs.write (&found.3) (&cached.artifact)).is_err! =
       _dropped = (std.fs.remove_file $ &found.1).ok!
-      return ()
+      break 'done ()
 
     | (std.fs.write (&found.0) (&cached.r#rust)).is_err! =
       _dropped = (std.fs.remove_file $ &found.1).ok!
@@ -184,15 +184,15 @@ rust """
 @cfg test
 data Dir std.path.PathBuf
 
-@cfg test
-instance Dir
-  new : &str -> Self
-  new tag =
-    n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
-    pid = std.process.id ()
-    dir = std.env.temp_dir ().join (format "voltaic-store-{tag}-{pid}-{n}")
-    .expect "should create" $ std.fs.create_dir_all $ &dir
-    Dir dir
+  @cfg test
+  Self
+    new : &str -> Self
+    new tag =
+      n   = NEXT.fetch_add 1 std.sync.atomic.Ordering.Relaxed
+      pid = std.process.id!
+      dir = std.env.temp_dir!.join (format "voltaic-store-{tag}-{pid}-{n}")
+      .expect "should create" $ std.fs.create_dir_all $ &dir
+      Dir dir
 
 @cfg test
 instance Drop Dir
@@ -280,32 +280,32 @@ current build, and returns `None` when the text is not in this format.
 pub(crate) encode_warnings : &[Diagnostic] -> String
 encode_warnings warnings =
   out = WARNINGS_HEADER.to_string!
-  mut it = warnings.iter!
+  it = warnings.iter!
   loop
-    Some d = it.next () else break
+    Some d = it.next! else break
     severity =
       | d.severity == Severity.Error = "E"
       | _                            = "W"
     out.push_str (&format "d {severity} {(d.span.0)} {(d.span.1)} {(d.code.text!)}\n")
     out.push_str (&format "m {(escape_field $ &d.message)}\n")
     | d.help.as_deref! is Some help = out.push_str (&format "h {(escape_field help)}\n")
-    mut notes = d.notes.iter!
+    notes = d.notes.iter!
     loop
-      Some note = notes.next () else break
+      Some note = notes.next! else break
       out.push_str (&format "n {(escape_field note)}\n")
-    mut related = d.related.iter!
+    related = d.related.iter!
     loop
-      Some pair = related.next () else break
+      Some pair = related.next! else break
       out.push_str (&format "r {(pair.0.0)} {(pair.0.1)} {(escape_field $ &pair.1)}\n")
   out
 
 pub(crate) decode_warnings : &str -> &str -> &str -> Option (Vec Diagnostic)
-decode_warnings text path source =
+decode_warnings text path source = 'done
   body = text.strip_prefix WARNINGS_HEADER
   found : Vec Diagnostic = Vec.new!
-  mut lines = body.lines!
+  lines = body.lines!
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     pair = line.split_once ' '
     | pair.0 == "d" =
       opened = opening pair.1 path source
@@ -321,36 +321,36 @@ decode_warnings text path source =
       | pair.0 == "r" =
         fields : Vec (&str) = (pair.1.splitn 3 ' ').collect!
         | fields.len! != 3 =
-          return None
+          break 'done None
         start : usize = fields[0].parse!.ok!
         end : usize   = fields[1].parse!.ok!
         last.related.push ((start, end), unescape_field fields[2])
       | _             =
-        return None
+        break 'done None
   Some found
 
 opening : &str -> &str -> &str -> Option Diagnostic
 opening header path source =
   fields : Vec (&str) = (header.split ' ').collect!
-  | fields.len! != 4 =
-    return None
-  severity =
-    | fields[0] == "E" = Severity.Error
-    | _                = Severity.Warning
-  start : usize = fields[1].parse!.ok!
-  end : usize   = fields[2].parse!.ok!
-  written       = fields[3]
-  code          = (Code.all!.iter!.find (c -> c.text! == written)).map_or_else (-> DiagnosticCode.Foreign $ written.to_string!) (c -> DiagnosticCode.Voltaic $ *c)
-  Some (Diagnostic
-    code: code
-    severity: severity
-    message: String.new!
-    span: (start, end)
-    related: Vec.new!
-    notes: Vec.new!
-    help: None
-    path: path.to_string!
-    source: source.to_string!)
+  | fields.len! != 4 = None
+  | _                =
+    severity =
+      | fields[0] == "E" = Severity.Error
+      | _                = Severity.Warning
+    start : usize = fields[1].parse!.ok!
+    end : usize   = fields[2].parse!.ok!
+    written       = fields[3]
+    code          = (Code.all!.iter!.find (c -> c.text! == written)).map_or_else (-> DiagnosticCode.Foreign $ written.to_string!) (c -> DiagnosticCode.Voltaic $ *c)
+    Some (Diagnostic
+      code: code
+      severity: severity
+      message: String.new!
+      span: (start, end)
+      related: Vec.new!
+      notes: Vec.new!
+      help: None
+      path: path.to_string!
+      source: source.to_string!)
 
 escape_field : &str -> String
 escape_field text = ((text.replace "\\" "\\\\").replace "\n" "\\n").replace "\r" "\\r"

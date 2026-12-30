@@ -34,9 +34,8 @@ unit_name : &Expr -> Option String
 unit_name e =
   | e is Expr.MacroCall { name, .. } or Expr.MacroVerbatim { name, .. }                                      =
     bare = name.trim_end_matches '!'
-    | has_no_value bare =
-      return Some $ format "`{bare}!`"
-    None
+    | has_no_value bare = Some $ format "`{bare}!`"
+    | _                 = None
   | e is Expr.Unit { .. }                                                                                    = Some $ "`()`".to_string!
   | e is Expr.If { then_block, r#otherwise = Some other, .. } and unit_block then_block and unit_block other = Some $ "an `if` whose branches have no value".to_string!
   | _                                                                                                        = None

@@ -59,17 +59,17 @@ cannot be honoured. `fn_body`, `block`, `stmt` and `expr` look for marked locals
 ```voltaic
 items : &mut Laziness -> &[Item] -> ()
 items found list =
-  mut it = list.iter!
+  it = list.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Module m       = items found $ m.items.as_deref!.unwrap_or_default!
     | item is Item.Fn f           =
       | marked (&f.leading) is Some at = module_binding found f at
       fn_body found f
     | item is Item.Instance block =
-      mut each = block.members.iter!
+      each = block.members.iter!
       loop
-        Some member = each.next () else break
+        Some member = each.next! else break
         | member is ClassMember.Method f =
           | marked (&f.leading) is Some at = found.refused.push (refusal Code.LazyPlacement at "`@lazy` is on an instance member, which is not a binding" PLACEMENT_HELP)
           fn_body found f
@@ -92,25 +92,25 @@ module_binding found f at =
 
 fn_body : &mut Laziness -> &FnDecl -> ()
 fn_body found f =
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
-    mut wheres = clause.wheres.iter!
+    Some clause = it.next! else break
+    wheres = clause.wheres.iter!
     loop
-      Some s = wheres.next () else break
+      Some s = wheres.next! else break
       stmt found s
     | &clause.body is ClauseBody.Plain b      = block found b
     | &clause.body is ClauseBody.Guarded rows =
-      mut each = rows.iter!
+      each = rows.iter!
       loop
-        Some row = each.next () else break
+        Some row = each.next! else break
         block found $ &row.body
 
 block : &mut Laziness -> &Block -> ()
 block found b =
-  mut it = b.stmts.iter!
+  it = b.stmts.iter!
   loop
-    Some s = it.next () else break
+    Some s = it.next! else break
     stmt found s
 
 stmt : &mut Laziness -> &Stmt -> ()
@@ -120,39 +120,41 @@ stmt found s =
 
 local : &mut Laziness -> &Stmt -> Span -> ()
 local found s at =
-  Expr.Binding b = &s.expr else
+  | &s.expr is Expr.Binding b =
+    named =
+      | &b.pattern is Pattern.Binding _ = true
+      | _                               = false
+    why =
+      | not named              = Some "a `@lazy` binding binds one name, not a pattern"
+      | b.is_mut               = Some "a `@lazy` binding is not `mut`: its value is computed once and then read"
+      | b.r#otherwise.is_some! = Some "a `@lazy` binding has no `else` fallback, because nothing is matched until its first use"
+      | _                      = None
+    | why is Some shown                                  = found.refused.push (refusal Code.LazyShape at shown LOCAL_HELP)
+    | (why, &b.pattern) is (None, Pattern.Binding named) = found.locals.push named.span
+    ()
+  | _                         =
     found.refused.push (refusal Code.LazyPlacement at "`@lazy` is on a statement that is not a binding" PLACEMENT_HELP)
-    return ()
-  named =
-    | &b.pattern is Pattern.Binding _ = true
-    | _                               = false
-  why =
-    | not named              = Some "a `@lazy` binding binds one name, not a pattern"
-    | b.is_mut               = Some "a `@lazy` binding is not `mut`: its value is computed once and then read"
-    | b.r#otherwise.is_some! = Some "a `@lazy` binding has no `else` fallback, because nothing is matched until its first use"
-    | _                      = None
-  | why is Some shown                                  = found.refused.push (refusal Code.LazyShape at shown LOCAL_HELP)
-  | (why, &b.pattern) is (None, Pattern.Binding named) = found.locals.push named.span
+    ()
 
 expr : &mut Laziness -> &Expr -> ()
 expr found e =
   | e is Expr.Item { item, .. }   = items found $ std.slice.from_ref $ item.as_ref!
   | e is Expr.Block { body, .. }  = block found body
   | e is Expr.Ladder { rows, .. } =
-    mut each = rows.iter!
+    each = rows.iter!
     loop
-      Some row = each.next () else break
+      Some row = each.next! else break
       block found $ &row.body
   | e is Expr.Case { arms, .. }   =
-    mut each = arms.iter!
+    each = arms.iter!
     loop
-      Some arm = each.next () else break
+      Some arm = each.next! else break
       expr found $ &arm.body
   | e is Expr.Lambda { body, .. } = expr found body
   | _                             =
-    mut each = e.statement_blocks!.into_iter ()
+    each = e.statement_blocks!.into_iter!
     loop
-      Some inner = each.next () else break
+      Some inner = each.next! else break
       block found inner
 ```
 
@@ -164,41 +166,43 @@ imported name that a sidecar lists as lazy.
 pub(crate) mark_imports : &mut Program -> &Path -> ()
 mark_imports program from =
   imports = crate.dependency.imported_paths program
-  | imports.is_empty! =
-    return ()
-  marks : Vec String = Vec.new!
-  mut it = imports.iter!
-  loop
-    Some pair = it.next () else break
-    head = (pair.0.split "::").next!.unwrap_or ""
-    last = (pair.0.rsplit "::").next!.unwrap_or ""
-    mut paths : Vec PathBuf = Vec.new!
-    | head == "crate"                                =
-      | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
-    | crate.resolve.crate_of (&pair.0) is Some named =
-      paths = crate.packages.crate_interfaces from $ named.as_str!
-    mut lazy  = false
-    mut plain = false
-    mut each = paths.iter!
+  | imports.is_empty! = ()
+  | _                 =
+    marks : Vec String = Vec.new!
+    it = imports.iter!
     loop
-      Some path = each.next () else break
-      | std.fs.read_to_string path is Ok text =
-        published = voltaic_lattice.read_sidecar $ &text
-        | published.lazies.iter!.any (n -> n == last) =
-          lazy = true
-        | (published.find last).is_some!              =
-          plain = true
-    | lazy and not plain = marks.push $ pair.1.clone!
-  | marks.is_empty! =
-    return ()
-  mut it = program.items.iter_mut!
-  loop
-    Some item = it.next () else break
-    | item is Item.Import _ =
-      leading = crate.lowering.leading_mut item
-      mut each = marks.iter!
+      Some pair = it.next! else break
+      head = (pair.0.split "::").next!.unwrap_or ""
+      last = (pair.0.rsplit "::").next!.unwrap_or ""
+      mut paths : Vec PathBuf = Vec.new!
+      | head == "crate"                                =
+        | crate.resolve.vlt_above from is Some dir = crate.resolve.gather (&dir) $ &mut paths
+      | crate.resolve.crate_of (&pair.0) is Some named =
+        paths = crate.packages.crate_interfaces from $ named.as_str!
+      mut lazy  = false
+      mut plain = false
+      each = paths.iter!
       loop
-        Some local = each.next () else break
-        leading.push (Trivia kind: TriviaKind.Attribute text: (format "lazy {local}") span: (0, 0))
-      break
+        Some path = each.next! else break
+        | std.fs.read_to_string path is Ok text =
+          published = voltaic_lattice.read_sidecar $ &text
+          | published.lazies.iter!.any (n -> n == last) =
+            lazy = true
+          | (published.find last).is_some!              =
+            plain = true
+      | lazy and not plain = marks.push $ pair.1.clone!
+    | marks.is_empty! = ()
+    | _               =
+      it1 = program.items.iter_mut!
+      loop
+        Some item = it1.next! else break
+        | item is Item.Import _ =
+          leading = crate.lowering.leading_mut item
+          each = marks.iter!
+          loop
+            Some local = each.next! else break
+            leading.push (Trivia kind: TriviaKind.Attribute text: (format "lazy {local}") span: (0, 0))
+          break
+      ()
+    ()
 ```

@@ -9,5 +9,5 @@ formatted : &str -> String -> String ! mut at + mut end + mut near + mut start +
 blanks_only : &str -> &str -> bool @ left shared, right shared
 touched_runs : &[&str] -> &[&str] -> Vec<bool> ! mut at + mut end + mut near + mut start + diverge @ was shared, now shared
 MUT : Rewrite
-hash vh1:66f6aa4df8686d4f5347096cfc38d53baf5370fb6416ebc9a55a4731d00fcb4f MUT
-hash vh1:d4d06a407d9eff96324f9a9c9e72b0b3442bdfe7178133ce3b88e3bfbc1dd022 formatted
+hash vh1:ea1b5dcdf9b1f351d56d5a2e189d860bab24e61eb48aa68dde7b2484e6a57349 MUT
+hash vh1:c66f35d02f36f813e7f20e73c6aef6eaacf9666663e86fee15fff5c79dceca98 formatted

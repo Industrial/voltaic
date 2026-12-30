@@ -1,8 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
 resolve_names : &mut Program -> &Path -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared
-enter : String -> SourceInHand @ text owned
 drop : SourceInHand -> () @ it unique
+enter : String -> SourceInHand @ text owned
 resolve_names_in : &mut Program -> &Path -> &str -> Vec<Unresolved> ! io + mut at + mut climbed + mut here + mut inside + mut listed + mut loaded + mut outside + diverge @ program shared, from shared, source shared
 inner_trivia : &mut Vec<Trivia> -> Vec<Trivia> @ leading shared
 ambiguity : String -> Span -> Vec<(String, String)> -> Unresolved @ name shared, span owned, hits shared
@@ -24,11 +24,11 @@ dependency_names : &Path -> &Path -> Vec<(String, String, String)> ! io + mut cl
 declared_dependencies : &Path -> Vec<String> ! io + mut climbed + mut here + mut listed + diverge @ from shared
 manifest_above : &Path -> Option<PathBuf> ! none + io + mut climbed + mut here + diverge @ from shared
 SourceInHand.previous field
-SourceInHand.enter method
 SourceInHand.drop method
+SourceInHand.enter method
 instance Drop SourceInHand
-hash vh1:4f79171f11caf3cafe9bb28d10e980b1077d36d0db231d2e1ea24e8b472ee814 resolve_names
+hash vh1:56bfc41247e1fa78c80f1c7be040d751b6ed231c2ec4051c3e8ad77f3f880d4f resolve_names
 hash vh1:4870fb25e66a54ea18a33b4a147e7161c3a4121e0f09e4c993446f83739ac3b2 SourceInHand
 hash vh1:fc8a0c44096be663290467fed1fcd6cefe30326c32ed3f6ac71c96b4fa4df8fe SourceInHand::enter
-hash vh1:28329603f4d93a7d5582ca146f1b51c95cc28dec414ca4eb7de2bc250266de32 resolve_names_in
+hash vh1:31144f0684f0da9a614544c9e0f9d10dd89fdc492a034a715190a4d5204c4577 resolve_names_in
 hash vh1:719c82e71d413ee958bbe3b624008f7b54c553b2c174feff8b5ceb2fa90192fc std_path

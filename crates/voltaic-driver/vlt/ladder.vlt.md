@@ -81,7 +81,7 @@ if_refusals source =
   found
 
 if_inside : &str -> usize -> bool
-if_inside line ind =
+if_inside line ind = 'done
   bytes   = line.as_bytes!
   scanned = outside line
   k       = 0
@@ -91,14 +91,14 @@ if_inside line ind =
     at = scanned[k].0
     k += 1
     | scanned[k - 1].1 == 0 and starts_at line at "--" =
-      return false
+      break 'done false
 
     | not starts_at line at "if " or at > 0 and is_word_byte bytes[at - 1] or at == ind or at == ind + 5 and starts_at line ind "else if " = ()
     | _                                                                                                                                    =
       after = line[at + 3..line.len!].trim_start!
       | after.is_empty! or after.starts_with '=' or after.starts_with ':' or after.starts_with ')' or after.starts_with ',' = ()
       | _                                                                                                                   =
-        return true
+        break 'done true
   false
 ```
 
@@ -107,92 +107,89 @@ and its branches by a row per branch.
 
 ```voltaic
 value_if_head : &str -> Option (usize, String, String, String, bool)
-value_if_head line =
-  | is_blank_or_comment line =
-    return None
-  scanned = outside line
-  k       = 0
-  loop
-    | not (k < scanned.len!) =
-      break
-    at    = scanned[k].0
-    depth = scanned[k].1
-    k += 1
-    | depth == 0 and starts_at line at "--" =
-      return None
+value_if_head line = 'done
+  | is_blank_or_comment line = None
+  | _                        =
+    scanned = outside line
+    k       = 0
+    loop
+      | not (k < scanned.len!) =
+        break
+      at    = scanned[k].0
+      depth = scanned[k].1
+      k += 1
+      | depth == 0 and starts_at line at "--" =
+        break 'done None
 
-    | depth == 0 and at > 0 and starts_at line at " if " and assigns (&line[0..at]) =
-      split = split_comment $ &line[at + 4..line.len!]
-      | split.0.is_empty! =
-        return None
-      prefix = line[0..at].trim!.to_string!
-      return Some (indent line, prefix, split.0, split.1, split.2)
-  None
+      | depth == 0 and at > 0 and starts_at line at " if " and assigns (&line[0..at]) =
+        split = split_comment $ &line[at + 4..line.len!]
+        | split.0.is_empty! =
+          break 'done None
+        prefix = line[0..at].trim!.to_string!
+        break 'done Some (indent line, prefix, split.0, split.1, split.2)
+    None
 
 assigns : &str -> bool
 assigns text =
   head = text.trim_end!
-  | not head.ends_with '=' or head.ends_with "==" or head.ends_with "!=" =
-    return false
-
-  | head.ends_with "<=" =
-    return head.ends_with "<<="
-
-  | head.ends_with ">=" =
-    return head.ends_with ">>="
-  true
+  | not head.ends_with '=' or head.ends_with "==" or head.ends_with "!=" = false
+  | head.ends_with "<="                                                  = head.ends_with "<<="
+  | head.ends_with ">="                                                  = head.ends_with ">>="
+  | _                                                                    = true
 
 lift : &mut Vec String -> usize -> &(usize, String, String, String, bool) -> ()
-lift lines at head =
+lift lines at head = 'done
   ind = head.0
-  | not head.4 =
-    return ()
-  end    = at + 1
-  j      = at + 1
-  closed = false
-  opened = first_code lines $ at + 1
-  | opened >= lines.len! or indent (&lines[opened]) <= ind =
-    return ()
-  loop
-    | not (j < lines.len!) =
-      break
-    text = lines[j].clone!
-    j += 1
-    | is_blank_or_comment $ &text = ()
-    | _                           =
-      width = indent $ &text
-      | width > ind                                                  =
-        end = j
-        ()
-      | width == ind and not closed and else_row (&text) is Some row =
-        | not row.1 or end == at + 1 =
-          return ()
-        closed = row.2
-        end    = j
-        ()
-      | _                                                            =
-        break
-  pad = " ".repeat ind
-  out : Vec String = Vec.new!
-  out.push (format "{pad}{head.1}")
-  out.push (row_text (ind + 2) (&head.2) $ &head.3)
-  k = at + 1
-  loop
-    | not (k < end) =
-      break
-    text = &lines[k]
-    k += 1
-    | text.trim!.is_empty!                                                              =
-      out.push text.clone!
+  | not head.4 = ()
+  | _          =
+    end    = at + 1
+    j      = at + 1
+    closed = false
+    opened = first_code lines $ at + 1
+    | opened >= lines.len! or indent (&lines[opened]) <= ind = ()
+    | _                                                      =
+      loop
+        | not (j < lines.len!) =
+          break
+        text = lines[j].clone!
+        j += 1
+        | is_blank_or_comment $ &text = ()
+        | _                           =
+          width = indent $ &text
+          | width > ind                                                  =
+            end = j
+            ()
+          | width == ind and not closed and else_row (&text) is Some row =
+            | not row.1 or end == at + 1 =
+              break 'done ()
+            closed = row.2
+            end    = j
+            ()
+          | _                                                            =
+            break
+      pad = " ".repeat ind
+      out : Vec String = Vec.new!
+      out.push (format "{pad}{head.1}")
+      out.push (row_text (ind + 2) (&head.2) $ &head.3)
+      k = at + 1
+      loop
+        | not (k < end) =
+          break
+        text = &lines[k]
+        k += 1
+        | text.trim!.is_empty!                                                              =
+          out.push text.clone!
+          ()
+        | not is_blank_or_comment text and indent text == ind and else_row text is Some row =
+          out.push (format "{pad}  {row.0}")
+          ()
+        | _                                                                                 = out.push (format "  {text}")
+      tail = lines.split_off end
+      lines.truncate at
+      lines.extend out
+      lines.append (&mut tail)
       ()
-    | not is_blank_or_comment text and indent text == ind and else_row text is Some row =
-      out.push (format "{pad}  {row.0}")
-      ()
-    | _                                                                                 = out.push (format "  {text}")
-  tail = lines.split_off end
-  lines.truncate at
-  lines.extend out
-  lines.append (&mut tail)
+    ()
 
 first_code : &[String] -> usize -> usize
 first_code lines from =
@@ -206,31 +203,29 @@ first_code lines from =
 row_text : usize -> &str -> &str -> String
 row_text width condition comment =
   pad = " ".repeat width
-  | comment.is_empty! =
-    return format "{pad}| {condition} ="
-  format "{pad}| {condition} = {comment}"
+  | comment.is_empty! = format "{pad}| {condition} ="
+  | _                 = format "{pad}| {condition} = {comment}"
 
 else_row : &str -> Option (String, bool, bool)
 else_row line =
   body = line.trim_start!
-  | not body.starts_with "else" =
-    return None
-  rest = &body[4..body.len!]
-  | not rest.is_empty! and not rest.starts_with ' ' =
-    return None
-  tail = rest.trim_start!
-  | tail.starts_with "if " =
-    split = split_comment $ &tail[3..tail.len!]
-    shown = row_text 0 (&split.0) $ &split.1
-    return Some (shown, split.2 and not split.0.is_empty!, false)
-
-  | tail.is_empty! or tail.starts_with "--" =
-    shown = row_text 0 "_" tail
-    return Some (shown, true, true)
-  None
+  | not body.starts_with "else" = None
+  | _                           =
+    rest = &body[4..body.len!]
+    | not rest.is_empty! and not rest.starts_with ' ' = None
+    | _                                               =
+      tail = rest.trim_start!
+      | tail.starts_with "if "                  =
+        split = split_comment $ &tail[3..tail.len!]
+        shown = row_text 0 (&split.0) $ &split.1
+        Some (shown, split.2 and not split.0.is_empty!, false)
+      | tail.is_empty! or tail.starts_with "--" =
+        shown = row_text 0 "_" tail
+        Some (shown, true, true)
+      | _                                       = None
 
 split_comment : &str -> (String, String, bool)
-split_comment text =
+split_comment text = 'done
   scanned     = outside text
   depth : i32 = 0
   k           = 0
@@ -241,7 +236,7 @@ split_comment text =
     depth = scanned[k].1
     k += 1
     | depth == 0 and starts_at text at "--" =
-      return (text[0..at].trim!.to_string!, text[at..text.len!].trim_end!.to_string!, true)
+      break 'done (text[0..at].trim!.to_string!, text[at..text.len!].trim_end!.to_string!, true)
   (text.trim!.to_string!, String.new!, depth == 0)
 ```
 
@@ -253,22 +248,21 @@ past the `case`, and a typed arm with a guard.
 ```voltaic
 case_head : &str -> Option (usize, String, String)
 case_head line =
-  | is_comment line =
-    return None
-  body = line.trim_end!
-  ind  = indent line
-  | not body.ends_with " of" or ind + 3 > body.len! =
-    return None
-  rest      = &body[ind..body.len! - 3]
-  at        = word_at rest "case "
-  pre       = &rest[0..at]
-  scrutinee = rest[at + 5..rest.len!].trim!
-  | scrutinee.is_empty! or (pre.matches '"').count! % 2 == 1 or (top_at pre "--").is_some! =
-    return None
-  Some (ind, pre.to_string!, scrutinee.to_string!)
+  | is_comment line = None
+  | _               =
+    body = line.trim_end!
+    ind  = indent line
+    | not body.ends_with " of" or ind + 3 > body.len! = None
+    | _                                               =
+      rest      = &body[ind..body.len! - 3]
+      at        = word_at rest "case "
+      pre       = &rest[0..at]
+      scrutinee = rest[at + 5..rest.len!].trim!
+      | scrutinee.is_empty! or (pre.matches '"').count! % 2 == 1 or (top_at pre "--").is_some! = None
+      | _                                                                                      = Some (ind, pre.to_string!, scrutinee.to_string!)
 
 ladder : &mut Vec String -> usize -> &(usize, String, String) -> &mut Vec (usize, String) -> ()
-ladder lines at head refused =
+ladder lines at head refused = 'done
   ind = head.0
   end = at + 1
   loop
@@ -300,65 +294,71 @@ ladder lines at head refused =
       | not is_comment text and indent text == ind + 2 = arms.push (k - 1)
   | shallow or arms.is_empty! or first != arms.first!.copied! =
     note refused at CASE_ARMS
-    return ()
-  scrutinee =
-    | has_top (&head.2) $ &["&&", "||", "$", "\\", " is ", "|>", " or ", ".."] = format "({head.2})"
-    | _                                                                        = head.2.clone!
-  | arms.len! == 1 =
-    note refused at CASE_LONE
-    return ()
-  rows : Vec (usize, Vec String) = Vec.new!
-  a = 0
-  loop
-    | not (a < arms.len!) =
-      break
-    k = arms[a]
-    a += 1
-    Some parts = arm_parts $ region[k].trim! else
-      note refused at CASE_ARM
-      return ()
-    | arm_rows scrutinee (&parts) (ind + 2) is Some made =
-      entry = (k, made)
-      rows.push entry
-    | _                                                  =
-      note refused at CASE_TYPED
-      return ()
-  stmt             = head.1.is_empty!
-  out : Vec String = Vec.new!
-  k := 0
-  loop
-    | not (k < region.len!) =
-      break
-    text = region[k].clone!
-    k += 1
-    | text.trim!.is_empty! =
-      | (next_filled region k).is_some_and (l -> indent l == ind + 2) = ()
-      | _                                                             =
-        out.push text
+    ()
+  | _                                                         =
+    scrutinee =
+      | has_top (&head.2) $ &["&&", "||", "$", "\\", " is ", "|>", " or ", ".."] = format "({head.2})"
+      | _                                                                        = head.2.clone!
+    | arms.len! == 1 =
+      note refused at CASE_LONE
+      ()
+    | _              =
+      rows : Vec (usize, Vec String) = Vec.new!
+      a = 0
+      loop
+        | not (a < arms.len!) =
+          break
+        k = arms[a]
+        a += 1
+        Some parts = arm_parts $ region[k].trim! else
+          note refused at CASE_ARM
+          break 'done ()
+        | arm_rows scrutinee (&parts) (ind + 2) is Some made =
+          entry = (k, made)
+          rows.push entry
+        | _                                                  =
+          note refused at CASE_TYPED
+          break 'done ()
+      stmt = head.1.is_empty!
+      out : Vec String = Vec.new!
+      k = 0
+      loop
+        | not (k < region.len!) =
+          break
+        text = region[k].clone!
+        k += 1
+        | text.trim!.is_empty! =
+          | (next_filled region k).is_some_and (l -> indent l == ind + 2) = ()
+          | _                                                             =
+            out.push text
+            ()
+        | _                    =
+          | rows.iter!.find (r -> r.0 == k - 1) is Some made =
+            out.extend (made.1.iter!.cloned!)
+            ()
+          | _                                                = out.push text
+      | not stmt =
+        pad    = " ".repeat ind
+        prefix = head.1.trim_end!
+        tail   = lines.split_off end
+        lines.truncate at
+        lines.push (format "{pad}{prefix}")
+        lines.extend out
+        lines.append (&mut tail)
         ()
-    | _                    =
-      | rows.iter!.find (r -> r.0 == k - 1) is Some made =
-        out.extend (made.1.iter!.cloned!)
+      | _        =
+        shifted : Vec String = (out.iter!.map (l -> dedent l 2)).collect!
+        sep_before = after_rows lines at ind
+        sep_after = end < lines.len! and not lines[end].trim!.is_empty! and indent (&lines[end]) == ind and lines[end].trim_start!.starts_with "| "
+        tail = lines.split_off end
+        lines.truncate at
+        | sep_before = lines.push String.new!
+        lines.extend shifted
+        | sep_after = lines.push String.new!
+        lines.append (&mut tail)
         ()
-      | _                                                = out.push text
-  | not stmt =
-    pad    = " ".repeat ind
-    prefix = head.1.trim_end!
-    tail   = lines.split_off end
-    lines.truncate at
-    lines.push (format "{pad}{prefix}")
-    lines.extend out
-    lines.append (&mut tail)
-    return ()
-  shifted : Vec String = (out.iter!.map (l -> dedent l 2)).collect!
-  sep_before = after_rows lines at ind
-  sep_after = end < lines.len! and not lines[end].trim!.is_empty! and indent (&lines[end]) == ind and lines[end].trim_start!.starts_with "| "
-  tail = lines.split_off end
-  lines.truncate at
-  | sep_before = lines.push String.new!
-  lines.extend shifted
-  | sep_after = lines.push String.new!
-  lines.append (&mut tail)
+      ()
+    ()
 
 after_rows : &[String] -> usize -> usize -> bool
 after_rows lines at ind =
@@ -382,30 +382,30 @@ arm_rows scrutinee parts width =
   inner    = " ".repeat (width + 2)
   mut made = Vec.new!
   | top_at (&parts.0) " : " is Some colon =
-    | parts.1.is_some! =
-      return None
-    pattern = parts.0[0..colon].trim_end!
-    kind    = parts.0[colon + 3..parts.0.len!].trim!
-    name    = last_name pattern
-    made.push (format "{pad}| {scrutinee} is {pattern} =")
-    made.push (format "{inner}{name} : {kind} = {name}")
-    | not parts.2.is_empty! = made.push (format "{inner}{parts.2}")
-    return Some made
-  condition =
-    | parts.0 == "_" and parts.1.is_none!                           = "_".to_string!
-    | &parts.1 is Some guard and has_top guard (&["||", "$", "\\"]) = format "{scrutinee} is {parts.0} && ({guard})"
-    | &parts.1 is Some guard                                        = format "{scrutinee} is {parts.0} && {guard}"
-    | _                                                             = format "{scrutinee} is {parts.0}"
-  | parts.2.is_empty! = made.push (format "{pad}| {condition} =")
-  | _                 = made.push (format "{pad}| {condition} = {parts.2}")
-  Some made
+    | parts.1.is_some! = None
+    | _                =
+      pattern = parts.0[0..colon].trim_end!
+      kind    = parts.0[colon + 3..parts.0.len!].trim!
+      name    = last_name pattern
+      made.push (format "{pad}| {scrutinee} is {pattern} =")
+      made.push (format "{inner}{name} : {kind} = {name}")
+      | not parts.2.is_empty! = made.push (format "{inner}{parts.2}")
+      Some made
+  | _                                     =
+    condition =
+      | parts.0 == "_" and parts.1.is_none!                           = "_".to_string!
+      | &parts.1 is Some guard and has_top guard (&["||", "$", "\\"]) = format "{scrutinee} is {parts.0} && ({guard})"
+      | &parts.1 is Some guard                                        = format "{scrutinee} is {parts.0} && {guard}"
+      | _                                                             = format "{scrutinee} is {parts.0}"
+    | parts.2.is_empty! = made.push (format "{pad}| {condition} =")
+    | _                 = made.push (format "{pad}| {condition} = {parts.2}")
+    Some made
 
 last_name : &str -> Option String
 last_name pattern =
   word = (pattern.rsplit ((c : char) -> not (c.is_alphanumeric! or c == '_'))).next!.unwrap_or ""
-  | word.is_empty! or not word.starts_with ((c : char) -> c.is_lowercase! or c == '_') or word.len! == pattern.len! =
-    return None
-  Some $ word.to_string!
+  | word.is_empty! or not word.starts_with ((c : char) -> c.is_lowercase! or c == '_') or word.len! == pattern.len! = None
+  | _                                                                                                               = Some $ word.to_string!
 
 arm_parts : &str -> Option (String, Option String, String)
 arm_parts text =
@@ -429,12 +429,11 @@ arm_parts text =
     guard = Some $ head[bar + 1..head.len!].trim!.to_string!
     head  = head[0..bar].trim_end!.to_string!
 
-  | head.is_empty! or contains_outside (&head) b'\\' =
-    return None
-  Some (head, guard, body)
+  | head.is_empty! or contains_outside (&head) b'\\' = None
+  | _                                                = Some (head, guard, body)
 
 guard_bar : &str -> Option usize
-guard_bar head =
+guard_bar head = 'done
   bytes   = head.as_bytes!
   k       = 0
   scanned = outside head
@@ -444,7 +443,7 @@ guard_bar head =
     at = scanned[k].0
     k += 1
     | scanned[k - 1].1 == 0 and bytes[at] == b'|' and at > 0 and bytes[at - 1] == b' ' and at + 1 < bytes.len! and bytes[at + 1] == b' ' =
-      return Some at
+      break 'done Some at
   None
 ```
 
@@ -494,7 +493,7 @@ outside text =
   out
 
 top_at : &str -> &str -> Option usize
-top_at text needle =
+top_at text needle = 'done
   scanned = outside text
   k       = 0
   loop
@@ -503,7 +502,7 @@ top_at text needle =
     at = scanned[k].0
     k += 1
     | scanned[k - 1].1 == 0 and starts_at text at needle =
-      return Some at
+      break 'done Some at
   None
 
 has_top : &str -> &[&str] -> bool
@@ -520,7 +519,7 @@ starts_at text at needle =
   | _                                                        = false
 
 word_at : &str -> &str -> Option usize
-word_at text needle =
+word_at text needle = 'done
   bytes = text.as_bytes!
   i     = 0
   loop
@@ -528,7 +527,7 @@ word_at text needle =
       break
 
     | starts_at text i needle and (i == 0 or not is_word_byte bytes[i - 1]) =
-      return Some i
+      break 'done Some i
     i += 1
   None
 
@@ -540,9 +539,8 @@ indent line = line.len! - (line.trim_start_matches ' ').len!
 
 dedent : &str -> usize -> String
 dedent line by =
-  | indent line >= by =
-    return line[by..line.len!].to_string!
-  line.trim_start!.to_string!
+  | indent line >= by = line[by..line.len!].to_string!
+  | _                 = line.trim_start!.to_string!
 
 is_blank_or_comment : &str -> bool
 is_blank_or_comment line =

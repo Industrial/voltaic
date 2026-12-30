@@ -33,49 +33,51 @@ pub UNIT_TAIL : Rewrite = Rewrite
   run: tail_rewrite
 
 tail_rewrite : &Path -> &str -> Result Rewritten Refusal
-tail_rewrite path text =
+tail_rewrite path text = 'done
   lines : Vec (&str) = (text.split '\n').collect!
   found = tail_candidates $ lines.as_slice!
-  | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  Some was = tail_built path text else return Err (Refusal
-    line: None
-    reason: "the file does not build, so no deletion can be held to its Rust".to_string!)
-  kept = kept_deletions path lines.as_slice! found.as_slice! $ &was
-  Ok (Rewritten
-    text: without lines.as_slice! $ kept.as_slice!
-    renames: Vec.new!
-    dropped: Vec.new!
-    manual: Vec.new!)
+  | found.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _               =
+    Some was = tail_built path text else break 'done Err (Refusal
+      line: None
+      reason: "the file does not build, so no deletion can be held to its Rust".to_string!)
+    kept = kept_deletions path lines.as_slice! found.as_slice! $ &was
+    Ok (Rewritten
+      text: without lines.as_slice! $ kept.as_slice!
+      renames: Vec.new!
+      dropped: Vec.new!
+      manual: Vec.new!)
 
 kept_deletions : &Path -> &[&str] -> &[usize] -> &(String, String) -> Vec usize
 kept_deletions path lines found was =
-  | tail_built path (&without lines found) == Some was.clone! =
-    return found.to_vec!
-  kept : Vec usize = Vec.new!
-  mut it = found.iter!
-  loop
-    Some line = it.next () else break
-    mut trial = kept.clone!
-    trial.push (*line)
-    | tail_built path (&without lines trial.as_slice!) == Some was.clone! =
-      kept = trial
-  kept
+  | tail_built path (&without lines found) == Some was.clone! = found.to_vec!
+  | _                                                         =
+    kept : Vec usize = Vec.new!
+    it = found.iter!
+    loop
+      Some line = it.next! else break
+      mut trial = kept.clone!
+      trial.push (*line)
+      | tail_built path (&without lines trial.as_slice!) == Some was.clone! =
+        kept = trial
+    kept
 
 tail_built : &Path -> &str -> Option (String, String)
 tail_built path text =
-  Ok emitted = transpile path text else return None
-  rendered = sidecar text
-  Some (emitted, rendered)
+  | transpile path text is Ok emitted =
+    rendered = sidecar text
+    Some (emitted, rendered)
+  | _                                 = None
 
 sidecar : &str -> Option String
 sidecar text =
-  Ok parsed = voltaic_parser.parse_source_accepting_self text else return None
-  program = parsed
-  crate.settle_members_at (&mut program) (Path.new "")
-  found   = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  Some $ voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&found) (&outcome)
+  | voltaic_parser.parse_source_accepting_self text is Ok parsed =
+    program = parsed
+    crate.settle_members_at (&mut program) (Path.new "")
+    found   = voltaic_lattice.walk_with (&program) (&crate.dependency_signatures (&program) (Path.new ""))
+    outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+    Some $ voltaic_lattice.render_sidecar $ &voltaic_lattice.of_report (&found) (&outcome)
+  | _                                                            = None
 
 without : &[&str] -> &[usize] -> String
 without lines deleted =
@@ -96,33 +98,34 @@ tail_candidates : &[&str] -> Vec usize
 tail_candidates lines =
   tails : Vec usize      = Vec.new!
   signatures : Vec usize = Vec.new!
-  mut it = lines.iter!.enumerate!
+  it = lines.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1.trim! == "()" and closes_block lines pair.0 = tails.push pair.0
     | says_only_unit pair.1                              = signatures.push pair.0
   tails.extend signatures
   tails
 
 closes_block : &[&str] -> usize -> bool
-closes_block lines at =
+closes_block lines at = 'done
   depth  = tail_indent_of lines[at]
   mut it = lines.iter!.skip (at + 1)
   loop
-    Some line = it.next! else return true
+    Some line = it.next! else break 'done true
     trimmed = line.trim!
     | trimmed.is_empty! or trimmed.starts_with "--" = ()
     | _                                             =
-      return tail_indent_of line < depth
+      break 'done tail_indent_of line < depth
 
 tail_indent_of : &str -> usize
 tail_indent_of line = line.len! - line.trim_start!.len!
 
 says_only_unit : &str -> bool
 says_only_unit line =
-  Some head = line.trim_end!.strip_suffix " : ()" else return false
-  name =
-    | head.strip_prefix "pub " is Some rest = rest
-    | _                                     = head
-  not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_') and name.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
+  | line.trim_end!.strip_suffix " : ()" is Some head =
+    name =
+      | head.strip_prefix "pub " is Some rest = rest
+      | _                                     = head
+    not name.is_empty! and name.chars!.all (c -> c.is_alphanumeric! or c == '_') and name.chars!.next!.is_some_and (c -> c.is_lowercase! or c == '_')
+  | _                                                = false
 ```

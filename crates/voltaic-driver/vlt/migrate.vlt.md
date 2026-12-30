@@ -36,18 +36,18 @@ transpile_admitting admitted path text =
   program = (voltaic_parser.parse_source_accepting_self text).map_err (failure -> diagnose path text (&failure))
   analysis = crate.annotate.analyse_at (&mut program) path
   open : Vec crate.annotate.Unresolved = Vec.new!
-  mut it = analysis.open.iter!
+  it = analysis.open.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     retired = one.code == voltaic_diag.Code.RetiredSpelling
     | not retired and not admitted.contains (&one.code) = open.push one.clone!
-  | not open.is_empty! =
-    return Err $ crate.annotate.refusals path text open.as_slice!
-  shown   = path.display!.to_string!
-  scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
-  emitted = voltaic_emit.emit_with_map (&program) text (&shown)
-  drop scope
-  Ok emitted.0
+  | not open.is_empty! = Err $ crate.annotate.refusals path text open.as_slice!
+  | _                  =
+    shown   = path.display!.to_string!
+    scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
+    emitted = voltaic_emit.emit_with_map (&program) text (&shown)
+    drop scope
+    Ok emitted.0
 ```
 
 A `Gate` is the verdict: identical, different at a line, one side does not compile, or a
@@ -121,9 +121,9 @@ gate_recorded_with strict path recorded migrated =
 recorded_view : &str -> &str -> String
 recorded_view recorded after =
   out : Vec String = Vec.new!
-  mut it = after.lines!
+  it = after.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.trim_start!.starts_with "const fn " and not recorded.contains line = out.push (line.replacen "const fn " "fn " 1)
     | _                                                                       = out.push line.to_string!
   text = out.join "\n"
@@ -155,7 +155,7 @@ kept_lines text =
   (kept.map (pair -> (pair.0, pair.1.to_string!))).collect!
 
 surviving_difference : &str -> &str -> Option (usize, String, String)
-surviving_difference before after =
+surviving_difference before after = 'done
   mine   = kept_lines before
   theirs = kept_lines after
   i      = 0
@@ -166,7 +166,7 @@ surviving_difference before after =
     right = (theirs.get i).cloned!.unwrap_or (0, String.new!)
     | normalised (&left.1) != normalised (&right.1) =
       line = left.0.max right.0
-      return Some (line, left.1, right.1)
+      break 'done Some (line, left.1, right.1)
     i += 1
   None
 ```
@@ -182,9 +182,9 @@ normalised text =
   stack : Vec usize = Vec.new!
   quoted            = false
   escaped           = false
-  mut lines = text.lines!
+  lines = text.lines!
   loop
-    Some line = lines.next () else break
+    Some line = lines.next! else break
     trimmed = line.trim!
     | not quoted and trimmed.starts_with "use " and trimmed.ends_with ';' =
       flat = (trimmed.trim_start_matches "use ").trim_end_matches ';'
@@ -192,9 +192,9 @@ normalised text =
       uses.extend $ use_paths $ &squeezed
       ()
     | _                                                                   =
-      mut chars = trimmed.chars!
+      chars = trimmed.chars!
       loop
-        Some c = chars.next () else break
+        Some c = chars.next! else break
         prior = rest.last!.copied!.unwrap_or ' '
         | quoted                                               =
           rest.push c
@@ -221,41 +221,42 @@ normalised text =
 ends_in_move : &[char] -> bool
 ends_in_move rest =
   n = rest.len!
-  | n < 4 or rest[n - 4..n] != ['m', 'o', 'v', 'e'] =
-    return false
-  n == 4 or not (rest[n - 5].is_alphanumeric! or rest[n - 5] == '_')
+  | n < 4 or rest[n - 4..n] != ['m', 'o', 'v', 'e'] = false
+  | _                                               = n == 4 or not (rest[n - 5].is_alphanumeric! or rest[n - 5] == '_')
 
 close_paren : &mut Vec char -> &mut Vec usize -> ()
-close_paren rest stack =
-  Some open = stack.pop! else return rest.push ')'
+close_paren rest stack = 'done
+  Some open = stack.pop! else break 'done rest.push ')'
   wraps = (rest.iter!.skip (open + 1)).any (c -> "+-*/%&|<>=!^?:".contains (*c))
   | wraps = rest.push ')'
   | _     = rest.remove open
+  ()
 
 use_paths : &str -> Vec String
 use_paths text =
-  Some open = text.find '{' else return [text.to_string!].to_vec!
-  split            = text.split_at open
-  prefix           = split.0
-  inner : String   = ((split.1.chars!.skip 1).take (split.1.len! - 2)).collect!
-  out : Vec String = Vec.new!
-  mut parts = (split_top $ inner).into_iter ()
-  loop
-    Some part = parts.next () else break
-    mut leaves = (use_paths $ &part).into_iter ()
+  | text.find '{' is Some open =
+    split            = text.split_at open
+    prefix           = split.0
+    inner : String   = ((split.1.chars!.skip 1).take (split.1.len! - 2)).collect!
+    out : Vec String = Vec.new!
+    parts = (split_top $ inner).into_iter!
     loop
-      Some leaf = leaves.next () else break
-      out.push $ format "{prefix}{leaf}"
-  out
+      Some part = parts.next! else break
+      leaves = (use_paths $ &part).into_iter!
+      loop
+        Some leaf = leaves.next! else break
+        out.push $ format "{prefix}{leaf}"
+    out
+  | _                          = [text.to_string!].to_vec!
 
 split_top : &str -> Vec String
 split_top text =
   parts : Vec String = Vec.new!
   current = String.new!
   depth = 0
-  mut chars = text.chars!
+  chars = text.chars!
   loop
-    Some c = chars.next () else break
+    Some c = chars.next! else break
     | c == ',' and depth == 0 =
       parts.push current.clone!
       current = String.new!
@@ -278,7 +279,7 @@ compare before after =
   | first_difference before after is None       = Gate.Identical
 
 pub first_difference : &str -> &str -> Option (usize, String, String)
-first_difference before after =
+first_difference before after = 'done
   mine : Vec (&str) = before.lines!.collect!
   theirs : Vec (&str) = after.lines!.collect!
   i = 0
@@ -288,7 +289,7 @@ first_difference before after =
     left  = (mine.get i).copied!.unwrap_or ""
     right = (theirs.get i).copied!.unwrap_or ""
     | left != right =
-      return Some (i + 1, left.to_string!, right.to_string!)
+      break 'done Some (i + 1, left.to_string!, right.to_string!)
     i += 1
   None
 ```
@@ -359,16 +360,16 @@ alpha_identical renames before after =
   was  = rust_tokens before
   now  = rust_tokens after
   code = code_tokens $ was.as_slice!
-  Some reason = unsound_renames renames $ code.as_slice! else return spelled_aligned true renames before after was.as_slice! $ now.as_slice!
-  Gate.Refused reason: reason
+  | (unsound_renames renames $ code.as_slice!) is Some reason = Gate.Refused reason: reason
+  | _                                                         = spelled_aligned true renames before after was.as_slice! $ now.as_slice!
 
 pub alpha_renamed : &[(String, String)] -> &str -> &str -> Gate
 alpha_renamed renames before after =
   was  = rust_tokens before
   now  = rust_tokens after
   code = code_tokens $ was.as_slice!
-  Some reason = unsound_renames renames $ code.as_slice! else return spelled_aligned false renames before after was.as_slice! $ now.as_slice!
-  Gate.Refused reason: reason
+  | (unsound_renames renames $ code.as_slice!) is Some reason = Gate.Refused reason: reason
+  | _                                                         = spelled_aligned false renames before after was.as_slice! $ now.as_slice!
 
 spelled_aligned : bool -> &[(String, String)] -> &str -> &str -> &[&str] -> &[&str] -> Gate
 spelled_aligned searching renames before after was now =
@@ -433,12 +434,11 @@ punned renames was now i j =
   opens   = word_before was i
   closes  = (was.get $ following was i).copied!.unwrap_or ""
   outside = not (opens == "{{" or opens == ",") or not (closes == "," or closes == "}}")
-  | outside or (now.get $ j + 1).copied! != Some ":" or (now.get $ j + 2).copied! == Some ":" =
-    return None
-  at = following now $ j + 1
-  | (now.get at).copied! != Some pair.1.as_str! =
-    return None
-  Some $ at + 1
+  | outside or (now.get $ j + 1).copied! != Some ":" or (now.get $ j + 2).copied! == Some ":" = None
+  | _                                                                                         =
+    at = following now $ j + 1
+    | (now.get at).copied! != Some pair.1.as_str! = None
+    | _                                           = Some $ at + 1
 
 pub(crate) code_tokens : &[&'a str] -> Vec (&'a str)
 code_tokens tokens =
@@ -472,7 +472,7 @@ line_end tokens from =
   k = from
   loop
     | k >= tokens.len! or tokens[k] == "\n" =
-      return k
+      break k
     k += 1
 
 block_end : &[&str] -> usize -> usize
@@ -480,9 +480,9 @@ block_end tokens from =
   k = from
   loop
     | k + 1 >= tokens.len!                      =
-      return tokens.len!
+      break tokens.len!
     | tokens[k] == "*" and tokens[k + 1] == "/" =
-      return k + 2
+      break k + 2
     k += 1
 
 string_end : &[&str] -> usize -> usize
@@ -490,17 +490,17 @@ string_end tokens from =
   k = from
   loop
     | k >= tokens.len!  =
-      return k
+      break k
     | tokens[k] == "\\" =
       k += 2
       ()
     | tokens[k] == "\"" =
-      return k + 1
+      break k + 1
     | _                 =
       k += 1
 
 raw_end : &[&str] -> usize -> Option usize
-raw_end tokens at =
+raw_end tokens at = 'done
   k = at + 1
   hashes : usize = 0
   loop
@@ -508,58 +508,58 @@ raw_end tokens at =
       break
     hashes += 1
     k += 1
-  | k >= tokens.len! or tokens[k] != "\"" =
-    return None
-  k += 1
-  loop
-    | k >= tokens.len!                                      =
-      return Some k
-    | tokens[k] == "\"" and hashes_at tokens (k + 1) hashes =
-      return Some $ k + 1 + hashes
+  | k >= tokens.len! or tokens[k] != "\"" = None
+  | _                                     =
     k += 1
+    loop
+      | k >= tokens.len!                                      =
+        break 'done Some k
+      | tokens[k] == "\"" and hashes_at tokens (k + 1) hashes =
+        break 'done Some $ k + 1 + hashes
+      k += 1
 
 hashes_at : &[&str] -> usize -> usize -> bool
 hashes_at tokens from hashes = (0..hashes).all (n -> (tokens.get $ from + n).is_some_and (token -> *token == "#"))
 
 char_end : &[&str] -> usize -> Option usize
-char_end tokens at =
+char_end tokens at = 'done
   first = (tokens.get $ at + 1)?
   | *first == "\\"                                                                          =
     k = at + 3
     loop
       | k >= tokens.len! or tokens[k] == "\n" =
-        return None
+        break 'done None
       | tokens[k] == "'"                      =
-        return Some $ k + 1
+        break 'done Some $ k + 1
       k += 1
   | first.chars!.count! == 1 and (tokens.get $ at + 2).is_some_and (token -> *token == "'") =
-    return Some $ at + 3
+    break 'done Some $ at + 3
   None
 
 unsound_renames : &[(String, String)] -> &[&str] -> Option String
-unsound_renames renames was =
-  mut it = renames.iter!
+unsound_renames renames was = 'done
+  it = renames.iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     old_name   = pair.0.as_str!
     fresh_name = pair.1.as_str!
     | not is_identifier old_name or not is_identifier fresh_name or old_name == fresh_name =
-      return Some $ format "the rename of `{old_name}` to `{fresh_name}` is not one identifier to another"
+      break 'done Some $ format "the rename of `{old_name}` to `{fresh_name}` is not one identifier to another"
 
     | was.contains (&fresh_name) =
-      return Some $ format "the rename of `{old_name}` to `{fresh_name}` could capture a use: `{fresh_name}` already appears in the Rust before it"
+      break 'done Some $ format "the rename of `{old_name}` to `{fresh_name}` could capture a use: `{fresh_name}` already appears in the Rust before it"
 
     | (renames.iter!.filter (other -> other.0 == pair.0 or other.1 == pair.1)).count! > 1 =
-      return Some $ format "the rename map is not one to one at `{old_name}` to `{fresh_name}`"
+      break 'done Some $ format "the rename map is not one to one at `{old_name}` to `{fresh_name}`"
   None
 
 is_identifier : &str -> bool
 is_identifier text =
-  Some first = text.chars!.next! else return false
-  (first.is_alphabetic! or first == '_') and text.chars!.all (c -> c.is_alphanumeric! or c == '_')
+  | text.chars!.next! is Some first = (first.is_alphabetic! or first == '_') and text.chars!.all (c -> c.is_alphanumeric! or c == '_')
+  | _                               = false
 
 aligned_tokens : bool -> &[(String, String)] -> &str -> &str -> &[(String, usize, u8)] -> &[(&str, usize, u8)] -> Gate
-aligned_tokens searching renames before after was_kept now_kept =
+aligned_tokens searching renames before after was_kept now_kept = 'done
   was : Vec (&str) = (was_kept.iter!.map (kept -> kept.0.as_str!)).collect!
   now : Vec (&str) = (now_kept.iter!.map (kept -> kept.0)).collect!
   was_lines : Vec usize = (was_kept.iter!.map (kept -> kept.1)).collect!
@@ -572,69 +572,69 @@ aligned_tokens searching renames before after was_kept now_kept =
     left  = (was.get i).copied!.unwrap_or ""
     right = (now.get i).copied!.unwrap_or ""
     | left != right and not renames.iter!.any (pair -> pair.0 == left and pair.1 == right) =
-      return token_difference before after (line_at was_lines.as_slice! i) $ line_at now_lines.as_slice! i
+      break 'done token_difference before after (line_at was_lines.as_slice! i) $ line_at now_lines.as_slice! i
     i += 1
-  | not searching =
-    return Gate.Identical
-  Some at = missed_use renames was.as_slice! now.as_slice! $ kinds.as_slice! else return Gate.Identical
-  token_difference before after (line_at was_lines.as_slice! at) $ line_at now_lines.as_slice! at
+  | not searching = Gate.Identical
+  | _             =
+    | (missed_use renames was.as_slice! now.as_slice! $ kinds.as_slice!) is Some at = token_difference before after (line_at was_lines.as_slice! at) $ line_at now_lines.as_slice! at
+    | _                                                                             = Gate.Identical
 
 missed_use : &[(String, String)] -> &[&str] -> &[&str] -> &[u8] -> Option usize
-missed_use renames was now kinds =
+missed_use renames was now kinds = 'done
   i = 0
   loop
     | not (i < was.len! and i < now.len!) =
-      return None
+      break 'done None
     renamed = was[i] != now[i] and renames.iter!.any (pair -> pair.0 == was[i] and pair.1 == now[i])
     | renamed and unrenamed_after was now kinds i is Some at =
-      return Some at
+      break 'done Some at
     i += 1
 
 unrenamed_after : &[&str] -> &[&str] -> &[u8] -> usize -> Option usize
-unrenamed_after was now kinds from =
+unrenamed_after was now kinds from = 'done
   old_name = was[from]
   depth    = 0
   k        = initialised was kinds from
   loop
     | not (k < was.len! and k < now.len!) =
-      return None
+      break 'done None
     token = was[k]
     code  = (kinds.get k).copied!.unwrap_or CODE == CODE
     | code and token == "{{"                                                                                   =
       depth += 1
     | code and token == "}}" and depth == 0                                                                    =
-      return None
+      break 'done None
     | code and token == "}}"                                                                                   =
       depth -= 1
     | token == old_name and now[k] == old_name and visible was kinds k and not qualified was k and binds was k =
-      return None
+      break 'done None
     | token == old_name and now[k] == old_name and visible was kinds k and not qualified was k                 =
-      return Some k
+      break 'done Some k
     | _                                                                                                        = ()
     k += 1
 
 initialised : &[&str] -> &[u8] -> usize -> usize
-initialised was kinds from =
+initialised was kinds from = 'done
   binder = from >= 1 and was[from - 1] == "let" or from >= 2 and was[from - 1] == "mut" and was[from - 2] == "let"
-  | not binder =
-    return from + 1
-  depth : i64 = 0
-  k           = from + 1
-  loop
-    | k >= was.len! =
-      return k
-    token = was[k]
-    code  = (kinds.get k).copied!.unwrap_or CODE == CODE
-    | code and (token == "(" or token == "[" or token == "{{") =
-      depth += 1
-    | code and (token == ")" or token == "]" or token == "}}") =
-      depth -= 1
-    | code and token == ";" and depth == 0                     =
-      return k + 1
-    | code and depth < 0                                       =
-      return from + 1
-    | _                                                        = ()
-    k += 1
+  | not binder = from + 1
+  | _          =
+    depth : i64 = 0
+    k           = from + 1
+    loop
+      | k >= was.len! =
+        break 'done k
+      token = was[k]
+      code  = (kinds.get k).copied!.unwrap_or CODE == CODE
+      | code and (token == "(" or token == "[" or token == "{{") =
+        depth += 1
+      | code and (token == ")" or token == "]" or token == "}}") =
+        depth -= 1
+      | code and token == ";" and depth == 0                     =
+        break 'done k + 1
+      | code and depth < 0                                       =
+        break 'done from + 1
+      | _                                                        = ()
+      k += 1
 
 visible : &[&str] -> &[u8] -> usize -> bool
 visible tokens kinds at =
@@ -651,37 +651,37 @@ qualified tokens at =
 binds : &[&str] -> usize -> bool
 binds tokens at =
   before = word_before tokens at
-  | before == "let" or before == "mut" or before == "ref" or before == "for" or before == "|" =
-    return true
-  next  = following tokens at
-  after = following tokens next
-  next < tokens.len! and (tokens[next] == "@" or tokens[next] == ":" and not (after < tokens.len! and tokens[after] == ":"))
+  | before == "let" or before == "mut" or before == "ref" or before == "for" or before == "|" = true
+  | _                                                                                         =
+    next  = following tokens at
+    after = following tokens next
+    next < tokens.len! and (tokens[next] == "@" or tokens[next] == ":" and not (after < tokens.len! and tokens[after] == ":"))
 
 word_before : &[&str] -> usize -> String
 word_before tokens at =
   k = at
   loop
     | k == 0 =
-      return String.new!
+      break String.new!
     k -= 1
     | not tokens[k].trim!.is_empty! =
-      return tokens[k].to_string!
+      break tokens[k].to_string!
 
 following : &[&str] -> usize -> usize
 following tokens at =
   k = at + 1
   loop
     | k >= tokens.len! or not tokens[k].trim!.is_empty! =
-      return k
+      break k
     k += 1
 
 pub(crate) rust_tokens : &str -> Vec (&str)
 rust_tokens text =
   out : Vec (&str)     = Vec.new!
   start : Option usize = None
-  mut it = text.char_indices!
+  it = text.char_indices!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     at = pair.0
     c  = pair.1
     | c.is_alphanumeric! or c == '_' =
@@ -716,7 +716,7 @@ attributes and doc comments travelling with it.
 
 ```voltaic
 pub named_difference : fn (&str -> &str -> bool) -> &str -> &str -> Gate
-named_difference accepts before after =
+named_difference accepts before after = 'done
   mine : Vec (&str) = before.lines!.collect!
   theirs : Vec (&str) = after.lines!.collect!
   i = 0
@@ -726,7 +726,7 @@ named_difference accepts before after =
     left  = (mine.get i).copied!.unwrap_or ""
     right = (theirs.get i).copied!.unwrap_or ""
     | left != right and not accepts left right =
-      return Gate.Differs line: (i + 1) was: left.to_string! now: right.to_string!
+      break 'done Gate.Differs line: (i + 1) was: left.to_string! now: right.to_string!
     i += 1
   Gate.Identical
 
@@ -736,23 +736,23 @@ item_set before after =
   theirs = rust_items after
   mine.sort!
   theirs.sort!
-  | mine == theirs =
-    return Gate.Identical
-  lost  = mine.iter!.find (item -> not theirs.contains item)
-  found = theirs.iter!.find (item -> not mine.contains item)
-  reason =
-    | lost is Some item  = format "an item of the Rust before is missing after, or changed:\n{item}"
-    | found is Some item = format "an item appears in the Rust after that was not there before:\n{item}"
-    | _                  = "the Rust holds the same items in different numbers".to_string!
-  Gate.Refused reason: reason
+  | mine == theirs = Gate.Identical
+  | _              =
+    lost  = mine.iter!.find (item -> not theirs.contains item)
+    found = theirs.iter!.find (item -> not mine.contains item)
+    reason =
+      | lost is Some item  = format "an item of the Rust before is missing after, or changed:\n{item}"
+      | found is Some item = format "an item appears in the Rust after that was not there before:\n{item}"
+      | _                  = "the Rust holds the same items in different numbers".to_string!
+    Gate.Refused reason: reason
 
 pub(crate) rust_items : &str -> Vec String
 rust_items text =
   items : Vec String   = Vec.new!
   current : Vec (&str) = Vec.new!
-  mut it = text.lines!
+  it = text.lines!
   loop
-    Some line = it.next () else break
+    Some line = it.next! else break
     | line.trim!.is_empty!                            = ()
     | line.starts_with "//!" or line.starts_with "#!" =
       items.push line.to_string!
@@ -781,12 +781,13 @@ pub bounds_hoisted : &str -> &str -> Gate
 bounds_hoisted before after =
   mine   = hoisted before
   theirs = hoisted after
-  Some at = (0..mine.len!.max theirs.len!).find (k -> mine.get (*k) != theirs.get (*k)) else return Gate.Identical
-  from = at.saturating_sub 6
-  upto = (at + 6).min theirs.len!
-  near = (theirs.get (from..upto)).map_or String.new! (part -> part.join " ")
-  Gate.Refused
-    reason: format "the Rust differs by more than bounds moved into a `where` clause, near `{near}`"
+  | (0..mine.len!.max theirs.len!).find (k -> mine.get (*k) != theirs.get (*k)) is Some at =
+    from = at.saturating_sub 6
+    upto = (at + 6).min theirs.len!
+    near = (theirs.get (from..upto)).map_or String.new! (part -> part.join " ")
+    Gate.Refused
+      reason: format "the Rust differs by more than bounds moved into a `where` clause, near `{near}`"
+  | _                                                                                      = Gate.Identical
 
 pub(crate) hoisted : &str -> Vec String
 hoisted text =
@@ -806,21 +807,21 @@ hoisted text =
   out
 
 signature : &[String] -> usize -> &mut Vec String -> usize
-signature tokens at out =
+signature tokens at out = 'done
   out.push tokens[at].clone!
   i = at + 1
   | tokens[at] == "fn" =
     | not (i < tokens.len!) or not is_identifier (&tokens[i]) =
-      return i
+      break 'done i
     out.push tokens[i].clone!
     i += 1
   names : Vec String      = Vec.new!
   predicates : Vec String = Vec.new!
   | i < tokens.len! and tokens[i] == "<" =
     close = matching_angle tokens i
-    mut params = (split_tokens (&tokens[i + 1..close]) ",").into_iter ()
+    params = (split_tokens (&tokens[i + 1..close]) ",").into_iter!
     loop
-      Some param = params.next () else break
+      Some param = params.next! else break
       | param.first!.is_some_and (word -> word == "const") or (colon_at $ param.as_slice!).is_none! =
         names.push (param.join " ")
         ()
@@ -841,9 +842,9 @@ signature tokens at out =
 
     | depth == 0 and tokens[i] == "where" =
       end = clause_end tokens $ i + 1
-      mut clauses = (split_tokens (&tokens[i + 1..end]) ",").into_iter ()
+      clauses = (split_tokens (&tokens[i + 1..end]) ",").into_iter!
       loop
-        Some clause = clauses.next () else break
+        Some clause = clauses.next! else break
         | (colon_at $ clause.as_slice!) is Some colon = predicates.extend (bounds_of (&clause[0..colon]) $ &clause[colon + 1..clause.len!])
       i = end
       ()
@@ -866,24 +867,24 @@ nesting tokens i =
   | _                                                                                 = 0
 
 matching_angle : &[String] -> usize -> usize
-matching_angle tokens open =
+matching_angle tokens open = 'done
   depth : i32 = 0
   i           = open
   loop
     | not (i < tokens.len!) =
-      return tokens.len!
+      break 'done tokens.len!
     depth += nesting tokens i
     | depth == 0 =
-      return i
+      break 'done i
     i += 1
 
 clause_end : &[String] -> usize -> usize
-clause_end tokens start =
+clause_end tokens start = 'done
   depth : i32 = 0
   i           = start
   loop
     | not (i < tokens.len!) or depth == 0 and (tokens[i] == "{{" or tokens[i] == ";") =
-      return i
+      break 'done i
     depth += nesting tokens i
     i += 1
 
@@ -910,15 +911,15 @@ split_tokens tokens separator =
   parts
 
 colon_at : &[String] -> Option usize
-colon_at tokens =
+colon_at tokens = 'done
   depth : i32 = 0
   i           = 0
   loop
     | not (i < tokens.len!) =
-      return None
+      break 'done None
     lone = tokens[i] == ":" and (i == 0 or tokens[i - 1] != ":") and (i + 1 >= tokens.len! or tokens[i + 1] != ":")
     | depth == 0 and lone =
-      return Some i
+      break 'done Some i
     depth += nesting tokens i
     i += 1
 
@@ -926,9 +927,9 @@ bounds_of : &[String] -> &[String] -> Vec String
 bounds_of name bounds =
   bound            = name.join " "
   out : Vec String = Vec.new!
-  mut it = (split_tokens bounds "+").into_iter ()
+  it = (split_tokens bounds "+").into_iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     written = one.join " "
     out.push $ format "{bound}:{written}"
   out
@@ -942,10 +943,10 @@ apply path migrated =
   shown    = path.display!.to_string!
   original = (std.fs.read_to_string path).map_err (e -> format "cannot read {shown}: {e}")
   verdict  = gate path (&original) migrated
-  | not verdict.passed! =
-    return Ok verdict
-  ((std.fs.write path migrated).map_err (e -> format "cannot write {shown}: {e}"))?
-  Ok verdict
+  | not verdict.passed! = Ok verdict
+  | _                   =
+    ((std.fs.write path migrated).map_err (e -> format "cannot write {shown}: {e}"))?
+    Ok verdict
 
 test "recorded Rust forgives an inferred const fn and nothing else"
   recorded = "fn add(a: i32, b: i32) -> i32 {{\n    a + b\n}}\nconst fn kept() -> i32 {{\n    1\n}}\n"
@@ -1032,7 +1033,7 @@ test "an undeclared difference fails the alpha gate at its line"
 
 @cfg test
 wildcard_let : &str -> &str -> bool
-wildcard_let was now = now.trim_start! == (format! \-> "let {was.trim_start!}")
+wildcard_let was now = now.trim_start! == (format "let {was.trim_start!}")
 
 test "a named difference passes where its predicate accepts the pair, and nowhere else"
   before = "fn f() {{\n    _ = g();\n    h();\n}}\n"

@@ -7,4 +7,4 @@ discards : &str -> &str -> bool @ was shared, now shared
 line_starts : &str -> Vec<usize> @ text shared
 line_of : &[usize] -> usize -> usize @ starts shared, offset shared
 REASSIGN : Rewrite
-hash vh1:f1ad83a9c2cc529bf7533582fc689f589c238aed8029b66c19774e48b3ed1711 REASSIGN
+hash vh1:60d4a880ffd8ef6d9aa3630f6f3d132308b2b813db30bcd2d24aa5a52ff4a204 REASSIGN

@@ -43,7 +43,9 @@ pub RULE_PARAMETER : &str = "a predicate may mention only the parameters of the 
 pub RULE_METHOD : &str = "a refinement may only refine a parameter of a top-level function"
 pub CACHE_VARIABLE : &str = "VOLTAIC_REFINE_CACHE"
 
-static SESSION : Mutex (Option Session) = Mutex.new None
+rust """
+  static SESSION: std::sync::Mutex<Option<Session>> = std::sync::Mutex::new(None);
+"""
 
 @derive Debug Clone Copy Default PartialEq Eq
 pub data Queries
@@ -51,12 +53,12 @@ pub data Queries
   pub remembered usize
 
 pub cache_dir : Option PathBuf
-cache_dir =
+cache_dir = 'done
   | std.env.var_os CACHE_VARIABLE is Some dir =
-    return Some $ PathBuf.from dir
+    break 'done Some $ PathBuf.from dir
 
   | std.env.var_os "XDG_CACHE_HOME" is Some dir =
-    return Some $ (PathBuf.from dir).join "voltaic/refine"
+    break 'done Some $ (PathBuf.from dir).join "voltaic/refine"
   (std.env.var_os "HOME").map (home -> (PathBuf.from home).join ".cache/voltaic/refine")
 ```
 
@@ -91,39 +93,39 @@ known_ensures program upstream =
   local : Vec String = (program.items.iter!.filter_map (item ->
     | item is Item.Fn f and f.owner.is_none! = Some $ f.name.text.clone!
     | _                                      = None)).collect!
-  mut it = upstream.iter!
+  it = upstream.iter!
   loop
-    Some one = it.next () else break
+    Some one = it.next! else break
     | not local.contains (&one.function) and not found.iter!.any (e -> e.function == one.function) = found.push one.clone!
   found
 
 pure_functions : &Program -> &[Inferred] -> Vec (String, usize)
 pure_functions program definitions =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.owner.is_none! and definitions.iter!.any (d -> d.name == f.name.text and d.owner.is_none! and d.row.is_empty!) =
       arity = f.clauses.first!.map_or 0 (c -> c.patterns.len!)
       found.push (f.name.text.clone!, arity)
     | item is Item.Data d                                                                                                                    =
-      mut each = d.constructors.iter!
+      each = d.constructors.iter!
       loop
-        Some constructor = each.next () else break
+        Some constructor = each.next! else break
         | &constructor.fields is ConstructorFields.Tuple fields = found.push (constructor.name.text.clone!, fields.len!)
     | _                                                                                                                                      = ()
   found
 
 names_a_function : &Program -> bool
-names_a_function program =
-  mut it = program.items.iter!
+names_a_function program = 'done
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and f.clauses.iter!.any (c -> c.refinements.iter!.any (r -> (read_predicate $ &r.predicate).is_ok_and (p -> not p.functions!.is_empty!))) =
-      return true
+      break 'done true
 
     | item is Item.Fn f and f.leading.iter!.any (t -> t.kind == voltaic_ast.TriviaKind.Attribute and t.text.trim! == "voltaic::measure") =
-      return true
+      break 'done true
     | _                                                                                                                                  = ()
   false
 
@@ -142,7 +144,7 @@ admits pure predicate = predicate.functions!.iter!.all (entry -> pure.contains e
 
 ```voltaic
 planned_with : &Program -> &Solver -> Option PathBuf -> Option (&[Inferred]) -> &[Ensured] -> (Vec Unresolved, Queries, Assertions)
-planned_with program solver cache definitions upstream =
+planned_with program solver cache definitions upstream = 'done
   ensured = known_ensures program upstream
   pure =
     | definitions is Some known = pure_functions program known
@@ -153,14 +155,14 @@ planned_with program solver cache definitions upstream =
   open     = Vec.new!
   guarded  = guarded_functions program $ open
   promised = crate.assertion.promised program
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f and promise_of f is Some (Err problem) = open.push $ refused $ &problem
   sizes : Vec Measure = Vec.new!
-  mut it = (measures program).into_iter ()
+  it = (measures program).into_iter!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     | pair.1 is Err problem                                                  =
       open.push $ refused $ &problem
       | not pure.iter!.any (p -> p.0 == pair.0) = pure.push (pair.0.clone!, 1)
@@ -168,62 +170,62 @@ planned_with program solver cache definitions upstream =
     | pair.1 is Ok measure                                                   = sizes.push measure
   table : BTreeMap String Refined = BTreeMap.new!
   checks : Vec Checked            = Vec.new!
-  mut it = (checked_types program).into_iter ()
+  it = (checked_types program).into_iter!
   loop
-    Some found = it.next () else break
+    Some found = it.next! else break
     | found is Err problem = open.push $ refused $ &problem
     | found is Ok vouched  =
       table.insert vouched.constructor.clone! (constructed $ &vouched)
       checks.push vouched
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f           =
       | declared f pure.as_slice! open is Some refined = table.insert f.name.text.clone! refined
       ()
     | item is Item.Instance block =
-      mut it1 = block.members.iter!
+      it1 = block.members.iter!
       loop
-        Some member = it1.next () else break
+        Some member = it1.next! else break
         | member is ClassMember.Method f =
-          mut it2 = f.clauses.iter!
+          it2 = f.clauses.iter!
           loop
-            Some clause = it2.next () else break
-            mut it3 = clause.refinements.iter!
+            Some clause = it2.next! else break
+            it3 = clause.refinements.iter!
             loop
-              Some refinement = it3.next () else break
+              Some refinement = it3.next! else break
               open.push (outside (&f.name.text) (&refinement.name.text) RULE_METHOD refinement.span)
           | &f.sig.ensures is Some stated = open.push (outside (&f.name.text) (&stated.name.text) RULE_METHOD stated.span)
       ()
     | _                           = ()
   | table.is_empty! and promised.is_empty! =
-    return (open, queries, plan)
+    break 'done (open, queries, plan)
   mut shared = SESSION.lock!.unwrap_or_else std.sync.PoisonError.into_inner
   | not shared.as_ref!.is_some_and (s -> s.serves solver) =
     _ = shared.replace $ Session.open solver
-  Some session = shared.as_mut! else return (open, queries, plan)
+  Some session = shared.as_mut! else break 'done (open, queries, plan)
   fresh = 0
-  mut it = promised.iter!
+  it = promised.iter!
   loop
-    Some f = it.next () else break
+    Some f = it.next! else break
     failed       = crate.assertion.prove_exits f (checks.as_slice!, ensured.as_slice!) pure.as_slice! session (&mut fresh) cache.as_deref! (&mut queries)
     checked_here = guarded.contains (&f.name.text)
-    mut it1 = failed.into_iter ()
+    it1 = failed.into_iter!
     loop
-      Some problem = it1.next () else break
+      Some problem = it1.next! else break
       | checked_here and problem.code != Code.RefinementOutsideFragment = plan.exits.push (f.name.text.clone!, problem.span)
       | _                                                               = open.push problem
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     mut copy = item.clone!
     found    = RefCell.new $ Vec.new!
     rewrite_item (&mut copy) (Pass.Uses $ &found)
     uses = found.into_inner!
     called : Vec Span = ((uses.iter!.filter (u -> u.args.is_some!)).map (u -> u.span)).collect!
-    mut it1 = uses.iter!
+    it1 = uses.iter!
     loop
-      Some one = it1.next () else break
+      Some one = it1.next! else break
       | table.get (&one.name) is Some refined =
         | one.args.is_none! and called.contains (&one.span) = ()
         | _                                                 =
@@ -250,9 +252,9 @@ runs and not proved.
 guarded_functions : &Program -> &mut Vec Unresolved -> Vec String
 guarded_functions program open =
   found = Vec.new!
-  mut it = program.items.iter!
+  it = program.items.iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Item.Fn f =
       | not is_checked f     = ()
       | checks_at_run_time f =
@@ -272,12 +274,12 @@ owner_at (Item.Instance block) at = ~member_at block.members.as_slice! at
 owner_at _ _ = None
 
 member_at : &[ClassMember] -> usize -> Option (&FnDecl)
-member_at members at =
-  mut it = members.iter!
+member_at members at = 'done
+  it = members.iter!
   loop
-    Some member = it.next () else break
+    Some member = it.next! else break
     | member is ClassMember.Method f and f.span.0 <= at and at < f.span.1 =
-      return Some f
+      break 'done Some f
     | _                                                                   = ()
   None
 ```
@@ -287,17 +289,17 @@ the answer.
 
 ```voltaic
 pub(crate) remembered_verdict : &mut Session -> &str -> Option (&Path) -> &mut Queries -> Verdict
-remembered_verdict session body cache queries =
+remembered_verdict session body cache queries = 'done
   script = format "{(session.opening!)}{body}"
   key    = (blake3.hash $ script.as_bytes!).to_string!
   | cache is Some dir and (std.fs.read_to_string $ dir.join (&key)).ok! is Some text =
     | text == PROVED =
       queries.remembered += 1
-      return Verdict.Proved
+      break 'done Verdict.Proved
 
     | text == REFUTED =
       queries.remembered += 1
-      return Verdict.Refuted
+      break 'done Verdict.Refuted
   queries.asked += 1
   verdict = session.ask body
   | cache is Some dir =
@@ -333,18 +335,18 @@ the integer width a predicate should be read at.
 
 ```voltaic
 declared : &FnDecl -> &[(String, usize)] -> &mut Vec Unresolved -> Option Refined
-declared f pure open =
+declared f pure open = 'done
   goals   = Vec.new!
   written = Vec.new!
   widths  = Vec.new!
   arity   = 0
-  mut it = f.clauses.iter!
+  it = f.clauses.iter!
   loop
-    Some clause = it.next () else break
+    Some clause = it.next! else break
     arity = clause.patterns.len!
-    mut it1 = clause.refinements.iter!
+    it1 = clause.refinements.iter!
     loop
-      Some refinement = it1.next () else break
+      Some refinement = it1.next! else break
       | (read_predicate $ &refinement.predicate) is Err refusal  = open.push (outside (&f.name.text) (&refusal.subterm) refusal.rule refusal.span)
       | (read_predicate $ &refinement.predicate) is Ok predicate =
         | unnamed pure (&predicate) is Some refusal                                  = open.push (outside (&f.name.text) (&refusal.0) refusal.1 $ refinement.predicate.span!)
@@ -355,7 +357,7 @@ declared f pure open =
           goals.push goal.trusted!
         | _                                                                          = open.push (outside (&f.name.text) (&predicate.to_string!) RULE_PARAMETER refinement.span)
   | goals.is_empty! =
-    return None
+    break 'done None
   Some (Refined
     name: f.name.text.clone!
     arity: arity
@@ -367,24 +369,24 @@ declared f pure open =
 pub RULE_WIDTH : &str = "a predicate with a bit operation compares parameters of one integer type, so that its width is known, and literals that fit it"
 
 width_of : &FnDecl -> &Predicate -> Result (Option (u32, bool)) (&'static str)
-width_of f goal =
+width_of f goal = 'done
   | not goal.is_bitwise! =
-    return Ok None
+    break 'done Ok None
   found : Option (u32, bool) = None
-  mut it = goal.mentions!.into_iter ()
+  it = goal.mentions!.into_iter!
   loop
-    Some mention = it.next () else break
+    Some mention = it.next! else break
     index = (mention.strip_prefix "__vlt_p").and_then (rest -> (rest.parse! : Result usize std.num.ParseIntError).ok!)
-    Some at = index else return Err RULE_WIDTH
-    Some param = f.sig.params.get at else return Err RULE_WIDTH
-    Some written = &param.ty else return Err RULE_WIDTH
-    Some width = integer_width $ &written.text else return Err RULE_WIDTH
+    Some at = index else break 'done Err RULE_WIDTH
+    Some param = f.sig.params.get at else break 'done Err RULE_WIDTH
+    Some written = &param.ty else break 'done Err RULE_WIDTH
+    Some width = integer_width $ &written.text else break 'done Err RULE_WIDTH
     | found.is_some_and (w -> w != width) =
-      return Err RULE_WIDTH
+      break 'done Err RULE_WIDTH
     found = Some width
-  Some width = found else return Err RULE_WIDTH
+  Some width = found else break 'done Err RULE_WIDTH
   | not bits_fit goal (narrowest width.0) width.1 =
-    return Err RULE_WIDTH
+    break 'done Err RULE_WIDTH
   Ok found
 
 POINTER : u32 = 0
@@ -460,27 +462,27 @@ root_of mention =
   (bare.split '.').next!.unwrap_or bare
 
 pub(crate) reroot : &str -> &str -> String
-reroot mention to =
+reroot mention to = 'done
   is_length = mention.starts_with LEN
   bare      = (mention.strip_prefix LEN).unwrap_or mention
   rest      = (bare.strip_prefix (root_of mention)).unwrap_or ""
   | is_length =
-    return format "{LEN}{to}{rest}"
+    break 'done format "{LEN}{to}{rest}"
   format "{to}{rest}"
 
 placed : &Clause -> &Predicate -> Option Predicate
 placed clause predicate =
   mut map = BTreeMap.new!
-  mut it = predicate.mentions!.into_iter ()
+  it = predicate.mentions!.into_iter!
   loop
-    Some mention = it.next () else break
+    Some mention = it.next! else break
     root = root_of $ &mention
     | is_constructor root = ()
     | _                   =
       mut found = None
-      mut it1 = clause.patterns.iter!.enumerate!
+      it1 = clause.patterns.iter!.enumerate!
       loop
-        Some pair = it1.next () else break
+        Some pair = it1.next! else break
         | pair.1 is Pattern.Binding name and name.text == root =
           found = Some pair.0
       index = found?
@@ -488,15 +490,15 @@ placed clause predicate =
   Some $ substituted predicate $ &map
 
 pub(crate) unnamed : &[(String, usize)] -> &Predicate -> Option (String, &'static str)
-unnamed pure predicate =
-  mut it = predicate.functions!.into_iter ()
+unnamed pure predicate = 'done
+  it = predicate.functions!.into_iter!
   loop
-    Some entry = it.next () else break
+    Some entry = it.next! else break
     | pure.contains (&entry) = ()
     | _                      =
       | pure.iter!.any (known -> known.0 == entry.0) =
-        return Some (entry.0, RULE_ARITY)
-      return Some (entry.0, RULE_IMPURE)
+        break 'done Some (entry.0, RULE_ARITY)
+      break 'done Some (entry.0, RULE_IMPURE)
   None
 
 pub(crate) substituted : &Predicate -> &BTreeMap String Term -> Predicate
@@ -526,15 +528,15 @@ unreferenced e =
   | _                                                          = e
 
 pub(crate) argument : &str -> &Expr -> usize -> usize -> &[(String, usize)] -> Term
-argument mention arg index fresh pure =
+argument mention arg index fresh pure = 'done
   | path_of arg is Some path =
-    return Term.variable $ &reroot mention (&path)
+    break 'done Term.variable $ &reroot mention (&path)
   is_length = mention.starts_with LEN
   | is_length and length_of arg is Some n =
-    return Term.literal n
+    break 'done Term.literal n
 
   | not is_length and mention == placeholder index and term_of (unreferenced arg) is Ok term and term.functions!.iter!.all (entry -> pure.contains entry) =
-    return term
+    break 'done term
   Term.variable $ &reroot mention (&format "__vlt_c{fresh}_{index}")
 ```
 
@@ -557,26 +559,26 @@ data Known
     mut among = held.clone!
     among.push wanted.clone!
     out = held.clone!
-    mut each = sizes.iter!
+    each = sizes.iter!
     loop
-      Some measure = each.next () else break
+      Some measure = each.next! else break
       out.extend (measure.instances $ among.as_slice!)
     out
 
 checked : &Use -> &Refined -> &Known -> &mut Session -> usize -> Option (&Path) -> &mut Queries -> Option Unresolved
-checked one refined known session fresh cache queries =
+checked one refined known session fresh cache queries = 'done
   pure = known.pure.as_slice!
-  Some args = &one.args else return Some $ unchecked one refined
+  Some args = &one.args else break 'done Some $ unchecked one refined
   | args.len! < refined.arity =
-    return Some $ unchecked one refined
-  mut it = refined.goals.iter!.enumerate!
+    break 'done Some $ unchecked one refined
+  it = refined.goals.iter!.enumerate!
   loop
-    Some pair = it.next () else break
+    Some pair = it.next! else break
     goal    = pair.1
     mut map = BTreeMap.new!
-    mut it1 = goal.mentions!.into_iter ()
+    it1 = goal.mentions!.into_iter!
     loop
-      Some mention = it1.next () else break
+      Some mention = it1.next! else break
       index = ((root_of $ &mention).trim_start_matches "__vlt_p").parse! : Result usize std.num.ParseIntError
       | index is Ok at and args.get at is Some arg =
         kind = (refined.kinds.get at).map_or "" (k -> k.as_str!)
@@ -592,14 +594,14 @@ checked one refined known session fresh cache queries =
     | verdict is Verdict.Refuted                                     =
       among = known.instantiated $ &wanted
       why   = refuted_why among.as_slice! (&wanted) session cache queries
-      return Some (Unresolved
+      break 'done Some (Unresolved
         name: refined.name.clone!
         shown: format "this call does not establish `{written}`, which `{refined.name}` requires: {why}"
         span: one.span
         code: Code.RefinementUnproved
         related: Vec.new!)
     | verdict is Verdict.Unanswered reason or Verdict.Missing reason =
-      return Some (Unresolved
+      break 'done Some (Unresolved
         name: refined.name.clone!
         shown: format "the refinement `{written}` of `{refined.name}` could not be checked at this call, and an unchecked refinement is never a pass: {reason}"
         span: one.span
@@ -608,69 +610,71 @@ checked one refined known session fresh cache queries =
   None
 
 pub(crate) refuted_why : &[Predicate] -> &Predicate -> &mut Session -> Option (&Path) -> &mut Queries -> String
-refuted_why held wanted session cache queries =
+refuted_why held wanted session cache queries = 'done
   plain    = format "what is known here does not rule out `{(wanted.negated!)}`"
   mut fits = wanted.fits!
-  mut it = held.iter!
+  it = held.iter!
   loop
-    Some p = it.next () else break
-    mut it1 = p.fits!.into_iter ()
+    Some p = it.next! else break
+    it1 = p.fits!.into_iter!
     loop
-      Some fit = it1.next () else break
+      Some fit = it1.next! else break
       | not fits.contains (&fit) = fits.push fit
   | fits.is_empty! or wanted.is_bitwise! =
-    return plain
+    break 'done plain
   bare : Vec Predicate = (held.iter!.map (p -> p.trusted!)).collect!
   | remembered_verdict session (&query bare.as_slice! (&wanted.trusted!)) cache queries is Verdict.Proved =
     shown = (fits.iter!.map (f -> f.described!)).collect! : Vec String
-    return format "it would follow if this arithmetic could not overflow, and nothing known here rules that out: {(.join ", " (.as_slice shown))}"
+    break 'done format "it would follow if this arithmetic could not overflow, and nothing known here rules that out: {(.join ", " (.as_slice shown))}"
   plain
 
-static BITS : Mutex (Option Session) = Mutex.new None
+rust """
+  static BITS: std::sync::Mutex<Option<Session>> = std::sync::Mutex::new(None);
+"""
 ```
 
 The bit-vector reading of a goal.
 
 ```voltaic
 bits_verdict : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
-bits_verdict held wanted width solver cache queries =
+bits_verdict held wanted width solver cache queries = 'done
   | width.0 != POINTER =
-    return bits_at held wanted width solver cache queries
+    break 'done bits_at held wanted width solver cache queries
   last = Verdict.Proved
-  mut it = POINTER_WIDTHS.iter!
+  it = POINTER_WIDTHS.iter!
   loop
-    Some bits = it.next () else break
+    Some bits = it.next! else break
     verdict = bits_at held wanted (*bits, width.1) solver cache queries
     | verdict is Verdict.Refuted =
-      return verdict
+      break 'done verdict
     | verdict is Verdict.Proved  = ()
     | _                          =
       last = verdict
   last
 
 bits_at : &[Predicate] -> &Predicate -> (u32, bool) -> &Solver -> Option (&Path) -> &mut Queries -> Verdict
-bits_at held wanted width solver cache queries =
+bits_at held wanted width solver cache queries = 'done
   words    = wanted.mentions!
   mut kept = Vec.new!
-  mut it = held.iter!
+  it = held.iter!
   loop
-    Some p = it.next () else break
+    Some p = it.next! else break
     | p.mentions!.iter!.any (m -> not words.contains m)     = ()
     | as_bits p is Some q and bits_fit (&q) width.0 width.1 = kept.push q
   body       = query_bits kept.as_slice! wanted width.0 width.1
   mut shared = BITS.lock!.unwrap_or_else std.sync.PoisonError.into_inner
   | not shared.as_ref!.is_some_and (s -> s.serves solver) =
     _ = shared.replace $ Session.open_bits solver
-  Some session = shared.as_mut! else return Verdict.Missing $ "the bit-vector session could not be opened".to_string!
+  Some session = shared.as_mut! else break 'done Verdict.Missing $ "the bit-vector session could not be opened".to_string!
   remembered_verdict session (&body) cache queries
 
 as_bits : &Predicate -> Option Predicate
-as_bits p =
+as_bits p = 'done
   | p.is_bitwise! and not p.is_arithmetic! =
-    return Some $ p.clone!
+    break 'done Some $ p.clone!
 
   | p is Predicate.Compare { left, op, right } and atom left and atom right =
-    return Some (Predicate.Bitwise left: (Bits.of_term left) op: (*op) right: (Bits.of_term right))
+    break 'done Some (Predicate.Bitwise left: (Bits.of_term left) op: (*op) right: (Bits.of_term right))
   None
 
 atom : &Term -> bool

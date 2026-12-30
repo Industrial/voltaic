@@ -44,24 +44,23 @@ pub DOTTED : Rewrite = Rewrite
 
 dotted_rewrite : &Path -> &str -> Result Rewritten Refusal
 dotted_rewrite path text =
-  Ok tokens = voltaic_lexer.lex text else return Err (Refusal line: None reason: "the file does not lex, so its paths cannot be found".to_string!)
-  mut found : Vec (usize, usize) = Vec.new!
-  separators tokens.as_slice! false $ found
-  | found.is_empty! =
-    return Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
-  next     = respelled text $ found.as_slice!
-  problems = (transpile path next).err!.unwrap_or_default!
-  clash    = problems.iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.DottedHeadAmbiguous)
-  unknown  = problems.iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.UnknownDottedHead)
-  | clash is Some found   =
-    return Err (Refusal
-      line: Some $ line_of text found.span.0
-      reason: format "VLT0502: {found.message}; rename the local and run the rewrite again")
-  | unknown is Some found =
-    return Err (Refusal
-      line: Some $ line_of text found.span.0
-      reason: format "manual: {found.message}, so the respelled path would not build where this file sits: name the crate in a `Cargo.toml` above it, or `import` the module, and run the rewrite again")
-  Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | voltaic_lexer.lex text is Ok tokens =
+    mut found : Vec (usize, usize) = Vec.new!
+    separators tokens.as_slice! false $ found
+    | found.is_empty! = Ok (Rewritten text: text.to_string! renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+    | _               =
+      next     = respelled text $ found.as_slice!
+      problems = (transpile path next).err!.unwrap_or_default!
+      clash    = problems.iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.DottedHeadAmbiguous)
+      unknown  = problems.iter!.find (d -> d.code == voltaic_diag.DiagnosticCode.from voltaic_diag.Code.UnknownDottedHead)
+      | clash is Some found   = Err (Refusal
+        line: Some $ line_of text found.span.0
+        reason: format "VLT0502: {found.message}; rename the local and run the rewrite again")
+      | unknown is Some found = Err (Refusal
+        line: Some $ line_of text found.span.0
+        reason: format "manual: {found.message}, so the respelled path would not build where this file sits: name the crate in a `Cargo.toml` above it, or `import` the module, and run the rewrite again")
+      | _                     = Ok (Rewritten text: next renames: Vec.new! dropped: Vec.new! manual: Vec.new!)
+  | _                                   = Err (Refusal line: None reason: "the file does not lex, so its paths cannot be found".to_string!)
 
 separators : &[Token] -> bool -> &mut Vec (usize, usize) -> ()
 separators tokens hole found =
@@ -72,9 +71,9 @@ separators tokens hole found =
       found.push token.span
       | hole and glued_call tokens (at + 1) is Some opened = found.push (opened, opened)
     | &token.kind is TokenKind.Str { parts, .. } =
-      mut holes = parts.iter!
+      holes = parts.iter!
       loop
-        Some part = holes.next () else break
+        Some part = holes.next! else break
         | part is StrPart.Interp { tokens = inner, .. } = separators inner true found
       ()
     | _                                          = ()
@@ -82,8 +81,8 @@ separators tokens hole found =
 
 glued_call : &[Token] -> usize -> Option usize
 glued_call tokens at =
-  name = (tokens.get at)?
-  next = (tokens.get (at + 1))?
+  name = tokens.get at
+  next = tokens.get (at + 1)
   | &name.kind is TokenKind.Ident _ and next.kind == TokenKind.LParen and next.span.0 == name.span.1 = Some next.span.0
   | _                                                                                                = None
 
@@ -93,9 +92,9 @@ respelled text found =
   spans.sort_by_key (span -> std.cmp.Reverse span.0)
   spans.dedup!
   out = text.to_string!
-  mut it = spans.into_iter ()
+  it = spans.into_iter!
   loop
-    Some span = it.next () else break
+    Some span = it.next! else break
     | span.0 == span.1                      = out.insert span.0 ' '
     | out.get (span.0..span.1) == Some "::" = out.replace_range (span.0..span.1) "."
   out
