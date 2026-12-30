@@ -8,10 +8,9 @@ define the language.
 **`greeting : &str -> String`** is a type signature, written separately from
 the definition. The `:` reads "has type". The signature is **optional**: without
 it Voltaic infers the same `fn greeting(name: &str) -> String`. Writing it is how
-you say what you meant rather than what you happened to write. In Voltaic 4
-`main` needs none at all: a body whose last line is a statement returns `()`, so
-`main =` on its own is the whole header, and the `main : ()` line in the sample
-is the 3.x spelling, which still builds.
+you say what you meant rather than what you happened to write. `main` needs
+none at all: a body whose last line is a statement returns `()`, so `main =` on
+its own is the whole header.
 [Functions](../language/functions.md) covers when a signature can be dropped
 and when inference has nothing to go on.
 
@@ -29,16 +28,13 @@ the format specifications.
 
 **The last line is the result.** A body is a sequence of statements whose
 final line is the value. When that line is a statement or a call that gives
-`()`, as here, the function returns `()`, so Voltaic 4 needs no closing `()`
-line; the one at the end of the sample is the 3.x spelling, and
-`voltaic migrate` deletes it.
+`()`, as here, the function returns `()`, so it needs no closing `()` line.
 
 ## The same line through Rust's macro
 
 {{#include ../../../examples/hello.vlt.md:2:}}
 
-This sample is still in the 3.x spelling, `println! \-> "hello"`. In Voltaic 4
-a macro is called the way a function is: its name, then its arguments by
+A macro is called the way a function is: its name, then its arguments by
 juxtaposition, and the compiler writes the `!`. So the line is `print "hello"`
 (which lowers to `println!`), `assert_eq a b` is `assert_eq!(a, b)`, and a
 `macro_rules!` of your own is called the same way. Rust's newline-less `print!`

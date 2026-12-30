@@ -10,7 +10,7 @@ label : u32 -> &'static str
 label age =
   -- A comment and an attribute above an arm, and a comment after one, all
   -- reach the Rust: they are trivia, never discarded.
-  | age is n && n > 65    = "senior"
+  | age is n and n > 65   = "senior"
   @allow unreachable_patterns
   | age is 18..=64        = "adult"  -- the working years
   | age is 13 or 14 or 15 = "young"
@@ -50,27 +50,25 @@ as rustc requires.
 ```voltaic
 evens : u32 -> u32
 evens limit =
-  mut count = 0
-  mut it = (1..limit).into_iter ()
+  count = 0
+  it = (1..limit).into_iter!
   loop
-    Some n = it.next () else break
+    Some n = it.next! else break
     | n % 2 is 0 =
       count += 1
     | _          = ()
   count
 
-main : ()
 main =
-  println! \-> "{(label 80)}"
-  println! \-> "{(label 30)}"
-  println! \-> "{(label 14)}"
-  println! \-> "{(label 5)}"
-  println! \-> "{(label 17)}"
-  println! \-> "{(describe 'e')}"
-  println! \-> "{(describe 'z')}"
-  println! \-> "{(grade 0)}"
-  println! \-> "{(grade 10)}"
-  println! \-> "{(grade 90)}"
-  println! \-> "{(evens 10)}"
-  ()
+  print "{(label 80)}"
+  print "{(label 30)}"
+  print "{(label 14)}"
+  print "{(label 5)}"
+  print "{(label 17)}"
+  print "{(describe 'e')}"
+  print "{(describe 'z')}"
+  print "{(grade 0)}"
+  print "{(grade 10)}"
+  print "{(grade 90)}"
+  print "{(evens 10)}"
 ```

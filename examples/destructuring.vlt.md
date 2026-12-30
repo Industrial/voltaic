@@ -53,7 +53,7 @@ A named rest binds the slice after the head, four elements.
 tail_len : [i32; 5] -> usize
 tail_len row =
   [_head, rest @ ..] = row
-  rest.len ()
+  rest.len!
 ```
 
 A record pattern writes a field with `=`, as the literal that builds it does, and a bare
@@ -111,27 +111,20 @@ A pattern in an `is` condition, nested inside `Some`.
 ```voltaic
 has_origin : &Option Point -> bool
 has_origin o =
-  | o is Some (Point { x = 0, y = 0, .. }) =
-    return true
-  false
+  | o is Some (Point { x = 0, y = 0, .. }) = true
+  | _                                      = false
 
-main : ()
 main =
-  println! \-> "{(sum_pair (3, 4))}"
-  println! \-> "{(inner_sum (1, (2, 3)))}"
-  println! \-> "{(ends ([1, 2, 3, 4, 5]))}"
-  println! \-> "{(tail_len ([9, 2, 3, 4, 5]))}"
-  p = Point {
-    x = 0,
-    y = 7,
-    label = "o".to_string (),
-  }
-  println! \-> "{(origin_label (&p))}"
-  println! \-> "{(label_of (&p))}"
-  println! \-> "{(area (&Circle { radius = 2 }))}"
-  println! \-> "{(area (&Rect { w = 3, h = 4 }))}"
-  println! \-> "{(describe (&Rect { w = 3, h = 4 }))}"
-  println! \-> "{(first_of (8, 9))}"
-  println! \-> "{(has_origin (&None))}"
-  ()
+  print "{(sum_pair (3, 4))}"
+  print "{(inner_sum (1, (2, 3)))}"
+  print "{(ends ([1, 2, 3, 4, 5]))}"
+  print "{(tail_len ([9, 2, 3, 4, 5]))}"
+  p = Point x: 0 y: 7 label: "o".to_string!
+  print "{(origin_label p)}"
+  print "{(label_of p)}"
+  print "{(area (&Circle radius: 2))}"
+  print "{(area (&Rect w: 3 h: 4))}"
+  print "{(describe (&Rect w: 3 h: 4))}"
+  print "{(first_of (8, 9))}"
+  print "{(has_origin (&None))}"
 ```

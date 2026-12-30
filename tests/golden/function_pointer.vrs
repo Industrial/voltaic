@@ -1,9 +1,10 @@
 //! # Function pointers
 //!
 //! Rust's function pointer type, `fn(A) -> B`, in a record field, a constructor's argument and
-//! a signature, and a call through a field that holds one. `fn` is a keyword, so it is never
-//! read as a type variable. In a field or a constructor the type is written unparenthesised,
-//! since the arrow after `fn(…)` belongs to the pointer type.
+//! a signature, and a call through a field that holds one. A function type is a parenthesised
+//! arrow, and its position decides the Rust type: in a field or a constructor's argument,
+//! `(t -> t)` is the pointer `fn(T) -> T`; a parameter's arrow would be `impl Fn`, so in a
+//! signature `fn (i32 -> i32)` asks for the pointer.
 //!
 //! `(op.f) x` calls the value in the field. Unparenthesised, `op.f x` is the method call
 //! `op.f(x)`, so the parentheses say "the field", and the emitted Rust keeps them:

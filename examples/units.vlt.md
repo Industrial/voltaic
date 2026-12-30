@@ -23,13 +23,11 @@ fall t = 9.81 m/s² * t * t / 2.0
 force : f64 kg -> f64 m/s² -> f64 N
 force mass a = mass * a
 
-main : ()
 main =
   v = speed (100.0 m) (9.58 s)
-  println! \-> "{v.0}"
+  print "{v.0}"
   d = fall (2.0 s)
-  println! \-> "{d.0}"
+  print "{d.0}"
   f = force (70.0 kg) (9.81 m/s²)
-  println! \-> "{f.0}"
-  ()
+  print "{f.0}"
 ```

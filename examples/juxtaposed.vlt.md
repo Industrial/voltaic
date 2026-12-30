@@ -36,30 +36,22 @@ data Cursor
   pos usize
 
 opened : String -> Cursor
-opened src = Cursor {
-  src,
-  pos = 0,
-}
+opened src = Cursor src: src pos: 0
 
 area : &Shape -> f64
 area s =
-  | s is Shape::Circle r = 3.0 * r * r
-  | s is Shape::Square w = w * w
+  | s is Shape.Circle r = 3.0 * r * r
+  | s is Shape.Square w = w * w
 
 labelled : &Tag -> usize
-labelled t = (&t.0).len ()
+labelled t = (&t.0).len!
 
-main : ()
 main =
-  p = Point {
-    x = 1.5,
-    y = 2.5,
-  }
-  c = opened $ String::from "ab"
-  t = Tag $ String::from "xyz"
-  println! \-> "{p.x} {p.y}"
-  println! \-> "{c.src} {c.pos}"
-  println! \-> "{(labelled (&t))}"
-  println! \-> "{(area (&Shape::Circle 2.0))} {(area (&Shape::Square 3.0))}"
-  ()
+  p = Point x: 1.5 y: 2.5
+  c = opened $ String.from "ab"
+  t = Tag $ String.from "xyz"
+  print "{p.x} {p.y}"
+  print "{c.src} {c.pos}"
+  print "{(labelled t)}"
+  print "{(area (&Shape.Circle 2.0))} {(area (&Shape.Square 3.0))}"
 ```

@@ -6813,6 +6813,77 @@ fn read_method(n: u64) -> u64 {
 fn main() {
     println!("{} {}", read_back(7), read_method(8));
 }
+=== crates/voltaic-cli/tests/migrate4/hatch/reachability.vlt.md
+//! # Unsafe Rust and FFI
+//!
+//! Unsafe Rust and the foreign function interface are reachable: an `extern` block, a
+//! `union`, `unsafe` blocks and functions, raw pointers, raw identifiers and inline Rust. The
+//! program compiles and runs, which shows the generated Rust is valid.
+//! [Doc 39](<../../../../../docs/39 - 45 - Reachability Residue.md>) is the design.
+//!
+//! An `extern "C"` block declares foreign functions as signatures with no equation. The
+//! emitter writes `unsafe extern`, which edition 2024 requires.
+
+unsafe extern "C" {
+    fn abs(__vlt_a0: i32) -> i32;
+}
+
+/// `union` declares a struct whose fields share storage.
+union Word {
+    whole: u32,
+    halves: u16,
+}
+
+/// `unsafe` with an indented block is an unsafe block. Reading a union field needs one,
+/// since nothing says which field was last written.
+fn low_half(n: u32) -> u16 {
+    let w = Word { whole: n };
+    unsafe { w.halves }
+}
+
+/// A raw pointer is a type like any other. A reference coerces to it at the call; reading
+/// through it is unsafe.
+fn read_through(p: *mut u8) -> u8 {
+    unsafe { *p }
+}
+
+/// `unsafe` after the `:` marks an unsafe function. Markers are emitted in the order of Rust's
+/// function qualifiers, so several together stay valid.
+unsafe fn unsafe_double(n: u32) -> u32 {
+    n * 2
+}
+
+/// A raw identifier: `type` is a Rust keyword, and `r#type` uses it as a name.
+fn r#type() -> &'static str {
+    "a name that is a Rust keyword"
+}
+
+/// A raw string still lexes as a raw string. Below it, a `rust """…"""` item is inline Rust,
+/// emitted as written and not decoded, so its `\n` stays two characters inside the Rust
+/// literal.
+fn raw_pattern() -> &'static str {
+    r#"back\slash"#
+}
+
+pub fn escaped() -> String {
+    String::from("two\nlines")
+}
+
+fn main() {
+    println!("{}", low_half(65537));
+    let n = unsafe { unsafe_double(21) };
+    println!("{n}");
+    println!("{}", read_through(&mut 200));
+    println!("{}", r#type());
+    println!("{}", raw_pattern());
+    // `escaped ().len ()` used to read as `escaped(().len())`: the argument of
+    // a parenless call extends as far as it can. Plan 57 §1.1 counts that among
+    // the four defects a receiver-last method deletes — there is no `()` left in
+    // the spelling to be ambiguous about.
+    println!("{}", escaped().len());
+    let d = unsafe { abs(-7) };
+    println!("{d}");
+}
 === crates/voltaic-cli/tests/migrate4/hatch/unsafe.migrated.vlt.md
 //! # Every construct the hatch moves
 //!
@@ -6914,6 +6985,40 @@ fn read_through(p: *mut u8) -> u8 {
 fn main() {
     let doubled = unsafe { unsafe_double(LIMIT) };
     println!("{doubled} {} {}", low_half(65537), exported(1));
+}
+=== crates/voltaic-cli/tests/migrate4/hatch/unsafe_class.vlt.md
+//! # Unsafe classes
+//!
+//! `unsafe class` and `unsafe instance` are Rust's `unsafe trait` and `unsafe impl`, with the
+//! word in front of the declaration keyword as Rust puts it. An `unsafe class` is a promise
+//! the compiler cannot check: here, that every byte of the type may be read as plain data. An
+//! implementor makes that promise with `unsafe instance`, and rustc refuses an
+//! implementation that leaves the word out.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+struct Rgb {
+    r: u8,
+    g: u8,
+    b: u8,
+}
+
+unsafe trait Plain {
+    fn width(&self) -> usize;
+}
+
+unsafe impl Plain for Rgb {
+    fn width(&self) -> usize {
+        std::mem::size_of_val(self)
+    }
+}
+
+fn main() {
+    let colour = Rgb { r: 1, g: 2, b: 3 };
+    println!(
+        "{} in {} bytes",
+        colour.r + colour.g + colour.b,
+        colour.width()
+    );
 }
 === crates/voltaic-cli/tests/migrate4/headers/class_below.vlt.md
 !! rejected VLT0118

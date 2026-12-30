@@ -14,19 +14,17 @@ pub data Port = 1..=65535 u16
 data Offset = -12..=14
 
 progress : Percent -> String
-progress p = format! \-> "{(p.get ())}%"
+progress p = format "{(p.get!)}%"
 
-main : ()
 main =
   done : Percent = 100
-  println! \-> "{(progress done)}"
-  half = Percent::new 50
-  println! \-> "{(half.is_some ())}"
-  beyond = Percent::new 101
-  println! \-> "{(beyond.is_none ())}"
+  print "{(progress done)}"
+  half = Percent.new 50
+  print "{(half.is_some!)}"
+  beyond = Percent.new 101
+  print "{(beyond.is_none!)}"
   http : Port = 8080
-  println! \-> "{(u16::from http)}"
+  print "{(u16.from http)}"
   zone : Offset = -5
-  println! \-> "{(zone.get ())}"
-  ()
+  print "{(zone.get!)}"
 ```

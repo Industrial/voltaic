@@ -8,19 +8,21 @@ wrong keyword or without its type fails.
 [Doc 21](<../docs/21 - 16 - Module-Scope Bindings.md>) is the design.
 
 ```voltaic
-const MAX : usize = 1024
+MAX : usize = 1024
 ```
 
 `static` differs from `const` by its keyword alone.
 
 ```voltaic
-static GREETING : &'static str = "hello"
+rust """
+  static GREETING: &'static str = "hello";
+"""
 ```
 
 A visibility marker goes before the keyword, as before every other declaration.
 
 ```voltaic
-pub const LIMIT : usize = 8
+pub LIMIT : usize = 8
 
 pub(crate) const SCALE : u32 = 3
 ```
@@ -29,22 +31,20 @@ pub(crate) const SCALE : u32 = 3
 types, since `const u32` is not a Rust type.
 
 ```voltaic
-square : const u32 -> u32
+square : u32 -> u32
 square n = n * n
 ```
 
 A `const fn` can read a `const`.
 
 ```voltaic
-scaled : const u32 -> u32
+scaled : u32 -> u32
 scaled n = n * SCALE
 
-main : ()
 main =
-  println! \-> "{MAX}"
-  println! \-> "{GREETING}"
-  println! \-> "{LIMIT}"
-  println! \-> "{(square 7)}"
-  println! \-> "{(scaled 4)}"
-  ()
+  print "{MAX}"
+  print "{GREETING}"
+  print "{LIMIT}"
+  print "{(square 7)}"
+  print "{(scaled 4)}"
 ```

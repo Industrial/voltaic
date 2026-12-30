@@ -1,6 +1,6 @@
 # Control flow
 
-Control flow is the ladder of `|` rows, `loop`, `break` and `continue`, and assignment.
+Control flow is the ladder of `|` rows, `loop`, `break` and labelled blocks, and assignment.
 The emitter folds a `loop` whose first statement leaves back into Rust's `while`,
 `while let` or `for`. The program prints a value from each function, so a loop exit
 negated wrongly prints a different number.
@@ -14,10 +14,9 @@ negated wrongly prints a different number.
 ```voltaic
 classify : i32 -> ()
 classify n =
-  | n > 0 = println! \-> "positive"
-  | n < 0 = println! \-> "negative"
-  | _     = println! \-> "zero"
-  ()
+  | n > 0 = print "positive"
+  | n < 0 = print "negative"
+  | _     = print "zero"
 ```
 
 The same ladder as a function's whole body, where it carries a value. Narrow branches
@@ -54,9 +53,7 @@ to `show`.
 
 ```voltaic
 show : &str -> ()
-show s =
-  println! \-> "{s}"
-  ()
+show s = print "{s}"
 
 bracketed_block : i32 -> ()
 bracketed_block n =
@@ -64,7 +61,6 @@ bracketed_block n =
     | n > 9 = "big"
     | _     = "small"
   show shown
-  ()
 ```
 
 `settle` loops until `n` is over 5 and even. The exit is written as the condition to
@@ -73,9 +69,9 @@ leave on, with nothing to negate.
 ```voltaic
 settle : i32
 settle =
-  mut n = 0
+  n = 0
   loop
-    | n > 5 && n % 2 == 0 =
+    | n > 5 and n % 2 == 0 =
       break
     n += 1
   n
@@ -88,10 +84,10 @@ emitter folds `| !(n > 0)` and `break` into `while n > 0`. `p = e else break` fo
 ```voltaic
 countdown : i32 -> i32
 countdown start =
-  mut n     = start
-  mut steps = 0
+  n     = start
+  steps = 0
   loop
-    | !(n > 0) =
+    | not (n > 0) =
       break
     n -= 2
     steps += 1
@@ -106,11 +102,10 @@ otherwise bind tighter.
 ```voltaic
 count_up : ()
 count_up =
-  mut it = (1..4).into_iter ()
+  it = (1..4).into_iter!
   loop
-    Some c = it.next () else break
-    println! \-> "{c}"
-  ()
+    Some c = it.next! else break
+    print "{c}"
 ```
 
 A label before `loop` lets a `break` in a nested loop leave the outer one.
@@ -118,11 +113,11 @@ A label before `loop` lets a `break` in a nested loop leave the outer one.
 ```voltaic
 nested : i32
 nested =
-  mut seen = 0
+  seen = 0
   'outer loop
-    mut it = (1..9).into_iter ()
+    it = (1..9).into_iter!
     loop
-      Some d = it.next () else break
+      Some d = it.next! else break
       seen += 1
       | d > 2 =
         break 'outer
@@ -136,53 +131,55 @@ that is not the last expression of a function. The labelled block is bound to a 
 first_square_over : i32 -> i32
 first_square_over limit =
   found = 'search
-    mut it = (1..20).into_iter ()
+    it = (1..20).into_iter!
     loop
-      Some c = it.next () else break
+      Some c = it.next! else break
       | c * c > limit =
         break 'search c
     0
   found
 ```
 
-`return` inside a loop leaves the function.
+There is no `return`: a value leaves a loop through the labelled block around it, which
+can be the function's whole body.
 
 ```voltaic
 first_divisor : i32 -> i32
-first_divisor n =
-  mut it = (2..20).into_iter ()
+first_divisor n = 'found
+  it = (2..20).into_iter!
   loop
-    Some d = it.next () else break
+    Some d = it.next! else break
     | n % d == 0 =
-      return d
+      break 'found d
   n
 ```
 
-`continue` skips the rest of an iteration.
+There is no `continue` either: a row that does nothing skips the rest of an iteration.
 
 ```voltaic
 odd_sum : i32
 odd_sum =
-  mut total = 0
-  mut it = (1..10).into_iter ()
+  total = 0
+  it = (1..10).into_iter!
   loop
-    Some c = it.next () else break
-    | c % 2 == 0 =
-      continue
-    total += c
+    Some c = it.next! else break
+    | c % 2 == 0 = ()
+    | _          =
+      total += c
   total
 ```
 
-`=` binds a new name and `:=` assigns to an existing place. The target is a general
-expression, so a swap is Rust's destructuring assignment; what counts as a place is
-rustc's judgement.
+`=` at the depth a name was bound binds a new one; inside a block below it, it assigns
+to the existing place. The target is a general expression, so a swap is Rust's
+destructuring assignment; what counts as a place is rustc's judgement.
 
 ```voltaic
-swapped : String
-swapped =
-  mut a = 1
-  mut b = 2
-  (a, b) := (b, a)
+swapped : bool -> String
+swapped flip =
+  a = 1
+  b = 2
+  | flip =
+    (a, b) = (b, a)
   "{a}{b}"
 ```
 
@@ -191,9 +188,9 @@ A conditional update that replaces a value, which no compound operator does.
 ```voltaic
 label : i32 -> &'static str
 label n =
-  mut out = "small"
+  out = "small"
   | n > 10 =
-    out := "big"
+    out = "big"
   out
 ```
 
@@ -202,11 +199,11 @@ A field, an index and a dereference are each a place.
 ```voltaic
 places : i32
 places =
-  mut v = [1, 2, 3].to_vec ()
-  v[0] := 9
-  mut n = 0
-  r     = &mut n
-  *r := 4
+  mut v = [1, 2, 3].to_vec!
+  v[0] = 9
+  n = 0
+  r = &mut n
+  *r = 4
   v[0] + n
 ```
 
@@ -217,7 +214,7 @@ gives 2.
 ```voltaic
 compounded : i32
 compounded =
-  mut n = 20
+  n = 20
   n += 5
   n -= 3
   n *= 4
@@ -233,7 +230,7 @@ by a condition, never by `=`.
 ```voltaic
 masked : i32
 masked =
-  mut n = 12
+  n = 12
   n ^= 5
   n &= 13
   n |= 2
@@ -263,37 +260,35 @@ the whole of `b.1.cmp (&a.1)`.
 ```voltaic
 ordered : String
 ordered =
-  mut rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
-  rows.sort_by (\a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
+  rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
+  rows.sort_by (a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
   "{rows[1].0}{rows[2].0}"
 
-main : ()
 main =
   classify 3
   classify $ 0 - 3
   classify 0
-  println! \-> "{(tier 4)}"
-  println! \-> "{(tier 40)}"
-  println! \-> "{(labelled 20)}"
-  println! \-> "{(labelled 7)}"
-  println! \-> "{(labelled 1)}"
-  println! \-> "{(bracketed 20)}"
+  print "{(tier 4)}"
+  print "{(tier 40)}"
+  print "{(labelled 20)}"
+  print "{(labelled 7)}"
+  print "{(labelled 1)}"
+  print "{(bracketed 20)}"
   bracketed_block 20
   bracketed_block 1
-  println! \-> "{(settle ())}"
-  println! \-> "{(countdown 7)}"
-  count_up ()
-  println! \-> "{(nested ())}"
-  println! \-> "{(first_square_over 30)}"
-  println! \-> "{(first_divisor 91)}"
-  println! \-> "{(odd_sum ())}"
-  println! \-> "{(swapped ())}"
-  println! \-> "{(label 50)}"
-  println! \-> "{(label 1)}"
-  println! \-> "{(places ())}"
-  println! \-> "{(compounded ())}"
-  println! \-> "{(masked ())}"
-  println! \-> "{(shadowed ())}"
-  println! \-> "{(ordered ())}"
-  ()
+  print "{(settle!)}"
+  print "{(countdown 7)}"
+  count_up!
+  print "{(nested!)}"
+  print "{(first_square_over 30)}"
+  print "{(first_divisor 91)}"
+  print "{(odd_sum!)}"
+  print "{(swapped true)}"
+  print "{(label 50)}"
+  print "{(label 1)}"
+  print "{(places!)}"
+  print "{(compounded!)}"
+  print "{(masked!)}"
+  print "{(shadowed!)}"
+  print "{(ordered!)}"
 ```

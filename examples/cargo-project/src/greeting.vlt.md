@@ -8,7 +8,7 @@ the items from outside that module.
 
 ```voltaic
 pub greet : &str -> String
-greet name = "hello, ".to_string () + name
+greet name = "hello, ".to_string! + name
 
 pub twice : i32 -> i32
 twice n = n * 2

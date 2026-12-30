@@ -9,23 +9,21 @@ once, on the first read, however many functions read the table afterwards.
 
 ```voltaic
 is_prime : u32 -> bool
-is_prime n = (2..n).all (\d -> n % d != 0)
+is_prime n = (2..n).all (d -> n % d != 0)
 
 @lazy
 primes : Vec u32
 primes =
-  println! \-> "sieving"
-  found = (2..30).filter (\n -> is_prime $ *n)
-  found.collect ()
+  print "sieving"
+  found = (2..30).filter (n -> is_prime $ *n)
+  found.collect!
 
 below : u32 -> usize
-below limit = primes.partition_point (\p -> *p < limit)
+below limit = primes.partition_point (p -> *p < limit)
 
-main : ()
 main =
-  println! \-> "nothing sieved yet"
-  println! \-> "{(below 10)} primes below 10"
-  println! \-> "{(below 20)} primes below 20"
-  println! \-> "{(primes.len ())} primes below 30, the largest {(primes.last ()) | ?}"
-  ()
+  print "nothing sieved yet"
+  print "{(below 10)} primes below 10"
+  print "{(below 20)} primes below 20"
+  print "{(primes.len!)} primes below 30, the largest {(primes.last!) | ?}"
 ```

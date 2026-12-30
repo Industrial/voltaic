@@ -1,6 +1,6 @@
 //! # Control flow
 //!
-//! Control flow is the ladder of `|` rows, `loop`, `break` and `continue`, and assignment.
+//! Control flow is the ladder of `|` rows, `loop`, `break` and labelled blocks, and assignment.
 //! The emitter folds a `loop` whose first statement leaves back into Rust's `while`,
 //! `while let` or `for`. The program prints a value from each function, so a loop exit
 //! negated wrongly prints a different number.
@@ -119,35 +119,41 @@ fn first_square_over(limit: i32) -> i32 {
     found
 }
 
-/// `return` inside a loop leaves the function.
+/// There is no `return`: a value leaves a loop through the labelled block around it, which
+/// can be the function's whole body.
 fn first_divisor(n: i32) -> i32 {
-    for d in 2..20 {
-        if n % d == 0 {
-            return d;
+    'found: {
+        for d in 2..20 {
+            if n % d == 0 {
+                break 'found d;
+            }
         }
+        n
     }
-    n
 }
 
-/// `continue` skips the rest of an iteration.
+/// There is no `continue` either: a row that does nothing skips the rest of an iteration.
 fn odd_sum() -> i32 {
     let mut total = 0;
     for c in 1..10 {
         if c % 2 == 0 {
-            continue;
+            ();
+        } else {
+            total += c;
         }
-        total += c;
     }
     total
 }
 
-/// `=` binds a new name and `:=` assigns to an existing place. The target is a general
-/// expression, so a swap is Rust's destructuring assignment; what counts as a place is
-/// rustc's judgement.
-fn swapped() -> String {
+/// `=` at the depth a name was bound binds a new one; inside a block below it, it assigns
+/// to the existing place. The target is a general expression, so a swap is Rust's
+/// destructuring assignment; what counts as a place is rustc's judgement.
+fn swapped(flip: bool) -> String {
     let mut a = 1;
     let mut b = 2;
-    (a, b) = (b, a);
+    if flip {
+        (a, b) = (b, a);
+    }
     format!("{a}{b}")
 }
 
@@ -239,7 +245,7 @@ fn main() {
     println!("{}", first_square_over(30));
     println!("{}", first_divisor(91));
     println!("{}", odd_sum());
-    println!("{}", swapped());
+    println!("{}", swapped(true));
     println!("{}", label(50));
     println!("{}", label(1));
     println!("{}", places());

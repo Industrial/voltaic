@@ -60,7 +60,7 @@ fn main() {
         },
     };
     // An array collected rather than a `vec!`: plan 84 §10.8 records that
-    // `vec! \-> x` emits `vec!(x)` where rustfmt writes `vec![x]`, so
+    // `vec x` emits `vec!(x)` where rustfmt writes `vec![x]`, so
     // `generated_rust_is_rustfmt_clean` refuses it. Pre-existing, owed to a row
     // that owns macro emission, and met here for the second time.
     let mut all: Vec<Person> = [one, two].into_iter().collect();

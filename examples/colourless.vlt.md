@@ -12,17 +12,17 @@ async copy keeps it as `.await` and the sync copy drops it. A caller reaches the
 copy only through a marked call, `got <- retry 3 fetch`; an unmarked one is `VLT0707`.
 
 ```voltaic
-import core::future::Future
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.task.{Context, Poll, Waker}
 
 type Reply = Result u64 String
 
 retry : u32 -> (u32 -> Reply) -> Reply
 retry attempts op =
-  mut tried = 0
+  tried = 0
   loop
     got <- op tried
-    | got.is_ok () || tried + 1 >= attempts =
+    | got.is_ok! or tried + 1 >= attempts =
       break got
     tried += 1
 ```
@@ -34,22 +34,25 @@ and its sync copy calls `retry`.
 doubled : (u32 -> Reply) -> Reply
 doubled op =
   got <- retry 3 op
-  got.map (\n -> n * 2)
+  got.map (n -> n * 2)
 
 flaky : u32 -> Reply
 flaky n =
-  | n < 2 = Err $ "busy".to_string ()
+  | n < 2 = Err $ "busy".to_string!
   | _     = Ok 21
 
-fetch : async u32 -> Reply
+@async
+fetch : u32 -> Reply
 fetch n = flaky n
 
-fetched : async Reply
+@async
+fetched : Reply
 fetched =
   got <- retry 3 fetch
   got
 
-fetched_twice : async Reply
+@async
+fetched_twice : Reply
 fetched_twice =
   got <- doubled fetch
   got
@@ -58,21 +61,19 @@ fetched_twice =
 Voltaic provides no executor, so the program brings a small one.
 
 ```voltaic
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 
-main : ()
 main =
-  println! \-> "{(retry 3 flaky) | ?}"
-  println! \-> "{(retry 1 flaky) | ?}"
-  println! \-> "{(doubled flaky) | ?}"
-  println! \-> "{(block_on (fetched ())) | ?}"
-  println! \-> "{(block_on (fetched_twice ())) | ?}"
-  ()
+  print "{(retry 3 flaky) | ?}"
+  print "{(retry 1 flaky) | ?}"
+  print "{(doubled flaky) | ?}"
+  print "{(block_on (fetched!)) | ?}"
+  print "{(block_on (fetched_twice!)) | ?}"
 ```

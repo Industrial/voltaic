@@ -7,10 +7,10 @@ inner doc comment that follows an item (E0753). The program prints the count.
 ```voltaic
 count : i32 -> usize
 count n =
-  mut m : HashMap i32 i32 = HashMap::new ()
+  m : HashMap i32 i32 = HashMap.new!
   m.insert n n
-  m.len ()
+  m.len!
 
 main : ()
-main = println! \-> "{count 3}"
+main = print "{count 3}"
 ```

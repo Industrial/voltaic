@@ -46,7 +46,7 @@ fn table(count: u64) -> String {
 
 /// The entry point prints the first five.
 fn main() {
-    print!("{}", table(5));
+    std::print!("{}", table(5));
 }
 
 // Prose after the last block has no item to document, so it stays a plain comment.

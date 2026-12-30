@@ -65,12 +65,10 @@ reported n =
     | _       = n
   doubled chosen
 
-main : ()
 main =
-  println! \-> "{(tier 20_000)} {(tier 5_000)} {(tier 10)}"
-  println! \-> "{(settled 9)} {(settled 2)}"
-  println! \-> "{(named (Some 1))} {(named None)}"
-  println! \-> "{(graded 2_000 500)} {(graded 2_000 1)} {(graded 1 1)}"
-  println! \-> "{(reported 7)} {(reported 900)}"
-  ()
+  print "{(tier 20_000)} {(tier 5_000)} {(tier 10)}"
+  print "{(settled 9)} {(settled 2)}"
+  print "{(named (Some 1))} {(named None)}"
+  print "{(graded 2_000 500)} {(graded 2_000 1)} {(graded 1 1)}"
+  print "{(reported 7)} {(reported 900)}"
 ```

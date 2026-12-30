@@ -21,7 +21,7 @@ monomorphisation, with no `dyn` and no lookup at run time.
 
 ```voltaic
 greet : &{ name String .. } -> String
-greet r = format! \-> "hello, {r.name}"
+greet r = format "hello, {r.name}"
 ```
 
 A record taken by value whose body only reads `Copy` fields goes through the trait too.
@@ -39,19 +39,11 @@ A body that moves a field out of a record it owns cannot go through a `&self` ac
 into_name : { name String .. } -> String
 into_name r = r.name
 
-main : ()
 main =
-  ada = User {
-    name = "Ada".to_string (),
-    age = 36,
-  }
-  acme = Company {
-    name = "Acme".to_string (),
-    staff = 12,
-  }
-  println! \-> "{(greet (&ada))}"
-  println! \-> "{(greet (&acme))}"
-  println! \-> "{(adult (ada.clone ()))}"
-  println! \-> "{(into_name ada)} and {(into_name acme)}"
-  ()
+  ada  = User name: "Ada".to_string! age: 36
+  acme = Company name: "Acme".to_string! staff: 12
+  print "{(greet (&ada))}"
+  print "{(greet (&acme))}"
+  print "{(adult (ada.clone!))}"
+  print "{(into_name ada)} and {(into_name acme)}"
 ```

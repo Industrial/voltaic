@@ -65,26 +65,24 @@ square : u64 -> u64
 square n = n * n
 
 label : u64 -> String
-label n = format! \-> "{n}"
+label n = format "{n}"
 
-main : ()
 main =
   squares = par [square n | n in 1..21]
-  println! \-> "{squares | ?}"
+  print "{squares | ?}"
 
   sequential = [square n | n in 1..21]
-  println! \-> "{(squares == sequential)}"
+  print "{(squares == sequential)}"
 
   odd = par [n * 3 | n in 1..21, n % 2 == 1]
-  println! \-> "{odd | ?}"
+  print "{odd | ?}"
 
   pairs = par [x * y | x in 1..4, y in 1..4, x != y]
-  println! \-> "{pairs | ?}"
+  print "{pairs | ?}"
 
   starts = [27, 97, 871] : Vec u64
   labels = par [label s | s in starts]
-  println! \-> "{labels | ?}"
-  ()
+  print "{labels | ?}"
 ```
 
 ### `examples/receiver_first.vlt.md`
@@ -103,10 +101,10 @@ narrowed : u64 -> u64
 narrowed n = (n.max 3).min 8
 
 bits_of : &str -> u32
-bits_of s = s.len ().count_ones ()
+bits_of s = s.len!.count_ones!
 
 trimmed_width : &str -> usize
-trimmed_width s = (s.trim ().replacen "a" "bb" 1).len ()
+trimmed_width s = (s.trim!.replacen "a" "bb" 1).len!
 
 bumped : u64
 bumped =
@@ -114,16 +112,14 @@ bumped =
   add        = base.wrapping_add _
   add 5
 
-main : ()
 main =
-  println! \-> "{(raised 1)} {(raised 9)}"
-  println! \-> "{(clamped 1)} {(clamped 5)} {(clamped 99)}"
-  println! \-> "{(.unwrap_or 99 (located "high"))} {(.unwrap_or 99 (located "zzz"))}"
-  println! \-> "{(narrowed 1)} {(narrowed 5)} {(narrowed 99)}"
-  println! \-> "{(bits_of "abc")} {(bits_of "")}"
-  println! \-> "{(trimmed_width "  a  ")} {(trimmed_width "xyz")}"
-  println! \-> "{bumped}"
-  ()
+  print "{(raised 1)} {(raised 9)}"
+  print "{(clamped 1)} {(clamped 5)} {(clamped 99)}"
+  print "{(.unwrap_or 99 (located "high"))} {(.unwrap_or 99 (located "zzz"))}"
+  print "{(narrowed 1)} {(narrowed 5)} {(narrowed 99)}"
+  print "{(bits_of "abc")} {(bits_of "")}"
+  print "{(trimmed_width "  a  ")} {(trimmed_width "xyz")}"
+  print "{bumped}"
 ```
 
 ### `examples/control.vlt.md`
@@ -131,10 +127,9 @@ main =
 ```voltaic
 classify : i32 -> ()
 classify n =
-  | n > 0 = println! \-> "positive"
-  | n < 0 = println! \-> "negative"
-  | _     = println! \-> "zero"
-  ()
+  | n > 0 = print "positive"
+  | n < 0 = print "negative"
+  | _     = print "zero"
 
 tier : i32 -> &'static str
 tier n =
@@ -153,9 +148,7 @@ bracketed : i32 -> String
 bracketed n = "{tier n}"
 
 show : &str -> ()
-show s =
-  println! \-> "{s}"
-  ()
+show s = print "{s}"
 
 bracketed_block : i32 -> ()
 bracketed_block n =
@@ -163,23 +156,22 @@ bracketed_block n =
     | n > 9 = "big"
     | _     = "small"
   show shown
-  ()
 
 settle : i32
 settle =
-  mut n = 0
+  n = 0
   loop
-    | n > 5 && n % 2 == 0 =
+    | n > 5 and n % 2 == 0 =
       break
     n += 1
   n
 
 countdown : i32 -> i32
 countdown start =
-  mut n     = start
-  mut steps = 0
+  n     = start
+  steps = 0
   loop
-    | !(n > 0) =
+    | not (n > 0) =
       break
     n -= 2
     steps += 1
@@ -187,19 +179,18 @@ countdown start =
 
 count_up : ()
 count_up =
-  mut it = (1..4).into_iter ()
+  it = (1..4).into_iter!
   loop
-    Some c = it.next () else break
-    println! \-> "{c}"
-  ()
+    Some c = it.next! else break
+    print "{c}"
 
 nested : i32
 nested =
-  mut seen = 0
+  seen = 0
   'outer loop
-    mut it = (1..9).into_iter ()
+    it = (1..9).into_iter!
     loop
-      Some d = it.next () else break
+      Some d = it.next! else break
       seen += 1
       | d > 2 =
         break 'outer
@@ -208,60 +199,61 @@ nested =
 first_square_over : i32 -> i32
 first_square_over limit =
   found = 'search
-    mut it = (1..20).into_iter ()
+    it = (1..20).into_iter!
     loop
-      Some c = it.next () else break
+      Some c = it.next! else break
       | c * c > limit =
         break 'search c
     0
   found
 
 first_divisor : i32 -> i32
-first_divisor n =
-  mut it = (2..20).into_iter ()
+first_divisor n = 'found
+  it = (2..20).into_iter!
   loop
-    Some d = it.next () else break
+    Some d = it.next! else break
     | n % d == 0 =
-      return d
+      break 'found d
   n
 
 odd_sum : i32
 odd_sum =
-  mut total = 0
-  mut it = (1..10).into_iter ()
+  total = 0
+  it = (1..10).into_iter!
   loop
-    Some c = it.next () else break
-    | c % 2 == 0 =
-      continue
-    total += c
+    Some c = it.next! else break
+    | c % 2 == 0 = ()
+    | _          =
+      total += c
   total
 
-swapped : String
-swapped =
-  mut a = 1
-  mut b = 2
-  (a, b) := (b, a)
+swapped : bool -> String
+swapped flip =
+  a = 1
+  b = 2
+  | flip =
+    (a, b) = (b, a)
   "{a}{b}"
 
 label : i32 -> &'static str
 label n =
-  mut out = "small"
+  out = "small"
   | n > 10 =
-    out := "big"
+    out = "big"
   out
 
 places : i32
 places =
-  mut v = [1, 2, 3].to_vec ()
-  v[0] := 9
-  mut n = 0
-  r     = &mut n
-  *r := 4
+  mut v = [1, 2, 3].to_vec!
+  v[0] = 9
+  n = 0
+  r = &mut n
+  *r = 4
   v[0] + n
 
 compounded : i32
 compounded =
-  mut n = 20
+  n = 20
   n += 5
   n -= 3
   n *= 4
@@ -271,7 +263,7 @@ compounded =
 
 masked : i32
 masked =
-  mut n = 12
+  n = 12
   n ^= 5
   n &= 13
   n |= 2
@@ -289,39 +281,37 @@ shadowed =
 
 ordered : String
 ordered =
-  mut rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
-  rows.sort_by (\a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
+  rows = [(3, 2), (1, 2), (2, 9)] : Vec (i32, i32)
+  rows.sort_by (a b -> (b.1.cmp (&a.1)).then (a.0.cmp (&b.0)))
   "{rows[1].0}{rows[2].0}"
 
-main : ()
 main =
   classify 3
   classify $ 0 - 3
   classify 0
-  println! \-> "{(tier 4)}"
-  println! \-> "{(tier 40)}"
-  println! \-> "{(labelled 20)}"
-  println! \-> "{(labelled 7)}"
-  println! \-> "{(labelled 1)}"
-  println! \-> "{(bracketed 20)}"
+  print "{(tier 4)}"
+  print "{(tier 40)}"
+  print "{(labelled 20)}"
+  print "{(labelled 7)}"
+  print "{(labelled 1)}"
+  print "{(bracketed 20)}"
   bracketed_block 20
   bracketed_block 1
-  println! \-> "{(settle ())}"
-  println! \-> "{(countdown 7)}"
-  count_up ()
-  println! \-> "{(nested ())}"
-  println! \-> "{(first_square_over 30)}"
-  println! \-> "{(first_divisor 91)}"
-  println! \-> "{(odd_sum ())}"
-  println! \-> "{(swapped ())}"
-  println! \-> "{(label 50)}"
-  println! \-> "{(label 1)}"
-  println! \-> "{(places ())}"
-  println! \-> "{(compounded ())}"
-  println! \-> "{(masked ())}"
-  println! \-> "{(shadowed ())}"
-  println! \-> "{(ordered ())}"
-  ()
+  print "{(settle!)}"
+  print "{(countdown 7)}"
+  count_up!
+  print "{(nested!)}"
+  print "{(first_square_over 30)}"
+  print "{(first_divisor 91)}"
+  print "{(odd_sum!)}"
+  print "{(swapped true)}"
+  print "{(label 50)}"
+  print "{(label 1)}"
+  print "{(places!)}"
+  print "{(compounded!)}"
+  print "{(masked!)}"
+  print "{(shadowed!)}"
+  print "{(ordered!)}"
 ```
 
 ### `examples/record.vlt.md`
@@ -332,36 +322,23 @@ data Point
   x i32
   y i32
 
-main : ()
 main =
-  p = Point {
-    x = 10,
-    y = 20,
-  }
-  println! \-> "{p.x}"
-  println! \-> "{p.y}"
+  p = Point x: 10 y: 20
+  print "{p.x}"
+  print "{p.y}"
 
   x = 1
   y = 2
-  q = Point {
-    x,
-    y,
-  }
-  println! \-> "{q.x}"
-  println! \-> "{q.y}"
+  q = Point x: x y: y
+  print "{q.x}"
+  print "{q.y}"
 
-  r = p {
-    x = 99,
-  }
-  println! \-> "{r.x}"
-  println! \-> "{r.y}"
+  r = Point x: 99 ...p
+  print "{r.x}"
+  print "{r.y}"
 
-  s = Point {
-    y = 7,
-    ...q
-  }
-  println! \-> "{s.x} {s.y}"
-  ()
+  s = Point y: 7 ...q
+  print "{s.x} {s.y}"
 ```
 
 ### `examples/optic.vlt.md`
@@ -381,70 +358,53 @@ data Person
   addr Address
 
 ages : &[Person] -> Vec u32
-ages people = (people.iter ().map (.age)).collect ()
+ages people = (people.iter!.map (.age)).collect!
 
 zips : &[Person] -> Vec Zip
-zips people = (people.iter ().map (.addr.zip)).collect ()
+zips people = (people.iter!.map (.addr.zip)).collect!
 
 codes : &[Person] -> Vec u32
-codes people = (people.iter ().map (.addr.zip.code)).collect ()
+codes people = (people.iter!.map (.addr.zip.code)).collect!
 
 doubled : u32 -> u32
 doubled n = n * 2
 
-main : ()
 main =
-  one = Person {
-    age = 36,
-    addr = Address {
-      zip = Zip {
-        code = 22,
-      },
-    },
-  }
-  two = Person {
-    age = 24,
-    addr = Address {
-      zip = Zip {
-        code = 11,
-      },
-    },
-  }
-  mut all : Vec Person = [one, two].into_iter ().collect ()
-  println! \-> "{(ages (&all)) | ?}"
-  println! \-> "{(codes (&all)) | ?}"
-  println! \-> "{(.len (zips (&all)))}"
+  one = Person age: 36 addr: (Address zip: (Zip code: 22))
+  two = Person age: 24 addr: (Address zip: (Zip code: 11))
+  all : Vec Person = [one, two].into_iter!.collect!
+  print "{(ages all) | ?}"
+  print "{(codes all) | ?}"
+  print "{(.len (zips all))}"
   (&mut all).sort_by_key (.addr.zip.code)
-  println! \-> "{(codes (&all)) | ?}"
-  mut target = one
+  print "{(codes all) | ?}"
+  target = one
   target.addr.zip.code = doubled target.addr.zip.code
-  println! \-> "{target.addr.zip.code}"
-  ()
+  print "{target.addr.zip.code}"
 ```
 
 ### `examples/hole.vlt.md`
 
 ```voltaic
-import std::cmp::max
+import std.cmp.max
 
 add : i32 -> i32 -> i32
 add a b = a + b
 
-twice : impl Fn(i32) -> i32 -> i32 -> i32
+twice : (i32 -> i32) -> i32 -> i32
 twice f x = f $ f x
 
 pick : i32 -> i32 -> i32
 pick a _ = a
 
-main : ()
 main =
   borrowed = ["a", "bb"]
-  made = borrowed.into_iter ().map (String::from _)
-  owned : Vec String = made.collect ()
+  made = borrowed.into_iter!.map (String.from _)
+  owned : Vec String = made.collect!
 
-  trimmed : Vec (&str) = (owned.iter ().map (.trim _)).collect ()
+  trimmed : Vec (&str) = (owned.iter!.map (.trim _)).collect!
 
-  mut counts : HashMap (&str) i32 = HashMap::new ()
+  counts : HashMap (&str) i32 = HashMap.new!
   mut set_a = .insert "a" _ (&mut counts)
   set_a 10
 
@@ -454,25 +414,24 @@ main =
 
   floor = max _ 0
 
-  _ := pick 1 2
+  _ = pick 1 2
 
-  println! \-> "{(.len owned)} {trimmed | ?} {(.get (&"a") (&counts)) | ?} {(both 3 4)} {shifted} {(floor (-3))}"
-  ()
+  print "{(.len owned)} {trimmed | ?} {(.get (&"a") (&counts)) | ?} {(both 3 4)} {shifted} {(floor (-3))}"
 ```
 
 ### `examples/bind.vlt.md`
 
 ```voltaic
-import std::iter::once
+import std.iter.once
 
 first_word : &str -> Option (&str)
 first_word s = do .and_then
-  t <- Some $ s.trim ()
-  w <- ~t.split_whitespace ().next ()
+  t <- Some $ s.trim!
+  w <- ~t.split_whitespace!.next!
   Some w
 
 grid : Vec (u64, u64)
-grid = pairs.collect ()
+grid = pairs.collect!
   where
     pairs = do .flat_map
       x <- 1u64..3
@@ -483,17 +442,14 @@ grid = pairs.collect ()
 data Tally
   value u64
 
-  and_then : Self -> impl Fn(u64) -> Tally -> Tally
+  and_then : Self -> (u64 -> Tally) -> Tally
   and_then f = f value
 
 doubled : Tally
 doubled = do .and_then
-  n <- Tally {
-    value = 5,
-  }
-  Tally {
-    value = n * 2,
-  }
+  n <- Tally value: 5
+  Tally
+    value: n * 2
 
 checked : Option u64
 checked = do .and_then
@@ -505,20 +461,19 @@ lone : Option u64
 lone = do .and_then
   Some 3
 
-main : ()
 main =
-  println! \-> "{(first_word "  hello world  ") | ?}"
-  println! \-> "{(.len grid)}"
-  println! \-> "{doubled.value}"
-  println! \-> "{checked | ?}"
-  println! \-> "{lone | ?}"
-  ()
+  print "{(first_word "  hello world  ") | ?}"
+  print "{(.len grid)}"
+  print "{doubled.value}"
+  print "{checked | ?}"
+  print "{lone | ?}"
 ```
 
 ### `examples/fallible.vlt.md`
 
 ```voltaic
-newtype Tag = Tag String
+@repr transparent
+data Tag String
 
 data Profile
   name     String
@@ -530,8 +485,8 @@ data User
 
 parse_it : &str -> Result i32 String
 parse_it s =
-  n = ~s.parse () : Result i32 core::num::ParseIntError
-  ~n.map_err (\e -> e.to_string ())
+  n = ~s.parse! : Result i32 core.num.ParseIntError
+  ~n.map_err (e -> e.to_string!)
 
 fallback : &str -> i32
 fallback s = (parse_it s else 0)
@@ -540,22 +495,22 @@ reason : &str -> String
 reason s = (parse_text s else e -> e)
 
 parse_text : &str -> Result String String
-parse_text s = (parse_it s).map (\n -> n.to_string ())
+parse_text s = (parse_it s).map (n -> n.to_string!)
 
 first_name : &Option User -> Option (&String)
 first_name u =
-  profile = &u.as_ref ()? .profile
-  Some $ &profile.as_ref ()? .name
+  profile = &u.as_ref!? .profile
+  Some $ &profile.as_ref!? .name
 
 first_tag : &Option User -> Option (&Tag)
 first_tag u =
-  profile = &u.as_ref ()? .profile
-  Some $ &profile.as_ref ()? .tag
+  profile = &u.as_ref!? .profile
+  Some $ &profile.as_ref!? .tag
 
 nickname_of : &Option User -> Option (&Option String)
 nickname_of u =
-  profile = &u.as_ref ()? .profile
-  Some $ &profile.as_ref ()? .nickname
+  profile = &u.as_ref!? .profile
+  Some $ &profile.as_ref!? .nickname
 
 attempt : &str -> &str -> Result i32 String
 attempt x y =
@@ -564,7 +519,7 @@ attempt x y =
   Ok $ a + b
 
 print_outcome : Result i32 String -> ()
-print_outcome r = println! \-> "{(.is_ok r)}"
+print_outcome r = print "{(.is_ok r)}"
 
 failed_parse : Result i32 String
 failed_parse =
@@ -579,34 +534,26 @@ after_a_failed_try =
 describe_tag : &Tag -> &String
 describe_tag t = &t.0
 
-main : ()
 main =
-  println! \-> "{(fallback "12")}"
-  println! \-> "{(fallback "no")}"
-  println! \-> "{(reason "7")}"
-  println! \-> "{(reason "no")}"
+  print "{(fallback "12")}"
+  print "{(fallback "no")}"
+  print "{(reason "7")}"
+  print "{(reason "no")}"
 
-  u = Some (User {
-    profile = Some (Profile {
-      name = "ada".to_string (),
-      tag = Tag $ "t1".to_string (),
-      nickname = None,
-    }),
-  })
+  u = Some (User profile: (Some (Profile name: "ada".to_string! tag: (Tag $ "t1".to_string!) nickname: None)))
   empty = None : Option User
 
-  println! \-> "{(.is_some (first_name (&u)))}"
-  println! \-> "{(.is_some (first_name (&empty)))}"
+  print "{(.is_some (first_name u))}"
+  print "{(.is_some (first_name empty))}"
   @voltaic::allow unwrap
-  println! \-> "{(describe_tag (.unwrap (first_tag (&u))))}"
+  print "{(describe_tag (.unwrap (first_tag u)))}"
   @voltaic::allow unwrap
-  println! \-> "{(.is_none (.unwrap (nickname_of (&u))))}"
+  print "{(.is_none (.unwrap (nickname_of u)))}"
 
   @voltaic::allow unwrap
-  println! \-> "{(.unwrap (attempt "1" "2"))}"
-  println! \-> "{(.is_err (attempt "1" "no"))}"
-  println! \-> "{(after_a_failed_try ())}"
-  ()
+  print "{(.unwrap (attempt "1" "2"))}"
+  print "{(.is_err (attempt "1" "no"))}"
+  print "{(after_a_failed_try!)}"
 ```
 
 ### `examples/macros.vlt.md`
@@ -621,64 +568,60 @@ rust """
   }}
 """
 
-main : ()
 main =
   a = 1
   b = 2
 
-  println! \-> "{a} {b}"
+  print "{a} {b}"
 
-  eprintln! \-> "to stderr: {a}"
+  eprintln "to stderr: {a}"
 
-  println! \-> "a literal {{}} brace"
+  print "a literal {{}} brace"
 
-  assert! \-> a + 1 == b
-  assert! \-> a < b
+  assert $ a + 1 == b
+  assert $ a < b
 
-  joined = format! \-> "{a}-{b}"
-  println! \-> "{joined}"
+  joined = format "{a}-{b}"
+  print "{joined}"
 
   guarded =
     | a > b = unreachable!
     | _     = a + b
-  println! \-> "{guarded}"
+  print "{guarded}"
 
-  sum = loud! \->
+  sum = loud $
     first  = a * 10
     second = b * 10
     first + second
-  println! \-> "{sum}"
+  print "{sum}"
 
   hatched = rust
     [1, 2, 3].iter().copied().max().unwrap_or(0)
-  println! \-> "{hatched}"
-  ()
+  print "{hatched}"
 ```
 
 ### `examples/macro_bodies.vlt.md`
 
 ```voltaic
-main : ()
 main =
   sizes = vec![1, 2, 3]
   ready  = matches!(Some(3), Some(n) if n > 2)
   braced = format! { "{}{}", 4, 5 }
-  n      = sizes.len ()
-  m      = braced.len ()
-  println! \-> "{n} {ready} {m}"
+  n      = sizes.len!
+  m      = braced.len!
+  print "{n} {ready} {m}"
 
   thread_local! { static MODE: std::cell::Cell<u8> = const { std::cell::Cell::new(7) }; }
-  mode = MODE.get ()
-  println! \-> "{mode}"
+  mode = MODE.get!
+  print "{mode}"
 
   indented = format!
     // a Rust comment inside the body
     "{}-{}",
     6,
     7
-  k = indented.len ()
-  println! \-> "{k}"
-  ()
+  k = indented.len!
+  print "{k}"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/expressions.vlt.md` (section `lexical-structure`), `examples/hello.vlt.md` (section `lexical-structure`), `examples/arrays.vlt.md` (section `types`), `examples/destructuring.vlt.md` (section `types`), `examples/generic.vlt.md` (section `items`), `examples/async.vlt.md` (section `items`), `examples/reachability.vlt.md` (section `lexical-structure`).

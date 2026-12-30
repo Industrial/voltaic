@@ -6,9 +6,6 @@ rustc checks it.
 
 {{#include ../../../examples/generic.vlt.md:2:}}
 
-*The samples on this page are still written in the 3.x spelling until the examples cross
-to Voltaic 4; both spellings build in 4.0's window, and the prose gives the 4.0 one.*
-
 ## Type expressions
 
 Rust's types: paths, references, tuples, slices, `impl Trait`, `dyn Trait`.
@@ -37,8 +34,7 @@ In a record field or a constructor's argument an arrow is Rust's function
 pointer: `f (t -> t)` is `f: fn(T) -> T`, and `Fold (i32 -> i32 -> i32)` is a
 variant holding `fn(i32, i32) -> i32`. A field holding one is called by
 bracketing the field: `(op.f) x`. Unbracketed, `op.f x` is the method call
-`op.f(x)`. The 3.x spelling `fn(A) -> B`, which the sample uses, still builds in
-the window.
+`op.f(x)`.
 
 {{#include ../../../examples/function_pointer.vlt.md:2:}}
 
@@ -218,8 +214,7 @@ in Voltaic**, filed as one — not a mistake on your part.
 An effect is a `class` whose members take `&Self` or `&mut Self`. Those
 members are its operations, and code calls them by their bare names, with no
 receiver. A handler is any value of a type with an instance of the class, and
-`do h`, then the code indented below it, runs that code under the handler (the
-sample's `with h` is the 3.x spelling).
+`do h`, then the code indented below it, runs that code under the handler.
 
 {{#include ../../../examples/effects.vlt.md:2:}}
 

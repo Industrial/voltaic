@@ -14,21 +14,19 @@ halve n
   | n % 2 == 0 = Some $ n / 2
   | _          = None
 
-main : ()
 main =
-  println! \-> "{(add 1 2)}"
-  println! \-> "{(.is_some (halve 4))}"
-  ()
+  print "{(add 1 2)}"
+  print "{(.is_some (halve 4))}"
 ```
 
 `assert!` on an `==` becomes `assert_eq!`, which prints both values when they differ.
 
 ```voltaic
 test "adds two numbers"
-  assert! \-> add 1 2 == 3
+  assert $ add 1 2 == 3
 
 test "rejects an odd input"
-  assert! \-> (halve 3).is_none ()
+  assert (halve 3).is_none!
 ```
 
 Two descriptions that differ only in punctuation make the same slug, so the second takes an
@@ -36,8 +34,8 @@ index.
 
 ```voltaic
 test "halves, evenly"
-  assert! \-> halve 4 == Some 2
+  assert $ halve 4 == Some 2
 
 test "halves evenly"
-  assert! \-> halve 8 == Some 4
+  assert $ halve 8 == Some 4
 ```

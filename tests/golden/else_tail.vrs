@@ -16,40 +16,41 @@ fn summed(xs: Vec<u64>) -> u64 {
     total
 }
 
-/// The tail takes any diverging statement; `return` binds or leaves the function.
+/// The tail takes any diverging statement. With no `return`, a function's early exit is a
+/// `break` out of a labelled block around the body, carrying the function's value.
 fn head_if_even(xs: &[u64]) -> Option<u64> {
-    let Some(head) = xs.first() else {
-        return None;
-    };
-    if *head % 2 == 0 {
-        return Some(*head);
+    'found: {
+        let Some(head) = xs.first() else {
+            break 'found None;
+        };
+        if *head % 2 == 0 { Some(*head) } else { None }
     }
-    None
 }
 
 /// The tail can be an indented block. The formatter keeps a block only when it holds more than
 /// one statement.
 fn labelled(held: Option<u64>) -> &'static str {
-    let Some(n) = held else {
-        println!("nothing to label");
-        return "none";
-    };
-    if n > 10 {
-        return "big";
+    'out: {
+        let Some(n) = held else {
+            println!("nothing to label");
+            break 'out "none";
+        };
+        if n > 10 { "big" } else { "small" }
     }
-    "small"
 }
 
 /// The tail works on any refutable pattern, here `Ok n` on a `Result`. The ascription is
 /// parenthesised, since a type would otherwise take the `else` into itself.
 fn parsed(text: &str) -> u64 {
-    let Ok(n) = ({
-        let __vlt_t: Result<u64, _> = text.parse();
-        __vlt_t
-    }) else {
-        return 0;
-    };
-    n
+    'out: {
+        let Ok(n) = ({
+            let __vlt_t: Result<u64, _> = text.parse();
+            __vlt_t
+        }) else {
+            break 'out 0;
+        };
+        n
+    }
 }
 
 fn main() {

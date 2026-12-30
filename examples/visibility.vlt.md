@@ -18,8 +18,11 @@ A tuple field takes its marker inside parentheses, and a parenthesised field typ
 emitted without the parentheses rustc would warn about.
 
 ```voltaic
-pub newtype Qid = Qid (pub u64)
-pub newtype Label = Label (Box<str>)
+@repr transparent
+pub data Qid (pub u64)
+
+@repr transparent
+pub data Label (Box<str>)
 
 pub(crate) type Depth = f64
 ```
@@ -38,17 +41,12 @@ No marker is private.
 double : Depth -> Depth
 double d = d * 2.0
 
-main : ()
 main =
-  p = Point {
-    x = 3.0,
-    y = 4.0,
-  }
-  println! \-> "{p.x}"
-  println! \-> "{(area (&p))}"
-  println! \-> "{(double (area (&p)))}"
+  p = Point x: 3.0 y: 4.0
+  print "{p.x}"
+  print "{(area p)}"
+  print "{(double (area p))}"
   q = Qid 7
-  l = Label $ Box::from "seven"
-  println! \-> "{q.0} {l.0}"
-  ()
+  l = Label $ Box.from "seven"
+  print "{q.0} {l.0}"
 ```

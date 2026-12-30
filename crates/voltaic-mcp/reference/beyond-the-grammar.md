@@ -25,28 +25,26 @@ One program per construct, as cited by the rows above first.
 ### `examples/errors.vlt.md`
 
 ```voltaic
-errors ConfigError
-  Missing String                         "missing key: {0}"
-  Invalid String u32                     "invalid value {0} at line {1}"
-  Closed                                 "closed"
-  from std::num::ParseIntError as Parse  "not a number: {0}"
+data ConfigError
+  = Missing String "missing key: {0}"
+  | Invalid String u32 "invalid value {0} at line {1}"
+  | Closed "closed"
+  | Parse from std.num.ParseIntError "not a number: {0}"
 
 retries : &str -> Result u32 ConfigError
 retries raw = Ok n
   where
-    n = raw.parse ()
+    n = raw.parse!
 
 describe : &ConfigError -> String
-describe e = e.to_string ()
+describe e = e.to_string!
 
-main : ()
 main =
-  println! \-> "{(describe (&Missing (String::from "retries")))}"
-  println! \-> "{(describe (&ConfigError::Invalid (String::from "x") 7))}"
-  println! \-> "{(describe (&ConfigError::Closed))}"
-  println! \-> "{(.is_ok (retries "12"))}"
-  println! \-> "{(.is_err (retries "nope"))}"
-  ()
+  print "{(describe (&Missing (String.from "retries")))}"
+  print "{(describe (&ConfigError.Invalid (String.from "x") 7))}"
+  print "{(describe (&ConfigError.Closed))}"
+  print "{(.is_ok (retries "12"))}"
+  print "{(.is_err (retries "nope"))}"
 ```
 
 ### `examples/testing.vlt.md`
@@ -60,23 +58,21 @@ halve n
   | n % 2 == 0 = Some $ n / 2
   | _          = None
 
-main : ()
 main =
-  println! \-> "{(add 1 2)}"
-  println! \-> "{(.is_some (halve 4))}"
-  ()
+  print "{(add 1 2)}"
+  print "{(.is_some (halve 4))}"
 
 test "adds two numbers"
-  assert! \-> add 1 2 == 3
+  assert $ add 1 2 == 3
 
 test "rejects an odd input"
-  assert! \-> (halve 3).is_none ()
+  assert (halve 3).is_none!
 
 test "halves, evenly"
-  assert! \-> halve 4 == Some 2
+  assert $ halve 4 == Some 2
 
 test "halves evenly"
-  assert! \-> halve 8 == Some 4
+  assert $ halve 8 == Some 4
 ```
 
 ### `examples/effects.vlt.md`
@@ -96,52 +92,43 @@ data Prefixed
 data Counter
   total u32
 
-log (c Console) message = println! \-> "{message}"
+log (c Console) message = print "{message}"
 
-log (p Prefixed) message = println! \-> "{p.prefix}{message}"
+log (p Prefixed) message = print "{p.prefix}{message}"
 
 bump (c Counter) n =
   c.total += n
-  ()
 
 greet : String -> ()
-greet name = log $ format! \-> "hello {name}"
+greet name = log $ format "hello {name}"
 
 visit : String -> ()
 visit name =
-  greet $ name.clone ()
+  greet $ name.clone!
   bump 1
-  log $ format! \-> "bye {name}"
-  ()
+  log $ format "bye {name}"
 
 visits : &[String] -> ()
 visits names =
-  mut it = names.iter ()
+  it = names.iter!
   loop
-    Some name = it.next () else break
-    visit $ name.clone ()
-  ()
+    Some name = it.next! else break
+    visit $ name.clone!
 
 shout : String -> ()
 shout name =
-  with Prefixed {
-    prefix = "!! ".to_string (),
-  }
+  do Prefixed prefix: "!! ".to_string!
     greet name
     ()
 
-main : ()
 main =
-  mut counter = Counter {
-    total = 0,
-  }
-  names = ["ada".to_string (), "alan".to_string ()]
-  with Console
-    with counter
+  mut counter = Counter total: 0
+  names       = ["ada".to_string!, "alan".to_string!]
+  do Console
+    do counter
       visits $ &names
-      shout $ "grace".to_string ()
-  println! \-> "{counter.total} visits"
-  ()
+      shout $ "grace".to_string!
+  print "{counter.total} visits"
 ```
 
 Also cited above, and shown in the section that cites it first: `examples/fallible.vlt.md` (section `expressions`).

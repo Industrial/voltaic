@@ -41,7 +41,7 @@ A hole may hold a string literal of its own.
 
 ```voltaic
 nested : String
-nested = "outer {String::from("inner")} done"
+nested = "outer {String.from ("inner")} done"
 ```
 
 A raw string, `r"…"`, takes backslashes as written; a regular expression is an ordinary
@@ -80,7 +80,7 @@ magic = b"\x7fELF"
 A C string, for FFI.
 
 ```voltaic
-ffi_name : &'static core::ffi::CStr
+ffi_name : &'static core.ffi.CStr
 ffi_name = c"voltaic"
 ```
 
@@ -95,21 +95,19 @@ block = """
   last
   """
 
-main : ()
 main =
-  println! \-> "{(sum_line 2 3)}"
-  println! \-> "{(money 1.5)}"
-  println! \-> "{(shapes 42)}"
-  println! \-> "{(braces 7)}"
-  println! \-> "{(nested ())}"
-  println! \-> "{(pattern_text ())}"
-  println! \-> "{(quoted ())}"
-  println! \-> "{(initial ())}"
-  println! \-> "{(tag ())}"
-  println! \-> "{(.len (magic ()))}"
-  println! \-> "{(.count_bytes (ffi_name ()))}"
-  println! \-> "{block}"
+  print "{(sum_line 2 3)}"
+  print "{(money 1.5)}"
+  print "{(shapes 42)}"
+  print "{(braces 7)}"
+  print "{(nested!)}"
+  print "{(pattern_text!)}"
+  print "{(quoted!)}"
+  print "{(initial!)}"
+  print "{(tag!)}"
+  print "{(.len (magic!))}"
+  print "{(.count_bytes (ffi_name!))}"
+  print "{block}"
   -- A string with no interpolation takes the path it always took.
-  println! \-> "plain, unchanged"
-  ()
+  print "plain, unchanged"
 ```

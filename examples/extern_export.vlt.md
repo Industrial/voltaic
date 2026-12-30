@@ -1,24 +1,27 @@
 # Exporting a function to C
 
-`extern "C"` in a function's signature gives it the C ABI, so C can call it. The ABI is a
-marker after the `:`, after `const`, `async` and `unsafe`, in the order Rust's function
-qualifiers take. `@unsafe no_mangle` keeps the symbol's name so a C caller can find it;
-attributes pass through as for any other item. An `extern` block is the other direction,
-foreign functions declared for Voltaic to call.
+`extern "C"` in a signature is a contextual marker, read only when a string literal follows it, and
+it gives the function the C ABI with its body still in Voltaic, since nothing in an exported
+function is unsafe. `@unsafe no_mangle` is an attribute and keeps the symbol's name so a C
+caller can find it. Everything `unsafe` is Rust: an `unsafe extern "C"` function
+and the `unsafe` block that calls it are written in `rust` blocks, at item and expression
+position. [Doc 141 §5](<../docs/141 - Names, Records and Declarations.md#5-524--union-extern-static-move-to-the-rust-block-and-unsafe-q18>)
+is the design.
 
 ```voltaic
 @unsafe no_mangle
 pub voltaic_increment : extern "C" i32 -> i32
 voltaic_increment n = n + 1
 
-halve : unsafe extern "C" u32 -> u32
-halve n = n / 2
+rust """
+  unsafe extern "C" fn halve(n: u32) -> u32 {{
+      n / 2
+  }}
+"""
 
-main : ()
 main =
-  println! \-> "{(voltaic_increment 41)}"
-  h = unsafe
-    halve 84
-  println! \-> "{h}"
-  ()
+  print "{(voltaic_increment 41)}"
+  h = rust
+    unsafe { halve(84) }
+  print "{h}"
 ```

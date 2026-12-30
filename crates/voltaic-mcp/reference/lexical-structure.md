@@ -28,27 +28,25 @@ One program per construct, as cited by the rows above first.
 ### `examples/expressions.vlt.md`
 
 ```voltaic
-main : ()
 main =
   precedence = 2 + 3 * 4
-  println! \-> "{precedence}"
+  print "{precedence}"
   associativity = 10 - 3 - 2
-  println! \-> "{associativity}"
+  print "{associativity}"
   overridden = (2 + 3) * 4
-  println! \-> "{overridden}"
+  print "{overridden}"
   compared = 1 + 1 == 2
-  println! \-> "{compared}"
-  conjoined = 1 == 1 && 2 == 2
-  println! \-> "{conjoined}"
+  print "{compared}"
+  conjoined = 1 == 1 and 2 == 2
+  print "{conjoined}"
   shifted = 1 << 1 + 1
-  println! \-> "{shifted}"
+  print "{shifted}"
   negated = -3 + 10
-  println! \-> "{negated}"
+  print "{negated}"
   total : i32 = 40 + 2
-  println! \-> "{total}"
-  println! \-> "{(.len "done")}"
-  println! \-> "{(i32::max 1 9)}"
-  ()
+  print "{total}"
+  print "{(.len "done")}"
+  print "{(i32.max 1 9)}"
 ```
 
 ### `examples/strings.vlt.md`
@@ -67,7 +65,7 @@ braces : i32 -> String
 braces n = "{{}} is not a hole, but {n} is"
 
 nested : String
-nested = "outer {String::from("inner")} done"
+nested = "outer {String.from ("inner")} done"
 
 pattern_text : &'static str
 pattern_text = r"^\d+\.\d+$"
@@ -84,7 +82,7 @@ tag = b'x'
 magic : &'static [u8; 4]
 magic = b"\x7fELF"
 
-ffi_name : &'static core::ffi::CStr
+ffi_name : &'static core.ffi.CStr
 ffi_name = c"voltaic"
 
 block : &'static str
@@ -94,22 +92,20 @@ block = """
   last
   """
 
-main : ()
 main =
-  println! \-> "{(sum_line 2 3)}"
-  println! \-> "{(money 1.5)}"
-  println! \-> "{(shapes 42)}"
-  println! \-> "{(braces 7)}"
-  println! \-> "{(nested ())}"
-  println! \-> "{(pattern_text ())}"
-  println! \-> "{(quoted ())}"
-  println! \-> "{(initial ())}"
-  println! \-> "{(tag ())}"
-  println! \-> "{(.len (magic ()))}"
-  println! \-> "{(.count_bytes (ffi_name ()))}"
-  println! \-> "{block}"
-  println! \-> "plain, unchanged"
-  ()
+  print "{(sum_line 2 3)}"
+  print "{(money 1.5)}"
+  print "{(shapes 42)}"
+  print "{(braces 7)}"
+  print "{(nested!)}"
+  print "{(pattern_text!)}"
+  print "{(quoted!)}"
+  print "{(initial!)}"
+  print "{(tag!)}"
+  print "{(.len (magic!))}"
+  print "{(.count_bytes (ffi_name!))}"
+  print "{block}"
+  print "plain, unchanged"
 ```
 
 ### `examples/lexical.vlt`
@@ -151,36 +147,41 @@ main =
 ### `examples/hello.vlt.md`
 
 ```voltaic
-main : ()
 main =
-  println! \-> "hello"
-  ()
+  print "hello"
 ```
 
 ### `examples/reachability.vlt.md`
 
 ```voltaic
-extern "C"
-  abs : i32 -> i32
+rust """
+  unsafe extern "C" {{
+      fn abs(__vlt_a0: i32) -> i32;
+  }}
+"""
 
-union Word
-  whole  u32
-  halves u16
+rust """
+  union Word {{
+      whole: u32,
+      halves: u16,
+  }}
+"""
 
 low_half : u32 -> u16
 low_half n =
-  w = Word {
-    whole = n,
-  }
-  unsafe
-    w.halves
+  w = Word whole: n
+  rust
+    unsafe { w.halves }
 
 read_through : *mut u8 -> u8
-read_through p = unsafe
-  *p
+read_through p = rust
+  unsafe { *p }
 
-unsafe_double : unsafe u32 -> u32
-unsafe_double n = n * 2
+rust """
+  unsafe fn unsafe_double(n: u32) -> u32 {{
+      n * 2
+  }}
+"""
 
 r#type : &'static str
 r#type = "a name that is a Rust keyword"
@@ -194,28 +195,24 @@ rust """
   }}
 """
 
-main : ()
 main =
-  println! \-> "{(low_half 65537)}"
-  n = unsafe
-    unsafe_double 21
-  println! \-> "{n}"
-  println! \-> "{(read_through (&mut 200))}"
-  println! \-> "{(r#type ())}"
-  println! \-> "{(raw_pattern ())}"
-  println! \-> "{(.len (escaped ()))}"
-  d = unsafe
-    abs $ -7
-  println! \-> "{d}"
-  ()
+  print "{(low_half 65537)}"
+  n = rust
+    unsafe { unsafe_double(21) }
+  print "{n}"
+  print "{(read_through (&mut 200))}"
+  print "{(r#type!)}"
+  print "{(raw_pattern!)}"
+  print "{(.len (escaped ()))}"
+  d = rust
+    unsafe { abs(-7) }
+  print "{d}"
 ```
 
 ### `examples/comments.vlt.md`
 
 ```voltaic
-main : ()
 main =
-  println! \-> "one"  -- an inline comment
-  println! \-> "two"
-  ()
+  print "one"  -- an inline comment
+  print "two"
 ```

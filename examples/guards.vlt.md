@@ -45,16 +45,14 @@ pick a 0 = a
 pick 0 a = a
 pick _ _ = 0
 
-main : ()
 main =
-  println! \-> "{(tier 50_000)}"
-  println! \-> "{(tier 5_000)}"
-  println! \-> "{(tier 10)}"
-  println! \-> "{(fib 10)}"
-  println! \-> "{(step 0)}"
-  println! \-> "{(step 500)}"
-  println! \-> "{(step 7)}"
-  println! \-> "{(pick 3 0)}"
-  println! \-> "{(pick 0 4)}"
-  ()
+  print "{(tier 50_000)}"
+  print "{(tier 5_000)}"
+  print "{(tier 10)}"
+  print "{(fib 10)}"
+  print "{(step 0)}"
+  print "{(step 500)}"
+  print "{(step 7)}"
+  print "{(pick 3 0)}"
+  print "{(pick 0 4)}"
 ```

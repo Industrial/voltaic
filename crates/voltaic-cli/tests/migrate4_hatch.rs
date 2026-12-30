@@ -89,11 +89,13 @@ fn a_moved_item_leaves_the_sidecar_and_the_gate_forgives_exactly_it() {
   passes_with_its_sidecar(&fixture("unsafe.vlt.md"));
 }
 
+/// `unsafe_class.vlt.md` and `reachability.vlt.md` are the 3.x text of the
+/// examples of those names, kept here as the rewrite's input once the examples
+/// themselves moved to the 4.0 spelling (batch 9).
 #[test]
 fn an_unsafe_class_and_a_union_leave_the_sidecar_with_their_members() {
-  let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
-  passes_with_its_sidecar(&examples.join("unsafe_class.vlt.md"));
-  passes_with_its_sidecar(&examples.join("reachability.vlt.md"));
+  passes_with_its_sidecar(&fixture("unsafe_class.vlt.md"));
+  passes_with_its_sidecar(&fixture("reachability.vlt.md"));
 }
 
 /// #708: a `static` whose type names `Mutex` bare gets an implied

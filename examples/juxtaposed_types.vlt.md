@@ -6,28 +6,26 @@ It binds tighter than `->`, `,` and `+`. Type arguments in `<…>` are `VLT0118`
 
 ```voltaic
 total : Vec i32 -> i32
-total xs = xs.iter ().sum ()
+total xs = xs.iter!.sum!
 
 lengths : Vec (Vec i32) -> Vec usize
-lengths rows = (rows.iter ().map (\r -> r.len ())).collect ()
+lengths rows = (rows.iter!.map (r -> r.len!)).collect!
 
 first_or_none : Vec i32 -> Option i32
-first_or_none xs = xs.first ().copied ()
+first_or_none xs = xs.first!.copied!
 
 parsed : String -> Result i32 String
-parsed s = s.parse ().map_err (\e -> "{e}")
+parsed s = s.parse!.map_err (e -> "{e}")
 
 legacy : Vec i32 -> Option usize
-legacy xs = Some $ xs.len ()
+legacy xs = Some $ xs.len!
 
-main : ()
 main =
-  nums : Vec i32         = [1, 2, 3].to_vec ()
-  nested : Vec (Vec i32) = [[4, 5].to_vec ()].to_vec ()
-  println! \-> "{(total (nums.clone ()))}"
-  println! \-> "{((lengths (nested.clone ()))[0])}"
-  println! \-> "{((first_or_none (nums.clone ())).unwrap ())}"
-  println! \-> "{((parsed ("42".to_string ())).unwrap ())}"
-  println! \-> "{((legacy nums).unwrap ())}"
-  ()
+  nums : Vec i32         = [1, 2, 3].to_vec!
+  nested : Vec (Vec i32) = [[4, 5].to_vec!].to_vec!
+  print "{(total (nums.clone!))}"
+  print "{((lengths (nested.clone!))[0])}"
+  print "{((first_or_none (nums.clone!)).unwrap!)}"
+  print "{((parsed ("42".to_string!)).unwrap!)}"
+  print "{((legacy nums).unwrap!)}"
 ```

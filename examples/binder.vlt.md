@@ -1,69 +1,72 @@
 # Writing the generic parameters
 
-`given <…>` writes a signature's generic parameter list as Rust text, and a `where` after
-the signature writes its predicates. Without it the list is synthesised: a lowercase type
-name is a type variable, and the parameters are declared in the order they first appear.
-Each function here has a shape synthesis cannot reach. The rule is all or nothing per
-signature: one with `given` gets no synthesised list, no `=>` bounds and no rewrite of its
-types, so its lowercase names are ordinary Rust types.
-[Doc 78](<../docs/78 - 84 - The Binder Escape Hatch.md>) is the design.
+A signature's generic parameter list is synthesised: a lowercase type name is a type
+variable, the parameters are declared in the order they first appear, and a bound is a
+`=>` clause entry with the variable last. A `where` after the signature writes the
+predicates a clause cannot: a lifetime bound, a projection, a higher-ranked bound. Each
+function here has a shape the plain clause does not reach, and the Rust it becomes states
+every parameter and bound. [Doc 141 §4.1](<../docs/141 - Names, Records and Declarations.md#41-the-40-spelling>)
+is the 4.0 spelling, and [doc 78](<../docs/78 - 84 - The Binder Escape Hatch.md>) the
+3.x `given` it replaced.
 
 ```voltaic
-import std::fmt::Display
+import std.fmt.Display
 ```
 
-A const generic parameter. Synthesis would read the `N` in `[u8; N]` as a type.
+A const generic parameter. An upper-case name used as an array length is synthesised as a
+`const N: usize`.
 
 ```voltaic
-first_of : given <const N: usize> [u8; N] -> u8
+first_of : [u8; N] -> u8
 first_of xs = xs[0]
 ```
 
-A bound whose trait has type arguments, which the `=>` clause cannot write.
+A bound whose trait has type arguments, written after the trait's name.
 
 ```voltaic
-shout : given <T: Into<String>> T -> String
-shout x = x.into ()
+shout : Into String t => t -> String
+shout x = x.into!
 ```
 
-A projection predicate, in a signature-position `where`.
+An associated-type binding, and a projection predicate in a signature-position `where`.
 
 ```voltaic
-total : given <I: IntoIterator<Item = u64>> I -> u64 where I::IntoIter: Clone
-total xs = xs.into_iter ().sum ()
+total : IntoIterator (Item = u64) i => i -> u64 where i.IntoIter: Clone
+total xs = xs.into_iter!.sum!
 ```
 
 A relaxed bound, `?Sized`.
 
 ```voltaic
-width : given <T: ?Sized> &T -> usize
+width : ?Sized t => &t -> usize
 width _ = 4
 ```
 
-A parameter in a chosen order, `<U, T>`, where synthesis would take the order of first
-appearance.
+A bound whose trait argument is another parameter.
 
 ```voltaic
-widen : given <U: From<T>, T> T -> U
-widen x = x.into ()
+widen : From t u => t -> u
+widen x = x.into!
 ```
 
 A bound between two lifetimes.
 
 ```voltaic
-longer : given <'a, 'b: 'a> &'a str -> &'b str -> usize
-longer a b = a.len () + b.len ()
+longer : &'a str -> &'b str -> usize where 'b: 'a
+longer a b = a.len! + b.len!
 ```
 
 A higher-ranked bound.
 
 ```voltaic
-trimmed : given <F> F -> String where for<'a> F: Fn(&'a str) -> &'a str
-trimmed f = (f "  x  ").to_string ()
+trimmed : f -> String where for<'a> f: Fn(&'a str) -> &'a str
+trimmed f = (f "  x  ").to_string!
 ```
 
 The binder on an instance head, for a blanket implementation: the generic list declares
-the target's variable, which synthesis cannot see because it is the target's head.
+the target's variable, which synthesis cannot see because it is the target's head. This
+block keeps the 3.x `instance given` header: its 4.0 spelling, the top-level block
+`Display t => Describe t`, drops the bound today (#782).
 
 ```voltaic
 class Describe
@@ -71,9 +74,8 @@ class Describe
 
 instance given <T: Display> Describe T
   describe : &Self -> String
-  describe it = format! \-> "<{it}>"
+  describe it = format "<{it}>"
 
-main : ()
 main =
   bytes   = [7u8; 3]
   n : u64 = widen 5u32
@@ -81,13 +83,12 @@ main =
   -- is what `total`'s predicate asks for, and plan 84 §10 records why the
   -- macro could not be used here.
   nums = [1u64, 2u64, 3u64]
-  println! \-> "{(first_of bytes)}"
-  println! \-> "{(shout "hi")}"
-  println! \-> "{(total nums)}"
-  println! \-> "{(width "abcd")}"
-  println! \-> "{n}"
-  println! \-> "{(longer "ab" "cde")}"
-  println! \-> "{(trimmed str::trim)}"
-  println! \-> "{(.describe (&9))}"
-  ()
+  print "{(first_of bytes)}"
+  print "{(shout "hi")}"
+  print "{(total nums)}"
+  print "{(width "abcd")}"
+  print "{n}"
+  print "{(longer "ab" "cde")}"
+  print "{(trimmed str.trim)}"
+  print "{(.describe (&9))}"
 ```

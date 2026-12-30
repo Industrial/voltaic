@@ -7,8 +7,8 @@ is written once, as a wrapper, and reused by every type that wants it. The impl 
 copied.
 
 ```voltaic
-import std::cmp::Reverse
-import std::fmt::Display
+import std.cmp.Reverse
+import std.fmt.Display
 ```
 
 Scores sort highest first. Delegating any of `PartialEq`, `Eq`, `PartialOrd`, `Ord` and
@@ -34,29 +34,23 @@ parameter, so it can be built around a reference.
 ```voltaic
 data Shouted a
 
-instance given <A: Display> Display (Shouted A)
-  fmt : &Self -> &mut std::fmt::Formatter<'_> -> std::fmt::Result
-  fmt it f = write! \-> f \-> "{(it.0.to_string ().to_uppercase ())}!"
+  Display a => Display
+    fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+    fmt it f = write f "{(it.0.to_string!.to_uppercase!)}!"
 
 @derive Display via Shouted
 data Greeting String
 
-main : ()
 main =
   mut scores = [Score 3, Score 10, Score 7]
-  scores.sort ()
-  shown : Vec String = (scores.iter ().map (\s -> s.0.to_string ())).collect ()
+  scores.sort!
+  shown : Vec String = (scores.iter!.map (s -> s.0.to_string!)).collect!
   joined             = shown.join " "
-  println! \-> "{joined}"
-  println! \-> "{(Score 1 > Score 2)}"
-  soon = Deadline {
-    at = 5,
-  }
-  late = Deadline {
-    at = 9,
-  }
-  println! \-> "{(soon.max late).at}"
-  hello = Greeting $ String::from "hello"
-  println! \-> "{hello}"
-  ()
+  print "{joined}"
+  print "{(Score 1 > Score 2)}"
+  soon = Deadline at: 5
+  late = Deadline at: 9
+  print "{(soon.max late).at}"
+  hello = Greeting $ String.from "hello"
+  print "{hello}"
 ```

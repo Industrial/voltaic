@@ -5,14 +5,12 @@ three words, and a fallback that took the wrong side would print a different one
 its `.stdout` is the check.
 
 ```voltaic
-main : ()
 main =
-  println! \-> "{(some_str () else "anonymous")}"
+  print "{(some_str! else "anonymous")}"
 
-  println! \-> "{(none_str () else "anonymous")}"
+  print "{(none_str! else "anonymous")}"
 
-  println! \-> "{(none_str () else expensive ())}"
-  ()
+  print "{(none_str! else expensive!)}"
 ```
 
 The first line has a value and prints it. The second has none and prints the

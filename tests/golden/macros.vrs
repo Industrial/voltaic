@@ -12,12 +12,13 @@ macro_rules! loud {
     }};
 }
 
-/// `name! \-> e` calls a macro: `!` glued to the name marks it, a nullary lambda opens each
-/// argument, and layout closes a multi-line one. `foo!` is a macro and `! foo` negation, told
-/// apart by adjacency. A string literal passed to a macro is a format string, with Voltaic's
-/// interpolation spliced into it, and `assert!` on a comparison becomes `assert_eq!`. A
-/// `rust` expression with an indented body is the hatch for input that is not a Voltaic
-/// expression at all.
+/// A macro is called the way a function is: its name, then its arguments by juxtaposition,
+/// and the compiler writes the `!`; layout closes a multi-line argument, and a macro with no
+/// arguments is `name!`, as a call with none is. A string literal passed to a macro is a
+/// format string, with Voltaic's interpolation spliced into it, and `assert` on a comparison
+/// becomes `assert_eq!`. A `rust` expression with an indented body is the hatch for input that
+/// is not a Voltaic expression at all. [Doc 139 §7](<../docs/139 - Voltaic 4 Tokens.md>) is the
+/// 4.0 spelling.
 fn main() {
     let a = 1;
     let b = 2;
@@ -59,7 +60,7 @@ fn main() {
 
     // A multi-line argument, closed by layout. Plan 64 §11.1 owed a probe here
     // and the probe answered no work: plan 55 leaf 1 made an indented block an
-    // expression, so `\->` over one needs nothing from this row.
+    // expression, so an argument that is one needs nothing from this row.
     let sum = loud!({
         let first = a * 10;
         let second = b * 10;

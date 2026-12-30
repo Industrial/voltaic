@@ -72,8 +72,7 @@ a macro when nothing nearer binds it (a local, a parameter, a function, constant
 or plain import of the file) and it is a `macro_rules!` of the file, a name
 imported under `@voltaic::macro`, or one of Rust's standard macros. A name that
 is both a function and a `macro_rules!` of the file is `VLT0174`. A macro with
-no arguments is a `!` call, `todo!`. The sample's `name! \->` is the 3.x
-spelling, which still builds in the window. Macro *definition* has no Voltaic
+no arguments is a `!` call, `todo!`. Macro *definition* has no Voltaic
 surface and is reached through the inline-Rust fence.
 
 ### Verbatim bodies

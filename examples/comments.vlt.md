@@ -5,11 +5,9 @@ comment at the end of the file both appear in the `.vrs`, which is meant to be r
 [Doc 02 §10.1](<../docs/02 - Voltaic Update Blueprint.md>) is the rule.
 
 ```voltaic
-main : ()
 main =
-  println! \-> "one"  -- an inline comment
-  println! \-> "two"
-  ()
+  print "one"  -- an inline comment
+  print "two"
 
 -- A comment at end of file.
 ```

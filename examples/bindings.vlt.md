@@ -38,7 +38,7 @@ A body that does work is a function, and runs again at every use.
 ```voltaic
 built : u32
 built =
-  println! \-> "built"
+  print "built"
   7
 ```
 
@@ -56,18 +56,16 @@ nullary lambda. `f ()` keeps its parentheses, because `f` is a parameter, not a 
 this file declares.
 
 ```voltaic
-twice : impl Fn() -> u32 -> u32
-twice f = f () + f ()
+twice : (() -> u32) -> u32
+twice f = f! + f!
 
-main : ()
 main =
-  println! \-> "{LIMIT}"
-  println! \-> "{GREETING}"
-  println! \-> "{BANNER}"
-  println! \-> "{block}"
-  println! \-> "{inner::depth}"
+  print "{LIMIT}"
+  print "{GREETING}"
+  print "{BANNER}"
+  print "{block}"
+  print "{inner.depth}"
   -- The case only a run catches. `built` prints once per call, so this prints
   -- `built` **twice** and then 14; a memoised binding would print it once.
-  println! \-> "{(twice (\ -> built))}"
-  ()
+  print "{(twice ( -> built))}"
 ```

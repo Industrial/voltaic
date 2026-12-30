@@ -11,18 +11,16 @@ scaled n = n * 2
 
 greeting n =
   m = scaled n
-  format! \-> "hello {m}"
+  format "hello {m}"
 
 fixed n =
   _ = scaled n
-  concat! \-> "a" \-> "b"
+  concat "a" "b"
 
 spelled n =
   _ = scaled n
-  stringify! \-> n
+  stringify n
 
-main : ()
 main =
-  println! \-> "{greeting 3} {fixed 1} {spelled 1}"
-  ()
+  print "{greeting 3} {fixed 1} {spelled 1}"
 ```

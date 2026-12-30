@@ -6,33 +6,31 @@ number. Each operand is bound to a name before it is printed, so the operators s
 the line rather than inside an interpolation.
 
 ```voltaic
-main : ()
 main =
   -- 2 + (3 * 4) = 14, not (2 + 3) * 4 = 20
   precedence = 2 + 3 * 4
-  println! \-> "{precedence}"
+  print "{precedence}"
   -- Left-associative: (10 - 3) - 2 = 5, not 10 - (3 - 2) = 9
   associativity = 10 - 3 - 2
-  println! \-> "{associativity}"
+  print "{associativity}"
   -- Parentheses override: (2 + 3) * 4 = 20
   overridden = (2 + 3) * 4
-  println! \-> "{overridden}"
+  print "{overridden}"
   -- Comparison is looser than arithmetic: (1 + 1) == 2
   compared = 1 + 1 == 2
-  println! \-> "{compared}"
+  print "{compared}"
   -- `&&` is looser than `==`: (1 == 1) && (2 == 2)
-  conjoined = 1 == 1 && 2 == 2
-  println! \-> "{conjoined}"
+  conjoined = 1 == 1 and 2 == 2
+  print "{conjoined}"
   -- Shifts bind looser than arithmetic: 1 << (1 + 1) = 4
   shifted = 1 << 1 + 1
-  println! \-> "{shifted}"
+  print "{shifted}"
   -- Unary binds tighter than binary: (-3) + 10 = 7
   negated = -3 + 10
-  println! \-> "{negated}"
+  print "{negated}"
   -- A typed binding, a method call, and a path
   total : i32 = 40 + 2
-  println! \-> "{total}"
-  println! \-> "{(.len "done")}"
-  println! \-> "{(i32::max 1 9)}"
-  ()
+  print "{total}"
+  print "{(.len "done")}"
+  print "{(i32.max 1 9)}"
 ```

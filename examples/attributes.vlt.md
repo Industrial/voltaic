@@ -19,12 +19,13 @@ data Point
   y f64
 ```
 
-On a `newtype` the derive comes first, then the `#[repr(transparent)]` the emitter adds,
+With `@repr transparent` the derive comes first, then the `#[repr(transparent)]`,
 then the struct.
 
 ```voltaic
 @derive Debug Clone PartialEq
-newtype Tally = Tally u32
+@repr transparent
+data Tally u32
 ```
 
 The squared magnitude of a point. A doc comment, an attribute and the item are emitted in
@@ -41,7 +42,7 @@ allows.
 
 ```voltaic
 @allow non_upper_case_globals
-const threshold : f64 = 2.0
+threshold : f64 = 2.0
 ```
 
 `Tally`'s derives are what let this compile: `PartialEq` for the comparison, `Debug` for
@@ -69,16 +70,11 @@ scaled p = magnitude p * threshold
 pub across : f64 -> f64 -> f64
 across x y = x + y
 
-main : ()
 main =
-  p = Point {
-    x = 3.0,
-    y = 4.0,
-  }
-  println! \-> "{(magnitude (&p))}"
-  println! \-> "{(scaled (&p))}"
-  println! \-> "{(counted 7)}"
-  println! \-> "{(counted 3)}"
-  println! \-> "{(across p.x p.y)}"
-  ()
+  p = Point x: 3.0 y: 4.0
+  print "{(magnitude p)}"
+  print "{(scaled p)}"
+  print "{(counted 7)}"
+  print "{(counted 3)}"
+  print "{(across p.x p.y)}"
 ```

@@ -18,21 +18,14 @@ data Counter
 
   bump =
     value += 1
-    ()
 
   plus n = value + n
 
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  println! \-> "{s.area ()} {s.perimeter ()}"
-  println! \-> "{s.area ()}"
-  mut c = Counter {
-    value = 1,
-  }
-  c.bump ()
-  println! \-> "{c.current ()} {c.plus 5}"
-  ()
+  s = Square side: 2.0
+  print "{s.area!} {s.perimeter!}"
+  print "{s.area!}"
+  c = Counter value: 1
+  c.bump!
+  print "{c.current!} {c.plus 5}"
 ```

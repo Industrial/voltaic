@@ -19,7 +19,7 @@ data Transaction
     Transaction {
       id = id_local,
     } = it
-    println! \-> "commit {id_local}"
+    print "commit {id_local}"
     id_local
 
   rollback : Self -> ()
@@ -27,8 +27,7 @@ data Transaction
     Transaction {
       id = id_local,
     } = it
-    println! \-> "rollback {id_local}"
-    ()
+    print "rollback {id_local}"
 ```
 
 A borrow does not consume: `peek` takes `&Transaction`.
@@ -43,32 +42,30 @@ Returning the value hands the obligation to the caller.
 ```voltaic
 opened : u32 -> Result Transaction String
 opened id =
-  | id == 0 = Err $ "no account 0".to_string ()
-  | _       = Ok $ Transaction {
-    id,
-  }
+  | id == 0 = Err $ "no account 0".to_string!
+  | _       = Ok $ Transaction id: id
 ```
 
-Every exit comes after the transaction is consumed: the `?` comes before the transaction
-exists, the early `return` follows `rollback`, and the tail hands it to `commit`.
+Every exit comes after the transaction is consumed: the error `opened` propagates comes
+before the transaction exists, the first row ends after `rollback`, and the second hands it
+to `commit`.
 
 ```voltaic
 transfer : u32 -> u32 -> Result u32 String
 transfer id amount =
   tx = opened id
   | amount > 100 =
-    tx.rollback ()
-    return Err $ "over the limit".to_string ()
-  println! \-> "checked {(peek (&tx))}"
-  Ok $ tx.commit ()
+    tx.rollback!
+    Err $ "over the limit".to_string!
+  | _            =
+    print "checked {(peek (&tx))}"
+    Ok $ tx.commit!
 
-main : ()
 main =
   first  = transfer 1 50
   second = transfer 2 500
   third  = transfer 0 5
-  println! \-> "{first | ?}"
-  println! \-> "{second | ?}"
-  println! \-> "{third | ?}"
-  ()
+  print "{first | ?}"
+  print "{second | ?}"
+  print "{third | ?}"
 ```

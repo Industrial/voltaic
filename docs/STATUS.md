@@ -35,7 +35,7 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 |---|---:|---:|
 | `voltaic-ast` | 3016 | 0 |
 | `voltaic-bench` | 760 | 576 |
-| `voltaic-cli` | 17197 | 35786 |
+| `voltaic-cli` | 17197 | 35897 |
 | `voltaic-dap` | 1288 | 308 |
 | `voltaic-diag` | 1568 | 176 |
 | `voltaic-driver` | 53106 | 3115 |
@@ -48,9 +48,9 @@ doc 02's, taken from Emerald: *none of this is rounded up*.
 | `voltaic-lsp` | 4959 | 3653 |
 | `voltaic-mcp` | 653 | 1337 |
 | `voltaic-parser` | 14525 | 1252 |
-| `voltaic-seed` | 180 | 1764 |
+| `voltaic-seed` | 180 | 1637 |
 | `voltaic-ts` | 989 | 313 |
-| **total** | **139443** | **64306** |
+| **total** | **139443** | **64290** |
 
 ---
 
@@ -71,8 +71,8 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 
 | Corpus | Files | What it asserts |
 |---|---:|---|
-| `examples/*.vlt`, `*.vlt.md` | 101 | the CI-checked source of truth for what works |
-| `tests/golden/*.vrs` | 100 | the generated Rust, as exact text |
+| `examples/*.vlt`, `*.vlt.md` | 98 | the CI-checked source of truth for what works |
+| `tests/golden/*.vrs` | 97 | the generated Rust, as exact text |
 | `crates/voltaic-cli/tests/ui/*.vlt`, `*.vlt.md` | 286 | the diagnostic a bad program gets |
 | `crates/voltaic-cli/tests/lint/*.vlt` | 22 | the warning a questionable program gets |
 | `crates/voltaic-cli/tests/run/*.stdout` | 210 | what a program prints |
@@ -81,7 +81,7 @@ A generation with no seed has been **retired**, which row 102 §3.1 permits only
 | `tests/unreachable/*.vlt` | 7 | the gaps below, asserted to **still fail** |
 | `benchmarks/pairs/*.vlt` | 25 | generated and hand-written Rust, as identical IR |
 
-**101 examples and 100 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "101 examples, all green" would be rounding up by exactly one file.
+**98 examples and 97 goldens is not an error.** `examples/lexical.vlt` deliberately does not parse — it is the error-path example, and `benchmarks/REPORT.md` excludes it from the throughput sweep for the same reason. Reporting "98 examples, all green" would be rounding up by exactly one file.
 
 ---
 

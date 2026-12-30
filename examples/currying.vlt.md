@@ -64,7 +64,7 @@ arity is unknown. A path in value position is already a `fn` item, which `map` a
 
 ```voltaic
 joined : String
-joined = (["a", "b"].into_iter ().map String::from).collect ()
+joined = (["a", "b"].into_iter!.map String.from).collect!
 ```
 
 An operator section and a partial application share one lowering, so both write a closure
@@ -72,20 +72,18 @@ of the same shape, without `move`.
 
 ```voltaic
 sectioned : i32
-sectioned = ([1, 2].into_iter ().map (+ 1)).sum ()
+sectioned = ([1, 2].into_iter!.map (+ 1)).sum!
 
 partial : i32
-partial = ([1, 2].into_iter ().map (add 1)).sum ()
+partial = ([1, 2].into_iter!.map (add 1)).sum!
 
-main : ()
 main =
-  println! \-> "{(saturated ())}"
-  println! \-> "{(one_of_two ())}"
-  println! \-> "{(one_of_three ())}"
-  println! \-> "{(through_dollar ())}"
-  println! \-> "{(applied ())}"
-  println! \-> "{(joined ())}"
-  println! \-> "{(sectioned ())}"
-  println! \-> "{(partial ())}"
-  ()
+  print "{(saturated!)}"
+  print "{(one_of_two!)}"
+  print "{(one_of_three!)}"
+  print "{(through_dollar!)}"
+  print "{(applied!)}"
+  print "{(joined!)}"
+  print "{(sectioned!)}"
+  print "{(partial!)}"
 ```

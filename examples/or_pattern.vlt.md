@@ -16,12 +16,10 @@ inside : (i32, i32) -> bool
 inside (1 or 2, _) = true
 inside _           = false
 
-main : ()
 main =
-  println! \-> "{(small 2)}"
-  println! \-> "{(small 9)}"
-  println! \-> "{(mixed 3)}"
-  println! \-> "{(inside (2, 0))}"
-  println! \-> "{(inside (5, 0))}"
-  ()
+  print "{(small 2)}"
+  print "{(small 9)}"
+  print "{(mixed 3)}"
+  print "{(inside (2, 0))}"
+  print "{(inside (5, 0))}"
 ```

@@ -10,23 +10,23 @@ statement, is Rust's `while let`, and the emitter writes it that way.
 ```voltaic
 summed : Vec u64 -> u64
 summed xs =
-  mut rest  = xs
-  mut total = 0
+  rest  = xs
+  total = 0
   loop
-    Some v = (&mut rest).pop () else break
+    Some v = (&mut rest).pop! else break
     total += v
   total
 ```
 
-The tail takes any diverging statement; `return` binds or leaves the function.
+The tail takes any diverging statement. With no `return`, a function's early exit is a
+`break` out of a labelled block around the body, carrying the function's value.
 
 ```voltaic
 head_if_even : &[u64] -> Option u64
-head_if_even xs =
-  Some head = xs.first () else return None
-  | *head % 2 == 0 =
-    return Some $ *head
-  None
+head_if_even xs = 'found
+  Some head = xs.first! else break 'found None
+  | *head % 2 == 0 = Some $ *head
+  | _              = None
 ```
 
 The tail can be an indented block. The formatter keeps a block only when it holds more than
@@ -34,13 +34,12 @@ one statement.
 
 ```voltaic
 labelled : Option u64 -> &'static str
-labelled held =
+labelled held = 'out
   Some n = held else
-    println! \-> "nothing to label"
-    return "none"
-  | n > 10 =
-    return "big"
-  "small"
+    print "nothing to label"
+    break 'out "none"
+  | n > 10 = "big"
+  | _      = "small"
 ```
 
 The tail works on any refutable pattern, here `Ok n` on a `Result`. The ascription is
@@ -48,15 +47,13 @@ parenthesised, since a type would otherwise take the `else` into itself.
 
 ```voltaic
 parsed : &str -> u64
-parsed text =
-  Ok n = (text.parse () : Result u64 _) else return 0
+parsed text = 'out
+  Ok n = (text.parse! : Result u64 _) else break 'out 0
   n
 
-main : ()
 main =
-  println! \-> "{(summed ([1, 2, 3] : Vec u64))}"
-  println! \-> "{(.unwrap_or 0 (head_if_even (&[1, 4, 5])))} {(.unwrap_or 0 (head_if_even (&[])))}"
-  println! \-> "{(labelled (Some 20))} {(labelled (Some 2))} {(labelled None)}"
-  println! \-> "{(parsed "41")} {(parsed "nope")}"
-  ()
+  print "{(summed ([1, 2, 3] : Vec u64))}"
+  print "{(.unwrap_or 0 (head_if_even (&[1, 4, 5])))} {(.unwrap_or 0 (head_if_even (&[])))}"
+  print "{(labelled (Some 20))} {(labelled (Some 2))} {(labelled None)}"
+  print "{(parsed "41")} {(parsed "nope")}"
 ```

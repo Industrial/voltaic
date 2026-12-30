@@ -59,7 +59,7 @@ mixed n = trebled
 A reference to a parameter or to a module-scope name is not a dependency.
 
 ```voltaic
-const OFFSET : u64 = 10
+OFFSET : u64 = 10
 
 offsets : u64 -> u64
 offsets n = total
@@ -74,21 +74,18 @@ first, so none may depend on the statements above them.
 ```voltaic
 clamped : u64 -> u64
 clamped n =
-  | n > ceiling =
-    return ceiling
-  n + margin
+  | n > ceiling = ceiling
+  | _           = n + margin
   where
     ceiling = 100
     margin  = 1
 
-main : ()
 main =
-  println! \-> "{(area 3.0)}"
-  println! \-> "{(chain 5)}"
-  println! \-> "{(parity 4)}"
-  println! \-> "{(parity 5)}"
-  println! \-> "{(mixed 10)}"
-  println! \-> "{(offsets 1)}"
-  println! \-> "{(clamped 7)} {(clamped 500)}"
-  ()
+  print "{(area 3.0)}"
+  print "{(chain 5)}"
+  print "{(parity 4)}"
+  print "{(parity 5)}"
+  print "{(mixed 10)}"
+  print "{(offsets 1)}"
+  print "{(clamped 7)} {(clamped 500)}"
 ```

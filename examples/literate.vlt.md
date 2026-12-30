@@ -5,7 +5,7 @@ one module, and keeps the prose: before the first block it becomes the module's
 documentation, between blocks it documents the item that follows.
 
 ```voltaic
-import std::fmt::Write as _
+import std.fmt.Write as _
 ```
 
 ## Triangular numbers
@@ -38,13 +38,13 @@ Builds one line per number, so the output is easy to check by eye.
 ~~~vlt
 table : u64 -> String
 table count =
-  mut out = String::new ()
-  mut n   = 1
+  mut out = String.new!
+  n       = 1
   loop
     | n > count =
       break
     t        = triangle n
-    _written = writeln! \-> out \-> "{n}: {t}"
+    _written = writeln out "{n}: {t}"
     n += 1
   out
 ~~~
@@ -53,9 +53,7 @@ The entry point prints the first five.
 
 ```voltaic
 main : ()
-main =
-  print! \-> "{(table 5)}"
-  ()
+main = std.print "{(table 5)}"
 ```
 
 Prose after the last block has no item to document, so it stays a plain comment.

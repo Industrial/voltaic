@@ -48,15 +48,11 @@ they were.
 
 ```voltaic
 counted : &Vec u64 -> usize
-counted v = v.len ()
+counted v = v.len!
 
-main : ()
 main =
-  c = Cursor {
-    pos = 7,
-  }
-  println! \-> "{(held (&c))} {(reached (&c))} {(summed (&c))}"
-  v : Vec u64 = Vec::new ()
-  println! \-> "{(counted (&v))}"
-  ()
+  c = Cursor pos: 7
+  print "{(held c)} {(reached c)} {(summed c)}"
+  v : Vec u64 = Vec.new!
+  print "{(counted v)}"
 ```

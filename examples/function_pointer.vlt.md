@@ -1,9 +1,10 @@
 # Function pointers
 
 Rust's function pointer type, `fn(A) -> B`, in a record field, a constructor's argument and
-a signature, and a call through a field that holds one. `fn` is a keyword, so it is never
-read as a type variable. In a field or a constructor the type is written unparenthesised,
-since the arrow after `fn(…)` belongs to the pointer type.
+a signature, and a call through a field that holds one. A function type is a parenthesised
+arrow, and its position decides the Rust type: in a field or a constructor's argument,
+`(t -> t)` is the pointer `fn(T) -> T`; a parameter's arrow would be `impl Fn`, so in a
+signature `fn (i32 -> i32)` asks for the pointer.
 
 `(op.f) x` calls the value in the field. Unparenthesised, `op.f x` is the method call
 `op.f(x)`, so the parentheses say "the field", and the emitted Rust keeps them:
@@ -11,11 +12,11 @@ since the arrow after `fn(…)` belongs to the pointer type.
 
 ```voltaic
 data Op
-  f    fn(t) -> t
+  f    (t -> t)
   seed t
 
 data Strategy
-  = Fold fn(i32, i32) -> i32
+  = Fold (i32 -> i32 -> i32)
   | Keep
 
 twice : i32 -> i32
@@ -32,18 +33,13 @@ folded s a b =
   | s is Fold f = f a b
   | s is Keep   = a
 
-lifted : i32 -> (fn(i32) -> i32) -> i32
+lifted : i32 -> fn (i32 -> i32) -> i32
 lifted x g = g x
 
-main : ()
 main =
-  op = Op {
-    f = twice,
-    seed = 21,
-  }
-  println! \-> "{(applied op)}"
-  println! \-> "{(folded (Fold add) 2 3)}"
-  println! \-> "{(folded Keep 2 3)}"
-  println! \-> "{(lifted 4 twice)}"
-  ()
+  op = Op f: twice seed: 21
+  print "{(applied op)}"
+  print "{(folded (Fold add) 2 3)}"
+  print "{(folded Keep 2 3)}"
+  print "{(lifted 4 twice)}"
 ```

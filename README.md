@@ -79,13 +79,11 @@ builds and runs.
 greeting : &str -> String
 greeting name = "hello, {name}"
 
-main : ()
 main =
   count = 3
   print "hello"
   print "{count} rows, {count * 2} cells"
   print "{greeting "world"}"
-  ()
 ```
 
 A `{...}` hole holds any expression; a literal brace is `{{` or `}}`. (`examples/print.vlt.md`)
@@ -117,15 +115,15 @@ data Square
 
 ```voltaic
 round : &Shape -> bool
-round s = s is Shape::Circle _ or Shape::Dot
+round s = s is Shape.Circle _ or Shape.Dot
 
 squares : &[Shape] -> usize
-squares xs = (xs.iter ().filter (\s -> *s is Square _)).count ()
+squares xs = (xs.iter!.filter (s -> *s is Square _)).count!
 
 describe : &Shape -> &'static str
 describe s =
-  | s is Shape::Circle r && *r > 2 = "a big circle"
-  | s is Shape::Circle _           = "a circle"
+  | s is Shape.Circle r and *r > 2 = "a big circle"
+  | s is Shape.Circle _            = "a circle"
   | _                              = "something else"
 ```
 
@@ -134,14 +132,14 @@ describe s =
 ### Sections and method calls
 
 ```voltaic
-  rights : Vec i32 = (xs.iter ().map (+ 10)).collect ()
-  lefts : Vec i32 = (xs.iter ().map (10 -)).collect ()
+  rights : Vec i32 = (xs.iter!.map (+ 10)).collect!
+  lefts : Vec i32 = (xs.iter!.map (10 -)).collect!
   words = vec!["a", "bb", "ccc"]
-  lens : Vec usize = (words.iter ().map (.len)).collect ()
-  texts : Vec String = (xs.iter ().map (.to_string)).collect ()
+  lens : Vec usize = (words.iter!.map (.len)).collect!
+  texts : Vec String = (xs.iter!.map (.to_string)).collect!
 ```
 
-A method call is `x.f ()`, and a chain continues on the next line with a leading `.name`.
+A method call with no arguments is `x.f!`, and a chain continues on the next line with a leading `.name`.
 `(+ 10)` and `(10 -)` are sections; `(.len)` calls `len` on its argument. (`examples/short_lambda.vlt.md`)
 
 ### Comprehensions
@@ -244,7 +242,7 @@ cargo run -p voltaic-cli -- gen   src/ out/            # a whole tree; --workspa
 Diagnostics are reported against the `.vlt` you wrote, with 1-based line and column in
 characters — not against the generated Rust.
 
-`examples/` is the CI-checked source of truth for what works today: 101 programs, each one
+`examples/` is the CI-checked source of truth for what works today: 98 programs, each one
 compiled, run, and compared against its expected output.
 
 ---

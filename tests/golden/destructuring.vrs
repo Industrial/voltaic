@@ -88,10 +88,10 @@ fn first_of(__vlt_a0: (i32, i32)) -> i32 {
 
 /// A pattern in an `is` condition, nested inside `Some`.
 fn has_origin(o: &Option<Point>) -> bool {
-    if let Some(Point { x: 0, y: 0, .. }) = o {
-        return true;
+    match o {
+        Some(Point { x: 0, y: 0, .. }) => true,
+        _ => false,
     }
-    false
 }
 
 fn main() {

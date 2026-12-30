@@ -150,9 +150,9 @@ fn phase1_tail_expression_maps_to_its_source_line() {
 ///
 /// ```text
 /// macro_bodies.vlt.md                           macro_bodies.vrs
-/// 26  indented = format!                    24      let indented = format! {
-/// 27    // a Rust comment inside the body   25          // a Rust comment …
-/// 28    "{}-{}",                            26          "{}-{}",
+/// 25  indented = format!                    24      let indented = format! {
+/// 26    // a Rust comment inside the body   25          // a Rust comment …
+/// 27    "{}-{}",                            26          "{}-{}",
 /// ```
 #[test]
 fn each_line_of_a_macro_body_maps_to_its_own_source_line() {
@@ -189,7 +189,7 @@ fn each_line_of_a_macro_body_maps_to_its_own_source_line() {
     body.len(),
     "every body line was found in the output"
   );
-  assert_eq!(map.resolve(25, 9), Some((27, 5)));
+  assert_eq!(map.resolve(25, 9), Some((26, 5)));
 }
 
 /// Criterion 4: the sidecar round-trips.
