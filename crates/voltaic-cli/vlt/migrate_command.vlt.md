@@ -876,7 +876,7 @@ parse_migrate_args args =
       upto        = Some $ arg.clone!
       wants_until = false
     | wants_crates   =
-      crates.extend ((arg.split ',').filter_map (name -> crate_name name))
+      crates.extend ((arg.split ',').filter_map crate_name)
       wants_crates = false
     | _              =
       | arg.as_str! is "--dry-run"                   =
