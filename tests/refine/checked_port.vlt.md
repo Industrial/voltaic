@@ -1,7 +1,7 @@
 # A refined type with a runtime check
 
 A refined type carries the runtime check its author names. The predicate is written once,
-on `Port`. `Port::parse` is the one place a value is checked at run time, and the solver
+on `Port`. `Port.parse` is the one place a value is checked at run time, and the solver
 proves that it builds a `Port` only where the predicate holds. Past the check, on the
 `Some` branch, the predicate is a hypothesis, so `listen` and `registered` are proved
 without a second check. "0" and "50000" are rejected at decode: they are the values the
@@ -10,12 +10,12 @@ it, as for any name with no written type ([doc 95 §10.11](<../../docs/95 - 97 -
 call.
 
 ```voltaic
-@voltaic::refine check = Port::parse
+@voltaic::refine check = Port.parse
 @derive Debug Clone Copy
 data Port u16 where it.0 >= 1 and it.0 <= 49151
 
-Port::parse : &str -> Option Port
-Port::parse text =
+Port.parse : &str -> Option Port
+Port.parse text =
   | text.parse! is Ok n =
     | n >= 1 and n <= 49151 = Some $ Port n
     | _                     = None
@@ -29,8 +29,8 @@ registered (port where port.0 <= 49151) = port.0 >= 1024
 
 describe : &str -> String
 describe text =
-  | Port::parse text is Some port = format "{text}: listening on {(listen port)}"
-  | _                             = format "{text}: rejected at the boundary"
+  | Port.parse text is Some port = format "{text}: listening on {(listen port)}"
+  | _                            = format "{text}: rejected at the boundary"
 
 main =
   print "{(describe "8080")}"
@@ -38,8 +38,8 @@ main =
   print "{(describe "0")}"
   print "{(describe "50000")}"
   print "{(describe "70000")}"
-  | Port::parse "8443" is Some admin =
+  | Port.parse "8443" is Some admin =
     print "admin: registered {(registered admin)}"
     ()
-  | _                                = ()
+  | _                               = ()
 ```

@@ -191,3 +191,72 @@ Counter::start n = n
     (identifier)
     (identifier)
     (identifier)))
+
+================================================================
+a class block under a local data whose constructors stand on their own lines
+================================================================
+
+describe n =
+  class Named
+    name : &Self -> &'static str
+
+  data Shade
+    = Pale
+    | Deep
+
+    Named
+      name : &Self -> &'static str
+      name =
+        | it is Deep = "deep"
+        | it is Pale = "pale"
+
+  "{.name Deep}"
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (identifier)
+    (class_declaration
+      (type_identifier)
+      (block
+        (signature
+          (identifier)
+          (signature_type
+            (type_identifier)
+            (lifetime)
+            (identifier)))))
+    (data_declaration
+      (type_identifier)
+      (constructor
+        (type_identifier))
+      (constructor
+        (type_identifier))
+      (class_block
+        (type_identifier)
+        (signature
+          (identifier)
+          (signature_type
+            (type_identifier)
+            (lifetime)
+            (identifier)))
+        (equation
+          (identifier)
+          (ladder_statement
+            (guard
+              (condition
+                (pattern_test
+                  (identifier)
+                  (pattern_run
+                    (type_identifier))))
+              (string))
+            (guard
+              (condition
+                (pattern_test
+                  (identifier)
+                  (pattern_run
+                    (type_identifier))))
+              (string))))))
+    (expression_statement
+      (string))))

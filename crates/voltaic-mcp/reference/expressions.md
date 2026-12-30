@@ -244,7 +244,7 @@ label n =
 
 places : i32
 places =
-  mut v = [1, 2, 3].to_vec!
+  v = [1, 2, 3].to_vec!
   v[0] = 9
   n = 0
   r = &mut n
@@ -405,7 +405,7 @@ main =
   trimmed : Vec (&str) = (owned.iter!.map (.trim _)).collect!
 
   counts : HashMap (&str) i32 = HashMap.new!
-  mut set_a = .insert "a" _ (&mut counts)
+  set_a = .insert "a" _ (&mut counts)
   set_a 10
 
   both = add _ _

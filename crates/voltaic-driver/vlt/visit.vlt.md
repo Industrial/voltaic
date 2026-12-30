@@ -50,6 +50,8 @@ pub data Pass
   | Resumed (&'a RefCell (Vec (String, voltaic_ast.Span)))
   | Wrapped &'a crate.wrapped.Plan
   | LocalReceivers
+  | Locals &'a crate.attach.Locals
+  | Arrays (&'a RefCell (Vec voltaic_ast.Span))
   | Macros &'a crate.macro_names.MacroScope
   | Calls (&'a RefCell (Vec Expr))
   | Cursors (&'a RefCell (Vec Expr))
@@ -102,6 +104,7 @@ rewrite_fn f step =
 
 pub rewrite_block : &mut Block -> Pass -> ()
 rewrite_block block step =
+  | step is Pass.Locals plan = crate.attach.local_block block plan
   last = block.stmts.len!
   at   = 0
   it = block.stmts.iter_mut!
@@ -350,6 +353,8 @@ apply_pass e pass =
   | pass is Pass.Cursors found       = crate.macro_names.cursor_site e found
   | pass is Pass.Dotted scope        = crate.dotted.dotted_site e scope
   | pass is Pass.Culled found        = crate.culled.culled_site e found
+  | pass is Pass.Locals _            = ()
+  | pass is Pass.Arrays found        = crate.mutable.array_site e found
 ```
 
 `blank_number` is the one hook that lives here: it replaces a numeric literal's text,

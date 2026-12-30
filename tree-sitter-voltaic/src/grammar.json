@@ -576,6 +576,34 @@
                   "name": "_alternatives"
                 },
                 {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "CHOICE",
+                    "members": [
+                      {
+                        "type": "SYMBOL",
+                        "name": "equation"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "signature"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "class_block"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "attribute"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "_newline"
+                      }
+                    ]
+                  }
+                },
+                {
                   "type": "SYMBOL",
                   "name": "_dedent"
                 }

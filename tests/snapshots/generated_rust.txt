@@ -30204,7 +30204,7 @@ fn main() {
 //! # A refined type with a runtime check
 //!
 //! A refined type carries the runtime check its author names. The predicate is written once,
-//! on `Port`. `Port::parse` is the one place a value is checked at run time, and the solver
+//! on `Port`. `Port.parse` is the one place a value is checked at run time, and the solver
 //! proves that it builds a `Port` only where the predicate holds. Past the check, on the
 //! `Some` branch, the predicate is a hypothesis, so `listen` and `registered` are proved
 //! without a second check. "0" and "50000" are rejected at decode: they are the values the
@@ -30491,7 +30491,7 @@ fn main() {
 //!
 //! A ranged integer's bounds are a hypothesis. A `Percent` parameter is known to be within
 //! `0..=100`, so `boost` calls the refined `scaled` with `p.get ()` and nothing else to prove
-//! it. On the `Some` branch of `Percent::new` the same holds of the binder, so `parsed` needs
+//! it. On the `Some` branch of `Percent.new` the same holds of the binder, so `parsed` needs
 //! no second check either. `Percent` is declared once, as a range; `new` is the one place a
 //! value is checked at run time.
 

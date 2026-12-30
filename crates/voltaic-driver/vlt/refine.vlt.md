@@ -64,13 +64,18 @@ cache_dir = 'done
 
 The entry points differ in what they return. `refine` and `refine_in` return refusals;
 `refine_planned` also returns the plan of runtime assertions for what was not proved.
+`refine_in` takes a program as parsed, so it first brings a copy to where the build's
+pipeline stands when it refines, through [`refinable`](annotate.vlt.md).
 
 ```voltaic
 pub refine : &Program -> &Solver -> &[Inferred] -> Vec Unresolved
 refine program solver definitions = (refine_with program solver (cache_dir!) $ Some definitions).0
 
 pub refine_in : &Program -> &Solver -> Option PathBuf -> (Vec Unresolved, Queries)
-refine_in program solver cache = refine_with program solver cache None
+refine_in program solver cache =
+  mut ready = program.clone!
+  crate.annotate.refinable (&mut ready) $ Path.new ""
+  refine_with (&ready) solver cache None
 
 pub refine_planned : &Program -> &Solver -> &[Inferred] -> &[Ensured] -> (Vec Unresolved, Assertions)
 refine_planned program solver definitions upstream =

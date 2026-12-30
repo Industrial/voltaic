@@ -122,8 +122,8 @@ shout name =
     ()
 
 main =
-  mut counter = Counter total: 0
-  names       = ["ada".to_string!, "alan".to_string!]
+  counter = Counter total: 0
+  names   = ["ada".to_string!, "alan".to_string!]
   do Console
     do counter
       visits $ &names

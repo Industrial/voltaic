@@ -199,7 +199,7 @@ A field, an index and a dereference are each a place.
 ```voltaic
 places : i32
 places =
-  mut v = [1, 2, 3].to_vec!
+  v = [1, 2, 3].to_vec!
   v[0] = 9
   n = 0
   r = &mut n

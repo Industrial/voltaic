@@ -54,6 +54,7 @@ module implemented
 module awaited
 module attach
 module borrow
+module mutable
 module broadcast
 module judge
 module json_schema

@@ -19,9 +19,9 @@ type, `mut` bindings, `loop` with `break v`, and a path pattern in a condition.
 ```voltaic
 block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box.pin fut
-  waker     = Waker.noop!
-  cx        = Context.from_waker waker
+  boxed = Box.pin fut
+  waker = Waker.noop!
+  cx    = Context.from_waker waker
   loop
     | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v

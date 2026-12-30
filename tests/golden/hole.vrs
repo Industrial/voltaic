@@ -58,8 +58,8 @@ fn main() {
     // is supplied, the key is supplied, and the *middle* argument is abstracted.
     // No prefix-based mechanism can express this: currying takes a suffix.
     let mut counts: HashMap<&str, i32> = HashMap::new();
-    // `mut`, because the closure captures `&mut counts` and so is `FnMut` —
-    // rustc judging the capture, which is plan 56 §1.3s standing position.
+    // The binding is `mut` in the Rust, because the closure captures `&mut counts`
+    // and so is `FnMut`, and calling it needs `mut`; it is inferred (#788).
     let mut set_a = |__vlt_1| (&mut counts).insert("a", __vlt_1);
     set_a(10);
 

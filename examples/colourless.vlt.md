@@ -63,9 +63,9 @@ Voltaic provides no executor, so the program brings a small one.
 ```voltaic
 block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box.pin fut
-  waker     = Waker.noop!
-  cx        = Context.from_waker waker
+  boxed = Box.pin fut
+  waker = Waker.noop!
+  cx    = Context.from_waker waker
   loop
     | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v

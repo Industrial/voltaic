@@ -2,7 +2,7 @@
 edition 4.0
 cache_dir : Option<PathBuf> ! none + io
 refine : &Program -> &Solver -> &[Inferred] -> Vec<Unresolved> ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program shared, solver shared, definitions shared
-refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program owned, solver owned, cache owned
+refine_in : &Program -> &Solver -> Option<PathBuf> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program shared, solver owned, cache owned
 refine_planned : &Program -> &Solver -> &[Inferred] -> &[Ensured] -> (Vec<Unresolved>, Assertions) ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program shared, solver shared, definitions shared, upstream shared
 refine_with : &Program -> &Solver -> Option<PathBuf> -> Option<&[Inferred]> -> (Vec<Unresolved>, Queries) ! io + mut arity + mut found + mut fresh + mut last + mut queries @ program shared, solver shared, cache shared, definitions shared
 known_ensures : &Program -> &[Ensured] -> Vec<Ensured> @ program shared, upstream shared
@@ -68,9 +68,9 @@ hash vh1:7d7609682265886050e36908dd8b0f21549bba58783c1620f6244c8fdc7f07ea RULE_M
 hash vh1:a40742f6bc573ba50a3e8c64319471006866a9eb304b00b422a681b93055b592 CACHE_VARIABLE
 hash vh1:ba727e5db54be30e0795badd7ae8768b7c08fa3c2bfd0e75ad67370a8807bdff Queries
 hash vh1:c7e34f8420b1236d3e0218cf804d3d8d1697a5544a21de0b014e74fdc3bacab6 cache_dir
-hash vh1:61f443c6eeebb0b15ecb857a0753872c8bbe5373ad7650de78d824e57100a1a4 refine
-hash vh1:8697011291f7a8368fdf5a1ef5a6ea05623727becdd8363f5eeb9caaec99b0b8 refine_in
-hash vh1:f8e3ac2650ea7a954635252c86cdd80e0b1305440d95117d175e0629e23282d9 refine_planned
+hash vh1:18d5a87db9211be7752ba397065dbd3a790383628a5739bf6cee0cca36643508 refine
+hash vh1:a6842ebddaf7633e12c26d8e3aa7a43ef3518df0db61cde8da817abf7b1a0802 refine_in
+hash vh1:f27d7fd42d70d32978b4b6abb32bb95ceb9ae30944829e16ec173c95962d545d refine_planned
 hash vh1:5799225b4c65f5b3e8da72686a1156491d5db4c4390e28e07b5e89e3787549d4 admits
 hash vh1:f3a310ea894b8d3e66da25900b1b35c2dd748ae04035188094cc16f8fe67330c remembered_verdict
 hash vh1:8eb3d3eb436b6b9e0b3bda0e692f4ed03dbcc02bbdf954eed5b4834b5cc72c17 record
