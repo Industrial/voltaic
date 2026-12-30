@@ -1,0 +1,14 @@
+error[VLT0118]: `fn(…)` is retired: a function type is an arrow
+  --> retired_fn_type.vlt.md:7:11
+  |
+7 | pointer : fn(i32) -> i32
+  |           ^^
+  = help: write `(i32 -> i32)`, or `fn (i32 -> i32)` for a pointer where the default is `impl Fn`. `voltaic migrate` respells it
+
+error[VLT0118]: `Fn(…) -> …` is retired: a closure's type is an arrow
+  --> retired_fn_type.vlt.md:10:16
+   |
+10 | applied : impl Fn(i32) -> i32 -> i32
+   |                ^^
+  = help: write `(a -> r)` for `impl Fn(a) -> r`, `impl FnMut (a -> r)` and `dyn (a -> r)`. `voltaic migrate` respells it
+

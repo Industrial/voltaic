@@ -12,7 +12,7 @@ class Monad m
 data Parser
   value (Option a)
 
-  and_then : Self -> impl FnOnce(a) -> Parser b -> Parser b
+  and_then : Self -> impl FnOnce (a -> Parser b) -> Parser b
   and_then f =
     | it.value is Some v = f v
     | it.value is None   = Parser value: None

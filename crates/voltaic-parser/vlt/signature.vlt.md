@@ -350,7 +350,7 @@ clause row _name _returns_unit p =
   | p.opens_a_guard_list! =
     p.advance!
     p.advance!
-    rungs : Vec Guard = (p.guards!.into_iter!.map settle_rung).collect!
+    rungs : Vec Guard = (~p.guards!.into_iter!.map settle_rung).collect!
     (p.expect (&TokenKind.Dedent) "expected the guard list to end")?
     wheres = where_locals row p
     Ok (Clause

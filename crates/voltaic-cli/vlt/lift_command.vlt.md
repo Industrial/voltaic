@@ -20,20 +20,20 @@ construct kept in a `rust` block is a `LiftKept` warning, and an unverified resu
 ```voltaic
 pub(crate) lift_command : &[String] -> Result () String
 lift_command args =
-  parsed = (parse_lift_args args)?
+  parsed = parse_lift_args args
   | &parsed.input is Some path =
     shown  = path.display!.to_string!
-    source = ((std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}"))?
+    source = (std.fs.read_to_string path).map_err (e -> format "error: cannot read {shown}: {e}")
     target =
       | &parsed.out is Some file = file.clone!
       | _                        = path.with_extension "vlt"
     lifted = ~voltaic_lift.lift_as (&source) (&target) (not parsed.unverified) parsed.idiomatic
     | parsed.json = lift_json parsed (&shown) lifted
     | _           =
-      result = (lifted.map_err (e -> format "error[{(code_text voltaic_diag.Code.LiftInput)}]: {shown}: {e}"))?
+      result = lifted.map_err (e -> format "error[{(code_text voltaic_diag.Code.LiftInput)}]: {shown}: {e}")
       | &parsed.out is Some file =
         written = file.display!.to_string!
-        ((std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}"))?
+        (std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}")
       | _                        = std.print "{result.text}"
       eprintln "{(report (&shown) (&result))}"
       | parsed.check and not result.verified = Err $ format "error[{(code_text voltaic_diag.Code.LiftUnverified)}]: {shown}: the lifted file does not build to the same Rust"
@@ -50,7 +50,7 @@ lift_json parsed shown lifted =
   | lifted is Ok result  =
     | &parsed.out is Some file =
       written = file.display!.to_string!
-      ((std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}"))?
+      (std.fs.write file (&result.text)).map_err (e -> format "error: cannot write {written}: {e}")
     failed = parsed.check and not result.verified
     severity =
       | failed = "error"

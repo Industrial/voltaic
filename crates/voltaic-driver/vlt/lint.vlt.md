@@ -4,8 +4,8 @@
 and `expect`, suppressions written as comments where the attribute is now the
 spelling, an argument that starts with a prefix operator right after a callee
 ([`prefix_argument`](prefix_argument.vlt.md)), string holes in the old spelling
-([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, shadowed bindings, an inner `=`
-that binds a misspelt new name (`VLT1008`), a retired `@!voltaic::propagate` and
+([`hash_hole`](hash_hole.vlt.md)) and, when the file parsed, an inner `=`
+that binds a misspelt new name (`VLT1008`), a written `?` the compiler supplies and
 Lattice's judgement ([`judge`](judge.vlt.md)). [doc 32, Unwrap Discouragement](<../../../docs/32 - 38 - Unwrap Discouragement.md>) is the design of the first.
 
 ```voltaic
@@ -44,39 +44,52 @@ lint path source program =
   found.extend hashes
 
   | program is Some tree =
-    shadows = (shadow_sites tree).into_iter!.map (pair ->
-      span = pair.0
-      name = pair.1
-      warning (DiagnosticCode.from Code.ShadowedBinding) (shadow_message $ &name) span SHADOW_HELP.to_string!)
-    found.extend shadows
     typos = (crate.scope.typo_bindings tree).into_iter!.map (site -> warning (DiagnosticCode.from Code.TypoBinding) (typo_message source $ &site) site.0 (typo_help $ &site))
     found.extend typos
+    written = (supplied_questions tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!)
+    found.extend written
     found.extend (crate.judge.judge path source tree)
     doubted = (crate.discharge.ambiguous tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.PropagationAmbiguous) crate.discharge.AMBIGUOUS_MESSAGE.to_string! span crate.discharge.AMBIGUOUS_HELP.to_string!)
     found.extend doubted
-    retired = (propagate_attributes tree).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)
-    found.extend retired
-    written = (supplied_questions tree path source).into_iter!.map (span -> warning (DiagnosticCode.from Code.RetiredSpelling) QUESTION_MESSAGE.to_string! span QUESTION_HELP.to_string!)
-    found.extend written
 
   found.extend (crate.interface.interface_warnings path source program)
   found.sort_by_key (d -> d.span)
   found
 ```
 
-`propagate_attributes` finds each `@!voltaic::propagate`, which says nothing once errors
-propagate in every file, and the lint reports it as the retired spelling `VLT0118` with the
-replacement in its help
-([doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)). It is a
-warning, not yet the refusal doc 140 plans, until #504 retires the g2 seed, which
-propagated only under the attribute. `supplied_questions` finds each written `?` the
-compiler now supplies itself, the ones [`propagation_edits`](discharge.vlt.md) would let
-the migrator drop, and reports it as the same retired spelling (`question_at` keeps only an
-offset that ends on the `?`). A file with an unsigned free function as written, before
-`annotate` fills its signature in, is left alone: there
-a written `?` is what infers the function's error union, so deleting it changes the Rust,
-and `voltaic migrate --only propagate` refuses the same file. It is a warning for the same reason: the compiler's own source
-and the corpora still write the `?` the migrator has not yet deleted.
+`propagation_refusals` is the retired `@!voltaic::propagate`, which `propagate_attributes`
+finds and which says nothing once errors propagate in every file: Voltaic 4 refuses it
+rather than warns of it
+([doc 140 §7.5](<../../../docs/140 - 141 - What Is Implicit.md#75-diagnostics>)). The
+build, the check and the directory build refuse a file that holds one, after its
+analysis; `voltaic migrate --only propagate_default` deletes it.
+
+`supplied_questions` finds each written `?` the compiler supplies itself, the ones
+[`propagation_edits`](discharge.vlt.md) would let the migrator drop (`question_at` keeps
+only an offset that ends on the `?`), and `lint` reports each as the retired spelling
+`VLT0118`, a warning rather than a refusal. That is because it over-reports: a `?` on a
+call whose value is discarded, `(std.fs.create_dir_all dir).ok!?` as a statement, is one
+`propagation_edits` lists and the compiler does not supply, so deleting it changes the
+Rust, and `voltaic migrate --only propagate` keeps it for that reason. A file with an
+unsigned free function as written, before `annotate` fills its signature in, is left
+alone: there a written `?` is what infers the function's error union.
+
+```voltaic
+pub propagation_refusals : &Path -> &str -> &Program -> Vec Diagnostic
+propagation_refusals path source program =
+  shown = path.display!.to_string!
+  refused = code message span help -> Diagnostic
+    code: DiagnosticCode.from code
+    severity: Severity.Error
+    message: message
+    span: span
+    related: Vec.new!
+    notes: Vec.new!
+    help: Some help
+    path: shown.clone!
+    source: source.to_string!
+  ((propagate_attributes program).into_iter!.map (span -> refused Code.RetiredSpelling PROPAGATE_MESSAGE.to_string! span PROPAGATE_HELP.to_string!)).collect!
+```
 
 ```voltaic
 pub(crate) PROPAGATE_MESSAGE : &str
@@ -148,11 +161,6 @@ test "whitespace inside the brackets is not normalised"
 
 test "an inner attribute does not suppress"
   assert_eq (attribute_pragma $ &trivium_attribute_pragma TriviaKind.InnerAttribute "voltaic::allow(unwrap)") None
-
-pub(crate) binding_name : &Binding -> Option (&Ident)
-binding_name binding =
-  | &binding.pattern is Pattern.Binding ident                                                                                                                                                                                                                                                                                                                     = Some ident
-  | &binding.pattern is Pattern.Literal { .. } or Pattern.Wildcard _ or Pattern.Range { .. } or Pattern.Apply { .. } or Pattern.Tuple { .. } or Pattern.Slice { .. } or Pattern.Record { .. } or Pattern.As { .. } or Pattern.Rest _ or Pattern.NamedRest { .. } or Pattern.RefBinding { .. } or Pattern.Or _ or Pattern.Receiver { .. } or Pattern.Binary { .. } = None
 
 pub(crate) comment_pragma : &Trivia -> Option Lint
 comment_pragma trivium_comment_pragma =
@@ -229,8 +237,6 @@ pub(crate) data PragmaWalk
 pub(crate) class ProgramWalk
   item : &mut Self -> &Item -> ()
   stmts : &mut Self -> &[Stmt] -> ()
-
-pub(crate) const SHADOW_HELP : &str = "to reassign instead, write `:=` and `mut` on the first binding; if the shadow is meant, say so on the line above: `#[voltaic::allow(shadow)]`"
 ```
 
 `typo_message` and `typo_help` word `VLT1008`, the typo [#511](<../../../docs/140 - 141 - What Is Implicit.md#55-diagnostics>)
@@ -245,46 +251,6 @@ typo_message source site =
 
 typo_help : &(Span, String, String, Span) -> String
 typo_help site = format "in an inner scope `=` changes a name bound outside it and binds a new one otherwise (#511): to change `{site.2}`, spell it `{site.2}`; if `{site.1}` is meant, read it or name it `_{site.1}`"
-```
-
-`shadow_sites` reports a binding that reuses a name already bound in the same
-function, through `ShadowWalk`.
-
-```voltaic
-pub(crate) shadow_message : &str -> String
-shadow_message name = format "`{name}` is already bound in this block — a bare `=` binds a second name rather than reassigning the first (plan 54 §1.1)"
-
-test "it names the shadowed binding"
-  assert $ (shadow_message "cursor").starts_with "`cursor` is already bound"
-
-pub(crate) shadow_sites : &Program -> Vec (Span, String)
-shadow_sites program =
-  walk = ShadowWalk found: Vec.new!
-  walk_program program $ &mut walk
-
-  ranges = suppressed_spans program Lint.Shadow
-  (walk.found.into_iter!.filter (pair ->
-    span = pair.0
-    not ranges.iter!.any (r -> r.0 <= span.0 and span.1 <= r.1))).collect!
-
-pub(crate) data ShadowWalk
-  pub(crate) found (Vec (Span, String))
-
-  item : &mut Self -> &Item -> ()
-  item _item = ()
-
-  stmts : &mut Self -> &[Stmt] -> ()
-  stmts stmts =
-    bound : Vec (&str) = Vec.new!
-    each = stmts.into_iter!
-    loop
-      Some stmt = each.next! else break
-      | &stmt.expr is Expr.Binding binding and binding_name binding is Some ident =
-
-        suppressed = stmt.trailing.as_ref!.is_some_and (t -> allow_pragma t Lint.Shadow)
-
-        | bound.contains (&ident.text.as_str!) and not suppressed = found.push (ident.span, ident.text.clone!)
-        bound.push (&ident.text)
 ```
 
 `unwrap_call_sites` finds the calls by token and drops those inside a suppressed span.

@@ -13,7 +13,7 @@ class Monad m
 data PX
   value (Option a)
 
-and_then : Self -> impl FnOnce(a) -> PX b -> PX b
+and_then : Self -> impl FnOnce (a -> PX b) -> PX b
 and_then (it PX a) f =
   | it.value is Some v = f v
   | it.value is None   = PX {
@@ -23,7 +23,7 @@ and_then (it PX a) f =
 data X
   value (Option a)
 
-and_then : Self -> impl FnOnce(a) -> X b -> X b
+and_then : Self -> impl FnOnce (a -> X b) -> X b
 and_then (it X a) f =
   | it.value is Some v = f v
   | it.value is None   = X {

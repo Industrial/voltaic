@@ -1,0 +1,21 @@
+error[VLT0118]: `static` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_words.vlt.md:8:1
+  |
+8 | static LIMIT : u32 = 10
+  | ^^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+
+error[VLT0118]: `union` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_words.vlt.md:10:1
+   |
+10 | union Word
+   | ^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+
+error[VLT0118]: `unsafe` is retired: Voltaic 4 writes it in a `rust` block
+  --> retired_hatch_words.vlt.md:15:10
+   |
+15 | read w = unsafe
+   |          ^^^^^^
+  = help: write the construct as Rust in a `rust` block: an item in `rust """ … """`, and `n = rust` then `unsafe { *p }` indented below for an expression. `voltaic migrate` moves it
+

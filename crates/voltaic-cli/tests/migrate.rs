@@ -137,6 +137,21 @@ fn a_file_with_a_do_block_migrates_its_other_spellings() {
   );
 }
 
+/// Whether the 3.x file at `source` builds to the Rust recorded at `record`.
+/// The file is what the 3.x passes leave, so it may hold a spelling batch 10
+/// refuses (doc 142 §9 OQ5), and it is read the way the migrator's gate reads
+/// it, with `voltaic_driver::transpile`, and compared the way the gate compares.
+fn builds_to_the_record(source: &Path, record: &Path) -> bool {
+  let text = voltaic_driver::voltaic_text(source, read(source));
+  match voltaic_driver::transpile(source, &text) {
+    Ok(rust) => matches!(
+      voltaic_driver::compare_with(false, &read(record), &rust),
+      voltaic_driver::Gate::Identical
+    ),
+    Err(problems) => panic!("{} should transpile: {problems:?}", source.display()),
+  }
+}
+
 /// #632: a 2.0 file with an old hole (or a literal brace) and another retired
 /// spelling was refused by both passes. The default pass now tries the file as
 /// written and, when the gate refuses that, with its strings read by the 2.0
@@ -173,11 +188,8 @@ fn a_file_with_old_strings_and_another_retired_spelling_migrates_in_the_default_
       stdout(&out)
     );
     assert_eq!(read(&dir.join(source)), read(&fixture(migrated)), "{name}");
-    let built = voltaic(&["build", source], &dir);
-    assert!(built.status.success(), "{name}: {}", stdout(&built));
-    assert_eq!(
-      read(&dir.join(record)),
-      read(&fixture(record)),
+    assert!(
+      builds_to_the_record(&dir.join(source), &fixture(record)),
       "{name}: the migrated file builds to the recorded Rust"
     );
   }
@@ -1119,16 +1131,9 @@ fn the_old_interpolation_spelling_is_migrated_to_braces_with_identical_rust() {
     read(&dir.join("interpolation.vlt")),
     read(&fixture("interpolation.migrated.vlt"))
   );
-  let built = voltaic(&["build", "interpolation.vlt"], &dir);
   assert!(
-    built.status.success(),
-    "{}{}",
-    stdout(&built),
-    String::from_utf8_lossy(&built.stderr)
-  );
-  assert_eq!(
-    read(&dir.join("interpolation.vrs")),
-    read(&fixture("interpolation.vrs"))
+    builds_to_the_record(&dir.join("interpolation.vlt"), &fixture("interpolation.vrs")),
+    "the migrated file builds to the recorded Rust"
   );
 }
 

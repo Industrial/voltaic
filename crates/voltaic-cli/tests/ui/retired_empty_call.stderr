@@ -1,0 +1,7 @@
+error[VLT0118]: `()` as an empty argument list is retired
+  --> retired_empty_call.vlt.md:9:19
+  |
+9 | count xs = xs.len ()
+  |                   ^^
+  = help: write `f!` for a call with no arguments, as in `xs.iter!.sum!`; a unit argument is `f (())`, and a constructor's, `Ok ()`, is unchanged. `voltaic migrate --only bang_call` respells it
+

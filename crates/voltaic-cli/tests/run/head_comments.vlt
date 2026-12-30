@@ -42,10 +42,10 @@ main =
   none = grade 0
   one  = grade 1
   many = grade 2
-  println! \-> "{none} {one} {many}"
+  print "{none} {one} {many}"
   up   = sign 1
   down = sign 0
-  println! \-> "{up} {down}"
+  print "{up} {down}"
   sum = total ([1, 2, 3] : Vec u32)
-  println! \-> "{sum}"
+  print "{sum}"
   ()

@@ -10,7 +10,7 @@ at each `?` directly inside the function, and refuses the site when the two diff
 no conversion is known.
 
 ```voltaic
-import voltaic_ast.{ClassMember, Expr, FnDecl, Item, Program, Span, Visibility}
+import voltaic_ast.{ClassMember, ConstructorFields, Expr, FnDecl, Item, Program, Span, Visibility}
 import voltaic_diag.Code
 import voltaic_lattice.{Declarations, Obligation, Outcome, Store, Ty}
 
@@ -114,7 +114,7 @@ raised_error store outcome known at = 'done
 ```
 
 `canonical` spells a type by its imported path so the two sides compare.
-`local_conversions` lists the `From` instances this file declares.
+`local_conversions` lists the `From` instances this file declares: an `instance From`, and a `from` row of an `errors` block or, since #522, of a `data`.
 
 ```voltaic
 nominal : &Ty -> Option String
@@ -150,6 +150,12 @@ local_conversions program imports =
         Some v = it1.next! else break
         | v.from and v.fields.len! == 1 = found.push (e.name.text.clone!, canonical (&v.fields[0].text) imports)
         | v.from                        = found.push (e.name.text.clone!, "*".to_string!)
+    | item is Item.Data d                                                                        =
+      it2 = d.constructors.iter!
+      loop
+        Some c = it2.next! else break
+        | c.from and &c.fields is ConstructorFields.Tuple fields and fields.len! == 1 = found.push (d.name.text.clone!, canonical (&fields[0].text) imports)
+        | c.from                                                                      = found.push (d.name.text.clone!, "*".to_string!)
     | _                                                                                          = ()
   found
 ```

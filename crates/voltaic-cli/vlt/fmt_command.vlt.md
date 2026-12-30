@@ -154,11 +154,9 @@ fmt_command args =
       | (crate.sig_command.sidecar_disagreement path (&text))? is Some found = stale.push found
     | not parsed.sidecars and not (crate.sig_command.sidecar_path path).exists! = ()
     | _                                                                         = crate.sig_command.write_sidecar path
-    | formatted == source =
-      continue
-
-    | parsed.check = unformatted.push shown
-    | _            = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
+    | formatted == source = ()
+    | parsed.check        = unformatted.push shown
+    | _                   = (std.fs.write path (&formatted)).map_err (e -> format "error: cannot write {shown}: {e}")
 
   | parsed.json                               =
     crate.diagnostics_json.show $ &crate.diagnostics_json.document_with (&stale) "unformatted" unformatted.clone!

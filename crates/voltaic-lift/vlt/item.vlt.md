@@ -48,10 +48,10 @@ lift_attrs source attrs indent =
     | text.starts_with "/" or attr.path!.is_ident "doc" =
       return Err $ String.from "a doc attribute not written as `///` has no lifted form yet"
     | &attr.meta is Meta.Path p                         =
-      shown = (type_path p)?
+      shown = type_path p
       out.push (format "{pad}@{shown}")
     | &attr.meta is Meta.List l                         =
-      shown = (type_path $ &l.path)?
+      shown = type_path $ &l.path
       inner = l.tokens.to_string!
       mut words : Vec String = Vec.new!
       each = inner.split ','
@@ -105,7 +105,7 @@ returned output =
   | output is ReturnType.Type _ ty =
     | is_unit ty = Ok (String.from "()", true)
     | _          =
-      shown = (lift_type ty)?
+      shown = lift_type ty
       Ok (shown, false)
   | _                              = Ok (String.from "()", true)
 
@@ -151,8 +151,8 @@ params sig =
         return Err $ String.from "an attributed parameter has no lifted form yet"
       | t.pat.as_ref! is Pat.Ident p and p.mutability.is_some! =
         return Err $ String.from "a `mut` parameter has no lifted form yet"
-      bound = (lift_pat $ &t.pat)?
-      shown = (lift_type $ &t.ty)?
+      bound = lift_pat $ &t.pat
+      shown = lift_type $ &t.ty
       names.push (atom $ &bound)
       types.push shown
   Ok (Params types: types names: names receiver: receiver)
@@ -170,7 +170,7 @@ lift_fn source forced f name indent member hatches =
   block = f.block.as_ref!
   | name.contains "__vlt_" = Err $ String.from crate.text.RESERVED
   | _                      =
-    markers = (signature_markers sig)?
+    markers = signature_markers sig
     bound   = (crate.impls.binder source $ &sig.generics)?
     wheres  = (crate.impls.where_text source $ &sig.generics)?
     start   = attrs_end attrs (sig.span!.byte_range!.start)
@@ -178,10 +178,10 @@ lift_fn source forced f name indent member hatches =
     | has_comment $ &slice source start head = Err $ String.from "a comment inside a signature has nowhere to go in the lifted form"
     | _                                      =
       pad = " ".repeat indent
-      out = (lift_attrs source attrs indent)?
-      shown_vis = (visibility vis)?
-      found = (params sig)?
-      result = (returned $ &sig.output)?
+      out = lift_attrs source attrs indent
+      shown_vis = visibility vis
+      found = params sig
+      result = returned $ &sig.output
       arrows : Vec String = Vec.new!
       | &found.receiver is Some mode and member = arrows.push mode.clone!
 
@@ -218,8 +218,8 @@ lift_fn source forced f name indent member hatches =
 pub lift_data : &str -> &syn.Item -> Option (&Members) -> Result (Vec String) String
 lift_data source item members =
   head =
-    | item is Item.Struct s = (data_struct source s)?
-    | item is Item.Enum e   = (data_enum source e)?
+    | item is Item.Struct s = data_struct source s
+    | item is Item.Enum e   = data_enum source e
     | _                     =
       return Err $ String.from "not a type"
   out = head
@@ -242,8 +242,8 @@ data_struct source s =
     start = attrs_end (&s.attrs) (s.span!.byte_range!.start)
     | has_comment $ &slice source start (s.span!.byte_range!.end) = Err $ String.from "a comment inside a type has nowhere to go in the lifted form"
     | _                                                           =
-      out       = (lift_attrs source (&s.attrs) 0)?
-      shown_vis = (visibility $ &s.vis)?
+      out       = lift_attrs source (&s.attrs) 0
+      shown_vis = visibility $ &s.vis
       name      = s.ident.to_string!
       | &s.fields is Fields.Unit      =
         out.push (format "{shown_vis}data {name} = {name}")
@@ -255,7 +255,7 @@ data_struct source s =
           Some field = it.next! else break
           | not field.attrs.is_empty! or not inherited (&field.vis) =
             return Err $ String.from "a tuple field with an attribute or a visibility has no lifted form yet"
-          raw   = (lift_type $ &field.ty)?
+          raw   = lift_type $ &field.ty
           shown = crate.impls.rename_vars (&raw) $ &vars
           parts.push (atom $ &shown)
         out.push (format "{shown_vis}data {name} {(parts.join " ")}")
@@ -267,9 +267,9 @@ data_struct source s =
           Some field = it.next! else break
           | not field.attrs.is_empty! =
             return Err $ String.from "a field with an attribute has no lifted form yet"
-          field_vis = (visibility $ &field.vis)?
+          field_vis = visibility $ &field.vis
           Some ident = &field.ident else return Err $ String.from "a named field with no name"
-          raw   = (lift_type $ &field.ty)?
+          raw   = lift_type $ &field.ty
           shown = crate.impls.rename_vars (&raw) $ &vars
           out.push (format "  {field_vis}{ident} {(atom (&shown))}")
         Ok out
@@ -283,8 +283,8 @@ data_enum source e =
     | has_comment $ &slice source start (e.span!.byte_range!.end) = Err $ String.from "a comment inside a type has nowhere to go in the lifted form"
     | e.variants.is_empty!                                        = Err $ String.from "an enum with no variants has no lifted form yet"
     | _                                                           =
-      out       = (lift_attrs source (&e.attrs) 0)?
-      shown_vis = (visibility $ &e.vis)?
+      out       = lift_attrs source (&e.attrs) 0
+      shown_vis = visibility $ &e.vis
       out.push (format "{shown_vis}data {e.ident}")
       it = e.variants.iter!.enumerate!
       loop
@@ -307,7 +307,7 @@ variant_fields fields vars =
     it = u.unnamed.iter!
     loop
       Some field = it.next! else break
-      raw   = (lift_type $ &field.ty)?
+      raw   = lift_type $ &field.ty
       shown = crate.impls.rename_vars (&raw) vars
       out.push ' '
       out.push_str (&atom (&shown))
@@ -318,7 +318,7 @@ variant_fields fields vars =
     loop
       Some field = it.next! else break
       Some ident = &field.ident else return Err $ String.from "a named field with no name"
-      raw   = (lift_type $ &field.ty)?
+      raw   = lift_type $ &field.ty
       shown = crate.impls.rename_vars (&raw) vars
       parts.push (format "{ident} : {shown}")
     Ok $ format " {{ {(parts.join ", ")} }}"
@@ -365,15 +365,15 @@ lift_impl source forced i hatches =
             return Err $ String.from "a `default` member has no lifted form yet"
           named = f.sig.ident.to_string!
           | f.sig.receiver!.is_some! and under_type =
-            lines = (lift_fn source forced (&as_item f) named 2 true hatches)?
+            lines = lift_fn source forced (&as_item f) named 2 true hatches
             | not under.is_empty! = under.push String.new!
             under.extend lines
           | f.sig.receiver!.is_some!                =
-            lines = (lift_fn source forced (&as_item f) named 0 true hatches)?
+            lines = lift_fn source forced (&as_item f) named 0 true hatches
             | not top.is_empty! = top.push String.new!
             top.extend (receiver_form lines $ &ty)
           | _                                       =
-            lines = (lift_fn source forced (&as_item f) (format "{ty}::{named}") 0 false hatches)?
+            lines = lift_fn source forced (&as_item f) (format "{ty}::{named}") 0 false hatches
             | not top.is_empty! = top.push String.new!
             top.extend lines
         Ok (Members ty: ty under: under top: top)
@@ -399,13 +399,12 @@ receiver_form lines ty =
       out.push line
       ()
     | _                                                                            =
-      Some space = line.find ' ' else
-        out.push line
-        continue
-      name = (line.get (0..space)).unwrap_or ""
-      rest = (line.get (space..line.len!)).unwrap_or ""
-      out.push (format "{name} (it {ty}){rest}")
-      done = true
+      | line.find ' ' is Some space =
+        name = (line.get (0..space)).unwrap_or ""
+        rest = (line.get (space..line.len!)).unwrap_or ""
+        out.push (format "{name} (it {ty}){rest}")
+        done = true
+      | _                           = out.push line
   out
 ```
 
@@ -417,17 +416,17 @@ pub lift_use : &syn.ItemUse -> Result (Vec String) String
 lift_use u =
   | not u.attrs.is_empty! = Err $ String.from "an attributed `use` has no lifted form yet"
   | _                     =
-    shown_vis = (visibility $ &u.vis)?
+    shown_vis = visibility $ &u.vis
     lead =
       | u.leading_colon.is_some! = "::"
       | _                        = ""
-    tree = (use_tree $ &u.tree)?
+    tree = use_tree $ &u.tree
     Ok $ vec $ format "{shown_vis}import {lead}{tree}"
 
 use_tree : &syn.UseTree -> Result String String
 use_tree tree =
   | tree is UseTree.Path p   =
-    rest = (use_tree $ &p.tree)?
+    rest = use_tree $ &p.tree
     Ok $ format "{p.ident}::{rest}"
   | tree is UseTree.Name n   = Ok $ n.ident.to_string!
   | tree is UseTree.Rename r = Ok $ format "{r.ident} as {r.rename}"
@@ -437,7 +436,7 @@ use_tree tree =
     it = g.items.iter!
     loop
       Some one = it.next! else break
-      shown = (use_tree one)?
+      shown = use_tree one
       parts.push shown
     Ok $ format "{{{(parts.join ", ")}}}"
 
@@ -446,19 +445,19 @@ lift_const source c =
   (no_generics $ &c.generics)?
   | has_comment $ &slice source (attrs_end (&c.attrs) (c.span!.byte_range!.start)) (c.span!.byte_range!.end) = Err $ String.from "a comment inside a constant has nowhere to go in the lifted form"
   | _                                                                                                        =
-    out       = (lift_attrs source (&c.attrs) 0)?
-    shown_vis = (visibility $ &c.vis)?
-    shown_ty  = (lift_type $ &c.ty)?
-    value     = (lift_expr $ &c.expr)?
+    out       = lift_attrs source (&c.attrs) 0
+    shown_vis = visibility $ &c.vis
+    shown_ty  = lift_type $ &c.ty
+    value     = lift_expr $ &c.expr
     out.push (format "{shown_vis}const {c.ident} : {shown_ty} = {value}")
     Ok out
 
 pub lift_alias : &str -> &syn.ItemType -> Result (Vec String) String
 lift_alias source t =
   vars = (crate.impls.type_vars $ &t.generics)?
-  out = (lift_attrs source (&t.attrs) 0)?
-  shown_vis = (visibility $ &t.vis)?
-  raw = (lift_type $ &t.ty)?
+  out = lift_attrs source (&t.attrs) 0
+  shown_vis = visibility $ &t.vis
+  raw = lift_type $ &t.ty
   shown_ty = crate.impls.rename_vars (&raw) $ &vars
   names : Vec String = (vars.iter!.map (v -> format " {v.1}")).collect!
   spelled = names.concat!

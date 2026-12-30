@@ -7,7 +7,7 @@ that exist, `ACCEPTS` is the generation this compiler's own source is written fo
 [Doc 101](<../../../docs/101 - 103 - The Generation Migrator.md>) is the design.
 
 ```voltaic
-pub ACCEPTS : &str = "g2"
+pub ACCEPTS : &str = "g4"
 pub GENERATIONS : &[&str] = &["g2", "g4"]
 
 pub is_generation : &str -> bool
@@ -25,7 +25,7 @@ test "there are exactly two generations, because a third is a decision"
   assert_eq GENERATIONS.len! 2
 
 test "the accepted generation is the one the tree is written in"
-  assert_eq ACCEPTS "g2"
+  assert_eq ACCEPTS "g4"
 
 test "g4 is a generation, and neither the retired g1 nor the never-built g3 is"
   assert $ is_generation "g4"

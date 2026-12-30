@@ -19,6 +19,6 @@ main =
   s = Square {
     side = 2.0,
   }
-  println! \-> "{(.area s)}"
+  print "{(.area s)}"
   ()
 ```

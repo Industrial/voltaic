@@ -1,0 +1,7 @@
+error[VLT0118]: the backslash is retired
+  --> retired_backslash_lambda.vlt.md:8:34
+  |
+8 | doubled xs = (xs.into_iter!.map (\x -> x * 2)).collect!
+  |                                  ^
+  = help: write the lambda without it: `x -> x * 2`, `a b -> a + b`, and `-> e` when it takes nothing. `voltaic migrate` respells it
+

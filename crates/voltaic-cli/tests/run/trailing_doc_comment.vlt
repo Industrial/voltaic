@@ -2,7 +2,7 @@
 -- Rust that parses (#315).
 main : ()
 main =
-  println! \-> "ok"
+  print "ok"
   ()
 
 -- | A doc comment with no item under it.

@@ -20,7 +20,7 @@ pub data Token
 tokens `Newline`, `Indent`, `Dedent` and `Eof`, the brackets and operators, and the tokens
 that carry text taken whole: `RustBlock`, `MacroBody` and `Superscript`. A string carries
 its parts as well as its raw text. `is_structural` picks out the layout tokens,
-`ends_expression` the tokens an expression can end on, and `continues_line` the tokens
+`ends_expression` the tokens an expression can end on (a call with no arguments, `f!`, among them since #509), and `continues_line` the tokens
 after which the next line continues the expression.
 
 ```voltaic
@@ -134,8 +134,8 @@ pub data TokenKind
 
   pub(crate) ends_expression : bool
   ends_expression =
-    | it is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question = true
-    | _                                                                                                                                                         = false
+    | it is Ident _ or Int _ or Float _ or Str { .. } or RawStr { .. } or ByteStr _ or CStr _ or Char _ or Byte _ or RParen or RBracket or RBrace or Question or Bang = true
+    | _                                                                                                                                                                 = false
 
   pub(crate) continues_line : bool
   continues_line =

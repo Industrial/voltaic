@@ -166,7 +166,7 @@ start solver =
       | child.stdout.take! is Some output =
         pair    = channel!
         sender  = pair.0
-        _reader = std.thread.spawn $ move -> forward output sender
+        _reader = std.thread.spawn $ -> forward (output@owned) sender
         Ok (Running child: child input: input answers: pair.1)
       | _                                 = Err $ format "cannot read from the solver `{shown}`"
     | _                               = Err $ format "cannot write to the solver `{shown}`"

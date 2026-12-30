@@ -4,7 +4,7 @@ An instance of `Shape`, a class of another file, written as a class block under 
 Its members write no signature: they take the ones `shape.vlt.md` publishes.
 
 ```voltaic
-import crate::shape::Shape
+import crate.shape.Shape
 
 pub data Square
   pub side f64

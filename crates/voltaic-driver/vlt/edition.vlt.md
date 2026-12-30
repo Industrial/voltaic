@@ -12,7 +12,9 @@ edition = "4.0"
 table and reads that key, answering `None` when there is no manifest, no table or no key. A
 single-file program has no manifest and uses the marker. `parse_at` parses a source in its
 edition, and is what the driver's paths through a crate call in place of
-`voltaic_parser.parse_source`, and `edition_key` is the manifest's part of a cache key, empty
+`voltaic_parser.parse_source`, refusing each 3.x spelling Voltaic 4 retired
+([`retired`](retired.vlt.md)); `parse_at_accepting` parses the same way and reads those
+spellings, for a sidecar written while `voltaic migrate` still has 3.x on disk. `edition_key` is the manifest's part of a cache key, empty
 when the manifest states nothing so no existing key moves. An edition the manifest names that this voltaic does not read
 is `VLT0152`, reported at the top of the file it governs, since the manifest has no span of
 its own here. [Doc 143 §3.2](<../../../docs/143 - The Workspace and the Freeze.md>) is the
@@ -58,6 +60,13 @@ edition_key source = (manifest_edition source).map_or_else String.new (named -> 
 
 pub parse_at : &Path -> &str -> Result Program ParseFailure
 parse_at source text =
+  program = parse_at_accepting source text
+  refused = crate.retired.retired (&program) text
+  | refused.is_empty! = Ok program
+  | _                 = Err $ ParseFailure.Parse refused
+
+pub parse_at_accepting : &Path -> &str -> Result Program ParseFailure
+parse_at_accepting source text =
   fallback = crate_edition source
   seeds    = crate.units.seeds_for source text
   ~parse_in_seeded text fallback seeds.as_slice!

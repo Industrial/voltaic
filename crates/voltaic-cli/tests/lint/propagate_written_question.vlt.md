@@ -31,11 +31,11 @@ plain n =
   halved h
 
 picked : usize -> &str -> Option char
-picked at text = text.chars ().nth at
+picked at text = text.chars!.nth at
 
 first : &str -> Option char
 first text =
-  owned = text.to_string ()
+  owned = text.to_string!
   c     = (picked 0 $ &owned)?
   Some c
 
@@ -47,6 +47,6 @@ quartered n = do
 
 main : ()
 main =
-  println! \-> "{(quartered 8) | ?} {(quartered 6) | ?}"
+  print "{(quartered 8) | ?} {(quartered 6) | ?}"
   ()
 ```

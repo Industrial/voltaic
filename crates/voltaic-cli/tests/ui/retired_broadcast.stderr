@@ -1,7 +1,7 @@
 error[VLT0118]: `.*` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types
   --> retired_broadcast.vlt.md:9:16
   |
-9 | scaled xs k = (xs .* k).collect ()
+9 | scaled xs k = (xs .* k).collect!
   |                ^^^^^^^
   = help: write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)
 

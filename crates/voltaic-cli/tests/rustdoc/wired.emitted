@@ -2,5 +2,5 @@
 edition 4.0
 read : &str -> Option<u64> @ s owned
 made : f64 -> Point @ x owned
-hash vh1:535eff51a0a2c0648f3ec03fbd3ef5deaf2599595228a1c175a2866b7ee62c0e read
-hash vh1:2a8ae99fa584de9a79fe62f3df28bd864c08f82b0dcc70439b7a53f11f33cb84 made
+hash vh1:c46c193cb0919ab6df100408069b91b4f5cdb4d85381d4ab99049710d5bf4e11 read
+hash vh1:5a3b2191cc06fb75a48108aeed34f2bb0bc5ba548f1b6e64a5b461b0003428ba made

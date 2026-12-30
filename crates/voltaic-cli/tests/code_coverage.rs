@@ -31,6 +31,16 @@ const NOT_YET_REACHABLE: &[(Code, &str)] = &[(
    reaches it when a lint level can raise it (doc 141 §8)",
 )];
 
+/// Codes the compiler no longer emits, whose variant stays and whose number is
+/// never reused. Unlike `NOT_YET_REACHABLE` this is not a debt: no case can reach
+/// them, by design.
+const RETIRED: &[(Code, &str)] = &[(
+  Code::ShadowedBinding,
+  "VLT1003 is retired at refusal, batch 10 (#511, doc 138 §3.8): a same-depth `=` binds a \
+   new name in Voltaic 4 and is no longer a warning. The variant stays because the \
+   migrator's `shadow_rename` gate admits it by this code",
+)];
+
 fn codes_in_corpus() -> BTreeSet<String> {
   let root = Path::new(env!("CARGO_MANIFEST_DIR"));
   let mut found = BTreeSet::new();
@@ -96,7 +106,11 @@ fn codes_in_corpus() -> BTreeSet<String> {
 #[test]
 fn every_code_is_reached_by_the_corpus() {
   let covered = codes_in_corpus();
-  let excused: BTreeSet<String> = NOT_YET_REACHABLE.iter().map(|(c, _)| c.text()).collect();
+  let excused: BTreeSet<String> = NOT_YET_REACHABLE
+    .iter()
+    .chain(RETIRED)
+    .map(|(c, _)| c.text())
+    .collect();
 
   let missing: Vec<String> = Code::all()
     .iter()
@@ -118,7 +132,7 @@ fn every_code_is_reached_by_the_corpus() {
 #[test]
 fn no_excused_code_is_actually_reachable() {
   let covered = codes_in_corpus();
-  for (code, why) in NOT_YET_REACHABLE {
+  for (code, why) in NOT_YET_REACHABLE.iter().chain(RETIRED) {
     assert!(
       !covered.contains(&code.text()),
       "{} is listed as not-yet-reachable ({why}) but a UI case reaches it; \

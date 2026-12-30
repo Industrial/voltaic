@@ -19,5 +19,5 @@ from_dependency : &Declarations -> &str -> bool @ known shared, name shared
 same_crate : &str -> &str -> bool @ wanted shared, source shared
 is_standard : &str -> bool @ name shared
 is_result : &Ty -> bool @ __vlt_a0 shared
-hash vh1:649369dcda086e6406cd8a92dad6afb09e8dff701d599b2bb4bec0b0daf6948e check
+hash vh1:95ce2e9c7e2d871fe0c3106cdbaea1ebc851d59952c0104dcd069755fe9eed36 check
 hash vh1:534bff527e7f3219ae690fd75de76bcf3d3e71fb2443a29e3ed8ec35b1e9f162 mark_site

@@ -121,10 +121,10 @@ fn a_conflict_between_two_types_of_a_workspace_crate_fills_the_holes() {
   std::fs::copy(fixture("caps.vlt"), root.join("crates/kin/vlt/caps.vlt"))
     .expect("should copy a fixture");
   let source = std::fs::read_to_string(fixture("mixed.vlt")).expect("should read the fixture");
-  assert!(source.contains("import crate::caps::"));
+  assert!(source.contains("import crate.caps."));
   std::fs::write(
     root.join("crates/app/vlt/mixed.vlt"),
-    source.replace("import crate::caps::", "import kin::caps::"),
+    source.replace("import crate.caps.", "import kin.caps."),
   )
   .expect("should write the source");
   let out = root.join("out.vrs");

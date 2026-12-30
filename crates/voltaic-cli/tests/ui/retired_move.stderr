@@ -1,0 +1,7 @@
+error[VLT0118]: `move` is inferred where a closure escapes; delete it
+  --> retired_move.vlt.md:9:11
+  |
+9 | adder n = move x -> x + n
+  |           ^^^^
+  = help: a closure that must own its captures is emitted `move`; write `x@owned` at a capture Voltaic cannot see. `voltaic migrate` deletes it
+

@@ -38,7 +38,7 @@ main =
 
   -- Braces collect into a `BTreeSet`; an ascription overrides that default,
   -- here to a hashed set.
-  seen = {c | c in xs} : std::collections::HashSet i32
+  seen = {c | c in xs} : std.collections.HashSet i32
   print "{(.len seen)}"
   ordered = {c | c in xs}
   print "{(.len ordered)}"

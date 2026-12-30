@@ -11,7 +11,7 @@ data Counter
 
   reset : &mut Self -> u32 -> ()
   reset count =
-    step := count
+    step = count
     ()
 
 main : ()

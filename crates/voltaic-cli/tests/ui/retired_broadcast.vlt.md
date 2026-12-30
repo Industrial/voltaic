@@ -6,5 +6,5 @@ to was chosen from its operands' types, so the help names the iteration to write
 
 ```voltaic
 scaled : &[f64] -> f64 -> Vec f64
-scaled xs k = (xs .* k).collect ()
+scaled xs k = (xs .* k).collect!
 ```

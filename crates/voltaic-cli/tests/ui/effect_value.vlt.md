@@ -21,7 +21,7 @@ each names =
 
 main : ()
 main =
-  with Console
+  do Console
     each $ vec ("ada".to_string!)
     ()
 ```

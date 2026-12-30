@@ -1,0 +1,21 @@
+error[VLT0118]: `::` is retired: Voltaic 4 writes a path with `.`
+  --> retired_double_colon.vlt.md:7:11
+  |
+7 | import std::collections::HashMap
+  |           ^^
+  = help: write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{c}` for `import a::b::{c}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it
+
+error[VLT0118]: `::` is retired: Voltaic 4 writes a path with `.`
+  --> retired_double_colon.vlt.md:7:24
+  |
+7 | import std::collections::HashMap
+  |                        ^^
+  = help: write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{c}` for `import a::b::{c}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it
+
+error[VLT0118]: `::` is retired: Voltaic 4 writes a path with `.`
+  --> retired_double_colon.vlt.md:10:16
+   |
+10 | empty = HashMap::new!
+   |                ^^
+  = help: write `std.fs.read_to_string` for `std::fs::read_to_string` and `import a.b.{c}` for `import a::b::{c}`; inside a `rust` block `::` is Rust and stays. `voltaic migrate` respells it
+

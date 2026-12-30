@@ -6,7 +6,7 @@ A receiver written as its type in an instance block of a foreign trait and in an
 data Square
   side u32
 
-  std::fmt::Display
+  std.fmt.Display
     fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
     fmt it f = write f "square of {it.side}"
 

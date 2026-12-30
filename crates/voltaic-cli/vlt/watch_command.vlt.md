@@ -29,7 +29,7 @@ watch_command args =
   channel = mpsc.channel!
   tx          = channel.0
   rx          = channel.1
-  mut watcher = (notify.recommended_watcher $ move event -> drop $ tx.send event).map_err (e -> format "error: cannot start the file watcher: {e}")
+  mut watcher = (notify.recommended_watcher $ event -> drop $ tx@owned.send event).map_err (e -> format "error: cannot start the file watcher: {e}")
 
   dir_shown = target.dir.display!.to_string!
   watched = watcher.watch (&target.dir) RecursiveMode.Recursive

@@ -442,6 +442,23 @@ pub fn transpile_path(source: &Path) -> Case {
   build(source, tag)
 }
 
+/// Transpile a 3.x page that the compiler's entry point refuses, through the
+/// migrator's own reading, `voltaic_driver::transpile`, which accepts every
+/// retired spelling (doc 142 §9 OQ5). A migrate fixture is 3.x on both sides
+/// when it exercises one rewrite, and this is how the test still runs both.
+#[allow(dead_code)]
+pub fn transpile_retired(source: &Path, tag: &str) -> Case {
+  let raw = std::fs::read_to_string(source)
+    .unwrap_or_else(|e| panic!("should read {}: {e}", source.display()));
+  let text = voltaic_driver::voltaic_text(source, raw);
+  let rust = voltaic_driver::transpile(source, &text)
+    .unwrap_or_else(|problems| panic!("{} should transpile: {problems:?}", source.display()));
+  let dir = scratch(tag);
+  let vrs = dir.join(format!("{tag}.vrs"));
+  std::fs::write(&vrs, &rust).expect("should write the generated Rust");
+  Case { rust, vrs, dir }
+}
+
 /// The same, under `--verifiable`: the lowering Industrial/voltaic#66 adds for
 /// an outside verifier. The scratch tag is suffixed so a case built both ways
 /// in one test run does not share a directory.

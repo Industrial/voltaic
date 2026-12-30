@@ -9,7 +9,7 @@ has a variable of its own in its result, so its row is a member scheme (doc
 `u8`.
 
 ```voltaic
-import probe::{Gauge, countdown}
+import probe.{Gauge, countdown}
 
 both k = (countdown k).pair!
 

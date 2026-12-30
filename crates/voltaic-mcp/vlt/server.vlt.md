@@ -32,7 +32,7 @@ pub data Server = Server
     voltaic_check : async &Self -> Parameters CheckRequest -> Result CallToolResult ErrorData
     voltaic_check it params =
       request = params.0
-      joined <- tokio.task.spawn_blocking $ move -> crate.tools.check $ &request
+      joined <- tokio.task.spawn_blocking $ -> crate.tools.check $ &request@owned
       outcome = joined.map_err (e -> ErrorData.internal_error e.to_string! None)
       ~server_content outcome
 
@@ -40,7 +40,7 @@ pub data Server = Server
     voltaic_build : async &Self -> Parameters BuildRequest -> Result CallToolResult ErrorData
     voltaic_build it params =
       request = params.0
-      joined <- tokio.task.spawn_blocking $ move -> crate.tools.build $ &request
+      joined <- tokio.task.spawn_blocking $ -> crate.tools.build $ &request@owned
       outcome = joined.map_err (e -> ErrorData.internal_error e.to_string! None)
       ~server_content outcome
 
@@ -48,7 +48,7 @@ pub data Server = Server
     voltaic_fmt : async &Self -> Parameters FormatRequest -> Result CallToolResult ErrorData
     voltaic_fmt it params =
       request = params.0
-      joined <- tokio.task.spawn_blocking $ move -> crate.tools.format $ &request
+      joined <- tokio.task.spawn_blocking $ -> crate.tools.format $ &request@owned
       outcome = joined.map_err (e -> ErrorData.internal_error e.to_string! None)
       ~server_content outcome
 
@@ -56,7 +56,7 @@ pub data Server = Server
     voltaic_source_map : async &Self -> Parameters SourceMapRequest -> Result CallToolResult ErrorData
     voltaic_source_map it params =
       request = params.0
-      joined <- tokio.task.spawn_blocking $ move -> crate.tools.source_map $ &request
+      joined <- tokio.task.spawn_blocking $ -> crate.tools.source_map $ &request@owned
       outcome = joined.map_err (e -> ErrorData.internal_error e.to_string! None)
       ~server_content outcome
 
@@ -64,7 +64,7 @@ pub data Server = Server
     voltaic_skeleton : async &Self -> Parameters SkeletonRequest -> Result CallToolResult ErrorData
     voltaic_skeleton it params =
       request = params.0
-      joined <- tokio.task.spawn_blocking $ move -> crate.tools.skeleton $ &request
+      joined <- tokio.task.spawn_blocking $ -> crate.tools.skeleton $ &request@owned
       outcome = joined.map_err (e -> ErrorData.internal_error e.to_string! None)
       ~server_content outcome
 

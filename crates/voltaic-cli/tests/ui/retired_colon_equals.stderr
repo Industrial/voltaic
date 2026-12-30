@@ -1,0 +1,7 @@
+error[VLT0118]: `:=` is retired
+  --> retired_colon_equals.vlt.md:11:9
+   |
+11 |     sum := sum + n
+   |         ^^
+  = help: write `x = v`: from an inner scope `=` changes the binding in scope, and at the same depth it binds a new one. `voltaic migrate` respells it
+

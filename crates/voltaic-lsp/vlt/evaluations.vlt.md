@@ -256,7 +256,7 @@ Evaluations.start outbox settings =
     chosen = settings
     dir    = root.clone!
     queue  = pair.1
-    handle = std.thread.spawn $ move -> work queue outbox shared rounds chosen dir
+    handle = std.thread.spawn $ -> work (queue@owned) outbox shared rounds chosen dir
     Evaluations
       cache: cache
       current: current

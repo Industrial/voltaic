@@ -22,10 +22,12 @@ build_command args =
     raw    = (std.fs.read_to_string $ &parsed.input).map_err (e -> format "error: cannot read {shown}: {e}")
     source = voltaic_driver.voltaic_text (&parsed.input) raw
 
-    program = (voltaic_parser.parse_source $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain parsed.json)
-    written  = crate.skeleton.function_names $ &program
-    analysis = voltaic_driver.analyse_with (&mut program) (&parsed.input) parsed.refine
+    program = (voltaic_driver.parse_at (&parsed.input) $ &source).map_err (failure -> crate.diagnostics_json.refuse (&diagnose (&parsed.input) (&source) (&failure)) parsed.plain parsed.json)
+    written    = crate.skeleton.function_names $ &program
+    analysis   = voltaic_driver.analyse_with (&mut program) (&parsed.input) parsed.refine
+    propagated = voltaic_driver.propagation_refusals (&parsed.input) (&source) (&program)
     | not analysis.open.is_empty! = Err $ crate.diagnostics_json.refuse (&voltaic_driver.refusals (&parsed.input) (&source) analysis.open.as_slice!) parsed.plain parsed.json
+    | not propagated.is_empty!    = Err $ crate.diagnostics_json.refuse (&propagated) parsed.plain parsed.json
     | _                           =
       exported =
         | parsed.kani = voltaic_driver.kani (&mut program) parsed.bound

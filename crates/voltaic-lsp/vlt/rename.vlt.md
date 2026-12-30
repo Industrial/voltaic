@@ -218,12 +218,12 @@ in_hole text at =
       break
     | bytes[i] == b'{' and depth == 0 and i + 1 < bytes.len! and bytes[i + 1] == b'{' =
       i += 2
-      continue
-    | bytes[i] == b'{'                                                                =
-      depth += 1
-    | bytes[i] == b'}' and depth > 0                                                  =
-      depth -= 1
-    i += 1
+    | _                                                                               =
+      | bytes[i] == b'{'               =
+        depth += 1
+      | bytes[i] == b'}' and depth > 0 =
+        depth -= 1
+      i += 1
   depth > 0
 
 test "a name is mentioned only inside an interpolation hole"

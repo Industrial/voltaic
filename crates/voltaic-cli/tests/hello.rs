@@ -220,7 +220,7 @@ fn rejects_an_inconsistent_dedent_with_a_located_diagnostic() {
   let bad = dir.join("dedent.vlt");
   std::fs::write(
     &bad,
-    "main : ()\nmain =\n    println! \\-> \"a\"\n  println! \\-> \"b\"\n",
+    "main : ()\nmain =\n    print \"a\"\n  print \"b\"\n",
   )
   .expect("should write the fixture");
 
@@ -242,7 +242,7 @@ fn rejects_an_inconsistent_dedent_with_a_located_diagnostic() {
 fn writes_a_sibling_vrs_when_no_output_is_given() {
   let dir = scratch("default-output");
   let src = dir.join("prog.vlt");
-  std::fs::write(&src, "main : ()\nmain =\n  println! \\-> \"x\"\n  ()\n")
+  std::fs::write(&src, "main : ()\nmain =\n  print \"x\"\n  ()\n")
     .expect("should write the fixture");
 
   let status = Command::new(env!("CARGO_BIN_EXE_voltaic"))

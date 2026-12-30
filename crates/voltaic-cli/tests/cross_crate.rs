@@ -64,7 +64,7 @@ fn workspace(label: &str) -> PathBuf {
   .expect("should write the upstream source");
   std::fs::write(
     root.join("crates/downcrate/vlt/use.vlt"),
-    "import upcrate::Point\n\n\
+    "import upcrate.Point\n\n\
      reach : &Point -> f64\nreach p = p.depth\n\n\
      read : &Point -> f64\nread p = p.x\n",
   )

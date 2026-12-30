@@ -1,0 +1,7 @@
+error[VLT0118]: `newtype` is retired: a one-field type is a `data`
+  --> retired_newtype.vlt.md:7:1
+  |
+7 | newtype Meters = Meters f64
+  | ^^^^^^^
+  = help: write `@repr transparent` then `data Meters f64` for `newtype Meters = Meters f64`. `voltaic migrate` respells it
+

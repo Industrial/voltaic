@@ -68,6 +68,9 @@ provisional path source = 'done
       diagnostics: crate.annotate.refusals path source analysis.open.as_slice!
       failed: true
       ready: None
+  propagated = crate.lint.propagation_refusals path source (&program)
+  | not propagated.is_empty! =
+    break 'done Provisional diagnostics: propagated failed: true ready: None
 
   diagnostics = crate.lint path source (Some $ &program)
   scope   = voltaic_emit.MethodScope.enter $ voltaic_emit.MethodTable.from_spans $ analysis.methods.as_slice!
@@ -116,7 +119,7 @@ pub data Provisional
     project : Option PathBuf =
       | warm = ~cargo_project source
       | _    = None
-    Some $ crate.skip.skip_key (&held.r#rust) source project.as_deref!
+    Some $ ~crate.skip.skip_key (&held.r#rust) source project.as_deref!
 
 data Ready
   program voltaic_ast.Program

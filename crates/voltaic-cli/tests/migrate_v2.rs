@@ -122,11 +122,21 @@ fn migrate(name: &str, dir: &Path) -> (bool, String) {
   )
 }
 
-/// What the migrated `<name>.vlt` prints, or why it does not get that far.
+/// What the migrated `<name>.vlt` prints, or why it does not get that far. A
+/// program in `REFUSED_4` stopped partway through the 4.0 pass and is still
+/// 3.x, which batch 10 refuses to build (doc 142 §9 OQ5), so it is read the
+/// migrator's way.
 fn printed(name: &str, dir: &Path) -> Result<String, String> {
   let source = dir.join(format!("{name}.vlt"));
   std::fs::remove_file(dir.join(format!("{name}.vrs"))).ok();
-  let case = std::panic::catch_unwind(|| support::transpile_path(&source).run());
+  let partway = REFUSED_4.iter().any(|(program, _)| program == &name);
+  let case = std::panic::catch_unwind(|| {
+    if partway {
+      support::transpile_retired(&source, name).run()
+    } else {
+      support::transpile_path(&source).run()
+    }
+  });
   case.map_err(|_| format!("{name}: the migrated file does not build, compile and run"))
 }
 

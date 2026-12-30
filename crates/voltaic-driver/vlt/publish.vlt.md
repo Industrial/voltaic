@@ -80,7 +80,7 @@ pub sidecar_text : String -> &Path -> String
 sidecar_text rendered input =
   | std.fs.read_to_string input is Ok raw =
     source = voltaic_text input raw
-    | crate.edition.parse_at input (&source) is Ok program =
+    | crate.edition.parse_at_accepting input (&source) is Ok program =
       extra = kinded_of (import_templates (&program) input).items.as_slice!
       text  = published_source_with (&program) (&source) $ extra.as_slice!
       out   = rendered
@@ -105,7 +105,7 @@ sidecar_text rendered input =
       units = crate.units.unit_lines (&program) input
       out.push_str (&units)
       out
-    | _                                                    = rendered
+    | _                                                              = rendered
   | _                                     = rendered
 ```
 

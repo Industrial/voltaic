@@ -11,8 +11,8 @@ through_raw : u64 -> u64
 through_raw start =
   n = start
   p = &raw mut n
-  v = unsafe
-    *p
+  v = rust
+    unsafe { *p }
   v + 1
 
 grow : String -> String

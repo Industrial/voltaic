@@ -264,7 +264,7 @@ scan_number cur =
   'done
     | cur.peek! == Some '0' =
       radix = (cur.peek_at 1).unwrap_or '\0'
-      pair : (&str, fn(char) -> bool) =
+      pair : (&str, fn (char -> bool)) =
         | radix is 'x' or 'X' = ("hexadecimal", c -> c.is_ascii_hexdigit!)
         | radix is 'o' or 'O' = ("octal", c -> ('0'..='7').contains (&c))
         | radix is 'b' or 'B' = ("binary", c -> c == '0' or c == '1')

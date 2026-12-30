@@ -2,7 +2,9 @@
 -- so its sidecar row carries its type. A private one is not published.
 pub const CEILING : u32 = 10
 
-pub static GREETING : &'static str = "hello"
+rust """
+  pub static GREETING: &'static str = "hello";
+"""
 
 const HIDDEN : u32 = 1
 

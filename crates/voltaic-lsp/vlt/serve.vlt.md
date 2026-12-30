@@ -272,7 +272,7 @@ identifier, and never a number.
 pub(crate) word_at : &str -> usize -> Option String
 word_at source offset =
   chars : Vec (usize, char) = source.char_indices!.collect!
-  is_word : fn(char) -> bool = ch -> ch.is_ascii_alphanumeric! or ch == '_'
+  is_word : fn (char -> bool) = ch -> ch.is_ascii_alphanumeric! or ch == '_'
   index = chars.len!
   it = chars.iter!.enumerate!
   loop
@@ -581,7 +581,7 @@ publish connection uri documents =
 not parse.
 
 ```voltaic
-pub(crate) reply : Serialize t => RequestId -> Result p (ExtractError Request) -> (impl FnOnce(p) -> t) -> Response
+pub(crate) reply : Serialize t => RequestId -> Result p (ExtractError Request) -> (impl FnOnce (p -> t)) -> Response
 reply id params handle =
   | params is Ok got = Response {
     id,
