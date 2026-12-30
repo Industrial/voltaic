@@ -316,3 +316,24 @@ fn in_comment(source: &str, at: usize) -> bool {
   let start = source[..at].rfind('\n').map_or(0, |n| n + 1);
   source[start..].trim_start().starts_with("--")
 }
+
+/// #743: a `&self` receiver binds `self`, typed `&Owner`, and `&mut self`
+/// binds it typed `&mut Owner`. Before, the spelling itself was bound, so a
+/// body's `self` reached nothing and a method call on it had no receiver type.
+#[test]
+fn a_borrowed_receiver_binds_self_to_a_reference_to_its_owner() {
+  let (source, query) = fixture("receiver");
+  for (member, ty) in [("rest it", "&Cursor"), ("bump it", "&mut Cursor")] {
+    let typed = query
+      .type_at(at(&source, member, 0) + member.len() - 2)
+      .expect("the receiver");
+    assert_eq!(typed.name, "self", "{member}");
+    assert_eq!(typed.ty.to_string(), ty, "{member}");
+    let scope = names(&query, at(&source, member, 0) + member.len() + 3);
+    assert!(scope.contains(&"self".to_string()), "{member}: {scope:?}");
+    assert!(
+      !scope.iter().any(|n| n.starts_with('&')),
+      "{member}: {scope:?}"
+    );
+  }
+}

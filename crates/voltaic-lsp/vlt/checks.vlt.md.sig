@@ -1,8 +1,8 @@
 # voltaic interface 1.0 — generated, do not edit
 edition 4.0
-saved : Checks -> &Uri -> &str -> () ! diverge @ it shared, uri shared, source shared
-changed : Checks -> &Uri -> () ! diverge @ it shared, uri shared
-send : Checks -> &Uri -> Option<String> -> () ! diverge @ it shared, uri shared, source owned
+saved : Checks -> &Uri -> &str -> () @ it shared, uri shared, source shared
+changed : Checks -> &Uri -> () @ it shared, uri shared
+send : Checks -> &Uri -> Option<String> -> () @ it shared, uri shared, source owned
 start : Outbox<Message> -> Duration -> Checks @ outbox shared, debounce shared
 debounce : &serde_json::Value -> Duration @ params shared
 drop : Checks -> () @ it unique
@@ -11,7 +11,7 @@ verdict_of : &Running -> Result<voltaic_driver::CheckOutcome, String> -> Vec<Dia
 reused : &[voltaic_diag::Diagnostic] -> &str -> Vec<Diagnostic> @ lattice shared, source shared
 source_of : &voltaic_diag::Diagnostic -> &str @ diagnostic shared
 published : &Uri -> Vec<Diagnostic> -> Message @ uri shared, diagnostics owned
-checked : &Notification -> &Documents -> &Checks -> &Connection -> () ! diverge @ notification shared, documents shared, checks shared, connection shared
+checked : &Notification -> &Documents -> &Checks -> &Connection -> () @ notification shared, documents shared, checks shared, connection shared
 DEBOUNCE_MS : u64
 LATTICE : &str
 RUSTC : &str

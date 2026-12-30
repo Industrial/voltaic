@@ -25868,6 +25868,8 @@ fn nested(count: usize) -> String {
 }
 === crates/voltaic-lattice/tests/query/positions.vlt.md
 !! rejected VLT0128
+=== crates/voltaic-lattice/tests/query/receiver.vlt.md
+!! rejected VLT0118
 === crates/voltaic-lattice/tests/records/deep.vlt.md
 !! rejected VLT0128
 === crates/voltaic-lattice/tests/records/generic_field.vlt.md

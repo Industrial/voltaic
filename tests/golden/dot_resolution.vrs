@@ -34,12 +34,14 @@ fn summed(c: &Cursor) -> usize {
     c.pos + c.doubled()
 }
 
-/// Where the compiler has no answer, `.name` stays a field read. That covers a `self`
-/// receiver inside a member and every type from `std`, whose methods the compiler does not
-/// know, so a method on a `Vec` is called with its arguments, `v.len ()`, or receiver last,
-/// `.len v`. [Doc 97 §10.36](<../docs/97 - 99 - The Surface Contraction.md>) and
-/// [doc 101 §10.8](<../docs/101 - 103 - The Generation Migrator.md>) record the two
-/// limits.
+/// Where the compiler has no answer, `.name` stays a field read. That covers every type
+/// from `std`, whose methods the compiler does not know, so a method on a `Vec` is called
+/// with its arguments, `v.len ()`, or receiver last, `.len v`. A borrowed receiver inside a
+/// member used to be a second such limit; since
+/// [#743](https://github.com/Industrial/voltaic/issues/743) it binds `self` and is resolved
+/// like any other. [Doc 97 §10.36](<../docs/97 - 99 - The Surface Contraction.md>) and
+/// [doc 101 §10.8](<../docs/101 - 103 - The Generation Migrator.md>) record the limits as
+/// they were.
 fn counted(v: &Vec<u64>) -> usize {
     v.len()
 }

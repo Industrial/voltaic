@@ -20,8 +20,10 @@ constructors_under : &Signature -> &crate::declarations::Declarations -> &mut St
 grown_globals : &[Inferred] -> &crate::driver::Outcome -> &[(String, Ty)] -> &[String] -> Vec<(String, Ty)> @ definitions shared, outcome shared, globals shared, skipped shared
 written_globals : &Program -> &[String] -> Vec<(String, Ty)> @ program shared, skipped shared
 one : &voltaic_ast::FnDecl -> Option<&str> -> &mut Store -> &Scope -> &[(String, Variable)] -> Inferred ! mut last + mut plain + mut valued + diverge @ f shared, owner shared, store shared, scope shared, under shared
+receiver_type : &str -> &Ty -> Ty @ spelled shared, hole shared
 is_published : &Visibility -> bool @ __vlt_a0 shared
 unsized : &Ty -> bool ! diverge @ ty shared
+projected : &Ty -> bool ! diverge @ ty shared
 modes_of : &voltaic_ast::Signature -> &[voltaic_ast::Clause] -> &[(String, Ty)] -> Vec<(String, crate::mode::Mode)> @ sig shared, clauses owned, globals shared
 written_modes_of : &voltaic_ast::Signature -> Vec<(String, crate::mode::Mode)> ! diverge @ sig shared
 signature_type : &voltaic_ast::Signature -> Option<&str> -> Option<Ty> ! none @ sig shared, owner shared
@@ -74,11 +76,11 @@ hash vh1:0811b66abc396672e26a145f0a5899476d3f7cb63b79771408634edcb539dbca Report
 hash vh1:2e43db3262d49747935cca5c57cf6328e2eca4873a1c08acb98213d6103e37db Report::find
 hash vh1:3aca6affa7eb28344fb4c5b01688409cd4a1ffdfdd0f7458a88f909db72ba081 Report::receivers
 hash vh1:112421fbae0e2639ad43dce9f7fd7b7ce02bd966cfd4577bc74b1481bcf993d1 GLOBAL_ROUNDS
-hash vh1:e947229bb7a1b8a211c4f67290c721783906d26a8a62797816d044cfe43b6ee9 walk
-hash vh1:56a0fc5a70106a204b3615da3fdab4975ad16d4799c313c88b4af283b6502997 walk_with
-hash vh1:f2f325320336c11f33cf946b5b977a5198a3e687a85e3c7ae05b06cd1d771408 one
+hash vh1:98ccf0073bdee3a9624dde6d8066f5e290bf7a1d5c349d847db1bd607266354e walk
+hash vh1:472e9b8965850a56439c646252e0552d757fb3f420cf956bd18461f236209529 walk_with
+hash vh1:9ebfb5f63a84f3fc9d56ff953502986621ab7502ba049759b20379eb8e75f0d9 one
 hash vh1:1740492b59c28c27e46d2f06c3213c202fa21bd955947e878c36163ee78e64c1 signature_type
-hash vh1:fd5edc887742e3625b0d1bbd5d43824c0cb3ee0fa9196aa9d0ce48eec03bd5dc block_type
+hash vh1:5f897579797710dc8ef715380522c8460ea20c44a1e86e363e073a595fb8e86a block_type
 hash vh1:dd9b1b7b9549256215297ecbe683a59cb3d21a750b52a880f68f0ad0073e6ad2 tail_type
-hash vh1:ac70f0f805c7d460ff7422261cc830bf055a071911a7cfd0ac5e53ca46d03e92 plain_statement
-hash vh1:80e59d039deb398d05e8629a674fb8adc4f51d078a56dae0f121ef78f163f0d3 expr_type
+hash vh1:7725a693bc9debad0cbd08e79c0d6aae0bcfb64682128e8a7db37a395674db7a plain_statement
+hash vh1:9c7cd32b465978813975854652a321007137640462489570fa6d85aafb282f9d expr_type

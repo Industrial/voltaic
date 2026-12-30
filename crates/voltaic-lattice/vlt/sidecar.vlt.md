@@ -155,11 +155,11 @@ pub data Change
 
   pub name : &Self -> &str
   name =
-    | it is Change.Added n               = n
-    | it is Change.Removed n             = n
-    | it is Change.Widened { name, .. }  = name
-    | it is Change.Narrowed { name, .. } = name
-    | it is Change.Contract { name, .. } = name
+    | it is Change.Added n               = n.as_str!
+    | it is Change.Removed n             = n.as_str!
+    | it is Change.Widened { name, .. }  = name.as_str!
+    | it is Change.Narrowed { name, .. } = name.as_str!
+    | it is Change.Contract { name, .. } = name.as_str!
 
   Display
     fmt : &Self -> &mut Formatter<'_> -> Result

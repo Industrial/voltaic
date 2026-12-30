@@ -14,7 +14,8 @@ settle_members_at : &mut Program -> &Path -> () ! diverge @ program shared, from
 settle : &mut Program -> &Path -> Vec<Unresolved> ! diverge @ program shared, from shared
 settle_items : &mut [Item] -> &mut Vec<Requirement> -> &mut Vec<(String, String)> -> () ! diverge @ items shared, known shared, kinded shared
 latest_head : &[Requirement] -> &str -> &str -> Option<&voltaic_ast::SignatureHead> ! none @ known shared, class_name shared, member shared
-method_spans : &Store -> &Outcome -> &Declarations -> Vec<Span> @ store shared, outcome shared, known shared
+method_spans : &Store -> &Outcome -> &Declarations -> &[voltaic_lattice::Inferred] -> Vec<Span> @ store shared, outcome shared, known shared, definitions shared
+own_access : &[voltaic_lattice::Inferred] -> &str -> &str -> Span -> bool @ definitions shared, owner shared, name shared, at shared
 methods_of : &mut Item -> Vec<&mut FnDecl> ! diverge @ item shared
 written_for : &str -> voltaic_ast::Span -> &[Filled] -> Option<Ty> ! none @ name shared, span shared, filled shared
 modes_for : &str -> voltaic_ast::Span -> &[Filled] -> Vec<(String, Mode)> @ name shared, span shared, filled shared
@@ -44,10 +45,10 @@ Analysis.methods field
 Analysis.instances field
 hash vh1:67740bfedc527ae89ef209bf43300e1c137471c6375520658b0ca17374ec78b2 Unresolved
 hash vh1:05e52d854307e515a57f3c26df249c9db0b68bea146b2b20e13b276581fe1dc3 Analysis
-hash vh1:f04f49ce1e6303fd3f537eb0bccb42ea641fc0d48fd3eebfc5ef03cfceef7892 annotate
-hash vh1:a621bd35566739ab98b7681b3443cc20007d9d4afbc01cb0c3f5285ee373d243 analyse
-hash vh1:8afd4acc44bf8e3084b901a5b5df31e898653044da430d6871de510606414c17 analyse_at
-hash vh1:39df479e4687b27eeb08b194f330356ed6161884248b5be8ab8f583bee11f2a8 analyse_with
+hash vh1:27fd459d579b953ebe4e9068f69ef3dc2376e2cc945713bbd15fb1786582a588 annotate
+hash vh1:d95524f961bb68d617a388af09727f6f9f9fbfee69c43041c4ac0a1fe3d510a2 analyse
+hash vh1:d43811a6faf110c23d4d65f3f28fc8507f80bf6d56e9b0d1b6fe4598cbd78b55 analyse_at
+hash vh1:0dce89d91a420e43138ff715cd9699327579a9030e4061deed4e932b8372b17c analyse_with
 hash vh1:9324f34177ab263d2636011403070fe69a64ca5c226b98d25d75af15f6f722e8 propagated_walk
 hash vh1:77f09f9682f4620a8aefac427340ae607520a41bf6b91bbaa622798c6053a572 rewalked
 hash vh1:0ccb0df562732498d3c6c1fb428e0e36d5c9f980747e1e1a522c4552209559c8 sidecar_report
