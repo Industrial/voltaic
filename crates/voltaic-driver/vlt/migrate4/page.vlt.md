@@ -450,7 +450,7 @@ holes_in_line : &str -> String
 holes_in_line line =
   seen : Vec String = Vec.new!
   out = String.new!
-  digits = String.new!
+  mut digits = String.new!
   hole = false
   it = line.chars!
   loop
