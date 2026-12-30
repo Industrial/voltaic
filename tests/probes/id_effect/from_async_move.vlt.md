@@ -18,6 +18,6 @@ rust """
 """
 
 pub measured : String -> Eff usize
-measured s = from_async (move \-> async move
-  s.len ())
+measured s = from_async (move -> async move
+  s.len!)
 ```

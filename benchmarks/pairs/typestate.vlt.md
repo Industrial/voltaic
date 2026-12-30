@@ -15,15 +15,12 @@ data DoorState s => Door s
 
   Door Closed
     open : Self -> Door Open
-    open = Door {
-      opened = it.opened + 1,
-    }
+    open = Door
+      opened: it.opened + 1
 
 shut : u32 -> Door Closed
-shut opened = Door {
-  opened,
-}
+shut opened = Door opened: opened
 
 times_opened : u32 -> u32
-times_opened n = (shut n).open ().opened
+times_opened n = (shut n).open!.opened
 ```

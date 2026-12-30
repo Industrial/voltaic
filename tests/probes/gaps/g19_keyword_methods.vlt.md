@@ -15,5 +15,5 @@ rust """
 """
 
 pub total : S -> u32
-total s = s.catch () + s.with () + s.union ()
+total s = s.catch! + s.with! + s.union!
 ```

@@ -11,8 +11,6 @@ per_head total n =
   | n is 0 = 0
   | _      = share total n
 
-main : ()
 main =
-  println! \-> "{(per_head 12 0)} {(per_head 12 4)}"
-  ()
+  print "{(per_head 12 0)} {(per_head 12 4)}"
 ```

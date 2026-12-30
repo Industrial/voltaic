@@ -15,8 +15,6 @@ clamp limit (x where x < 1000) =
 pub remaining : u32 -> u32 -> u32 where result <= cap
 remaining cap (spent where spent <= cap) = cap - spent
 
-main : ()
 main =
-  println! \-> "{(clamp 5 7)} {(clamp 9 3)} {(remaining 10 4)}"
-  ()
+  print "{(clamp 5 7)} {(clamp 9 3)} {(remaining 10 4)}"
 ```

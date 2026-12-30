@@ -23,10 +23,8 @@ nth xs (i where i < xs.len) = xs[i]
 pick : &[i64] -> usize -> i64
 pick xs i = nth xs i
 
-main : ()
 main =
   ys = [10, 20, 30]
-  println! \-> "{(share 9 0)} {(share 9 2)}"
-  println! \-> "{(nth (&ys) 0)} {(pick (&ys) 2)}"
-  ()
+  print "{(share 9 0)} {(share 9 2)}"
+  print "{(nth (&ys) 0)} {(pick (&ys) 2)}"
 ```

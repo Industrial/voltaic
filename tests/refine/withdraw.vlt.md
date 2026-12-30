@@ -11,8 +11,6 @@ withdraw balance amount =
   | amount <= balance = balance - amount
   | _                 = balance
 
-main : ()
 main =
-  println! \-> "{(withdraw 100 30)} {(withdraw 10 30)}"
-  ()
+  print "{(withdraw 100 30)} {(withdraw 10 30)}"
 ```

@@ -4,6 +4,6 @@
 
 ```voltaic
 -- leaf: v3
-pub bad : String -> impl std::future::Future<Output = usize>
-bad s = async move s.len ()
+pub bad : String -> impl std.future.Future<Output = usize>
+bad s = async move s.len!
 ```

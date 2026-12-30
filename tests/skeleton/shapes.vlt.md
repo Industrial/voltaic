@@ -18,10 +18,10 @@ classify n =
 
 total : Vec u32 -> u32
 total xs =
-  mut sum = 0
-  mut it = xs.into_iter ()
+  sum = 0
+  it = xs.into_iter!
   loop
-    Some x = it.next () else break
+    Some x = it.next! else break
     sum += double x
   sum
 
@@ -29,13 +29,11 @@ hatched : u32
 hatched = rust
   [1u32, 2, 3].iter().copied().max().unwrap_or(0)
 
-main : ()
 main =
   scaled = twice double 3
-  shown  = \v -> double v
+  shown  = v -> double v
   picked =
     | scaled > 10 = classify scaled
     | _           = shown scaled
-  println! \-> "{(total (vec! \-> picked \-> hatched))}"
-  ()
+  print "{(total (vec picked hatched))}"
 ```

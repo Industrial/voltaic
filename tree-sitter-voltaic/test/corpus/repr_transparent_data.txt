@@ -1,0 +1,39 @@
+================================================================
+v4: a newtype is a one-field data under @repr transparent
+================================================================
+
+@derive Debug Clone Copy
+@repr transparent
+data Meters f64
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (attribute)
+  (data_declaration
+    (type_identifier)
+    (type_expression
+      (identifier))))
+
+================================================================
+v4: an error type is a data whose variants end in their message
+================================================================
+
+data ParseError
+  = Empty "empty input"
+  | Int from std.num.ParseIntError "int: {0}"
+
+----------------------------------------------------------------
+
+(source_file
+  (data_declaration
+    (type_identifier)
+    (constructor
+      (type_identifier)
+      (string))
+    (constructor
+      (type_identifier)
+      (type_expression
+        (path))
+      (string))))

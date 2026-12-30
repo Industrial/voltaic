@@ -12,7 +12,7 @@ class Monad m
   bind : m a -> (a -> m b) -> m b
 
 @voltaic::lowering resumable derives "Clone Copy"
-instance Monad Checkout
+Monad Checkout
   pure a = a
 
   bind m f = f m
@@ -28,9 +28,9 @@ checkout count = do
 
 run_checkout : u64 -> u64
 run_checkout count =
-  mut state = checkout count
+  state = checkout count
   loop
-    | state is Checkout::Done value =
-      return value
-    state := state.step ()
+    | state is Checkout.Done value =
+      break value
+    state = state.step!
 ```

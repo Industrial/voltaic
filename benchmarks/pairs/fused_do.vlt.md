@@ -9,9 +9,9 @@ chain adds lives in `poll` functions the compared function never inlines. [Doc 1
 §6.8](<../../docs/103 - 105 - Specialised Classes.md>) is the design.
 
 ```voltaic
-import core::future::Future
-import core::pin::Pin
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.pin.Pin
+import core.task.{Context, Poll, Waker}
 
 class Monad m
   pure : a -> m a
@@ -38,8 +38,8 @@ rust """
 """
 
 @voltaic::lowering statement lift = Task::from_future
-instance Monad Task
-  pure a = Task::from_future $ core::future::ready a
+Monad Task
+  pure a = Task.from_future $ core.future.ready a
 
   bind m f = f m.await
 
@@ -55,14 +55,14 @@ paired x y = do
   pure (a, b)
 
 ready_task : u32 -> Task u32
-ready_task n = Task::from_future $ core::future::ready n
+ready_task n = Task.from_future $ core.future.ready n
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 ```

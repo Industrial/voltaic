@@ -12,13 +12,14 @@ call.
 ```voltaic
 @voltaic::refine check = Port::parse
 @derive Debug Clone Copy
-data Port u16 where it.0 >= 1 && it.0 <= 49151
+data Port u16 where it.0 >= 1 and it.0 <= 49151
 
 Port::parse : &str -> Option Port
 Port::parse text =
-  Ok n = text.parse () else return None
-  | n >= 1 && n <= 49151 = Some $ Port n
-  | _                    = None
+  | text.parse! is Ok n =
+    | n >= 1 and n <= 49151 = Some $ Port n
+    | _                     = None
+  | _                   = None
 
 listen : Port -> u16
 listen (port where port.0 >= 1) = port.0
@@ -28,17 +29,17 @@ registered (port where port.0 <= 49151) = port.0 >= 1024
 
 describe : &str -> String
 describe text =
-  | Port::parse text is Some port = format! \-> "{text}: listening on {(listen port)}"
-  | _                             = format! \-> "{text}: rejected at the boundary"
+  | Port::parse text is Some port = format "{text}: listening on {(listen port)}"
+  | _                             = format "{text}: rejected at the boundary"
 
-main : ()
 main =
-  println! \-> "{(describe "8080")}"
-  println! \-> "{(describe "80")}"
-  println! \-> "{(describe "0")}"
-  println! \-> "{(describe "50000")}"
-  println! \-> "{(describe "70000")}"
-  Some admin = Port::parse "8443" else return ()
-  println! \-> "admin: registered {(registered admin)}"
-  ()
+  print "{(describe "8080")}"
+  print "{(describe "80")}"
+  print "{(describe "0")}"
+  print "{(describe "50000")}"
+  print "{(describe "70000")}"
+  | Port::parse "8443" is Some admin =
+    print "admin: registered {(registered admin)}"
+    ()
+  | _                                = ()
 ```

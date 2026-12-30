@@ -5,7 +5,7 @@ reference to the field, and the `.rs` half writes the reversed comparison by han
 `beats_ten` compiles to the same optimised IR.
 
 ```voltaic
-import std::cmp::Reverse
+import std.cmp.Reverse
 
 @derive PartialEq Eq PartialOrd Ord via Reverse
 data Score u32

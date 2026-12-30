@@ -18,6 +18,6 @@ scaled n = n * factor ()
 
 pub doubled : u32 -> u32
 doubled n =
-  with Double
+  do Double
     scaled n
 ```

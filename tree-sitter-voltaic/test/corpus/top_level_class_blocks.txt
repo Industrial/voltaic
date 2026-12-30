@@ -1,0 +1,63 @@
+================================================================
+v4: a top-level class block for a foreign class and a foreign type
+================================================================
+
+std.fmt.Display Square
+  fmt : &Self -> &mut std.fmt.Formatter<'_> -> std.fmt.Result
+  fmt f = write f "square"
+
+----------------------------------------------------------------
+
+(source_file
+  (class_block
+    (path)
+    (type_expression
+      (type_identifier))
+    (signature
+      (identifier)
+      (signature_type
+        (type_identifier)
+        (identifier)
+        (identifier)
+        (type_identifier)
+        (lifetime)
+        (identifier)
+        (identifier)
+        (type_identifier)))
+    (equation
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (string))))
+
+================================================================
+v4: a top-level class block for a type constructor
+================================================================
+
+@voltaic.lowering statement
+Monad Option
+  pure a = Some a
+
+  bind m f = f m?
+
+----------------------------------------------------------------
+
+(source_file
+  (attribute)
+  (class_block
+    (type_identifier)
+    (type_expression
+      (type_identifier))
+    (equation
+      (identifier)
+      (identifier)
+      (type_identifier)
+      (identifier))
+    (equation
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (identifier)
+      (operator))))

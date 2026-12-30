@@ -16,10 +16,10 @@ inliner's alias-scope metadata and block labels, and the machine code is identic
 class Bifunctor p
   bimap : (a -> b) -> (c -> d) -> p a c -> p b d
 
-instance Bifunctor Result
+Bifunctor Result
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 
 widened : Result u32 String -> Result u64 usize
-widened r = bimap (\a -> u64::from a + 1) (\e -> e.len ()) r
+widened r = bimap (a -> u64.from a + 1) (e -> e.len!) r
 ```

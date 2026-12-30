@@ -6,37 +6,39 @@ the run corpus uses, so the state machine is inlined into the function compared.
 half is the async copy written by hand.
 
 ```voltaic
-import core::future::Future
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.task.{Context, Poll, Waker}
 
 retry_fetch : u32 -> Result u64 String
 retry_fetch attempts = block_on $ ~fetched attempts
 
 retry : u32 -> (u32 -> Result u64 String) -> Result u64 String
 retry attempts op =
-  mut tried = 0
+  tried = 0
   loop
     got <- op tried
-    | got.is_ok () || tried + 1 >= attempts =
+    | got.is_ok! or tried + 1 >= attempts =
       break got
     tried += 1
 
-fetch : async u32 -> Result u64 String
+@async
+fetch : u32 -> Result u64 String
 fetch n =
-  | n < 2 = Err $ "busy".to_string ()
-  | _     = Ok $ u64::from n
+  | n < 2 = Err $ "busy".to_string!
+  | _     = Ok $ u64.from n
 
-fetched : async u32 -> Result u64 String
+@async
+fetched : u32 -> Result u64 String
 fetched attempts =
   got <- ~retry attempts fetch
   got
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 ```

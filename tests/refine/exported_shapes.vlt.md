@@ -22,16 +22,14 @@ total a (n where n < 10) =
 
 pub bump : &mut u64 -> u64 -> ()
 bump slot (n where n < 10) =
-  *slot := n
-  ()
+  *slot = n
 
 pub zero : &mut [u8] -> usize -> ()
 zero xs (i where i < xs.len) =
-  xs[i] := 0
-  ()
+  xs[i] = 0
 
 pub count : &Vec u8 -> usize -> usize
-count xs (n where n <= xs.len) = xs.len () - n
+count xs (n where n <= xs.len) = xs.len! - n
 
 pub pair : (u64, bool) -> u64 -> u64
 pair p (n where n < 5) = n + p.0 % 2
@@ -39,17 +37,12 @@ pair p (n where n < 5) = n + p.0 % 2
 pub fixed : [u8; 4] -> usize -> u8
 fixed xs (i where i < 4) = xs[i]
 
-main : ()
 main =
-  a = Account {
-    balance = 50,
-    open = true,
-  }
-  mut s          = 0
-  mut four       = [1, 2, 3, 4]
-  bytes : Vec u8 = vec! \-> 1 \-> 2
+  a = Account balance: 50 open: true
+  s = 0
+  four = [1, 2, 3, 4]
+  bytes : Vec u8 = vec 1 2
   bump (&mut s) 3
   zero (&mut four) 1
-  println! \-> "{(first (&[1, 2]) 1)} {(total (&a) 1)} {s} {(count (&bytes) 0)} {(pair (1, true) 2)} {(fixed four 1)}"
-  ()
+  print "{(first (&[1, 2]) 1)} {(total a 1)} {s} {(count bytes 0)} {(pair (1, true) 2)} {(fixed four 1)}"
 ```

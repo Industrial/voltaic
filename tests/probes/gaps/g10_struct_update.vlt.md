@@ -10,8 +10,5 @@ pub data P
   pub y u32
 
 pub moved : P -> P
-moved p = P {
-  x = 1,
-  ...p
-}
+moved p = P x: 1 ...p
 ```

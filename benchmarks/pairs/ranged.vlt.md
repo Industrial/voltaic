@@ -10,5 +10,5 @@ data Percent = 0..=100
 mix : Percent -> u32
 mix p =
   half : Percent = 50
-  u32::from (p.get ()) + u32::from (half.get ())
+  u32.from p.get! + u32.from half.get!
 ```

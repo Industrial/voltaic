@@ -13,8 +13,6 @@ next x =
   | x < 255 = bump x
   | _       = x
 
-main : ()
 main =
-  println! \-> "{(next 41)} {(next 255)}"
-  ()
+  print "{(next 41)} {(next 255)}"
 ```

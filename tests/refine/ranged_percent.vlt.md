@@ -10,21 +10,19 @@ value is checked at run time.
 data Percent = 0..=100
 
 scaled : u8 -> u32
-scaled (n where n <= 100) = u32::from n * 3
+scaled (n where n <= 100) = u32.from n * 3
 
 boost : Percent -> u32
-boost p = scaled $ p.get ()
+boost p = scaled $ p.get!
 
 parsed : u8 -> u32
 parsed raw =
-  | Percent::new raw is Some p = scaled $ p.get ()
+  | Percent::new raw is Some p = scaled $ p.get!
   | _                          = 0
 
-main : ()
 main =
   full : Percent = 100
-  println! \-> "boost: {(boost full)}"
-  println! \-> "40: {(parsed 40)}"
-  println! \-> "200: {(parsed 200)}"
-  ()
+  print "boost: {(boost full)}"
+  print "40: {(parsed 40)}"
+  print "200: {(parsed 200)}"
 ```

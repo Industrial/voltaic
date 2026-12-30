@@ -6,5 +6,5 @@ and `&i32 > i32` does not compile.
 
 ```voltaic
 total : Vec i32 -> i32
-total xs = (xs.into_iter ().filter (> 1)).sum () : i32
+total xs = (xs.into_iter!.filter (> 1)).sum! : i32
 ```

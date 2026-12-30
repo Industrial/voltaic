@@ -19,12 +19,5 @@ span : &{ start u32 end u32 .. } -> u32
 span r = r.end - r.start
 
 total : u32 -> u32
-total n = span (&Segment {
-  start = n,
-  end = n + 4,
-}) + span (&Window {
-  start = n,
-  end = n + 9,
-  title = 0,
-})
+total n = span (&Segment start: n end: (n + 4)) + span (&Window start: n end: (n + 9) title: 0)
 ```

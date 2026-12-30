@@ -69,9 +69,11 @@ middle of a body, where multi-clause dispatch cannot reach.
 {{#include ../../../examples/else_tail.vlt.md:2:}}
 
 `Some v = rest.pop! else break` is Rust's let-else, stated explicitly like
-everything else Voltaic emits (the borrow of `rest` is inferred). The tail takes any diverging statement, and
-`return` is the one that makes this the form for an early exit:
-`Some head = .first xs else return None`.
+everything else Voltaic emits (the borrow of `rest` is inferred). The tail takes any diverging statement,
+`break` or `panic "…"`. There is no `return` in Voltaic 4 (#526): an early exit is
+the function's result, so `Some head = xs.first! else return None` is written
+`| xs.first! is Some head =` with the rest indented beneath it, then `| _ = None`.
+`voltaic migrate --only return` writes that for the common shapes.
 
 The same tail is the loop. `for`, `while` and `until` are removed (each is
 `VLT0118`): a cursor loop, `Some p = it.next! else break` as the first

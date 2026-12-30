@@ -7,9 +7,8 @@
 -- gap: G11
 pub ratio : u64 -> u64 -> Option u64
 ratio num den =
-  | den == 0 =
-    return None
-  Some scaled
+  | den == 0 = None
+  | _        = Some scaled
   where
     scaled = num * 100 / den
 ```

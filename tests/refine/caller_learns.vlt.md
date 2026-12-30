@@ -24,9 +24,7 @@ rest total cost =
   left = withdraw total cost
   spend total left
 
-main : ()
 main =
   left = withdraw 100 30
-  println! \-> "{(spend 100 left)} {(rest 50 80)} {(capped 30)}"
-  ()
+  print "{(spend 100 left)} {(rest 50 80)} {(capped 30)}"
 ```

@@ -1,0 +1,63 @@
+================================================================
+v4: a record built with labels on one line
+================================================================
+
+built = Point x: 1 y: 2
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (type_identifier)
+    (argument_label
+      (identifier))
+    (number)
+    (argument_label
+      (identifier))
+    (number)))
+
+================================================================
+v4: a record built with labels beneath its constructor
+================================================================
+
+nested = Person
+  name: "ada"
+  addr: (Address code: 21)
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (type_identifier)
+    (continuation
+      (argument_label
+        (identifier))
+      (string))
+    (continuation
+      (argument_label
+        (identifier))
+      (parenthesized
+        (type_identifier)
+        (argument_label
+          (identifier))
+        (number)))))
+
+================================================================
+v4: a labelled record with a spread last
+================================================================
+
+spread = Point y: 7 ...q
+
+----------------------------------------------------------------
+
+(source_file
+  (equation
+    (identifier)
+    (type_identifier)
+    (argument_label
+      (identifier))
+    (number)
+    (operator)
+    (identifier)))

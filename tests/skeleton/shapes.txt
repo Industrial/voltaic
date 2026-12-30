@@ -1,21 +1,21 @@
 tests/skeleton/shapes.vlt.md: main  32:1
-  bind let scaled  34:3
+  bind let scaled  33:3
     value:
-      call twice (direct, resolved)  34:12
-  bind let shown  35:3
+      call twice (direct, resolved)  33:12
+  bind let shown  34:3
     value:
-      closure \v  35:12
+      closure \v  34:12
         body:
-          call double (direct, resolved)  35:18
-  bind let picked  36:3
+          call double (direct, resolved)  34:17
+  bind let picked  35:3
     value:
-      branch  37:5
-        arm 1  37:21
-          call classify (direct, resolved)  37:21
-        arm 2  38:21
-          call <shown> (value, unresolved)  38:21
-  call println! (direct, unresolved)  39:3
+      branch  36:5
+        arm 1  36:21
+          call classify (direct, resolved)  36:21
+        arm 2  37:21
+          call <shown> (value, unresolved)  37:21
+  call println! (direct, unresolved)  38:3
     argument 1:
-      call total (direct, resolved)  39:19
+      call total (direct, resolved)  38:12
         argument 1:
-          call vec! (direct, unresolved)  39:26
+          call vec! (direct, unresolved)  38:19

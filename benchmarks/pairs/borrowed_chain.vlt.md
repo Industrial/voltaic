@@ -11,5 +11,5 @@ data Point
   y i32
 
 borrowed_chain : &Option Point -> Option (&i32)
-borrowed_chain p = Some $ &p.as_ref ()? .x
+borrowed_chain p = Some $ &p.as_ref!? .x
 ```
