@@ -28,10 +28,8 @@ present ma mb =
     a <- ma
     b <- mb
     pure $ a + b
-  found.is_some ()
+  found.is_some!
 
-main : ()
 main =
-  println! \-> "{(summed (Some 1) (Some 2)) | ?} {(present (Some 1) None)}"
-  ()
+  print "{(summed (Some 1) (Some 2)) | ?} {(present (Some 1) None)}"
 ```

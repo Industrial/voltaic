@@ -6,7 +6,7 @@ it is for a callee of this file, `grow(&mut xs)` and `head(&xs)`, and `xs` is in
 `mut` from the `&mut` it is lent (#518).
 
 ```voltaic
-import crate::shapes::{grow, head}
+import crate.shapes.{grow, head}
 
 pub first : i64
 first =

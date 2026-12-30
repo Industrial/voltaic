@@ -20,7 +20,7 @@ pub run : String
 run =
   mut inv = stocked
   sold    = (inv.remove "gear" 3 else 0)
-  problem = (inv.remove "gear" 3).map_err (\e -> e.to_string ())
-  missing = (inv.remove "cog" 1).map_err (\e -> e.to_string ())
-  "{inv.report ()}\ntotal {money (inv.total ())}\n{sold} gear left; {problem | ?}; {missing | ?}"
+  problem = (inv.remove "gear" 3).map_err (e -> e.to_string!)
+  missing = (inv.remove "cog" 1).map_err (e -> e.to_string!)
+  "{inv.report!}\ntotal {money (inv.total!)}\n{sold} gear left; {problem | ?}; {missing | ?}"
 ```

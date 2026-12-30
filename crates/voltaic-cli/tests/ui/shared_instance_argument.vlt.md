@@ -17,11 +17,11 @@ instance Monad (Result e)
 zipped : Monad m, Monad n => m a -> n b -> (m a, n b)
 zipped ma nb = (ma, nb)
 
-both : Result u8 String -> Result u8 std::num::ParseIntError -> (Result u8 String, Result u8 std::num::ParseIntError)
+both : Result u8 String -> Result u8 std.num.ParseIntError -> (Result u8 String, Result u8 std.num.ParseIntError)
 both x y = zipped x y
 
 main : ()
 main =
-  println! \-> "{(both (Ok 1) (.parse "2")) | ?}"
+  print "{(both (Ok 1) (.parse "2")) | ?}"
   ()
 ```

@@ -16,7 +16,7 @@ errors ReadError
   from ParseError as Parse  "parse: {0}"
 
 parse : &str -> Result u8 ParseError
-parse s = s.parse ().map_err (\_ -> ParseError::Empty)
+parse s = s.parse!.map_err (_ -> ParseError.Empty)
 
 load : &str -> Result u8 LoadError
 load s =
@@ -30,6 +30,6 @@ read s =
 
 main : ()
 main =
-  println! \-> "{(.is_ok (load "1"))} {(.is_ok (read "1"))}"
+  print "{(.is_ok (load "1"))} {(.is_ok (read "1"))}"
   ()
 ```

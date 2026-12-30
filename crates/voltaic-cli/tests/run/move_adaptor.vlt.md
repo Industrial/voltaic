@@ -6,9 +6,9 @@ vector it filters is consumed by `into_iter` and needs nothing.
 
 ```voltaic
 above : Vec i32 -> i32 -> impl Iterator<Item = i32>
-above xs k = xs.into_iter ().filter (x -> *x > k)
+above xs k = xs.into_iter!.filter (x -> *x > k)
 
 main =
-  kept : Vec i32 = (above (vec![1, 5, 3, 8]) 2).collect ()
+  kept : Vec i32 = (above (vec![1, 5, 3, 8]) 2).collect!
   print "{kept:?}"
 ```

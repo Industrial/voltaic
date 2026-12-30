@@ -7,7 +7,7 @@ Refused rather than clamped, so the number in the source is the number in the ta
 
 ```voltaic
 pick : u32 -> u32 -> u32
-pick a b = u32::max a b
+pick a b = u32.max a b
 
 infixl 12 <=> = pick
 ```

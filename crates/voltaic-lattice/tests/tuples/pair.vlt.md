@@ -10,8 +10,6 @@ pair a b = (inc a, inc b)
 
 nested a = ((inc a, true), 'c')
 
-main : ()
 main =
-  println! \-> "{pair 1 2 | ?}"
-  ()
+  print "{pair 1 2 | ?}"
 ```

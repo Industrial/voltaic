@@ -16,10 +16,9 @@ pub data Point
 
 @voltaic::export pyo3
 pub shift : Point -> f64 -> Point
-shift p by = Point {
-  x = p.x + by,
-  y = p.y,
-}
+shift p by = Point
+  x: p.x + by
+  y: p.y
 
 @voltaic::export pyo3
 pub halve : f64 -> Result f64 Fault

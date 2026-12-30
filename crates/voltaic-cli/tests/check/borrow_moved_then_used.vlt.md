@@ -7,10 +7,10 @@ keep it: a borrow, if the callee can take one, or `@clone`.
 
 ```voltaic
 consume : Vec i64 -> usize
-consume ys = ys.len ()
+consume ys = ys.len!
 
 main =
   xs : Vec i64 = vec![3, 4]
   n            = consume xs
-  print "{n} {xs.len ()}"
+  print "{n} {xs.len!}"
 ```

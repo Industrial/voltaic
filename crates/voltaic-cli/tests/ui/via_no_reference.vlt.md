@@ -11,8 +11,8 @@ data Name String
 
 main : ()
 main =
-  n = Name $ String::from "a"
-  f = Folded $ String::from "b"
-  println! \-> "{n.0} {f.0}"
+  n = Name $ String.from "a"
+  f = Folded $ String.from "b"
+  print "{n.0} {f.0}"
   ()
 ```

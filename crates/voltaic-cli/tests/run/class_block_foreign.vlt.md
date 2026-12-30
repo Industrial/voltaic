@@ -14,7 +14,7 @@ data Diagnostic
 
   std.fmt.Display
     fmt : &Self -> &mut std.fmt.Formatter '_ -> std.fmt.Result
-    fmt f = write! \-> f \-> "{code}: {message}"
+    fmt f = write f "{code}: {message}"
 
 data Token u8
 
@@ -25,8 +25,8 @@ data Token u8
 main =
   d = Diagnostic
     code: 404
-    message: String::from "not found"
+    message: String.from "not found"
   print "{d}"
-  t : Token = Default::default ()
+  t : Token = Default.default!
   print "{t.0}"
 ```

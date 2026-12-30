@@ -9,5 +9,4 @@ main : ()
 main =
   line = "hello"
   print line
-  ()
 ```

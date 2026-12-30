@@ -5,16 +5,16 @@ nothing and must still be async, so it takes `@async`; `quadruple` awaits `doubl
 `combined` awaits `quadruple`, and neither writes the marker.
 
 ```voltaic
-import core::future::Future
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.task.{Context, Poll, Waker}
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 
 @async

@@ -9,5 +9,5 @@ probe.imported, written without them, it stays a hole.
 ```voltaic
 import probe::countdown
 
-counted k = (countdown 3).count () + k
+counted k = (countdown 3).count! + k
 ```

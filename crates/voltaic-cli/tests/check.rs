@@ -232,7 +232,7 @@ fn a_restructured_line_underlines_the_statement() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("restructured.vlt.md:20:11"),
+    checked.stderr.contains("restructured.vlt.md:19:11"),
     "should point at the `+` on line 16 (#496 matches the token across the rewrite):\n{}",
     checked.stderr
   );
@@ -281,7 +281,7 @@ fn a_unit_mismatch_is_rustcs_error_against_the_vlt() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("unit_mismatch.vlt.md:15:"),
+    checked.stderr.contains("unit_mismatch.vlt.md:14:"),
     "reported against the call on line 12 of the .vlt:\n{}",
     checked.stderr
   );
@@ -367,12 +367,12 @@ fn a_discarded_result_is_reported_against_the_vlt() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("discarded_result.vlt.md:38:3"),
+    checked.stderr.contains("discarded_result.vlt.md:37:3"),
     "the locally-declared `Result`, on line 34:\n{}",
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("discarded_result.vlt.md:39:3"),
+    checked.stderr.contains("discarded_result.vlt.md:38:3"),
     "the `std` one a lexical lint could not see, on line 35:\n{}",
     checked.stderr
   );
@@ -482,7 +482,7 @@ fn a_field_selector_moves_and_rustc_says_so() {
   // lowers to, so the error lands on the statement — `tags ps = ps`, line 25 —
   // with the pipeline underlined, rather than on the `(.tag)` stage itself.
   assert!(
-    checked.stderr.contains("moved_selector.vlt.md:28:35"),
+    checked.stderr.contains("moved_selector.vlt.md:29:35"),
     "reported against the selector on line 25 of the .vlt:\n{}",
     checked.stderr
   );
@@ -622,7 +622,7 @@ fn a_call_in_the_wrong_state_names_the_state_it_needs() {
     checked.stderr
   );
   assert!(
-    checked.stderr.contains("wrong_state.vlt.md:31:"),
+    checked.stderr.contains("wrong_state.vlt.md:26:"),
     "should point at the call on line 27:\n{}",
     checked.stderr
   );
@@ -750,7 +750,7 @@ fn an_error_inside_a_macro_body_notes_that_the_body_is_rust() {
   assert!(
     checked
       .stderr
-      .contains("macro_body_voltaic_syntax.vlt.md:13:20"),
+      .contains("macro_body_voltaic_syntax.vlt.md:12:20"),
     "the error lands on the token inside the body:\n{}",
     checked.stderr
   );

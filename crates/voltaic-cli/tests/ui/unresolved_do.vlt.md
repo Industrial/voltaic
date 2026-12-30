@@ -16,6 +16,6 @@ both ma mb = do
 
 main : ()
 main =
-  println! \-> "{(both (Some 1) (Some 2)) | ?}"
+  print "{(both (Some 1) (Some 2)) | ?}"
   ()
 ```

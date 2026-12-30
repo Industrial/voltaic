@@ -9,13 +9,13 @@ class Log
 
 data Console = Console
 
-log (c Console) message = println! \-> "{message}"
+log (c Console) message = print "{message}"
 
 greet : String -> ()
 greet name = log name
 
 main : ()
 main =
-  greet $ "ada".to_string ()
+  greet $ "ada".to_string!
   ()
 ```

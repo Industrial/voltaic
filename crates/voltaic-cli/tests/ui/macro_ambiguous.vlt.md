@@ -14,7 +14,7 @@ rust """
 """
 
 width : &str -> usize
-width s = s.len ()
+width s = s.len!
 
 main : ()
 main =

@@ -13,11 +13,9 @@ Interpolation itself is a later plan; until then `#{...}` is literal text,
 and this case pins that it is literal text that *compiles*.
 
 ```voltaic
-main : ()
 main =
-  println! \-> "a\tb"                -- a real tab, decoded by Voltaic and re-encoded
-  println! \-> "brace: #{{"          -- prints `brace: #{`
-  println! \-> "see {{this}}"        -- prints `see {this}`, not a format placeholder
-  println! \-> "100% of {{n}} done"  -- both hazards at once
-  ()
+  print "a\tb"                -- a real tab, decoded by Voltaic and re-encoded
+  print "brace: #{{"          -- prints `brace: #{`
+  print "see {{this}}"        -- prints `see {this}`, not a format placeholder
+  print "100% of {{n}} done"  -- both hazards at once
 ```

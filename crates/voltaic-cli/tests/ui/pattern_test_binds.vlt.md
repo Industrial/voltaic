@@ -7,13 +7,13 @@ binds one outside a ladder condition; the ladder row at the end binds `v` and is
 main : ()
 main =
   head  = Some 3
-  bound = head is Some n && true
-  under = !(head is Some m)
+  bound = head is Some n and true
+  under = not (head is Some m)
   as_is = head is whole @ Some _
   empty = head is None
   kept =
     | head is Some v = v
     | _              = 0
-  println! \-> "{bound} {under} {as_is} {empty} {kept}"
+  print "{bound} {under} {as_is} {empty} {kept}"
   ()
 ```

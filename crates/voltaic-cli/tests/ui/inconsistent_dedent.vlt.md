@@ -5,6 +5,6 @@ A dedent of two spaces matches no enclosing indentation level: `VLT0002`.
 ```voltaic
 main : ()
 main =
-    println! \-> "{1}"
-  println! \-> "{2}"
+    print "{1}"
+  print "{2}"
 ```

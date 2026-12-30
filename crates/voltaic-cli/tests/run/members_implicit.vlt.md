@@ -14,22 +14,15 @@ data Shape
   grow : f64 -> ()
   grow k =
     w += k
-    ()
 
   scaled : f64 -> f64
   scaled k = w * k
 
   into_name : String
-  into_name = name.clone ()
+  into_name = name.clone!
 
-main : ()
 main =
-  mut s = Shape {
-    w = 2.0,
-    h = 1.5,
-    name = "box".to_string (),
-  }
+  s = Shape w: 2.0 h: 1.5 name: "box".to_string!
   s.grow 1.0
-  println! \-> "{s.area ()} {s.scaled 2.0} {s.into_name ()}"
-  ()
+  print "{s.area!} {s.scaled 2.0} {s.into_name!}"
 ```

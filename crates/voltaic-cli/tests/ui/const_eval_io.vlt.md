@@ -5,13 +5,13 @@
 ```voltaic
 loud : u32 -> u32
 loud n =
-  println! \-> "{n}"
+  print "{n}"
   n
 
 const LOUD : u32 = loud 3
 
 main : ()
 main =
-  println! \-> "{LOUD}"
+  print "{LOUD}"
   ()
 ```

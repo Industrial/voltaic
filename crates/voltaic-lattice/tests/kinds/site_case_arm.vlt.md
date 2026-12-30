@@ -28,7 +28,7 @@ picked : bool -> Vec u8 -> Option u8
 picked flag xs =
   | flag is true  =
     do
-      a <- xs.first ().copied ()
+      a <- xs.first!.copied!
       Some a
   | flag is false = None
 ```

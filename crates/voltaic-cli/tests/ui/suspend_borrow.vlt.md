@@ -30,9 +30,9 @@ instance Monad Lent
 
 held : String -> Held usize
 held text = do
-  label : &str = text.as_str ()
-  years <- ask $ "age".to_string ()
-  pure $ label.len () + years as usize
+  label : &str = text.as_str!
+  years <- ask $ "age".to_string!
+  pure $ label.len! + years as usize
 
 lent : u64 -> Lent u64
 lent base = do
@@ -41,7 +41,7 @@ lent base = do
 
 main : ()
 main =
-  _ = held $ "ada".to_string ()
+  _ = held $ "ada".to_string!
   _ = lent 1
   ()
 ```

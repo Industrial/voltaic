@@ -20,6 +20,6 @@ rest total cost =
 
 main : ()
 main =
-  println! \-> "{(rest 50 80)}"
+  print "{(rest 50 80)}"
   ()
 ```

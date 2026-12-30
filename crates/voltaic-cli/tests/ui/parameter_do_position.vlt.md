@@ -15,7 +15,7 @@ instance Monad (State s)
   bind m f = f m
 
 tick : State u32 u32
-tick = \c ->
+tick = c ->
   *c += 1
   *c
 
@@ -29,6 +29,6 @@ inner =
 main : ()
 main =
   mut c = 0
-  println! \-> "{(inner (&mut c))}"
+  print "{(inner (&mut c))}"
   ()
 ```

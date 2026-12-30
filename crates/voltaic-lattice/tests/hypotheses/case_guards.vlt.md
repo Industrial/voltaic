@@ -5,7 +5,7 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 pick : i64 -> i64 -> i64
 pick n k =
-  | k is _ && n > 10 = 0
-  | k is _ && n > 0  = probe n
-  | _                = other n
+  | k is _ and n > 10 = 0
+  | k is _ and n > 0  = probe n
+  | _                 = other n
 ```

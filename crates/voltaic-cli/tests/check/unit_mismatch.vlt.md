@@ -10,9 +10,7 @@ unit s
 speed : f64 m -> f64 s -> f64 m/s
 speed d t = d / t
 
-main : ()
 main =
   v = speed (9.58 s) (100.0 m)
-  println! \-> "{v.0}"
-  ()
+  print "{v.0}"
 ```

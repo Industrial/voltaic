@@ -19,8 +19,6 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-paired : ()
 paired =
   pair = both (Some 1) $ Some 2
-  ()
 ```

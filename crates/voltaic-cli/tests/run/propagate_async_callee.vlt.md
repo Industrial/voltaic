@@ -14,11 +14,11 @@ fetch n =
 fetched_now : u32 -> Result u64 String
 fetched_now n = block_on $ fetch n
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
   mut boxed = Box.pin fut
   waker     = Waker.noop!
-  mut cx    = Context.from_waker waker
+  cx        = Context.from_waker waker
   loop
     | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v

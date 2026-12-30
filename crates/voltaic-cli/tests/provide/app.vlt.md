@@ -11,24 +11,18 @@ module's `@derive` applies to every generated type.
 @derive Debug Clone PartialEq
 module db
   pub label : &Users -> String
-  label u = u.name.clone ()
+  label u = u.name.clone!
 
-main : ()
 main =
-  statuses = vec! \-> db::AccountStatus::Active \-> db::AccountStatus::Suspended \-> db::AccountStatus::InReview
-  ada = db::Users {
-    id = 1,
-    name = "ada".to_string (),
-    email = None,
-    status = statuses[0].clone (),
-    score = Some 0.5,
-    r#type = "admin".to_string (),
-  }
-  tag = db::UserTags {
-    user_id = ada.id,
-    tag = "first".to_string (),
-  }
-  println! \-> "{(db::label (&ada))} {ada.id} {(ada.email.is_none ())} {(ada.status == statuses[0])} {statuses.len ()}"
-  println! \-> "{tag.user_id} {tag.tag} {ada.r#type} {ada.score | ?}"
-  ()
+  statuses = vec db.AccountStatus.Active db.AccountStatus.Suspended db.AccountStatus.InReview
+  ada = db.Users
+    id: 1
+    name: "ada".to_string!
+    email: None
+    status: statuses[0].clone!
+    score: Some 0.5
+    r#type: "admin".to_string!
+  tag = db.UserTags user_id: ada.id tag: "first".to_string!
+  print "{(db.label (&ada))} {ada.id} {(ada.email.is_none!)} {(ada.status == statuses[0])} {statuses.len!}"
+  print "{tag.user_id} {tag.tag} {ada.r#type} {ada.score | ?}"
 ```

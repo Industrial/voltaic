@@ -474,7 +474,7 @@ fn nested_multi_line_and_tail_expressions_are_evaluated_from_their_lenses() {
   offered.sort();
   assert_eq!(
     offered,
-    ["evaluated_16", "evaluated_19", "evaluated_28"],
+    ["evaluated_16", "evaluated_19", "evaluated_27"],
     "the nested binding, the multi-line record and the tail are closed"
   );
   for lens in lenses {

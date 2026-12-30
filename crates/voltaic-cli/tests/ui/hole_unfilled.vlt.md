@@ -13,7 +13,7 @@ price : Order -> u64
 price o = o.total
 
 label : u64 -> String
-label n = format! \-> "{n}"
+label n = format "{n}"
 
 summary : Order -> u64 -> String
 summary order fee =

@@ -5,9 +5,9 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 walk : i64 -> i64
 walk n =
-  mut it = (0..n).into_iter ()
+  it = (0..n).into_iter!
   loop
-    Some i = it.next () else break
+    Some i = it.next! else break
     probe i
   0
 ```

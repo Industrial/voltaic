@@ -12,5 +12,5 @@ module-scope binding.
 main : ()
 main =
   [first, ...rest] = values
-  println! \-> "{first}"
+  print "{first}"
 ```

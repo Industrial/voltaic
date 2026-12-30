@@ -10,18 +10,13 @@ data Point
   x i32
   y i32
 
-main : ()
 main =
   s = "banana"
-  a = (s.replace "a" "b").to_uppercase ()
-  b = (s.trim_start_matches (['b', 'a'])).len ()
-  c = ((s.split 'n').map (\part -> part.len ())).sum () : usize
-  p = Point {
-    x = 3,
-    y = 4,
-  }
-  mut seen : Vec i32 = Vec::new ()
+  a = (s.replace "a" "b").to_uppercase!
+  b = (s.trim_start_matches (['b', 'a'])).len!
+  c = ((s.split 'n').map (part -> part.len!)).sum! : usize
+  p = Point x: 3 y: 4
+  seen : Vec i32 = Vec.new!
   seen.push p.x
   print "{a} {b} {c} {seen | ?} {p.y}"
-  ()
 ```

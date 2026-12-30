@@ -5,13 +5,11 @@ Issue 593: a prefix `&` after an application head borrows, `f &(x)` is
 
 ```voltaic
 len_of : &String -> usize
-len_of s = s.len ()
+len_of s = s.len!
 
-main : ()
 main =
-  x = "abc".to_string ()
+  x = "abc".to_string!
   n = len_of $ &(x)
   m = len_of $ &x
-  println! \-> "{n} {m} {x}"
-  ()
+  print "{n} {m} {x}"
 ```

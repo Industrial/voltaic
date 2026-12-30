@@ -5,5 +5,5 @@
 ```voltaic
 @lazy
 pub primes : Vec u32
-primes = (2..30).collect ()
+primes = (2..30).collect!
 ```

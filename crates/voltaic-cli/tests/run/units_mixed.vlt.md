@@ -16,16 +16,14 @@ pull mass a = mass * a
 ratio : f64 m -> f64 m -> f64
 ratio a b = a / b
 
-main : ()
 main =
   f = pull (2.0 kg) (9.5 m/s^2)
-  println! \-> "{f.0}"
-  mut d = 1.5 m
+  print "{f.0}"
+  d = 1.5 m
   d += 2.0 m
   d *= 2.0
-  println! \-> "{d.0}"
+  print "{d.0}"
   back = -d
-  println! \-> "{back.0}"
-  println! \-> "{(ratio d (0.5 m))}"
-  ()
+  print "{back.0}"
+  print "{(ratio d (0.5 m))}"
 ```

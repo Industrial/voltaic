@@ -17,19 +17,15 @@ data Counter
     value
 
   twice =
-    first = it.bump ()
+    first = it.bump!
     first + value
 
   over_three =
-    | it.bump () > 2 = true
-    | _                = false
+    | it.bump! > 2 = true
+    | _              = false
 
-main : ()
 main =
-  mut c = Counter {
-    value = 1,
-  }
-  println! \-> "{(&mut c).twice ()}"
-  println! \-> "{(&mut c).over_three ()}"
-  ()
+  c = Counter value: 1
+  print "{(&mut c).twice!}"
+  print "{(&mut c).over_three!}"
 ```

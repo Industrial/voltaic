@@ -11,12 +11,14 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id = id_local } = it
+    Transaction {
+      id = id_local,
+    } = it
     id_local
 
 parse : &str -> Result u32 String
 parse text =
-  | text.is_empty () = Err $ "empty".to_string ()
+  | text.is_empty! = Err $ "empty".to_string!
   | _                = Ok 7
 
 transfer : u32 -> &str -> Result u32 String
@@ -25,11 +27,11 @@ transfer id text =
     id,
   }
   amount = (parse text)?
-  Ok $ amount + tx.commit ()
+  Ok $ amount + tx.commit!
 
 main : ()
 main =
   outcome = transfer 1 "x"
-  println! \-> "{outcome | ?}"
+  print "{outcome | ?}"
   ()
 ```

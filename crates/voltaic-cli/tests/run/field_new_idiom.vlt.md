@@ -15,18 +15,15 @@ data Counter
   bump by =
     count_local = by * step
     count += count_local
-    ()
 
-Counter::new : u32 -> Counter
-Counter::new count = Counter {
+Counter.new : u32 -> Counter
+Counter.new count = Counter {
   count = count,
   step = 2,
 }
 
-main : ()
 main =
-  mut c = Counter::new 3
+  mut c = Counter.new 3
   c.bump 5
-  println! \-> "{c.count} {c.step}"
-  ()
+  print "{c.count} {c.step}"
 ```

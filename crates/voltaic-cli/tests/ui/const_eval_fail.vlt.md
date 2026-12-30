@@ -7,6 +7,6 @@ const FIRST : u32 = (Some 3)?
 
 main : ()
 main =
-  println! \-> "{FIRST}"
+  print "{FIRST}"
   ()
 ```

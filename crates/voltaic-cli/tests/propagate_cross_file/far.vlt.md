@@ -3,7 +3,7 @@
 `double` calls `geo::lib::parse_num`, a function in another crate, and propagates its error as if the function were in the same file.
 
 ```voltaic
-import geo::lib::parse_num
+import geo.lib.parse_num
 
 double : &str -> Result i32 String
 double a =

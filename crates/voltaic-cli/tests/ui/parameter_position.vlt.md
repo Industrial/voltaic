@@ -16,7 +16,7 @@ instance Monad (State s)
   bind m f = f m
 
 tick : State u32 u32
-tick = \c ->
+tick = c ->
   *c += 1
   *c
 
@@ -27,6 +27,6 @@ stored x =
 
 main : ()
 main =
-  println! \-> "{(stored 1)}"
+  print "{(stored 1)}"
   ()
 ```

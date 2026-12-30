@@ -10,7 +10,7 @@ data Point
   y f64
 
 label : &{ name String .. } -> String
-label r = r.name.clone ()
+label r = r.name.clone!
 
 main : ()
 main =
@@ -18,6 +18,6 @@ main =
     x = 1.0,
     y = 2.0,
   }
-  println! \-> "{(label (&p))}"
+  print "{(label (&p))}"
   ()
 ```

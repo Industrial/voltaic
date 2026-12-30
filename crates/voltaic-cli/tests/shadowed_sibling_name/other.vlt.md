@@ -4,5 +4,5 @@ The sibling's `argument`, which returns a `Result`. It is public and must not be
 
 ```voltaic
 pub argument : &str -> Result usize String
-argument s = Ok $ s.len ()
+argument s = Ok $ s.len!
 ```

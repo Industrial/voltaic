@@ -5,5 +5,5 @@ and a section leaves one of them out.
 
 ```voltaic
 doubled : Vec (Vec i64) -> Vec i64
-doubled rows = (rows.iter ()).map (.* 2)
+doubled rows = (rows.iter!).map (.* 2)
 ```

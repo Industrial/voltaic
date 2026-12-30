@@ -20,15 +20,15 @@ greet name = log name
 
 visit : String -> ()
 visit name =
-  greet $ name.clone ()
+  greet $ name.clone!
   bump 1
   ()
 
 visits : Vec String -> ()
 visits names =
-  mut it = names.into_iter ()
+  mut it = names.into_iter!
   loop
-    Some name = it.next () else break
+    Some name = it.next! else break
     visit name
   ()
 
@@ -40,7 +40,7 @@ quiet name =
 
 shadowed : String -> ()
 shadowed name =
-  log = \m -> println! \-> "{m}"
+  log = m -> println! \-> "{m}"
   log name
   ()
 ```

@@ -15,19 +15,17 @@ and_then : Eff a e r -> (a -> Eff b e r) -> Eff b e r
 and_then first next = next first.0
 
 load : u32 -> Eff u32 String Db
-load n = Eff (n + 1) None (vec! \-> Db)
+load n = Eff (n + 1) None (vec Db)
 
 save : u32 -> Eff u32 String Db
-save n = Eff (n * 2) None (vec! \-> Db \-> Db)
+save n = Eff (n * 2) None (vec Db Db)
 
 both : u32 -> Eff u32 _ _
 both n = and_then (load n) save
 
 chained n = and_then (both n) load
 
-main : ()
 main =
   done = chained 1
-  println! \-> "{done.0} {(done.1.is_none ())} {(done.2.len ())}"
-  ()
+  print "{done.0} {(done.1.is_none!)} {(done.2.len!)}"
 ```

@@ -27,14 +27,14 @@ poll base = do
 
 main : ()
 main =
-  mut fine = (poll 1).step ()
+  mut fine = (poll 1).step!
   loop
-    | fine is Poll::Done _ =
+    | fine is Poll.Done _ =
       break
     fine := resume fine 2
-  state = (poll 1).step ()
+  state = (poll 1).step!
   once  = resume state 2
   twice = resume state 3
-  println! \-> "{once | ?} {twice | ?}"
+  print "{once | ?} {twice | ?}"
   ()
 ```

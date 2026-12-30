@@ -39,12 +39,12 @@ checkout count extras = do
   total : u64 = base + 1
   | total > 10 =
     discounted <- taxed total
-    println! \-> "discounted {discounted}"
-  | _          = println! \-> "no discount"
-  mut sum : u64 = 0
-  mut cursor = extras.into_iter ()
+    print "discounted {discounted}"
+  | _          = print "no discount"
+  sum : u64 = 0
+  cursor = extras.into_iter!
   loop
-    Some x = cursor.next () else break
+    Some x = cursor.next! else break
     added <- price x
     sum += added
   rounded <- taxed $ total + sum
@@ -52,27 +52,25 @@ checkout count extras = do
 
 finish : Checkout -> u64
 finish start =
-  mut state = start
+  state = start
   loop
-    | state is Checkout::Done value =
+    | state is Checkout.Done value =
       return value
-    state := state.step ()
+    state = state.step!
 
-main : ()
 main =
   extras : [u64; 3] = [1, 2, 3]
   straight          = finish $ checkout 4 extras
-  println! \-> "straight {straight}"
-  mut stops : u64 = 0
-  mut state       = checkout 4 extras
+  print "straight {straight}"
+  stops : u64 = 0
+  state       = checkout 4 extras
   loop
-    | state is Checkout::Done value =
-      println! \-> "resumed {value} after {stops} stops, same {(value == straight)}"
+    | state is Checkout.Done value =
+      print "resumed {value} after {stops} stops, same {(value == straight)}"
       break
     stored = through_bytes $ &state
-    assert_eq! \-> stored \-> state
-    state := stored.step ()
+    assert_eq stored state
+    state = stored.step!
     stops += 1
-  println! \-> "shape {(Checkout::__VLT_SHAPE != 0)}"
-  ()
+  print "shape {(Checkout.__VLT_SHAPE != 0)}"
 ```

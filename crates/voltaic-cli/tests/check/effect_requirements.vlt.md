@@ -20,17 +20,15 @@ and_then : Eff a e r -> (a -> Eff b e r) -> Eff b e r
 and_then first next = next first.0
 
 load : u32 -> Eff u32 String Db
-load n = Eff (n + 1) None (vec! \-> Db)
+load n = Eff (n + 1) None (vec Db)
 
 tick : u32 -> Eff u32 String Clock
-tick n = Eff n None (vec! \-> Clock)
+tick n = Eff n None (vec Clock)
 
 mixed : u32 -> Eff u32 _ _
 mixed n = and_then (load n) tick
 
-main : ()
 main =
   done = mixed 1
-  println! \-> "{done.0} {(done.1.is_none ())} {(done.2.len ())}"
-  ()
+  print "{done.0} {(done.1.is_none!)} {(done.2.len!)}"
 ```

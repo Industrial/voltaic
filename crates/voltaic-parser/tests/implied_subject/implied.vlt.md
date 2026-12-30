@@ -4,8 +4,8 @@ Two refined parameters whose `where` predicates name `capacity xs`, `len` and `l
 
 ```voltaic
 fill : &[i64] -> usize -> usize
-fill xs (n where n <= capacity xs && n < MAX) = n
+fill xs (n where n <= capacity xs and n < MAX) = n
 
 head : &[i64] -> i64
-head (xs where len > 0 && len - 1 < limit) = xs[0]
+head (xs where len > 0 and len - 1 < limit) = xs[0]
 ```

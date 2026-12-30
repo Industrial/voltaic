@@ -21,10 +21,8 @@ both ma mb = do
   pure (a, b)
 
 same : Vec (Option (u8, char)) -> Option u8 -> Option char -> bool
-same xs a b = xs.into_iter ().any (== both a b)
+same xs a b = xs.into_iter!.any (== both a b)
 
-main : ()
 main =
-  println! \-> "{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
-  ()
+  print "{(same (vec (Some (1, 'x')) None) (Some 1) (Some 'x'))}"
 ```

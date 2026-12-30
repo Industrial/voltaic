@@ -11,8 +11,6 @@ add a b = a + "x"
 The entry point only has to exist.
 
 ```voltaic
-main : ()
 main =
-  println! "{(add 1 2)}"
-  ()
+  print "{(add 1 2)}"
 ```

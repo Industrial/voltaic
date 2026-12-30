@@ -8,8 +8,6 @@ the test edition and binds no reserved word, so it builds.
 ```voltaic
 @!voltaic.edition "test"
 
-main : ()
 main =
-  println! \-> "dotted"
-  ()
+  print "dotted"
 ```

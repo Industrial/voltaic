@@ -12,20 +12,18 @@ ladder n found =
 
 guarded : bool -> Option u32 -> bool
 guarded a found
-  | a && !found.is_none () = found is Some 3
-  | a                      = found is None
-  | _                      = false
+  | a and not found.is_none! = found is Some 3
+  | a                        = found is None
+  | _                        = false
 
 kind : Option u32 -> Option u32 -> bool
 kind found other =
-  | found is Some n && n > 1 = other is Some _
-  | found is Some _          = other is None
-  | _                        = false
+  | found is Some n and n > 1 = other is Some _
+  | found is Some _           = other is None
+  | _                         = false
 
-main : ()
 main =
-  println! \-> "{(ladder 2 (Some 1))} {(ladder 2 None)} {(ladder 0 (Some 1))}"
-  println! \-> "{(guarded true (Some 3))} {(guarded true None)} {(guarded false None)}"
-  println! \-> "{(kind (Some 2) (Some 0))} {(kind (Some 1) None)} {(kind (Some 2) None)} {(kind None None)}"
-  ()
+  print "{(ladder 2 (Some 1))} {(ladder 2 None)} {(ladder 0 (Some 1))}"
+  print "{(guarded true (Some 3))} {(guarded true None)} {(guarded false None)}"
+  print "{(kind (Some 2) (Some 0))} {(kind (Some 1) None)} {(kind (Some 2) None)} {(kind None None)}"
 ```

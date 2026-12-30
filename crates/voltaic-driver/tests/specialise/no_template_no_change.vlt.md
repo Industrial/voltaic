@@ -6,15 +6,13 @@ specialiser exactly as it came in. `do .and_then` keeps its own node.
 ```voltaic
 first_word : &str -> Option (&str)
 first_word s = do .and_then
-  t <- Some $ s.trim ()
-  w <- ~t.split_whitespace ().next ()
+  t <- Some $ s.trim!
+  w <- ~t.split_whitespace!.next!
   Some w
 
 doubled : u32 -> u32
 doubled n = n * 2
 
-main : ()
 main =
-  println! \-> "{(first_word "  hello world  ") | ?} {(doubled 21)}"
-  ()
+  print "{(first_word "  hello world  ") | ?} {(doubled 21)}"
 ```

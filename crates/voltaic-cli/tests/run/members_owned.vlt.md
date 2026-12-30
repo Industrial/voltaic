@@ -13,16 +13,8 @@ take_name (it Shape) = it.name
 take_pair : Shape -> (f64, String)
 take_pair (it Shape) = (it.w, it.name)
 
-main : ()
 main =
-  a = Shape {
-    w = 2.0,
-    name = "box".to_string (),
-  }
-  b = Shape {
-    w = 3.0,
-    name = "crate".to_string (),
-  }
-  println! \-> "{a.take_name ()} {b.take_pair ().1}"
-  ()
+  a = Shape w: 2.0 name: "box".to_string!
+  b = Shape w: 3.0 name: "crate".to_string!
+  print "{a.take_name!} {b.take_pair!.1}"
 ```

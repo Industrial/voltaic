@@ -24,9 +24,7 @@ both ma mb = do
 named : Result u8 &'static str -> Result char &'static str -> Result (u8, char) &'static str
 named x y = both x y
 
-main : ()
 main =
-  println! \-> "{(named (Ok 1) (Ok 'x')) | ?}"
-  println! \-> "{(named (Err "first") (Err "second")) | ?}"
-  ()
+  print "{(named (Ok 1) (Ok 'x')) | ?}"
+  print "{(named (Err "first") (Err "second")) | ?}"
 ```

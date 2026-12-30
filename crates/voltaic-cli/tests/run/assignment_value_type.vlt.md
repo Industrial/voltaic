@@ -14,26 +14,19 @@ data Sq
 
   scale k =
     side *= k
-    ()
 
   reset k =
-    side := k
-    ()
+    side = k
 
 grow (it Sq) k =
   it.side += k
-  ()
 
-main : ()
 main =
-  mut s = Sq {
-    side = 3,
-  }
+  s = Sq side: 3
   (&mut s).scale 4
-  println! \-> "{s.side}"
+  print "{s.side}"
   (&mut s).reset 5
-  println! \-> "{s.side}"
+  print "{s.side}"
   (&mut s).grow 2
-  println! \-> "{s.side}"
-  ()
+  print "{s.side}"
 ```

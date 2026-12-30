@@ -14,9 +14,7 @@ twice f x = f $ f x
 bump : u8 -> u8
 bump n = n + 1
 
-main : ()
 main =
   offset = 10
-  println! \-> "{apply bump 1} {twice (\n -> n + offset) 1}"
-  ()
+  print "{apply bump 1} {twice (n -> n + offset) 1}"
 ```

@@ -5,7 +5,7 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 count : usize -> usize -> usize
 count i n =
-  mut j = i
+  j = i
   | j < n =
     loop
       probe j

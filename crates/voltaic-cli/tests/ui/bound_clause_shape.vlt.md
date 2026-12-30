@@ -8,10 +8,10 @@ A bound between two lifetimes is not one: it goes in the signature's `where`, as
 
 ```voltaic
 pick : 'b: 'a => &'a str -> &'b str -> usize
-pick a b = a.len () + b.len ()
+pick a b = a.len! + b.len!
 
 main : ()
 main =
-  println! \-> "{(pick "a" "bc")}"
+  print "{(pick "a" "bc")}"
   ()
 ```

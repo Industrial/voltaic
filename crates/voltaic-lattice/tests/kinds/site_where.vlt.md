@@ -20,7 +20,7 @@ both ma mb = do
   pure (a, b)
 
 present : Option u8 -> Option char -> bool
-present x y = pair.is_some ()
+present x y = pair.is_some!
   where
     pair = both x y
 ```

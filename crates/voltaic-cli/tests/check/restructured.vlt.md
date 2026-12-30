@@ -14,10 +14,8 @@ caret — correctly, but then nothing exercises the fallback. A construct
 that still grows under lowering does, and a comprehension grows most.
 
 ```voltaic
-main : ()
 main =
   xs = [1, 2, 3]
   ys = [x + "a" | x in xs]
-  println! \-> "{(.len ys)}"
-  ()
+  print "{(.len ys)}"
 ```

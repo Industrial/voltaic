@@ -5,7 +5,6 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 first : i64 -> i64 -> i64
 first i n =
-  | i >= n =
-    return 0
-  probe i
+  | i >= n = 0
+  | _      = probe i
 ```

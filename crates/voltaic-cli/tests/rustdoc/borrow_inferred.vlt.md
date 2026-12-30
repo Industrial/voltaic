@@ -13,8 +13,8 @@ counted : Vec u8 -> usize
 counted bytes = total bytes ([0, 0, 0, 0])
 
 named : String -> bool
-named text = (parse text).is_some ()
+named text = (parse text).is_some!
 
 pathed : String -> bool
-pathed text = (probe::parse text).is_some ()
+pathed text = (probe::parse text).is_some!
 ```

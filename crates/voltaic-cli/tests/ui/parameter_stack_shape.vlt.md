@@ -16,6 +16,6 @@ instance Monad (Search s)
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

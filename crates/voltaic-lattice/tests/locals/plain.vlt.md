@@ -4,7 +4,7 @@ A program for `locals.rs`, which solves it with Lattice and checks the case its 
 
 ```voltaic
 keep : &str -> usize
-keep name = name.len ()
+keep name = name.len!
 
 moved name =
   held = name

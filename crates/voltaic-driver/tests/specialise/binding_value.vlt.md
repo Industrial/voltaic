@@ -25,10 +25,8 @@ present : Option u8 -> Option char -> bool
 present x y =
   pair  = both x y
   again = both pair pair
-  again.is_some ()
+  again.is_some!
 
-main : ()
 main =
-  println! \-> "{(present (Some 1) (Some 'x'))}"
-  ()
+  print "{(present (Some 1) (Some 'x'))}"
 ```

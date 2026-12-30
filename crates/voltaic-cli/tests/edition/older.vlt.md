@@ -7,9 +7,7 @@ runs with the test edition switched on, which is the freeze's promise: a file ma
 older edition, or with none, builds after a newer edition exists.
 
 ```voltaic
-main : ()
 main =
   probe = 1
-  println! \-> "probe is {probe}"
-  ()
+  print "probe is {probe}"
 ```

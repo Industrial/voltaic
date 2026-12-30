@@ -5,6 +5,6 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 scan : &[i64] -> usize -> usize
 scan xs i =
-  | i < xs.len () && f xs && g i = probe i
+  | i < xs.len! and f xs and g i = probe i
   | _                            = 0
 ```

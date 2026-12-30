@@ -3,7 +3,7 @@
 `Circle` is a `data` type that supplies the two members of `geo::shape::Shape` as equations in its body, with the class imported from another crate.
 
 ```voltaic
-import geo::shape::Shape
+import geo.shape.Shape
 
 data Circle
   radius f64

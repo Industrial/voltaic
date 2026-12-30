@@ -23,6 +23,6 @@ deepest x = depth x
 
 main : ()
 main =
-  println! \-> "{(deepest (Some 1))}"
+  print "{(deepest (Some 1))}"
   ()
 ```

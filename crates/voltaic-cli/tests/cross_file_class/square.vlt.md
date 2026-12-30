@@ -3,7 +3,7 @@
 `Square` supplies `area` and `describe` for the `Shape` class imported from `shape.vlt.md`, writing no signatures: they come from the class's published requirements.
 
 ```voltaic
-import crate::shape::Shape
+import crate.shape.Shape
 
 data Square
   side f64

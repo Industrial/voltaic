@@ -8,6 +8,6 @@ first text = Some 7
 
 main : ()
 main =
-  println! \-> "{(first "a" else e -> 0)}"
+  print "{(first "a" else e -> 0)}"
   ()
 ```

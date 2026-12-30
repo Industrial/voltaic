@@ -38,10 +38,10 @@ load = Effect {
 keyed : &str -> Effect usize String
 keyed key = do
   a <- load
-  pure $ key.len () + 1
+  pure $ key.len! + 1
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

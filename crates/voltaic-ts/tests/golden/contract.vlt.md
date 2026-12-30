@@ -1,7 +1,7 @@
 ```voltaic
-import std::collections::BTreeMap
+import std.collections.BTreeMap
 
-import serde::{Deserialize, Serialize}
+import serde.{Deserialize, Serialize}
 ```
 
 The contract of the round trip: serde encodes and decodes these through the Rust `voltaic build` emits, and the guards `voltaic ts` prints read the same JSON. The page opens with a code block, not a heading and an introduction, because `tests/roundtrip.rs` `include!`s the generated Rust and an inner doc comment cannot be included.

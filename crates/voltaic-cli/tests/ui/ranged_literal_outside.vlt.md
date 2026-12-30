@@ -7,11 +7,11 @@ where it is written, without a solver.
 data Percent = 0..=100
 
 show : Percent -> u8
-show p = p.get ()
+show p = p.get!
 
 main : ()
 main =
   shown = show 150
-  println! \-> "{shown}"
+  print "{shown}"
   ()
 ```

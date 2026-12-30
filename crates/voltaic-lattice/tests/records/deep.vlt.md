@@ -25,7 +25,7 @@ paired flag = Pair {
 }
 
 updated base = base {
-  label = "x".to_string (),
+  label = "x".to_string!,
 }
 
 foreign x = Elsewhere {

@@ -26,7 +26,7 @@ mapped n = do
       c <- double a
       c
     | _     = 0
-  pure (a + b)
+  pure $ a + b
 
 later : u64 -> Step u64
 later n = do
@@ -36,5 +36,5 @@ later n = do
 again : u64 -> Step u64
 again n = do
   a <- double n
-  pure (a + 1)
+  pure $ a + 1
 ```

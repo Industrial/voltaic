@@ -6,5 +6,5 @@ an expression.
 ```voltaic
 main : ()
 main =
-  println! \-> "{(1 + + 2)}"
+  print "{(1 + + 2)}"
 ```

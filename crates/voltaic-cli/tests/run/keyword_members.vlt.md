@@ -26,16 +26,14 @@ rust """
   }}
 """
 
-main : ()
 main =
   e     = Effect
-  total = e.catch () + e.with () + e.union ()
-  println! \-> "{total}"
-  typed = e.type ()
-  println! \-> "{typed}"
-  received = e.with ()
-  println! \-> "{received}"
-  made = Effect::of 5
-  println! \-> "{made}"
-  ()
+  total = e.catch! + e.with! + e.union!
+  print "{total}"
+  typed = e.type!
+  print "{typed}"
+  received = e.with!
+  print "{received}"
+  made = Effect.of 5
+  print "{made}"
 ```

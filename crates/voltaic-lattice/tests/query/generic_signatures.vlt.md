@@ -4,7 +4,7 @@ A program for `query.rs`, which solves it with Lattice and checks the case its n
 
 ```voltaic
 sum_of : Vec u64 -> usize
-sum_of xs = xs.len ()
+sum_of xs = xs.len!
 
 pub total xs = sum_of xs
 ```

@@ -14,18 +14,14 @@ data Counter
 
   looped : i32
   looped =
-    mut each = 3
+    each = 3
     each += value
     each
 
 weigh : &Counter -> i32
 weigh c = c.value * 2
 
-main : ()
 main =
-  c = Counter {
-    value = 4,
-  }
-  println! \-> "{c.shifted 5} {c.scored ()} {c.looped ()}"
-  ()
+  c = Counter value: 4
+  print "{c.shifted 5} {c.scored!} {c.looped!}"
 ```

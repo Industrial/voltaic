@@ -8,10 +8,10 @@ pub data Table
 
 pub cell : &Self -> usize -> Option u32
 cell (it Table) line =
-  at   = (line.checked_sub 1)?
-  slot = (it.rows.get at)?
+  at   = line.checked_sub 1
+  slot = it.rows.get at
   *slot
 
 pub doubled : &Self -> usize -> Option u32
-doubled (it Table) line = (it.cell line)? .checked_mul 2
+doubled (it Table) line = (it.cell line).checked_mul 2
 ```

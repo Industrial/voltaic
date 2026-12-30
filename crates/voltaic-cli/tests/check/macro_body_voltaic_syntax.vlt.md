@@ -8,9 +8,7 @@ the error is: in a macro body, which takes Rust or `\->` arguments.
 double : i32 -> i32
 double x = x * 2
 
-main : ()
 main =
   xs = vec![double 1, double 2]
   print "{xs | ?}"
-  ()
 ```

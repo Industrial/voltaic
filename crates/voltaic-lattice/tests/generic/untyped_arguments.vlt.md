@@ -8,8 +8,8 @@ them, rather than meeting the callee's own `A`, `B` and `E`.
 both : Result a e -> Result b e -> Result (a, b) e
 both ma mb = Ok (ma?, mb?)
 
-parsed : &str -> &str -> Result (u8, u8) std::num::ParseIntError
-parsed x y = both (x.parse ()) $ y.parse ()
+parsed : &str -> &str -> Result (u8, u8) std.num.ParseIntError
+parsed x y = both x.parse! $ ~y.parse!
 
 wrap : a -> Option a
 wrap x = Some x

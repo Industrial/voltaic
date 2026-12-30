@@ -12,6 +12,6 @@ topped total extra =
 main : ()
 main =
   mut sum = 1
-  println! \-> "{(topped (&mut sum) 2)}"
+  print "{(topped (&mut sum) 2)}"
   ()
 ```

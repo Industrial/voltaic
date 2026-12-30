@@ -9,7 +9,7 @@ data Bag
   base  u32
 
   shifted : Vec u32
-  shifted = (items.iter ().map (\base -> base + 1)).collect ()
+  shifted = (items.iter!.map (base -> base + 1)).collect!
 
 main : ()
 main = ()

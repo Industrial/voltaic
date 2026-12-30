@@ -25,7 +25,7 @@ instance Bifunctor (Keyed k)
   bimap _f _g (Pending k) = Pending k
 
 swapped : Bifunctor p => p u8 char -> p char u8
-swapped x = bimap (\n -> char::from n) (\c -> c as u8) x
+swapped x = bimap (n -> char.from n) (c -> c as u8) x
 
 checked : Result u8 char -> Result char u8
 checked r = swapped r
@@ -34,11 +34,9 @@ keyed : Keyed u8 char u32 -> Keyed char u8 u32
 keyed k = swapped k
 
 lengths : Result String String -> Result usize usize
-lengths r = bimap (\s -> s.len ()) (\s -> s.len ()) r
+lengths r = bimap (s -> s.len!) (s -> s.len!) r
 
-main : ()
 main =
-  println! \-> "{(checked (Ok 65)) | ?} {(lengths (Err (String::from "ab"))) | ?}"
+  print "{(checked (Ok 65)) | ?} {(lengths (Err (String.from "ab"))) | ?}"
   _found = keyed $ Pending 7
-  ()
 ```

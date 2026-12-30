@@ -7,9 +7,7 @@ edition asks for. It is marked with that edition, builds under it, and prints wh
 ```voltaic
 @!voltaic::edition "test"
 
-main : ()
 main =
   probed = 1
-  println! \-> "probe is {probed}"
-  ()
+  print "probe is {probed}"
 ```

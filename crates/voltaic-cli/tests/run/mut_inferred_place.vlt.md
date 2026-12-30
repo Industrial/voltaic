@@ -10,11 +10,8 @@ data Point
   y i64
 
 main =
-  p = Point {
-    x = 1,
-    y = 2,
-  }
-  p.x := 10
+  p = Point x: 1 y: 2
+  p.x = 10
   p.y += 5
   q = &mut p
   q.x += 1

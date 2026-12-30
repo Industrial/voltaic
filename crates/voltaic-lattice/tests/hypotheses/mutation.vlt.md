@@ -5,9 +5,9 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 grow : Vec i64 -> usize -> i64
 grow xs i =
-  mut ys = xs
+  ys = xs
   | i < ys.len =
-    ys.clear ()
+    ys.clear!
     probe ys i
   | _          = 0
 ```

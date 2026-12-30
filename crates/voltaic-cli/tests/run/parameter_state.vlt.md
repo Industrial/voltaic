@@ -23,12 +23,12 @@ data Counter
   count u32
 
 tick : State u32 Counter
-tick = \c ->
+tick = c ->
   c.count += 1
   c.count
 
 add : u32 -> State () Counter
-add n = \c ->
+add n = c ->
   c.count += n
 
 twice : State (u32, u32) Counter
@@ -38,12 +38,8 @@ twice = do
   b <- tick
   pure (a, b)
 
-main : ()
 main =
-  mut c = Counter {
-    count = 0,
-  }
-  println! \-> "{(twice (&mut c)) | ?}"
-  println! \-> "{c.count}"
-  ()
+  c = Counter count: 0
+  print "{(twice (&mut c)) | ?}"
+  print "{c.count}"
 ```

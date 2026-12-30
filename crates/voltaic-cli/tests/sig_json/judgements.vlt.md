@@ -9,7 +9,6 @@ data Counter
   pub bump : ()
   bump =
     count += 1
-    ()
 
 pub scaled : u64 -> u64 -> u64
 scaled factor n = factor * n
@@ -17,18 +16,16 @@ scaled factor n = factor * n
 applied n = scaled n 4
 
 greet : &str -> ()
-greet name =
-  println! \-> "hello {name}"
-  ()
+greet name = print "hello {name}"
 
 parsed : &str -> Result u64 String
 parsed text =
-  value = (text.parse ().map_err (\e -> format! \-> "{e}"))?
+  value = text.parse!.map_err (e -> format "{e}")
   Ok value
 
 shown : &str -> Result u64 String
 shown text =
-  value = (parsed text)?
-  println! \-> "{value}"
+  value = parsed text
+  print "{value}"
   Ok value
 ```

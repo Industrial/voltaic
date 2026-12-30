@@ -18,11 +18,11 @@ settle id =
   tx = Transaction {
     id,
   }
-  | id > 3 = tx.commit ()
+  | id > 3 = tx.commit!
   | _      = 0
 
 main : ()
 main =
-  println! \-> "{(settle 1)}"
+  print "{(settle 1)}"
   ()
 ```

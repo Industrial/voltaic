@@ -27,8 +27,6 @@ paired x y = joined x y
     joined : Option u8 -> Option char -> Option (u8, char)
     joined a b = ~both a b
 
-main : ()
 main =
-  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
-  ()
+  print "{(paired (Some 1) (Some 'x')) | ?}"
 ```

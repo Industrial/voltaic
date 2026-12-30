@@ -19,16 +19,9 @@ data Holder
 first : &Self -> &a
 first (it Holder a) = &it.item
 
-main : ()
 main =
-  c = Cursor {
-    text = "hello",
-    pos = 2,
-  }
-  println! \-> "{c.rest ()} {c.at ()}"
-  h = Holder {
-    item = 7,
-  }
-  println! \-> "{h.first ()}"
-  ()
+  c = Cursor text: "hello" pos: 2
+  print "{c.rest!} {c.at!}"
+  h = Holder item: 7
+  print "{h.first!}"
 ```

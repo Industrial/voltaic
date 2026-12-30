@@ -35,10 +35,10 @@ checked g ma =
     g
     a <- ma
     pure a
-  found.is_ok ()
+  found.is_ok!
 
 shut : Result u8 String
-shut = Err $ String::from "shut"
+shut = Err $ String.from "shut"
 
 open : Result u8 String
 open = Ok 0
@@ -46,11 +46,9 @@ open = Ok 0
 closed : Option u8
 closed = None
 
-main : ()
 main =
-  println! \-> "{(gate shut (Ok 1)) | ?}"
-  println! \-> "{(gate open (Ok 1)) | ?}"
-  println! \-> "{(gate closed (Some 1)) | ?}"
-  println! \-> "{(checked shut (Ok 1))}"
-  ()
+  print "{(gate shut (Ok 1)) | ?}"
+  print "{(gate open (Ok 1)) | ?}"
+  print "{(gate closed (Some 1)) | ?}"
+  print "{(checked shut (Ok 1))}"
 ```

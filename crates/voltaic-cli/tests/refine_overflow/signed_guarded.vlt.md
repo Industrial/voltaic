@@ -8,6 +8,6 @@ positive (n where n > 0) = n
 
 bump : i32 -> i32
 bump n =
-  | n > 0 && n < 1000 = positive $ n + 1
-  | _                 = 1
+  | n > 0 and n < 1000 = positive $ n + 1
+  | _                  = 1
 ```

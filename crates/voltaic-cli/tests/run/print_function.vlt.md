@@ -4,11 +4,9 @@
 `println!`, so the emitted Rust is what `println! \-> "..."` produced.
 
 ```voltaic
-main : ()
 main =
   n = 3
   print "plain"
   print "{n} rows"
   print "{{ braces }}"
-  ()
 ```

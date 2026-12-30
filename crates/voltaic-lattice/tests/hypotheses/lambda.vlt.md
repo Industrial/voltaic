@@ -5,6 +5,6 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 scale : Vec i64 -> i64 -> Vec i64
 scale xs n =
-  | n > 0 = (xs.iter ().map (\k -> probe k + n)).collect ()
+  | n > 0 = (xs.iter!.map (k -> probe k + n)).collect!
   | _     = xs
 ```

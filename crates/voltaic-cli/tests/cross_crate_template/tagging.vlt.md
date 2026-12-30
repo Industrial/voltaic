@@ -4,7 +4,7 @@
 would call this file's `tag` instead. The import is refused.
 
 ```voltaic
-import monads::tagged::tagged
+import monads.tagged.tagged
 
 tag : u8 -> u8
 tag n = n * 100

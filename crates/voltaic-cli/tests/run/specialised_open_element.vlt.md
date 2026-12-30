@@ -30,13 +30,11 @@ both ma mb = do
 errored : String -> String
 errored e = e
 
-main : ()
 main =
   pair = both (Some 1) $ Some 2
-  println! \-> "{pair | ?}"
-  println! \-> "{(both (Some 3) (Some 'x')) | ?}"
-  println! \-> "{(both (Some 1u8) (Some 2u8)) | ?}"
+  print "{pair | ?}"
+  print "{(both (Some 3) (Some 'x')) | ?}"
+  print "{(both (Some 1u8) (Some 2u8)) | ?}"
   done = (both (Ok 5) $ Ok 6).map_err errored
-  println! \-> "{done | ?}"
-  ()
+  print "{done | ?}"
 ```

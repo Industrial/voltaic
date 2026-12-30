@@ -53,10 +53,8 @@ named n =
   (whole @ (a, _)) = pair n
   (whole, a)
 
-main : ()
 main =
-  println! \-> "{first 4} {flag 1} {flag 3}"
-  println! \-> "{swapped 5 | ?} {cased 7}"
-  println! \-> "{deep 9 | ?} {named 2 | ?}"
-  ()
+  print "{first 4} {flag 1} {flag 3}"
+  print "{swapped 5 | ?} {cased 7}"
+  print "{deep 9 | ?} {named 2 | ?}"
 ```

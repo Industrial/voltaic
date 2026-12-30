@@ -14,9 +14,9 @@ import probe::Wrapper
 
 inside n = (Wrapper::wrap $ probe::parse n).inner
 
-unwrapped n = (Wrapper::wrap $ probe::parse n).into_inner ()
+unwrapped n = (Wrapper::wrap $ probe::parse n).into_inner!
 
-ticked c = (probe::countdown c).next ()
+ticked c = (probe::countdown c).next!
 
-stepped k = probe::apply (\x -> x) + k
+stepped k = probe::apply (x -> x) + k
 ```

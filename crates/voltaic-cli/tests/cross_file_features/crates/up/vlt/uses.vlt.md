@@ -31,7 +31,7 @@ Shape u32
   describe it = "a number"
 
 pub described : u32 -> String
-described n = format! \-> "{(n.describe ())} {(n.area ())}"
+described n = format "{(n.describe!)} {(n.area!)}"
 
 pub lap : f64 m/s
 lap = 400.0 m / 50.0 s

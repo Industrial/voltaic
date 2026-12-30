@@ -5,14 +5,12 @@ fill it follow as further `\->` arguments: `format! \-> "a {}" \-> x` is
 `format!("a {}", x)`. A hole with a spec (`{:?}`, `{:>4}`) is the same.
 
 ```voltaic
-main : ()
 main =
   x     = 5
   pair  = (1, 2)
-  plain = format! \-> "a {}" \-> x
-  debug = format! \-> "{:?} and {}" \-> pair \-> x
-  println! \-> "{plain}"
-  println! \-> "{debug}"
-  println! \-> "{} {:>3}|" \-> x \-> x
-  ()
+  plain = format "a {}" x
+  debug = format "{:?} and {}" pair x
+  print "{plain}"
+  print "{debug}"
+  print "{} {:>3}|" x x
 ```

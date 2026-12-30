@@ -28,8 +28,6 @@ numbers = both (Some 1) $ Some 2
 letters : Option (char, char)
 letters = both (Some 'a') None
 
-main : ()
 main =
-  println! \-> "{numbers | ?} {letters | ?}"
-  ()
+  print "{numbers | ?} {letters | ?}"
 ```

@@ -9,15 +9,13 @@ propagate.
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 kept : &str -> Result i32 String
 kept a =
   r = ~parse a
   r
 
-main : ()
 main =
-  println! \-> "{(kept "1" else 0)} {(kept "x" else 0)}"
-  ()
+  print "{(kept "1" else 0)} {(kept "x" else 0)}"
 ```

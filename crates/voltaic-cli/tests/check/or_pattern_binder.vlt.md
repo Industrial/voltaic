@@ -11,8 +11,6 @@ pick x =
   | x is Some 0 or b = 1
   | _                = 0
 
-main : ()
 main =
   print "{(pick (Some 0))}"
-  ()
 ```

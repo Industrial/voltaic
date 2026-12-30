@@ -17,7 +17,7 @@ class Container
   type Item
   type Pair<T>
 
-  first : &Self -> Self::Item
+  first : &Self -> Self.Item
 
 SIDES Square = 4
 
@@ -33,29 +33,20 @@ How many corners a square has.
 @doc alias "vertices"
 pub const CORNERS Square : u32 = 4
 
-Reader::over : &'a str -> Self
-Reader::over src = Reader {
-  src,
-  pos = 1,
-}
+Reader.over : &'a str -> Self
+Reader.over src = Reader src: src pos: 1
 
-rest (r Reader<'a>) = r.src.len () - r.pos
+rest (r Reader<'a>) = r.src.len! - r.pos
 
-pub Square::unit : Self
-Square::unit = Square {
-  side = 1.0,
-}
+pub Square.unit : Self
+Square.unit = Square side: 1.0
 
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  r = Reader::over "abc"
-  println! \-> "{(.first (Square::unit ()))}"
-  println! \-> "{Square::SIDES}"
-  println! \-> "{(.first s)}"
-  println! \-> "{Square::CORNERS}"
-  println! \-> "{(.rest r)}"
-  ()
+  s = Square side: 2.0
+  r = Reader.over "abc"
+  print "{(.first (Square.unit!))}"
+  print "{Square.SIDES}"
+  print "{(.first s)}"
+  print "{Square.CORNERS}"
+  print "{(.rest r)}"
 ```

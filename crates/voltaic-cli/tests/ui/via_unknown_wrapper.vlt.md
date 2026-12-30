@@ -9,6 +9,6 @@ data Score u32
 
 main : ()
 main =
-  println! \-> "{(Score 1).0}"
+  print "{(Score 1).0}"
   ()
 ```

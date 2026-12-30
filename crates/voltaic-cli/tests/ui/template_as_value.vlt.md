@@ -28,6 +28,6 @@ paired = applied both
 
 main : ()
 main =
-  println! \-> "{paired | ?}"
+  print "{paired | ?}"
   ()
 ```

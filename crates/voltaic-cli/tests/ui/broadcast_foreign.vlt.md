@@ -4,5 +4,5 @@ A broadcast runs over slices, `Vec`s, arrays and numbers. A `String` is none of 
 
 ```voltaic
 repeated : String -> &[u32] -> Vec u32
-repeated s counts = (s .* counts).collect ()
+repeated s counts = (s .* counts).collect!
 ```

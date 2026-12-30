@@ -11,11 +11,11 @@ head ys = ys[0]
 grow : &mut Vec i32 -> ()
 grow ys = ys.push 1
 
-adder : i32 -> impl Fn(i32) -> i32
+adder : i32 -> (i32 -> i32)
 adder k = (x -> x + k)
 
 main =
-  xs : Vec i32 = Vec::new ()
+  xs : Vec i32 = Vec.new!
   grow xs
   n = head xs
   n += 1

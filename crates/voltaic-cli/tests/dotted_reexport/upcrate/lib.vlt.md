@@ -7,5 +7,5 @@ pub module inner
 pub module outer
 
 pub import inner.Thing
-pub import outer::Other
+pub import outer.Other
 ```

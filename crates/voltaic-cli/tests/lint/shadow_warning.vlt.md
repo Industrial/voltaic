@@ -35,17 +35,15 @@ tally =
   total = 1
   | total > 0 =
     total_inner = 2
-    println! \-> "{total_inner}"
+    print "{total_inner}"
   total
 
 -- Three bindings of one name warn **twice**. The second shadows the first and
 -- the third shadows the second, so every `=` after the first is its own site
 -- — a suppressed or reported shadow still binds.
-thrice : ()
 thrice =
   step = 1
   step = 2
   step = 3
-  println! \-> "{step}"
-  ()
+  print "{step}"
 ```

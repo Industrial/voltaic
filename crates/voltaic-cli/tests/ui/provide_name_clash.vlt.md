@@ -8,5 +8,5 @@ module db
   pub data Users = Users
 
 main : ()
-main = println! \-> "clash"
+main = print "clash"
 ```

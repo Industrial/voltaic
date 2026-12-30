@@ -9,9 +9,9 @@ function `async`. `Task` is a boxed future defined here, so no library is
 named, and Voltaic ships no executor, so this file brings the nine-line one.
 
 ```voltaic
-import core::future::Future
-import core::pin::Pin
-import core::task::{Context, Poll, Waker}
+import core.future.Future
+import core.pin.Pin
+import core.task.{Context, Poll, Waker}
 
 class Monad m
   pure : a -> m a
@@ -39,24 +39,24 @@ rust """
 
 @voltaic::lowering statement lift = Task::from_future
 instance Monad Task
-  pure a = Task::from_future $ core::future::ready a
+  pure a = Task.from_future $ core.future.ready a
 
   bind m f = f m.await
 
-block_on : Future f => f -> f::Output
+block_on : Future f => f -> f.Output
 block_on fut =
-  mut boxed = Box::pin fut
-  waker     = Waker::noop ()
-  mut cx    = Context::from_waker waker
+  mut boxed = Box.pin fut
+  waker     = Waker.noop!
+  cx        = Context.from_waker waker
   loop
-    | boxed.as_mut ().poll (&mut cx) is Poll::Ready v =
+    | boxed.as_mut!.poll (&mut cx) is Poll.Ready v =
       break v
 
 ready_task : u32 -> Task u32
-ready_task n = Task::from_future $ core::future::ready n
+ready_task n = Task.from_future $ core.future.ready n
 
 doubled : u32 -> Task u32
-doubled n = Task::from_future $ core::future::ready $ n * 2
+doubled n = Task.from_future $ core.future.ready $ n * 2
 
 paired : Task u32 -> Task u32 -> Task (u32, u32)
 paired x y = do
@@ -79,10 +79,8 @@ deferred n = run $ do
   a <- ready_task n
   pure $ a * 2
 
-main : ()
 main =
-  println! \-> "{(block_on (paired (ready_task 7) (ready_task 8))) | ?}"
-  println! \-> "{(block_on (chained 5))}"
-  println! \-> "{(deferred 21)}"
-  ()
+  print "{(block_on (paired (ready_task 7) (ready_task 8))) | ?}"
+  print "{(block_on (chained 5))}"
+  print "{(deferred 21)}"
 ```

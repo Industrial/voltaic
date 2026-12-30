@@ -9,6 +9,6 @@ bump (x where x.wrapping_add 1 > x) = x + 1
 
 main : ()
 main =
-  println! \-> "{(bump 255)}"
+  print "{(bump 255)}"
   ()
 ```

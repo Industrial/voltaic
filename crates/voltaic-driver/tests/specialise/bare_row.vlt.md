@@ -28,13 +28,11 @@ present g ma =
     g
     a <- ma
     pure a
-  found.is_some ()
+  found.is_some!
 
 closed : Option u8
 closed = None
 
-main : ()
 main =
-  println! \-> "{(gate closed (Some 1)) | ?} {(present closed (Some 1))}"
-  ()
+  print "{(gate closed (Some 1)) | ?} {(present closed (Some 1))}"
 ```

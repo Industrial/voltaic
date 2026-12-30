@@ -27,13 +27,11 @@ grade n =
     | _       = 0
   r
 
-main : ()
 main =
-  println! \-> "{(classify 150)}"
-  println! \-> "{(classify 20)}"
-  println! \-> "{(classify 5)}"
-  println! \-> "{(grade 150)}"
-  println! \-> "{(grade 20)}"
-  println! \-> "{(grade 5)}"
-  ()
+  print "{(classify 150)}"
+  print "{(classify 20)}"
+  print "{(classify 5)}"
+  print "{(grade 150)}"
+  print "{(grade 20)}"
+  print "{(grade 5)}"
 ```

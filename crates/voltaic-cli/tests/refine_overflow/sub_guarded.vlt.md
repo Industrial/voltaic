@@ -8,6 +8,6 @@ get (xs where i < len) i = xs[i]
 
 prior : &[u8] -> usize -> u8
 prior xs i =
-  | i > 0 && i < xs.len () = get xs $ i - 1
-  | _                      = 0
+  | i > 0 and i < xs.len! = get xs $ i - 1
+  | _                     = 0
 ```

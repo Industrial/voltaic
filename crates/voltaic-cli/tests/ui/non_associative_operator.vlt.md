@@ -8,7 +8,7 @@ it.
 
 ```voltaic
 pick : u32 -> u32 -> u32
-pick a b = u32::max a b
+pick a b = u32.max a b
 
 infix 4 <=> = pick
 

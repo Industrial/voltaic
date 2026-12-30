@@ -13,5 +13,5 @@ main =
   do = 2
   found = do 'search
     1
-  println! \-> "{found}"
+  print "{found}"
 ```

@@ -23,5 +23,5 @@ main : ()
 main = println! \-> "{(after 1)} {(further 1)}"
 
 module open
-  pub shout s = s.to_uppercase ()
+  pub shout s = s.to_uppercase!
 ```

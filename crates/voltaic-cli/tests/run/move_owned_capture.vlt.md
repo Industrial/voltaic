@@ -6,7 +6,7 @@ written.
 
 ```voltaic
 main =
-  name  = "voltaic".to_string ()
-  shout = (-> name@owned.to_uppercase ())
-  print "{(shout ())}"
+  name  = "voltaic".to_string!
+  shout = (-> name@owned.to_uppercase!)
+  print "{(shout!)}"
 ```

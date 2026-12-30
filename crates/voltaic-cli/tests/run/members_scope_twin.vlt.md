@@ -16,32 +16,21 @@ span (it Gauge) =
 
 doubled : &Self -> u32
 doubled (it Gauge) =
-  total = (\high -> high * 2) it.low
+  total = (high -> high * 2) it.low
   total + it.high
 
 pick : &Self -> u32
 pick (it Gauge) =
-  | it.armed =
-    return it.high
-  it.low
+  | it.armed = it.high
+  | _        = it.low
 
 loud : &Self -> u32
 loud (it Gauge) =
-  Some high = Some it.low else return 0
-  high
+  | Some it.low is Some high = high
+  | _                        = 0
 
-main : ()
 main =
-  g = Gauge {
-    low = 3,
-    high = 10,
-    armed = true,
-  }
-  h = Gauge {
-    low = 3,
-    high = 10,
-    armed = false,
-  }
-  println! \-> "{g.span ()} {g.doubled ()} {g.pick ()} {h.pick ()} {g.loud ()}"
-  ()
+  g = Gauge low: 3 high: 10 armed: true
+  h = Gauge low: 3 high: 10 armed: false
+  print "{g.span!} {g.doubled!} {g.pick!} {h.pick!} {g.loud!}"
 ```

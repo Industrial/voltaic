@@ -5,7 +5,7 @@ record is a `data` declaration.
 
 ```voltaic
 label : &{ name String } -> String
-label r = r.name.clone ()
+label r = r.name.clone!
 
 main : ()
 main = ()

@@ -8,6 +8,6 @@ awaiting it.
 retry : u32 -> (u32 -> Result u64 String) -> Result u64 String
 retry attempts op =
   got <- op 0
-  | got.is_ok () || attempts < 2 = got
+  | got.is_ok! or attempts < 2 = got
   | _                            = op 1
 ```

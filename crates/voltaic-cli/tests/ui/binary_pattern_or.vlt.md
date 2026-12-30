@@ -13,6 +13,6 @@ low bytes =
 
 main : ()
 main =
-  println! \-> "{(low (&[0x07]))}"
+  print "{(low (&[0x07]))}"
   ()
 ```

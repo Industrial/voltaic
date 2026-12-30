@@ -11,7 +11,9 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id = id_local } = it
+    Transaction {
+      id = id_local,
+    } = it
     id_local
 
 audit : &Transaction -> u32
@@ -22,10 +24,10 @@ log id =
   tx = Transaction {
     id,
   }
-  audit (&tx)
+  audit $ &tx
 
 main : ()
 main =
-  println! \-> "{(log 1)}"
+  print "{(log 1)}"
   ()
 ```

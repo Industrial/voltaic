@@ -8,19 +8,17 @@ if / else if chain and prints only its first row; the pair with a blank
 line between is two independent statements and prints both.
 
 ```voltaic
-main : ()
 main =
   n = 7
 
-  | n > 5 = println! \-> "chained: first"
-  | n > 6 = println! \-> "chained: second"
+  | n > 5 = print "chained: first"
+  | n > 6 = print "chained: second"
 
-  | n > 5 = println! \-> "separate: first"
+  | n > 5 = print "separate: first"
 
-  | n > 6 = println! \-> "separate: second"
+  | n > 6 = print "separate: second"
 
-  | n > 5 = println! \-> "statement between: first"
-  println! \-> "statement between: the statement"
-  | n > 6 = println! \-> "statement between: second"
-  ()
+  | n > 5 = print "statement between: first"
+  print "statement between: the statement"
+  | n > 6 = print "statement between: second"
 ```

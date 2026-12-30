@@ -14,9 +14,9 @@ data Console = Console
 
 data Ada = Ada
 
-log (c Console) message = println! \-> "{message}"
+log (c Console) message = print "{message}"
 
-greet (a Ada) = log $ "ada".to_string ()
+greet (a Ada) = log $ "ada".to_string!
 
 main : ()
 main = ()

@@ -11,9 +11,9 @@ has a variable of its own in its result, so its row is a member scheme (doc
 ```voltaic
 import probe::{Gauge, countdown}
 
-both k = (countdown k).pair ()
+both k = (countdown k).pair!
 
-again k = (countdown k).same ()
+again k = (countdown k).same!
 
 marked k = (countdown k).tagged 1
 ```

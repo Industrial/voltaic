@@ -11,8 +11,8 @@ data User
 
 describe : User Option -> String
 describe draft =
-  | draft is User { name = Some n, .. } = format! \-> "named {n}"
-  | _                                   = "anonymous".to_string ()
+  | draft is User { name = Some n, .. } = format "named {n}"
+  | _                                   = "anonymous".to_string!
 
 count : User Vec -> usize
 count many =
@@ -20,24 +20,15 @@ count many =
     name,
     ..
   } = many
-  name.len ()
+  name.len!
 
-main : ()
 main =
-  draft : User Option = User {
-    name = Some $ "Ada".to_string (),
-    email = None,
-  }
-  println! \-> "{(describe draft)}"
-  blank : User Option = User {
-    name = None,
-    email = None,
-  }
-  println! \-> "{(describe blank)}"
-  many : User Vec = User {
-    name = ["Ada".to_string ()].to_vec (),
-    email = Vec::new (),
-  }
-  println! \-> "{(count many)}"
-  ()
+  draft : User Option = User
+    name: Some $ "Ada".to_string!
+    email: None
+  print "{(describe draft)}"
+  blank : User Option = User name: None email: None
+  print "{(describe blank)}"
+  many : User Vec = User name: (["Ada".to_string!].to_vec!) email: Vec.new!
+  print "{(count many)}"
 ```

@@ -9,7 +9,7 @@ class Monad m
 
 @voltaic::lowering statement
 instance Monad Option
-  pure a = (\x -> Some x) a
+  pure a = (x -> Some x) a
 
   bind m f = f m?
 ```

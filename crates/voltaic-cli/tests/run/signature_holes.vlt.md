@@ -8,7 +8,7 @@ author's to write.
 
 ```voltaic
 load : u32 -> (u32, String, u8)
-load n = (n + 1, String::from "none", 0)
+load n = (n + 1, String.from "none", 0)
 
 twice : u32 -> (u32, _, _)
 twice n = load $ n + 1
@@ -19,9 +19,7 @@ first t = t
 bumped : _ -> u32
 bumped n = n + (1 : u32)
 
-main : ()
 main =
   t = first $ twice $ bumped 1
-  println! \-> "{t | ?}"
-  ()
+  print "{t | ?}"
 ```

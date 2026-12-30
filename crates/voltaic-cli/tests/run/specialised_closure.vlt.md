@@ -29,9 +29,7 @@ both ma mb = do
 paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = both x y
 
-main : ()
 main =
-  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
-  println! \-> "{(paired (Some 1) None) | ?}"
-  ()
+  print "{(paired (Some 1) (Some 'x')) | ?}"
+  print "{(paired (Some 1) None) | ?}"
 ```

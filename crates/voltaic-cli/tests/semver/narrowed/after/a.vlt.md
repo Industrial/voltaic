@@ -9,5 +9,4 @@ data Counter
 pub bump : &mut Counter -> ()
 bump c =
   c.n += 1
-  ()
 ```

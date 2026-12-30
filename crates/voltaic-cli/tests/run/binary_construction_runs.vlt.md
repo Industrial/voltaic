@@ -24,14 +24,12 @@ flagged : bool -> u8 -> [u8; 1]
 flagged on rest = <<on:1, (rest + 1):7>>
 
 length : Vec u8 -> usize
-length bytes = bytes.len ()
+length bytes = bytes.len!
 
-main : ()
 main =
-  println! \-> "{(triple 0xA 0xBCD 0xEF) | 02x?}"
-  println! \-> "{(middle 0x0123456789ABCDEF) | 02x?}"
-  println! \-> "{(masked 0x1234 (-1)) | 02x?}"
-  println! \-> "{(flagged true 2) | 02x?}"
-  println! \-> "{(length (<<7:8, (Vec::new ())>>))}"
-  ()
+  print "{(triple 0xA 0xBCD 0xEF) | 02x?}"
+  print "{(middle 0x0123456789ABCDEF) | 02x?}"
+  print "{(masked 0x1234 (-1)) | 02x?}"
+  print "{(flagged true 2) | 02x?}"
+  print "{(length (<<7:8, (Vec.new!)>>))}"
 ```

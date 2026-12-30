@@ -24,6 +24,6 @@ later m =
 
 main : ()
 main =
-  println! \-> "{(later (Some 3)) | ?}"
+  print "{(later (Some 3)) | ?}"
   ()
 ```

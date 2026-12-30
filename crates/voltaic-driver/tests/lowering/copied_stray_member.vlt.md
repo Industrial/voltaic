@@ -10,5 +10,5 @@ instance Bifunctor Result
   bimap f _g (Ok a)  = Ok $ f a
   bimap _f g (Err e) = Err $ g e
 
-  second g r = bimap (\a -> a) g r
+  second g r = bimap (a -> a) g r
 ```

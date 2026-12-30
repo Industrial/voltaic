@@ -10,7 +10,7 @@ class Describe
 describe (n i32) = "the number {n}"
 
 both : Describe a => Describe b => &a -> &b -> String
-both x y = "{x.describe ()} and {y.describe ()}"
+both x y = "{x.describe!} and {y.describe!}"
 
 main : ()
 main =

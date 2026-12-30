@@ -9,5 +9,5 @@ total __vlt_x = __vlt_x + 1
 
 main : ()
 main =
-  println! \-> "{total 1}"
+  print "{total 1}"
 ```

@@ -12,5 +12,4 @@ main =
   _ = loud 1
   | true =
     _ = loud 2
-  ()
 ```

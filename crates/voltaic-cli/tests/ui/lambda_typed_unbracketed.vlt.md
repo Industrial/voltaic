@@ -7,7 +7,7 @@
 ```voltaic
 main : ()
 main =
-  ok = "abc".chars ().all (c : char -> c.is_ascii ())
+  ok = "abc".chars!.all (c : char -> c.is_ascii!)
   print "{ok}"
   ()
 ```

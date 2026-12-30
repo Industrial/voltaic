@@ -12,6 +12,6 @@ first text = Some 7
 
 main : ()
 main =
-  println! \-> "{((port "a" == first "a") else 1)}"
+  print "{((port "a" == first "a") else 1)}"
   ()
 ```

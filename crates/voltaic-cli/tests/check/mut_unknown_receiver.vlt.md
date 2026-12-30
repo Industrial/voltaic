@@ -13,6 +13,6 @@ rust """
 
 main =
   c = counter ()
-  c.bump ()
-  print "{c.get ()}"
+  c.bump!
+  print "{c.get!}"
 ```

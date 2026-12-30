@@ -18,6 +18,6 @@ first draft = draft.name
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

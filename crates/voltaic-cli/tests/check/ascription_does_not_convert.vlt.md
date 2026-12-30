@@ -13,8 +13,6 @@ harness runs `voltaic build`, which never invokes rustc.
 narrow : i32 -> u8
 narrow n = n : u8
 
-main : ()
 main =
-  println! \-> "{(narrow 300)}"
-  ()
+  print "{(narrow 300)}"
 ```

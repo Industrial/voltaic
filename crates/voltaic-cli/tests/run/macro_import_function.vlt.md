@@ -5,12 +5,10 @@
 [doc 139 §7.1](<../../../../docs/139 - Voltaic 4 Tokens.md#71-the-40-spelling-and-the-recognition-rule>).
 
 ```voltaic
-import std::fs::write
+import std.fs.write
 
-main : ()
 main =
-  path    = (std::env::temp_dir ()).join "voltaic_macro_import_function.txt"
+  path    = std.env.temp_dir!.join "voltaic_macro_import_function.txt"
   written = write (&path) "data"
-  print "{written.is_ok ()}"
-  ()
+  print "{written.is_ok!}"
 ```

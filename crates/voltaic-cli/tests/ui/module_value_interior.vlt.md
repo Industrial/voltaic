@@ -5,15 +5,15 @@ every use, so a `set` through one use would be lost before the next. It is never
 `const`, and neither is `HELD`, a `data` of this file holding one.
 
 ```voltaic
-import std::cell::Cell
+import std.cell.Cell
 
 data Held
   = Held (Cell u32)
 
-COUNT : Cell u32 = Cell::new 0
-HELD : Held = Held (Cell::new 1)
+COUNT : Cell u32 = Cell.new 0
+HELD : Held = Held (Cell.new 1)
 
 main =
   COUNT.set 1
-  print "{(COUNT.get ())}"
+  print "{(COUNT.get!)}"
 ```

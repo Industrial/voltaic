@@ -16,6 +16,6 @@ instance Monad Option
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

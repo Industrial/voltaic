@@ -6,7 +6,7 @@ assigns to the enclosing function's `sum` rather than binding a new one.
 ```voltaic
 main =
   sum = 0
-  [1, 2, 3].iter!.for_each (\x ->
+  [1, 2, 3].iter!.for_each (x ->
     sum = sum + x)
   print "{sum}"
 ```

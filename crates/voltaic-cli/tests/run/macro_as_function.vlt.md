@@ -17,27 +17,26 @@ rust """
   }}
 """
 
-import std::fmt::Write
+import std.fmt.Write
 
 shout : String -> String
 shout s =
-  format = \t -> t + "!"
+  format = t -> t + "!"
   format s
 
-main : ()
 main =
   a = 1
   b = 2
   print "{a} {b}"
   print "{} {}" a b
-  std::print "no newline, "
+  std.print "no newline, "
   print "then one"
   assert_eq (a + 1) b
   assert $ a < b
   assert $ a + 1 == b
   joined = format "{a}-{b}"
   print "{joined}"
-  mut text = String::new ()
+  text     = String.new!
   _written = write (&mut text) "square of {b}"
   print "{text}"
   xs = vec 1 2 3
@@ -49,5 +48,4 @@ main =
   print "{(loud a)}"
   print "{(shout "hey".to_string!)}"
   eprintln "to stderr: {a}"
-  ()
 ```

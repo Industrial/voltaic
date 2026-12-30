@@ -28,6 +28,6 @@ both x = x
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

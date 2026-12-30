@@ -5,8 +5,6 @@ The root of a module tree: `module outer` declares a child file, and `main` prin
 ```voltaic
 module outer
 
-main : ()
 main =
-  println! \-> "{outer::inner::deepest::VALUE}"
-  ()
+  print "{outer.inner.deepest.VALUE}"
 ```

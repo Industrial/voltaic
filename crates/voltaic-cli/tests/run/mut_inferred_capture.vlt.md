@@ -7,8 +7,8 @@ binding `add` is never called through and needs no `mut` of its own.
 ```voltaic
 main =
   total = 0
-  add = \x ->
+  add = x ->
     total += x
-  [1, 2, 3].into_iter ().for_each add
+  [1, 2, 3].into_iter!.for_each add
   print "{total}"
 ```

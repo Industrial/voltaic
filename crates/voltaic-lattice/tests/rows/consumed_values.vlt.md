@@ -5,20 +5,19 @@ A program for `rows.rs`, which solves it with Lattice and checks the case its na
 ```voltaic
 pub lookup : &str -> Option (String, String)
 lookup written =
-  | written.is_empty () =
-    return None
-  Some (written.to_string (), written.to_string ())
+  | written.is_empty! = None
+  | _                 = Some (written.to_string!, written.to_string!)
 
 pub probed : &str -> usize
 probed path =
-  | (lookup path).is_some () =
-    width = path.len ()
+  | (lookup path).is_some! =
+    width = path.len!
     width + 1
-  | _                        = 0
+  | _                      = 0
 
 pub extended : &str -> Vec (String, String)
 extended path =
-  mut found = Vec::new ()
+  found = Vec.new!
   | path.find '{' is Some open =
     prefix = path[0..open].trim_end_matches "::"
     found.extend (lookup prefix)
@@ -27,7 +26,7 @@ extended path =
 pub matched : &str -> usize
 matched path =
   | lookup path is Some pair =
-    width = pair.0.len ()
+    width = pair.0.len!
     width + 1
   | _                        = 0
 

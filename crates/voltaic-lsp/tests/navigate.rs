@@ -283,9 +283,9 @@ fn references_follow_the_binder() {
   };
   assert_eq!(
     session.references(at, true),
-    ["doubled = sq.side * 2.0", "doubled + sq.area ()"]
+    ["doubled = sq.side * 2.0", "doubled + sq.area!"]
   );
-  assert_eq!(session.references(at, false), ["doubled + sq.area ()"]);
+  assert_eq!(session.references(at, false), ["doubled + sq.area!"]);
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn rename_of_a_definition_edits_its_signature_equations_and_calls() {
       "total : Square -> f64",
       "total sq =",
       "scaled sq = total sq * 2.0",
-      "area = total (Square { side = 2.0 })",
+      "area = total (Square side: 2.0)",
     ]
   );
 }
@@ -317,8 +317,8 @@ fn rename_edits_a_use_inside_an_interpolation() {
     edited,
     [
       "counted : Vec u64 -> usize",
-      "counted xs = xs.len ()",
-      "println! \\-> \"{area} {(scaled (Square { side = 1.0 }))} {(counted (vec! \\-> 1))}\"",
+      "counted xs = xs.len!",
+      "print \"{area} {(scaled (Square side: 1.0))} {(counted (vec 1))}\"",
     ]
   );
   let found = session.references(session.after("counted", 0), false);

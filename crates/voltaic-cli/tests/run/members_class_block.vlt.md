@@ -23,11 +23,7 @@ data Counter
     label : i32
     label = 7
 
-main : ()
 main =
-  c = Counter {
-    value = 4,
-  }
-  println! \-> "{(.total c)} {(.bump 3 c)} {(.label c)}"
-  ()
+  c = Counter value: 4
+  print "{(.total c)} {(.bump 3 c)} {(.label c)}"
 ```

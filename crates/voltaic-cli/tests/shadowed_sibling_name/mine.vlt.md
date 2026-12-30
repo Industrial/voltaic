@@ -4,7 +4,7 @@
 
 ```voltaic
 argument : &str -> usize
-argument s = s.len ()
+argument s = s.len!
 
 width : &str -> Result usize String
 width s =

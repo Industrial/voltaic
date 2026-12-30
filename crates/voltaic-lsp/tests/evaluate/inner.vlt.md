@@ -12,8 +12,6 @@ scaled n =
   shifted = answer + n
   shifted * 2
 
-main : ()
 main =
-  println! \-> "{(scaled 1)}"
-  ()
+  print "{(scaled 1)}"
 ```

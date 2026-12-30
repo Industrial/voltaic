@@ -10,6 +10,6 @@ header version ihl = <<version:4, ihl:3>>
 
 main : ()
 main =
-  println! \-> "{(header 4 5) | ?}"
+  print "{(header 4 5) | ?}"
   ()
 ```

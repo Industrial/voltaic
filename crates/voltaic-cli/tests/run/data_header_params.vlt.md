@@ -12,10 +12,8 @@ data Triple a e r = Three a e r
 @derive PartialEq
 data One a = One a
 
-main : ()
 main =
   first  = Three 1u8 2u16 3u32
   second = Three 1u8 2u16 3u32
-  println! \-> "{first == second} {(One 4u64) == (One 4u64)}"
-  ()
+  print "{first == second} {(One 4u64) == (One 4u64)}"
 ```

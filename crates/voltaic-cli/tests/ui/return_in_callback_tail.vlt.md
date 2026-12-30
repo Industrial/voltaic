@@ -15,6 +15,6 @@ construct exists for.
 run : Result () Error
 run =
   with conn = pool.with_connection
-  return Err Error::Bad
+  return Err Error.Bad
   Ok ()
 ```

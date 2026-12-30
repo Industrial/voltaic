@@ -13,7 +13,7 @@ data Maker
 
 main : ()
 main =
-  c = Maker { base = 1 }
+  c = Maker base: 1
   n = c.make! 3
   print "{n}"
   ()

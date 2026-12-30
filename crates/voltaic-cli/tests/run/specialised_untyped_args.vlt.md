@@ -22,19 +22,17 @@ both ma mb = do
   b <- mb
   pure (a, b)
 
-parsed : &str -> &str -> Result (u8, u8) std::num::ParseIntError
-parsed x y = both (x.parse ()) $ y.parse ()
+parsed : &str -> &str -> Result (u8, u8) std.num.ParseIntError
+parsed x y = both x.parse! $ ~y.parse!
 
-held : &str -> &str -> Result (u8, u16) std::num::ParseIntError
+held : &str -> &str -> Result (u8, u16) std.num.ParseIntError
 held x y =
-  first : Result u8 std::num::ParseIntError   = x.parse ()
-  second : Result u16 std::num::ParseIntError = y.parse ()
+  first : Result u8 std.num.ParseIntError   = x.parse!
+  second : Result u16 std.num.ParseIntError = y.parse!
   both first second
 
-main : ()
 main =
-  println! \-> "{(parsed "4" "2") | ?}"
-  println! \-> "{(held "7" "300") | ?}"
-  println! \-> "{(.is_err (parsed "4" "x"))}"
-  ()
+  print "{(parsed "4" "2") | ?}"
+  print "{(held "7" "300") | ?}"
+  print "{(.is_err (parsed "4" "x"))}"
 ```

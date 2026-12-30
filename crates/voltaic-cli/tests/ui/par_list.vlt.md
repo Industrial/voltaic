@@ -7,6 +7,6 @@ than read as a call of something named `par`.
 main : ()
 main =
   xs = par [1, 2, 3]
-  println! \-> "{(.len xs)}"
+  print "{(.len xs)}"
   ()
 ```

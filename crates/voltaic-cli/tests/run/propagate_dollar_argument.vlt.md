@@ -7,16 +7,14 @@
 scaled : i32 -> &str -> Result i32 String
 scaled k text =
   | text == "1" = Ok k
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 doubled : i32 -> &str -> Result i32 String
 doubled k text =
-  spelled = text.to_string ()
+  spelled = text.to_string!
   once    = scaled k $ &spelled
   Ok $ once * 2
 
-main : ()
 main =
-  println! \-> "{(doubled 3 "1" else 0)} {(doubled 3 "x" else 0)}"
-  ()
+  print "{(doubled 3 "1" else 0)} {(doubled 3 "x" else 0)}"
 ```

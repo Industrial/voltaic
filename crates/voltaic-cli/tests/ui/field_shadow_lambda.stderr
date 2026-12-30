@@ -1,8 +1,8 @@
 error[VLT0302]: `base` is a field of `Bag`, and a lambda parameter of a member may not reuse it
-  --> field_shadow_lambda.vlt.md:12:34
+  --> field_shadow_lambda.vlt.md:12:31
    |
-12 |   shifted = (items.iter ().map (\base -> base + 1)).collect ()
-   |                                  ^^^^
+12 |   shifted = (items.iter!.map (base -> base + 1)).collect!
+   |                               ^^^^
   --> field_shadow_lambda.vlt.md:9:3
   |
 9 |   base  u32

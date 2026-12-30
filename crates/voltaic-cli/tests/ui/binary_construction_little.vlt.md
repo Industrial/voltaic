@@ -9,6 +9,6 @@ packed kind n = <<kind:4, n:12/le>>
 
 main : ()
 main =
-  println! \-> "{(packed 1 2) | ?}"
+  print "{(packed 1 2) | ?}"
   ()
 ```

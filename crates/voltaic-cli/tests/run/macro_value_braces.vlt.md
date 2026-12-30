@@ -11,12 +11,10 @@ rust """
   }}
 """
 
-main : ()
 main =
-  assert_eq! \-> "{{" \-> "{{"
-  assert_eq! \-> "a}}b" \-> "a}}b"
-  println! \-> "{{"
-  n = width! \-> "{{x}}"
-  println! \-> "{n}"
-  ()
+  assert_eq "{{" "{{"
+  assert_eq "a}}b" "a}}b"
+  print "{{"
+  n = width "{{x}}"
+  print "{n}"
 ```

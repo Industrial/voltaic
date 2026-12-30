@@ -44,15 +44,10 @@ data Counter
 
   bump =
     value += 1
-    ()
 
-main : ()
 main =
-  mut c = Counter {
-    value = 1,
-  }
-  (&mut c).bump ()
-  println! \-> "{.current (&c)}"
-  println! \-> "{.plus 10 (&c)}"
-  ()
+  c = Counter value: 1
+  (&mut c).bump!
+  print "{.current (&c)}"
+  print "{.plus 10 (&c)}"
 ```

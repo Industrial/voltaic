@@ -13,6 +13,5 @@ main : ()
 main =
   inc = add 1
   six = inc 5
-  println! \-> "{six}"
-  ()
+  print "{six}"
 ```

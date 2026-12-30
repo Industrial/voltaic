@@ -32,11 +32,9 @@ data Light
     | it is Red = 1
     | _           = 2
 
-main : ()
 main =
   a = Circle 2
   b = Square 3
-  println! \-> "{a.sides ()} {b.sides ()} {a.size ()} {b.size ()} {a.scaled 2} {b.scaled 3}"
-  println! \-> "{Red.code ()} {Green.code ()}"
-  ()
+  print "{a.sides!} {b.sides!} {a.size!} {b.size!} {a.scaled 2} {b.scaled 3}"
+  print "{Red.code!} {Green.code!}"
 ```

@@ -13,7 +13,7 @@ main =
   tx = Transaction {
     id = 1,
   }
-  pending = vec! \-> tx
-  println! \-> "{(pending.len ())}"
+  pending = vec tx
+  print "{(pending.len!)}"
   ()
 ```

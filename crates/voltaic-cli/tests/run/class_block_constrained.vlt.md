@@ -10,7 +10,7 @@ data Shouted a
 
   std.fmt.Display a => std.fmt.Display
     fmt : &Self -> &mut std.fmt.Formatter '_ -> std.fmt.Result
-    fmt f = write! \-> f \-> "{(it.0.to_string ().to_uppercase ())}!"
+    fmt f = write f "{(it.0.to_string!.to_uppercase!)}!"
 
 main =
   print "{Shouted "hello"} {Shouted 42}"

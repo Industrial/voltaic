@@ -18,6 +18,6 @@ data Counter
     bumped = count + 1
 
 main =
-  c = Counter::fresh ()
-  print "{c.bumped ()}"
+  c = Counter.fresh!
+  print "{c.bumped!}"
 ```

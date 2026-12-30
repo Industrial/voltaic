@@ -6,10 +6,8 @@ arbitrary value the harness could name.
 
 ```voltaic
 pub repeated : &str -> usize -> usize
-repeated text (n where n < 100) = text.len () * n
+repeated text (n where n < 100) = text.len! * n
 
-main : ()
 main =
-  println! \-> "{(repeated "abc" 2)}"
-  ()
+  print "{(repeated "abc" 2)}"
 ```

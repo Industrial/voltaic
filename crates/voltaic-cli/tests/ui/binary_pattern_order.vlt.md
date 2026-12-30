@@ -13,6 +13,6 @@ length bytes =
 
 main : ()
 main =
-  println! \-> "{(length (&[0x45, 0x01]))}"
+  print "{(length (&[0x45, 0x01]))}"
   ()
 ```

@@ -7,7 +7,6 @@ says which editions it does read
 ```voltaic
 @!voltaic::edition "4.7"
 
-main : ()
 main =
   ()
 ```

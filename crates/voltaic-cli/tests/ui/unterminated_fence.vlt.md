@@ -5,7 +5,7 @@ A `{-` block comment that is never closed: `VLT0006`.
 ```voltaic
 main : ()
 main =
-  println! \-> "{1}"
+  print "{1}"
 
 {- never closed
 ```

@@ -11,10 +11,8 @@ The message names the ergonomic path — `?`, `??`, `catch` — which is the
 only thing this lint has that `clippy::unwrap_used` does not.
 
 ```voltaic
-main : ()
 main =
   raw  = Some 7
-  port = raw.unwrap ()
-  println! \-> "{port}"
-  ()
+  port = raw.unwrap!
+  print "{port}"
 ```

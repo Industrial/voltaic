@@ -13,6 +13,6 @@ first pair =
 
 main : ()
 main =
-  println! \-> "{(first (&[1], 2))}"
+  print "{(first (&[1], 2))}"
   ()
 ```

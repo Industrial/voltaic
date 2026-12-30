@@ -10,7 +10,7 @@ no locals and did not walk `case`, so `moved` reached `?6 -> usize`,
 
 ```voltaic
 keep : &str -> usize
-keep name = name.len ()
+keep name = name.len!
 
 moved name =
   held = name
@@ -24,10 +24,8 @@ bound name =
   held = name
   keep held
 
-main : ()
 main =
-  println! \-> "{(moved "abc")}"
-  println! \-> "{(shorter "abcde")}"
-  println! \-> "{(bound "ab")}"
-  ()
+  print "{(moved "abc")}"
+  print "{(shorter "abcde")}"
+  print "{(bound "ab")}"
 ```

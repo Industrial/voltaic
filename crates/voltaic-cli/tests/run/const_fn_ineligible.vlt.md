@@ -6,7 +6,7 @@ none is `const`, and nothing is reported.
 
 ```voltaic
 digits : u32 -> usize
-digits n = n.to_string ().len ()
+digits n = n.to_string!.len!
 
 noisy : u32 -> u32
 noisy n =

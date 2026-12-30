@@ -8,6 +8,6 @@ const LARGER : u32 = 3.max 4
 
 main : ()
 main =
-  println! \-> "{LARGER}"
+  print "{LARGER}"
   ()
 ```

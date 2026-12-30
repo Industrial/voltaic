@@ -14,27 +14,23 @@ data Effect
 flat_map : given <B, F: FnOnce(A) -> Effect<B, E> + Send + 'static> Self -> F -> Effect B E
 flat_map (it Effect a e) f =
   | it.value is Ok v  = f v
-  | it.value is Err x = Effect {
-    value = Err x,
-  }
+  | it.value is Err x = Effect
+    value: Err x
 
 @voltaic::lowering closure static
 instance Monad (Effect e)
-  pure a = Effect {
-    value = Ok a,
-  }
+  pure a = Effect
+    value: Ok a
 
   bind m f = m.flat_map f
 
 load : Effect u32 String
-load = Effect {
-  value = Ok 40,
-}
+load = Effect
+  value: Ok 40
 
 fetch : u32 -> Effect u32 String
-fetch n = Effect {
-  value = Ok $ n + 2,
-}
+fetch n = Effect
+  value: Ok $ n + 2
 
 total : Effect u32 String
 total = do
@@ -43,18 +39,15 @@ total = do
   pure $ a + b
 
 sized : &str -> Effect usize String
-sized key = Effect {
-  value = Ok $ key.len (),
-}
+sized key = Effect
+  value: Ok $ key.len!
 
 measured : &str -> Effect usize String
 measured key = do
   n <- sized key
   pure $ n * 2
 
-main : ()
 main =
-  println! \-> "{total.value | ?}"
-  println! \-> "{(measured "abc").value | ?}"
-  ()
+  print "{total.value | ?}"
+  print "{(measured "abc").value | ?}"
 ```

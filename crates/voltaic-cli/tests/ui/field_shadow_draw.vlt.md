@@ -11,9 +11,9 @@ data Bag
   total : u32
   total =
     mut sum = 0
-    mut cursor = items.iter ()
+    mut cursor = items.iter!
     loop
-      Some base = cursor.next () else break
+      Some base = cursor.next! else break
       sum += base
     sum
 

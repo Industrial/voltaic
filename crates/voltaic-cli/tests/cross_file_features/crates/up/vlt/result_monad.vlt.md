@@ -5,7 +5,7 @@ block, `instance` with the word deleted, in a file that does not declare `Monad`
 template `both` is copied here at `Result`.
 
 ```voltaic
-import crate::monad::{Monad, both}
+import crate.monad.{Monad, both}
 
 @voltaic::lowering closure
 Monad (Result e)

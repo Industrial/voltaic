@@ -5,9 +5,9 @@ borrowed, and rustc's deref coercion takes `&String` to `&str`.
 
 ```voltaic
 shout : &str -> usize
-shout s = s.len ()
+shout s = s.len!
 
 main =
-  name : String = "voltaic".to_string ()
+  name : String = "voltaic".to_string!
   print "{(shout name)}"
 ```

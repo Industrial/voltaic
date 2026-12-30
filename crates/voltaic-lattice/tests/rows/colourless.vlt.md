@@ -14,12 +14,13 @@ doubled op =
   got
 
 fetch : async u32 -> Result u64 String
-fetch n = Ok $ u64::from n
+fetch n = Ok $ u64.from n
 
 flaky : u32 -> Result u64 String
-flaky n = Ok $ u64::from n
+flaky n = Ok $ u64.from n
 
-fetched : async Result u64 String
+@async
+fetched : Result u64 String
 fetched =
   got <- ~retry 3 fetch
   got

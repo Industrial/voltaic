@@ -19,9 +19,7 @@ pick 1 n     = n
 pick 0 n     = n + count
 pick _ n     = n
 
-main : ()
 main =
   x = pick 1 0
-  println! \-> "{x}"
-  ()
+  print "{x}"
 ```

@@ -24,6 +24,6 @@ deepest r = depth r
 
 main : ()
 main =
-  println! \-> "{(deepest (Ok 1))}"
+  print "{(deepest (Ok 1))}"
   ()
 ```

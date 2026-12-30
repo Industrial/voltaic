@@ -10,16 +10,16 @@ cursor rewrite, doc 140 §4.4).
 ```voltaic
 count_words : &str -> usize
 count_words text =
-  it = text.split_whitespace ()
-  n  = it.next ().map_or 0 (_ -> 1)
+  it = text.split_whitespace!
+  n  = it.next!.map_or 0 (_ -> 1)
   loop
-    Some _ = it.next () else break
+    Some _ = it.next! else break
     n += 1
   n
 
 main =
-  xs = Vec::new ()
+  xs = Vec.new!
   xs.push 3
   xs.push 4
-  print "{(count_words "a b c")} {xs.len ()}"
+  print "{(count_words "a b c")} {xs.len!}"
 ```

@@ -8,7 +8,7 @@ binder marker only where a pattern starts with `ref` followed by a name (or
 len_of : (String, u32) -> usize
 len_of pair =
   (ref a, _) = pair
-  a.len ()
+  a.len!
 
 grow : String -> String
 grow s =
@@ -17,9 +17,7 @@ grow s =
   a.push_str "!"
   t.0
 
-main : ()
 main =
-  println! \-> "{(len_of (String::from "abc", 1))}"
-  println! \-> "{(grow (String::from "hey"))}"
-  ()
+  print "{(len_of (String.from "abc", 1))}"
+  print "{(grow (String.from "hey"))}"
 ```

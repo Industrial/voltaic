@@ -14,13 +14,9 @@ data Tally
   first : &u32
   first = &n
 
-main : ()
 main =
-  t = Tally {
-    n = 1,
-  }
+  t    = Tally n: 1
   u    = t.bumped 2
-  head = u.first ()
-  println! \-> "{u.n} {head}"
-  ()
+  head = u.first!
+  print "{u.n} {head}"
 ```

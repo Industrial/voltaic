@@ -20,5 +20,5 @@ both ma mb = do
   pure (a, b)
 
 paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
-paired xs y = (xs.into_iter ().map (\x -> both x y)).collect ()
+paired xs y = (xs.into_iter!.map (x -> both x y)).collect!
 ```

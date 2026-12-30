@@ -35,9 +35,7 @@ paired n ma mb = do
   b <- mb
   pure $ n + a + b
 
-main : ()
 main =
-  println! \-> "{(added 0 (Some 1) None) | ?} {(added 1 (Some 2) None) | ?}"
-  println! \-> "{(paired 0 (Some 1) None) | ?} {(paired 1 (Some 2) (Some 3)) | ?}"
-  ()
+  print "{(added 0 (Some 1) None) | ?} {(added 1 (Some 2) None) | ?}"
+  print "{(paired 0 (Some 1) None) | ?} {(paired 1 (Some 2) (Some 3)) | ?}"
 ```

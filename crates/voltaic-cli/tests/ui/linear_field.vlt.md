@@ -21,6 +21,6 @@ main =
     first = tx,
     size = 1,
   }
-  println! \-> "{batch.size}"
+  print "{batch.size}"
   ()
 ```

@@ -45,10 +45,10 @@ quote count = do
 order : u64 -> [u64; 2] -> Order u64
 order count extras = do
   first <- quote count
-  mut sum : u64 = first
-  mut cursor = extras.into_iter ()
+  sum : u64 = first
+  cursor = extras.into_iter!
   loop
-    Some x = cursor.next () else break
+    Some x = cursor.next! else break
     more <- quote x
     sum += more
   shipping <- price 2
@@ -56,27 +56,25 @@ order count extras = do
 
 finish : Order -> u64
 finish start =
-  mut state = start
+  state = start
   loop
-    | state is Order::Done value =
+    | state is Order.Done value =
       return value
-    state := state.step ()
+    state = state.step!
 
-main : ()
 main =
   extras : [u64; 2] = [1, 2]
   straight          = finish $ order 4 extras
-  println! \-> "straight {straight}"
-  mut stops : u64 = 0
-  mut state       = order 4 extras
+  print "straight {straight}"
+  stops : u64 = 0
+  state       = order 4 extras
   loop
-    | state is Order::Done value =
-      println! \-> "resumed {value} after {stops} stops, same {(value == straight)}"
+    | state is Order.Done value =
+      print "resumed {value} after {stops} stops, same {(value == straight)}"
       break
     stored = through_bytes $ &state
-    assert_eq! \-> stored \-> state
-    state := stored.step ()
+    assert_eq stored state
+    state = stored.step!
     stops += 1
-  println! \-> "shapes differ {(Order::__VLT_SHAPE != Quote::__VLT_SHAPE)}"
-  ()
+  print "shapes differ {(Order.__VLT_SHAPE != Quote.__VLT_SHAPE)}"
 ```

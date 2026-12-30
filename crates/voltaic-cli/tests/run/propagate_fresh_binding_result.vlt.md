@@ -6,15 +6,13 @@
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 checked : &str -> Result i32 String
 checked text =
-  r = parse text
+  r = ~parse text
   r
 
-main : ()
 main =
-  println! \-> "{(checked "1").is_ok ()} {(checked "2").is_ok ()}"
-  ()
+  print "{(checked "1").is_ok!} {(checked "2").is_ok!}"
 ```

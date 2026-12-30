@@ -5,5 +5,5 @@
 ```voltaic
 main : ()
 main =
-  println! \-> "a \q b"
+  print "a \q b"
 ```

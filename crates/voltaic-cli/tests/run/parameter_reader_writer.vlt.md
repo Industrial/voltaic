@@ -27,7 +27,7 @@ data Config
   name  String
 
 ask : Reader (&r) r
-ask = \r -> r
+ask = r -> r
 
 scaled : u32 -> Reader u32 Config
 scaled n = do
@@ -38,30 +38,25 @@ label : u32 -> Reader String Config
 label n = do
   m <- scaled n
   c <- ask
-  pure $ format! \-> "{c.name}={m}"
+  pure $ format "{c.name}={m}"
 
 tell : w -> Writer () (Vec w)
-tell w = \log -> log.push w
+tell w = log -> log.push w
 
 unit : Monad m => a -> m a
 unit x = pure x
 
 steps : Writer u32 (Vec String)
 steps = do
-  tell $ "start".to_string ()
+  tell $ "start".to_string!
   n <- unit 41
-  tell $ "end".to_string ()
+  tell $ "end".to_string!
   pure $ n + 1
 
-main : ()
 main =
-  config = Config {
-    scale = 3,
-    name = "x".to_string (),
-  }
-  println! \-> "{(label 2 (&config))}"
-  mut log : Vec String = Vec::new ()
+  config = Config scale: 3 name: "x".to_string!
+  print "{(label 2 (&config))}"
+  log : Vec String = Vec.new!
   n = steps $ &mut log
-  println! \-> "{n} {log | ?}"
-  ()
+  print "{n} {log | ?}"
 ```
