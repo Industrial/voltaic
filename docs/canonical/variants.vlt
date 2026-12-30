@@ -169,8 +169,8 @@ pub ORIGIN : (i32 ,i32) = (0, 0)
 -- 6. Errors. A `data` whose variants end in their message.
 
 data ParseError
-  = Empty  "empty input"
-  | BadDigit char   "bad digit {{0}}"
+  = Empty "empty input"
+  | BadDigit char "bad digit {{0}}"
   | Int from std::num::ParseIntError "int: {{0}}"
 
 -- 7. Classes and instances.
@@ -312,7 +312,7 @@ application n xs point h first s =
 closures : u32 -> Vec String -> u32
 closures n words =
   one     = x->x+1
-  two     =  x y  ->  x*y
+  two     = x y  ->  x*y
   moved   = move x -> x
   nullary = -> 0
   blocky = x ->

@@ -18,9 +18,9 @@ scaled : u32 -> u32 @ n shared
 fast : u32 -> u32 @ x owned
 scale : ?74 -> T -> Self @ it shared, __vlt_a1 shared
 scale : Meters -> f64 -> Meters @ it shared, k shared
-first : ?85 -> Self::Item @ it shared
-describe : ?87 -> &str @ it shared
-tally : ?89 -> u32 -> () @ it unique, __vlt_a1 shared
+first : ?84 -> Self::Item @ it shared
+describe : ?86 -> &str @ it shared
+tally : ?88 -> u32 -> () @ it unique, __vlt_a1 shared
 first : Square -> Self::Item @ it shared
 perimeter : Square -> f64 @ it shared
 show : Holder -> &str @ it shared
