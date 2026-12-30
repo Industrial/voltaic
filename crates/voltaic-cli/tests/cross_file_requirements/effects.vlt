@@ -1,0 +1,13 @@
+-- Industrial/voltaic#624: the sibling of `signed.vlt` and `conflicting.vlt`. It publishes the signatures of `and_then`, `load` and `tick`, which those files import and never restate.
+import crate::caps::{Clock, Db}
+
+pub data Eff a e r = Eff a (Option e) (Vec r)
+
+pub and_then : Eff a e r -> (a -> Eff b e r) -> Eff b e r
+and_then first next = next first.0
+
+pub load : u32 -> Eff u32 String Db
+load n = Eff (n + 1) None (vec! \-> Db)
+
+pub tick : u32 -> Eff u32 String Clock
+tick n = Eff n None (vec! \-> Clock)

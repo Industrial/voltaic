@@ -1,0 +1,17 @@
+-- Industrial/voltaic#624: the requirement types are written by their path, `crate::caps::Db`, with no `import`. Lattice reads the sibling's source for the path as it does for an imported name, finds both declared with `data`, and fills the holes of `pathed` with what does unify.
+data Eff a e r = Eff a (Option e) (Vec r)
+
+and_then : Eff a e r -> (a -> Eff b e r) -> Eff b e r
+and_then first next = next first.0
+
+load : u32 -> Eff u32 String crate::caps::Db
+load n = Eff (n + 1) None (vec! \-> crate::caps::Db)
+
+tick : u32 -> Eff u32 String crate::caps::Clock
+tick n = Eff n None (vec! \-> crate::caps::Clock)
+
+pathed : u32 -> Eff u32 _ _
+pathed n = and_then (load n) tick
+
+main : ()
+main = ()

@@ -200,7 +200,10 @@ sig_command args =
 
 `sidecar_path` is a source's sidecar, `<file>.sig`. `built` and the functions after it
 parse a source and build its sidecar from Lattice's analysis, with the dependencies'
-signatures in view. `write_sidecar` writes it, and `sidecar_disagreement` is the
+signatures in view, and solve again as the build does when the first solve meets a
+conflict or leaves a written `_` open
+([doc 92 §15](<../../../docs/92 - 94 - The Lattice Crate.md#15-requirement-types-declared-in-another-file-industrialvoltaic624-2026-12-22>)).
+`write_sidecar` writes it, and `sidecar_disagreement` is the
 `VLT0901` diagnostic `fmt --check` reports when a committed sidecar no longer matches its
 source. `publishes` is true for a source under a `vlt/` directory, whose sidecar other
 crates read.
@@ -233,7 +236,8 @@ built_with accepting at shown source =
   voltaic_driver.settle_members_at (&mut program) at
   found   = analysed (&program) at
   outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
-  sidecar = voltaic_lattice.of_report (&found) (&outcome)
+  settled = voltaic_driver.resettled (&program) at found outcome
+  sidecar = voltaic_lattice.of_report (&settled.0) (&settled.1)
   statics = (voltaic_driver.laziness $ &program).statics
   sidecar.lazies = (statics.into_iter!.filter (name -> (sidecar.find name).is_some!)).collect!
   sidecar.exports = voltaic_driver.exported_names $ &program
@@ -298,8 +302,11 @@ require_one input =
   source  = voltaic_text input raw
   program = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members $ &mut program
-  found   = analysed (&program) input
-  outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+  first   = analysed (&program) input
+  solved  = voltaic_lattice.solve_with (&first.store) (&first.known)
+  settled = voltaic_driver.resettled (&program) input first solved
+  found   = settled.0
+  outcome = settled.1
   missing = voltaic_lattice.unwritten (&found) (&outcome)
   it = missing.iter!
   loop
@@ -416,8 +423,11 @@ verify_one input =
   source  = voltaic_text input raw
   program = (parse_source $ &source).map_err (e -> format "error: {shown} does not parse: {e | ?}")
   voltaic_driver.settle_members $ &mut program
-  found     = analysed (&program) input
-  outcome   = voltaic_lattice.solve_with (&found.store) (&found.known)
+  first     = analysed (&program) input
+  solved    = voltaic_lattice.solve_with (&first.store) (&first.known)
+  settled   = voltaic_driver.resettled (&program) input first solved
+  found     = settled.0
+  outcome   = settled.1
   mut tally = Agreement.new!
   it = found.definitions.iter!
   loop
@@ -445,8 +455,11 @@ report input why =
   | not provided.is_empty! = Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
   | _                      =
     voltaic_driver.settle_members $ &mut program
-    found   = analysed (&program) input
-    outcome = voltaic_lattice.solve_with (&found.store) (&found.known)
+    first   = analysed (&program) input
+    solved  = voltaic_lattice.solve_with (&first.store) (&first.known)
+    settled = voltaic_driver.resettled (&program) input first solved
+    found   = settled.0
+    outcome = settled.1
     lazy    = (voltaic_driver.laziness $ &program).statics
     open    = voltaic_lattice.Undecided.of (&found.store) (&outcome)
 
@@ -530,8 +543,11 @@ listed_one input =
   | not provided.is_empty! = Err $ voltaic_diag.render (&voltaic_driver.refusals input.as_path! (&source) provided.as_slice!) true
   | _                      =
     voltaic_driver.settle_members $ &mut program
-    found       = analysed (&program) input
-    outcome     = voltaic_lattice.solve_with (&found.store) (&found.known)
+    first       = analysed (&program) input
+    solved      = voltaic_lattice.solve_with (&first.store) (&first.known)
+    settled     = voltaic_driver.resettled (&program) input first solved
+    found       = settled.0
+    outcome     = settled.1
     open        = voltaic_lattice.Undecided.of (&found.store) (&outcome)
     definitions = (found.definitions.iter!.map (d -> judgement d (&outcome) $ &open)).collect! : Vec Value
     conflicting = outcome.contradictions (&found.store)

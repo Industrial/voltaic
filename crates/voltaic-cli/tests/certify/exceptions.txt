@@ -825,6 +825,10 @@ voltaic-driver/vlt/scope.vlt.md	scope_use	diverge
 voltaic-driver/vlt/scope.vlt.md	scopes_of	diverge
 voltaic-driver/vlt/scope.vlt.md	shadows_among	diverge
 voltaic-driver/vlt/scope.vlt.md	typo_bindings	diverge
+voltaic-driver/vlt/sibling.vlt.md	refilled	diverge
+voltaic-driver/vlt/sibling.vlt.md	resettled	diverge
+voltaic-driver/vlt/sibling.vlt.md	rowless	diverge
+voltaic-driver/vlt/sibling.vlt.md	sibling_signatures	diverge
 voltaic-driver/vlt/skip.vlt.md	block_comment_end	diverge
 voltaic-driver/vlt/skip.vlt.md	line_comment_end	diverge
 voltaic-driver/vlt/skip.vlt.md	package_files	diverge

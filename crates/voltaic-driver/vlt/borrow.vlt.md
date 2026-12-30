@@ -829,10 +829,10 @@ inferring path text =
       crate.awaited.infer_async $ &mut program
       crate.lazy.mark_imports (&mut program) path
       _             = crate.resumable_machine.prepare $ &mut program
-      found         = voltaic_lattice.walk_with (&program) (&crate.dependency.dependency_signatures (&program) path)
+      mut found     = voltaic_lattice.walk_with (&program) (&crate.dependency.dependency_signatures (&program) path)
       mut published = crate.resolve.upstream (&program) path
       published.implements = found.known.implements.clone!
-      found.known.members.extend (published.members.iter!.cloned!)
+      found.known.members.extend published.members.clone!
       found.known.types.extend (published.types.iter!.cloned!)
       found.known.fallible.extend published.fallible.clone!
       first   = voltaic_lattice.solve_with (&found.store) (&found.known)
@@ -840,6 +840,9 @@ inferring path text =
       outcome =
         | not foreign = first
         | _           = voltaic_lattice.solve_with (&found.store) (&found.known)
+      refilled = crate.sibling.refilled (&program) path (&published) (found, outcome)
+      found    = refilled.0
+      outcome  = refilled.1
       | crate.discharge.opted_in $ &program =
         again   = crate.annotate.propagated_walk (&mut program) path (&found.known) $ &published
         found   = again.0
