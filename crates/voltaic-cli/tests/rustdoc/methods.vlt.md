@@ -12,5 +12,5 @@ length x = (Point::new x 1.0).norm
 
 grown x = (Point::new x 1.0).scaled 2.0
 
-ring k = (Circle::unit ()).area () * k
+ring k = (Circle::unit!).area! * k
 ```

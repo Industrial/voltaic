@@ -21,6 +21,6 @@ top (s where depth s > 0) =
 main : ()
 main =
   s = Empty
-  println! \-> "{(top (&s))}"
+  print "{(top (&s))}"
   ()
 ```

@@ -23,10 +23,6 @@ pub applied n = scaled n
 
 main : ()
 main =
-  p = Point {
-    x = 1.0,
-    y = 2.0,
-  }
-  println! \-> "{(shown (&p))} {(.depth p)} {(.across p)} {(applied 3)}"
-  ()
+  p = Point x: 1.0 y: 2.0
+  print "{(shown (&p))} {(.depth p)} {(.across p)} {(applied 3)}"
 ```

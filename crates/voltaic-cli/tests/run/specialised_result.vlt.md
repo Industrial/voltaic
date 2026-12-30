@@ -25,14 +25,12 @@ both ma mb = do
 named : Result u8 String -> Result char String -> Result (u8, char) String
 named x y = both x y
 
-parsed : Result u8 std::num::ParseIntError -> Result u8 std::num::ParseIntError -> Result (u8, u8) std::num::ParseIntError
+parsed : Result u8 std.num.ParseIntError -> Result u8 std.num.ParseIntError -> Result (u8, u8) std.num.ParseIntError
 parsed x y = both x y
 
-main : ()
 main =
-  println! \-> "{(named (Ok 1) (Ok 'x')) | ?}"
-  println! \-> "{(named (Err (String::from "first")) (Err (String::from "second"))) | ?}"
-  println! \-> "{(parsed (.parse "4") (.parse "2")) | ?}"
-  println! \-> "{(.is_err (parsed (.parse "4") (.parse "x")))}"
-  ()
+  print "{(named (Ok 1) (Ok 'x')) | ?}"
+  print "{(named (Err (String.from "first")) (Err (String.from "second"))) | ?}"
+  print "{(parsed (.parse "4") (.parse "2")) | ?}"
+  print "{(.is_err (parsed (.parse "4") (.parse "x")))}"
 ```

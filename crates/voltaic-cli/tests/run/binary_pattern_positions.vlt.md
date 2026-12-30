@@ -11,8 +11,8 @@ tail, a guard that reads a field, and an `is` test that does not fold into a
 -- A binding with an `else` tail: the fields are `let`s after the let-else.
 first_word : &[u8] -> u16
 first_word bytes =
-  <<word:16, ..>> = bytes else return 0
-  word
+  | bytes is <<word:16, ..>> = word
+  | _                        = 0
 
 -- A two-byte literal is two byte literals, and a 24-bit length is read as a
 -- `u32`.
@@ -38,8 +38,8 @@ middle bytes =
 -- the body.
 small : &[u8] -> &'static str
 small bytes =
-  | bytes is <<kind:4, size:4, ..>> && size < 8 = match_kind kind
-  | _                                           = "large or empty"
+  | bytes is <<kind:4, size:4, ..>> and size < 8 = match_kind kind
+  | _                                            = "large or empty"
 
 match_kind : u8 -> &'static str
 match_kind kind =
@@ -50,17 +50,15 @@ match_kind kind =
 -- pattern test is an `if let` and its fields join the let-chain.
 chained : bool -> &[u8] -> u8
 chained strict bytes =
-  | strict                            = 0
-  | bytes is <<tag:8, ..>> && tag > 3 = tag
-  | _                                 = 1
+  | strict                             = 0
+  | bytes is <<tag:8, ..>> and tag > 3 = tag
+  | _                                  = 1
 
-main : ()
 main =
-  println! \-> "{(first_word (&[0x12, 0x34, 0x56]))} {(first_word (&[0x12]))}"
-  println! \-> "{(framed (&[0xCA, 0xFE, 0x01, 0x00, 0x02]))} {(framed (&[0xCA, 0xFF, 0, 0, 1]))}"
-  println! \-> "{(pair (&[7, 9]))} {(pair (&[7, 9, 1]))}"
-  println! \-> "{(middle (&[0xF0, 0, 0, 0, 0, 0, 0, 0, 0x1F]))}"
-  println! \-> "{(small (&[0x17]))} {(small (&[0x27]))} {(small (&[0x18]))} {(small (&[]))}"
-  println! \-> "{(chained false (&[9]))} {(chained false (&[2]))} {(chained true (&[9]))}"
-  ()
+  print "{(first_word (&[0x12, 0x34, 0x56]))} {(first_word (&[0x12]))}"
+  print "{(framed (&[0xCA, 0xFE, 0x01, 0x00, 0x02]))} {(framed (&[0xCA, 0xFF, 0, 0, 1]))}"
+  print "{(pair (&[7, 9]))} {(pair (&[7, 9, 1]))}"
+  print "{(middle (&[0xF0, 0, 0, 0, 0, 0, 0, 0, 0x1F]))}"
+  print "{(small (&[0x17]))} {(small (&[0x27]))} {(small (&[0x18]))} {(small (&[]))}"
+  print "{(chained false (&[9]))} {(chained false (&[2]))} {(chained true (&[9]))}"
 ```

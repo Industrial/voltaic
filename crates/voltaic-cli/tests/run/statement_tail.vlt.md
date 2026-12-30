@@ -27,7 +27,7 @@ total a b =
 main =
   show "shown"
   bound 3
-  mut n = 1
+  n = 1
   counted $ &mut n
   print "counted {n}"
   t = total 2 3

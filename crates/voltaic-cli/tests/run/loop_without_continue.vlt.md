@@ -11,17 +11,17 @@ whose whole body was `continue`, now `()`.
 ```voltaic
 shape_a : Vec (Option u32) -> ()
 shape_a items =
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some item = it.next () else break
+    Some item = it.next! else break
     | item is Some value =
       | value.checked_mul 2 is Some doubled = print "a {doubled}"
 
 shape_b : Vec u32 -> ()
 shape_b items =
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some n = it.next () else break
+    Some n = it.next! else break
     | n == 99    =
       break
     | n % 2 == 0 =
@@ -31,17 +31,17 @@ shape_b items =
 
 shape_b_prime : Vec u32 -> ()
 shape_b_prime items =
-  mut it = items.into_iter ()
+  it = items.into_iter!
   loop
-    Some n = it.next () else break
+    Some n = it.next! else break
     | n == 7 = ()
     | _      = print "b' {n}"
 
 main =
-  options = [Some 1, None, Some 3].to_vec ()
+  options = [Some 1, None, Some 3].to_vec!
   shape_a options
-  numbers = [1, 2, 5, 99, 3].to_vec ()
+  numbers = [1, 2, 5, 99, 3].to_vec!
   shape_b numbers
-  sevens = [7, 8, 7, 9].to_vec ()
+  sevens = [7, 8, 7, 9].to_vec!
   shape_b_prime sevens
 ```

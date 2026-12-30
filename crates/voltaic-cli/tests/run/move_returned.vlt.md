@@ -5,7 +5,7 @@ it, and it only reads `n`, an `i32` it would otherwise take by reference, so the
 writes `move |x| x + n`. Nothing here is written `move`.
 
 ```voltaic
-adder : i32 -> impl Fn(i32) -> i32
+adder : i32 -> (i32 -> i32)
 adder n = (x -> x + n)
 
 main =

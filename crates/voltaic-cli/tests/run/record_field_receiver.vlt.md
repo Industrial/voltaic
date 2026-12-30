@@ -18,10 +18,7 @@ data Counter
     value += 1
     value
 
-  in_record = total (Pair {
-    left = it.bump (),
-    right = 1,
-  })
+  in_record = total (Pair left: it.bump! right: 1)
 
 data Pair
   left  u32
@@ -30,12 +27,8 @@ data Pair
 total : Pair -> u32
 total p = p.left + p.right
 
-main : ()
 main =
-  mut c = Counter {
-    value = 1,
-  }
-  println! \-> "{(&mut c).in_record ()}"
-  println! \-> "{(&mut c).in_record ()}"
-  ()
+  c = Counter value: 1
+  print "{(&mut c).in_record!}"
+  print "{(&mut c).in_record!}"
 ```

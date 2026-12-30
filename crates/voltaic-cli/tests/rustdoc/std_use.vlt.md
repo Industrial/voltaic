@@ -11,19 +11,19 @@ to `std::str::Chars` (#623). With std.imported in the cache each one takes
 its type; without it each stays a hole.
 
 ```voltaic
-width k = (String::new ()).len () + k
+width k = (String::new!).len! + k
 
-count k = (String::new ()).as_str ().len () + k
+count k = (String::new!).as_str!.len! + k
 
-nothing k = (Vec::new ()).is_empty () || k
+nothing k = (Vec::new!).is_empty! or k
 
 read path = std::fs::read_to_string path
 
-there name = (std::path::Path::new name).exists ()
+there name = (std::path::Path::new name).exists!
 
-leading k = (String::new ()).into_bytes ().into_iter ().next ().unwrap_or k
+leading k = (String::new!).into_bytes!.into_iter!.next!.unwrap_or k
 
-letters k = (String::new ()).as_str ().chars ().count () + k
+letters k = (String::new!).as_str!.chars!.count! + k
 
-ending k = (String::new ()).as_str ().chars ().last ().unwrap_or k
+ending k = (String::new!).as_str!.chars!.last!.unwrap_or k
 ```

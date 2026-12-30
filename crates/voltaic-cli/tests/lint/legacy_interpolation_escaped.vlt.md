@@ -10,5 +10,4 @@ main =
   print "hello {name}"
   print "a literal #{{ and a hole {name}"
   print r"hello #{name}"
-  ()
 ```

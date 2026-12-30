@@ -9,10 +9,7 @@ data Point
   y i64
 
 main =
-  p = Point {
-    x = 1,
-    y = 2,
-  }
+  p = Point x: 1 y: 2
   p.x = 10
   xs = vec![1, 2, 3]
   xs[1] = 20

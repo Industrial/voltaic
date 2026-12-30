@@ -7,6 +7,6 @@ it is not `move`, and `k` is still the caller's afterwards.
 main =
   k            = 10
   xs : Vec i32 = vec![1, 2]
-  ys : Vec i32 = (xs.iter ().map (x -> x + k)).collect ()
+  ys : Vec i32 = (xs.iter!.map (x -> x + k)).collect!
   print "{ys:?} {k}"
 ```

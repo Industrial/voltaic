@@ -7,7 +7,7 @@ free in both parameters, which is a result: its holes stay `?N` and it
 carries no `undecided` key. `settled` is fully known.
 
 ```voltaic
-shout text = text.to_uppercase ()
+shout text = text.to_uppercase!
 
 pair left right = (left, right)
 

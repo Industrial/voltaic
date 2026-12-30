@@ -9,6 +9,6 @@ data Port u16 where it.0 >= 1
 main : ()
 main =
   one = Port 1
-  println! \-> "{one.0}"
+  print "{one.0}"
   ()
 ```

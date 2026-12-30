@@ -19,14 +19,9 @@ area : Shape -> f64
 area (Circle { radius }) = radius * radius * 3.0
 area (Square side)       = side * side
 
-main : ()
 main =
-  p = Point {
-    x = 1.5,
-    y = 2.5,
-  }
-  q = p.clone ()
-  println! \-> "{p == q} {p.x + q.y}"
-  println! \-> "{area (Circle { radius = 2.0 })} {area (Square 3.0)}"
-  ()
+  p = Point x: 1.5 y: 2.5
+  q = p.clone!
+  print "{p == q} {p.x + q.y}"
+  print "{area (Circle radius: 2.0)} {area (Square 3.0)}"
 ```

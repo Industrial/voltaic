@@ -10,6 +10,6 @@ main =
        , 2
       , 3
        ]
-  println! \-> "{xs}"
+  print "{xs}"
   ()
 ```

@@ -6,7 +6,7 @@ A program for `kinds.rs`, which solves it with Lattice and checks the case its n
 has_first : Vec u8 -> bool
 has_first xs =
   found : Option u8 = do
-    a <- xs.first ()
+    a <- xs.first!
     Some a
-  found.is_some ()
+  found.is_some!
 ```

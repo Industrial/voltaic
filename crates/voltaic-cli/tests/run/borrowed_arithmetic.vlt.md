@@ -25,23 +25,21 @@ pick : &Shape -> &Shape
 pick s = s
 
 area s =
-  | pick s is Shape::Circle r = 3.0 * r * r
-  | pick s is Shape::Rect w _ = w * w
+  | pick s is Shape.Circle r = 3.0 * r * r
+  | pick s is Shape.Rect w _ = w * w
 
 width s =
-  | pick s is Shape::Rect w _ = w
-  | _                         = &0.0
+  | pick s is Shape.Rect w _ = w
+  | _                        = &0.0
 
 scaled x = 2.0 * held x
 
 bumped n = counted n + 1
 
-main : ()
 main =
-  circle = Shape::Circle 2.0
-  rect   = Shape::Rect 3.0 4
-  println! \-> "{(area (&circle))} {(area (&rect))}"
-  println! \-> "{(width (&rect))} {(width (&circle))}"
-  println! \-> "{(scaled (&1.5))} {(bumped (&41))}"
-  ()
+  circle = Shape.Circle 2.0
+  rect   = Shape.Rect 3.0 4
+  print "{(area (&circle))} {(area (&rect))}"
+  print "{(width (&rect))} {(width (&circle))}"
+  print "{(scaled (&1.5))} {(bumped (&41))}"
 ```

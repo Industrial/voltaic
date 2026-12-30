@@ -12,7 +12,6 @@ data Counter
   bump : &mut Self -> u32 -> ()
   bump by =
     count += by * step
-    ()
 
 main : ()
 main = ()

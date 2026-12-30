@@ -8,13 +8,13 @@ parse text =
   | text == "1" =
     Ok 1
   | _ =
-    Err $ "bad".to_string ()
+    Err $ "bad".to_string!
 
 total : &str -> &str -> i32
 total a b = parse a + parse b
 
 main : ()
 main =
-  println! \-> "{(total "1" "1")}"
+  print "{(total "1" "1")}"
   ()
 ```

@@ -6,13 +6,13 @@ published, so its copy here would call this file's `tag` instead, or nothing. Th
 is refused.
 
 ```voltaic
-import crate::escaped::home::tagged
+import crate.escaped.home.tagged
 
 tag : u8 -> u8
 tag n = n * 100
 
 main : ()
 main =
-  println! \-> "{(tagged (Some 1)) | ?}"
+  print "{(tagged (Some 1)) | ?}"
   ()
 ```

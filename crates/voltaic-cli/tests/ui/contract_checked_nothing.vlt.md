@@ -10,6 +10,6 @@ doubled n = n * 2
 
 main : ()
 main =
-  println! \-> "{(doubled 4)}"
+  print "{(doubled 4)}"
   ()
 ```

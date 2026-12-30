@@ -10,7 +10,7 @@ holes and the build refused them with "cannot infer a signature".
 
 ```voltaic
 keep : &str -> usize
-keep name = name.len ()
+keep name = name.len!
 
 whered name = held
   where
@@ -24,16 +24,14 @@ tested n =
   | _                   = 0
 
 lambda_bound name =
-  check = \extra ->
+  check = extra ->
     held = name
     keep held + extra
   _ = check 1
   name
 
-main : ()
 main =
-  println! \-> "{(whered "abc")}"
-  println! \-> "{(tested 5)}"
-  println! \-> "{(lambda_bound "ab")}"
-  ()
+  print "{(whered "abc")}"
+  print "{(tested 5)}"
+  print "{(lambda_bound "ab")}"
 ```

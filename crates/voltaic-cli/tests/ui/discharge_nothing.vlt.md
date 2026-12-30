@@ -7,6 +7,6 @@ names the `else` and suggests writing the fallible call on its left.
 main : ()
 main =
   n = 5
-  println! \-> "{(n else 1)}"
+  print "{(n else 1)}"
   ()
 ```

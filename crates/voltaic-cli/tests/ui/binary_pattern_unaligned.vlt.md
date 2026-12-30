@@ -14,6 +14,6 @@ version bytes =
 
 main : ()
 main =
-  println! \-> "{(version (&[0x45]))}"
+  print "{(version (&[0x45]))}"
   ()
 ```

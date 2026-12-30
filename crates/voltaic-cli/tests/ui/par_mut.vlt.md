@@ -13,6 +13,6 @@ counted n =
 main : ()
 main =
   bumped = par [counted n | n in 1..5]
-  println! \-> "{(.len bumped)}"
+  print "{(.len bumped)}"
   ()
 ```

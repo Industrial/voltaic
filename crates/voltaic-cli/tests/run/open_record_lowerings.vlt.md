@@ -16,24 +16,15 @@ data Ticket
   lines u32
 
 tally : &{ label String lines u32 .. } -> String
-tally r = format! \-> "{r.label}: {r.lines}"
+tally r = format "{r.label}: {r.lines}"
 
 title_of : { label String .. } -> String
 title_of r = r.label
 
-main : ()
 main =
-  invoice = Invoice {
-    label = "invoice".to_string (),
-    lines = 3,
-    total = 120,
-  }
-  ticket = Ticket {
-    label = "ticket".to_string (),
-    lines = 1,
-  }
-  println! \-> "{(tally (&invoice))}"
-  println! \-> "{(tally (&ticket))}"
-  println! \-> "{(title_of invoice)} {(title_of ticket)}"
-  ()
+  invoice = Invoice label: "invoice".to_string! lines: 3 total: 120
+  ticket  = Ticket label: "ticket".to_string! lines: 1
+  print "{(tally (&invoice))}"
+  print "{(tally (&ticket))}"
+  print "{(title_of invoice)} {(title_of ticket)}"
 ```

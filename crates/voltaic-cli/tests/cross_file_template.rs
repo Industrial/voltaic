@@ -108,7 +108,7 @@ fn without_the_import_the_template_is_not_copied() {
   let root = scratch("unimported");
   let user = root.join("user.vlt.md");
   let text = std::fs::read_to_string(&user).expect("should read user.vlt.md");
-  std::fs::write(&user, text.replace("import crate::monad::both\n", ""))
+  std::fs::write(&user, text.replace("import crate.monad.both\n", ""))
     .expect("should rewrite user.vlt.md");
   let out = root.join("user.vrs");
   voltaic(&[Path::new("build"), &user, Path::new("-o"), &out]);

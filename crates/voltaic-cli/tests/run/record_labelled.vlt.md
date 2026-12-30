@@ -51,12 +51,12 @@ main =
       x: 5
       y: p.y + 1
     to: Point x: 8 y: 9
-  c = Shape::Circle radius: 2.5
+  c = Shape.Circle radius: 2.5
   d = Square side: 1.5
   print "{p:?} {q:?} {r:?} {s:?}"
   print "{near:?}"
   print "{far:?}"
   print "{c:?} {d:?}"
-  print "{p.x} {near.from.x} {(area (&c))} {(area (&d))}"
+  print "{p.x} {near.from.x} {(area c)} {(area d)}"
   print "{far.to.y}"
 ```

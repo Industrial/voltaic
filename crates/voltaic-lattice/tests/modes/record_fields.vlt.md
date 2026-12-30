@@ -27,11 +27,11 @@ instance Counter
     self.value
 
   in_record self = Pair {
-    left = self.bump (),
+    left = self.bump!,
     right = self.value,
   }
 
-  in_tuple self = (self.bump (), self.value)
+  in_tuple self = (self.bump!, self.value)
 
   only_read self = Pair {
     left = self.value,

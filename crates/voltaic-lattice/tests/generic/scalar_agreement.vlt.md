@@ -18,5 +18,5 @@ shown : &String -> usize
 shown text = measured text
 
 measured : &str -> usize
-measured text = text.len ()
+measured text = text.len!
 ```

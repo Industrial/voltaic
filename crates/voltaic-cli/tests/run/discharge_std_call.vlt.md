@@ -8,9 +8,7 @@ its rustdoc JSON installed by CI and the devenv shell (doc 138 R6), the call is 
 builds. The variable is one nothing sets, so the fallback is what it prints.
 
 ```voltaic
-main : ()
 main =
-  home = (std::env::var "VOLTAIC_DISCHARGE_STD_CALL_UNSET" else "none".to_string ())
-  println! \-> "{home}"
-  ()
+  home = (std.env.var "VOLTAIC_DISCHARGE_STD_CALL_UNSET" else "none".to_string!)
+  print "{home}"
 ```

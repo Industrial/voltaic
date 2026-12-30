@@ -25,8 +25,6 @@ instance Monad (Result e)
 doubled : u32 -> u32
 doubled n = n * 2
 
-main : ()
 main =
-  println! \-> "{(doubled 21)}"
-  ()
+  print "{(doubled 21)}"
 ```

@@ -12,6 +12,6 @@ across p = p.x
 
 main : ()
 main =
-  println! \-> "{(across (&Point { x = 1.0, y = 2.0 }))}"
+  print "{(across (&(Point x: 1.0 y: 2.0)))}"
   ()
 ```

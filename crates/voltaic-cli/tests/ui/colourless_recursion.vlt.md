@@ -8,7 +8,7 @@ allocation, so it is refused.
 retry : u32 -> (u32 -> Result u64 String) -> Result u64 String
 retry attempts op =
   got <- op attempts
-  | got.is_ok () || attempts == 0 = got
+  | got.is_ok! or attempts == 0 = got
   | _                             =
     again <- retry (attempts - 1) op
     again

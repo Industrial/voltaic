@@ -7,7 +7,7 @@ tell whose it is, and no longer claims it for itself.
 
 ```voltaic
 measure : &str -> usize
-measure text = text.len ()
+measure text = text.len!
 
 borrowed : &String -> usize
 borrowed text = measure text

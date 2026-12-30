@@ -16,12 +16,7 @@ grow (it Shape) k = it.w + k
 pub tag : &Self -> i32
 tag (it Shape) = 1
 
-main : ()
 main =
-  s = Shape {
-    w = 2.0,
-    h = 1.75,
-  }
-  println! \-> "{s.grow 0.0} {s.area ()} {s.tag ()}"
-  ()
+  s = Shape w: 2.0 h: 1.75
+  print "{s.grow 0.0} {s.area!} {s.tag!}"
 ```

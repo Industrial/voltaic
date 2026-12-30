@@ -16,8 +16,7 @@ pub data DoorState s => Door s
 
   Door Closed
     pub open : Self -> Door Open
-    open = Door {
-      name = it.name,
-      opened = it.opened + 1,
-    }
+    open = Door
+      name: it.name
+      opened: it.opened + 1
 ```

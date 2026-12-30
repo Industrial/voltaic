@@ -8,17 +8,14 @@ data P
   a i32
   b i32
 
-main : ()
 main =
   n = 3
-  p = P {
-    a =
+  p = P
+    a:
       | n > 1 = 1
-      | _     = 2,
-    b = 4,
-  }
+      | _     = 2
+    b: 4
   x = p.a
   y = p.b
-  println! \-> "{x} {y}"
-  ()
+  print "{x} {y}"
 ```

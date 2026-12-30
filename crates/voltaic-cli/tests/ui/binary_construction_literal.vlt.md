@@ -9,6 +9,6 @@ header kind = <<kind:8, 300:8>>
 
 main : ()
 main =
-  println! \-> "{(header 1) | ?}"
+  print "{(header 1) | ?}"
   ()
 ```

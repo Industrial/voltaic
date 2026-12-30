@@ -7,14 +7,12 @@ line and under a chain. One bracketed expression is still an index, so
 `v [0]` below is `v[0]`.
 
 ```voltaic
-main : ()
 main =
-  s = "  &*name"
-  a = s.trim ().trim_start_matches (['&', '*'])
-  b = s.trim ().trim_start_matches (['&', '*'])
-  mut v : Vec u8 = Vec::new ()
+  s          = "  &*name"
+  a          = s.trim!.trim_start_matches (['&', '*'])
+  b          = s.trim!.trim_start_matches (['&', '*'])
+  v : Vec u8 = Vec.new!
   v.extend ([1, 2, 3])
   first = v[0]
   print "{a} {b} {v | ?} {first}"
-  ()
 ```

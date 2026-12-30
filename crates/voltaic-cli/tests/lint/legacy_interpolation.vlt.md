@@ -6,12 +6,10 @@ a string whose text has `#` immediately before a hole. It is silent on `#{{`,
 which is the literal `#{`, and on raw strings.
 
 ```voltaic
-main : ()
 main =
   name = "ada"
   print "hello #{name}"
   print "hello #{{name}}"
   print r"hello #{name}"
   print "hello {name}"
-  ()
 ```

@@ -7,8 +7,8 @@ value it refuses never becomes a `Port`.
 @voltaic::refine check = Port::clamp
 data Port u16 where it.0 >= 1
 
-Port::clamp : u16 -> Port
-Port::clamp n =
+Port.clamp : u16 -> Port
+Port.clamp n =
   | n >= 1 =
     Port n
   | _ =
@@ -16,7 +16,7 @@ Port::clamp n =
 
 main : ()
 main =
-  one = Port::clamp 0
-  println! \-> "{one.0}"
+  one = Port.clamp 0
+  print "{one.0}"
   ()
 ```

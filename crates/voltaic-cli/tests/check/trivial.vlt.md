@@ -4,8 +4,6 @@ The smallest program that exercises `voltaic check`'s happy path, for the
 assertions about rustc resolution and artefact cleanup.
 
 ```voltaic
-main : ()
 main =
-  println! \-> "{1}"
-  ()
+  print "{1}"
 ```

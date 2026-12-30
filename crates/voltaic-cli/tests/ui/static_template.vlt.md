@@ -46,6 +46,6 @@ paired = both load load
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

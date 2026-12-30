@@ -18,12 +18,8 @@ data Table
     | it is Filled row = Some row
     | it is Empty      = None
 
-main : ()
 main =
-  table = Table::Filled (Row {
-    id = 7,
-  })
-  found = table.first ().map (\row -> row.id)
-  println! \-> "{found | ?} {(Table::Empty.first ()) | ?}"
-  ()
+  table = Table.Filled (Row id: 7)
+  found = table.first!.map (row -> row.id)
+  print "{found | ?} {(Table.Empty.first!) | ?}"
 ```

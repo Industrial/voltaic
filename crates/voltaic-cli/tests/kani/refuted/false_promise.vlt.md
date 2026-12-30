@@ -13,6 +13,6 @@ clamp limit (x where x < 1000) =
 
 main : ()
 main =
-  println! \-> "{(clamp 5 7)}"
+  print "{(clamp 5 7)}"
   ()
 ```

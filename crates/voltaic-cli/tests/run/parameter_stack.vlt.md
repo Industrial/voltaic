@@ -23,12 +23,12 @@ data Input
   at   usize
 
 next : Parse char Input String
-next = \input ->
-  | input.at >= input.text.len () =
-    return Err $ "end of input".to_string ()
-  c = input.text[input.at]
-  input.at += 1
-  Ok c
+next = input ->
+  | input.at >= input.text.len! = Err $ "end of input".to_string!
+  | _                           =
+    c = input.text[input.at]
+    input.at += 1
+    Ok c
 
 pair : Parse (char, char) Input String
 pair = do
@@ -37,13 +37,8 @@ pair = do
   b <- next
   pure (a, b)
 
-main : ()
 main =
-  mut input = Input {
-    text = "a-b".chars ().collect (),
-    at = 0,
-  }
-  println! \-> "{(pair (&mut input)) | ?}"
-  println! \-> "{(pair (&mut input)) | ?}"
-  ()
+  input = Input text: ("a-b".chars!.collect!) at: 0
+  print "{(pair (&mut input)) | ?}"
+  print "{(pair (&mut input)) | ?}"
 ```

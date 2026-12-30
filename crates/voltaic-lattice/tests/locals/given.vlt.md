@@ -4,7 +4,7 @@ A program for `locals.rs`, which solves it with Lattice and checks the case its 
 
 ```voltaic
 widen : given <U: From<T>, T> T -> U
-widen x = x.into ()
+widen x = x.into!
 
 direct : u32 -> u64
 direct n = widen n
@@ -15,5 +15,5 @@ held n =
   wide
 
 measured : given <'a, F: Fn(&'a str) -> usize, const N: usize> F -> [u8; N] -> usize
-measured f bytes = f "abc" + bytes.len ()
+measured f bytes = f "abc" + bytes.len!
 ```

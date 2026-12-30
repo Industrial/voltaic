@@ -8,6 +8,6 @@ const ODD : [u32; 5] = [n | n in 0..10, n % 2 == 1]
 
 main : ()
 main =
-  println! \-> "{ODD | ?}"
+  print "{ODD | ?}"
   ()
 ```

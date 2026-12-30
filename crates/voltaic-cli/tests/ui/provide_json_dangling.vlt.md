@@ -9,5 +9,5 @@ module wire
   one = 1
 
 main : ()
-main = println! \-> "{(wire::one)}"
+main = print "{(wire.one)}"
 ```

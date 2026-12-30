@@ -8,9 +8,7 @@ the marker itself is `VLT0152`.
 ```voltaic
 @!voltaic::edition "test"
 
-main : ()
 main =
   probe = 1
-  println! \-> "probe is {probe}"
-  ()
+  print "probe is {probe}"
 ```

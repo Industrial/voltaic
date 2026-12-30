@@ -40,11 +40,9 @@ forward x y z = zipped x y z
 backward : Result u8 String -> Result u8 String -> Option bool -> (Result (u8, u8) String, Option bool)
 backward x y z = zipped x y z
 
-main : ()
 main =
-  println! \-> "{(forward (Some 1) (Some 'x') (Ok 2)) | ?}"
-  println! \-> "{(forward None (Some 'x') (Err (String::from "late"))) | ?}"
-  println! \-> "{(backward (Ok 3) (Err (String::from "second")) (Some true)) | ?}"
-  println! \-> "{(backward (Ok 3) (Ok 4) None) | ?}"
-  ()
+  print "{(forward (Some 1) (Some 'x') (Ok 2)) | ?}"
+  print "{(forward None (Some 'x') (Err (String.from "late"))) | ?}"
+  print "{(backward (Ok 3) (Err (String.from "second")) (Some true)) | ?}"
+  print "{(backward (Ok 3) (Ok 4) None) | ?}"
 ```

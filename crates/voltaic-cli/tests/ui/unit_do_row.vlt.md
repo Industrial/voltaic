@@ -22,18 +22,18 @@ instance Monad (Result e)
 
 logged : Option u8 -> Option u8
 logged x = do
-  println! \-> "start"
+  print "start"
   a <- x
   pure (a + 1)
 
 checked : Result u8 String -> Result u8 String
 checked r = do
   a <- r
-  assert! \-> a > 0
+  assert (a > 0)
   pure a
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

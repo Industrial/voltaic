@@ -13,12 +13,7 @@ area (it Shape) = it.w * it.h
 pub(in crate) grow : &Self -> f64 -> f64
 grow (it Shape) k = it.w + k
 
-main : ()
 main =
-  s = Shape {
-    w = 2.0,
-    h = 1.75,
-  }
-  println! \-> "{s.grow 0.0} {s.area ()}"
-  ()
+  s = Shape w: 2.0 h: 1.75
+  print "{s.grow 0.0} {s.area!}"
 ```

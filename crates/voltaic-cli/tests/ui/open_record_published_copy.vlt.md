@@ -13,8 +13,8 @@ into_name r = r.name
 main : ()
 main =
   u = User {
-    name = "Ada".to_string (),
+    name = "Ada".to_string!,
   }
-  println! \-> "{(into_name u)}"
+  print "{(into_name u)}"
   ()
 ```

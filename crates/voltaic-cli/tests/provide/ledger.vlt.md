@@ -12,19 +12,16 @@ renamed itself.
 module db
   pub signed : &LedgerEntries -> i64
   signed e =
-    | e.kind == EntryKind::Debit = -e.amount
-    | _                          = e.amount
+    | e.kind == EntryKind.Debit = -e.amount
+    | _                         = e.amount
 
-main : ()
 main =
-  entry = db::LedgerEntries {
-    id = 1,
-    kind = db::EntryKind::Debit,
-    amount = 4000000000,
-    note = "rent".to_string (),
-    account = "main".to_string (),
-  }
-  kinds = vec! \-> db::EntryKind::Debit \-> db::EntryKind::Credit \-> db::EntryKind::Reversal
-  println! \-> "{entry.id} {(db::signed (&entry))} {entry.note} {entry.account} {kinds.len ()}"
-  ()
+  entry = db.LedgerEntries
+    id: 1
+    kind: db.EntryKind.Debit
+    amount: 4000000000
+    note: "rent".to_string!
+    account: "main".to_string!
+  kinds = vec db.EntryKind.Debit db.EntryKind.Credit db.EntryKind.Reversal
+  print "{entry.id} {(db.signed (&entry))} {entry.note} {entry.account} {kinds.len!}"
 ```

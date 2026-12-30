@@ -43,7 +43,7 @@ circle r = Circle {
   radius = r,
 }
 
-square w = Shape::Rect {
+square w = Shape.Rect {
   w,
   h = w,
 }
@@ -76,16 +76,14 @@ area s =
   | s is Circle { radius } = 3.0 * radius
   | s is Rect { w, h }     = w * h
 
-main : ()
 main =
-  named = labelled $ "a".to_string ()
-  println! \-> "{named.label}"
+  named = labelled $ "a".to_string!
+  print "{named.label}"
   pair = paired false
-  println! \-> "{pair.first} {pair.second} {pair.count}"
-  println! \-> "{(area (&circle 1.5))} {(area (&square 2.0))}"
-  spread = respread $ boxed $ "b".to_string ()
-  println! \-> "{spread.inner.label} {spread.size}"
-  updated = rebuilt $ "c".to_string ()
-  println! \-> "{updated.inner.label} {updated.size}"
-  ()
+  print "{pair.first} {pair.second} {pair.count}"
+  print "{(area (&circle 1.5))} {(area (&square 2.0))}"
+  spread = respread $ boxed $ "b".to_string!
+  print "{spread.inner.label} {spread.size}"
+  updated = rebuilt $ "c".to_string!
+  print "{updated.inner.label} {updated.size}"
 ```

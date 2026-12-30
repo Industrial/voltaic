@@ -4,7 +4,7 @@ A program for `query.rs`, which solves it with Lattice and checks the case its n
 
 ```voltaic
 keep : &str -> usize
-keep name = name.len ()
+keep name = name.len!
 
 measured name =
   held          = keep name
@@ -12,7 +12,7 @@ measured name =
   total
 
 paired n =
-  check = \m -> m > n
+  check = m -> m > n
   check 3
 
 later name =

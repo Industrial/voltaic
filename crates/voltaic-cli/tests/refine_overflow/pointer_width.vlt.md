@@ -14,6 +14,6 @@ call n =
 
 main : ()
 main =
-  println! \-> "{(call 7)}"
+  print "{(call 7)}"
   ()
 ```

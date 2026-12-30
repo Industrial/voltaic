@@ -1,6 +1,6 @@
 error[VLT0008]: unterminated byte literal
-  --> unterminated_byte_literal.vlt.md:8:18
+  --> unterminated_byte_literal.vlt.md:8:11
   |
-8 |   println! \-> "{b'a}"
-  |                  ^^^
+8 |   print "{b'a}"
+  |           ^^^
 

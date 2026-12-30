@@ -10,5 +10,5 @@ module db
   one = 1
 
 main : ()
-main = println! \-> "{(db::one)}"
+main = print "{(db.one)}"
 ```

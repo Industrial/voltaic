@@ -19,14 +19,12 @@ operator section's. §11.2 is the finding.
 prefix : &str -> &str -> String
 prefix a b = "{a}{b}"
 
-make_prefixer : Box (dyn Fn(&str) -> String)
-make_prefixer = Box::new $ prefix $ s.as_str ()
+make_prefixer : Box (dyn (&str -> String))
+make_prefixer = Box.new $ prefix $ s.as_str!
   where
-    s = String::from "hi "
+    s = String.from "hi "
 
-main : ()
 main =
-  shout = make_prefixer ()
-  println! \-> "{(shout "there")}"
-  ()
+  shout = make_prefixer!
+  print "{(shout "there")}"
 ```

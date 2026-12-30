@@ -7,7 +7,7 @@ A known-fallible call in statement position, its value discarded, is never propa
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 head : &str -> Option u32
 head text =
@@ -26,9 +26,7 @@ peek a =
   head a
   Some 9
 
-main : ()
 main =
-  println! \-> "{(walk "1" else 0)} {(walk "x" else 0)}"
-  println! \-> "{(peek "a" else 0)} {(peek "x" else 0)}"
-  ()
+  print "{(walk "1" else 0)} {(walk "x" else 0)}"
+  print "{(peek "a" else 0)} {(peek "x" else 0)}"
 ```

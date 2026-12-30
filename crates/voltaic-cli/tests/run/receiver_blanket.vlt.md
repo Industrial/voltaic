@@ -5,16 +5,14 @@ Display)`, attaches the equation to every type satisfying it, as the
 blanket `impl<S: Display> Describe for S` (owner decision Q9 on #31).
 
 ```voltaic
-import std::fmt::Display
+import std.fmt.Display
 
 class Describe
   describe : &Self -> String
 
-describe (s impl Display) = format! \-> "<{s}>"
+describe (s impl Display) = format "<{s}>"
 
-main : ()
 main =
-  println! \-> "{(.describe 7)}"
-  println! \-> "{(.describe "seven")}"
-  ()
+  print "{(.describe 7)}"
+  print "{(.describe "seven")}"
 ```

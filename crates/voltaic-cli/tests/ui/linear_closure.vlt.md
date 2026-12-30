@@ -10,7 +10,9 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id = id_local } = it
+    Transaction {
+      id = id_local,
+    } = it
     id_local
 
 main : ()
@@ -18,7 +20,7 @@ main =
   tx = Transaction {
     id = 1,
   }
-  later = \n -> n + tx.commit ()
-  println! \-> "{(later 1)}"
+  later = n -> n + tx.commit!
+  print "{(later 1)}"
   ()
 ```

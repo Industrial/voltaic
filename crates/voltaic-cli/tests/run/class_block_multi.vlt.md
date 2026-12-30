@@ -17,7 +17,7 @@ data Meters f64
 
   Scale u32
     times : &Self -> u32 -> f64
-    times k = it.0 * f64::from k
+    times k = it.0 * f64.from k
 
 main =
   m = Meters 2.0

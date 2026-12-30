@@ -22,18 +22,16 @@ attribute leading a **statement**, one with it leading the **declaration**,
 where it covers every call site in the body.
 
 ```voltaic
-main : ()
 main =
   @voltaic::allow unwrap
-  port = (Some 7).unwrap ()
-  println! \-> "{port}"
-  println! \-> "{(port_of (Some 9))}"
-  ()
+  port = (Some 7).unwrap!
+  print "{port}"
+  print "{(port_of (Some 9))}"
 
 @voltaic::allow unwrap
 port_of : Option u64 -> u64
 port_of raw =
-  first  = raw.unwrap ()
+  first  = raw.unwrap!
   second = (Some 1).expect "set by construction"
   first + second
 ```

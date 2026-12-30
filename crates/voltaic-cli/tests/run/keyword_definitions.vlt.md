@@ -26,22 +26,16 @@ class Producer
 match : u32 -> u32 -> u32
 match struct await = struct * 10 + await
 
-main : ()
 main =
-  held = Holder {
-    ref = 2,
-    box = 3,
-    enum = 4,
-  }
-  println! \-> "{(held.yield ())}"
-  println! \-> "{(held.trait ())}"
-  println! \-> "{(match 4 2)}"
-  doubled : Vec u32 = ([1, 2, 3].iter ().map (\gen -> gen * 2)).collect ()
-  mut total         = 0
-  mut it = doubled.into_iter ()
+  held = Holder ref: 2 box: 3 enum: 4
+  print "{(held.yield!)}"
+  print "{(held.trait!)}"
+  print "{(match 4 2)}"
+  doubled : Vec u32 = ([1, 2, 3].iter!.map (gen -> gen * 2)).collect!
+  total             = 0
+  it = doubled.into_iter!
   loop
-    Some let = it.next () else break
+    Some let = it.next! else break
     total += let
-  println! \-> "{total}"
-  ()
+  print "{total}"
 ```

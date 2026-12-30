@@ -21,7 +21,6 @@ both ma mb = do
 
 report : Option u8 -> Option char -> ()
 report x y =
-  println! \-> "{(both x y) | ?}"
-  assert! \-> (both x y).is_some ()
-  ()
+  print "{(both x y) | ?}"
+  assert $ (both x y).is_some!
 ```

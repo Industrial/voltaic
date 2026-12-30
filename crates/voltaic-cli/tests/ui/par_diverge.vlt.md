@@ -13,6 +13,6 @@ halve n =
 main : ()
 main =
   halved = par [halve n | n in 1..5]
-  println! \-> "{(.len halved)}"
+  print "{(.len halved)}"
   ()
 ```

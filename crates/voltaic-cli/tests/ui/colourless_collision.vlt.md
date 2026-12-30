@@ -10,5 +10,5 @@ retry attempts op =
   got
 
 retry_async : u32 -> Result u64 String
-retry_async n = Ok $ u64::from n
+retry_async n = Ok $ u64.from n
 ```

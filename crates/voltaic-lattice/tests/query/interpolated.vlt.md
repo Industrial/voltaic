@@ -11,12 +11,11 @@ shown count =
 printed : usize -> ()
 printed count =
   doubled = count * 2
-  println! \-> "{doubled} of {count}"
-  assert! \-> doubled >= count \-> "{count} grew"
-  ()
+  print "{doubled} of {count}"
+  assert (doubled >= count) "{count} grew"
 
 nested : usize -> String
 nested count =
   width = count + 1
-  "{(width.to_string ())}"
+  "{(width.to_string!)}"
 ```

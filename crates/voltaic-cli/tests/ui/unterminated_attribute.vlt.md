@@ -6,5 +6,5 @@ An attribute whose `[` is never closed: `VLT0007`.
 #[derive(Debug)
 main : ()
 main =
-  println! \-> "{1}"
+  print "{1}"
 ```

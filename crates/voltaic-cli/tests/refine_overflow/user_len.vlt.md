@@ -15,6 +15,6 @@ take b = need b.len
 
 main : ()
 main =
-  println! \-> "{(take (&Bag { len = 3 }))}"
+  print "{(take (&Bag { len = 3 }))}"
   ()
 ```

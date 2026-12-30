@@ -5,7 +5,7 @@ An equation whose `=` is followed by no body: `VLT0105`, expected an indented bo
 ```voltaic
 main : ()
 main =
-  println! \-> "{1}"
+  print "{1}"
   ()
 
 empty : ()

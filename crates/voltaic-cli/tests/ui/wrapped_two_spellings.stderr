@@ -1,8 +1,8 @@
 error[VLT0166]: `User Option` and `User option::Option` would both be the struct `UserOption`, and Rust takes one type of a name
   --> wrapped_two_spellings.vlt.md:15:10
    |
-15 | second : User option::Option -> Option String
-   |          ^^^^^^^^^^^^^^^^^^^
+15 | second : User option.Option -> Option String
+   |          ^^^^^^^^^^^^^^^^^^
   --> wrapped_two_spellings.vlt.md:12:9
    |
 12 | first : User Option -> Option String

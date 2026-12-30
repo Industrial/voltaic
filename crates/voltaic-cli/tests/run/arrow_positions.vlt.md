@@ -15,7 +15,7 @@ both : (i32 -> i32 -> i32) -> i32
 both f = f 1 2
 
 adder : i32 -> (i32 -> i32)
-adder n = move \x -> x + n
+adder n = x -> x + n
 
 data Op
   f    (t -> t)
@@ -31,7 +31,7 @@ once : impl FnOnce (u8 -> u8) -> u8
 once g = g 4
 
 table : Vec (u8 -> u8) -> usize
-table fs = fs.len ()
+table fs = fs.len!
 
 lifts : ((u8 -> u8) -> u8) -> u8
 lifts f = f bump
@@ -45,7 +45,7 @@ double x = x * 2
 main =
   op    = Op f: double seed: 5
   added = adder 2
-  print "{apply double 3} {both (\a b -> a + b)} {added 5} {lifted 4 double}"
-  print "{(op.f) op.seed} {boxed (Box::new (\x -> x + 1))} {once (\x -> x)}"
-  print "{table (Vec::new ())} {lifts (\g -> g 9)}"
+  print "{apply double 3} {both (a b -> a + b)} {added 5} {lifted 4 double}"
+  print "{(op.f) op.seed} {boxed (Box.new (x -> x + 1))} {once (x -> x)}"
+  print "{table (Vec.new!)} {lifts (g -> g 9)}"
 ```

@@ -12,18 +12,18 @@ instance Counter
     self.value
 
   in_binding self =
-    first = self.bump ()
+    first = self.bump!
     first + self.value
 
   in_condition self =
-    | self.bump () > 2 =
+    | self.bump! > 2 =
       true
     | _ =
       false
 
   in_break self =
     loop
-      break self.bump ()
+      break self.bump!
 
   only_read self =
     seen = self.value

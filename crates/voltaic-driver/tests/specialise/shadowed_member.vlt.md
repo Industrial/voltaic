@@ -24,14 +24,12 @@ both ma mb = do
 
 apply : u8 -> Option u8
 apply x =
-  pure = \v -> Some $ v + 100
+  pure = v -> Some $ v + 100
   pure x
 
 paired : Option (u8, u8)
 paired = both (Some 1) $ Some 2
 
-main : ()
 main =
-  println! \-> "{(apply 1) | ?} {paired | ?}"
-  ()
+  print "{(apply 1) | ?} {paired | ?}"
 ```

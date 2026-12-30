@@ -7,7 +7,7 @@ things that are false.
 ```voltaic
 limit : usize -> usize
 limit n =
-  println! \-> "asked"
+  print "asked"
   n
 
 take : usize -> usize

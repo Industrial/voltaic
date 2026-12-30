@@ -9,7 +9,7 @@ grown : Option (Vec i32) -> usize
 grown held =
   | held is Some v =
     v.push 1
-    v.len ()
+    v.len!
   | _              = 0
 
 main =

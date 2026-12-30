@@ -11,11 +11,11 @@ data RangeError
 
 nonblank : &str -> Result String ParseError
 nonblank text =
-  | text.is_empty () = Err Blank
-  | _                = Ok $ text.to_string ()
+  | text.is_empty! = Err Blank
+  | _              = Ok $ text.to_string!
 
 number : &str -> Result u16 std::num::ParseIntError
-number text = text.parse ()
+number text = text.parse!
 
 bounded : u16 -> Result u16 RangeError
 bounded n =

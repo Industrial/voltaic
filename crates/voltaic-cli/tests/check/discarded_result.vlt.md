@@ -33,10 +33,8 @@ is not Voltaic's own straight through. Measured 2026-11-10.
 save : i32 -> Result i32 String
 save n = Ok n
 
-main : ()
 main =
   save 1
-  u8::try_from 300
-  println! \-> "done"
-  ()
+  u8.try_from 300
+  print "done"
 ```

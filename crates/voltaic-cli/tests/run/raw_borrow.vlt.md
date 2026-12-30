@@ -9,21 +9,19 @@ to the name `raw`.
 read_back : u64 -> u64
 read_back n =
   p = &raw const n
-  v = unsafe
-    *p
+  v = rust
+    unsafe { *p }
   v
 
 through_mut : u64 -> u64
 through_mut start =
   mut n = start
   p     = &raw mut n
-  v = unsafe
-    *p
+  v = rust
+    unsafe { *p }
   v + 1
 
-main : ()
 main =
-  println! \-> "{(read_back 7)}"
-  println! \-> "{(through_mut 41)}"
-  ()
+  print "{(read_back 7)}"
+  print "{(through_mut 41)}"
 ```

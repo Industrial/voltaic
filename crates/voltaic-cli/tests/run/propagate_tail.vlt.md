@@ -7,7 +7,7 @@ A known-fallible call in tail position, inside a function that returns the same 
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 head : &str -> Option u32
 head text =
@@ -19,20 +19,17 @@ forward a = parse a
 
 chosen : &str -> &str -> Option u32
 chosen pick a =
-  | pick == "fixed" =
-    return Some 1
-  head a
+  | pick == "fixed" = Some 1
+  | _               = head a
 
 either : bool -> &str -> Result i32 String
 either flag a =
   | flag = parse a
   | _    = Ok 5
 
-main : ()
 main =
-  println! \-> "{(forward "1" else 0)} {(forward "x" else 0)}"
-  println! \-> "{(chosen "fixed" "x" else 0)} {(chosen "any" "a" else 0)}"
-  println! \-> "{(either true "1" else 0)} {(either true "x" else 0)}"
-  println! \-> "{(chosen "any" "x" else 0)} {(either false "x" else 0)}"
-  ()
+  print "{(forward "1" else 0)} {(forward "x" else 0)}"
+  print "{(chosen "fixed" "x" else 0)} {(chosen "any" "a" else 0)}"
+  print "{(either true "1" else 0)} {(either true "x" else 0)}"
+  print "{(chosen "any" "x" else 0)} {(either false "x" else 0)}"
 ```

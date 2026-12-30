@@ -10,7 +10,7 @@ countdown n =
 
 spins : u64 -> u64
 spins n =
-  mut i = 0
+  i = 0
   loop
     | i == n =
       break

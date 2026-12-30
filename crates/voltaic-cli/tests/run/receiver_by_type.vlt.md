@@ -11,13 +11,13 @@ data Stack
     ()
 
   clear : &mut Self -> ()
-  clear = items.clear ()
+  clear = items.clear!
 
 data Log
   lines (Vec String)
 
   push : &Self -> usize
-  push = lines.len ()
+  push = lines.len!
 
   clear : &Self -> usize
   clear = 0
@@ -27,33 +27,24 @@ data Report
   stack Stack
 
   note : usize
-  note = log.push () + log.clear ()
+  note = log.push! + log.clear!
 
   add =
-    stack.push ()
+    stack.push!
     ()
 
   reset =
-    stack.clear ()
+    stack.clear!
     ()
 
 measure : &Report -> usize
-measure r = r.note ()
+measure r = r.note!
 
-main : ()
 main =
-  mut r = Report {
-    log = Log {
-      lines = Vec::new (),
-    },
-    stack = Stack {
-      items = Vec::new (),
-    },
-  }
-  r.add ()
-  r.add ()
-  held = r.stack.items.len ()
-  r.reset ()
-  print "{measure (&r)} {held} {r.stack.items.len ()}"
-  ()
+  r = Report log: (Log lines: Vec.new!) stack: (Stack items: Vec.new!)
+  r.add!
+  r.add!
+  held = r.stack.items.len!
+  r.reset!
+  print "{measure r} {held} {r.stack.items.len!}"
 ```

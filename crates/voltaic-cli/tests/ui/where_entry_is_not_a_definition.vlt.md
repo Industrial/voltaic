@@ -16,6 +16,6 @@ with an effect has no defined position in a set.
 g : u64 -> u64
 g n = y
   where
-    println! \-> "{n}"
+    print "{n}"
     y = n + 1
 ```

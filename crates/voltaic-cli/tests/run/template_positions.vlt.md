@@ -24,26 +24,22 @@ both ma mb = do
 bound : Option u8 -> Option char -> bool
 bound x y =
   pair = both x y
-  pair.is_some ()
+  pair.is_some!
 
 printed : Option u8 -> Option char -> ()
-printed x y =
-  println! \-> "{(both x y) | ?}"
-  ()
+printed x y = print "{(both x y) | ?}"
 
 mapped : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
-mapped xs y = (xs.into_iter ().map (\x -> both x y)).collect ()
+mapped xs y = (xs.into_iter!.map (x -> both x y)).collect!
 
 chosen : bool -> Option u8 -> Option char -> Option (u8, char)
 chosen flag x y =
   | flag is true  = both x y
   | flag is false = None
 
-main : ()
 main =
-  println! \-> "{(bound (Some 1) (Some 'x'))} {(bound None (Some 'x'))}"
+  print "{(bound (Some 1) (Some 'x'))} {(bound None (Some 'x'))}"
   printed (Some 2) $ Some 'y'
-  println! \-> "{(mapped (vec! \-> Some 3 \-> None) (Some 'z')) | ?}"
-  println! \-> "{(chosen true (Some 4) (Some 'w')) | ?} {(chosen false (Some 4) (Some 'w')) | ?}"
-  ()
+  print "{(mapped (vec (Some 3) None) (Some 'z')) | ?}"
+  print "{(chosen true (Some 4) (Some 'w')) | ?} {(chosen false (Some 4) (Some 'w')) | ?}"
 ```

@@ -7,8 +7,8 @@ the checking constructor does not compile.
 @voltaic::refine check = Port::parse
 data Port u16 where it.0 >= 1
 
-Port::parse : u16 -> Option Port
-Port::parse n =
+Port.parse : u16 -> Option Port
+Port.parse n =
   | n >= 1 =
     Some $ Port n
   | _ =
@@ -17,6 +17,6 @@ Port::parse n =
 main : ()
 main =
   zero = Port 0
-  println! \-> "{zero.0}"
+  print "{zero.0}"
   ()
 ```

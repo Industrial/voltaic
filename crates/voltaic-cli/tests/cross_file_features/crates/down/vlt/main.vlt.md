@@ -29,7 +29,7 @@ data Circle
     describe = "a circle"
 
 Label Square
-  label it = format! \-> "square of side {it.side}"
+  label it = format "square of side {it.side}"
 
 @derive Display via Shouted
 data Name String
@@ -49,35 +49,35 @@ main =
   c = Circle {
     r = 1.0,
   }
-  println! \-> "{(s.describe ())} {(s.area ())}"
-  println! \-> "{(c.describe ())} {(c.area ())}"
-  println! \-> "{(s.label ())}"
-  println! \-> "{(both (Some 1) (Some 2)) | ?}"
-  println! \-> "{(checked (Ok 1) (Ok 2)) | ?}"
+  print "{(s.describe!)} {(s.area!)}"
+  print "{(c.describe!)} {(c.area!)}"
+  print "{(s.label!)}"
+  print "{(both (Some 1) (Some 2)) | ?}"
+  print "{(checked (Ok 1) (Ok 2)) | ?}"
   refused : Result u8 String = Err $ String::from "no"
-  println! \-> "{(up::result_monad::checked (Ok 1) refused) | ?}"
+  print "{(up::result_monad::checked (Ok 1) refused) | ?}"
   door : Door Closed = Door {
     name = String::from "back",
     opened = 2,
   }
-  opened = door.open ()
-  println! \-> "{opened.name} {opened.opened}"
+  opened = door.open!
+  print "{opened.name} {opened.opened}"
   near = up::uses::shut $ String::from "front"
-  ajar = near.open ()
-  println! \-> "{ajar.name} {ajar.opened}"
+  ajar = near.open!
+  print "{ajar.name} {ajar.opened}"
   named = Name $ String::from "down"
-  println! \-> "{named}"
+  print "{named}"
   hello = up::uses::greeting ()
-  println! \-> "{hello}"
-  println! \-> "{(up::uses::described 7)}"
+  print "{hello}"
+  print "{(up::uses::described 7)}"
   sprint = up::measure::speed (100.0 m) (10.0 s)
   pace = 1500.0 m / 300.0 s
   lap = up::uses::lap ()
-  println! \-> "{sprint.0} {pace.0} {lap.0}"
+  print "{sprint.0} {pace.0} {lap.0}"
   city = City {
     name = String::from "Utrecht",
     people = 1,
   }
-  println! \-> "{(greet (&city))} {(up::uses::greeted ())}"
+  print "{(greet (&city))} {(up::uses::greeted ())}"
   ()
 ```

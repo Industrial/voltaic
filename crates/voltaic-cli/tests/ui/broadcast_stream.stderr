@@ -1,14 +1,14 @@
 error[VLT0118]: `.+` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types
   --> broadcast_stream.vlt.md:8:17
   |
-8 | offsets r xs = (r .+ xs).collect ()
+8 | offsets r xs = (r .+ xs).collect!
   |                 ^^^^^^^
   = help: write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)
 
 error[VLT0139]: `std::ops::Range<i64>` is an iterator, whose length `.+` cannot check, and a `zip` would silently drop the longer side's tail
   --> broadcast_stream.vlt.md:8:17
   |
-8 | offsets r xs = (r .+ xs).collect ()
+8 | offsets r xs = (r .+ xs).collect!
   |                 ^^^^^^^
   = help: collect it first, or write the `zip` yourself, as in `(a.zip b).map (\p -> p.0 * p.1)`
 

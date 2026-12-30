@@ -22,5 +22,5 @@ double n = n * 2
 greet : &str -> Step usize
 greet name = do
   n <- double 2
-  pure (name.len () + n as usize)
+  pure $ name.len! + n as usize
 ```

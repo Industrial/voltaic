@@ -16,5 +16,5 @@ named n =
   Ok $ m + 1
 
 read : &str -> Result bool ProbeError
-read text = Ok $ (probe::parse text).is_some ()
+read text = Ok $ (probe::parse text).is_some!
 ```

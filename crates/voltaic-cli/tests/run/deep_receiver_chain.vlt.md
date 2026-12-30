@@ -17,35 +17,30 @@ data Gauge
   value u32
 
   first =
-    it.second ()
+    it.second!
     ()
 
   second =
-    it.third ()
+    it.third!
     ()
 
   third =
-    it.fourth ()
+    it.fourth!
     ()
 
   fourth =
-    it.fifth ()
+    it.fifth!
     ()
 
   fifth =
-    it.sixth ()
+    it.sixth!
     ()
 
   sixth =
     value += 1
-    ()
 
-main : ()
 main =
-  mut g = Gauge {
-    value = 41,
-  }
-  (&mut g).first ()
-  println! \-> "{g.value}"
-  ()
+  g = Gauge value: 41
+  (&mut g).first!
+  print "{g.value}"
 ```

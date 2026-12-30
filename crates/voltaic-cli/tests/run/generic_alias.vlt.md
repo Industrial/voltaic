@@ -5,18 +5,16 @@
 
 ```voltaic
 type Pair a = (a, a)
-type Thunk v = Box (dyn Fn() -> v)
+type Thunk v = Box (dyn (() -> v))
 
 swap : Pair u8 -> Pair u8
 swap (a, b) = (b, a)
 
 lazy : Thunk u8
-lazy = Box::new $ \-> 42
+lazy = Box.new $ -> 42
 
-main : ()
 main =
   (x, y) = swap (1, 2)
   thunk  = lazy
-  println! \-> "{x} {y} {thunk ()}"
-  ()
+  print "{x} {y} {thunk!}"
 ```

@@ -7,8 +7,6 @@ raw type variable, and spans the call rather than the whole function.
 add : i32 -> i32 -> i32
 add a b = a + b
 
-main : ()
 main =
   x = add 1 "two"
-  ()
 ```

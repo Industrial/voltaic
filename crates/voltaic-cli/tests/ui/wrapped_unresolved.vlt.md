@@ -13,13 +13,13 @@ data User
 count : usize
 count =
   made = User {
-    name = Default::default (),
-    email = Default::default (),
+    name = Default.default!,
+    email = Default.default!,
   }
-  std::mem::size_of_val $ &made
+  std.mem.size_of_val $ &made
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

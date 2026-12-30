@@ -8,6 +8,6 @@ const SQUARES : [u32; 4] = par [i * i | i in 0..4]
 
 main : ()
 main =
-  println! \-> "{SQUARES | ?}"
+  print "{SQUARES | ?}"
   ()
 ```

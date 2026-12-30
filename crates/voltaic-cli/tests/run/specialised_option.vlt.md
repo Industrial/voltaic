@@ -35,19 +35,17 @@ described ma mb =
     a <- ma
     b <- mb
     pure $ a + b
-  | total is Some n = format! \-> "sum {n}"
-  | total is None   = String::from "nothing"
+  | total is Some n = format "sum {n}"
+  | total is None   = String.from "nothing"
 
 paired : Option u8 -> Option char -> Option (u8, char)
 paired x y = both x y
 
-main : ()
 main =
-  println! \-> "{(summed (Some 1) (Some 2)) | ?}"
-  println! \-> "{(summed (Some 1) None) | ?}"
-  println! \-> "{(described (Some 3) (Some 4))}"
-  println! \-> "{(described None (Some 4))}"
-  println! \-> "{(paired (Some 1) (Some 'x')) | ?}"
-  println! \-> "{(paired None (Some 'x')) | ?}"
-  ()
+  print "{(summed (Some 1) (Some 2)) | ?}"
+  print "{(summed (Some 1) None) | ?}"
+  print "{(described (Some 3) (Some 4))}"
+  print "{(described None (Some 4))}"
+  print "{(paired (Some 1) (Some 'x')) | ?}"
+  print "{(paired None (Some 'x')) | ?}"
 ```

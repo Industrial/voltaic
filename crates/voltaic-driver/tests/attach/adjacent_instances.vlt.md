@@ -27,17 +27,11 @@ class Describe
   describe : &Self -> String
 
 instance Describe u8
-  describe it = format! \-> "byte {it}"
+  describe it = format "byte {it}"
 
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  c = Circle {
-    radius = 1.0,
-  }
-  println! \-> "{(.area s)} {(.area c)} {(.sides s)} {(.sides c)}"
-  println! \-> "{(.describe 7u8)}"
-  ()
+  s = Square side: 2.0
+  c = Circle radius: 1.0
+  print "{(.area s)} {(.area c)} {(.sides s)} {(.sides c)}"
+  print "{(.describe 7u8)}"
 ```

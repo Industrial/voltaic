@@ -13,10 +13,10 @@ total _ = 0
 
 sums : Vec u64 -> u64
 sums xs =
-  mut found = 0
-  mut it = xs.iter ()
+  found = 0
+  it = xs.iter!
   loop
-    Some x = it.next () else break
+    Some x = it.next! else break
     found += *x
   found
 ```

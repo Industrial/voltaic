@@ -6,8 +6,6 @@ A program rustc rejects: `f` is declared to return `bool` but its body is `n + 1
 f : u64 -> bool
 f n = n + 1
 
-main : ()
 main =
-  println! \-> "{(f 1)}"
-  ()
+  print "{(f 1)}"
 ```

@@ -31,9 +31,9 @@ pub data Holder
 pub data Kept
   pub count u32
 
-pub const DOUBLED : u32 = 2 * 3
-pub const default : u32 = 1
-pub const isKept : bool = true
+pub DOUBLED : u32 = 2 * 3
+pub default : u32 = 1
+pub isKept : bool = true
 
 pub twice : u32 -> u32
 twice n = n * 2

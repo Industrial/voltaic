@@ -3,7 +3,8 @@
 Members under a newtype and a union (#320) lower to impl blocks like their receiver equations. The receiver-equation twin is members_newtype_twin.vlt; both emit the same Rust.
 
 ```voltaic
-newtype Meters = Meters f64
+@repr transparent
+data Meters f64
 
   doubled : f64
   doubled = it.0 * 2.0
@@ -23,12 +24,8 @@ union Word
   low = unsafe
     it.halves
 
-main : ()
 main =
   m = Meters 1.5
-  w = Word {
-    whole = 7,
-  }
-  println! \-> "{m.doubled ()} {m.plus 2.0} {w.read ()} {w.low ()}"
-  ()
+  w = Word whole: 7
+  print "{m.doubled!} {m.plus 2.0} {w.read!} {w.low!}"
 ```

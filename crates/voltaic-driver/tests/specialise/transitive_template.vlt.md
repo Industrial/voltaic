@@ -30,8 +30,6 @@ triple ma mb mc = do
 gathered : Option (u8, u8, u8)
 gathered = triple (Some 1) (Some 2) $ Some 3
 
-main : ()
 main =
-  println! \-> "{gathered | ?}"
-  ()
+  print "{gathered | ?}"
 ```

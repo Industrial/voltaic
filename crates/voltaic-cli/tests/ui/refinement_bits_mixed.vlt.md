@@ -6,7 +6,7 @@ and incomplete on the mix.
 
 ```voltaic
 even_small : u8 -> u8
-even_small (x where x & 1 == 0 && x + 1 < 10) = x
+even_small (x where x & 1 == 0 and x + 1 < 10) = x
 
 main : ()
 main = ()

@@ -10,7 +10,7 @@ silent.
 parse : &str -> Result i32 String
 parse text =
   | text == "1" = Ok 1
-  | _           = Err $ "bad".to_string ()
+  | _           = Err $ "bad".to_string!
 
 show : &str -> Result () String
 show a =
@@ -22,5 +22,5 @@ show a =
   Ok ()
 
 main =
-  print "{((show "1").is_ok ())}"
+  print "{((show "1").is_ok!)}"
 ```

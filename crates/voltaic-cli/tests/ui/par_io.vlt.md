@@ -6,12 +6,12 @@ so its row is `io`, and the body is refused.
 ```voltaic
 announce : u32 -> u32
 announce n =
-  println! \-> "{n}"
+  print "{n}"
   n
 
 main : ()
 main =
   echoed = par [announce n | n in 1..5]
-  println! \-> "{(.len echoed)}"
+  print "{(.len echoed)}"
   ()
 ```

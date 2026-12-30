@@ -22,13 +22,13 @@ instance Monad Option
 before : u8 -> Option u8
 before x =
   lifted : Option u8 = pure x
-  pure = \v -> v + 1
+  pure = v -> v + 1
   lifted.map pure
 
 outside : Option u8 -> Option (u8, u8)
 outside m =
-  twice = \pure bind -> (pure, bind)
-  doubled : Option (u8, u8) = bind m (\v -> Some $ twice v v)
+  twice = pure bind -> (pure, bind)
+  doubled : Option (u8, u8) = bind m (v -> Some $ twice v v)
   fallback : Option (u8, u8) = pure (0, 0)
   doubled.or fallback
 
@@ -37,9 +37,7 @@ armed m =
   | m is Some pure = Some $ pure + 1
   | m is None      = pure 0
 
-main : ()
 main =
-  println! \-> "{(before 1) | ?} {(outside (Some 2)) | ?} {(outside None) | ?}"
-  println! \-> "{(armed (Some 4)) | ?} {(armed None) | ?}"
-  ()
+  print "{(before 1) | ?} {(outside (Some 2)) | ?} {(outside None) | ?}"
+  print "{(armed (Some 4)) | ?} {(armed None) | ?}"
 ```

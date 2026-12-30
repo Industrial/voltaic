@@ -6,9 +6,7 @@ The file's marker wins, which is how a crate crosses to a new edition one file a
 ```voltaic
 @!voltaic::edition "4.0"
 
-main : ()
 main =
   probe = 1
-  println! \-> "{probe}"
-  ()
+  print "{probe}"
 ```

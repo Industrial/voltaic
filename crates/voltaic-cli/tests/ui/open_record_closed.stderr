@@ -8,6 +8,6 @@ error[VLT0104]: an open record ends in `..`
 error[VLT0101]: expected `=` after the equation's parameters, or an indented `|` guard list
   --> open_record_closed.vlt.md:8:1
   |
-8 | label r = r.name.clone ()
+8 | label r = r.name.clone!
   | ^
 

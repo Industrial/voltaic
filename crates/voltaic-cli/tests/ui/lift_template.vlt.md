@@ -6,9 +6,9 @@ here) nothing in the template or the instance writes, so rustc would reject a fu
 author never wrote.
 
 ```voltaic
-import core::future::Future
-import core::pin::Pin
-import core::task::{Context, Poll}
+import core.future.Future
+import core.pin.Pin
+import core.task.{Context, Poll}
 
 class Monad m
   pure : a -> m a
@@ -36,12 +36,12 @@ rust """
 
 @voltaic::lowering statement lift = Task::from_future
 instance Monad Task
-  pure a = Task::from_future $ core::future::ready a
+  pure a = Task.from_future $ core.future.ready a
 
   bind m f = f m.await
 
 ready_task : u32 -> Task u32
-ready_task n = Task::from_future $ core::future::ready n
+ready_task n = Task.from_future $ core.future.ready n
 
 both : Monad m => m a -> m b -> m (a, b)
 both ma mb = do
@@ -54,6 +54,6 @@ paired = both (ready_task 1) $ ready_task 2
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

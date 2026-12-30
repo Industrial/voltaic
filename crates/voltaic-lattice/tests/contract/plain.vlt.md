@@ -5,6 +5,6 @@ A program for `contract.rs`, which solves it with Lattice and checks the case it
 ```voltaic
 data Port u16
 
-Port::parse : u16 -> Option Port
-Port::parse n = Some $ Port n
+Port.parse : u16 -> Option Port
+Port.parse n = Some $ Port n
 ```

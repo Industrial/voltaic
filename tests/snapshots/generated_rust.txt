@@ -10261,11 +10261,13 @@ fn main() {
 
 // A binding with an `else` tail: the fields are `let`s after the let-else.
 fn first_word(bytes: &[u8]) -> u16 {
-    let [__vlt_b0, __vlt_b1, ..] = bytes else {
-        return 0;
-    };
-    let word = u16::from_be_bytes([*__vlt_b0, *__vlt_b1]);
-    word
+    match bytes {
+        [__vlt_b0, __vlt_b1, ..] => {
+            let word = u16::from_be_bytes([*__vlt_b0, *__vlt_b1]);
+            word
+        }
+        _ => 0,
+    }
 }
 
 // A two-byte literal is two byte literals, and a 24-bit length is read as a
@@ -11202,7 +11204,7 @@ fn main() {
 //! not `Some(source.to_string, ())`.
 
 fn first(source: &str) -> Option<String> {
-    return Some(source.to_string());
+    Some(source.to_string())
 }
 
 fn main() {
@@ -12597,7 +12599,10 @@ fn main() {
 //! signature, a lifetime argument, a const-sized array and an associated-type
 //! binding must all still parse.
 
-fn longer<'a, 'b: 'a>(x: &'a str, y: &'b str) -> usize {
+fn longer<'a, 'b>(x: &'a str, y: &'b str) -> usize
+where
+    'b: 'a,
+{
     x.len() + y.len()
 }
 
@@ -13826,17 +13831,14 @@ impl Gauge {
     }
 
     fn pick(&self) -> u32 {
-        if self.armed {
-            return self.high;
-        }
-        self.low
+        if self.armed { self.high } else { self.low }
     }
 
     fn loud(&self) -> u32 {
-        let Some(high_local) = Some(self.low) else {
-            return 0;
-        };
-        high_local
+        match Some(self.low) {
+            Some(high_local) => high_local,
+            _ => 0,
+        }
     }
 }
 
@@ -13885,17 +13887,14 @@ impl Gauge {
     }
 
     fn pick(&self) -> u32 {
-        if self.armed {
-            return self.high;
-        }
-        self.low
+        if self.armed { self.high } else { self.low }
     }
 
     fn loud(&self) -> u32 {
-        let Some(high) = Some(self.low) else {
-            return 0;
-        };
-        high
+        match Some(self.low) {
+            Some(high) => high,
+            _ => 0,
+        }
     }
 }
 
@@ -14795,19 +14794,20 @@ fn main() {
             break;
         } else if state.pending().is_none() {
             state = state.step();
-            continue;
+            ();
+        } else {
+            let Some(question) = state.pending() else {
+                break;
+            };
+            let reply = answer(question);
+            println!("asked {question}, answering {reply}");
+            shelf.push(state);
+            let Some(stored) = shelf.pop() else {
+                break;
+            };
+            state = stored.resume(reply);
+            stops += 1;
         }
-        let Some(question) = state.pending() else {
-            break;
-        };
-        let reply = answer(question);
-        println!("asked {question}, answering {reply}");
-        shelf.push(state);
-        let Some(stored) = shelf.pop() else {
-            break;
-        };
-        state = stored.resume(reply);
-        stops += 1;
     }
 }
 === crates/voltaic-cli/tests/run/open_record_lowerings.vlt.md
@@ -15042,11 +15042,12 @@ struct Input {
 
 fn next(input: &mut Input) -> Result<char, String> {
     if input.at >= input.text.len() {
-        return Err("end of input".to_string());
+        Err("end of input".to_string())
+    } else {
+        let c = input.text[input.at];
+        input.at += 1;
+        Ok(c)
     }
-    let c = input.text[input.at];
-    input.at += 1;
-    Ok(c)
 }
 
 fn pair(__vlt_state: &mut Input) -> Result<(char, char), String> {
@@ -15644,10 +15645,7 @@ fn forward(a: &str) -> Result<i32, String> {
 }
 
 fn chosen(pick: &str, a: &str) -> Option<u32> {
-    if pick == "fixed" {
-        return Some(1);
-    }
-    head(a)
+    if pick == "fixed" { Some(1) } else { head(a) }
 }
 
 fn either(flag: bool, a: &str) -> Result<i32, String> {
@@ -19173,14 +19171,17 @@ impl Inventory {
         });
     }
     pub fn remove(&mut self, name: &str, qty: u32) -> Result<u32, StoreError> {
-        let Some(item) = self.items.iter_mut().find(|i| i.name == name) else {
-            return Err(Missing(name.to_string()));
-        };
-        if item.qty < qty {
-            return Err(Short(item.qty, qty));
+        match self.items.iter_mut().find(|i| i.name == name) {
+            Some(item) => {
+                if item.qty < qty {
+                    Err(Short(item.qty, qty))
+                } else {
+                    item.qty -= qty;
+                    Ok(item.qty)
+                }
+            }
+            _ => Err(Missing(name.to_string())),
         }
-        item.qty -= qty;
-        Ok(item.qty)
     }
     pub fn total(&self) -> u64 {
         {
@@ -25100,10 +25101,7 @@ fn get(xs: Vec<i64>, i: i64) -> i64 {
 //! A program for `hypotheses.rs`, which solves it with Lattice and checks the case its name gives: early exit. The test concerns what a branch tells the solver about a program point ([doc 95](<../../../../docs/95 - 97 - Refinements.md>)).
 
 fn first(i: i64, n: i64) -> i64 {
-    if i >= n {
-        return 0;
-    }
-    probe(i)
+    if i >= n { 0 } else { probe(i) }
 }
 === crates/voltaic-lattice/tests/hypotheses/fall_through.vlt.md
 //! # Fall through
@@ -25926,9 +25924,10 @@ async fn concrete(op: impl Fn(u32) -> Result<u64, String>) -> Result<u64, String
 
 pub fn lookup(written: &str) -> Option<(String, String)> {
     if written.is_empty() {
-        return None;
+        None
+    } else {
+        Some((written.to_string(), written.to_string()))
     }
-    Some((written.to_string(), written.to_string()))
 }
 
 pub fn probed(path: &str) -> usize {

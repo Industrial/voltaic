@@ -2,4 +2,4 @@
 edition 4.0
 bump : &mut Counter -> () ! mut c @ c unique
 Counter.n field
-hash vh1:fc7ef0dacd7c63b640a002e0dbc8610d7d08fedf14973cd8c0e1a6d1bcf637f5 bump
+hash vh1:1c0966634cfa90f1518f020456e463ffbde40b4dbace84992153a3bfed281ea7 bump

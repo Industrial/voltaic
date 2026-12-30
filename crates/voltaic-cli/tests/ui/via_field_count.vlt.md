@@ -4,7 +4,7 @@ A via-derive builds its wrapper around the declaration's one field, so a `data` 
 fields does not qualify.
 
 ```voltaic
-import std::cmp::Reverse
+import std.cmp.Reverse
 
 @derive PartialEq Eq PartialOrd Ord via Reverse
 data Span
@@ -17,6 +17,6 @@ main =
     start = 1,
     end = 2,
   }
-  println! \-> "{s.start} {s.end}"
+  print "{s.start} {s.end}"
   ()
 ```

@@ -5,10 +5,10 @@ A program for `hypotheses.rs`, which solves it with Lattice and checks the case 
 ```voltaic
 scan : &[i64] -> usize -> usize
 scan xs i =
-  | i < xs.len () =
+  | i < xs.len! =
     f xs
     probe i
-  | _             =
+  | _           =
     xs = g ()
     h xs
 ```

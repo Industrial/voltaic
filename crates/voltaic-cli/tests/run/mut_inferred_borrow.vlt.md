@@ -9,9 +9,9 @@ grow : &mut Vec i32 -> ()
 grow zs = zs.push 9
 
 main =
-  xs : Vec i32 = Vec::new ()
+  xs : Vec i32 = Vec.new!
   grow xs
-  ys : Vec i32 = Vec::new ()
+  ys : Vec i32 = Vec.new!
   grow (ys@unique)
   print "{xs:?} {ys:?}"
 ```

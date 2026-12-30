@@ -14,7 +14,7 @@ both ma mb = do
   pure (a, b)
 
 loose xs = do
-  a <- xs.first ()
+  a <- xs.first!
   pure a
 
 vague x y = both x y

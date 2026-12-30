@@ -13,7 +13,7 @@ grow : &mut Vec i64 -> ()
 grow ys = ys.push 1
 
 main =
-  ys : Vec i64 = Vec::new ()
+  ys : Vec i64 = Vec.new!
   grow ys
-  print "{(head ys)} {ys.len ()}"
+  print "{(head ys)} {ys.len!}"
 ```

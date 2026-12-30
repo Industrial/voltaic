@@ -13,22 +13,20 @@ first text =
 
 count : &[&str] -> u16
 count words =
-  mut total = 0
-  mut it = words.iter ()
+  total = 0
+  it = words.iter!
   loop
-    Some word = it.next () else break
+    Some word = it.next! else break
     n = first word else 1
     total += n
   total
 
-main : ()
 main =
-  absent         = first "b" else 9
-  present        = first "a" else 9
-  mut held : u16 = first "b" else 3
+  absent     = first "b" else 9
+  present    = first "a" else 9
+  held : u16 = first "b" else 3
   held += 1
   wrapped = (first "b" else 5)
   summed  = present + 1
   print "{absent} {present} {held} {wrapped} {summed} {count (&["a", "b"])}"
-  ()
 ```

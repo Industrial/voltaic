@@ -11,6 +11,6 @@ const SUM : u32 = (0..4).fold 0 add
 
 main : ()
 main =
-  println! \-> "{SUM}"
+  print "{SUM}"
   ()
 ```

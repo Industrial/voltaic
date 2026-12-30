@@ -16,19 +16,13 @@ data DoorState s => Door s
 
   Door Open
     close : Self -> Door Closed
-    close = Door {
-      name = it.name,
-    }
+    close = Door name: it.name
 
 shut : String -> Door Closed
-shut name = Door {
-  name,
-}
+shut name = Door name: name
 
-main : ()
 main =
-  door  = shut $ "front".to_string ()
-  again = door.close ()
-  println! \-> "{again.name}"
-  ()
+  door  = shut $ "front".to_string!
+  again = door.close!
+  print "{again.name}"
 ```

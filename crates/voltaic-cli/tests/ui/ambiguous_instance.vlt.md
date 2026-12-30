@@ -17,24 +17,26 @@ class Chain m
 @voltaic::lowering statement
 instance Monad Option
   pure a = Some a
+
   bind m f = f m?
 
 @voltaic::lowering closure
 instance Chain Option
   pure a = Some a
-  bind m f = .and_then f m
+
+  bind m f = m.and_then f
 
 summed : Option u8 -> Option u8 -> Option u8
 summed ma mb = do
   a <- ma
   b <- mb
-  Some (a + b)
+  Some $ a + b
 
 lifted : u8 -> Option u8
 lifted x = pure x
 
 main : ()
 main =
-  println! \-> "{(summed (Some 1) (Some 2)) | ?} {(lifted 3) | ?}"
+  print "{(summed (Some 1) (Some 2)) | ?} {(lifted 3) | ?}"
   ()
 ```

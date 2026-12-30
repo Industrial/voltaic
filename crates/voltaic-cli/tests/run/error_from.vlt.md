@@ -19,17 +19,17 @@ data ConfigError
 parsed : &str -> Result u32 ConfigError
 parsed raw = Ok n
   where
-    n = raw.parse ()
+    n = raw.parse!
 
 shown : Result u32 ConfigError -> String
 shown r =
-  | r is Ok n  = format! \-> "ok {n}"
-  | r is Err e = format! \-> "{e}"
+  | r is Ok n  = format "ok {n}"
+  | r is Err e = format "{e}"
 
 main =
   m = Meters 2.5
   print "{m.0}"
   print "{shown (parsed "12")}"
   print "{shown (parsed "nope")}"
-  print "{Missing (String::from "root")} {Closed}"
+  print "{Missing (String.from "root")} {Closed}"
 ```

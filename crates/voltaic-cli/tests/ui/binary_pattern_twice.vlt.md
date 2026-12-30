@@ -13,6 +13,6 @@ sum bytes =
 
 main : ()
 main =
-  println! \-> "{(sum (&[0x12]))}"
+  print "{(sum (&[0x12]))}"
   ()
 ```

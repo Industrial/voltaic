@@ -14,6 +14,6 @@ five bytes =
 
 main : ()
 main =
-  println! \-> "{(five (&[0x45]))}"
+  print "{(five (&[0x45]))}"
   ()
 ```

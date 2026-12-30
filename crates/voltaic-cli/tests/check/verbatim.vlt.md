@@ -8,8 +8,6 @@ column 13 below. Keep this header three lines long — `check.rs` asserts 5:13.
 add : i32 -> i32 -> i32
 add a b = a + "x"
 
-main : ()
 main =
-  println! \-> "{(add 1 2)}"
-  ()
+  print "{(add 1 2)}"
 ```

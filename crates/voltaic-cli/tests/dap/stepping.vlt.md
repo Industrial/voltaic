@@ -16,7 +16,6 @@ main =
   y = add x 3
   total = (y + x : i32)
   z     = total * 2
-  println! \-> "{z} {(z + 1 : i32)}"
-  println! \-> "{total}"
-  ()
+  print "{z} {(z + 1 : i32)}"
+  print "{total}"
 ```

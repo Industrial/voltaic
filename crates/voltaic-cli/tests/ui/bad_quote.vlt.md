@@ -6,5 +6,5 @@ lexer refuses it with `VLT0013`.
 ```voltaic
 main : ()
 main =
-  println! \-> "{'ab'}"
+  print "{'ab'}"
 ```

@@ -9,5 +9,5 @@ present ma mb =
     a <- ma
     b <- mb
     Some (a, b)
-  found.is_some ()
+  found.is_some!
 ```

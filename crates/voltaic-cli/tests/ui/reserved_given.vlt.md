@@ -10,5 +10,5 @@ pick given = given
 main : ()
 main =
   given = 2
-  println! \-> "{given}"
+  print "{given}"
 ```

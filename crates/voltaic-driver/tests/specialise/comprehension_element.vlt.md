@@ -24,8 +24,6 @@ both ma mb = do
 paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
 paired xs y = [both x y | x in xs] : Vec (Option (u8, char))
 
-main : ()
 main =
-  println! \-> "{(paired (vec! \-> Some 1 \-> None) (Some 'x')) | ?}"
-  ()
+  print "{(paired (vec (Some 1) None) (Some 'x')) | ?}"
 ```

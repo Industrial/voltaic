@@ -22,19 +22,17 @@ class Shape
 total : Square -> f64
 total sq =
   doubled = sq.side * 2.0
-  doubled + sq.area ()
+  doubled + sq.area!
 
 scaled : Square -> f64
 scaled sq = total sq * 2.0
 
 counted : Vec u64 -> usize
-counted xs = xs.len ()
+counted xs = xs.len!
 
-main : ()
 main =
-  area = total (Square { side = 2.0 })
-  println! \-> "{area} {(scaled (Square { side = 1.0 }))} {(counted (vec! \-> 1))}"
-  ()
+  area = total (Square side: 2.0)
+  print "{area} {(scaled (Square side: 1.0))} {(counted (vec 1))}"
 
 paired : u64 -> Vec u64
 paired n = vec![n, n]

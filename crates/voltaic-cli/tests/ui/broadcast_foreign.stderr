@@ -1,14 +1,14 @@
 error[VLT0118]: `.*` is removed in Voltaic 4: a broadcast operator was lowered from its operands' types
   --> broadcast_foreign.vlt.md:7:22
   |
-7 | repeated s counts = (s .* counts).collect ()
+7 | repeated s counts = (s .* counts).collect!
   |                      ^^^^^^^^^^^
   = help: write the iteration it stood for: over two collections `xs .* ys` is `xs.iter!.zip ys.iter!` mapped with `*`, and over a collection and a scalar `xs .* k` maps `*` with `k`. `voltaic migrate` has no rewrite for it, since the Rust depended on types the source does not name (#536, docs/DECLINED.md)
 
 error[VLT0139]: `.*` broadcasts over slices, `Vec`s, arrays and numbers, and `String` is none of them
   --> broadcast_foreign.vlt.md:7:22
   |
-7 | repeated s counts = (s .* counts).collect ()
+7 | repeated s counts = (s .* counts).collect!
   |                      ^^^^^^^^^^^
   = help: write the element-wise operation with `map`, or broadcast over a slice of the values
 

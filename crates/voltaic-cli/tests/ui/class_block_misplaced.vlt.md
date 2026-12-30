@@ -12,8 +12,8 @@ data Square
 
 std.fmt.Display Square
   fmt : &Self -> &mut std.fmt.Formatter '_ -> std.fmt.Result
-  fmt f = write! \-> f \-> "{side}"
+  fmt f = write f "{side}"
 
 main =
-  print "{Square { side = 2.0 }}"
+  print "{(Square side: 2.0)}"
 ```

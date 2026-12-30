@@ -15,5 +15,5 @@ across p = (Point::new p 0.0).x
 
 round n = probe::Shape::sides n
 
-both a b = probe::pair (probe::parse a) (b && true)
+both a b = probe::pair (probe::parse a) (b and true)
 ```

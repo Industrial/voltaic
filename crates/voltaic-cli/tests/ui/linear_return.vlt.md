@@ -10,7 +10,9 @@ data Transaction
 
   commit : Self -> u32
   commit =
-    Transaction { id = id_local } = it
+    Transaction {
+      id = id_local,
+    } = it
     id_local
 
 settle : u32 -> u32
@@ -20,10 +22,10 @@ settle id =
   }
   | id == 0 =
     return 0
-  tx.commit ()
+  tx.commit!
 
 main : ()
 main =
-  println! \-> "{(settle 1)}"
+  print "{(settle 1)}"
   ()
 ```

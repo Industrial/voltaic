@@ -13,9 +13,7 @@ data Counter
     count = count + 1
 
 main =
-  c = Counter {
-    count = 1,
-  }
+  c = Counter count: 1
   c.bump!
   c.bump!
   print "{c.count}"

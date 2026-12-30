@@ -8,5 +8,5 @@ main : ()
 main =
   x = 7
   y = x :: u64
-  println! \-> "{y}"
+  print "{y}"
 ```

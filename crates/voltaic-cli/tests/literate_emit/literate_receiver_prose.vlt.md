@@ -16,11 +16,7 @@ The area of a square is the square of its side.
 ```voltaic
 area (s Square) = s.side * s.side
 
-main : ()
 main =
-  s = Square {
-    side = 3.0,
-  }
-  println! \-> "{(.area s)}"
-  ()
+  s = Square side: 3.0
+  print "{(.area s)}"
 ```

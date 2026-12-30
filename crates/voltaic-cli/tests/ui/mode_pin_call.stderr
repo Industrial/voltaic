@@ -1,8 +1,8 @@
 error[VLT0601]: `twice` takes the receiver as `&` (shared), and this use needs `&mut` (unique)
   --> mode_pin_call.vlt.md:20:3
    |
-20 |   it.bump ()
-   |   ^^^^^^^^^^
+20 |   it.bump!
+   |   ^^^^^^^^
   --> mode_pin_call.vlt.md:18:1
    |
 18 | twice : &Self -> ()

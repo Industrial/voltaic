@@ -8,16 +8,14 @@ would print a second message about an `Err` value.
 ```voltaic
 checked : u32 -> u32
 checked n =
-  | n == 5 = panic! \-> "five is refused"
+  | n == 5 = panic "five is refused"
   | _      = n
 
 all_checked : Vec u32
 all_checked = par [checked n | n in 1..9]
 
-main : ()
 main =
-  std::panic::set_hook $ Box::new $ \info -> println! \-> "panicked: {(info.payload_as_str ().unwrap_or "?")}"
-  outcome = std::panic::catch_unwind $ \-> all_checked
-  println! \-> "caught: {(outcome.is_err ())}"
-  ()
+  std.panic.set_hook $ Box.new $ info -> print "panicked: {(info.payload_as_str!.unwrap_or "?")}"
+  outcome = std.panic.catch_unwind $ -> all_checked
+  print "caught: {(outcome.is_err!)}"
 ```

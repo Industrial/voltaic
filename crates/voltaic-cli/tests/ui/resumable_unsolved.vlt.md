@@ -20,7 +20,7 @@ double n = n * 2
 
 count : u64 -> Step usize
 count n = do
-  seen = Vec::new ()
+  seen = Vec.new!
   a <- double n
-  pure (seen.len () + a as usize)
+  pure $ seen.len! + a as usize
 ```

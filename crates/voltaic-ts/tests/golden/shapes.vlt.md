@@ -5,9 +5,9 @@ Every shape `voltaic ts` prints, each in serde's default externally tagged JSON.
 ```voltaic
 pub type Pair = (u32, String)
 
-pub const LIMIT : u32 = 100
-pub const GREETING : &str = "hello, \"world\"\n"
-pub const RATIO : f64 = -0.5
+pub LIMIT : u32 = 100
+pub GREETING : &str = "hello, \"world\"\n"
+pub RATIO : f64 = -0.5
 
 @derive Debug Clone PartialEq
 pub data Point

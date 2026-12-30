@@ -17,32 +17,21 @@ data Gauge
 
   doubled : u32
   doubled =
-    total = (\high_local -> high_local * 2) low
+    total = (high_local -> high_local * 2) low
     total + high
 
   pick : u32
   pick =
-    | armed =
-      return high
-    low
+    | armed = high
+    | _          = low
 
   loud : u32
   loud =
-    Some high_local = Some low else return 0
-    high_local
+    | Some low is Some high_local = high_local
+    | _                                = 0
 
-main : ()
 main =
-  g = Gauge {
-    low = 3,
-    high = 10,
-    armed = true,
-  }
-  h = Gauge {
-    low = 3,
-    high = 10,
-    armed = false,
-  }
-  println! \-> "{g.span ()} {g.doubled ()} {g.pick ()} {h.pick ()} {g.loud ()}"
-  ()
+  g = Gauge low: 3 high: 10 armed: true
+  h = Gauge low: 3 high: 10 armed: false
+  print "{g.span!} {g.doubled!} {g.pick!} {h.pick!} {g.loud!}"
 ```

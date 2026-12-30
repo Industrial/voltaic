@@ -11,7 +11,7 @@ put the Rust code's own quotes.
 ```voltaic
 main : ()
 main =
-  println! \-> "{1}"
+  print "{1}"
   ()
 
 rust "let x = 1;"

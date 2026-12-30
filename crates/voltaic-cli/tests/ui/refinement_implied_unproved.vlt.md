@@ -9,7 +9,7 @@ head (xs where len > 0) = xs[0]
 
 main : ()
 main =
-  empty : Vec i64 = Vec::new ()
-  println! \-> "{(head (&empty))}"
+  empty : Vec i64 = Vec.new!
+  print "{(head (&empty))}"
   ()
 ```

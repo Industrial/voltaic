@@ -6,5 +6,5 @@ The listing says `_` for both and the note says what `_` means; it used to
 print `?0 -> ?2`, which reads like a free type variable.
 
 ```voltaic
-shout text = text.to_uppercase ()
+shout text = text.to_uppercase!
 ```

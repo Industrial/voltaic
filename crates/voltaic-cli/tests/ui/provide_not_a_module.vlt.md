@@ -8,5 +8,5 @@ count : i32
 count = 0
 
 main : ()
-main = println! \-> "{count}"
+main = print "{count}"
 ```

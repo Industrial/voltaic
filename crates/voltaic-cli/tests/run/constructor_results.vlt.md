@@ -18,15 +18,13 @@ boxed x = Boxed $ double x
 
 paired x = Pair (double x) "two"
 
-listed x = Vec::from ([double x, 1])
+listed x = Vec.from ([double x, 1])
 
-made x = vec! \-> double x \-> 1
+made x = vec (double x) 1
 
 both x = Some $ Boxed $ made x
 
-main : ()
 main =
-  println! \-> "{(boxed 1) | ?} {(paired 2) | ?}"
-  println! \-> "{(listed 3) | ?} {(made 4) | ?} {(both 5) | ?}"
-  ()
+  print "{(boxed 1) | ?} {(paired 2) | ?}"
+  print "{(listed 3) | ?} {(made 4) | ?} {(both 5) | ?}"
 ```

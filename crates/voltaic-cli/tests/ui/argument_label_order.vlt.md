@@ -10,6 +10,6 @@ transfer from to = from + to
 main : ()
 main =
   sum = transfer to: 2 from: 1
-  println! \-> "{sum}"
+  print "{sum}"
   ()
 ```

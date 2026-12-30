@@ -8,17 +8,14 @@ data Tag
   count u32
 
   label : String
-  label = format! \-> "{name}:{count}:{name.len ()}"
+  label = format "{name}:{count}:{name.len!}"
 
   twice : String
-  twice = format! \-> "{name}{name.len ()}"
+  twice = format "{name}{name.len!}"
 
-main : ()
 main =
-  t = Tag {
-    name = String::from "abc",
-    count = 2,
-  }
-  println! \-> "{t.label ()} {t.twice ()}"
-  ()
+  t = Tag
+    name: String.from "abc"
+    count: 2
+  print "{t.label!} {t.twice!}"
 ```

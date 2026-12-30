@@ -14,8 +14,6 @@ The first attempt did exactly that. `let n : u32 = "not a number"` came back
 double : u32 -> u32
 double n = n * 2
 
-main : ()
 main =
-  println! \-> "{(double "two")}"
-  ()
+  print "{(double "two")}"
 ```

@@ -18,9 +18,7 @@ data Counter
   value u32
 
 Counter.start : u32 -> Self
-Counter.start n = Counter {
-  value = n,
-}
+Counter.start n = Counter value: n
 
 data Shape
   = Circle u32

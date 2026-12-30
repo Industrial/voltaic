@@ -11,6 +11,6 @@ pick (Some n) fallback = n
 main : ()
 main =
   chosen = pick choice: None fallback: 3
-  println! \-> "{chosen}"
+  print "{chosen}"
   ()
 ```

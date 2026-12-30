@@ -14,7 +14,6 @@ bucket o =
   | o is Some 0 and (true or false) = 2
   | _                               = 0
 
-main : ()
 main =
   a : u8    = 5
   b : u8    = 250
@@ -26,5 +25,4 @@ main =
   print "{not a == b} {not yes == no} {not (head is Some _)} {(not mask) & bits}"
   print "{yes and not no or no} {not not yes} {head is None or Some 3}"
   print "{bucket (Some 7)} {bucket (Some 0)} {bucket None}"
-  ()
 ```

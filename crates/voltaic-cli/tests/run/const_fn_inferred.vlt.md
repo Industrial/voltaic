@@ -14,7 +14,7 @@ area w h =
   | w == h = square w
   | _      = w * h
 
-const SCALED : u32 = area 4 4
+SCALED : u32 = area 4 4
 
 main =
   print "{SCALED} {(area 2 3)}"

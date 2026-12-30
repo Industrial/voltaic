@@ -16,10 +16,10 @@ module db
 
     pub more n = n + nine
 
-after n = db::next n + 2
+after n = db.next n + 2
 
-further n = db::deep::more n
+further n = db.deep.more n
 
 main : ()
-main = println! \-> "{(after 1)} {(further 1)}"
+main = print "{(after 1)} {(further 1)}"
 ```

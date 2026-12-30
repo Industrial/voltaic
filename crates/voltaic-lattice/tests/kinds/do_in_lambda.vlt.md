@@ -15,9 +15,9 @@ instance Monad Option
 
 summed : Option u8 -> Vec (Option u8) -> Vec (Option u8)
 summed y xs =
-  add = \x -> do
+  add = x -> do
     a <- x
     b <- y
     Some $ a + b
-  (xs.into_iter ().map add).collect ()
+  (xs.into_iter!.map add).collect!
 ```

@@ -36,7 +36,7 @@ paired : Vec (Option u8) -> Option char -> Vec (Option (u8, char))
 paired xs y = [both x y | x in xs] : Vec (Option (u8, char))
 
 same : Vec (Option (u8, char)) -> Option u8 -> Option char -> bool
-same xs a b = xs.into_iter ().any (== both a b)
+same xs a b = xs.into_iter!.any (== both a b)
 
 joined : Option u8 -> Option char -> Option (u8, char)
 joined x y = inner x y
@@ -47,17 +47,13 @@ joined x y = inner x y
 refill : &mut Slot -> ()
 refill s =
   s.held = kept s.held s.held
-  ()
 
-main : ()
 main =
-  println! \-> "{(paired (vec! \-> Some 1 \-> None) (Some 'x')) | ?}"
-  println! \-> "{(same (vec! \-> Some (1, 'x') \-> None) (Some 1) (Some 'x'))}"
-  println! \-> "{(joined (Some 2) None) | ?}"
-  mut s = Slot {
-    held = Some 3,
-  }
-  refill $ &mut s
-  println! \-> "{s | ?}"
-  ()
+  print "{(paired (vec (Some 1) None) (Some 'x')) | ?}"
+  print "{(same (vec (Some (1, 'x')) None) (Some 1) (Some 'x'))}"
+  print "{(joined (Some 2) None) | ?}"
+  mut s = Slot
+    held: Some 3
+  refill $ s
+  print "{s | ?}"
 ```

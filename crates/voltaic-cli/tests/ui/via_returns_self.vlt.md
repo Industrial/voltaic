@@ -4,13 +4,13 @@
 than the declared type.
 
 ```voltaic
-import std::cmp::Reverse
+import std.cmp.Reverse
 
 @derive Default via Reverse
 data Score u32
 
 main : ()
 main =
-  println! \-> "{(Score 1).0}"
+  print "{(Score 1).0}"
   ()
 ```

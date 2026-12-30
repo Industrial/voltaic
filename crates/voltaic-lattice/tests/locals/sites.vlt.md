@@ -4,7 +4,7 @@ A program for `locals.rs`, which solves it with Lattice and checks the case its 
 
 ```voltaic
 keep : &str -> usize
-keep name = name.len ()
+keep name = name.len!
 
 pair : u32 -> (u32, bool)
 pair n = (n, n > 2)
@@ -35,11 +35,11 @@ tested_tuple n =
   | _                   = false
 
 lambda_shared name =
-  check = \s -> s == name && keep s > 2
+  check = s -> s == name and keep s > 2
   name
 
 lambda_bound name =
-  check = \u ->
+  check = u ->
     held = name
     keep held
   name

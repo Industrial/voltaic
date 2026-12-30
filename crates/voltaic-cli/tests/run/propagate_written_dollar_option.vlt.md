@@ -4,17 +4,15 @@
 
 ```voltaic
 picked : usize -> &str -> Option char
-picked at text = text.chars ().nth at
+picked at text = text.chars!.nth at
 
 first_two : &str -> Option (char, char)
 first_two text =
-  owned = text.to_string ()
+  owned = text.to_string!
   a     = picked 0 $ &owned
   b     = picked 1 $ &owned
   Some (a, b)
 
-main : ()
 main =
-  println! \-> "{(first_two "ab").is_some ()} {(first_two "a").is_some ()}"
-  ()
+  print "{(first_two "ab").is_some!} {(first_two "a").is_some!}"
 ```

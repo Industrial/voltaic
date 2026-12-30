@@ -9,7 +9,7 @@ mutating use (#518).
 running_total : &[i64] -> Vec i64
 running_total xs =
   total = 0
-  out   = Vec::new!
+  out   = Vec.new!
   i     = 0
   loop
     | i >= xs.len! =

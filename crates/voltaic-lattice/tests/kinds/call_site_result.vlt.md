@@ -22,6 +22,6 @@ both ma mb = do
 parsed : Result u8 String -> Result char String -> Result (u8, char) String
 parsed x y = both x y
 
-opened : Result u8 std::io::Error -> Result u8 std::io::Error -> Result (u8, u8) std::io::Error
+opened : Result u8 std.io.Error -> Result u8 std.io.Error -> Result (u8, u8) std.io.Error
 opened x y = both x y
 ```

@@ -39,20 +39,14 @@ shadowed (s Square) k =
   s = w
   s * 2.0
 
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  c = Circle {
-    radius = 1.0,
-  }
-  println! \-> "{(.area s)}"
-  println! \-> "{(.describe s)}"
-  println! \-> "{(.scaled 3.0 s)}"
-  println! \-> "{(.area c)}"
-  println! \-> "{(.describe c)}"
-  println! \-> "{(.perimeter s)}"
-  println! \-> "{(.shadowed 1.0 s)}"
-  ()
+  s = Square side: 2.0
+  c = Circle radius: 1.0
+  print "{(.area s)}"
+  print "{(.describe s)}"
+  print "{(.scaled 3.0 s)}"
+  print "{(.area c)}"
+  print "{(.describe c)}"
+  print "{(.perimeter s)}"
+  print "{(.shadowed 1.0 s)}"
 ```

@@ -10,6 +10,6 @@ transfer from to = from + to
 main : ()
 main =
   sum = transfer from_account: 1 to: 2
-  println! \-> "{sum}"
+  print "{sum}"
   ()
 ```

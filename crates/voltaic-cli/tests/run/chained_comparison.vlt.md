@@ -8,10 +8,9 @@ is not evaluated when an earlier comparison already failed.
 ```voltaic
 probe : u32 -> u32
 probe n =
-  println! \-> "probe {n}"
+  print "probe {n}"
   n
 
-main : ()
 main =
   i       = 3
   n       = 10
@@ -20,6 +19,5 @@ main =
   once    = 1 < probe 5 <= 5
   falling = 9 > probe 4 >= 4 > 1
   short   = 10 < probe 6 < probe 7
-  println! \-> "{inside} {outside} {once} {falling} {short}"
-  ()
+  print "{inside} {outside} {once} {falling} {short}"
 ```

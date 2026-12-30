@@ -17,7 +17,7 @@ class Container
   type Item
   type Pair<T>
 
-  first : &Self -> Self::Item
+  first : &Self -> Self.Item
 
 instance Sided Square
   const SIDES : u32 = 4
@@ -34,29 +34,20 @@ instance Square
   pub const CORNERS : u32 = 4
 
   pub unit : Self
-  unit = Square {
-    side = 1.0,
-  }
+  unit = Square side: 1.0
 
 instance (Reader 'a)
   over : &'a str -> Self
-  over src = Reader {
-    src,
-    pos = 1,
-  }
+  over src = Reader src: src pos: 1
 
-  rest it = it.src.len () - it.pos
+  rest it = it.src.len! - it.pos
 
-main : ()
 main =
-  s = Square {
-    side = 2.0,
-  }
-  r = Reader::over "abc"
-  println! \-> "{(.first (Square::unit ()))}"
-  println! \-> "{Square::SIDES}"
-  println! \-> "{(.first s)}"
-  println! \-> "{Square::CORNERS}"
-  println! \-> "{(.rest r)}"
-  ()
+  s = Square side: 2.0
+  r = Reader.over "abc"
+  print "{(.first (Square.unit!))}"
+  print "{Square.SIDES}"
+  print "{(.first s)}"
+  print "{Square.CORNERS}"
+  print "{(.rest r)}"
 ```

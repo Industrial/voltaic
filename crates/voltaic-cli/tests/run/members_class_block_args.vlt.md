@@ -17,13 +17,9 @@ data Meters
     scale : i32 -> i32
     scale by = by * 2
 
-main : ()
 main =
-  m = Meters {
-    value = 1.5,
-  }
+  m      = Meters value: 1.5
   wide   = 2.0 : f64
   narrow = 3 : i32
-  println! \-> "{(.scale wide m)} {(.scale narrow m)}"
-  ()
+  print "{(.scale wide m)} {(.scale narrow m)}"
 ```

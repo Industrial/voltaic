@@ -12,13 +12,9 @@ data Cat
 
 label : u8 -> &'static str
 label tag =
-  cat = Cat {
-    tag,
-  }
-  cat.name ()
+  cat = Cat tag: tag
+  cat.name!
 
-main : ()
 main =
-  println! \-> "{(label 1)}"
-  ()
+  print "{(label 1)}"
 ```

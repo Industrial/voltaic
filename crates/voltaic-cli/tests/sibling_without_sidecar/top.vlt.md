@@ -3,7 +3,7 @@
 `go` calls `shape` with a borrowed `&a` and `$ &b` and then `risky`, whose `Result` it propagates; both callees come from `sib.vlt.md`, which has no sidecar.
 
 ```voltaic
-import crate::sib::{risky, shape}
+import crate.sib.{risky, shape}
 
 go : i32 -> Result i32 String
 go n =

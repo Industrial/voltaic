@@ -14,27 +14,22 @@ data Tally
   bump : ()
   bump =
     count += 1
-    ()
 
 total : &[u32] -> u32
-total xs = xs.iter ().sum ()
+total xs = xs.iter!.sum!
 
 shout : String -> String
-shout s = s.to_uppercase ()
+shout s = s.to_uppercase!
 
-main : ()
 main =
-  name = "voltaic".to_string ()
+  name = "voltaic".to_string!
   copy = name@clone
-  println! \-> "{name} {copy}"
+  print "{name} {copy}"
   xs = [1, 2, 3]
-  println! \-> "{total xs@shared}"
-  mut t = Tally {
-    count = 0,
-  }
-  t@unique.bump ()
-  t@unique.bump ()
-  println! \-> "{t.count}"
-  println! \-> "{shout copy@owned}"
-  ()
+  print "{total xs@shared}"
+  t = Tally count: 0
+  t@unique.bump!
+  t@unique.bump!
+  print "{t.count}"
+  print "{shout copy@owned}"
 ```

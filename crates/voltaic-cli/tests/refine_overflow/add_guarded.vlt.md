@@ -8,6 +8,6 @@ get (xs where i < len) i = xs[i]
 
 next : &[u8] -> usize -> u8
 next xs i =
-  | i < xs.len () && i + 1 < xs.len () = get xs $ i + 1
-  | _                                  = 0
+  | i < xs.len! and i + 1 < xs.len! = get xs $ i + 1
+  | _                               = 0
 ```

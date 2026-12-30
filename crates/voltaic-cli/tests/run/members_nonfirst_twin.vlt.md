@@ -20,15 +20,8 @@ data Pair
 
 combine extra (it Pair) = it.left + it.right + extra
 
-main : ()
 main =
-  c = Counter {
-    value = 9,
-  }
-  p = Pair {
-    left = 1,
-    right = 2,
-  }
-  println! \-> "{c.minus 1} {c.plus 2} {c.between 1 2} {p.combine 4}"
-  ()
+  c = Counter value: 9
+  p = Pair left: 1 right: 2
+  print "{c.minus 1} {c.plus 2} {c.between 1 2} {p.combine 4}"
 ```

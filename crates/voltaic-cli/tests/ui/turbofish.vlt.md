@@ -6,8 +6,8 @@ Rust's turbofish has no Voltaic spelling: an ascription states the type instead,
 ```voltaic
 bumped : &[u8] -> usize
 bumped xs =
-  ys = (xs.iter ().map (\x -> x + 1)).collect::<Vec<_>> ()
-  ys.len ()
+  ys = (xs.iter!.map (x -> x + 1)).collect::<Vec<_>> ()
+  ys.len!
 
 parsed : &str -> u32
 parsed s =
@@ -16,6 +16,6 @@ parsed s =
 
 width : usize
 width =
-  size = std::mem::size_of::<u64> ()
+  size = std.mem.size_of::<u64> ()
   size
 ```

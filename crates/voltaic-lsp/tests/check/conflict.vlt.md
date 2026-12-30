@@ -6,8 +6,6 @@
 f : u64 -> bool
 f n = n + 1
 
-main : ()
 main =
-  println! \-> "{(f 1)}"
-  ()
+  print "{(f 1)}"
 ```

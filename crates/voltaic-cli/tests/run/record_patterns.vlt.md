@@ -13,9 +13,9 @@ data Point
 
 describe : Point -> String
 describe p =
-  | p is Point { x = 0, y } = format! \-> "on the y axis at {y}"
-  | p is Point { x, y = 0 } = format! \-> "on the x axis at {x}"
-  | _                       = "elsewhere".to_string ()
+  | p is Point { x = 0, y } = format "on the y axis at {y}"
+  | p is Point { x, y = 0 } = format "on the x axis at {x}"
+  | _                       = "elsewhere".to_string!
 
 main =
   print "{(describe (Point x: 0 y: 5))}"

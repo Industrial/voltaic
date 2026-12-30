@@ -13,7 +13,7 @@ parse : &str -> Result u16 String
 parse text =
   | text == "1"   = Ok 1
   | text == "900" = Ok 900
-  | _             = Err $ "bad".to_string ()
+  | _             = Err $ "bad".to_string!
 
 bounded : u16 -> Result u16 RangeError
 bounded n =
@@ -31,8 +31,8 @@ load text =
 
 shown : Result u16 LoadError -> String
 shown r =
-  | r is Ok v  = v.to_string ()
-  | r is Err e = e.to_string ()
+  | r is Ok v  = v.to_string!
+  | r is Err e = e.to_string!
 
 main =
   print "{(twice "1" else 0)} {(twice "x" else 0)}"

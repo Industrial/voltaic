@@ -9,5 +9,5 @@ loose : _ -> u32
 loose x = 3
 
 main : ()
-main = println! \-> "{(loose 1)}"
+main = print "{(loose 1)}"
 ```

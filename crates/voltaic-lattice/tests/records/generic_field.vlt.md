@@ -14,7 +14,7 @@ data Both l r
 boxed : bool -> Boxed bool
 boxed flag = Boxed {
   inner = flag,
-  items = Vec::new (),
+  items = Vec::new!,
   apply = same,
 }
 

@@ -9,7 +9,7 @@ mapped f xs = par [f x | x in xs]
 
 main : ()
 main =
-  doubled = mapped (\x -> x * 2) (vec! \-> 1 \-> 2 \-> 3)
-  println! \-> "{(.len doubled)}"
+  doubled = mapped (x -> x * 2) (vec 1 2 3)
+  print "{(.len doubled)}"
   ()
 ```

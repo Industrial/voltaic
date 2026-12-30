@@ -9,6 +9,6 @@ framed kind payload = <<_:4, kind:4, payload @ ..>>
 
 main : ()
 main =
-  println! \-> "{(framed 1 (&[2])) | ?}"
+  print "{(framed 1 (&[2])) | ?}"
   ()
 ```

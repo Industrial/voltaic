@@ -4,7 +4,7 @@ Declarations that read the filesystem: `hostname` reads `/etc/hostname` and so c
 
 ```voltaic
 hostname : String
-hostname = (std::fs::read_to_string "/etc/hostname").unwrap_or_default ()
+hostname = (std.fs.read_to_string "/etc/hostname").unwrap_or_default!
 
 greeting : String
 greeting = hostname

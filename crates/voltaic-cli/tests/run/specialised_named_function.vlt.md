@@ -21,19 +21,19 @@ instance Monad (Result e)
 
   bind m f = f m?
 
-left_bound : Monad m => u8 -> (impl Fn(u8) -> m u8) -> m u8
+left_bound : Monad m => u8 -> (impl Fn (u8 -> m u8)) -> m u8
 left_bound a f = do
   x <- pure a
   f x
 
-once : Monad m => u8 -> impl FnOnce(u8) -> m u8 -> m u8
+once : Monad m => u8 -> impl FnOnce (u8 -> m u8) -> m u8
 once a f = f a
 
 doubled : u8 -> Option u8
 doubled n = n.checked_mul 2
 
 checked : u8 -> Result u8 String
-checked n = (n.checked_add 100).ok_or ("overflow".to_string ())
+checked n = (n.checked_add 100).ok_or "overflow".to_string!
 
 left : u8 -> Option u8
 left a = left_bound a doubled
@@ -41,8 +41,6 @@ left a = left_bound a doubled
 right : u8 -> Result u8 String
 right a = once a checked
 
-main : ()
 main =
-  println! \-> "{(left 3) | ?} {(left 200) | ?} {(right 1) | ?} {(right 200) | ?}"
-  ()
+  print "{(left 3) | ?} {(left 200) | ?} {(right 1) | ?} {(right 200) | ?}"
 ```

@@ -29,13 +29,11 @@ negated n = -n as u8
 compared : i32 -> i32 -> bool
 compared a b = a as i64 < b as i64
 
-main : ()
 main =
-  println! \-> "{(narrow 300)}"
-  println! \-> "{(widen 200)}"
-  println! \-> "{(sum 4 5)}"
-  println! \-> "{(after_call 150)}"
-  println! \-> "{(negated 1)}"
-  println! \-> "{(compared 1 2)}"
-  ()
+  print "{(narrow 300)}"
+  print "{(widen 200)}"
+  print "{(sum 4 5)}"
+  print "{(after_call 150)}"
+  print "{(negated 1)}"
+  print "{(compared 1 2)}"
 ```

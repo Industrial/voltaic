@@ -20,7 +20,7 @@ instance Monad Option
 
 first_doubled : Vec u8 -> Option u8
 first_doubled xs = do
-  a <- xs.first ().copied ()
+  a <- xs.first!.copied!
   pure $ a * 2
 
 halved : u8 -> u8 -> String
@@ -28,13 +28,11 @@ halved n d =
   half : Option u8 = do
     q <- n.checked_div d
     pure $ q / 2
-  format! \-> "{half | ?}"
+  format "{half | ?}"
 
-main : ()
 main =
-  println! \-> "{(first_doubled (vec! \-> 4 \-> 5)) | ?}"
-  println! \-> "{(first_doubled (Vec::new ())) | ?}"
-  println! \-> "{(halved 12 3)}"
-  println! \-> "{(halved 12 0)}"
-  ()
+  print "{(first_doubled (vec 4 5)) | ?}"
+  print "{(first_doubled (Vec.new!)) | ?}"
+  print "{(halved 12 3)}"
+  print "{(halved 12 0)}"
 ```

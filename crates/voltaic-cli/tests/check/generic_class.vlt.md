@@ -17,7 +17,8 @@ the program built clean even when it could not compile. Plans 54, 56 and 57
 each recorded that; this is the fourth.
 
 ```voltaic
-newtype Meters = Meters f64
+@repr transparent
+data Meters f64
 
   -- An inherent `instance` beside the trait ones, so the result can be read
   -- without a destructuring `let` the surface does not have.
@@ -33,16 +34,14 @@ instance Convert f64 Meters
 
 instance Convert u32 Meters
   wrap : u32 -> Self
-  wrap n = Meters $ f64::from n
+  wrap n = Meters $ f64.from n
 
-main : ()
 main =
   -- Which impl applies is the argument's type, which is rustc's to decide —
   -- so each argument says what it is rather than leaving a literal's default
   -- to settle it.
   wide = 2.0 : f64
-  println! \-> "{(.value (Convert::wrap wide : Meters))}"
+  print "{(.value (Convert.wrap wide : Meters))}"
   narrow = 3 : u32
-  println! \-> "{(.value (Convert::wrap narrow : Meters))}"
-  ()
+  print "{(.value (Convert.wrap narrow : Meters))}"
 ```

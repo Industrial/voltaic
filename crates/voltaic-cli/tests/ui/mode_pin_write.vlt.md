@@ -20,7 +20,7 @@ main =
   mut c = Counter {
     value = 1,
   }
-  (&c).bump ()
-  println! \-> "{c.value}"
+  (&c).bump!
+  print "{c.value}"
   ()
 ```

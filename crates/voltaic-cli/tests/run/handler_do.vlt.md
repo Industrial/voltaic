@@ -28,7 +28,6 @@ log (p Prefixed) message = print "{p.prefix}{message}"
 
 bump (c Counter) n =
   c.total += n
-  ()
 
 greet : String -> ()
 greet name = log $ format "hello {name}"
@@ -37,7 +36,6 @@ visit : String -> ()
 visit name =
   greet name.clone!
   bump 1
-  ()
 
 shout : String -> ()
 shout name =
@@ -45,7 +43,6 @@ shout name =
     greet name
     ()
 
-main : ()
 main =
   mut counter = Counter total: 0
   do Console
@@ -54,5 +51,4 @@ main =
       visit "alan".to_string!
       shout "grace".to_string!
   print "{counter.total} visits"
-  ()
 ```

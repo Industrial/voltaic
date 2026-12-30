@@ -12,7 +12,8 @@ class Monad m
 
 @voltaic::lowering closure repeated
 instance Monad Iterator
-  pure a = std::iter::once a
+  pure a = std.iter.once a
+
   bind m f = m.flat_map f
 
 grid : impl Iterator<Item = u8> -> impl Iterator<Item = char> -> impl Iterator<Item = (u8, char)>
@@ -23,6 +24,6 @@ grid xs ys = do
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

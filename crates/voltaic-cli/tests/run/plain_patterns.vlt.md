@@ -47,11 +47,9 @@ errored n =
   | parsed n is Err e = e
   | parsed n is Ok _  = false
 
-main : ()
 main =
-  println! \-> "{(guarded 5)} {(guarded 1)}"
-  println! \-> "{(radius 5)} {(radius 1)}"
-  println! \-> "{(opened 7)} {(opened 1)}"
-  println! \-> "{(errored 1)} {(errored 5)}"
-  ()
+  print "{(guarded 5)} {(guarded 1)}"
+  print "{(radius 5)} {(radius 1)}"
+  print "{(opened 7)} {(opened 1)}"
+  print "{(errored 1)} {(errored 5)}"
 ```

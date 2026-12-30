@@ -1,6 +1,6 @@
 error[VLT0102]: expected an expression
-  --> three_errors.vlt.md:14:23
+  --> three_errors.vlt.md:14:16
    |
-14 |   println! \-> "{(2 + +)}"
-   |                       ^
+14 |   print "{(2 + +)}"
+   |                ^
 

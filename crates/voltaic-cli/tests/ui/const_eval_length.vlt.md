@@ -8,6 +8,6 @@ const SMALL : [u32; 4] = [i * 2 | i in 0..3]
 
 main : ()
 main =
-  println! \-> "{SMALL | ?}"
+  print "{SMALL | ?}"
   ()
 ```

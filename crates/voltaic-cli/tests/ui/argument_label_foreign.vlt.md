@@ -5,12 +5,12 @@ are not in this file, and a method call has no names Voltaic can see. Both label
 refused rather than erased unchecked.
 
 ```voltaic
-import std::cmp::max
+import std.cmp.max
 
 main : ()
 main =
   bigger = max v1: 2 3
   larger = bigger.max other: 4
-  println! \-> "{larger}"
+  print "{larger}"
   ()
 ```

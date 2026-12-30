@@ -11,6 +11,6 @@ const FOUR : u32 = double 2
 
 main : ()
 main =
-  println! \-> "{FOUR}"
+  print "{FOUR}"
   ()
 ```

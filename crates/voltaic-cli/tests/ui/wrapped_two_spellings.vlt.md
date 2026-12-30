@@ -12,11 +12,11 @@ data User
 first : User Option -> Option String
 first draft = draft.name
 
-second : User option::Option -> Option String
+second : User option.Option -> Option String
 second draft = draft.email
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

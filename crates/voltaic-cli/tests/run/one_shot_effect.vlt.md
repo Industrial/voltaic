@@ -24,13 +24,13 @@ instance Monad Survey
 
 survey : u64 -> Survey u64
 survey base = do
-  years <- ask $ "age".to_string ()
+  years <- ask $ "age".to_string!
   doubled : u64 = years * 2
   | doubled > 50 =
-    extra <- ask $ format! \-> "why {doubled}"
-    println! \-> "extra {extra}"
-  | _            = println! \-> "no extra"
-  last <- ask $ "last".to_string ()
+    extra <- ask $ format "why {doubled}"
+    print "extra {extra}"
+  | _            = print "no extra"
+  last <- ask $ "last".to_string!
   pure $ base + doubled + last
 
 answer : &str -> u64
@@ -39,24 +39,23 @@ answer question =
   | question == "last" = 7
   | _                  = 1
 
-main : ()
 main =
-  mut shelf : Vec Survey = Vec::new ()
-  mut state = (survey 100).step ()
-  mut stops : u64 = 0
+  shelf : Vec Survey = Vec.new!
+  state = (survey 100).step!
+  stops : u64 = 0
   loop
-    | state is Survey::Done value =
-      println! \-> "done {value} after {stops} suspensions"
+    | state is Survey.Done value =
+      print "done {value} after {stops} suspensions"
       break
-    | state.pending ().is_none () =
-      state := state.step ()
-      continue
-    Some question = state.pending () else break
-    reply = answer question
-    println! \-> "asked {question}, answering {reply}"
-    shelf.push state
-    Some stored = shelf.pop () else break
-    state := resume stored reply
-    stops += 1
-  ()
+    | state.pending!.is_none!    =
+      state = state.step!
+      ()
+    | _                          =
+      Some question = state.pending! else break
+      reply = answer question
+      print "asked {question}, answering {reply}"
+      shelf.push state
+      Some stored = shelf.pop! else break
+      state = resume stored reply
+      stops += 1
 ```

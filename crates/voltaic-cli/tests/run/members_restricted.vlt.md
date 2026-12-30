@@ -13,12 +13,7 @@ data Shape
   pub(in crate) grow : f64 -> f64
   grow k = w + k
 
-main : ()
 main =
-  s = Shape {
-    w = 2.0,
-    h = 1.75,
-  }
-  println! \-> "{s.grow 0.0} {s.area ()}"
-  ()
+  s = Shape w: 2.0 h: 1.75
+  print "{s.grow 0.0} {s.area!}"
 ```

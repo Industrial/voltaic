@@ -13,8 +13,8 @@ total _ = 0
 
 mixed : &Tree -> u64 -> u64
 mixed tree n =
-  | tree is Node left _ _ && n > 0 = mixed left n + mixed tree (n - 1)
-  | _                              = n
+  | tree is Node left _ _ and n > 0 = mixed left n + mixed tree (n - 1)
+  | _                               = n
 
 countdown : u64 -> u64
 countdown n =
@@ -31,7 +31,7 @@ pong n = ping n
 
 spins : u64 -> u64
 spins n =
-  mut i = 0
+  i = 0
   loop
     | i == n =
       break
@@ -40,18 +40,18 @@ spins n =
 
 sums : Vec u64 -> u64
 sums xs =
-  mut it = xs.iter ()
+  it = xs.iter!
   loop
-    Some x = it.next () else break
-    println! \-> "{x}"
+    Some x = it.next! else break
+    print "{x}"
   0
 
 forever : Vec u64 -> u64
 forever xs =
-  mut it = xs.iter ().cycle ()
+  it = xs.iter!.cycle!
   loop
-    Some x = it.next () else break
-    println! \-> "{x}"
+    Some x = it.next! else break
+    print "{x}"
   0
 
 caller : u64 -> u64

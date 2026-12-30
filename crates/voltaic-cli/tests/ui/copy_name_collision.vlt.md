@@ -13,34 +13,29 @@ class Monad m
 data PX
   value (Option a)
 
-
 and_then : Self -> impl FnOnce(a) -> PX b -> PX b
 and_then (it PX a) f =
-  | it.value is Some v =
-    f v
-  | it.value is None =
-    PX {
-      value = None,
-    }
+  | it.value is Some v = f v
+  | it.value is None   = PX {
+    value = None,
+  }
 
 data X
   value (Option a)
 
-
 and_then : Self -> impl FnOnce(a) -> X b -> X b
 and_then (it X a) f =
-  | it.value is Some v =
-    f v
-  | it.value is None =
-    X {
-      value = None,
-    }
+  | it.value is Some v = f v
+  | it.value is None   = X {
+    value = None,
+  }
 
 @voltaic::lowering closure
 instance Monad PX
   pure a = PX {
     value = Some a,
   }
+
   bind m f = m.and_then f
 
 @voltaic::lowering closure
@@ -48,6 +43,7 @@ instance Monad X
   pure a = X {
     value = Some a,
   }
+
   bind m f = m.and_then f
 
 t : Monad m => m a -> m a
@@ -72,6 +68,6 @@ second = t_p (X {
 
 main : ()
 main =
-  println! \-> "{first.value | ?} {second.value | ?}"
+  print "{first.value | ?} {second.value | ?}"
   ()
 ```

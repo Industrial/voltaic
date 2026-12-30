@@ -8,7 +8,7 @@ so `xs.map x -> x * 2` is `VLT0171` with the bracketed spelling in its help (row
 main : ()
 main =
   xs           = [1u32, 2, 3]
-  ys : Vec u32 = (xs.iter ().map x -> x * 2).collect ()
+  ys : Vec u32 = (xs.iter!.map x -> x * 2).collect!
   print "{ys | ?}"
   ()
 ```

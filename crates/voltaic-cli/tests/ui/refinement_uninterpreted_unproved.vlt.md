@@ -6,7 +6,7 @@ nothing here states its value.
 
 ```voltaic
 capacity : &[i64] -> usize
-capacity xs = xs.len () + 4
+capacity xs = xs.len! + 4
 
 fill : &[i64] -> usize -> usize
 fill xs (n where n <= capacity xs) = capacity xs - n
@@ -14,6 +14,6 @@ fill xs (n where n <= capacity xs) = capacity xs - n
 main : ()
 main =
   ys = [1, 2]
-  println! \-> "{(fill (&ys) 1)}"
+  print "{(fill (&ys) 1)}"
   ()
 ```

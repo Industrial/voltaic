@@ -14,17 +14,13 @@ data Bag
   whole : Bag
   whole =
     each = 3
-    Bag {
-      items = it.items.clone (),
-      base = it.base + each,
-    }
+    Bag
+      items: it.items.clone!
+      base: it.base + each
 
-main : ()
 main =
-  bag = Bag {
-    items = vec! \-> 1 \-> 2,
-    base = 1,
-  }
-  println! \-> "{(bag.whole ()).base}"
-  ()
+  bag = Bag
+    items: vec 1 2
+    base: 1
+  print "{(bag.whole!).base}"
 ```

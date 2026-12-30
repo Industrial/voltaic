@@ -9,19 +9,19 @@ class Log
 
 data Console = Console
 
-log (c Console) message = println! \-> "{message}"
+log (c Console) message = print "{message}"
 
 greet : String -> ()
 greet name = log name
 
 each : Vec String -> ()
 each names =
-  names.into_iter ().for_each greet
+  names.into_iter!.for_each greet
   ()
 
 main : ()
 main =
   with Console
-    each $ vec! \-> "ada".to_string ()
+    each $ vec ("ada".to_string!)
     ()
 ```

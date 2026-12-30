@@ -6,11 +6,11 @@ beside it. Its written return types are all the caller needs to know that
 
 ```voltaic
 pub port : &str -> Result u16 String
-port text = text.parse ().map_err (\_ -> "not a port".to_string ())
+port text = text.parse!.map_err (_ -> "not a port".to_string!)
 
 pub first : &str -> Option char
-first text = text.chars ().next ()
+first text = text.chars!.next!
 
 pub length : &str -> usize
-length text = text.len ()
+length text = text.len!
 ```

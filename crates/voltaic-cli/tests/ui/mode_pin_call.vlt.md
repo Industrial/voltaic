@@ -17,8 +17,8 @@ bump (it Counter) =
 
 twice : &Self -> ()
 twice (it Counter) =
-  it.bump ()
-  it.bump ()
+  it.bump!
+  it.bump!
   ()
 
 main : ()
@@ -26,7 +26,7 @@ main =
   mut c = Counter {
     value = 1,
   }
-  (&c).twice ()
-  println! \-> "{c.value}"
+  (&c).twice!
+  print "{c.value}"
   ()
 ```

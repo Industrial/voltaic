@@ -16,12 +16,12 @@ norm a b = a * a + b * b
 @voltaic::export pyo3
 pub score : f64 -> Vec i64 -> Option String
 score weight hits =
-  | hits.is_empty () = None
-  | _                = Some $ format! \-> "{weight}"
+  | hits.is_empty! = None
+  | _              = Some $ format "{weight}"
 
 @voltaic::export pyo3
 pub label : &str -> (i64, bool) -> String
-label name pair = name.to_string ()
+label name pair = name.to_string!
 
 @voltaic::export pyo3
 pub hypot a = norm a a

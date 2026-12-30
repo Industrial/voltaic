@@ -40,15 +40,13 @@ counted n ma = do
   pure $ n + a
 
 failed : Result u8 String
-failed = Err $ String::from "failed"
+failed = Err $ String.from "failed"
 
 three : Result u8 String
 three = Ok 3
 
-main : ()
 main =
-  println! \-> "{(paired 0 (Ok 1) failed) | ?} {(paired 1 (Ok 2) three) | ?} {(paired 1 (Ok 2) failed) | ?}"
-  println! \-> "{(paired 0 (Some 1) None) | ?} {(paired 1 (Some 2) (Some 3)) | ?} {(paired 1 (Some 2) None) | ?}"
-  println! \-> "{(counted 0 (Ok 4)) | ?} {(counted 1 (Ok 4)) | ?} {(counted 1 failed) | ?}"
-  ()
+  print "{(paired 0 (Ok 1) failed) | ?} {(paired 1 (Ok 2) three) | ?} {(paired 1 (Ok 2) failed) | ?}"
+  print "{(paired 0 (Some 1) None) | ?} {(paired 1 (Some 2) (Some 3)) | ?} {(paired 1 (Some 2) None) | ?}"
+  print "{(counted 0 (Ok 4)) | ?} {(counted 1 (Ok 4)) | ?} {(counted 1 failed) | ?}"
 ```

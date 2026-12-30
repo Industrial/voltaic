@@ -5,13 +5,11 @@ other inner attribute. Here it follows `main`, which is `VLT0152`
 ([doc 143 §3.2](<../../../../docs/143 - The Workspace and the Freeze.md>)).
 
 ```voltaic
-main : ()
 main =
   ()
 
 @!voltaic::edition "4.0"
 
-other : ()
 other =
   ()
 ```

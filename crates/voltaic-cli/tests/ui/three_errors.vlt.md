@@ -6,15 +6,15 @@ first.
 ```voltaic
 a : ()
 a =
-  println! \-> "{(1 +)}"
+  print "{(1 +)}"
   ()
 
 b : ()
 b =
-  println! \-> "{(2 + +)}"
+  print "{(2 + +)}"
 
 c : ()
 c =
-  println! \-> "{(3 *)}"
+  print "{(3 *)}"
   ()
 ```

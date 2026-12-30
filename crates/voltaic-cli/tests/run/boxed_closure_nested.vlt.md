@@ -6,19 +6,15 @@ arrow with no Rust spelling is VLT0136.
 
 ```voltaic
 data Pipeline
-  steps (Vec (Box (dyn Fn(u8) -> u8)))
+  steps (Vec (Box (dyn (u8 -> u8))))
 
 run_all : &Pipeline -> u8 -> u8
-run_all pipeline x = pipeline.steps.iter ().fold x (\acc f -> f acc)
+run_all pipeline x = pipeline.steps.iter!.fold x (acc f -> f acc)
 
-main : ()
 main =
-  mut steps : Vec (Box (dyn Fn(u8) -> u8)) = Vec::new ()
-  steps.push (Box::new $ \n -> n + 1)
-  steps.push (Box::new $ \n -> n * 2)
-  pipeline = Pipeline {
-    steps,
-  }
-  println! \-> "{(run_all (&pipeline) 20)}"
-  ()
+  steps : Vec (Box (dyn Fn(u8) -> u8)) = Vec.new!
+  steps.push (Box.new $ n -> n + 1)
+  steps.push (Box.new $ n -> n * 2)
+  pipeline = Pipeline steps: steps
+  print "{(run_all pipeline 20)}"
 ```

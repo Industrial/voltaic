@@ -21,7 +21,7 @@ instance Monad (Result e)
 
 @voltaic::lowering closure repeated
 instance Monad Iterator
-  pure a = std::iter::once a
+  pure a = std.iter.once a
 
   bind m f = m.flat_map f
 

@@ -16,10 +16,9 @@ shaped n =
     nested = base + 2
     nested + n
   | _     =
-    spread = Pair {
-      left = base,
-      right = 2,
-    }
+    spread = Pair
+      left: base
+      right: 2
     spread.left - n
 
 tailed : i32 -> i32

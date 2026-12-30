@@ -13,9 +13,9 @@ years r = r.age
 main : ()
 main =
   u = User {
-    name = "Ada".to_string (),
+    name = "Ada".to_string!,
     age = 36,
   }
-  println! \-> "{(years (&u))}"
+  print "{(years (&u))}"
   ()
 ```

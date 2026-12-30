@@ -6,12 +6,9 @@ not `Some(source.to_string, ())`.
 
 ```voltaic
 first : &str -> Option String
-first source =
-  return Some $ source.to_string ()
+first source = Some $ source.to_string!
 
-main : ()
 main =
   got = first "hi"
-  println! \-> "{got:?}"
-  ()
+  print "{got:?}"
 ```

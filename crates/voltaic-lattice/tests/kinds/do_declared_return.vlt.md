@@ -5,6 +5,6 @@ A program for `kinds.rs`, which solves it with Lattice and checks the case its n
 ```voltaic
 first : Vec u8 -> Option u8
 first xs = do
-  a <- xs.first ()
+  a <- xs.first!
   Some a
 ```

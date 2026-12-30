@@ -16,10 +16,10 @@ borrow checker decides whether that is right (owner decision 2 on #29).
 
 ```voltaic
 width : &str -> usize
-width s = s.len ()
+width s = s.len!
 
 strip : &str -> &str
-strip s = s.trim ()
+strip s = s.trim!
 
 longer a b =
   | width a >= width b = a
@@ -33,11 +33,9 @@ answer n =
   | n > width "abc" = "yes"
   | _               = "no"
 
-main : ()
 main =
-  println! \-> "{longer "voltaic" "rust"}"
-  println! \-> "{keep "  padded  " "ab"}"
-  println! \-> "{keep "  padded  " "abcd"}"
-  println! \-> "{answer 5}"
-  ()
+  print "{longer "voltaic" "rust"}"
+  print "{keep "  padded  " "ab"}"
+  print "{keep "  padded  " "abcd"}"
+  print "{answer 5}"
 ```

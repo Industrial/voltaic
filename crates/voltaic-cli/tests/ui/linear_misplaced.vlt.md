@@ -9,6 +9,6 @@ helper n = n + 1
 
 main : ()
 main =
-  println! \-> "{(helper 1)}"
+  print "{(helper 1)}"
   ()
 ```

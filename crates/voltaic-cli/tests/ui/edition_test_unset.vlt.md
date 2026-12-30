@@ -8,7 +8,6 @@ edition this voltaic does not read
 ```voltaic
 @!voltaic::edition "test"
 
-main : ()
 main =
   ()
 ```

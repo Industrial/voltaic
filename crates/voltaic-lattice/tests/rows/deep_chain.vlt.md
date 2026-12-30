@@ -37,5 +37,5 @@ level_11 : String
 level_11 = level_12
 
 level_12 : String
-level_12 = (std::fs::read_to_string "/etc/hostname").unwrap_or_default ()
+level_12 = (std::fs::read_to_string "/etc/hostname").unwrap_or_default!
 ```

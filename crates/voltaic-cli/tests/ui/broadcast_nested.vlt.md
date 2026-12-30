@@ -5,5 +5,5 @@ cannot check. Refused, with help to collect first.
 
 ```voltaic
 fused : &[f64] -> &[f64] -> &[f64] -> Vec f64
-fused a b c = (a .* b .+ c).collect ()
+fused a b c = (a .* b .+ c).collect!
 ```

@@ -11,15 +11,12 @@ data Tally
 
   add : &mut Self -> &Vec u32 -> ()
   add xs =
-    total += xs.len () as u32
-    ()
+    total += xs.len! as u32
 
 main =
-  t = Tally {
-    total = 0,
-  }
+  t  = Tally total: 0
   xs = vec![3, 4, 5]
   t.add xs
   t.add xs
-  print "{t.total} {xs.len ()}"
+  print "{t.total} {xs.len!}"
 ```

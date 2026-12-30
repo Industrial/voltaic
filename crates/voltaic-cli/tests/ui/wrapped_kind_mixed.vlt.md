@@ -22,6 +22,6 @@ named _ = 0
 
 main : ()
 main =
-  println! \-> "unreachable"
+  print "unreachable"
   ()
 ```

@@ -8,8 +8,6 @@ pub step : u32 -> u32 -> u32
 step 0 _ = 0
 step n (limit where limit > 0) = n % limit
 
-main : ()
 main =
-  println! \-> "{(step 7 3)}"
-  ()
+  print "{(step 7 3)}"
 ```

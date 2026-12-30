@@ -11,6 +11,6 @@ main : ()
 main =
   empty : [i64; 0] = []
   first = head (&empty)
-  println! \-> "{first}"
+  print "{first}"
   ()
 ```

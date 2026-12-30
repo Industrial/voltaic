@@ -11,6 +11,6 @@ after xs (i where i + 1 < xs.len) = get xs i
 
 third : &[u8] -> u8
 third xs =
-  | xs.len () > 3 = after xs 2
-  | _             = 0
+  | xs.len! > 3 = after xs 2
+  | _           = 0
 ```

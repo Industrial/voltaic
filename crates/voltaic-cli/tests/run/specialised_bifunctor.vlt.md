@@ -29,22 +29,20 @@ instance Bifunctor (Tagged t)
   bimap _f _g (Note t)  = Note t
 
 widened : Bifunctor p => p u8 u8 -> p u16 u16
-widened x = bimap (\a -> u16::from a + 1) (\e -> u16::from e * 2) x
+widened x = bimap (a -> u16.from a + 1) (e -> u16.from e * 2) x
 
 twice : Bifunctor p => p u8 u8 -> p u16 u16
 twice x = widened x
 
 direct : Result u8 String -> Result u16 usize
-direct r = bimap (\a -> u16::from a) (\e -> e.len ()) r
+direct r = bimap (a -> u16.from a) (e -> e.len!) r
 
 tagged : Tagged u8 u8 u32 -> Tagged u16 u16 u32
 tagged x = twice x
 
-main : ()
 main =
-  println! \-> "{(direct (Ok 1)) | ?} {(direct (Err (String::from "abc"))) | ?}"
+  print "{(direct (Ok 1)) | ?} {(direct (Err (String.from "abc"))) | ?}"
   failed : Result u8 u8 = Err 4
-  println! \-> "{(widened failed) | ?}"
-  println! \-> "{(tagged (Value 1)) | ?} {(tagged (Failed 2)) | ?} {(tagged (Note 3)) | ?}"
-  ()
+  print "{(widened failed) | ?}"
+  print "{(tagged (Value 1)) | ?} {(tagged (Failed 2)) | ?} {(tagged (Note 3)) | ?}"
 ```
